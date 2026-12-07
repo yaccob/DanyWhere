@@ -9,8 +9,16 @@ import React, {
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { useOsType } from "@/hooks/useOsType";
+import { useSettings } from "@/hooks/useSettings";
 import { languageName } from "@/lib/constants/languages";
-import { CAPABILITIES, CAPABILITY_KEYS, type Capability } from "./capabilities";
+import { previewLacksOverlay } from "@/lib/models/livePreviewOverlay";
+import {
+  CAPABILITIES,
+  CAPABILITY_KEYS,
+  capabilityLine,
+  type Capability,
+} from "./capabilities";
 import { CODE_CLASS, Codes, rowGrid } from "./columns";
 import { ModelTableContext, type TableModel } from "./context";
 import type { Grading } from "@/lib/models/grading";
@@ -120,6 +128,12 @@ export const ModelTable: React.FC<ModelTableProps> = ({
   const headsRef = useRef<HTMLDivElement>(null);
   const empty = !sections.some((s) => s.rows.length);
   const actions = !!actionsHead;
+  // DanyWhere: the overlay of the page's scope (the settings in use outside
+  // the settings pages, as in onboarding).
+  const lacksOverlay = previewLacksOverlay(
+    useOsType(),
+    useSettings().getSetting("overlay_style"),
+  );
 
   // Typing anywhere goes into the search; Escape clears it, then falls to the
   // page. Space is left alone so it still presses the focused filter or row.
@@ -242,7 +256,7 @@ export const ModelTable: React.FC<ModelTableProps> = ({
   const filter = (key: Capability) => {
     const { Icon } = CAPABILITIES[key];
     return (
-      <Tooltip key={key} text={t(`modelTable.tags.${key}Title`)}>
+      <Tooltip key={key} text={capabilityLine(key, t, lacksOverlay)}>
         <button
           type="button"
           aria-pressed={filters[key]}
@@ -265,7 +279,14 @@ export const ModelTable: React.FC<ModelTableProps> = ({
   };
 
   return (
-    <ModelTableContext.Provider value={{ grading, actions, highlighted }}>
+    <ModelTableContext.Provider
+      value={{
+        grading,
+        actions,
+        highlighted,
+        previewLacksOverlay: lacksOverlay,
+      }}
+    >
       <div
         ref={panelRef}
         className={`group/list flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-panel bg-background text-start ${

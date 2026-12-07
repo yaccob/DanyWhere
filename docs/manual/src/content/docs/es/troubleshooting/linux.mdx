@@ -35,7 +35,9 @@ Si el historial tiene el texto correcto pero la app recibe lo que habías copiad
 
 ## El overlay de grabación
 
-En Linux, la **Superposición** viene de fábrica en **Ninguna**. En algunos escritorios, el overlay se queda con el foco, y el texto va entonces al overlay en lugar de a tu app. Si lo activas en **Configuración básica › Avanzado › Salida › Superposición** y los textos dejan de llegar, vuelve a poner **Superposición** en **Ninguna**. Los sonidos de **Configuración básica › General › Sonido › Retroalimentación de audio** te siguen diciendo cuándo empieza y cuándo termina una grabación.
+En Linux, el valor de fábrica de **Superposición** depende de lo que DanyWhere encuentra en tu escritorio al iniciarse. Si el escritorio ofrece la layer shell, el overlay viene en **En vivo**, como en macOS y Windows: en nuestra prueba dejó el foco del teclado en la ventana de texto. Si no la ofrece, el overlay es una ventana corriente, y el valor de fábrica es **Ninguna**. Aun así puedes activarlo en **Configuración básica › Avanzado › Salida › Superposición**. El ajuste dice ahí lo que mostró nuestra prueba: una ventana así le quitó el foco del teclado a la ventana de texto mientras duraba la grabación y se lo devolvió después, y apareció en el centro de la pantalla. Si los textos dejan de llegar, vuelve a poner **Superposición** en **Ninguna**. Los sonidos de **Configuración básica › General › Sonido › Retroalimentación de audio** te siguen diciendo cuándo empieza y cuándo termina una grabación.
+
+Una actualización no cambia nada de esto para ti: DanyWhere conserva el overlay que una instalación tiene guardado, y hasta esta regla toda instalación en Linux guardaba **Ninguna**. Pon tú mismo **En vivo** para ver aparecer tus palabras con un modelo marcado **Vista previa en vivo**.
 
 ## Atajos
 

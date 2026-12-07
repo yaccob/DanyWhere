@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Vista previa en vivo",
       "previewTitle": "Muestra tus palabras en la superposición En vivo mientras hablas y las escribe cuando terminas",
+      "previewTitleNoOverlay": "Muestra tus palabras en la superposición En vivo mientras hablas y las escribe cuando terminas. Aquí la superposición no está en «En vivo»: {{page}} › {{group}} › {{setting}}.",
       "translate": "Traduce",
       "translateTitle": "Puede convertir lo que dices en texto en inglés. Actívalo en la configuración",
       "wordLists": "Listas de palabras",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modelos",
       "changeLanguages": "Cambiar idiomas",
+      "livePreviewOverlay": {
+        "text": "{{model}} muestra tus palabras mientras hablas, pero solo en la superposición En vivo. Aquí la superposición está en «{{style}}».",
+        "open": "Abrir configuración de la superposición"
+      },
       "sections": {
         "yours": "En este equipo",
         "fits": "Para tus idiomas",
@@ -866,7 +871,8 @@
       "overlay": {
         "style": {
           "title": "Superposición",
-          "description": "Elige la superposición de grabación: Ninguna la oculta, Minimalista muestra una píldora compacta, En vivo muestra la transcripción en tiempo real mientras hablas (con un modelo marcado con Vista previa en vivo, o con cualquier modelo si «Vista previa en vivo con cualquier modelo de voz» está activada). En Linux se recomienda 'Ninguna'.",
+          "description": "Elige la superposición de grabación: Ninguna la oculta, Minimalista muestra una píldora compacta, En vivo muestra la transcripción en tiempo real mientras hablas (con un modelo marcado con Vista previa en vivo, o con cualquier modelo si «Vista previa en vivo con cualquier modelo de voz» está activada).",
+          "ordinaryWindow": "En este escritorio la superposición es una ventana normal. En nuestra prueba le quitó el foco del teclado a la ventana de texto mientras duraba la grabación y se lo devolvió después, y apareció en el centro de la pantalla.",
           "options": {
             "none": "Ninguna",
             "minimal": "Minimalista",

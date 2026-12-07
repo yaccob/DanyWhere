@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Anteprima in tempo reale",
       "previewTitle": "Mostra le tue parole nell'overlay In tempo reale mentre parli, poi le scrive quando smetti",
+      "previewTitleNoOverlay": "Mostra le tue parole nell'overlay In tempo reale mentre parli, poi le scrive quando smetti. Qui l'overlay non è impostato su 'In tempo reale': {{page}} › {{group}} › {{setting}}.",
       "translate": "Traduce",
       "translateTitle": "Può trasformare ciò che dici in testo inglese. Attivalo nelle impostazioni",
       "wordLists": "Elenchi di parole",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modelli",
       "changeLanguages": "Cambia lingue",
+      "livePreviewOverlay": {
+        "text": "{{model}} mostra le tue parole mentre parli, ma solo nell'overlay In tempo reale. Qui l'overlay è impostato su '{{style}}'.",
+        "open": "Apri l'impostazione dell'overlay"
+      },
       "sections": {
         "yours": "Su questo computer",
         "fits": "Per le tue lingue",
@@ -866,7 +871,8 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Scegli l'overlay di registrazione: 'Nessuno' lo nasconde, 'Minimo' mostra una barra compatta, 'In tempo reale' mostra la trascrizione in tempo reale mentre parli (con un modello contrassegnato 'Anteprima in tempo reale', oppure con qualsiasi modello se 'Anteprima in tempo reale con qualsiasi modello' è attiva). Su Linux si raccomanda l'opzione 'Nessuno'.",
+          "description": "Scegli l'overlay di registrazione: 'Nessuno' lo nasconde, 'Minimo' mostra una barra compatta, 'In tempo reale' mostra la trascrizione in tempo reale mentre parli (con un modello contrassegnato 'Anteprima in tempo reale', oppure con qualsiasi modello se 'Anteprima in tempo reale con qualsiasi modello' è attiva).",
+          "ordinaryWindow": "Su questo desktop l'overlay è una finestra normale. Nella nostra prova ha tolto il focus della tastiera alla finestra di testo mentre la registrazione era in corso e gliel'ha restituito dopo, ed è apparso al centro dello schermo.",
           "options": {
             "none": "Nessuno",
             "minimal": "Minimo",
@@ -884,7 +890,7 @@
         },
         "position": {
           "title": "Posizione della Sovrimpressione",
-          "description": "Mostra un feedback visivo in sovrimpressione durante la registrazione e la trascrizione. Su Linux si raccomanda 'Nessuna'.",
+          "description": "Dove appare l'overlay sullo schermo durante la registrazione e la trascrizione.",
           "options": {
             "bottom": "In basso",
             "top": "In alto"

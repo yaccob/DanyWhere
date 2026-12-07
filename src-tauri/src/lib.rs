@@ -522,6 +522,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_spoken_languages_setting,
             commands::app_settings::change_overlay_position_setting,
             commands::app_settings::change_overlay_style_setting,
+            commands::app_settings::overlay_is_ordinary_window,
             commands::app_settings::change_debug_mode_setting,
             commands::transcription_settings::change_extra_recording_buffer_setting,
             commands::transcription_settings::change_language_detection_setting,

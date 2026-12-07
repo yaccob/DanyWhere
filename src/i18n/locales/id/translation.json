@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Pratinjau langsung",
       "previewTitle": "Menampilkan kata-kata Anda di overlay Langsung saat Anda berbicara, lalu mengetiknya setelah Anda berhenti",
+      "previewTitleNoOverlay": "Menampilkan kata-kata Anda di overlay Langsung saat Anda berbicara, lalu mengetiknya setelah Anda berhenti. Di sini overlay tidak diatur ke 'Waktu Nyata': {{page}} › {{group}} › {{setting}}.",
       "translate": "Menerjemahkan",
       "translateTitle": "Bisa mengubah ucapan Anda menjadi teks bahasa Inggris. Aktifkan di pengaturan",
       "wordLists": "Daftar kata",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Model",
       "changeLanguages": "Ubah bahasa",
+      "livePreviewOverlay": {
+        "text": "{{model}} menampilkan kata-kata Anda saat Anda berbicara, tetapi hanya di overlay Waktu Nyata. Di sini overlay diatur ke '{{style}}'.",
+        "open": "Buka pengaturan overlay"
+      },
       "sections": {
         "yours": "Di komputer ini",
         "fits": "Untuk bahasa Anda",
@@ -866,7 +871,8 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Pilih overlay perekaman: Tidak Ada menyembunyikannya, Minimal menampilkan indikator ringkas, dan Langsung menampilkan transkripsi secara waktu nyata saat Anda berbicara (dengan model bertanda Pratinjau langsung, atau dengan model apa pun jika 'Pratinjau langsung dengan model apa pun' aktif). Di Linux, 'Tidak Ada' direkomendasikan.",
+          "description": "Pilih overlay perekaman: Tidak Ada menyembunyikannya, Minimal menampilkan indikator ringkas, dan Langsung menampilkan transkripsi secara waktu nyata saat Anda berbicara (dengan model bertanda Pratinjau langsung, atau dengan model apa pun jika 'Pratinjau langsung dengan model apa pun' aktif).",
+          "ordinaryWindow": "Di desktop ini, overlay adalah jendela biasa. Dalam pengujian kami, overlay mengambil fokus keyboard dari jendela teks selama perekaman berlangsung dan mengembalikannya setelah itu, dan muncul di tengah layar.",
           "options": {
             "none": "Tidak Ada",
             "minimal": "Minimal",

@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Liveförhandsvisning",
       "previewTitle": "Visar dina ord i Live-överlägget medan du talar och skriver dem när du slutar",
+      "previewTitleNoOverlay": "Visar dina ord i Live-överlägget medan du talar och skriver dem när du slutar. Överlägget står inte på ”Live” här: {{page}} › {{group}} › {{setting}}.",
       "translate": "Översätter",
       "translateTitle": "Kan göra om det du säger till engelsk text. Slå på det i inställningarna",
       "wordLists": "Ordlistor",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modeller",
       "changeLanguages": "Ändra språk",
+      "livePreviewOverlay": {
+        "text": "{{model}} visar dina ord medan du talar, men bara i Live-överlägget. Här står överlägget på ”{{style}}”.",
+        "open": "Öppna inställningen för överlägget"
+      },
       "sections": {
         "yours": "På den här datorn",
         "fits": "För dina språk",
@@ -866,7 +871,8 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Välj inspelningsöverlägget: ”Ingen” döljer det, ”Minimal” visar en kompakt indikator, ”Live” visar transkriberingen i realtid medan du talar (med en modell märkt Liveförhandsvisning, eller med valfri modell när ”Liveförhandsvisning med valfri modell” är på). På Linux rekommenderas ”Ingen”.",
+          "description": "Välj inspelningsöverlägget: ”Ingen” döljer det, ”Minimal” visar en kompakt indikator, ”Live” visar transkriberingen i realtid medan du talar (med en modell märkt Liveförhandsvisning, eller med valfri modell när ”Liveförhandsvisning med valfri modell” är på).",
+          "ordinaryWindow": "På det här skrivbordet är överlägget ett vanligt fönster. I vårt test tog det tangentbordsfokus från textfönstret medan inspelningen pågick och gav tillbaka det efteråt, och det visades mitt på skärmen.",
           "options": {
             "none": "Ingen",
             "minimal": "Minimal",
@@ -884,7 +890,7 @@
         },
         "position": {
           "title": "Överlagringsposition",
-          "description": "Visa visuell återkoppling under inspelning och transkription. På Linux rekommenderas 'Ingen'.",
+          "description": "Var överlägget visas på skärmen under inspelning och transkribering.",
           "options": {
             "bottom": "Nederst",
             "top": "Överst"

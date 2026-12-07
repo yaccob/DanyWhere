@@ -28,6 +28,10 @@ interface TableContext {
   actions: boolean;
   /** The row highlighted by ↑↓ from the search. */
   highlighted: string | null;
+  /** DanyWhere: a live preview has no overlay to show its words in here
+   * (`lib/models/livePreviewOverlay.ts`); the mark's tooltip then says where
+   * the overlay is set. */
+  previewLacksOverlay: boolean;
 }
 
 export const ModelTableContext = createContext<TableContext | null>(null);

@@ -12,6 +12,7 @@ import {
 import RetiredModelsNotice from "./RetiredModelsNotice";
 import { ModelRow } from "./ModelRow";
 import { Legend } from "./Legend";
+import { LivePreviewOverlayNotice } from "./LivePreviewOverlayNotice";
 import { useModelEntries } from "./modelEntries";
 // DanyWhere (strand E2): the chosen model's chain, or the profiles that
 // deviate from it.
@@ -164,6 +165,10 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
       </div>
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
         <RetiredModelsNotice />
+      </div>
+      {/* DanyWhere, Linux: the chosen model previews, but no overlay shows it. */}
+      <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
+        <LivePreviewOverlayNotice />
       </div>
       <ModelTable
         grading={facts}

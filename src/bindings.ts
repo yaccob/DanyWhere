@@ -117,6 +117,14 @@ async changeOverlayStyleSetting(style: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: whether the recording overlay is an ordinary window here
+ * (Linux without the compositor's layer shell), where it can take the
+ * keyboard focus while it shows; the overlay's setting then says so.
+ */
+async overlayIsOrdinaryWindow() : Promise<boolean> {
+    return await TAURI_INVOKE("overlay_is_ordinary_window");
+},
 async changeDebugModeSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_debug_mode_setting", { enabled }) };

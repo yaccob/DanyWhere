@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Live voorvertoning",
       "previewTitle": "Toont je woorden in de Live-overlay terwijl je praat en typt ze zodra je stopt",
+      "previewTitleNoOverlay": "Toont je woorden in de Live-overlay terwijl je praat en typt ze zodra je stopt. De overlay staat hier niet op 'Live': {{page}} › {{group}} › {{setting}}.",
       "translate": "Vertaalt",
       "translateTitle": "Kan wat je zegt omzetten in Engelse tekst. Zet dit aan in de instellingen",
       "wordLists": "Woordenlijsten",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modellen",
       "changeLanguages": "Talen wijzigen",
+      "livePreviewOverlay": {
+        "text": "{{model}} toont je woorden terwijl je praat, maar alleen in de Live-overlay. Hier staat de overlay op '{{style}}'.",
+        "open": "Overlay-instelling openen"
+      },
       "sections": {
         "yours": "Op deze computer",
         "fits": "Voor jouw talen",
@@ -866,7 +871,8 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Kies de opname-overlay: 'Geen' verbergt deze, 'Minimaal' toont een compacte balk, 'Live' toont de tekst in realtime tijdens het spreken (met een model met het label Live voorvertoning, of met elk model als 'Live voorvertoning met elk model' aan staat). Op Linux wordt 'Geen' aanbevolen.",
+          "description": "Kies de opname-overlay: 'Geen' verbergt deze, 'Minimaal' toont een compacte balk, 'Live' toont de tekst in realtime tijdens het spreken (met een model met het label Live voorvertoning, of met elk model als 'Live voorvertoning met elk model' aan staat).",
+          "ordinaryWindow": "Op dit bureaublad is de overlay een gewoon venster. In onze test nam de overlay tijdens de opname de toetsenbordfocus van het tekstvenster over en gaf die daarna terug, en hij verscheen midden op het scherm.",
           "options": {
             "none": "Geen",
             "minimal": "Minimaal",

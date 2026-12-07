@@ -175,6 +175,19 @@ pub fn layer_shell_found() -> bool {
     layer_shell_usable(layer_shell_switched_off(), gtk_layer_shell::is_supported)
 }
 
+/// DanyWhere: whether the overlay's window is a layer surface, once
+/// [`create_recording_overlay`] made it; false until then and off Linux.
+pub fn layer_shell_active() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        LAYER_SHELL_ACTIVE.load(Ordering::SeqCst)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        false
+    }
+}
+
 /// Initializes GTK layer shell for Linux overlay window
 /// Returns true if layer shell was successfully initialized, false otherwise
 #[cfg(target_os = "linux")]
@@ -1142,7 +1155,8 @@ pub fn emit_levels(app_handle: &AppHandle, levels: &[f32]) {
     // processes every event. Each event drives some kind of WebKit
     // C++ allocation that accumulates without bound (mechanism not
     // directly characterized; see issue #1279 for the investigation).
-    // For users with `overlay_style: none` (the Linux default) this skip
+    // For users with `overlay_style: none` (Linux's default where the
+    // overlay is an ordinary window, and every Linux's until 2026-12-07) this skip
     // eliminates the upstream driver of that accumulation.
     if !crate::app_ports::dictation_state(app_handle)
         .overlay_look()

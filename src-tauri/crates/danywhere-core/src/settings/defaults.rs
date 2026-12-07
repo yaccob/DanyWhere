@@ -68,20 +68,26 @@ pub(super) fn default_selected_language() -> String {
 
 pub(super) fn default_overlay_position() -> OverlayPosition {
     // Position only matters when the overlay is shown; whether it shows at all is
-    // `overlay_style` (Linux defaults that to None). So a single default suffices.
+    // `overlay_style` (off out of the box where the overlay is an ordinary
+    // window). So a single default suffices.
     OverlayPosition::Bottom
 }
 
 pub(super) fn default_overlay_style() -> OverlayStyle {
-    overlay_style_on(system_facts().platform())
+    overlay_style_from(system_facts())
 }
 
-pub(super) fn overlay_style_on(platform: KeyPlatform) -> OverlayStyle {
-    // Linux hides the overlay by default; other platforms show the live overlay.
-    // Position is independent and only selects top vs. bottom placement.
-    match platform {
-        KeyPlatform::Linux => OverlayStyle::None,
-        KeyPlatform::Macos | KeyPlatform::Windows => OverlayStyle::Live,
+/// The factory overlay where `facts` hold: the live overlay, except where
+/// the overlay is an ordinary window, which is Linux without the
+/// compositor's layer shell (`overlay_look::is_ordinary_window`). There it
+/// stays off, as it was on every Linux until 2026-12-07, and the user
+/// switches it on knowing what that means (user, 2026-12-07). Position is
+/// independent and only selects top vs. bottom placement.
+pub(super) fn overlay_style_from(facts: &SystemFacts) -> OverlayStyle {
+    if crate::overlay_look::is_ordinary_window(facts.platform(), facts.overlay_layer_shell) {
+        OverlayStyle::None
+    } else {
+        OverlayStyle::Live
     }
 }
 
@@ -745,7 +751,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         long_form_chunking: default_long_form_chunking(),
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
-        overlay_style: overlay_style_on(platform),
+        overlay_style: overlay_style_from(facts),
         live_preview_beside_model: false,
         profiles: Vec::new(),
         active_profile_id: String::new(),
