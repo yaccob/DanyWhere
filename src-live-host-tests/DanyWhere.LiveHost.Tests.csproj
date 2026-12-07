@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Tests of danywhere-live-host (../src-live-host) that need no model, no GPU and no Sharplight package: which of a provider's
-    devices a load may try (DeviceChoice). Run from this folder with `dotnet test`, on the SDK of global.json, the helper's.
+    devices a load may try (DeviceChoice), what a run of a whole recording asks for (RunHead) and how the word lists' terms
+    become a prompt that fits (VocabularyPrompt). Run from this folder with `dotnet test`, on the SDK of global.json, the helper's.
     A folder of its own beside src-live-host/, not inside it: the helper's project compiles every .cs file below its folder.
   -->
   <PropertyGroup>
@@ -21,11 +22,13 @@
   </ItemGroup>
 
   <!--
-    The code under test is compiled into this assembly from the helper's own file. The helper's project is not referenced: it
-    needs Sharplight packages that only a local feed has (../src-live-host/sharplight.lock), and DeviceChoice.cs uses none of
+    The code under test is compiled into this assembly from the helper's own files. The helper's project is not referenced: it
+    needs Sharplight packages that only a local feed has (../src-live-host/sharplight.lock), and these files use none of
     them, so these tests restore from nuget.org alone.
   -->
   <ItemGroup>
     <Compile Include="../src-live-host/DeviceChoice.cs" Link="Helper/DeviceChoice.cs" />
+    <Compile Include="../src-live-host/RunHead.cs" Link="Helper/RunHead.cs" />
+    <Compile Include="../src-live-host/VocabularyPrompt.cs" Link="Helper/VocabularyPrompt.cs" />
   </ItemGroup>
 </Project>
