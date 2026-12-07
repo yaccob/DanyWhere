@@ -23,7 +23,17 @@ Speech recognition runs on your own computer. The recording doesn't leave it, an
 
 On the page **Models**, icons next to a model's name mark **Live preview**, **Translates** and **Word lists**. For each of your languages, a letter from A to F says how many words the model got wrong in test recordings, and bars show its speed, measured on a test laptop. **How models are graded** explains both.
 
-To watch your words appear while you talk, set **Overlay** to **Live** and use a model marked **Live preview**: **Parakeet Unified English 0.6B** for English, **Nemotron Streaming 3.5** for its 28 languages. With any other model, **Live** shows the same small overlay as **Minimal**. The setup never suggests Nemotron Streaming 3.5 by itself: in German and English, for example, it gets about twice as many words wrong as Parakeet Ultra. Look at its letters for your languages before you rely on it.
+To watch your words appear while you talk, set **Overlay** to **Live** and use a model marked **Live preview**: **Parakeet Unified English 0.6B** for English, **Nemotron Streaming 3.5** for its 28 languages. With any other model, **Live** shows the same small overlay as **Minimal**, unless you switch on the live preview described below. The setup never suggests Nemotron Streaming 3.5 by itself: in German and English, for example, it gets about twice as many words wrong as Parakeet Ultra. Look at its letters for your languages before you rely on it.
+
+### A live preview with any speech model
+
+You can keep the speech model you trust and still watch your words appear. With **Live Preview with Any Speech Model** on, Nemotron Streaming 3.5 listens along as a second model and fills the **Live** overlay while you talk. The inserted text still comes from the speech model you chose, so a word in the preview can differ from the one that arrives. Words that may still change are paler than those already confirmed.
+
+The switch is off out of the box. You find it under **Defaults › Advanced › Output**, below **Overlay Position**, as long as **Overlay** is set to **Live**; a profile can have its own value. It needs **Nemotron Streaming 3.5** on your computer, and the row says so while it's missing: click the model on the page **Models** to download it, then click your own model again, since a downloaded model takes over. While you dictate, the second model uses about 1 GB of memory. The first time, and after some updates, DanyWhere has to prepare the preview for your computer; until that's done, the words come late or not at all.
+
+:::caution[German and English, on a Mac with Apple silicon]
+For now, the preview works for dictations in German and English only. With **Language** on **Auto**, all your **Preferred Languages** have to be German or English. For any other language, the row says **Not yet for the language chosen here: German and English only so far.**, and the overlay shows no words; the dictation itself goes on as always. It also runs only on Macs with Apple silicon so far: elsewhere the row says **Not possible on this computer.**, and the switch can't be turned on.
+:::
 
 ## The first model, chosen during setup
 
