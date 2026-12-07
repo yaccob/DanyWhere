@@ -1,0 +1,122 @@
+name: "live host speech check (trial)"
+
+# A trial on the branch ci/live-host-speech-check, not part of any release: does danywhere-live-host, the helper of the
+# live preview (src-live-host/), recognize speech on Windows and Linux, does it keep up with a microphone, and on which
+# compute device? Each job builds the helper the way build.yml builds it for the packages (the same two scripts, the
+# Sharplight state src-live-host/sharplight.lock pins), downloads the preview's model and a public-domain recording and
+# sends the recording through the helper at a microphone's pace, once per provider
+# (scripts/ci/live-host-speech-check.py).
+#
+# This is the quick way: it builds the helper only, no package. The same check on the helper taken out of each built
+# package is part of build.yml's package audits, switched on with Build Test's input "live-host-speech-check".
+#
+# It runs on pushes of this branch that change its own files, uses no secret and no environment, and uploads only a
+# report of a few kilobytes per job: no package, no program, no model.
+on:
+  push:
+    branches: [ci/live-host-speech-check]
+    paths:
+      - ".github/workflows/live-host-speech-check.yml"
+      - "scripts/ci/live-host-speech-check.py"
+      - "scripts/ci/live-host-speech-fetch.sh"
+
+# The token only reads.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  speech:
+    name: ${{ matrix.rid }} on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The runners build.yml builds the packages on: the deb for x64 on Ubuntu 22.04, the AppImage and the rpm
+          # for x64 on 24.04.
+          - rid: linux-x64
+            runner: ubuntu-22.04
+          - rid: linux-x64
+            runner: ubuntu-24.04
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+          - rid: win-x64
+            runner: windows-latest
+          - rid: win-arm64
+            runner: windows-11-arm
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: src-live-host/global.json
+
+      # The Native AOT toolchain, and what the package jobs of build.yml have on Linux: the Vulkan loader and Mesa's
+      # software renderer (llvmpipe), which Sharplight lists as a Vulkan device where there is no graphics card.
+      - name: Install the Native AOT toolchain and Mesa's Vulkan drivers (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev libvulkan1 mesa-vulkan-drivers
+
+      # GitHub hands out another repository's artifact only to a signed-in caller; the job's own token is the only
+      # sign-in this workflow has.
+      - name: Fetch the Sharplight packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/sharplight-feed.sh prebuilt "$RUNNER_TEMP/sharplight-feed"
+
+      - name: Build danywhere-live-host
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          set -euo pipefail
+          version=$(awk '$1 == "version" { print $2 }' src-live-host/sharplight.lock)
+          bash scripts/ci/build-live-host.sh "$RID" "$RUNNER_TEMP/sharplight-feed" "$version" "$RUNNER_TEMP/danywhere-live-host"
+
+      - name: Download the preview's model and the recording
+        shell: bash
+        run: bash scripts/ci/live-host-speech-fetch.sh "$RUNNER_TEMP/live-host-speech"
+
+      # "auto" is what the app asks for: this system's GPU provider (Vulkan), and the CPU when that has no device
+      # or fails. "cpu" beside it shows what the CPU alone does where "auto" takes something else.
+      - name: Speech check
+        shell: bash
+        env:
+          LABEL: ${{ matrix.rid }} on ${{ matrix.runner }}, built here
+          REPORT: live-host-speech-report/${{ matrix.rid }}-${{ matrix.runner }}.json
+          EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+          PYTHONUTF8: "1"
+        run: |
+          set -euo pipefail
+          # On Windows "python3" can be the Store's stand-in, which runs nothing.
+          if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+          helper="$RUNNER_TEMP/danywhere-live-host/danywhere-live-host"
+          [ -f "$helper.exe" ] && helper="$helper.exe"
+          "$python" scripts/ci/live-host-speech-check.py \
+            --helper "$helper" \
+            --model "$RUNNER_TEMP/live-host-speech/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf" \
+            --wav "$RUNNER_TEMP/live-host-speech/jfk.wav" \
+            --providers auto,cpu --language en --expect "$EXPECT" \
+            --label "$LABEL" --work "$RUNNER_TEMP/live-host-speech/work" --report "$REPORT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: live-host-speech-${{ matrix.rid }}-${{ matrix.runner }}
+          path: live-host-speech-report/
+          if-no-files-found: ignore
+          retention-days: 14
