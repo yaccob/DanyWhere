@@ -136,16 +136,28 @@ pub fn begin_payload(request: &StreamRequest) -> Vec<u8> {
 }
 
 /// A run frame's payload: the length of its JSON object as a little-endian
-/// `i32`, the object (the run's number, which a process counts from 1, and
-/// the recording's language, when it has one), then `pcm` like an audio
-/// frame's.
+/// `i32`, the object, then `pcm` like an audio frame's. The object has the
+/// run's number, which a process counts from 1, and only what the run asks
+/// for beside it, so that a helper from before these wishes reads the
+/// request it always read: the recording's language, the word lists' terms
+/// as a list (the helper makes the model's prompt of them), `translate` and
+/// `retry` (a second try at what looks failed).
 pub fn run_payload(run: u64, request: &RunRequest, pcm: &[f32]) -> Vec<u8> {
-    let head = match &request.language {
-        Some(language) => serde_json::json!({ "run": run, "language": language }),
-        None => serde_json::json!({ "run": run }),
+    let mut asked = serde_json::Map::new();
+    asked.insert("run".to_string(), run.into());
+    if let Some(language) = &request.language {
+        asked.insert("language".to_string(), language.as_str().into());
     }
-    .to_string()
-    .into_bytes();
+    if !request.vocabulary.is_empty() {
+        asked.insert("vocabulary".to_string(), request.vocabulary.clone().into());
+    }
+    if request.translate {
+        asked.insert("translate".to_string(), true.into());
+    }
+    if request.retry_failed {
+        asked.insert("retry".to_string(), true.into());
+    }
+    let head = serde_json::Value::Object(asked).to_string().into_bytes();
     let mut payload = Vec::with_capacity(4 + head.len() + pcm.len() * 4);
     // The helper reads the length as an `i32`; the object is a few bytes.
     payload.extend_from_slice(&(head.len() as i32).to_le_bytes());
@@ -222,8 +234,10 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
             prepare_ms: number("prepare_ms"),
             live_ms: number("live_ms"),
             footprint_mb: number("footprint_mb"),
-            vocabulary: false,
-            translate: false,
+            // Only `true` is a promise: a helper from before these fields
+            // says nothing, and gets neither word lists nor a translation.
+            vocabulary: value.get("vocabulary").and_then(|v| v.as_bool()) == Some(true),
+            translate: value.get("translate").and_then(|v| v.as_bool()) == Some(true),
         },
         "update" => {
             let shown = text("text")?;

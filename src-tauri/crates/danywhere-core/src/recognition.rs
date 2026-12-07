@@ -3,7 +3,10 @@
 //! `danywhere_transcription::engine_supervisor`). With the setting
 //! `recognition_through_sharplight` the helper `danywhere-live-host` on
 //! Sharplight holds a dictation's model instead, where a row of
-//! [`SHARPLIGHT_RECOGNIZES`] says it is at least as good there.
+//! [`SHARPLIGHT_RECOGNIZES`] says it is at least as good there. Whisper has
+//! a setting of its own, `whisper_through_sharplight`
+//! ([`WHISPER_MODELS`]): Sharplight runs it with the same texts, its word
+//! lists as the prompt included, but more slowly on Apple's M1 to M4.
 //!
 //! This module decides ([`SharplightRecognition::engine_for`]), says why
 //! Sharplight can't take a model now ([`Unavailable`]) and holds the port
@@ -158,7 +161,12 @@ pub const WHISPER_ONLY_ON: Option<Computer> = None;
 /// [`Switch::Whisper`] for one of [`WHISPER_MODELS`]. `None`: no switch
 /// does, as for every file that isn't the catalog's.
 pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch> {
-    has_row(catalog_id, computer).then_some(Switch::Measured)
+    if has_row(catalog_id, computer) {
+        return Some(Switch::Measured);
+    }
+    let whisper = catalog_id.is_some_and(|id| WHISPER_MODELS.contains(&id));
+    let here = WHISPER_ONLY_ON.is_none_or(|only| only == computer);
+    (whisper && here).then_some(Switch::Whisper)
 }
 
 /// A model the helper is prepared for ahead of any dictation: a row's, on
@@ -197,8 +205,16 @@ pub fn models_to_prepare(computer: Computer) -> Vec<PreparedModel> {
 /// background while the setting `whisper_through_sharplight` is on; apart
 /// from [`models_to_prepare`], which waits for the other setting.
 pub fn whisper_to_prepare(computer: Computer) -> Vec<PreparedModel> {
-    let _ = computer;
-    Vec::new()
+    WHISPER_MODELS
+        .iter()
+        .filter(|model| switch_of(Some(model), computer) == Some(Switch::Whisper))
+        .filter_map(|model| {
+            Some(PreparedModel {
+                key: prepared_key(model),
+                model_id: crate::catalog::app_model_id(model)?,
+            })
+        })
+        .collect()
 }
 
 /// What decides the engine of one load.
@@ -359,18 +375,45 @@ impl SharplightRecognition {
     }
 
     /// Whether Sharplight takes the model at `model`, the catalog's
-    /// `catalog_id`, now; else why not. Cheap, and it starts nothing: every
-    /// load asks. In the order a user can do something about it: nothing
-    /// on another computer or build, another model, waiting for the
-    /// preparation.
+    /// `catalog_id`, now, were the setting `recognition_through_sharplight`
+    /// on ([`Self::ready_on`] with [`Switch::Measured`]); else why not.
     ///
-    /// `forced` (one run names its engine) leaves out the table and the
-    /// preparation: the run is there to measure what they don't admit yet.
+    /// `forced` (one run names its engine) leaves out the switches' models
+    /// and the preparation: the run is there to measure what they don't
+    /// admit yet.
     pub fn ready(
         &self,
         catalog_id: Option<&str>,
         model: &Path,
         forced: bool,
+    ) -> Result<(), Unavailable> {
+        let switches = (!forced).then_some(Switches::only(Switch::Measured));
+        self.ready_with(catalog_id, model, switches)
+    }
+
+    /// Whether Sharplight takes the model at `model`, the catalog's
+    /// `catalog_id`, now, were the setting `switch` on and no other; else
+    /// why not. For the row of that setting: a model that waits for the
+    /// other switch is another model here.
+    pub fn ready_on(
+        &self,
+        switch: Switch,
+        catalog_id: Option<&str>,
+        model: &Path,
+    ) -> Result<(), Unavailable> {
+        self.ready_with(catalog_id, model, Some(Switches::only(switch)))
+    }
+
+    /// Whether Sharplight takes the model now with the settings `switches`
+    /// on, or, without any (`None`), for a run that names its engine; else
+    /// why not. Cheap, and it starts nothing: every load asks. In the order
+    /// a user can do something about it: nothing on another computer or
+    /// build, another model, waiting for the preparation.
+    fn ready_with(
+        &self,
+        catalog_id: Option<&str>,
+        model: &Path,
+        switches: Option<Switches>,
     ) -> Result<(), Unavailable> {
         if !self.host.runs_here() {
             return Err(Unavailable::NotThisComputer);
@@ -378,8 +421,9 @@ impl SharplightRecognition {
         if !self.host.has_helper() {
             return Err(Unavailable::NoHelper);
         }
-        if !forced {
-            if !has_row(catalog_id, self.host.computer()) {
+        if let Some(switches) = switches {
+            let waits_for = switch_of(catalog_id, self.host.computer());
+            if !waits_for.is_some_and(|switch| switches.has(switch)) {
                 return Err(Unavailable::OtherModel);
             }
             if !self.host.prepared(model) {
@@ -392,26 +436,12 @@ impl SharplightRecognition {
         Ok(())
     }
 
-    /// Whether Sharplight takes the model at `model`, the catalog's
-    /// `catalog_id`, now, were the setting `switch` on and no other; else
-    /// why not, in [`Self::ready`]'s order. For the row of that setting: a
-    /// model that waits for the other switch is another model here.
-    pub fn ready_on(
-        &self,
-        switch: Switch,
-        catalog_id: Option<&str>,
-        model: &Path,
-    ) -> Result<(), Unavailable> {
-        let _ = switch;
-        self.ready(catalog_id, model, false)
-    }
-
     /// The engine that loads the model at `model`, the catalog's
     /// `catalog_id`. `pinned_device`: the load names its compute device
     /// (`--device-index`), which only the worker knows.
     ///
     /// Sharplight only where everything holds; whatever is missing leaves
-    /// the load as it was without the setting.
+    /// the load as it was without the settings.
     pub fn engine_for(
         &self,
         wish: Wish,
@@ -419,20 +449,18 @@ impl SharplightRecognition {
         model: &Path,
         pinned_device: bool,
     ) -> Engine {
-        let forced = match wish {
+        let switches = match wish {
             // A run that names the server and doesn't get it is the
             // worker's: it measures the server, not Sharplight.
-            Wish::Settings(Switches {
-                measured: false, ..
-            })
-            | Wish::Forced(Engine::Worker | Engine::Server) => return Engine::Worker,
-            Wish::Settings(_) => false,
-            Wish::Forced(Engine::Sharplight) => true,
+            Wish::Forced(Engine::Worker | Engine::Server) => return Engine::Worker,
+            Wish::Forced(Engine::Sharplight) => None,
+            Wish::Settings(switches) if switches == Switches::default() => return Engine::Worker,
+            Wish::Settings(switches) => Some(switches),
         };
         if pinned_device {
             return Engine::Worker;
         }
-        match self.ready(catalog_id, model, forced) {
+        match self.ready_with(catalog_id, model, switches) {
             Ok(()) => Engine::Sharplight,
             Err(_) => Engine::Worker,
         }

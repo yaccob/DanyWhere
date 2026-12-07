@@ -15,6 +15,11 @@
 //!   lost.
 //! - **A cancel is no failure.** It ends the helper's process as it ends the
 //!   worker, the run reports that it was cancelled, and nothing runs it again.
+//! - **Whisper keeps what the worker gives it.** Its runs in the helper carry
+//!   the word lists (the helper makes the model's prompt of them), the wish
+//!   to translate where the model does, and a second try at what looks
+//!   failed, as whisper.cpp decodes out of the box. Only where the helper
+//!   says it passes these on: an older helper gets a run's language alone.
 //! - **A server set in the settings comes first.** A DanyWhere server that
 //!   offers the model holds it (`danywhere_core::speech_server`), and this
 //!   computer loads nothing. A server that doesn't answer when the model is
@@ -44,7 +49,7 @@ use danywhere_core::speech_server::ServerRecognition;
 use log::{info, warn};
 use serde::Serialize;
 use specta::Type;
-use transcribe_cpp::{Backend, Capabilities, RunOptions, Transcript};
+use transcribe_cpp::{Backend, Capabilities, RunOptions, Task, Transcript};
 
 use super::TranscriptionManager;
 use crate::engine_supervisor::{
@@ -558,7 +563,16 @@ impl TranscriptionManager {
         } else {
             let request = RunRequest {
                 language: run.language.clone(),
-                ..Default::default()
+                // Empty unless the model reads as taking them, and
+                // translating only where it reads as doing that
+                // (`sharplight_info`): the run was set up from what it reads
+                // as.
+                vocabulary: run.vocabulary.clone(),
+                translate: matches!(run.task, Task::Translate),
+                // Whisper answers audio without speech with a loop of one
+                // word now and then; whisper.cpp decodes such a window
+                // again out of the box, Sharplight only when asked.
+                retry_failed: held.info.arch == WHISPER,
             };
             let limit = run_deadline(held.info.on_gpu, pcm.len());
             match recognition.engine().run(&pcm, &request, limit) {
@@ -661,32 +675,44 @@ impl TranscriptionManager {
     }
 }
 
+/// The catalog's family of the models Sharplight decodes with a prompt (the
+/// word lists) and, as whisper.cpp does out of the box, with a second try
+/// at what looks failed.
+const WHISPER: &str = "whisper";
+
 /// What a model reads as while a DanyWhere server holds it: as while
 /// Sharplight holds it ([`sharplight_info`]), which runs it there, with the
-/// server's name as its device.
+/// server's name as its device. Never as taking a word list or translating,
+/// whatever the server says of its load: the protocol with a server gives a
+/// run its language and nothing else.
 fn server_info(catalog_id: &str, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
-    LoadedInfo {
-        backend: "server".to_string(),
-        ..sharplight_info(Some(catalog_id), model, loaded)
-    }
+    let mut info = sharplight_info(Some(catalog_id), model, loaded);
+    info.backend = "server".to_string();
+    info.supports_vocabulary = false;
+    info.capabilities.supports_translate = false;
+    info
 }
 
 /// What a model reads as while the helper holds it: what the models'
 /// registry says of it (`model`), on what the helper loaded it (`loaded`).
 ///
 /// Never as streaming, whatever the registry says: a stream would go to the
-/// worker, which holds nothing. Nor as taking a word list or translating:
-/// the helper's run takes a language and nothing else.
+/// worker, which holds nothing. As taking the word lists only where the
+/// helper says it passes them on and the model is one that decodes with a
+/// prompt ([`WHISPER`]); as translating only where the registry says the
+/// model translates and the helper says so too. The registry and the helper
+/// have to agree: a helper from before it said either gets neither, and one
+/// that says too much gives a model nothing the app doesn't know of it.
 fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
+    // From the catalog: its family as the architecture, as the worker
+    // reports it, and its id as the variant. The worker reads the variant
+    // from the file and may name it otherwise (Parakeet Ultra:
+    // `tdt-0.6b-ultra`); only a log line shows the two.
+    let arch = catalog_id
+        .and_then(danywhere_core::catalog::architecture)
+        .unwrap_or_default();
     LoadedInfo {
-        // From the catalog: its family as the architecture, as the worker
-        // reports it, and its id as the variant. The worker reads the
-        // variant from the file and may name it otherwise (Parakeet Ultra:
-        // `tdt-0.6b-ultra`); only a log line shows the two.
-        arch: catalog_id
-            .and_then(danywhere_core::catalog::architecture)
-            .unwrap_or_default()
-            .to_string(),
+        arch: arch.to_string(),
         variant: catalog_id.unwrap_or_default().to_string(),
         backend: format!("sharplight-{}", loaded.provider),
         device: loaded.device.clone(),
@@ -697,7 +723,7 @@ fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded)
             translate_target_languages: Vec::new(),
             max_timestamp_kind: Default::default(),
             supports_language_detect: model.supports_language_detection,
-            supports_translate: false,
+            supports_translate: model.supports_translation && loaded.translates,
             supports_streaming: false,
             supports_spec_decode: false,
             max_audio_ms: 0,
@@ -705,7 +731,7 @@ fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded)
         supports_initial_prompt: false,
         // Long audio is cut at pauses into pieces the helper takes whole.
         supports_long_form: false,
-        supports_vocabulary: false,
+        supports_vocabulary: loaded.takes_vocabulary && arch == WHISPER,
     }
 }
 
@@ -1647,45 +1673,52 @@ mod tests {
     }
 
     #[test]
-    fn whisper_translates_through_sharplight_where_the_helper_says_the_model_does() {
-        // Whisper small translates, and the user asked for English.
-        let mut settings = settings_with_words(SMALL);
-        settings.translate_to_english = true;
-        let test = setup_with(settings.clone());
-        test.runs.answer_load(Ok(loaded_by_todays_helper(true)));
-        test.manager.force_engine(Some(Engine::Sharplight));
-        test.manager.load_model(&id(SMALL)).unwrap();
-        assert!(
-            test.manager
+    fn whisper_translates_through_sharplight_only_where_the_app_and_the_helper_both_say_so() {
+        // The user asked for English. What a run is sent, for the model
+        // whose id begins with `prefix` and a helper that says the model
+        // translates or doesn't; and what the model reads as.
+        let asked = |prefix: &str, helper_says: bool| {
+            let mut settings = settings_with_words(prefix);
+            settings.translate_to_english = true;
+            let test = setup_with(settings);
+            test.runs
+                .answer_load(Ok(loaded_by_todays_helper(helper_says)));
+            test.manager.force_engine(Some(Engine::Sharplight));
+            test.manager.load_model(&id(prefix)).unwrap();
+            let reads_as = test
+                .manager
                 .loaded_info()
                 .unwrap()
                 .capabilities
-                .supports_translate
-        );
-        test.dictate(2).unwrap();
-        let runs = test.runs.runs();
-        assert_eq!(runs.len(), 1);
-        assert!(runs[0].1.translate, "{:?}", runs[0].1);
-        assert_eq!(runs[0].1.language.as_deref(), Some("de"));
+                .supports_translate;
+            test.dictate(2).unwrap();
+            let runs = test.runs.runs();
+            assert_eq!(runs.len(), 1);
+            assert_eq!(runs[0].1.language.as_deref(), Some("de"));
+            (reads_as, runs[0].1.translate)
+        };
 
-        // Whisper large-v3-turbo doesn't: the wish stays here, as with the
-        // worker.
-        settings.selected_model = id(TURBO);
-        let test = setup_with(settings);
-        test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
-        test.manager.force_engine(Some(Engine::Sharplight));
-        test.manager.load_model(&id(TURBO)).unwrap();
-        test.dictate(2).unwrap();
-        let runs = test.runs.runs();
-        assert_eq!(runs.len(), 1);
-        assert!(!runs[0].1.translate, "{:?}", runs[0].1);
+        // Whisper small translates, by the app's list of models and by the
+        // helper.
+        assert_eq!(asked(SMALL, true), (true, true));
+        // A helper that doesn't pass the wish on isn't asked.
+        assert_eq!(asked(SMALL, false), (false, false));
+        // Whisper large-v3-turbo doesn't translate, by the app's list: the
+        // wish stays here as with the worker, even if a helper wrongly says
+        // the model does. Sharplight would refuse such a run.
+        assert_eq!(asked(TURBO, false), (false, false));
+        assert_eq!(asked(TURBO, true), (false, false));
     }
 
     #[test]
     fn the_tables_model_gets_no_word_lists_whatever_the_helper_says() {
-        // Parakeet takes no prompt: its runs stay what they were.
+        // Parakeet takes no prompt and doesn't translate: its runs stay what
+        // they were, although today's helper says of every load that it
+        // passes word lists on, and even if a helper wrongly said that the
+        // model translates.
         let mut settings = settings_with_words(ULTRA);
         settings.recognition_through_sharplight = true;
+        settings.translate_to_english = true;
         let test = setup_with(settings);
         test.runs.answer_load(Ok(loaded_by_todays_helper(true)));
         test.manager.load_model(&id(ULTRA)).unwrap();
