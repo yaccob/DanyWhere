@@ -224,7 +224,8 @@ internal static class Program
 
             try
             {
-                foreach (var info in DevicePreference.Order(provider.GetDevices()))
+                var devices = DevicePreference.Order(provider.GetDevices());
+                foreach (var info in DeviceChoice.Candidates(wanted, name, devices, device => device.Kind == DeviceKind.Cpu))
                 {
                     var started = Clock.Elapsed;
                     var device = provider.OpenDevice(info);
