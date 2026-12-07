@@ -834,6 +834,24 @@
         "noHelper": "Denne version af DanyWhere har ikke noget Sharplight-hjælpeprogram til transskription.",
         "failing": "Sharplight bliver ved med at fejle her. Indtil DanyWhere genstartes, transskriberer transcribe.cpp."
       },
+      "danywhereServer": {
+        "title": "DanyWhere-server",
+        "description": "En DanyWhere-server transskriberer i stedet for denne computer og viser ordene, mens du dikterer, med de talemodeller, den tilbyder. Svarer den ikke, gør denne computer det som hidtil, og en meddelelse siger det. Lad adressen stå tom for ikke at bruge nogen server.",
+        "address": "Adresse",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "Adgangsnøgle",
+        "connecting": "Opretter forbindelse …",
+        "connected": "Forbundet med {{server}} (version {{version}}).",
+        "offersPreview": "Den viser ordene, mens du dikterer.",
+        "offersText": "Den transskriberer med: {{models}}.",
+        "offersNothing": "Den tilbyder ingen talemodel.",
+        "unreachable": "Serveren svarer ikke. DanyWhere bliver ved med at prøve; indtil da transskriberer denne computer.",
+        "unknownKey": "Serveren kender ikke denne adgangsnøgle.",
+        "tooManySessions": "Denne adgangsnøgle har for mange åbne forbindelser på serveren.",
+        "otherVersion": "Serveren taler en anden version end denne DanyWhere.",
+        "invalidAddress": "Dette er ikke en adresse. Den ser ud som ws://server:8443 eller wss://server.",
+        "notAServer": "Noget svarer på denne adresse, men det er ikke en DanyWhere-server."
+      },
       "startHidden": {
         "label": "Start skjult",
         "description": "Vis på meddelelsesområdet uden at åbne vinduet."

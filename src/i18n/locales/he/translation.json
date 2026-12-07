@@ -834,6 +834,24 @@
         "noHelper": "גרסה זו של DanyWhere אינה כוללת תוכנית עזר של Sharplight לתמלול.",
         "failing": "Sharplight נכשל כאן שוב ושוב. עד להפעלה מחדש של DanyWhere, transcribe.cpp מתמלל."
       },
+      "danywhereServer": {
+        "title": "שרת DanyWhere",
+        "description": "שרת DanyWhere מתמלל במקום המחשב הזה ומציג את המילים בזמן ההכתבה, באמצעות מודלי הדיבור שהוא מציע. אם הוא לא עונה, המחשב הזה עושה זאת כמו עד כה, והודעה מציינת זאת. כדי לא להשתמש בשרת, יש להשאיר את הכתובת ריקה.",
+        "address": "כתובת",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "מפתח גישה",
+        "connecting": "מתחבר …",
+        "connected": "מחובר ל-{{server}} (גרסה {{version}}).",
+        "offersPreview": "הוא מציג את המילים בזמן ההכתבה.",
+        "offersText": "הוא מתמלל באמצעות: {{models}}.",
+        "offersNothing": "הוא לא מציע אף מודל דיבור.",
+        "unreachable": "השרת לא עונה. DanyWhere ממשיך לנסות; עד אז המחשב הזה מתמלל.",
+        "unknownKey": "השרת לא מכיר את מפתח הגישה הזה.",
+        "tooManySessions": "למפתח הגישה הזה יש יותר מדי חיבורים פתוחים בשרת.",
+        "otherVersion": "השרת מדבר בגרסה אחרת מזו של ה-DanyWhere הזה.",
+        "invalidAddress": "זו אינה כתובת. כתובת נראית כך: ws://server:8443 או wss://server.",
+        "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת DanyWhere."
+      },
       "startHidden": {
         "label": "התחל מוסתר",
         "description": "הפעל לתוך מגש המערכת בלי לפתוח את החלון."

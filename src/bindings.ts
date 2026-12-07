@@ -1026,6 +1026,40 @@ async changeRecognitionThroughSharplightSetting(enabled: boolean) : Promise<Resu
 async getRecognitionState() : Promise<RecognitionState> {
     return await TAURI_INVOKE("get_recognition_state");
 },
+/**
+ * DanyWhere: the address of the DanyWhere server the app holds a session
+ * with (`danywhere_core::speech_server`), the application's, on the Debug
+ * page; empty, as it comes: none, and nothing changes. The link dials the
+ * new address at once, and the model in use is loaded again at its next
+ * use, by whoever holds it then.
+ */
+async changeServerAddressSetting(address: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_address_setting", { address }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: the app's access key for that server; the link dials again
+ * with it at once.
+ */
+async changeServerAccessKeySetting(key: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_access_key_setting", { key }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: what the row of those settings says: where the link to the
+ * server stands and what the server offers.
+ */
+async getServerState() : Promise<ServerState> {
+    return await TAURI_INVOKE("get_server_state");
+},
 async changeVadBackendSetting(backend: VadBackend) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_vad_backend_setting", { backend }) };
@@ -2272,7 +2306,18 @@ transcribe_gpu_device?: string | null;
  * transcription worker does everywhere else, and wherever the helper
  * fails. Off, as it comes: every model runs in the worker.
  */
-recognition_through_sharplight?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+recognition_through_sharplight?: boolean; 
+/**
+ * DanyWhere: the address of the DanyWhere server that recognizes speech
+ * instead of this computer where it offers the models (`speech_server`):
+ * `ws://host:port` or `wss://host:port`. Empty, as it comes: no server,
+ * and nothing changes.
+ */
+server_address?: string; 
+/**
+ * DanyWhere: the app's access key for that server (`speech_server`).
+ */
+server_access_key?: Secret; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Experimental detector implementation. Silero remains the stable default.
  */
@@ -4091,6 +4136,12 @@ export type Scope =
  * The profile with this id.
  */
 { kind: "profile"; id: string }
+/**
+ * DanyWhere: one secret among the settings, such as the access key of a
+ * DanyWhere server. Stored and sent to the frontend as the string it is;
+ * whatever prints the settings shows only whether it is set.
+ */
+export type Secret = string
 export type SecretMap = Partial<{ [key in string]: string }>
 /**
  * A text that stays out of the debug output (this installation's id at
@@ -4158,6 +4209,67 @@ user: string;
  * The earlier entries that went along as context; empty without.
  */
 context_entry_ids?: number[] }
+/**
+ * What the settings say of the DanyWhere server.
+ */
+export type ServerState = { status: ServerStatus; 
+/**
+ * The server's name, as its operator set it; `None` without a session.
+ */
+server: string | null; 
+/**
+ * The server's build; `None` without a session.
+ */
+version: string | null; 
+/**
+ * The models the server shows a recording's words with, by their ids in
+ * the catalog.
+ */
+live_models: string[]; 
+/**
+ * The models the server writes text with, by their ids in the catalog.
+ */
+text_models: string[] }
+/**
+ * Where the link to the DanyWhere server stands, for the settings to say.
+ */
+export type ServerStatus = 
+/**
+ * No server is set.
+ */
+"off" | 
+/**
+ * The first connection to the server set is being made.
+ */
+"connecting" | 
+/**
+ * A session is open.
+ */
+"connected" | 
+/**
+ * Nothing answers at the address; the link tries again.
+ */
+"unreachable" | 
+/**
+ * The server doesn't know the access key.
+ */
+"unknown_key" | 
+/**
+ * The access key has as many sessions open as it may have.
+ */
+"too_many_sessions" | 
+/**
+ * The server speaks no version of the protocol this app speaks.
+ */
+"other_version" | 
+/**
+ * The address is none, or the key can't be sent as one.
+ */
+"invalid_address" | 
+/**
+ * Something answers at the address that is no DanyWhere server.
+ */
+"not_a_server"
 /**
  * The answers so far, in the names of `questions.ts` (snake_case there too).
  */

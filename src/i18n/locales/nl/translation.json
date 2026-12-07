@@ -834,6 +834,24 @@
         "noHelper": "Deze build van DanyWhere bevat geen Sharplight-hulpprogramma voor transcriptie.",
         "failing": "Sharplight blijft hier mislukken. Tot DanyWhere opnieuw wordt gestart, transcribeert transcribe.cpp."
       },
+      "danywhereServer": {
+        "title": "DanyWhere-server",
+        "description": "Een DanyWhere-server transcribeert in plaats van deze computer en toont de woorden terwijl je dicteert, met de spraakmodellen die hij aanbiedt. Antwoordt hij niet, dan doet deze computer het zoals voorheen, en een melding zegt dat. Laat het adres leeg om geen server te gebruiken.",
+        "address": "Adres",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "Toegangssleutel",
+        "connecting": "Bezig met verbinden …",
+        "connected": "Verbonden met {{server}} (versie {{version}}).",
+        "offersPreview": "Hij toont de woorden terwijl je dicteert.",
+        "offersText": "Hij transcribeert met: {{models}}.",
+        "offersNothing": "Hij biedt geen spraakmodel aan.",
+        "unreachable": "De server antwoordt niet. DanyWhere blijft het proberen; tot die tijd transcribeert deze computer.",
+        "unknownKey": "De server kent deze toegangssleutel niet.",
+        "tooManySessions": "Deze toegangssleutel heeft te veel verbindingen open op de server.",
+        "otherVersion": "De server spreekt een andere versie dan deze DanyWhere.",
+        "invalidAddress": "Dit is geen adres. Het ziet eruit als ws://server:8443 of wss://server.",
+        "notAServer": "Op dit adres antwoordt iets, maar het is geen DanyWhere-server."
+      },
       "startHidden": {
         "label": "Geminimaliseerd opstarten",
         "description": "Start op de achtergrond in het systeemvak zonder het hoofdvenster te openen."

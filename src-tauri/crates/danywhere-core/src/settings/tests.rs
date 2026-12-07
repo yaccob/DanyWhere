@@ -1413,6 +1413,54 @@ fn secret_map_debug_redacts_values() {
 }
 
 #[test]
+fn a_secret_is_stored_as_its_string_and_never_printed() {
+    let secret = Secret::new("annas-key");
+    assert_eq!(secret.expose(), "annas-key");
+    assert!(!secret.is_empty());
+    assert_eq!(serde_json::to_value(&secret).unwrap(), "annas-key");
+    assert_eq!(
+        serde_json::from_str::<Secret>("\"annas-key\"").unwrap(),
+        secret
+    );
+    let out = format!("{secret:?}");
+    assert!(!out.contains("annas"), "{out}");
+    assert!(out.contains("[REDACTED]"), "{out}");
+    // One that isn't set says so: nothing is hidden there.
+    assert!(Secret::default().is_empty());
+    assert_eq!(format!("{:?}", Secret::default()), "\"\"");
+}
+
+#[test]
+fn no_server_is_set_as_the_settings_come_and_in_settings_from_before_there_were_servers() {
+    // DanyWhere: `speech_server`. Empty means that nothing changes.
+    let settings = get_default_settings();
+    assert_eq!(settings.server_address, "");
+    assert!(settings.server_access_key.is_empty());
+
+    let mut stored = serde_json::to_value(&settings).unwrap();
+    let fields = stored.as_object_mut().unwrap();
+    assert!(fields.remove("server_address").is_some());
+    assert!(fields.remove("server_access_key").is_some());
+    let older: AppSettings = serde_json::from_value(stored).unwrap();
+    assert_eq!(older.server_address, "");
+    assert!(older.server_access_key.is_empty());
+}
+
+#[test]
+fn a_servers_access_key_stays_out_of_the_settings_dump() {
+    // DanyWhere: the settings are logged whole at debug level.
+    let mut settings = get_default_settings();
+    settings.server_address = "wss://server.example:8443".to_string();
+    settings.server_access_key = Secret::new("annas-key-0123456789");
+    let out = format!("{settings:?}");
+    assert!(!out.contains("annas-key"), "the key is in the dump");
+    assert!(out.contains("server.example"), "the address is no secret");
+    // The file and the frontend get the key itself.
+    let stored = serde_json::to_value(&settings).unwrap();
+    assert_eq!(stored["server_access_key"], "annas-key-0123456789");
+}
+
+#[test]
 fn a_profiles_api_key_stays_out_of_the_settings_dump() {
     // DanyWhere: load_or_create_app_settings logs the whole settings at
     // debug level. Besides the defaults' keys (debug_output_redacts_api_keys)

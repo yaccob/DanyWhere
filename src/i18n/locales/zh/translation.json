@@ -834,6 +834,24 @@
         "noHelper": "此版本的 DanyWhere 不包含用于转录的 Sharplight 辅助程序。",
         "failing": "Sharplight 在这里反复失败。在重新启动 DanyWhere 之前，由 transcribe.cpp 转录。"
       },
+      "danywhereServer": {
+        "title": "DanyWhere 服务器",
+        "description": "由 DanyWhere 服务器代替这台电脑转录，并在您听写时显示文字，使用的是服务器提供的语音模型。服务器没有响应时，仍由这台电脑照常处理，并有通知提示。地址留空即不使用服务器。",
+        "address": "地址",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "访问密钥",
+        "connecting": "正在连接 …",
+        "connected": "已连接到 {{server}}（版本 {{version}}）。",
+        "offersPreview": "它会在您听写时显示文字。",
+        "offersText": "它用以下模型转录：{{models}}。",
+        "offersNothing": "它没有提供任何语音模型。",
+        "unreachable": "服务器没有响应。DanyWhere 会继续尝试；在此之前由这台电脑转录。",
+        "unknownKey": "服务器不认识这个访问密钥。",
+        "tooManySessions": "这个访问密钥在服务器上打开的连接太多。",
+        "otherVersion": "服务器使用的版本与这个 DanyWhere 不同。",
+        "invalidAddress": "这不是地址。地址的格式类似 ws://server:8443 或 wss://server。",
+        "notAServer": "这个地址有程序响应，但它不是 DanyWhere 服务器。"
+      },
       "startHidden": {
         "label": "隐藏启动",
         "description": "启动到系统托盘而不打开窗口。"

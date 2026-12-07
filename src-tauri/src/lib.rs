@@ -115,6 +115,15 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // model where it offers that; without a server set it dials nothing and
     // everything is this computer's.
     let server = app_managers::server_client();
+    {
+        let stored = danywhere_core::settings::load(&*settings);
+        server.set_target(
+            danywhere_transcription::server_client::Target::from_settings(
+                &stored.server_address,
+                stored.server_access_key.expose(),
+            ),
+        );
+    }
     transcription_host.server = Some(app_managers::server_recognition(&server));
     let (preview, preview_preparation) =
         app_managers::live_preview(&speech_helper, &model_manager, &server);
@@ -604,6 +613,9 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_live_preview_model_id,
             commands::transcription_settings::change_recognition_through_sharplight_setting,
             commands::transcription_settings::get_recognition_state,
+            commands::transcription_settings::change_server_address_setting,
+            commands::transcription_settings::change_server_access_key_setting,
+            commands::transcription_settings::get_server_state,
             commands::transcription_settings::change_vad_backend_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
             commands::transcription_settings::change_word_list_llm_check_setting,

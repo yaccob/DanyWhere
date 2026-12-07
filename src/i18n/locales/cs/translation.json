@@ -834,6 +834,24 @@
         "noHelper": "Toto sestavení DanyWhere neobsahuje pomocný program Sharplight pro přepis.",
         "failing": "Sharplight zde opakovaně selhává. Do restartu DanyWhere přepisuje transcribe.cpp."
       },
+      "danywhereServer": {
+        "title": "Server DanyWhere",
+        "description": "Server DanyWhere přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní. Chcete-li žádný server nepoužívat, nechte adresu prázdnou.",
+        "address": "Adresa",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "Přístupový klíč",
+        "connecting": "Připojování …",
+        "connected": "Připojeno: {{server}} (verze {{version}}).",
+        "offersPreview": "Zobrazuje slova už během diktování.",
+        "offersText": "Přepisuje pomocí: {{models}}.",
+        "offersNothing": "Nenabízí žádný model řeči.",
+        "unreachable": "Server neodpovídá. DanyWhere to zkouší dál; do té doby přepisuje tento počítač.",
+        "unknownKey": "Server tento přístupový klíč nezná.",
+        "tooManySessions": "S tímto přístupovým klíčem je na serveru otevřeno příliš mnoho připojení.",
+        "otherVersion": "Server používá jinou verzi než tento DanyWhere.",
+        "invalidAddress": "Toto není adresa. Adresa vypadá jako ws://server:8443 nebo wss://server.",
+        "notAServer": "Na této adrese něco odpovídá, ale není to server DanyWhere."
+      },
       "startHidden": {
         "label": "Spouštět skrytě",
         "description": "Spustit do systémové lišty bez otevření okna."

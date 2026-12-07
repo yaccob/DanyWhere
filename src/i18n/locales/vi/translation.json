@@ -834,6 +834,24 @@
         "noHelper": "Bản dựng DanyWhere này không có chương trình trợ giúp Sharplight cho việc chuyển đổi giọng nói.",
         "failing": "Sharplight liên tục gặp lỗi ở đây. Cho đến khi DanyWhere khởi động lại, transcribe.cpp sẽ chuyển đổi giọng nói."
       },
+      "danywhereServer": {
+        "title": "Máy chủ DanyWhere",
+        "description": "Một máy chủ DanyWhere chuyển đổi giọng nói thay cho máy tính này và hiển thị lời bạn nói trong khi bạn đọc, bằng các mô hình giọng nói mà nó cung cấp. Khi máy chủ không trả lời, máy tính này sẽ làm như trước và một thông báo sẽ cho biết điều đó. Để trống địa chỉ nếu không muốn dùng máy chủ.",
+        "address": "Địa chỉ",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "Khóa truy cập",
+        "connecting": "Đang kết nối …",
+        "connected": "Đã kết nối với {{server}} (phiên bản {{version}}).",
+        "offersPreview": "Máy chủ hiển thị lời bạn nói trong khi bạn đọc.",
+        "offersText": "Máy chủ chuyển đổi giọng nói bằng: {{models}}.",
+        "offersNothing": "Máy chủ không cung cấp mô hình giọng nói nào.",
+        "unreachable": "Máy chủ không trả lời. DanyWhere vẫn tiếp tục thử; cho đến lúc đó máy tính này chuyển đổi giọng nói.",
+        "unknownKey": "Máy chủ không nhận ra khóa truy cập này.",
+        "tooManySessions": "Khóa truy cập này đang có quá nhiều kết nối mở trên máy chủ.",
+        "otherVersion": "Máy chủ dùng một phiên bản khác với DanyWhere này.",
+        "invalidAddress": "Đây không phải là địa chỉ. Địa chỉ có dạng ws://server:8443 hoặc wss://server.",
+        "notAServer": "Có thứ gì đó trả lời ở địa chỉ này, nhưng đó không phải là máy chủ DanyWhere."
+      },
       "startHidden": {
         "label": "Khởi động ẩn",
         "description": "Khởi động vào khay hệ thống mà không mở cửa sổ."

@@ -148,8 +148,12 @@ impl PreviewEngine for PreviewThroughServer {
         // between the question and the stream).
         let text = Arc::new(Mutex::new(text));
         if let Some(stream) = begin_in_server(self.server.as_ref(), language, Arc::clone(&text)) {
+            log::info!("Live preview: the DanyWhere server shows this dictation's words");
             return Some(stream);
         }
+        log::info!(
+            "Live preview: the DanyWhere server began no stream; this computer's preview is asked"
+        );
         self.own.begin(
             language,
             Box::new(move |committed, tentative| {

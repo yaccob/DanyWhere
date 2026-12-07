@@ -834,6 +834,24 @@
         "noHelper": "Ta kompilacja DanyWhere nie zawiera programu pomocniczego Sharplight do transkrypcji.",
         "failing": "Sharplight wciąż tu zawodzi. Do ponownego uruchomienia DanyWhere transkrybuje transcribe.cpp."
       },
+      "danywhereServer": {
+        "title": "Serwer DanyWhere",
+        "description": "Serwer DanyWhere transkrybuje zamiast tego komputera i pokazuje słowa już podczas dyktowania, za pomocą modeli mowy, które oferuje. Gdy nie odpowiada, robi to ten komputer jak dotąd, a powiadomienie o tym informuje. Zostaw adres pusty, aby nie używać serwera.",
+        "address": "Adres",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "Klucz dostępu",
+        "connecting": "Łączenie …",
+        "connected": "Połączono z {{server}} (wersja {{version}}).",
+        "offersPreview": "Pokazuje słowa już podczas dyktowania.",
+        "offersText": "Transkrybuje za pomocą: {{models}}.",
+        "offersNothing": "Nie oferuje żadnego modelu mowy.",
+        "unreachable": "Serwer nie odpowiada. DanyWhere próbuje dalej; do tego czasu transkrybuje ten komputer.",
+        "unknownKey": "Serwer nie zna tego klucza dostępu.",
+        "tooManySessions": "Ten klucz dostępu ma na serwerze zbyt wiele otwartych połączeń.",
+        "otherVersion": "Serwer używa innej wersji niż ten DanyWhere.",
+        "invalidAddress": "To nie jest adres. Adres wygląda tak: ws://server:8443 lub wss://server.",
+        "notAServer": "Pod tym adresem coś odpowiada, ale nie jest to serwer DanyWhere."
+      },
       "startHidden": {
         "label": "Uruchom ukryty",
         "description": "Uruchom w zasobniku systemowym bez otwierania okna."

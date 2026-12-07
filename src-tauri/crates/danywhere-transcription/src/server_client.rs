@@ -32,12 +32,14 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use danywhere_core::server_protocol::{
-    audio_message, AudioHead, AudioKind, Limits, OfferedModel, OpId,
+    audio_message, AudioHead, AudioKind, Limits, OfferedModel, OpId, Refused,
 };
 use danywhere_core::speech_engine::{
     Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink,
 };
 use danywhere_core::speech_server::{offers_live, ServerLink};
+use serde::Serialize;
+use specta::Type;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
 use tokio::sync::watch;
 
@@ -71,6 +73,83 @@ pub enum LinkState {
     Connected(Hello),
     /// No session is open, and the link tries again.
     Down(Down),
+}
+
+/// Where the link to the DanyWhere server stands, for the settings to say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ServerStatus {
+    /// No server is set.
+    Off,
+    /// The first connection to the server set is being made.
+    Connecting,
+    /// A session is open.
+    Connected,
+    /// Nothing answers at the address; the link tries again.
+    Unreachable,
+    /// The server doesn't know the access key.
+    UnknownKey,
+    /// The access key has as many sessions open as it may have.
+    TooManySessions,
+    /// The server speaks no version of the protocol this app speaks.
+    OtherVersion,
+    /// The address is none, or the key can't be sent as one.
+    InvalidAddress,
+    /// Something answers at the address that is no DanyWhere server.
+    NotAServer,
+}
+
+/// What the settings say of the DanyWhere server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct ServerState {
+    pub status: ServerStatus,
+    /// The server's name, as its operator set it; `None` without a session.
+    pub server: Option<String>,
+    /// The server's build; `None` without a session.
+    pub version: Option<String>,
+    /// The models the server shows a recording's words with, by their ids in
+    /// the catalog.
+    pub live_models: Vec<String>,
+    /// The models the server writes text with, by their ids in the catalog.
+    pub text_models: Vec<String>,
+}
+
+impl ServerState {
+    /// What the settings say while the link stands at `state`.
+    pub fn of(state: &LinkState) -> Self {
+        let status = match state {
+            LinkState::Off => ServerStatus::Off,
+            LinkState::Connecting => ServerStatus::Connecting,
+            LinkState::Connected(_) => ServerStatus::Connected,
+            LinkState::Down(Down::Unreachable) => ServerStatus::Unreachable,
+            LinkState::Down(Down::Refused(Refused::Unauthorized)) => ServerStatus::UnknownKey,
+            LinkState::Down(Down::Refused(Refused::TooManySessions)) => {
+                ServerStatus::TooManySessions
+            }
+            LinkState::Down(Down::Refused(Refused::NoCommonVersion)) => ServerStatus::OtherVersion,
+            LinkState::Down(Down::Invalid) => ServerStatus::InvalidAddress,
+            LinkState::Down(Down::NotAServer) => ServerStatus::NotAServer,
+        };
+        let hello = match state {
+            LinkState::Connected(hello) => Some(hello),
+            _ => None,
+        };
+        let models = |offered: fn(&OfferedModel) -> bool| -> Vec<String> {
+            hello
+                .into_iter()
+                .flat_map(|hello| hello.models.iter())
+                .filter(|model| offered(model))
+                .map(|model| model.id.clone())
+                .collect()
+        };
+        Self {
+            status,
+            server: hello.map(|hello| hello.server.clone()),
+            version: hello.map(|hello| hello.version.clone()),
+            live_models: models(|model| model.live),
+            text_models: models(|model| model.whole),
+        }
+    }
 }
 
 /// The link's state and how its attempts went.
@@ -124,6 +203,11 @@ impl ServerClient {
     /// none: a session that is open ends.
     pub fn set_target(&self, target: Option<Target>) {
         let _ = self.0.commands.send(Command::Target(target));
+    }
+
+    /// What the settings say of the server now.
+    pub fn settings_state(&self) -> ServerState {
+        ServerState::of(&self.state())
     }
 
     /// Where the link stands now.
@@ -676,6 +760,111 @@ mod tests {
             took >= Duration::from_millis(1800) && took <= Duration::from_secs(3),
             "{took:?}"
         );
+    }
+
+    #[test]
+    fn the_settings_are_told_where_the_link_stands_and_what_the_server_offers() {
+        let nothing = |status| ServerState {
+            status,
+            server: None,
+            version: None,
+            live_models: Vec::new(),
+            text_models: Vec::new(),
+        };
+        assert_eq!(ServerState::of(&LinkState::Off), nothing(ServerStatus::Off));
+        assert_eq!(
+            ServerState::of(&LinkState::Connecting),
+            nothing(ServerStatus::Connecting)
+        );
+        for (down, status) in [
+            (Down::Unreachable, ServerStatus::Unreachable),
+            (
+                Down::Refused(Refused::Unauthorized),
+                ServerStatus::UnknownKey,
+            ),
+            (
+                Down::Refused(Refused::TooManySessions),
+                ServerStatus::TooManySessions,
+            ),
+            (
+                Down::Refused(Refused::NoCommonVersion),
+                ServerStatus::OtherVersion,
+            ),
+            (Down::Invalid, ServerStatus::InvalidAddress),
+            (Down::NotAServer, ServerStatus::NotAServer),
+        ] {
+            assert_eq!(
+                ServerState::of(&LinkState::Down(down)),
+                nothing(status),
+                "{down:?}"
+            );
+        }
+
+        let mut models = offer();
+        // One that does both, and one that does neither.
+        models.push(OfferedModel {
+            id: "both".to_string(),
+            live: true,
+            whole: true,
+        });
+        models.push(OfferedModel {
+            id: "neither".to_string(),
+            live: false,
+            whole: false,
+        });
+        let connected = LinkState::Connected(Hello {
+            server: "wohnzimmer".to_string(),
+            version: "0.9.5".to_string(),
+            models,
+            limits: Limits::default(),
+        });
+        assert_eq!(
+            ServerState::of(&connected),
+            ServerState {
+                status: ServerStatus::Connected,
+                server: Some("wohnzimmer".to_string()),
+                version: Some("0.9.5".to_string()),
+                live_models: vec![PREVIEW.to_string(), "both".to_string()],
+                text_models: vec![TEXT.to_string(), "both".to_string()],
+            }
+        );
+    }
+
+    #[test]
+    fn the_frontend_reads_the_servers_state_in_snake_case() {
+        let state = ServerState {
+            status: ServerStatus::TooManySessions,
+            server: None,
+            version: None,
+            live_models: Vec::new(),
+            text_models: vec![TEXT.to_string()],
+        };
+        assert_eq!(
+            serde_json::to_value(state).unwrap(),
+            serde_json::json!({
+                "status": "too_many_sessions",
+                "server": null,
+                "version": null,
+                "live_models": [],
+                "text_models": [TEXT],
+            })
+        );
+        let named = |status: ServerStatus| serde_json::to_value(status).unwrap();
+        assert_eq!(named(ServerStatus::Off), "off");
+        assert_eq!(named(ServerStatus::UnknownKey), "unknown_key");
+        assert_eq!(named(ServerStatus::OtherVersion), "other_version");
+        assert_eq!(named(ServerStatus::InvalidAddress), "invalid_address");
+        assert_eq!(named(ServerStatus::NotAServer), "not_a_server");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_client_tells_the_settings_the_state_of_its_link() {
+        let (client, _dial, _arrivals, _guest) = connected().await;
+        let state = client.settings_state();
+        assert_eq!(state.status, ServerStatus::Connected);
+        assert_eq!(state.server.as_deref(), Some("testserver"));
+        assert_eq!(state.live_models, vec![PREVIEW.to_string()]);
+        assert_eq!(state.text_models, vec![TEXT.to_string()]);
     }
 
     #[tokio::test(start_paused = true)]

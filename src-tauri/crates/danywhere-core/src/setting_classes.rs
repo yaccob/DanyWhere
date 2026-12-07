@@ -81,6 +81,10 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("transcribe_gpu_device", AppPage::Debug),
     // DanyWhere: which engine recognizes a recording (`recognition`).
     ("recognition_through_sharplight", AppPage::Debug),
+    // DanyWhere: the DanyWhere server that recognizes speech instead of
+    // this computer (`speech_server`).
+    ("server_address", AppPage::Debug),
+    ("server_access_key", AppPage::Debug),
     ("vad_backend", AppPage::Debug),
     ("model_list_timeout_secs", AppPage::Debug),
 ];

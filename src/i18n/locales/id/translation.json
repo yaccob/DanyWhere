@@ -834,6 +834,24 @@
         "noHelper": "Build DanyWhere ini tidak memiliki program pembantu Sharplight untuk transkripsi.",
         "failing": "Sharplight terus gagal di sini. Sampai DanyWhere dimulai ulang, transcribe.cpp yang mentranskripsi."
       },
+      "danywhereServer": {
+        "title": "Server DanyWhere",
+        "description": "Sebuah server DanyWhere mentranskripsi sebagai pengganti komputer ini dan menampilkan kata-kata saat Anda mendikte, dengan model ucapan yang ditawarkannya. Jika server tidak menjawab, komputer ini melakukannya seperti sebelumnya, dan sebuah pemberitahuan mengabarkannya. Kosongkan alamat agar tidak memakai server.",
+        "address": "Alamat",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "Kunci Akses",
+        "connecting": "Menghubungkan …",
+        "connected": "Terhubung ke {{server}} (versi {{version}}).",
+        "offersPreview": "Server menampilkan kata-kata saat Anda mendikte.",
+        "offersText": "Server mentranskripsi dengan: {{models}}.",
+        "offersNothing": "Server tidak menawarkan model ucapan apa pun.",
+        "unreachable": "Server tidak menjawab. DanyWhere terus mencoba; sampai saat itu komputer ini yang mentranskripsi.",
+        "unknownKey": "Server tidak mengenal kunci akses ini.",
+        "tooManySessions": "Kunci akses ini memiliki terlalu banyak koneksi yang terbuka di server.",
+        "otherVersion": "Server memakai versi yang berbeda dari DanyWhere ini.",
+        "invalidAddress": "Ini bukan alamat. Bentuknya seperti ws://server:8443 atau wss://server.",
+        "notAServer": "Ada yang menjawab di alamat ini, tetapi bukan server DanyWhere."
+      },
       "startHidden": {
         "label": "Mulai dalam Keadaan Tersembunyi",
         "description": "Jalankan ke baki sistem tanpa membuka jendela."

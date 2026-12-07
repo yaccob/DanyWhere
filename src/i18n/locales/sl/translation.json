@@ -834,6 +834,24 @@
         "noHelper": "Ta različica programa DanyWhere nima pomožnega programa Sharplight za prepisovanje.",
         "failing": "Sharplight tukaj vedno znova odpove. Do ponovnega zagona programa DanyWhere prepisuje transcribe.cpp."
       },
+      "danywhereServer": {
+        "title": "Strežnik DanyWhere",
+        "description": "Strežnik DanyWhere prepisuje namesto tega računalnika in prikazuje besede, medtem ko narekujete, z modeli za govor, ki jih ponuja. Če ne odgovori, to kot doslej opravi ta računalnik, obvestilo pa na to opozori. Če ne želite uporabljati strežnika, pustite naslov prazen.",
+        "address": "Naslov",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "Ključ za dostop",
+        "connecting": "Povezovanje …",
+        "connected": "Povezano s strežnikom {{server}} (različica {{version}}).",
+        "offersPreview": "Prikazuje besede, medtem ko narekujete.",
+        "offersText": "Prepisuje z modeli: {{models}}.",
+        "offersNothing": "Ne ponuja nobenega modela za govor.",
+        "unreachable": "Strežnik ne odgovarja. DanyWhere poskuša naprej; do takrat prepisuje ta računalnik.",
+        "unknownKey": "Strežnik tega ključa za dostop ne pozna.",
+        "tooManySessions": "Ta ključ za dostop ima na strežniku odprtih preveč povezav.",
+        "otherVersion": "Strežnik uporablja drugo različico kot ta DanyWhere.",
+        "invalidAddress": "To ni naslov. Naslov je videti kot ws://server:8443 ali wss://server.",
+        "notAServer": "Na tem naslovu nekaj odgovarja, vendar to ni strežnik DanyWhere."
+      },
       "startHidden": {
         "label": "Zaženi skrito",
         "description": "Ob zagonu ostane samo v sistemski vrstici, okno se ne odpre."

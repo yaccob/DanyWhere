@@ -294,6 +294,13 @@ const settingUpdaters: {
   // the speech models the backend's table names (the Debug page's row).
   recognition_through_sharplight: (value) =>
     commands.changeRecognitionThroughSharplightSetting(value as boolean),
+  // DanyWhere: the DanyWhere server that transcribes instead of this
+  // computer, and the app's access key for it; empty: no server (the Debug
+  // page's row).
+  server_address: (value) =>
+    commands.changeServerAddressSetting((value as string | undefined) ?? ""),
+  server_access_key: (value) =>
+    commands.changeServerAccessKeySetting((value as string | undefined) ?? ""),
   extra_recording_buffer_ms: (value) =>
     commands.changeExtraRecordingBufferSetting(value as number),
   language_detection: (value) =>

@@ -834,6 +834,24 @@
         "noHelper": "A DanyWhere ezen változata nem tartalmazza a Sharplight segédprogramját az átíráshoz.",
         "failing": "A Sharplight itt ismételten hibázik. A DanyWhere újraindításáig a transcribe.cpp ír át."
       },
+      "danywhereServer": {
+        "title": "DanyWhere szerver",
+        "description": "Egy DanyWhere szerver ír át e számítógép helyett, és diktálás közben megjeleníti a szavakat, az általa kínált beszédmodellekkel. Ha nem válaszol, továbbra is ez a számítógép végzi, és erről értesítés tájékoztat. Ha nem szeretne szervert használni, hagyja üresen a címet.",
+        "address": "Cím",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "Hozzáférési kulcs",
+        "connecting": "Csatlakozás …",
+        "connected": "Csatlakoztatva: {{server}} (verzió: {{version}}).",
+        "offersPreview": "Diktálás közben megjeleníti a szavakat.",
+        "offersText": "Ezekkel ír át: {{models}}.",
+        "offersNothing": "Nem kínál beszédmodellt.",
+        "unreachable": "A szerver nem válaszol. A DanyWhere tovább próbálkozik; addig ez a számítógép ír át.",
+        "unknownKey": "A szerver nem ismeri ezt a hozzáférési kulcsot.",
+        "tooManySessions": "Ezzel a hozzáférési kulccsal túl sok kapcsolat van nyitva a szerveren.",
+        "otherVersion": "A szerver más verziót használ, mint ez a DanyWhere.",
+        "invalidAddress": "Ez nem cím. Egy cím így néz ki: ws://server:8443 vagy wss://server.",
+        "notAServer": "Ezen a címen válaszol valami, de az nem DanyWhere szerver."
+      },
       "startHidden": {
         "label": "Indítás rejtve",
         "description": "Indítás a rendszertálcára, az ablak megnyitása nélkül."

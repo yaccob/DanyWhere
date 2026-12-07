@@ -834,6 +834,24 @@
         "noHelper": "この DanyWhere のビルドには、文字起こし用の Sharplight ヘルパーが含まれていません。",
         "failing": "ここでは Sharplight の失敗が続いています。DanyWhere を再起動するまで、transcribe.cpp が文字起こしを行います。"
       },
+      "danywhereServer": {
+        "title": "DanyWhere サーバー",
+        "description": "このコンピューターの代わりに DanyWhere サーバーが文字起こしを行い、音声入力中の言葉を表示します。使われるのはサーバーが提供する音声モデルです。サーバーが応答しない場合は、これまでどおりこのコンピューターが処理し、通知でお知らせします。サーバーを使わない場合は、アドレスを空のままにしてください。",
+        "address": "アドレス",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "アクセスキー",
+        "connecting": "接続中 …",
+        "connected": "{{server}} に接続済み（バージョン {{version}}）。",
+        "offersPreview": "音声入力中の言葉を表示します。",
+        "offersText": "次のモデルで文字起こしを行います: {{models}}。",
+        "offersNothing": "音声モデルを提供していません。",
+        "unreachable": "サーバーが応答しません。DanyWhere は接続を試み続けます。それまではこのコンピューターが文字起こしを行います。",
+        "unknownKey": "サーバーはこのアクセスキーを認識していません。",
+        "tooManySessions": "このアクセスキーでサーバーに開かれている接続が多すぎます。",
+        "otherVersion": "サーバーのバージョンがこの DanyWhere と異なります。",
+        "invalidAddress": "これはアドレスではありません。アドレスは ws://server:8443 や wss://server のような形式です。",
+        "notAServer": "このアドレスで何かが応答していますが、DanyWhere サーバーではありません。"
+      },
       "startHidden": {
         "label": "非表示で起動",
         "description": "ウィンドウを開かずにシステムトレイに起動。"

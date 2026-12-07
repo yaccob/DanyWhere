@@ -834,6 +834,24 @@
         "noHelper": "DanyWhere'in bu derlemesinde transkripsiyon için Sharplight yardımcı programı yok.",
         "failing": "Sharplight burada tekrar tekrar başarısız oluyor. DanyWhere yeniden başlatılana kadar transkripsiyonu transcribe.cpp yapar."
       },
+      "danywhereServer": {
+        "title": "DanyWhere Sunucusu",
+        "description": "Bir DanyWhere sunucusu, bu bilgisayarın yerine transkripsiyon yapar ve siz dikte ederken sözleri gösterir; bunu sunduğu konuşma modelleriyle yapar. Yanıt vermediğinde bu işi eskisi gibi bu bilgisayar yapar ve bir bildirim bunu haber verir. Sunucu kullanmamak için adresi boş bırakın.",
+        "address": "Adres",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "Erişim Anahtarı",
+        "connecting": "Bağlanılıyor …",
+        "connected": "Bağlandı: {{server}} (sürüm {{version}}).",
+        "offersPreview": "Siz dikte ederken sözleri gösterir.",
+        "offersText": "Şu modellerle transkripsiyon yapar: {{models}}.",
+        "offersNothing": "Hiçbir konuşma modeli sunmuyor.",
+        "unreachable": "Sunucu yanıt vermiyor. DanyWhere denemeyi sürdürür; o zamana kadar transkripsiyonu bu bilgisayar yapar.",
+        "unknownKey": "Sunucu bu erişim anahtarını tanımıyor.",
+        "tooManySessions": "Bu erişim anahtarının sunucuda çok fazla açık bağlantısı var.",
+        "otherVersion": "Sunucu, bu DanyWhere ile aynı sürümü kullanmıyor.",
+        "invalidAddress": "Bu bir adres değil. Adres ws://server:8443 veya wss://server biçimindedir.",
+        "notAServer": "Bu adreste bir şey yanıt veriyor, ancak bu bir DanyWhere sunucusu değil."
+      },
       "startHidden": {
         "label": "Gizli Başlat",
         "description": "Pencereyi açmadan sistem tepsisinde başlatır."

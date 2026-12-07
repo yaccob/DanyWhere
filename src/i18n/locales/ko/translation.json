@@ -834,6 +834,24 @@
         "noHelper": "이 DanyWhere 빌드에는 음성 인식용 Sharplight 도우미 프로그램이 없습니다.",
         "failing": "여기서는 Sharplight가 계속 실패합니다. DanyWhere를 다시 시작할 때까지 transcribe.cpp가 음성 인식을 수행합니다."
       },
+      "danywhereServer": {
+        "title": "DanyWhere 서버",
+        "description": "이 컴퓨터 대신 DanyWhere 서버가 음성 인식을 수행하고, 받아쓰는 동안 말한 내용을 표시합니다. 서버가 제공하는 음성 모델을 사용합니다. 서버가 응답하지 않으면 이전처럼 이 컴퓨터가 처리하고, 알림으로 알려 줍니다. 서버를 사용하지 않으려면 주소를 비워 두세요.",
+        "address": "주소",
+        "addressPlaceholder": "ws://server:8443",
+        "accessKey": "액세스 키",
+        "connecting": "연결 중 …",
+        "connected": "{{server}}에 연결됨(버전 {{version}}).",
+        "offersPreview": "받아쓰는 동안 말한 내용을 표시합니다.",
+        "offersText": "다음 모델로 음성 인식을 수행합니다: {{models}}.",
+        "offersNothing": "음성 모델을 제공하지 않습니다.",
+        "unreachable": "서버가 응답하지 않습니다. DanyWhere가 계속 시도하며, 그때까지는 이 컴퓨터가 음성 인식을 수행합니다.",
+        "unknownKey": "서버가 이 액세스 키를 알지 못합니다.",
+        "tooManySessions": "이 액세스 키로 서버에 열려 있는 연결이 너무 많습니다.",
+        "otherVersion": "서버가 이 DanyWhere와 다른 버전을 사용합니다.",
+        "invalidAddress": "주소가 아닙니다. 주소는 ws://server:8443 또는 wss://server 형식입니다.",
+        "notAServer": "이 주소에서 무언가 응답하지만 DanyWhere 서버가 아닙니다."
+      },
       "startHidden": {
         "label": "숨김으로 시작",
         "description": "창을 열지 않고 시스템 트레이에서 실행합니다."
