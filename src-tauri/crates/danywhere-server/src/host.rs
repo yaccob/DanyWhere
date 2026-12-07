@@ -83,14 +83,16 @@ mod tests {
     use crate::engines::Engines;
 
     /// A configuration with the helper at `program` and the models in `dir`.
+    /// The paths as literal strings: a Windows path's backslashes would be
+    /// escapes in a basic one.
     fn config(program: &Path, dir: &Path) -> Config {
         Config::parse(&format!(
             r#"
             [helper]
-            program = "{}"
+            program = '{}'
 
             [models]
-            dir = "{}"
+            dir = '{}'
 
             [[speech]]
             model = "parakeet-ultra"

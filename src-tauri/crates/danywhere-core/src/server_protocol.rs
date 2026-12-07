@@ -508,8 +508,10 @@ pub fn samples_from_pcm16(bytes: &[u8]) -> Result<Vec<f32>, ErrorCode> {
         return Err(ErrorCode::BadAudio);
     }
     Ok(bytes
-        .chunks_exact(2)
-        .map(|pair| f32::from(i16::from_le_bytes([pair[0], pair[1]])) / FULL_SCALE)
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| f32::from(i16::from_le_bytes(*pair)) / FULL_SCALE)
         .collect())
 }
 
@@ -960,8 +962,10 @@ mod tests {
     fn floats_beyond_full_scale_are_clipped_and_half_a_sample_is_bad_audio() {
         let bytes = pcm16_from_samples(&[1.0, 2.5, -1.0, -3.0, f32::NAN, 0.25]);
         let values: Vec<i16> = bytes
-            .chunks_exact(2)
-            .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| i16::from_le_bytes(*pair))
             .collect();
         assert_eq!(values, [32_767, 32_767, -32_768, -32_768, 0, 8_192]);
         assert_eq!(samples_from_pcm16(&[0, 1, 2]), Err(ErrorCode::BadAudio));

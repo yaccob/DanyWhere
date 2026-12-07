@@ -40,6 +40,9 @@
 //! must not start a server other than the one its operator meant. A server
 //! that listens needs an access key, on `127.0.0.1` too: whatever can reach
 //! the address could use it otherwise.
+//!
+//! A Windows path goes into single quotes (`dir = 'C:\models'`): between
+//! double quotes TOML reads its backslashes as escapes.
 
 use std::path::{Path, PathBuf};
 
