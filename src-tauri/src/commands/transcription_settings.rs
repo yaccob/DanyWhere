@@ -285,6 +285,32 @@ pub fn get_recognition_state(
         .recognition_state(&selected)
 }
 
+/// DanyWhere: switches the speech worker in Rust on or off
+/// (`danywhere_core::speech_program`). Nothing changes until the app starts
+/// again: the program that holds the speech models is chosen once, at
+/// startup.
+#[tauri::command]
+#[specta::specta]
+pub fn change_speech_worker_in_rust_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |s| {
+        s.speech_worker_in_rust = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// DanyWhere: what the row of that setting says: which program holds the
+/// speech models since the app started, against what the setting asks for
+/// now. Nothing while the app hasn't looked for the programs yet.
+#[tauri::command]
+#[specta::specta]
+pub fn get_speech_worker_row(app: AppHandle) -> danywhere_core::speech_program::WorkerRow {
+    let wanted = crate::settings_store::get_settings(&app).speech_worker_in_rust;
+    app.try_state::<crate::app_managers::SpeechHelper>()
+        .map(|speech| speech.row(wanted))
+        .unwrap_or(danywhere_core::speech_program::WorkerRow::Nothing)
+}
+
 /// DanyWhere: tells the app's link the server the settings name now
 /// (`danywhere_transcription::server_client`), and has the model in use
 /// loaded again at its next use, by whoever holds it then: the server, or

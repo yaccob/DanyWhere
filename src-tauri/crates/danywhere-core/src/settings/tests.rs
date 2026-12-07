@@ -1447,6 +1447,24 @@ fn no_server_is_set_as_the_settings_come_and_in_settings_from_before_there_were_
 }
 
 #[test]
+fn the_speech_worker_in_rust_is_off_as_the_settings_come_and_in_settings_from_before_it() {
+    // DanyWhere: `speech_program`. Off means that nothing changes.
+    let settings = get_default_settings();
+    assert!(!settings.speech_worker_in_rust);
+
+    let mut stored = serde_json::to_value(&settings).unwrap();
+    let fields = stored.as_object_mut().unwrap();
+    assert!(fields.remove("speech_worker_in_rust").is_some());
+    let older: AppSettings = serde_json::from_value(stored.clone()).unwrap();
+    assert!(!older.speech_worker_in_rust);
+
+    // Switched on, it stays on: the file is read, not only written.
+    stored["speech_worker_in_rust"] = serde_json::Value::Bool(true);
+    let switched_on: AppSettings = serde_json::from_value(stored).unwrap();
+    assert!(switched_on.speech_worker_in_rust);
+}
+
+#[test]
 fn a_servers_access_key_stays_out_of_the_settings_dump() {
     // DanyWhere: the settings are logged whole at debug level.
     let mut settings = get_default_settings();

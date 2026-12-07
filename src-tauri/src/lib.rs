@@ -107,7 +107,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // a model that doesn't stream when its profile says so (`live_preview`).
     // Its helper also recognizes whole recordings where the core's rule
     // says so (`recognition`), in a process of its own.
-    let speech_helper = app_managers::speech_helper(&paths);
+    let speech_helper = app_managers::speech_helper(&paths, &*settings);
     let mut transcription_host =
         app_managers::transcription_host(app_handle, &paths, &speech_helper);
     // DanyWhere: the link to a DanyWhere server, which shows a dictation's
@@ -612,6 +612,8 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_live_preview_unavailable,
             commands::transcription_settings::get_live_preview_model_id,
             commands::transcription_settings::change_recognition_through_sharplight_setting,
+            commands::transcription_settings::change_speech_worker_in_rust_setting,
+            commands::transcription_settings::get_speech_worker_row,
             commands::transcription_settings::get_recognition_state,
             commands::transcription_settings::change_server_address_setting,
             commands::transcription_settings::change_server_access_key_setting,
@@ -935,7 +937,10 @@ pub fn run(cli_args: CliArgs) {
                         app_managers::transcription_host(
                             &app_handle,
                             &paths,
-                            &app_managers::speech_helper(&paths),
+                            &app_managers::speech_helper(
+                                &paths,
+                                &*app_managers::settings_file(&app_handle),
+                            ),
                         ),
                     )
                     .expect("Failed to initialize transcription manager"),

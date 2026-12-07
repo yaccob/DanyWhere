@@ -833,6 +833,15 @@
         "noHelper": "هذه النسخة من DanyWhere لا تتضمن البرنامج المساعد لـ Sharplight الخاص بالتفريغ الصوتي.",
         "failing": "يفشل Sharplight هنا مرارًا. إلى أن يُعاد تشغيل DanyWhere يتولى transcribe.cpp التفريغ الصوتي."
       },
+      "speechWorker": {
+        "title": "برنامج Rust للنماذج",
+        "description": "تجربة: برنامج مكتوب بلغة Rust يُبقي النماذج التي يشغّلها Sharplight محمّلة، بدلًا من البرنامج المساعد المعتاد لـ Sharplight. يسري ذلك من التشغيل التالي لـ DanyWhere.",
+        "worker": "برنامج Rust يُبقي نماذج Sharplight محمّلة.",
+        "workerAtNextStart": "سيتولى برنامج Rust ذلك عند التشغيل التالي لـ DanyWhere.",
+        "helperAtNextStart": "ما زال برنامج Rust يعمل. عند التشغيل التالي لـ DanyWhere سيتولى ذلك من جديد البرنامج المساعد المعتاد لـ Sharplight.",
+        "notThisComputer": "غير ممكنة على هذا الحاسوب.",
+        "notInThisBuild": "هذه النسخة من DanyWhere لا تتضمن برنامج Rust."
+      },
       "danywhereServer": {
         "title": "خادم DanyWhere",
         "description": "يتولى خادم DanyWhere التفريغ الصوتي بدلًا من هذا الحاسوب ويعرض الكلمات أثناء الإملاء، وذلك بنماذج الكلام التي يوفّرها. وإذا لم يردّ، يتولى هذا الحاسوب ذلك كما في السابق، ويخبرك إشعار بذلك. اترك العنوان فارغًا لعدم استخدام أي خادم.",
