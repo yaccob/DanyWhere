@@ -12,6 +12,9 @@ interface ToggleSwitchProps {
   descriptionMode?: "inline" | "tooltip";
   grouped?: boolean;
   tooltipPosition?: "top" | "bottom";
+  /** Shown before the switch at the row's end, such as a download the
+   * setting needs. */
+  before?: React.ReactNode;
 }
 
 export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
@@ -24,16 +27,10 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   descriptionMode = "tooltip",
   grouped = false,
   tooltipPosition = "top",
+  before,
 }) => {
-  return (
-    <SettingContainer
-      title={label}
-      description={description}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
-      disabled={disabled}
-      tooltipPosition={tooltipPosition}
-    >
+  const control = (
+    <>
       <Switch
         checked={checked}
         onChange={onChange}
@@ -44,6 +41,26 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="w-4 h-4 border-2 border-logo-primary border-t-transparent rounded-full animate-spin"></div>
         </div>
+      )}
+    </>
+  );
+  return (
+    <SettingContainer
+      title={label}
+      description={description}
+      descriptionMode={descriptionMode}
+      grouped={grouped}
+      disabled={disabled}
+      tooltipPosition={tooltipPosition}
+    >
+      {before ? (
+        <div className="flex items-center gap-3">
+          {before}
+          {/* The spinner covers the switch, not what stands before it. */}
+          <div className="relative">{control}</div>
+        </div>
+      ) : (
+        control
       )}
     </SettingContainer>
   );

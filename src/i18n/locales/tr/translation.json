@@ -846,7 +846,8 @@
         "livePreview": {
           "title": "Her modelle canlı önizleme",
           "description": "Hangi modeli seçmiş olursanız olun, siz konuşurken sözlerinizi 'Canlı' katmanda gösterir. İkinci bir model, Nemotron Streaming 3.5, yalnızca önizleme için dinler; eklenen metin yine sizin modelinizden gelir. Almanca ve İngilizce dikte için. Dikte sırasında yaklaşık 1 GB bellek kullanır.",
-          "needsModel": "Nemotron Streaming 3.5 modeli gerekir: 'Modeller' bölümünden indirin.",
+          "needsModel": "Nemotron Streaming 3.5 modeli gerekir. Buradan indirmek modelinizi değiştirmez.",
+          "download": "İndir ({{size}})",
           "preparing": "DanyWhere önizlemeyi bu bilgisayar için hazırlıyor. O zamana kadar katman sözcük göstermez.",
           "unavailable": "Bu bilgisayarda mümkün değil.",
           "otherLanguage": "Burada seçilen dil için henüz yok: şimdilik yalnızca Almanca ve İngilizce."

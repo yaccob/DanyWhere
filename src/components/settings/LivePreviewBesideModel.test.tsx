@@ -46,6 +46,8 @@ const OTHER_LANGUAGE =
   "Not yet for the language chosen here: German and English only so far.";
 const DOWNLOAD = "Download (751 MB)";
 const STOP = "Stop downloading Nemotron Streaming 3.5";
+/** What every progress line of the model's download ends with. */
+const PROGRESS = "% of 751 MB";
 
 // A made-up id: which model the preview runs is the backend's to say
 // (`get_live_preview_model_id`), not the row's.
@@ -403,7 +405,7 @@ describe("the download of the preview's model, in the row", () => {
     await press(downloadButton()!);
     await model.arrives("not_prepared");
     expect(downloadButton()).toBeNull();
-    for (const reason of [NEEDS_MODEL, PREPARING, "Downloading"]) {
+    for (const reason of [NEEDS_MODEL, PREPARING, PROGRESS]) {
       expect(visibleText().includes(reason)).toBe(false);
     }
     // Its description is behind the info button again.
@@ -425,7 +427,9 @@ describe("the download of the preview's model, in the row", () => {
     // The model store's notice, the one way a failed download is told.
     expect(raisedNotices().length).toBe(1);
     expect(raisedNotices()[0]).toContain("Download failed");
-    expect(visibleText().includes("Downloading")).toBe(false);
+    // The row is back where it was: the model is missing, no progress.
+    expect(visibleText()).toContain(NEEDS_MODEL);
+    expect(visibleText().includes(PROGRESS)).toBe(false);
     await press(downloadButton()!);
     expect(downloads()).toEqual([PREVIEW_MODEL, PREVIEW_MODEL]);
   });

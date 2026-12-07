@@ -846,7 +846,8 @@
         "livePreview": {
           "title": "任何模型都可实时预览",
           "description": "无论您选择了哪个模型，都会在您说话时把内容显示在「实时」悬浮窗中。第二个模型 Nemotron Streaming 3.5 只为预览而同步聆听；插入的文字仍然来自您的模型。适用于德语和英语听写。听写时约占用 1 GB 内存。",
-          "needsModel": "需要模型 Nemotron Streaming 3.5：请在「模型」中下载。",
+          "needsModel": "需要模型 Nemotron Streaming 3.5。在此下载不会更改您的模型。",
+          "download": "下载（{{size}}）",
           "preparing": "DanyWhere 正在为这台电脑准备预览。完成之前，悬浮窗不会显示文字。",
           "unavailable": "这台电脑无法使用。",
           "otherLanguage": "暂不支持此处选择的语言：目前仅支持德语和英语。"
