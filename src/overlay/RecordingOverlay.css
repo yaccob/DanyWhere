@@ -258,13 +258,16 @@
      justify-content:flex-end overflow bug that makes the top unscrollable. */
   margin: auto 0 0;
 }
-/* DanyWhere, a trial (live preview through a helper): text the model may
-   still change is paler than text it has confirmed. Until now both looked
-   the same, so a model that confirms words while one speaks could not be
-   told from one that confirms only at the end. */
 .stext-cap .tentative {
   color: inherit;
-  opacity: 0.55;
+}
+/* DanyWhere: a source that confirms text while the recording runs (the
+   preview's model beside the speech model) gets its tentative text in the
+   secondary ink, so one sees what may still change. A model that confirms
+   only at the end sends everything as tentative: its text keeps the full
+   ink, as it always had. */
+.stext-cap p.confirming .tentative {
+  color: var(--s-muted);
 }
 .stext-cap .sloading {
   color: var(--s-muted);

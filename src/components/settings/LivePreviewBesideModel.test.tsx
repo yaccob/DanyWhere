@@ -6,7 +6,7 @@
 // overlay, is a profile value, and says why the preview shows no words when
 // it can't: a switch that does nothing without a word is worse than none.
 import { describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { PreviewUnavailable } from "@/bindings";
 import { AdvancedSettings } from "./advanced/AdvancedSettings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
@@ -14,7 +14,7 @@ import { callsOf, mockCommand } from "@/test/bindings-mock";
 import { settingsWith, type SettingsSpec } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
-import { rawTextIn, readableTexts, visibleText } from "@/test/visible";
+import { rawTextIn, visibleText } from "@/test/visible";
 
 const WORK = "profile_1795300000001";
 
@@ -61,8 +61,16 @@ describe("the preview beside any speech model, on Advanced", () => {
     await renderAdvanced();
     expect(visibleText()).toContain(TITLE);
     expect(theSwitch().checked).toBe(false);
-    // Its description says what it costs and what it is for.
-    expect(readableTexts()).toContain(ABOUT);
+    // Its description, behind the row's info button, says what it costs
+    // and what it is for.
+    const row = screen.getByText(TITLE).closest<HTMLElement>(".px-4");
+    const info = within(row!).getByRole("button", {
+      name: "More information",
+    });
+    await act(async () => {
+      fireEvent.pointerDown(info);
+    });
+    expect(screen.getByRole("tooltip").textContent).toContain(ABOUT);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -86,7 +94,11 @@ describe("the preview beside any speech model, on Advanced", () => {
       { kind: "profile", id: WORK },
     );
     await press(theSwitch());
-    expect(writes().at(-1)).toEqual([{ kind: "profile", id: WORK }, true]);
+    const written = writes();
+    expect(written[written.length - 1]).toEqual([
+      { kind: "profile", id: WORK },
+      true,
+    ]);
   });
 
   test("asks about the languages of its page, not the ones in use", async () => {
@@ -94,10 +106,8 @@ describe("the preview beside any speech model, on Advanced", () => {
     await renderAdvanced({
       defaults: { selected_language: "auto", spoken_languages: ["de", "en"] },
     });
-    expect(callsOf("getLivePreviewUnavailable").at(-1)).toEqual([
-      "auto",
-      ["de", "en"],
-    ]);
+    const asked = callsOf("getLivePreviewUnavailable");
+    expect(asked[asked.length - 1]).toEqual(["auto", ["de", "en"]]);
   });
 
   test("says that the model is missing, and stays switchable", async () => {

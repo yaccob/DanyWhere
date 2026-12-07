@@ -80,6 +80,13 @@ const OVERLAY_FADE_MS = 300;
 // 13px padding on each side, the 16px badge and its 7px gap.
 const NOTICE_PILL_CHROME = 49;
 
+/** No live text yet, and none to mark: a recording starts with it. */
+const NO_TEXT: StreamTextEvent = {
+  committed: "",
+  tentative: "",
+  confirms_while_recording: false,
+};
+
 const RecordingOverlay: React.FC = () => {
   const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
@@ -105,10 +112,7 @@ const RecordingOverlay: React.FC = () => {
   // it open after the load so it doesn't collapse and reopen when text arrives.
   const [loadNoticeShown, setLoadNoticeShown] = useState(false);
   const [levels, setLevels] = useState<number[]>(Array(WAVE_BARS).fill(0));
-  const [streamText, setStreamText] = useState<StreamTextEvent>({
-    committed: "",
-    tentative: "",
-  });
+  const [streamText, setStreamText] = useState<StreamTextEvent>(NO_TEXT);
   const [phase, setPhase] = useState<StreamPhase>("listening");
   const [workKind, setWorkKind] = useState<StreamWorkKind>("transcribing");
   const [elapsed, setElapsed] = useState(0);
@@ -237,7 +241,7 @@ const RecordingOverlay: React.FC = () => {
           setInstruction(null);
           smoothedLevelsRef.current = Array(16).fill(0);
           setLevels(Array(WAVE_BARS).fill(0));
-          setStreamText({ committed: "", tentative: "" });
+          setStreamText(NO_TEXT);
         }
 
         await syncLanguageFromSettings();
@@ -272,7 +276,7 @@ const RecordingOverlay: React.FC = () => {
         clearTimeout(fadeTimerRef.current);
         fadeTimerRef.current = setTimeout(() => {
           setNotice(null);
-          setStreamText({ committed: "", tentative: "" });
+          setStreamText(NO_TEXT);
           setInstruction(null);
         }, OVERLAY_FADE_MS);
       });
@@ -802,7 +806,14 @@ const RecordingOverlay: React.FC = () => {
               >
                 <p
                   className={
-                    recordsInstruction && !liveNotice ? "dimmed" : undefined
+                    [
+                      recordsInstruction && !liveNotice ? "dimmed" : "",
+                      // DanyWhere: a source that confirms while it records
+                      // gets its tentative text drawn paler.
+                      streamText.confirms_while_recording ? "confirming" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ") || undefined
                   }
                 >
                   {loadingNotice && (
