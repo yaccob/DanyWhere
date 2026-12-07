@@ -160,7 +160,14 @@ The app sends it binary frames on standard input (load a model, begin a stream, 
 
 **Without the helper** DanyWhere builds and runs as usual: `bun run tauri dev` and `bun run tauri build` don't build it. The switch's row then says "Not possible on this computer.", and only a speech model that streams itself shows words while you talk.
 
-**No release workflow builds or packages it yet.** `.github/workflows/build.yml` doesn't know the helper, neither `src-tauri/tauri.windows.conf.json` nor `src-tauri/tauri.linux.conf.json` bundles a folder for it, and no step adds it to the macOS bundle. Until that exists, the preview runs only where you build the helper yourself and point the app at it, as below.
+**The Windows and Linux packages carry it; the macOS packages of the CI don't yet.** `.github/workflows/build.yml` builds the helper on each Windows and Linux runner (steps "Determine the danywhere-live-host build", "Fetch the Sharplight packages for danywhere-live-host" and "Build danywhere-live-host (Windows, Linux)"):
+
+- `scripts/ci/sharplight-feed.sh prebuilt <feed dir>` fills a NuGet feed with Sharplight's own prerelease packages of the commit `src-live-host/sharplight.lock` pins, and compares the archive and each package with the checksums there. GitHub hands out that archive only to a signed-in caller, so the script needs `GH_TOKEN`; a workflow run's own token is enough, no secret of the repository.
+- `scripts/ci/build-live-host.sh <rid> <feed dir> <version> <out dir>` builds the helper against that feed into `src-tauri/live-host/`, without debug symbols, and starts it once with `--info`.
+- `src-tauri/tauri.windows.conf.json` and `src-tauri/tauri.linux.conf.json` bundle that folder as `<resources>/danywhere-live-host/`. `src-tauri/build.rs` creates it empty, so a build without the helper works as before.
+- The package checks start the helper from each unpacked package with `--info` and compare the Sharplight build it names with the commit in the lock file (`scripts/ci/live-host-info-smoke.sh` on Linux, PowerShell in the workflow on Windows).
+
+No step of the workflow adds the helper to the macOS bundle. There, and with `bun run tauri dev` on any system, the preview runs only where you build the helper yourself and point the app at it, as below.
 
 **The app's side:**
 
@@ -172,7 +179,7 @@ The app sends it binary frames on standard input (load a model, begin a stream, 
 **What it needs:**
 
 - the .NET SDK in the version of `src-live-host/global.json`, exactly (`rollForward` is off)
-- the Sharplight packages in the version `src-live-host/sharplight.lock` names (`version`). No version on nuget.org has the streaming model's live recognition yet, so `src-live-host/DanyWhere.LiveHost.csproj` has no default and the build fails until you name one with `-p:SharplightVersion=<version>`. The lock file names the Sharplight commit, where Sharplight's own prerelease packages of that commit come from, and the SHA-256 of each of them: put those `.nupkg` files into a NuGet feed of your own, such as a folder, after comparing each with its checksum. Packages you pack from that commit yourself get the version `packed-version` instead, so nothing takes them for Sharplight's.
+- the Sharplight packages in the version `src-live-host/sharplight.lock` names (`version`). No version on nuget.org has the streaming model's live recognition yet, so `src-live-host/DanyWhere.LiveHost.csproj` has no default and the build fails until you name one with `-p:SharplightVersion=<version>`. The lock file names the Sharplight commit, where Sharplight's own prerelease packages of that commit come from, and the SHA-256 of each of them: put those `.nupkg` files into a NuGet feed of your own, such as a folder, after comparing each with its checksum (`scripts/ci/sharplight-feed.sh prebuilt <folder>` does both, with `GH_TOKEN` set to a GitHub token). Packages you pack from that commit yourself get the version `packed-version` instead, so nothing takes them for Sharplight's.
 - for Native AOT, what the other helper's build needs too (on Linux `clang` and the zlib headers)
 - a NuGet configuration outside the repository that adds this feed beside nuget.org and takes only the Sharplight packages from it:
 
@@ -196,7 +203,7 @@ The app sends it binary frames on standard input (load a model, begin a stream, 
   </configuration>
   ```
 
-**Building it** (there is no build script yet; Native AOT compiles only for the system it runs on, here a Mac with Apple silicon):
+**Building it by hand** (Native AOT compiles only for the system it runs on, here a Mac with Apple silicon; the CI's `scripts/ci/build-live-host.sh` runs the same two commands, with a NuGet configuration it writes itself and its intermediate files inside the checkout):
 
 ```bash
 cd src-live-host   # so that the SDK of its global.json is used
