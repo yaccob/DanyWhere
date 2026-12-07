@@ -23,8 +23,9 @@ on:
       - ".prettierrc*"
       - "tsconfig*"
       - "tailwind.config.*"
-      # Pins of the helper's licence notices (Sharplight version, .NET SDK)
+      # Pins of the helpers' licence notices (Sharplight version, .NET SDK)
       - "src-llm-host/**"
+      - "src-live-host/**"
       - ".github/workflows/**"
       # The component tests' preload, and files the tests read
       - "bunfig.toml"
@@ -59,8 +60,9 @@ on:
       - ".prettierrc*"
       - "tsconfig*"
       - "tailwind.config.*"
-      # Pins of the helper's licence notices (Sharplight version, .NET SDK)
+      # Pins of the helpers' licence notices (Sharplight version, .NET SDK)
       - "src-llm-host/**"
+      - "src-live-host/**"
       - ".github/workflows/**"
       # The component tests' preload, and files the tests read
       - "bunfig.toml"

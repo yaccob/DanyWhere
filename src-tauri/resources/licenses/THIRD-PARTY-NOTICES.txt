@@ -10,7 +10,7 @@ license texts:
   1. Rust crates linked into the program (577)
   2. JavaScript packages in the interface (91)
   3. JavaScript packages in the bundled manual (9)
-  4. Other components (18)
+  4. Other components (19)
   5. Linux AppImage: bundled system libraries (186)
   6. License texts (519), each once, with the components it belongs to
   7. Further notices of components (NOTICE and similar files)
@@ -771,26 +771,28 @@ Microsoft Visual C++ Runtime 14.52 (14.52.37029.0 in DanyWhere 0.6.1; the CI's V
     Windows: msvcp140*.dll, vcruntime140*.dll and (x64) vcomp140.dll next to the program. Source: Microsoft, no source code; https://learn.microsoft.com/visualstudio/releases/2026/redistribution
 Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore) 0.6.0-alpha.639  (MIT)  [L360]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Sharplight.*.dll; in a Native AOT build compiled into the program). Source: https://github.com/infernitytech/sharplight (0.6.0-alpha.639 from main 053ca2a42), https://www.nuget.org/packages/Sharplight.Core
+Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders) 0.6.0-alpha.1283  (MIT)  [L360]
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-live-host, the helper of the live preview, which shows a dictation's words while the recording runs (a Native AOT build: compiled into the program; on macOS also libsharplight_cpu.dylib). Source: https://github.com/infernitytech/sharplight (commit e0e522e3a3; Sharplight's own prerelease packages 0.6.0-alpha.1283 of that commit, which src-live-host/sharplight.lock pins with their checksums)
 SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.639 pins it  (Apache-2.0 WITH LLVM-exception)  [L361, L362, L363]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (SlangShaderSharp.dll; in a Native AOT build compiled into the program). Source: https://github.com/DominicMaas/SlangShaderSharp, https://www.nuget.org/packages/SlangShaderSharp
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1283 pins the same version (SlangShaderSharp.dll; in a Native AOT build compiled into the program). Source: https://github.com/DominicMaas/SlangShaderSharp, https://www.nuget.org/packages/SlangShaderSharp
 Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.639 pins it)  (Apache-2.0 WITH LLVM-exception)  [L361, L362, L363]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: libslang-compiler (.dylib, .so, .dll), which compiles the model's GPU kernels. Source: https://github.com/shader-slang/slang (tag v2026.22)
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1283 pins the same version: libslang-compiler (.dylib, .so, .dll), which compiles the model's GPU kernels. Source: https://github.com/shader-slang/slang (tag v2026.22)
 SPIRV-Headers (in Slang) the commit Slang 2026.22 pins (86f980c731e6)  (MIT-Khronos-old)  [L364]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler. Source: https://github.com/KhronosGroup/SPIRV-Headers
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler. Source: https://github.com/KhronosGroup/SPIRV-Headers
 LZ4 library (in Slang) the commit Slang 2026.22 pins (7f71be01f2c6)  (BSD-2-Clause)  [L365]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler. Source: https://github.com/lz4/lz4
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler. Source: https://github.com/lz4/lz4
 miniz (in Slang) the commit Slang 2026.22 pins (6ef6c68f4fcb)  (MIT)  [L264]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler. Source: https://github.com/richgel999/miniz
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler. Source: https://github.com/richgel999/miniz
 swift-cmark (in Slang) the commit Slang 2026.22 pins (924936d0427c)  (BSD-2-Clause AND MIT (see the text))  [L366]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler. Source: https://github.com/swiftlang/swift-cmark
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler. Source: https://github.com/swiftlang/swift-cmark
 unordered_dense (in Slang) the commit Slang 2026.22 pins (73f3cbb237e8)  (MIT)  [L367]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler. Source: https://github.com/martinus/unordered_dense
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler. Source: https://github.com/martinus/unordered_dense
 fast_float (in Slang) the commit Slang 2026.22 pins (e0b53eaf63c6)  (MIT OR Apache-2.0 OR BSL-1.0 (used under MIT))  [L368]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler. Source: https://github.com/fastfloat/fast_float
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler. Source: https://github.com/fastfloat/fast_float
 Vortice.Vulkan 3.3.0, as Sharplight 0.6.0-alpha.639 pins it  (MIT)  [L369]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program). Source: https://github.com/amerkoleci/Vortice.Vulkan, https://www.nuget.org/packages/Vortice.Vulkan
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1283 pins the same version (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program). Source: https://github.com/amerkoleci/Vortice.Vulkan, https://www.nuget.org/packages/Vortice.Vulkan
 .NET runtime (Microsoft.NETCore.App) 11.0.0, from the .NET SDK 11.0.100  (MIT)  [L370, L371]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: the .NET runtime and base libraries (self-contained JIT build: libcoreclr, System.*.dll and the native System.* libraries, on Windows also msquic.dll; Native AOT build: compiled into the program). Source: https://github.com/dotnet/runtime (tag v11.0.0), https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.osx-arm64
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: the .NET runtime and base libraries (self-contained JIT build: libcoreclr, System.*.dll and the native System.* libraries, on Windows also msquic.dll; Native AOT build: compiled into the program). Source: https://github.com/dotnet/runtime (tag v11.0.0), https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.osx-arm64
 ASP.NET Core runtime (Microsoft.AspNetCore.App) 11.0.0, from the .NET SDK 11.0.100  (MIT)  [L370, L372]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: the web server (Kestrel) that answers DanyWhere's requests (Microsoft.AspNetCore.*.dll and Microsoft.Extensions.*.dll; Native AOT build: compiled into the program). Source: https://github.com/dotnet/aspnetcore (tag v11.0.0), https://www.nuget.org/packages/Microsoft.AspNetCore.App.Runtime.osx-arm64
 
@@ -14048,7 +14050,7 @@ https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
 
 --------------------------------------------------------------------------------
 [L360] MIT
-Used by: Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore) 0.6.0-alpha.639
+Used by: Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore) 0.6.0-alpha.639, Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders) 0.6.0-alpha.1283
 --------------------------------------------------------------------------------
 
 MIT License
