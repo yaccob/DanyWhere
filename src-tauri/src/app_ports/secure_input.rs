@@ -55,7 +55,7 @@ pub fn tray_warning_active(app: &AppHandle) -> bool {
 impl SecureInputHost for AppSide {
     fn shortcuts_initialized(&self) -> bool {
         self.0
-            .try_state::<crate::commands::ShortcutsInitialized>()
+            .try_state::<crate::shortcut::ShortcutsInitialized>()
             .is_some()
     }
 

@@ -98,6 +98,7 @@ pub mod setting_choices;
 pub mod setting_classes;
 pub mod settings;
 pub mod settings_access;
+pub mod shortcut_startup;
 pub mod sound_queue;
 pub mod sound_type;
 pub mod start_keys;

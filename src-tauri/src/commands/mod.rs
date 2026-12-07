@@ -170,38 +170,9 @@ pub fn check_apple_intelligence_available() -> bool {
 #[specta::specta]
 #[tauri::command]
 pub fn initialize_enigo(app: AppHandle) -> Result<(), String> {
-    use danywhere_platform::input::EnigoState;
-
-    // Check if already initialized
-    if app.try_state::<EnigoState>().is_some() {
-        log::debug!("Enigo already initialized");
-        return Ok(());
-    }
-
-    if !danywhere_platform::input::enigo_wanted(&crate::settings_store::get_settings(&app)) {
-        log::debug!("Running without Accessibility; not initializing Enigo");
-        return Ok(());
-    }
-
-    // Try to initialize
-    match EnigoState::new() {
-        Ok(enigo_state) => {
-            app.manage(enigo_state);
-            log::info!("Enigo initialized successfully after permission grant");
-            Ok(())
-        }
-        Err(e) => {
-            if cfg!(target_os = "macos") {
-                log::warn!(
-                    "Failed to initialize Enigo: {} (accessibility permissions may not be granted)",
-                    e
-                );
-            } else {
-                log::warn!("Failed to initialize Enigo: {}", e);
-            }
-            Err(format!("Failed to initialize input system: {}", e))
-        }
-    }
+    // DanyWhere: the app's start asks for the same once the setup is
+    // complete and the permissions are there (`shortcut::register_at_start`).
+    crate::app_ports::shortcut_startup::initialize_enigo(&app)
 }
 
 /// Switch to the mode that works without the macOS Accessibility permission
@@ -231,29 +202,16 @@ pub fn skip_accessibility_permission(app: AppHandle) -> Vec<String> {
     reset_bindings
 }
 
-/// Marker state to track if shortcuts have been initialized.
-pub struct ShortcutsInitialized;
-
 /// Initialize keyboard shortcuts.
 /// On macOS, this should be called after accessibility permissions are granted.
 /// This is idempotent - calling it multiple times is safe.
 #[specta::specta]
 #[tauri::command]
 pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
-    // Check if already initialized
-    if app.try_state::<ShortcutsInitialized>().is_some() {
-        log::debug!("Shortcuts already initialized");
-        return Ok(());
-    }
-
-    // Initialize shortcuts
-    crate::shortcut::init_shortcuts(&app);
-
-    // Mark as initialized before reconciling the macOS Secure Input fallback.
-    app.manage(ShortcutsInitialized);
-    crate::app_ports::secure_input::reconcile_fallback(&app);
-
-    log::info!("Shortcuts initialized successfully");
+    // DanyWhere: once only, whoever asks first; the app's start does when
+    // the setup is complete and the permissions are there
+    // (`shortcut::register_at_start`), and this call then changes nothing.
+    crate::shortcut::initialize(&app);
     Ok(())
 }
 
