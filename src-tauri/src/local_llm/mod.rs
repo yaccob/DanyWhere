@@ -419,6 +419,15 @@ pub async fn note_warmed(model_id: &str, key: u64) {
         .await;
 }
 
+/// Has `hook` called each time the local model has just been loaded and
+/// read through (`server::LocalServer::when_loaded`); it must return at
+/// once. Nothing where no local model runs.
+pub fn when_model_loaded(hook: impl Fn() + Send + Sync + 'static) {
+    if let Some(server) = SERVER.get() {
+        server.when_loaded(hook);
+    }
+}
+
 /// Whether the server running the local model `model_id` has read the fixed
 /// prompt `key` recently and still holds it.
 pub fn warmed_recently(model_id: &str, key: u64) -> bool {

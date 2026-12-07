@@ -109,6 +109,16 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     let mut transcription_host =
         app_managers::transcription_host(app_handle, &paths, &speech_helper);
     let (preview, preview_preparation) = app_managers::live_preview(&speech_helper, &model_manager);
+    // DanyWhere: loading the local post-processing model pages the idle
+    // preview's model out on a computer short of memory. Once it is loaded,
+    // the preview has its model run once (`PreviewEngine::rewarm`), so the
+    // next dictation's first words don't wait until it is read back. Only
+    // the preview's process: the one that holds a dictation's model for
+    // whole recordings (`recognition`) is left as it is.
+    {
+        let preview = preview.clone();
+        local_llm::when_model_loaded(move || preview.rewarm());
+    }
     transcription_host.preview = Some(preview);
     let transcription_manager = Arc::new(
         danywhere_transcription::transcription::TranscriptionManager::new(
