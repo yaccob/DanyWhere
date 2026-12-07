@@ -456,17 +456,17 @@ static MODELS_BY_APP_ID: Lazy<HashMap<String, &'static CatalogModel>> = Lazy::ne
 /// `None` for anything that isn't the catalog's default file of a model: a
 /// file the user put into the models folder, or another quantization.
 pub fn catalog_id(model_id: &str) -> Option<&'static str> {
-    // Not built yet.
-    let _ = (&MODELS_BY_APP_ID, model_id);
-    None
+    MODELS_BY_APP_ID
+        .get(model_id)
+        .map(|model| model.id.as_str())
 }
 
 /// DanyWhere: the architecture (`parakeet`, `whisper`) of the catalog's
 /// model `catalog_id`, as the engine reports it for the loaded model.
 pub fn architecture(catalog_id: &str) -> Option<&'static str> {
-    // Not built yet.
-    let _ = catalog_id;
-    None
+    transcription_models()
+        .find(|model| model.id == catalog_id)
+        .map(|model| model.family.as_str())
 }
 
 /// The catalog's view of what a model can do.

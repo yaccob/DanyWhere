@@ -438,9 +438,7 @@ impl EngineSupervisor {
     /// taken: what stops a run of the transcription `mark` belongs to that
     /// another engine does (`transcription::recognition`).
     pub fn cancelled_since(&self, mark: CancelMark) -> bool {
-        // Not built yet.
-        let _ = mark;
-        false
+        self.shared.cancelled_since(mark.0)
     }
 
     /// [`transcribe`](Self::transcribe), cancelled by any cancel since `mark`.

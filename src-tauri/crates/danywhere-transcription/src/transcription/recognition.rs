@@ -143,60 +143,248 @@ impl LettingGo {
 }
 
 impl TranscriptionManager {
-    /// Not built yet: the worker's model.
+    /// The loaded model, whichever engine holds it. A snapshot; never waits.
     pub(super) fn loaded_info(&self) -> Option<LoadedInfo> {
+        if let Some(held) = lock(&self.sharplight.held).as_ref() {
+            return Some(held.info.clone());
+        }
         self.worker.loaded()
     }
 
-    /// Not built yet: nothing.
-    pub fn force_engine(&self, _engine: Option<Engine>) {}
+    /// Names the engine of the loads that follow, whatever the setting and
+    /// the rule say, or with `None` leaves it to them again: for one run
+    /// without a window that measures an engine (`--engine`). A model loaded
+    /// before stays where it is.
+    pub fn force_engine(&self, engine: Option<Engine>) {
+        *lock(&self.sharplight.forced) = engine;
+    }
 
-    /// Not built yet: only the worker holds a model.
+    /// The engine that holds the model now; `None` while no model is loaded.
+    /// After a run Sharplight failed it is the worker.
     pub fn holding_engine(&self) -> Option<Engine> {
+        if lock(&self.sharplight.held).is_some() {
+            return Some(Engine::Sharplight);
+        }
         self.worker.loaded().map(|_| Engine::Worker)
     }
 
-    /// Not built yet: never a reason.
-    pub fn sharplight_unavailable(&self, _model_id: &str) -> Option<Unavailable> {
-        None
+    /// Why Sharplight wouldn't take the model `model_id` now, were the
+    /// setting on; `None` when it would. For the line under the setting.
+    pub fn sharplight_unavailable(&self, model_id: &str) -> Option<Unavailable> {
+        let Some(recognition) = &self.host.recognition else {
+            return Some(Unavailable::NoHelper);
+        };
+        // A model that isn't downloaded has no file the helper was prepared
+        // for.
+        let path = self
+            .model_manager
+            .get_model_path(model_id)
+            .unwrap_or_default();
+        recognition
+            .ready(danywhere_core::catalog::catalog_id(model_id), &path, false)
+            .err()
     }
 
-    /// Not built yet: the worker's pieces.
+    /// How long the pieces of a long recording are for the engine that holds
+    /// the model.
     pub(super) fn piece_limits(&self) -> PieceLimits {
-        piece_limits(Engine::Worker)
+        piece_limits(if lock(&self.sharplight.held).is_some() {
+            Engine::Sharplight
+        } else {
+            Engine::Worker
+        })
     }
 
-    /// Not built yet: the worker loads every model.
+    /// Loads `spec`, the file of the model `model_id`, in Sharplight where
+    /// the rule says so and the helper does it, else in the worker; says
+    /// which. `pinned`: the load names its compute device, which only the
+    /// worker knows.
     pub(super) fn load_in_either(
         &self,
-        _model_id: &str,
-        _model: &ModelInfo,
+        model_id: &str,
+        model: &ModelInfo,
         spec: LoadSpec,
-        _pinned: bool,
+        pinned: bool,
     ) -> Result<(LoadedInfo, Engine), EngineError> {
+        {
+            let _turn = lock(&self.sharplight.turn);
+            self.sharplight.loads.fetch_add(1, Ordering::SeqCst);
+            if let Some(info) = self.load_in_sharplight(model_id, model, &spec, pinned) {
+                return Ok((info, Engine::Sharplight));
+            }
+            // The worker loads: a helper that still holds a model, an older
+            // one, lets it go first.
+            if lock(&self.sharplight.held).take().is_some() {
+                if let Some(recognition) = &self.host.recognition {
+                    recognition.engine().unload();
+                }
+            }
+        }
         self.worker.load(spec).map(|info| (info, Engine::Worker))
     }
 
-    /// Not built yet: the worker runs every piece.
+    /// The helper's part of a load, in its turn: `None` when the rule leaves
+    /// the model with the worker or the helper didn't load it.
+    fn load_in_sharplight(
+        &self,
+        model_id: &str,
+        model: &ModelInfo,
+        spec: &LoadSpec,
+        pinned: bool,
+    ) -> Option<LoadedInfo> {
+        let recognition = self.host.recognition.as_ref()?;
+        let wish = match *lock(&self.sharplight.forced) {
+            Some(engine) => Wish::Forced(engine),
+            None => Wish::Setting(self.stored_settings().recognition_through_sharplight),
+        };
+        let catalog_id = danywhere_core::catalog::catalog_id(model_id);
+        if recognition.engine_for(wish, catalog_id, &spec.path, pinned) != Engine::Sharplight {
+            return None;
+        }
+        // Only one engine holds a model: the worker's has gone before the
+        // helper loads.
+        self.worker.unload().wait();
+        let request = LoadRequest {
+            model: spec.path.clone(),
+            cpu_only: spec.backend == Backend::Cpu,
+        };
+        match recognition.engine().load(&request, LOAD_LIMIT) {
+            Ok(loaded) => {
+                let info = sharplight_info(catalog_id, model, &loaded);
+                *lock(&self.sharplight.held) = Some(Held {
+                    info: info.clone(),
+                    spec: spec.clone(),
+                });
+                Some(info)
+            }
+            Err(reason) => {
+                warn!(
+                    "Sharplight didn't load the model '{model_id}' ({reason}); \
+                     the transcription worker loads it"
+                );
+                None
+            }
+        }
+    }
+
+    /// One run of a transcription that began at `mark`, by the engine that
+    /// holds the model. A run Sharplight fails is the worker's from then on:
+    /// it loads the model and runs the same audio.
     pub(super) fn run_piece(
         &self,
         mark: CancelMark,
         pcm: Vec<f32>,
         run: &RunOptions,
     ) -> Result<Decoded, EngineError> {
+        let Some(recognition) = &self.host.recognition else {
+            return self.worker.transcribe_since(mark, pcm, run.clone());
+        };
+        if lock(&self.sharplight.held).is_none() {
+            return self.worker.transcribe_since(mark, pcm, run.clone());
+        }
+        let _turn = lock(&self.sharplight.turn);
+        // Let go of, or given back to the worker, while this run waited.
+        let Some(held) = lock(&self.sharplight.held).clone() else {
+            return self.worker.transcribe_since(mark, pcm, run.clone());
+        };
+        if self.engine.cancelled_since(mark) {
+            return Err(EngineError::Cancelled);
+        }
+        let seconds = pcm.len() as f64 / 16_000.0;
+        let reason = if pcm.len() > MAX_RUN_SAMPLES {
+            "more audio in one piece than the helper takes".to_string()
+        } else {
+            let request = RunRequest {
+                language: run.language.clone(),
+            };
+            let limit = run_deadline(held.info.on_gpu, pcm.len());
+            match recognition.engine().run(&pcm, &request, limit) {
+                Ok(text) => {
+                    // A cancel that came too late to stop the run still
+                    // drops its text, as it stops the runs after it.
+                    if self.engine.cancelled_since(mark) {
+                        return Err(EngineError::Cancelled);
+                    }
+                    return Ok(Decoded {
+                        transcript: Transcript {
+                            text: text.text,
+                            language: text.language,
+                            ..Default::default()
+                        },
+                        cut_short: None,
+                    });
+                }
+                Err(RunError::Cancelled) => return Err(EngineError::Cancelled),
+                Err(RunError::Failed(reason)) => reason,
+            }
+        };
+        if self.engine.cancelled_since(mark) {
+            return Err(EngineError::Cancelled);
+        }
+        warn!(
+            "Sharplight didn't run {seconds:.1} s of audio ({reason}); \
+             the transcription worker takes the model and runs the same audio"
+        );
+        *lock(&self.sharplight.held) = None;
+        recognition.engine().unload();
+        self.worker.load(held.spec)?;
         self.worker.transcribe_since(mark, pcm, run.clone())
     }
 
-    /// Not built yet: only the worker lets go.
+    /// The engines' part of an unload: the model reads as unloaded at once,
+    /// in whichever engine it was. Never waits.
     pub(super) fn let_go(&self) -> LettingGo {
-        LettingGo {
-            worker: self.worker.unload(),
-            helper: None,
-        }
+        let worker = self.worker.unload();
+        let held = lock(&self.sharplight.held).take().is_some();
+        let helper = self
+            .host
+            .recognition
+            .as_ref()
+            .and_then(|recognition| self.let_helper_go(recognition, held));
+        LettingGo { worker, helper }
     }
 
-    /// Not built yet: nothing.
-    pub(super) fn cancel_helper(&self) {}
+    /// Lets the helper go of its model now, or, while a load or run of it is
+    /// under way, once that is done (`held`: it held the model when the
+    /// unload was asked for).
+    fn let_helper_go(
+        &self,
+        recognition: &Arc<SharplightRecognition>,
+        held: bool,
+    ) -> Option<thread::JoinHandle<()>> {
+        let turn = match self.sharplight.turn.try_lock() {
+            Ok(turn) => Some(turn),
+            Err(TryLockError::Poisoned(poisoned)) => Some(poisoned.into_inner()),
+            Err(TryLockError::WouldBlock) => None,
+        };
+        let Some(_turn) = turn else {
+            let recognition = Arc::clone(recognition);
+            let side = Arc::clone(&self.sharplight);
+            let asked_at = side.loads.load(Ordering::SeqCst);
+            return Some(thread::spawn(move || {
+                let _turn = lock(&side.turn);
+                // A load asked for after this unload brought its own model;
+                // one that was under way has its model let go.
+                if side.loads.load(Ordering::SeqCst) == asked_at {
+                    *lock(&side.held) = None;
+                    recognition.engine().unload();
+                }
+            }));
+        };
+        // Nothing of the helper's is under way.
+        if held {
+            recognition.engine().unload();
+        }
+        None
+    }
+
+    /// The helper's part of a cancel: ends its process if a run waits for
+    /// it, which then reports that it was cancelled.
+    pub(super) fn cancel_helper(&self) {
+        if let Some(recognition) = &self.host.recognition {
+            recognition.engine().cancel();
+        }
+    }
 }
 
 /// What a model reads as while the helper holds it: what the models'
