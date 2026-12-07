@@ -1,0 +1,44 @@
+[package]
+name = "danywhere-server"
+version = "0.9.4"
+description = "DanyWhere Server: speech recognition for the app over one session per dictation, without a window"
+authors = ["yaccob"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+# The server beside the app: core < adapters < app, and this crate where the
+# app is, without Tauri. It depends on the core (the protocol's types, the
+# ports of the speech engines) and on the transcription adapter (the helper
+# process that holds a model), never on tauri or on the platform adapter.
+#
+# It keeps nothing: no audio, no text and no key reaches a file or the log.
+
+[dependencies]
+danywhere-core = { path = "../danywhere-core" }
+# The helper process `danywhere-live-host` as the engines the server holds.
+danywhere-transcription = { path = "../danywhere-transcription" }
+log = { workspace = true }
+# The configuration file.
+serde = { workspace = true }
+toml = { workspace = true }
+# The access keys: their checksums, and a new key's random bytes.
+sha2 = "0.10"
+getrandom = { workspace = true }
+base64 = { workspace = true }
+# A session's messages leave through a channel that threads of the engines
+# write to and the connection's task waits on ("sync"); the program listens
+# ("net") on a runtime of its own and ticks its sessions ("time").
+tokio = { workspace = true, features = ["sync", "rt-multi-thread", "net", "time", "macros", "io-util", "signal"] }
+# The WebSocket connection, over any stream of bytes: pure Rust, no system
+# library, no TLS of its own.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+# The log's timestamps.
+chrono = "0.4"
+
+[dev-dependencies]
+danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+tempfile = { workspace = true }
+# A paused clock for the session's limits over a connection.
+tokio = { workspace = true, features = ["test-util"] }

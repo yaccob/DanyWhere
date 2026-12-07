@@ -448,6 +448,38 @@ pub enum LanguageDetectionMode {
     Always,
 }
 
+/// DanyWhere: one secret among the settings, such as the access key of a
+/// DanyWhere server. Stored and sent to the frontend as the string it is;
+/// whatever prints the settings shows only whether it is set.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(transparent)]
+pub struct Secret(String);
+
+impl Secret {
+    pub fn new(secret: impl Into<String>) -> Self {
+        Self(secret.into())
+    }
+
+    /// The secret itself, for whoever sends it where it belongs.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl fmt::Debug for Secret {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.0.is_empty() {
+            "".fmt(f)
+        } else {
+            "[REDACTED]".fmt(f)
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(transparent)]
 pub struct SecretMap(pub(super) HashMap<String, String>);

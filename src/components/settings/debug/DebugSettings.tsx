@@ -18,6 +18,7 @@ import type { OnboardingStep } from "../../onboarding/onboardingStore";
 // implementation and the update checks to the application settings.
 import { AccelerationSelector } from "../AccelerationSelector";
 import { RecognitionThroughSharplight } from "../RecognitionThroughSharplight";
+import { DanyWhereServer } from "../DanyWhereServer";
 import { LazyStreamClose } from "../LazyStreamClose";
 import { VadBackendSelector } from "../VadBackendSelector";
 // DanyWhere: an application setting, formerly next to the post-processing's
@@ -85,6 +86,7 @@ export const DebugSettings: React.FC<DebugSettingsProps> = ({
           descriptionMode="tooltip"
           grouped={true}
         />
+        <DanyWhereServer descriptionMode="tooltip" grouped={true} />
         <LazyStreamClose descriptionMode="tooltip" grouped={true} />
         <VadBackendSelector descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>

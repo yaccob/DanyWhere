@@ -111,6 +111,8 @@ pub fn piece_limits(engine: Engine) -> PieceLimits {
     match engine {
         Engine::Worker => PieceLimits::WORKER,
         Engine::Sharplight => PieceLimits::SHARPLIGHT,
+        // A server runs its pieces with Sharplight.
+        Engine::Server => PieceLimits::SHARPLIGHT,
     }
 }
 
@@ -135,5 +137,10 @@ mod tests {
         let limits = piece_limits(Engine::Sharplight);
         assert!(limits.max_samples() <= 480_000, "{limits:?}");
         assert!(limits.target_seconds < limits.max_seconds as f64);
+    }
+
+    #[test]
+    fn a_servers_pieces_are_sharplights_which_runs_them_there() {
+        assert_eq!(piece_limits(Engine::Server), PieceLimits::SHARPLIGHT);
     }
 }

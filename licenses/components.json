@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "d4845dbc17584cae9ddfe51d0f30248cddfb023a4b34a1e9d8b9d54fb17145ab"
+    "sha256": "d1c315a8e9ef06a74e246f8c7ae2db043f247b7c27cda67325779f9a6894719c"
   },
   "cargo": {
     "targets": [
@@ -404,6 +404,11 @@
         "license": "MIT"
       },
       {
+        "name": "const-oid",
+        "version": "0.10.3",
+        "license": "Apache-2.0 OR MIT"
+      },
+      {
         "name": "constant_time_eq",
         "version": "0.6.2",
         "license": "CC0-1.0 OR MIT-0 OR Apache-2.0"
@@ -497,6 +502,11 @@
         "name": "dasp_sample",
         "version": "0.11.0",
         "license": "MIT OR Apache-2.0"
+      },
+      {
+        "name": "data-encoding",
+        "version": "2.11.1",
+        "license": "MIT"
       },
       {
         "name": "dbus",
@@ -1720,12 +1730,22 @@
       },
       {
         "name": "rand",
+        "version": "0.10.4",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "name": "rand",
         "version": "0.9.4",
         "license": "MIT OR Apache-2.0"
       },
       {
         "name": "rand_chacha",
         "version": "0.9.0",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "name": "rand_core",
+        "version": "0.10.1",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -1926,6 +1946,11 @@
       {
         "name": "serialize-to-javascript",
         "version": "0.1.2",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "name": "sha1",
+        "version": "0.11.0",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -2289,6 +2314,11 @@
         "license": "MIT OR Apache-2.0"
       },
       {
+        "name": "tokio-tungstenite",
+        "version": "0.30.0",
+        "license": "MIT"
+      },
+      {
         "name": "tokio-util",
         "version": "0.7.18",
         "license": "MIT"
@@ -2382,6 +2412,11 @@
         "name": "try-lock",
         "version": "0.2.5",
         "license": "MIT"
+      },
+      {
+        "name": "tungstenite",
+        "version": "0.30.0",
+        "license": "MIT OR Apache-2.0"
       },
       {
         "name": "typed-path",

@@ -24,7 +24,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 /// The engine that holds a dictation's model and runs its recordings. The
-/// settings and a run without a window name it (`worker`, `sharplight`).
+/// settings and a run without a window name it (`worker`, `sharplight`,
+/// `server`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum Engine {
@@ -32,6 +33,9 @@ pub enum Engine {
     Worker,
     /// The helper `danywhere-live-host` on Sharplight.
     Sharplight,
+    /// A DanyWhere server the app holds a session with
+    /// ([`crate::speech_server`]); this computer loads nothing meanwhile.
+    Server,
 }
 
 /// The system and processor a build runs on, as `std::env::consts` names
@@ -306,7 +310,11 @@ impl SharplightRecognition {
         pinned_device: bool,
     ) -> Engine {
         let forced = match wish {
-            Wish::Setting(false) | Wish::Forced(Engine::Worker) => return Engine::Worker,
+            // A run that names the server and doesn't get it is the
+            // worker's: it measures the server, not Sharplight.
+            Wish::Setting(false) | Wish::Forced(Engine::Worker | Engine::Server) => {
+                return Engine::Worker
+            }
             Wish::Setting(true) => false,
             Wish::Forced(Engine::Sharplight) => true,
         };
@@ -707,10 +715,21 @@ mod tests {
     }
 
     #[test]
+    fn a_run_that_names_the_server_is_none_of_sharplights() {
+        let (recognition, engine, _host) = recognition();
+        assert_eq!(
+            engine_for(&recognition, Wish::Forced(Engine::Server), ULTRA),
+            Engine::Worker
+        );
+        assert!(engine.loads().is_empty());
+    }
+
+    #[test]
     fn the_engine_is_named_in_snake_case() {
         let named = |engine: Engine| serde_json::to_value(engine).unwrap();
         assert_eq!(named(Engine::Worker), "worker");
         assert_eq!(named(Engine::Sharplight), "sharplight");
+        assert_eq!(named(Engine::Server), "server");
         assert_eq!(
             serde_json::from_str::<Engine>("\"sharplight\"").ok(),
             Some(Engine::Sharplight)
