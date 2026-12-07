@@ -274,8 +274,7 @@ pub struct AppSettings {
     /// holds the speech models instead of the helper `danywhere-live-host`
     /// where this build has one (`speech_program`), from the app's next
     /// start. A trial. Off, as it comes: the helper holds them, and nothing
-    /// changes. The app doesn't read it yet: until it asks the rule, the
-    /// setting does nothing.
+    /// changes. No row of the settings window changes it yet.
     #[serde(default)]
     pub speech_worker_in_rust: bool,
     /// DanyWhere: the address of the DanyWhere server that recognizes speech

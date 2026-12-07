@@ -8,11 +8,19 @@
 //! worker; it is off as it comes, and then nothing here changes anything:
 //! the helper is the program, with the folder it always had.
 //!
-//! [`choose`] is the whole rule, from values to values. The app is to find
-//! the two programs and start what the rule names; it doesn't call the rule
-//! yet.
+//! [`choose`] is the whole rule, from values to values. The app finds the two
+//! programs and starts what the rule names (`speech_helper` in the app's
+//! `app_managers.rs`).
 
 use std::path::{Path, PathBuf};
+
+/// The worker's program, and the name of its folder among the app's
+/// resources (as `live_preview::LIVE_HOST` is the helper's).
+pub const SPEECH_WORKER: &str = "danywhere-speech-worker";
+
+/// The environment variable that names a worker to try in Dev, before the
+/// one inside the app.
+pub const SPEECH_WORKER_ENV: &str = "DANYWHERE_SPEECH_WORKER";
 
 /// The helper's Sharplight folder in the app's data: where its Sharplight
 /// keeps what it compiled.
