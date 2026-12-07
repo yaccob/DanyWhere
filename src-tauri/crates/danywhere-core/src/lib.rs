@@ -99,6 +99,7 @@ pub mod reply_check;
 pub mod runtime;
 pub mod selected_model;
 pub mod send_context;
+pub mod server_protocol;
 pub mod setting_choices;
 pub mod setting_classes;
 pub mod settings;
