@@ -128,9 +128,6 @@ fn plan_cuts(
     from: usize,
     limits: PieceLimits,
 ) -> Vec<usize> {
-    // Not yet: every plan keeps the worker's limits.
-    let _ = limits;
-    let limits = PieceLimits::WORKER;
     let max = limits.max_samples();
     let mut cuts = Vec::new();
     let mut start = from;
@@ -217,9 +214,6 @@ impl Chunker {
     /// [`new`](Self::new) with pieces of `limits`: the engine that decodes
     /// them says how long a piece it takes whole.
     pub fn with_limits(make_scorer: MakeScorer, limits: PieceLimits) -> Self {
-        // Not yet: every chunker keeps the worker's limits.
-        let _ = limits;
-        let limits = PieceLimits::WORKER;
         Self {
             make_scorer,
             limits,
