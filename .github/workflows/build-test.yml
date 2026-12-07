@@ -55,12 +55,7 @@ jobs:
       # updater artifacts.
       sign-binaries: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') }}
       asset-prefix: "handy-test"
-      # TRIAL ONLY, back to `true` before this branch is merged: on this
-      # branch the packages carry a helper built from Sharplight's prerelease
-      # packages, and whether such a state may leave the house is not decided.
-      # An artifact of a public repository is open to every signed-in GitHub
-      # user, so the packages are checked inside the jobs and not kept.
-      upload-artifacts: false
+      upload-artifacts: true
       is-debug-build: ${{ contains(matrix.args, '--debug') }}
       live-host-speech-check: ${{ inputs.live-host-speech-check }}
     secrets: inherit
