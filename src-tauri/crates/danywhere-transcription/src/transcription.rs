@@ -50,6 +50,7 @@ mod recognition;
 
 use danywhere_core::events::{StreamPhase, StreamWorkKind};
 pub use job::ChunkControl;
+pub use recognition::RecognitionState;
 
 const STREAM_PERF_LOG_INTERVAL: Duration = Duration::from_secs(5);
 

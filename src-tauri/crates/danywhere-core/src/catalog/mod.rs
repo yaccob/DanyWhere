@@ -461,6 +461,12 @@ pub fn catalog_id(model_id: &str) -> Option<&'static str> {
         .map(|model| model.id.as_str())
 }
 
+/// DanyWhere: the id the app knows the catalog's model `catalog_id` under
+/// (`"<repository>/<default file>"`), the reverse of [`catalog_id`].
+pub fn app_model_id(_catalog_id: &str) -> Option<&'static str> {
+    None
+}
+
 /// DanyWhere: the architecture (`parakeet`, `whisper`) of the catalog's
 /// model `catalog_id`, as the engine reports it for the loaded model.
 pub fn architecture(catalog_id: &str) -> Option<&'static str> {
@@ -793,6 +799,25 @@ mod tests {
         assert_eq!(catalog_id("parakeet-ultra-Q8_0"), None);
         assert_eq!(catalog_id(""), None);
         assert_eq!(architecture("a-model-of-my-own"), None);
+    }
+
+    #[test]
+    fn a_catalog_model_has_the_id_the_app_knows_it_under() {
+        assert_eq!(
+            app_model_id("parakeet-ultra"),
+            Some("handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf")
+        );
+        // There and back for every model on offer.
+        for descriptor in CATALOG.iter() {
+            assert_eq!(
+                app_model_id(catalog_id_of(descriptor)),
+                Some(descriptor.id.as_str()),
+                "{}",
+                descriptor.id
+            );
+        }
+        assert_eq!(app_model_id("a-model-of-my-own"), None);
+        assert_eq!(app_model_id(""), None);
     }
 
     #[test]

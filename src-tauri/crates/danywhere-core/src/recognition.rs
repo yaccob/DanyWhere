@@ -23,8 +23,9 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-/// The engine that holds a dictation's model and runs its recordings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The engine that holds a dictation's model and runs its recordings. The
+/// settings and a run without a window name it (`worker`, `sharplight`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub enum Engine {
     /// The transcription worker (transcribe.cpp).
     Worker,
@@ -87,6 +88,29 @@ pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
             .iter()
             .any(|row| row.model == id && row.computer == computer)
     })
+}
+
+/// A model the helper is prepared for ahead of any dictation: a row's, on
+/// the computer it is for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreparedModel {
+    /// Names the preparation's marker among the helper's.
+    pub key: String,
+    /// The model's id in the app (the catalog's default file of it).
+    pub model_id: &'static str,
+}
+
+/// The marker's name of the catalog's model `catalog_id` among the helper's
+/// preparations.
+pub fn prepared_key(catalog_id: &str) -> String {
+    format!("recognition-{catalog_id}")
+}
+
+/// The models of [`SHARPLIGHT_RECOGNIZES`] on `computer`, for the helper's
+/// preparation in the background: Sharplight takes a model only once the
+/// helper has run with it here ([`Unavailable::NotPrepared`]).
+pub fn models_to_prepare(_computer: Computer) -> Vec<PreparedModel> {
+    Vec::new()
 }
 
 /// What decides the engine of one load.
@@ -670,6 +694,41 @@ mod tests {
             engine_for(&recognition, Wish::Forced(Engine::Worker), ULTRA),
             Engine::Worker
         );
+    }
+
+    #[test]
+    fn the_engine_is_named_in_snake_case() {
+        let named = |engine: Engine| serde_json::to_value(engine).unwrap();
+        assert_eq!(named(Engine::Worker), "worker");
+        assert_eq!(named(Engine::Sharplight), "sharplight");
+        assert_eq!(
+            serde_json::from_str::<Engine>("\"sharplight\"").ok(),
+            Some(Engine::Sharplight)
+        );
+    }
+
+    #[test]
+    fn the_tables_models_are_prepared_on_their_computer_only() {
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        assert_eq!(
+            models_to_prepare(apple),
+            vec![PreparedModel {
+                key: "recognition-parakeet-ultra".to_string(),
+                model_id: "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
+            }]
+        );
+        for (os, arch) in [
+            ("macos", "x86_64"),
+            ("windows", "x86_64"),
+            ("linux", "aarch64"),
+        ] {
+            assert_eq!(models_to_prepare(Computer { os, arch }), Vec::new());
+        }
+        // One marker per model: the key names it.
+        assert_eq!(prepared_key("parakeet-ultra"), "recognition-parakeet-ultra");
     }
 
     #[test]

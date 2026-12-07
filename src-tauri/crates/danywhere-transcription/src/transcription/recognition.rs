@@ -31,6 +31,8 @@ use danywhere_core::recognition::{
     Engine, LoadRequest, Loaded, RunError, RunRequest, SharplightRecognition, Unavailable, Wish,
 };
 use log::warn;
+use serde::Serialize;
+use specta::Type;
 use transcribe_cpp::{Backend, Capabilities, RunOptions, Transcript};
 
 use super::TranscriptionManager;
@@ -142,7 +144,25 @@ impl LettingGo {
     }
 }
 
+/// What the settings say under the switch `recognition_through_sharplight`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
+pub struct RecognitionState {
+    /// The model it is about: the loaded one, else the selected one.
+    pub model_id: String,
+    /// Why Sharplight wouldn't take that model now, were the setting on;
+    /// `None` when it would.
+    pub unavailable: Option<Unavailable>,
+    /// The engine that holds a model now; `None` while none is loaded.
+    pub holding: Option<Engine>,
+}
+
 impl TranscriptionManager {
+    /// What the settings say under the switch: about the loaded model, or,
+    /// while none is loaded, about `selected` (the stored choice).
+    pub fn recognition_state(&self, _selected: &str) -> RecognitionState {
+        RecognitionState::default()
+    }
+
     /// The loaded model, whichever engine holds it. A snapshot; never waits.
     pub(super) fn loaded_info(&self) -> Option<LoadedInfo> {
         if let Some(held) = lock(&self.sharplight.held).as_ref() {
@@ -442,7 +462,7 @@ mod tests {
 
     use super::super::testing::{manager, manager_with_recognition};
     use super::super::TranscriptionManager;
-    use super::{lock, WorkerEngine, MAX_RUN_SAMPLES};
+    use super::{lock, RecognitionState, WorkerEngine, MAX_RUN_SAMPLES};
     use crate::engine_supervisor::{
         CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading,
     };
@@ -1188,5 +1208,38 @@ mod tests {
             Some(Unavailable::NoHelper)
         );
         assert_eq!(without.holding_engine(), None);
+    }
+
+    #[test]
+    fn the_settings_line_is_about_the_loaded_model_or_else_the_selected_one() {
+        let test = setup(true);
+        assert_eq!(
+            test.manager.recognition_state(&id(CANARY)),
+            RecognitionState {
+                model_id: id(CANARY),
+                unavailable: Some(Unavailable::OtherModel),
+                holding: None,
+            }
+        );
+
+        test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(
+            test.manager.recognition_state(&id(CANARY)),
+            RecognitionState {
+                model_id: id(ULTRA),
+                unavailable: None,
+                holding: Some(Engine::Sharplight),
+            }
+        );
+
+        // The frontend reads the names in snake case.
+        assert_eq!(
+            serde_json::to_value(test.manager.recognition_state(&id(CANARY))).unwrap(),
+            serde_json::json!({
+                "model_id": id(ULTRA),
+                "unavailable": null,
+                "holding": "sharplight",
+            })
+        );
     }
 }
