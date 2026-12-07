@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::settings::OverlayStyle;
-use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest, StreamUpdate};
+use crate::speech_engine::{Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamUpdate};
 
 /// The helper's file name (`.exe` on Windows) and the name of its folder
 /// among the app's resources.
@@ -255,6 +255,11 @@ pub trait PreviewHost: Send + Sync {
 pub struct ModelPreview {
     engine: Arc<dyn SpeechEngine>,
     host: Arc<dyn PreviewHost>,
+    /// A rewarm asked for while a recording's preview ran: made up for when
+    /// that preview ends ([`PreviewEngine::rewarm`]). Its lock is held while
+    /// the engine is asked and while a preview ends, so that neither misses
+    /// the other.
+    owed: Arc<Mutex<bool>>,
 }
 
 impl ModelPreview {
@@ -262,7 +267,11 @@ impl ModelPreview {
     /// the computer and the app. Nothing starts before the first dictation
     /// it previews.
     pub fn new(engine: Arc<dyn SpeechEngine>, host: Arc<dyn PreviewHost>) -> Self {
-        Self { engine, host }
+        Self {
+            engine,
+            host,
+            owed: Arc::default(),
+        }
     }
 
     /// The model, when a dictation's words can show now; else why not. In
@@ -308,10 +317,20 @@ impl PreviewEngine for ModelPreview {
                 text(shown.committed.as_str(), shown.tentative.as_str());
             }),
         )?;
-        Some(Box::new(ModelStream(stream)))
+        Some(Box::new(ModelStream {
+            stream: Some(stream),
+            engine: Arc::clone(&self.engine),
+            owed: Arc::clone(&self.owed),
+        }))
     }
 
-    fn rewarm(&self) {}
+    fn rewarm(&self) {
+        let mut owed = self.owed.lock().unwrap_or_else(PoisonError::into_inner);
+        // While a recording's preview runs the model is in use and the
+        // engine leaves it alone: what the load beside it pushed out comes
+        // due once that preview has ended.
+        *owed = self.engine.rewarm() == Rewarm::Streaming;
+    }
 
     fn unload(&self) {
         self.engine.unload();
@@ -319,11 +338,29 @@ impl PreviewEngine for ModelPreview {
 }
 
 /// One recording's preview in the engine.
-struct ModelStream(Box<dyn SpeechStream>);
+struct ModelStream {
+    /// `None` only while it is dropped.
+    stream: Option<Box<dyn SpeechStream>>,
+    engine: Arc<dyn SpeechEngine>,
+    owed: Arc<Mutex<bool>>,
+}
 
 impl PreviewStream for ModelStream {
     fn feed(&mut self, pcm: &[f32]) {
-        self.0.feed(pcm);
+        if let Some(stream) = self.stream.as_mut() {
+            stream.feed(pcm);
+        }
+    }
+}
+
+impl Drop for ModelStream {
+    fn drop(&mut self) {
+        let mut owed = self.owed.lock().unwrap_or_else(PoisonError::into_inner);
+        // The stream first: the engine warms nothing up beside it.
+        self.stream = None;
+        if std::mem::take(&mut *owed) {
+            let _ = self.engine.rewarm();
+        }
     }
 }
 

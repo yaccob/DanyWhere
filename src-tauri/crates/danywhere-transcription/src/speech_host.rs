@@ -8,7 +8,9 @@
 //!   length as a little-endian `i32`, the payload. `L` loads a model (a JSON
 //!   object with its path), `B` begins a stream (a JSON object with its
 //!   language), `A` carries audio (little-endian `f32` samples, 16 kHz
-//!   mono), `X` drops the stream;
+//!   mono), `X` drops the stream, `E` ends it once the helper has decoded
+//!   all its audio (sent only to warm the model up again,
+//!   [`SpeechEngine::rewarm`]);
 //! - from its standard output, one JSON object per line: `hello`, `loaded`,
 //!   `begun`, `update` (confirmed or tentative text of a stream), `end`,
 //!   `cancelled`, `error`.
@@ -161,6 +163,13 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
             request: text("request"),
             message: text("message").unwrap_or_default(),
         },
+        "end" => match stream {
+            Some(stream) => HostEvent::End {
+                stream,
+                ms: number("ms"),
+            },
+            None => HostEvent::Other,
+        },
         _ => HostEvent::Other,
     })
 }
@@ -276,12 +285,14 @@ fn write_frames(mut input: ChildStdin, queued: mpsc::Receiver<Vec<u8>>) {
 }
 
 /// Reads helper process `process`'s standard output until it closes: passes
-/// its updates on, keeps `health` and logs the rest.
+/// its updates on, keeps `health`, notes the end of a rewarm and logs the
+/// rest.
 fn read_events(
     output: impl BufRead,
     process: u64,
     current: &Mutex<Current>,
     health: &Mutex<Health>,
+    rewarming: &Mutex<Option<Rewarming>>,
 ) {
     let mut loaded = false;
     let mut counted = false;
@@ -342,11 +353,24 @@ fn read_events(
                     warn!("speech host: {message}");
                 }
             }
-            Some(HostEvent::Other | HostEvent::End { .. }) => {}
+            Some(HostEvent::End { stream, ms }) => {
+                let ended = lock(rewarming)
+                    .take_if(|rewarm| (rewarm.process, rewarm.stream) == (process, stream));
+                if let Some(rewarm) = ended {
+                    info!(
+                        "Speech host: the model of process {process} is warm again {:.2} s after \
+                         it was asked (its stream {stream} took the helper {ms:.0} ms)",
+                        rewarm.asked.elapsed().as_secs_f64()
+                    );
+                }
+            }
+            Some(HostEvent::Other) => {}
             None => debug!("speech host: a line that is no event: {line}"),
         }
     }
     debug!("speech host: process {process} closed its output");
+    // A rewarm it never finished is over with it.
+    lock(rewarming).take_if(|rewarm| rewarm.process == process);
     // A process that ended before it ever held a model failed to start,
     // unless the engine ended it itself.
     let mut health = lock(health);
@@ -453,7 +477,16 @@ impl HostEngine {
         thread::spawn(move || write_frames(input, queued));
         let current = Arc::clone(&self.current);
         let health = Arc::clone(&self.health);
-        thread::spawn(move || read_events(BufReader::new(output), process, &current, &health));
+        let rewarming = Arc::clone(&self.rewarming);
+        thread::spawn(move || {
+            read_events(
+                BufReader::new(output),
+                process,
+                &current,
+                &health,
+                &rewarming,
+            )
+        });
         thread::spawn(move || {
             for line in BufReader::new(complaints).lines().map_while(Result::ok) {
                 warn!("speech host: {line}");
@@ -556,7 +589,48 @@ impl SpeechEngine for HostEngine {
     }
 
     fn rewarm(&self) -> Rewarm {
-        Rewarm::NotLoaded
+        let mut host = lock(&self.host);
+        let Some(running) = host.running.as_mut() else {
+            return Rewarm::NotLoaded;
+        };
+        // Under the host's lock no stream begins meanwhile, and one that
+        // runs would be dropped by the helper as this one begins.
+        if lock(&self.current).sink.is_some() {
+            return Rewarm::Streaming;
+        }
+        let mut rewarming = lock(&self.rewarming);
+        if rewarming
+            .as_ref()
+            .is_some_and(|rewarm| rewarm.process == running.process)
+        {
+            // The helper hasn't finished the last one yet: that one serves.
+            return Rewarm::Asked;
+        }
+        // The helper counts this stream as it counts every other.
+        running.streams += 1;
+        let (process, stream) = (running.process, running.streams);
+        let frames = [
+            encode_frame(TAG_BEGIN, &begin_payload(&StreamRequest::default())),
+            encode_frame(TAG_AUDIO, &audio_payload(&[0.0; REWARM_SAMPLES])),
+            // Ended, not dropped: the helper decodes the silence before it
+            // reads on, so the model has run when the next stream begins.
+            encode_frame(TAG_END, &[]),
+        ];
+        for frame in frames {
+            if running.frames.send(frame).is_err() {
+                // The writer is gone: the helper's input closed under it.
+                warn!("Speech host: the helper process takes no frames");
+                host.running = None;
+                return Rewarm::NotLoaded;
+            }
+        }
+        *rewarming = Some(Rewarming {
+            process,
+            stream,
+            asked: Instant::now(),
+        });
+        info!("Speech host: warming the model of process {process} up again (its stream {stream})");
+        Rewarm::Asked
     }
 
     fn unload(&self) {

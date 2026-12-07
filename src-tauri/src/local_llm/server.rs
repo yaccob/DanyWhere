@@ -372,6 +372,7 @@ async fn start(
         model: model.to_path_buf(),
         warmed: Warmed::default(),
         last_used: Instant::now(),
+        prompt_read: None,
     })
 }
 
@@ -385,6 +386,9 @@ struct Running {
     /// When a request last asked for it (`ensure`): it unloads the model
     /// [`IDLE_UNLOAD`] after.
     last_used: Instant,
+    /// When it last finished reading a fixed prompt
+    /// ([`LocalServer::note_warmed`]); `None` since it loaded the model.
+    prompt_read: Option<Instant>,
 }
 
 /// The preparation that runs now (`super::prepare`), as a request that
@@ -687,13 +691,32 @@ impl LocalServer {
         self.note_warmed_at(model, key, Instant::now()).await;
     }
 
-    /// [`Self::note_warmed`] at `now`.
-    pub async fn note_warmed_at(&self, model: &Path, key: u64, _now: Instant) {
-        let mut running = self.running.lock().await;
-        if let Some(running) = running.as_mut().filter(|running| running.model == model) {
+    /// [`Self::note_warmed`] at `now`. A server that has read no prompt
+    /// since it loaded its model (it is new, or it read its last one so long
+    /// ago that the helper has unloaded the model since,
+    /// `super::prewarm::still_loaded`) has just loaded it and read it
+    /// through for this one: whoever asked to hear of that is told
+    /// ([`Self::when_loaded`]).
+    pub async fn note_warmed_at(&self, model: &Path, key: u64, now: Instant) {
+        let loaded = {
+            let mut running = self.running.lock().await;
+            let Some(running) = running.as_mut().filter(|running| running.model == model) else {
+                return;
+            };
+            let loaded = !running
+                .prompt_read
+                .is_some_and(|read| super::prewarm::still_loaded(read, now));
+            running.prompt_read = Some(now);
             running.warmed.note(key);
             running.last_used = Instant::now();
             apply(&self.activity, Change::Used);
+            loaded
+        };
+        if loaded {
+            let hook = lock(&self.loaded_hook).clone();
+            if let Some(hook) = hook {
+                hook();
+            }
         }
     }
 
