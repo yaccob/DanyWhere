@@ -1745,3 +1745,6 @@ pub mod fake_microphone;
 
 #[cfg(test)]
 mod tests;
+// DanyWhere: when the voice detection opens for a recorded sentence.
+#[cfg(test)]
+mod voice_onset_probe;
