@@ -736,6 +736,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         chinese_script: chinese_script_from(facts),
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),
         transcribe_gpu_device: default_transcribe_gpu_device(),
+        recognition_through_sharplight: false,
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),
         vad_backend: VadBackend::default(),

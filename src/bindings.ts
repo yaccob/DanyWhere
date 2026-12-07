@@ -1002,6 +1002,30 @@ async getLivePreviewUnavailable(selectedLanguage: string, spokenLanguages: strin
 async getLivePreviewModelId() : Promise<string> {
     return await TAURI_INVOKE("get_live_preview_model_id");
 },
+/**
+ * DanyWhere: switches Sharplight's recognition of whole recordings on or
+ * off (`danywhere_core::recognition`): with it the helper on Sharplight
+ * holds a dictation's model instead of the transcription worker, where the
+ * core's rule says so. The model in use is loaded again at its next use, by
+ * the engine that applies then; switching it on sets the helper's
+ * preparation going.
+ */
+async changeRecognitionThroughSharplightSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_recognition_through_sharplight_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: what the row of that setting says: about the loaded model, or
+ * the selected one while none is loaded, why Sharplight wouldn't take it
+ * (`None` when it would), and which engine holds a model now.
+ */
+async getRecognitionState() : Promise<RecognitionState> {
+    return await TAURI_INVOKE("get_recognition_state");
+},
 async changeVadBackendSetting(backend: VadBackend) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_vad_backend_setting", { backend }) };
@@ -2241,7 +2265,14 @@ chinese_script?: ChineseScript; transcribe_accelerator?: TranscribeAcceleratorSe
  * `device_id` when available (or its name for backends such as Metal),
  * never from the process-local device registry index.
  */
-transcribe_gpu_device?: string | null; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+transcribe_gpu_device?: string | null; 
+/**
+ * DanyWhere: the helper on Sharplight recognizes a recording's speech
+ * where the table says it does that as well (`recognition`); the
+ * transcription worker does everywhere else, and wherever the helper
+ * fails. Off, as it comes: every model runs in the worker.
+ */
+recognition_through_sharplight?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Experimental detector implementation. Silero remains the stable default.
  */
@@ -2682,6 +2713,19 @@ export type EndKeyInsertionOf = {
  * The end shortcut's id.
  */
 id: string; insertion: EndKeyInsertion }
+/**
+ * The engine that holds a dictation's model and runs its recordings. The
+ * settings and a run without a window name it (`worker`, `sharplight`).
+ */
+export type Engine = 
+/**
+ * The transcription worker (transcribe.cpp).
+ */
+"worker" | 
+/**
+ * The helper `danywhere-live-host` on Sharplight.
+ */
+"sharplight"
 /**
  * A selection as History keeps it with its entry, when it went along.
  */
@@ -3876,6 +3920,23 @@ export type Readiness = "ready" |
  */
 "sign_in"
 /**
+ * What the settings say under the switch `recognition_through_sharplight`.
+ */
+export type RecognitionState = { 
+/**
+ * The model it is about: the loaded one, else the selected one.
+ */
+model_id: string; 
+/**
+ * Why Sharplight wouldn't take that model now, were the setting on;
+ * `None` when it would.
+ */
+unavailable: Unavailable | null; 
+/**
+ * The engine that holds a model now; `None` while none is loaded.
+ */
+holding: Engine | null }
+/**
  * How and where a dictation's text went, word for word.
  */
 export type RecordedDelivery = { way: DeliveryWay; 
@@ -4399,6 +4460,34 @@ export type TransferErrorCode = "profile_not_found" |
  */
 "io" | "internal"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
+/**
+ * Why Sharplight doesn't take a model now. The settings say so under the
+ * switch.
+ */
+export type Unavailable = 
+/**
+ * This computer doesn't run the helper: an Intel Mac, or a processor
+ * without the instructions the helper is built for.
+ */
+"not_this_computer" | 
+/**
+ * This build has no helper.
+ */
+"no_helper" | 
+/**
+ * The model has no row for this computer ([`SHARPLIGHT_RECOGNIZES`]).
+ */
+"other_model" | 
+/**
+ * The helper hasn't run with this model on this system yet: its first
+ * start compiles for a quarter of a minute, which no dictation should
+ * wait for. A preparation in the background does it.
+ */
+"not_prepared" | 
+/**
+ * The helper keeps failing to start, to load or to run.
+ */
+"failing"
 export type VadBackend = "silero" | "earshot"
 /**
  * Who made a version, or one step of it.

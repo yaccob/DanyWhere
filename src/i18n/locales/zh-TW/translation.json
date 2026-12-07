@@ -821,6 +821,18 @@
           "auto": "自動"
         }
       },
+      "sharplightRecognition": {
+        "title": "使用 Sharplight 轉錄",
+        "description": "由 Sharplight 取代 transcribe.cpp 將錄音轉換為文字，適用於已在此類電腦上驗證過的模型。Sharplight 無法處理時，仍由 transcribe.cpp 照常處理。",
+        "inSharplight": "Sharplight 已載入模型 {{model}}，並用它進行轉錄。",
+        "next": "下次需要時，Sharplight 會載入模型 {{model}}。",
+        "inWorker": "transcribe.cpp 已載入模型 {{model}}。下次載入該模型時，將由 Sharplight 接手。",
+        "preparing": "DanyWhere 正在這台電腦上為模型 {{model}} 準備 Sharplight。完成之前，仍由 transcribe.cpp 照常轉錄。",
+        "otherModel": "尚不支援模型 {{model}}：仍由 transcribe.cpp 照常用它轉錄。",
+        "notThisComputer": "這台電腦無法使用。",
+        "noHelper": "此版本的 DanyWhere 不包含用於轉錄的 Sharplight 輔助程式。",
+        "failing": "Sharplight 在這裡反覆失敗。重新啟動 DanyWhere 之前，由 transcribe.cpp 轉錄。"
+      },
       "startHidden": {
         "label": "隱藏啟動",
         "description": "啟動至系統匣而不開啟視窗"

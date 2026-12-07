@@ -148,18 +148,22 @@ pub fn outcome(success: bool, stdout: &str) -> RunEnd {
 
 /// Runs the helper's preparation for `model` and waits for it. `interrupted`
 /// is asked every [`POLL`]; when it says so, the helper is ended at once.
-/// `home` becomes the helper's `SHARPLIGHT_HOME`.
+/// `home` becomes the helper's `SHARPLIGHT_HOME`. Without `live` the helper
+/// leaves out the model's live path (`--no-live`): a model that only
+/// transcribes whole recordings never uses it.
 pub fn run(
     helper: &Path,
     model: &Path,
     home: Option<&Path>,
+    live: bool,
     interrupted: &dyn Fn() -> bool,
 ) -> RunEnd {
     let mut command = Command::new(helper);
+    command.arg("--prepare").arg("--model").arg(model);
+    if !live {
+        command.arg("--no-live");
+    }
     command
-        .arg("--prepare")
-        .arg("--model")
-        .arg(model)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -244,12 +248,18 @@ impl Place {
 /// One model a helper is prepared for.
 pub struct Item {
     /// Names its marker ([`marker_path`]).
-    pub key: &'static str,
+    pub key: String,
     /// The model's file, looked up each time: `None` while it isn't there.
     pub model: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>,
     /// Whether any setting wants it now: nothing is prepared for a feature
     /// that is off.
     pub wanted: Box<dyn Fn() -> bool + Send + Sync>,
+    /// Whether the model's live path is prepared too: the preview's model
+    /// streams, a model that transcribes whole recordings doesn't.
+    pub live: bool,
+    /// Told each time its preparation is noted: what waited for it can go
+    /// on (a model that is loaded elsewhere meanwhile).
+    pub on_prepared: Box<dyn Fn() + Send + Sync>,
 }
 
 /// The worker's job for one helper: each run prepares the first item that
@@ -269,7 +279,7 @@ impl HelperJob {
                 return None;
             }
             let model = (item.model)()?;
-            self.place.due(item.key, &model)?.then_some((item, model))
+            self.place.due(&item.key, &model)?.then_some((item, model))
         })
     }
 }
@@ -294,12 +304,23 @@ impl Job for HelperJob {
             Ok(current) => current,
             Err(error) => return RunEnd::Failed(format!("a file is gone: {error}")),
         };
-        info!("Live preview: preparing {} ({})", item.key, model.display());
-        let end = run(&place.helper, &model, Some(&place.home), interrupted);
+        info!(
+            "Speech helper: preparing {} ({})",
+            item.key,
+            model.display()
+        );
+        let end = run(
+            &place.helper,
+            &model,
+            Some(&place.home),
+            item.live,
+            interrupted,
+        );
         if end == RunEnd::Prepared {
-            if let Err(error) = write_marker(&marker_path(&place.home, item.key), &current) {
+            if let Err(error) = write_marker(&marker_path(&place.home, &item.key), &current) {
                 return RunEnd::Failed(format!("couldn't note the preparation: {error}"));
             }
+            (item.on_prepared)();
         }
         end
     }
@@ -707,9 +728,10 @@ mod tests {
             path
         }
 
-        /// A helper that notes the model of each call in `calls` and ends
-        /// as `ends` says, and a job for it with two items: the preview's
-        /// model and another one.
+        /// A helper that notes the model of each call in `calls` (and its
+        /// arguments in `calls.args`) and ends as `ends` says, and a job
+        /// for it with two items: the preview's model, which streams, and
+        /// another one that only transcribes whole recordings.
         struct Setup {
             _folder: tempfile::TempDir,
             job: HelperJob,
@@ -717,6 +739,8 @@ mod tests {
             preview: PathBuf,
             other: PathBuf,
             wanted: Arc<AtomicBool>,
+            /// How often an item was told that its preparation is noted.
+            told: Arc<AtomicU32>,
         }
 
         fn setup(ends: &str) -> Setup {
@@ -724,21 +748,30 @@ mod tests {
             let calls = folder.path().join("calls");
             let script = helper(
                 folder.path(),
-                &format!("echo \"$3\" >> '{}'\n{ends}", calls.display()),
+                &format!(
+                    "echo \"$3\" >> '{0}'\necho \"$@\" >> '{0}.args'\n{ends}",
+                    calls.display()
+                ),
             );
             let preview = folder.path().join("nemotron.gguf");
             let other = folder.path().join("parakeet.gguf");
             std::fs::write(&preview, b"preview").unwrap();
             let wanted = Arc::new(AtomicBool::new(true));
-            let item = |key: &'static str, model: &Path, wanted: Option<Arc<AtomicBool>>| {
+            let told = Arc::new(AtomicU32::new(0));
+            let item = |key: &str, model: &Path, wanted: Option<Arc<AtomicBool>>, live: bool| {
                 let model = model.to_path_buf();
+                let told = told.clone();
                 Item {
-                    key,
+                    key: key.to_string(),
                     model: Box::new(move || model.is_file().then(|| model.clone())),
                     wanted: Box::new(move || {
                         wanted
                             .as_ref()
                             .is_none_or(|wanted| wanted.load(Ordering::SeqCst))
+                    }),
+                    live,
+                    on_prepared: Box::new(move || {
+                        told.fetch_add(1, Ordering::SeqCst);
                     }),
                 }
             };
@@ -750,8 +783,8 @@ mod tests {
                 },
                 busy: Box::new(|| false),
                 items: vec![
-                    item("live-preview", &preview, Some(wanted.clone())),
-                    item("recognition", &other, None),
+                    item("live-preview", &preview, Some(wanted.clone()), true),
+                    item("recognition", &other, None, false),
                 ],
             };
             Setup {
@@ -761,6 +794,7 @@ mod tests {
                 preview,
                 other,
                 wanted,
+                told,
             }
         }
 
@@ -819,6 +853,41 @@ mod tests {
                 RunEnd::Failed("no device".to_string())
             );
             assert!(setup.job.due(), "it stays due");
+            assert_eq!(setup.told.load(Ordering::SeqCst), 0, "and nobody is told");
+        }
+
+        #[test]
+        fn an_item_is_told_each_time_its_preparation_is_noted() {
+            let setup = setup(PREPARES);
+            std::fs::write(&setup.other, b"other").unwrap();
+            assert_eq!(setup.told.load(Ordering::SeqCst), 0);
+
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            assert_eq!(setup.told.load(Ordering::SeqCst), 1);
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            assert_eq!(setup.told.load(Ordering::SeqCst), 2);
+
+            // Nothing is due: nothing ran, so there is nothing to tell.
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            assert_eq!(setup.told.load(Ordering::SeqCst), 2);
+        }
+
+        #[test]
+        fn only_a_model_that_streams_has_its_live_path_prepared() {
+            let setup = setup(PREPARES);
+            std::fs::write(&setup.other, b"other").unwrap();
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+
+            let args = std::fs::read_to_string(setup.calls.with_extension("args")).unwrap();
+            let args: Vec<&str> = args.lines().collect();
+            assert_eq!(
+                args,
+                [
+                    format!("--prepare --model {}", setup.preview.display()),
+                    format!("--prepare --model {} --no-live", setup.other.display()),
+                ]
+            );
         }
 
         #[test]
@@ -848,11 +917,23 @@ mod tests {
             );
             let model = folder.path().join("model.gguf");
             let home = folder.path().join("home");
-            let end = run(&helper, &model, Some(&home), &|| false);
+            let end = run(&helper, &model, Some(&home), true, &|| false);
             assert_eq!(end, RunEnd::Prepared);
             assert_eq!(
                 std::fs::read_to_string(&seen).unwrap().trim(),
                 format!("--prepare --model {}|{}", model.display(), home.display())
+            );
+
+            // Without the live path, for a model that doesn't stream.
+            let end = run(&helper, &model, Some(&home), false, &|| false);
+            assert_eq!(end, RunEnd::Prepared);
+            assert_eq!(
+                std::fs::read_to_string(&seen).unwrap().trim(),
+                format!(
+                    "--prepare --model {} --no-live|{}",
+                    model.display(),
+                    home.display()
+                )
             );
         }
 
@@ -864,7 +945,13 @@ mod tests {
                 "echo '{\"event\":\"error\",\"message\":\"the model is no speech model\"}'\nexit 3",
             );
             assert_eq!(
-                run(&helper, Path::new("/nowhere/model.gguf"), None, &|| false),
+                run(
+                    &helper,
+                    Path::new("/nowhere/model.gguf"),
+                    None,
+                    true,
+                    &|| false
+                ),
                 RunEnd::Failed("the model is no speech model".to_string())
             );
         }
@@ -875,6 +962,7 @@ mod tests {
                 Path::new("/nowhere/danywhere-live-host"),
                 Path::new("/nowhere/model.gguf"),
                 None,
+                true,
                 &|| false,
             );
             assert!(matches!(end, RunEnd::Failed(_)), "{end:?}");
@@ -886,9 +974,13 @@ mod tests {
             let helper = helper(folder.path(), "exec sleep 30");
             let asked = AtomicU32::new(0);
             let started = Instant::now();
-            let end = run(&helper, Path::new("/nowhere/model.gguf"), None, &|| {
-                asked.fetch_add(1, Ordering::SeqCst) >= 2
-            });
+            let end = run(
+                &helper,
+                Path::new("/nowhere/model.gguf"),
+                None,
+                true,
+                &|| asked.fetch_add(1, Ordering::SeqCst) >= 2,
+            );
             assert_eq!(end, RunEnd::Interrupted);
             assert!(started.elapsed() < Duration::from_secs(5));
         }

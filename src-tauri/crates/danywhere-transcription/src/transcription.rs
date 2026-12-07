@@ -1,6 +1,6 @@
 use crate::engine_supervisor::{
     CancelMark, Decoded, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec,
-    LoadedInfo, Unloading,
+    LoadedInfo,
 };
 use crate::language_detection::speech::speech_head;
 use crate::language_detection::{IdentifyError, LanguageDetector, Plan};
@@ -22,6 +22,7 @@ use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
 use danywhere_core::live_preview::{PreviewEngine, PreviewStream};
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
+use danywhere_core::recognition::{Engine, SharplightRecognition};
 use danywhere_core::settings::{
     AppSettings, ChineseScript, ModelUnloadTimeout, SettingsFile, TranscribeAcceleratorSetting,
 };
@@ -43,9 +44,13 @@ mod live;
 pub mod policy;
 // DanyWhere: the preview's model beside the dictation's (`live_preview`).
 mod preview;
+// DanyWhere: the dictation's model in the worker or in Sharplight
+// (`danywhere_core::recognition`).
+mod recognition;
 
 use danywhere_core::events::{StreamPhase, StreamWorkKind};
 pub use job::ChunkControl;
+pub use recognition::RecognitionState;
 
 const STREAM_PERF_LOG_INTERVAL: Duration = Duration::from_secs(5);
 
@@ -280,6 +285,10 @@ pub struct TranscriptionHost {
     /// that doesn't stream when its profile says so (`live_preview`);
     /// `None` where no overlay shows them (a headless run).
     pub preview: Option<Arc<dyn PreviewEngine>>,
+    /// Sharplight's recognition of whole recordings, which holds a
+    /// dictation's model instead of the worker where the core's rule says
+    /// so (`danywhere_core::recognition`); `None` where the app has none.
+    pub recognition: Option<Arc<SharplightRecognition>>,
 }
 
 #[derive(Clone)]
@@ -287,6 +296,13 @@ pub struct TranscriptionManager {
     /// The transcribe-cpp engine: owns the worker process, its model, and
     /// recovery from crashes and hangs.
     engine: EngineSupervisor,
+    /// DanyWhere: the same engine as what loads, holds, lets go and runs
+    /// the model in the worker (`recognition::WorkerEngine`); a test puts a
+    /// fake in its place.
+    worker: Arc<dyn recognition::WorkerEngine>,
+    /// DanyWhere: what Sharplight holds instead of the worker
+    /// (`recognition`).
+    sharplight: Arc<recognition::SharplightSide>,
     model_manager: Arc<ModelManager>,
     /// DanyWhere: the settings, folders, overlay, notices and microphone.
     host: TranscriptionHost,
@@ -332,8 +348,11 @@ impl TranscriptionManager {
         events: Arc<dyn EventSink>,
         host: TranscriptionHost,
     ) -> Result<Self> {
+        let engine = EngineSupervisor::new(!transcribe_gpu_disabled_for_host());
         let manager = Self {
-            engine: EngineSupervisor::new(!transcribe_gpu_disabled_for_host()),
+            worker: Arc::new(engine.clone()),
+            engine,
+            sharplight: Arc::default(),
             model_manager,
             host,
             events,
@@ -427,7 +446,7 @@ impl TranscriptionManager {
     pub fn is_model_loaded(&self) -> bool {
         // A transcribe-cpp model stays loaded while it is busy, so a batch
         // run or stream in progress never reads as "unloaded".
-        self.engine.loaded().is_some()
+        self.loaded_info().is_some()
     }
 
     /// Accelerator changes should not disturb the current transcription. Mark
@@ -449,7 +468,7 @@ impl TranscriptionManager {
     /// loaded model id and the UI in step, so the next use loads the model
     /// again and reports why it can't.
     fn forget_model_if_engine_dropped(&self, model_id: &str, error: &str) {
-        if self.engine.loaded().is_some() {
+        if self.loaded_info().is_some() {
             return;
         }
         {
@@ -511,8 +530,9 @@ impl TranscriptionManager {
     /// dictation started right after sees no model and loads it again, and
     /// its load is queued behind this unload, so the unload can never affect
     /// it. Only the worker's exit is left to wait for.
-    fn begin_unload(&self) -> Unloading {
-        let unloading = self.engine.unload();
+    fn begin_unload(&self) -> recognition::LettingGo {
+        // DanyWhere: the worker and, where it holds the model, Sharplight.
+        let unloading = self.let_go();
         self.language_detector.unload();
         // DanyWhere: the preview's model goes with the dictation's: after
         // the same time without use, at once after a dictation, or by hand
@@ -661,13 +681,19 @@ impl TranscriptionManager {
             }
         };
         let requested_device = format!("{:?}", device);
-        let info = self
-            .engine
-            .load(LoadSpec {
-                path: model_path.clone(),
-                backend,
-                device,
-            })
+        // DanyWhere: in Sharplight where the core's rule says so
+        // (`recognition`), else, and whenever that fails, in the worker.
+        let (info, holder) = self
+            .load_in_either(
+                model_id,
+                &model_info,
+                LoadSpec {
+                    path: model_path.clone(),
+                    backend,
+                    device,
+                },
+                device_index.is_some(),
+            )
             .map_err(|e| {
                 // The worker's error already says it failed to load.
                 let error_msg = e.to_string();
@@ -678,22 +704,30 @@ impl TranscriptionManager {
         // loaded model's real ones (GGUF metadata) so badges/gating
         // reflect runtime truth, not the pre-download probe. The
         // load-completed event below triggers the frontend refresh.
+        // DanyWhere: only the worker reads them from the file; what
+        // Sharplight holds is described from the registry itself.
         let caps = &info.capabilities;
-        self.model_manager.set_runtime_capabilities(
-            model_id,
-            caps.supports_streaming,
-            caps.supports_translate,
-            caps.supports_language_detect,
-            caps.languages.clone(),
-            info.supports_vocabulary,
-        );
+        if holder == Engine::Worker {
+            self.model_manager.set_runtime_capabilities(
+                model_id,
+                caps.supports_streaming,
+                caps.supports_translate,
+                caps.supports_language_detect,
+                caps.languages.clone(),
+                info.supports_vocabulary,
+            );
+        }
         // The bound backend may differ from the request (e.g. CPU
         // fallback under Auto or after a GPU crash); log what loaded.
         info!(
-            "Loaded transcribe-cpp model '{}' (requested {:?}, requested device {}, \
+            "Loaded transcribe-cpp model '{}' in {} (requested {:?}, requested device {}, \
              bound backend '{}', bound device '{}', supports_streaming={}, \
              supports_translate={}, supports_language_detect={})",
             model_id,
+            match holder {
+                Engine::Worker => "the transcription worker",
+                Engine::Sharplight => "Sharplight",
+            },
             backend,
             requested_device,
             info.backend,
@@ -845,7 +879,7 @@ impl TranscriptionManager {
     /// diagnostics (e.g. confirming `--device-index` actually bound a GPU rather
     /// than falling back to CPU/auto); `None` when no model is loaded.
     pub fn current_backend(&self) -> Option<String> {
-        self.engine.loaded().map(|info| info.backend)
+        self.loaded_info().map(|info| info.backend)
     }
 
     /// Whether a file job is queued or running, which holds the model.
@@ -1037,6 +1071,8 @@ impl TranscriptionManager {
     /// worker for it.
     pub fn cancel_transcription(&self) {
         self.engine.cancel();
+        // DanyWhere: and the helper's run, where Sharplight holds the model.
+        self.cancel_helper();
     }
 
     /// Emit a working-phase event to the streaming overlay (spinner + label).
@@ -1214,7 +1250,7 @@ impl TranscriptionManager {
                 is_loading = self.loading_condvar.wait(is_loading).unwrap();
             }
         }
-        let Some(info) = self.engine.loaded() else {
+        let Some(info) = self.loaded_info() else {
             return Err(anyhow::anyhow!("Model is not loaded for transcription."));
         };
 
@@ -1356,8 +1392,8 @@ impl TranscriptionManager {
         active_model: &str,
     ) -> Result<Decoded, EngineError> {
         self.touch_activity();
-        self.engine
-            .transcribe_since(mark, pcm, run_options.clone())
+        // DanyWhere: by the engine that holds the model (`recognition`).
+        self.run_piece(mark, pcm, run_options)
             .inspect_err(|e| {
                 if !matches!(e, EngineError::Cancelled) {
                     self.forget_model_if_engine_dropped(active_model, &e.to_string());
@@ -2979,7 +3015,9 @@ pub(crate) mod testing {
     use danywhere_core::events::testing::RecordingSink;
     use danywhere_core::live_preview::PreviewEngine;
     use danywhere_core::notice_board::testing::RecordingNotices;
+    use danywhere_core::recognition::SharplightRecognition;
     use danywhere_core::settings::testing::MemoryFile;
+    use danywhere_core::settings::AppSettings;
     use danywhere_core::surface::testing::RecordingSurface;
     use std::path::Path;
     use std::sync::Arc;
@@ -3005,6 +3043,26 @@ pub(crate) mod testing {
         data: &Path,
         preview: Option<Arc<dyn PreviewEngine>>,
     ) -> (TranscriptionManager, Fakes) {
+        build(data, preview, None, MemoryFile::default())
+    }
+
+    /// [`manager`] with `stored` as its settings and `recognition` as
+    /// Sharplight's recognition of whole recordings.
+    pub(crate) fn manager_with_recognition(
+        data: &Path,
+        stored: &AppSettings,
+        recognition: Arc<SharplightRecognition>,
+    ) -> (TranscriptionManager, Fakes) {
+        let stored = serde_json::to_value(stored).expect("settings as JSON");
+        build(data, None, Some(recognition), MemoryFile::holding(stored))
+    }
+
+    fn build(
+        data: &Path,
+        preview: Option<Arc<dyn PreviewEngine>>,
+        recognition: Option<Arc<SharplightRecognition>>,
+        settings: MemoryFile,
+    ) -> (TranscriptionManager, Fakes) {
         let paths = AppPaths::new(
             SystemDirs {
                 app_data: Some(data.to_path_buf()),
@@ -3014,7 +3072,7 @@ pub(crate) mod testing {
             None,
         );
         let fakes = Fakes {
-            settings: Arc::new(MemoryFile::default()),
+            settings: Arc::new(settings),
             surface: Arc::new(RecordingSurface::default()),
             notices: Arc::new(RecordingNotices::default()),
             events: Arc::new(RecordingSink::default()),
@@ -3033,6 +3091,7 @@ pub(crate) mod testing {
                 notices: fakes.notices.clone(),
                 is_recording: Arc::new(|| false),
                 preview,
+                recognition,
             },
         )
         .expect("a transcription manager without the app");

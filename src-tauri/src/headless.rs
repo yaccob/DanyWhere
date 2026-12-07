@@ -161,6 +161,12 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         None => "settings".to_string(),
     };
 
+    // DanyWhere: `--engine` names who recognizes this file's speech, whatever
+    // the setting and the rule say (`danywhere_core::recognition`).
+    if let Some(engine) = args.engine() {
+        tm.force_engine(Some(engine));
+    }
+
     // Cold load (timed).
     let load_start = Instant::now();
     if let Err(e) = tm.load_model_with_device(&model_id, device_index) {
@@ -168,11 +174,16 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         return 1;
     }
     let load_ms = load_start.elapsed().as_millis() as u64;
-    let bound_backend = tm.current_backend();
+    let mut bound_backend = tm.current_backend();
+    // DanyWhere: the engine that holds the model. Read again after each run:
+    // a run Sharplight fails gives the model to the worker.
+    let mut engine = tm.holding_engine();
 
     let runs = args.repeat.unwrap_or(1).max(1);
     let mut times_ms: Vec<u64> = Vec::new();
     let mut text = String::new();
+    let mut language = None;
+    let mut cut_short = None;
     for i in 0..runs {
         // If the model's unload-timeout is "Immediately", transcribe() unloads
         // the engine after each run; reload (untimed) so repeats keep working
@@ -185,14 +196,24 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         }
         let t = Instant::now();
         // The stored settings: no dictation runs in a headless run.
-        match tm.transcribe(samples.clone(), &crate::settings_store::get_settings(app)) {
-            Ok(out) => text = out,
+        match tm.transcribe_batch(samples.clone(), &crate::settings_store::get_settings(app)) {
+            Ok(out) => {
+                text = out.text;
+                language = out.language;
+                cut_short = out.cut_short;
+            }
             Err(e) => {
                 eprintln!("error: transcribe failed: {}", e);
                 return 1;
             }
         }
         times_ms.push(t.elapsed().as_millis() as u64);
+        // Unless the model was unloaded at once after the run (the unload
+        // timeout "Immediately"): then what held it before the run stands.
+        if let Some(holding) = tm.holding_engine() {
+            engine = Some(holding);
+            bound_backend = tm.current_backend().or(bound_backend);
+        }
     }
     let best_ms = times_ms.iter().copied().min().unwrap_or(0);
     let rtf = if best_ms > 0 {
@@ -208,20 +229,33 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
                 "model": model_id,
                 "requested_device": requested_device,
                 "bound_backend": bound_backend,
+                // "worker" or "sharplight": who held the model in the end.
+                "engine": engine,
                 "audio_secs": audio_secs,
                 "load_ms": load_ms,
                 "transcribe_ms": times_ms,
                 "best_ms": best_ms,
                 "rtf": rtf,
                 "text": text,
+                // The language the last run ran in (null: the model's own
+                // detection) and how it was chosen.
+                "language": language.as_ref().and_then(|l| l.language.clone()),
+                "language_source": language.as_ref().map(|l| l.source.as_str()),
+                // "repetition" or "limit" when the model stopped early.
+                "cut_short": cut_short.map(|cut| cut.code()),
             })
         );
     } else {
         println!(
-            "model={} device={} backend={} audio={:.2}s load={}ms best={}ms rtf={:.2}x",
+            "model={} device={} backend={} engine={} audio={:.2}s load={}ms best={}ms rtf={:.2}x",
             model_id,
             requested_device,
             bound_backend.as_deref().unwrap_or("?"),
+            match engine {
+                Some(danywhere_core::recognition::Engine::Worker) => "worker",
+                Some(danywhere_core::recognition::Engine::Sharplight) => "sharplight",
+                None => "?",
+            },
             audio_secs,
             load_ms,
             best_ms,

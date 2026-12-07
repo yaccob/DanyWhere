@@ -264,6 +264,12 @@ pub struct AppSettings {
         deserialize_with = "deserialize_transcribe_gpu_device"
     )]
     pub transcribe_gpu_device: Option<String>,
+    /// DanyWhere: the helper on Sharplight recognizes a recording's speech
+    /// where the table says it does that as well (`recognition`); the
+    /// transcription worker does everywhere else, and wherever the helper
+    /// fails. Off, as it comes: every model runs in the worker.
+    #[serde(default)]
+    pub recognition_through_sharplight: bool,
     #[serde(default)]
     pub extra_recording_buffer_ms: u64,
     #[serde(default = "default_vad_enabled")]

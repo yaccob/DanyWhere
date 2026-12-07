@@ -821,6 +821,18 @@
           "auto": "स्वतः"
         }
       },
+      "sharplightRecognition": {
+        "title": "Sharplight बाट ट्रान्सक्रिप्सन",
+        "description": "transcribe.cpp को सट्टा Sharplight ले रेकर्डिङलाई पाठमा बदल्छ, ती मोडेलहरूका लागि जससँग यसलाई यस किसिमको कम्प्युटरमा जाँचिएको छ। Sharplight ले नसकेको ठाउँमा transcribe.cpp ले पहिले जस्तै गर्छ।",
+        "inSharplight": "Sharplight ले मोडेल {{model}} लोड गरेको छ र त्यसैबाट ट्रान्सक्रिप्सन गर्छ।",
+        "next": "अर्को पटक चाहिँदा Sharplight ले मोडेल {{model}} लोड गर्नेछ।",
+        "inWorker": "मोडेल {{model}} transcribe.cpp ले लोड गरेको छ। अर्को पटक लोड हुँदा Sharplight ले यसलाई लिनेछ।",
+        "preparing": "DanyWhere ले यो कम्प्युटरमा मोडेल {{model}} का लागि Sharplight तयार गर्दैछ। त्यतिन्जेल transcribe.cpp ले पहिले जस्तै ट्रान्सक्रिप्सन गर्छ।",
+        "otherModel": "मोडेल {{model}} का लागि अझै छैन: यससँग transcribe.cpp ले पहिले जस्तै ट्रान्सक्रिप्सन गर्छ।",
+        "notThisComputer": "यो कम्प्युटरमा सम्भव छैन।",
+        "noHelper": "DanyWhere को यो बिल्डमा ट्रान्सक्रिप्सनका लागि Sharplight को सहायक प्रोग्राम छैन।",
+        "failing": "Sharplight यहाँ बारम्बार असफल भइरहेको छ। DanyWhere पुनः सुरु नभएसम्म transcribe.cpp ले ट्रान्सक्रिप्सन गर्छ।"
+      },
       "startHidden": {
         "label": "लुकेर सुरु गर्नुहोस्",
         "description": "विन्डो नखोली सिस्टम ट्रेमा सुरु गर्नुहोस्।"

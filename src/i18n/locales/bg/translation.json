@@ -821,6 +821,18 @@
           "auto": "Автоматично"
         }
       },
+      "sharplightRecognition": {
+        "title": "Транскрипция чрез Sharplight",
+        "description": "Sharplight превръща записа в текст вместо transcribe.cpp – за моделите, с които е проверен на този тип компютър. Където Sharplight не може, това прави transcribe.cpp както досега.",
+        "inSharplight": "Sharplight зареди модела {{model}} и транскрибира с него.",
+        "next": "Sharplight ще зареди модела {{model}}, когато следващия път потрябва.",
+        "inWorker": "transcribe.cpp зареди модела {{model}}. Sharplight ще го поеме при следващото зареждане.",
+        "preparing": "DanyWhere подготвя Sharplight за модела {{model}} на този компютър. Дотогава transcribe.cpp транскрибира както досега.",
+        "otherModel": "Все още не за модела {{model}}: transcribe.cpp транскрибира с него както досега.",
+        "notThisComputer": "Не е възможно на този компютър.",
+        "noHelper": "Тази компилация на DanyWhere няма помощна програма на Sharplight за транскрипция.",
+        "failing": "Sharplight тук се проваля многократно. До рестартирането на DanyWhere транскрибира transcribe.cpp."
+      },
       "startHidden": {
         "label": "Стартиране скрито",
         "description": "Стартиране в системната област без отваряне на прозореца."

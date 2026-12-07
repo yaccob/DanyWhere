@@ -1,34 +1,47 @@
 // danywhere-live-host: a speech model in a process of its own, on Sharplight. DanyWhere starts it for the overlay's live preview:
-// a streaming model listens along while a recording runs, whatever model writes the text that is inserted.
+// a streaming model listens along while a recording runs, whatever model writes the text that is inserted. A second process of the
+// same program can hold a dictation's own model and transcribe its recordings, each as a whole.
 //
 //   danywhere-live-host [--update-ms 32]                       serves requests from standard input until it closes
-//   danywhere-live-host --prepare --model <gguf> [--provider auto|metal|vulkan|cpu]
+//   danywhere-live-host --prepare --model <gguf> [--provider auto|metal|vulkan|cpu] [--no-live]
 //                                                              loads the model, warms it up and exits: what the first start with a
 //                                                              new Sharplight or a new system takes long for (it compiles its kernels
-//                                                              and keeps them), done ahead of any dictation
+//                                                              and keeps them), done ahead of any dictation; --no-live leaves out the
+//                                                              live path, for a model that only transcribes whole recordings
 //   danywhere-live-host --info                                 the Sharplight build and each provider's devices as one JSON line
 //
 // The requests follow the contract of DanyWhere's transcription worker (Hello, Load, Run, StreamBegin, Feed, Finalize, StreamReset),
-// so that the recognition after a recording fits behind the same process later. Standard input, binary frames, little-endian: one
-// byte tag, a 32-bit length, the payload.
-//   'L'  Load: a JSON object {"model": <path>, "provider": "auto"|"metal"|"vulkan"|"cpu"}; a model loaded before is dropped.
-//        "auto" takes this system's GPU provider (Metal on macOS, Vulkan elsewhere) and the CPU when that has no device or fails.
-//        A software renderer (llvmpipe) is no device for "auto": such a system goes to the CPU provider (DeviceChoice).
+// so that the live preview and the recognition after a recording fit behind the same program. Standard input, binary frames,
+// little-endian: one byte tag, a 32-bit length, the payload.
+//   'L'  Load: a JSON object {"model": <path>, "provider": "auto"|"metal"|"vulkan"|"cpu", "live": true|false}; a model loaded before
+//        is dropped. "auto" takes this system's GPU provider (Metal on macOS, Vulkan elsewhere) and the CPU when that has no device
+//        or fails. A software renderer (llvmpipe) is no device for "auto": such a system goes to the CPU provider (DeviceChoice).
+//        "live": false leaves out the warm-up of the live path, for a model that only transcribes whole recordings; without
+//        the field the live path is warmed up.
 //   'B'  StreamBegin: a JSON object {"language": <code>}; without a language the model's default (it detects, where it can)
 //   'A'  Feed: 32-bit float samples, 16 kHz mono
 //   'E'  Finalize: the audio ended; the rest is confirmed, then the stream ends
 //   'X'  StreamReset: drop the stream without confirming the rest
-//   'R'  Run (a whole recording): reserved, answered with an error for now
-// The end of standard input ends the process, so it never outlives the app that started it.
+//   'R'  Run (a whole recording): the payload is a 32-bit length, a JSON object of that many bytes, {"run": n} or
+//        {"run": n, "language": <code>}, and then the recording as 32-bit float samples, 16 kHz mono. n is the caller's number of the
+//        run, which the answer gives back; without a language the model's default, as for a stream. A recording without samples is
+//        answered with an empty text. No further frame is read until the run is done: what cancels a run is the end of the process.
+//        Refused while a stream runs, which goes on (DanyWhere keeps one process for streams and one for whole recordings).
+// The end of standard input ends the process, so it never outlives the app that started it; a run in progress is finished first.
 //
 // Standard output, one JSON object per line:
 //   {"event":"hello", …}                         the process runs (sent at once, before any request)
-//   {"event":"loaded", …}                        the model is loaded and warm, its live path included
+//   {"event":"loaded", …}                        the model is loaded and warm, its live path included unless the load said
+//                                                "live": false ("live_ms" is 0 then)
 //   {"event":"begun","stream":n}
 //   {"event":"update","stream":n,"kind":"partial"|"final","text":…,"end_s":…,"received_s":…}
 //       final: confirmed text, to append; partial: the whole text after the last final one, which may still change
 //   {"event":"end","stream":n,…} | {"event":"cancelled","stream":n,…}
-//   {"event":"error","message":…[,"stream":n][,"request":tag]}
+//   {"event":"transcript","run":n,"text":…[,"language":…],"ms":…,"footprint_mb":…}
+//       the text of a whole recording ('R'); "language" only when the request named none and the result names one (the one the
+//       model found, or the only one it has); "ms" is what the recognition took
+//   {"event":"error","message":…[,"stream":n][,"request":tag][,"run":n]}
+//       "run" with every error of an 'R' whose number could be read
 //   {"event":"prepared", …}                      --prepare only
 // Logs go to standard error.
 using System.Buffers.Binary;
@@ -52,10 +65,11 @@ internal static class Program
     /// <summary>The version of the requests and events above; the app refuses a helper that speaks another.</summary>
     private const int Protocol = 1;
 
-    /// <summary>The rate of the audio frames ('A'): what DanyWhere's recorder hands out.</summary>
+    /// <summary>The rate of the audio frames ('A') and of a whole recording ('R'): what DanyWhere's recorder hands out.</summary>
     private const int SampleRate = 16000;
 
-    /// <summary>The longest payload taken: ten minutes of audio in one frame is never sent, so more is a broken stream.</summary>
+    /// <summary>The longest payload taken: ten minutes of audio. A frame of a stream ('A') never comes near it, so more is a broken
+    /// stream and ends the process; a whole recording ('R') has to stay below it too, its header included.</summary>
     private const int MaxPayload = SampleRate * sizeof(float) * 600;
 
     /// <summary>How much new audio makes Sharplight look for a chunk it can decode. One frame of the recorder: a step without a whole
@@ -102,11 +116,12 @@ internal static class Program
             {
                 if (!opts.TryGetValue("--model", out string? model))
                 {
-                    Console.Error.WriteLine("usage: danywhere-live-host --prepare --model <gguf> [--provider auto|metal|vulkan|cpu]");
+                    Console.Error.WriteLine("usage: danywhere-live-host --prepare --model <gguf> [--provider auto|metal|vulkan|cpu] [--no-live]");
                     return 2;
                 }
 
-                using var prepared = await LoadAsync(services, model, opts.GetValueOrDefault("--provider", "auto"), live);
+                using var prepared = await LoadAsync(services, model, opts.GetValueOrDefault("--provider", "auto"), live,
+                    warmLive: !opts.ContainsKey("--no-live"));
                 Emit("prepared", w => prepared.Describe(w));
                 return 0;
             }
@@ -208,10 +223,11 @@ internal static class Program
         }
     }
 
-    /// <summary>Loads <paramref name="path"/> on <paramref name="wanted"/> and warms it up, its live path included. "auto" tries
-    /// this system's GPU provider and then the CPU: Sharplight never falls back by itself. Which of a provider's devices it
-    /// tries is <see cref="DeviceChoice.Candidates"/>'s: "auto" passes over a software renderer.</summary>
-    private static async Task<Loaded> LoadAsync(ServiceProvider services, string path, string wanted, LiveTranscriptionOptions live)
+    /// <summary>Loads <paramref name="path"/> on <paramref name="wanted"/> and warms it up, with <paramref name="warmLive"/> its live
+    /// path included (without it <see cref="Loaded.LiveMs"/> is 0). "auto" tries this system's GPU provider and then the CPU:
+    /// Sharplight never falls back by itself. Which of a provider's devices it tries is
+    /// <see cref="DeviceChoice.Candidates"/>'s: "auto" passes over a software renderer.</summary>
+    private static async Task<Loaded> LoadAsync(ServiceProvider services, string path, string wanted, LiveTranscriptionOptions live, bool warmLive)
     {
         var catalog = services.GetRequiredService<ExecutionProviderCatalog>();
         string[] names = wanted == "auto" ? [GpuProvider, "cpu"] : [wanted];
@@ -249,8 +265,12 @@ internal static class Program
                                 var prepared = Clock.Elapsed;
 
                                 // … and the live path builds its own graph at its first use: one silent stream now, so that the
-                                // first dictation compiles nothing.
-                                await WarmLiveAsync(recognizer, live);
+                                // first dictation compiles nothing. A model that only transcribes whole recordings goes without.
+                                if (warmLive)
+                                {
+                                    await WarmLiveAsync(recognizer, live);
+                                }
+
                                 return new Loaded(device, model, recognizer)
                                 {
                                     Path = path,
@@ -258,7 +278,7 @@ internal static class Program
                                     Device = info.ToString() ?? name,
                                     LoadMs = Math.Round((loaded - started).TotalMilliseconds, 1),
                                     PrepareMs = Math.Round((prepared - loaded).TotalMilliseconds, 1),
-                                    LiveMs = Math.Round((Clock.Elapsed - prepared).TotalMilliseconds, 1),
+                                    LiveMs = warmLive ? Math.Round((Clock.Elapsed - prepared).TotalMilliseconds, 1) : 0,
                                 };
                             }
                             catch
@@ -347,7 +367,10 @@ internal static class Program
                             string provider = request.RootElement.TryGetProperty("provider", out var named)
                                 ? named.GetString() ?? "auto"
                                 : "auto";
-                            loaded = await LoadAsync(services, model, provider, live);
+                            bool warmLive = !request.RootElement.TryGetProperty("live", out var asked)
+                                || asked.ValueKind == JsonValueKind.Null
+                                || asked.GetBoolean();
+                            loaded = await LoadAsync(services, model, provider, live, warmLive);
                             var now = loaded;
                             Emit("loaded", w => now.Describe(w));
                         }
@@ -414,7 +437,8 @@ internal static class Program
                         running = null;
                         break;
                     case 'R':
-                        Failed(tag, new NotSupportedException("this helper transcribes no whole recording yet"));
+                        // Waited for here: no further frame is read while the recording is transcribed. A stream is left alone.
+                        await RunAsync(loaded, running is not null, payload);
                         break;
                     default:
                         // A later app may send what this helper doesn't know: said, and passed over.
@@ -432,11 +456,118 @@ internal static class Program
 
     /// <summary>Tells that the request <paramref name="tag"/> failed; the process goes on.</summary>
     private static void Failed(char tag, Exception e)
+        => Failed(tag, e, run: null);
+
+    /// <summary>Tells that the request <paramref name="tag"/> failed, with the number of the <paramref name="run"/> it was about
+    /// where one is known; the process goes on.</summary>
+    private static void Failed(char tag, Exception e, ulong? run)
         => Emit("error", w =>
         {
             w.WriteString("request", tag.ToString());
+            if (run is ulong number)
+            {
+                w.WriteNumber("run", number);
+            }
+
             w.WriteString("message", e.GetType().Name + ": " + e.Message);
         });
+
+    /// <summary>Transcribes one whole recording ('R') and writes its "transcript", or an error that names the run as soon as its
+    /// number is read: a run that fails leaves the process running. The reading loop waits for it, so no further frame is read
+    /// meanwhile, and what cancels a run is the end of the process.</summary>
+    /// <param name="loaded">The model, or <see langword="null"/> when none is loaded: the run is refused.</param>
+    /// <param name="streaming">Whether a stream runs: the run is refused, and the stream goes on.</param>
+    /// <param name="payload">A 32-bit length, the JSON object of that many bytes ({"run": n}, with or without "language"), then the
+    /// samples.</param>
+    private static async Task RunAsync(Loaded? loaded, bool streaming, byte[] payload)
+    {
+        ulong? run = null;
+        try
+        {
+            if (payload.Length < sizeof(int))
+            {
+                throw new InvalidDataException("run without a header");
+            }
+
+            int head = BinaryPrimitives.ReadInt32LittleEndian(payload);
+            if (head < 0 || head > payload.Length - sizeof(int))
+            {
+                throw new InvalidDataException($"run with a header of {head} bytes in a payload of {payload.Length}");
+            }
+
+            ulong number;
+            string? language = null;
+            using (var request = JsonDocument.Parse(new ReadOnlyMemory<byte>(payload, sizeof(int), head)))
+            {
+                number = request.RootElement.GetProperty("run").GetUInt64();
+                run = number;
+                if (request.RootElement.TryGetProperty("language", out var named))
+                {
+                    language = named.GetString();
+                }
+            }
+
+            if (loaded is null)
+            {
+                Failed('R', new InvalidOperationException("no model is loaded"), run);
+                return;
+            }
+
+            if (streaming)
+            {
+                Failed('R', new InvalidOperationException("a stream is running"), run);
+                return;
+            }
+
+            int bytes = payload.Length - sizeof(int) - head;
+            if (bytes % sizeof(float) != 0)
+            {
+                throw new InvalidDataException($"run with {bytes} bytes of samples, which are no whole 32-bit floats");
+            }
+
+            string text = string.Empty;
+            string? heard = null;
+            double ms = 0;
+            if (bytes > 0)
+            {
+                // The samples begin where the header ends, at any offset: copied as bytes, they need no alignment there.
+                float[] samples = new float[bytes / sizeof(float)];
+                payload.AsSpan(sizeof(int) + head, bytes).CopyTo(MemoryMarshal.AsBytes(samples.AsSpan()));
+                var options = new SpeechRecognitionOptions
+                {
+                    Language = string.IsNullOrEmpty(language) ? null : language,
+                    Timestamps = TimestampGranularity.None,
+                };
+
+                // A buffer over an array of ours owns nothing, so disposing it returns nothing; the recognizer keeps none of it.
+                using var audio = new AudioBuffer(samples, SampleRate);
+                var started = Clock.Elapsed;
+                var result = await loaded.Recognizer.TranscribeAsync(audio, options, CancellationToken.None);
+                ms = Math.Round((Clock.Elapsed - started).TotalMilliseconds, 1);
+                text = result.Text;
+                heard = result.Language;
+            }
+
+            // A language the request named is not told back: only one the result names by itself is news to the caller.
+            string? detected = string.IsNullOrEmpty(language) && !string.IsNullOrEmpty(heard) ? heard : null;
+            Emit("transcript", w =>
+            {
+                w.WriteNumber("run", number);
+                w.WriteString("text", text);
+                if (detected is not null)
+                {
+                    w.WriteString("language", detected);
+                }
+
+                w.WriteNumber("ms", ms);
+                w.WriteNumber("footprint_mb", FootprintMb());
+            });
+        }
+        catch (Exception e)
+        {
+            Failed('R', e, run);
+        }
+    }
 
     /// <summary>Ends <paramref name="running"/>'s audio and waits for its updates; <paramref name="cancel"/> drops what is not decoded yet.</summary>
     private static async Task StopAsync(Running? running, bool cancel)
@@ -526,13 +657,13 @@ internal static class Program
         => typeof(TaskModel).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "?";
 
-    /// <summary>The arguments by name: "--prepare" stands alone, every other one is followed by its value.</summary>
+    /// <summary>The arguments by name: "--prepare" and "--no-live" stand alone, every other one is followed by its value.</summary>
     private static Dictionary<string, string> Parse(string[] args)
     {
         var parsed = new Dictionary<string, string>(StringComparer.Ordinal);
         for (int i = 0; i < args.Length; i++)
         {
-            if (args[i] == "--prepare")
+            if (args[i] is "--prepare" or "--no-live")
             {
                 parsed[args[i]] = string.Empty;
             }

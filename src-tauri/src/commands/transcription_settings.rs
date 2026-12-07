@@ -250,6 +250,40 @@ pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> R
     Ok(())
 }
 
+/// DanyWhere: switches Sharplight's recognition of whole recordings on or
+/// off (`danywhere_core::recognition`): with it the helper on Sharplight
+/// holds a dictation's model instead of the transcription worker, where the
+/// core's rule says so. The model in use is loaded again at its next use, by
+/// the engine that applies then; switching it on sets the helper's
+/// preparation going.
+#[tauri::command]
+#[specta::specta]
+pub fn change_recognition_through_sharplight_setting(
+    app: AppHandle,
+    enabled: bool,
+) -> Result<(), String> {
+    save_accelerator_and_reload_next_use(&app, |s| s.recognition_through_sharplight = enabled)?;
+    if enabled {
+        if let Some(speech) = app.try_state::<crate::app_managers::SpeechHelper>() {
+            speech.nudge();
+        }
+    }
+    Ok(())
+}
+
+/// DanyWhere: what the row of that setting says: about the loaded model, or
+/// the selected one while none is loaded, why Sharplight wouldn't take it
+/// (`None` when it would), and which engine holds a model now.
+#[tauri::command]
+#[specta::specta]
+pub fn get_recognition_state(
+    app: AppHandle,
+) -> danywhere_transcription::transcription::RecognitionState {
+    let selected = crate::settings_store::get_settings(&app).selected_model;
+    app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
+        .recognition_state(&selected)
+}
+
 /// Return which accelerators and GPU devices are available for this build.
 ///
 /// First-call cost is dominated by enumerating GPU devices through the

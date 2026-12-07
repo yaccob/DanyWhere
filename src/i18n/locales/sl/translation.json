@@ -821,6 +821,18 @@
           "auto": "Samodejno"
         }
       },
+      "sharplightRecognition": {
+        "title": "Sharplight za prepisovanje",
+        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo, in sicer pri modelih, s katerimi je bil preverjen na tej vrsti računalnika. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
+        "inSharplight": "Sharplight je naložil model {{model}} in prepisuje z njim.",
+        "next": "Sharplight bo naložil model {{model}}, ko bo naslednjič potreben.",
+        "inWorker": "transcribe.cpp je naložil model {{model}}. Sharplight ga bo prevzel ob naslednjem nalaganju.",
+        "preparing": "DanyWhere pripravlja Sharplight za model {{model}} na tem računalniku. Do takrat kot doslej prepisuje transcribe.cpp.",
+        "otherModel": "Za model {{model}} še ne: z njim kot doslej prepisuje transcribe.cpp.",
+        "notThisComputer": "Na tem računalniku ni mogoče.",
+        "noHelper": "Ta različica programa DanyWhere nima pomožnega programa Sharplight za prepisovanje.",
+        "failing": "Sharplight tukaj vedno znova odpove. Do ponovnega zagona programa DanyWhere prepisuje transcribe.cpp."
+      },
       "startHidden": {
         "label": "Zaženi skrito",
         "description": "Ob zagonu ostane samo v sistemski vrstici, okno se ne odpre."

@@ -442,6 +442,42 @@ pub fn known_capabilities(variant: &str) -> Option<KnownCapabilities> {
         })
 }
 
+/// DanyWhere: every transcription model of the catalog, offered or not, by
+/// the id the app knows it under: its descriptor's,
+/// `"<repository>/<default file>"`.
+static MODELS_BY_APP_ID: Lazy<HashMap<String, &'static CatalogModel>> = Lazy::new(|| {
+    transcription_models()
+        .map(|model| (ModelDescriptor::from(model).id, model))
+        .collect()
+});
+
+/// DanyWhere: the catalog's own id (`parakeet-ultra`) of the model the app
+/// knows as `model_id`; the engine reports the same as the model's variant.
+/// `None` for anything that isn't the catalog's default file of a model: a
+/// file the user put into the models folder, or another quantization.
+pub fn catalog_id(model_id: &str) -> Option<&'static str> {
+    MODELS_BY_APP_ID
+        .get(model_id)
+        .map(|model| model.id.as_str())
+}
+
+/// DanyWhere: the id the app knows the catalog's model `catalog_id` under
+/// (`"<repository>/<default file>"`), the reverse of [`catalog_id`].
+pub fn app_model_id(catalog_id: &str) -> Option<&'static str> {
+    MODELS_BY_APP_ID
+        .iter()
+        .find(|(_, model)| model.id == catalog_id)
+        .map(|(app_id, _)| app_id.as_str())
+}
+
+/// DanyWhere: the architecture (`parakeet`, `whisper`) of the catalog's
+/// model `catalog_id`, as the engine reports it for the loaded model.
+pub fn architecture(catalog_id: &str) -> Option<&'static str> {
+    transcription_models()
+        .find(|model| model.id == catalog_id)
+        .map(|model| model.family.as_str())
+}
+
 /// The catalog's view of what a model can do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KnownCapabilities {
@@ -734,6 +770,57 @@ mod tests {
                 file.size
             );
         }
+    }
+
+    /// DanyWhere: the rule for Sharplight's recognition names models by
+    /// their catalog id (`recognition::SHARPLIGHT_RECOGNIZES`).
+    #[test]
+    fn a_model_of_the_app_is_known_by_its_catalog_id_and_architecture() {
+        let ultra = CATALOG
+            .iter()
+            .find(|d| d.id.starts_with("handy-computer/parakeet-ultra-gguf/"))
+            .expect("the catalog offers Parakeet Ultra");
+        assert_eq!(catalog_id(&ultra.id), Some("parakeet-ultra"));
+        assert_eq!(architecture("parakeet-ultra"), Some("parakeet"));
+        // Every model on offer has one, and it is the one its repository is
+        // listed under.
+        for descriptor in CATALOG.iter() {
+            assert_eq!(
+                catalog_id(&descriptor.id),
+                Some(catalog_id_of(descriptor)),
+                "{}",
+                descriptor.id
+            );
+        }
+
+        // Another file of the same repository was never measured, and a
+        // file of the user's is no model of the catalog.
+        assert_eq!(
+            catalog_id("handy-computer/parakeet-ultra-gguf/parakeet-ultra-F32.gguf"),
+            None
+        );
+        assert_eq!(catalog_id("parakeet-ultra-Q8_0"), None);
+        assert_eq!(catalog_id(""), None);
+        assert_eq!(architecture("a-model-of-my-own"), None);
+    }
+
+    #[test]
+    fn a_catalog_model_has_the_id_the_app_knows_it_under() {
+        assert_eq!(
+            app_model_id("parakeet-ultra"),
+            Some("handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf")
+        );
+        // There and back for every model on offer.
+        for descriptor in CATALOG.iter() {
+            assert_eq!(
+                app_model_id(catalog_id_of(descriptor)),
+                Some(descriptor.id.as_str()),
+                "{}",
+                descriptor.id
+            );
+        }
+        assert_eq!(app_model_id("a-model-of-my-own"), None);
+        assert_eq!(app_model_id(""), None);
     }
 
     #[test]

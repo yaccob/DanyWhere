@@ -821,6 +821,18 @@
           "auto": "Auto"
         }
       },
+      "sharplightRecognition": {
+        "title": "Transcribe with Sharplight",
+        "description": "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. Where Sharplight can't, transcribe.cpp does it as before.",
+        "inSharplight": "Sharplight has loaded the speech model {{model}} and transcribes with it.",
+        "next": "Sharplight loads the speech model {{model}} the next time it is needed.",
+        "inWorker": "transcribe.cpp has loaded the speech model {{model}}. Sharplight takes it over the next time it is loaded.",
+        "preparing": "DanyWhere is preparing Sharplight for the speech model {{model}} on this computer. Until it is done, transcribe.cpp transcribes as before.",
+        "otherModel": "Not yet for the speech model {{model}}: transcribe.cpp transcribes with it as before.",
+        "notThisComputer": "Not possible on this computer.",
+        "noHelper": "This build of DanyWhere has no Sharplight helper for transcription.",
+        "failing": "Sharplight keeps failing here. Until DanyWhere restarts, transcribe.cpp transcribes."
+      },
       "startHidden": {
         "label": "Start Hidden",
         "description": "Launch to system tray without opening the window."

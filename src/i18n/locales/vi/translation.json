@@ -821,6 +821,18 @@
           "auto": "Tự động"
         }
       },
+      "sharplightRecognition": {
+        "title": "Chuyển đổi giọng nói bằng Sharplight",
+        "description": "Sharplight chuyển bản ghi âm thành văn bản thay cho transcribe.cpp, với những mô hình đã được kiểm tra cùng nó trên loại máy tính này. Khi Sharplight không làm được, transcribe.cpp sẽ làm như trước.",
+        "inSharplight": "Sharplight đã tải mô hình {{model}} và đang dùng nó để chuyển đổi giọng nói.",
+        "next": "Sharplight sẽ tải mô hình {{model}} vào lần tới khi cần đến.",
+        "inWorker": "transcribe.cpp đã tải mô hình {{model}}. Sharplight sẽ tiếp nhận vào lần tải tiếp theo.",
+        "preparing": "DanyWhere đang chuẩn bị Sharplight cho mô hình {{model}} trên máy tính này. Cho đến khi xong, transcribe.cpp vẫn chuyển đổi giọng nói như trước.",
+        "otherModel": "Chưa hỗ trợ mô hình {{model}}: transcribe.cpp vẫn chuyển đổi giọng nói bằng mô hình này như trước.",
+        "notThisComputer": "Không thể thực hiện trên máy tính này.",
+        "noHelper": "Bản dựng DanyWhere này không có chương trình trợ giúp Sharplight cho việc chuyển đổi giọng nói.",
+        "failing": "Sharplight liên tục gặp lỗi ở đây. Cho đến khi DanyWhere khởi động lại, transcribe.cpp sẽ chuyển đổi giọng nói."
+      },
       "startHidden": {
         "label": "Khởi động ẩn",
         "description": "Khởi động vào khay hệ thống mà không mở cửa sổ."

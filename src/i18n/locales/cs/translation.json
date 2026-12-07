@@ -821,6 +821,18 @@
           "auto": "Automaticky"
         }
       },
+      "sharplightRecognition": {
+        "title": "Přepis přes Sharplight",
+        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp, a to u modelů, se kterými byl na tomto typu počítače ověřen. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
+        "inSharplight": "Sharplight načetl model {{model}} a přepisuje s ním.",
+        "next": "Sharplight načte model {{model}}, až bude příště potřeba.",
+        "inWorker": "transcribe.cpp načetl model {{model}}. Sharplight ho převezme při příštím načtení.",
+        "preparing": "DanyWhere připravuje Sharplight pro model {{model}} na tomto počítači. Do té doby přepisuje transcribe.cpp jako dosud.",
+        "otherModel": "Pro model {{model}} zatím ne: transcribe.cpp s ním přepisuje jako dosud.",
+        "notThisComputer": "Na tomto počítači to není možné.",
+        "noHelper": "Toto sestavení DanyWhere neobsahuje pomocný program Sharplight pro přepis.",
+        "failing": "Sharplight zde opakovaně selhává. Do restartu DanyWhere přepisuje transcribe.cpp."
+      },
       "startHidden": {
         "label": "Spouštět skrytě",
         "description": "Spustit do systémové lišty bez otevření okna."

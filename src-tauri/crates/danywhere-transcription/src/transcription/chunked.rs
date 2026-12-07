@@ -70,7 +70,12 @@ impl<'a> ChunkedDecode<'a> {
             mark,
             setup,
             model_id: model_id.to_string(),
-            chunker: Chunker::new(Box::new(move || create_detector(backend, &paths))),
+            // DanyWhere: pieces as long as the engine that holds the model
+            // takes whole (`recognition`).
+            chunker: Chunker::with_limits(
+                Box::new(move || create_detector(backend, &paths)),
+                tm.piece_limits(),
+            ),
             transcripts: Vec::new(),
             failure: None,
         }
@@ -152,7 +157,8 @@ impl<'a> ChunkedDecode<'a> {
             }
             // The first chunk picks the language for every chunk.
             let run_options = self.setup.resolve(self.tm, &chunk).run_options.clone();
-            let audio_secs = chunk.len() as f64 / 16_000.0;
+            let samples = chunk.len();
+            let audio_secs = samples as f64 / 16_000.0;
             let started = Instant::now();
             match self
                 .tm
@@ -164,10 +170,14 @@ impl<'a> ChunkedDecode<'a> {
                     // wall clock. Floored so a near-instant decode reports a
                     // large factor instead of infinity.
                     let elapsed_secs = started.elapsed().as_secs_f64().max(1e-6);
+                    // DanyWhere: with the piece's exact length, which a
+                    // measurement cuts the same pieces by.
                     info!(
-                        "Decoded long-form chunk {} ({:.1}s of audio) in {:.2}s ({:.0}x real time)",
+                        "Decoded long-form chunk {} ({:.1}s of audio, {} samples) in {:.2}s \
+                         ({:.0}x real time)",
                         self.transcripts.len(),
                         audio_secs,
+                        samples,
                         elapsed_secs,
                         audio_secs / elapsed_secs
                     );

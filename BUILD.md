@@ -156,7 +156,9 @@ src-llm-host/build.sh --rid <rid> --out <dir> [--publish jit|aot] [--sign <ident
 
 With the setting "Live Preview with Any Speech Model" (`live_preview_beside_model`, per profile, off out of the box), the Live overlay shows a dictation's words while the recording runs, whatever speech model writes the text that is inserted. The words come from a second helper program, `danywhere-live-host`: a .NET Native AOT program built on Sharplight that holds one streaming speech model, Nemotron Streaming 3.5 from the GGUF file the Models page downloads. It is a process of its own, apart from `danywhere-llm-host`: the preview must not wait behind a post-processing request, and it needs a newer Sharplight than that helper is pinned to.
 
-The app sends it binary frames on standard input (load a model, begin a stream, audio, drop the stream) and reads one JSON object per line from its standard output (confirmed and tentative text). The head of `src-live-host/Program.cs` documents the protocol. The helper ends when its standard input closes, so it never outlives the app.
+The same program has a second use: with the application's setting `recognition_through_sharplight` ("Transcribe with Sharplight" on the Debug page, off out of the box), a second process of it holds the dictation's own speech model and transcribes its recordings instead of transcribe.cpp, for the models and computers the table `SHARPLIGHT_RECOGNIZES` names. Whatever it can't do, transcribe.cpp does as before, with one line in the log.
+
+The app sends it binary frames on standard input (load a model, begin a stream, audio, drop the stream; for a whole recording `R`: a JSON header with the run's number and the language, then the samples) and reads one JSON object per line from its standard output (confirmed and tentative text; `transcript` with a whole recording's text). A load with `"live": false` leaves out the warm-up of the live path, for a model that only transcribes whole recordings. The head of `src-live-host/Program.cs` documents the protocol. The helper ends when its standard input closes, so it never outlives the app.
 
 **Without the helper** DanyWhere builds and runs as usual: `bun run tauri dev` and `bun run tauri build` don't build it. The switch's row then says "Not possible on this computer.", and only a speech model that streams itself shows words while you talk.
 
@@ -175,7 +177,9 @@ With `bun run tauri dev` on any system, the preview runs only where you build th
 - `src-tauri/crates/danywhere-core/src/speech_engine.rs` - the port `SpeechEngine`: a speech engine in a process of its own (load a model, begin a stream, feed it, let the model go)
 - `src-tauri/crates/danywhere-core/src/live_preview.rs` - the preview's rules: which dictation gets its words from the helper (`preview_source`; the languages in `PREVIEW_LANGUAGES`, the model in `PREVIEW_MODEL_ID`) and why one doesn't (`PreviewUnavailable`, which the switch's row says)
 - `src-tauri/crates/danywhere-transcription/src/speech_host.rs` - the process adapter: starts the helper and speaks its protocol; `src-tauri/crates/danywhere-transcription/src/transcription/preview.rs` feeds it the recording
-- `src-tauri/src/app_managers.rs` - the wiring: finds the helper (`live_host_locations`) and says what this computer and this build have (`AppPreviewHost`)
+- `src-tauri/src/app_managers.rs` - the wiring: finds the helper once for both uses (`live_host_locations`, `speech_helper`) and says what this computer and this build have (`AppPreviewHost`, `AppRecognitionHost`)
+- for whole recordings: `src-tauri/crates/danywhere-core/src/recognition.rs` (the table, the port `RunEngine`, why Sharplight doesn't take a model: `Unavailable`), `src-tauri/crates/danywhere-transcription/src/speech_host/whole.rs` (the process as that port) and `src-tauri/crates/danywhere-transcription/src/transcription/recognition.rs` (one engine holds the model; the silent way back to the worker)
+- `src-tauri/crates/danywhere-transcription/src/speech_prepare.rs` - the preparation in the background: one helper run per model, noted in a marker under `danywhere-prepared` in the helper's Sharplight folder
 
 **What it needs:**
 
@@ -217,7 +221,7 @@ dotnet publish DanyWhere.LiveHost.csproj -c Release -r osx-arm64 --no-restore -o
 
 - `-p:ArtifactsPath` keeps the build's intermediate files out of the checkout.
 - `--info` prints the Sharplight build and each provider's devices as one JSON line, without a model: a quick check that the helper runs here.
-- `danywhere-live-host --prepare --model <gguf>` loads the model, warms it up and exits. The first start with a new Sharplight or a new system compiles for a while; the app doesn't do that ahead of a dictation yet (`AppPreviewHost::prepared` always says yes), so the first dictation with the preview after that shows its words late.
+- `danywhere-live-host --prepare --model <gguf>` loads the model, warms it up and exits; `--no-live` leaves out the live path, for a model that only transcribes whole recordings. The first start with a new Sharplight or a new system compiles for a while, so the app runs this in the background ahead of any dictation, once a setting wants the model and never during a recording (`src-tauri/crates/danywhere-transcription/src/speech_prepare.rs`); until it is done, the preview shows no words and transcribe.cpp transcribes.
 
 **How the app finds it**, first match wins (`src-tauri/src/app_managers.rs`, `live_host_locations`):
 
@@ -225,6 +229,8 @@ dotnet publish DanyWhere.LiveHost.csproj -c Release -r osx-arm64 --no-restore -o
 2. `<resources>/danywhere-live-host/` inside the installed app, a folder of its own beside the other helper's: the two carry different Sharplight versions
 
 The log's line "Live preview: its helper is …" names the one it found. Then set the overlay to Live, download Nemotron Streaming 3.5 with the button in the setting's row under Advanced (the Models page downloads it too, but then switches to it), switch the setting on and dictate in German or English: for now the app asks the helper for these two languages only (`PREVIEW_LANGUAGES`). The app starts the helper with the first such dictation and gives it a Sharplight folder of its own, `sharplight-speech` in the app's data folder (`SHARPLIGHT_HOME`).
+
+To try the recognition of whole recordings, switch "Transcribe with Sharplight" on (Debug page) with a model of the table chosen; the row says which engine has the model or why Sharplight doesn't take it. Without a window, `--transcribe-file <wav> --engine sharplight --json` runs a file through the helper whatever the setting and the table say, and its `engine` tells who held the model in the end.
 
 ## Linux Install (from source)
 

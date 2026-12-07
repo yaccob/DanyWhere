@@ -1,6 +1,16 @@
 use clap::Parser;
 use std::path::PathBuf;
 
+/// DanyWhere: the engine `--engine` names
+/// (`danywhere_core::recognition::Engine`).
+#[derive(clap::ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CliEngine {
+    /// The transcription worker (transcribe.cpp).
+    Worker,
+    /// The helper `danywhere-live-host` on Sharplight.
+    Sharplight,
+}
+
 #[derive(Parser, Debug, Clone, Default)]
 #[command(
     name = "danywhere",
@@ -65,6 +75,27 @@ pub struct CliArgs {
     /// Emit --transcribe-file results as JSON.
     #[arg(long)]
     pub json: bool,
+
+    /// DanyWhere: the engine that recognizes the speech of --transcribe-file,
+    /// whatever the setting and the rule for it say: the transcription
+    /// worker (transcribe.cpp) or the helper on Sharplight. For measuring
+    /// one against the other; the result names the engine that held the
+    /// model in the end, which is the worker's after a run Sharplight
+    /// failed.
+    #[arg(long, value_enum, value_name = "ENGINE", requires = "transcribe_file")]
+    pub engine: Option<CliEngine>,
+}
+
+impl CliArgs {
+    /// The engine `--engine` names for this run; `None` leaves it to the
+    /// setting and the rule (`danywhere_core::recognition`).
+    pub fn engine(&self) -> Option<danywhere_core::recognition::Engine> {
+        use danywhere_core::recognition::Engine;
+        self.engine.map(|engine| match engine {
+            CliEngine::Worker => Engine::Worker,
+            CliEngine::Sharplight => Engine::Sharplight,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -103,6 +134,50 @@ mod tests {
             CliArgs::try_parse_from(["danywhere", "--toggle-post-process-with-context"]).is_err()
         );
         assert!(CliArgs::try_parse_from(["danywhere", "--toggle-post-process"]).is_ok());
+    }
+
+    /// DanyWhere: `--engine` names who recognizes a file's speech, to
+    /// measure the worker against Sharplight (`recognition`).
+    #[test]
+    fn the_engine_flag_names_the_worker_or_sharplight_for_a_file() {
+        use danywhere_core::recognition::Engine;
+        let with = |engine: &str| {
+            CliArgs::try_parse_from([
+                "danywhere",
+                "--transcribe-file",
+                "a.wav",
+                "--engine",
+                engine,
+            ])
+        };
+        assert_eq!(with("worker").unwrap().engine(), Some(Engine::Worker));
+        assert_eq!(
+            with("sharplight").unwrap().engine(),
+            Some(Engine::Sharplight)
+        );
+        let without = CliArgs::try_parse_from(["danywhere", "--transcribe-file", "a.wav"]);
+        assert_eq!(without.unwrap().engine(), None);
+    }
+
+    /// Bad input ends with 2, as for a file that is no WAV.
+    #[test]
+    fn another_engine_or_the_flag_without_a_file_is_bad_input() {
+        for bad in [
+            vec![
+                "danywhere",
+                "--transcribe-file",
+                "a.wav",
+                "--engine",
+                "whisper",
+            ],
+            vec!["danywhere", "--engine", "worker"],
+            vec!["danywhere", "--list-models", "--engine", "sharplight"],
+        ] {
+            match CliArgs::try_parse_from(bad.clone()) {
+                Ok(_) => panic!("{bad:?} was taken"),
+                Err(error) => assert_eq!(error.exit_code(), 2, "{bad:?}"),
+            }
+        }
     }
 
     /// `danywhere --version` names the commit the package was built from;

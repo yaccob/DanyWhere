@@ -105,12 +105,18 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     }
     // DanyWhere: the preview's model, which shows a dictation's words beside
     // a model that doesn't stream when its profile says so (`live_preview`).
-    let mut transcription_host = app_managers::transcription_host(app_handle, &paths);
-    let (preview, preview_preparation) = app_managers::live_preview(&paths, &model_manager);
+    // Its helper also recognizes whole recordings where the core's rule
+    // says so (`recognition`), in a process of its own.
+    let speech_helper = app_managers::speech_helper(&paths);
+    let mut transcription_host =
+        app_managers::transcription_host(app_handle, &paths, &speech_helper);
+    let (preview, preview_preparation) = app_managers::live_preview(&speech_helper, &model_manager);
     // DanyWhere: loading the local post-processing model pages the idle
     // preview's model out on a computer short of memory. Once it is loaded,
     // the preview has its model run once (`PreviewEngine::rewarm`), so the
-    // next dictation's first words don't wait until it is read back.
+    // next dictation's first words don't wait until it is read back. Only
+    // the preview's process: the one that holds a dictation's model for
+    // whole recordings (`recognition`) is left as it is.
     {
         let preview = preview.clone();
         local_llm::when_model_loaded(move || preview.rewarm());
@@ -135,18 +141,31 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         )
         .expect("Failed to initialize recording manager"),
     );
-    // DanyWhere: the preview's helper is prepared in the background, never
-    // while a recording runs and only while a setting has the preview on
+    // DanyWhere: the helper is prepared in the background, never while a
+    // recording runs and only for what a setting has on: the preview's model
+    // for the preview, the models of the core's rule for Sharplight's
+    // recognition of whole recordings
     // (`danywhere_transcription::speech_prepare`).
     {
         let recording = recording_manager.clone();
-        let settings = settings.clone();
+        let preview_settings = settings.clone();
+        let recognition_settings = settings.clone();
+        let transcription = transcription_manager.clone();
         preview_preparation.start(
             move || recording.is_recording(),
             move || {
                 danywhere_core::live_preview::wanted_anywhere(&danywhere_core::settings::load(
-                    &*settings,
+                    &*preview_settings,
                 ))
+            },
+            app_managers::RecognitionPreparation {
+                wanted: Arc::new(move || {
+                    danywhere_core::settings::load(&*recognition_settings)
+                        .recognition_through_sharplight
+                }),
+                // The worker holds the model meanwhile: its next use loads
+                // it again, now in Sharplight.
+                prepared: Arc::new(move || transcription.reload_model_on_next_use()),
             },
         );
     }
@@ -170,6 +189,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(recording_manager.clone());
     app_handle.manage(model_manager.clone());
     app_handle.manage(transcription_manager.clone());
+    app_handle.manage(speech_helper);
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(
@@ -568,6 +588,8 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_long_form_chunking_setting,
             commands::transcription_settings::get_live_preview_unavailable,
             commands::transcription_settings::get_live_preview_model_id,
+            commands::transcription_settings::change_recognition_through_sharplight_setting,
+            commands::transcription_settings::get_recognition_state,
             commands::transcription_settings::change_vad_backend_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
             commands::transcription_settings::change_word_list_llm_check_setting,
@@ -882,7 +904,13 @@ pub fn run(cli_args: CliArgs) {
                     danywhere_transcription::transcription::TranscriptionManager::new(
                         model_manager.clone(),
                         events,
-                        app_managers::transcription_host(&app_handle, &paths),
+                        // With the helper, so that `--engine sharplight`
+                        // measures the app's own way through Sharplight.
+                        app_managers::transcription_host(
+                            &app_handle,
+                            &paths,
+                            &app_managers::speech_helper(&paths),
+                        ),
                     )
                     .expect("Failed to initialize transcription manager"),
                 );
