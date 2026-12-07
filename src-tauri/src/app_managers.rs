@@ -217,16 +217,6 @@ impl SpeechHelper {
         }
     }
 
-    /// Which of the two programs holds the speech models.
-    pub fn program_kind(&self) -> SpeechProgram {
-        self.kind
-    }
-
-    /// Why the helper holds them although the worker was asked for.
-    pub fn worker_unavailable(&self) -> Option<WorkerUnavailable> {
-        self.worker_unavailable
-    }
-
     /// What the row of the setting `speech_worker_in_rust` says while the
     /// setting is `wanted` (`danywhere_core::speech_program::row`).
     pub fn row(&self, wanted: bool) -> WorkerRow {
@@ -798,8 +788,8 @@ mod tests {
     fn with_the_setting_on_the_worker_is_started_and_prepared_with_a_folder_of_its_own() {
         let folder = Path::new("/data/danywhere");
         let speech = speech_helper_from(found_in(folder, true, true));
-        assert_eq!(speech.program_kind(), SpeechProgram::Worker);
-        assert_eq!(speech.worker_unavailable(), None);
+        assert_eq!(speech.kind, SpeechProgram::Worker);
+        assert_eq!(speech.worker_unavailable, None);
         assert_eq!(speech.helper, Some(folder.join("danywhere-speech-worker")));
         assert_eq!(speech.home, Some(folder.join("sharplight-speech-worker")));
         // What prepares is the worker too, and it notes it in its own folder.
@@ -812,11 +802,11 @@ mod tests {
     fn asked_for_in_a_build_without_a_worker_the_helper_runs_and_the_reason_is_kept() {
         let folder = Path::new("/data/danywhere");
         let speech = speech_helper_from(found_in(folder, false, true));
-        assert_eq!(speech.program_kind(), SpeechProgram::Helper);
+        assert_eq!(speech.kind, SpeechProgram::Helper);
         assert_eq!(speech.helper, Some(folder.join("danywhere-live-host")));
         assert_eq!(speech.home, Some(folder.join("sharplight-speech")));
         assert_eq!(
-            speech.worker_unavailable(),
+            speech.worker_unavailable,
             Some(WorkerUnavailable::NotInThisBuild)
         );
     }
