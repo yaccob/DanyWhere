@@ -387,6 +387,56 @@ pub fn port_update(kind: UpdateKind, text: String) -> StreamUpdate {
     }
 }
 
+/// The header of an answer that opens no session: why not ([`Refused`]).
+pub const REFUSED_HEADER: &str = "x-danywhere-refused";
+
+/// Why a request opened no session. The answer's status says so to any
+/// client, its header [`REFUSED_HEADER`] to the app.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refused {
+    /// The request names no version of the protocol this server speaks.
+    NoCommonVersion,
+    /// The request carries no access key of the server's.
+    Unauthorized,
+    /// The access key has as many sessions open as it may have.
+    TooManySessions,
+}
+
+impl Refused {
+    /// Every reason.
+    pub const ALL: [Self; 3] = [
+        Self::NoCommonVersion,
+        Self::Unauthorized,
+        Self::TooManySessions,
+    ];
+
+    /// The reason as [`REFUSED_HEADER`] names it.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::NoCommonVersion => "no_common_version",
+            Self::Unauthorized => "unauthorized",
+            Self::TooManySessions => "too_many_sessions",
+        }
+    }
+
+    /// The HTTP status of the answer.
+    pub fn status(self) -> u16 {
+        match self {
+            Self::NoCommonVersion => 400,
+            Self::Unauthorized => 401,
+            Self::TooManySessions => 429,
+        }
+    }
+
+    /// The reason [`REFUSED_HEADER`] names with `value`; `None` for one
+    /// this build doesn't know.
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|refused| refused.as_str() == value.trim())
+    }
+}
+
 /// What a binary message's audio is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AudioKind {
@@ -927,6 +977,21 @@ mod tests {
         let (read, samples) = AudioHead::parse(&message).expect("a whole head");
         assert_eq!(read, head);
         assert_eq!(samples_from_pcm16(samples), Ok(vec![0.5, -0.5]));
+    }
+
+    #[test]
+    fn a_refused_request_says_why_in_its_status_and_its_header() {
+        assert_eq!(Refused::NoCommonVersion.as_str(), "no_common_version");
+        assert_eq!(Refused::Unauthorized.as_str(), "unauthorized");
+        assert_eq!(Refused::TooManySessions.as_str(), "too_many_sessions");
+        assert_eq!(Refused::NoCommonVersion.status(), 400);
+        assert_eq!(Refused::Unauthorized.status(), 401);
+        assert_eq!(Refused::TooManySessions.status(), 429);
+        for refused in Refused::ALL {
+            assert_eq!(Refused::parse(refused.as_str()), Some(refused));
+        }
+        assert_eq!(Refused::parse("maintenance"), None);
+        assert_eq!(Refused::parse(""), None);
     }
 
     #[test]

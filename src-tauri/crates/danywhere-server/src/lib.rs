@@ -15,11 +15,19 @@
 //! - [`pool`]: the engines the server holds: a place per live stream and a
 //!   queue per model that writes text.
 //! - [`access`]: who may open a session, and how many at once.
+//! - [`transport`]: a session over a connection (a WebSocket over any
+//!   stream of bytes).
+//! - [`config`]: the configuration file; [`host`]: its pool, in processes of
+//!   the helper `danywhere-live-host`; [`program`]: the program itself.
 //!
 //! This crate may depend on the core and on the transcription adapter (the
 //! helper process that holds a model), never on Tauri.
 
 pub mod access;
+pub mod config;
 pub mod engines;
+pub mod host;
 pub mod pool;
+pub mod program;
 pub mod session;
+pub mod transport;
