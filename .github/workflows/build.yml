@@ -1204,6 +1204,15 @@ jobs:
               Write-Host "$Label danywhere-live-host: $($file.Name) $($file.Length) bytes"
             }
             Write-Host "$Label danywhere-live-host: $total bytes in all"
+            # The log says whether the other helper's library of the same
+            # name is the same file too: if it is, a package could carry it
+            # once.
+            $otherSlang = Join-Path (Split-Path -Parent $dir) "danywhere-llm-host\slang-compiler.dll"
+            if (Test-Path $otherSlang) {
+              $sameSlang = (Get-FileHash (Join-Path $dir "slang-compiler.dll")).Hash -eq (Get-FileHash $otherSlang).Hash
+              $verdict = if ($sameSlang) { "is the same file as" } else { "differs from" }
+              Write-Host "$Label danywhere-live-host: slang-compiler.dll $verdict danywhere-llm-host's"
+            }
 
             $storage = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
             New-Item -ItemType Directory -Path $storage | Out-Null

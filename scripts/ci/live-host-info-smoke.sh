@@ -56,6 +56,15 @@ while IFS= read -r file; do
 done < <(find "$dir" -type f | LC_ALL=C sort)
 echo "${label} danywhere-live-host: $total bytes in all"
 
+# The other helper's shader compiler library has the same name. The log says whether it is the same file too: if it
+# is, a package could carry it once.
+for library in "$dir"/libslang-compiler.so*; do
+  other="$dir/../danywhere-llm-host/$(basename "$library")"
+  [ -f "$other" ] || continue
+  if cmp -s "$library" "$other"; then same="is the same file as"; else same="differs from"; fi
+  echo "${label} danywhere-live-host: $(basename "$library") $same danywhere-llm-host's"
+done
+
 start=$(date +%s)
 set +e
 timeout "$hard_limit" "$helper" --info > "$work/out" 2> "$work/err"
