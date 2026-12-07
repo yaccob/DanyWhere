@@ -1,36 +1,60 @@
-//! DanyWhere: the helper process `danywhere-live-host` as a speech engine
-//! (`danywhere_core::speech_engine`). The helper holds a speech model with
+//! DanyWhere: the helper process `danywhere-live-host` as a speech engine,
+//! for streams (`danywhere_core::speech_engine`) and for whole recordings
+//! (`danywhere_core::recognition`). The helper holds a speech model with
 //! Sharplight; this module runs the process and speaks its protocol, which
 //! the head of `src-live-host/Program.cs` describes and which follows the
 //! transcription worker's contract:
 //!
 //! - to its standard input, binary frames: one byte tag, the payload's
 //!   length as a little-endian `i32`, the payload. `L` loads a model (a JSON
-//!   object with its path), `B` begins a stream (a JSON object with its
-//!   language), `A` carries audio (little-endian `f32` samples, 16 kHz
-//!   mono), `X` drops the stream;
+//!   object with its path and its compute device; `"live": false` in it
+//!   leaves out the live path's warm-up, for a model that only runs whole
+//!   recordings), `B` begins a stream (a JSON object with its language), `A`
+//!   carries audio (little-endian `f32` samples, 16 kHz mono), `X` drops the
+//!   stream, `R` runs a whole recording (the length of a JSON object as a
+//!   little-endian `i32`, the object with the run's number and its
+//!   language, then the recording's samples like `A`'s);
 //! - from its standard output, one JSON object per line: `hello`, `loaded`,
 //!   `begun`, `update` (confirmed or tentative text of a stream), `end`,
-//!   `cancelled`, `error`.
+//!   `cancelled`, `transcript` (a whole recording's text, with its run's
+//!   number), `error` (of the helper, of a request, of a stream or of a
+//!   run).
 //!
 //! [`HostEngine`] starts the process with the first model it is asked to
 //! load and keeps it until it is told to let the model go, the app ends or
 //! the helper does; one that ended is started again by the next load. The
 //! helper ends by itself when its standard input closes, so it never
 //! outlives the app.
+//!
+//! One engine holds one model, for streams ([`SpeechEngine`]) or for whole
+//! recordings (`danywhere_core::recognition::RunEngine`); the app keeps an
+//! engine for each. A stream never waits for the helper. A whole recording
+//! does, for `loaded` and for its `transcript`: every process has its
+//! `Answers`, which the thread that reads its output fills and which wake
+//! whoever waits (a `Condvar`). A load or a run waits on its process's
+//! answers alone, holding none of the engine's locks, so that a cancel never
+//! waits for it: until its answer is there, the engine ends the process (a
+//! cancel, the model let go), the process ends by itself or the limit
+//! passes. A process that failed, hung or ended by itself is ended and
+//! counts as one failure, whoever notices it first.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Instant;
 
+use danywhere_core::recognition::{LoadRequest, Loaded, RunRequest, RunText};
 use danywhere_core::speech_engine::{
     SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate,
 };
 use log::{debug, info, warn};
+
+mod whole;
+
+pub use whole::RELOAD_LIMIT;
 
 /// The rate of the audio the helper is sent: what the recorder hands out.
 const SAMPLE_RATE: f64 = 16_000.0;
@@ -38,8 +62,8 @@ const SAMPLE_RATE: f64 = 16_000.0;
 /// The protocol this module speaks; the helper names its own in `hello`.
 pub const PROTOCOL: u64 = 1;
 
-/// How many starts or loads in a row may fail before the engine says it
-/// keeps failing ([`SpeechEngine::failing`]).
+/// How many starts, loads or runs in a row may fail before the engine says
+/// it keeps failing ([`SpeechEngine::failing`]).
 pub const FAILURES_BEFORE_GIVING_UP: u32 = 2;
 
 /// Loads a model; the payload is a JSON object with its path.
@@ -50,6 +74,9 @@ pub const TAG_BEGIN: u8 = b'B';
 pub const TAG_AUDIO: u8 = b'A';
 /// Drops the running stream without confirming the rest.
 pub const TAG_RESET: u8 = b'X';
+/// Runs a whole recording; the payload is the length of a JSON object, the
+/// object with the run's number and its language, and the samples.
+pub const TAG_RUN: u8 = b'R';
 
 /// One frame for the helper's standard input.
 pub fn encode_frame(tag: u8, payload: &[u8]) -> Vec<u8> {
@@ -74,6 +101,15 @@ pub fn load_payload(model: &Path) -> Vec<u8> {
         .into_bytes()
 }
 
+/// A load frame's payload for a model that runs whole recordings:
+/// `request`'s model, on the CPU when it says so and else on the compute
+/// device the helper picks, without the live path, which only a stream
+/// needs.
+pub fn run_load_payload(request: &LoadRequest) -> Vec<u8> {
+    // Not built yet: the load of a stream.
+    load_payload(&request.model)
+}
+
 /// A begin frame's payload: the stream's language, when it has one.
 pub fn begin_payload(request: &StreamRequest) -> Vec<u8> {
     match &request.language {
@@ -82,6 +118,16 @@ pub fn begin_payload(request: &StreamRequest) -> Vec<u8> {
     }
     .to_string()
     .into_bytes()
+}
+
+/// A run frame's payload: the length of its JSON object as a little-endian
+/// `i32`, the object (the run's number, which a process counts from 1, and
+/// the recording's language, when it has one), then `pcm` like an audio
+/// frame's.
+pub fn run_payload(run: u64, request: &RunRequest, pcm: &[f32]) -> Vec<u8> {
+    // Not built yet: the samples alone.
+    let _ = (run, request);
+    audio_payload(pcm)
 }
 
 /// One line of the helper's standard output, as far as the app reads it.
@@ -101,11 +147,20 @@ pub enum HostEvent {
     /// Text of the stream numbered `stream` (the helper counts its streams
     /// from 1).
     Update { stream: u64, update: StreamUpdate },
-    /// The helper, one of its requests (`request`, its tag) or one of its
-    /// streams failed.
+    /// The text of the whole recording sent as run `run` (the app counts a
+    /// process's runs from 1), and the language the model found, when it
+    /// reports one.
+    Transcript {
+        run: u64,
+        text: String,
+        language: Option<String>,
+    },
+    /// The helper, one of its requests (`request`, its tag), one of its
+    /// streams or one of its runs failed.
     Error {
         stream: Option<u64>,
         request: Option<String>,
+        run: Option<u64>,
         message: String,
     },
     /// An event the app has no use for (`begun`, `end`, `cancelled`, or
@@ -114,8 +169,8 @@ pub enum HostEvent {
 }
 
 /// Reads one line of the helper's standard output; `None` for a line that
-/// is no event (no JSON object with an `event`, or an update without its
-/// values).
+/// is no event (no JSON object with an `event`, or an update or a
+/// transcript without its values).
 pub fn parse_event(line: &str) -> Option<HostEvent> {
     let value: serde_json::Value = serde_json::from_str(line).ok()?;
     let text = |key: &str| value.get(key).and_then(|v| v.as_str()).map(str::to_string);
@@ -149,6 +204,8 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
         "error" => HostEvent::Error {
             stream,
             request: text("request"),
+            // Not read yet.
+            run: None,
             message: text("message").unwrap_or_default(),
         },
         _ => HostEvent::Other,
@@ -221,13 +278,89 @@ struct Current {
 /// What the processes told of themselves, for [`SpeechEngine::failing`].
 #[derive(Default)]
 struct Health {
-    /// Starts or loads that failed in a row.
+    /// Starts, loads or runs that failed in a row.
     failures: u32,
     /// The process whose load failed or that speaks another protocol: the
     /// next load replaces it.
     broken: u64,
     /// The process the engine ended itself: its end is no failure.
     dismissed: u64,
+}
+
+impl Health {
+    /// Counts one failure of the process whose mark `counted` is, unless
+    /// one was counted for it: whoever notices it first counts it (the
+    /// thread that reads its output, a load or a run that waited for it).
+    fn count(&mut self, counted: &AtomicBool) {
+        if !counted.swap(true, Ordering::Relaxed) {
+            self.failures += 1;
+        }
+    }
+}
+
+/// What a helper process answered to the requests that are waited for, and
+/// what ended it.
+#[derive(Default)]
+struct Heard {
+    /// Its answer to the load: what the model is loaded on, or why it
+    /// isn't. It stays: a later load of the same model finds it.
+    loaded: Option<Result<Loaded, String>>,
+    /// Its answer to a run, until the run takes it.
+    run: Option<RunAnswer>,
+    /// A cancel ended the process to stop its run.
+    cancelled: bool,
+    /// The engine ended the process to let its model go.
+    let_go: bool,
+    /// Its output closed: it ended.
+    ended: bool,
+}
+
+/// A helper's answer to a run.
+struct RunAnswer {
+    /// The run it names. An error names none when the helper couldn't read
+    /// the run's number; it is the waiting run's all the same, since a
+    /// process runs one recording at a time.
+    run: Option<u64>,
+    /// The recording's text, or the helper's message.
+    result: Result<RunText, String>,
+}
+
+/// One helper process as those see it who wait for its answers. The thread
+/// that reads the process's output notes them here ([`read_events`]); a load
+/// or a run of a whole recording waits here, holding none of the engine's
+/// locks.
+#[derive(Default)]
+struct Answers {
+    /// The process was started for whole recordings. Its load clears no
+    /// failures then, only a run that succeeds does: a run that fails ends
+    /// its process and the next one loads the model again, so two runs that
+    /// fail in a row would never count as such.
+    whole: bool,
+    /// A failure of the process is counted ([`Health::count`]).
+    counted: AtomicBool,
+    heard: Mutex<Heard>,
+    changed: Condvar,
+}
+
+impl Answers {
+    /// Changes what is known of the process and wakes whoever waits for it.
+    fn note<T>(&self, change: impl FnOnce(&mut Heard) -> T) -> T {
+        let mut heard = lock(&self.heard);
+        let result = change(&mut heard);
+        drop(heard);
+        self.changed.notify_all();
+        result
+    }
+
+    /// Notes the process's answer to its load. The first one stays: a
+    /// helper that speaks another protocol isn't used, whatever it loads.
+    fn loaded(&self, answer: Result<Loaded, String>) {
+        self.note(|heard| {
+            if heard.loaded.is_none() {
+                heard.loaded = Some(answer);
+            }
+        });
+    }
 }
 
 /// Passes `update` of `stream` in helper process `process` on, unless that
@@ -258,15 +391,16 @@ fn write_frames(mut input: ChildStdin, queued: mpsc::Receiver<Vec<u8>>) {
 }
 
 /// Reads helper process `process`'s standard output until it closes: passes
-/// its updates on, keeps `health` and logs the rest.
+/// its updates on, notes in `answers` what a load or a run waits for, keeps
+/// `health` and logs the rest.
 fn read_events(
     output: impl BufRead,
     process: u64,
     current: &Mutex<Current>,
     health: &Mutex<Health>,
+    answers: &Answers,
 ) {
     let mut loaded = false;
-    let mut counted = false;
     for line in output.lines().map_while(Result::ok) {
         match parse_event(&line) {
             Some(HostEvent::Hello {
@@ -280,10 +414,14 @@ fn read_events(
                         "Speech host: process {process} speaks protocol {protocol}, the app \
                          {PROTOCOL}; not using it"
                     );
-                    let mut health = lock(health);
-                    health.broken = process;
-                    health.failures += 1;
-                    counted = true;
+                    {
+                        let mut health = lock(health);
+                        health.broken = process;
+                        health.count(&answers.counted);
+                    }
+                    answers.loaded(Err(format!(
+                        "it speaks protocol {protocol}, the app {PROTOCOL}"
+                    )));
                 }
             }
             Some(HostEvent::Loaded {
@@ -295,29 +433,55 @@ fn read_events(
                 footprint_mb,
             }) => {
                 loaded = true;
-                lock(health).failures = 0;
+                if !answers.whole {
+                    lock(health).failures = 0;
+                }
                 info!(
                     "Speech host: process {process} is ready on {provider} ({device}): model \
                      loaded in {load_ms:.0} ms, warmed up in {prepare_ms:.0} ms, its live path \
                      in {live_ms:.0} ms, footprint {footprint_mb:.0} MB"
                 );
+                answers.loaded(Ok(Loaded { provider, device }));
             }
             Some(HostEvent::Update { stream, update }) => {
                 pass_on(current, process, stream, update);
             }
+            Some(HostEvent::Transcript {
+                run,
+                text,
+                language,
+            }) => {
+                answers.note(|heard| {
+                    heard.run = Some(RunAnswer {
+                        run: Some(run),
+                        result: Ok(RunText { text, language }),
+                    });
+                });
+            }
             Some(HostEvent::Error {
                 stream,
                 request,
+                run,
                 message,
             }) => {
                 if request.as_deref() == Some("L") {
                     warn!("Speech host: process {process} couldn't load its model: {message}");
-                    let mut health = lock(health);
-                    health.broken = process;
-                    if !counted {
-                        health.failures += 1;
-                        counted = true;
+                    {
+                        let mut health = lock(health);
+                        health.broken = process;
+                        health.count(&answers.counted);
                     }
+                    answers.loaded(Err(message));
+                } else if request.as_deref() == Some("R") {
+                    // Counted by the run that waits for it, which ends the
+                    // process too.
+                    warn!("Speech host: process {process} failed a run: {message}");
+                    answers.note(|heard| {
+                        heard.run = Some(RunAnswer {
+                            run,
+                            result: Err(message),
+                        });
+                    });
                 } else if let Some(stream) = stream {
                     warn!("speech host: stream {stream} failed: {message}");
                 } else {
@@ -329,11 +493,15 @@ fn read_events(
         }
     }
     debug!("speech host: process {process} closed its output");
+    let on_purpose = answers.note(|heard| {
+        heard.ended = true;
+        heard.cancelled || heard.let_go
+    });
     // A process that ended before it ever held a model failed to start,
     // unless the engine ended it itself.
     let mut health = lock(health);
-    if !loaded && !counted && health.dismissed != process {
-        health.failures += 1;
+    if !loaded && !on_purpose && health.dismissed != process {
+        health.count(&answers.counted);
     }
 }
 
@@ -350,6 +518,13 @@ struct Running {
     model: PathBuf,
     /// The streams begun in it.
     streams: u64,
+    /// The whole recordings sent to it.
+    runs: u64,
+    /// What it was told to load its model with for whole recordings;
+    /// `None` when it loaded it for streams.
+    request: Option<LoadRequest>,
+    /// Its answers to a load and to a run, for those who wait for them.
+    answers: Arc<Answers>,
 }
 
 impl Drop for Running {
@@ -366,9 +541,19 @@ struct Host {
     /// The helper processes started so far.
     started: u64,
     running: Option<Running>,
+    /// What the model for whole recordings was loaded with: a run that finds
+    /// its process gone (a cancel ended it, or it ended by itself) starts
+    /// it again with this. `None` until such a model is loaded, and once it
+    /// is let go or its load failed.
+    remembered: Option<LoadRequest>,
+    /// The process the run in progress waits for, from the run's call to
+    /// its return: what a cancel ends. `None` while no run is in progress.
+    run_waits_for: Option<u64>,
 }
 
-/// The speech engine in the helper process `danywhere-live-host`.
+/// The speech engine in the helper process `danywhere-live-host`: for
+/// streams as a [`SpeechEngine`], for whole recordings as a
+/// `danywhere_core::recognition::RunEngine`.
 pub struct HostEngine {
     executable: PathBuf,
     /// Where the helper's Sharplight keeps what it compiled
@@ -394,9 +579,10 @@ impl HostEngine {
 
     /// Starts helper process `process`, with the threads that write its
     /// frames and read its answers and its complaints, and tells it to load
-    /// `model`. Doesn't wait for the model: frames wait in the pipe until
-    /// the helper has loaded it.
-    fn start(&self, process: u64, model: &Path) -> Option<Running> {
+    /// `model`: for streams, or for whole recordings as `whole` says.
+    /// Doesn't wait for the model: frames wait in the pipe until the helper
+    /// has loaded it.
+    fn start(&self, process: u64, model: &Path, whole: Option<&LoadRequest>) -> Option<Running> {
         let mut command = Command::new(&self.executable);
         command
             .stdin(Stdio::piped())
@@ -433,7 +619,14 @@ impl HostEngine {
         thread::spawn(move || write_frames(input, queued));
         let current = Arc::clone(&self.current);
         let health = Arc::clone(&self.health);
-        thread::spawn(move || read_events(BufReader::new(output), process, &current, &health));
+        let answers = Arc::new(Answers {
+            whole: whole.is_some(),
+            ..Answers::default()
+        });
+        let noted = Arc::clone(&answers);
+        thread::spawn(move || {
+            read_events(BufReader::new(output), process, &current, &health, &noted)
+        });
         thread::spawn(move || {
             for line in BufReader::new(complaints).lines().map_while(Result::ok) {
                 warn!("speech host: {line}");
@@ -444,13 +637,20 @@ impl HostEngine {
             self.executable.display(),
             model.display()
         );
-        let _ = frames.send(encode_frame(TAG_LOAD, &load_payload(model)));
+        let load = match whole {
+            Some(request) => run_load_payload(request),
+            None => load_payload(model),
+        };
+        let _ = frames.send(encode_frame(TAG_LOAD, &load));
         Some(Running {
             child,
             frames,
             process,
             model: model.to_path_buf(),
             streams: 0,
+            runs: 0,
+            request: whole.cloned(),
+            answers,
         })
     }
 
@@ -459,6 +659,8 @@ impl HostEngine {
         if let Some(running) = host.running.take() {
             lock(&self.health).dismissed = running.process;
             lock(&self.current).sink = None;
+            // Whoever waits for its answer learns that none comes.
+            running.answers.note(|heard| heard.let_go = true);
             drop(running);
         }
     }
@@ -484,7 +686,7 @@ impl SpeechEngine for HostEngine {
         if host.running.is_none() {
             host.started += 1;
             let process = host.started;
-            match self.start(process, model) {
+            match self.start(process, model, None) {
                 Some(running) => host.running = Some(running),
                 None => {
                     lock(&self.health).failures += 1;
@@ -716,6 +918,7 @@ mod tests {
             Some(HostEvent::Error {
                 stream: Some(2),
                 request: None,
+                run: None,
                 message: "ArgumentException: no language".to_string(),
             })
         );
@@ -725,6 +928,7 @@ mod tests {
             Some(HostEvent::Error {
                 stream: None,
                 request: Some("L".to_string()),
+                run: None,
                 message: "InvalidOperationException: no provider loads the model".to_string(),
             })
         );
@@ -759,6 +963,105 @@ mod tests {
         }
     }
 
+    // Whole recordings: the frames and the events they add.
+
+    #[test]
+    fn a_load_for_whole_recordings_names_its_device_and_leaves_out_the_live_path() {
+        let model = "/models/Parakeet \"Ultra\".gguf";
+        // The CPU when the user chose it, else the helper's own choice.
+        for (cpu_only, provider) in [(false, "auto"), (true, "cpu")] {
+            let request = LoadRequest {
+                model: PathBuf::from(model),
+                cpu_only,
+            };
+            assert_eq!(
+                json(&run_load_payload(&request)),
+                serde_json::json!({ "model": model, "provider": provider, "live": false })
+            );
+        }
+    }
+
+    #[test]
+    fn a_run_goes_out_as_its_requests_length_the_request_and_the_floats() {
+        // Without a language the request is nine bytes; its length is
+        // little-endian, like a frame's.
+        let payload = run_payload(1, &RunRequest::default(), &[1.0, -0.5]);
+        assert_eq!(payload[..4], [9, 0, 0, 0]);
+        assert_eq!(payload[4..13], *b"{\"run\":1}");
+        assert_eq!(payload[13..], audio_payload(&[1.0, -0.5])[..]);
+
+        let german = RunRequest {
+            language: Some("de".to_string()),
+        };
+        let payload = run_payload(12, &german, &[0.25; 512]);
+        let length = i32::from_le_bytes([payload[0], payload[1], payload[2], payload[3]]) as usize;
+        assert_eq!(
+            json(&payload[4..4 + length]),
+            serde_json::json!({ "run": 12, "language": "de" })
+        );
+        assert_eq!(payload[4 + length..], audio_payload(&[0.25; 512])[..]);
+
+        // Its frame: the tag, then the whole payload's length.
+        let frame = encode_frame(TAG_RUN, &payload);
+        assert_eq!(frame[0], b'R');
+        assert_eq!(frame[1..5], (payload.len() as i32).to_le_bytes());
+        assert_eq!(frame.len(), 5 + payload.len());
+    }
+
+    #[test]
+    fn a_transcript_is_a_runs_text_with_the_language_the_model_found_or_without_one() {
+        let detected = r#"{"event":"transcript","t_ms":2504.1,"run":4,"text":" Heute prüfen wir.","language":"de","ms":123.5,"footprint_mb":1180.5}"#;
+        assert_eq!(
+            parse_event(detected),
+            Some(HostEvent::Transcript {
+                run: 4,
+                // As the helper wrote it, its leading space included.
+                text: " Heute prüfen wir.".to_string(),
+                language: Some("de".to_string()),
+            })
+        );
+        // A recording without speech: an empty text is a text. The model
+        // reports no language, or the request named one.
+        let silent = r#"{"event":"transcript","t_ms":9.0,"run":1,"text":"","ms":12}"#;
+        assert_eq!(
+            parse_event(silent),
+            Some(HostEvent::Transcript {
+                run: 1,
+                text: String::new(),
+                language: None,
+            })
+        );
+    }
+
+    #[test]
+    fn an_error_of_a_run_names_the_run_when_the_helper_could_read_its_number() {
+        let failed = |run| {
+            Some(HostEvent::Error {
+                stream: None,
+                request: Some("R".to_string()),
+                run,
+                message: "it failed".to_string(),
+            })
+        };
+        let of_a_run = r#"{"event":"error","request":"R","run":2,"message":"it failed"}"#;
+        assert_eq!(parse_event(of_a_run), failed(Some(2)));
+        let unread = r#"{"event":"error","request":"R","message":"it failed"}"#;
+        assert_eq!(parse_event(unread), failed(None));
+    }
+
+    #[test]
+    fn a_transcript_without_its_text_or_its_run_is_no_event() {
+        for line in [
+            r#"{"event":"transcript","run":1,"language":"de"}"#,
+            r#"{"event":"transcript","text":"Heute"}"#,
+            // A run or a text of another kind is none.
+            r#"{"event":"transcript","run":"1","text":"Heute"}"#,
+            r#"{"event":"transcript","run":1,"text":7}"#,
+        ] {
+            assert_eq!(parse_event(line), None, "{line}");
+        }
+    }
+
     // The engine without its helper: it loads nothing, and after two tries
     // it says so, so that no further dictation waits for it.
 
@@ -786,15 +1089,15 @@ mod tests {
     /// The engine with a helper that is a shell script: what the real
     /// processes do, without Sharplight or a model.
     #[cfg(unix)]
-    mod with_a_process {
+    pub(crate) mod with_a_process {
         use super::super::*;
         use std::os::unix::fs::PermissionsExt;
         use std::time::Duration;
 
-        const MODEL: &str = "/models/preview.gguf";
+        pub(crate) const MODEL: &str = "/models/preview.gguf";
 
         /// A helper that runs `script` after its shebang.
-        fn helper(folder: &Path, script: &str) -> PathBuf {
+        pub(crate) fn helper(folder: &Path, script: &str) -> PathBuf {
             let path = folder.join("danywhere-live-host");
             std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -802,7 +1105,7 @@ mod tests {
         }
 
         /// Waits until `done`, five seconds at most; whether it came.
-        fn wait_until(done: impl Fn() -> bool) -> bool {
+        pub(crate) fn wait_until(done: impl Fn() -> bool) -> bool {
             let limit = Instant::now() + Duration::from_secs(5);
             while !done() {
                 if Instant::now() > limit {
@@ -813,8 +1116,9 @@ mod tests {
             true
         }
 
-        const HELLO: &str = r#"echo '{"event":"hello","protocol":1,"sharplight":"fake"}'"#;
-        const LOADED: &str = r#"echo '{"event":"loaded","provider":"cpu","device":"fake","load_ms":1,"prepare_ms":1,"live_ms":1,"footprint_mb":1}'"#;
+        pub(crate) const HELLO: &str =
+            r#"echo '{"event":"hello","protocol":1,"sharplight":"fake"}'"#;
+        pub(crate) const LOADED: &str = r#"echo '{"event":"loaded","provider":"cpu","device":"fake","load_ms":1,"prepare_ms":1,"live_ms":1,"footprint_mb":1}'"#;
 
         /// The bytes of the load frame for [`MODEL`] and of a begin frame's
         /// head: a script that reads so many has seen a stream begin.
