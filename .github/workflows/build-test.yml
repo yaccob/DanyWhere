@@ -1,6 +1,14 @@
 name: "Build Test"
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      # Also load the live preview's model in danywhere-live-host out of each
+      # Windows and Linux package and send it a recording (see build.yml).
+      live-host-speech-check:
+        description: "Speech check of danywhere-live-host out of each package (downloads 750 MB per job)"
+        type: boolean
+        default: false
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -54,4 +62,5 @@ jobs:
       # user, so the packages are checked inside the jobs and not kept.
       upload-artifacts: false
       is-debug-build: ${{ contains(matrix.args, '--debug') }}
+      live-host-speech-check: ${{ inputs.live-host-speech-check }}
     secrets: inherit

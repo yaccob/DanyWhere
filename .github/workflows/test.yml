@@ -22,6 +22,9 @@ on:
       # contract (src-llm-host-tests/ContractTests.cs)
       - "src-llm-host/**"
       - "src-llm-host-tests/**"
+      # The live preview's helper and its tests
+      - "src-live-host/**"
+      - "src-live-host-tests/**"
   pull_request:
     paths:
       - "src-tauri/**"
@@ -42,6 +45,9 @@ on:
       # contract (src-llm-host-tests/ContractTests.cs)
       - "src-llm-host/**"
       - "src-llm-host-tests/**"
+      # The live preview's helper and its tests
+      - "src-live-host/**"
+      - "src-live-host-tests/**"
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -182,6 +188,27 @@ jobs:
 
       - name: Run the helper's tests
         working-directory: src-llm-host-tests
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          DOTNET_NOLOGO: "1"
+        run: dotnet test
+
+  # The live preview's helper's own tests (src-live-host-tests): which of a
+  # provider's devices a load may try, without a model, a GPU or a Sharplight
+  # package. The same on every system, so once.
+  live-host-tests:
+    name: Live preview helper tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: src-live-host-tests/global.json
+
+      - name: Run the helper's tests
+        working-directory: src-live-host-tests
         env:
           DOTNET_CLI_TELEMETRY_OPTOUT: "1"
           DOTNET_NOLOGO: "1"
