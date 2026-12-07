@@ -702,7 +702,7 @@ mod tests {
         /// A shell script as the helper.
         fn helper(folder: &Path, body: &str) -> PathBuf {
             let path = folder.join("danywhere-live-host");
-            std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+            crate::test_program::write(&path, &format!("#!/bin/sh\n{body}\n"));
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
             path
         }

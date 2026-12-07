@@ -27,3 +27,7 @@ pub mod speech_host;
 pub mod speech_prepare;
 pub mod transcription;
 pub mod transcription_jobs;
+
+// DanyWhere: how a test writes a program that it starts right after.
+#[cfg(all(test, unix))]
+mod test_program;

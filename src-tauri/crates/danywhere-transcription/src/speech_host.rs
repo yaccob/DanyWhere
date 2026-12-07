@@ -822,9 +822,9 @@ mod tests {
 
         /// A helper that runs `script` after its shebang.
         fn helper(folder: &Path, script: &str) -> PathBuf {
-            print_the_warnings();
             let path = folder.join("danywhere-live-host");
-            std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
+            print_the_warnings();
+            crate::test_program::write(&path, &format!("#!/bin/sh\n{script}\n"));
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
             path
         }
