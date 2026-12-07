@@ -109,6 +109,9 @@ pub mod sound_queue;
 pub mod sound_type;
 // DanyWhere: a speech engine in a process of its own, as a port.
 pub mod speech_engine;
+// DanyWhere: which program holds the speech models, the helper in C# or the
+// worker in Rust.
+pub mod speech_program;
 // DanyWhere: a DanyWhere server as the app uses it, and the way back from
 // it to this computer.
 pub mod speech_server;

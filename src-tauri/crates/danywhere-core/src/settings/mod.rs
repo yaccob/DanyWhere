@@ -270,6 +270,14 @@ pub struct AppSettings {
     /// fails. Off, as it comes: every model runs in the worker.
     #[serde(default)]
     pub recognition_through_sharplight: bool,
+    /// DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API
+    /// holds the speech models instead of the helper `danywhere-live-host`
+    /// where this build has one (`speech_program`), from the app's next
+    /// start. A trial. Off, as it comes: the helper holds them, and nothing
+    /// changes. The app doesn't read it yet: until it asks the rule, the
+    /// setting does nothing.
+    #[serde(default)]
+    pub speech_worker_in_rust: bool,
     /// DanyWhere: the address of the DanyWhere server that recognizes speech
     /// instead of this computer where it offers the models (`speech_server`):
     /// `ws://host:port` or `wss://host:port`. Empty, as it comes: no server,

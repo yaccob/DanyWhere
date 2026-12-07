@@ -737,6 +737,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),
         transcribe_gpu_device: default_transcribe_gpu_device(),
         recognition_through_sharplight: false,
+        speech_worker_in_rust: false,
         server_address: String::new(),
         server_access_key: Secret::default(),
         extra_recording_buffer_ms: 0,
