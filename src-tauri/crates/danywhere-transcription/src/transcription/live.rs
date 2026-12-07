@@ -232,7 +232,8 @@ impl<'a> StreamSession<'a> {
                     perf.record_emit();
                     let (committed, tentative) =
                         preview_script.convert(&text.committed, &text.tentative);
-                    emit_stream_text(events.as_ref(), &committed, &tentative);
+                    // A model's own stream confirms at the end.
+                    emit_stream_text(events.as_ref(), &committed, &tentative, false);
                 }
                 perf.maybe_log();
             }

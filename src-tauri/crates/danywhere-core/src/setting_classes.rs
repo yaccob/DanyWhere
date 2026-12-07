@@ -298,6 +298,8 @@ mod tests {
             "long_form_chunking",
             // DanyWhere: the word list check (`word_list_check`), 2026-11-24.
             "word_list_llm_check",
+            // DanyWhere: the live preview beside the model (`live_preview`).
+            "live_preview_beside_model",
         ];
         let missing: Vec<&str> = expected
             .iter()

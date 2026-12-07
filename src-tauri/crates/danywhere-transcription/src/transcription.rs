@@ -41,7 +41,7 @@ mod emulation;
 mod job;
 mod live;
 pub mod policy;
-// DanyWhere: a preview engine of its own beside the model (a trial).
+// DanyWhere: the preview's model beside the dictation's (`live_preview`).
 mod preview;
 
 use danywhere_core::events::{StreamPhase, StreamWorkKind};
@@ -1534,10 +1534,19 @@ fn agreed_language(decoded: &[Decoded]) -> Option<String> {
         .filter(|first| detected.all(|language| language.as_ref() == Some(first)))
 }
 
-fn emit_stream_text(events: &dyn EventSink, committed: &str, tentative: &str) {
+/// Sends the overlay's live text. `confirms_while_recording`: its source
+/// confirms text while the recording runs (DanyWhere: the preview's model),
+/// which the overlay shows by a paler tentative part.
+fn emit_stream_text(
+    events: &dyn EventSink,
+    committed: &str,
+    tentative: &str,
+    confirms_while_recording: bool,
+) {
     events.send(CoreEvent::StreamText {
         committed: committed.to_string(),
         tentative: tentative.to_string(),
+        confirms_while_recording,
     });
 }
 

@@ -58,6 +58,11 @@ pub enum CoreEvent {
     StreamText {
         committed: String,
         tentative: String,
+        /// DanyWhere: its source confirms text while the recording runs
+        /// (the preview's model, `live_preview`), so the overlay draws the
+        /// tentative part paler. A model that confirms only at the end
+        /// sends everything as tentative: paler, its whole text would be.
+        confirms_while_recording: bool,
     },
     /// The instruction field's dictation ended (`field-dictation`): its
     /// text as heard, `None` when nothing came.

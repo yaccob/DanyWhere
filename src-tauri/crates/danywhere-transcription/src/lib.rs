@@ -22,7 +22,7 @@ pub mod language_detection;
 pub mod memory;
 pub mod model;
 pub mod model_capabilities;
-// DanyWhere: the live preview's helper process (a trial, 2026-12-06).
-pub mod preview_host;
+// DanyWhere: the helper process `danywhere-live-host` as a speech engine.
+pub mod speech_host;
 pub mod transcription;
 pub mod transcription_jobs;

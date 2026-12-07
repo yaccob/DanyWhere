@@ -1,14 +1,15 @@
-//! DanyWhere: a recording's live preview from an engine of its own, beside
-//! the dictation's model (a trial, 2026-12-06: `danywhere_core::live_preview`).
-//! The stream worker feeds the preview the frames it gets and never takes
-//! text from it: the inserted text is still the model's.
+//! DanyWhere: a recording's live preview from a model of its own, beside
+//! the dictation's model (`danywhere_core::live_preview`). The preview hears
+//! what the dictation's model hears (the recorder's voice-passed frames,
+//! straight from the stream router, not through the model's worker) and
+//! never gives text to the dictation: the inserted text is the model's.
 
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-use danywhere_core::live_preview::{preview_source, PreviewChoice, PreviewSource, PreviewStream};
+use danywhere_core::live_preview::{preview_source, PreviewSource, PreviewStream};
 use danywhere_core::settings::AppSettings;
-use log::info;
+use log::{debug, info};
 
 use super::{emit_stream_text, TranscriptionManager};
 
@@ -18,38 +19,57 @@ impl TranscriptionManager {
     /// says of the model, as the start's plan does (`dictation_start`), so
     /// the overlay and the worker agree.
     fn preview_source(&self, settings: &AppSettings) -> PreviewSource {
-        let choice = if self.host.preview.is_some() {
-            PreviewChoice::Helper
-        } else {
-            PreviewChoice::OwnModel
-        };
         let model_streams = self
             .model_manager
             .get_model_info(&settings.selected_model)
             .is_some_and(|model| model.supports_streaming);
+        // Asked only where the answer counts: it looks at files.
+        let ready = settings.live_preview_beside_model
+            && !model_streams
+            && self
+                .host
+                .preview
+                .as_ref()
+                .is_some_and(|preview| match preview.ready() {
+                    Ok(()) => true,
+                    Err(reason) => {
+                        debug!(
+                            "Live preview: the preview's model can't show this dictation's \
+                             words ({reason:?}); the dictation shows what it showed without \
+                             the setting"
+                        );
+                        false
+                    }
+                });
         preview_source(
-            choice,
+            settings.live_preview_beside_model,
             settings.overlay_style,
             model_streams,
             &settings.selected_language,
+            ready,
         )
     }
 
-    /// Whether the preview engine shows the words of a dictation with
+    /// Whether the preview's model shows the words of a dictation with
     /// `settings` beside its model, which then needn't stream itself
-    /// (`dictation_start::StartModel::previews_beside_model`).
+    /// (`dictation_start::StartModel::previews_beside_model`). `false`
+    /// whenever it can't: the dictation is then planned as without the
+    /// setting.
     pub fn previews_beside_model(&self, settings: &AppSettings) -> bool {
-        matches!(self.preview_source(settings), PreviewSource::Helper { .. })
+        matches!(
+            self.preview_source(settings),
+            PreviewSource::BesideModel { .. }
+        )
     }
 
-    /// Begins the preview of a recording with `settings` in the engine of
-    /// its own, when it shows this dictation's words
+    /// Begins the preview of a recording with `settings` in the preview's
+    /// model, when it shows this dictation's words
     /// ([`previews_beside_model`](Self::previews_beside_model)); its text
     /// goes to the overlay as the live text. While it runs the dictation
     /// counts as streaming, so the overlay keeps its live look until the
     /// dictation ends (the worker's guard takes that back).
     pub(super) fn begin_preview(&self, settings: &AppSettings) -> Option<Box<dyn PreviewStream>> {
-        let PreviewSource::Helper { language } = self.preview_source(settings) else {
+        let PreviewSource::BesideModel { language } = self.preview_source(settings) else {
             return None;
         };
         let engine = self.host.preview.as_ref()?;
@@ -57,20 +77,21 @@ impl TranscriptionManager {
         let stream = engine.begin(
             language,
             Box::new(move |committed: &str, tentative: &str| {
-                emit_stream_text(events.as_ref(), committed, tentative);
+                // Stub: not yet told apart from a model's own stream.
+                emit_stream_text(events.as_ref(), committed, tentative, false);
             }),
         );
         if stream.is_some() {
             info!(
-                "Live preview: an engine of its own shows this dictation's words \
+                "Live preview: the preview's model shows this dictation's words \
                  (language '{}') beside model '{}'",
                 language, settings.selected_model
             );
             self.stream_active.store(true, Ordering::Release);
         } else {
             info!(
-                "Live preview: the engine beside the model can't run now; \
-                 this dictation shows no words while it records"
+                "Live preview: the preview's model can't run now; this dictation shows no \
+                 words while it records"
             );
         }
         stream
@@ -85,6 +106,7 @@ mod tests {
     use danywhere_core::audio_stream::LiveFrames;
     use danywhere_core::events::CoreEvent;
     use danywhere_core::live_preview::testing::RecordingPreview;
+    use danywhere_core::live_preview::PreviewUnavailable;
     use danywhere_core::settings::{AppSettings, OverlayStyle};
 
     use super::super::testing::{manager, manager_with_preview};
@@ -94,13 +116,15 @@ mod tests {
     /// One frame as the recorder hands them out: 32 ms at 16 kHz.
     const FRAME: [f32; 512] = [0.25; 512];
 
-    /// A German dictation with the live overlay and [`MODEL`].
+    /// A German dictation with the setting on, the live overlay and
+    /// [`MODEL`].
     fn settings() -> AppSettings {
         let mut settings = danywhere_core::settings::get_default_settings();
         settings.selected_model = MODEL.to_string();
         settings.overlay_style = OverlayStyle::Live;
         settings.selected_language = "de-DE".to_string();
         settings.long_form_chunking = false;
+        settings.live_preview_beside_model = true;
         settings
     }
 
@@ -116,22 +140,24 @@ mod tests {
         true
     }
 
-    /// The live texts sent to the frontend since the last look.
-    fn live_texts(events: Vec<CoreEvent>) -> Vec<(String, String)> {
+    /// The live texts sent to the frontend since the last look: confirmed,
+    /// tentative, and whether their source confirms while it records.
+    fn live_texts(events: Vec<CoreEvent>) -> Vec<(String, String, bool)> {
         events
             .into_iter()
             .filter_map(|event| match event {
                 CoreEvent::StreamText {
                     committed,
                     tentative,
-                } => Some((committed, tentative)),
+                    confirms_while_recording,
+                } => Some((committed, tentative, confirms_while_recording)),
                 _ => None,
             })
             .collect()
     }
 
     #[test]
-    fn the_engine_previews_a_german_or_english_dictation_with_the_live_overlay() {
+    fn with_the_setting_a_german_or_english_dictation_with_the_live_overlay_is_previewed() {
         let data = tempfile::tempdir().unwrap();
         let preview = RecordingPreview::default();
         let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview)));
@@ -153,6 +179,43 @@ mod tests {
     }
 
     #[test]
+    fn without_the_setting_no_dictation_is_previewed_beside_its_model() {
+        let data = tempfile::tempdir().unwrap();
+        let preview = RecordingPreview::default();
+        let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+        let mut off = settings();
+        off.live_preview_beside_model = false;
+        assert!(!manager.previews_beside_model(&off));
+
+        // And nothing of the preview starts for it.
+        manager.start_stream(off);
+        let live = manager
+            .finalize_live(0)
+            .expect("nothing cancelled the finalize");
+        assert!(live.is_none());
+        assert!(preview.languages().is_empty());
+    }
+
+    #[test]
+    fn a_preview_that_cannot_run_leaves_the_dictation_as_it_was() {
+        let data = tempfile::tempdir().unwrap();
+        for reason in [
+            PreviewUnavailable::NotThisComputer,
+            PreviewUnavailable::NoHelper,
+            PreviewUnavailable::NoModel,
+            PreviewUnavailable::NotPrepared,
+            PreviewUnavailable::Failing,
+        ] {
+            let preview = RecordingPreview::default();
+            preview.make_unavailable(reason);
+            let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview)));
+            // Known before the overlay is chosen: no live overlay without
+            // words.
+            assert!(!manager.previews_beside_model(&settings()), "{reason:?}");
+        }
+    }
+
+    #[test]
     fn without_a_preview_engine_no_dictation_is_previewed_beside_its_model() {
         let data = tempfile::tempdir().unwrap();
         let (manager, _fakes) = manager(data.path());
@@ -160,34 +223,38 @@ mod tests {
     }
 
     #[test]
-    fn the_worker_feeds_the_preview_and_leaves_the_text_to_the_model() {
+    fn the_preview_hears_the_recording_and_leaves_the_text_to_the_model() {
         let data = tempfile::tempdir().unwrap();
         let preview = RecordingPreview::default();
         let (manager, fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
 
         manager.start_stream(settings());
+        assert!(
+            wait_until(|| preview.languages() == vec!["de".to_string()]),
+            "the preview begins with the recording, in its language: {:?}",
+            preview.languages()
+        );
         let router = manager.stream_router();
         for _ in 0..3 {
             router.feed(&FRAME);
         }
-        assert!(
-            wait_until(|| preview.samples() == 3 * FRAME.len()),
-            "the preview got {} of {} samples",
+        assert_eq!(
             preview.samples(),
-            3 * FRAME.len()
+            3 * FRAME.len(),
+            "the preview gets every frame as it comes, without waiting for a worker"
         );
-        assert_eq!(preview.languages(), vec!["de".to_string()]);
         assert!(
             manager.is_streaming(),
             "the overlay keeps its live look until the dictation ends"
         );
 
-        // What the engine shows is the overlay's live text.
+        // What the preview shows is the overlay's live text, from a source
+        // that confirms while it records.
         fakes.events.take();
         assert!(preview.show("Heute prüfen", " wir"));
         assert_eq!(
             live_texts(fakes.events.take()),
-            vec![("Heute prüfen".to_string(), " wir".to_string())]
+            vec![("Heute prüfen".to_string(), " wir".to_string(), true)]
         );
 
         // The recording stops: the preview ends before anything else, and
@@ -200,6 +267,41 @@ mod tests {
         assert_eq!(preview.ended(), 1);
         assert!(!preview.show("too", "late"));
         assert!(wait_until(|| !manager.is_streaming()));
+        // Frames that come after the end go nowhere.
+        router.feed(&FRAME);
+        assert_eq!(preview.samples(), 3 * FRAME.len());
+    }
+
+    #[test]
+    fn the_preview_hears_while_the_dictations_model_still_loads() {
+        let data = tempfile::tempdir().unwrap();
+        let preview = RecordingPreview::default();
+        let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+
+        // The dictation's model is loading: its worker waits for it.
+        *manager.is_loading.lock().unwrap() = true;
+        manager.start_stream(settings());
+        assert!(
+            wait_until(|| preview.languages().len() == 1),
+            "the preview begins before the model is loaded"
+        );
+        let router = manager.stream_router();
+        router.feed(&FRAME);
+        router.feed(&FRAME);
+        assert_eq!(
+            preview.samples(),
+            2 * FRAME.len(),
+            "the preview's words don't wait for the dictation's model"
+        );
+
+        // The load ends; the recording stops.
+        *manager.is_loading.lock().unwrap() = false;
+        manager.loading_condvar.notify_all();
+        let live = manager
+            .finalize_live(2 * FRAME.len())
+            .expect("nothing cancelled the finalize");
+        assert!(live.is_none());
+        assert_eq!(preview.ended(), 1);
     }
 
     #[test]
@@ -209,23 +311,31 @@ mod tests {
         let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
 
         manager.start_stream(settings());
+        assert!(wait_until(|| preview.languages().len() == 1));
         let router = manager.stream_router();
         router.feed(&FRAME);
-        assert!(
-            wait_until(|| preview.samples() == FRAME.len()),
-            "the preview got {} samples",
-            preview.samples()
-        );
+        assert_eq!(preview.samples(), FRAME.len());
 
         manager.cancel_stream();
-        assert!(
-            wait_until(|| preview.ended() == 1),
-            "the preview ends with the recording"
-        );
+        assert_eq!(preview.ended(), 1, "the preview ends with the recording");
         assert!(!manager.is_streaming());
         // Frames that come after the cancel go nowhere.
         router.feed(&FRAME);
         assert_eq!(preview.samples(), FRAME.len());
+    }
+
+    #[test]
+    fn letting_the_dictations_model_go_lets_the_previews_model_go() {
+        let data = tempfile::tempdir().unwrap();
+        let preview = RecordingPreview::default();
+        let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+        assert_eq!(preview.unloads(), 0);
+        // After the time without use, at once after a dictation or by
+        // hand: every unload goes this way.
+        manager.unload_model().expect("the model unloads");
+        assert_eq!(preview.unloads(), 1);
+        manager.request_unload();
+        assert_eq!(preview.unloads(), 2);
     }
 
     #[test]

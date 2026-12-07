@@ -5,7 +5,7 @@
 //! (a port of the core can't be implemented for `AppHandle` once the core
 //! is a crate of its own), and builds their hosts.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
@@ -17,8 +17,7 @@ use danywhere_core::app_paths::AppPaths;
 use danywhere_core::dictation_context::ContextQuery;
 use danywhere_core::events::EventSink;
 use danywhere_core::live_preview::{
-    PreviewChoice, PreviewEngine, LIVE_PREVIEW_ENV, LIVE_PREVIEW_HOST_ENV, LIVE_PREVIEW_MODEL_ENV,
-    PREVIEW_MODEL_ID,
+    ModelPreview, PreviewEngine, PreviewHost, LIVE_HOST, LIVE_HOST_ENV, PREVIEW_MODEL_ID,
 };
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
@@ -27,7 +26,7 @@ use danywhere_core::surface::Surface;
 use danywhere_core::test_audio::TestAudio;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
-use danywhere_transcription::preview_host::HelperPreview;
+use danywhere_transcription::speech_host::HostEngine;
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
 use danywhere_transcription::transcription_jobs::{JobHost, JobPostProcessing};
 
@@ -101,56 +100,100 @@ pub fn transcription_host(app: &AppHandle, paths: &AppPaths) -> TranscriptionHos
                 .try_state::<Arc<AudioRecordingManager>>()
                 .is_some_and(|recording| recording.is_recording())
         }),
-        // Only a streaming model shows words: the way of every release.
-        // The windowed app adds its preview engine, if any ([`live_preview`]).
+        // Only a streaming model shows words. The windowed app adds the
+        // preview's model ([`live_preview`]); a headless run has no overlay.
         preview: None,
     }
 }
 
-/// The engine that shows a dictation's words beside its model (a trial:
-/// `danywhere_core::live_preview`): the helper process, when this is a test
-/// build (Dev, NoAX) started with `DANYWHERE_LIVE_PREVIEW=sharplight` and
-/// the helper's path in `DANYWHERE_LIVE_PREVIEW_HOST`. `None` otherwise:
-/// only a streaming model shows words.
-pub fn live_preview(app: &AppHandle, models: &Arc<ModelManager>) -> Option<Arc<dyn PreviewEngine>> {
-    use danywhere_core::env_vars::env_var;
-    let choice = PreviewChoice::choose(
-        &app.config().identifier,
-        env_var(LIVE_PREVIEW_ENV).as_deref(),
-    );
-    let executable = live_preview_host(choice, env_var(LIVE_PREVIEW_HOST_ENV))?;
-    // The model: a file named for the trial, else the catalog's, looked up
-    // each time the helper starts (it may be downloaded meanwhile).
-    let named = env_var(LIVE_PREVIEW_MODEL_ENV).map(PathBuf::from);
-    let models = Arc::clone(models);
-    let model: Arc<dyn Fn() -> Option<PathBuf> + Send + Sync> = Arc::new(move || match &named {
-        Some(path) => path.is_file().then(|| path.clone()),
-        None => models.get_model_path(PREVIEW_MODEL_ID).ok(),
-    });
-    log::info!(
-        "Live preview: the helper {} shows a dictation's words beside a model that doesn't stream",
-        executable.display()
-    );
-    Some(Arc::new(HelperPreview::new(executable, model)))
+/// Where the live preview's helper may be on `os`, in the order DanyWhere
+/// looks: [`LIVE_HOST_ENV`] (`env`, for trying one in Dev), then inside the
+/// app (the folder `danywhere-live-host` among the app's resources,
+/// `bundled`, as `AppPaths::resource` resolves it: macOS
+/// `Contents/Resources/`, Windows the program's folder, Linux
+/// `/usr/lib/DanyWhere/`), beside the local model's helper
+/// (`local_llm::engine::sharplight_locations`). A folder of its own: the two
+/// helpers carry different Sharplight versions, each with its own shader
+/// compiler library of the same name.
+pub fn live_host_locations(os: &str, env: Option<PathBuf>, bundled: Option<&Path>) -> Vec<PathBuf> {
+    // Stub.
+    let _ = (os, env, bundled);
+    Vec::new()
 }
 
-/// The helper's executable for a build with `choice`: the file `host` names
-/// by its absolute path (a relative one would be looked up in `/` by an app
-/// started with `open`).
-fn live_preview_host(choice: PreviewChoice, host: Option<String>) -> Option<PathBuf> {
-    if choice != PreviewChoice::Helper {
-        return None;
+/// What the preview's model needs of this computer and this app
+/// (`danywhere_core::live_preview::PreviewHost`).
+struct AppPreviewHost {
+    /// This computer runs a Sharplight helper at all
+    /// (`local_llm::engine::runs_here`: no Intel Mac, an x86_64 processor
+    /// with the instructions the helpers are built for).
+    runs_here: bool,
+    /// The helper found at startup, if this build has one.
+    helper: Option<PathBuf>,
+    models: Arc<ModelManager>,
+}
+
+impl PreviewHost for AppPreviewHost {
+    fn runs_here(&self) -> bool {
+        self.runs_here
     }
-    let executable = host
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute() && path.is_file());
-    if executable.is_none() {
-        log::warn!(
-            "Live preview: {LIVE_PREVIEW_ENV} names the helper, but {LIVE_PREVIEW_HOST_ENV} \
-             names no file by its absolute path; only a streaming model shows words"
-        );
+
+    fn has_helper(&self) -> bool {
+        self.helper.is_some()
     }
-    executable
+
+    fn model(&self) -> Option<PathBuf> {
+        // Looked up each time: it may be downloaded or deleted meanwhile.
+        self.models
+            .get_model_path(PREVIEW_MODEL_ID)
+            .ok()
+            .filter(|path| path.is_file())
+    }
+
+    fn prepared(&self, _model: &Path) -> bool {
+        // The preparation in the background is not built yet: the helper's
+        // first start with a new Sharplight or system then falls on a
+        // dictation, whose words show late that once.
+        true
+    }
+}
+
+/// The preview that shows a dictation's words beside its model
+/// (`danywhere_core::live_preview`): the catalog's streaming model in the
+/// helper `danywhere-live-host`. Always there, so that it can say why it
+/// can't run (no helper in this build, the model not downloaded, …);
+/// nothing starts before a dictation with the setting on.
+pub fn live_preview(paths: &AppPaths, models: &Arc<ModelManager>) -> Arc<dyn PreviewEngine> {
+    use danywhere_core::env_vars::env_var_os;
+    let bundled = paths.resource(LIVE_HOST).ok();
+    let places = live_host_locations(
+        std::env::consts::OS,
+        env_var_os(LIVE_HOST_ENV).map(PathBuf::from),
+        bundled.as_deref(),
+    );
+    let helper = places.iter().find(|place| place.is_file()).cloned();
+    match &helper {
+        Some(helper) => log::info!("Live preview: its helper is {}", helper.display()),
+        None => log::info!(
+            "Live preview: this build has no helper (looked at {places:?}); only a streaming \
+             model shows words"
+        ),
+    }
+    // Its Sharplight's folder, apart from the local model's helper: the two
+    // carry different Sharplight versions.
+    let home = paths
+        .data_dir()
+        .ok()
+        .map(|data| data.join("sharplight-speech"));
+    let engine = Arc::new(HostEngine::new(helper.clone().unwrap_or_default(), home));
+    Arc::new(ModelPreview::new(
+        engine,
+        Arc::new(AppPreviewHost {
+            runs_here: crate::local_llm::engine::runs_here(),
+            helper,
+            models: Arc::clone(models),
+        }),
+    ))
 }
 
 /// The background jobs' host in the app: its History and transcription,
@@ -223,30 +266,49 @@ mod tests {
         );
     }
 
-    /// The helper of the live preview trial is in no release
-    /// (`danywhere_core::live_preview`).
+    // The live preview's helper (`danywhere_core::live_preview`).
+
     #[test]
-    fn the_release_build_ignores_the_live_preview_switch() {
-        let identifier = release_identifier();
-        let choice = PreviewChoice::choose(&identifier, Some("sharplight"));
-        assert_eq!(choice, PreviewChoice::OwnModel, "{identifier}");
-        // Whatever the helper's path says: the release starts none.
-        let host = std::env::current_exe().expect("the test's executable");
+    fn the_live_host_is_looked_for_in_the_environment_then_in_its_folder_inside_the_app() {
+        let env = PathBuf::from("/tmp/try/danywhere-live-host");
+        let bundled =
+            Path::new("/Applications/DanyWhere.app/Contents/Resources/danywhere-live-host");
         assert_eq!(
-            live_preview_host(choice, Some(host.to_string_lossy().into_owned())),
-            None
+            live_host_locations("macos", Some(env.clone()), Some(bundled)),
+            vec![env, bundled.join("danywhere-live-host")]
         );
     }
 
     #[test]
-    fn a_test_build_takes_the_helper_from_an_absolute_path_to_a_file() {
-        let file = std::env::current_exe().expect("the test's executable");
-        let path = file.to_string_lossy().into_owned();
-        let named = |path: &str| live_preview_host(PreviewChoice::Helper, Some(path.to_string()));
-        assert_eq!(named(path.as_str()), Some(file));
-        assert_eq!(named("danywhere-live-host"), None);
-        assert_eq!(named("/no/such/danywhere-live-host"), None);
-        assert_eq!(live_preview_host(PreviewChoice::Helper, None), None);
+    fn on_windows_the_live_host_is_an_exe() {
+        let bundled = Path::new("C:/Program Files/DanyWhere/danywhere-live-host");
+        assert_eq!(
+            live_host_locations("windows", None, Some(bundled)),
+            vec![bundled.join("danywhere-live-host.exe")]
+        );
+        assert_eq!(
+            live_host_locations(
+                "linux",
+                None,
+                Some(Path::new("/usr/lib/DanyWhere/danywhere-live-host"))
+            ),
+            vec![PathBuf::from(
+                "/usr/lib/DanyWhere/danywhere-live-host/danywhere-live-host"
+            )]
+        );
+    }
+
+    #[test]
+    fn an_empty_variable_names_no_live_host_and_a_build_without_resources_has_none() {
+        assert_eq!(
+            live_host_locations("macos", Some(PathBuf::new()), None),
+            Vec::<PathBuf>::new()
+        );
+        // The variable alone is enough: a helper tried in Dev.
+        assert_eq!(
+            live_host_locations("macos", Some(PathBuf::from("/tmp/h")), None),
+            vec![PathBuf::from("/tmp/h")]
+        );
     }
 
     #[test]

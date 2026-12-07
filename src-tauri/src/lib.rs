@@ -101,10 +101,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             &paths.log_dir().unwrap_or_else(|_| std::env::temp_dir()),
         );
     }
-    // DanyWhere: in a test build started with its switch, a helper process
-    // shows a dictation's words beside its model (`live_preview`, a trial).
+    // DanyWhere: the preview's model, which shows a dictation's words beside
+    // a model that doesn't stream when its profile says so (`live_preview`).
     let mut transcription_host = app_managers::transcription_host(app_handle, &paths);
-    transcription_host.preview = app_managers::live_preview(app_handle, &model_manager);
+    transcription_host.preview = Some(app_managers::live_preview(&paths, &model_manager));
     let transcription_manager = Arc::new(
         danywhere_transcription::transcription::TranscriptionManager::new(
             model_manager.clone(),

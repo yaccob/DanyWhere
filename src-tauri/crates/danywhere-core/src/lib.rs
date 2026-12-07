@@ -54,8 +54,7 @@ pub mod key_sides;
 pub mod language_decision;
 pub mod language_guess;
 pub mod languages;
-// DanyWhere: where a recording's live preview comes from (a trial,
-// 2026-12-06).
+// DanyWhere: where a recording's live preview comes from.
 pub mod live_preview;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
@@ -103,6 +102,8 @@ pub mod settings;
 pub mod settings_access;
 pub mod sound_queue;
 pub mod sound_type;
+// DanyWhere: a speech engine in a process of its own, as a port.
+pub mod speech_engine;
 pub mod start_keys;
 pub mod surface;
 pub mod test_audio;

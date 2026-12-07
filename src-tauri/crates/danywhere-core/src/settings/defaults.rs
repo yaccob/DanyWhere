@@ -743,6 +743,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: overlay_style_on(platform),
+        live_preview_beside_model: false,
         profiles: Vec::new(),
         active_profile_id: String::new(),
         default_values: None,

@@ -175,6 +175,9 @@ pub struct ProfileValues {
     /// Check the words that resemble a word list's term with the
     /// post-processing provider (`word_list_check`).
     pub word_list_llm_check: bool,
+    /// With the live overlay, the preview's model shows the words beside a
+    /// model that doesn't stream (`live_preview`).
+    pub live_preview_beside_model: bool,
 }
 
 impl Default for ProfileValues {
@@ -239,6 +242,7 @@ impl ProfileValues {
             hold_keys: settings.hold_keys.clone(),
             instruction_keys: settings.instruction_keys.clone(),
             word_list_llm_check: settings.word_list_llm_check,
+            live_preview_beside_model: settings.live_preview_beside_model,
         }
     }
 
@@ -296,6 +300,7 @@ impl ProfileValues {
         settings.long_form_chunking = self.long_form_chunking;
         settings.word_list_llm_check = self.word_list_llm_check;
         settings.instruction_keys = self.instruction_keys.clone();
+        settings.live_preview_beside_model = self.live_preview_beside_model;
     }
 }
 
@@ -946,6 +951,7 @@ mod tests {
             "vad_enabled": false,
             "long_form_chunking": false,
             "word_list_llm_check": true,
+            "live_preview_beside_model": true,
         })
     }
 
@@ -1049,6 +1055,7 @@ mod tests {
                 shortcut: "f19".to_string(),
                 ..Default::default()
             }],
+            live_preview_beside_model: true,
         }
     }
 
