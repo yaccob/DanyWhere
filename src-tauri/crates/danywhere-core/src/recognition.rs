@@ -82,9 +82,11 @@ pub const SHARPLIGHT_RECOGNIZES: [Row; 1] = [Row {
 /// `catalog_id` on `computer`. A model that isn't the catalog's (`None`: a
 /// file the user put into the models folder) has none.
 pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
-    // Not decided yet: no model has a row.
-    let _ = (catalog_id, computer);
-    false
+    catalog_id.is_some_and(|id| {
+        SHARPLIGHT_RECOGNIZES
+            .iter()
+            .any(|row| row.model == id && row.computer == computer)
+    })
 }
 
 /// What decides the engine of one load.
@@ -236,9 +238,24 @@ impl SharplightRecognition {
         model: &Path,
         forced: bool,
     ) -> Result<(), Unavailable> {
-        // Not decided yet: Sharplight takes no model.
-        let _ = (catalog_id, model, forced, &self.host);
-        Err(Unavailable::OtherModel)
+        if !self.host.runs_here() {
+            return Err(Unavailable::NotThisComputer);
+        }
+        if !self.host.has_helper() {
+            return Err(Unavailable::NoHelper);
+        }
+        if !forced {
+            if !has_row(catalog_id, self.host.computer()) {
+                return Err(Unavailable::OtherModel);
+            }
+            if !self.host.prepared(model) {
+                return Err(Unavailable::NotPrepared);
+            }
+        }
+        if self.engine.failing() {
+            return Err(Unavailable::Failing);
+        }
+        Ok(())
     }
 
     /// The engine that loads the model at `model`, the catalog's
@@ -254,9 +271,18 @@ impl SharplightRecognition {
         model: &Path,
         pinned_device: bool,
     ) -> Engine {
-        // Not decided yet: every model stays with the worker.
-        let _ = (wish, catalog_id, model, pinned_device);
-        Engine::Worker
+        let forced = match wish {
+            Wish::Setting(false) | Wish::Forced(Engine::Worker) => return Engine::Worker,
+            Wish::Setting(true) => false,
+            Wish::Forced(Engine::Sharplight) => true,
+        };
+        if pinned_device {
+            return Engine::Worker;
+        }
+        match self.ready(catalog_id, model, forced) {
+            Ok(()) => Engine::Sharplight,
+            Err(_) => Engine::Worker,
+        }
     }
 }
 
