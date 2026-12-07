@@ -28,13 +28,12 @@ pub const MAX_FALLBACK_MODELS: usize = 3;
 /// Free models to try first, in this order, where the model list still has
 /// them. Ordered by how often each followed a spoken instruction, measured
 /// 2026-11-28 with DanyWhere's own requests (translate, shorten, make a
-/// list, more formal): ERNIE 5.5 Flash 36 of 39 (busy once in 40), Particle
-/// 1 27 of 35 (busy 5 times in 40, twice an empty reply), Nemotron 3.5
-/// Super 20 of 60 (never a list, never shorter; no variant of the frame
-/// helped). The Gemma models take no schema; Ling 3.2 Flash of 2026-11-26
-/// is gone.
+/// list, more formal): Particle 1 27 of 35 (busy 5 times in 40, twice an
+/// empty reply), Nemotron 3.5 Super 20 of 60 (never a list, never shorter;
+/// no variant of the frame helped). ERNIE 5.5 Flash was first until
+/// 2026-12-07, with 36 of 39 ([`RETIRED_FREE_MODELS`]). The Gemma models
+/// take no schema; Ling 3.2 Flash of 2026-11-26 is gone.
 pub const FREE_MODEL_PREFERENCE: &[&str] = &[
-    "baidu/ernie-5.5-flash-preview:free",
     "particle-ai/particle-1:free",
     "nvidia/nemotron-3.5-super-vl:free",
     "google/gemma-4-31b-it:free",
@@ -43,12 +42,15 @@ pub const FREE_MODEL_PREFERENCE: &[&str] = &[
 /// How many of [`FREE_MODEL_PREFERENCE`], from its start, take a schema and
 /// turn their reasoning off: what a sign-in sends as it is when it can't
 /// read the model list ([`free_models_without_the_list`]).
-pub const PREFERRED_WITH_SCHEMA: usize = 3;
+pub const PREFERRED_WITH_SCHEMA: usize = 2;
 /// Free models DanyWhere no longer asks: never chosen from the model list
 /// ([`choose_free_models`]), also when it has them as free models again, and
 /// taken out of a connection stored before
-/// (`commands::drop_retired_free_models`). None yet.
-pub const RETIRED_FREE_MODELS: &[&str] = &[];
+/// (`commands::drop_retired_free_models`). ERNIE 5.5 Flash: OpenRouter
+/// stopped offering it for free (found 2026-12-07: not in the model list,
+/// and a request for it alone answered 404 "This model is unavailable for
+/// free"), and the user took it out of the free way that day.
+pub const RETIRED_FREE_MODELS: &[&str] = &["baidu/ernie-5.5-flash-preview:free"];
 /// The smallest context a free model needs to take a long dictation with
 /// its prompt.
 pub const MIN_FREE_CONTEXT: u64 = 32_000;
