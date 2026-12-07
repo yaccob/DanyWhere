@@ -563,8 +563,18 @@ impl TranscriptionJobManager {
                 return;
             }
             self.sync_job_active(&jobs);
+            // Told under the lock: the job thread takes the job only with
+            // this lock, so it tells the job at work after this, never
+            // before. Two things keep a send under the lock from standing
+            // still for good, and neither may change without this moving:
+            // - nothing in the Rust part listens for this event. Tauri calls
+            //   such a listener on the sending thread, and one that called
+            //   into the job manager would wait for this lock;
+            // - Tauri's feature `tracing` is off. With it a send from
+            //   another thread waits for the main thread, which may itself
+            //   wait for this lock in a command (retry, reprocess, cancel).
+            self.emit(entry_id, TranscriptionJobStatus::Queued);
         }
-        self.emit(entry_id, TranscriptionJobStatus::Queued);
         self.host.surface.refresh_tray();
         self.wake.notify_one();
     }
@@ -2047,8 +2057,8 @@ mod without_the_app_tests {
         );
 
         // The second job comes as the first one ends: the thread that put it
-        // into the queue is held back before it tells so, and the job thread
-        // is free to take it.
+        // into the queue is held back where it tells so, long enough for the
+        // job thread to take the job first if `queue` lets it.
         *sink.entry.lock().unwrap() = Some(second);
         built
             .jobs
