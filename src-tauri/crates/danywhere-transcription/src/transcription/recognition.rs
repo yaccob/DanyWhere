@@ -159,8 +159,15 @@ pub struct RecognitionState {
 impl TranscriptionManager {
     /// What the settings say under the switch: about the loaded model, or,
     /// while none is loaded, about `selected` (the stored choice).
-    pub fn recognition_state(&self, _selected: &str) -> RecognitionState {
-        RecognitionState::default()
+    pub fn recognition_state(&self, selected: &str) -> RecognitionState {
+        let model_id = self
+            .get_current_model()
+            .unwrap_or_else(|| selected.to_string());
+        RecognitionState {
+            unavailable: self.sharplight_unavailable(&model_id),
+            holding: self.holding_engine(),
+            model_id,
+        }
     }
 
     /// The loaded model, whichever engine holds it. A snapshot; never waits.

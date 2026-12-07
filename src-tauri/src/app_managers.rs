@@ -252,8 +252,30 @@ impl RecognitionHost for AppRecognitionHost {
         self.speech.helper.is_some()
     }
 
-    fn prepared(&self, _model: &Path) -> bool {
-        false
+    fn prepared(&self, model: &Path) -> bool {
+        let Some(place) = &self.speech.place else {
+            return false;
+        };
+        let name = model.file_name().and_then(|name| name.to_str());
+        let Some((_, key)) = self
+            .models
+            .iter()
+            .find(|(file, _)| Some(file.as_str()) == name)
+        else {
+            return false;
+        };
+        match place.due(key, model) {
+            Some(false) => true,
+            Some(true) => {
+                // Whoever asks while it is due sets the preparation going;
+                // the worker runs it only while the setting is on. Until it
+                // is noted, the transcription worker holds the model.
+                self.speech.nudge();
+                false
+            }
+            // What can't be told stays with the worker.
+            None => false,
+        }
     }
 }
 

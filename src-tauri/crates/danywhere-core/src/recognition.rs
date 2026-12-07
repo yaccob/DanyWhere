@@ -26,6 +26,7 @@ use specta::Type;
 /// The engine that holds a dictation's model and runs its recordings. The
 /// settings and a run without a window name it (`worker`, `sharplight`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
 pub enum Engine {
     /// The transcription worker (transcribe.cpp).
     Worker,
@@ -109,8 +110,17 @@ pub fn prepared_key(catalog_id: &str) -> String {
 /// The models of [`SHARPLIGHT_RECOGNIZES`] on `computer`, for the helper's
 /// preparation in the background: Sharplight takes a model only once the
 /// helper has run with it here ([`Unavailable::NotPrepared`]).
-pub fn models_to_prepare(_computer: Computer) -> Vec<PreparedModel> {
-    Vec::new()
+pub fn models_to_prepare(computer: Computer) -> Vec<PreparedModel> {
+    SHARPLIGHT_RECOGNIZES
+        .iter()
+        .filter(|row| row.computer == computer)
+        .filter_map(|row| {
+            Some(PreparedModel {
+                key: prepared_key(row.model),
+                model_id: crate::catalog::app_model_id(row.model)?,
+            })
+        })
+        .collect()
 }
 
 /// What decides the engine of one load.

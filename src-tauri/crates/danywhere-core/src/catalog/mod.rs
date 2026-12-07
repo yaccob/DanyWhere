@@ -463,8 +463,11 @@ pub fn catalog_id(model_id: &str) -> Option<&'static str> {
 
 /// DanyWhere: the id the app knows the catalog's model `catalog_id` under
 /// (`"<repository>/<default file>"`), the reverse of [`catalog_id`].
-pub fn app_model_id(_catalog_id: &str) -> Option<&'static str> {
-    None
+pub fn app_model_id(catalog_id: &str) -> Option<&'static str> {
+    MODELS_BY_APP_ID
+        .iter()
+        .find(|(_, model)| model.id == catalog_id)
+        .map(|(app_id, _)| app_id.as_str())
 }
 
 /// DanyWhere: the architecture (`parakeet`, `whisper`) of the catalog's

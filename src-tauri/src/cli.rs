@@ -1,6 +1,16 @@
 use clap::Parser;
 use std::path::PathBuf;
 
+/// DanyWhere: the engine `--engine` names
+/// (`danywhere_core::recognition::Engine`).
+#[derive(clap::ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CliEngine {
+    /// The transcription worker (transcribe.cpp).
+    Worker,
+    /// The helper `danywhere-live-host` on Sharplight.
+    Sharplight,
+}
+
 #[derive(Parser, Debug, Clone, Default)]
 #[command(
     name = "danywhere",
@@ -72,15 +82,19 @@ pub struct CliArgs {
     /// one against the other; the result names the engine that held the
     /// model in the end, which is the worker's after a run Sharplight
     /// failed.
-    #[arg(long, value_name = "ENGINE")]
-    pub engine: Option<String>,
+    #[arg(long, value_enum, value_name = "ENGINE", requires = "transcribe_file")]
+    pub engine: Option<CliEngine>,
 }
 
 impl CliArgs {
     /// The engine `--engine` names for this run; `None` leaves it to the
     /// setting and the rule (`danywhere_core::recognition`).
     pub fn engine(&self) -> Option<danywhere_core::recognition::Engine> {
-        None
+        use danywhere_core::recognition::Engine;
+        self.engine.map(|engine| match engine {
+            CliEngine::Worker => Engine::Worker,
+            CliEngine::Sharplight => Engine::Sharplight,
+        })
     }
 }
 

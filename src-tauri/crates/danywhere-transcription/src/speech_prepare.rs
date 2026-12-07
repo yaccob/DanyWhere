@@ -155,14 +155,15 @@ pub fn run(
     helper: &Path,
     model: &Path,
     home: Option<&Path>,
-    _live: bool,
+    live: bool,
     interrupted: &dyn Fn() -> bool,
 ) -> RunEnd {
     let mut command = Command::new(helper);
+    command.arg("--prepare").arg("--model").arg(model);
+    if !live {
+        command.arg("--no-live");
+    }
     command
-        .arg("--prepare")
-        .arg("--model")
-        .arg(model)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -303,12 +304,23 @@ impl Job for HelperJob {
             Ok(current) => current,
             Err(error) => return RunEnd::Failed(format!("a file is gone: {error}")),
         };
-        info!("Live preview: preparing {} ({})", item.key, model.display());
-        let end = run(&place.helper, &model, Some(&place.home), true, interrupted);
+        info!(
+            "Speech helper: preparing {} ({})",
+            item.key,
+            model.display()
+        );
+        let end = run(
+            &place.helper,
+            &model,
+            Some(&place.home),
+            item.live,
+            interrupted,
+        );
         if end == RunEnd::Prepared {
             if let Err(error) = write_marker(&marker_path(&place.home, &item.key), &current) {
                 return RunEnd::Failed(format!("couldn't note the preparation: {error}"));
             }
+            (item.on_prepared)();
         }
         end
     }
