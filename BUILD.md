@@ -232,6 +232,57 @@ The log's line "Live preview: its helper is …" names the one it found. Then se
 
 To try the recognition of whole recordings, switch "Transcribe with Sharplight" on (Debug page) with a model of the table chosen; the row says which engine has the model or why Sharplight doesn't take it. Without a window, `--transcribe-file <wav> --engine sharplight --json` runs a file through the helper whatever the setting and the table say, and its `engine` tells who held the model in the end.
 
+## The speech worker in Rust (`src-speech-worker/`)
+
+A trial. `danywhere-speech-worker` is a third program beside the two helpers: it holds a speech model in a process of its own, like `danywhere-live-host`, but it is written in Rust and reaches Sharplight through its C API (Sharplight's Rust bindings, which load Sharplight's native library at run time) instead of through its .NET packages. It speaks the helper's protocol and takes the helper's command line (`--info`, `--prepare --model <gguf> [--no-live]`, `--update-ms`), so whatever starts the helper can start the worker in its place, for the live preview and for whole recordings.
+
+**The switch:** the application's setting `speech_worker_in_rust` ("Rust Worker for Speech Models" on the Debug page, off out of the box). With it on, in a build that has a worker, the app starts the worker wherever it would start `danywhere-live-host`; the setting is read once when the app starts, so a change applies from the next start, and the row says which program holds the models now. With it off the app does exactly what it did before there was a worker.
+
+**No package holds the worker**, and no workflow builds it: `bun run tauri dev`, `bun run tauri build` and the CI leave `src-speech-worker/` alone. The setting's row then says "This build of DanyWhere has no Rust worker." and the switch stays off. So far the library and the worker were built and run on a Mac with Apple silicon only.
+
+**A crate of its own.** `src-speech-worker/` is outside the Cargo workspace of `src-tauri/`, with its own `Cargo.lock`: the app's lock file, its license notices and `cargo test --workspace` don't know it. Its tests need neither the library nor a model:
+
+```bash
+(cd src-speech-worker && cargo test)
+```
+
+**Where Sharplight comes from** is said in one place, `src-speech-worker/sharplight.lock`: the repository, one commit for the bindings and the library (they are a pair), the ABI the worker asks for, and the way the library gets here. Today that is `library build`, a build from the commit's source; `library download` takes Sharplight's own package of the commit and its checksums, once there is one. Cargo wants the commit a second time, as the `rev` of the bindings in `src-speech-worker/Cargo.toml`; `src-speech-worker/build.rs` refuses to build when the two differ.
+
+**What it needs:**
+
+- Rust, and the network once: Cargo fetches the bindings from Sharplight's repository
+- for the library: git, the .NET SDK Sharplight builds with and a C toolchain, since `scripts/ci/sharplight-native.sh` runs Sharplight's own two steps on the commit, as Sharplight's workflow for its C API does: its publish script (Native AOT) and its package script
+- on Linux also `AOT_SYSROOT`, the folder of Sharplight's glibc 2.27 sysroot; the script refuses a Linux build without it. No Linux or Windows build of the library has run here yet.
+
+**Building it by hand** (here on a Mac with Apple silicon):
+
+```bash
+scripts/ci/sharplight-native.sh /path/to/native      # its last line is the library's folder, /path/to/native/osx-arm64/lib
+(cd src-speech-worker && cargo build --release)      # src-speech-worker/target/release/danywhere-speech-worker
+src-speech-worker/target/release/danywhere-speech-worker --library /path/to/native/osx-arm64/lib --info
+```
+
+- `scripts/ci/sharplight-native.sh <out dir> [--runtime <rid>] [--repository <url or local repository>] [--work <dir>]` reads the lock file and lays the library out as `<out dir>/<rid>/` in the form of Sharplight's package (the folders lib and include, the licenses), with two files of its own beside them: `SHA256SUMS` for every file of the lib folder, and `SOURCE`, which names the repository, the commit and the way.
+- `--info` prints the Sharplight build and each provider's devices as one JSON line, without a model.
+- The worker looks for the library where `--library <file or folder>` says, else in the environment variable `SHARPLIGHT_LIBRARY`, beside itself and on the system's search path. The app starts it without arguments, so behind the app it is `SHARPLIGHT_LIBRARY` or the worker's own folder.
+- The worker refuses a library that isn't from the commit it was built for. A library Sharplight builds names its commit in its version. One built here from a bare commit can't (Sharplight's versioning counts its git history), so the worker reads the file `SOURCE` in the library's folder or the one above. That file says where the library came from; it proves nothing about a library someone else put beside it. The bindings check the ABI and every function as they load the library, whatever the file says.
+
+**How the app finds it**, first match wins (`src-tauri/src/app_managers.rs`, `speech_worker_locations`):
+
+1. the executable named by the environment variable `DANYWHERE_SPEECH_WORKER`, the only way today: `DANYWHERE_SPEECH_WORKER=/path/to/danywhere-speech-worker SHARPLIGHT_LIBRARY=/path/to/native/osx-arm64/lib bun run tauri dev`
+2. `<resources>/danywhere-speech-worker/` inside the installed app, where no package puts one yet
+
+With the setting on, the log's line "Live preview: the speech worker in Rust holds the speech models: …" names the worker; with the setting on and no worker found, a line says that it was asked for and isn't used, and the helper works as before. The worker gets a Sharplight folder of its own, `sharplight-speech-worker` in the app's data folder (`SHARPLIGHT_HOME`), apart from the helper's `sharplight-speech`: the two carry different Sharplight states.
+
+**The app's side:**
+
+- `src-tauri/crates/danywhere-core/src/speech_program.rs` - the rule, from values to values: which of the two programs holds the speech models (`choose`) and what the setting's row says (`row`)
+- `src-tauri/src/app_managers.rs` - finds both programs and asks the rule, once, for the windowed app and for a run without a window alike (`speech_worker_locations`, `speech_helper`)
+- `src-tauri/src/commands/transcription_settings.rs` - the commands of the setting and its row; `src/components/settings/SpeechWorkerInRust.tsx` - the row
+- `src-tauri/crates/danywhere-transcription/src/speech_host.rs` and everything above it are the same for both programs
+
+**What a package would still need:** a build of the library and the worker on each system in `.github/workflows/build.yml`, the signature of every Mach-O file on macOS, the worker's Rust dependencies and Sharplight's library in the license notices, and a check that starts the worker from the package.
+
 ## Linux Install (from source)
 
 The raw binary (`src-tauri/target/release/danywhere`) cannot run standalone — it needs Tauri resource files (tray icons, sounds, VAD model) to be co-located at the expected path.
