@@ -22,5 +22,8 @@ pub mod language_detection;
 pub mod memory;
 pub mod model;
 pub mod model_capabilities;
+// DanyWhere: the helper process `danywhere-live-host` as a speech engine.
+pub mod speech_host;
+pub mod speech_prepare;
 pub mod transcription;
 pub mod transcription_jobs;

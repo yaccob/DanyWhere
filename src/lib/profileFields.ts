@@ -188,6 +188,10 @@ export const PROFILE_FIELDS = {
     page: "advanced",
     label: "settings.advanced.overlay.position.title",
   },
+  live_preview_beside_model: {
+    page: "advanced",
+    label: "settings.advanced.overlay.livePreview.title",
+  },
   paste_method: {
     page: "advanced",
     label: "settings.advanced.pasteMethod.title",

@@ -1,8 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
 import { DownloadMark } from "../shared/DownloadMark";
 import { ProgressRing } from "../shared/ProgressRing";
+import { StopDownloadButton } from "../shared/StopDownloadButton";
 import { Tooltip } from "../ui/Tooltip";
 import { LANGUAGE_DETECTOR_SIZE } from "../../hooks/useLanguageDetector";
 
@@ -41,15 +41,7 @@ export const LanguageDetectorDownload: React.FC<
     <span className="flex items-center gap-1">
       {hint ? <Tooltip text={hint}>{state}</Tooltip> : state}
       {downloading && onCancel && (
-        <button
-          type="button"
-          onClick={onCancel}
-          title={stop}
-          aria-label={stop}
-          className="grid size-[20px] cursor-pointer place-items-center rounded-[6px] text-ink-3 hover:bg-line hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
-        >
-          <X className="size-[13px]" aria-hidden="true" />
-        </button>
+        <StopDownloadButton label={stop} onClick={onCancel} />
       )}
     </span>
   );

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    danywhere-live-host: holds a streaming speech model with Sharplight and turns the audio DanyWhere sends while a recording runs
+    into the overlay's live preview (see Program.cs). A process of its own, apart from danywhere-llm-host: the preview must not wait
+    behind a post-processing request, and it needs a newer Sharplight than the one that helper is pinned to.
+
+    The Sharplight version has no default: the live recognition of the streaming model (Nemotron from its Q8_0 GGUF) is in no
+    version on nuget.org yet, so the build names the version of the packages it is given (-p:SharplightVersion=…). sharplight.lock
+    names the version this helper is built against, its commit and the packages' checksums.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>danywhere-live-host</AssemblyName>
+    <RootNamespace>DanyWhere.LiveHost</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <!-- One model, one process: workstation GC keeps the heap small. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <Target Name="DanyWhereCheckSharplightVersion" BeforeTargets="CollectPackageReferences" Condition="'$(SharplightVersion)' == ''">
+    <Error Text="Name the Sharplight version to build against: -p:SharplightVersion=&lt;version of your feed&gt;." />
+  </Target>
+
+  <!--
+    Only what a speech model needs: the GGUF importer and the Metal (macOS), Vulkan (Windows, Linux) and CPU providers, as in
+    src-llm-host. All of them are managed code and the same files on every system; Program.cs registers one GPU provider per system.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Sharplight.Core" Version="[$(SharplightVersion)]" />
+    <PackageReference Include="Sharplight.Import.Gguf" Version="[$(SharplightVersion)]" />
+    <PackageReference Include="Sharplight.Metal" Version="[$(SharplightVersion)]" />
+    <PackageReference Include="Sharplight.Vulkan" Version="[$(SharplightVersion)]" />
+    <PackageReference Include="Sharplight.Cpu" Version="[$(SharplightVersion)]" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+  </ItemGroup>
+</Project>

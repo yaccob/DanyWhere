@@ -836,12 +836,21 @@
       "overlay": {
         "style": {
           "title": "Lớp phủ",
-          "description": "Chọn lớp phủ khi ghi âm: 'Không có' sẽ ẩn nó, 'Tối giản' hiển thị một chỉ báo nhỏ gọn, 'Trực tiếp' hiển thị bản chép lời theo thời gian thực khi bạn nói (chỉ với các mô hình hỗ trợ truyền trực tiếp — hãy tìm huy hiệu 'Truyền trực tiếp' trong bộ chọn mô hình). Trên Linux, khuyến nghị chọn 'Không có'.",
+          "description": "Chọn lớp phủ khi ghi âm: 'Không có' sẽ ẩn nó, 'Tối giản' hiển thị một chỉ báo nhỏ gọn, 'Trực tiếp' hiển thị bản chép lời theo thời gian thực khi bạn nói (với mô hình có nhãn 'Xem trước trực tiếp', hoặc với mọi mô hình khi bật 'Xem trước trực tiếp với mọi mô hình'). Trên Linux, khuyến nghị chọn 'Không có'.",
           "options": {
             "none": "Không có",
             "minimal": "Tối giản",
             "live": "Trực tiếp"
           }
+        },
+        "livePreview": {
+          "title": "Xem trước trực tiếp với mọi mô hình",
+          "description": "Hiển thị lời bạn nói trong lớp phủ 'Trực tiếp' khi bạn đang nói, bất kể bạn đã chọn mô hình nào. Một mô hình thứ hai, Nemotron Streaming 3.5, chỉ nghe cùng để xem trước; văn bản được chèn vẫn đến từ mô hình của bạn. Dành cho đọc chính tả bằng tiếng Đức và tiếng Anh. Dùng khoảng 1 GB bộ nhớ trong khi bạn đọc.",
+          "needsModel": "Cần mô hình Nemotron Streaming 3.5. Tải xuống tại đây không thay đổi mô hình của bạn.",
+          "download": "Tải xuống ({{size}})",
+          "preparing": "DanyWhere đang chuẩn bị bản xem trước cho máy tính này. Cho đến khi xong, lớp phủ không hiển thị từ nào.",
+          "unavailable": "Không thể thực hiện trên máy tính này.",
+          "otherLanguage": "Chưa hỗ trợ ngôn ngữ được chọn ở đây: hiện chỉ có tiếng Đức và tiếng Anh."
         },
         "position": {
           "title": "Vị trí lớp phủ",

@@ -9,6 +9,7 @@ This file provides guidance to AI coding assistants working with code in this re
 - [Rust](https://rustup.rs/) (latest stable)
 - [Bun](https://bun.sh/) package manager
 - Only for the local post-processing model: the [.NET SDK](https://dotnet.microsoft.com/download) named in `src-llm-host/global.json`, to build the helper `src-llm-host/` (see [BUILD.md](BUILD.md#the-local-model-helper-src-llm-host))
+- Only for the live preview beside any speech model: the same .NET SDK (`src-live-host/global.json`) and Sharplight packages that nuget.org doesn't have yet, to build the helper `src-live-host/` (see [BUILD.md](BUILD.md#the-live-previews-helper-src-live-host))
 
 **Core Development:**
 
@@ -68,7 +69,7 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 | app (`src-tauri/`, crate `danywhere`)                | all Tauri commands (`commands/<domain>.rs`), windows, tray, overlay, shortcut registration, wiring in `src-tauri/src/lib.rs`, the ports' app side (`AppSide`, `app_ports/`), settings file and events through Tauri, autostart, updater, license notices; for now also the LLM client, local models and sign-ins, until `danywhere-llm` follows the Sharplight engine | every crate below                                                                            |
 | `danywhere-platform`                                 | Accessibility, input method, reading the selection, window titles, clipboard, pasting and key presses, Secure Input, primary selection, system languages and memory                                                                                                                                                                                                   | core                                                                                         |
 | `danywhere-audio`                                    | `audio_toolkit` (devices, resampling, VAD), the recorder, feedback sounds                                                                                                                                                                                                                                                                                             | core                                                                                         |
-| `danywhere-transcription`                            | models and downloads, the transcription manager and jobs, the engine supervisor, language detection                                                                                                                                                                                                                                                                   | core, audio, storage                                                                         |
+| `danywhere-transcription`                            | models and downloads, the transcription manager and jobs, the engine supervisor, language detection, the live preview's helper process                                                                                                                                                                                                                                | core, audio, storage                                                                         |
 | `danywhere-storage`                                  | History in SQLite, the recording files and the settings file (`settings_disk`: atomic writes, backups, an unreadable file set aside)                                                                                                                                                                                                                                  | core                                                                                         |
 | `danywhere-core` (`src-tauri/crates/danywhere-core`) | the settings model and its migrations, profiles and layers, start, end and instruction shortcuts, prompts, word lists, History versions and search, the dictation flow and start, the coordinator, delivery logic, notices; the ports for everything outside                                                                                                          | none of the above: no Tauri, no OS bindings, no network, audio, engine or database libraries |
 
@@ -96,6 +97,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 
 - `main.rs` - the process entry: environment fixes per platform, the transcription worker's own entry, then the CLI and `run`; `lib.rs` - Tauri setup, plugins, the managers in Tauri state, every command registered in `collect_commands!`
 - `commands/` - the Tauri commands, one file per domain; `app_ports/` - the app side of the core's ports (`AppSide`); `coordinator_effects.rs` - what the coordinator's decisions do to recordings and windows
+- `app_managers.rs` - builds the managers' hosts (their side of the core's ports) and the live preview: `live_host_locations` says where the helper `danywhere-live-host` is looked for (the environment variable `DANYWHERE_LIVE_HOST`, then `<resources>/danywhere-live-host/`)
 - `shortcut/` - registering the shortcuts through one of two backends behind `backend.rs`, chosen by the setting `keyboard_implementation` (`handy_keys.rs`: the handy-keys library; `tauri_impl.rs`: Tauri's global-shortcut plugin); `overlay.rs`, `tray.rs` - the recording overlay and the tray; `settings_store.rs` - opens the settings file (`danywhere-storage`'s `settings_disk`) and reports what it found
 - `cli.rs`, `headless.rs`, `signal_handle.rs` - the command line, the windowless `--transcribe-file`, `--list-devices` and `--list-models`, and remote control (see [CLI Parameters](#cli-parameters))
 - `build_info.rs` - the commit the binary was built from, which `src-tauri/build.rs` takes from git (or from `DANYWHERE_BUILD_COMMIT` in a build without `.git`); `--version` and the log's first line name it, and the CI's package checks compare it with the commit they built
@@ -106,6 +108,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 - `settings/` - the settings model, factory defaults and migrations; `profiles.rs`, `profile_layers.rs` - profiles and how a profile's own values lie over the defaults; `settings_access.rs` - the port settings are read and changed through (`update_settings`)
 - `start_keys.rs`, `end_keys.rs`, `instruction_keys.rs` - the shortcuts that start, end and instruct a dictation; `prompt_library.rs`, `factory_prompts.rs`, `post_processing.rs` - prompts and post-processing; `word_lists.rs`
 - `dictation_start.rs`, `dictation_flow/`, `transcription_coordinator.rs`, `delivery.rs` - a dictation from the shortcut to the inserted text: the coordinator's state machine decides, the flow transcribes, post-processes, stores and delivers
+- `live_preview.rs` - where a recording's live preview comes from: the dictation's own streaming model, or, with the profile's setting `live_preview_beside_model`, the preview's model beside it (which languages, and why not: `PreviewUnavailable`); `speech_engine.rs` - the port `SpeechEngine` for a speech engine in a process of its own, which that model runs behind
 - `notices.rs` - errors and warnings for the user (see [Error notices](#error-notices)); `history_versions.rs`, `history_search.rs` - History's versions and search
 - `catalog/`, `model_selection.toml` - the speech models on offer and which one is recommended; `local_models/` - the local post-processing models on offer; the ports (`events.rs`, `surface.rs`, `machinery.rs`, …) and `fake_app.rs`, the fake app for tests
 
@@ -125,7 +128,8 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 #### Transcription adapter (`src-tauri/crates/danywhere-transcription/src/`)
 
 - `model.rs`, `model/download.rs` - the speech models on disk and their downloads (Hugging Face, then the mirror)
-- `transcription.rs`, `transcription/` - the transcription manager: loads a model, transcribes a dictation, a file or the live preview
+- `transcription.rs`, `transcription/` - the transcription manager: loads a model, transcribes a dictation, a file or the live preview; `transcription/preview.rs` feeds a recording to the preview's model beside the dictation's model
+- `speech_host.rs` - the helper process `danywhere-live-host` (`src-live-host/`) as the core's `SpeechEngine`: starts it and speaks its protocol over standard input and output
 - `engine_supervisor/` - runs transcribe.cpp in a worker process (the same executable started again, see `src-tauri/src/main.rs`), so a driver fault, an abort or a hang ends the worker, not the app
 - `transcription_jobs.rs` - background jobs that transcribe and post-process History entries again; `language_detection/` - spoken language detection
 
@@ -161,7 +165,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 
 **Command-Event Architecture:** Frontend → Backend via Tauri commands; Backend → Frontend via typed events.
 
-**Pipeline Processing:** Audio → voice activity detection → transcribe.cpp (Whisper, Parakeet, …) in its worker process → optional post-processing (a provider's API or the local model) → History → paste or another way of delivery
+**Pipeline Processing:** Audio → voice activity detection → transcribe.cpp (Whisper, Parakeet, …) in its worker process → optional post-processing (a provider's API or the local model) → History → paste or another way of delivery. While the recording runs, a streaming model shows its words in the Live overlay; with the setting `live_preview_beside_model`, a second model in the helper `danywhere-live-host` shows them beside any other model and never writes the inserted text (`src-tauri/crates/danywhere-core/src/live_preview.rs`)
 
 **State Flow:** Zustand store → Tauri command → `update_settings` in the core, under its lock → `settings_store.json` through `danywhere-storage`'s `settings_disk`
 
@@ -176,12 +180,13 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 - `rodio` - Audio playback for feedback sounds
 - `rusqlite` - The History database
 - Sharplight (.NET, in the helper `src-llm-host/`) - Runs the local post-processing model; the app talks to the helper over HTTP on `127.0.0.1`
+- Sharplight (.NET, a newer state in the helper `src-live-host/`, pinned by `src-live-host/sharplight.lock`) - Runs the streaming speech model of the live preview beside any speech model; the app talks to the helper over its standard input and output
 
 ### Application Flow
 
 1. **Initialization:** the app loads and migrates the settings, starts the managers and registers the shortcuts; the main window stays hidden with `start_hidden` or `--start-hidden`.
 2. **First run:** onboarding asks for the spoken languages, then for a speech model (`src/components/onboarding/onboardingStore.ts` has the steps). Nothing downloads by itself: the model is downloaded when the user clicks for it, here or later under Models. Downloads come from Hugging Face, or from the mirror in `src-tauri/crates/danywhere-core/src/model_selection.toml` when that fails, into the `models` folder of the app's data. The list of models is `src-tauri/crates/danywhere-core/src/catalog/catalog.json`, a copy that `bun run sync:catalog` takes from the `@handy-computer/models` package.
-3. **Recording:** a start shortcut (toggle or hold) starts the recorder; voice activity detection leaves out the silence.
+3. **Recording:** a start shortcut (toggle or hold) starts the recorder; voice activity detection leaves out the silence. With the Live overlay, a streaming model shows the words while the recording runs; with the profile's setting `live_preview_beside_model`, the preview's model in the helper `danywhere-live-host` shows them beside any other model.
 4. **Transcription:** the transcription manager runs the selected model in the engine's worker process.
 5. **Post-processing (optional, per profile):** an LLM provider, or the local model through the helper `danywhere-llm-host`, reworks the text with the profile's prompts, a spoken instruction or the selected text as context.
 6. **Output:** the shortcut that ended the dictation decides what follows the text (such as Enter). With Accessibility the text is pasted into the application in front; without it, on macOS, it waits for the input method or the "Insert Last Dictation" service (`src-tauri/crates/danywhere-core/src/delivery.rs`). Every dictation goes to History.

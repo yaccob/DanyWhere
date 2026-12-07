@@ -836,12 +836,21 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Choisissez l'overlay d'enregistrement : « Aucun » le masque, « Minimal » affiche une pilule compacte, « Live » affiche la transcription en temps réel pendant que vous parlez (uniquement pour les modèles compatibles avec le streaming — recherchez le badge Streaming dans le sélecteur de modèle). Sur Linux, « Aucun » est recommandé.",
+          "description": "Choisissez l'overlay d'enregistrement : « Aucune » le masque, « Minimal » affiche une pilule compacte, « Live » affiche la transcription en temps réel pendant que vous parlez (avec un modèle marqué « Aperçu en direct », ou avec n'importe quel modèle si « Aperçu en direct avec n'importe quel modèle vocal » est activé). Sur Linux, « Aucune » est recommandé.",
           "options": {
             "none": "Aucune",
             "minimal": "Minimal",
             "live": "Live"
           }
+        },
+        "livePreview": {
+          "title": "Aperçu en direct avec n'importe quel modèle vocal",
+          "description": "Affiche vos mots dans l'overlay « Live » pendant que vous parlez, quel que soit le modèle choisi. Un second modèle, Nemotron Streaming 3.5, écoute uniquement pour l'aperçu ; le texte inséré vient toujours de votre modèle. Pour les dictées en allemand et en anglais. Utilise environ 1 Go de mémoire pendant la dictée.",
+          "needsModel": "Nécessite le modèle vocal Nemotron Streaming 3.5. Le télécharger ici ne change pas votre modèle vocal.",
+          "download": "Télécharger ({{size}})",
+          "preparing": "DanyWhere prépare l'aperçu pour cet ordinateur. D'ici là, l'overlay n'affiche aucun mot.",
+          "unavailable": "Impossible sur cet ordinateur.",
+          "otherLanguage": "Pas encore pour la langue choisie ici : uniquement l'allemand et l'anglais pour l'instant."
         },
         "position": {
           "title": "Position de la fenêtre d'enregistrement",

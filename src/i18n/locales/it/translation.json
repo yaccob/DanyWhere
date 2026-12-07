@@ -836,12 +836,21 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Scegli l'overlay di registrazione: 'Nessuno' lo nasconde, 'Minimo' mostra una barra compatta, 'In tempo reale' mostra la trascrizione in tempo reale mentre parli (solo per modelli che supportano lo streaming — cerca il badge 'Streaming' nel selettore del modello). Su Linux si raccomanda l'opzione 'Nessuno'.",
+          "description": "Scegli l'overlay di registrazione: 'Nessuno' lo nasconde, 'Minimo' mostra una barra compatta, 'In tempo reale' mostra la trascrizione in tempo reale mentre parli (con un modello contrassegnato 'Anteprima in tempo reale', oppure con qualsiasi modello se 'Anteprima in tempo reale con qualsiasi modello' è attiva). Su Linux si raccomanda l'opzione 'Nessuno'.",
           "options": {
             "none": "Nessuno",
             "minimal": "Minimo",
             "live": "In tempo reale"
           }
+        },
+        "livePreview": {
+          "title": "Anteprima in tempo reale con qualsiasi modello",
+          "description": "Mostra le tue parole nell'overlay 'In tempo reale' mentre parli, qualunque modello tu abbia scelto. Un secondo modello, Nemotron Streaming 3.5, ascolta solo per l'anteprima; il testo inserito continua a provenire dal tuo modello. Per dettature in tedesco e inglese. Usa circa 1 GB di memoria mentre detti.",
+          "needsModel": "Richiede il modello Nemotron Streaming 3.5. Scaricarlo qui non cambia il tuo modello.",
+          "download": "Scarica ({{size}})",
+          "preparing": "DanyWhere sta preparando l'anteprima per questo computer. Fino ad allora l'overlay non mostra parole.",
+          "unavailable": "Non possibile su questo computer.",
+          "otherLanguage": "Non ancora per la lingua scelta qui: per ora solo tedesco e inglese."
         },
         "position": {
           "title": "Posizione della Sovrimpressione",

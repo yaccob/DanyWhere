@@ -23,7 +23,17 @@ Die Spracherkennung läuft auf deinem eigenen Computer. Die Aufnahme verlässt i
 
 Auf der Seite **Modelle** markieren Symbole neben dem Namen eines Modells **Live-Vorschau**, **Übersetzt** und **Wortlisten**. Für jede deiner Sprachen sagt ein Buchstabe von A bis F, wie viele Wörter das Modell in Testaufnahmen falsch hatte, und Balken zeigen sein Tempo, gemessen auf einem Test-Laptop. **So werden Modelle bewertet** erklärt beides.
 
-Willst du deine Worte schon beim Sprechen sehen, stell **Overlay** auf **Live** und nimm ein Modell mit **Live-Vorschau**: **Parakeet Unified English 0.6B** für Englisch, **Nemotron Streaming 3.5** für seine 28 Sprachen. Mit jedem anderen Modell zeigt **Live** dasselbe kleine Overlay wie **Minimal**. Die Einrichtung schlägt Nemotron Streaming 3.5 nie von sich aus vor: In Deutsch und Englisch zum Beispiel hat es etwa doppelt so viele Wörter falsch wie Parakeet Ultra. Sieh dir seine Buchstaben für deine Sprachen an, bevor du dich darauf verlässt.
+Willst du deine Worte schon beim Sprechen sehen, stell **Overlay** auf **Live** und nimm ein Modell mit **Live-Vorschau**: **Parakeet Unified English 0.6B** für Englisch, **Nemotron Streaming 3.5** für seine 28 Sprachen. Mit jedem anderen Modell zeigt **Live** dasselbe kleine Overlay wie **Minimal**, außer du schaltest die Live-Vorschau ein, die weiter unten beschrieben ist. Die Einrichtung schlägt Nemotron Streaming 3.5 nie von sich aus vor: In Deutsch und Englisch zum Beispiel hat es etwa doppelt so viele Wörter falsch wie Parakeet Ultra. Sieh dir seine Buchstaben für deine Sprachen an, bevor du dich darauf verlässt.
+
+### Live-Vorschau mit jedem Sprachmodell
+
+Du kannst bei dem Sprachmodell bleiben, dem du vertraust, und deine Worte trotzdem schon beim Sprechen sehen. Ist **Live-Vorschau mit jedem Sprachmodell** eingeschaltet, hört Nemotron Streaming 3.5 als zweites Modell mit und füllt das Overlay **Live**, während du sprichst. Der eingefügte Text kommt weiter von dem Sprachmodell, das du gewählt hast; ein Wort der Vorschau kann also anders lauten als das, was ankommt. Wörter, die sich noch ändern können, sind blasser als die schon bestätigten.
+
+Der Schalter ist ab Werk aus. Du findest ihn unter **Grundeinstellungen › Erweitert › Ausgabe**, direkt unter **Overlay-Position**, solange **Overlay** auf **Live** steht; ein Profil kann seinen eigenen Wert haben. Er braucht **Nemotron Streaming 3.5** auf deinem Computer. Solange das Modell fehlt, sagt die Zeile das und zeigt den Knopf **Herunterladen (716 MB)**. Der Knopf lädt das Modell herunter und lässt dein eigenes Sprachmodell gewählt; vor deinem Klick lädt nichts. Beim Diktieren braucht das zweite Modell etwa 1 GB Arbeitsspeicher. Beim ersten Mal und nach manchen Updates muss DanyWhere die Vorschau für deinen Computer vorbereiten; bis dahin kommen die Worte spät oder gar nicht.
+
+:::caution[Deutsch und Englisch, auf einem Mac mit Apple Silicon]
+Vorerst gibt es die Vorschau nur für Diktate auf Deutsch und Englisch. Steht **Sprache** auf **Automatisch**, dürfen unter **Bevorzugte Sprachen** nur Deutsch und Englisch stehen. Für jede andere Sprache sagt die Zeile **Für die hier gewählte Sprache noch nicht: bisher nur Deutsch und Englisch.**, und das Overlay zeigt keine Worte; das Diktat selbst läuft wie immer. Außerdem läuft die Vorschau bisher nur auf Macs mit Apple Silicon: Anderswo sagt die Zeile **Auf diesem Computer nicht möglich.**, und der Schalter lässt sich nicht einschalten.
+:::
 
 ## Das erste Modell, gewählt bei der Einrichtung
 

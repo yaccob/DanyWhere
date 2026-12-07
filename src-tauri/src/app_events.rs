@@ -75,9 +75,11 @@ pub fn wire(event: CoreEvent) -> (&'static str, Value) {
         CoreEvent::StreamText {
             committed,
             tentative,
+            confirms_while_recording,
         } => typed(StreamTextEvent {
             committed,
             tentative,
+            confirms_while_recording,
         }),
         CoreEvent::FieldDictation { text } => typed(FieldDictation { text }),
         CoreEvent::History(change) => typed(match change {
@@ -176,6 +178,10 @@ pub struct TranscriptionJob {
 pub struct StreamTextEvent {
     pub committed: String,
     pub tentative: String,
+    /// DanyWhere: the text's source confirms while the recording runs (the
+    /// preview's model), so the overlay draws `tentative` paler than
+    /// `committed`. `false` for a model that confirms only at the end.
+    pub confirms_while_recording: bool,
 }
 
 /// Emitted to switch the streaming overlay to a working spinner.
@@ -512,10 +518,11 @@ mod tests {
             wire(CoreEvent::StreamText {
                 committed: "Hello".to_string(),
                 tentative: " wor".to_string(),
+                confirms_while_recording: true,
             }),
             (
                 "stream-text-event",
-                json!({ "committed": "Hello", "tentative": " wor" })
+                json!({ "committed": "Hello", "tentative": " wor", "confirms_while_recording": true })
             )
         );
     }

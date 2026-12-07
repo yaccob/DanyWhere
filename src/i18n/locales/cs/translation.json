@@ -836,12 +836,21 @@
       "overlay": {
         "style": {
           "title": "Překryv",
-          "description": "Vyberte překryv při nahrávání: „Žádné“ jej skryje, „Minimální“ zobrazí kompaktní indikátor, „Živě“ zobrazuje přepis v reálném čase, když mluvíte (pouze modely podporující streaming — hledejte odznak „Streaming“ ve výběru modelů). Na Linuxu se doporučuje „Žádné“.",
+          "description": "Vyberte překryv při nahrávání: „Žádné“ jej skryje, „Minimální“ zobrazí kompaktní indikátor, „Živě“ zobrazuje přepis v reálném čase, když mluvíte (s modelem označeným „Živý náhled“, nebo s jakýmkoli modelem, je-li zapnuto „Živý náhled s jakýmkoli modelem“). Na Linuxu se doporučuje „Žádné“.",
           "options": {
             "none": "Žádné",
             "minimal": "Minimální",
             "live": "Živě"
           }
+        },
+        "livePreview": {
+          "title": "Živý náhled s jakýmkoli modelem",
+          "description": "Zobrazuje vaše slova v překryvu „Živě“ už během mluvení, ať jste zvolili jakýkoli model. Druhý model, Nemotron Streaming 3.5, poslouchá jen kvůli náhledu; vložený text dál pochází z vašeho modelu. Pro diktování v němčině a angličtině. Při diktování používá asi 1 GB paměti.",
+          "needsModel": "Vyžaduje model Nemotron Streaming 3.5. Stažením zde se váš model nezmění.",
+          "download": "Stáhnout ({{size}})",
+          "preparing": "DanyWhere připravuje náhled pro tento počítač. Do té doby překryv nezobrazuje žádná slova.",
+          "unavailable": "Na tomto počítači to není možné.",
+          "otherLanguage": "Pro zde zvolený jazyk zatím ne: zatím jen němčina a angličtina."
         },
         "position": {
           "title": "Pozice překryvu",

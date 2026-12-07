@@ -153,6 +153,7 @@ export const defaultValues = (): Values => ({
   airpods_mode: false,
   overlay_position: "bottom",
   overlay_style: "minimal",
+  live_preview_beside_model: false,
   paste_method: "ctrl_v",
   clipboard_handling: "dont_modify",
   clipboard_notice_ms: 0,

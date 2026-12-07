@@ -23,7 +23,17 @@ El reconocimiento de voz se hace en tu propio ordenador. La grabación no sale d
 
 En la página **Modelos**, unos iconos junto al nombre de cada modelo marcan **Vista previa en vivo**, **Traduce** y **Listas de palabras**. Para cada uno de tus idiomas, una letra de la A a la F indica cuántas palabras erró el modelo en grabaciones de prueba, y unas barras muestran su velocidad, medida en un portátil de prueba. **Cómo se califican los modelos** explica ambas cosas.
 
-Para ver aparecer tus palabras mientras hablas, pon **Superposición** en **En vivo** y usa un modelo marcado con **Vista previa en vivo**: **Parakeet Unified English 0.6B** para inglés, **Nemotron Streaming 3.5** para sus 28 idiomas. Con cualquier otro modelo, **En vivo** muestra la misma superposición pequeña que **Minimalista**. La configuración inicial nunca propone Nemotron Streaming 3.5 por sí sola: en alemán e inglés, por ejemplo, falla más o menos el doble de palabras que Parakeet Ultra. Mira sus letras para tus idiomas antes de fiarte de él.
+Para ver aparecer tus palabras mientras hablas, pon **Superposición** en **En vivo** y usa un modelo marcado con **Vista previa en vivo**: **Parakeet Unified English 0.6B** para inglés, **Nemotron Streaming 3.5** para sus 28 idiomas. Con cualquier otro modelo, **En vivo** muestra la misma superposición pequeña que **Minimalista**, salvo que actives la vista previa en vivo que se describe más abajo. La configuración inicial nunca propone Nemotron Streaming 3.5 por sí sola: en alemán e inglés, por ejemplo, falla más o menos el doble de palabras que Parakeet Ultra. Mira sus letras para tus idiomas antes de fiarte de él.
+
+### Vista previa en vivo con cualquier modelo de voz
+
+Puedes quedarte con el modelo de voz en el que confías y, aun así, ver aparecer tus palabras. Con **Vista previa en vivo con cualquier modelo de voz** activada, Nemotron Streaming 3.5 escucha como segundo modelo y llena el overlay **En vivo** mientras hablas. El texto insertado sigue viniendo del modelo de voz que elegiste, así que una palabra de la vista previa puede ser distinta de la que llega. Las palabras que aún pueden cambiar se ven más pálidas que las ya confirmadas.
+
+El interruptor viene desactivado de fábrica. Lo encuentras en **Configuración básica › Avanzado › Salida**, debajo de **Posición de superposición**, mientras **Superposición** esté en **En vivo**; un perfil puede tener su propio valor. Necesita **Nemotron Streaming 3.5** en tu equipo. Mientras falte el modelo, la fila lo dice y muestra el botón **Descargar (716 MB)**. El botón descarga el modelo y deja elegido tu propio modelo de voz; nada se descarga antes de tu clic. Mientras dictas, el segundo modelo usa alrededor de 1 GB de memoria. La primera vez, y después de algunas actualizaciones, DanyWhere tiene que preparar la vista previa para tu equipo; hasta entonces, las palabras llegan tarde o no aparecen.
+
+:::caution[Alemán e inglés, en un Mac con Apple silicon]
+Por ahora, la vista previa solo funciona para dictados en alemán y en inglés. Con **Idioma** en **Automático**, en **Idiomas preferidos** solo puede haber alemán e inglés. Para cualquier otro idioma, la fila dice **Todavía no para el idioma elegido aquí: por ahora solo alemán e inglés.**, y el overlay no muestra palabras; el dictado en sí sigue como siempre. Además, de momento solo funciona en un Mac con Apple silicon: en los demás equipos, la fila dice **No es posible en este equipo.**, y el interruptor no se puede activar.
+:::
 
 ## El primer modelo, elegido durante la configuración inicial
 

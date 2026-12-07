@@ -836,12 +836,21 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Wähle das Aufnahme-Overlay: „Keine“ blendet es aus, „Minimal“ zeigt ein kompaktes Element, „Live“ zeigt die Transkription in Echtzeit während des Sprechens an (nur für streamingfähige Modelle – suche nach dem Streaming-Badge in der Modellauswahl). Unter Linux wird „Keine“ empfohlen.",
+          "description": "Wähle das Aufnahme-Overlay: „Keine“ blendet es aus, „Minimal“ zeigt ein kompaktes Element, „Live“ zeigt die Transkription in Echtzeit während des Sprechens an (mit einem Sprachmodell, das mit „Live-Vorschau“ markiert ist, oder mit jedem Modell, sobald „Live-Vorschau mit jedem Sprachmodell“ eingeschaltet ist). Unter Linux wird „Keine“ empfohlen.",
           "options": {
             "none": "Keine",
             "minimal": "Minimal",
             "live": "Live"
           }
+        },
+        "livePreview": {
+          "title": "Live-Vorschau mit jedem Sprachmodell",
+          "description": "Zeigt deine Worte im Overlay „Live“ schon beim Sprechen, egal welches Sprachmodell du gewählt hast. Ein zweites Modell, Nemotron Streaming 3.5, hört nur für die Vorschau mit; der eingefügte Text kommt weiter von deinem Sprachmodell. Für Diktate auf Deutsch und Englisch. Braucht beim Diktieren etwa 1 GB Arbeitsspeicher.",
+          "needsModel": "Braucht das Sprachmodell Nemotron Streaming 3.5. Das Herunterladen hier ändert dein Sprachmodell nicht.",
+          "download": "Herunterladen ({{size}})",
+          "preparing": "DanyWhere bereitet die Vorschau für diesen Computer vor. Bis dahin zeigt das Overlay keine Worte.",
+          "unavailable": "Auf diesem Computer nicht möglich.",
+          "otherLanguage": "Für die hier gewählte Sprache noch nicht: bisher nur Deutsch und Englisch."
         },
         "position": {
           "title": "Overlay-Position",

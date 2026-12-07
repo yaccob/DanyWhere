@@ -1,0 +1,970 @@
+//! DanyWhere: the helper process `danywhere-live-host` as a speech engine
+//! (`danywhere_core::speech_engine`). The helper holds a speech model with
+//! Sharplight; this module runs the process and speaks its protocol, which
+//! the head of `src-live-host/Program.cs` describes and which follows the
+//! transcription worker's contract:
+//!
+//! - to its standard input, binary frames: one byte tag, the payload's
+//!   length as a little-endian `i32`, the payload. `L` loads a model (a JSON
+//!   object with its path), `B` begins a stream (a JSON object with its
+//!   language), `A` carries audio (little-endian `f32` samples, 16 kHz
+//!   mono), `X` drops the stream;
+//! - from its standard output, one JSON object per line: `hello`, `loaded`,
+//!   `begun`, `update` (confirmed or tentative text of a stream), `end`,
+//!   `cancelled`, `error`.
+//!
+//! [`HostEngine`] starts the process with the first model it is asked to
+//! load and keeps it until it is told to let the model go, the app ends or
+//! the helper does; one that ended is started again by the next load. The
+//! helper ends by itself when its standard input closes, so it never
+//! outlives the app.
+
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::Instant;
+
+use danywhere_core::speech_engine::{
+    SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate,
+};
+use log::{debug, info, warn};
+
+/// The rate of the audio the helper is sent: what the recorder hands out.
+const SAMPLE_RATE: f64 = 16_000.0;
+
+/// The protocol this module speaks; the helper names its own in `hello`.
+pub const PROTOCOL: u64 = 1;
+
+/// How many starts or loads in a row may fail before the engine says it
+/// keeps failing ([`SpeechEngine::failing`]).
+pub const FAILURES_BEFORE_GIVING_UP: u32 = 2;
+
+/// Loads a model; the payload is a JSON object with its path.
+pub const TAG_LOAD: u8 = b'L';
+/// Begins a stream; the payload is a JSON object with its language.
+pub const TAG_BEGIN: u8 = b'B';
+/// Audio of the running stream.
+pub const TAG_AUDIO: u8 = b'A';
+/// Drops the running stream without confirming the rest.
+pub const TAG_RESET: u8 = b'X';
+
+/// One frame for the helper's standard input.
+pub fn encode_frame(tag: u8, payload: &[u8]) -> Vec<u8> {
+    let mut frame = Vec::with_capacity(5 + payload.len());
+    frame.push(tag);
+    // The helper reads the length as an `i32`; a frame is a few kilobytes.
+    frame.extend_from_slice(&(payload.len() as i32).to_le_bytes());
+    frame.extend_from_slice(payload);
+    frame
+}
+
+/// `pcm` as an audio frame's payload.
+pub fn audio_payload(pcm: &[f32]) -> Vec<u8> {
+    pcm.iter().flat_map(|sample| sample.to_le_bytes()).collect()
+}
+
+/// A load frame's payload: `model`, on the compute device the helper picks
+/// (its system's GPU, else the CPU).
+pub fn load_payload(model: &Path) -> Vec<u8> {
+    serde_json::json!({ "model": model.to_string_lossy(), "provider": "auto" })
+        .to_string()
+        .into_bytes()
+}
+
+/// A begin frame's payload: the stream's language, when it has one.
+pub fn begin_payload(request: &StreamRequest) -> Vec<u8> {
+    match &request.language {
+        Some(language) => serde_json::json!({ "language": language }),
+        None => serde_json::json!({}),
+    }
+    .to_string()
+    .into_bytes()
+}
+
+/// One line of the helper's standard output, as far as the app reads it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum HostEvent {
+    /// The process runs.
+    Hello { protocol: u64, sharplight: String },
+    /// The model is loaded and warm.
+    Loaded {
+        provider: String,
+        device: String,
+        load_ms: f64,
+        prepare_ms: f64,
+        live_ms: f64,
+        footprint_mb: f64,
+    },
+    /// Text of the stream numbered `stream` (the helper counts its streams
+    /// from 1).
+    Update { stream: u64, update: StreamUpdate },
+    /// The helper, one of its requests (`request`, its tag) or one of its
+    /// streams failed.
+    Error {
+        stream: Option<u64>,
+        request: Option<String>,
+        message: String,
+    },
+    /// An event the app has no use for (`begun`, `end`, `cancelled`, or
+    /// one a later helper adds).
+    Other,
+}
+
+/// Reads one line of the helper's standard output; `None` for a line that
+/// is no event (no JSON object with an `event`, or an update without its
+/// values).
+pub fn parse_event(line: &str) -> Option<HostEvent> {
+    let value: serde_json::Value = serde_json::from_str(line).ok()?;
+    let text = |key: &str| value.get(key).and_then(|v| v.as_str()).map(str::to_string);
+    let number = |key: &str| value.get(key).and_then(|v| v.as_f64()).unwrap_or_default();
+    let stream = value.get("stream").and_then(|v| v.as_u64());
+    Some(match value.get("event")?.as_str()? {
+        "hello" => HostEvent::Hello {
+            protocol: value.get("protocol").and_then(|v| v.as_u64())?,
+            sharplight: text("sharplight").unwrap_or_default(),
+        },
+        "loaded" => HostEvent::Loaded {
+            provider: text("provider").unwrap_or_default(),
+            device: text("device").unwrap_or_default(),
+            load_ms: number("load_ms"),
+            prepare_ms: number("prepare_ms"),
+            live_ms: number("live_ms"),
+            footprint_mb: number("footprint_mb"),
+        },
+        "update" => {
+            let shown = text("text")?;
+            let update = match value.get("kind")?.as_str()? {
+                "final" => StreamUpdate::Final(shown),
+                "partial" => StreamUpdate::Partial(shown),
+                _ => return None,
+            };
+            HostEvent::Update {
+                stream: stream?,
+                update,
+            }
+        }
+        "error" => HostEvent::Error {
+            stream,
+            request: text("request"),
+            message: text("message").unwrap_or_default(),
+        },
+        _ => HostEvent::Other,
+    })
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A moment of a stream: the audio fed until then and the time since the
+/// stream began.
+#[derive(Clone, Copy)]
+struct Mark {
+    audio_s: f64,
+    wall_s: f64,
+}
+
+/// What a stream's log line tells of it: how soon its first words showed.
+#[derive(Default)]
+struct Marks {
+    begun: Option<Instant>,
+    updates: u32,
+    first_text: Option<Mark>,
+    first_confirmed: Option<Mark>,
+}
+
+impl Marks {
+    /// Notes `update`: the first text of any kind and the first confirmed
+    /// one, each with the audio fed until now (`fed_s`).
+    fn note(&mut self, update: &StreamUpdate, fed_s: f64) {
+        self.updates += 1;
+        let (text, confirmed) = match update {
+            StreamUpdate::Final(text) => (text, true),
+            StreamUpdate::Partial(text) => (text, false),
+        };
+        if text.trim().is_empty() {
+            return;
+        }
+        let now = Mark {
+            audio_s: fed_s,
+            wall_s: self
+                .begun
+                .map_or(0.0, |begun| begun.elapsed().as_secs_f64()),
+        };
+        if self.first_text.is_none() {
+            self.first_text = Some(now);
+        }
+        if confirmed && self.first_confirmed.is_none() {
+            self.first_confirmed = Some(now);
+        }
+    }
+}
+
+/// The stream whose updates are passed on now.
+#[derive(Default)]
+struct Current {
+    /// The helper process the stream runs in (counted from 1 as they
+    /// start) and the stream's number in it. A process counts its streams
+    /// from 1, so only both together name a stream.
+    process: u64,
+    stream: u64,
+    /// `None` once the stream has ended: nothing more is passed on.
+    sink: Option<StreamSink>,
+    /// The samples fed to it, counted without the lock ([`HostStream`]).
+    fed: Arc<AtomicU64>,
+    marks: Marks,
+}
+
+/// What the processes told of themselves, for [`SpeechEngine::failing`].
+#[derive(Default)]
+struct Health {
+    /// Starts or loads that failed in a row.
+    failures: u32,
+    /// The process whose load failed or that speaks another protocol: the
+    /// next load replaces it.
+    broken: u64,
+    /// The process the engine ended itself: its end is no failure.
+    dismissed: u64,
+}
+
+/// Passes `update` of `stream` in helper process `process` on, unless that
+/// stream is no longer the one running.
+fn pass_on(current: &Mutex<Current>, process: u64, stream: u64, update: StreamUpdate) {
+    let mut current = lock(current);
+    if (current.process, current.stream) != (process, stream) || current.sink.is_none() {
+        return;
+    }
+    let fed_s = current.fed.load(Ordering::Relaxed) as f64 / SAMPLE_RATE;
+    current.marks.note(&update, fed_s);
+    // Under the lock: a stream that ends waits for an update on its way,
+    // and nothing is passed on after it.
+    if let Some(sink) = &current.sink {
+        sink(update);
+    }
+}
+
+/// Writes the queued frames to the helper's standard input, until the
+/// queue's senders are gone or the helper's input is.
+fn write_frames(mut input: ChildStdin, queued: mpsc::Receiver<Vec<u8>>) {
+    for frame in queued {
+        if let Err(error) = input.write_all(&frame).and_then(|()| input.flush()) {
+            debug!("speech host: its input closed ({error})");
+            return;
+        }
+    }
+}
+
+/// Reads helper process `process`'s standard output until it closes: passes
+/// its updates on, keeps `health` and logs the rest.
+fn read_events(
+    output: impl BufRead,
+    process: u64,
+    current: &Mutex<Current>,
+    health: &Mutex<Health>,
+) {
+    let mut loaded = false;
+    let mut counted = false;
+    for line in output.lines().map_while(Result::ok) {
+        match parse_event(&line) {
+            Some(HostEvent::Hello {
+                protocol,
+                sharplight,
+            }) => {
+                if protocol == PROTOCOL {
+                    info!("Speech host: process {process} runs (Sharplight {sharplight})");
+                } else {
+                    warn!(
+                        "Speech host: process {process} speaks protocol {protocol}, the app \
+                         {PROTOCOL}; not using it"
+                    );
+                    let mut health = lock(health);
+                    health.broken = process;
+                    health.failures += 1;
+                    counted = true;
+                }
+            }
+            Some(HostEvent::Loaded {
+                provider,
+                device,
+                load_ms,
+                prepare_ms,
+                live_ms,
+                footprint_mb,
+            }) => {
+                loaded = true;
+                lock(health).failures = 0;
+                info!(
+                    "Speech host: process {process} is ready on {provider} ({device}): model \
+                     loaded in {load_ms:.0} ms, warmed up in {prepare_ms:.0} ms, its live path \
+                     in {live_ms:.0} ms, footprint {footprint_mb:.0} MB"
+                );
+            }
+            Some(HostEvent::Update { stream, update }) => {
+                pass_on(current, process, stream, update);
+            }
+            Some(HostEvent::Error {
+                stream,
+                request,
+                message,
+            }) => {
+                if request.as_deref() == Some("L") {
+                    warn!("Speech host: process {process} couldn't load its model: {message}");
+                    let mut health = lock(health);
+                    health.broken = process;
+                    if !counted {
+                        health.failures += 1;
+                        counted = true;
+                    }
+                } else if let Some(stream) = stream {
+                    warn!("speech host: stream {stream} failed: {message}");
+                } else {
+                    warn!("speech host: {message}");
+                }
+            }
+            Some(HostEvent::Other) => {}
+            None => debug!("speech host: a line that is no event: {line}"),
+        }
+    }
+    debug!("speech host: process {process} closed its output");
+    // A process that ended before it ever held a model failed to start,
+    // unless the engine ended it itself.
+    let mut health = lock(health);
+    if !loaded && !counted && health.dismissed != process {
+        health.failures += 1;
+    }
+}
+
+/// A helper process and what feeds it.
+struct Running {
+    child: Child,
+    /// Frames for its standard input. A thread of their own writes them, so
+    /// that feeding never waits for the helper; the thread ends, and with
+    /// it the helper's input, once every sender is gone.
+    frames: mpsc::Sender<Vec<u8>>,
+    /// Which helper process this is, counted from 1.
+    process: u64,
+    /// The model it was told to load.
+    model: PathBuf,
+    /// The streams begun in it.
+    streams: u64,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        // Nothing to say goodbye to: the helper only reads its model, and
+        // a stream dropped with it had no text to keep.
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[derive(Default)]
+struct Host {
+    /// The helper processes started so far.
+    started: u64,
+    running: Option<Running>,
+}
+
+/// The speech engine in the helper process `danywhere-live-host`.
+pub struct HostEngine {
+    executable: PathBuf,
+    /// Where the helper's Sharplight keeps what it compiled
+    /// (`SHARPLIGHT_HOME`); `None` leaves it to Sharplight.
+    home: Option<PathBuf>,
+    host: Mutex<Host>,
+    current: Arc<Mutex<Current>>,
+    health: Arc<Mutex<Health>>,
+}
+
+impl HostEngine {
+    /// The engine that runs `executable`, with `home` as its Sharplight's
+    /// folder. Nothing starts before the first load.
+    pub fn new(executable: PathBuf, home: Option<PathBuf>) -> Self {
+        Self {
+            executable,
+            home,
+            host: Mutex::default(),
+            current: Arc::default(),
+            health: Arc::default(),
+        }
+    }
+
+    /// Starts helper process `process`, with the threads that write its
+    /// frames and read its answers and its complaints, and tells it to load
+    /// `model`. Doesn't wait for the model: frames wait in the pipe until
+    /// the helper has loaded it.
+    fn start(&self, process: u64, model: &Path) -> Option<Running> {
+        let mut command = Command::new(&self.executable);
+        command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        if let Some(home) = &self.home {
+            command.env("SHARPLIGHT_HOME", home);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // No console window beside the app (CREATE_NO_WINDOW).
+            command.creation_flags(0x0800_0000);
+        }
+        let mut child = match command.spawn() {
+            Ok(child) => child,
+            Err(error) => {
+                warn!(
+                    "Speech host: couldn't start {}: {error}",
+                    self.executable.display()
+                );
+                return None;
+            }
+        };
+        let (Some(input), Some(output), Some(complaints)) =
+            (child.stdin.take(), child.stdout.take(), child.stderr.take())
+        else {
+            warn!("Speech host: the helper process came without its pipes");
+            let _ = child.kill();
+            let _ = child.wait();
+            return None;
+        };
+        let (frames, queued) = mpsc::channel::<Vec<u8>>();
+        thread::spawn(move || write_frames(input, queued));
+        let current = Arc::clone(&self.current);
+        let health = Arc::clone(&self.health);
+        thread::spawn(move || read_events(BufReader::new(output), process, &current, &health));
+        thread::spawn(move || {
+            for line in BufReader::new(complaints).lines().map_while(Result::ok) {
+                warn!("speech host: {line}");
+            }
+        });
+        info!(
+            "Speech host: started process {process} ({}) with {}",
+            self.executable.display(),
+            model.display()
+        );
+        let _ = frames.send(encode_frame(TAG_LOAD, &load_payload(model)));
+        Some(Running {
+            child,
+            frames,
+            process,
+            model: model.to_path_buf(),
+            streams: 0,
+        })
+    }
+
+    /// Ends the running process, if any, as one the engine ended itself.
+    fn dismiss(&self, host: &mut Host) {
+        if let Some(running) = host.running.take() {
+            lock(&self.health).dismissed = running.process;
+            lock(&self.current).sink = None;
+            drop(running);
+        }
+    }
+}
+
+impl SpeechEngine for HostEngine {
+    fn load(&self, model: &Path) -> bool {
+        let mut host = lock(&self.host);
+        if let Some(running) = host.running.as_mut() {
+            let ended = !matches!(running.child.try_wait(), Ok(None));
+            let broken = lock(&self.health).broken == running.process;
+            if ended || broken {
+                // A helper that ended (a crash, a kill) or couldn't load is
+                // started again; its end is counted where it is read.
+                warn!("Speech host: the helper process ended or failed; starting it again");
+                lock(&self.current).sink = None;
+                host.running = None;
+            } else if running.model != model {
+                // One model per process, as in the transcription worker.
+                self.dismiss(&mut host);
+            }
+        }
+        if host.running.is_none() {
+            host.started += 1;
+            let process = host.started;
+            match self.start(process, model) {
+                Some(running) => host.running = Some(running),
+                None => {
+                    lock(&self.health).failures += 1;
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    fn begin_stream(
+        &self,
+        request: &StreamRequest,
+        updates: StreamSink,
+    ) -> Option<Box<dyn SpeechStream>> {
+        let mut host = lock(&self.host);
+        let running = host.running.as_mut()?;
+        running.streams += 1;
+        let (process, stream) = (running.process, running.streams);
+        let frames = running.frames.clone();
+        let fed = Arc::new(AtomicU64::new(0));
+        *lock(&self.current) = Current {
+            process,
+            stream,
+            sink: Some(updates),
+            fed: Arc::clone(&fed),
+            marks: Marks {
+                begun: Some(Instant::now()),
+                ..Marks::default()
+            },
+        };
+        if frames
+            .send(encode_frame(TAG_BEGIN, &begin_payload(request)))
+            .is_err()
+        {
+            // The writer is gone: the helper's input closed under it.
+            warn!("Speech host: the helper process takes no frames");
+            lock(&self.current).sink = None;
+            host.running = None;
+            return None;
+        }
+        Some(Box::new(HostStream {
+            process,
+            stream,
+            frames,
+            fed,
+            current: Arc::clone(&self.current),
+        }))
+    }
+
+    fn unload(&self) {
+        let mut host = lock(&self.host);
+        if host.running.is_some() {
+            info!("Speech host: letting the model go");
+        }
+        self.dismiss(&mut host);
+    }
+
+    fn failing(&self) -> bool {
+        lock(&self.health).failures >= FAILURES_BEFORE_GIVING_UP
+    }
+}
+
+/// One stream in the helper.
+struct HostStream {
+    process: u64,
+    stream: u64,
+    frames: mpsc::Sender<Vec<u8>>,
+    /// The samples fed, read where the first words are noted.
+    fed: Arc<AtomicU64>,
+    current: Arc<Mutex<Current>>,
+}
+
+impl SpeechStream for HostStream {
+    fn feed(&mut self, pcm: &[f32]) {
+        // Queued for the writer, and counted without a lock: a helper that
+        // is slow or stuck never holds up the recording.
+        let _ = self
+            .frames
+            .send(encode_frame(TAG_AUDIO, &audio_payload(pcm)));
+        self.fed.fetch_add(pcm.len() as u64, Ordering::Relaxed);
+    }
+}
+
+impl Drop for HostStream {
+    fn drop(&mut self) {
+        let _ = self.frames.send(encode_frame(TAG_RESET, &[]));
+        let mut current = lock(&self.current);
+        if (current.process, current.stream) != (self.process, self.stream) {
+            return;
+        }
+        current.sink = None;
+        let marks = &current.marks;
+        let after = |mark: Option<Mark>| match mark {
+            Some(mark) => format!(
+                "after {:.2} s of audio ({:.2} s after its start)",
+                mark.audio_s, mark.wall_s
+            ),
+            None => "none".to_string(),
+        };
+        info!(
+            "Speech host: stream {} of process {} ended after {:.2} s of audio and {} updates; \
+             first text: {}; first confirmed text: {}",
+            self.stream,
+            self.process,
+            self.fed.load(Ordering::Relaxed) as f64 / SAMPLE_RATE,
+            marks.updates,
+            after(marks.first_text),
+            after(marks.first_confirmed)
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_frame_is_its_tag_its_length_and_its_payload() {
+        assert_eq!(
+            encode_frame(TAG_BEGIN, b"{}"),
+            vec![b'B', 2, 0, 0, 0, b'{', b'}']
+        );
+        assert_eq!(encode_frame(TAG_RESET, &[]), vec![b'X', 0, 0, 0, 0]);
+        // The length is little-endian: 0x0102 bytes.
+        let frame = encode_frame(TAG_AUDIO, &[7; 258]);
+        assert_eq!(frame[..5], [b'A', 2, 1, 0, 0]);
+        assert_eq!(frame.len(), 5 + 258);
+        assert!(frame[5..].iter().all(|byte| *byte == 7));
+    }
+
+    #[test]
+    fn audio_goes_out_as_little_endian_floats() {
+        assert_eq!(
+            audio_payload(&[1.0, -0.5]),
+            vec![0x00, 0x00, 0x80, 0x3f, 0x00, 0x00, 0x00, 0xbf]
+        );
+        assert_eq!(audio_payload(&[0.25; 512]).len(), 512 * 4);
+        assert!(audio_payload(&[]).is_empty());
+    }
+
+    fn json(payload: &[u8]) -> serde_json::Value {
+        serde_json::from_slice(payload).expect("a JSON payload")
+    }
+
+    #[test]
+    fn a_load_names_the_model_and_leaves_the_device_to_the_helper() {
+        let payload = load_payload(Path::new("/models/Nemotron \"3.5\".gguf"));
+        assert_eq!(
+            json(&payload),
+            serde_json::json!({ "model": "/models/Nemotron \"3.5\".gguf", "provider": "auto" })
+        );
+    }
+
+    #[test]
+    fn a_stream_begins_with_its_language_or_without_one() {
+        let german = StreamRequest {
+            language: Some("de".to_string()),
+        };
+        assert_eq!(
+            json(&begin_payload(&german)),
+            serde_json::json!({ "language": "de" })
+        );
+        // No language: the helper leaves it to the model.
+        assert_eq!(
+            json(&begin_payload(&StreamRequest::default())),
+            serde_json::json!({})
+        );
+    }
+
+    #[test]
+    fn a_hello_names_the_protocol_the_helper_speaks() {
+        let line = r#"{"event":"hello","t_ms":3.5,"protocol":1,"sharplight":"0.6.1283-alpha+e0e522e3a3","os":"osx-arm64","update_ms":32}"#;
+        assert_eq!(
+            parse_event(line),
+            Some(HostEvent::Hello {
+                protocol: 1,
+                sharplight: "0.6.1283-alpha+e0e522e3a3".to_string(),
+            })
+        );
+        // Without its protocol a hello is no event: the app can't tell
+        // whether it understands the helper.
+        assert_eq!(parse_event(r#"{"event":"hello","sharplight":"x"}"#), None);
+    }
+
+    #[test]
+    fn a_loaded_line_tells_what_the_helper_loaded_and_on_what() {
+        let line = r#"{"event":"loaded","t_ms":1834.5,"sharplight":"0.6.1283-alpha+e0e522e3a3","model":"/m/nemotron.gguf","provider":"metal","device":"Apple M1 Pro","recognizer":"FrameSpeechRecognizer","load_ms":812.5,"prepare_ms":1021,"live_ms":240.5,"footprint_mb":1180.5}"#;
+        // The numbers are whole or halves, which a float holds exactly.
+        assert_eq!(
+            parse_event(line),
+            Some(HostEvent::Loaded {
+                provider: "metal".to_string(),
+                device: "Apple M1 Pro".to_string(),
+                load_ms: 812.5,
+                prepare_ms: 1021.0,
+                live_ms: 240.5,
+                footprint_mb: 1180.5,
+            })
+        );
+    }
+
+    #[test]
+    fn an_update_is_confirmed_or_tentative_text_of_its_stream() {
+        let partial = r#"{"event":"update","t_ms":2504.1,"stream":3,"kind":"partial","text":" prüfen wir","end_s":1.92,"received_s":2.24}"#;
+        assert_eq!(
+            parse_event(partial),
+            Some(HostEvent::Update {
+                stream: 3,
+                update: StreamUpdate::Partial(" prüfen wir".to_string()),
+            })
+        );
+        let confirmed = r#"{"event":"update","t_ms":2824.6,"stream":3,"kind":"final","text":"Heute","end_s":0.96,"received_s":2.56}"#;
+        assert_eq!(
+            parse_event(confirmed),
+            Some(HostEvent::Update {
+                stream: 3,
+                update: StreamUpdate::Final("Heute".to_string()),
+            })
+        );
+    }
+
+    #[test]
+    fn an_error_names_its_stream_or_its_request_when_it_has_one() {
+        let of_a_stream =
+            r#"{"event":"error","t_ms":1.0,"stream":2,"message":"ArgumentException: no language"}"#;
+        assert_eq!(
+            parse_event(of_a_stream),
+            Some(HostEvent::Error {
+                stream: Some(2),
+                request: None,
+                message: "ArgumentException: no language".to_string(),
+            })
+        );
+        let of_a_load = r#"{"event":"error","t_ms":1.0,"request":"L","message":"InvalidOperationException: no provider loads the model"}"#;
+        assert_eq!(
+            parse_event(of_a_load),
+            Some(HostEvent::Error {
+                stream: None,
+                request: Some("L".to_string()),
+                message: "InvalidOperationException: no provider loads the model".to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn other_events_are_read_and_passed_over() {
+        for line in [
+            r#"{"event":"begun","t_ms":1.0,"stream":1}"#,
+            r#"{"event":"end","t_ms":9.0,"stream":1,"updates":12,"ms":8000.5,"footprint_mb":1200}"#,
+            r#"{"event":"cancelled","t_ms":9.0,"stream":1,"updates":4,"ms":3000,"footprint_mb":1200}"#,
+            r#"{"event":"something-new","t_ms":9.0}"#,
+        ] {
+            assert_eq!(parse_event(line), Some(HostEvent::Other), "{line}");
+        }
+    }
+
+    #[test]
+    fn a_line_that_is_no_event_is_not_read() {
+        for line in [
+            "",
+            "Unhandled exception. System.InvalidOperationException",
+            r#"{"event":"update","stream":1,"kind":"partial","te"#,
+            r#"{"t_ms":1.0}"#,
+            r#"["event","hello"]"#,
+            // An update without its text, its stream or a known kind.
+            r#"{"event":"update","stream":1,"kind":"partial"}"#,
+            r#"{"event":"update","kind":"partial","text":"Heute"}"#,
+            r#"{"event":"update","stream":1,"kind":"guess","text":"Heute"}"#,
+        ] {
+            assert_eq!(parse_event(line), None, "{line:?}");
+        }
+    }
+
+    // The engine without its helper: it loads nothing, and after two tries
+    // it says so, so that no further dictation waits for it.
+
+    #[test]
+    fn without_its_program_the_engine_loads_nothing_and_gives_up_after_two_tries() {
+        let engine = HostEngine::new(PathBuf::from("/no/such/danywhere-live-host"), None);
+        let model = Path::new("/no/such/model.gguf");
+        assert!(!engine.load(model));
+        assert!(!engine.failing(), "one failed start may be chance");
+        assert!(engine
+            .begin_stream(&StreamRequest::default(), Box::new(|_| {}))
+            .is_none());
+        assert!(!engine.load(model));
+        assert!(engine.failing());
+    }
+
+    #[test]
+    fn letting_go_of_nothing_is_no_failure() {
+        let engine = HostEngine::new(PathBuf::from("/no/such/danywhere-live-host"), None);
+        engine.unload();
+        engine.unload();
+        assert!(!engine.failing());
+    }
+
+    /// The engine with a helper that is a shell script: what the real
+    /// processes do, without Sharplight or a model.
+    #[cfg(unix)]
+    mod with_a_process {
+        use super::super::*;
+        use std::os::unix::fs::PermissionsExt;
+        use std::time::Duration;
+
+        const MODEL: &str = "/models/preview.gguf";
+
+        /// A helper that runs `script` after its shebang.
+        fn helper(folder: &Path, script: &str) -> PathBuf {
+            let path = folder.join("danywhere-live-host");
+            std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            path
+        }
+
+        /// Waits until `done`, five seconds at most; whether it came.
+        fn wait_until(done: impl Fn() -> bool) -> bool {
+            let limit = Instant::now() + Duration::from_secs(5);
+            while !done() {
+                if Instant::now() > limit {
+                    return false;
+                }
+                thread::sleep(Duration::from_millis(5));
+            }
+            true
+        }
+
+        const HELLO: &str = r#"echo '{"event":"hello","protocol":1,"sharplight":"fake"}'"#;
+        const LOADED: &str = r#"echo '{"event":"loaded","provider":"cpu","device":"fake","load_ms":1,"prepare_ms":1,"live_ms":1,"footprint_mb":1}'"#;
+
+        /// The bytes of the load frame for [`MODEL`] and of a begin frame's
+        /// head: a script that reads so many has seen a stream begin.
+        fn until_a_stream_begins() -> usize {
+            encode_frame(TAG_LOAD, &load_payload(Path::new(MODEL))).len() + 5
+        }
+
+        #[test]
+        fn a_stream_gets_the_helpers_updates_and_none_after_it_ended() {
+            let folder = tempfile::tempdir().unwrap();
+            let script = format!(
+                "{HELLO}\n{LOADED}\nhead -c {} > /dev/null\n\
+                 echo '{{\"event\":\"update\",\"stream\":1,\"kind\":\"partial\",\"text\":\"Heute\"}}'\n\
+                 echo '{{\"event\":\"update\",\"stream\":1,\"kind\":\"final\",\"text\":\"Heute\"}}'\n\
+                 echo '{{\"event\":\"update\",\"stream\":7,\"kind\":\"final\",\"text\":\" fremd\"}}'\n\
+                 cat > /dev/null",
+                until_a_stream_begins()
+            );
+            let engine = HostEngine::new(helper(folder.path(), &script), None);
+            assert!(engine.load(Path::new(MODEL)));
+            let got = Arc::new(Mutex::new(Vec::new()));
+            let sink = {
+                let got = Arc::clone(&got);
+                Box::new(move |update: StreamUpdate| got.lock().unwrap().push(update))
+            };
+            let mut stream = engine
+                .begin_stream(&StreamRequest::default(), sink)
+                .expect("a stream begins in the running helper");
+            stream.feed(&[0.25; 512]);
+            assert!(
+                wait_until(|| got.lock().unwrap().len() == 2),
+                "got {:?}",
+                got.lock().unwrap()
+            );
+            // The update of stream 7 belongs to no stream of this engine.
+            assert_eq!(
+                *got.lock().unwrap(),
+                vec![
+                    StreamUpdate::Partial("Heute".to_string()),
+                    StreamUpdate::Final("Heute".to_string()),
+                ]
+            );
+            drop(stream);
+            assert!(!engine.failing());
+        }
+
+        #[test]
+        fn a_helper_that_ends_before_it_loaded_counts_as_a_failed_start() {
+            let folder = tempfile::tempdir().unwrap();
+            let engine = HostEngine::new(helper(folder.path(), &format!("{HELLO}\nexit 1")), None);
+            let model = Path::new(MODEL);
+            assert!(engine.load(model), "the process starts");
+            assert!(
+                wait_until(|| lock(&engine.health).failures == 1),
+                "its end before loading is one failure"
+            );
+            assert!(!engine.failing());
+            // The next dictation starts it again; it ends again.
+            assert!(engine.load(model));
+            assert!(wait_until(|| engine.failing()));
+        }
+
+        #[test]
+        fn a_helper_that_cannot_load_its_model_counts_once_and_is_replaced() {
+            let folder = tempfile::tempdir().unwrap();
+            let script = format!(
+                "{HELLO}\n\
+                 echo '{{\"event\":\"error\",\"request\":\"L\",\"message\":\"no provider loads the model\"}}'\n\
+                 cat > /dev/null"
+            );
+            let engine = HostEngine::new(helper(folder.path(), &script), None);
+            let model = Path::new(MODEL);
+            assert!(engine.load(model));
+            assert!(wait_until(|| lock(&engine.health).failures == 1));
+            assert_eq!(lock(&engine.host).started, 1);
+            // The broken process is replaced, and its end isn't counted a
+            // second time.
+            assert!(engine.load(model));
+            assert_eq!(lock(&engine.host).started, 2);
+            assert!(wait_until(|| engine.failing()));
+            assert_eq!(lock(&engine.health).failures, 2);
+        }
+
+        #[test]
+        fn a_helper_that_loads_clears_the_failures_before_it() {
+            let folder = tempfile::tempdir().unwrap();
+            let engine = HostEngine::new(
+                helper(
+                    folder.path(),
+                    &format!("{HELLO}\n{LOADED}\ncat > /dev/null"),
+                ),
+                None,
+            );
+            lock(&engine.health).failures = 1;
+            assert!(engine.load(Path::new(MODEL)));
+            assert!(wait_until(|| lock(&engine.health).failures == 0));
+            // Asked again for the same model, it keeps its process.
+            assert!(engine.load(Path::new(MODEL)));
+            assert_eq!(lock(&engine.host).started, 1);
+        }
+
+        #[test]
+        fn letting_the_model_go_ends_the_process_and_is_no_failure() {
+            let folder = tempfile::tempdir().unwrap();
+            // It never loads: ended by the engine itself, that is no failed
+            // start.
+            let engine = HostEngine::new(
+                helper(folder.path(), &format!("{HELLO}\ncat > /dev/null")),
+                None,
+            );
+            assert!(engine.load(Path::new(MODEL)));
+            engine.unload();
+            assert!(lock(&engine.host).running.is_none());
+            assert!(engine
+                .begin_stream(&StreamRequest::default(), Box::new(|_| {}))
+                .is_none());
+            thread::sleep(Duration::from_millis(100));
+            assert_eq!(lock(&engine.health).failures, 0);
+            // The next load starts a new process.
+            assert!(engine.load(Path::new(MODEL)));
+            assert_eq!(lock(&engine.host).started, 2);
+        }
+
+        #[test]
+        fn a_helper_that_speaks_another_protocol_is_not_used() {
+            let folder = tempfile::tempdir().unwrap();
+            let script = r#"echo '{"event":"hello","protocol":2,"sharplight":"later"}'
+cat > /dev/null"#;
+            let engine = HostEngine::new(helper(folder.path(), script), None);
+            assert!(engine.load(Path::new(MODEL)));
+            assert!(wait_until(|| lock(&engine.health).failures == 1));
+            assert!(engine.load(Path::new(MODEL)));
+            assert!(wait_until(|| engine.failing()));
+        }
+
+        #[test]
+        fn another_model_gets_a_process_of_its_own() {
+            let folder = tempfile::tempdir().unwrap();
+            let engine = HostEngine::new(
+                helper(
+                    folder.path(),
+                    &format!("{HELLO}\n{LOADED}\ncat > /dev/null"),
+                ),
+                None,
+            );
+            assert!(engine.load(Path::new(MODEL)));
+            assert!(engine.load(Path::new("/models/another.gguf")));
+            assert_eq!(lock(&engine.host).started, 2);
+            thread::sleep(Duration::from_millis(100));
+            assert!(!engine.failing(), "the first one was ended on purpose");
+        }
+    }
+}

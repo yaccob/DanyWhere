@@ -261,6 +261,14 @@
 .stext-cap .tentative {
   color: inherit;
 }
+/* DanyWhere: a source that confirms text while the recording runs (the
+   preview's model beside the speech model) gets its tentative text in the
+   secondary ink, so one sees what may still change. A model that confirms
+   only at the end sends everything as tentative: its text keeps the full
+   ink, as it always had. */
+.stext-cap p.confirming .tentative {
+  color: var(--s-muted);
+}
 .stext-cap .sloading {
   color: var(--s-muted);
 }

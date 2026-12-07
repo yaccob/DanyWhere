@@ -10,6 +10,7 @@ This guide covers how to set up the development environment and build DanyWhere 
 - [Bun](https://bun.sh/) package manager
 - [Tauri Prerequisites](https://tauri.app/start/prerequisites/)
 - Optional, only for the local post-processing model: the [.NET SDK](https://dotnet.microsoft.com/download) in the exact version `src-llm-host/global.json` names (see [The local model helper](#the-local-model-helper-src-llm-host))
+- Optional, only for the live preview beside any speech model: the same .NET SDK (`src-live-host/global.json`) and Sharplight packages that nuget.org doesn't have yet (see [The live preview's helper](#the-live-previews-helper-src-live-host))
 
 ### Platform-Specific Requirements
 
@@ -150,6 +151,72 @@ src-llm-host/build.sh --rid <rid> --out <dir> [--publish jit|aot] [--sign <ident
   ```
 
 - The CI does both in `.github/workflows/build.yml` (steps "Determine the danywhere-llm-host build", "Build danywhere-llm-host (Windows, Linux)" and "Build and sign danywhere-llm-host (macOS)"), with the SDK from `src-llm-host/global.json` through GitHub's setup-dotnet action.
+
+## The live preview's helper (`src-live-host/`)
+
+With the setting "Live Preview with Any Speech Model" (`live_preview_beside_model`, per profile, off out of the box), the Live overlay shows a dictation's words while the recording runs, whatever speech model writes the text that is inserted. The words come from a second helper program, `danywhere-live-host`: a .NET Native AOT program built on Sharplight that holds one streaming speech model, Nemotron Streaming 3.5 from the GGUF file the Models page downloads. It is a process of its own, apart from `danywhere-llm-host`: the preview must not wait behind a post-processing request, and it needs a newer Sharplight than that helper is pinned to.
+
+The app sends it binary frames on standard input (load a model, begin a stream, audio, drop the stream) and reads one JSON object per line from its standard output (confirmed and tentative text). The head of `src-live-host/Program.cs` documents the protocol. The helper ends when its standard input closes, so it never outlives the app.
+
+**Without the helper** DanyWhere builds and runs as usual: `bun run tauri dev` and `bun run tauri build` don't build it. The switch's row then says "Not possible on this computer.", and only a speech model that streams itself shows words while you talk.
+
+**No release workflow builds or packages it yet.** `.github/workflows/build.yml` doesn't know the helper, neither `src-tauri/tauri.windows.conf.json` nor `src-tauri/tauri.linux.conf.json` bundles a folder for it, and no step adds it to the macOS bundle. Until that exists, the preview runs only where you build the helper yourself and point the app at it, as below.
+
+**The app's side:**
+
+- `src-tauri/crates/danywhere-core/src/speech_engine.rs` - the port `SpeechEngine`: a speech engine in a process of its own (load a model, begin a stream, feed it, let the model go)
+- `src-tauri/crates/danywhere-core/src/live_preview.rs` - the preview's rules: which dictation gets its words from the helper (`preview_source`; the languages in `PREVIEW_LANGUAGES`, the model in `PREVIEW_MODEL_ID`) and why one doesn't (`PreviewUnavailable`, which the switch's row says)
+- `src-tauri/crates/danywhere-transcription/src/speech_host.rs` - the process adapter: starts the helper and speaks its protocol; `src-tauri/crates/danywhere-transcription/src/transcription/preview.rs` feeds it the recording
+- `src-tauri/src/app_managers.rs` - the wiring: finds the helper (`live_host_locations`) and says what this computer and this build have (`AppPreviewHost`)
+
+**What it needs:**
+
+- the .NET SDK in the version of `src-live-host/global.json`, exactly (`rollForward` is off)
+- the Sharplight packages in the version `src-live-host/sharplight.lock` names (`version`). No version on nuget.org has the streaming model's live recognition yet, so `src-live-host/DanyWhere.LiveHost.csproj` has no default and the build fails until you name one with `-p:SharplightVersion=<version>`. The lock file names the Sharplight commit, where Sharplight's own prerelease packages of that commit come from, and the SHA-256 of each of them: put those `.nupkg` files into a NuGet feed of your own, such as a folder, after comparing each with its checksum. Packages you pack from that commit yourself get the version `packed-version` instead, so nothing takes them for Sharplight's.
+- for Native AOT, what the other helper's build needs too (on Linux `clang` and the zlib headers)
+- a NuGet configuration outside the repository that adds this feed beside nuget.org and takes only the Sharplight packages from it:
+
+  ```xml
+  <?xml version="1.0" encoding="utf-8"?>
+  <configuration>
+    <packageSources>
+      <clear />
+      <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+      <add key="sharplight" value="/path/to/your/feed" />
+    </packageSources>
+    <packageSourceMapping>
+      <packageSource key="sharplight">
+        <package pattern="Sharplight" />
+        <package pattern="Sharplight.*" />
+      </packageSource>
+      <packageSource key="nuget.org">
+        <package pattern="*" />
+      </packageSource>
+    </packageSourceMapping>
+  </configuration>
+  ```
+
+**Building it** (there is no build script yet; Native AOT compiles only for the system it runs on, here a Mac with Apple silicon):
+
+```bash
+cd src-live-host   # so that the SDK of its global.json is used
+dotnet restore DanyWhere.LiveHost.csproj --configfile /path/to/nuget.config -r osx-arm64 \
+  -p:SharplightVersion=<version> -p:ArtifactsPath=/path/to/artifacts
+dotnet publish DanyWhere.LiveHost.csproj -c Release -r osx-arm64 --no-restore -o /path/to/helper \
+  -p:SharplightVersion=<version> -p:ArtifactsPath=/path/to/artifacts
+/path/to/helper/danywhere-live-host --info
+```
+
+- `-p:ArtifactsPath` keeps the build's intermediate files out of the checkout.
+- `--info` prints the Sharplight build and each provider's devices as one JSON line, without a model: a quick check that the helper runs here.
+- `danywhere-live-host --prepare --model <gguf>` loads the model, warms it up and exits. The first start with a new Sharplight or a new system compiles for a while; the app doesn't do that ahead of a dictation yet (`AppPreviewHost::prepared` always says yes), so the first dictation with the preview after that shows its words late.
+
+**How the app finds it**, first match wins (`src-tauri/src/app_managers.rs`, `live_host_locations`):
+
+1. the executable named by the environment variable `DANYWHERE_LIVE_HOST`, the way to try a helper you built: `DANYWHERE_LIVE_HOST=/path/to/helper/danywhere-live-host bun run tauri dev`
+2. `<resources>/danywhere-live-host/` inside the installed app, a folder of its own beside the other helper's: the two carry different Sharplight versions
+
+The log's line "Live preview: its helper is …" names the one it found. Then set the overlay to Live, download Nemotron Streaming 3.5 with the button in the setting's row under Advanced (the Models page downloads it too, but then switches to it), switch the setting on and dictate in German or English: for now the app asks the helper for these two languages only (`PREVIEW_LANGUAGES`). The app starts the helper with the first such dictation and gives it a Sharplight folder of its own, `sharplight-speech` in the app's data folder (`SHARPLIGHT_HOME`).
 
 ## Linux Install (from source)
 

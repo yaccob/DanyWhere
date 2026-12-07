@@ -126,6 +126,32 @@ pub fn change_long_form_chunking_setting(app: AppHandle, enabled: bool) -> Resul
     Ok(())
 }
 
+/// DanyWhere: why a dictation in `selected_language`, by a profile that
+/// names `spoken_languages`, gets no words from the preview's model beside
+/// its own (`live_preview`), for the row of the setting to say; `None` when
+/// it does. The languages are the ones of the page the row is on (the
+/// defaults or a profile), which need not be the ones in use.
+#[tauri::command]
+#[specta::specta]
+pub fn get_live_preview_unavailable(
+    app: AppHandle,
+    selected_language: String,
+    spoken_languages: Vec<String>,
+) -> Option<danywhere_core::live_preview::PreviewUnavailable> {
+    app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
+        .preview_unavailable(&selected_language, &spoken_languages)
+}
+
+/// DanyWhere: the id of the speech model that shows the words of the
+/// preview beside another model (`live_preview::PREVIEW_MODEL_ID`), so the
+/// row of the setting can offer its download without the frontend naming
+/// the model a second time.
+#[tauri::command]
+#[specta::specta]
+pub fn get_live_preview_model_id() -> String {
+    danywhere_core::live_preview::PREVIEW_MODEL_ID.to_string()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {

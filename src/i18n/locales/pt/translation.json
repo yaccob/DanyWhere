@@ -836,12 +836,21 @@
       "overlay": {
         "style": {
           "title": "Sobreposição",
-          "description": "Escolha a sobreposição de gravação: 'Nenhum' a oculta, 'Minimalista' mostra um indicador compacto, 'Ao vivo' mostra a transcrição em tempo real enquanto você fala (apenas modelos com suporte a streaming — procure o selo 'Streaming' no seletor de modelos). No Linux, recomenda-se 'Nenhum'.",
+          "description": "Escolha a sobreposição de gravação: 'Nenhum' a oculta, 'Minimalista' mostra um indicador compacto, 'Ao vivo' mostra a transcrição em tempo real enquanto você fala (com um modelo marcado com 'Prévia ao vivo', ou com qualquer modelo quando 'Prévia ao vivo com qualquer modelo' estiver ativada). No Linux, recomenda-se 'Nenhum'.",
           "options": {
             "none": "Nenhum",
             "minimal": "Minimalista",
             "live": "Ao vivo"
           }
+        },
+        "livePreview": {
+          "title": "Prévia ao vivo com qualquer modelo",
+          "description": "Mostra suas palavras na sobreposição 'Ao vivo' enquanto você fala, seja qual for o modelo escolhido. Um segundo modelo, Nemotron Streaming 3.5, escuta apenas para a prévia; o texto inserido continua vindo do seu modelo. Para ditados em alemão e inglês. Usa cerca de 1 GB de memória enquanto você dita.",
+          "needsModel": "Requer o modelo Nemotron Streaming 3.5. Baixá-lo aqui não altera o seu modelo.",
+          "download": "Baixar ({{size}})",
+          "preparing": "O DanyWhere está preparando a prévia para este computador. Até lá, a sobreposição não mostra palavras.",
+          "unavailable": "Não é possível neste computador.",
+          "otherLanguage": "Ainda não para o idioma escolhido aqui: por enquanto apenas alemão e inglês."
         },
         "position": {
           "title": "Posição da Sobreposição",
