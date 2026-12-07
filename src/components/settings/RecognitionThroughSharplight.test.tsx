@@ -38,6 +38,7 @@ const NAME = "Parakeet Ultra";
 const IN_SHARPLIGHT = `Sharplight has loaded the speech model ${NAME} and transcribes with it.`;
 const NEXT = `Sharplight loads the speech model ${NAME} the next time it is needed.`;
 const IN_WORKER = `transcribe.cpp has loaded the speech model ${NAME}. Sharplight takes it over the next time it is loaded.`;
+const IN_SERVER = `A DanyWhere server transcribes with the speech model ${NAME}. This computer has loaded none.`;
 const PREPARING = `DanyWhere is preparing Sharplight for the speech model ${NAME} on this computer. Until it is done, transcribe.cpp transcribes as before.`;
 const OTHER_MODEL = `Not yet for the speech model ${NAME}: transcribe.cpp transcribes with it as before.`;
 const NOT_HERE = "Not possible on this computer.";
@@ -51,6 +52,7 @@ const LINES = [
   IN_SHARPLIGHT,
   NEXT,
   IN_WORKER,
+  IN_SERVER,
   PREPARING,
   OTHER_MODEL,
   NOT_HERE,
@@ -173,9 +175,31 @@ describe("Transcribe with Sharplight, on the Debug page", () => {
     expect(shownLines()).toEqual([IN_SHARPLIGHT]);
   });
 
+  // A DanyWhere server set in the settings transcribes instead of this
+  // computer, which loads nothing meanwhile: what Sharplight would say of a
+  // load here is beside the point.
+  test("switched on, a DanyWhere server that holds the model is said before any other reason", async () => {
+    for (const answer of [
+      state(null, "server"),
+      state("not_prepared", "server"),
+      state("other_model", "server"),
+      state("not_this_computer", "server"),
+      state("no_helper", "server"),
+      state("failing", "server"),
+    ]) {
+      await backend(answer);
+      const { unmount } = await renderRow(true);
+      expect(shownLines()).toEqual([IN_SERVER]);
+      expect(theSwitch().disabled).toBe(false);
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+  });
+
   test("switched off, it only says what the switch does and asks once", async () => {
     for (const answer of [
       state(null, "worker"),
+      state(null, "server"),
       state("other_model", "worker"),
       state("not_prepared", "worker"),
       state("failing", "worker"),
@@ -286,6 +310,14 @@ describe("Transcribe with Sharplight, on the Debug page", () => {
     expect(rawTextIn()).toEqual([]);
     unmount();
 
+    // Nor does the row say a server transcribes with a model it can't name.
+    await backend(state(null, "server"), { listed: false });
+    const server = await renderRow(true);
+    expect(visibleText(theRow())).not.toContain("DanyWhere server");
+    expect(visibleText()).not.toContain(MODEL);
+    expect(rawTextIn()).toEqual([]);
+    server.unmount();
+
     // What needs no name is still said.
     await backend(state("not_this_computer"), { listed: false });
     await renderRow(true);
@@ -305,9 +337,17 @@ describe("Transcribe with Sharplight, on the Debug page", () => {
     unmount();
 
     await backend(state("not_prepared", "worker"));
-    await renderRow(true);
+    const preparing = await renderRow(true);
     expect(visibleText()).toContain(
       `DanyWhere bereitet Sharplight auf diesem Computer für das Sprachmodell ${NAME} vor. Bis dahin transkribiert transcribe.cpp wie bisher.`,
+    );
+    expect(rawTextIn()).toEqual([]);
+    preparing.unmount();
+
+    await backend(state(null, "server"));
+    await renderRow(true);
+    expect(visibleText()).toContain(
+      `Ein DanyWhere Server transkribiert mit dem Sprachmodell ${NAME}. Dieser Computer hat keines geladen.`,
     );
     expect(rawTextIn()).toEqual([]);
   });

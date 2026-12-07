@@ -117,8 +117,8 @@ describe("General: start, hold and end shortcuts", () => {
       "Second Start Shortcut",
       "When Held",
       "When Tapped",
-      // No key says any more whether it post-processes.
-      "Post-process",
+      // (A hold or end shortcut's row says "Post-process" again: with
+      // Always, as here, every one; EndKeysSettings.test.tsx.)
       "Taken only while post-processing is on",
     ]) {
       expect(readable).not.toContain(gone);

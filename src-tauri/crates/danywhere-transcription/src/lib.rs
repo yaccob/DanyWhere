@@ -22,6 +22,8 @@ pub mod language_detection;
 pub mod memory;
 pub mod model;
 pub mod model_capabilities;
+// DanyWhere: the app's session with a DanyWhere server, as a speech engine.
+pub mod server_client;
 // DanyWhere: the helper process `danywhere-live-host` as a speech engine.
 pub mod speech_host;
 pub mod speech_prepare;

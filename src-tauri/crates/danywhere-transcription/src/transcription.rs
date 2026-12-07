@@ -26,6 +26,7 @@ use danywhere_core::recognition::{Engine, SharplightRecognition};
 use danywhere_core::settings::{
     AppSettings, ChineseScript, ModelUnloadTimeout, SettingsFile, TranscribeAcceleratorSetting,
 };
+use danywhere_core::speech_server::ServerRecognition;
 use danywhere_core::surface::Surface;
 use log::{debug, error, info, warn};
 use serde::Serialize;
@@ -289,6 +290,11 @@ pub struct TranscriptionHost {
     /// dictation's model instead of the worker where the core's rule says
     /// so (`danywhere_core::recognition`); `None` where the app has none.
     pub recognition: Option<Arc<SharplightRecognition>>,
+    /// A DanyWhere server's recognition of whole recordings, which holds a
+    /// dictation's model instead of this computer where the settings name a
+    /// server that offers it (`danywhere_core::speech_server`); `None`
+    /// where the app has none.
+    pub server: Option<Arc<ServerRecognition>>,
 }
 
 #[derive(Clone)]
@@ -727,6 +733,7 @@ impl TranscriptionManager {
             match holder {
                 Engine::Worker => "the transcription worker",
                 Engine::Sharplight => "Sharplight",
+                Engine::Server => "a DanyWhere server",
             },
             backend,
             requested_device,
@@ -3018,6 +3025,7 @@ pub(crate) mod testing {
     use danywhere_core::recognition::SharplightRecognition;
     use danywhere_core::settings::testing::MemoryFile;
     use danywhere_core::settings::AppSettings;
+    use danywhere_core::speech_server::ServerRecognition;
     use danywhere_core::surface::testing::RecordingSurface;
     use std::path::Path;
     use std::sync::Arc;
@@ -3043,7 +3051,7 @@ pub(crate) mod testing {
         data: &Path,
         preview: Option<Arc<dyn PreviewEngine>>,
     ) -> (TranscriptionManager, Fakes) {
-        build(data, preview, None, MemoryFile::default())
+        build(data, preview, None, None, MemoryFile::default())
     }
 
     /// [`manager`] with `stored` as its settings and `recognition` as
@@ -3054,13 +3062,38 @@ pub(crate) mod testing {
         recognition: Arc<SharplightRecognition>,
     ) -> (TranscriptionManager, Fakes) {
         let stored = serde_json::to_value(stored).expect("settings as JSON");
-        build(data, None, Some(recognition), MemoryFile::holding(stored))
+        build(
+            data,
+            None,
+            Some(recognition),
+            None,
+            MemoryFile::holding(stored),
+        )
+    }
+
+    /// [`manager_with_recognition`] with `server` as a DanyWhere server's
+    /// recognition of whole recordings.
+    pub(crate) fn manager_with_server(
+        data: &Path,
+        stored: &AppSettings,
+        recognition: Arc<SharplightRecognition>,
+        server: Arc<ServerRecognition>,
+    ) -> (TranscriptionManager, Fakes) {
+        let stored = serde_json::to_value(stored).expect("settings as JSON");
+        build(
+            data,
+            None,
+            Some(recognition),
+            Some(server),
+            MemoryFile::holding(stored),
+        )
     }
 
     fn build(
         data: &Path,
         preview: Option<Arc<dyn PreviewEngine>>,
         recognition: Option<Arc<SharplightRecognition>>,
+        server: Option<Arc<ServerRecognition>>,
         settings: MemoryFile,
     ) -> (TranscriptionManager, Fakes) {
         let paths = AppPaths::new(
@@ -3092,6 +3125,7 @@ pub(crate) mod testing {
                 is_recording: Arc::new(|| false),
                 preview,
                 recognition,
+                server,
             },
         )
         .expect("a transcription manager without the app");

@@ -130,6 +130,13 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       t("errors.recordingNotSaved", { reason: detail ?? "" }),
     detailInExplanation: true,
   },
+  // DanyWhere: the DanyWhere server set in the settings didn't answer or
+  // couldn't run the recording, and this computer transcribed instead
+  // (src-tauri/crates/danywhere-core/src/speech_server.rs).
+  ServerDidNotTranscribe: {
+    title: "errors.serverDidNotTranscribeTitle",
+    explanation: (t) => t("errors.serverDidNotTranscribe"),
+  },
   // DanyWhere: the detail is the app that missed the dictation shortcut.
   AppMissedShortcut: {
     title: "errors.appMissedShortcutTitle",

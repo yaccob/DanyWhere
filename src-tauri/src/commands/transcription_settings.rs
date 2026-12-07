@@ -10,6 +10,7 @@ use crate::tray;
 use danywhere_core::events::CoreEvent;
 use danywhere_core::settings;
 use danywhere_core::settings::{ChineseScript, LanguageDetectionMode, VadBackend};
+use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState, Target};
 
 #[tauri::command]
 #[specta::specta]
@@ -282,6 +283,63 @@ pub fn get_recognition_state(
     let selected = crate::settings_store::get_settings(&app).selected_model;
     app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
         .recognition_state(&selected)
+}
+
+/// DanyWhere: tells the app's link the server the settings name now
+/// (`danywhere_transcription::server_client`), and has the model in use
+/// loaded again at its next use, by whoever holds it then: the server, or
+/// this computer once none is set.
+fn apply_server_settings(app: &AppHandle) {
+    let stored = crate::settings_store::get_settings(app);
+    if let Some(server) = app.try_state::<ServerClient>() {
+        server.set_target(Target::from_settings(
+            &stored.server_address,
+            stored.server_access_key.expose(),
+        ));
+    }
+    app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
+        .reload_model_on_next_use();
+}
+
+/// DanyWhere: the address of the DanyWhere server the app holds a session
+/// with (`danywhere_core::speech_server`), the application's, on the Debug
+/// page; empty, as it comes: none, and nothing changes. The link dials the
+/// new address at once, and the model in use is loaded again at its next
+/// use, by whoever holds it then.
+#[tauri::command]
+#[specta::specta]
+pub fn change_server_address_setting(app: AppHandle, address: String) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.server_address = address.trim().to_string();
+        Ok(())
+    })?;
+    apply_server_settings(&app);
+    Ok(())
+}
+
+/// DanyWhere: the app's access key for that server; the link dials again
+/// with it at once.
+#[tauri::command]
+#[specta::specta]
+pub fn change_server_access_key_setting(app: AppHandle, key: String) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.server_access_key = settings::Secret::new(key.trim());
+        Ok(())
+    })?;
+    apply_server_settings(&app);
+    Ok(())
+}
+
+/// DanyWhere: what the row of those settings says: where the link to the
+/// server stands and what the server offers.
+#[tauri::command]
+#[specta::specta]
+pub fn get_server_state(app: AppHandle) -> ServerState {
+    match app.try_state::<ServerClient>() {
+        Some(server) => server.settings_state(),
+        // A run without a window has no link.
+        None => ServerState::of(&LinkState::Off),
+    }
 }
 
 /// Return which accelerators and GPU devices are available for this build.

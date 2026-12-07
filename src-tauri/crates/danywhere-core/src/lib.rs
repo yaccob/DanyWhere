@@ -99,6 +99,7 @@ pub mod reply_check;
 pub mod runtime;
 pub mod selected_model;
 pub mod send_context;
+pub mod server_protocol;
 pub mod setting_choices;
 pub mod setting_classes;
 pub mod settings;
@@ -108,6 +109,9 @@ pub mod sound_queue;
 pub mod sound_type;
 // DanyWhere: a speech engine in a process of its own, as a port.
 pub mod speech_engine;
+// DanyWhere: a DanyWhere server as the app uses it, and the way back from
+// it to this computer.
+pub mod speech_server;
 pub mod start_keys;
 pub mod surface;
 pub mod test_audio;

@@ -270,6 +270,15 @@ pub struct AppSettings {
     /// fails. Off, as it comes: every model runs in the worker.
     #[serde(default)]
     pub recognition_through_sharplight: bool,
+    /// DanyWhere: the address of the DanyWhere server that recognizes speech
+    /// instead of this computer where it offers the models (`speech_server`):
+    /// `ws://host:port` or `wss://host:port`. Empty, as it comes: no server,
+    /// and nothing changes.
+    #[serde(default)]
+    pub server_address: String,
+    /// DanyWhere: the app's access key for that server (`speech_server`).
+    #[serde(default)]
+    pub server_access_key: Secret,
     #[serde(default)]
     pub extra_recording_buffer_ms: u64,
     #[serde(default = "default_vad_enabled")]

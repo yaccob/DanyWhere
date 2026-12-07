@@ -23,10 +23,12 @@ use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{Computer, RecognitionHost, SharplightRecognition};
 use danywhere_core::settings::{AppSettings, SettingsFile};
+use danywhere_core::speech_server::{PreviewThroughServer, ServerRecognition};
 use danywhere_core::surface::Surface;
 use danywhere_core::test_audio::TestAudio;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
+use danywhere_transcription::server_client::{ServerClient, TcpDial};
 use danywhere_transcription::speech_host::HostEngine;
 use danywhere_transcription::speech_prepare::{Background, HelperJob, Item, Place, Timing};
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
@@ -114,6 +116,10 @@ pub fn transcription_host(
         // model (no helper in this build, not prepared, …); nothing starts
         // before a model the rule names is loaded with the setting on.
         recognition: Some(sharplight_recognition(speech)),
+        // The windowed app adds its link to a DanyWhere server
+        // ([`server_recognition`]); a run without a window is this
+        // computer's.
+        server: None,
     }
 }
 
@@ -448,15 +454,20 @@ impl LivePreviewPreparation {
 /// why it can't run (no helper in this build, the model not downloaded, …);
 /// nothing starts before a dictation with the setting on. With it comes the
 /// helper's background preparation, which the app starts later.
+///
+/// A DanyWhere server that offers the preview's model shows the words
+/// instead (`server`, `danywhere_core::speech_server`), and this computer's
+/// helper wherever it doesn't; without a server set nothing changes.
 pub fn live_preview(
     speech: &SpeechHelper,
     models: &Arc<ModelManager>,
+    server: &ServerClient,
 ) -> (Arc<dyn PreviewEngine>, LivePreviewPreparation) {
     let engine = Arc::new(HostEngine::new(
         speech.helper.clone().unwrap_or_default(),
         speech.home.clone(),
     ));
-    let preview = Arc::new(ModelPreview::new(
+    let preview: Arc<dyn PreviewEngine> = Arc::new(ModelPreview::new(
         engine,
         Arc::new(AppPreviewHost {
             runs_here: speech.runs_here,
@@ -466,12 +477,39 @@ pub fn live_preview(
             background: Arc::clone(&speech.background),
         }),
     ));
+    let preview: Arc<dyn PreviewEngine> = match danywhere_core::speech_server::preview_model() {
+        Some(model) => Arc::new(PreviewThroughServer::new(
+            Arc::new(server.streams(model)),
+            Arc::new(server.clone()),
+            preview,
+        )),
+        // The catalog always has the preview's model.
+        None => preview,
+    };
     let preparation = LivePreviewPreparation {
         place: speech.place.clone(),
         models: Arc::clone(models),
         background: Arc::clone(&speech.background),
     };
     (preview, preparation)
+}
+
+/// The app's link to a DanyWhere server
+/// (`danywhere_transcription::server_client`), on this computer's network.
+/// It dials nothing until the settings name a server.
+pub fn server_client() -> ServerClient {
+    ServerClient::start(Arc::new(TcpDial))
+}
+
+/// A DanyWhere server's recognition of whole recordings
+/// (`danywhere_core::speech_server`): the server behind `server` holds a
+/// dictation's model where it offers it, and this computer loads nothing
+/// meanwhile. Always there; without a server set it takes no model.
+pub fn server_recognition(server: &ServerClient) -> Arc<ServerRecognition> {
+    Arc::new(ServerRecognition::new(
+        Arc::new(server.runs()),
+        Arc::new(server.clone()),
+    ))
 }
 
 /// The background jobs' host in the app: its History and transcription,

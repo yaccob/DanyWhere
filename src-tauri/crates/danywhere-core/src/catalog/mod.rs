@@ -470,6 +470,23 @@ pub fn app_model_id(catalog_id: &str) -> Option<&'static str> {
         .map(|(app_id, _)| app_id.as_str())
 }
 
+/// DanyWhere: the catalog's own id of the model whose default file is named
+/// `file_name` (the name alone, without a folder): how a DanyWhere server
+/// knows a model the app holds as a file. `None` for a name that is no
+/// model's default file, or more than one model's.
+pub fn catalog_id_of_file(file_name: &str) -> Option<&'static str> {
+    if file_name.is_empty() {
+        return None;
+    }
+    let mut named = MODELS_BY_APP_ID
+        .iter()
+        .filter(|(app_id, _)| app_id.rsplit('/').next() == Some(file_name))
+        .map(|(_, model)| model.id.as_str());
+    let model = named.next()?;
+    // Two models with a file of this name: it names neither.
+    named.next().is_none().then_some(model)
+}
+
 /// DanyWhere: the architecture (`parakeet`, `whisper`) of the catalog's
 /// model `catalog_id`, as the engine reports it for the loaded model.
 pub fn architecture(catalog_id: &str) -> Option<&'static str> {
@@ -802,6 +819,38 @@ mod tests {
         assert_eq!(catalog_id("parakeet-ultra-Q8_0"), None);
         assert_eq!(catalog_id(""), None);
         assert_eq!(architecture("a-model-of-my-own"), None);
+    }
+
+    #[test]
+    fn a_models_default_file_names_the_model() {
+        assert_eq!(
+            catalog_id_of_file("parakeet-ultra-Q8_0.gguf"),
+            Some("parakeet-ultra")
+        );
+        // For every model on offer whose file name is its own.
+        for descriptor in CATALOG.iter() {
+            let file = descriptor.id.rsplit('/').next().unwrap_or_default();
+            let shared = CATALOG
+                .iter()
+                .filter(|other| other.id.rsplit('/').next() == Some(file))
+                .count()
+                > 1;
+            if !shared {
+                assert_eq!(
+                    catalog_id_of_file(file),
+                    Some(catalog_id_of(descriptor)),
+                    "{file}"
+                );
+            }
+        }
+        // Another file of the model, a file of the user's, a path.
+        assert_eq!(catalog_id_of_file("parakeet-ultra-F32.gguf"), None);
+        assert_eq!(catalog_id_of_file("my-own-model.gguf"), None);
+        assert_eq!(
+            catalog_id_of_file("handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf"),
+            None
+        );
+        assert_eq!(catalog_id_of_file(""), None);
     }
 
     #[test]

@@ -15,6 +15,7 @@ import {
   canRemove,
   endKeyErrorKey,
   endKeyName,
+  endKeyPostProcesses,
   nameToStore,
   newEndKey,
   postProcessBox,
@@ -281,6 +282,24 @@ cases.push([
     assert.equal(postProcessingOn({}), false, "not known: never");
   },
 ]);
+// What an end or hold shortcut's row marks (user, 2026-12-06): whether a
+// dictation that ends with it is post-processed without an instruction
+// shortcut, which the level's mode makes of its box.
+cases.push([
+  "an end post-processes by itself with its box under On Request, always under Always, never under Never",
+  () => {
+    const ticked = { post_processes: true };
+    const plain = { post_processes: false };
+    assert.equal(endKeyPostProcesses("with_instruction_key", ticked), true);
+    assert.equal(endKeyPostProcesses("with_instruction_key", plain), false);
+    assert.equal(endKeyPostProcesses("always", ticked), true);
+    assert.equal(endKeyPostProcesses("always", plain), true);
+    assert.equal(endKeyPostProcesses("never", ticked), false);
+    assert.equal(endKeyPostProcesses("never", plain), false);
+    assert.equal(endKeyPostProcesses(null, ticked), false, "not known: never");
+    assert.equal(endKeyPostProcesses(undefined, ticked), false);
+  },
+]);
 cases.push([
   "the end shortcuts' texts name the box Post-process and when context counts",
   () => {
@@ -296,14 +315,14 @@ cases.push([
     );
     assert.equal(t("settings.endKeys.postProcess"), "Post-process");
     assert.equal(tDe("settings.endKeys.postProcess"), "Nachbearbeiten");
-    assert.equal(
-      t("settings.endKeys.wordsPostProcessed", { words: "Space" }),
-      "Space, post-processed",
-    );
-    assert.equal(
-      tDe("settings.endKeys.wordsPostProcessed", { words: "Leerzeichen" }),
-      "Leerzeichen, nachbearbeitet",
-    );
+    // The row has a mark "Post-process" instead of ", post-processed" in
+    // the words under the name (user, 2026-12-06).
+    for (const tree of [en, de]) {
+      assert.equal(
+        lookup(tree as Tree, "settings.endKeys.wordsPostProcessed"),
+        undefined,
+      );
+    }
     // The text selected at the start goes along with the same switch
     // (user, 2026-11-29).
     assert.equal(

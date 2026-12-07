@@ -6,7 +6,7 @@
 // shortcut has the box "Post-process" again, as an end shortcut does, and
 // its delete button sits in its row (question 3).
 import { describe, expect, test } from "bun:test";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import type { EndKey } from "@/bindings";
 import { GeneralSettings } from "@/components/settings/general/GeneralSettings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
@@ -253,6 +253,48 @@ describe("Hold Shortcuts: values", () => {
     expect(visibleText(holdCard())).toContain(
       "Post Processing is set to Never here, so nothing goes to a provider.",
     );
+  });
+
+  // The row says it too (user, 2026-12-06: it showed only Context, though
+  // context counts only with post-processing): "Post-process" above
+  // "Context", as in an end shortcut's row.
+  test("a hold shortcut that post-processes says so in its row, above Context", async () => {
+    await renderGeneral({
+      defaults: {
+        hold_keys: [
+          DIRECT,
+          { ...POST, post_processes: true, send_context: true },
+        ],
+      },
+    });
+    const marks = (name: string) =>
+      Array.from(
+        (
+          within(holdCard())
+            .getByRole("button", { name, expanded: false })
+            .closest("li") as HTMLElement
+        ).querySelectorAll("[data-mark]"),
+      ).map((mark) => mark.textContent);
+
+    expect(marks("⌃⇧ Space held")).toEqual(["Post-process", "Context"]);
+    expect(marks("⌃ Space held")).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("with Always every hold shortcut's row says Post-process, with Never none", async () => {
+    for (const [mode, marked] of [
+      ["always", ["Post-process"]],
+      ["never", []],
+    ] as const) {
+      await renderGeneral({ defaults: { post_process_mode: mode } });
+      const rows = Array.from(holdCard().querySelectorAll("li")).map((row) =>
+        Array.from(row.querySelectorAll("[data-mark]")).map(
+          (mark) => mark.textContent,
+        ),
+      );
+      expect(rows).toEqual([[...marked], [...marked]]);
+      cleanup();
+    }
   });
 
   test("Send Context is usable on each and stored with the list", async () => {
