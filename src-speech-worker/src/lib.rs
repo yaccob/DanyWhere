@@ -6,8 +6,9 @@
 //! input, events as JSON lines on its standard output. So what starts that
 //! helper, the app (`danywhere_transcription::speech_host`) and the
 //! DanyWhere server, can start this program in its place, for the live
-//! preview and for whole recordings. Nothing does yet: it is a trial, and
-//! no package holds it.
+//! preview and for whole recordings. The app does where its setting
+//! `speech_worker_in_rust` asks for it (`danywhere_core::speech_program`);
+//! the worker is a trial, and no package holds it.
 //!
 //! - [`protocol`] reads the frames and writes the events; [`serve`] is what
 //!   the worker does with them, against the port [`engine`]. Neither names

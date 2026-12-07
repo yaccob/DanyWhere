@@ -1,6 +1,7 @@
 # danywhere-speech-worker: a speech model in a process of its own, on Sharplight's C API through Sharplight's Rust
 # bindings. It speaks the protocol of the helper danywhere-live-host (src-live-host/Program.cs), so whatever starts
-# that helper can start this program in its place. A trial: nothing in the app starts it yet, and no package holds it.
+# that helper can start this program in its place. A trial: the app starts it only where its setting
+# speech_worker_in_rust asks for it, and no package holds it.
 [package]
 name = "danywhere-speech-worker"
 version = "0.1.0"
