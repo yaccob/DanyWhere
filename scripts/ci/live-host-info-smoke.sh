@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Smoke test of danywhere-live-host as a package carries it, on the machine it runs on: the helper of the live preview
 # starts from its folder, names the Sharplight build it was compiled with and lists the devices of each provider. No
-# model is loaded or downloaded. The Linux package audit in .github/workflows/build.yml runs it for every package; the
-# Windows audit there has the same checks in PowerShell.
+# model is loaded or downloaded. The Linux package audit in .github/workflows/build.yml runs it for every package and
+# the macOS audit (scripts/ci/macos-helper-audit.sh) for the app bundle; the Windows audit there has the same checks in
+# PowerShell.
 #
 #   live-host-info-smoke.sh <the helper's folder> [<label>]
 #
@@ -11,7 +12,7 @@
 #     helper's own, apart from danywhere-llm-host's, whose library of the same name belongs to another Sharplight;
 #   - `--info`: exit 0 within the time limit, exactly one JSON line with the event "info", a protocol number, the
 #     Sharplight build of the commit src-live-host/sharplight.lock pins, and at least one CPU device. The GPU provider
-#     (Vulkan) may have no device: a CI runner has no graphics card.
+#     (Vulkan on Linux, Metal on macOS) may have no device: a CI runner has no graphics card.
 # The JSON line and the files' sizes go to the log, so that the CI log shows what each package holds.
 set -euo pipefail
 
@@ -25,8 +26,25 @@ helper="$dir/danywhere-live-host"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 commit=$(awk '$1 == "commit" { print $2 }' "$root/src-live-host/sharplight.lock")
 
-# A hanging device enumeration must not block the job.
+# What differs between the systems: the shader compiler library's name and the GPU provider.
+if [ "$(uname -s)" = Darwin ]; then
+  slang='libslang-compiler.dylib'
+  gpu=metal
+else
+  slang='libslang-compiler.so*'
+  gpu=vulkan
+fi
+
+# A hanging device enumeration must not block the job. macOS has no `timeout`: there perl sets an alarm and becomes
+# the helper, which the alarm then ends (exit 142).
 hard_limit=120
+if command -v timeout > /dev/null 2>&1; then
+  limited=(timeout "$hard_limit")
+  timed_out=124
+else
+  limited=(perl -e 'alarm shift; exec @ARGV or exit 127' "$hard_limit")
+  timed_out=142
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -46,7 +64,9 @@ fail() {
 }
 
 [ -x "$helper" ] || fail "$helper is missing or not executable"
-compgen -G "$dir/libslang-compiler.so*" > /dev/null || fail "no libslang-compiler.so beside the helper"
+# Unquoted on purpose: $slang is a pattern.
+# shellcheck disable=SC2086
+compgen -G "$dir"/$slang > /dev/null || fail "no $slang beside the helper"
 
 total=0
 while IFS= read -r file; do
@@ -57,8 +77,10 @@ done < <(find "$dir" -type f | LC_ALL=C sort)
 echo "${label} danywhere-live-host: $total bytes in all"
 
 # The other helper's shader compiler library has the same name. The log says whether it is the same file too: if it
-# is, a package could carry it once.
-for library in "$dir"/libslang-compiler.so*; do
+# is, a package could carry it once. (On macOS each helper's copy carries its own signature, so the two differ there
+# even when they came from the same package.)
+# shellcheck disable=SC2086
+for library in "$dir"/$slang; do
   other="$dir/../danywhere-llm-host/$(basename "$library")"
   [ -f "$other" ] || continue
   if cmp -s "$library" "$other"; then same="is the same file as"; else same="differs from"; fi
@@ -67,20 +89,20 @@ done
 
 start=$(date +%s)
 set +e
-timeout "$hard_limit" "$helper" --info > "$work/out" 2> "$work/err"
+"${limited[@]}" "$helper" --info > "$work/out" 2> "$work/err"
 code=$?
 set -e
 seconds=$(($(date +%s) - start))
-[ "$code" -ne 124 ] || fail "--info gave no answer within ${hard_limit} s"
+[ "$code" -ne "$timed_out" ] || fail "--info gave no answer within ${hard_limit} s"
 [ "$code" -eq 0 ] || fail "--info exited ${code}"
 echo "${label} danywhere-live-host --info: exit 0 in ${seconds} s"
 cat "$work/out"
 
-if ! python3 - "$work/out" "${commit:0:10}" << 'PY'; then
+if ! python3 - "$work/out" "${commit:0:10}" "$gpu" << 'PY'; then
 import json
 import sys
 
-out_path, commit = sys.argv[1], sys.argv[2]
+out_path, commit, gpu = sys.argv[1], sys.argv[2], sys.argv[3]
 lines = [line for line in open(out_path, encoding="utf-8").read().splitlines() if line.strip()]
 if len(lines) != 1:
     print(f"expected exactly one line on stdout, got {len(lines)}")
@@ -111,14 +133,14 @@ expect(
     f"providers.cpu names no device: {cpu!r}",
 )
 expect(
-    any(key in (providers or {}) for key in ("vulkan", "vulkan_error")),
-    "providers says nothing about Vulkan, the GPU provider on Linux",
+    any(key in (providers or {}) for key in (gpu, gpu + "_error")),
+    f"providers says nothing about {gpu}, the GPU provider on this system",
 )
 if problems:
     for problem in problems:
         print(f"- {problem}")
     sys.exit(1)
-print(f"protocol {protocol}, Sharplight {sharplight}, CPU devices {len(cpu)}, Vulkan: {providers.get('vulkan', providers.get('vulkan_error'))!r}")
+print(f"protocol {protocol}, Sharplight {sharplight}, CPU devices {len(cpu)}, {gpu}: {providers.get(gpu, providers.get(gpu + '_error'))!r}")
 PY
   fail "--info's answer is not what the app expects"
 fi

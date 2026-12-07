@@ -276,12 +276,11 @@ jobs:
 
       # danywhere-live-host, the Sharplight helper of the live preview beside
       # the model (src-live-host/; a checkout without it builds as before).
-      # Native AOT, so each platform builds its own, as above. Windows and
-      # Linux only: the macOS packages get theirs from the local release
-      # build, not here yet. It is built against the Sharplight state
-      # src-live-host/sharplight.lock pins, which no version on nuget.org has:
-      # the commit the helper must name in its --info, and the version of the
-      # packages scripts/ci/sharplight-feed.sh fetches.
+      # Native AOT, so each platform builds its own, as above; Intel Macs get
+      # none, as with danywhere-llm-host. It is built against the Sharplight
+      # state src-live-host/sharplight.lock pins, which no version on
+      # nuget.org has: the commit the helper must name in its --info, and the
+      # version of the packages scripts/ci/sharplight-feed.sh fetches.
       - name: Determine the danywhere-live-host build
         id: live-host
         shell: bash
@@ -294,6 +293,7 @@ jobs:
           commit=""
           if [ -f src-live-host/DanyWhere.LiveHost.csproj ] && [ -f src-live-host/sharplight.lock ]; then
             case "$TARGET" in
+              aarch64-apple-darwin) rid=osx-arm64 ;;
               x86_64-pc-windows-msvc) rid=win-x64 ;;
               aarch64-pc-windows-msvc) rid=win-arm64 ;;
               x86_64-unknown-linux-gnu) rid=linux-x64 ;;
@@ -368,7 +368,7 @@ jobs:
       # the Linux pre-build below, so that cargo sees the staged folder. The
       # script starts the helper once with --info.
       - name: Build danywhere-live-host (Windows, Linux)
-        if: steps.live-host.outputs.rid != ''
+        if: steps.live-host.outputs.rid != '' && runner.os != 'macOS'
         shell: bash
         env:
           RID: ${{ steps.live-host.outputs.rid }}
@@ -428,6 +428,42 @@ jobs:
           config="$RUNNER_TEMP/llm-host.macos.conf.json"
           printf '{"bundle":{"macOS":{"files":{"Resources/danywhere-llm-host":"%s"}}}}\n' "$out" > "$config"
           echo "LLM_HOST_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
+
+      # macOS: into Contents/Resources/danywhere-live-host/, a folder of its
+      # own beside danywhere-llm-host's, through a --config of its own (Tauri
+      # merges the two, key by key). Signed like that helper and for the same
+      # reason, after "verify certificate": the libraries first and the
+      # executable last, under the identifier <app id>.live-host; with the
+      # Developer ID, the hardened runtime and a timestamp when this build
+      # signs, else ad hoc. No entitlements: it is a Native AOT program. The
+      # script starts the signed helper once with --info.
+      - name: Build and sign danywhere-live-host (macOS)
+        if: steps.live-host.outputs.rid != '' && runner.os == 'macOS'
+        shell: bash
+        env:
+          RID: ${{ steps.live-host.outputs.rid }}
+          SHARPLIGHT_VERSION: ${{ steps.live-host.outputs.sharplight }}
+          SIGN: ${{ inputs.sign-binaries }}
+          DOTNET_NOLOGO: "1"
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/danywhere-live-host"
+          app_id=$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | head -n 1 | cut -d'"' -f4)
+          export SIGN_IDENTIFIER="$app_id.live-host"
+          if [ "$SIGN" = true ]; then
+            if [ -z "${CERT_ID:-}" ]; then
+              echo "A build that signs, but \"verify certificate\" set no CERT_ID" >&2
+              exit 1
+            fi
+            export SIGN_IDENTITY="$CERT_ID" SIGN_HARDENED=1
+          else
+            export SIGN_IDENTITY=-
+          fi
+          bash scripts/ci/build-live-host.sh "$RID" "$RUNNER_TEMP/sharplight-feed" "$SHARPLIGHT_VERSION" "$out"
+          config="$RUNNER_TEMP/live-host.macos.conf.json"
+          printf '{"bundle":{"macOS":{"files":{"Resources/danywhere-live-host":"%s"}}}}\n' "$out" > "$config"
+          echo "LIVE_HOST_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
 
       - name: Patch asset name pattern
         id: patch-release-name
@@ -682,7 +718,7 @@ jobs:
         # job's last step, "Upload to the release", once every check below
         # has passed (review finding 16).
         with:
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
 
       # Ad hoc signed (signingIdentity "-" in tauri.conf.json), not notarized,
       # no updater artifacts; never uploads to a release.
@@ -692,7 +728,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
 
       # All AppImage filtering happens inside linuxdeploy above, before Tauri
       # signs the AppImage; this verifies the exact artifact Tauri signed and
@@ -727,6 +763,39 @@ jobs:
               exit 1
             fi
           )
+
+      # The Sharplight helpers inside the app this build made, as the Linux and
+      # Windows audits below check theirs: each helper the build put in lies in
+      # its own folder under Contents/Resources/, every Mach-O file in it has
+      # a valid signature (from the Developer ID, hardened and with a
+      # timestamp when this build signs, else ad hoc), the app's own signature
+      # holds around them, and each starts from the bundle; danywhere-live-host
+      # names the Sharplight build src-live-host/sharplight.lock pins. An
+      # Intel Mac's app must hold neither. Both helpers are checked because
+      # each comes in through a --config of its own: one must not push the
+      # other out.
+      - name: Audit macOS bundle helpers
+        if: contains(inputs.platform, 'macos')
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+          PROFILE: ${{ steps.build-profile.outputs.profile }}
+          LLM_HOST: ${{ steps.llm-host.outputs.rid != '' }}
+          LIVE_HOST: ${{ steps.live-host.outputs.rid != '' }}
+          SIGN: ${{ inputs.sign-binaries }}
+        run: |
+          set -euo pipefail
+          app=$(find "src-tauri/target/$TARGET/$PROFILE/bundle/macos" -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$app" ]; then
+            echo "ERROR: no app bundle in src-tauri/target/$TARGET/$PROFILE/bundle/macos" >&2
+            exit 1
+          fi
+          app_id=$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | head -n 1 | cut -d'"' -f4)
+          if [ "$SIGN" = true ]; then
+            bash scripts/ci/macos-helper-audit.sh "$app" "$app_id" "${CERT_ID:?a build that signs has no CERT_ID}"
+          else
+            bash scripts/ci/macos-helper-audit.sh "$app" "$app_id"
+          fi
 
       - name: Upload artifacts (macOS)
         if: inputs.upload-artifacts && contains(inputs.platform, 'macos')
@@ -1396,4 +1465,4 @@ jobs:
           releaseName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}
           releaseId: ${{ inputs.release-id }}
           assetNamePattern: ${{ steps.patch-release-name.outputs.platform }}
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
