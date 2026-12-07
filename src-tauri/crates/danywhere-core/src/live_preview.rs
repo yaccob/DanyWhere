@@ -69,12 +69,15 @@ pub fn preview_source(
     selected_language: &str,
     ready: bool,
 ) -> PreviewSource {
-    // Stub: every dictation as before the setting.
-    let _ = (beside_model, overlay_style, selected_language, ready);
     if model_streams {
-        PreviewSource::OwnModel
-    } else {
-        PreviewSource::None
+        return PreviewSource::OwnModel;
+    }
+    if !beside_model || overlay_style != OverlayStyle::Live || !ready {
+        return PreviewSource::None;
+    }
+    match preview_language(selected_language) {
+        Some(language) => PreviewSource::BesideModel { language },
+        None => PreviewSource::None,
     }
 }
 
@@ -215,17 +218,30 @@ impl ModelPreview {
 
 impl PreviewEngine for ModelPreview {
     fn ready(&self) -> Result<(), PreviewUnavailable> {
-        // Stub.
-        Ok(())
+        self.usable_model().map(|_| ())
     }
 
-    fn begin(&self, _language: &str, _text: PreviewSink) -> Option<Box<dyn PreviewStream>> {
-        // Stub.
-        None
+    fn begin(&self, language: &str, text: PreviewSink) -> Option<Box<dyn PreviewStream>> {
+        let model = self.usable_model().ok()?;
+        if !self.engine.load(&model) {
+            return None;
+        }
+        let shown = Mutex::new(PreviewText::default());
+        let stream = self.engine.begin_stream(
+            &StreamRequest {
+                language: Some(language.to_string()),
+            },
+            Box::new(move |update| {
+                let mut shown = shown.lock().unwrap_or_else(PoisonError::into_inner);
+                shown.apply(update);
+                text(shown.committed.as_str(), shown.tentative.as_str());
+            }),
+        )?;
+        Some(Box::new(ModelStream(stream)))
     }
 
     fn unload(&self) {
-        // Stub.
+        self.engine.unload();
     }
 }
 

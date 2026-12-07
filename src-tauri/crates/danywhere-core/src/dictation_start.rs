@@ -147,9 +147,9 @@ pub struct StartPlan {
 }
 
 impl StartPlan {
-    /// The plan of a dictation whose words a preview engine of its own
-    /// shows beside its model ([`StartModel::previews_beside_model`], a
-    /// trial: `live_preview`).
+    /// The plan of a dictation whose words the preview's model shows
+    /// beside its own ([`StartModel::previews_beside_model`],
+    /// `live_preview`).
     /// The worker runs to feed the preview, even when the model has
     /// nothing to decode while the recording runs, and the overlay is the
     /// live one (the engine previews only dictations that have it). The
@@ -214,9 +214,8 @@ pub fn plan_start(
     }
 }
 
-/// DanyWhere: `plan`, with a preview beside the model when a preview engine
-/// of its own shows the words of a dictation with `settings` (a trial:
-/// `live_preview`).
+/// DanyWhere: `plan`, with a preview beside the model when the preview's
+/// model shows the words of a dictation with `settings` (`live_preview`).
 fn with_preview(plan: StartPlan, model: &dyn StartModel, settings: &AppSettings) -> StartPlan {
     if model.previews_beside_model(settings) {
         plan.with_preview_beside_model()
@@ -281,9 +280,10 @@ pub trait StartModel {
     fn files(&self, model: &str) -> Result<(), String>;
     /// Whether `model` says it streams; unknown counts as not.
     fn streams(&self, model: &str) -> bool;
-    /// Whether a preview engine of its own shows this dictation's words
-    /// beside its model (a trial: `live_preview`); `settings` are the
-    /// dictation's. No such engine unless the app has one.
+    /// Whether the preview's model shows this dictation's words beside its
+    /// model (`live_preview`); `settings` are the dictation's. `false`
+    /// whenever it can't run now: the dictation is then planned as without
+    /// its setting. No preview unless the app has one.
     fn previews_beside_model(&self, _settings: &AppSettings) -> bool {
         false
     }
@@ -887,8 +887,8 @@ mod tests {
         assert_eq!(plan(&settings, START, true).overlay, StartOverlay::Hidden);
     }
 
-    /// A trial (`live_preview`): a preview engine of its own shows the
-    /// words of a dictation whose model doesn't stream.
+    /// `live_preview`: the preview's model shows the words of a dictation
+    /// whose model doesn't stream.
     #[test]
     fn a_preview_beside_the_model_shows_the_live_overlay_and_starts_the_worker() {
         let plain = plan(&settings(), START, false);

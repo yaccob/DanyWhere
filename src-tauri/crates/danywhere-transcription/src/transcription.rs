@@ -19,7 +19,7 @@ use danywhere_core::chinese_script::{chinese_variety_for_text, convert_chinese_s
 use danywhere_core::decode_policy::{batch_decode, BatchDecode};
 use danywhere_core::events::{CoreEvent, EventSink, ModelState, ModelStateKind};
 use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
-use danywhere_core::live_preview::PreviewEngine;
+use danywhere_core::live_preview::{PreviewEngine, PreviewStream};
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::settings::{
@@ -91,6 +91,14 @@ pub struct StreamRouter {
     /// True while a stream is pending or active (channel is open). The audio
     /// callback checks this first to avoid the mutex lock when no stream runs.
     open: Arc<AtomicBool>,
+    /// DanyWhere: the running recording's preview beside its model
+    /// (`live_preview`). Fed here, on the recorder's thread, and not by the
+    /// stream worker: the worker waits for the dictation's model to load and
+    /// decodes long recordings chunk by chunk, and the preview's words
+    /// should wait for neither.
+    preview: Mutex<Option<Box<dyn PreviewStream>>>,
+    /// True while a preview is set; checked before its lock.
+    previewing: AtomicBool,
 }
 
 /// One streaming worker's command channel.
@@ -106,7 +114,32 @@ impl StreamRouter {
         Self {
             route: Mutex::new(None),
             open: Arc::new(AtomicBool::new(false)),
+            preview: Mutex::new(None),
+            previewing: AtomicBool::new(false),
         }
+    }
+
+    /// DanyWhere: makes `preview` the one the next frames go to, as long as
+    /// the stream it belongs to is still open; whether it was. A stream
+    /// finalized or cancelled meanwhile drops it. Under the route's lock,
+    /// which `take` holds too: the preview is either set before the route
+    /// is taken (then [`take_preview`](Self::take_preview) ends it) or not
+    /// at all, never left behind.
+    fn set_preview(&self, preview: Box<dyn PreviewStream>) -> bool {
+        let route = self.route.lock().unwrap();
+        if route.is_none() {
+            return false;
+        }
+        *self.preview.lock().unwrap() = Some(preview);
+        self.previewing.store(true, Ordering::Release);
+        true
+    }
+
+    /// DanyWhere: takes the preview out, after the route was taken; dropping
+    /// it ends it.
+    fn take_preview(&self) -> Option<Box<dyn PreviewStream>> {
+        self.previewing.store(false, Ordering::Release);
+        self.preview.lock().unwrap().take()
     }
 
     /// Open a fresh command channel for a new streaming session, returning the
@@ -147,6 +180,13 @@ impl LiveFrames for StreamRouter {
     /// Forward a 16 kHz frame to the active streaming worker. Cheap no-op (a
     /// single relaxed atomic load) when no stream is pending.
     fn feed(&self, frame: &[f32]) {
+        // DanyWhere: the preview first and by itself; it only queues the
+        // frame for its helper.
+        if self.previewing.load(Ordering::Relaxed) {
+            if let Some(preview) = self.preview.lock().unwrap().as_mut() {
+                preview.feed(frame);
+            }
+        }
         if !self.open.load(Ordering::Relaxed) {
             return;
         }
@@ -236,9 +276,9 @@ pub struct TranscriptionHost {
     /// meanwhile. A function, as the microphone is set up after this
     /// manager (and not at all in a headless run).
     pub is_recording: Arc<dyn Fn() -> bool + Send + Sync>,
-    /// A preview engine of its own, which shows a dictation's words beside
-    /// a model that doesn't stream (a trial: `live_preview`); `None` for
-    /// the way of every release, where only a streaming model shows words.
+    /// The preview's model, which shows a dictation's words beside a model
+    /// that doesn't stream when its profile says so (`live_preview`);
+    /// `None` where no overlay shows them (a headless run).
     pub preview: Option<Arc<dyn PreviewEngine>>,
 }
 
@@ -474,6 +514,12 @@ impl TranscriptionManager {
     fn begin_unload(&self) -> Unloading {
         let unloading = self.engine.unload();
         self.language_detector.unload();
+        // DanyWhere: the preview's model goes with the dictation's: after
+        // the same time without use, at once after a dictation, or by hand
+        // (`live_preview`).
+        if let Some(preview) = &self.host.preview {
+            preview.unload();
+        }
         {
             let mut current_model = self.current_model_id.lock().unwrap();
             *current_model = None;
@@ -878,9 +924,13 @@ impl TranscriptionManager {
             stream_active: Arc::clone(&self.stream_active),
         };
 
-        // DanyWhere: a preview engine of its own begins before the model's
-        // load is waited for, so its own model loads meanwhile (`preview`).
-        let mut preview = self.begin_preview(&settings);
+        // DanyWhere: the preview's model begins before the dictation's
+        // model's load is waited for, and hears the recording straight from
+        // the router, so its words wait for neither that load nor a chunk
+        // this worker decodes (`preview`).
+        let previewing = self
+            .begin_preview(&settings)
+            .is_some_and(|preview| self.router.set_preview(preview));
 
         // Wait for any in-progress model load to finish (start_stream races the
         // background load kicked off when recording starts).
@@ -894,7 +944,7 @@ impl TranscriptionManager {
         let model_id = self.get_current_model().unwrap_or_default();
 
         let mut session = self.begin_live_decode(&model_id, settings);
-        if session.is_none() && preview.is_none() {
+        if session.is_none() && !previewing {
             // Nothing to decode live and nothing to show: the recording is
             // transcribed in batch.
             self.router.clear();
@@ -911,19 +961,15 @@ impl TranscriptionManager {
                         continue;
                     }
                     self.touch_activity();
-                    if let Some(preview) = preview.as_mut() {
-                        preview.feed(&pcm);
-                    }
                     if let Some(session) = session.as_mut() {
                         session.feed(pcm);
                     }
                 }
                 StreamCmd::Finalize { reply, samples } => {
-                    // DanyWhere: the preview ends first, so it shows nothing
-                    // more once the recording's text is on its way. Without
-                    // a live decode there is no live result: the dictation's
-                    // model transcribes the recording in batch.
-                    drop(preview.take());
+                    // DanyWhere: without a live decode there is no live
+                    // result: the dictation's model transcribes the
+                    // recording in batch. (The preview ended before this
+                    // was sent: `finalize_live`.)
                     let live = match session {
                         Some(session) => session.finish(samples),
                         None => Ok(None),
@@ -950,7 +996,11 @@ impl TranscriptionManager {
     /// queue position, not a failure (#1841), and the engine bounds the
     /// finalize itself by the audio it still has to decode.
     fn finalize_live(&self, recorded_samples: usize) -> Result<Option<RunOutcome>> {
-        let Some(route) = self.router.take() else {
+        let route = self.router.take();
+        // DanyWhere: the preview ends first, so it shows nothing more once
+        // the recording's text is on its way.
+        drop(self.router.take_preview());
+        let Some(route) = route else {
             return Ok(None);
         };
         let (reply_tx, reply_rx) = mpsc::channel();
@@ -971,7 +1021,10 @@ impl TranscriptionManager {
     /// Abandon any live decode without producing text (e.g. on cancel). A
     /// chunk already decoding finishes; audio queued behind it is dropped.
     pub fn cancel_stream(&self) {
-        if let Some(route) = self.router.take() {
+        let route = self.router.take();
+        // DanyWhere: the recording's preview ends with it.
+        drop(self.router.take_preview());
+        if let Some(route) = route {
             route.cancelled.store(true, Ordering::Release);
             let _ = route.tx.send(StreamCmd::Cancel);
         }

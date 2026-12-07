@@ -69,8 +69,8 @@ struct FakeApp {
     loaded: Option<String>,
     files: Result<(), String>,
     streams: bool,
-    /// A preview engine of its own shows the dictation's words beside its
-    /// model (a trial: `live_preview`).
+    /// The preview's model shows the dictation's words beside its model
+    /// (`live_preview`).
     previews: bool,
     /// The user has added DanyWhere's input source.
     input_method_added: bool,
@@ -823,8 +823,8 @@ fn a_reveal_without_a_model_refuses_with_its_notice() {
     );
 }
 
-// DanyWhere: a preview engine of its own shows the words of a dictation
-// whose model doesn't stream (a trial: `live_preview`).
+// DanyWhere: the preview's model shows the words of a dictation whose model
+// doesn't stream (`live_preview`).
 
 #[test]
 fn a_preview_beside_the_model_starts_the_worker_and_the_live_overlay() {

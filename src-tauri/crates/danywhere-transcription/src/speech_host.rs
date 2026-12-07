@@ -69,16 +69,19 @@ pub fn audio_payload(pcm: &[f32]) -> Vec<u8> {
 /// A load frame's payload: `model`, on the compute device the helper picks
 /// (its system's GPU, else the CPU).
 pub fn load_payload(model: &Path) -> Vec<u8> {
-    // Stub.
-    let _ = model;
-    Vec::new()
+    serde_json::json!({ "model": model.to_string_lossy(), "provider": "auto" })
+        .to_string()
+        .into_bytes()
 }
 
 /// A begin frame's payload: the stream's language, when it has one.
 pub fn begin_payload(request: &StreamRequest) -> Vec<u8> {
-    // Stub.
-    let _ = request;
-    Vec::new()
+    match &request.language {
+        Some(language) => serde_json::json!({ "language": language }),
+        None => serde_json::json!({}),
+    }
+    .to_string()
+    .into_bytes()
 }
 
 /// One line of the helper's standard output, as far as the app reads it.
@@ -119,7 +122,18 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
     let number = |key: &str| value.get(key).and_then(|v| v.as_f64()).unwrap_or_default();
     let stream = value.get("stream").and_then(|v| v.as_u64());
     Some(match value.get("event")?.as_str()? {
-        // Stub: `hello` and `loaded` are not read yet.
+        "hello" => HostEvent::Hello {
+            protocol: value.get("protocol").and_then(|v| v.as_u64())?,
+            sharplight: text("sharplight").unwrap_or_default(),
+        },
+        "loaded" => HostEvent::Loaded {
+            provider: text("provider").unwrap_or_default(),
+            device: text("device").unwrap_or_default(),
+            load_ms: number("load_ms"),
+            prepare_ms: number("prepare_ms"),
+            live_ms: number("live_ms"),
+            footprint_mb: number("footprint_mb"),
+        },
         "update" => {
             let shown = text("text")?;
             let update = match value.get("kind")?.as_str()? {
@@ -134,8 +148,7 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
         }
         "error" => HostEvent::Error {
             stream,
-            // Stub: the request is not read yet.
-            request: None,
+            request: text("request"),
             message: text("message").unwrap_or_default(),
         },
         _ => HostEvent::Other,
@@ -452,27 +465,86 @@ impl HostEngine {
 }
 
 impl SpeechEngine for HostEngine {
-    fn load(&self, _model: &Path) -> bool {
-        // Stub.
-        false
+    fn load(&self, model: &Path) -> bool {
+        let mut host = lock(&self.host);
+        if let Some(running) = host.running.as_mut() {
+            let ended = !matches!(running.child.try_wait(), Ok(None));
+            let broken = lock(&self.health).broken == running.process;
+            if ended || broken {
+                // A helper that ended (a crash, a kill) or couldn't load is
+                // started again; its end is counted where it is read.
+                warn!("Speech host: the helper process ended or failed; starting it again");
+                lock(&self.current).sink = None;
+                host.running = None;
+            } else if running.model != model {
+                // One model per process, as in the transcription worker.
+                self.dismiss(&mut host);
+            }
+        }
+        if host.running.is_none() {
+            host.started += 1;
+            let process = host.started;
+            match self.start(process, model) {
+                Some(running) => host.running = Some(running),
+                None => {
+                    lock(&self.health).failures += 1;
+                    return false;
+                }
+            }
+        }
+        true
     }
 
     fn begin_stream(
         &self,
-        _request: &StreamRequest,
-        _updates: StreamSink,
+        request: &StreamRequest,
+        updates: StreamSink,
     ) -> Option<Box<dyn SpeechStream>> {
-        // Stub.
-        None
+        let mut host = lock(&self.host);
+        let running = host.running.as_mut()?;
+        running.streams += 1;
+        let (process, stream) = (running.process, running.streams);
+        let frames = running.frames.clone();
+        let fed = Arc::new(AtomicU64::new(0));
+        *lock(&self.current) = Current {
+            process,
+            stream,
+            sink: Some(updates),
+            fed: Arc::clone(&fed),
+            marks: Marks {
+                begun: Some(Instant::now()),
+                ..Marks::default()
+            },
+        };
+        if frames
+            .send(encode_frame(TAG_BEGIN, &begin_payload(request)))
+            .is_err()
+        {
+            // The writer is gone: the helper's input closed under it.
+            warn!("Speech host: the helper process takes no frames");
+            lock(&self.current).sink = None;
+            host.running = None;
+            return None;
+        }
+        Some(Box::new(HostStream {
+            process,
+            stream,
+            frames,
+            fed,
+            current: Arc::clone(&self.current),
+        }))
     }
 
     fn unload(&self) {
-        // Stub.
+        let mut host = lock(&self.host);
+        if host.running.is_some() {
+            info!("Speech host: letting the model go");
+        }
+        self.dismiss(&mut host);
     }
 
     fn failing(&self) -> bool {
-        // Stub.
-        false
+        lock(&self.health).failures >= FAILURES_BEFORE_GIVING_UP
     }
 }
 

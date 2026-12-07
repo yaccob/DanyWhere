@@ -77,8 +77,8 @@ impl TranscriptionManager {
         let stream = engine.begin(
             language,
             Box::new(move |committed: &str, tentative: &str| {
-                // Stub: not yet told apart from a model's own stream.
-                emit_stream_text(events.as_ref(), committed, tentative, false);
+                // The preview's model confirms a word once the next begins.
+                emit_stream_text(events.as_ref(), committed, tentative, true);
             }),
         );
         if stream.is_some() {

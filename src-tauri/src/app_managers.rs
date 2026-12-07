@@ -116,9 +116,19 @@ pub fn transcription_host(app: &AppHandle, paths: &AppPaths) -> TranscriptionHos
 /// helpers carry different Sharplight versions, each with its own shader
 /// compiler library of the same name.
 pub fn live_host_locations(os: &str, env: Option<PathBuf>, bundled: Option<&Path>) -> Vec<PathBuf> {
-    // Stub.
-    let _ = (os, env, bundled);
-    Vec::new()
+    let file = if os == "windows" {
+        format!("{LIVE_HOST}.exe")
+    } else {
+        LIVE_HOST.to_string()
+    };
+    let mut places: Vec<PathBuf> = env
+        .filter(|path| !path.as_os_str().is_empty())
+        .into_iter()
+        .collect();
+    if let Some(bundled) = bundled {
+        places.push(bundled.join(file));
+    }
+    places
 }
 
 /// What the preview's model needs of this computer and this app
