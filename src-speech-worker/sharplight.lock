@@ -1,0 +1,24 @@
+# Where danywhere-speech-worker's Sharplight comes from: the Rust bindings it is built against and the native library
+# they load at run time (Sharplight's C API, src/Sharplight.Native). One commit for both: they are a pair.
+# Read by scripts/ci/sharplight-native.sh, which puts the library into a folder, and by build.rs, which refuses a
+# Cargo.toml that names another commit for the bindings.
+#
+# Two ways to the library:
+#
+#   build     built here from the commit: Sharplight's own publish and package steps (tools/aot-check/publish.sh,
+#             packaging/c-api/package.sh), as its workflow c-api.yml runs them. The commit id is the checksum of the
+#             source; the script writes the SHA-256 of every file it built beside them (SHA256SUMS).
+#   download  Sharplight's own package of the commit, once there is one: the archive sharplight-c-<version>-<runtime>
+#             of its release, named below by one "archive" line per runtime and checked against its SHA-256.
+#
+# To go from "build" to "download": change the "library" line and add the "archive" lines. Nothing else changes, as
+# long as the commit stays. A newer commit is named here and as the bindings' rev in Cargo.toml.
+#
+# Lines: "<key> <value>", and "archive <runtime> <sha256> <url>" for each runtime of a download.
+repository infernitytech/sharplight
+commit 5e7ffe7e893a267d43a4b453835f209f56ee5393
+abi 2
+library build
+# The name of a package built here (sharplight-c-<version>-<runtime>): nothing takes it for Sharplight's own. The
+# library inside calls itself by Sharplight's bare version, without a commit; the file SOURCE beside it names the commit.
+version 0.6.0-danywhere
