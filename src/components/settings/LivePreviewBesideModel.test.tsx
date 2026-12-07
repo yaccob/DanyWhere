@@ -6,9 +6,16 @@
 // overlay, is a profile value, and says why the preview shows no words when
 // it can't: a switch that does nothing without a word is worse than none.
 import { describe, expect, test } from "bun:test";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { PreviewUnavailable } from "@/bindings";
 import { AdvancedSettings } from "./advanced/AdvancedSettings";
+import { LivePreviewBesideModel } from "./LivePreviewBesideModel";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { callsOf, mockCommand } from "@/test/bindings-mock";
 import { settingsWith, type SettingsSpec } from "@/test/fixtures";
@@ -118,11 +125,43 @@ describe("the preview beside any speech model, on Advanced", () => {
     expect(theSwitch().disabled).toBe(false);
   });
 
-  test("says that it is being prepared", async () => {
+  test("says that it is being prepared, once it is switched on", async () => {
     unavailable("not_prepared");
-    await renderAdvanced();
+    await renderAdvanced({ defaults: { live_preview_beside_model: true } });
     expect(visibleText()).toContain(PREPARING);
     expect(theSwitch().disabled).toBe(false);
+  });
+
+  test("says nothing about preparing while it is off: nothing is prepared then", async () => {
+    unavailable("not_prepared");
+    await renderAdvanced();
+    expect(visibleText().includes(PREPARING)).toBe(false);
+    expect(theSwitch().disabled).toBe(false);
+  });
+
+  test("asks again until the preparation is done", async () => {
+    let asked = 0;
+    mockCommand("getLivePreviewUnavailable", async () => {
+      asked += 1;
+      return asked < 3 ? "not_prepared" : null;
+    });
+    await renderPage(
+      <LivePreviewBesideModel descriptionMode="inline" recheckMs={10} />,
+      {
+        settings: settingsWith({
+          defaults: { overlay_style: "live", live_preview_beside_model: true },
+        }),
+        scope: DEFAULTS_SCOPE,
+        acceptWrites: true,
+      },
+    );
+    expect(visibleText()).toContain(PREPARING);
+    await waitFor(() => expect(visibleText().includes(PREPARING)).toBe(false));
+    expect(visibleText()).toContain(ABOUT);
+    // Done: it stops asking.
+    const afterwards = asked;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(asked).toBe(afterwards);
   });
 
   test("says that the page's language gets no preview yet", async () => {

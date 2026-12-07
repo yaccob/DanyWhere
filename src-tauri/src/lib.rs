@@ -104,7 +104,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: the preview's model, which shows a dictation's words beside
     // a model that doesn't stream when its profile says so (`live_preview`).
     let mut transcription_host = app_managers::transcription_host(app_handle, &paths);
-    transcription_host.preview = Some(app_managers::live_preview(&paths, &model_manager));
+    let (preview, preview_preparation) = app_managers::live_preview(&paths, &model_manager);
+    transcription_host.preview = Some(preview);
     let transcription_manager = Arc::new(
         danywhere_transcription::transcription::TranscriptionManager::new(
             model_manager.clone(),
@@ -124,6 +125,21 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         )
         .expect("Failed to initialize recording manager"),
     );
+    // DanyWhere: the preview's helper is prepared in the background, never
+    // while a recording runs and only while a setting has the preview on
+    // (`danywhere_transcription::speech_prepare`).
+    {
+        let recording = recording_manager.clone();
+        let settings = settings.clone();
+        preview_preparation.start(
+            move || recording.is_recording(),
+            move || {
+                danywhere_core::live_preview::wanted_anywhere(&danywhere_core::settings::load(
+                    &*settings,
+                ))
+            },
+        );
+    }
     // DanyWhere: History opens whatever state its database is in; without
     // it the app starts and dictates, and a notice says why (review finding
     // 8, `danywhere_storage::history_open`).

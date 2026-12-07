@@ -315,6 +315,18 @@ impl PreviewStream for ModelStream {
     }
 }
 
+/// Whether the preview beside the model is switched on anywhere: in the
+/// values in use, the defaults or a profile. Nothing is prepared for it
+/// while it is off everywhere (`danywhere_transcription::speech_prepare`).
+pub fn wanted_anywhere(settings: &crate::settings::AppSettings) -> bool {
+    settings.live_preview_beside_model
+        || crate::profiles::default_values(settings).live_preview_beside_model
+        || settings
+            .profiles
+            .iter()
+            .any(|profile| profile.values.live_preview_beside_model)
+}
+
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::{PreviewEngine, PreviewHost, PreviewSink, PreviewStream, PreviewUnavailable};
@@ -498,6 +510,29 @@ pub mod testing {
 mod tests {
     use super::testing::{FakeHost, RecordingPreview};
     use super::*;
+
+    #[test]
+    fn the_preview_is_wanted_when_the_defaults_or_a_profile_have_it_on() {
+        let off = crate::settings::get_default_settings();
+        assert!(!wanted_anywhere(&off), "off out of the box");
+
+        let mut in_use = off.clone();
+        in_use.live_preview_beside_model = true;
+        assert!(wanted_anywhere(&in_use));
+
+        let mut by_default = off.clone();
+        let mut defaults = crate::profiles::default_values(&by_default);
+        defaults.live_preview_beside_model = true;
+        by_default.default_values = Some(defaults);
+        assert!(wanted_anywhere(&by_default));
+
+        let mut in_a_profile = off.clone();
+        let work = crate::profiles::profile_for_test(&in_a_profile, "work", "Work", |values| {
+            values.live_preview_beside_model = true;
+        });
+        in_a_profile.profiles.push(work);
+        assert!(wanted_anywhere(&in_a_profile));
+    }
     use crate::speech_engine::testing::RecordingEngine;
     use std::sync::{Arc, Mutex};
 
