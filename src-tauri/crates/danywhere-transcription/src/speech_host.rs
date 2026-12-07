@@ -793,10 +793,38 @@ mod tests {
 
         const MODEL: &str = "/models/preview.gguf";
 
+        /// Prints the engine's warnings, so that a test that fails shows
+        /// them. Why a helper didn't start is told nowhere else: the engine
+        /// logs the system's error (`Speech host: couldn't start …`) and
+        /// answers only that nothing loaded.
+        struct PrintedWarnings;
+
+        impl log::Log for PrintedWarnings {
+            fn enabled(&self, _: &log::Metadata) -> bool {
+                true
+            }
+
+            fn log(&self, record: &log::Record) {
+                println!("{}: {}", record.level(), record.args());
+            }
+
+            fn flush(&self) {}
+        }
+
+        /// Has the warnings printed from now on, in every test of this
+        /// program: a program has one logger.
+        fn print_the_warnings() {
+            static PRINTED: PrintedWarnings = PrintedWarnings;
+            if log::set_logger(&PRINTED).is_ok() {
+                log::set_max_level(log::LevelFilter::Warn);
+            }
+        }
+
         /// A helper that runs `script` after its shebang.
         fn helper(folder: &Path, script: &str) -> PathBuf {
             let path = folder.join("danywhere-live-host");
-            std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
+            print_the_warnings();
+            crate::test_program::write(&path, &format!("#!/bin/sh\n{script}\n"));
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
             path
         }
@@ -872,9 +900,28 @@ mod tests {
                 "its end before loading is one failure"
             );
             assert!(!engine.failing());
-            // The next dictation starts it again; it ends again.
+            // The next dictation starts it again; it ends again. A dictation
+            // comes long after the helper ended; right after its output
+            // closed, the system may not have the process's end yet, and
+            // `load` takes a process without it as still running.
+            let has_ended = || {
+                lock(&engine.host)
+                    .running
+                    .as_mut()
+                    .is_some_and(|running| !matches!(running.child.try_wait(), Ok(None)))
+            };
+            assert!(wait_until(has_ended), "the process ends");
             assert!(engine.load(model));
-            assert!(wait_until(|| engine.failing()));
+            let started = lock(&engine.host).started;
+            assert!(
+                wait_until(|| engine.failing()),
+                "processes started: {started}, failures: {}, the process counts as running now: {:?}",
+                lock(&engine.health).failures,
+                lock(&engine.host)
+                    .running
+                    .as_mut()
+                    .map(|running| matches!(running.child.try_wait(), Ok(None)))
+            );
         }
 
         #[test]
