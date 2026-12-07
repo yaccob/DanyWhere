@@ -8,8 +8,8 @@ arguments, asks it to load the model on a provider, begins a stream with a langu
 of arrival. Nothing is played or recorded; the model and the recording are files.
 
   live-host-speech-check.py --helper <exe> --model <gguf> --wav <16 kHz mono 16 bit>
-                            [--providers auto,cpu] [--language en] [--expect "<the words spoken>"]
-                            [--label <text>] [--work <dir>] [--report <json>]
+                            [--providers auto,cpu] [--may-fail vulkan] [--language en]
+                            [--expect "<the words spoken>"] [--label <text>] [--work <dir>] [--report <json>]
                             [--load-timeout 900] [--stream-timeout 300]
 
 For each provider, with a fresh process and a fresh SHARPLIGHT_HOME (so the first load compiles what a first start on
@@ -20,8 +20,10 @@ a new system compiles):
   reload         a second process on the same SHARPLIGHT_HOME: what a later start takes to load the model
 
 Exit code 0 when every paced stream of every provider gave the expected words (at most a quarter of them wrong);
-1 otherwise; 2 on bad input. Whether the helper kept up is reported, not judged by the exit code. The report is a few
-kilobytes of JSON; each update of the first stream goes to standard output only.
+1 otherwise; 2 on bad input. A provider named in --may-fail is reported and doesn't decide: asked for by name, a GPU
+provider without a device fails, and its message says why "auto" went past it. Whether the helper kept up is reported,
+not judged by the exit code. The report is a few kilobytes of JSON; each update of the first stream goes to standard
+output only.
 """
 import argparse
 import hashlib
@@ -331,6 +333,9 @@ def stream(helper, pcm, language, paced, timeout, show=None):
             tentative = text
         if text.strip() and "first_text_s" not in result:
             result["first_text_s"] = round(at, 2)
+            # Where in the recording the first words shown end, as the helper says: the wait for them counts from there.
+            if isinstance(event.get("end_s"), (int, float)):
+                result["first_text_audio_s"] = round(event["end_s"], 2)
         if paced and isinstance(event.get("end_s"), (int, float)):
             behind.append(at - event["end_s"])
         now_shown = " ".join((confirmed + tentative).split())
@@ -430,7 +435,9 @@ def describe(result):
     if "word_error" in result:
         parts.append(f"word error {result['word_error']:.0%}")
     if result["paced"]:
-        parts.append(f"first text after {result.get('first_text_s', '-')} s")
+        parts.append(
+            f"first text after {result.get('first_text_s', '-')} s (its audio ends at {result.get('first_text_audio_s', '-')} s)"
+        )
         parts.append(f"first confirmed after {result.get('first_confirmed_s', '-')} s")
         if "behind_s" in result:
             parts.append(f"behind the audio {result['behind_s']['median']} s (median), {result['behind_s']['most']} s at most")
@@ -456,9 +463,9 @@ def summary_table(report):
     lines = [
         f"### danywhere-live-host speech check: {report['label']}",
         "",
-        "| asked | ran on | device | recognized | kept up | first text | first confirmed | ended after the last frame"
-        " | all at once | cores | load, first start | load, later start |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| asked | ran on | device | recognized | kept up | first text | its audio ends | first confirmed"
+        " | ended after the last frame | all at once | cores | load, first start | load, later start |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for run in report["runs"]:
         loaded = run.get("loaded", {})
@@ -472,12 +479,12 @@ def summary_table(report):
             f"| {run['asked']} | {loaded.get('provider', '-')} | {loaded.get('device', '-')} | "
             f"{'yes' if run['recognized'] else 'NO'} | "
             f"{'yes' if all(kept) else 'NO' if None not in kept else '-'} | {both('first_text_s')} | "
-            f"{both('first_confirmed_s')} | {both('finish_s')} | "
+            f"{both('first_text_audio_s')} | {both('first_confirmed_s')} | {both('finish_s')} | "
             f"{str(burst.get('times_real_time', '-')) + (' × real time' if 'times_real_time' in burst else '')} | "
             f"{both('cores', '')} | {run.get('load_s', '-')} s | {run.get('reload_s', '-')} s |"
         )
         if "error" in run:
-            lines.append(f"\n`{run['asked']}` failed: {run['error']}\n")
+            lines.append(f"\n`{run['asked']}` failed{' (it may)' if run.get('may_fail') else ''}: {run['error']}\n")
     texts = {run["streams"].get("second", {}).get("text") for run in report["runs"]} - {None, ""}
     lines += ["", "Text of the second stream: " + " / ".join(f"“{text}”" for text in sorted(texts))]
     recording = report["recording"]
@@ -497,6 +504,7 @@ def main():
     parser.add_argument("--model", required=True)
     parser.add_argument("--wav", required=True)
     parser.add_argument("--providers", default="auto")
+    parser.add_argument("--may-fail", default="")
     parser.add_argument("--language", default="en")
     parser.add_argument("--expect", default="")
     parser.add_argument("--label", default="danywhere-live-host")
@@ -510,6 +518,7 @@ def main():
             print(f"{path}: no such file", file=sys.stderr)
             return 2
     providers = [name for name in args.providers.split(",") if name]
+    may_fail = {name for name in args.may_fail.split(",") if name}
     work = Path(args.work or tempfile.mkdtemp(prefix="live-host-speech-"))
     samples = read_wav(args.wav)
     pcm = struct.pack(f"<{len(samples)}f", *(value / 32768.0 for value in samples))
@@ -548,6 +557,8 @@ def main():
         home.mkdir(parents=True, exist_ok=True)
         run = check_provider(args, provider, pcm, home, lambda text, provider=provider: say(f"{provider}: {text}"))
         run["recognized"] = recognized(run)
+        if provider in may_fail:
+            run["may_fail"] = True
         report["runs"].append(run)
         loaded = run.get("loaded", {})
         kept = [run["streams"].get(name, {}).get("kept_up") for name in ("first", "second")]
@@ -555,9 +566,10 @@ def main():
             f"{provider}: VERDICT recognized {'yes' if run['recognized'] else 'NO'}, "
             f"kept up {'yes' if all(kept) else 'NO' if None not in kept else 'unknown'}, "
             f"ran on {loaded.get('provider', '-')} ({loaded.get('device', '-')}), most memory {run.get('peak_mb')} MB, "
-            f"exit {run.get('exit')}" + (f", ERROR {run['error']}" if "error" in run else "")
+            f"exit {run.get('exit')}"
+            + (f", {'FAILED, which it may' if provider in may_fail else 'ERROR'}: {run['error']}" if "error" in run else "")
         )
-    report["ok"] = bool(report["runs"]) and all(run["recognized"] for run in report["runs"])
+    report["ok"] = bool(report["runs"]) and all(run["recognized"] for run in report["runs"] if not run.get("may_fail"))
 
     if args.report:
         Path(args.report).parent.mkdir(parents=True, exist_ok=True)

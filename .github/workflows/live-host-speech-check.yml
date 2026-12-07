@@ -41,14 +41,19 @@ jobs:
           # for x64 on 24.04.
           - rid: linux-x64
             runner: ubuntu-22.04
+            providers: auto,cpu,vulkan
           - rid: linux-x64
             runner: ubuntu-24.04
+            providers: auto,cpu,vulkan
           - rid: linux-arm64
             runner: ubuntu-24.04-arm
+            providers: auto,cpu,vulkan
           - rid: win-x64
             runner: windows-latest
+            providers: auto,cpu
           - rid: win-arm64
             runner: windows-11-arm
+            providers: auto,cpu
     env:
       DOTNET_NOLOGO: "1"
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -92,12 +97,15 @@ jobs:
         run: bash scripts/ci/live-host-speech-fetch.sh "$RUNNER_TEMP/live-host-speech"
 
       # "auto" is what the app asks for: this system's GPU provider (Vulkan), and the CPU when that has no device
-      # or fails. "cpu" beside it shows what the CPU alone does where "auto" takes something else.
+      # or fails. "cpu" beside it shows what the CPU alone does where "auto" takes something else. On Linux, where
+      # Mesa's software renderer is a Vulkan device, "vulkan" by name as well: it may fail, and then says why "auto"
+      # went past it.
       - name: Speech check
         shell: bash
         env:
           LABEL: ${{ matrix.rid }} on ${{ matrix.runner }}, built here
           REPORT: live-host-speech-report/${{ matrix.rid }}-${{ matrix.runner }}.json
+          PROVIDERS: ${{ matrix.providers }}
           EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           PYTHONUTF8: "1"
         run: |
@@ -110,7 +118,7 @@ jobs:
             --helper "$helper" \
             --model "$RUNNER_TEMP/live-host-speech/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf" \
             --wav "$RUNNER_TEMP/live-host-speech/jfk.wav" \
-            --providers auto,cpu --language en --expect "$EXPECT" \
+            --providers "$PROVIDERS" --may-fail vulkan --language en --expect "$EXPECT" \
             --label "$LABEL" --work "$RUNNER_TEMP/live-host-speech/work" --report "$REPORT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

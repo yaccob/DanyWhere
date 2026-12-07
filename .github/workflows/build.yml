@@ -61,6 +61,14 @@ on:
         required: false
         type: string
         default: ""
+      # The package audits also load the live preview's model in
+      # danywhere-live-host out of each package and send it a recording at a
+      # microphone's pace (scripts/ci/live-host-speech-check.py). It downloads
+      # 750 MB and takes a few minutes per package, so only on request.
+      live-host-speech-check:
+        required: false
+        type: boolean
+        default: false
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -738,6 +746,14 @@ jobs:
             src-tauri/target/${{ inputs.target }}/${{ steps.build-profile.outputs.profile }}/bundle/macos/*.app
           retention-days: 30
 
+      # For the speech check in the package audits below (on request): the
+      # live preview's model and a public-domain recording, each against a
+      # pinned checksum.
+      - name: Download the model and the recording for danywhere-live-host's speech check
+        if: inputs.live-host-speech-check && steps.live-host.outputs.rid != ''
+        shell: bash
+        run: bash scripts/ci/live-host-speech-fetch.sh "$RUNNER_TEMP/live-host-speech"
+
       - name: Audit Linux package runtime contents
         if: contains(inputs.platform, 'ubuntu')
         shell: bash
@@ -746,6 +762,9 @@ jobs:
           LIBDIR: ${{ inputs.linux-lib-dir }}
           LLM_HOST: ${{ steps.llm-host.outputs.rid != '' }}
           LIVE_HOST: ${{ steps.live-host.outputs.rid != '' }}
+          LIVE_HOST_SPEECH: ${{ inputs.live-host-speech-check }}
+          SPEECH_PLATFORM: ${{ inputs.platform }}
+          SPEECH_EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
         run: |
           set -euo pipefail
 
@@ -839,6 +858,30 @@ jobs:
           # it loads and downloads nothing.
           live_host_smoke() {
             bash "${GITHUB_WORKSPACE}/scripts/ci/live-host-info-smoke.sh" "$1" "$2"
+            if [ "$LIVE_HOST_SPEECH" = true ]; then
+              live_host_speech "$1" "$2"
+            fi
+          }
+
+          # On request (the input live-host-speech-check): the helper out of
+          # the package loads the live preview's model and gets a recording
+          # at a microphone's pace, the way the app sends it. "auto" is what
+          # the app asks for; "cpu" beside it shows what the CPU alone does
+          # where "auto" takes something else (Mesa's software renderer, on a
+          # runner), and "vulkan" by name may fail and then says why "auto"
+          # went past it. A failure is noted and fails the step at its end, so
+          # that every package is still checked.
+          live_host_speech() {
+            local speech="${RUNNER_TEMP}/live-host-speech"
+            python3 "${GITHUB_WORKSPACE}/scripts/ci/live-host-speech-check.py" \
+              --helper "$1/danywhere-live-host" \
+              --model "${speech}/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf" \
+              --wav "${speech}/jfk.wav" \
+              --providers auto,cpu,vulkan --may-fail vulkan --language en --expect "$SPEECH_EXPECT" \
+              --label "${SPEECH_PLATFORM}, out of the $2" \
+              --work "${speech}/work-$2" \
+              --report "${GITHUB_WORKSPACE}/live-host-speech-report/${SPEECH_PLATFORM}-$2.json" ||
+              touch "${speech}/failed"
           }
 
           # What each package weighs, for comparing builds.
@@ -997,6 +1040,11 @@ jobs:
             done
           fi
 
+          if [ -e "${RUNNER_TEMP}/live-host-speech/failed" ]; then
+            echo "ERROR: danywhere-live-host's speech check failed for at least one package (see above)" >&2
+            exit 1
+          fi
+
       - name: Upload artifacts (Linux)
         if: inputs.upload-artifacts && contains(inputs.platform, 'ubuntu')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -1017,6 +1065,10 @@ jobs:
           LLM_HOST: ${{ steps.llm-host.outputs.rid != '' }}
           LIVE_HOST: ${{ steps.live-host.outputs.rid != '' }}
           LIVE_HOST_COMMIT: ${{ steps.live-host.outputs.commit }}
+          LIVE_HOST_SPEECH: ${{ inputs.live-host-speech-check }}
+          SPEECH_PLATFORM: ${{ inputs.platform }}
+          SPEECH_EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+          PYTHONUTF8: "1"
         run: |
           $profile = "${{ steps.build-profile.outputs.profile }}"
           $target = "${{ inputs.target }}"
@@ -1250,6 +1302,24 @@ jobs:
             Write-Host "$Label danywhere-live-host --info smoke passed"
           }
 
+          # On request (the input live-host-speech-check): the helper out of
+          # the installed package loads the live preview's model and gets a
+          # recording at a microphone's pace, the way the app sends it; the
+          # same check as in the Linux audit. (The list is quoted: PowerShell
+          # splits a,b in two.) A failure is noted and fails the step at its
+          # end, so that both packages are still checked.
+          $script:speechFailed = $false
+          function Test-LiveHostSpeech {
+            param([string]$Exe, [string]$Label)
+            $speech = Join-Path $env:RUNNER_TEMP "live-host-speech"
+            $name = ($Label -replace '[^A-Za-z0-9]+', '-').Trim('-')
+            python scripts/ci/live-host-speech-check.py --helper $Exe --model (Join-Path $speech "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf") --wav (Join-Path $speech "jfk.wav") --providers 'auto,cpu' --language en --expect $env:SPEECH_EXPECT --label "$($env:SPEECH_PLATFORM), out of the $Label package" --work (Join-Path $speech "work-$name") --report (Join-Path $env:GITHUB_WORKSPACE "live-host-speech-report\$($env:SPEECH_PLATFORM)-$name.json")
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "ERROR: $Label danywhere-live-host's speech check ended with $LASTEXITCODE"
+              $script:speechFailed = $true
+            }
+          }
+
           # Both installer types must contain every staged DLL and launch.
           function Assert-PackageContents {
             param([string]$Root, [string]$Label)
@@ -1314,6 +1384,9 @@ jobs:
                 throw "$Label package has $($liveHost.FullName), not danywhere-live-host\danywhere-live-host.exe next to $exe"
               }
               Test-LiveHostInfo -Exe $liveHost.FullName -Label $Label
+              if ($env:LIVE_HOST_SPEECH -eq "true") {
+                Test-LiveHostSpeech -Exe $liveHost.FullName -Label $Label
+              }
             }
           }
 
@@ -1357,6 +1430,21 @@ jobs:
             Assert-PackageContents -Root $installDir -Label "Installed MSI"
             Remove-Item -Recurse -Force $installDir
           }
+
+          if ($script:speechFailed) {
+            throw "danywhere-live-host's speech check failed for at least one package (see above)"
+          }
+
+      # The speech check's reports: a few kilobytes of JSON per package, never
+      # a package (apart from upload-artifacts, which keeps the packages).
+      - name: Upload the speech check's reports
+        if: always() && inputs.live-host-speech-check && steps.live-host.outputs.rid != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: live-host-speech-${{ inputs.platform }}-${{ inputs.target }}
+          path: live-host-speech-report/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload artifacts (Windows)
         if: inputs.upload-artifacts && contains(inputs.platform, 'windows')
