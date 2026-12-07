@@ -1529,6 +1529,32 @@ mod tests {
         }
 
         #[test]
+        fn a_helper_whose_output_closed_is_replaced_before_its_process_has_ended() {
+            let folder = tempfile::tempdir().unwrap();
+            // It closes its output and stays: what a helper that ends looks
+            // like in the moment between the end of its output and the
+            // system having the end of its process.
+            let engine = HostEngine::new(
+                helper(folder.path(), &format!("{HELLO}\nexec >&-\nread rest")),
+                None,
+            );
+            let model = Path::new(MODEL);
+            assert!(engine.load(model), "the process starts");
+            assert!(
+                wait_until(|| lock(&engine.health).failures == 1),
+                "the end of its output before loading is one failure"
+            );
+            // Nothing is read from it any more, so the next dictation gets a
+            // new process, whether the old one has ended yet or not.
+            assert!(engine.load(model));
+            assert_eq!(
+                lock(&engine.host).started,
+                2,
+                "the next load starts the helper again"
+            );
+        }
+
+        #[test]
         fn a_helper_that_cannot_load_its_model_counts_once_and_is_replaced() {
             let folder = tempfile::tempdir().unwrap();
             let script = format!(
