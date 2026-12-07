@@ -229,6 +229,8 @@ impl Arrivals {
         let stream = self.raw().await;
         let mut key = None;
         let mut versions = None;
+        // The type is tungstenite's: its callback refuses with a response.
+        #[allow(clippy::result_large_err)]
         let admit = |request: &Request, mut response: Response| {
             let header = |name: &str| {
                 request
@@ -264,6 +266,8 @@ impl Arrivals {
     /// Answers the next connection's request with `refused`.
     pub async fn refuse(&mut self, refused: Refused) {
         let stream = self.raw().await;
+        // The type is tungstenite's: its callback refuses with a response.
+        #[allow(clippy::result_large_err)]
         let deny = |_: &Request, _: Response| {
             let mut response = ErrorResponse::new(None);
             *response.status_mut() =

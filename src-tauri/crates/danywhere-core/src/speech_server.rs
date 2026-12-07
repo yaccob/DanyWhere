@@ -302,8 +302,12 @@ mod tests {
         }
     }
 
+    /// What a sink was shown: the committed and the tentative text of each
+    /// update.
+    type Shown = Arc<Mutex<Vec<(String, String)>>>;
+
     /// A sink that keeps what it was shown.
-    fn kept() -> (PreviewSink, Arc<Mutex<Vec<(String, String)>>>) {
+    fn kept() -> (PreviewSink, Shown) {
         let shown = Arc::new(Mutex::new(Vec::new()));
         let sink = {
             let shown = Arc::clone(&shown);

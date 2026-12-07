@@ -504,7 +504,7 @@ pub fn audio_message(head: AudioHead, pcm: &[f32]) -> Vec<u8> {
 /// each value divided by 32768, which loses nothing.
 /// [`ErrorCode::BadAudio`] for half a sample.
 pub fn samples_from_pcm16(bytes: &[u8]) -> Result<Vec<f32>, ErrorCode> {
-    if bytes.len() % 2 != 0 {
+    if !bytes.len().is_multiple_of(2) {
         return Err(ErrorCode::BadAudio);
     }
     Ok(bytes

@@ -592,7 +592,7 @@ mod tests {
     #[test]
     fn a_streams_words_reach_whoever_began_it() {
         let place = RecordingEngine::default();
-        let pool = Pool::new(vec![live_model(&[place.clone()])], Vec::new());
+        let pool = Pool::new(vec![live_model(std::slice::from_ref(&place))], Vec::new());
         let (words, heard) = mpsc::channel();
         let stream = pool
             .begin_live(
@@ -771,7 +771,7 @@ mod tests {
         let (engine, begun, open) = gated();
         let place = RecordingEngine::default();
         let pool = Arc::new(Pool::new(
-            vec![live_model(&[place.clone()])],
+            vec![live_model(std::slice::from_ref(&place))],
             vec![text_model(TEXT, engine.clone())],
         ));
         let (sender, mut sent) = tokio::sync::mpsc::unbounded_channel();

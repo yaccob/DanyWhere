@@ -101,6 +101,8 @@ impl Server {
         S: AsyncRead + AsyncWrite + Unpin,
     {
         let mut admission: Option<Admission> = None;
+        // The type is tungstenite's: its callback refuses with a response.
+        #[allow(clippy::result_large_err)]
         let admit =
             |request: &Request, response: Response| self.admit(request, response, &mut admission);
         let accepting = accept_hdr_async_with_config(stream, admit, Some(self.socket_config()));
@@ -170,7 +172,9 @@ impl Server {
 
     /// Lets a request in: it must name a version of the protocol both
     /// speak, and carry an access key of the server's that has a session
-    /// left. `admission` keeps the session's place.
+    /// left. `admission` keeps the session's place. The result's type is
+    /// the one tungstenite's callback asks for: it refuses with a response.
+    #[allow(clippy::result_large_err)]
     fn admit(
         &self,
         request: &Request,
