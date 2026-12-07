@@ -214,6 +214,16 @@ pub trait PreviewEngine: Send + Sync {
     /// without one.
     fn begin(&self, language: Option<&str>, text: PreviewSink) -> Option<Box<dyn PreviewStream>>;
 
+    /// Has the preview's model run once without showing anything, so that
+    /// it is in memory again before the next dictation
+    /// ([`SpeechEngine::rewarm`]). Asked for when something large was loaded
+    /// beside it (the local post-processing model): on a computer short of
+    /// memory that pages the idle preview's model out, and the next
+    /// dictation's first words would wait until it is read back. While a
+    /// recording's preview runs it waits for that recording's end; a
+    /// preview that holds no model has nothing to do. Returns at once.
+    fn rewarm(&self);
+
     /// Lets the preview's model go, as the dictation's model is let go
     /// after its time without use.
     fn unload(&self);
@@ -301,6 +311,8 @@ impl PreviewEngine for ModelPreview {
         Some(Box::new(ModelStream(stream)))
     }
 
+    fn rewarm(&self) {}
+
     fn unload(&self) {
         self.engine.unload();
     }
@@ -340,6 +352,7 @@ pub mod testing {
         samples: usize,
         ended: usize,
         unloads: usize,
+        rewarms: usize,
         sink: Option<PreviewSink>,
     }
 
@@ -379,6 +392,11 @@ pub mod testing {
             self.seen().unloads
         }
 
+        /// How often the model was asked to run once again.
+        pub fn rewarms(&self) -> usize {
+            self.seen().rewarms
+        }
+
         /// Shows `committed` and `tentative` as the running stream's engine
         /// would; whether a stream runs to show them.
         pub fn show(&self, committed: &str, tentative: &str) -> bool {
@@ -412,6 +430,10 @@ pub mod testing {
             seen.languages.push(language.map(str::to_string));
             seen.sink = Some(text);
             Some(Box::new(RecordingStream(Arc::clone(&self.0))))
+        }
+
+        fn rewarm(&self) {
+            self.seen().rewarms += 1;
         }
 
         fn unload(&self) {
@@ -892,6 +914,81 @@ mod tests {
         assert_eq!(engine.unloads(), 1);
     }
 
+    // Something large loaded beside the preview's model (the local
+    // post-processing model on a Mac with 16 GB) pages it out, and the next
+    // dictation's first words then wait 2 to 7 s for it. The preview has
+    // its model run once in between, never beside a recording's preview.
+
+    #[test]
+    fn warming_the_preview_up_again_has_its_held_model_run_once() {
+        let (preview, engine, _host) = preview();
+        drop(
+            preview
+                .begin(Some("de"), no_text())
+                .expect("a preview begins"),
+        );
+        preview.rewarm();
+        assert_eq!(engine.rewarms(), 1);
+    }
+
+    #[test]
+    fn a_preview_that_holds_no_model_has_nothing_to_warm_up_again() {
+        let (preview, engine, _host) = preview();
+        preview.rewarm();
+        assert_eq!(engine.rewarms(), 0);
+        assert!(engine.loads().is_empty(), "and it starts nothing for it");
+        // Nothing is owed either: the first recording's end warms nothing.
+        drop(
+            preview
+                .begin(Some("de"), no_text())
+                .expect("a preview begins"),
+        );
+        assert_eq!(engine.rewarms(), 0);
+    }
+
+    #[test]
+    fn warming_up_again_waits_for_the_end_of_a_running_recordings_preview() {
+        let (preview, engine, _host) = preview();
+        let stream = preview
+            .begin(Some("de"), no_text())
+            .expect("a preview begins");
+        preview.rewarm();
+        assert_eq!(engine.rewarms(), 0, "nothing cuts into the running preview");
+        drop(stream);
+        assert_eq!(engine.rewarms(), 1, "made up for when the recording ended");
+        // Once: the next recording's end owes nothing.
+        drop(
+            preview
+                .begin(Some("de"), no_text())
+                .expect("a preview begins"),
+        );
+        assert_eq!(engine.rewarms(), 1);
+    }
+
+    #[test]
+    fn asked_again_before_the_recording_ends_the_preview_is_warmed_up_once() {
+        let (preview, engine, _host) = preview();
+        let stream = preview
+            .begin(Some("de"), no_text())
+            .expect("a preview begins");
+        preview.rewarm();
+        preview.rewarm();
+        drop(stream);
+        assert_eq!(engine.rewarms(), 1);
+    }
+
+    #[test]
+    fn a_model_let_go_before_the_recording_ended_is_not_warmed_up_again() {
+        let (preview, engine, _host) = preview();
+        let stream = preview
+            .begin(Some("de"), no_text())
+            .expect("a preview begins");
+        preview.rewarm();
+        preview.unload();
+        drop(stream);
+        assert_eq!(engine.rewarms(), 0);
+    }
+
     // why_no_preview
 
     #[test]
@@ -1001,6 +1098,15 @@ mod tests {
             *shown.lock().unwrap(),
             vec![("Heute".to_string(), " prüfen".to_string())]
         );
+    }
+
+    #[test]
+    fn the_recording_preview_counts_how_often_it_was_warmed_up_again() {
+        let preview = RecordingPreview::default();
+        assert_eq!(preview.rewarms(), 0);
+        preview.rewarm();
+        preview.rewarm();
+        assert_eq!(preview.rewarms(), 2);
     }
 
     #[test]

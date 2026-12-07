@@ -36,6 +36,17 @@ pub enum StreamUpdate {
 /// Where a stream's updates go, in order.
 pub type StreamSink = Box<dyn Fn(StreamUpdate) + Send>;
 
+/// What became of a [`SpeechEngine::rewarm`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rewarm {
+    /// The engine has its model run once; nothing shows.
+    Asked,
+    /// A stream runs: the model is in use, and nothing cuts into it.
+    Streaming,
+    /// No process holds a model: there is nothing to warm up.
+    NotLoaded,
+}
+
 /// A speech engine in a process of its own.
 pub trait SpeechEngine: Send + Sync {
     /// `Hello` and `Load`: starts the engine's process unless it runs, and
@@ -52,6 +63,15 @@ pub trait SpeechEngine: Send + Sync {
         request: &StreamRequest,
         updates: StreamSink,
     ) -> Option<Box<dyn SpeechStream>>;
+
+    /// Has the model the engine holds run once on a moment of silence, in
+    /// a stream of its own that shows nothing, so that what the model needs
+    /// is in memory again before the next stream. A computer short of
+    /// memory pages an idle model out when something large loads beside it,
+    /// and the next stream's first words then wait until it is read back.
+    /// Returns at once; never starts a process, never loads a model and
+    /// never touches a running stream ([`Rewarm`]).
+    fn rewarm(&self) -> Rewarm;
 
     /// Lets the model go and ends the process. The next [`load`](Self::load)
     /// starts it again.
@@ -73,13 +93,16 @@ pub trait SpeechStream: Send {
 
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
-    use super::{SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate};
+    use super::{Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate};
     use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
     #[derive(Default)]
     struct Seen {
         loads: Vec<PathBuf>,
+        /// A model is held: loaded and not let go since.
+        loaded: bool,
+        rewarms: usize,
         requests: Vec<StreamRequest>,
         samples: usize,
         ended: usize,
@@ -124,6 +147,11 @@ pub mod testing {
             self.seen().unloads
         }
 
+        /// How often the held model was warmed up again.
+        pub fn rewarms(&self) -> usize {
+            self.seen().rewarms
+        }
+
         /// From now on the engine's process doesn't start.
         pub fn refuse_to_start(&self) {
             self.seen().refuses_to_start = true;
@@ -154,7 +182,20 @@ pub mod testing {
                 return false;
             }
             seen.loads.push(model.to_path_buf());
+            seen.loaded = true;
             true
+        }
+
+        fn rewarm(&self) -> Rewarm {
+            let mut seen = self.seen();
+            if !seen.loaded {
+                return Rewarm::NotLoaded;
+            }
+            if seen.sink.is_some() {
+                return Rewarm::Streaming;
+            }
+            seen.rewarms += 1;
+            Rewarm::Asked
         }
 
         fn begin_stream(
@@ -172,7 +213,9 @@ pub mod testing {
         }
 
         fn unload(&self) {
-            self.seen().unloads += 1;
+            let mut seen = self.seen();
+            seen.unloads += 1;
+            seen.loaded = false;
         }
 
         fn failing(&self) -> bool {
@@ -246,6 +289,24 @@ mod tests {
             *got.lock().unwrap(),
             vec![StreamUpdate::Final("Heute".to_string())]
         );
+    }
+
+    #[test]
+    fn the_recording_engine_warms_up_again_only_a_held_model_that_no_stream_uses() {
+        let engine = RecordingEngine::default();
+        assert_eq!(engine.rewarm(), Rewarm::NotLoaded, "nothing is loaded yet");
+        assert!(engine.load(Path::new("/models/preview.gguf")));
+        let stream = engine
+            .begin_stream(&StreamRequest::default(), Box::new(|_| {}))
+            .expect("the fake always begins");
+        assert_eq!(engine.rewarm(), Rewarm::Streaming);
+        assert_eq!(engine.rewarms(), 0);
+        drop(stream);
+        assert_eq!(engine.rewarm(), Rewarm::Asked);
+        assert_eq!(engine.rewarms(), 1);
+        engine.unload();
+        assert_eq!(engine.rewarm(), Rewarm::NotLoaded, "the model was let go");
+        assert_eq!(engine.rewarms(), 1);
     }
 
     #[test]

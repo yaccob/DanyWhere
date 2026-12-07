@@ -28,7 +28,7 @@ use std::thread;
 use std::time::Instant;
 
 use danywhere_core::speech_engine::{
-    SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate,
+    Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate,
 };
 use log::{debug, info, warn};
 
@@ -48,8 +48,15 @@ pub const TAG_LOAD: u8 = b'L';
 pub const TAG_BEGIN: u8 = b'B';
 /// Audio of the running stream.
 pub const TAG_AUDIO: u8 = b'A';
+/// Ends the running stream: the helper decodes all it was sent, then says
+/// `end`.
+pub const TAG_END: u8 = b'E';
 /// Drops the running stream without confirming the rest.
 pub const TAG_RESET: u8 = b'X';
+
+/// The samples of silence a rewarm sends ([`SpeechEngine::rewarm`]): one
+/// second, as the helper warms its live path up after loading.
+pub const REWARM_SAMPLES: usize = 16_000;
 
 /// One frame for the helper's standard input.
 pub fn encode_frame(tag: u8, payload: &[u8]) -> Vec<u8> {
@@ -108,8 +115,11 @@ pub enum HostEvent {
         request: Option<String>,
         message: String,
     },
-    /// An event the app has no use for (`begun`, `end`, `cancelled`, or
-    /// one a later helper adds).
+    /// The stream numbered `stream` has ended, `ms` after it began in the
+    /// helper, with all its audio decoded.
+    End { stream: u64, ms: f64 },
+    /// An event the app has no use for (`begun`, `cancelled`, or one a
+    /// later helper adds).
     Other,
 }
 
@@ -218,6 +228,14 @@ struct Current {
     marks: Marks,
 }
 
+/// The rewarm the helper hasn't said it has finished ([`SpeechEngine::rewarm`]).
+struct Rewarming {
+    /// The helper process and its stream of silence.
+    process: u64,
+    stream: u64,
+    asked: Instant,
+}
+
 /// What the processes told of themselves, for [`SpeechEngine::failing`].
 #[derive(Default)]
 struct Health {
@@ -324,7 +342,7 @@ fn read_events(
                     warn!("speech host: {message}");
                 }
             }
-            Some(HostEvent::Other) => {}
+            Some(HostEvent::Other | HostEvent::End { .. }) => {}
             None => debug!("speech host: a line that is no event: {line}"),
         }
     }
@@ -377,6 +395,7 @@ pub struct HostEngine {
     host: Mutex<Host>,
     current: Arc<Mutex<Current>>,
     health: Arc<Mutex<Health>>,
+    rewarming: Arc<Mutex<Option<Rewarming>>>,
 }
 
 impl HostEngine {
@@ -389,6 +408,7 @@ impl HostEngine {
             host: Mutex::default(),
             current: Arc::default(),
             health: Arc::default(),
+            rewarming: Arc::default(),
         }
     }
 
@@ -533,6 +553,10 @@ impl SpeechEngine for HostEngine {
             fed,
             current: Arc::clone(&self.current),
         }))
+    }
+
+    fn rewarm(&self) -> Rewarm {
+        Rewarm::NotLoaded
     }
 
     fn unload(&self) {
@@ -734,12 +758,24 @@ mod tests {
     fn other_events_are_read_and_passed_over() {
         for line in [
             r#"{"event":"begun","t_ms":1.0,"stream":1}"#,
-            r#"{"event":"end","t_ms":9.0,"stream":1,"updates":12,"ms":8000.5,"footprint_mb":1200}"#,
             r#"{"event":"cancelled","t_ms":9.0,"stream":1,"updates":4,"ms":3000,"footprint_mb":1200}"#,
             r#"{"event":"something-new","t_ms":9.0}"#,
         ] {
             assert_eq!(parse_event(line), Some(HostEvent::Other), "{line}");
         }
+    }
+
+    #[test]
+    fn an_end_tells_its_stream_and_how_long_the_helper_took() {
+        assert_eq!(
+            parse_event(
+                r#"{"event":"end","t_ms":9.0,"stream":3,"updates":0,"ms":212.5,"footprint_mb":1200}"#
+            ),
+            Some(HostEvent::End {
+                stream: 3,
+                ms: 212.5
+            })
+        );
     }
 
     #[test]
@@ -859,6 +895,177 @@ mod tests {
             );
             drop(stream);
             assert!(!engine.failing());
+        }
+
+        // Warming the held model up again (`SpeechEngine::rewarm`): a second
+        // of silence in a stream of its own, which ends instead of being
+        // dropped, so that the helper decodes it; never beside a stream.
+
+        /// A helper that says it runs and has loaded, then keeps every
+        /// byte it is sent in the file `<helper>.frames`.
+        fn keeps_frames(folder: &Path) -> PathBuf {
+            helper(folder, &format!("{HELLO}\n{LOADED}\ncat > \"$0.frames\""))
+        }
+
+        /// The whole frames `helper` has kept so far, each with its tag
+        /// and its payload.
+        fn kept(helper: &Path) -> Vec<(u8, Vec<u8>)> {
+            let bytes = std::fs::read(format!("{}.frames", helper.display())).unwrap_or_default();
+            let mut frames = Vec::new();
+            let mut at = 0;
+            while at + 5 <= bytes.len() {
+                let length = i32::from_le_bytes([
+                    bytes[at + 1],
+                    bytes[at + 2],
+                    bytes[at + 3],
+                    bytes[at + 4],
+                ]) as usize;
+                if at + 5 + length > bytes.len() {
+                    break;
+                }
+                frames.push((bytes[at], bytes[at + 5..at + 5 + length].to_vec()));
+                at += 5 + length;
+            }
+            frames
+        }
+
+        /// The tags of the frames `helper` has kept, in order.
+        fn tags(helper: &Path) -> String {
+            kept(helper).iter().map(|(tag, _)| *tag as char).collect()
+        }
+
+        /// The bytes of a rewarm's frames.
+        fn rewarm_bytes() -> usize {
+            encode_frame(TAG_BEGIN, &begin_payload(&StreamRequest::default())).len()
+                + encode_frame(TAG_AUDIO, &audio_payload(&[0.0; REWARM_SAMPLES])).len()
+                + encode_frame(TAG_END, &[]).len()
+        }
+
+        #[test]
+        fn without_a_process_nothing_is_warmed_up_again_and_none_starts() {
+            let folder = tempfile::tempdir().unwrap();
+            let engine = HostEngine::new(keeps_frames(folder.path()), None);
+            assert_eq!(engine.rewarm(), Rewarm::NotLoaded);
+            assert_eq!(lock(&engine.host).started, 0);
+        }
+
+        #[test]
+        fn warming_up_again_sends_a_second_of_silence_as_a_stream_that_ends() {
+            let folder = tempfile::tempdir().unwrap();
+            let helper = keeps_frames(folder.path());
+            let engine = HostEngine::new(helper.clone(), None);
+            assert!(engine.load(Path::new(MODEL)));
+            assert_eq!(engine.rewarm(), Rewarm::Asked);
+            assert!(
+                wait_until(|| tags(&helper) == "LBAE"),
+                "kept {:?}",
+                tags(&helper)
+            );
+            let frames = kept(&helper);
+            assert_eq!(frames[1].1, b"{}", "no language: nothing is shown");
+            assert_eq!(frames[2].1.len(), 16_000 * 4, "one second at 16 kHz");
+            assert!(frames[2].1.iter().all(|byte| *byte == 0), "of silence");
+            assert!(frames[3].1.is_empty());
+        }
+
+        #[test]
+        fn warming_up_again_never_cuts_into_a_running_stream() {
+            let folder = tempfile::tempdir().unwrap();
+            let helper = keeps_frames(folder.path());
+            let engine = HostEngine::new(helper.clone(), None);
+            assert!(engine.load(Path::new(MODEL)));
+            let request = StreamRequest {
+                language: Some("de".to_string()),
+            };
+            let mut stream = engine
+                .begin_stream(&request, Box::new(|_| {}))
+                .expect("a stream begins in the running helper");
+            stream.feed(&[0.25; 512]);
+            assert_eq!(engine.rewarm(), Rewarm::Streaming);
+            drop(stream);
+            assert_eq!(engine.rewarm(), Rewarm::Asked);
+            // The stream as it was, then the rewarm after its reset.
+            assert!(
+                wait_until(|| tags(&helper) == "LBAXBAE"),
+                "kept {:?}",
+                tags(&helper)
+            );
+        }
+
+        #[test]
+        fn a_stream_begun_after_a_rewarm_gets_its_updates_and_not_the_rewarms() {
+            let folder = tempfile::tempdir().unwrap();
+            // The helper counts the rewarm's stream as its first.
+            let script = format!(
+                "{HELLO}\n{LOADED}\nhead -c {} > /dev/null\n\
+                 echo '{{\"event\":\"update\",\"stream\":1,\"kind\":\"partial\",\"text\":\"still\"}}'\n\
+                 echo '{{\"event\":\"update\",\"stream\":2,\"kind\":\"partial\",\"text\":\"Heute\"}}'\n\
+                 cat > /dev/null",
+                until_a_stream_begins() + rewarm_bytes()
+            );
+            let engine = HostEngine::new(helper(folder.path(), &script), None);
+            assert!(engine.load(Path::new(MODEL)));
+            assert_eq!(engine.rewarm(), Rewarm::Asked);
+            let got = Arc::new(Mutex::new(Vec::new()));
+            let sink = {
+                let got = Arc::clone(&got);
+                Box::new(move |update: StreamUpdate| got.lock().unwrap().push(update))
+            };
+            let _stream = engine
+                .begin_stream(&StreamRequest::default(), sink)
+                .expect("a stream begins in the running helper");
+            assert!(
+                wait_until(|| !got.lock().unwrap().is_empty()),
+                "the stream's update came"
+            );
+            assert_eq!(
+                *got.lock().unwrap(),
+                vec![StreamUpdate::Partial("Heute".to_string())]
+            );
+        }
+
+        #[test]
+        fn asked_again_while_the_helper_still_warms_up_nothing_more_is_sent() {
+            let folder = tempfile::tempdir().unwrap();
+            let helper = keeps_frames(folder.path());
+            let engine = HostEngine::new(helper.clone(), None);
+            assert!(engine.load(Path::new(MODEL)));
+            assert_eq!(engine.rewarm(), Rewarm::Asked);
+            assert_eq!(engine.rewarm(), Rewarm::Asked);
+            assert!(
+                wait_until(|| tags(&helper) == "LBAE"),
+                "kept {:?}",
+                tags(&helper)
+            );
+            thread::sleep(Duration::from_millis(100));
+            assert_eq!(tags(&helper), "LBAE");
+        }
+
+        #[test]
+        fn once_the_helper_says_a_rewarm_has_ended_the_next_one_is_sent() {
+            let folder = tempfile::tempdir().unwrap();
+            // It reads the load and the first rewarm, says that stream has
+            // ended and keeps what comes after.
+            let script = format!(
+                "{HELLO}\n{LOADED}\nhead -c {} > /dev/null\n\
+                 echo '{{\"event\":\"end\",\"stream\":1,\"updates\":0,\"ms\":12.5,\"footprint_mb\":1}}'\n\
+                 cat > \"$0.frames\"",
+                encode_frame(TAG_LOAD, &load_payload(Path::new(MODEL))).len() + rewarm_bytes()
+            );
+            let helper = helper(folder.path(), &script);
+            let engine = HostEngine::new(helper.clone(), None);
+            assert!(engine.load(Path::new(MODEL)));
+            assert_eq!(engine.rewarm(), Rewarm::Asked);
+            assert!(
+                wait_until(|| lock(&engine.rewarming).is_none()),
+                "the helper said the stream has ended"
+            );
+            assert_eq!(engine.rewarm(), Rewarm::Asked);
+            assert!(
+                wait_until(|| tags(&helper) == "BAE"),
+                "kept {:?}",
+                tags(&helper)
+            );
         }
 
         #[test]
