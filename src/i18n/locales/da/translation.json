@@ -821,6 +821,18 @@
           "auto": "Automatisk"
         }
       },
+      "sharplightRecognition": {
+        "title": "Transskription med Sharplight",
+        "description": "Sharplight laver en optagelse om til tekst i stedet for transcribe.cpp, for de modeller, det er afprøvet med på denne type computer. Hvor Sharplight ikke kan, gør transcribe.cpp det som hidtil.",
+        "inSharplight": "Sharplight har indlæst modellen {{model}} og transskriberer med den.",
+        "next": "Sharplight indlæser modellen {{model}}, næste gang der er brug for den.",
+        "inWorker": "transcribe.cpp har indlæst modellen {{model}}. Sharplight overtager den, næste gang den indlæses.",
+        "preparing": "DanyWhere gør Sharplight klar til modellen {{model}} på denne computer. Indtil da transskriberer transcribe.cpp som hidtil.",
+        "otherModel": "Endnu ikke for modellen {{model}}: transcribe.cpp transskriberer med den som hidtil.",
+        "notThisComputer": "Ikke muligt på denne computer.",
+        "noHelper": "Denne version af DanyWhere har ikke noget Sharplight-hjælpeprogram til transskription.",
+        "failing": "Sharplight bliver ved med at fejle her. Indtil DanyWhere genstartes, transskriberer transcribe.cpp."
+      },
       "startHidden": {
         "label": "Start skjult",
         "description": "Vis på meddelelsesområdet uden at åbne vinduet."

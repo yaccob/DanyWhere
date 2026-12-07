@@ -821,6 +821,18 @@
           "auto": "Automatikus"
         }
       },
+      "sharplightRecognition": {
+        "title": "Átírás a Sharplight motorral",
+        "description": "A Sharplight a transcribe.cpp helyett alakítja szöveggé a felvételt, azoknál a modelleknél, amelyekkel ezen a számítógéptípuson ellenőrizték. Ahol a Sharplight nem tudja, ott továbbra is a transcribe.cpp végzi.",
+        "inSharplight": "A Sharplight betöltötte a(z) {{model}} modellt, és azzal ír át.",
+        "next": "A Sharplight betölti a(z) {{model}} modellt, amikor legközelebb szükség lesz rá.",
+        "inWorker": "A transcribe.cpp betöltötte a(z) {{model}} modellt. A Sharplight a következő betöltéskor veszi át.",
+        "preparing": "A DanyWhere előkészíti a Sharplight motort a(z) {{model}} modellhez ezen a számítógépen. Addig továbbra is a transcribe.cpp ír át.",
+        "otherModel": "A(z) {{model}} modellhez még nem: azzal továbbra is a transcribe.cpp ír át.",
+        "notThisComputer": "Ezen a számítógépen nem lehetséges.",
+        "noHelper": "A DanyWhere ezen változata nem tartalmazza a Sharplight segédprogramját az átíráshoz.",
+        "failing": "A Sharplight itt ismételten hibázik. A DanyWhere újraindításáig a transcribe.cpp ír át."
+      },
       "startHidden": {
         "label": "Indítás rejtve",
         "description": "Indítás a rendszertálcára, az ablak megnyitása nélkül."

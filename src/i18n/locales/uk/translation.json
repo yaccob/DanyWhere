@@ -821,6 +821,18 @@
           "auto": "Авто"
         }
       },
+      "sharplightRecognition": {
+        "title": "Транскрипція через Sharplight",
+        "description": "Sharplight перетворює запис на текст замість transcribe.cpp — для моделей, з якими його перевірено на комп’ютерах цього типу. Там, де Sharplight не може, це, як і раніше, робить transcribe.cpp.",
+        "inSharplight": "Sharplight завантажив модель {{model}} і виконує транскрипцію з нею.",
+        "next": "Sharplight завантажить модель {{model}}, коли вона знадобиться наступного разу.",
+        "inWorker": "transcribe.cpp завантажив модель {{model}}. Sharplight візьме її під час наступного завантаження.",
+        "preparing": "DanyWhere готує Sharplight для моделі {{model}} на цьому комп’ютері. До того часу транскрипцію, як і раніше, виконує transcribe.cpp.",
+        "otherModel": "Для моделі {{model}} поки недоступно: транскрипцію з нею, як і раніше, виконує transcribe.cpp.",
+        "notThisComputer": "На цьому комп'ютері неможливо.",
+        "noHelper": "У цій збірці DanyWhere немає допоміжної програми Sharplight для транскрипції.",
+        "failing": "Sharplight тут раз у раз дає збій. До перезапуску DanyWhere транскрипцію виконує transcribe.cpp."
+      },
       "startHidden": {
         "label": "Запуск у фоні",
         "description": "Запускати в системному треї без відкриття вікна"

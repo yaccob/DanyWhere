@@ -131,36 +131,6 @@ const aWhile = () =>
   });
 
 describe("Transcribe with Sharplight, on the Debug page", () => {
-  test("is a switch after the hardware acceleration, off as it comes", async () => {
-    await backend(state(null));
-    await renderPage(
-      <DebugSettings
-        onPreviewOnboarding={() => {}}
-        onRunOnboarding={() => {}}
-        onRunModelMigration={() => {}}
-      />,
-    );
-    const page = visibleText();
-    const acceleration = page.indexOf("Hardware Acceleration");
-    const row = page.indexOf(TITLE);
-    const next = page.indexOf("Keep Mic Open Between Transcriptions");
-    expect(acceleration).toBeGreaterThan(-1);
-    expect(row).toBeGreaterThan(acceleration);
-    expect(next).toBeGreaterThan(row);
-    expect(theSwitch().checked).toBe(false);
-    expect(theSwitch().disabled).toBe(false);
-
-    // Its description, behind the row's info button, says what it does.
-    const info = within(theRow()).getByRole("button", {
-      name: "More information",
-    });
-    await act(async () => {
-      fireEvent.pointerDown(info);
-    });
-    expect(screen.getByRole("tooltip").textContent).toContain(ABOUT);
-    expect(rawTextIn(theRow())).toEqual([]);
-  });
-
   test("switched on, it says which engine has the model or will take it", async () => {
     const cases: [RecognitionState, string][] = [
       [state(null, "sharplight"), IN_SHARPLIGHT],
@@ -340,5 +310,40 @@ describe("Transcribe with Sharplight, on the Debug page", () => {
       `DanyWhere bereitet Sharplight auf diesem Computer für das Sprachmodell ${NAME} vor. Bis dahin transkribiert transcribe.cpp wie bisher.`,
     );
     expect(rawTextIn()).toEqual([]);
+  });
+
+  test("is a switch after the hardware acceleration, off as it comes", async () => {
+    await backend(state(null));
+    // What the page's other rows ask the backend for.
+    mockCommand("getAvailableAccelerators", async () => ({
+      transcribe: ["auto", "cpu"],
+      gpu_devices: [],
+    }));
+    await renderPage(
+      <DebugSettings
+        onPreviewOnboarding={() => {}}
+        onRunOnboarding={() => {}}
+        onRunModelMigration={() => {}}
+      />,
+    );
+    const page = visibleText();
+    const acceleration = page.indexOf("Hardware Acceleration");
+    const row = page.indexOf(TITLE);
+    const next = page.indexOf("Keep Mic Open Between Transcriptions");
+    expect(acceleration).toBeGreaterThan(-1);
+    expect(row).toBeGreaterThan(acceleration);
+    expect(next).toBeGreaterThan(row);
+    expect(theSwitch().checked).toBe(false);
+    expect(theSwitch().disabled).toBe(false);
+
+    // Its description, behind the row's info button, says what it does.
+    const info = within(theRow()).getByRole("button", {
+      name: "More information",
+    });
+    await act(async () => {
+      fireEvent.pointerDown(info);
+    });
+    expect(screen.getByRole("tooltip").textContent).toContain(ABOUT);
+    expect(rawTextIn(theRow())).toEqual([]);
   });
 });

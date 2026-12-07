@@ -17,6 +17,7 @@ import type { OnboardingStep } from "../../onboarding/onboardingStore";
 // Those of a dictation moved to the defaults' Advanced page, the keyboard
 // implementation and the update checks to the application settings.
 import { AccelerationSelector } from "../AccelerationSelector";
+import { RecognitionThroughSharplight } from "../RecognitionThroughSharplight";
 import { LazyStreamClose } from "../LazyStreamClose";
 import { VadBackendSelector } from "../VadBackendSelector";
 // DanyWhere: an application setting, formerly next to the post-processing's
@@ -80,6 +81,10 @@ export const DebugSettings: React.FC<DebugSettingsProps> = ({
           instead of behind the "Experimental Features" switch in Advanced. */}
       <SettingsGroup title={t("settings.advanced.groups.experimental")}>
         <AccelerationSelector descriptionMode="tooltip" grouped={true} />
+        <RecognitionThroughSharplight
+          descriptionMode="tooltip"
+          grouped={true}
+        />
         <LazyStreamClose descriptionMode="tooltip" grouped={true} />
         <VadBackendSelector descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>

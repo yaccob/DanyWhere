@@ -821,6 +821,18 @@
           "auto": "Automatiskt"
         }
       },
+      "sharplightRecognition": {
+        "title": "Transkribera med Sharplight",
+        "description": "Sharplight gör om en inspelning till text i stället för transcribe.cpp, för de modeller som det har kontrollerats med på den här typen av dator. Där Sharplight inte kan gör transcribe.cpp det som tidigare.",
+        "inSharplight": "Sharplight har läst in modellen {{model}} och transkriberar med den.",
+        "next": "Sharplight läser in modellen {{model}} nästa gång den behövs.",
+        "inWorker": "transcribe.cpp har läst in modellen {{model}}. Sharplight tar över den nästa gång den läses in.",
+        "preparing": "DanyWhere förbereder Sharplight för modellen {{model}} på den här datorn. Tills dess transkriberar transcribe.cpp som tidigare.",
+        "otherModel": "Ännu inte för modellen {{model}}: transcribe.cpp transkriberar med den som tidigare.",
+        "notThisComputer": "Inte möjligt på den här datorn.",
+        "noHelper": "Den här versionen av DanyWhere har inget Sharplight-hjälpprogram för transkription.",
+        "failing": "Sharplight misslyckas här gång på gång. Tills DanyWhere startas om transkriberar transcribe.cpp."
+      },
       "startHidden": {
         "label": "Starta dold",
         "description": "Starta i systemfältet utan att öppna fönstret."

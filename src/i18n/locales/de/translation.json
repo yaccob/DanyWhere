@@ -821,6 +821,18 @@
           "auto": "Automatisch"
         }
       },
+      "sharplightRecognition": {
+        "title": "Mit Sharplight transkribieren",
+        "description": "Sharplight macht statt transcribe.cpp aus einer Aufnahme Text, bei den Sprachmodellen, mit denen es auf dieser Art Computer geprüft ist. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
+        "inSharplight": "Sharplight hat das Sprachmodell {{model}} geladen und transkribiert damit.",
+        "next": "Sharplight lädt das Sprachmodell {{model}}, sobald es gebraucht wird.",
+        "inWorker": "transcribe.cpp hat das Sprachmodell {{model}} geladen. Sharplight übernimmt es, wenn es das nächste Mal geladen wird.",
+        "preparing": "DanyWhere bereitet Sharplight auf diesem Computer für das Sprachmodell {{model}} vor. Bis dahin transkribiert transcribe.cpp wie bisher.",
+        "otherModel": "Für das Sprachmodell {{model}} noch nicht: Damit transkribiert transcribe.cpp wie bisher.",
+        "notThisComputer": "Auf diesem Computer nicht möglich.",
+        "noHelper": "Dieser Build von DanyWhere hat keinen Sharplight-Helfer für die Transkription.",
+        "failing": "Sharplight scheitert hier wiederholt. Bis zum Neustart von DanyWhere transkribiert transcribe.cpp."
+      },
       "startHidden": {
         "label": "Versteckt starten",
         "description": "In den Systembereich starten, ohne das Fenster zu öffnen."

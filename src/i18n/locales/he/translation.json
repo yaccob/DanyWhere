@@ -821,6 +821,18 @@
           "auto": "אוטומטי"
         }
       },
+      "sharplightRecognition": {
+        "title": "תמלול באמצעות Sharplight",
+        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp, במודלים שעמם הוא נבדק בסוג המחשב הזה. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
+        "inSharplight": "Sharplight טען את המודל {{model}} ומתמלל באמצעותו.",
+        "next": "Sharplight יטען את המודל {{model}} בפעם הבאה שיהיה בו צורך.",
+        "inWorker": "transcribe.cpp טען את המודל {{model}}. Sharplight ייקח אותו בטעינה הבאה.",
+        "preparing": "DanyWhere מכין את Sharplight למודל {{model}} במחשב הזה. עד אז transcribe.cpp מתמלל כמו עד כה.",
+        "otherModel": "עדיין לא למודל {{model}}: transcribe.cpp מתמלל באמצעותו כמו עד כה.",
+        "notThisComputer": "לא אפשרי במחשב הזה.",
+        "noHelper": "גרסה זו של DanyWhere אינה כוללת תוכנית עזר של Sharplight לתמלול.",
+        "failing": "Sharplight נכשל כאן שוב ושוב. עד להפעלה מחדש של DanyWhere, transcribe.cpp מתמלל."
+      },
       "startHidden": {
         "label": "התחל מוסתר",
         "description": "הפעל לתוך מגש המערכת בלי לפתוח את החלון."

@@ -821,6 +821,18 @@
           "auto": "自動"
         }
       },
+      "sharplightRecognition": {
+        "title": "Sharplight で文字起こし",
+        "description": "transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。対象は、この種類のコンピューターで確認済みのモデルです。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
+        "inSharplight": "Sharplight がモデル {{model}} を読み込み、文字起こしに使用しています。",
+        "next": "モデル {{model}} は、次に必要になったときに Sharplight が読み込みます。",
+        "inWorker": "モデル {{model}} は transcribe.cpp が読み込んでいます。次に読み込まれるときに Sharplight が引き継ぎます。",
+        "preparing": "DanyWhere がこのコンピューターでモデル {{model}} 用に Sharplight を準備しています。完了するまでは、これまでどおり transcribe.cpp が文字起こしを行います。",
+        "otherModel": "モデル {{model}} にはまだ対応していません。これまでどおり transcribe.cpp が文字起こしを行います。",
+        "notThisComputer": "このコンピューターでは利用できません。",
+        "noHelper": "この DanyWhere のビルドには、文字起こし用の Sharplight ヘルパーが含まれていません。",
+        "failing": "ここでは Sharplight の失敗が続いています。DanyWhere を再起動するまで、transcribe.cpp が文字起こしを行います。"
+      },
       "startHidden": {
         "label": "非表示で起動",
         "description": "ウィンドウを開かずにシステムトレイに起動。"

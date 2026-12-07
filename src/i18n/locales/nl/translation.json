@@ -821,6 +821,18 @@
           "auto": "Automatisch"
         }
       },
+      "sharplightRecognition": {
+        "title": "Transcriberen met Sharplight",
+        "description": "Sharplight zet een opname om in tekst in plaats van transcribe.cpp, voor de modellen waarmee het op dit soort computer is gecontroleerd. Waar Sharplight het niet kan, doet transcribe.cpp het zoals voorheen.",
+        "inSharplight": "Sharplight heeft het model {{model}} geladen en transcribeert ermee.",
+        "next": "Sharplight laadt het model {{model}} zodra het nodig is.",
+        "inWorker": "transcribe.cpp heeft het model {{model}} geladen. Sharplight neemt het over wanneer het de volgende keer wordt geladen.",
+        "preparing": "DanyWhere bereidt Sharplight op deze computer voor op het model {{model}}. Tot die tijd transcribeert transcribe.cpp zoals voorheen.",
+        "otherModel": "Nog niet voor het model {{model}}: transcribe.cpp transcribeert ermee zoals voorheen.",
+        "notThisComputer": "Niet mogelijk op deze computer.",
+        "noHelper": "Deze build van DanyWhere bevat geen Sharplight-hulpprogramma voor transcriptie.",
+        "failing": "Sharplight blijft hier mislukken. Tot DanyWhere opnieuw wordt gestart, transcribeert transcribe.cpp."
+      },
       "startHidden": {
         "label": "Geminimaliseerd opstarten",
         "description": "Start op de achtergrond in het systeemvak zonder het hoofdvenster te openen."

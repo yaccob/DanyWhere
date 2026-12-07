@@ -821,6 +821,18 @@
           "auto": "Automático"
         }
       },
+      "sharplightRecognition": {
+        "title": "Transcribir con Sharplight",
+        "description": "Sharplight convierte una grabación en texto en lugar de transcribe.cpp, con los modelos de voz con los que se ha comprobado en este tipo de equipo. Donde Sharplight no puede, lo hace transcribe.cpp como hasta ahora.",
+        "inSharplight": "Sharplight ha cargado el modelo de voz {{model}} y transcribe con él.",
+        "next": "Sharplight cargará el modelo de voz {{model}} la próxima vez que haga falta.",
+        "inWorker": "transcribe.cpp ha cargado el modelo de voz {{model}}. Sharplight se hará cargo de él la próxima vez que se cargue.",
+        "preparing": "DanyWhere está preparando Sharplight para el modelo de voz {{model}} en este equipo. Hasta entonces, transcribe.cpp transcribe como hasta ahora.",
+        "otherModel": "Todavía no para el modelo de voz {{model}}: transcribe.cpp sigue transcribiendo con él como hasta ahora.",
+        "notThisComputer": "No es posible en este equipo.",
+        "noHelper": "Esta compilación de DanyWhere no incluye el componente de Sharplight para la transcripción.",
+        "failing": "Sharplight falla aquí una y otra vez. Hasta que DanyWhere se reinicie, la transcripción la hace transcribe.cpp."
+      },
       "startHidden": {
         "label": "Iniciar oculto",
         "description": "Lanzar en la bandeja del sistema sin abrir la ventana."

@@ -290,6 +290,10 @@ const settingUpdaters: {
     ),
   transcribe_gpu_device: (value) =>
     commands.changeTranscribeGpuDevice(value as string | null),
+  // DanyWhere: Sharplight instead of transcribe.cpp for the recordings of
+  // the speech models the backend's table names (the Debug page's row).
+  recognition_through_sharplight: (value) =>
+    commands.changeRecognitionThroughSharplightSetting(value as boolean),
   extra_recording_buffer_ms: (value) =>
     commands.changeExtraRecordingBufferSetting(value as number),
   language_detection: (value) =>

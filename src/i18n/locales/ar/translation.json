@@ -821,6 +821,18 @@
           "auto": "تلقائي"
         }
       },
+      "sharplightRecognition": {
+        "title": "التفريغ الصوتي عبر Sharplight",
+        "description": "يحوّل Sharplight التسجيل إلى نص بدلًا من transcribe.cpp، وذلك مع النماذج التي جرى التحقق منها معه على هذا النوع من الحواسيب. وحيث لا يستطيع Sharplight ذلك، يتولاه transcribe.cpp كما في السابق.",
+        "inSharplight": "حمّل Sharplight النموذج {{model}} ويفرّغ الصوت به.",
+        "next": "سيحمّل Sharplight النموذج {{model}} عند الحاجة إليه في المرة القادمة.",
+        "inWorker": "حمّل transcribe.cpp النموذج {{model}}. سيتولاه Sharplight عند تحميله في المرة القادمة.",
+        "preparing": "يجهّز DanyWhere المحرّك Sharplight للنموذج {{model}} على هذا الحاسوب. إلى أن ينتهي يتولى transcribe.cpp التفريغ الصوتي كما في السابق.",
+        "otherModel": "ليس متاحًا بعد للنموذج {{model}}: يتولى transcribe.cpp التفريغ الصوتي به كما في السابق.",
+        "notThisComputer": "غير ممكنة على هذا الحاسوب.",
+        "noHelper": "هذه النسخة من DanyWhere لا تتضمن البرنامج المساعد لـ Sharplight الخاص بالتفريغ الصوتي.",
+        "failing": "يفشل Sharplight هنا مرارًا. إلى أن يُعاد تشغيل DanyWhere يتولى transcribe.cpp التفريغ الصوتي."
+      },
       "startHidden": {
         "label": "بدء مخفي",
         "description": ".التشغيل في صينية النظام دون فتح النافذة"

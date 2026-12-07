@@ -821,6 +821,18 @@
           "auto": "Otomatis"
         }
       },
+      "sharplightRecognition": {
+        "title": "Transkripsi dengan Sharplight",
+        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp, untuk model yang sudah diperiksa dengannya di jenis komputer ini. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
+        "inSharplight": "Sharplight telah memuat model {{model}} dan mentranskripsi dengannya.",
+        "next": "Sharplight akan memuat model {{model}} saat berikutnya diperlukan.",
+        "inWorker": "transcribe.cpp telah memuat model {{model}}. Sharplight akan mengambil alih saat model itu dimuat berikutnya.",
+        "preparing": "DanyWhere sedang menyiapkan Sharplight untuk model {{model}} di komputer ini. Sampai selesai, transcribe.cpp mentranskripsi seperti sebelumnya.",
+        "otherModel": "Belum untuk model {{model}}: transcribe.cpp mentranskripsi dengannya seperti sebelumnya.",
+        "notThisComputer": "Tidak dapat dilakukan di komputer ini.",
+        "noHelper": "Build DanyWhere ini tidak memiliki program pembantu Sharplight untuk transkripsi.",
+        "failing": "Sharplight terus gagal di sini. Sampai DanyWhere dimulai ulang, transcribe.cpp yang mentranskripsi."
+      },
       "startHidden": {
         "label": "Mulai dalam Keadaan Tersembunyi",
         "description": "Jalankan ke baki sistem tanpa membuka jendela."

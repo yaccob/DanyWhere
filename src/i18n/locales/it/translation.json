@@ -821,6 +821,18 @@
           "auto": "Automatico"
         }
       },
+      "sharplightRecognition": {
+        "title": "Trascrizione con Sharplight",
+        "description": "Sharplight trasforma una registrazione in testo al posto di transcribe.cpp, per i modelli con cui è stato verificato su questo tipo di computer. Dove Sharplight non ci riesce, lo fa transcribe.cpp come prima.",
+        "inSharplight": "Sharplight ha caricato il modello {{model}} e trascrive con quello.",
+        "next": "Sharplight caricherà il modello {{model}} la prossima volta che serve.",
+        "inWorker": "transcribe.cpp ha caricato il modello {{model}}. Sharplight lo prenderà al prossimo caricamento.",
+        "preparing": "DanyWhere sta preparando Sharplight per il modello {{model}} su questo computer. Fino ad allora transcribe.cpp trascrive come prima.",
+        "otherModel": "Non ancora per il modello {{model}}: transcribe.cpp continua a trascrivere con quello come prima.",
+        "notThisComputer": "Non possibile su questo computer.",
+        "noHelper": "Questa build di DanyWhere non contiene il componente di Sharplight per la trascrizione.",
+        "failing": "Qui Sharplight continua a fallire. Fino al riavvio di DanyWhere trascrive transcribe.cpp."
+      },
       "startHidden": {
         "label": "Avvia in Background",
         "description": "Avvia l'applicazione in background senza aprire la finestra."

@@ -821,6 +821,18 @@
           "auto": "Automatycznie"
         }
       },
+      "sharplightRecognition": {
+        "title": "Transkrypcja przez Sharplight",
+        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp, dla modeli, z którymi został sprawdzony na tego rodzaju komputerze. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
+        "inSharplight": "Sharplight wczytał model {{model}} i transkrybuje za jego pomocą.",
+        "next": "Sharplight wczyta model {{model}}, gdy następnym razem będzie potrzebny.",
+        "inWorker": "transcribe.cpp wczytał model {{model}}. Sharplight przejmie go przy następnym wczytaniu.",
+        "preparing": "DanyWhere przygotowuje Sharplight dla modelu {{model}} na tym komputerze. Do tego czasu transkrybuje transcribe.cpp jak dotąd.",
+        "otherModel": "Jeszcze nie dla modelu {{model}}: transcribe.cpp transkrybuje z nim jak dotąd.",
+        "notThisComputer": "Niemożliwe na tym komputerze.",
+        "noHelper": "Ta kompilacja DanyWhere nie zawiera programu pomocniczego Sharplight do transkrypcji.",
+        "failing": "Sharplight wciąż tu zawodzi. Do ponownego uruchomienia DanyWhere transkrybuje transcribe.cpp."
+      },
       "startHidden": {
         "label": "Uruchom ukryty",
         "description": "Uruchom w zasobniku systemowym bez otwierania okna."
