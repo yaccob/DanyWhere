@@ -75,6 +75,7 @@ import {
   type HistoryView,
 } from "./historyRow";
 import { HistoryViewSwitch } from "./HistoryViewSwitch";
+import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
 
 const PAGE_SIZE = 30;
@@ -608,6 +609,13 @@ export const HistorySettings: React.FC = () => {
     : windowFilter
       ? windowEntries
       : entries;
+  // DanyWhere: some entry shown has the sign of where it was computed
+  // (`computePlace`); the rows without one then keep its place, so that
+  // their app names and texts begin where the others' do. A History without
+  // a dictation made with a DanyWhere server set has no such place.
+  const placeColumn = shownEntries.some(
+    (shown) => computePlace(transcriptStep(shown)?.step.server) !== null,
+  );
   // DanyWhere (V5): whether a next page may add to the last day shown; one
   // window's entries are loaded whole.
   const moreToCome = query ? searchHasMore : windowFilter ? false : hasMore;
@@ -662,6 +670,7 @@ export const HistorySettings: React.FC = () => {
         promptItems={promptItems}
         promptMenuUsable={promptMenuUsable}
         providers={providers}
+        placeColumn={placeColumn}
         contextUsers={contextUsers.get(entry.id)}
         cancelTranscription={commands.cancelHistoryEntryTranscription}
         saveVersion={commands.saveHistoryVersion}
