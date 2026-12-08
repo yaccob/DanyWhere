@@ -45,7 +45,8 @@ const ROLE_KEYS: Record<ProviderBesideServer, string> = {
  * DanyWhere (user, 2026-12-08, "92: a"): what a provider that is set up is
  * for while a model of the server's own post-processes
  * (`providerBesideServer`): it steps in when the server doesn't
- * post-process, or it isn't asked for dictations. `provider` is the
+ * post-process, or it isn't asked to post-process dictations (the LLM
+ * check of the word lists asks it even then). `provider` is the
  * provider as the place around the sentence names it: its name, or the
  * model on this computer.
  */

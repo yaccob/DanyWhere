@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "Naknadna obdelava",
         "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "serverDescription": "Kdaj strežnik DanyWhere narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
         "options": {
           "never": "Nikoli",
           "withInstructionKey": "Na zahtevo",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "Na strežniku DanyWhere: {{model}}",
-          "connectedBody": "Strežnik nareke vseh profilov naknadno obdeluje s tem modelom.",
+          "connectedBody": "Kadar se narek naknadno obdela, to stori strežnik s tem modelom, v vsakem profilu.",
           "noProvider": "Lasten ponudnik ni nastavljen.",
           "providerStepsIn": "{{provider}}: vskoči, če strežnik ne obdela naknadno.",
-          "providerNotAsked": "{{provider}}: za nareke se ne uporablja, dokler naknadno obdeluje strežnik."
+          "providerNotAsked": "{{provider}}: za naknadno obdelavo narekov se ne uporablja, dokler naknadno obdeluje strežnik."
         },
         "signIn": {
           "waiting": "Čakanje na brskalnik …",

@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "Pascaproses",
         "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
+        "serverDescription": "Kapan server DanyWhere melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
         "options": {
           "never": "Tidak pernah",
           "withInstructionKey": "Sesuai permintaan",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "Di server DanyWhere: {{model}}",
-          "connectedBody": "Server melakukan pascaproses dikte semua profil dengan model ini.",
+          "connectedBody": "Jika pascaproses dilakukan pada dikte, server yang melakukannya dengan model ini, di setiap profil.",
           "noProvider": "Belum ada penyedia sendiri yang disiapkan.",
           "providerStepsIn": "{{provider}} mengambil alih jika server tidak melakukan pascaproses.",
-          "providerNotAsked": "{{provider}} tidak dipakai untuk dikte selama server melakukan pascaproses."
+          "providerNotAsked": "{{provider}} tidak dipakai untuk pascaproses dikte selama server melakukan pascaproses."
         },
         "signIn": {
           "waiting": "Menunggu browser …",

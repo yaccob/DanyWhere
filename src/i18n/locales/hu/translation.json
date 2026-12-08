@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "Utófeldolgozás",
         "description": "Mikor kerül egy diktálás az utófeldolgozás szolgáltatójához. Soha: semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amely olyan záró- vagy nyomva tartott billentyűvel ér véget, amelynél be van jelölve az „Utófeldolgozás”. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
+        "serverDescription": "Mikor végez a DanyWhere szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amely olyan záró- vagy nyomva tartott billentyűvel ér véget, amelynél be van jelölve az „Utófeldolgozás”. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
         "options": {
           "never": "Soha",
           "withInstructionKey": "Kérésre",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "A DanyWhere szerveren: {{model}}",
-          "connectedBody": "A szerver minden profil diktálásain ezzel a modellel végez utófeldolgozást.",
+          "connectedBody": "Ha egy diktálás utófeldolgozásra kerül, azt a szerver végzi ezzel a modellel, minden profilban.",
           "noProvider": "Nincs beállítva saját szolgáltató.",
           "providerStepsIn": "{{provider}}: akkor lép be, ha a szerver nem végzi el az utófeldolgozást.",
-          "providerNotAsked": "{{provider}}: diktálásokhoz nem kap kérést, amíg a szerver végzi az utófeldolgozást."
+          "providerNotAsked": "{{provider}}: diktálások utófeldolgozására nem kap kérést, amíg a szerver végzi az utófeldolgozást."
         },
         "signIn": {
           "waiting": "Várakozás a böngészőre …",

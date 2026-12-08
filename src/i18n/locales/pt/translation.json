@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "Pós-Processamento",
         "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
+        "serverDescription": "Quando o servidor DanyWhere pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "Quando solicitado",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "No servidor DanyWhere: {{model}}",
-          "connectedBody": "O servidor pós-processa os ditados de todos os perfis com este modelo.",
+          "connectedBody": "Quando um ditado é pós-processado, o servidor faz isso com este modelo, em cada perfil.",
           "noProvider": "Nenhum provedor próprio está configurado.",
           "providerStepsIn": "{{provider}} assume quando o servidor não pós-processa.",
-          "providerNotAsked": "{{provider}} não é consultado para ditados enquanto o servidor pós-processa."
+          "providerNotAsked": "{{provider}} não é consultado para pós-processar ditados enquanto o servidor pós-processa."
         },
         "signIn": {
           "waiting": "Aguardando o navegador …",

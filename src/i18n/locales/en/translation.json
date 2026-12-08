@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "Post Processing",
         "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.",
+        "serverDescription": "When the DanyWhere server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.",
         "options": {
           "never": "Never",
           "withInstructionKey": "On Request",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "On the DanyWhere server: {{model}}",
-          "connectedBody": "The server post-processes the dictations of every profile with this model.",
+          "connectedBody": "When a dictation is post-processed, the server does it with this model, in every profile.",
           "noProvider": "No provider of your own is set up.",
           "providerStepsIn": "{{provider}} steps in when the server doesn't post-process.",
-          "providerNotAsked": "{{provider}} isn't asked for dictations while the server post-processes."
+          "providerNotAsked": "{{provider}} isn't asked to post-process dictations while the server post-processes."
         },
         "signIn": {
           "waiting": "Waiting for the browser …",

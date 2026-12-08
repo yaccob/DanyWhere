@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "Efterbehandling",
         "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
+        "serverDescription": "Hvornår DanyWhere-serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På anmodning",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "På DanyWhere-serveren: {{model}}",
-          "connectedBody": "Serveren efterbehandler alle profilers dikteringer med denne model.",
+          "connectedBody": "Når en diktering efterbehandles, gør serveren det med denne model, i hver profil.",
           "noProvider": "Der er ikke sat en egen udbyder op.",
           "providerStepsIn": "{{provider}} træder til, når serveren ikke efterbehandler.",
-          "providerNotAsked": "{{provider}} bliver ikke spurgt om dikteringer, så længe serveren efterbehandler."
+          "providerNotAsked": "{{provider}} bliver ikke bedt om at efterbehandle dikteringer, så længe serveren efterbehandler."
         },
         "signIn": {
           "waiting": "Venter på browseren …",

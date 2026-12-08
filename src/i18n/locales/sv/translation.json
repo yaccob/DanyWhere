@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "Efterbearbetning",
         "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller som avslutas med ett avslutnings- eller hållkortkommando där ”Efterbearbeta” är markerat. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
+        "serverDescription": "När DanyWhere-servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller som avslutas med ett avslutnings- eller hållkortkommando där ”Efterbearbeta” är markerat. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På begäran",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "På DanyWhere-servern: {{model}}",
-          "connectedBody": "Servern efterbearbetar alla profilers dikteringar med den här modellen.",
+          "connectedBody": "När en diktering efterbearbetas gör servern det med den här modellen, i varje profil.",
           "noProvider": "Ingen egen leverantör är inställd.",
           "providerStepsIn": "{{provider}} tar över när servern inte efterbearbetar.",
-          "providerNotAsked": "{{provider}} tillfrågas inte för dikteringar så länge servern efterbearbetar."
+          "providerNotAsked": "{{provider}} tillfrågas inte för efterbearbetning av dikteringar så länge servern efterbearbetar."
         },
         "signIn": {
           "waiting": "Väntar på webbläsaren …",

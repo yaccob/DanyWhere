@@ -1123,8 +1123,11 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
   };
   const ON_SERVER = "On the DanyWhere server: Gemma 4 12B";
+  // The card's sentence holds in every mode, Never included (user,
+  // 2026-12-08, "109: a"): it says who post-processes when a dictation is
+  // post-processed, not that every dictation is.
   const EVERY_PROFILE =
-    "The server post-processes the dictations of every profile with this model.";
+    "When a dictation is post-processed, the server does it with this model, in every profile.";
   const NO_PROVIDER = "No provider of your own is set up.";
   const NOT_SET_UP = "Post-processing isn't set up yet.";
 
@@ -1304,7 +1307,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     const text = visibleText();
     expect(text).toContain("Auf dem DanyWhere Server: Gemma 4 12B");
     expect(text).toContain(
-      "Der Server bearbeitet die Diktate aller Profile mit diesem Modell nach.",
+      "Wird ein Diktat nachbearbeitet, macht das der Server mit diesem Modell, in jedem Profil.",
     );
     expect(text).toContain("Ein eigener Anbieter ist nicht eingerichtet.");
     expect(text).not.toContain(
@@ -1337,14 +1340,16 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
   // DanyWhere (user, 2026-12-08, "92: a"): under the server's card, the
   // provider's card says what the provider is for then, by the setting
   // `server_post_processing_fallback`: it steps in when the server doesn't
-  // post-process, or it isn't asked for dictations. What the card offers
-  // otherwise (the sample, Disconnect) stays.
+  // post-process, or it isn't asked to post-process dictations (user,
+  // 2026-12-08, "107: a": the LLM check of the word lists asks it for a
+  // dictation even then, so the sentence names the post-processing). What
+  // the card offers otherwise (the sample, Disconnect) stays.
   const WAY_BACK = {
     server_post_processing_fallback: "profile_provider" as const,
   };
   const STEPS_IN = "OpenRouter steps in when the server doesn't post-process.";
   const NOT_ASKED =
-    "OpenRouter isn't asked for dictations while the server post-processes.";
+    "OpenRouter isn't asked to post-process dictations while the server post-processes.";
   const ANSWERS: SetupAnswers = {
     texts_may_go: "free_services",
     subscription: "none",
@@ -1430,7 +1435,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(text).toContain(ON_SERVER);
     expect(text).toContain(NO_PROVIDER);
     expect(text).not.toContain("steps in when the server");
-    expect(text).not.toContain("isn't asked for dictations");
+    expect(text).not.toContain("isn't asked to post-process");
     expect(has("Try it")).toBe(false);
   });
 
@@ -1439,10 +1444,10 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
       await renderWithServer({ ...app, ...WAY_BACK }, ready(), {}, ANSWERS);
       expect(visibleText()).toContain("Connected to OpenRouter");
       expect(visibleText()).not.toContain("steps in when the server");
-      expect(visibleText()).not.toContain("isn't asked for dictations");
+      expect(visibleText()).not.toContain("isn't asked to post-process");
       await openCard();
       expect(visibleText()).not.toContain("steps in when the server");
-      expect(visibleText()).not.toContain("isn't asked for dictations");
+      expect(visibleText()).not.toContain("isn't asked to post-process");
       cleanup();
       await settle();
     }
@@ -1460,7 +1465,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
 
     await renderWithServer(SERVER_MODEL, ready());
     expect(visibleText()).toContain(
-      "OpenRouter wird für Diktate nicht gefragt, solange der Server nachbearbeitet.",
+      "OpenRouter wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet.",
     );
     expect(rawTextIn()).toEqual([]);
   });

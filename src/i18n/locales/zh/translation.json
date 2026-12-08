@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "后处理",
         "description": "听写何时发送给后处理提供商。从不：不向任何提供商发送内容，且指令快捷键不占用。按需：按过指令快捷键的听写，或以勾选了“后处理”的结束快捷键或按住快捷键结束的听写。始终：每次听写；指令快捷键会添加一条指令。",
+        "serverDescription": "DanyWhere 服务器何时对听写进行后处理。从不：不对任何听写进行后处理，且指令快捷键不占用。按需：按过指令快捷键的听写，或以勾选了“后处理”的结束快捷键或按住快捷键结束的听写。始终：每次听写；指令快捷键会添加一条指令。",
         "options": {
           "never": "从不",
           "withInstructionKey": "按需",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "在 DanyWhere 服务器上：{{model}}",
-          "connectedBody": "服务器用此模型对所有配置文件的听写进行后处理。",
+          "connectedBody": "对听写进行后处理时，由服务器用此模型处理，所有配置文件都是如此。",
           "noProvider": "尚未设置自己的提供商。",
           "providerStepsIn": "服务器未进行后处理时，由 {{provider}} 接手。",
-          "providerNotAsked": "只要服务器在进行后处理，听写就不会交给 {{provider}}。"
+          "providerNotAsked": "只要服务器在进行后处理，听写就不会交给 {{provider}} 进行后处理。"
         },
         "signIn": {
           "waiting": "正在等待浏览器 …",

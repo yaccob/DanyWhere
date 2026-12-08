@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "Post-traitement",
         "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "serverDescription": "Quand le serveur DanyWhere post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
         "options": {
           "never": "Jamais",
           "withInstructionKey": "Sur demande",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "Sur le serveur DanyWhere : {{model}}",
-          "connectedBody": "Le serveur post-traite les dictées de tous les profils avec ce modèle.",
+          "connectedBody": "Quand une dictée est post-traitée, le serveur s'en charge avec ce modèle, dans chaque profil.",
           "noProvider": "Aucun fournisseur personnel n'est configuré.",
           "providerStepsIn": "{{provider}} prend le relais quand le serveur ne post-traite pas.",
-          "providerNotAsked": "{{provider}} n'est pas sollicité pour les dictées tant que le serveur post-traite."
+          "providerNotAsked": "{{provider}} n'est pas sollicité pour post-traiter les dictées tant que le serveur post-traite."
         },
         "signIn": {
           "waiting": "En attente du navigateur …",

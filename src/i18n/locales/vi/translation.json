@@ -1276,6 +1276,7 @@
       "mode": {
         "title": "Xử lý sau",
         "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc kết thúc bằng phím tắt kết thúc hay phím tắt giữ có chọn “Xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
+        "serverDescription": "Khi nào máy chủ DanyWhere xử lý sau bản đọc chính tả. Không bao giờ: không bản đọc chính tả nào; các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc kết thúc bằng phím tắt kết thúc hay phím tắt giữ có chọn “Xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
         "options": {
           "never": "Không bao giờ",
           "withInstructionKey": "Khi yêu cầu",
@@ -1485,10 +1486,10 @@
         },
         "server": {
           "connectedTitle": "Trên máy chủ DanyWhere: {{model}}",
-          "connectedBody": "Máy chủ xử lý sau các bản đọc chính tả của mọi hồ sơ bằng mô hình này.",
+          "connectedBody": "Khi một bản đọc chính tả được xử lý sau, máy chủ làm việc đó bằng mô hình này, trong mọi hồ sơ.",
           "noProvider": "Chưa thiết lập nhà cung cấp riêng nào.",
           "providerStepsIn": "{{provider}} sẽ thay thế khi máy chủ không xử lý sau.",
-          "providerNotAsked": "{{provider}} không được dùng cho các bản đọc chính tả chừng nào máy chủ còn xử lý sau."
+          "providerNotAsked": "{{provider}} không được dùng để xử lý sau các bản đọc chính tả chừng nào máy chủ còn xử lý sau."
         },
         "signIn": {
           "waiting": "Đang chờ trình duyệt …",
