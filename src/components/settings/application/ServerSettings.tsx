@@ -13,6 +13,7 @@ import {
   type ServerState,
   type ServerStatus,
 } from "@/bindings";
+import { MANUAL_PAGES } from "@/lib/manual";
 import { repoIdOf } from "@/lib/models/retired";
 import { isOpenToTheNetwork } from "@/lib/serverAddress";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
@@ -31,6 +32,7 @@ import { modelName } from "../history/versions";
 import { ServerPostProcessing, type ServerUse } from "../ServerPostProcessing";
 import { Alert } from "../../ui/Alert";
 import { Input } from "../../ui/Input";
+import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ToggleSwitch } from "../../ui/ToggleSwitch";
 
@@ -430,6 +432,14 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
       <SettingsGroup
         title={t(`${TEXTS}.title`)}
         description={t(`${TEXTS}.about`)}
+        // DanyWhere (user, 2026-12-08, "126: a"): the manual's chapter on a
+        // DanyWhere server, a click away from the page that sets one up.
+        titleAction={
+          <ManualHelpButton
+            page={MANUAL_PAGES.danywhereServer}
+            chapter={t("manual.chapters.danywhereServer")}
+          />
+        }
         // Where a server comes from: one sentence, here alone.
         note={
           <p className="text-xs text-ink-3 mt-1">{t(`${TEXTS}.whereFrom`)}</p>

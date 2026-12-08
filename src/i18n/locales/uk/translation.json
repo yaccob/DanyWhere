@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Клавіші запуску та завершення",
       "defaultsAndProfiles": "Основні налаштування та профілі",
-      "postProcessingSetup": "Налаштування постобробки"
+      "postProcessingSetup": "Налаштування постобробки",
+      "danywhereServer": "Сервер DanyWhere"
     },
     "unavailable": "У цій збірці DanyWhere немає посібника."
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "Не вдалося вставити текст до активної програми.",
     "pasteBlockedElevatedTitle": "Вставлення заблоковано",
     "pasteBlockedElevated": "Активна програма запущена від імені адміністратора, тому DanyWhere не може вставити в неї текст. Розшифровку можна скопіювати з Історії.",
-    "postProcessFailedTitle": "Вставлено без постобробки",
-    "postProcessFailed": "Постобробка не завершилася, тому розшифровку вставлено як є.",
+    "postProcessFailedTitle": "Без постобробки",
+    "postProcessFailed": "Постобробка не завершилася, тому розшифровка залишилася як є.",
     "selectionReworkFailed": {
       "title": "Виділений текст не перероблено",
       "explanation": "Постобробка не завершилася, тому виділений текст залишився без змін."

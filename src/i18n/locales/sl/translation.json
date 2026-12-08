@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Bližnjice za začetek in konec",
       "defaultsAndProfiles": "Osnovne nastavitve in profili",
-      "postProcessingSetup": "Nastavitev naknadne obdelave"
+      "postProcessingSetup": "Nastavitev naknadne obdelave",
+      "danywhereServer": "Strežnik DanyWhere"
     },
     "unavailable": "Ta različica aplikacije DanyWhere nima priročnika."
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "Besedila ni bilo mogoče prilepiti v aktivno aplikacijo.",
     "pasteBlockedElevatedTitle": "Ni lepljenja v skrbniške aplikacije",
     "pasteBlockedElevated": "Aktivna aplikacija teče s skrbniškimi pravicami, zato aplikacija DanyWhere vanjo ne more lepiti. Prepis lahko kopirate iz zgodovine.",
-    "postProcessFailedTitle": "Prilepljeno brez naknadne obdelave",
-    "postProcessFailed": "Naknadna obdelava se ni dokončala, zato je bil prepis prilepljen nespremenjen.",
+    "postProcessFailedTitle": "Brez naknadne obdelave",
+    "postProcessFailed": "Naknadna obdelava se ni dokončala, zato je prepis nespremenjen.",
     "selectionReworkFailed": {
       "title": "Označeno besedilo ni predelano",
       "explanation": "Naknadna obdelava se ni dokončala, zato označeno besedilo ostaja nespremenjeno."

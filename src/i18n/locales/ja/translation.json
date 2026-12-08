@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "開始・終了ショートカット",
       "defaultsAndProfiles": "基本設定とプロファイル",
-      "postProcessingSetup": "後処理の設定"
+      "postProcessingSetup": "後処理の設定",
+      "danywhereServer": "DanyWhere サーバー"
     },
     "unavailable": "このビルドの DanyWhere にはマニュアルが含まれていません。"
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "アクティブなアプリにテキストを貼り付けられませんでした。",
     "pasteBlockedElevatedTitle": "管理者アプリに貼り付けできません",
     "pasteBlockedElevated": "アクティブなアプリが管理者として実行されているため、DanyWhere は貼り付けできません。文字起こしは履歴からコピーできます。",
-    "postProcessFailedTitle": "後処理なしで貼り付けました",
-    "postProcessFailed": "後処理が完了しなかったため、文字起こしをそのまま貼り付けました。",
+    "postProcessFailedTitle": "後処理なし",
+    "postProcessFailed": "後処理が完了しなかったため、文字起こしはそのままです。",
     "selectionReworkFailed": {
       "title": "選択したテキストは未変更",
       "explanation": "後処理が完了しなかったため、選択したテキストはそのままです。"

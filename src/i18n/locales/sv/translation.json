@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Start- och avslutningskortkommandon",
       "defaultsAndProfiles": "Grundinställningar och profiler",
-      "postProcessingSetup": "Ställa in efterbearbetning"
+      "postProcessingSetup": "Ställa in efterbearbetning",
+      "danywhereServer": "En DanyWhere-server"
     },
     "unavailable": "Den här versionen av DanyWhere har ingen handbok."
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "Texten kunde inte klistras in i det aktiva programmet.",
     "pasteBlockedElevatedTitle": "Kan inte klistra in i admin-appar",
     "pasteBlockedElevated": "Det aktiva programmet körs som administratör, så DanyWhere kan inte klistra in i det. Du kan kopiera transkriptionen från Historik.",
-    "postProcessFailedTitle": "Inklistrat utan efterbearbetning",
-    "postProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen klistrades in som den är.",
+    "postProcessFailedTitle": "Utan efterbearbetning",
+    "postProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen är oförändrad.",
     "selectionReworkFailed": {
       "title": "Markerad text inte omarbetad",
       "explanation": "Efterbearbetningen slutfördes inte, så den markerade texten är oförändrad."

@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Atalhos de início e de fim",
       "defaultsAndProfiles": "Configurações básicas e perfis",
-      "postProcessingSetup": "Configurar o pós-processamento"
+      "postProcessingSetup": "Configurar o pós-processamento",
+      "danywhereServer": "Um servidor DanyWhere"
     },
     "unavailable": "Esta versão do DanyWhere não inclui o manual."
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "Não foi possível colar o texto no aplicativo ativo.",
     "pasteBlockedElevatedTitle": "Colagem bloqueada por app admin",
     "pasteBlockedElevated": "O aplicativo ativo está sendo executado como administrador, então o DanyWhere não consegue colar nele. Você pode copiar a transcrição do Histórico.",
-    "postProcessFailedTitle": "Colado sem pós-processamento",
-    "postProcessFailed": "O pós-processamento não terminou, então a transcrição foi colada como está.",
+    "postProcessFailedTitle": "Sem pós-processamento",
+    "postProcessFailed": "O pós-processamento não terminou, então a transcrição não mudou.",
     "selectionReworkFailed": {
       "title": "Texto selecionado não reescrito",
       "explanation": "O pós-processamento não terminou, então o texto selecionado ficou como estava."

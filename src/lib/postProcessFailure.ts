@@ -160,7 +160,9 @@ export const postProcessFailureReason = (
 const reworks = (failure: Failure | null) => failure?.rework === true;
 
 /** The explanation of a dictation's failed post-processing, with its
- * reason: the transcript was pasted as is, or, for a dictation that
+ * reason: the transcript is unchanged (it doesn't say where the text went:
+ * with pasting off, or without Accessibility, it isn't pasted), or, for a
+ * dictation that
  * reworked a selected text, the selection stayed as it was. */
 export const dictationFailureExplanation = (
   t: Translate,

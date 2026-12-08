@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Başlatma ve Bitirme Kısayolları",
       "defaultsAndProfiles": "Temel Ayarlar ve Profiller",
-      "postProcessingSetup": "Son İşlemi Ayarlama"
+      "postProcessingSetup": "Son İşlemi Ayarlama",
+      "danywhereServer": "DanyWhere Sunucusu"
     },
     "unavailable": "DanyWhere'in bu sürümünde kılavuz bulunmuyor."
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "Metin etkin uygulamaya yapıştırılamadı.",
     "pasteBlockedElevatedTitle": "Yapıştırma engellendi",
     "pasteBlockedElevated": "Etkin uygulama yönetici olarak çalışıyor, bu yüzden DanyWhere içine yapıştıramıyor. Metni Geçmiş'ten kopyalayabilirsiniz.",
-    "postProcessFailedTitle": "Son işlem olmadan yapıştırıldı",
-    "postProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi yapıştırıldı.",
+    "postProcessFailedTitle": "Son işlem olmadan",
+    "postProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaldı.",
     "selectionReworkFailed": {
       "title": "Seçili metin yeniden işlenmedi",
       "explanation": "Son işlem tamamlanmadı, bu yüzden seçili metin olduğu gibi kaldı."

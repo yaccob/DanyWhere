@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Skróty rozpoczynające i kończące",
       "defaultsAndProfiles": "Ustawienia podstawowe i profile",
-      "postProcessingSetup": "Konfiguracja postprocesu"
+      "postProcessingSetup": "Konfiguracja postprocesu",
+      "danywhereServer": "Serwer DanyWhere"
     },
     "unavailable": "Ta wersja DanyWhere nie zawiera instrukcji."
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "Nie można było wkleić tekstu do aktywnej aplikacji.",
     "pasteBlockedElevatedTitle": "Nie można wkleić do aplikacji admina",
     "pasteBlockedElevated": "Aktywna aplikacja działa jako administrator, więc DanyWhere nie może do niej wklejać. Transkrypcję możesz skopiować z Historii.",
-    "postProcessFailedTitle": "Wklejono bez postprocesu",
-    "postProcessFailed": "Postproces nie został ukończony, więc transkrypcja została wklejona bez zmian.",
+    "postProcessFailedTitle": "Bez postprocesu",
+    "postProcessFailed": "Postproces nie został ukończony, więc transkrypcja pozostała bez zmian.",
     "selectionReworkFailed": {
       "title": "Zaznaczony tekst bez zmian",
       "explanation": "Postproces nie został ukończony, więc zaznaczony tekst pozostaje bez zmian."

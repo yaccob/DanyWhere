@@ -32,6 +32,7 @@ import { SettingsPage } from "../../SettingsPage";
 import { DebugSettings } from "../debug/DebugSettings";
 import { timeOfDay } from "../history/historyDays";
 import { ServerSettings } from "./ServerSettings";
+import { OpenManualProvider } from "@/hooks/useOpenManual";
 import { useModelStore } from "@/stores/modelStore";
 import { formatDateTime } from "@/utils/dateFormat";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
@@ -1445,5 +1446,86 @@ describe("Last Dictation, on the page Server", () => {
     expect(rowsOf("Letztes Diktat")?.[1]).toBe(
       "Dabei war kein Server in Verwendung.",
     );
+  });
+});
+
+// DanyWhere (user, 2026-12-08, "126: a"): the "?" next to the page's title
+// opens the manual's chapter on a DanyWhere server, on the manual's page of
+// the settings window (`OpenManualProvider`), as the "?" of End Shortcuts
+// opens its own.
+describe("the manual's chapter from the page Server", () => {
+  const CHAPTER = "how-it-works/danywhere-server/";
+  /** The manual's chapters the page asked the settings window to show. */
+  const openedChapters: (string | undefined)[] = [];
+
+  /** The page inside the settings window, which can show the manual. */
+  const renderInWindow = (app: App = {}) => {
+    openedChapters.length = 0;
+    return renderPage(
+      <OpenManualProvider value={(page) => openedChapters.push(page)}>
+        <ServerSettings />
+      </OpenManualProvider>,
+      { settings: settingsWith({ app }) },
+    );
+  };
+
+  const helpButtons = (name = /^Open the manual: /u) =>
+    screen.queryAllByRole("button", { name });
+
+  test("a button next to the title opens the chapter", async () => {
+    await backend(state("off"));
+    await renderInWindow();
+
+    expect(helpButtons().length).toBe(1);
+    const [button] = helpButtons();
+    // The chapter by the name of the manual's page. `rawTextIn` knows no
+    // key under `manual.`, so a missing text shows only here.
+    expect(button.getAttribute("title")).toBe(
+      "Open the manual: A DanyWhere Server",
+    );
+    const title = screen.getByRole("heading", { name: TITLE });
+    expect(title.parentElement?.contains(button)).toBe(true);
+
+    await press(button);
+
+    expect(openedChapters).toEqual([CHAPTER]);
+    expect(addressWrites()).toEqual([]);
+    expect(keyWrites()).toEqual([]);
+    expect(switchWrites()).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("is there with a server connected too", async () => {
+    await backend(connected([PREVIEW_MODEL], [ULTRA]));
+    await renderInWindow(SET);
+
+    expect(helpButtons().length).toBe(1);
+    await press(helpButtons()[0]);
+
+    expect(openedChapters).toEqual([CHAPTER]);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await backend(state("off"));
+    await renderInWindow();
+
+    const german = helpButtons(/^Handbuch öffnen: /u);
+    expect(german.length).toBe(1);
+    expect(german[0].getAttribute("title")).toBe(
+      "Handbuch öffnen: Ein DanyWhere Server",
+    );
+    await press(german[0]);
+
+    expect(openedChapters).toEqual([CHAPTER]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("outside the settings window there is no button that does nothing", async () => {
+    await backend(state("off"));
+    await renderServer();
+
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+    expect(helpButtons().length).toBe(0);
   });
 });

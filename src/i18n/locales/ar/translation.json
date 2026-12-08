@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "اختصارات البدء والإنهاء",
       "defaultsAndProfiles": "الإعدادات الأساسية والملفات الشخصية",
-      "postProcessingSetup": "إعداد المعالجة اللاحقة"
+      "postProcessingSetup": "إعداد المعالجة اللاحقة",
+      "danywhereServer": "خادم DanyWhere"
     },
     "unavailable": "هذا الإصدار من DanyWhere لا يتضمن الدليل."
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "تعذر لصق النص في التطبيق النشط.",
     "pasteBlockedElevatedTitle": "تعذر اللصق في تطبيقات المسؤول",
     "pasteBlockedElevated": "التطبيق النشط يعمل بصلاحيات المسؤول، لذا لا يستطيع DanyWhere اللصق فيه. يمكنك نسخ النص من السجل.",
-    "postProcessFailedTitle": "لُصق بدون معالجة لاحقة",
-    "postProcessFailed": "لم تكتمل المعالجة اللاحقة، لذا لُصق النص المنسوخ كما هو.",
+    "postProcessFailedTitle": "بدون معالجة لاحقة",
+    "postProcessFailed": "لم تكتمل المعالجة اللاحقة، لذا بقي النص المنسوخ كما هو.",
     "selectionReworkFailed": {
       "title": "لم يُنقَّح النص المحدد",
       "explanation": "لم تكتمل المعالجة اللاحقة، لذا بقي النص المحدد كما هو."

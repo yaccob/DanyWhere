@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "प्रारंभ और समाप्ति शॉर्टकट",
       "defaultsAndProfiles": "मूल सेटिंग और प्रोफ़ाइल",
-      "postProcessingSetup": "पोस्ट-प्रोसेसिंग सेट करना"
+      "postProcessingSetup": "पोस्ट-प्रोसेसिंग सेट करना",
+      "danywhereServer": "DanyWhere सर्वर"
     },
     "unavailable": "DanyWhere के इस बिल्ड में मैनुअल शामिल नहीं है।"
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "खुले हुए ऐप्लिकेशन में टेक्स्ट पेस्ट नहीं किया जा सका.",
     "pasteBlockedElevatedTitle": "एडमिन ऐप में पेस्ट नहीं हो सकता",
     "pasteBlockedElevated": "खुला हुआ ऐप्लिकेशन एडमिनिस्ट्रेटर के रूप में चल रहा है, इसलिए DanyWhere उसमें पेस्ट नहीं कर सकता। आप इतिहास से ट्रांसक्रिप्ट कॉपी कर सकते हैं।",
-    "postProcessFailedTitle": "पोस्ट प्रोसेस के बिना पेस्ट किया गया",
-    "postProcessFailed": "पोस्ट प्रोसेस पूरा नहीं हुआ, इसलिए ट्रांसक्रिप्ट जैसा था वैसा ही पेस्ट किया गया।",
+    "postProcessFailedTitle": "पोस्ट प्रोसेस के बिना",
+    "postProcessFailed": "पोस्ट प्रोसेस पूरा नहीं हुआ, इसलिए ट्रांसक्रिप्ट जैसा था वैसा ही है।",
     "selectionReworkFailed": {
       "title": "चुना गया टेक्स्ट नहीं बदला",
       "explanation": "पोस्ट प्रोसेस पूरा नहीं हुआ, इसलिए चुना गया टेक्स्ट जैसा था वैसा ही है।"

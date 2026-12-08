@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Atajos de inicio y de fin",
       "defaultsAndProfiles": "Configuración básica y perfiles",
-      "postProcessingSetup": "Configurar el posprocesamiento"
+      "postProcessingSetup": "Configurar el posprocesamiento",
+      "danywhereServer": "Un servidor DanyWhere"
     },
     "unavailable": "Esta compilación de DanyWhere no incluye el manual."
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "No se pudo pegar el texto en la aplicación activa.",
     "pasteBlockedElevatedTitle": "No se puede pegar en apps admin",
     "pasteBlockedElevated": "La aplicación activa se ejecuta como administrador, así que DanyWhere no puede pegar en ella. Puedes copiar la transcripción desde Historial.",
-    "postProcessFailedTitle": "Pegado sin post proceso",
-    "postProcessFailed": "El post proceso no terminó, así que la transcripción se pegó tal cual.",
+    "postProcessFailedTitle": "Sin post proceso",
+    "postProcessFailed": "El post proceso no terminó, así que la transcripción no ha cambiado.",
     "selectionReworkFailed": {
       "title": "Texto seleccionado sin reelaborar",
       "explanation": "El post proceso no terminó, así que el texto seleccionado quedó como estaba."

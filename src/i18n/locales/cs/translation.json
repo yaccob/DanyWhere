@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Spouštěcí a ukončovací zkratky",
       "defaultsAndProfiles": "Základní nastavení a profily",
-      "postProcessingSetup": "Nastavení následného zpracování"
+      "postProcessingSetup": "Nastavení následného zpracování",
+      "danywhereServer": "Server DanyWhere"
     },
     "unavailable": "Toto sestavení DanyWhere neobsahuje příručku."
   },
@@ -2228,8 +2229,8 @@
     "pasteFailed": "Text nebylo možné vložit do aktivní aplikace.",
     "pasteBlockedElevatedTitle": "Nelze vložit do aplikace správce",
     "pasteBlockedElevated": "Aktivní aplikace běží jako správce, takže do ní DanyWhere nemůže vkládat. Přepis můžete zkopírovat z Historie.",
-    "postProcessFailedTitle": "Vloženo bez následného zpracování",
-    "postProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis vložen beze změn.",
+    "postProcessFailedTitle": "Bez následného zpracování",
+    "postProcessFailed": "Následné zpracování se nedokončilo, takže přepis zůstal beze změn.",
     "selectionReworkFailed": {
       "title": "Označený text nepřepracován",
       "explanation": "Následné zpracování se nedokončilo, takže označený text zůstává beze změn."
