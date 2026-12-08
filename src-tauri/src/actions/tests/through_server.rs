@@ -24,7 +24,7 @@ use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::server_protocol::{ErrorCode, OfferedLlm, PostProcessOffer};
 use danywhere_core::settings::{AppSettings, Secret};
 
-use super::super::on_server::{warm_up, WarmUp};
+use super::super::on_server::{attempt, warm_up, AtServer, Attempt, Dictation, WarmUp};
 use super::{
     marker_block, post_process_settings, serve_once, settings_with_effort, POLISHED, SAID,
 };
@@ -592,6 +592,13 @@ impl ServerPostProcess for NeverAnswers {
         })
     }
 
+    fn offer_within(
+        &self,
+        _wait: Duration,
+    ) -> Pin<Box<dyn Future<Output = Option<ServerOffer>> + Send + '_>> {
+        Box::pin(std::future::ready(self.offer()))
+    }
+
     fn run(
         &self,
         _model: JobModel,
@@ -784,4 +791,143 @@ fn where_the_server_does_not_post_process_the_warm_up_follows_the_way_back() {
     // Without a client at all, as in a run without a window.
     settings.server_post_processing_fallback = ServerFallback::KeepText;
     assert_eq!(warm_up(None, &settings), WarmUp::Nowhere);
+}
+
+// ---- Waiting for a session (user, 2026-12-08: as the recognition does) ----
+
+/// A server without a session, where one opens for whoever waits for it: it
+/// offers `post_process`.
+fn coming(post_process: PostProcessOffer) -> FakeServer {
+    let server = FakeServer::default();
+    server.comes(SERVER, post_process);
+    server
+}
+
+#[test]
+fn without_a_session_the_post_processing_waits_for_one_and_the_server_runs_it() {
+    // The app just started, or the connection went: the session opens while
+    // the dictation waits.
+    let (url, provider) = Untouched::new();
+    let settings = settings_at(&url, model_setting());
+    let server = coming(offer(&["openai"]));
+    server.answers(Ok(done("Server text.")));
+    let processed = process(&server, &settings, "hello", None, None);
+    assert_eq!(processed.final_text, "Server text.");
+    assert_eq!(processed.post_process_failure, None);
+    assert_eq!(server.ran().len(), 1);
+    assert_eq!(
+        processed.post_process_details.server,
+        Some(step(Some(SERVER), ServerPart::Ran, true))
+    );
+    // Three seconds, as a run of a whole recording waits for one.
+    assert_eq!(server.waits(), vec![Duration::from_secs(3)]);
+    provider.check();
+}
+
+#[test]
+fn a_session_that_opens_without_the_model_is_named_and_not_asked() {
+    // The session that opens offers another model: the server is there and
+    // doesn't offer this one, which is not "no session".
+    let other = PostProcessOffer {
+        models: vec![OfferedLlm {
+            id: "qwen-3.5-9b".to_string(),
+        }],
+        ..offer(&[])
+    };
+    let url = serve_once(POLISHED);
+    let mut settings = settings_at(&url, model_setting());
+    settings.server_post_processing_fallback = ServerFallback::ProfileProvider;
+    let server = coming(other);
+    let processed = process(&server, &settings, "hello", None, None);
+    assert_eq!(processed.final_text, "polished");
+    assert!(server.ran().is_empty());
+    assert_eq!(
+        processed.post_process_details.server,
+        Some(step(Some(SERVER), ServerPart::NotOffered, false))
+    );
+}
+
+#[test]
+fn a_server_that_stays_away_is_waited_for_once_and_then_it_is_as_it_was() {
+    let (url, provider) = Untouched::new();
+    let settings = settings_at(&url, model_setting());
+    let server = FakeServer::default();
+    let processed = process(&server, &settings, "hello", None, Some(marker_block()));
+    // As before the wait: the text as dictated, with the notice, and
+    // nothing of the dictation left this computer.
+    assert_eq!(processed.final_text, "hello");
+    assert_eq!(processed.post_processed_text, None);
+    assert_eq!(
+        processed.post_process_failure,
+        Some(PostProcessFailure::server_did_not())
+    );
+    assert!(server.ran().is_empty());
+    assert_eq!(processed.context_entry_ids, Vec::<i64>::new());
+    provider.check();
+    // It was given its three seconds, once.
+    assert_eq!(server.waits(), vec![Duration::from_secs(3)]);
+}
+
+#[test]
+fn nobody_waits_for_a_session_where_the_server_is_not_to_post_process() {
+    let off = |url: &str| settings_at(url, ServerPostProcessing::Off);
+    let switched_off = |url: &str| {
+        let mut settings = settings_at(url, model_setting());
+        settings.server_enabled = false;
+        settings
+    };
+    let unset = |url: &str| {
+        let mut settings = settings_at(url, model_setting());
+        settings.server_address = String::new();
+        settings
+    };
+    let cases: [(&str, &dyn Fn(&str) -> AppSettings); 3] = [
+        ("as it comes", &off),
+        ("the server switched off", &switched_off),
+        ("no server entered", &unset),
+    ];
+    for (name, settings) in cases {
+        let url = serve_once(POLISHED);
+        let server = coming(offer(&["openai"]));
+        let processed = process(&server, &settings(&url), "hello", None, None);
+        assert_eq!(processed.final_text, "polished", "{name}");
+        assert!(server.waits().is_empty(), "{name}");
+        // Nobody waited, so the session that was coming never opened.
+        assert_eq!(server.offer(), None, "{name}");
+        assert!(server.ran().is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn a_wait_for_a_session_is_never_longer_than_the_dictation_may_take() {
+    let settings = settings_at("http://127.0.0.1:1", model_setting());
+    let server = FakeServer::default();
+    let dictation = Dictation {
+        text: "hello",
+        instruction: None,
+        context: None,
+        misheard: &[],
+        limit: Duration::from_secs(1),
+    };
+    let attempted = danywhere_core::runtime::block_on(attempt(
+        Some(&server),
+        &settings,
+        &dictation,
+        &AtServer::default(),
+    ));
+    assert_eq!(
+        attempted,
+        Attempt::NotRun(step(None, ServerPart::Unreachable, false))
+    );
+    assert_eq!(server.waits(), vec![Duration::from_secs(1)]);
+}
+
+#[test]
+fn the_warm_up_waits_for_no_session() {
+    // A recording that begins holds nothing up: its warm-up asks once.
+    let settings = settings_at("http://127.0.0.1:1", model_setting());
+    let server = coming(offer(&["openai"]));
+    assert_eq!(warm_up(Some(&server), &settings), WarmUp::Nowhere);
+    assert!(server.waits().is_empty());
+    assert!(server.warmed().is_empty());
 }

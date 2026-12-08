@@ -2,9 +2,15 @@
 //! `ServerPostProcess` (`danywhere_core::post_process_place`).
 //!
 //! A job goes to the server over the session that is open, once, and its
-//! answer comes back to whoever waits. Nothing here waits for a session:
-//! without one the job is lost at once, and the core's rule says what
-//! follows.
+//! answer comes back to whoever waits. A job waits for no session: without
+//! one it is lost at once, and the core's rule says what follows.
+//!
+//! **Waiting for a session** is a step of its own, before any job
+//! (`offer_within`): whoever is about to post-process and finds no session
+//! (the app just started, or the connection went) waits for one as a run of
+//! a whole recording does (`runs`), three seconds as the core asks for
+//! (`post_process_place::SESSION_WAIT`), and has the link dial meanwhile.
+//! Nothing was sent by then, so nothing can run twice.
 //!
 //! **Never a second time.** A job whose session ends before its answer is
 //! lost, and is not sent again in the next session (unlike a run of a whole
@@ -39,6 +45,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::oneshot;
 
 use super::link::Command;
+use super::runs::session_by;
 use super::{LinkState, ServerClient};
 
 /// How a job ended, for whoever waits for it.
@@ -275,6 +282,34 @@ impl ServerPostProcess for ServerClient {
         }
     }
 
+    /// Waits as a run of a whole recording waits for its session
+    /// (`runs::session_by`): the link is asked to dial now, and again at a
+    /// steady pace, since its own attempts grow further apart than anyone
+    /// can wait. The wait runs on the runtime of whoever asks.
+    fn offer_within(
+        &self,
+        wait: Duration,
+    ) -> Pin<Box<dyn Future<Output = Option<ServerOffer>> + Send + '_>> {
+        Box::pin(async move {
+            if let Some(offer) = ServerPostProcess::offer(self) {
+                return Some(offer);
+            }
+            let begun = tokio::time::Instant::now();
+            if session_by(self, begun + wait).await.is_some() {
+                debug!(
+                    "A post-processing waited {:?} for a session with the DanyWhere server",
+                    begun.elapsed()
+                );
+            } else if self.state() != LinkState::Off {
+                info!(
+                    "A post-processing found no session with the DanyWhere server within {wait:?}"
+                );
+            }
+            // The session that opened may be gone again: what is open now.
+            ServerPostProcess::offer(self)
+        })
+    }
+
     fn run(
         &self,
         model: JobModel,
@@ -325,6 +360,7 @@ mod tests {
     use danywhere_core::post_process_job::{
         JobContext, JobMisheard, JobPrompt, JobRequest, JobSelection,
     };
+    use danywhere_core::post_process_place::SESSION_WAIT;
     use danywhere_core::prompt_frame::SelectionUse;
     use danywhere_core::server_protocol::ServerMessage;
     use danywhere_core::settings::Secret;
@@ -496,6 +532,143 @@ mod tests {
         guest.close();
         until("the loss", || !open(&client)).await;
         assert_eq!(ServerPostProcess::offer(&client), None);
+    }
+
+    // ---- Waiting for a session ----
+
+    /// The offer of the test server's session.
+    fn the_offer() -> Option<ServerOffer> {
+        Some(ServerOffer {
+            server: "testserver".to_string(),
+            post_process: llm_offer(),
+        })
+    }
+
+    /// A wait for a session's offer, under way in a task.
+    fn waiting(client: &ServerClient, wait: Duration) -> JoinHandle<Option<ServerOffer>> {
+        let client = client.clone();
+        tokio::spawn(async move { client.offer_within(wait).await })
+    }
+
+    #[test]
+    fn a_post_processing_waits_for_a_session_as_long_as_a_run_does() {
+        assert_eq!(SESSION_WAIT, super::super::runs::RECOVER);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn with_a_session_open_its_offer_comes_at_once() {
+        let (client, dial, _arrivals, _guest) = connected_offering(llm_offer()).await;
+        let dials = dial.dials();
+        let begun = Instant::now();
+        assert_eq!(client.offer_within(SESSION_WAIT).await, the_offer());
+        assert_eq!(begun.elapsed(), Duration::ZERO);
+        assert_eq!(dial.dials(), dials);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn without_a_server_set_nobody_waits_for_a_session() {
+        let (client, dial, _arrivals) = client();
+        let begun = Instant::now();
+        assert_eq!(client.offer_within(SESSION_WAIT).await, None);
+        assert!(begun.elapsed() < Duration::from_millis(100));
+        assert_eq!(dial.dials(), 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn without_a_session_its_offer_is_waited_for_three_seconds_and_no_longer() {
+        let (client, dial, _arrivals) = client();
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        until("the first attempt", || dial.dials() >= 1).await;
+        let dials = dial.dials();
+        let begun = Instant::now();
+        assert_eq!(client.offer_within(SESSION_WAIT).await, None);
+        let took = begun.elapsed();
+        assert!(
+            took >= Duration::from_secs(3) && took <= Duration::from_millis(3500),
+            "{took:?}"
+        );
+        // It asked the link to dial all that time, not only once.
+        assert!(dial.dials() >= dials + 4, "{} dials", dial.dials() - dials);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_wait_shorter_than_three_seconds_ends_when_it_was_told_to() {
+        let (client, dial, _arrivals) = client();
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        until("the first attempt", || dial.dials() >= 1).await;
+        let begun = Instant::now();
+        assert_eq!(client.offer_within(Duration::from_secs(1)).await, None);
+        let took = begun.elapsed();
+        assert!(
+            took >= Duration::from_secs(1) && took <= Duration::from_millis(1500),
+            "{took:?}"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_session_that_opens_within_the_wait_gives_its_offer() {
+        let (client, dial, mut arrivals) = client();
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        // Long enough that the link dials only every ten seconds by itself.
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        let begun = Instant::now();
+        let waited = waiting(&client, SESSION_WAIT);
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        dial.new_line();
+        let _guest = arrivals.accept_offering(offer(), llm_offer()).await;
+        assert_eq!(waited.await.unwrap(), the_offer());
+        let took = begun.elapsed();
+        assert!(
+            took >= Duration::from_secs(2) && took < Duration::from_secs(3),
+            "{took:?}"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_job_goes_to_the_session_that_was_waited_for() {
+        let (client, dial, mut arrivals) = client();
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        let waited = waiting(&client, SESSION_WAIT);
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        dial.new_line();
+        let mut guest = arrivals.accept_offering(offer(), llm_offer()).await;
+        assert_eq!(waited.await.unwrap(), the_offer());
+        // The job that follows the wait finds the session, once.
+        let run = start(&client, own(), job(), LIMIT);
+        let (id, model, _, sent) = asked(&mut guest).await;
+        assert_eq!(model, own());
+        assert_eq!(sent, job());
+        guest.say(done(id, "Heute ist ein schöner Tag."));
+        assert_eq!(run.await.unwrap(), Ok(result("Heute ist ein schöner Tag.")));
+    }
+
+    // The client as the app starts it: the session on a thread and a
+    // runtime of the client's own, whoever waits on the app's. On the real
+    // clock, as that thread has no other.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_session_is_waited_for_by_a_caller_on_another_runtime() {
+        let (dial, mut arrivals) = MemoryDial::new();
+        dial.line().unreachable(true);
+        let client = ServerClient::start(dial.clone());
+        client.set_target(target("ws://server.test:8443"));
+        until("the first attempt", || dial.dials() >= 1).await;
+        let waited = waiting(&client, SESSION_WAIT);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        dial.new_line();
+        let reached = tokio::time::timeout(
+            Duration::from_secs(3),
+            arrivals.accept_offering(offer(), llm_offer()),
+        )
+        .await;
+        let Ok(_guest) = reached else {
+            panic!("the link didn't dial again while someone waited for a session");
+        };
+        assert_eq!(waited.await.unwrap(), the_offer());
     }
 
     #[tokio::test(start_paused = true)]

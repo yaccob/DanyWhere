@@ -3,9 +3,13 @@
 //!
 //! [`attempt`] asks the core's rule where the dictation is post-processed
 //! and, where that is the server, hands it the job ([`job_of`]) and waits
-//! for the answer. What the caller does with an [`Attempt`] that the server
-//! didn't run is the user's setting ([`falls_back`]): as it comes the text
-//! goes out as it was dictated, and nothing goes to another provider.
+//! for the answer. A server that is to post-process and has no session open
+//! right now is waited for first, three seconds at most
+//! (`post_process_place::SESSION_WAIT`), as the recognition waits for it;
+//! the warm-up waits for nothing. What the caller does with an [`Attempt`]
+//! that the server didn't run is the user's setting ([`falls_back`]): as it
+//! comes the text goes out as it was dictated, and nothing goes to another
+//! provider.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -18,7 +22,8 @@ use danywhere_core::post_process_job::{
     Job, JobContext, JobDone, JobMisheard, JobModel, JobPrompt,
 };
 use danywhere_core::post_process_place::{
-    place_for, NotOnServer, Place, ServerFallback, ServerJobError, ServerPostProcess,
+    place_for, waits_for_session, NotOnServer, Place, ServerFallback, ServerJobError,
+    ServerPostProcess, SESSION_WAIT,
 };
 use danywhere_core::settings::AppSettings;
 
@@ -154,7 +159,19 @@ pub(super) async fn attempt(
     dictation: &Dictation<'_>,
     at_server: &AtServer,
 ) -> Attempt {
-    let offer = server.and_then(ServerPostProcess::offer);
+    let mut offer = server.and_then(ServerPostProcess::offer);
+    // DanyWhere (user, 2026-12-08): a server that is to post-process the
+    // dictation and has no session open right now (the app just started, or
+    // the connection went) is waited for, as a run of a whole recording
+    // waits for it, inside the dictation's one time limit. Nothing is sent
+    // meanwhile, and a dictation that is post-processed here waits for
+    // nothing.
+    let awaited = server.filter(|_| offer.is_none() && waits_for_session(settings));
+    if let Some(server) = awaited {
+        let wait = SESSION_WAIT.min(dictation.limit);
+        log::info!("No session with the DanyWhere server; waiting up to {wait:?} for one");
+        offer = server.offer_within(wait).await;
+    }
     let name = offer.as_ref().map(|offer| offer.server.clone());
     let model = match place_for(settings, offer.as_ref().map(|offer| &offer.post_process)) {
         Place::Here => return Attempt::Here,

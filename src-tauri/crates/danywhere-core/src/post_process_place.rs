@@ -216,6 +216,19 @@ pub fn needs_no_provider(settings: &AppSettings) -> bool {
         )
 }
 
+/// How long a dictation's post-processing waits for a session with a server
+/// that is to post-process it and has none open: as long as a run of a
+/// whole recording waits for one (user, 2026-12-08).
+pub const SESSION_WAIT: Duration = Duration::from_secs(3);
+
+/// Whether a dictation with `settings` waits for a session with the server
+/// while none is open (the app just started, or the connection went): only
+/// where the server is to post-process it, whatever it will offer then. A
+/// dictation that is post-processed here in any case waits for nothing.
+pub fn waits_for_session(settings: &AppSettings) -> bool {
+    place_for(settings, None) == Place::NoServer(NotOnServer::NoSession)
+}
+
 /// Whether a DanyWhere server is in use at all, as the recognition asks it
 /// (`speech_server::server_in_use`: an address is entered and the switch
 /// "Use Server" is on). Without one the setting `server_post_processing`,
@@ -267,6 +280,16 @@ pub trait ServerPostProcess: Send + Sync {
     /// with it is open. Cheap: every post-processing asks.
     fn offer(&self) -> Option<ServerOffer>;
 
+    /// [`offer`](Self::offer), once a session is open. Where a server is
+    /// set and no session with it is open, waits for one, `wait` at most,
+    /// and has the server dialled meanwhile, as a run of a whole recording
+    /// does; `None` when none came in that time, and at once where no
+    /// server is set: none will come.
+    fn offer_within(
+        &self,
+        wait: Duration,
+    ) -> Pin<Box<dyn Future<Output = Option<ServerOffer>> + Send + '_>>;
+
     /// Hands `job` for `model` to the server and waits for its answer, at
     /// most `limit`. A caller that stops waiting (drops the future) drops
     /// the job at the server too. A job whose session is lost is not sent
@@ -293,6 +316,10 @@ pub mod testing {
     #[derive(Default)]
     struct Known {
         offer: Option<ServerOffer>,
+        /// The session that opens as soon as someone waits for one.
+        coming: Option<ServerOffer>,
+        /// How long each wait for a session was given.
+        waits: Vec<Duration>,
         answers: VecDeque<Result<JobDone, ServerJobError>>,
         ran: Vec<(JobModel, Job, Duration)>,
         warmed: Vec<(JobModel, Job)>,
@@ -322,6 +349,21 @@ pub mod testing {
             self.known().offer = None;
         }
 
+        /// No session is open yet; one opens as soon as someone waits for
+        /// it, with the server named `server`, which offers `post_process`.
+        pub fn comes(&self, server: &str, post_process: PostProcessOffer) {
+            self.known().coming = Some(ServerOffer {
+                server: server.to_string(),
+                post_process,
+            });
+        }
+
+        /// How long each wait for a session was given, in order. Asking
+        /// while a session is open is no wait.
+        pub fn waits(&self) -> Vec<Duration> {
+            self.known().waits.clone()
+        }
+
         /// The next job gets `answer`.
         pub fn answers(&self, answer: Result<JobDone, ServerJobError>) {
             self.known().answers.push_back(answer);
@@ -341,6 +383,21 @@ pub mod testing {
     impl ServerPostProcess for FakeServer {
         fn offer(&self) -> Option<ServerOffer> {
             self.known().offer.clone()
+        }
+
+        fn offer_within(
+            &self,
+            wait: Duration,
+        ) -> Pin<Box<dyn Future<Output = Option<ServerOffer>> + Send + '_>> {
+            let offer = {
+                let mut known = self.known();
+                if known.offer.is_none() {
+                    known.waits.push(wait);
+                    known.offer = known.coming.take();
+                }
+                known.offer.clone()
+            };
+            Box::pin(async move { offer })
         }
 
         fn run(
@@ -684,6 +741,70 @@ mod tests {
         assert!(!needs_no_provider(&settings));
         settings.server_post_processing = own("gemma-4-12b");
         assert!(needs_no_provider(&settings));
+    }
+
+    // Waiting for a session (user, 2026-12-08: as the recognition does).
+    #[test]
+    fn a_dictation_waits_for_a_session_only_where_the_server_is_to_post_process_it() {
+        // As long as a run of a whole recording waits for one.
+        assert_eq!(SESSION_WAIT, Duration::from_secs(3));
+
+        // The server's own model, or the profile's provider handed on: the
+        // server is to post-process, so a session is worth the wait.
+        let gemma = dictation(own("gemma-4-12b"), "anthropic", "claude", "sk-key");
+        assert!(waits_for_session(&gemma));
+        let forward = dictation(
+            ServerPostProcessing::Forward,
+            "anthropic",
+            "claude",
+            "sk-key",
+        );
+        assert!(waits_for_session(&forward));
+        // Also for a profile that has no provider set up: the server's own
+        // model asks for none.
+        let mut fresh = with_a_server_set();
+        fresh.server_post_processing = own("gemma-4-12b");
+        assert!(waits_for_session(&fresh));
+
+        // Post-processed here in any case: nobody waits.
+        let off = dictation(ServerPostProcessing::Off, "anthropic", "claude", "sk-key");
+        assert!(!waits_for_session(&off));
+        let custom = dictation(ServerPostProcessing::Forward, "custom", "a-model", "");
+        assert!(!waits_for_session(&custom));
+        let no_key = dictation(ServerPostProcessing::Forward, "anthropic", "claude", "  ");
+        assert!(!waits_for_session(&no_key));
+        // No server in use: none entered, or the switch "Use Server" off.
+        for setting in [own("gemma-4-12b"), ServerPostProcessing::Forward] {
+            let mut unset = dictation(setting.clone(), "anthropic", "claude", "sk-key");
+            unset.server_address = String::new();
+            assert!(!waits_for_session(&unset), "{setting:?}");
+            let mut switched_off = dictation(setting.clone(), "anthropic", "claude", "sk-key");
+            switched_off.server_enabled = false;
+            assert!(!waits_for_session(&switched_off), "{setting:?}");
+        }
+    }
+
+    #[test]
+    fn the_fake_server_opens_the_session_that_is_coming_for_whoever_waits() {
+        use crate::runtime::block_on;
+        let wait = Duration::from_secs(3);
+        // Nothing is coming: the wait is in vain, and counted.
+        let server = testing::FakeServer::default();
+        assert_eq!(block_on(server.offer_within(wait)), None);
+        assert_eq!(server.waits(), vec![wait]);
+        // A session is coming: it opens for whoever waits, and stays open.
+        server.comes("trooper-frankfurt", offer());
+        assert_eq!(server.offer(), None);
+        let opened = Some(ServerOffer {
+            server: "trooper-frankfurt".to_string(),
+            post_process: offer(),
+        });
+        assert_eq!(block_on(server.offer_within(wait)), opened);
+        assert_eq!(server.offer(), opened);
+        assert_eq!(server.waits(), vec![wait, wait]);
+        // With a session open nobody waits.
+        assert_eq!(block_on(server.offer_within(wait)), opened);
+        assert_eq!(server.waits(), vec![wait, wait]);
     }
 
     #[test]

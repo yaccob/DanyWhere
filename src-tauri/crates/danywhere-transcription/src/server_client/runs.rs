@@ -46,8 +46,9 @@ fn open_session(client: &ServerClient) -> Option<u64> {
 
 /// Waits until a session is open, `by` at the latest, and has the link dial
 /// meanwhile; the session's number. `None` at once while no server is set:
-/// none will come.
-async fn session_by(client: &ServerClient, by: Instant) -> Option<u64> {
+/// none will come. A post-processing waits for its session the same way
+/// (`post_process`).
+pub(super) async fn session_by(client: &ServerClient, by: Instant) -> Option<u64> {
     let mut status = client.0.status.clone();
     // At a steady pace, whatever the link says meanwhile: each attempt that
     // fails is news of the link's, and asking again on each would dial
