@@ -55,7 +55,9 @@ static MIGRATIONS: &[M] = &[
 /// `selected_text_sent` the text selected when it was dictated, when it went
 /// along, and when it left the computer (`selection_history`);
 /// `dictation_profile` to `delivered` what a dictation's entry keeps of its
-/// making and delivery (`dictation_record_history`).
+/// making and delivery (`dictation_record_history`); `context_outcome` what
+/// became of its context when it was last post-processed
+/// (`history_context::OUTCOME_COLUMN`).
 const ADDED_COLUMNS: &[&str] = &[
     "source_name",
     "language",
@@ -80,6 +82,7 @@ const ADDED_COLUMNS: &[&str] = &[
     "dictation_end",
     "post_process_failure",
     "delivered",
+    "context_outcome",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -89,7 +92,7 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     post_processed_from_correction, window_app_id, window_app_name, window_title, \
     context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
-    dictation_profile, dictation_end, post_process_failure, delivered";
+    dictation_profile, dictation_end, post_process_failure, delivered, context_outcome";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -1411,7 +1414,8 @@ mod tests {
                 dictation_profile TEXT,
                 dictation_end TEXT,
                 post_process_failure TEXT,
-                delivered TEXT
+                delivered TEXT,
+                context_outcome TEXT
             );",
         )
         .expect("create transcription_history table");
@@ -2395,6 +2399,49 @@ mod tests {
         assert!(stored_earlier.window_context.sent_as_context_at.is_some());
     }
 
+    // DanyWhere: what became of an entry's context (`history_context`).
+    #[test]
+    fn recording_what_became_of_the_context_announces_the_entry_when_it_changed() {
+        use danywhere_core::dictation_context::EntryContextOutcome;
+        let open = open_history(RecordingStorageLimit::Unlimited);
+        open.recording("a.opus", 1_000);
+        let saved = open.save("a.opus", "first");
+        open.take_announced();
+
+        let outcome = EntryContextOutcome::NoTitle;
+        open.history
+            .record_context_outcome(saved.id, Some(&outcome))
+            .expect("record the outcome");
+        let announced = open.take_announced();
+        assert_eq!(
+            announced.iter().map(about).collect::<Vec<_>>(),
+            vec![("updated", saved.id)]
+        );
+        let HistoryChange::Updated { entry } = &announced[0] else {
+            unreachable!()
+        };
+        assert_eq!(entry.window_context.context_outcome, Some(outcome.clone()));
+        let stored = open.entry(saved.id).unwrap();
+        assert_eq!(stored.window_context.context_outcome, Some(outcome.clone()));
+
+        // The same again changes nothing, so there is nothing to tell.
+        open.history
+            .record_context_outcome(saved.id, Some(&outcome))
+            .expect("record it again");
+        assert!(open.take_announced().is_empty());
+        // Clearing it is a change, once.
+        open.history
+            .record_context_outcome(saved.id, None)
+            .expect("clear it");
+        assert_eq!(open.announced_about(), vec![("updated", saved.id)]);
+        open.history
+            .record_context_outcome(saved.id, None)
+            .expect("clear it again");
+        assert!(open.take_announced().is_empty());
+        let stored = open.entry(saved.id).unwrap();
+        assert_eq!(stored.window_context.context_outcome, None);
+    }
+
     #[test]
     fn starring_an_entry_announces_it() {
         let open = open_history(RecordingStorageLimit::Unlimited);
@@ -2600,6 +2647,36 @@ mod tests {
         assert_eq!(entry.versions.len(), 2);
         assert_eq!(entry.spoken_instruction, None);
         assert_eq!(entry.spoken_instruction_file, None);
+    }
+
+    // DanyWhere: the column with what became of an entry's context
+    // (`history_context::OUTCOME_COLUMN`) came after every other one.
+    #[test]
+    fn an_old_database_gets_the_context_outcome_column_and_keeps_its_entries() {
+        let outcome = crate::history_context::OUTCOME_COLUMN;
+        let mut conn = Connection::open_in_memory().expect("open in-memory db");
+        Migrations::new(MIGRATIONS.to_vec())
+            .to_latest(&mut conn)
+            .expect("old migrations");
+        for column in ADDED_COLUMNS.iter().filter(|column| **column != outcome) {
+            conn.execute(
+                &format!("ALTER TABLE transcription_history ADD COLUMN {column} TEXT"),
+                [],
+            )
+            .expect("old column");
+        }
+        insert_entry(&conn, 100, "old words", Some("Old words."));
+        assert!(!HistoryManager::has_column(&conn, outcome).expect("read table info"));
+
+        HistoryManager::apply_migrations(&mut conn).expect("migrate");
+
+        assert!(HistoryManager::has_column(&conn, outcome).expect("read table info"));
+        assert_eq!(user_version(&conn), MIGRATIONS.len() as i32);
+        let entry = entry_by_id(&conn, 1).expect("entry kept");
+        assert_eq!(entry.transcription_text, "old words");
+        assert_eq!(entry.post_processed_text.as_deref(), Some("Old words."));
+        assert_eq!(entry.window_context.context_outcome, None);
+        assert_eq!(entry.window_context, Default::default());
     }
 
     #[test]

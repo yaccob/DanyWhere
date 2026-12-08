@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use crate::transcription::{panic_payload_message, ChunkControl, TranscriptionManager};
 use danywhere_audio::audio_toolkit::decode_audio_file;
-use danywhere_core::dictation_context::ContextQuery;
+use danywhere_core::dictation_context::{ContextQuery, EntryContextOutcome};
 use danywhere_core::events::TranscriptionJobStatus;
 use danywhere_core::events::{CoreEvent, EventSink};
 use danywhere_core::history_entry::HistoryEntry;
@@ -239,12 +239,15 @@ fn post_process_again_query(
 /// DanyWhere: what History's wand keeps once it post-processed `entry`:
 /// the earlier entries that went along as context (`context_entry_ids`),
 /// when it was dictated with context, and that its selection left the
-/// computer (`selection_sent`), as "Transcribe Again" and the redos keep it.
+/// computer (`selection_sent`), as "Transcribe Again" and the redos keep it;
+/// and, dictated with context or not, what became of its context
+/// (`context_outcome`: how many went along and from where, or why none).
 fn record_what_went_along(
     hm: &HistoryManager,
     entry: &HistoryEntry,
     context_entry_ids: &[i64],
     selection_sent: bool,
+    context_outcome: Option<&EntryContextOutcome>,
 ) {
     if entry.window_context.context_requested {
         if let Err(e) = hm.record_entry_context(
@@ -255,6 +258,9 @@ fn record_what_went_along(
         ) {
             warn!("Failed to store the entry's context: {}", e);
         }
+    }
+    if let Err(e) = hm.record_context_outcome(entry.id, context_outcome) {
+        warn!("Failed to store what became of the entry's context: {}", e);
     }
     if selection_sent {
         if let Err(e) = hm.mark_selection_sent(entry.id) {
@@ -828,6 +834,9 @@ impl TranscriptionJobManager {
         let post_process_failure = processed.post_process_failure.clone();
         let context_entry_ids = processed.context_entry_ids.clone();
         let selection_sent = processed.selection_sent.is_some();
+        // DanyWhere: what became of its context in this post-processing;
+        // none was looked for when the job didn't post-process.
+        let context_outcome = processed.context_outcome.clone();
         // DanyWhere: the new transcription goes on top; the versions there
         // stay (`history_versions`).
         hm.add_transcription(
@@ -861,6 +870,9 @@ impl TranscriptionJobManager {
             with_context.then_some(context_entry_ids.as_slice()),
         ) {
             warn!("Failed to store the entry's context: {}", e);
+        }
+        if let Err(e) = hm.record_context_outcome(entry.id, context_outcome.as_ref()) {
+            warn!("Failed to store what became of the entry's context: {}", e);
         }
         if selection_sent {
             if let Err(e) = hm.mark_selection_sent(entry.id) {
@@ -914,6 +926,7 @@ impl TranscriptionJobManager {
             entry,
             &processed.context_entry_ids,
             processed.selection_sent.is_some(),
+            processed.context_outcome.as_ref(),
         );
         // The result goes onto the stack as it is now.
         let (post_process_failure, unchanged) = match processed.post_processed_text {
@@ -1232,7 +1245,7 @@ mod tests {
         let entry = entry_in(&hm, id);
         assert!(entry.window_context.context_requested);
         let before = chrono::Utc::now().timestamp();
-        record_what_went_along(&hm, &entry, &[], true);
+        record_what_went_along(&hm, &entry, &[], true, None);
         let sent_at = entry_in(&hm, id)
             .selection
             .and_then(|selection| selection.sent_at)
@@ -1243,9 +1256,47 @@ mod tests {
     #[test]
     fn post_processing_again_that_sent_no_selection_leaves_it_unsent() {
         let (_dir, hm, id) = history_with_unsent_selection();
-        record_what_went_along(&hm, &entry_in(&hm, id), &[], false);
+        record_what_went_along(&hm, &entry_in(&hm, id), &[], false, None);
         let selection = entry_in(&hm, id).selection.expect("the selection");
         assert_eq!(selection.sent_at, None);
+    }
+
+    /// DanyWhere: History's wand keeps what became of the context, for an
+    /// entry dictated with context and for one dictated without (it says
+    /// why none went along).
+    #[test]
+    fn post_processing_again_keeps_what_became_of_the_context() {
+        use danywhere_core::dictation_context::ContextScope;
+        let outcome_of =
+            |hm: &HistoryManager, id: i64| entry_in(hm, id).window_context.context_outcome;
+        let (_dir, hm, id) = history_with_unsent_selection();
+        let entry = entry_in(&hm, id);
+        assert!(entry.window_context.context_requested);
+        let none_earlier = EntryContextOutcome::NoneEarlier {
+            scope: ContextScope::Window,
+        };
+        record_what_went_along(&hm, &entry, &[], false, Some(&none_earlier));
+        assert_eq!(outcome_of(&hm, id), Some(none_earlier));
+
+        // One dictated without context.
+        let plain = hm
+            .save_entry(
+                "b.opus".to_string(),
+                "ohne Kontext".to_string(),
+                true,
+                None,
+                Default::default(),
+            )
+            .expect("save");
+        assert!(!plain.window_context.context_requested);
+        let not_asked = EntryContextOutcome::NotAsked;
+        record_what_went_along(&hm, &plain, &[], false, Some(&not_asked));
+        assert_eq!(outcome_of(&hm, plain.id), Some(not_asked));
+        assert!(!entry_in(&hm, plain.id).window_context.context_requested);
+
+        // A post-processing that looked for no context leaves none.
+        record_what_went_along(&hm, &entry, &[], false, None);
+        assert_eq!(outcome_of(&hm, id), None);
     }
 
     #[test]
@@ -1742,13 +1793,22 @@ mod without_the_app_tests {
     struct FakePostProcessing {
         answer: Option<String>,
         given: Mutex<Vec<String>>,
+        /// What it says became of the context from earlier dictations.
+        context_outcome: Option<EntryContextOutcome>,
     }
 
     impl FakePostProcessing {
         fn answering(answer: Option<&str>) -> Arc<Self> {
+            Self::saying(answer, None)
+        }
+
+        /// [`Self::answering`] that says `context_outcome` became of the
+        /// context.
+        fn saying(answer: Option<&str>, context_outcome: Option<EntryContextOutcome>) -> Arc<Self> {
             Arc::new(Self {
                 answer: answer.map(str::to_string),
                 given: Mutex::default(),
+                context_outcome,
             })
         }
     }
@@ -1778,6 +1838,7 @@ mod without_the_app_tests {
                 post_process_server_fallback: false,
                 context_entry_ids: Vec::new(),
                 selection_sent: None,
+                context_outcome: self.context_outcome.clone(),
             }
         }
     }
@@ -1997,6 +2058,30 @@ mod without_the_app_tests {
             .surface
             .take()
             .contains(&SurfaceCall::RefreshTray));
+    }
+
+    /// DanyWhere: the job keeps with the entry what its post-processing
+    /// says became of the context from earlier dictations.
+    #[test]
+    fn a_post_processing_job_keeps_what_became_of_the_context() {
+        let dir = tempfile::tempdir().unwrap();
+        let outcome = EntryContextOutcome::NotAsked;
+        let post = FakePostProcessing::saying(Some("Hello, world."), Some(outcome.clone()));
+        let built = jobs_without_the_app(dir.path(), post);
+
+        built
+            .jobs
+            .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+
+        assert_eq!(
+            states_until_done(&built.events, built.entry_id),
+            vec![Queued, PostProcessing, Finished]
+        );
+        let entry =
+            danywhere_core::runtime::block_on(built.history.get_entry_by_id(built.entry_id))
+                .expect("read")
+                .expect("the entry");
+        assert_eq!(entry.window_context.context_outcome, Some(outcome));
     }
 
     #[test]

@@ -2941,6 +2941,49 @@ export type Engine =
  */
 "server"
 /**
+ * What became of the context from earlier dictations when an entry was last
+ * post-processed: how many went along and from where, or why none did.
+ * History keeps it with the entry and says it in the entry's line "Context".
+ */
+export type EntryContextOutcome = 
+/**
+ * Earlier dictations went along: `count` of them from the place `scope`
+ * names, the oldest made at `oldest_at` (Unix seconds; `None` when its
+ * entry could not be read).
+ */
+{ kind: "sent"; scope: ContextScope; count: number; oldest_at: number | null } | 
+/**
+ * The dictation didn't ask for context: "Send Context" was off for it.
+ */
+{ kind: "not_asked" } | 
+/**
+ * The app it was dictated in is one the settings exclude from context.
+ */
+{ kind: "app_excluded" } | 
+/**
+ * No app was captured for it (on Linux none is yet).
+ */
+{ kind: "no_app" } | 
+/**
+ * Its window had no title of its own, and context went by the window.
+ */
+{ kind: "no_title" } | 
+/**
+ * No earlier dictation was made in the place `scope` names.
+ */
+{ kind: "none_earlier"; scope: ContextScope } | 
+/**
+ * The newest earlier dictation from the place `scope` names was made
+ * `age_minutes` before it, longer ago than the age limit of
+ * `limit_minutes` allowed then.
+ */
+{ kind: "too_old"; scope: ContextScope; age_minutes: number; limit_minutes: number } | 
+/**
+ * A spoken instruction reworked the selected text, which takes no
+ * earlier dictations along.
+ */
+{ kind: "rework" }
+/**
  * A selection as History keeps it with its entry, when it went along.
  */
 export type EntrySelection = { 
@@ -2981,7 +3024,13 @@ sent_as_context_at: number | null;
 /**
  * What the word list replaced in its transcription.
  */
-word_replacements: WordReplacement[] }
+word_replacements: WordReplacement[]; 
+/**
+ * What became of its context when it was last post-processed; `None`
+ * for an entry from before that was kept, and for one not
+ * post-processed since. Left out when `None`.
+ */
+context_outcome?: EntryContextOutcome | null }
 /**
  * A failure as the setup's commands return it: the reason's name
  * (`post_process_failure`) and the notice's detail, a JSON object that

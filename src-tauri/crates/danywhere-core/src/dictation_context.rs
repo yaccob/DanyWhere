@@ -21,6 +21,12 @@
 //! context is marked in the History, because an entry that was never
 //! post-processed had not left the computer before.
 //!
+//! What became of the context is kept with the entry as well
+//! ([`EntryContextOutcome`]): how many earlier dictations went along and
+//! from where, or why none did (not asked for, the app excluded or not
+//! captured, no title, none made there, the newest one too old, a rework),
+//! decided where the earlier dictations are looked for ([`context_found`]).
+//!
 //! The prompt block is the variant that won the test of 2026-11-08 (sidecar
 //! note `qa/2026-11-08_2106_history-context-for-post-processing.md`).
 
@@ -180,6 +186,89 @@ impl From<CapturedWindow> for CapturedApp {
     }
 }
 
+/// What the capture of the app a dictation ended in gave (the platform's
+/// `window_capture`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum FrontCapture {
+    /// The app in front, with its window's title when it has one of its
+    /// own.
+    App(CapturedApp),
+    /// The app in front is one the settings exclude from context: nothing
+    /// of it is kept, its name neither.
+    Excluded,
+    /// No app: no capture ran, it took too long, DanyWhere itself was in
+    /// front, or the system doesn't say which app is (Linux).
+    #[default]
+    Nothing,
+}
+
+impl FrontCapture {
+    /// The app it captured, if it captured one.
+    pub fn app(&self) -> Option<&CapturedApp> {
+        match self {
+            Self::App(app) => Some(app),
+            Self::Excluded | Self::Nothing => None,
+        }
+    }
+}
+
+impl From<Option<CapturedApp>> for FrontCapture {
+    /// An app as captured; without one, nothing.
+    fn from(app: Option<CapturedApp>) -> Self {
+        app.map_or(Self::Nothing, Self::App)
+    }
+}
+
+/// What became of the context from earlier dictations when an entry was last
+/// post-processed: how many went along and from where, or why none did.
+/// History keeps it with the entry and says it in the entry's line "Context".
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum EntryContextOutcome {
+    /// Earlier dictations went along: `count` of them from the place `scope`
+    /// names, the oldest made at `oldest_at` (Unix seconds; `None` when its
+    /// entry could not be read).
+    Sent {
+        scope: ContextScope,
+        count: u32,
+        oldest_at: Option<i64>,
+    },
+    /// The dictation didn't ask for context: "Send Context" was off for it.
+    NotAsked,
+    /// The app it was dictated in is one the settings exclude from context.
+    AppExcluded,
+    /// No app was captured for it (on Linux none is yet).
+    NoApp,
+    /// Its window had no title of its own, and context went by the window.
+    NoTitle,
+    /// No earlier dictation was made in the place `scope` names.
+    NoneEarlier { scope: ContextScope },
+    /// The newest earlier dictation from the place `scope` names was made
+    /// `age_minutes` before it, longer ago than the age limit of
+    /// `limit_minutes` allowed then.
+    TooOld {
+        scope: ContextScope,
+        age_minutes: u32,
+        limit_minutes: u32,
+    },
+    /// A spoken instruction reworked the selected text, which takes no
+    /// earlier dictations along.
+    Rework,
+}
+
+impl EntryContextOutcome {
+    /// This outcome as the request went, with the entries `sent_entry_ids`
+    /// that left the computer with it: earlier dictations that were found
+    /// but never sent (the request wasn't made) are no outcome; everything
+    /// else stays as it is.
+    pub fn as_it_went(self, sent_entry_ids: &[i64]) -> Option<Self> {
+        match self {
+            Self::Sent { .. } if sent_entry_ids.is_empty() => None,
+            outcome => Some(outcome),
+        }
+    }
+}
+
 /// What a History entry knows about its window and its context.
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, Type)]
 pub struct EntryWindowContext {
@@ -196,6 +285,11 @@ pub struct EntryWindowContext {
     pub sent_as_context_at: Option<i64>,
     /// What the word list replaced in its transcription.
     pub word_replacements: Vec<WordReplacement>,
+    /// What became of its context when it was last post-processed; `None`
+    /// for an entry from before that was kept, and for one not
+    /// post-processed since. Left out when `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_outcome: Option<EntryContextOutcome>,
 }
 
 impl EntryWindowContext {
@@ -228,6 +322,9 @@ pub struct ContextQuery {
     /// one of its own; `None`: no context. `window` is this app's window
     /// when it has a title: the constructors set both together.
     pub app: Option<CapturedApp>,
+    /// Why the query names no app, when `app` is `None`; it says nothing
+    /// while there is one.
+    pub no_app: NoApp,
     /// Only entries made before this one: before this time (Unix seconds),
     /// or at the same second with a smaller id.
     pub before_timestamp: i64,
@@ -247,6 +344,18 @@ pub struct ContextQuery {
     /// model may get the factory prompt in it
     /// (`local_models::prompt_choice`).
     pub dictation_language: Option<String>,
+}
+
+/// Why a [`ContextQuery`] names no app.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum NoApp {
+    /// The dictation didn't ask for context.
+    #[default]
+    NotAsked,
+    /// The app it ended in is one the settings exclude from context.
+    Excluded,
+    /// No app was captured for it.
+    NotCaptured,
 }
 
 /// DanyWhere: a selection as a post-processing gets it (`selected_text`).
@@ -283,7 +392,9 @@ impl PromptSelection {
 
 impl ContextQuery {
     /// For a new dictation, which has no entry yet, ended in `app`; `None`:
-    /// no context asked for, or no app captured.
+    /// no app was captured (one that asked for no context goes on with
+    /// [`Self::without_context`], one in an excluded app comes from
+    /// [`Self::for_capture`]).
     pub fn for_new_dictation(
         app: Option<CapturedApp>,
         word_replacements: Vec<WordReplacement>,
@@ -291,12 +402,25 @@ impl ContextQuery {
         Self {
             window: app.as_ref().and_then(CapturedApp::window),
             app,
+            no_app: NoApp::NotCaptured,
             before_timestamp: chrono::Utc::now().timestamp(),
             before_id: i64::MAX,
             word_replacements,
             misheard: Vec::new(),
             selection: None,
             dictation_language: None,
+        }
+    }
+
+    /// For a new dictation that asked for context, by what the capture of
+    /// the app it ended in gave: that app, or why there is none.
+    pub fn for_capture(capture: &FrontCapture, word_replacements: Vec<WordReplacement>) -> Self {
+        Self {
+            no_app: match capture {
+                FrontCapture::Excluded => NoApp::Excluded,
+                FrontCapture::App(_) | FrontCapture::Nothing => NoApp::NotCaptured,
+            },
+            ..Self::for_new_dictation(capture.app().cloned(), word_replacements)
         }
     }
 
@@ -321,11 +445,13 @@ impl ContextQuery {
     }
 
     /// DanyWhere: this query without any context: neither earlier
-    /// dictations of its window nor a selection.
+    /// dictations of its window nor a selection. It names no app because
+    /// none was asked for.
     pub fn without_context(self) -> Self {
         Self {
             window: None,
             app: None,
+            no_app: NoApp::NotAsked,
             selection: None,
             ..self
         }
@@ -336,11 +462,14 @@ impl ContextQuery {
     /// (a new one when it is transcribed again). Its selection isn't set
     /// here: the callers add it ([`Self::with_selection`]). DanyWhere: the
     /// language it was transcribed in; a new transcription brings its own
-    /// ([`Self::with_dictation_language`]).
+    /// ([`Self::with_dictation_language`]). An entry without an app had
+    /// none captured, as far as it says: an app excluded back then left
+    /// nothing with it.
     pub fn for_entry(entry: &HistoryEntry, word_replacements: Vec<WordReplacement>) -> Self {
         Self {
             window: entry.window_context.window(),
             app: entry.window_context.app(),
+            no_app: NoApp::NotCaptured,
             before_timestamp: entry.timestamp,
             before_id: entry.id,
             word_replacements,
@@ -659,6 +788,30 @@ pub trait EarlierDictations {
         since: i64,
         excluded: &[String],
     ) -> anyhow::Result<Vec<(i64, String)>>;
+
+    /// When the newest entry made in `place` before the bound of `query`
+    /// was made (Unix seconds), however long ago; none of an app in
+    /// `excluded`. `None` without one.
+    fn newest_in_place(
+        &self,
+        place: &SamePlace,
+        query: &ContextQuery,
+        excluded: &[String],
+    ) -> anyhow::Result<Option<i64>>;
+
+    /// When entry `id` was made (Unix seconds); `None` when it is gone.
+    fn made_at(&self, id: i64) -> anyhow::Result<Option<i64>>;
+}
+
+/// The context for one post-processing and what became of the earlier
+/// dictations it asked for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContextFound {
+    /// The block that goes along; `None` without one.
+    pub block: Option<ContextBlock>,
+    /// How many earlier dictations are in it and from where, or why none
+    /// is; `None` when History wasn't there or couldn't be read.
+    pub outcome: Option<EntryContextOutcome>,
 }
 
 /// Builds the context for a post-processing with `prompt`. `None` when the
@@ -671,27 +824,58 @@ pub fn context_from(
     prompt: &str,
     query: &ContextQuery,
 ) -> Option<ContextBlock> {
-    with_selection(
-        || earlier_dictations(history?, settings, prompt, query),
-        query,
-    )
+    context_found(history, settings, prompt, query).block
 }
 
-/// The block of the earlier dictations from the query's window, if any.
+/// [`context_from`] with what became of the earlier dictations the query
+/// asked for ([`EntryContextOutcome`]): how many went into the block and
+/// from where, or why none did.
+pub fn context_found(
+    history: Option<&dyn EarlierDictations>,
+    settings: &AppSettings,
+    prompt: &str,
+    query: &ContextQuery,
+) -> ContextFound {
+    // A rework asks for no earlier dictations ([`with_selection`]), with or
+    // without History.
+    let reworks = query
+        .selection
+        .as_ref()
+        .is_some_and(|selection| selection.used == crate::prompt_frame::SelectionUse::Rework);
+    let mut outcome = reworks.then_some(EntryContextOutcome::Rework);
+    let block = with_selection(
+        || {
+            let found = earlier_dictations(history?, settings, prompt, query);
+            outcome = found.outcome;
+            found.block
+        },
+        query,
+    );
+    ContextFound { block, outcome }
+}
+
+/// The block of the earlier dictations from the query's place, if any, and
+/// what became of them.
 fn earlier_dictations(
     history: &dyn EarlierDictations,
     settings: &AppSettings,
     prompt: &str,
     query: &ContextQuery,
-) -> Option<ContextBlock> {
+) -> ContextFound {
     let ctx = &settings.dictation_context;
-    let place = query.place(ctx.scope)?;
+    let none = |outcome| ContextFound {
+        block: None,
+        outcome,
+    };
+    let Some(place) = query.place(ctx.scope) else {
+        return none(Some(no_place(query, ctx.scope)));
+    };
     let since = since_timestamp(query.before_timestamp, ctx.age_limit_minutes);
     let candidates = match history.earlier_in_place(&place, query, since, &ctx.excluded_apps) {
         Ok(candidates) => candidates,
         Err(e) => {
             log::warn!("Could not read earlier dictations for context: {e}");
-            return None;
+            return none(None);
         }
     };
     let chosen = select_context(
@@ -701,7 +885,7 @@ fn earlier_dictations(
     );
     if chosen.is_empty() {
         log::debug!("No earlier dictation from the same place to use as context");
-        return None;
+        return none(why_none(history, &place, query, ctx, since));
     }
     let entry_ids: Vec<i64> = chosen.iter().map(|(id, _)| *id).collect();
     let texts: Vec<String> = chosen.into_iter().map(|(_, text)| text).collect();
@@ -709,9 +893,81 @@ fn earlier_dictations(
         "Post-processing with {} earlier dictation(s) from the same place as context",
         entry_ids.len()
     );
-    let mut block = earlier_block(&texts, &query.word_replacements, prompt)?;
+    let Some(mut block) = earlier_block(&texts, &query.word_replacements, prompt) else {
+        return none(None);
+    };
+    // The chosen entries are oldest first.
+    let oldest_at = entry_ids.first().and_then(|id| {
+        history.made_at(*id).unwrap_or_else(|e| {
+            log::warn!("Could not read when the oldest context entry was made: {e}");
+            None
+        })
+    });
+    let outcome = EntryContextOutcome::Sent {
+        scope: ctx.scope,
+        count: u32::try_from(entry_ids.len()).unwrap_or(u32::MAX),
+        oldest_at,
+    };
     block.entry_ids = entry_ids;
-    Some(block)
+    ContextFound {
+        block: Some(block),
+        outcome: Some(outcome),
+    }
+}
+
+/// Why `query` has no place in `scope` to take earlier dictations from.
+fn no_place(query: &ContextQuery, scope: ContextScope) -> EntryContextOutcome {
+    match (&query.app, scope) {
+        (None, _) => match query.no_app {
+            NoApp::NotAsked => EntryContextOutcome::NotAsked,
+            NoApp::Excluded => EntryContextOutcome::AppExcluded,
+            NoApp::NotCaptured => EntryContextOutcome::NoApp,
+        },
+        (Some(_), ContextScope::Window) => EntryContextOutcome::NoTitle,
+        // An app without an id, which can't be told from another.
+        (Some(_), ContextScope::App) => EntryContextOutcome::NoApp,
+    }
+}
+
+/// Why no earlier dictation from `place` went along with `query`, whose
+/// age limit ends at `since`: its app is excluded, the newest one there was
+/// made before `since`, or there is none (also when those within the limit
+/// are all blank). `None` when History can't say.
+fn why_none(
+    history: &dyn EarlierDictations,
+    place: &SamePlace,
+    query: &ContextQuery,
+    ctx: &DictationContextSettings,
+    since: i64,
+) -> Option<EntryContextOutcome> {
+    let excluded = query
+        .app
+        .as_ref()
+        .is_some_and(|app| is_excluded_app(&app.app_id, &app.app_name, &ctx.excluded_apps));
+    if excluded {
+        return Some(EntryContextOutcome::AppExcluded);
+    }
+    let newest = match history.newest_in_place(place, query, &ctx.excluded_apps) {
+        Ok(newest) => newest,
+        Err(e) => {
+            log::warn!("Could not read when the newest earlier dictation was made: {e}");
+            return None;
+        }
+    };
+    Some(match newest {
+        Some(made_at) if made_at < since => EntryContextOutcome::TooOld {
+            scope: ctx.scope,
+            age_minutes: minutes_begun(query.before_timestamp - made_at),
+            limit_minutes: ctx.age_limit_minutes,
+        },
+        _ => EntryContextOutcome::NoneEarlier { scope: ctx.scope },
+    })
+}
+
+/// `seconds` in minutes, a minute begun counted whole: an entry a second
+/// past the age limit is older than the limit in minutes, too.
+fn minutes_begun(seconds: i64) -> u32 {
+    u32::try_from(seconds.max(0).saturating_add(59) / 60).unwrap_or(u32::MAX)
 }
 
 /// The block of the earlier dictations `texts` for `prompt`, without the
@@ -1217,6 +1473,8 @@ mod tests {
         ContextQuery {
             app: win.clone().map(CapturedApp::from),
             window: win,
+            // It asked for context: without a window, none was captured.
+            no_app: NoApp::NotCaptured,
             before_timestamp: before,
             before_id,
             word_replacements: Vec::new(),
@@ -1236,6 +1494,14 @@ mod tests {
         asked: std::sync::Mutex<Vec<(i64, Vec<String>)>>,
         /// The places it was asked for, in order.
         places: std::sync::Mutex<Vec<SamePlace>>,
+        /// When the newest earlier entry of a place was made, however long
+        /// ago.
+        newest: anyhow::Result<Option<i64>>,
+        /// What it was asked the newest entry of: the place and the
+        /// excluded apps.
+        newest_asked: std::sync::Mutex<Vec<(SamePlace, Vec<String>)>>,
+        /// When its entries were made, by id; any other entry is gone.
+        made: Vec<(i64, i64)>,
     }
 
     impl FakeHistory {
@@ -1244,6 +1510,33 @@ mod tests {
                 found: Ok(candidates(found)),
                 asked: std::sync::Mutex::new(Vec::new()),
                 places: std::sync::Mutex::new(Vec::new()),
+                newest: Ok(None),
+                newest_asked: std::sync::Mutex::new(Vec::new()),
+                made: Vec::new(),
+            }
+        }
+
+        /// A History that can't be read.
+        fn broken() -> Self {
+            Self {
+                found: Err(anyhow::anyhow!("the database is locked")),
+                ..Self::answering(&[])
+            }
+        }
+
+        /// With the newest earlier entry of any place made at `at`.
+        fn with_newest(self, at: Option<i64>) -> Self {
+            Self {
+                newest: Ok(at),
+                ..self
+            }
+        }
+
+        /// With its entries made at these times, each `(id, time)`.
+        fn with_made(self, made: &[(i64, i64)]) -> Self {
+            Self {
+                made: made.to_vec(),
+                ..self
             }
         }
 
@@ -1253,6 +1546,10 @@ mod tests {
 
         fn places(&self) -> Vec<SamePlace> {
             self.places.lock().unwrap().clone()
+        }
+
+        fn newest_asked(&self) -> Vec<(SamePlace, Vec<String>)> {
+            self.newest_asked.lock().unwrap().clone()
         }
     }
 
@@ -1270,6 +1567,30 @@ mod tests {
                 Ok(found) => Ok(found.clone()),
                 Err(e) => Err(anyhow::anyhow!("{e}")),
             }
+        }
+
+        fn newest_in_place(
+            &self,
+            place: &SamePlace,
+            _query: &ContextQuery,
+            excluded: &[String],
+        ) -> anyhow::Result<Option<i64>> {
+            self.newest_asked
+                .lock()
+                .unwrap()
+                .push((place.clone(), excluded.to_vec()));
+            match &self.newest {
+                Ok(newest) => Ok(*newest),
+                Err(e) => Err(anyhow::anyhow!("{e}")),
+            }
+        }
+
+        fn made_at(&self, id: i64) -> anyhow::Result<Option<i64>> {
+            Ok(self
+                .made
+                .iter()
+                .find(|(made_id, _)| *made_id == id)
+                .map(|(_, at)| *at))
         }
     }
 
@@ -1318,11 +1639,7 @@ mod tests {
             context_from(Some(&empty), &settings, "p", &query(win.clone(), 10_000, 9)),
             None
         );
-        let broken = FakeHistory {
-            found: Err(anyhow::anyhow!("the database is locked")),
-            asked: std::sync::Mutex::new(Vec::new()),
-            places: std::sync::Mutex::new(Vec::new()),
-        };
+        let broken = FakeHistory::broken();
         assert_eq!(
             context_from(Some(&broken), &settings, "p", &query(win, 10_000, 9)),
             None
@@ -1814,5 +2131,548 @@ mod tests {
             block.selection,
             Some(crate::prompt_frame::SelectionUse::Rework)
         );
+    }
+
+    // DanyWhere: what became of the context from earlier dictations
+    // (`EntryContextOutcome`), which History keeps with the entry: how many
+    // went along and from where, or why none did.
+
+    use super::EntryContextOutcome as Outcome;
+
+    /// The query of a dictation in a mail window that ended at 10 000, as
+    /// entry 9.
+    fn in_mail() -> ContextQuery {
+        query(Some(window("com.apple.mail", "Kaffee")), 10_000, 9)
+    }
+
+    /// The query of a dictation in Signal, whose window has no title of its
+    /// own, that ended at 10 000.
+    fn in_signal() -> ContextQuery {
+        ContextQuery {
+            before_timestamp: 10_000,
+            before_id: 9,
+            ..ContextQuery::for_new_dictation(Some(signal(None)), Vec::new())
+        }
+    }
+
+    /// Settings with the same app as the place.
+    fn app_scope() -> AppSettings {
+        let mut settings = AppSettings::default();
+        settings.dictation_context.scope = ContextScope::App;
+        settings
+    }
+
+    /// Both scopes, the factory one first.
+    fn both_scopes() -> [AppSettings; 2] {
+        [AppSettings::default(), app_scope()]
+    }
+
+    /// What became of the context of `query` with `settings` and `history`.
+    fn outcome_of(
+        history: &FakeHistory,
+        settings: &AppSettings,
+        query: &ContextQuery,
+    ) -> Option<Outcome> {
+        context_found(Some(history), settings, "Clean it up.", query).outcome
+    }
+
+    #[test]
+    fn earlier_dictations_that_went_along_are_counted_with_their_place_and_the_oldest() {
+        let history = FakeHistory::answering(&[(3, "drei"), (2, "zwei"), (1, "eins")])
+            .with_made(&[(1, 9_100), (2, 9_400), (3, 9_700)]);
+        let found = context_found(
+            Some(&history),
+            &AppSettings::default(),
+            "Clean it up.",
+            &in_mail(),
+        );
+        assert_eq!(found.block.expect("a block").entry_ids, vec![1, 2, 3]);
+        assert_eq!(
+            found.outcome,
+            Some(Outcome::Sent {
+                scope: ContextScope::Window,
+                count: 3,
+                oldest_at: Some(9_100),
+            })
+        );
+        // From the same app, also without a title.
+        let history = FakeHistory::answering(&[(2, "zwei"), (1, "eins")])
+            .with_made(&[(1, 9_100), (2, 9_400)]);
+        assert_eq!(
+            outcome_of(&history, &app_scope(), &in_signal()),
+            Some(Outcome::Sent {
+                scope: ContextScope::App,
+                count: 2,
+                oldest_at: Some(9_100),
+            })
+        );
+        // An oldest entry that is gone meanwhile leaves its time out.
+        let history = FakeHistory::answering(&[(2, "zwei"), (1, "eins")]).with_made(&[(2, 9_400)]);
+        assert_eq!(
+            outcome_of(&history, &AppSettings::default(), &in_mail()),
+            Some(Outcome::Sent {
+                scope: ContextScope::Window,
+                count: 2,
+                oldest_at: None,
+            })
+        );
+    }
+
+    #[test]
+    fn a_dictation_that_did_not_ask_for_context_says_so() {
+        let history = FakeHistory::answering(&[(1, "eins")]);
+        for settings in both_scopes() {
+            for query in [in_mail().without_context(), ContextQuery::default()] {
+                assert_eq!(
+                    outcome_of(&history, &settings, &query),
+                    Some(Outcome::NotAsked)
+                );
+            }
+        }
+        assert!(history.asked().is_empty(), "nothing asked for, no question");
+    }
+
+    #[test]
+    fn an_app_excluded_at_the_capture_takes_no_context_along() {
+        let history = FakeHistory::answering(&[(1, "eins")]);
+        let query = ContextQuery::for_capture(&FrontCapture::Excluded, Vec::new());
+        assert_eq!(query.app, None, "nothing of an excluded app is kept");
+        for settings in both_scopes() {
+            assert_eq!(
+                outcome_of(&history, &settings, &query),
+                Some(Outcome::AppExcluded)
+            );
+        }
+        assert!(history.asked().is_empty(), "no app, no question");
+    }
+
+    #[test]
+    fn an_app_on_the_exclusion_list_takes_no_context_along_though_it_has_a_place() {
+        // An entry whose app was excluded only after it was dictated there:
+        // it has its window, and History gives none of that app's entries.
+        let history = FakeHistory::answering(&[]).with_newest(Some(9_900));
+        let vault = query(Some(window("com.1password.1password", "Vault")), 10_000, 9);
+        for settings in both_scopes() {
+            let found = context_found(Some(&history), &settings, "Clean it up.", &vault);
+            assert_eq!(found.block, None);
+            assert_eq!(found.outcome, Some(Outcome::AppExcluded));
+        }
+        assert_eq!(history.asked().len(), 2, "its place was asked for");
+        assert!(
+            history.newest_asked().is_empty(),
+            "how old its entries are doesn't matter"
+        );
+    }
+
+    #[test]
+    fn a_dictation_without_a_captured_app_says_so() {
+        let history = FakeHistory::answering(&[(1, "eins")]);
+        let queries = [
+            ContextQuery::for_capture(&FrontCapture::Nothing, Vec::new()),
+            ContextQuery::for_new_dictation(None, Vec::new()),
+        ];
+        for settings in both_scopes() {
+            for query in &queries {
+                assert_eq!(outcome_of(&history, &settings, query), Some(Outcome::NoApp));
+            }
+        }
+        // An app without an id can't be told from another: where context
+        // goes by the app, that is no app.
+        let nameless = ContextQuery::for_new_dictation(
+            Some(CapturedApp {
+                app_id: "  ".to_string(),
+                app_name: "?".to_string(),
+                title: None,
+            }),
+            Vec::new(),
+        );
+        assert_eq!(
+            outcome_of(&history, &app_scope(), &nameless),
+            Some(Outcome::NoApp)
+        );
+        assert!(history.asked().is_empty(), "no app, no question");
+    }
+
+    #[test]
+    fn a_window_without_a_title_takes_no_context_along_unless_context_goes_by_the_app() {
+        let history = FakeHistory::answering(&[(2, "zwei"), (1, "eins")]).with_made(&[(1, 9_100)]);
+        let found = context_found(
+            Some(&history),
+            &AppSettings::default(),
+            "Clean it up.",
+            &in_signal(),
+        );
+        assert_eq!(found.block, None);
+        assert_eq!(found.outcome, Some(Outcome::NoTitle));
+        assert!(history.asked().is_empty(), "no window, no question");
+        // The same dictation where the same app is the place.
+        assert_eq!(
+            outcome_of(&history, &app_scope(), &in_signal()),
+            Some(Outcome::Sent {
+                scope: ContextScope::App,
+                count: 2,
+                oldest_at: Some(9_100),
+            })
+        );
+    }
+
+    #[test]
+    fn a_place_without_an_earlier_dictation_says_so() {
+        let settings = AppSettings::default();
+        let empty = FakeHistory::answering(&[]);
+        assert_eq!(
+            outcome_of(&empty, &settings, &in_mail()),
+            Some(Outcome::NoneEarlier {
+                scope: ContextScope::Window
+            })
+        );
+        // It asked for the newest one of the same place, however old.
+        assert_eq!(
+            empty.newest_asked(),
+            vec![(
+                SamePlace::Window {
+                    app_id: "com.apple.mail".to_string(),
+                    title: "Kaffee".to_string(),
+                },
+                settings.dictation_context.excluded_apps.clone()
+            )]
+        );
+        let empty = FakeHistory::answering(&[]);
+        assert_eq!(
+            outcome_of(&empty, &app_scope(), &in_mail()),
+            Some(Outcome::NoneEarlier {
+                scope: ContextScope::App
+            })
+        );
+        assert_eq!(
+            empty.newest_asked()[0].0,
+            SamePlace::App {
+                app_id: "com.apple.mail".to_string()
+            }
+        );
+        // Earlier dictations within the age limit that are all blank are
+        // none.
+        let blank = FakeHistory::answering(&[(2, "  "), (1, "")]).with_newest(Some(9_900));
+        assert_eq!(
+            outcome_of(&blank, &settings, &in_mail()),
+            Some(Outcome::NoneEarlier {
+                scope: ContextScope::Window
+            })
+        );
+    }
+
+    #[test]
+    fn an_earlier_dictation_past_the_age_limit_says_how_old_it_is() {
+        let settings = AppSettings::default();
+        assert_eq!(settings.dictation_context.age_limit_minutes, 60);
+        // The newest one was made 125 minutes before.
+        let old = FakeHistory::answering(&[]).with_newest(Some(10_000 - 125 * 60));
+        assert_eq!(
+            outcome_of(&old, &settings, &in_mail()),
+            Some(Outcome::TooOld {
+                scope: ContextScope::Window,
+                age_minutes: 125,
+                limit_minutes: 60,
+            })
+        );
+        // A second past the limit counts as a minute begun, so the age is
+        // always above the limit.
+        let just_past = FakeHistory::answering(&[]).with_newest(Some(10_000 - 60 * 60 - 1));
+        assert_eq!(
+            outcome_of(&just_past, &settings, &in_mail()),
+            Some(Outcome::TooOld {
+                scope: ContextScope::Window,
+                age_minutes: 61,
+                limit_minutes: 60,
+            })
+        );
+        // Exactly at the limit it is not too old.
+        let at_the_limit = FakeHistory::answering(&[]).with_newest(Some(10_000 - 60 * 60));
+        assert_eq!(
+            outcome_of(&at_the_limit, &settings, &in_mail()),
+            Some(Outcome::NoneEarlier {
+                scope: ContextScope::Window
+            })
+        );
+        // The limit and the place are the settings'.
+        let mut settings = app_scope();
+        settings.dictation_context.age_limit_minutes = 5;
+        let old = FakeHistory::answering(&[]).with_newest(Some(10_000 - 5 * 60 - 30));
+        assert_eq!(
+            outcome_of(&old, &settings, &in_mail()),
+            Some(Outcome::TooOld {
+                scope: ContextScope::App,
+                age_minutes: 6,
+                limit_minutes: 5,
+            })
+        );
+    }
+
+    #[test]
+    fn a_rework_says_that_it_takes_no_earlier_dictations_along() {
+        use crate::prompt_frame::SelectionUse;
+        let mail = || Some(window("com.apple.mail", "Kaffee"));
+        let history = FakeHistory::answering(&[(1, "eins")]).with_made(&[(1, 900)]);
+        let found = context_found(
+            Some(&history),
+            &AppSettings::default(),
+            "Clean it up.",
+            &selecting(mail(), SelectionUse::Rework),
+        );
+        assert_eq!(found.outcome, Some(Outcome::Rework));
+        let block = found.block.expect("the selection's block");
+        assert!(block.entry_ids.is_empty());
+        assert!(history.asked().is_empty(), "a rework asks for none");
+        // Also without History, and without a window.
+        assert_eq!(
+            context_found(
+                None,
+                &AppSettings::default(),
+                "Clean it up.",
+                &selecting(None, SelectionUse::Rework),
+            )
+            .outcome,
+            Some(Outcome::Rework)
+        );
+        // A selection that goes along as context changes nothing about the
+        // earlier dictations.
+        assert_eq!(
+            outcome_of(
+                &history,
+                &AppSettings::default(),
+                &selecting(mail(), SelectionUse::Context)
+            ),
+            Some(Outcome::Sent {
+                scope: ContextScope::Window,
+                count: 1,
+                oldest_at: Some(900),
+            })
+        );
+    }
+
+    #[test]
+    fn a_history_that_is_not_there_or_cannot_be_read_gives_no_outcome() {
+        let settings = AppSettings::default();
+        assert_eq!(
+            context_found(None, &settings, "Clean it up.", &in_mail()).outcome,
+            None
+        );
+        assert_eq!(
+            outcome_of(&FakeHistory::broken(), &settings, &in_mail()),
+            None
+        );
+        // Nor when it can't say when the newest earlier dictation was made.
+        let half_broken = FakeHistory {
+            newest: Err(anyhow::anyhow!("the database is locked")),
+            ..FakeHistory::answering(&[])
+        };
+        assert_eq!(outcome_of(&half_broken, &settings, &in_mail()), None);
+        assert_eq!(half_broken.newest_asked().len(), 1);
+    }
+
+    #[test]
+    fn the_block_is_the_same_with_and_without_its_outcome() {
+        use crate::prompt_frame::SelectionUse;
+        let mail = || Some(window("com.apple.mail", "Kaffee"));
+        let queries = [
+            in_mail(),
+            in_signal(),
+            in_mail().without_context(),
+            mail_query(),
+            selecting(mail(), SelectionUse::Context),
+            selecting(mail(), SelectionUse::Rework),
+            selecting(None, SelectionUse::Context),
+        ];
+        let three: &[(i64, &str)] = &[(3, "drei"), (2, "zwei"), (1, "eins")];
+        let none: &[(i64, &str)] = &[];
+        for settings in both_scopes() {
+            for query in &queries {
+                for found in [three, none] {
+                    let history = FakeHistory::answering(found);
+                    assert_eq!(
+                        context_found(Some(&history), &settings, "Clean it up.", query).block,
+                        context_from(Some(&history), &settings, "Clean it up.", query),
+                        "{query:?}"
+                    );
+                }
+                assert_eq!(
+                    context_found(None, &settings, "Clean it up.", query).block,
+                    context_from(None, &settings, "Clean it up.", query),
+                    "{query:?}"
+                );
+            }
+        }
+    }
+
+    /// One outcome of each kind but "sent".
+    fn reasons() -> Vec<Outcome> {
+        vec![
+            Outcome::NotAsked,
+            Outcome::AppExcluded,
+            Outcome::NoApp,
+            Outcome::NoTitle,
+            Outcome::NoneEarlier {
+                scope: ContextScope::App,
+            },
+            Outcome::TooOld {
+                scope: ContextScope::Window,
+                age_minutes: 125,
+                limit_minutes: 60,
+            },
+            Outcome::Rework,
+        ]
+    }
+
+    #[test]
+    fn earlier_dictations_that_never_left_the_computer_are_no_outcome() {
+        let sent = Outcome::Sent {
+            scope: ContextScope::Window,
+            count: 2,
+            oldest_at: Some(100),
+        };
+        assert_eq!(sent.clone().as_it_went(&[1, 2]), Some(sent.clone()));
+        // The request was never made.
+        assert_eq!(sent.as_it_went(&[]), None);
+        // Why none went along stays, whether or not a request was made.
+        for reason in reasons() {
+            assert_eq!(reason.clone().as_it_went(&[]), Some(reason));
+        }
+    }
+
+    #[test]
+    fn an_outcome_is_stored_by_its_kind() {
+        let sent_from_the_window = Outcome::Sent {
+            scope: ContextScope::Window,
+            count: 2,
+            oldest_at: Some(1_795_300_000),
+        };
+        let sent_from_the_app = Outcome::Sent {
+            scope: ContextScope::App,
+            count: 1,
+            oldest_at: None,
+        };
+        let stored = [
+            r#"{"kind":"sent","scope":"window","count":2,"oldest_at":1795300000}"#,
+            r#"{"kind":"sent","scope":"app","count":1,"oldest_at":null}"#,
+            r#"{"kind":"not_asked"}"#,
+            r#"{"kind":"app_excluded"}"#,
+            r#"{"kind":"no_app"}"#,
+            r#"{"kind":"no_title"}"#,
+            r#"{"kind":"none_earlier","scope":"app"}"#,
+            r#"{"kind":"too_old","scope":"window","age_minutes":125,"limit_minutes":60}"#,
+            r#"{"kind":"rework"}"#,
+        ];
+        let outcomes: Vec<Outcome> = [sent_from_the_window, sent_from_the_app]
+            .into_iter()
+            .chain(reasons())
+            .collect();
+        assert_eq!(outcomes.len(), stored.len());
+        for (outcome, json) in outcomes.iter().zip(stored) {
+            assert_eq!(serde_json::to_string(outcome).unwrap(), json);
+            assert_eq!(&serde_json::from_str::<Outcome>(json).unwrap(), outcome);
+        }
+    }
+
+    #[test]
+    fn an_entry_without_an_outcome_is_stored_and_read_as_before() {
+        let entry = EntryWindowContext {
+            window_app_id: Some("com.apple.mail".to_string()),
+            window_app_name: Some("Mail".to_string()),
+            window_title: Some("Kaffee".to_string()),
+            context_requested: true,
+            context_entry_ids: vec![7],
+            sent_as_context_at: Some(5),
+            word_replacements: Vec::new(),
+            context_outcome: None,
+        };
+        let before = concat!(
+            r#"{"window_app_id":"com.apple.mail","window_app_name":"Mail","#,
+            r#""window_title":"Kaffee","context_requested":true,"context_entry_ids":[7],"#,
+            r#""sent_as_context_at":5,"word_replacements":[]}"#
+        );
+        assert_eq!(serde_json::to_string(&entry).unwrap(), before);
+        // What was written before the outcome reads without one.
+        assert_eq!(
+            serde_json::from_str::<EntryWindowContext>(before).unwrap(),
+            entry
+        );
+        // With an outcome, it comes last.
+        let with_outcome = EntryWindowContext {
+            context_outcome: Some(Outcome::NoTitle),
+            ..entry
+        };
+        let json = serde_json::to_string(&with_outcome).unwrap();
+        assert!(
+            json.ends_with(r#""word_replacements":[],"context_outcome":{"kind":"no_title"}}"#),
+            "{json}"
+        );
+        assert_eq!(
+            serde_json::from_str::<EntryWindowContext>(&json).unwrap(),
+            with_outcome
+        );
+    }
+
+    #[test]
+    fn a_query_says_why_it_names_no_app() {
+        // Nothing asked for.
+        assert_eq!(ContextQuery::default().no_app, NoApp::NotAsked);
+        assert_eq!(in_mail().without_context().no_app, NoApp::NotAsked);
+        // Asked for in an app the settings exclude.
+        let excluded = ContextQuery::for_capture(&FrontCapture::Excluded, Vec::new());
+        assert_eq!(
+            (
+                excluded.app.clone(),
+                excluded.window.clone(),
+                excluded.no_app
+            ),
+            (None, None, NoApp::Excluded)
+        );
+        assert_eq!(excluded.without_context().no_app, NoApp::NotAsked);
+        // Asked for, and no app captured.
+        assert_eq!(
+            ContextQuery::for_new_dictation(None, Vec::new()).no_app,
+            NoApp::NotCaptured
+        );
+        let nothing = ContextQuery::for_capture(&FrontCapture::Nothing, Vec::new());
+        assert_eq!((nothing.app, nothing.no_app), (None, NoApp::NotCaptured));
+        // A captured app is the query's app, with its window when it has a
+        // title.
+        let titled = signal(Some("Notiz an mich"));
+        let captured = ContextQuery::for_capture(&FrontCapture::App(titled.clone()), Vec::new());
+        assert_eq!(captured.window, titled.window());
+        assert_eq!(captured.app, Some(titled));
+        // An entry without an app: none was captured for it, and a redo
+        // without context didn't ask.
+        let mut entry = dictated_with("ja", None);
+        entry.window_context.window_app_id = None;
+        assert_eq!(
+            ContextQuery::for_entry(&entry, Vec::new()).no_app,
+            NoApp::NotCaptured
+        );
+        assert_eq!(
+            redo_query(&entry, Vec::new(), true, "ja", None).no_app,
+            NoApp::NotCaptured
+        );
+        assert_eq!(
+            redo_query(&entry, Vec::new(), false, "ja", None).no_app,
+            NoApp::NotAsked
+        );
+    }
+
+    #[test]
+    fn a_capture_gives_its_app_only_when_it_captured_one() {
+        let app = signal(None);
+        assert_eq!(FrontCapture::App(app.clone()).app(), Some(&app));
+        assert_eq!(FrontCapture::Excluded.app(), None);
+        assert_eq!(FrontCapture::Nothing.app(), None);
+        assert_eq!(
+            FrontCapture::from(Some(app.clone())),
+            FrontCapture::App(app)
+        );
+        assert_eq!(
+            FrontCapture::from(None::<CapturedApp>),
+            FrontCapture::Nothing
+        );
+        assert_eq!(FrontCapture::default(), FrontCapture::Nothing);
     }
 }

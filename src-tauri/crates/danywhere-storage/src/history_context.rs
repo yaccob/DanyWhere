@@ -3,15 +3,17 @@
 //! recording of an entry's window, word replacements and context, and the
 //! reading of them from its row. The choice of what goes along stays in the
 //! core (`dictation_context`), which asks through its port
-//! [`EarlierDictations`].
+//! [`EarlierDictations`]. What became of an entry's context when it was last
+//! post-processed (`EntryContextOutcome`) is decided there too and kept
+//! here, in a column of its own ([`OUTCOME_COLUMN`]).
 
 use anyhow::Result;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::history::HistoryManager;
 use danywhere_core::dictation_context::{
-    is_excluded_app, CapturedApp, ContextQuery, EarlierDictations, EntryWindowContext, SamePlace,
-    WordReplacement,
+    is_excluded_app, CapturedApp, ContextQuery, EarlierDictations, EntryContextOutcome,
+    EntryWindowContext, SamePlace, WordReplacement,
 };
 use danywhere_core::history_entry::HistoryEntry;
 
@@ -79,6 +81,82 @@ pub fn context_candidates(
     Ok(found)
 }
 
+/// When the newest entry made in `place` before the query's bound was made
+/// (Unix seconds), however long ago: what tells an earlier dictation that
+/// was too old from none at all. Entries of apps on the exclusion list
+/// never count. `None` without one.
+pub fn newest_in_place(
+    conn: &Connection,
+    place: &SamePlace,
+    query: &ContextQuery,
+    excluded: &[String],
+) -> Result<Option<i64>> {
+    // Before the query's bound, newest first, with what tells whose app is
+    // excluded.
+    const COLUMNS: &str = "timestamp, window_app_id, window_app_name";
+    const BOUNDS: &str = "(timestamp < ?1 OR (timestamp = ?1 AND id < ?2))
+                 ORDER BY timestamp DESC, id DESC";
+    match place {
+        SamePlace::Window { app_id, title } => newest_not_excluded(
+            conn,
+            &format!(
+                "SELECT {COLUMNS} FROM transcription_history
+                 WHERE window_app_id = ?3 AND window_title = ?4
+                   AND {BOUNDS}"
+            ),
+            params![query.before_timestamp, query.before_id, app_id, title],
+            excluded,
+        ),
+        // Every window of the app, also one without a title.
+        SamePlace::App { app_id } => newest_not_excluded(
+            conn,
+            &format!(
+                "SELECT {COLUMNS} FROM transcription_history
+                 WHERE window_app_id = ?3
+                   AND {BOUNDS}"
+            ),
+            params![query.before_timestamp, query.before_id, app_id],
+            excluded,
+        ),
+    }
+}
+
+/// When the first row `sql` selects with `values` was made whose app is not
+/// in `excluded`; a row is its time, its app's id and its app's name.
+fn newest_not_excluded(
+    conn: &Connection,
+    sql: &str,
+    values: &[&dyn rusqlite::ToSql],
+    excluded: &[String],
+) -> Result<Option<i64>> {
+    let mut statement = conn.prepare(sql)?;
+    let mut rows = statement.query(values)?;
+    while let Some(row) = rows.next()? {
+        let app_id: Option<String> = row.get(1)?;
+        let app_name: Option<String> = row.get(2)?;
+        if !is_excluded_app(
+            app_id.as_deref().unwrap_or_default(),
+            app_name.as_deref().unwrap_or_default(),
+            excluded,
+        ) {
+            return Ok(Some(row.get(0)?));
+        }
+    }
+    Ok(None)
+}
+
+/// When entry `id` was made (Unix seconds); `None` when it is gone.
+pub fn made_at(conn: &Connection, id: i64) -> Result<Option<i64>> {
+    let made_at = conn
+        .query_row(
+            "SELECT timestamp FROM transcription_history WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(made_at)
+}
+
 /// The rows `sql` selects with `values`, as entries.
 fn entries_of(
     conn: &Connection,
@@ -140,6 +218,30 @@ pub fn record_entry_context(
     Ok(changed)
 }
 
+/// The column with what became of an entry's context when it was last
+/// post-processed (JSON, `EntryContextOutcome`).
+pub const OUTCOME_COLUMN: &str = "context_outcome";
+
+/// Stores what became of the context of entry `id` when it was last
+/// post-processed, in place of what it had; `None` clears it. Whether that
+/// changed the entry.
+pub fn record_context_outcome(
+    conn: &Connection,
+    id: i64,
+    outcome: Option<&EntryContextOutcome>,
+) -> Result<bool> {
+    let json = outcome.map(serde_json::to_string).transpose()?;
+    // `IS NOT` also tells a value from none: only a change counts.
+    let updated = conn.execute(
+        &format!(
+            "UPDATE transcription_history SET {OUTCOME_COLUMN} = ?1
+             WHERE id = ?2 AND {OUTCOME_COLUMN} IS NOT ?1"
+        ),
+        params![json, id],
+    )?;
+    Ok(updated > 0)
+}
+
 /// Reads an entry's window and context from its row (see
 /// `HistoryManager::map_history_entry`).
 pub fn window_context_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<EntryWindowContext> {
@@ -158,6 +260,9 @@ pub fn window_context_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entr
         word_replacements: json_list("word_replacements")?
             .and_then(|json| serde_json::from_str(&json).ok())
             .unwrap_or_default(),
+        // One this build can't read (a newer build's) is none.
+        context_outcome: json_list(OUTCOME_COLUMN)?
+            .and_then(|json| serde_json::from_str(&json).ok()),
     })
 }
 
@@ -172,9 +277,52 @@ impl EarlierDictations for HistoryManager {
         let conn = self.get_connection()?;
         context_candidates(&conn, place, query, since, excluded)
     }
+
+    fn newest_in_place(
+        &self,
+        place: &SamePlace,
+        query: &ContextQuery,
+        excluded: &[String],
+    ) -> Result<Option<i64>> {
+        let conn = self.get_connection()?;
+        newest_in_place(&conn, place, query, excluded)
+    }
+
+    fn made_at(&self, id: i64) -> Result<Option<i64>> {
+        let conn = self.get_connection()?;
+        made_at(&conn, id)
+    }
 }
 
 impl HistoryManager {
+    /// See [`record_context_outcome`]; tells the frontend about the entry
+    /// when it changed.
+    pub fn record_context_outcome(
+        &self,
+        id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> Result<()> {
+        let conn = self.get_connection()?;
+        if record_context_outcome(&conn, id, outcome)? {
+            match HistoryManager::entry_with_conn(&conn, id) {
+                Ok(entry) => self.emit_entry(&entry),
+                Err(e) => log::warn!("Could not reload history entry {id}: {e}"),
+            }
+        }
+        Ok(())
+    }
+
+    /// [`record_context_outcome`] without telling the frontend, for the
+    /// dictation tests' fakes, whose events follow the flow's.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn record_context_outcome_quietly(
+        &self,
+        id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> Result<()> {
+        record_context_outcome(&self.get_connection()?, id, outcome).map(|_| ())
+    }
+
     /// See [`record_entry_context`]; tells the frontend about every entry it
     /// changed.
     pub fn record_entry_context(
@@ -263,7 +411,7 @@ mod tests {
     use super::*;
     use danywhere_core::dictation_context::{
         build_context_block, default_excluded_apps, select_context, since_timestamp,
-        CapturedWindow, ContextScope,
+        CapturedWindow, ContextScope, NoApp,
     };
 
     /// The candidates of `query` in the place `scope` gives it; none when it
@@ -346,6 +494,7 @@ mod tests {
         ContextQuery {
             app: win.clone().map(CapturedApp::from),
             window: win,
+            no_app: NoApp::NotCaptured,
             before_timestamp: before,
             before_id,
             word_replacements: Vec::new(),
@@ -734,5 +883,178 @@ mod tests {
         let id = insert(&conn, 100, "eins", None);
         let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
         assert_eq!(entry.window_context, EntryWindowContext::default());
+    }
+
+    // DanyWhere: what became of an entry's context (`EntryContextOutcome`):
+    // what the core asks History to say why none went along, and where the
+    // entry keeps it.
+
+    /// [`newest_in_place`] of `query` in the place `scope` gives it.
+    fn newest_in(
+        conn: &Connection,
+        scope: ContextScope,
+        query: &ContextQuery,
+        excluded: &[String],
+    ) -> Option<i64> {
+        let place = query.place(scope).expect("a place");
+        newest_in_place(conn, &place, query, excluded).expect("query")
+    }
+
+    #[test]
+    fn the_newest_entry_of_a_place_is_found_however_old_it_is() {
+        let conn = database();
+        let release = window("com.googlecode.iterm2", "Release");
+        let words = window("com.googlecode.iterm2", "Wortliste");
+        let mail = window("com.apple.mail", "Release");
+        let _oldest = insert(&conn, 100, "eins", Some(&release));
+        let _newest_in_the_window = insert(&conn, 300, "zwei", Some(&release));
+        let _another_window = insert(&conn, 400, "anderes Fenster", Some(&words));
+        let _another_app = insert(&conn, 500, "andere App, gleicher Titel", Some(&mail));
+        let _without_a_window = insert(&conn, 600, "ohne Fenster", None);
+        // Made days later: no age limit applies here.
+        let current = insert(&conn, 1_000_000, "jetzt", Some(&release));
+        let query = query(Some(release), 1_000_000, current);
+        assert_eq!(
+            newest_in(&conn, ContextScope::Window, &query, &[]),
+            Some(300)
+        );
+        // With the app as the place, its other window's entry is newer.
+        assert_eq!(newest_in(&conn, ContextScope::App, &query, &[]), Some(400));
+    }
+
+    #[test]
+    fn the_newest_entry_of_a_place_was_made_before_the_querys_bound() {
+        let conn = database();
+        let release = window("com.googlecode.iterm2", "Release");
+        let first = insert(&conn, 500, "davor", Some(&release));
+        let current = insert(&conn, 600, "jetzt", Some(&release));
+        let same_second = insert(&conn, 600, "gleiche Sekunde, danach", Some(&release));
+        let _later = insert(&conn, 700, "später", Some(&release));
+
+        // Neither the entry itself, nor one of the same second after it,
+        // nor a later one.
+        let of_current = query(Some(release.clone()), 600, current);
+        for scope in [ContextScope::Window, ContextScope::App] {
+            assert_eq!(newest_in(&conn, scope, &of_current, &[]), Some(500));
+        }
+        // One of the same second with a smaller id came before.
+        let of_the_next = query(Some(release.clone()), 600, same_second);
+        assert_eq!(
+            newest_in(&conn, ContextScope::Window, &of_the_next, &[]),
+            Some(600)
+        );
+        // Nothing before the first one.
+        let of_the_first = query(Some(release), 500, first);
+        for scope in [ContextScope::Window, ContextScope::App] {
+            assert_eq!(newest_in(&conn, scope, &of_the_first, &[]), None);
+        }
+    }
+
+    #[test]
+    fn the_newest_entry_of_a_place_is_none_of_an_excluded_app() {
+        let conn = database();
+        let vault = window("com.1password.1password", "Vault");
+        let _ = insert(&conn, 100, "geheim", Some(&vault));
+        let query = query(Some(vault), 200, i64::MAX);
+        for scope in [ContextScope::Window, ContextScope::App] {
+            assert_eq!(
+                newest_in(&conn, scope, &query, &default_excluded_apps()),
+                None
+            );
+            // Without the exclusion it is there.
+            assert_eq!(newest_in(&conn, scope, &query, &[]), Some(100));
+        }
+    }
+
+    #[test]
+    fn an_entry_says_when_it_was_made() {
+        let conn = database();
+        let id = insert(&conn, 1_795_300_000, "eins", None);
+        assert_eq!(made_at(&conn, id).expect("query"), Some(1_795_300_000));
+        // One that is gone says nothing.
+        assert_eq!(made_at(&conn, 9_999).expect("query"), None);
+    }
+
+    /// What entry `id` says became of its context.
+    fn outcome_of(conn: &Connection, id: i64) -> Option<EntryContextOutcome> {
+        HistoryManager::entry_with_conn(conn, id)
+            .expect("entry")
+            .window_context
+            .context_outcome
+    }
+
+    /// The outcome column of entry `id` as stored.
+    fn stored_outcome(conn: &Connection, id: i64) -> Option<String> {
+        conn.query_row(
+            "SELECT context_outcome FROM transcription_history WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .expect("the column")
+    }
+
+    #[test]
+    fn what_became_of_the_context_is_stored_overwritten_and_cleared() {
+        let conn = database();
+        let iterm = window("com.googlecode.iterm2", "Release");
+        let id = insert(&conn, 100, "eins", Some(&iterm));
+        let other = insert(&conn, 110, "zwei", Some(&iterm));
+        assert_eq!(outcome_of(&conn, id), None);
+
+        let too_old = EntryContextOutcome::TooOld {
+            scope: ContextScope::Window,
+            age_minutes: 125,
+            limit_minutes: 60,
+        };
+        assert!(record_context_outcome(&conn, id, Some(&too_old)).expect("record"));
+        assert_eq!(outcome_of(&conn, id), Some(too_old.clone()));
+        assert_eq!(
+            stored_outcome(&conn, id).as_deref(),
+            Some(r#"{"kind":"too_old","scope":"window","age_minutes":125,"limit_minutes":60}"#)
+        );
+        // The same again changes nothing.
+        assert!(!record_context_outcome(&conn, id, Some(&too_old)).expect("record"));
+
+        // A later post-processing overwrites it.
+        let sent = EntryContextOutcome::Sent {
+            scope: ContextScope::App,
+            count: 2,
+            oldest_at: Some(90),
+        };
+        assert!(record_context_outcome(&conn, id, Some(&sent)).expect("record"));
+        assert_eq!(outcome_of(&conn, id), Some(sent));
+
+        // One that looked for no context clears it.
+        assert!(record_context_outcome(&conn, id, None).expect("record"));
+        assert_eq!(outcome_of(&conn, id), None);
+        assert_eq!(stored_outcome(&conn, id), None);
+        assert!(!record_context_outcome(&conn, id, None).expect("record"));
+
+        // Nothing else of the entry changed, and no other entry.
+        let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
+        assert_eq!(entry.window_context.window(), Some(iterm));
+        assert!(!entry.window_context.context_requested);
+        assert_eq!(outcome_of(&conn, other), None);
+    }
+
+    #[test]
+    fn an_outcome_this_build_cannot_read_is_none() {
+        let conn = database();
+        let id = insert(&conn, 100, "eins", None);
+        for stored in [r#"{"kind":"from_a_newer_build"}"#, "not json", ""] {
+            conn.execute(
+                "UPDATE transcription_history SET context_outcome = ?1 WHERE id = ?2",
+                params![stored, id],
+            )
+            .expect("store");
+            assert_eq!(outcome_of(&conn, id), None, "{stored:?}");
+        }
+        // One it can read, to be sure the column is the one read.
+        conn.execute(
+            "UPDATE transcription_history SET context_outcome = ?1 WHERE id = ?2",
+            params![r#"{"kind":"no_title"}"#, id],
+        )
+        .expect("store");
+        assert_eq!(outcome_of(&conn, id), Some(EntryContextOutcome::NoTitle));
     }
 }

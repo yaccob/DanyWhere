@@ -614,8 +614,10 @@ async fn finish_transcribed<P: DictationPorts>(
         });
     }
     // DanyWhere: the window this dictation started
-    // in, and what the word list replaced in it.
-    let window = ports.take_window();
+    // in, and what the word list replaced in it. Its capture also says
+    // when the app is one the settings exclude from context.
+    let captured = ports.take_window();
+    let window = captured.app().cloned();
     // DanyWhere: the text selected when it started (`selected_text`), only
     // with "Send Context"; taken either way, so a read still under way
     // sends no ⌘C any more. Reworked when only an instruction was spoken.
@@ -639,27 +641,28 @@ async fn finish_transcribed<P: DictationPorts>(
     let instruction_alone_without_selection = prompt_selection.is_none()
         && transcription.trim().is_empty()
         && crate::prompt_frame::spoken_instruction_text(spoken_instruction).is_some();
-    let context_query = ContextQuery::for_new_dictation(
-        // Only "Send Context" sends context; every
-        // dictation keeps its window.
-        // What counts as the same place is the profile's choice
-        // (`dictation_context::ContextScope`), so the app goes along with
-        // or without a title.
-        if snapshot.with_context {
-            window.clone()
-        } else {
-            None
-        },
-        word_replacements.clone(),
-    )
-    .with_misheard(candidates)
-    .with_selection(prompt_selection.clone())
-    // DanyWhere: the language the speech recognition named for it.
-    .with_dictation_language(
-        language
-            .as_ref()
-            .and_then(|decision| decision.language.clone()),
-    );
+    // Only "Send Context" sends context; every
+    // dictation keeps its window.
+    // What counts as the same place is the profile's choice
+    // (`dictation_context::ContextScope`), so the app goes along with
+    // or without a title.
+    // DanyWhere: the query also says why it names no app (not asked for,
+    // excluded, none captured), which History keeps as the reason why no
+    // earlier dictation went along (`EntryContextOutcome`).
+    let asked_for = if snapshot.with_context {
+        ContextQuery::for_capture(&captured, word_replacements.clone())
+    } else {
+        ContextQuery::for_new_dictation(None, word_replacements.clone()).without_context()
+    };
+    let context_query = asked_for
+        .with_misheard(candidates)
+        .with_selection(prompt_selection.clone())
+        // DanyWhere: the language the speech recognition named for it.
+        .with_dictation_language(
+            language
+                .as_ref()
+                .and_then(|decision| decision.language.clone()),
+        );
     // DanyWhere: with the snapshot's settings; a
     // change made meanwhile applies from the next
     // dictation on.
@@ -746,6 +749,17 @@ async fn finish_transcribed<P: DictationPorts>(
                         .then_some(processed.context_entry_ids.as_slice()),
                 ) {
                     warn!("Failed to store the dictation's window: {}", err);
+                }
+                // DanyWhere: and what became of its context, whether or not
+                // it asked for any: how many earlier dictations went along
+                // and from where, or why none did.
+                if let Err(err) =
+                    ports.record_context_outcome(entry.id, processed.context_outcome.as_ref())
+                {
+                    warn!(
+                        "Failed to store what became of the dictation's context: {}",
+                        err
+                    );
                 }
                 // DanyWhere: and the selection that went along, or was to.
                 if let Some(selection) = &selection {

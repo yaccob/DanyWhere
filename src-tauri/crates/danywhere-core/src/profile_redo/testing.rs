@@ -6,7 +6,7 @@ use std::sync::{Mutex, PoisonError};
 
 use super::{MadeWith, RedoPorts};
 use crate::app_profiles::{testing::FixedFrontmost, FrontmostApp};
-use crate::dictation_context::{ContextQuery, WordReplacement};
+use crate::dictation_context::{ContextQuery, EntryContextOutcome, WordReplacement};
 use crate::history_entry::{HistoryEntry, TranscribedWith};
 use crate::history_versions::{PostProcessTarget, PostProcessed};
 use crate::notice_board::{testing::RecordingNotices, NoticeBoard};
@@ -68,11 +68,16 @@ pub struct FakeRedo {
     /// DanyWhere: what transcribing again says a DanyWhere server had to
     /// do with it.
     pub heard_by: Option<crate::history_versions::StepServer>,
+    /// DanyWhere: what a post-processing that runs says became of the
+    /// context from earlier dictations.
+    pub context_outcome: Option<EntryContextOutcome>,
     calls: Mutex<Vec<RedoCall>>,
     /// DanyWhere: the dictation language of each post-processing's query.
     languages: Mutex<Vec<Option<String>>>,
     /// DanyWhere: what each transcription stored says of a server.
     servers: Mutex<Vec<Option<crate::history_versions::StepServer>>>,
+    /// DanyWhere: what became of the context, as stored with each entry.
+    outcomes: Mutex<Vec<(i64, Option<EntryContextOutcome>)>>,
 }
 
 impl FakeRedo {
@@ -90,10 +95,22 @@ impl FakeRedo {
             heard: "hallo".to_string(),
             heard_language: None,
             heard_by: None,
+            context_outcome: None,
             calls: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
             servers: Mutex::new(Vec::new()),
+            outcomes: Mutex::new(Vec::new()),
         }
+    }
+
+    /// DanyWhere: what became of the context as it was stored, each with
+    /// its entry, in order; kept apart from the requests, which tests
+    /// compare as a whole.
+    pub fn outcomes_kept(&self) -> Vec<(i64, Option<EntryContextOutcome>)> {
+        self.outcomes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// DanyWhere: what each transcription stored says of a DanyWhere
@@ -198,6 +215,8 @@ impl RedoPorts for FakeRedo {
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),
             selection_sent: None,
+            // Context is looked for only when it post-processes.
+            context_outcome: self.context_outcome.clone().filter(|_| post_process),
         }
     }
 
@@ -225,6 +244,18 @@ impl RedoPorts for FakeRedo {
             entry_id,
             context_entry_ids: context_entry_ids.map(<[i64]>::to_vec),
         });
+        Ok(())
+    }
+
+    fn record_context_outcome(
+        &self,
+        entry_id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> anyhow::Result<()> {
+        self.outcomes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push((entry_id, outcome.cloned()));
         Ok(())
     }
 

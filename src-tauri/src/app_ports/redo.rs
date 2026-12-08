@@ -10,7 +10,7 @@ use tauri::Manager;
 
 use crate::app_ports::AppSide;
 use danywhere_core::app_profiles::FrontmostApp;
-use danywhere_core::dictation_context::{ContextQuery, WordReplacement};
+use danywhere_core::dictation_context::{ContextQuery, EntryContextOutcome, WordReplacement};
 use danywhere_core::history_entry::{HistoryEntry, TranscribedWith};
 use danywhere_core::history_versions::{PostProcessTarget, PostProcessed};
 use danywhere_core::notice_board::NoticeBoard;
@@ -101,6 +101,14 @@ impl RedoPorts for AppSide {
     ) -> anyhow::Result<()> {
         self.history()
             .record_entry_context(entry_id, None, word_replacements, context_entry_ids)
+    }
+
+    fn record_context_outcome(
+        &self,
+        entry_id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> anyhow::Result<()> {
+        self.history().record_context_outcome(entry_id, outcome)
     }
 
     fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()> {

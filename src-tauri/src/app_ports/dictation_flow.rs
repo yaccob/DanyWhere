@@ -17,7 +17,9 @@ use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::delivery::DictationEnd;
-use danywhere_core::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use danywhere_core::dictation_context::{
+    CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, WordReplacement,
+};
 use danywhere_core::dictation_flow::instruction;
 use danywhere_core::dictation_flow::instruction::Cut;
 use danywhere_core::dictation_flow::ports::{
@@ -272,6 +274,14 @@ impl History for AppPorts {
             .record_entry_context(entry_id, window, word_replacements, context_entry_ids)
     }
 
+    fn record_context_outcome(
+        &self,
+        entry_id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> anyhow::Result<()> {
+        self.hm.record_context_outcome(entry_id, outcome)
+    }
+
     fn record_entry_selection(
         &self,
         entry_id: i64,
@@ -523,7 +533,7 @@ impl Session for AppPorts {
         danywhere_platform::window_capture::begin_capture(settings, self.session);
     }
 
-    fn take_window(&self) -> Option<CapturedApp> {
+    fn take_window(&self) -> FrontCapture {
         danywhere_platform::window_capture::take_capture(self.session)
     }
 
@@ -592,7 +602,11 @@ pub(crate) async fn post_process_dictation(
     post_process: bool,
     context: &ContextQuery,
 ) -> ProcessedTranscription {
-    crate::actions::process_transcription_through(
+    // DanyWhere: what became of the context, once it is looked for: how many
+    // earlier dictations went along and from where, or why none did, for
+    // History's entry.
+    let mut context_outcome = None;
+    let mut processed = crate::actions::process_transcription_through(
         server,
         settings,
         transcription,
@@ -601,15 +615,20 @@ pub(crate) async fn post_process_dictation(
         &context.misheard,
         context.dictation_language.as_deref(),
         |instructions| {
-            danywhere_core::dictation_context::context_from(
+            let found = danywhere_core::dictation_context::context_found(
                 Some(history as &dyn danywhere_core::dictation_context::EarlierDictations),
                 settings,
                 instructions,
                 context,
-            )
+            );
+            context_outcome = found.outcome;
+            found.block
         },
     )
-    .await
+    .await;
+    processed.context_outcome =
+        context_outcome.and_then(|outcome| outcome.as_it_went(&processed.context_entry_ids));
+    processed
 }
 
 /// For strand Z2's coordinator, when an instruction key is pressed during a

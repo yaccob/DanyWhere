@@ -37,4 +37,9 @@ pub struct ProcessedTranscription {
     /// DanyWhere: the selected text went along, and what for
     /// (`selected_text`); `None`: it didn't, or there was none.
     pub selection_sent: Option<crate::prompt_frame::SelectionUse>,
+    /// DanyWhere: what became of the context from earlier dictations: how
+    /// many went along and from where, or why none did
+    /// (`dictation_context::EntryContextOutcome`), for History's entry;
+    /// `None` when no context was looked for.
+    pub context_outcome: Option<crate::dictation_context::EntryContextOutcome>,
 }

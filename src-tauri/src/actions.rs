@@ -677,7 +677,11 @@ pub(crate) async fn process_transcription_output_with(
     // post-process instead of the profile's provider; a run without a
     // window has none.
     let server = app.try_state::<danywhere_transcription::server_client::ServerClient>();
-    process_transcription_through(
+    // DanyWhere: what became of the context, once it is looked for: how many
+    // earlier dictations went along and from where, or why none did, for
+    // History's entry.
+    let mut context_outcome = None;
+    let mut processed = process_transcription_through(
         server
             .as_ref()
             .map(|client| client.inner() as &dyn ServerPostProcess),
@@ -689,17 +693,22 @@ pub(crate) async fn process_transcription_output_with(
         context.dictation_language.as_deref(),
         |instructions| {
             let history = app.try_state::<Arc<danywhere_storage::history::HistoryManager>>();
-            danywhere_core::dictation_context::context_from(
+            let found = danywhere_core::dictation_context::context_found(
                 history.as_deref().map(|history| {
                     history.as_ref() as &dyn danywhere_core::dictation_context::EarlierDictations
                 }),
                 &settings,
                 instructions,
                 context,
-            )
+            );
+            context_outcome = found.outcome;
+            found.block
         },
     )
-    .await
+    .await;
+    processed.context_outcome =
+        context_outcome.and_then(|outcome| outcome.as_it_went(&processed.context_entry_ids));
+    processed
 }
 
 /// DanyWhere: [`process_transcription_output_with`] with the `settings`
@@ -951,6 +960,9 @@ pub(crate) async fn process_transcription_through(
         post_process_server_fallback,
         context_entry_ids,
         selection_sent,
+        // DanyWhere: what became of the context is the caller's to say,
+        // who looked for it (`context_for`).
+        context_outcome: None,
     }
 }
 
