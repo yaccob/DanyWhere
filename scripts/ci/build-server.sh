@@ -12,10 +12,19 @@
 #   SERVER_TARGET_DIR       cargo's target directory for this build (default: src-tauri/target/server)
 #
 # Only the server and what it needs is built (-p), with the features the server asks for: no Tauri, and
-# transcribe-cpp without a GPU backend and linked into the program, so the program needs no library of the package
-# beside it. A target directory of its own, because that second transcribe-cpp must not lie where the app's build
-# looks for the first one (the Linux pre-build in build.yml picks the newest in the app's target directory). The
-# target triple is handed to cargo only where it is not the toolchain's own, which keeps the paths short on Windows.
+# transcribe-cpp without a GPU backend. That builds more than ends up in the program. What the program of the Build
+# Test of 2026-12-08 (run 48085154917) needs, as scripts/ci/server-smoke.sh printed it:
+#   Linux, x64 and ARM (ldd): libssl, libcrypto, libm, libgcc_s and libc, and no C++ runtime; so the linker left
+#     transcribe-cpp out, which the server does not call. libssl and libcrypto come from the system for the deb and
+#     the rpm, which ask for them, and from the image for the AppImage, over the program's run path.
+#   macOS, Apple silicon (otool -L): system libraries only, among them libc++ and Accelerate; so some C++ is in it
+#     there. What exactly was not looked at.
+#   Windows: not looked at. The audit reads no imports; the program lies beside the app's, where the VC++ runtime is.
+#
+# A target directory of its own, out of caution: the Linux pre-build in build.yml takes the newest transcribe-cpp
+# build it finds in the app's target directory for the app's, and this build makes a second one. Whether that second
+# one would be found there was never tried. The target triple is handed to cargo only where it is not the
+# toolchain's own, which keeps the paths short on Windows.
 #
 # macOS only, since Tauri does not sign what bundle.macOS.files puts into the app:
 #   SIGN_IDENTITY    sign the program with this identity ("-" signs ad hoc), before it is started
@@ -67,6 +76,19 @@ fi
 # not for the SDK's own, as cmake would choose by itself.
 if [ "$(uname -s)" = Darwin ] && [ -z "${MACOSX_DEPLOYMENT_TARGET:-}" ]; then
   export MACOSX_DEPLOYMENT_TARGET=11.0
+fi
+
+# Windows: a diagnosis for the step's comment in .github/workflows/build.yml, where it was concluded, not seen, that
+# Git Bash rewrites CL=/EHsc on its way to the compiler. Three lines say what a Windows program started from here
+# gets: a value like that one in a variable of this script's own, without and with Git Bash told to leave it alone
+# (MSYS2_ENV_CONV_EXCL), and CL itself as the build below gets it (unset, cmd prints %CL%). The first two answer
+# the question on any Windows runner, whether CL is set there or not. Never fails the build.
+if command -v cygpath > /dev/null 2>&1; then
+  MSYS2_ENV_CONV_EXCL='' DANYWHERE_MSYS_PROBE=/EHsc cmd //c "echo a value /EHsc, as a Windows program gets it: %DANYWHERE_MSYS_PROBE%" ||
+    echo "a value /EHsc, as a Windows program gets it: could not be shown"
+  MSYS2_ENV_CONV_EXCL=DANYWHERE_MSYS_PROBE DANYWHERE_MSYS_PROBE=/EHsc cmd //c "echo the same with MSYS2_ENV_CONV_EXCL naming it: %DANYWHERE_MSYS_PROBE%" ||
+    echo "the same with MSYS2_ENV_CONV_EXCL naming it: could not be shown"
+  cmd //c "echo CL as the build gets it: %CL%" || echo "CL as the build gets it: could not be shown"
 fi
 
 version=$(grep -o '"version": "[^"]*"' "$root/src-tauri/tauri.conf.json" | head -n 1 | cut -d'"' -f4)
