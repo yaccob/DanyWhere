@@ -32,8 +32,9 @@
 //                                     (Whisper). The helper joins them with ", " and drops the last terms of a list that doesn't
 //                                     fit the prompt (VocabularyPrompt); Sharplight alone would cut the first ones.
 //          "translate": true          translate into English instead of transcribing; a model that can't fails the run
-//          "retry": true              decode again, at rising temperatures, a window whose text looks failed (repetitive or
-//                                     unlikely), as whisper.cpp does out of the box and Sharplight doesn't
+//          "retry": true              decode again, at rising temperatures and once per temperature, a window whose text looks
+//                                     failed (repetitive or unlikely), as transcribe.cpp does out of the box and Sharplight
+//                                     doesn't
 //        A field of the wrong kind fails the run with an error.
 // The end of standard input ends the process, so it never outlives the app that started it; a run in progress is finished first.
 //
@@ -91,6 +92,15 @@ internal static class Program
     /// chunk decodes nothing, and a chunk that is whole never waits for a later step (with Sharplight's 320 ms it waited up to that
     /// long, which showed as late first words when the audio began with a burst).</summary>
     private const string DefaultUpdateMs = "32";
+
+    /// <summary>
+    /// How a window whose text looks failed is decoded again, for a run that asks for it ("retry"): at Whisper's rising
+    /// temperatures and with its thresholds, with one sample per temperature. That is what transcribe.cpp does (and Hugging Face
+    /// transformers); Sharplight's own <see cref="TemperatureFallbackOptions.Whisper"/> takes the best of five per temperature,
+    /// as the original Whisper does, which made five seconds of noise with a word list take 24 s instead of the worker's 3 s
+    /// (measured on an M1 Pro, 2026-12-08).
+    /// </summary>
+    private static readonly TemperatureFallbackOptions SecondTries = TemperatureFallbackOptions.Whisper with { Candidates = 1 };
 
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static readonly Stream Out = Console.OpenStandardOutput();
@@ -584,7 +594,7 @@ internal static class Program
                     // The second tries sample; a seed makes the same recording give the same text again. A run that asks for
                     // none decodes as it always did.
                     Sampling = asked.Retry ? SamplingOptions.Greedy with { Seed = 0 } : SamplingOptions.Greedy,
-                    TemperatureFallback = asked.Retry ? TemperatureFallbackOptions.Whisper : null,
+                    TemperatureFallback = asked.Retry ? SecondTries : null,
                     Timestamps = TimestampGranularity.None,
                 };
 
