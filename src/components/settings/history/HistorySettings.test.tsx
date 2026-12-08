@@ -1317,7 +1317,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     await press(toggleOf(33));
     const failed = visibleText(entryElement(33));
     expect(failed).toContain(
-      "Post-processed with “Grammar” by the profile's provider, because the server couldn't do it · Profile “Arbeit”",
+      "Post-processed with “Grammar” by the provider set in the profile, because the server couldn't do it · Profile “Arbeit”",
     );
     expect(failed).toContain(
       "Sent to the DanyWhere server trooper-frankfurt: dictation and prompt",
