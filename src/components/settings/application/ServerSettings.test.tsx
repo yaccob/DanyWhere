@@ -796,7 +796,10 @@ describe("the page Server in the settings window", () => {
     expect(page).not.toContain(TITLE);
     expect(screen.queryByLabelText("Address")).toBeNull();
     expect(screen.queryByLabelText("Access Key")).toBeNull();
-    expect(asked()).toBe(0);
+    // What still asks for the server's state there is the row of the
+    // post-processing on the server; nothing asks who transcribes.
+    expect(page).toContain("Post-Processing on the Server");
+    expect(askedModels()).toBe(0);
   });
 });
 

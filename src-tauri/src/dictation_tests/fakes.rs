@@ -173,8 +173,9 @@ pub struct Script {
     pub app_in_front: Option<String>,
     /// DanyWhere: the DanyWhere server the app holds a session with, for
     /// the post-processing (`post_process_place`); `None`: the app has no
-    /// client for one.
-    pub server: Option<danywhere_core::post_process_place::testing::FakeServer>,
+    /// client for one. (`server` above is what a transcription says of a
+    /// server; this is the session the post-processing asks.)
+    pub server_session: Option<danywhere_core::post_process_place::testing::FakeServer>,
 }
 
 /// DanyWhere: holds a scripted step until a test opens it. Clones share it.
@@ -247,7 +248,7 @@ impl Default for Script {
             recording_save_fails: None,
             entry_save_fails: None,
             app_in_front: None,
-            server: None,
+            server_session: None,
         }
     }
 }
@@ -690,7 +691,7 @@ impl PostProcess for FakePorts {
         }
         let pend = self.cancel_if(CancelAt::PostProcessing);
         // DanyWhere: the DanyWhere server the script gives the app.
-        let server = self.0.script.lock().unwrap().server.clone();
+        let server = self.0.script.lock().unwrap().server_session.clone();
         async move {
             if pend {
                 std::future::pending::<()>().await;

@@ -2464,7 +2464,7 @@ fn a_dictation_the_server_post_processed_pastes_the_server_s_text_without_a_noti
         ..Default::default()
     }));
     let ports = FakePorts::new(Script {
-        server: Some(server.clone()),
+        server_session: Some(server.clone()),
         ..Script::default()
     });
     finish(&ports, snapshot);
@@ -2491,7 +2491,7 @@ fn a_server_that_did_not_post_process_leaves_the_dictated_text_and_says_so() {
     let values = snapshot.values.clone();
     let append_text = snapshot.end.append_text.clone();
     let ports = FakePorts::new(Script {
-        server: Some(danywhere_core::post_process_place::testing::FakeServer::default()),
+        server_session: Some(danywhere_core::post_process_place::testing::FakeServer::default()),
         ..Script::default()
     });
     finish(&ports, snapshot);
@@ -2529,7 +2529,7 @@ fn with_the_way_back_on_the_provider_s_text_is_pasted_with_a_warning() {
     let values = snapshot.values.clone();
     let append_text = snapshot.end.append_text.clone();
     let ports = FakePorts::new(Script {
-        server: Some(danywhere_core::post_process_place::testing::FakeServer::default()),
+        server_session: Some(danywhere_core::post_process_place::testing::FakeServer::default()),
         ..Script::default()
     });
     finish(&ports, snapshot);

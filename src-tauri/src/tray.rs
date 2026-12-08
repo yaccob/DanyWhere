@@ -1351,6 +1351,8 @@ mod tests {
             version: "0.9.6".to_string(),
             models: Vec::new(),
             limits: Limits::default(),
+            // The tray's line says nothing of the post-processing.
+            post_process: Default::default(),
         })
     }
 

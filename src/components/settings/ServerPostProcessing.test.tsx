@@ -619,7 +619,9 @@ describe("Post-Processing on the Server: what the row says", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("is a row right after “DanyWhere Server”, its description behind the info button", async () => {
+  // The server's own row went to the page Server of the application
+  // settings; this row stays on the Debug page, where that one stood.
+  test("is a row of the Debug page, its description behind the info button", async () => {
     backend(state("off"));
     // What the page's other rows ask the backend for.
     mockCommand("getAvailableAccelerators", async () => ({
@@ -634,12 +636,13 @@ describe("Post-Processing on the Server: what the row says", () => {
       />,
     );
     const page = visibleText();
-    const server = page.indexOf("DanyWhere Server");
+    const before = page.indexOf("Rust Worker for Speech Models");
     const row = page.indexOf(TITLE);
     const next = page.indexOf("Keep Mic Open Between Transcriptions");
-    expect(server).toBeGreaterThan(-1);
-    expect(row).toBeGreaterThan(server);
+    expect(before).toBeGreaterThan(-1);
+    expect(row).toBeGreaterThan(before);
     expect(next).toBeGreaterThan(row);
+    expect(page).not.toContain("DanyWhere Server");
     expect(chosen(WHO).textContent).toContain(HERE);
     expect(chosen(FALLBACK).disabled).toBe(true);
     expect(theLine()).toBe(NO_SERVER);
