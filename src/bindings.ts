@@ -4752,7 +4752,7 @@ part: ServerPart;
  * also when it got it and this computer computed the step all the
  * same. Left out of the column when false.
  */
-sent?: boolean;
+sent?: boolean; 
 /**
  * Whether the job the server got carried the profile's API key: a job
  * to hand on to the profile's provider that reached the server, whether
