@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, zaznaczony tekst przerobiony",
         "show": "Pokaż, co zostało wysłane",
         "hide": "Ukryj, co zostało wysłane",
+        "showText": "Pokaż tekst",
+        "hideText": "Ukryj tekst",
         "typedInstruction": "Twoja instrukcja:",
         "instruction": "Instrukcja: „{{text}}”",
         "sent": "Wysłano:",

@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, markeret tekst omarbejdet",
         "show": "Vis, hvad der blev sendt",
         "hide": "Skjul, hvad der blev sendt",
+        "showText": "Vis teksten",
+        "hideText": "Skjul teksten",
         "typedInstruction": "Din instruktion:",
         "instruction": "Instruktion: „{{text}}“",
         "sent": "Sendt:",

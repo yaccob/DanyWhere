@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}，已改寫選取的文字",
         "show": "顯示傳送的內容",
         "hide": "隱藏傳送的內容",
+        "showText": "顯示文字",
+        "hideText": "隱藏文字",
         "typedInstruction": "你的指令：",
         "instruction": "指令：「{{text}}」",
         "sent": "已傳送：",

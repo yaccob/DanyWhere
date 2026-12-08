@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, seçili metin yeniden işlendi",
         "show": "Gönderileni göster",
         "hide": "Gönderileni gizle",
+        "showText": "Metni göster",
+        "hideText": "Metni gizle",
         "typedInstruction": "Talimatınız:",
         "instruction": "Talimat: “{{text}}”",
         "sent": "Gönderilen:",

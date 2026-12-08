@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}、選択したテキストを書き直し",
         "show": "送信した内容を表示",
         "hide": "送信した内容を隠す",
+        "showText": "テキストを表示",
+        "hideText": "テキストを隠す",
         "typedInstruction": "入力した指示：",
         "instruction": "指示：「{{text}}」",
         "sent": "送信内容：",

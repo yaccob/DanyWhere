@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, text seleccionat reelaborat",
         "show": "Mostra què s'ha enviat",
         "hide": "Amaga què s'ha enviat",
+        "showText": "Mostra el text",
+        "hideText": "Amaga el text",
         "typedInstruction": "La vostra instrucció:",
         "instruction": "Instrucció: «{{text}}»",
         "sent": "Enviat:",

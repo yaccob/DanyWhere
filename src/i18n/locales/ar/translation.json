@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}، مع تنقيح النص المحدد",
         "show": "عرض ما أُرسل",
         "hide": "إخفاء ما أُرسل",
+        "showText": "عرض النص",
+        "hideText": "إخفاء النص",
         "typedInstruction": "تعليماتك:",
         "instruction": "التعليمات: «{{text}}»",
         "sent": "المُرسَل:",

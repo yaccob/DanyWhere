@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, đã viết lại văn bản đã chọn",
         "show": "Hiện những gì đã gửi",
         "hide": "Ẩn những gì đã gửi",
+        "showText": "Hiện văn bản",
+        "hideText": "Ẩn văn bản",
         "typedInstruction": "Hướng dẫn của bạn:",
         "instruction": "Hướng dẫn: “{{text}}”",
         "sent": "Đã gửi:",

@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, markerad text omarbetad",
         "show": "Visa vad som skickades",
         "hide": "Dölj vad som skickades",
+        "showText": "Visa texten",
+        "hideText": "Dölj texten",
         "typedInstruction": "Din instruktion:",
         "instruction": "Instruktion: ”{{text}}”",
         "sent": "Skickat:",

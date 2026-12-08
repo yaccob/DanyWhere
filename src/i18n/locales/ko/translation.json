@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, 선택한 텍스트 다시 작성",
         "show": "보낸 내용 보기",
         "hide": "보낸 내용 숨기기",
+        "showText": "텍스트 보기",
+        "hideText": "텍스트 숨기기",
         "typedInstruction": "입력한 지시:",
         "instruction": "지시: '{{text}}'",
         "sent": "보낸 내용:",

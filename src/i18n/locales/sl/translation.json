@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, označeno besedilo predelano",
         "show": "Prikaži, kaj je bilo poslano",
         "hide": "Skrij, kaj je bilo poslano",
+        "showText": "Prikaži besedilo",
+        "hideText": "Skrij besedilo",
         "typedInstruction": "Vaše navodilo:",
         "instruction": "Navodilo: »{{text}}«",
         "sent": "Poslano:",

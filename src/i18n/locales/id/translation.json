@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, teks terpilih diolah ulang",
         "show": "Tampilkan yang dikirim",
         "hide": "Sembunyikan yang dikirim",
+        "showText": "Tampilkan teks",
+        "hideText": "Sembunyikan teks",
         "typedInstruction": "Instruksi Anda:",
         "instruction": "Instruksi: “{{text}}”",
         "sent": "Dikirim:",

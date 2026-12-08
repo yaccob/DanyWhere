@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, a kijelölt szöveg átdolgozva",
         "show": "Az elküldöttek megjelenítése",
         "hide": "Az elküldöttek elrejtése",
+        "showText": "A szöveg megjelenítése",
+        "hideText": "A szöveg elrejtése",
         "typedInstruction": "Az Ön utasítása:",
         "instruction": "Utasítás: „{{text}}”",
         "sent": "Elküldve:",

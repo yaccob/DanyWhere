@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, הטקסט המסומן עובד מחדש",
         "show": "הצגת מה שנשלח",
         "hide": "הסתרת מה שנשלח",
+        "showText": "הצגת הטקסט",
+        "hideText": "הסתרת הטקסט",
         "typedInstruction": "ההוראה שלך:",
         "instruction": "הוראה: “{{text}}”",
         "sent": "נשלח:",

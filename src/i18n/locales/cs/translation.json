@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, označený text přepracován",
         "show": "Zobrazit, co bylo odesláno",
         "hide": "Skrýt, co bylo odesláno",
+        "showText": "Zobrazit text",
+        "hideText": "Skrýt text",
         "typedInstruction": "Váš pokyn:",
         "instruction": "Pokyn: „{{text}}“",
         "sent": "Odesláno:",
