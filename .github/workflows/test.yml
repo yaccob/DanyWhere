@@ -75,6 +75,13 @@ jobs:
             runner: windows-latest
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
+    env:
+      # macOS: the Apple Intelligence provider as its stub, as the released
+      # apps have it (build.yml, the input apple-intelligence-stub), so that
+      # the tests and Clippy see the code that ships. This runner has the
+      # full Xcode and would build the provider itself. Linux and Windows
+      # don't read the variable.
+      DANYWHERE_FORCE_AI_STUB: "1"
     steps:
       # transcribe-cpp-sys copes with long paths by itself; git may not.
       - name: Enable long paths (Windows)
