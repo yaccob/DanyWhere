@@ -124,12 +124,30 @@ mod tests {
             .unwrap_or_default()
     }
 
-    /// `name version` of every crate linked into the program on any platform
+    /// The program `danywhere-server`, which the packages carry beside the
+    /// app: a package of this workspace that is built alone, with the
+    /// features it asks for itself (scripts/ci/build-server.sh), so cargo
+    /// may link crates into it that the app's build doesn't link.
+    /// scripts/licenses.ts names it the same way.
+    const SERVER_PROGRAM: &str = "danywhere-server";
+
+    /// `name version` of every crate linked into a program the packages
+    /// carry, the app or the program `danywhere-server`, on any platform
+    /// DanyWhere ships for.
+    fn linked_crates() -> BTreeSet<String> {
+        let mut linked = crates_linked_into(None);
+        linked.extend(crates_linked_into(Some(SERVER_PROGRAM)));
+        linked
+    }
+
+    /// `name version` of every crate linked into one program on any platform
     /// DanyWhere ships for (`cargoTargets` in `licenses/config.json`): normal
     /// dependencies only, without build and dev dependencies and without
-    /// procedural macros, which run while compiling and aren't linked. The
-    /// program itself (`danywhere`) isn't third party.
-    fn linked_crates() -> BTreeSet<String> {
+    /// procedural macros, which run while compiling and aren't linked.
+    /// Without a package it is the app (`danywhere`, the workspace's root
+    /// package), asked as before; with one, that package built alone.
+    /// DanyWhere's own crates aren't third party.
+    fn crates_linked_into(package: Option<&str>) -> BTreeSet<String> {
         let config = json(&repo().join("licenses/config.json"));
         let targets: Vec<&str> = config["cargoTargets"]
             .as_array()
@@ -152,6 +170,9 @@ mod tests {
         ]);
         for target in &targets {
             command.args(["--target", target]);
+        }
+        if let Some(package) = package {
+            command.args(["-p", package]);
         }
         let output = command.output().expect("cargo tree runs");
         assert!(
@@ -196,6 +217,27 @@ mod tests {
             "{} linked crates are missing from the license notices (run `bun scripts/licenses.ts`): {}",
             missing.len(),
             missing.join(", ")
+        );
+    }
+
+    /// The server's crates are asked for by themselves and counted: the
+    /// crate it speaks WebSocket with is a dependency of its own, so a list
+    /// without it is not the server's.
+    #[test]
+    fn the_linked_crates_are_those_of_the_server_program_too() {
+        let server = crates_linked_into(Some(SERVER_PROGRAM));
+        assert!(
+            server.iter().any(|c| c.starts_with("tokio-tungstenite ")),
+            "cargo tree -p {SERVER_PROGRAM} names no tokio-tungstenite among {} crates",
+            server.len()
+        );
+        let linked = linked_crates();
+        let left_out: Vec<String> = server.difference(&linked).cloned().collect();
+        assert!(
+            left_out.is_empty(),
+            "{} crates linked into {SERVER_PROGRAM} are not among the linked crates: {}",
+            left_out.len(),
+            left_out.join(", ")
         );
     }
 
