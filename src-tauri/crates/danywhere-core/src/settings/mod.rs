@@ -270,6 +270,13 @@ pub struct AppSettings {
     /// fails. Off, as it comes: every model runs in the worker.
     #[serde(default)]
     pub recognition_through_sharplight: bool,
+    /// DanyWhere: the helper on Sharplight recognizes a recording's speech
+    /// with Whisper too (`recognition::WHISPER_MODELS`), its word lists
+    /// included; a switch of its own, because Sharplight is slower with
+    /// Whisper on Apple's M1 to M4 and nobody has tried it on Windows and
+    /// Linux. Off, as it comes: Whisper runs in the worker.
+    #[serde(default)]
+    pub whisper_through_sharplight: bool,
     /// DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API
     /// holds the speech models instead of the helper `danywhere-live-host`
     /// where this build has one (`speech_program`), from the app's next

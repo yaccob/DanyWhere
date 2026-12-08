@@ -181,9 +181,14 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 ))
             },
             app_managers::RecognitionPreparation {
-                wanted: Arc::new(move || {
-                    danywhere_core::settings::load(&*recognition_settings)
-                        .recognition_through_sharplight
+                // Each model waits for its own setting: the table's for
+                // `recognition_through_sharplight`, Whisper's for
+                // `whisper_through_sharplight`.
+                wanted: Arc::new(move |switch| {
+                    danywhere_core::recognition::Switches::stored(&danywhere_core::settings::load(
+                        &*recognition_settings,
+                    ))
+                    .has(switch)
                 }),
                 // The worker holds the model meanwhile: its next use loads
                 // it again, now in Sharplight.
@@ -612,6 +617,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_live_preview_unavailable,
             commands::transcription_settings::get_live_preview_model_id,
             commands::transcription_settings::change_recognition_through_sharplight_setting,
+            commands::transcription_settings::change_whisper_through_sharplight_setting,
             commands::transcription_settings::change_speech_worker_in_rust_setting,
             commands::transcription_settings::get_speech_worker_row,
             commands::transcription_settings::get_recognition_state,

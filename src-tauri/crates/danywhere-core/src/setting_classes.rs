@@ -81,6 +81,7 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("transcribe_gpu_device", AppPage::Debug),
     // DanyWhere: which engine recognizes a recording (`recognition`).
     ("recognition_through_sharplight", AppPage::Debug),
+    ("whisper_through_sharplight", AppPage::Debug),
     // DanyWhere: which program holds the speech models (`speech_program`).
     ("speech_worker_in_rust", AppPage::Debug),
     // DanyWhere: the DanyWhere server that recognizes speech instead of

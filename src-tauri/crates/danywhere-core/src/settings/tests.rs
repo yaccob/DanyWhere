@@ -1446,6 +1446,140 @@ fn no_server_is_set_as_the_settings_come_and_in_settings_from_before_there_were_
     assert!(older.server_access_key.is_empty());
 }
 
+/// The facts of a computer of the kind `os` and `arch` name.
+fn facts_at(os: &'static str, arch: &'static str) -> SystemFacts {
+    SystemFacts {
+        platform: Some(match os {
+            "macos" => KeyPlatform::Macos,
+            "windows" => KeyPlatform::Windows,
+            _ => KeyPlatform::Linux,
+        }),
+        computer: Some(crate::recognition::Computer { os, arch }),
+        ..SystemFacts::default()
+    }
+}
+
+/// Every kind of computer DanyWhere is built for, and whether Sharplight's
+/// recognition has run there (`recognition::TRIED_ON`).
+const SHARPLIGHT_TRIED: [(&str, &str, bool); 6] = [
+    ("macos", "aarch64", true),
+    ("macos", "x86_64", false),
+    ("windows", "x86_64", false),
+    ("windows", "aarch64", false),
+    ("linux", "x86_64", false),
+    ("linux", "aarch64", false),
+];
+
+/// The two settings that hand speech models to Sharplight, as stored.
+const SHARPLIGHT_SETTINGS: [&str; 2] = [
+    "recognition_through_sharplight",
+    "whisper_through_sharplight",
+];
+
+#[test]
+fn sharplight_recognizes_as_the_settings_come_only_where_it_has_run() {
+    // DanyWhere: `recognition::on_from_the_factory`, one rule for the
+    // setting of the table's models and for Whisper's.
+    for (os, arch, tried) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        let settings = get_default_settings_for(&facts);
+        assert_eq!(
+            settings.recognition_through_sharplight, tried,
+            "{os} {arch}"
+        );
+        assert_eq!(settings.whisper_through_sharplight, tried, "{os} {arch}");
+
+        // A new installation is what the defaults are.
+        let (new, _) = loaded_with(&facts, None);
+        assert_eq!(new.recognition_through_sharplight, tried, "{os} {arch}");
+        assert_eq!(new.whisper_through_sharplight, tried, "{os} {arch}");
+    }
+}
+
+#[test]
+fn settings_stored_without_a_sharplight_setting_get_this_computers_factory_value() {
+    // No release knew these settings before they were on where Sharplight
+    // has run: a store without a key never chose, and gets the factory
+    // value. Each key by itself: the one that is stored says the opposite
+    // here, and stays.
+    for (os, arch, tried) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        for missing in [
+            &SHARPLIGHT_SETTINGS[..],
+            &SHARPLIGHT_SETTINGS[..1],
+            &SHARPLIGHT_SETTINGS[1..],
+        ] {
+            let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
+            let fields = stored.as_object_mut().unwrap();
+            for key in SHARPLIGHT_SETTINGS {
+                fields.insert(key.to_string(), serde_json::Value::Bool(!tried));
+            }
+            for key in missing {
+                assert!(fields.remove(*key).is_some());
+            }
+
+            let (settings, changed) = loaded_with(&facts, Some(stored));
+            let expected = |key: &str| {
+                if missing.contains(&key) {
+                    tried
+                } else {
+                    !tried
+                }
+            };
+            assert_eq!(
+                settings.recognition_through_sharplight,
+                expected(SHARPLIGHT_SETTINGS[0]),
+                "{os} {arch}, missing {missing:?}"
+            );
+            assert_eq!(
+                settings.whisper_through_sharplight,
+                expected(SHARPLIGHT_SETTINGS[1]),
+                "{os} {arch}, missing {missing:?}"
+            );
+            assert!(changed, "{os} {arch}, missing {missing:?}");
+
+            // Stored now, it is the user's: a second read changes nothing.
+            let written = serde_json::to_value(&settings).unwrap();
+            for key in SHARPLIGHT_SETTINGS {
+                assert!(written.get(key).is_some(), "{key}");
+            }
+            let (again, changed) = loaded_with(&facts, Some(written));
+            assert!(!changed, "{os} {arch}, missing {missing:?}");
+            assert_eq!(
+                again.recognition_through_sharplight,
+                settings.recognition_through_sharplight
+            );
+            assert_eq!(
+                again.whisper_through_sharplight,
+                settings.whisper_through_sharplight
+            );
+        }
+    }
+}
+
+#[test]
+fn a_stored_sharplight_setting_stays_whatever_the_computer() {
+    // A value in the store is a choice, off as well as on: no computer's
+    // factory value replaces it, and each setting is its own.
+    for (os, arch, _) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        for measured in [false, true] {
+            let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
+            stored[SHARPLIGHT_SETTINGS[0]] = serde_json::Value::Bool(measured);
+            stored[SHARPLIGHT_SETTINGS[1]] = serde_json::Value::Bool(!measured);
+            let (settings, _) = loaded_with(&facts, Some(stored));
+            assert_eq!(
+                settings.recognition_through_sharplight, measured,
+                "{os} {arch}"
+            );
+            assert_eq!(
+                settings.whisper_through_sharplight, !measured,
+                "{os} {arch}"
+            );
+        }
+    }
+}
+
 #[test]
 fn the_speech_worker_in_rust_is_off_as_the_settings_come_and_in_settings_from_before_it() {
     // DanyWhere: `speech_program`. Off means that nothing changes.

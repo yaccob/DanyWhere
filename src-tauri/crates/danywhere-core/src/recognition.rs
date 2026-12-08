@@ -119,6 +119,14 @@ pub struct Switches {
 }
 
 impl Switches {
+    /// The two settings as `settings` has them.
+    pub fn stored(settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            measured: settings.recognition_through_sharplight,
+            whisper: false,
+        }
+    }
+
     /// `switch` alone.
     pub fn only(switch: Switch) -> Self {
         Self {
@@ -167,6 +175,26 @@ pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch>
     let whisper = catalog_id.is_some_and(|id| WHISPER_MODELS.contains(&id));
     let here = WHISPER_ONLY_ON.is_none_or(|only| only == computer);
     (whisper && here).then_some(Switch::Whisper)
+}
+
+/// The kinds of computer Sharplight's recognition of whole recordings has
+/// run on, as a dictation in the app: there both settings are on as
+/// DanyWhere comes ([`on_from_the_factory`]). A new entry needs its run on a
+/// real computer of that kind; until then the settings stay off there and
+/// can be switched on.
+pub const TRIED_ON: [Computer; 1] = [Computer {
+    os: "macos",
+    arch: "aarch64",
+}];
+
+/// Whether the settings `recognition_through_sharplight` and
+/// `whisper_through_sharplight` are on as DanyWhere comes on `computer`: only
+/// where Sharplight's recognition has run ([`TRIED_ON`]). One rule for both,
+/// because both are the way back from Sharplight for as long as transcribe.cpp
+/// is in the package, and go with it.
+pub fn on_from_the_factory(computer: Computer) -> bool {
+    let _ = computer;
+    false
 }
 
 /// A model the helper is prepared for ahead of any dictation: a row's, on
@@ -372,6 +400,14 @@ impl SharplightRecognition {
     /// The engine itself, for the transcription to load and run with.
     pub fn engine(&self) -> &dyn RunEngine {
         self.engine.as_ref()
+    }
+
+    /// Whether Sharplight's recognition has run on this kind of computer
+    /// ([`TRIED_ON`]). Where it hasn't, the settings' rows say so: there the
+    /// settings are off as they come, and who switches one on is the first
+    /// to try.
+    pub fn tried_here(&self) -> bool {
+        on_from_the_factory(self.host.computer())
     }
 
     /// Whether Sharplight takes the model at `model`, the catalog's
@@ -1046,6 +1082,63 @@ mod tests {
         assert!(models_to_prepare(apple)
             .iter()
             .all(|model| !whisper.contains(model)));
+    }
+
+    #[test]
+    fn both_settings_are_on_as_they_come_only_where_sharplight_has_run() {
+        // A new entry needs its run on a real computer of that kind: this
+        // test is the place that asks for it.
+        assert_eq!(
+            TRIED_ON,
+            [Computer {
+                os: "macos",
+                arch: "aarch64"
+            }]
+        );
+        for (os, arch) in COMPUTERS {
+            assert_eq!(
+                on_from_the_factory(Computer { os, arch }),
+                (os, arch) == ("macos", "aarch64"),
+                "{os} {arch}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_recognition_says_whether_it_has_run_on_its_kind_of_computer() {
+        for (os, arch) in COMPUTERS {
+            let (recognition, _engine, host) = recognition();
+            host.on(os, arch);
+            assert_eq!(
+                recognition.tried_here(),
+                (os, arch) == ("macos", "aarch64"),
+                "{os} {arch}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_switches_are_the_two_settings_each_by_itself() {
+        // Whatever this computer's factory values are.
+        let mut settings = crate::settings::get_default_settings();
+        settings.recognition_through_sharplight = false;
+        settings.whisper_through_sharplight = false;
+        assert_eq!(Switches::stored(&settings), Switches::default());
+        settings.whisper_through_sharplight = true;
+        assert_eq!(Switches::stored(&settings), Switches::only(Switch::Whisper));
+        settings.recognition_through_sharplight = true;
+        assert_eq!(
+            Switches::stored(&settings),
+            Switches {
+                measured: true,
+                whisper: true
+            }
+        );
+        settings.whisper_through_sharplight = false;
+        assert_eq!(
+            Switches::stored(&settings),
+            Switches::only(Switch::Measured)
+        );
     }
 
     #[test]
