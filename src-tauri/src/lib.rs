@@ -506,6 +506,10 @@ pub fn run(cli_args: CliArgs) {
     // Whether a model of DanyWhere's own is on this computer, for the
     // post-processing's readiness (the core names no engine; strand W4c).
     danywhere_core::post_process_setup::set_local_model_check(app_setup_probe::local_model_check());
+    // The hosts the system's proxy settings exempt are the platform's to
+    // read, for the HTTP client's crate, which names no platform
+    // (`danywhere_llm::http_route`); handed over before any request goes out.
+    http_route::read_exceptions_from_the_system();
 
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
