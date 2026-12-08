@@ -232,7 +232,7 @@ mod tests {
         let live = manager
             .finalize_live(0)
             .expect("nothing cancelled the finalize");
-        assert!(live.is_none());
+        assert!(live.outcome.is_none());
         assert!(preview.languages().is_empty());
     }
 
@@ -327,7 +327,7 @@ mod tests {
         let live = manager
             .finalize_live(3 * FRAME.len())
             .expect("nothing cancelled the finalize");
-        assert!(live.is_none());
+        assert!(live.outcome.is_none());
         assert_eq!(preview.ended(), 1);
         assert!(!preview.show("too", "late"));
         assert!(wait_until(|| !manager.is_streaming()));
@@ -364,7 +364,7 @@ mod tests {
         let live = manager
             .finalize_live(2 * FRAME.len())
             .expect("nothing cancelled the finalize");
-        assert!(live.is_none());
+        assert!(live.outcome.is_none());
         assert_eq!(preview.ended(), 1);
     }
 
@@ -415,8 +415,38 @@ mod tests {
         let live = manager
             .finalize_live(FRAME.len())
             .expect("nothing cancelled the finalize");
-        assert!(live.is_none());
+        assert!(live.outcome.is_none());
         assert!(live_texts(fakes.events.take()).is_empty());
         assert!(!manager.is_streaming());
+    }
+
+    // DanyWhere: History says whether a DanyWhere server got a recording
+    // (`danywhere_core::history_versions::VersionStep::server`).
+    #[test]
+    fn a_recording_previewed_in_a_server_ends_saying_that_the_server_got_it() {
+        let data = tempfile::tempdir().unwrap();
+        for in_a_server in [true, false] {
+            let preview = RecordingPreview::default();
+            if in_a_server {
+                preview.run_in_a_server();
+            }
+            let (manager, _fakes) =
+                manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+
+            manager.start_stream(settings());
+            let router = manager.stream_router();
+            assert!(
+                wait_until(|| {
+                    router.feed(&FRAME);
+                    preview.samples() > 0
+                }),
+                "the preview hears the recording"
+            );
+            let live = manager
+                .finalize_live(FRAME.len())
+                .expect("nothing cancelled the finalize");
+            assert_eq!(live.previewed_by_server, in_a_server);
+            assert_eq!(preview.ended(), 1);
+        }
     }
 }

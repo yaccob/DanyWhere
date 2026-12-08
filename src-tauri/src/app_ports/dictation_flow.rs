@@ -17,7 +17,9 @@ use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::delivery::DictationEnd;
-use danywhere_core::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use danywhere_core::dictation_context::{
+    CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, WordReplacement,
+};
 use danywhere_core::dictation_flow::instruction;
 use danywhere_core::dictation_flow::instruction::Cut;
 use danywhere_core::dictation_flow::ports::{
@@ -39,6 +41,7 @@ use crate::tray::set_tray_state;
 use danywhere_core::events::StreamWorkKind;
 use danywhere_core::notices;
 use danywhere_core::notices::{Notice, NoticeSource};
+use danywhere_core::post_process_place::ServerPostProcess;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::profile_redo::{ForInsert, MadeWith, Working};
 use danywhere_core::profiles::ProfileValues;
@@ -50,6 +53,7 @@ use danywhere_core::transcription_result::Transcription;
 use danywhere_core::tray_state::TrayIconState;
 use danywhere_platform::utils;
 use danywhere_storage::dictation_history::{entry_in, save_recording_in_background};
+use danywhere_transcription::server_client::ServerClient;
 use danywhere_transcription::transcription::TranscriptionManager;
 
 /// The ports of one dictation in the app: its session, cancel generation
@@ -175,14 +179,27 @@ impl PostProcess for AppPorts {
         post_process: bool,
         context: &ContextQuery,
     ) -> impl std::future::Future<Output = ProcessedTranscription> + Send {
-        post_process_dictation(
-            &self.hm,
-            settings,
-            transcription,
-            spoken_instruction,
-            post_process,
-            context,
-        )
+        // DanyWhere: the app's session with a DanyWhere server, which may
+        // post-process instead of the profile's provider
+        // (`post_process_place`); a run without a window has none.
+        let server = self
+            .app
+            .try_state::<ServerClient>()
+            .map(|client| client.inner().clone());
+        async move {
+            post_process_dictation(
+                server
+                    .as_ref()
+                    .map(|client| client as &dyn ServerPostProcess),
+                &self.hm,
+                settings,
+                transcription,
+                spoken_instruction,
+                post_process,
+                context,
+            )
+            .await
+        }
     }
 }
 
@@ -255,6 +272,14 @@ impl History for AppPorts {
     ) -> anyhow::Result<()> {
         self.hm
             .record_entry_context(entry_id, window, word_replacements, context_entry_ids)
+    }
+
+    fn record_context_outcome(
+        &self,
+        entry_id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> anyhow::Result<()> {
+        self.hm.record_context_outcome(entry_id, outcome)
     }
 
     fn record_entry_selection(
@@ -484,7 +509,16 @@ impl Session for AppPorts {
     }
 
     fn warm_up_post_processing(&self) {
-        crate::model_warmup::start(&self.settings, true);
+        // DanyWhere: a DanyWhere server that post-processes the dictation
+        // reads ahead instead (`model_warmup::start_through`).
+        let server = self.app.try_state::<ServerClient>();
+        crate::model_warmup::start_through(
+            server
+                .as_ref()
+                .map(|client| client.inner() as &dyn ServerPostProcess),
+            &self.settings,
+            true,
+        );
     }
 
     fn cancelled(&self) -> bool {
@@ -499,7 +533,7 @@ impl Session for AppPorts {
         danywhere_platform::window_capture::begin_capture(settings, self.session);
     }
 
-    fn take_window(&self) -> Option<CapturedApp> {
+    fn take_window(&self) -> FrontCapture {
         danywhere_platform::window_capture::take_capture(self.session)
     }
 
@@ -556,8 +590,11 @@ impl Session for AppPorts {
 
 /// Post-processes a dictation's transcription with `settings`, with earlier
 /// dictations from `history` as context when `context` asks for them. The
-/// app's post-processing port; it needs no app.
+/// app's post-processing port; it needs no app. DanyWhere: `server` is the
+/// DanyWhere server the app holds a session with, which post-processes
+/// instead where the settings say so (`post_process_place`); `None`: none.
 pub(crate) async fn post_process_dictation(
+    server: Option<&dyn ServerPostProcess>,
     history: &HistoryManager,
     settings: &AppSettings,
     transcription: &str,
@@ -565,7 +602,12 @@ pub(crate) async fn post_process_dictation(
     post_process: bool,
     context: &ContextQuery,
 ) -> ProcessedTranscription {
-    crate::actions::process_transcription_with_settings(
+    // DanyWhere: what became of the context, once it is looked for: how many
+    // earlier dictations went along and from where, or why none did, for
+    // History's entry.
+    let mut context_outcome = None;
+    let mut processed = crate::actions::process_transcription_through(
+        server,
         settings,
         transcription,
         spoken_instruction,
@@ -573,15 +615,20 @@ pub(crate) async fn post_process_dictation(
         &context.misheard,
         context.dictation_language.as_deref(),
         |instructions| {
-            danywhere_core::dictation_context::context_from(
+            let found = danywhere_core::dictation_context::context_found(
                 Some(history as &dyn danywhere_core::dictation_context::EarlierDictations),
                 settings,
                 instructions,
                 context,
-            )
+            );
+            context_outcome = found.outcome;
+            found.block
         },
     )
-    .await
+    .await;
+    processed.context_outcome =
+        context_outcome.and_then(|outcome| outcome.as_it_went(&processed.context_entry_ids));
+    processed
 }
 
 /// For strand Z2's coordinator, when an instruction key is pressed during a

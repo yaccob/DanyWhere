@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Ingen ekstra liste",
     "profile": "Profil",
     "defaultSettings": "Grundindstillinger",
-    "profileAutoByApp": "Vælg profil efter program"
+    "profileAutoByApp": "Vælg profil efter program",
+    "serverTranscribes": "Serveren {{server}} transskriberer",
+    "serverDoesNotOffer": "Serveren tilbyder ikke {{model}}: denne computer transskriberer",
+    "serverNotConnected": "⚠ Serveren er ikke forbundet: denne computer transskriberer"
   },
   "sidebar": {
     "general": "Generelt",
@@ -32,6 +35,7 @@
       "application": "Programindstillinger"
     },
     "inUse": "I brug",
+    "server": "Server",
     "updates": "Opdateringer",
     "storage": "Lagring",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere-server",
-        "description": "En DanyWhere-server transskriberer i stedet for denne computer og viser ordene, mens du dikterer, med de talemodeller, den tilbyder. Svarer den ikke, gør denne computer det som hidtil, og en meddelelse siger det. Lad adressen stå tom for ikke at bruge nogen server.",
+        "about": "En DanyWhere-server transskriberer i stedet for denne computer og viser ordene, mens du dikterer, med de talemodeller, den tilbyder. Svarer den ikke, gør denne computer det som hidtil, og en meddelelse siger det.",
+        "whereFrom": "Du skal bruge en adresse og en adgangsnøgle fra en, der driver en DanyWhere-server.",
+        "use": {
+          "label": "Brug server",
+          "description": "Når den er slået fra, transskriberer denne computer. Adressen og adgangsnøglen forbliver gemt."
+        },
         "address": "Adresse",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Adgangsnøgle",
+        "showAccessKey": "Vis adgangsnøgle",
+        "hideAccessKey": "Skjul adgangsnøgle",
+        "off": "Slået fra. Denne computer transskriberer.",
+        "unencrypted": "Denne forbindelse er ikke krypteret: lyden og adgangsnøglen sendes ubeskyttet over netværket. Brug wss:// eller en VPN.",
+        "offersTitle": "Hvad den tilbyder",
+        "notThroughServer": "Ordlister og »{{translate}}« virker endnu ikke gennem serveren.",
+        "modelsTitle": "Dine talemodeller",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): serveren transskriberer.",
+          "noSession": "{{model}} ({{chosenBy}}): denne computer transskriberer, fordi der ikke er forbindelse til serveren.",
+          "notOffered": "{{model}} ({{chosenBy}}): denne computer transskriberer, fordi serveren ikke tilbyder denne model.",
+          "notAsked": "{{model}} ({{chosenBy}}): denne computer transskriberer, fordi det er din egen modelfil, som ingen server kender.",
+          "profile": "profil »{{name}}«"
+        },
+        "lastTitle": "Seneste diktering",
+        "lastNoServer": "Der blev ikke brugt nogen server til den.",
         "connecting": "Opretter forbindelse …",
         "connected": "Forbundet med {{server}} (version {{version}}).",
         "offersPreview": "Den viser ordene, mens du dikterer.",
@@ -871,6 +896,30 @@
         "otherVersion": "Serveren taler en anden version end denne DanyWhere.",
         "invalidAddress": "Dette er ikke en adresse. Den ser ud som ws://server:8443 eller wss://server.",
         "notAServer": "Noget svarer på denne adresse, men det er ikke en DanyWhere-server."
+      },
+      "serverPostProcessing": {
+        "title": "Efterbehandling på serveren",
+        "description": "Hvem der efterbehandler en diktering, når en DanyWhere-server er i brug. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
+        "who": {
+          "label": "Efterbehandles af",
+          "off": "Den udbyder, der er indstillet i profilen, fra denne computer",
+          "model": "{{model}} på serveren",
+          "modelNotOffered": "{{model}} på serveren (tilbydes ikke lige nu)",
+          "forward": "Den udbyder, der er indstillet i profilen, via serveren",
+          "forwardNotOffered": "Den udbyder, der er indstillet i profilen, via serveren (tilbydes ikke lige nu)"
+        },
+        "modelNote": "Dikteringen går til serveren; ingen anden udbyder får den.",
+        "forwardNote": "Dikteringen og profilens API-nøgle går til serveren, som spørger udbyderen.",
+        "fallback": {
+          "label": "Hvis serveren ikke efterbehandler",
+          "keepText": "Indsæt teksten, som den blev dikteret",
+          "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
+        },
+        "noServer": "Der er ikke angivet nogen DanyWhere-server.",
+        "noSession": "Der er ingen session med serveren lige nu.",
+        "offersModels": "Serveren efterbehandler med: {{models}}.",
+        "offersForwards": "Serveren sender videre til: {{providers}}.",
+        "offersNothing": "Serveren tilbyder ingen efterbehandling."
       },
       "startHidden": {
         "label": "Start skjult",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "Kontekst fra tidligere dikteringer",
-        "privacy": "Tidligere dikteringer fra samme vindue sendes til udbyderen af efterbehandlingen sammen med den aktuelle, også dem, der aldrig er blevet efterbehandlet. Historikken markerer hver post, der er sendt på den måde.",
+        "privacy": "Tidligere dikteringer fra samme vindue sendes til udbyderen af efterbehandlingen sammen med den aktuelle, også dem, der aldrig er blevet efterbehandlet. Er ”samme app” valgt, sendes også dikteringer fra appens andre vinduer med. Historikken markerer hver post, der er sendt på den måde.",
+        "scope": {
+          "title": "Tidligere dikteringer fra",
+          "description": "Hvilke tidligere dikteringer der tæller som kontekst: dem fra samme vindue, genkendt på app og vinduestitel, eller dem fra alle vinduer i samme app.",
+          "options": {
+            "window": "samme vindue",
+            "app": "samme app"
+          },
+          "appHint": "Så sendes også dikteringer fra andre vinduer i denne app med, for eksempel fra en anden fane, en anden chat eller et andet dokument."
+        },
         "ageLimit": "Aldersgrænse",
         "ageLimitDescription": "Kun dikteringer, der højst er så mange minutter ældre end den aktuelle ({{min}}–{{max}}).",
         "minutes": "min",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "Efterbehandling",
         "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
+        "serverDescription": "Hvornår DanyWhere-serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På anmodning",
@@ -1237,6 +1296,11 @@
           "never": "Intet sendes til en udbyder, og instruktionsgenveje er ikke optaget.",
           "withInstructionKey": "En diktering sendes til udbyderen, når du trykker på en instruktionsgenvej i den eller afslutter den med en genvej, hvor »Efterbehandl« er markeret.",
           "always": "Hver diktering sendes til udbyderen; en instruktionsgenvej tilføjer en instruktion."
+        },
+        "serverHints": {
+          "never": "DanyWhere-serveren efterbehandler ingen diktering, og instruktionsgenveje er ikke optaget.",
+          "withInstructionKey": "DanyWhere-serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller afslutter den med en genvej, hvor »Efterbehandl« er markeret.",
+          "always": "DanyWhere-serveren efterbehandler hver diktering; en instruktionsgenvej tilføjer en instruktion."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "Foreslået til denne computer og til diktering på {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "På DanyWhere-serveren: {{model}}",
+          "connectedBody": "Når en diktering efterbehandles, gør serveren det med denne model, i hver profil.",
+          "noProvider": "Der er ikke sat en egen udbyder op.",
+          "providerStepsIn": "{{provider}} træder til, når serveren ikke efterbehandler.",
+          "providerNotAsked": "{{provider}} bliver ikke bedt om at efterbehandle dikteringer, så længe serveren efterbehandler."
+        },
         "signIn": {
           "waiting": "Venter på browseren …",
           "title": "Login hos {{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "For lang: kun begyndelsen gemmes og sendes."
       },
       "windowFilter": "Vindue: {{window}} ({{count}})",
+      "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Vis alle",
       "showWindowEntries": "Vis kun dikteringer fra dette vindue",
+      "showAppEntries": "Vis kun dikteringer fra denne app",
       "search": {
         "text": "Søg i historikken",
         "textTooltip": "Søger i transskriptionerne, de efterbehandlede tekster og dine rettelser",
-        "window": "App, vinduestitel eller fil",
-        "windowTooltip": "Matcher appen, vinduestitlen, linjen under en post eller navnet på en transskriberet fil",
-        "regex": "Regulære udtryk (begge felter)",
+        "app": "App",
+        "appTooltip": "Matcher den app, en post blev dikteret i",
+        "title": "Vinduestitel eller fil",
+        "titleTooltip": "Matcher vinduestitlen eller navnet på en transskriberet fil",
+        "regex": "Regulære udtryk (alle tre felter)",
         "caseSensitive": "Forskel på store og små bogstaver",
         "wholeWord": "Kun hele ord",
         "filters": "Filtre",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "Transskriberet",
           "transcriptionModel": "Transskriberet med {{model}}",
+          "onServer": "{{step}} på serveren {{server}}",
+          "onServerUnnamed": "{{step}} på serveren",
+          "hereUnreachable": "{{step}} på denne computer, fordi serveren ikke svarede",
+          "hereFailed": "{{step}} på denne computer, fordi serveren ikke kunne",
+          "hereNotOffered": "{{step}} på denne computer, fordi serveren ikke tilbyder denne model",
+          "hereNotAsked": "{{step}} på denne computer; serveren blev ikke spurgt",
+          "viaServer": "{{step}} via serveren {{server}}",
+          "viaServerUnnamed": "{{step}} via serveren",
+          "providerUnreachable": "{{step}} af den udbyder, der er indstillet i profilen, fordi serveren ikke svarede",
+          "providerFailed": "{{step}} af den udbyder, der er indstillet i profilen, fordi serveren ikke kunne",
+          "providerNotOffered": "{{step}} af den udbyder, der er indstillet i profilen, fordi serveren ikke tilbyder den valgte efterbehandling",
           "ai": "Efterbehandlet",
           "aiPrompt": "Efterbehandlet med „{{prompt}}“",
           "user": "Redigeret af dig",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "Afsluttet med “{{name}}” ({{keys}})",
         "noResultBecause": "Efterbehandling bestilt, uden resultat: {{reason}}"
       },
+      "context": {
+        "label": "Kontekst:",
+        "fromWindow_zero": "{{count}} tidligere dikteringer fra dette vindue",
+        "fromWindow_one": "{{count}} tidligere diktering fra dette vindue",
+        "fromWindow_two": "{{count}} tidligere dikteringer fra dette vindue",
+        "fromWindow_few": "{{count}} tidligere dikteringer fra dette vindue",
+        "fromWindow_many": "{{count}} tidligere dikteringer fra dette vindue",
+        "fromWindow_other": "{{count}} tidligere dikteringer fra dette vindue",
+        "fromApp_zero": "{{count}} tidligere dikteringer fra denne app",
+        "fromApp_one": "{{count}} tidligere diktering fra denne app",
+        "fromApp_two": "{{count}} tidligere dikteringer fra denne app",
+        "fromApp_few": "{{count}} tidligere dikteringer fra denne app",
+        "fromApp_many": "{{count}} tidligere dikteringer fra denne app",
+        "fromApp_other": "{{count}} tidligere dikteringer fra denne app",
+        "since": "(siden {{time}})",
+        "none": "ingen.",
+        "notAsked": "„Send kontekst“ var slået fra for denne diktering.",
+        "appExcluded": "Denne app er undtaget fra kontekst.",
+        "noApp": "Appen forrest blev ikke registreret.",
+        "noAppLinux": "På Linux registrerer DanyWhere endnu ikke vinduer.",
+        "noTitle": "Dette vindue havde ingen egen titel.",
+        "noneEarlierWindow": "Der var endnu ingen diktering fra dette vindue; dets titel var ikke forekommet før.",
+        "noneEarlierApp": "Der var endnu ingen diktering fra denne app.",
+        "tooOldWindow": "Den seneste diktering fra dette vindue var {{age}} gammel; aldersgrænsen var {{limit}}.",
+        "tooOldApp": "Den seneste diktering fra denne app var {{age}} gammel; aldersgrænsen var {{limit}}.",
+        "rework": "Den talte instruktion bearbejdede den markerede tekst; tidligere dikteringer sendes ikke med i det tilfælde."
+      },
       "sent": {
         "label": "Hvad der forlod denne computer",
         "nothing": "Sendt: intet. Alt blev på denne computer.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Til den lokale model {{model}}, blev på denne computer: {{items}}",
         "toLocalProvider": "Til {{provider}}, blev på denne computer: {{items}}",
+        "toServer": "Sendt til DanyWhere-serveren {{server}}: {{items}}",
+        "toServerUnnamed": "Sendt til DanyWhere-serveren: {{items}}",
+        "viaServer": "Sendt til DanyWhere-serveren {{server}} og via den til {{provider}}: {{items}}",
+        "viaServerUnnamed": "Sendt til DanyWhere-serveren og via den til {{provider}}: {{items}}",
+        "keyToServer": "Profilens API-nøgle til {{provider}} gik med til serveren.",
         "forVersion": "Version {{number}}: {{sent}}",
         "asContext": "Sendt som kontekst til {{provider}} ({{times}})",
         "asContextLocal": "Givet som kontekst til {{provider}} ({{times}}), blev på denne computer",
         "asContextUnknown": "Sendt som kontekst ({{times}})",
+        "asContextToServer": "Sendt som kontekst til DanyWhere-serveren {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Sendt som kontekst til DanyWhere-serveren ({{times}})",
+        "asContextViaServer": "Sendt som kontekst til DanyWhere-serveren {{server}} og via den til {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Sendt som kontekst til DanyWhere-serveren og via den til {{provider}} ({{times}})",
         "asContextAt": "Sendt som kontekst, {{date}}",
         "version": "Version {{number}}",
         "system": "Systembesked",
         "user": "Besked",
         "whole": "Forespørgsel",
         "notRecorded": "Rammen og taggene for denne forespørgsel blev endnu ikke gemt dengang. Kendt er:",
+        "serverFirst": "DanyWhere-serveren {{server}} fik først det samme indhold og efterbehandlede det ikke. Det, den fik, blev ikke gemt; dette er forespørgslen til {{provider}}.",
+        "serverFirstUnnamed": "DanyWhere-serveren fik først det samme indhold og efterbehandlede det ikke. Det, den fik, blev ikke gemt; dette er forespørgslen til {{provider}}.",
         "left": "Forlod denne computer",
         "leftTo": "Forlod denne computer: til {{providers}}",
+        "leftToServer": "Forlod denne computer: til DanyWhere-serveren {{server}}",
+        "leftToServerUnnamed": "Forlod denne computer: til DanyWhere-serveren",
         "deleteKeepsText": "Sendt som kontekst til senere dikteringer: teksten bliver i deres gemte forespørgsler.",
         "item": {
           "dictation": "diktering",
+          "recording": "optagelse",
           "spokenInstruction": "talt instruktion",
           "typedInstruction": "din instruktion",
           "selection": "markeret tekst",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} prompts",
           "prompts_many": "{{count}} prompts",
           "prompts_other": "{{count}} prompts",
+          "knownTerms_zero": "{{count}} kendte udtryk",
+          "knownTerms_one": "{{count}} kendt udtryk",
+          "knownTerms_two": "{{count}} kendte udtryk",
+          "knownTerms_few": "{{count}} kendte udtryk",
+          "knownTerms_many": "{{count}} kendte udtryk",
+          "knownTerms_other": "{{count}} kendte udtryk",
           "earlierDictations_zero": "{{count}} tidligere dikteringer",
           "earlierDictations_one": "{{count}} tidligere diktering",
           "earlierDictations_two": "{{count}} tidligere dikteringer",
           "earlierDictations_few": "{{count}} tidligere dikteringer",
           "earlierDictations_many": "{{count}} tidligere dikteringer",
           "earlierDictations_other": "{{count}} tidligere dikteringer"
+        },
+        "sections": {
+          "opening": "Indledende blok",
+          "instructions": "Dine instruktioner",
+          "knownTerms": "Kendte udtryk",
+          "context": "Kontekst",
+          "selection": "Markeret tekst",
+          "spokenInstruction": "Talt instruktion",
+          "dictation": "Diktering",
+          "characters_zero": "{{count}} tegn",
+          "characters_one": "{{count}} tegn",
+          "characters_two": "{{count}} tegn",
+          "characters_few": "{{count}} tegn",
+          "characters_many": "{{count}} tegn",
+          "characters_other": "{{count}} tegn",
+          "oneField": "Alt i ét felt, præcis som det blev sendt"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere kunne ikke gemme optagelsen af denne diktering, så dens post i historikken har ingen og kan ikke afspilles eller transskriberes igen. Detaljer: {{reason}}",
     "serverDidNotTranscribeTitle": "Serveren transskriberede ikke",
     "serverDidNotTranscribe": "DanyWhere-serveren svarede ikke eller kunne ikke, så denne computer transskriberede i stedet.",
+    "serverDidNotTranscribeOpen": "Åbn serverindstillinger",
     "postProcessFailure": {
       "noProvider": "Der er ikke valgt nogen udbyder til efterbehandlingen.",
       "noModel": "Der er ikke valgt nogen model til {{provider}}.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "Efterbehandling ikke sat op",
       "rateLimited": "{{provider}} begrænser, hvor meget der må sendes pr. minut; vent lidt, og dikter igen.",
       "localModelMissing": "Modellen på denne computer er ikke downloadet; sæt den op igen under Efterbehandling.",
+      "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke. Teksten blev indsat, som den blev dikteret, og intet gik til en anden udbyder.",
       "actions": {
         "setUp": "Sæt op",
         "topUp": "Fyld op",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "Mens en prompt med ${output} er aktiv, kører den alene, og profilens andre aktive prompts udelades.",
     "postProcessEffortRefusedTitle": "Indsats afvist",
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
+    "serverDidNotPostProcessTitle": "Serveren efterbehandlede ikke",
+    "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
     "transcriptionFailedTitle": "Transskription mislykkedes",
     "transcriptCutShortTitle": "Teksten er måske ufuldstændig",

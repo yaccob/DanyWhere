@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Cap llista addicional",
     "profile": "Perfil",
     "defaultSettings": "Configuració bàsica",
-    "profileAutoByApp": "Tria el perfil segons l'aplicació"
+    "profileAutoByApp": "Tria el perfil segons l'aplicació",
+    "serverTranscribes": "El servidor {{server}} transcriu",
+    "serverDoesNotOffer": "El servidor no ofereix {{model}}: transcriu aquest ordinador",
+    "serverNotConnected": "⚠ Servidor no connectat: transcriu aquest ordinador"
   },
   "sidebar": {
     "general": "General",
@@ -32,6 +35,7 @@
       "application": "Configuració de l'aplicació"
     },
     "inUse": "En ús",
+    "server": "Servidor",
     "updates": "Actualitzacions",
     "storage": "Emmagatzematge",
     "profile": "Perfil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Servidor DanyWhere",
-        "description": "Un servidor DanyWhere transcriu en lloc d'aquest ordinador i mostra les paraules mentre dicteu, amb els models de veu que ofereix. Si no respon, ho fa aquest ordinador com fins ara, i un avís ho indica. Deixeu l'adreça buida per no fer servir cap servidor.",
+        "about": "Un servidor DanyWhere transcriu en lloc d'aquest ordinador i mostra les paraules mentre dicteu, amb els models de veu que ofereix. Si no respon, ho fa aquest ordinador com fins ara, i un avís ho indica.",
+        "whereFrom": "Necessiteu una adreça i una clau d'accés d'algú que gestioni un servidor DanyWhere.",
+        "use": {
+          "label": "Fes servir el servidor",
+          "description": "Si està desactivat, transcriu aquest ordinador. L'adreça i la clau d'accés es mantenen desades."
+        },
         "address": "Adreça",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Clau d'accés",
+        "showAccessKey": "Mostra la clau d'accés",
+        "hideAccessKey": "Amaga la clau d'accés",
+        "off": "Desactivat. Transcriu aquest ordinador.",
+        "unencrypted": "Aquesta connexió no està xifrada: l'àudio i la clau d'accés travessen la xarxa sense protecció. Feu servir wss:// o una VPN.",
+        "offersTitle": "Què ofereix",
+        "notThroughServer": "Les llistes de paraules i «{{translate}}» encara no funcionen a través del servidor.",
+        "modelsTitle": "Els vostres models de veu",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): transcriu el servidor.",
+          "noSession": "{{model}} ({{chosenBy}}): transcriu aquest ordinador, perquè no hi ha connexió amb el servidor.",
+          "notOffered": "{{model}} ({{chosenBy}}): transcriu aquest ordinador, perquè el servidor no ofereix aquest model.",
+          "notAsked": "{{model}} ({{chosenBy}}): transcriu aquest ordinador, perquè és un fitxer de model propi, que cap servidor no coneix.",
+          "profile": "perfil «{{name}}»"
+        },
+        "lastTitle": "Últim dictat",
+        "lastNoServer": "No s'hi ha fet servir cap servidor.",
         "connecting": "S'està connectant …",
         "connected": "Connectat a {{server}} (versió {{version}}).",
         "offersPreview": "Mostra les paraules mentre dicteu.",
@@ -871,6 +896,30 @@
         "otherVersion": "El servidor parla una versió diferent de la d'aquest DanyWhere.",
         "invalidAddress": "Això no és una adreça. Té l'aspecte de ws://server:8443 o wss://server.",
         "notAServer": "En aquesta adreça hi respon alguna cosa, però no és cap servidor DanyWhere."
+      },
+      "serverPostProcessing": {
+        "title": "Postprocessament al servidor",
+        "description": "Qui postprocessa un dictat quan es fa servir un servidor DanyWhere. De fàbrica ho fa el proveïdor configurat a cada perfil, des d'aquest ordinador.",
+        "who": {
+          "label": "Postprocessat per",
+          "off": "El proveïdor configurat al perfil, des d'aquest ordinador",
+          "model": "{{model}} al servidor",
+          "modelNotOffered": "{{model}} al servidor (ara no s'ofereix)",
+          "forward": "El proveïdor configurat al perfil, a través del servidor",
+          "forwardNotOffered": "El proveïdor configurat al perfil, a través del servidor (ara no s'ofereix)"
+        },
+        "modelNote": "El dictat va al servidor; cap altre proveïdor no el rep.",
+        "forwardNote": "El dictat i la clau de l'API del perfil van al servidor, que pregunta al proveïdor.",
+        "fallback": {
+          "label": "Si el servidor no postprocessa",
+          "keepText": "Inserir el text tal com s'ha dictat",
+          "profileProvider": "Fer servir el proveïdor configurat al perfil, amb un avís"
+        },
+        "noServer": "No hi ha cap servidor DanyWhere configurat.",
+        "noSession": "Ara mateix no hi ha cap sessió amb el servidor.",
+        "offersModels": "El servidor postprocessa amb: {{models}}.",
+        "offersForwards": "El servidor reenvia a: {{providers}}.",
+        "offersNothing": "El servidor no ofereix postprocessament."
       },
       "startHidden": {
         "label": "Inicia ocult",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "Context de dictats anteriors",
-        "privacy": "Els dictats anteriors de la mateixa finestra van al proveïdor del postprocessament juntament amb l'actual, també els que mai no s'han postprocessat. L'historial marca cada entrada que ha sortit així.",
+        "privacy": "Els dictats anteriors de la mateixa finestra van al proveïdor del postprocessament juntament amb l'actual, també els que mai no s'han postprocessat. Si es tria «la mateixa app», també hi van dictats de les altres finestres de l'app. L'historial marca cada entrada que ha sortit així.",
+        "scope": {
+          "title": "Dictats anteriors de",
+          "description": "Quins dictats anteriors compten com a context: els de la mateixa finestra, reconeguda per l'app i el títol, o els de totes les finestres de la mateixa app.",
+          "options": {
+            "window": "la mateixa finestra",
+            "app": "la mateixa app"
+          },
+          "appHint": "Llavors també hi van dictats d'altres finestres d'aquesta app, per exemple d'una altra pestanya, xat o document."
+        },
         "ageLimit": "Antiguitat màxima",
         "ageLimitDescription": "Només dictats com a màxim aquests minuts més antics que l'actual ({{min}}–{{max}}).",
         "minutes": "min",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "Postprocessament",
         "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
+        "serverDescription": "Quan el servidor DanyWhere postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "A petició",
@@ -1237,6 +1296,11 @@
           "never": "No s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen.",
           "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
           "always": "Cada dictat va al proveïdor; una drecera d'instrucció hi afegeix una instrucció."
+        },
+        "serverHints": {
+          "never": "El servidor DanyWhere no postprocessa cap dictat i les dreceres d'instrucció no s'ocupen.",
+          "withInstructionKey": "El servidor DanyWhere postprocessa un dictat quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
+          "always": "El servidor DanyWhere postprocessa cada dictat; una drecera d'instrucció hi afegeix una instrucció."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "Suggerit per a aquest ordinador i per dictar en {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Al servidor DanyWhere: {{model}}",
+          "connectedBody": "Quan un dictat es postprocessa, ho fa el servidor amb aquest model, a cada perfil.",
+          "noProvider": "No hi ha cap proveïdor propi configurat.",
+          "providerStepsIn": "{{provider}} entra en joc quan el servidor no postprocessa.",
+          "providerNotAsked": "No es consulta {{provider}} per postprocessar dictats mentre el servidor postprocessa."
+        },
         "signIn": {
           "waiting": "S'està esperant el navegador …",
           "title": "Inici de sessió a {{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "Massa llarg: només se'n desa i se n'envia el començament."
       },
       "windowFilter": "Finestra: {{window}} ({{count}})",
+      "appFilter": "Aplicació: {{app}}",
+      "appFilterCount": "Aplicació: {{app}} ({{count}})",
       "showAll": "Mostra-ho tot",
       "showWindowEntries": "Mostra només els dictats d'aquesta finestra",
+      "showAppEntries": "Mostra només els dictats d'aquesta aplicació",
       "search": {
         "text": "Cerca a l'historial",
         "textTooltip": "Cerca a les transcripcions, als textos postprocessats i a les vostres correccions",
-        "window": "Aplicació, títol de finestra o fitxer",
-        "windowTooltip": "Coincideix amb l'aplicació, el títol de la finestra, la línia que es mostra sota una entrada o el nom d'un fitxer transcrit",
-        "regex": "Expressions regulars (tots dos camps)",
+        "app": "Aplicació",
+        "appTooltip": "Coincideix amb l'aplicació on es va dictar una entrada",
+        "title": "Títol de finestra o fitxer",
+        "titleTooltip": "Coincideix amb el títol de la finestra o el nom d'un fitxer transcrit",
+        "regex": "Expressions regulars (tots tres camps)",
         "caseSensitive": "Distingeix majúscules i minúscules",
         "wholeWord": "Només paraules senceres",
         "filters": "Filtres",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "Transcrit",
           "transcriptionModel": "Transcrit amb {{model}}",
+          "onServer": "{{step}} al servidor {{server}}",
+          "onServerUnnamed": "{{step}} al servidor",
+          "hereUnreachable": "{{step}} en aquest ordinador, perquè el servidor no ha respost",
+          "hereFailed": "{{step}} en aquest ordinador, perquè el servidor no ha pogut fer-ho",
+          "hereNotOffered": "{{step}} en aquest ordinador, perquè el servidor no ofereix aquest model",
+          "hereNotAsked": "{{step}} en aquest ordinador; no s'ha consultat el servidor",
+          "viaServer": "{{step}} a través del servidor {{server}}",
+          "viaServerUnnamed": "{{step}} a través del servidor",
+          "providerUnreachable": "{{step}} pel proveïdor configurat al perfil, perquè el servidor no ha respost",
+          "providerFailed": "{{step}} pel proveïdor configurat al perfil, perquè el servidor no ha pogut fer-ho",
+          "providerNotOffered": "{{step}} pel proveïdor configurat al perfil, perquè el servidor no ofereix el postprocessament triat",
           "ai": "Postprocessat",
           "aiPrompt": "Postprocessat amb «{{prompt}}»",
           "user": "Editat per vós",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "Acabat amb «{{name}}» ({{keys}})",
         "noResultBecause": "Postprocessament sol·licitat, sense resultat: {{reason}}"
       },
+      "context": {
+        "label": "Context:",
+        "fromWindow_zero": "{{count}} dictats anteriors d'aquesta finestra",
+        "fromWindow_one": "{{count}} dictat anterior d'aquesta finestra",
+        "fromWindow_two": "{{count}} dictats anteriors d'aquesta finestra",
+        "fromWindow_few": "{{count}} dictats anteriors d'aquesta finestra",
+        "fromWindow_many": "{{count}} dictats anteriors d'aquesta finestra",
+        "fromWindow_other": "{{count}} dictats anteriors d'aquesta finestra",
+        "fromApp_zero": "{{count}} dictats anteriors d'aquesta app",
+        "fromApp_one": "{{count}} dictat anterior d'aquesta app",
+        "fromApp_two": "{{count}} dictats anteriors d'aquesta app",
+        "fromApp_few": "{{count}} dictats anteriors d'aquesta app",
+        "fromApp_many": "{{count}} dictats anteriors d'aquesta app",
+        "fromApp_other": "{{count}} dictats anteriors d'aquesta app",
+        "since": "(des de: {{time}})",
+        "none": "cap.",
+        "notAsked": "«Envia el context» estava desactivat per a aquest dictat.",
+        "appExcluded": "Aquesta app està exclosa del context.",
+        "noApp": "No s'ha registrat l'app en primer pla.",
+        "noAppLinux": "A Linux, DanyWhere encara no registra finestres.",
+        "noTitle": "Aquesta finestra no tenia un títol propi.",
+        "noneEarlierWindow": "Encara no hi havia cap dictat d'aquesta finestra; el seu títol no havia aparegut abans.",
+        "noneEarlierApp": "Encara no hi havia cap dictat d'aquesta app.",
+        "tooOldWindow": "L'últim dictat d'aquesta finestra tenia una antiguitat de {{age}}; l'antiguitat màxima era de {{limit}}.",
+        "tooOldApp": "L'últim dictat d'aquesta app tenia una antiguitat de {{age}}; l'antiguitat màxima era de {{limit}}.",
+        "rework": "La instrucció parlada ha reelaborat el text seleccionat; en aquest cas no s'envien dictats anteriors."
+      },
       "sent": {
         "label": "Què ha sortit d'aquest ordinador",
         "nothing": "Enviat: res. Tot s'ha quedat en aquest ordinador.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Al model local {{model}}, s'ha quedat en aquest ordinador: {{items}}",
         "toLocalProvider": "A {{provider}}, s'ha quedat en aquest ordinador: {{items}}",
+        "toServer": "Enviat al servidor DanyWhere {{server}}: {{items}}",
+        "toServerUnnamed": "Enviat al servidor DanyWhere: {{items}}",
+        "viaServer": "Enviat al servidor DanyWhere {{server}} i, a través d'ell, a {{provider}}: {{items}}",
+        "viaServerUnnamed": "Enviat al servidor DanyWhere i, a través d'ell, a {{provider}}: {{items}}",
+        "keyToServer": "La clau de l'API del perfil per a {{provider}} també ha anat al servidor.",
         "forVersion": "Versió {{number}}: {{sent}}",
         "asContext": "Enviat com a context a {{provider}} ({{times}})",
         "asContextLocal": "Donat com a context a {{provider}} ({{times}}), s'ha quedat en aquest ordinador",
         "asContextUnknown": "Enviat com a context ({{times}})",
+        "asContextToServer": "Enviat com a context al servidor DanyWhere {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Enviat com a context al servidor DanyWhere ({{times}})",
+        "asContextViaServer": "Enviat com a context al servidor DanyWhere {{server}} i, a través d'ell, a {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Enviat com a context al servidor DanyWhere i, a través d'ell, a {{provider}} ({{times}})",
         "asContextAt": "Enviat com a context, {{date}}",
         "version": "Versió {{number}}",
         "system": "Missatge del sistema",
         "user": "Missatge",
         "whole": "Sol·licitud",
         "notRecorded": "El marc i les etiquetes d'aquesta sol·licitud encara no es registraven. Se sap:",
+        "serverFirst": "El servidor DanyWhere {{server}} va rebre primer els mateixos continguts i no els va postprocessar. El que va rebre no s'ha conservat; aquesta és la sol·licitud a {{provider}}.",
+        "serverFirstUnnamed": "El servidor DanyWhere va rebre primer els mateixos continguts i no els va postprocessar. El que va rebre no s'ha conservat; aquesta és la sol·licitud a {{provider}}.",
         "left": "Ha sortit d'aquest ordinador",
         "leftTo": "Ha sortit d'aquest ordinador: cap a {{providers}}",
+        "leftToServer": "Ha sortit d'aquest ordinador: cap al servidor DanyWhere {{server}}",
+        "leftToServerUnnamed": "Ha sortit d'aquest ordinador: cap al servidor DanyWhere",
         "deleteKeepsText": "Enviat com a context de dictats posteriors: el seu text es queda a les seves sol·licituds desades.",
         "item": {
           "dictation": "dictat",
+          "recording": "enregistrament",
           "spokenInstruction": "instrucció parlada",
           "typedInstruction": "la vostra instrucció",
           "selection": "text seleccionat",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} indicacions",
           "prompts_many": "{{count}} indicacions",
           "prompts_other": "{{count}} indicacions",
+          "knownTerms_zero": "{{count}} termes coneguts",
+          "knownTerms_one": "{{count}} terme conegut",
+          "knownTerms_two": "{{count}} termes coneguts",
+          "knownTerms_few": "{{count}} termes coneguts",
+          "knownTerms_many": "{{count}} termes coneguts",
+          "knownTerms_other": "{{count}} termes coneguts",
           "earlierDictations_zero": "{{count}} dictats anteriors",
           "earlierDictations_one": "{{count}} dictat anterior",
           "earlierDictations_two": "{{count}} dictats anteriors",
           "earlierDictations_few": "{{count}} dictats anteriors",
           "earlierDictations_many": "{{count}} dictats anteriors",
           "earlierDictations_other": "{{count}} dictats anteriors"
+        },
+        "sections": {
+          "opening": "Bloc inicial",
+          "instructions": "Les vostres instruccions",
+          "knownTerms": "Termes coneguts",
+          "context": "Context",
+          "selection": "Text seleccionat",
+          "spokenInstruction": "Instrucció parlada",
+          "dictation": "Dictat",
+          "characters_zero": "{{count}} caràcters",
+          "characters_one": "{{count}} caràcter",
+          "characters_two": "{{count}} caràcters",
+          "characters_few": "{{count}} caràcters",
+          "characters_many": "{{count}} caràcters",
+          "characters_other": "{{count}} caràcters",
+          "oneField": "Tot en un sol camp, exactament com s'ha enviat"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere no ha pogut desar l'enregistrament d'aquest dictat, així que la seva entrada a l'historial no en té i no es pot reproduir ni tornar a transcriure. Detalls: {{reason}}",
     "serverDidNotTranscribeTitle": "El servidor no ha transcrit",
     "serverDidNotTranscribe": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha transcrit aquest ordinador.",
+    "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
     "postProcessFailure": {
       "noProvider": "No hi ha cap proveïdor seleccionat per al postprocessament.",
       "noModel": "No hi ha cap model seleccionat per a {{provider}}.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "Postprocessament no configurat",
       "rateLimited": "{{provider}} limita quant es pot enviar per minut; espereu una mica i torneu a dictar.",
       "localModelMissing": "El model d'aquest ordinador no està baixat; torneu-lo a configurar a Postprocessament.",
+      "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho. El text s'ha inserit tal com s'ha dictat i no s'ha enviat res a cap altre proveïdor.",
       "actions": {
         "setUp": "Configura",
         "topUp": "Recarrega",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "Mentre una indicació amb ${output} és activa, s'executa sola i les altres indicacions actives del perfil queden fora.",
     "postProcessEffortRefusedTitle": "Esforç rebutjat",
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
+    "serverDidNotPostProcessTitle": "El servidor no ha postprocessat",
+    "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat al perfil des d'aquest ordinador.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
     "transcriptionFailedTitle": "La transcripció ha fallat",
     "transcriptCutShortTitle": "El text pot estar incomplet",

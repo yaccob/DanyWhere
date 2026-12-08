@@ -24,7 +24,7 @@ import type {
 import { HistorySettings } from "./HistorySettings";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { formatDateTime } from "@/utils/dateFormat";
-import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
@@ -577,6 +577,268 @@ describe("the filters ★, ✨ and with an instruction", () => {
   });
 });
 
+// ---- the app and the window title ------------------------------------------------
+
+// The window an entry was dictated in is searched in two fields, the app and
+// the window's title, each looking at its own part only (sidecar qa
+// 2026-12-08_1554, part D; the user's "87: passt so"). Under an open entry
+// the app and the title are two links: the app shows every dictation of that
+// app, the set a profile with "the Same App" takes its context from; the
+// title shows the window's, as before.
+describe("the app and the window title, each on its own", () => {
+  const pause = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+  const lastQuery = () => {
+    const calls = callsOf("searchHistoryEntries");
+    expect(calls.length).toBeGreaterThan(0);
+    return calls[calls.length - 1][0];
+  };
+  const type = async (placeholder: string, value: string) => {
+    fireEvent.change(screen.getByPlaceholderText(placeholder), {
+      target: { value },
+    });
+    await pause();
+    await settle();
+  };
+  const linkIn = (id: number, name: string) =>
+    within(entryElement(id)).getByRole("button", { name });
+
+  test("the search bar has a field for each", async () => {
+    await showHistory();
+    expect(screen.queryByPlaceholderText("App")).not.toBeNull();
+    expect(
+      screen.queryByPlaceholderText("Window title or file"),
+    ).not.toBeNull();
+    expect(
+      screen.queryByPlaceholderText("App, window title or file"),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: "Regular expressions (all three fields)",
+      }),
+    ).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the app's field asks the backend for the app alone", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E5], has_more: false }),
+    );
+    await showHistory();
+    await type("App", "iterm");
+    const query = lastQuery();
+    expect(query.app).toBe("iterm");
+    expect(query.title).toBe("");
+    expect("window" in query).toBe(false);
+    expect(document.getElementById("history-entry-5")).not.toBeNull();
+    expect(document.getElementById("history-entry-7")).toBeNull();
+  });
+
+  test("the title's field asks for the title alone, and both narrow together", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E5], has_more: false }),
+    );
+    await showHistory();
+    await type("Window title or file", "zsh");
+    expect(lastQuery()).toMatchObject({ app: "", title: "zsh" });
+    await type("App", "iterm");
+    expect(lastQuery()).toMatchObject({ app: "iterm", title: "zsh" });
+    expect("window" in lastQuery()).toBe(false);
+  });
+
+  test("an expression that doesn't compile marks the field it is in", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      err("invalid_title_pattern"),
+    );
+    await showHistory();
+    await type("Window title or file", "[a-");
+    expect(
+      screen
+        .getByPlaceholderText("Window title or file")
+        .getAttribute("aria-invalid"),
+    ).toBe("true");
+    expect(
+      screen.getByPlaceholderText("App").getAttribute("aria-invalid"),
+    ).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Not a valid regular expression",
+    );
+  });
+
+  test("a click on an open entry's app shows that app's dictations", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    const query = lastQuery();
+    expect(query.same_app).toBe("com.apple.mail");
+    expect(query.same_window).toBeNull();
+    expect(visibleText()).toContain("App: Mail");
+    expect(document.getElementById("history-entry-7")).not.toBeNull();
+    expect(document.getElementById("history-entry-6")).toBeNull();
+    // The way back.
+    await press(screen.getByRole("button", { name: "Show all" }));
+    await pause();
+    await settle();
+    expect(visibleText()).not.toContain("App: Mail");
+    expect(document.getElementById("history-entry-6")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a click on its title shows that window's dictations, as before", async () => {
+    mockCommand("getHistoryEntriesInWindow", async () => ok([E7]));
+    await showHistory();
+    await press(linkIn(7, "Re: Meeting on Thursday"));
+    await settle();
+    expect(callsOf("getHistoryEntriesInWindow")).toEqual([
+      ["com.apple.mail", "Re: Meeting on Thursday"],
+    ]);
+    expect(visibleText()).toContain(
+      "Window: Mail – Re: Meeting on Thursday (1)",
+    );
+    expect(visibleText()).not.toContain("App: Mail");
+    expect(callsOf("searchHistoryEntries").length).toBe(0);
+  });
+
+  test("an app's dictations and a window's are one filter at a time", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    mockCommand("getHistoryEntriesInWindow", async () => ok([E7]));
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(visibleText()).toContain("App: Mail");
+    await press(linkIn(7, "Re: Meeting on Thursday"));
+    await pause();
+    await settle();
+    expect(visibleText()).not.toContain("App: Mail");
+    expect(visibleText()).toContain("Window: Mail – Re: Meeting on Thursday");
+    // And back to the app from the window.
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(visibleText()).toContain("App: Mail");
+    expect(visibleText()).not.toContain("Window: Mail");
+    expect(lastQuery().same_window).toBeNull();
+  });
+
+  // The number beside the app, as the window's chip has one: every
+  // dictation History has of the app, asked for on its own because the
+  // app's dictations come page by page.
+  test("the app's chip says how many dictations the app has", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: true }),
+    );
+    mockCommand("countHistoryEntriesInApp", async () => ok(143));
+    await showHistory();
+    expect(callsOf("countHistoryEntriesInApp")).toEqual([]);
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(callsOf("countHistoryEntriesInApp")).toEqual([["com.apple.mail"]]);
+    expect(visibleText()).toContain("App: Mail (143)");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a new dictation is counted in", async () => {
+    let count = 143;
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: true }),
+    );
+    mockCommand("countHistoryEntriesInApp", async () => ok(count));
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(visibleText()).toContain("App: Mail (143)");
+    count = 144;
+    const E9 = entry(
+      9,
+      localSeconds(0, 0, 20),
+      [transcription("one more for the meeting")],
+      { window_context: windowOf("Mail", "Inbox", "com.apple.mail") },
+    );
+    await act(async () => {
+      emitEvent("historyUpdatePayload", { action: "added", entry: E9 });
+    });
+    await settle();
+    expect(visibleText()).toContain("App: Mail (144)");
+  });
+
+  test("while the number can't be read the chip names the app alone", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    mockCommand("countHistoryEntriesInApp", async () =>
+      err("database is locked"),
+    );
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    const text = visibleText();
+    expect(text).toContain("App: Mail");
+    expect(text).not.toContain("App: Mail (");
+  });
+
+  test("the window's chip asks for no number of an app", async () => {
+    mockCommand("getHistoryEntriesInWindow", async () => ok([E7]));
+    await showHistory();
+    await press(linkIn(7, "Re: Meeting on Thursday"));
+    await settle();
+    expect(callsOf("countHistoryEntriesInApp")).toEqual([]);
+  });
+
+  test("the fields narrow an app's dictations further", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    await type("Window title or file", "meeting");
+    expect(lastQuery()).toMatchObject({
+      same_app: "com.apple.mail",
+      title: "meeting",
+      app: "",
+    });
+    expect(visibleText()).toContain("App: Mail");
+  });
+
+  test("speaks German", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    await switchTestLanguage("de");
+    await showHistory();
+    expect(screen.queryByPlaceholderText("App")).not.toBeNull();
+    expect(
+      screen.queryByPlaceholderText("Fenstertitel oder Datei"),
+    ).not.toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: "Reguläre Ausdrücke (alle drei Felder)",
+      }),
+    ).not.toBeNull();
+    expect(linkIn(7, "Mail").getAttribute("title")).toBe(
+      "Mail\nNur Diktate aus dieser App zeigen",
+    );
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(visibleText()).toContain("App: Mail");
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
 // ---- names for screen readers ----------------------------------------------------
 
 /** Every button on the page that shows only an icon: its own name
@@ -645,6 +907,83 @@ describe("names for screen readers", () => {
       german.filter((name, index) => name !== null && name === english[index]),
     ).toEqual([]);
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere (user, 2026-12-08): with a DanyWhere server in use and a model
+// of its own chosen, the server post-processes for every profile, also for
+// one without a provider, and a job from History goes to it too. The wand
+// isn't locked for a missing provider then (`postProcessEntry.ts`).
+describe("the wand with a model of the DanyWhere server's own", () => {
+  const NOT_SET_UP =
+    "Choose a provider, a model and a prompt under Post Process first";
+  const GRAMMAR = {
+    id: "prompt_1795300000001",
+    name: "Grammar",
+    prompt: "Fix the grammar",
+  };
+  const SERVER = {
+    server_address: "wss://server.example:8443",
+    server_enabled: true,
+  };
+  /** History with an active prompt, no provider that can post-process, and
+   * these settings of the server's. */
+  const showWithoutProvider = async (server: Partial<AppSettings>) => {
+    answerHistory([E7]);
+    return renderPage(<HistorySettings />, {
+      settings: settingsWith({
+        defaults: {
+          post_process_prompt_order: [{ id: GRAMMAR.id, active: true }],
+        },
+        app: { post_process_prompts: [GRAMMAR], ...server },
+      }),
+    });
+  };
+  /** The names of the entry's buttons: never an element in an `expect`,
+   * whose failure would print the whole DOM. */
+  const buttonNames = () =>
+    within(entryElement(7))
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? "");
+  const wand = (name: string) =>
+    within(entryElement(7)).getByRole("button", { name });
+
+  test("post-processes without a provider", async () => {
+    await showWithoutProvider({
+      ...SERVER,
+      server_post_processing: { kind: "model", id: "gemma-4-12b" },
+    });
+    expect(buttonNames()).not.toContain(NOT_SET_UP);
+    expect(buttonNames()).toContain("Post-Process Further");
+    const further = wand("Post-Process Further");
+    expect(further.getAttribute("aria-disabled")).toBeNull();
+    await press(further);
+    const calls = callsOf("reprocessHistoryEntry");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].slice(0, 2)).toEqual([7, "post_process"]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without one in use it says what is missing, as before", async () => {
+    const others: Partial<AppSettings>[] = [
+      {},
+      { ...SERVER, server_post_processing: { kind: "forward" } },
+      {
+        ...SERVER,
+        server_enabled: false,
+        server_post_processing: { kind: "model", id: "gemma-4-12b" },
+      },
+    ];
+    for (const server of others) {
+      await showWithoutProvider(server);
+      expect(buttonNames()).toContain(NOT_SET_UP);
+      expect(buttonNames()).not.toContain("Post-Process Further");
+      const locked = wand(NOT_SET_UP);
+      expect(locked.getAttribute("aria-disabled")).toBe("true");
+      await press(locked);
+      expect(callsOf("reprocessHistoryEntry")).toEqual([]);
+      cleanup();
+    }
   });
 });
 
@@ -908,5 +1247,370 @@ describe("the cloud in a closed row", () => {
         name: "Hat diesen Computer verlassen: an Anthropic",
       }),
     ).toBeTruthy();
+  });
+});
+
+// ---- where a dictation was computed -------------------------------------------
+// DanyWhere (user, 2026-12-08: "es gibt nichts, woran ich es erkennen
+// könnte"; decided as 21 (a)): the row of a dictation made while a DanyWhere
+// server was set shows a sign after its time that says where its text was
+// computed, and the time's tooltip says it in words. A dictation made
+// without a server set looks as it did.
+
+const heard = (
+  text: string,
+  server?: NonNullable<VersionStep["server"]>,
+): HistoryVersion => ({
+  text,
+  steps: [step("transcription", { model: "parakeet-ultra", server })],
+});
+
+const computed = (
+  id: number,
+  minute: number,
+  text: string,
+  server?: NonNullable<VersionStep["server"]>,
+) =>
+  entry(id, localSeconds(0, 10, minute), [heard(text, server)], {
+    transcription_model: "parakeet-ultra",
+  });
+
+// The newest entry is open; the four of interest are single lines.
+const NEWEST = computed(22, 40, "Das neueste Diktat.");
+const BY_SERVER = computed(21, 31, "Das hat der Mietrechner geschrieben.", {
+  name: "trooper-frankfurt",
+  part: "ran",
+  sent: true,
+});
+const SERVER_SILENT = computed(20, 24, "Hier antwortete der Server nicht.", {
+  part: "unreachable",
+});
+const NOT_OFFERED = computed(19, 11, "Dieses Modell bietet er nicht an.", {
+  name: "trooper-frankfurt",
+  part: "not_offered",
+});
+const WITHOUT_SERVER = computed(18, 5, "Ein Diktat ohne Server.");
+const COMPUTED = [
+  NEWEST,
+  BY_SERVER,
+  SERVER_SILENT,
+  NOT_OFFERED,
+  WITHOUT_SERVER,
+];
+
+/** The sign of entry `id` that says where its text was computed. */
+const placeSign = (id: number) =>
+  toggleOf(id).querySelector<HTMLElement>("[data-compute-place]");
+
+describe("where a dictation was computed", () => {
+  test("a row says that the server wrote the text", async () => {
+    await showHistory(COMPUTED);
+    const sign = placeSign(21);
+    expect(sign?.getAttribute("data-compute-place")).toBe("server");
+    expect(
+      within(toggleOf(21)).getByRole("img", {
+        name: "Transcribed with parakeet-ultra on the server trooper-frankfurt",
+      }),
+    ).toBe(sign as HTMLElement);
+  });
+
+  test("a row says why this computer wrote it, and marks a server that failed", async () => {
+    await showHistory(COMPUTED);
+    expect(placeSign(20)?.getAttribute("data-compute-place")).toBe(
+      "here_instead",
+    );
+    expect(placeSign(20)?.getAttribute("aria-label")).toBe(
+      "Transcribed with parakeet-ultra on this computer, because the server didn't answer",
+    );
+    expect(placeSign(19)?.getAttribute("data-compute-place")).toBe("here");
+    expect(placeSign(19)?.getAttribute("aria-label")).toBe(
+      "Transcribed with parakeet-ultra on this computer, because the server doesn't offer this model",
+    );
+  });
+
+  test("a dictation made without a server set has no sign", async () => {
+    await showHistory(COMPUTED);
+    expect(placeSign(18)).toBeNull();
+    expect(placeSign(22)).toBeNull();
+    // And its time's tooltip names the model, as before.
+    expect(toggleOf(18).querySelector("time")?.getAttribute("title")).toBe(
+      `${formatDateTime(String(WITHOUT_SERVER.timestamp), "en")}\nTranscribed with parakeet-ultra`,
+    );
+  });
+
+  test("the tooltip of the time says it in words", async () => {
+    await showHistory(COMPUTED);
+    expect(toggleOf(21).querySelector("time")?.getAttribute("title")).toBe(
+      `${formatDateTime(String(BY_SERVER.timestamp), "en")}\nTranscribed with parakeet-ultra on the server trooper-frankfurt`,
+    );
+  });
+
+  test("the sign stays while the entry is open", async () => {
+    await showHistory(COMPUTED);
+    await press(toggleOf(21));
+    expect(isOpen(21)).toBe(true);
+    expect(placeSign(21)?.getAttribute("data-compute-place")).toBe("server");
+  });
+
+  test("the cloud of what left this computer names the server", async () => {
+    await showHistory(COMPUTED);
+    expect(
+      within(toggleOf(21)).getByRole("img", {
+        name: "Left this computer: to the DanyWhere server trooper-frankfurt",
+      }),
+    ).toBeTruthy();
+    // The server that didn't answer got nothing.
+    expect(
+      within(toggleOf(20)).queryByRole("img", {
+        name: /Left this computer/u,
+      }) === null,
+    ).toBe(true);
+  });
+
+  test("the cloud names the server and the provider, each on a line", async () => {
+    // The server wrote the transcription, and Anthropic post-processed it.
+    const both = entry(
+      23,
+      localSeconds(0, 10, 35),
+      [
+        heard("du kannst die mail abschicken", {
+          name: "trooper-frankfurt",
+          part: "ran",
+          sent: true,
+        }),
+        {
+          text: "Du kannst die E-Mail abschicken.",
+          steps: [
+            step("ai", {
+              prompt_name: "Grammar",
+              provider: "anthropic",
+              model: "claude-fable-5-2",
+              prompts: [{ name: "Grammar", text: "Fix the grammar." }],
+              profile: { id: "profile_1795300000001", name: "Arbeit" },
+            }),
+          ],
+        },
+      ],
+      { post_process_requested: true, transcription_model: "parakeet-ultra" },
+    );
+    await showWithProviders([NEWEST, both]);
+    expect(isOpen(23)).toBe(false);
+    const cloud = toggleOf(23).querySelector<HTMLElement>(
+      '[title^="Left this computer"]',
+    );
+    expect(cloud?.getAttribute("title")).toBe(
+      "Left this computer: to the DanyWhere server trooper-frankfurt\nLeft this computer: to Anthropic",
+    );
+    expect(cloud?.getAttribute("aria-label")).toBe(
+      cloud?.getAttribute("title"),
+    );
+  });
+
+  // Seen in WebKit (2026-12-08): without it the app's name and the text of a
+  // row without a sign begin further left than in the rows around it.
+  test("a row without a sign keeps the sign's place beside rows that have one", async () => {
+    await showHistory(COMPUTED);
+    const kept = (id: number) =>
+      toggleOf(id).querySelector("[data-compute-place-none]");
+    expect(kept(18)).not.toBeNull();
+    expect(kept(22)).not.toBeNull();
+    expect(kept(21)).toBeNull();
+    expect(kept(20)).toBeNull();
+  });
+
+  test("a History without a dictation made with a server set is as it was", async () => {
+    await showHistory();
+    expect(document.querySelector("[data-compute-place]")).toBeNull();
+    expect(document.querySelector("[data-compute-place-none]")).toBeNull();
+  });
+
+  test("nothing shows a key or an id", async () => {
+    await showHistory(COMPUTED);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    await showHistory(COMPUTED);
+    expect(placeSign(21)?.getAttribute("aria-label")).toBe(
+      "Transkribiert mit parakeet-ultra auf dem Server trooper-frankfurt",
+    );
+    expect(placeSign(20)?.getAttribute("aria-label")).toBe(
+      "Transkribiert mit parakeet-ultra auf diesem Computer, weil der Server nicht antwortete",
+    );
+    expect(
+      within(toggleOf(21)).getByRole("img", {
+        name: "Hat diesen Computer verlassen: an den DanyWhere Server trooper-frankfurt",
+      }),
+    ).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// ---- a post-processing a DanyWhere server had to do with -----------------------
+// DanyWhere (user, 2026-12-08, "63: a"): the step of a post-processing says
+// what a DanyWhere server had to do with it. The sign after a row's time
+// stays the transcription's; the cloud at the row's end names the server
+// the request went to, and the open entry says it in its lines.
+
+const TROOPER: NonNullable<VersionStep["server"]> = {
+  name: "trooper-frankfurt",
+  part: "ran",
+  sent: true,
+};
+
+/** A dictation this computer transcribed without a server's part, and its
+ * post-processing with what `rest` says of it. */
+const polishedBy = (id: number, minute: number, rest: Partial<VersionStep>) =>
+  entry(
+    id,
+    localSeconds(0, 11, minute),
+    [
+      heard("du kannst die mail abschicken"),
+      {
+        text: "Du kannst die E-Mail abschicken.",
+        steps: [
+          step("ai", {
+            prompt_name: "Grammar",
+            prompts: [{ name: "Grammar", text: "Fix the grammar." }],
+            profile: { id: "profile_1795300000001", name: "Arbeit" },
+            request: {
+              system: "You clean up dictations.",
+              user: "<transcript>\ndu kannst die mail abschicken\n</transcript>",
+              context_entry_ids: [],
+            },
+            ...rest,
+          }),
+        ],
+      },
+    ],
+    { post_process_requested: true, transcription_model: "parakeet-ultra" },
+  );
+
+const OWN_MODEL = polishedBy(31, 31, {
+  model: "gemma-4-12b",
+  server: TROOPER,
+});
+const HANDED_ON = polishedBy(32, 24, {
+  provider: "anthropic",
+  model: "claude-fable-5-2",
+  server: TROOPER,
+});
+const SERVER_FAILED = polishedBy(33, 11, {
+  provider: "anthropic",
+  model: "claude-fable-5-2",
+  server: { name: "trooper-frankfurt", part: "failed", sent: true },
+});
+const SERVER_AWAY = polishedBy(34, 5, {
+  provider: "anthropic",
+  model: "claude-fable-5-2",
+  server: { part: "unreachable" },
+});
+// The newest entry is open; the four of interest are single lines.
+const POLISHED = [
+  computed(35, 59, "Das neueste Diktat."),
+  OWN_MODEL,
+  HANDED_ON,
+  SERVER_FAILED,
+  SERVER_AWAY,
+];
+
+/** The tooltip of the cloud at the end of row `id`; null without one. */
+const leftFor = (id: number) =>
+  toggleOf(id)
+    .querySelector<HTMLElement>('[title^="Left this computer"]')
+    ?.getAttribute("title") ?? null;
+
+describe("a post-processing a DanyWhere server had to do with", () => {
+  test("the cloud names the server a model of whose own post-processed", async () => {
+    await showWithProviders(POLISHED);
+    expect(isOpen(31)).toBe(false);
+    expect(leftFor(31)).toBe(
+      "Left this computer: to the DanyWhere server trooper-frankfurt",
+    );
+    expect(
+      within(toggleOf(31)).getByRole("img", {
+        name: "Left this computer: to the DanyWhere server trooper-frankfurt",
+      }),
+    ).toBeTruthy();
+  });
+
+  test("the cloud names the server and the provider it handed on to", async () => {
+    await showWithProviders(POLISHED);
+    expect(leftFor(32)).toBe(
+      "Left this computer: to the DanyWhere server trooper-frankfurt\nLeft this computer: to Anthropic",
+    );
+  });
+
+  test("the cloud names a server that got the request and didn't get it done", async () => {
+    await showWithProviders(POLISHED);
+    expect(leftFor(33)).toBe(
+      "Left this computer: to the DanyWhere server trooper-frankfurt\nLeft this computer: to Anthropic",
+    );
+    // A server that never got it is none of the places it went to.
+    expect(leftFor(34)).toBe("Left this computer: to Anthropic");
+  });
+
+  test("the sign after the time stays the transcription's", async () => {
+    await showWithProviders(POLISHED);
+    // This computer transcribed these without a server's part: no sign,
+    // whoever post-processed.
+    for (const id of [31, 32, 33, 34]) expect(placeSign(id)).toBeNull();
+    expect(document.querySelector("[data-compute-place]")).toBeNull();
+    // The time's tooltip names the transcription, as before.
+    expect(toggleOf(31).querySelector("time")?.getAttribute("title")).toBe(
+      `${formatDateTime(String(OWN_MODEL.timestamp), "en")}\nTranscribed with parakeet-ultra`,
+    );
+  });
+
+  test("the open entry says it in its lines", async () => {
+    await showWithProviders(POLISHED);
+    await press(toggleOf(31));
+    const own = visibleText(entryElement(31));
+    expect(own).toContain(
+      "Post-processed with “Grammar” on the server trooper-frankfurt · Profile “Arbeit”",
+    );
+    // The server's model by the name the app's catalog has for its id.
+    expect(own).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt (Gemma 4 12B): dictation and prompt",
+    );
+    expect(own).not.toContain("gemma-4-12b");
+    expect(own).not.toContain("post-processing provider");
+    await press(toggleOf(33));
+    const failed = visibleText(entryElement(33));
+    expect(failed).toContain(
+      "Post-processed with “Grammar” by the provider set in the profile, because the server couldn't do it · Profile “Arbeit”",
+    );
+    expect(failed).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt: dictation and prompt",
+    );
+    expect(failed).toContain(
+      "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+    );
+  });
+
+  test("nothing shows a key or an id", async () => {
+    await showWithProviders(POLISHED);
+    await press(toggleOf(32));
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    await showWithProviders(POLISHED);
+    expect(
+      within(toggleOf(31)).getByRole("img", {
+        name: "Hat diesen Computer verlassen: an den DanyWhere Server trooper-frankfurt",
+      }),
+    ).toBeTruthy();
+    await press(toggleOf(32));
+    const text = visibleText(entryElement(32));
+    expect(text).toContain(
+      "Nachbearbeitet mit „Grammar“ über den Server trooper-frankfurt · Profil „Arbeit“",
+    );
+    expect(text).toContain(
+      "Gesendet an den DanyWhere Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
+    );
+    expect(rawTextIn()).toEqual([]);
   });
 });

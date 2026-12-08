@@ -12,6 +12,12 @@
 //! after that the run fails, and whoever asked runs the same audio on this
 //! computer. A run the server itself fails is not sent again.
 //!
+//! **What a run without a text says.** A server that had the run and gave
+//! no text failed it (`RunError::Failed`). A server that wasn't reached, or
+//! not any more, is another matter (`RunError::Unreachable`), and that says
+//! whether a session was handed the audio: History keeps both, and audio
+//! that found no session never left this computer.
+//!
 //! **A cancel** ends the wait at once and tells the server, which drops the
 //! run's text; it stops no engine there.
 
@@ -46,8 +52,9 @@ fn open_session(client: &ServerClient) -> Option<u64> {
 
 /// Waits until a session is open, `by` at the latest, and has the link dial
 /// meanwhile; the session's number. `None` at once while no server is set:
-/// none will come.
-async fn session_by(client: &ServerClient, by: Instant) -> Option<u64> {
+/// none will come. A post-processing waits for its session the same way
+/// (`post_process`).
+pub(super) async fn session_by(client: &ServerClient, by: Instant) -> Option<u64> {
     let mut status = client.0.status.clone();
     // At a steady pace, whatever the link says meanwhile: each attempt that
     // fails is news of the link's, and asking again on each would dial
@@ -137,6 +144,10 @@ impl ServerRuns {
         // Set when the connection is found gone: the new session and the
         // answer must be there by then.
         let mut recover_by: Option<Instant> = None;
+        // Whether a session was handed the run's audio. Whoever asked keeps
+        // it for History: audio that found no session never left this
+        // computer.
+        let mut sent = false;
         loop {
             let session = match open_session(client) {
                 Some(session) => session,
@@ -146,9 +157,11 @@ impl ServerRuns {
                         session = session_by(client, by.min(give_up)) => match session {
                             Some(session) => session,
                             None => {
-                                return Err(failed(
-                                    "no session with the server within three seconds",
-                                ));
+                                return Err(RunError::Unreachable {
+                                    reason: "no session with the server within three seconds"
+                                        .to_string(),
+                                    sent,
+                                });
                             }
                         },
                         _ = cancels.changed() => return Err(RunError::Cancelled),
@@ -161,13 +174,27 @@ impl ServerRuns {
                 id,
             };
             let (reply, answer) = oneshot::channel();
-            let _ = client.0.commands.send(Command::Run {
+            let handed = client.0.commands.send(Command::Run {
                 id,
                 model: model.to_string(),
                 language: language.map(str::to_string),
                 audio: audio_message(head, pcm),
                 reply,
             });
+            if handed.is_err() {
+                // The link's task is gone: nothing takes a run any more,
+                // and no session will come.
+                return Err(RunError::Unreachable {
+                    reason: "the link to the server is gone".to_string(),
+                    sent,
+                });
+            }
+            // Handed to a session that was open. Whether every byte got
+            // through before a connection went, nobody here can know: the
+            // audio counts as sent, unless the link says that it had no
+            // session any more when it took the run.
+            let sent_before = sent;
+            sent = true;
             let by = recover_by.map_or(give_up, |by| by.min(give_up));
             tokio::select! {
                 answer = answer => match answer {
@@ -176,6 +203,14 @@ impl ServerRuns {
                     }
                     Ok(RunReply::Failed(code)) => {
                         return Err(failed(format!("the server ran nothing ({code:?})")));
+                    }
+                    // The session went between the look at it and the link
+                    // taking the run: this attempt sent nothing. Once more
+                    // in a new session, if it comes in time.
+                    Ok(RunReply::NotSent) => {
+                        sent = sent_before;
+                        let by = *recover_by.get_or_insert_with(|| Instant::now() + RECOVER);
+                        session_over(client, session, by.min(give_up)).await;
                     }
                     // The session ended with the run unanswered: once more
                     // in a new one, if it comes in time.
@@ -190,11 +225,19 @@ impl ServerRuns {
                 }
                 () = tokio::time::sleep_until(by) => {
                     let _ = client.0.commands.send(Command::Cancel { id });
-                    return Err(failed(if recover_by.is_some() {
-                        "no answer within three seconds after the connection to the server was lost"
+                    // After a loss the server wasn't reached any more; with
+                    // its session open all along, the run was the server's
+                    // and it gave no text in time.
+                    return Err(if recover_by.is_some() {
+                        RunError::Unreachable {
+                            reason: "no answer within three seconds after the connection to \
+                                     the server was lost"
+                                .to_string(),
+                            sent,
+                        }
                     } else {
-                        "the server took longer than the run may"
-                    }));
+                        failed("the server took longer than the run may")
+                    });
                 }
             }
         }
@@ -293,13 +336,15 @@ impl RunEngine for ServerRuns {
 #[cfg(test)]
 mod tests {
     use super::super::fake::{
-        client, connected, offer, target, until, Guest, MemoryDial, Said, PREVIEW, TEXT,
+        by_hand, client, connected, hello, offer, target, until, Guest, LinkByHand, MemoryDial,
+        Said, PREVIEW, TEXT,
     };
+    use super::super::wire::Down;
     use super::*;
     use std::path::PathBuf;
 
     use danywhere_core::server_protocol::{
-        AudioHead, AudioKind, ClientMessage, ErrorCode, OpId, ServerMessage,
+        AudioHead, AudioKind, ClientMessage, ErrorCode, OpId, PostProcessOffer, ServerMessage,
     };
     use danywhere_core::speech_engine::{SpeechEngine, StreamRequest};
     use tokio::task::JoinHandle;
@@ -360,8 +405,194 @@ mod tests {
         })
     }
 
+    /// The run gave no text, and no cancel was why.
     fn failed(result: &Result<RunText, RunError>) -> bool {
+        matches!(
+            result,
+            Err(RunError::Failed(_) | RunError::Unreachable { .. })
+        )
+    }
+
+    /// The server wasn't reached; `sent`: the audio had gone out by then.
+    fn not_reached(result: &Result<RunText, RunError>, sent: bool) -> bool {
+        matches!(result, Err(RunError::Unreachable { sent: was, .. }) if *was == sent)
+    }
+
+    /// The server had the run and gave no text.
+    fn the_servers_failure(result: &Result<RunText, RunError>) -> bool {
         matches!(result, Err(RunError::Failed(_)))
+    }
+
+    // What a run that gave no text says of the server: whether it was
+    // reached at all, and whether it got the audio (History keeps both).
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_that_finds_no_session_was_not_reached_and_sent_nothing() {
+        // A server set that nothing answers at.
+        let (client, dial, _arrivals) = client();
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        until("the first attempt", || dial.dials() >= 1).await;
+        let result = start(&client.runs(), LIMIT).await.unwrap();
+        assert!(not_reached(&result, false), "{result:?}");
+
+        // A session that was open and went before the run began.
+        let (client, dial, _arrivals, mut guest) = connected().await;
+        dial.line().unreachable(true);
+        guest.close();
+        until("the loss", || {
+            !matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        let result = start(&client.runs(), LIMIT).await.unwrap();
+        assert!(not_reached(&result, false), "{result:?}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_whose_connection_went_was_not_reached_any_more_and_had_sent_its_audio() {
+        // The connection doesn't come back.
+        let (client, dial, _arrivals, mut guest) = connected().await;
+        let run = start(&client.runs(), LIMIT);
+        asked(&mut guest).await;
+        dial.line().unreachable(true);
+        guest.close();
+        let result = run.await.unwrap();
+        assert!(not_reached(&result, true), "{result:?}");
+
+        // It comes back, takes the run again and answers too late.
+        let (client, _dial, mut arrivals, mut guest) = connected().await;
+        let run = start(&client.runs(), LIMIT);
+        asked(&mut guest).await;
+        guest.close();
+        let mut again = arrivals.accept(offer()).await;
+        asked(&mut again).await;
+        let result = run.await.unwrap();
+        assert!(not_reached(&result, true), "{result:?}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_the_server_had_and_gave_no_text_for_is_the_servers_failure() {
+        // The server fails it.
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let run = start(&client.runs(), LIMIT);
+        let id = asked(&mut guest).await;
+        guest.say(ServerMessage::RunFailed {
+            id,
+            code: ErrorCode::EngineFailed,
+        });
+        let result = run.await.unwrap();
+        assert!(the_servers_failure(&result), "{result:?}");
+
+        // The session stays open and the answer doesn't come in the run's
+        // time.
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let run = start(&client.runs(), Duration::from_secs(5));
+        asked(&mut guest).await;
+        let result = run.await.unwrap();
+        assert!(the_servers_failure(&result), "{result:?}");
+    }
+
+    // A run looks, sees a session open, and hands its audio to the link.
+    // If the session went in between, the link has none when it takes the
+    // run: it says so, and the audio counts as never sent.
+
+    /// Hands the link a run, as `run_with` does once it saw a session open,
+    /// and the link's answer; `None`: the link dropped the reply.
+    async fn handed_a_run(client: &ServerClient) -> Option<RunReply> {
+        let (reply, answer) = oneshot::channel();
+        let _ = client.0.commands.send(Command::Run {
+            id: client.next_id(),
+            model: TEXT.to_string(),
+            language: None,
+            audio: vec![0; 8],
+            reply,
+        });
+        answer.await.ok()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_link_without_a_session_says_that_a_run_was_not_sent() {
+        {
+            // No server is set.
+            let (client, _dial, _arrivals) = client();
+            assert_eq!(handed_a_run(&client).await, Some(RunReply::NotSent));
+        }
+        {
+            // A server nothing answers at: between two attempts.
+            let (client, dial, _arrivals) = client();
+            dial.line().unreachable(true);
+            client.set_target(target("ws://server.test:8443"));
+            until("the first attempt failed", || {
+                matches!(client.state(), LinkState::Down(_))
+            })
+            .await;
+            assert_eq!(handed_a_run(&client).await, Some(RunReply::NotSent));
+        }
+        {
+            // A server whose hello doesn't come: while the link dials.
+            let (client, dial, _arrivals) = client();
+            dial.line().stall();
+            client.set_target(target("ws://server.test:8443"));
+            until("the dial", || dial.dials() >= 1).await;
+            assert!(matches!(client.state(), LinkState::Connecting));
+            assert_eq!(handed_a_run(&client).await, Some(RunReply::NotSent));
+        }
+    }
+
+    /// The run a client hands the link the test plays: its reply.
+    async fn taken_run(link: &mut LinkByHand) -> oneshot::Sender<RunReply> {
+        loop {
+            match link.taken.recv().await {
+                Some(Command::Run { reply, .. }) => return reply,
+                // A run that waits for a session has the link hurry.
+                Some(_) => {}
+                None => panic!("the client is gone"),
+            }
+        }
+    }
+
+    fn a_session() -> LinkState {
+        LinkState::Connected(hello(PostProcessOffer::default()))
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_the_link_took_without_a_session_had_sent_nothing() {
+        // The session is open when the run looks and gone when the link
+        // takes the run; none comes back.
+        let (client, mut link) = by_hand(a_session());
+        let run = start(&client.runs(), LIMIT);
+        let reply = taken_run(&mut link).await;
+        link.stands(LinkState::Down(Down::Unreachable));
+        let _ = reply.send(RunReply::NotSent);
+        let result = run.await.unwrap();
+        assert!(not_reached(&result, false), "{result:?}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn audio_that_went_out_once_stays_sent_whatever_the_next_attempt_finds() {
+        let (client, mut link) = by_hand(a_session());
+        let run = start(&client.runs(), LIMIT);
+        // The first session takes the run and ends before its answer.
+        drop(taken_run(&mut link).await);
+        link.opens(2, hello(PostProcessOffer::default()));
+        // The second is gone when the link takes the run again.
+        let reply = taken_run(&mut link).await;
+        link.stands(LinkState::Down(Down::Unreachable));
+        let _ = reply.send(RunReply::NotSent);
+        let result = run.await.unwrap();
+        assert!(not_reached(&result, true), "{result:?}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_whose_link_is_gone_had_sent_nothing_and_does_not_wait() {
+        // The link's task ended while its last word was a session: nothing
+        // takes the run.
+        let (client, link) = by_hand(a_session());
+        drop(link.taken);
+        let begun = Instant::now();
+        let result = start(&client.runs(), LIMIT).await.unwrap();
+        assert!(not_reached(&result, false), "{result:?}");
+        assert!(begun.elapsed() < Duration::from_millis(100));
     }
 
     fn load_request(file: &str) -> LoadRequest {

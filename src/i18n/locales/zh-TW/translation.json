@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "無附加清單",
     "profile": "設定檔",
     "defaultSettings": "基本設定",
-    "profileAutoByApp": "依應用程式選擇設定檔"
+    "profileAutoByApp": "依應用程式選擇設定檔",
+    "serverTranscribes": "由伺服器 {{server}} 轉錄",
+    "serverDoesNotOffer": "伺服器不提供 {{model}}：由這台電腦轉錄",
+    "serverNotConnected": "⚠ 伺服器未連線：由這台電腦轉錄"
   },
   "sidebar": {
     "general": "一般",
@@ -32,6 +35,7 @@
       "application": "應用程式設定"
     },
     "inUse": "使用中",
+    "server": "伺服器",
     "updates": "更新",
     "storage": "儲存空間",
     "profile": "設定檔"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere 伺服器",
-        "description": "由 DanyWhere 伺服器取代這台電腦轉錄，並在您聽寫時顯示文字，使用的是伺服器提供的語音模型。伺服器沒有回應時，仍由這台電腦照常處理，並有通知提示。位址留空即不使用伺服器。",
+        "about": "由 DanyWhere 伺服器取代這台電腦轉錄，並在您聽寫時顯示文字，使用的是伺服器提供的語音模型。伺服器沒有回應時，仍由這台電腦照常處理，並有通知提示。",
+        "whereFrom": "您需要從架設 DanyWhere 伺服器的人那裡取得位址和存取金鑰。",
+        "use": {
+          "label": "使用伺服器",
+          "description": "關閉時由這台電腦轉錄。位址和存取金鑰仍會保留。"
+        },
         "address": "位址",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "存取金鑰",
+        "showAccessKey": "顯示存取金鑰",
+        "hideAccessKey": "隱藏存取金鑰",
+        "off": "已關閉。由這台電腦轉錄。",
+        "unencrypted": "此連線未加密：音訊和存取金鑰會以明文經過網路。請使用 wss:// 或 VPN。",
+        "offersTitle": "它提供的內容",
+        "notThroughServer": "詞彙清單和「{{translate}}」暫時還不能透過伺服器使用。",
+        "modelsTitle": "您的語音模型",
+        "models": {
+          "server": "{{model}}（{{chosenBy}}）：由伺服器轉錄。",
+          "noSession": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為沒有與伺服器的連線。",
+          "notOffered": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為伺服器不提供這個模型。",
+          "notAsked": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為這是您自己的模型檔案，沒有伺服器認得它。",
+          "profile": "設定檔「{{name}}」"
+        },
+        "lastTitle": "上次聽寫",
+        "lastNoServer": "這次聽寫沒有使用伺服器。",
         "connecting": "正在連線 …",
         "connected": "已連線到 {{server}}（版本 {{version}}）。",
         "offersPreview": "它會在您聽寫時顯示文字。",
@@ -871,6 +896,30 @@
         "otherVersion": "伺服器使用的版本與這個 DanyWhere 不同。",
         "invalidAddress": "這不是位址。位址的格式類似 ws://server:8443 或 wss://server。",
         "notAServer": "這個位址有程式回應，但它不是 DanyWhere 伺服器。"
+      },
+      "serverPostProcessing": {
+        "title": "在伺服器上後處理",
+        "description": "使用 DanyWhere 伺服器時，由誰對聽寫進行後處理。預設由各設定檔中設定的供應商從這台電腦處理。",
+        "who": {
+          "label": "後處理方",
+          "off": "設定檔中設定的供應商，從這台電腦",
+          "model": "伺服器上的 {{model}}",
+          "modelNotOffered": "伺服器上的 {{model}}（目前未提供）",
+          "forward": "設定檔中設定的供應商，經由伺服器",
+          "forwardNotOffered": "設定檔中設定的供應商，經由伺服器（目前未提供）"
+        },
+        "modelNote": "聽寫內容會傳送到伺服器；其他供應商不會收到。",
+        "forwardNote": "聽寫內容和設定檔的 API 金鑰會傳送到伺服器，由伺服器向供應商請求。",
+        "fallback": {
+          "label": "伺服器未進行後處理時",
+          "keepText": "按聽寫原樣插入文字",
+          "profileProvider": "改用設定檔中設定的供應商，並顯示警告"
+        },
+        "noServer": "尚未設定 DanyWhere 伺服器。",
+        "noSession": "目前沒有與伺服器的工作階段。",
+        "offersModels": "伺服器用以下模型後處理：{{models}}。",
+        "offersForwards": "伺服器可轉交給：{{providers}}。",
+        "offersNothing": "伺服器沒有提供後處理。"
       },
       "startHidden": {
         "label": "隱藏啟動",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "來自先前聽寫的上下文",
-        "privacy": "同一視窗中的先前聽寫會與目前的聽寫一起傳送給後處理服務商，包括從未經過後處理的聽寫。以這種方式送出的每個項目都會在記錄中標示。",
+        "privacy": "同一視窗中的先前聽寫會與目前的聽寫一起傳送給後處理服務商，包括從未經過後處理的聽寫。選擇「同一 App」後，該 App 其他視窗中的聽寫也會傳送。以這種方式送出的每個項目都會在記錄中標示。",
+        "scope": {
+          "title": "先前聽寫的範圍",
+          "description": "哪些先前聽寫算作上下文：來自同一視窗的（依 App 和視窗標題辨識），或來自同一 App 所有視窗的。",
+          "options": {
+            "window": "同一視窗",
+            "app": "同一 App"
+          },
+          "appHint": "此時，這個 App 其他視窗中的聽寫也會一併傳送，例如另一個分頁、聊天或文件中的聽寫。"
+        },
         "ageLimit": "時間上限",
         "ageLimitDescription": "僅限比目前聽寫最多早這麼多分鐘的聽寫（{{min}}–{{max}}）。",
         "minutes": "分鐘",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "後處理",
         "description": "聽寫何時傳送給後處理供應商。從不：不向任何供應商傳送內容，且指令快捷鍵不佔用。依需求：按過指令快捷鍵的聽寫，或以勾選了「後處理」的結束快捷鍵或按住快捷鍵結束的聽寫。一律：每次聽寫；指令快捷鍵會加入一條指令。",
+        "serverDescription": "DanyWhere 伺服器何時對聽寫進行後處理。從不：不對任何聽寫進行後處理，且指令快捷鍵不佔用。依需求：按過指令快捷鍵的聽寫，或以勾選了「後處理」的結束快捷鍵或按住快捷鍵結束的聽寫。一律：每次聽寫；指令快捷鍵會加入一條指令。",
         "options": {
           "never": "從不",
           "withInstructionKey": "依需求",
@@ -1237,6 +1296,11 @@
           "never": "不向任何供應商傳送內容，且指令快捷鍵不佔用。",
           "withInstructionKey": "在聽寫中按下指令快捷鍵，或以勾選了「後處理」的快捷鍵結束聽寫時，聽寫會傳送給供應商。",
           "always": "每次聽寫都會傳送給供應商；指令快捷鍵會加入一條指令。"
+        },
+        "serverHints": {
+          "never": "DanyWhere 伺服器不對任何聽寫進行後處理，且指令快捷鍵不佔用。",
+          "withInstructionKey": "在聽寫中按下指令快捷鍵，或以勾選了「後處理」的快捷鍵結束聽寫時，DanyWhere 伺服器會對聽寫進行後處理。",
+          "always": "DanyWhere 伺服器會對每次聽寫進行後處理；指令快捷鍵會加入一條指令。"
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "針對這台電腦和{{languages}}聽寫推薦。"
           }
         },
+        "server": {
+          "connectedTitle": "在 DanyWhere 伺服器上：{{model}}",
+          "connectedBody": "對聽寫進行後處理時，由伺服器用此模型處理，所有設定檔都是如此。",
+          "noProvider": "尚未設定自己的供應商。",
+          "providerStepsIn": "伺服器未進行後處理時，由 {{provider}} 接手。",
+          "providerNotAsked": "只要伺服器在進行後處理，聽寫就不會交給 {{provider}} 進行後處理。"
+        },
         "signIn": {
           "waiting": "正在等待瀏覽器 …",
           "title": "登入 {{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "太長：只儲存並傳送開頭部分。"
       },
       "windowFilter": "視窗：{{window}}（{{count}}）",
+      "appFilter": "應用程式：{{app}}",
+      "appFilterCount": "應用程式：{{app}}（{{count}}）",
       "showAll": "全部顯示",
       "showWindowEntries": "僅顯示此視窗的聽寫",
+      "showAppEntries": "僅顯示此應用程式的聽寫",
       "search": {
         "text": "搜尋歷史紀錄",
         "textTooltip": "在轉錄、後處理後的文字和你的更正中搜尋",
-        "window": "應用程式、視窗標題或檔案",
-        "windowTooltip": "符合應用程式、視窗標題、項目下方顯示的那一行或已轉錄檔案的名稱",
-        "regex": "規則運算式（兩個欄位）",
+        "app": "應用程式",
+        "appTooltip": "符合聽寫該項目時所在的應用程式",
+        "title": "視窗標題或檔案",
+        "titleTooltip": "符合視窗標題或已轉錄檔案的名稱",
+        "regex": "規則運算式（三個欄位）",
         "caseSensitive": "區分大小寫",
         "wholeWord": "僅全字相符",
         "filters": "篩選",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "已轉錄",
           "transcriptionModel": "已用 {{model}} 轉錄",
+          "onServer": "伺服器 {{server}} {{step}}",
+          "onServerUnnamed": "伺服器{{step}}",
+          "hereUnreachable": "這台電腦{{step}}，因為伺服器沒有回應",
+          "hereFailed": "這台電腦{{step}}，因為伺服器無法處理",
+          "hereNotOffered": "這台電腦{{step}}，因為伺服器沒有提供此模型",
+          "hereNotAsked": "這台電腦{{step}}；未詢問伺服器",
+          "viaServer": "經由伺服器 {{server}} {{step}}",
+          "viaServerUnnamed": "經由伺服器{{step}}",
+          "providerUnreachable": "設定檔中設定的供應商{{step}}，因為伺服器沒有回應",
+          "providerFailed": "設定檔中設定的供應商{{step}}，因為伺服器無法處理",
+          "providerNotOffered": "設定檔中設定的供應商{{step}}，因為伺服器沒有提供所選的後處理",
           "ai": "已後處理",
           "aiPrompt": "已用「{{prompt}}」後處理",
           "user": "由你編輯",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "以「{{name}}」({{keys}})結束",
         "noResultBecause": "已要求後處理，但沒有結果：{{reason}}"
       },
+      "context": {
+        "label": "上下文：",
+        "fromWindow_zero": "此視窗的 {{count}} 則先前聽寫",
+        "fromWindow_one": "此視窗的 {{count}} 則先前聽寫",
+        "fromWindow_two": "此視窗的 {{count}} 則先前聽寫",
+        "fromWindow_few": "此視窗的 {{count}} 則先前聽寫",
+        "fromWindow_many": "此視窗的 {{count}} 則先前聽寫",
+        "fromWindow_other": "此視窗的 {{count}} 則先前聽寫",
+        "fromApp_zero": "此 App 的 {{count}} 則先前聽寫",
+        "fromApp_one": "此 App 的 {{count}} 則先前聽寫",
+        "fromApp_two": "此 App 的 {{count}} 則先前聽寫",
+        "fromApp_few": "此 App 的 {{count}} 則先前聽寫",
+        "fromApp_many": "此 App 的 {{count}} 則先前聽寫",
+        "fromApp_other": "此 App 的 {{count}} 則先前聽寫",
+        "since": "（自 {{time}} 起）",
+        "none": "無。",
+        "notAsked": "此次聽寫未開啟「傳送上下文」。",
+        "appExcluded": "此 App 已被排除在上下文之外。",
+        "noApp": "未記錄到最前面的 App。",
+        "noAppLinux": "在 Linux 上，DanyWhere 尚不記錄視窗。",
+        "noTitle": "此視窗沒有自己的標題。",
+        "noneEarlierWindow": "此視窗還沒有過聽寫；它的標題先前沒有出現過。",
+        "noneEarlierApp": "此 App 還沒有過聽寫。",
+        "tooOldWindow": "此視窗的上一則聽寫已過去 {{age}}；時間上限為 {{limit}}。",
+        "tooOldApp": "此 App 的上一則聽寫已過去 {{age}}；時間上限為 {{limit}}。",
+        "rework": "語音指令改寫了選取的文字；這種情況下不會附帶先前聽寫。"
+      },
       "sent": {
         "label": "離開這台電腦的內容",
         "nothing": "已傳送：無。所有內容都留在這台電腦上。",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}}（{{model}}）",
         "toLocalModel": "交給本機模型 {{model}}，留在這台電腦上：{{items}}",
         "toLocalProvider": "交給 {{provider}}，留在這台電腦上：{{items}}",
+        "toServer": "已傳送給 DanyWhere 伺服器 {{server}}：{{items}}",
+        "toServerUnnamed": "已傳送給 DanyWhere 伺服器：{{items}}",
+        "viaServer": "已傳送給 DanyWhere 伺服器 {{server}}，並經由它傳送給 {{provider}}：{{items}}",
+        "viaServerUnnamed": "已傳送給 DanyWhere 伺服器，並經由它傳送給 {{provider}}：{{items}}",
+        "keyToServer": "設定檔的 API 金鑰（用於 {{provider}}）也隨之傳送到了伺服器。",
         "forVersion": "版本 {{number}}：{{sent}}",
         "asContext": "已作為上下文傳送給 {{provider}}（{{times}}）",
         "asContextLocal": "已作為上下文交給 {{provider}}（{{times}}），留在這台電腦上",
         "asContextUnknown": "已作為上下文傳送（{{times}}）",
+        "asContextToServer": "已作為上下文傳送給 DanyWhere 伺服器 {{server}}（{{times}}）",
+        "asContextToServerUnnamed": "已作為上下文傳送給 DanyWhere 伺服器（{{times}}）",
+        "asContextViaServer": "已作為上下文傳送給 DanyWhere 伺服器 {{server}}，並經由它傳送給 {{provider}}（{{times}}）",
+        "asContextViaServerUnnamed": "已作為上下文傳送給 DanyWhere 伺服器，並經由它傳送給 {{provider}}（{{times}}）",
         "asContextAt": "已作為上下文傳送，{{date}}",
         "version": "版本 {{number}}",
         "system": "系統訊息",
         "user": "訊息",
         "whole": "請求",
         "notRecorded": "當時尚未記錄此請求的框架和標籤。已知內容：",
+        "serverFirst": "DanyWhere 伺服器 {{server}} 先收到了相同的內容，但未進行後處理。它收到的內容沒有保留；這是傳送給 {{provider}} 的請求。",
+        "serverFirstUnnamed": "DanyWhere 伺服器先收到了相同的內容，但未進行後處理。它收到的內容沒有保留；這是傳送給 {{provider}} 的請求。",
         "left": "已離開這台電腦",
         "leftTo": "已離開這台電腦：傳送給 {{providers}}",
+        "leftToServer": "已離開這台電腦：傳送給 DanyWhere 伺服器 {{server}}",
+        "leftToServerUnnamed": "已離開這台電腦：傳送給 DanyWhere 伺服器",
         "deleteKeepsText": "已作為之後聽寫的上下文傳送：其文字仍保留在這些聽寫已儲存的請求中。",
         "item": {
           "dictation": "聽寫",
+          "recording": "錄音",
           "spokenInstruction": "語音指令",
           "typedInstruction": "你的指令",
           "selection": "選取的文字",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} 個提示詞",
           "prompts_many": "{{count}} 個提示詞",
           "prompts_other": "{{count}} 個提示詞",
+          "knownTerms_zero": "{{count}} 個已知術語",
+          "knownTerms_one": "{{count}} 個已知術語",
+          "knownTerms_two": "{{count}} 個已知術語",
+          "knownTerms_few": "{{count}} 個已知術語",
+          "knownTerms_many": "{{count}} 個已知術語",
+          "knownTerms_other": "{{count}} 個已知術語",
           "earlierDictations_zero": "{{count}} 則先前聽寫",
           "earlierDictations_one": "{{count}} 則先前聽寫",
           "earlierDictations_two": "{{count}} 則先前聽寫",
           "earlierDictations_few": "{{count}} 則先前聽寫",
           "earlierDictations_many": "{{count}} 則先前聽寫",
           "earlierDictations_other": "{{count}} 則先前聽寫"
+        },
+        "sections": {
+          "opening": "開頭部分",
+          "instructions": "你的指令",
+          "knownTerms": "已知術語",
+          "context": "上下文",
+          "selection": "選取的文字",
+          "spokenInstruction": "語音指令",
+          "dictation": "聽寫",
+          "characters_zero": "{{count}} 個字元",
+          "characters_one": "{{count}} 個字元",
+          "characters_two": "{{count}} 個字元",
+          "characters_few": "{{count}} 個字元",
+          "characters_many": "{{count}} 個字元",
+          "characters_other": "{{count}} 個字元",
+          "oneField": "全部放在一個欄位中，與傳送時完全一致"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere 無法儲存這次聽寫的錄音，因此它在歷史紀錄中的項目沒有錄音，無法播放或重新轉錄。詳細資訊：{{reason}}",
     "serverDidNotTranscribeTitle": "伺服器未轉錄",
     "serverDidNotTranscribe": "DanyWhere 伺服器沒有回應或無法處理，因此改由這台電腦轉錄。",
+    "serverDidNotTranscribeOpen": "開啟伺服器設定",
     "postProcessFailure": {
       "noProvider": "未選擇後處理供應商。",
       "noModel": "未替 {{provider}} 選擇模型。",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "未設定後處理",
       "rateLimited": "{{provider}} 限制了每分鐘可傳送的量，請稍等一下再聽寫。",
       "localModelMissing": "這台電腦上的模型尚未下載；請在後處理中重新設定。",
+      "serverDidNotPostProcess": "DanyWhere 伺服器沒有回應或無法處理。文字已按聽寫原樣插入，沒有任何內容傳送給其他供應商。",
       "actions": {
         "setUp": "設定",
         "topUp": "儲值",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "當包含 ${output} 的提示詞為啟用狀態時，它會單獨執行，設定檔中其他已啟用的提示詞不會被使用。",
     "postProcessEffortRefusedTitle": "思考程度遭拒",
     "postProcessEffortRefused": "{{model}} 拒絕了所選的思考程度，因此文字以模型預設值傳回。請在後處理模型旁邊選擇其他程度或「模型預設」。",
+    "serverDidNotPostProcessTitle": "伺服器未後處理",
+    "serverDidNotPostProcess": "DanyWhere 伺服器沒有回應或無法處理，因此改由設定檔中設定的供應商從這台電腦進行後處理。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
     "transcriptionFailedTitle": "轉錄失敗",
     "transcriptCutShortTitle": "文字可能不完整",

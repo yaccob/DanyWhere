@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Nessun elenco aggiuntivo",
     "profile": "Profilo",
     "defaultSettings": "Impostazioni di base",
-    "profileAutoByApp": "Scegli il profilo in base all'applicazione"
+    "profileAutoByApp": "Scegli il profilo in base all'applicazione",
+    "serverTranscribes": "Il server {{server}} trascrive",
+    "serverDoesNotOffer": "Il server non offre {{model}}: trascrive questo computer",
+    "serverNotConnected": "⚠ Server non collegato: trascrive questo computer"
   },
   "sidebar": {
     "general": "Generale",
@@ -32,6 +35,7 @@
       "application": "Impostazioni dell'applicazione"
     },
     "inUse": "In uso",
+    "server": "Server",
     "updates": "Aggiornamenti",
     "storage": "Archiviazione",
     "profile": "Profilo"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Server DanyWhere",
-        "description": "Un server DanyWhere trascrive al posto di questo computer e mostra le parole mentre detti, con i modelli vocali che offre. Se non risponde, lo fa questo computer come prima, e un avviso lo segnala. Lascia vuoto l'indirizzo per non usare alcun server.",
+        "about": "Un server DanyWhere trascrive al posto di questo computer e mostra le parole mentre detti, con i modelli vocali che offre. Se non risponde, lo fa questo computer come prima, e un avviso lo segnala.",
+        "whereFrom": "Ti servono un indirizzo e una chiave di accesso da qualcuno che gestisce un server DanyWhere.",
+        "use": {
+          "label": "Usa il server",
+          "description": "Se è disattivato, trascrive questo computer. L'indirizzo e la chiave di accesso restano salvati."
+        },
         "address": "Indirizzo",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Chiave di accesso",
+        "showAccessKey": "Mostra la chiave di accesso",
+        "hideAccessKey": "Nascondi la chiave di accesso",
+        "off": "Disattivato. Trascrive questo computer.",
+        "unencrypted": "Questa connessione non è cifrata: l'audio e la chiave di accesso viaggiano in chiaro sulla rete. Usa wss:// o una VPN.",
+        "offersTitle": "Che cosa offre",
+        "notThroughServer": "Gli elenchi di parole e «{{translate}}» non funzionano ancora attraverso il server.",
+        "modelsTitle": "I tuoi modelli vocali",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): trascrive il server.",
+          "noSession": "{{model}} ({{chosenBy}}): trascrive questo computer, perché non c'è connessione con il server.",
+          "notOffered": "{{model}} ({{chosenBy}}): trascrive questo computer, perché il server non offre questo modello.",
+          "notAsked": "{{model}} ({{chosenBy}}): trascrive questo computer, perché è un tuo file di modello, che nessun server conosce.",
+          "profile": "profilo «{{name}}»"
+        },
+        "lastTitle": "Ultima dettatura",
+        "lastNoServer": "Per questa non è stato usato alcun server.",
         "connecting": "Connessione in corso …",
         "connected": "Collegato a {{server}} (versione {{version}}).",
         "offersPreview": "Mostra le parole mentre detti.",
@@ -871,6 +896,30 @@
         "otherVersion": "Il server parla una versione diversa da quella di questo DanyWhere.",
         "invalidAddress": "Questo non è un indirizzo. Ha la forma ws://server:8443 oppure wss://server.",
         "notAServer": "A questo indirizzo risponde qualcosa, ma non è un server DanyWhere."
+      },
+      "serverPostProcessing": {
+        "title": "Post-elaborazione sul server",
+        "description": "Chi post-elabora una dettatura quando si usa un server DanyWhere. Per impostazione predefinita lo fa il provider impostato in ogni profilo, da questo computer.",
+        "who": {
+          "label": "Post-elaborazione a cura di",
+          "off": "Il provider impostato nel profilo, da questo computer",
+          "model": "{{model}} sul server",
+          "modelNotOffered": "{{model}} sul server (al momento non offerto)",
+          "forward": "Il provider impostato nel profilo, tramite il server",
+          "forwardNotOffered": "Il provider impostato nel profilo, tramite il server (al momento non offerto)"
+        },
+        "modelNote": "La dettatura va al server; nessun altro provider la riceve.",
+        "forwardNote": "La dettatura e la chiave API del profilo vanno al server, che interroga il provider.",
+        "fallback": {
+          "label": "Se il server non post-elabora",
+          "keepText": "Inserisci il testo così come è stato dettato",
+          "profileProvider": "Usa il provider impostato nel profilo, con un avviso"
+        },
+        "noServer": "Non è impostato alcun server DanyWhere.",
+        "noSession": "Al momento non c'è alcuna sessione con il server.",
+        "offersModels": "Il server post-elabora con: {{models}}.",
+        "offersForwards": "Il server inoltra a: {{providers}}.",
+        "offersNothing": "Il server non offre alcuna post-elaborazione."
       },
       "startHidden": {
         "label": "Avvia in Background",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "Contesto dalle dettature precedenti",
-        "privacy": "Le dettature precedenti della stessa finestra vanno al fornitore della post-elaborazione insieme a quella attuale, anche quelle mai post-elaborate. La cronologia segna ogni voce uscita in questo modo.",
+        "privacy": "Le dettature precedenti della stessa finestra vanno al fornitore della post-elaborazione insieme a quella attuale, anche quelle mai post-elaborate. Se è scelto «Stessa app», vanno anche dettature delle altre finestre dell'app. La cronologia segna ogni voce uscita in questo modo.",
+        "scope": {
+          "title": "Origine delle dettature precedenti",
+          "description": "Quali dettature precedenti contano come contesto: quelle della stessa finestra, riconosciuta dall'app e dal titolo, o quelle di tutte le finestre della stessa app.",
+          "options": {
+            "window": "Stessa finestra",
+            "app": "Stessa app"
+          },
+          "appHint": "Allora vanno anche dettature di altre finestre di questa app, per esempio di un'altra scheda, chat o documento."
+        },
         "ageLimit": "Età massima",
         "ageLimitDescription": "Solo dettature al massimo di questi minuti più vecchie di quella attuale ({{min}}–{{max}}).",
         "minutes": "min",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "Post-Elaborazione",
         "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "serverDescription": "Quando il server DanyWhere post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "Su richiesta",
@@ -1237,6 +1296,11 @@
           "never": "Nulla va a un provider e le scorciatoie di istruzione non sono occupate.",
           "withInstructionKey": "Una dettatura va al provider quando vi premi una scorciatoia di istruzione o la termini con una scorciatoia che ha «Post-elabora» spuntato.",
           "always": "Ogni dettatura va al provider; una scorciatoia di istruzione aggiunge un'istruzione."
+        },
+        "serverHints": {
+          "never": "Il server DanyWhere non post-elabora alcuna dettatura e le scorciatoie di istruzione non sono occupate.",
+          "withInstructionKey": "Il server DanyWhere post-elabora una dettatura quando vi premi una scorciatoia di istruzione o la termini con una scorciatoia che ha «Post-elabora» spuntato.",
+          "always": "Il server DanyWhere post-elabora ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "Suggerito per questo computer e per dettare in {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Sul server DanyWhere: {{model}}",
+          "connectedBody": "Quando una dettatura viene post-elaborata, lo fa il server con questo modello, in ogni profilo.",
+          "noProvider": "Nessun provider personale è configurato.",
+          "providerStepsIn": "{{provider}} subentra quando il server non post-elabora.",
+          "providerNotAsked": "{{provider}} non viene interpellato per post-elaborare le dettature finché il server post-elabora."
+        },
         "signIn": {
           "waiting": "In attesa del browser …",
           "title": "Accesso a {{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "Troppo lungo: viene conservato e inviato solo l'inizio."
       },
       "windowFilter": "Finestra: {{window}} ({{count}})",
+      "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Mostra tutto",
       "showWindowEntries": "Mostra solo le dettature di questa finestra",
+      "showAppEntries": "Mostra solo le dettature di questa app",
       "search": {
         "text": "Cerca nella cronologia",
         "textTooltip": "Cerca nelle trascrizioni, nei testi post-elaborati e nelle tue correzioni",
-        "window": "App, titolo della finestra o file",
-        "windowTooltip": "Corrisponde all'app, al titolo della finestra, alla riga mostrata sotto un elemento o al nome di un file trascritto",
-        "regex": "Espressioni regolari (entrambi i campi)",
+        "app": "App",
+        "appTooltip": "Corrisponde all'app in cui un elemento è stato dettato",
+        "title": "Titolo della finestra o file",
+        "titleTooltip": "Corrisponde al titolo della finestra o al nome di un file trascritto",
+        "regex": "Espressioni regolari (tutti e tre i campi)",
         "caseSensitive": "Maiuscole/minuscole",
         "wholeWord": "Solo parole intere",
         "filters": "Filtri",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "Trascritto",
           "transcriptionModel": "Trascritto con {{model}}",
+          "onServer": "{{step}} sul server {{server}}",
+          "onServerUnnamed": "{{step}} sul server",
+          "hereUnreachable": "{{step}} su questo computer, perché il server non ha risposto",
+          "hereFailed": "{{step}} su questo computer, perché il server non ci è riuscito",
+          "hereNotOffered": "{{step}} su questo computer, perché il server non offre questo modello",
+          "hereNotAsked": "{{step}} su questo computer; il server non è stato interpellato",
+          "viaServer": "{{step}} tramite il server {{server}}",
+          "viaServerUnnamed": "{{step}} tramite il server",
+          "providerUnreachable": "{{step}} dal provider impostato nel profilo, perché il server non ha risposto",
+          "providerFailed": "{{step}} dal provider impostato nel profilo, perché il server non ci è riuscito",
+          "providerNotOffered": "{{step}} dal provider impostato nel profilo, perché il server non offre la post-elaborazione scelta",
           "ai": "Post-elaborato",
           "aiPrompt": "Post-elaborato con «{{prompt}}»",
           "user": "Modificato da te",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "Terminato con «{{name}}» ({{keys}})",
         "noResultBecause": "Post-elaborazione richiesta, senza risultato: {{reason}}"
       },
+      "context": {
+        "label": "Contesto:",
+        "fromWindow_zero": "{{count}} dettature precedenti da questa finestra",
+        "fromWindow_one": "{{count}} dettatura precedente da questa finestra",
+        "fromWindow_two": "{{count}} dettature precedenti da questa finestra",
+        "fromWindow_few": "{{count}} dettature precedenti da questa finestra",
+        "fromWindow_many": "{{count}} dettature precedenti da questa finestra",
+        "fromWindow_other": "{{count}} dettature precedenti da questa finestra",
+        "fromApp_zero": "{{count}} dettature precedenti da questa app",
+        "fromApp_one": "{{count}} dettatura precedente da questa app",
+        "fromApp_two": "{{count}} dettature precedenti da questa app",
+        "fromApp_few": "{{count}} dettature precedenti da questa app",
+        "fromApp_many": "{{count}} dettature precedenti da questa app",
+        "fromApp_other": "{{count}} dettature precedenti da questa app",
+        "since": "(a partire da: {{time}})",
+        "none": "nessuno.",
+        "notAsked": "«Invia contesto» era disattivato per questa dettatura.",
+        "appExcluded": "Questa app è esclusa dal contesto.",
+        "noApp": "L'app in primo piano non è stata rilevata.",
+        "noAppLinux": "Su Linux DanyWhere non rileva ancora le finestre.",
+        "noTitle": "Questa finestra non aveva un titolo proprio.",
+        "noneEarlierWindow": "Non c'era ancora nessuna dettatura da questa finestra; il suo titolo non era mai comparso prima.",
+        "noneEarlierApp": "Non c'era ancora nessuna dettatura da questa app.",
+        "tooOldWindow": "L'ultima dettatura da questa finestra risaliva a {{age}} prima; l'età massima era di {{limit}}.",
+        "tooOldApp": "L'ultima dettatura da questa app risaliva a {{age}} prima; l'età massima era di {{limit}}.",
+        "rework": "L'istruzione vocale ha rielaborato il testo selezionato; in questo caso non vengono inviate dettature precedenti."
+      },
       "sent": {
         "label": "Cosa ha lasciato questo computer",
         "nothing": "Inviato: niente. Tutto è rimasto su questo computer.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Al modello locale {{model}}, rimasto su questo computer: {{items}}",
         "toLocalProvider": "A {{provider}}, rimasto su questo computer: {{items}}",
+        "toServer": "Inviato al server DanyWhere {{server}}: {{items}}",
+        "toServerUnnamed": "Inviato al server DanyWhere: {{items}}",
+        "viaServer": "Inviato al server DanyWhere {{server}} e, tramite questo, a {{provider}}: {{items}}",
+        "viaServerUnnamed": "Inviato al server DanyWhere e, tramite questo, a {{provider}}: {{items}}",
+        "keyToServer": "Insieme è andata al server anche la chiave API del profilo per {{provider}}.",
         "forVersion": "Versione {{number}}: {{sent}}",
         "asContext": "Inviata come contesto a {{provider}} ({{times}})",
         "asContextLocal": "Data come contesto a {{provider}} ({{times}}), rimasta su questo computer",
         "asContextUnknown": "Inviata come contesto ({{times}})",
+        "asContextToServer": "Inviata come contesto al server DanyWhere {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Inviata come contesto al server DanyWhere ({{times}})",
+        "asContextViaServer": "Inviata come contesto al server DanyWhere {{server}} e, tramite questo, a {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Inviata come contesto al server DanyWhere e, tramite questo, a {{provider}} ({{times}})",
         "asContextAt": "Inviata come contesto, {{date}}",
         "version": "Versione {{number}}",
         "system": "Messaggio di sistema",
         "user": "Messaggio",
         "whole": "Richiesta",
         "notRecorded": "La cornice e i tag di questa richiesta allora non venivano ancora registrati. Si sa:",
+        "serverFirst": "Il server DanyWhere {{server}} ha ricevuto prima gli stessi contenuti e non li ha post-elaborati. Ciò che ha ricevuto non è stato conservato; questa è la richiesta a {{provider}}.",
+        "serverFirstUnnamed": "Il server DanyWhere ha ricevuto prima gli stessi contenuti e non li ha post-elaborati. Ciò che ha ricevuto non è stato conservato; questa è la richiesta a {{provider}}.",
         "left": "Ha lasciato questo computer",
         "leftTo": "Ha lasciato questo computer: verso {{providers}}",
+        "leftToServer": "Ha lasciato questo computer: verso il server DanyWhere {{server}}",
+        "leftToServerUnnamed": "Ha lasciato questo computer: verso il server DanyWhere",
         "deleteKeepsText": "Inviata come contesto di dettature successive: il suo testo resta nelle loro richieste salvate.",
         "item": {
           "dictation": "dettatura",
+          "recording": "registrazione",
           "spokenInstruction": "istruzione vocale",
           "typedInstruction": "la tua istruzione",
           "selection": "testo selezionato",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} prompt",
           "prompts_many": "{{count}} prompt",
           "prompts_other": "{{count}} prompt",
+          "knownTerms_zero": "{{count}} termini noti",
+          "knownTerms_one": "{{count}} termine noto",
+          "knownTerms_two": "{{count}} termini noti",
+          "knownTerms_few": "{{count}} termini noti",
+          "knownTerms_many": "{{count}} termini noti",
+          "knownTerms_other": "{{count}} termini noti",
           "earlierDictations_zero": "{{count}} dettature precedenti",
           "earlierDictations_one": "{{count}} dettatura precedente",
           "earlierDictations_two": "{{count}} dettature precedenti",
           "earlierDictations_few": "{{count}} dettature precedenti",
           "earlierDictations_many": "{{count}} dettature precedenti",
           "earlierDictations_other": "{{count}} dettature precedenti"
+        },
+        "sections": {
+          "opening": "Blocco iniziale",
+          "instructions": "Le tue istruzioni",
+          "knownTerms": "Termini noti",
+          "context": "Contesto",
+          "selection": "Testo selezionato",
+          "spokenInstruction": "Istruzione vocale",
+          "dictation": "Dettatura",
+          "characters_zero": "{{count}} caratteri",
+          "characters_one": "{{count}} carattere",
+          "characters_two": "{{count}} caratteri",
+          "characters_few": "{{count}} caratteri",
+          "characters_many": "{{count}} caratteri",
+          "characters_other": "{{count}} caratteri",
+          "oneField": "Tutto in un unico campo, esattamente come inviato"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere non è riuscito a salvare la registrazione di questa dettatura, quindi la sua voce nella cronologia non ne ha una e non si può riprodurre né trascrivere di nuovo. Dettagli: {{reason}}",
     "serverDidNotTranscribeTitle": "Il server non ha trascritto",
     "serverDidNotTranscribe": "Il server DanyWhere non ha risposto o non ci è riuscito, quindi ha trascritto questo computer.",
+    "serverDidNotTranscribeOpen": "Apri le impostazioni del server",
     "postProcessFailure": {
       "noProvider": "Nessun provider è selezionato per la post-elaborazione.",
       "noModel": "Nessun modello è selezionato per {{provider}}.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "Post-elaborazione non configurata",
       "rateLimited": "{{provider}} limita quanto si può inviare al minuto; aspetta un momento e detta di nuovo.",
       "localModelMissing": "Il modello su questo computer non è scaricato; configuralo di nuovo in Post-Elaborazione.",
+      "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito. Il testo è stato inserito così come è stato dettato e nulla è andato a un altro provider.",
       "actions": {
         "setUp": "Configura",
         "topUp": "Ricarica",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "Finché è attivo un prompt con ${output}, viene eseguito da solo e gli altri prompt attivi del profilo restano esclusi.",
     "postProcessEffortRefusedTitle": "Sforzo rifiutato",
     "postProcessEffortRefused": "{{model}} ha rifiutato lo sforzo scelto, quindi il testo è arrivato con l'impostazione predefinita del modello. Scegli un altro sforzo, o «Predefinito del modello», accanto al modello di post-elaborazione.",
+    "serverDidNotPostProcessTitle": "Il server non ha post-elaborato",
+    "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider impostato nel profilo da questo computer.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita",
     "transcriptCutShortTitle": "Testo forse incompleto",

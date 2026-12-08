@@ -55,7 +55,9 @@ static MIGRATIONS: &[M] = &[
 /// `selected_text_sent` the text selected when it was dictated, when it went
 /// along, and when it left the computer (`selection_history`);
 /// `dictation_profile` to `delivered` what a dictation's entry keeps of its
-/// making and delivery (`dictation_record_history`).
+/// making and delivery (`dictation_record_history`); `context_outcome` what
+/// became of its context when it was last post-processed
+/// (`history_context::OUTCOME_COLUMN`).
 const ADDED_COLUMNS: &[&str] = &[
     "source_name",
     "language",
@@ -80,6 +82,7 @@ const ADDED_COLUMNS: &[&str] = &[
     "dictation_end",
     "post_process_failure",
     "delivered",
+    "context_outcome",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -89,7 +92,7 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     post_processed_from_correction, window_app_id, window_app_name, window_title, \
     context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
-    dictation_profile, dictation_end, post_process_failure, delivered";
+    dictation_profile, dictation_end, post_process_failure, delivered, context_outcome";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -602,6 +605,9 @@ impl HistoryManager {
             made_with.model.as_deref(),
         );
         danywhere_core::history_versions::name_the_prompt(&mut versions, prompt_name.as_deref());
+        // DanyWhere: what a DanyWhere server had to do with the
+        // transcription, where one was set.
+        danywhere_core::history_versions::note_the_server(&mut versions, made_with.server.as_ref());
         // DanyWhere: and what else made it (user, 2026-11-29).
         danywhere_core::history_versions::describe_ai_steps(&mut versions, &details);
         // DanyWhere: its ✨ step ran with the instruction; one heard as
@@ -868,7 +874,24 @@ impl HistoryManager {
         if updated == 0 {
             return Err(anyhow!("History entry {} not found", id));
         }
-        Self::entry_with_conn(conn, id)
+        let mut entry = Self::entry_with_conn(conn, id)?;
+        // DanyWhere: what a DanyWhere server had to do with the new
+        // transcription. The columns the stack is derived from don't hold
+        // it, so the stack is stored with it (`history_versions`).
+        if made_with.server.is_some() {
+            danywhere_core::history_versions::note_the_server(
+                &mut entry.versions,
+                made_with.server.as_ref(),
+            );
+            conn.execute(
+                "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
+                params![
+                    danywhere_core::history_versions::stored_json(&entry.versions)?,
+                    id
+                ],
+            )?;
+        }
+        Ok(entry)
     }
 
     // DanyWhere: pub for `history_versions`.
@@ -1391,7 +1414,8 @@ mod tests {
                 dictation_profile TEXT,
                 dictation_end TEXT,
                 post_process_failure TEXT,
-                delivered TEXT
+                delivered TEXT,
+                context_outcome TEXT
             );",
         )
         .expect("create transcription_history table");
@@ -2038,6 +2062,7 @@ mod tests {
             TranscribedWith {
                 language: None,
                 model: Some("turbo".into()),
+                server: None,
             },
             true,
         )
@@ -2128,6 +2153,7 @@ mod tests {
                     TranscribedWith {
                         language: None,
                         model: Some("test-model".into()),
+                        server: None,
                     },
                 )
                 .expect("save entry")
@@ -2373,6 +2399,49 @@ mod tests {
         assert!(stored_earlier.window_context.sent_as_context_at.is_some());
     }
 
+    // DanyWhere: what became of an entry's context (`history_context`).
+    #[test]
+    fn recording_what_became_of_the_context_announces_the_entry_when_it_changed() {
+        use danywhere_core::dictation_context::EntryContextOutcome;
+        let open = open_history(RecordingStorageLimit::Unlimited);
+        open.recording("a.opus", 1_000);
+        let saved = open.save("a.opus", "first");
+        open.take_announced();
+
+        let outcome = EntryContextOutcome::NoTitle;
+        open.history
+            .record_context_outcome(saved.id, Some(&outcome))
+            .expect("record the outcome");
+        let announced = open.take_announced();
+        assert_eq!(
+            announced.iter().map(about).collect::<Vec<_>>(),
+            vec![("updated", saved.id)]
+        );
+        let HistoryChange::Updated { entry } = &announced[0] else {
+            unreachable!()
+        };
+        assert_eq!(entry.window_context.context_outcome, Some(outcome.clone()));
+        let stored = open.entry(saved.id).unwrap();
+        assert_eq!(stored.window_context.context_outcome, Some(outcome.clone()));
+
+        // The same again changes nothing, so there is nothing to tell.
+        open.history
+            .record_context_outcome(saved.id, Some(&outcome))
+            .expect("record it again");
+        assert!(open.take_announced().is_empty());
+        // Clearing it is a change, once.
+        open.history
+            .record_context_outcome(saved.id, None)
+            .expect("clear it");
+        assert_eq!(open.announced_about(), vec![("updated", saved.id)]);
+        open.history
+            .record_context_outcome(saved.id, None)
+            .expect("clear it again");
+        assert!(open.take_announced().is_empty());
+        let stored = open.entry(saved.id).unwrap();
+        assert_eq!(stored.window_context.context_outcome, None);
+    }
+
     #[test]
     fn starring_an_entry_announces_it() {
         let open = open_history(RecordingStorageLimit::Unlimited);
@@ -2423,6 +2492,7 @@ mod tests {
                 TranscribedWith {
                     language: None,
                     model: Some("other-model".into()),
+                    server: None,
                 },
                 false,
             )
@@ -2438,6 +2508,91 @@ mod tests {
         };
         assert_eq!(updated.transcription_text, "new words");
         assert_eq!(updated.transcription_model.as_deref(), Some("other-model"));
+    }
+
+    // ---- A DanyWhere server's part in a transcription (DanyWhere) ----------
+
+    /// What a transcription says that the server of these tests wrote.
+    fn the_server_ran() -> danywhere_core::history_versions::StepServer {
+        danywhere_core::history_versions::StepServer::ran(Some("trooper-frankfurt".into()))
+    }
+
+    /// What ran `model`, with what `server` had to do with it.
+    fn made_with(
+        model: &str,
+        server: Option<danywhere_core::history_versions::StepServer>,
+    ) -> TranscribedWith {
+        TranscribedWith {
+            language: None,
+            model: Some(model.into()),
+            server,
+        }
+    }
+
+    #[test]
+    fn a_dictation_keeps_what_the_server_had_to_do_with_its_transcription() {
+        let open = open_history(RecordingStorageLimit::Unlimited);
+        open.recording("a.opus", 1_000);
+        let entry = open
+            .history
+            .save_entry(
+                "a.opus".into(),
+                "raw words".into(),
+                false,
+                None,
+                made_with("test-model", Some(the_server_ran())),
+            )
+            .expect("save entry");
+        assert_eq!(entry.versions[0].steps[0].server, Some(the_server_ran()));
+        // As the database gives it back.
+        let read = open.entry(entry.id).expect("the entry");
+        assert_eq!(read.versions, entry.versions);
+
+        // One made without a server set says nothing of one.
+        open.recording("b.opus", 1_000);
+        let plain = open.save("b.opus", "other words");
+        assert_eq!(plain.versions[0].steps[0].server, None);
+    }
+
+    #[test]
+    fn a_transcription_that_replaces_the_entrys_keeps_what_the_server_had_to_do_with_it() {
+        let open = open_history(RecordingStorageLimit::Unlimited);
+        open.recording("a.opus", 1_000);
+        let entry = open.save("a.opus", "old words");
+
+        let updated = open
+            .history
+            .update_transcription(
+                entry.id,
+                "new words".into(),
+                Some("New words.".into()),
+                None,
+                made_with("other-model", Some(the_server_ran())),
+                true,
+            )
+            .expect("update transcription");
+        assert_eq!(updated.versions.len(), 2);
+        assert_eq!(updated.versions[0].text, "new words");
+        assert_eq!(updated.versions[0].steps[0].server, Some(the_server_ran()));
+        assert_eq!(updated.versions[1].steps[0].server, None);
+        let read = open.entry(entry.id).expect("the entry");
+        assert_eq!(read.versions, updated.versions);
+
+        // Replaced once more by this computer without a server set: nothing
+        // of the older transcription's server is left.
+        let again = open
+            .history
+            .update_transcription(
+                entry.id,
+                "newer words".into(),
+                None,
+                None,
+                made_with("other-model", None),
+                false,
+            )
+            .expect("update transcription");
+        assert_eq!(again.versions.len(), 1);
+        assert_eq!(again.versions[0].steps[0].server, None);
     }
 
     // ---- The spoken instruction (DanyWhere, F6 ii) -------------------------
@@ -2492,6 +2647,36 @@ mod tests {
         assert_eq!(entry.versions.len(), 2);
         assert_eq!(entry.spoken_instruction, None);
         assert_eq!(entry.spoken_instruction_file, None);
+    }
+
+    // DanyWhere: the column with what became of an entry's context
+    // (`history_context::OUTCOME_COLUMN`) came after every other one.
+    #[test]
+    fn an_old_database_gets_the_context_outcome_column_and_keeps_its_entries() {
+        let outcome = crate::history_context::OUTCOME_COLUMN;
+        let mut conn = Connection::open_in_memory().expect("open in-memory db");
+        Migrations::new(MIGRATIONS.to_vec())
+            .to_latest(&mut conn)
+            .expect("old migrations");
+        for column in ADDED_COLUMNS.iter().filter(|column| **column != outcome) {
+            conn.execute(
+                &format!("ALTER TABLE transcription_history ADD COLUMN {column} TEXT"),
+                [],
+            )
+            .expect("old column");
+        }
+        insert_entry(&conn, 100, "old words", Some("Old words."));
+        assert!(!HistoryManager::has_column(&conn, outcome).expect("read table info"));
+
+        HistoryManager::apply_migrations(&mut conn).expect("migrate");
+
+        assert!(HistoryManager::has_column(&conn, outcome).expect("read table info"));
+        assert_eq!(user_version(&conn), MIGRATIONS.len() as i32);
+        let entry = entry_by_id(&conn, 1).expect("entry kept");
+        assert_eq!(entry.transcription_text, "old words");
+        assert_eq!(entry.post_processed_text.as_deref(), Some("Old words."));
+        assert_eq!(entry.window_context.context_outcome, None);
+        assert_eq!(entry.window_context, Default::default());
     }
 
     #[test]
@@ -2627,6 +2812,7 @@ mod tests {
                 user: "Bereinige das Diktat.\n\n<transcript>\nrohe Worte\n</transcript>".into(),
                 context_entry_ids: vec![5],
             }),
+            server: None,
         };
 
         let saved = open
@@ -2645,6 +2831,7 @@ mod tests {
                 TranscribedWith {
                     language: None,
                     model: Some("parakeet-tdt-0.6b-v3".into()),
+                    server: None,
                 },
                 Some(instruction("auf Englisch", 4_000)),
             )

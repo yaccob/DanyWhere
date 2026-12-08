@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Tanpa Daftar Tambahan",
     "profile": "Profil",
     "defaultSettings": "Pengaturan dasar",
-    "profileAutoByApp": "Pilih profil menurut aplikasi"
+    "profileAutoByApp": "Pilih profil menurut aplikasi",
+    "serverTranscribes": "Server {{server}} Mentranskripsi",
+    "serverDoesNotOffer": "Server Tidak Menawarkan {{model}}: Komputer Ini Mentranskripsi",
+    "serverNotConnected": "⚠ Server Tidak Terhubung: Komputer Ini Mentranskripsi"
   },
   "sidebar": {
     "general": "Umum",
@@ -32,6 +35,7 @@
       "application": "Pengaturan Aplikasi"
     },
     "inUse": "Sedang Digunakan",
+    "server": "Server",
     "updates": "Pembaruan",
     "storage": "Penyimpanan",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Server DanyWhere",
-        "description": "Sebuah server DanyWhere mentranskripsi sebagai pengganti komputer ini dan menampilkan kata-kata saat Anda mendikte, dengan model ucapan yang ditawarkannya. Jika server tidak menjawab, komputer ini melakukannya seperti sebelumnya, dan sebuah pemberitahuan mengabarkannya. Kosongkan alamat agar tidak memakai server.",
+        "about": "Sebuah server DanyWhere mentranskripsi sebagai pengganti komputer ini dan menampilkan kata-kata saat Anda mendikte, dengan model ucapan yang ditawarkannya. Jika server tidak menjawab, komputer ini melakukannya seperti sebelumnya, dan sebuah pemberitahuan mengabarkannya.",
+        "whereFrom": "Anda memerlukan alamat dan kunci akses dari seseorang yang menjalankan server DanyWhere.",
+        "use": {
+          "label": "Gunakan Server",
+          "description": "Jika nonaktif, komputer ini yang mentranskripsi. Alamat dan kunci akses tetap tersimpan."
+        },
         "address": "Alamat",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Kunci Akses",
+        "showAccessKey": "Tampilkan Kunci Akses",
+        "hideAccessKey": "Sembunyikan Kunci Akses",
+        "off": "Nonaktif. Komputer ini yang mentranskripsi.",
+        "unencrypted": "Koneksi ini tidak dienkripsi: audio dan kunci akses melintasi jaringan tanpa perlindungan. Gunakan wss:// atau VPN.",
+        "offersTitle": "Yang Ditawarkan Server",
+        "notThroughServer": "Daftar kata dan “{{translate}}” belum berfungsi melalui server.",
+        "modelsTitle": "Model Ucapan Anda",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): server yang mentranskripsi.",
+          "noSession": "{{model}} ({{chosenBy}}): komputer ini yang mentranskripsi, karena tidak ada koneksi ke server.",
+          "notOffered": "{{model}} ({{chosenBy}}): komputer ini yang mentranskripsi, karena server tidak menawarkan model ini.",
+          "notAsked": "{{model}} ({{chosenBy}}): komputer ini yang mentranskripsi, karena ini file model milik Anda sendiri, yang tidak dikenal server mana pun.",
+          "profile": "profil “{{name}}”"
+        },
+        "lastTitle": "Dikte Terakhir",
+        "lastNoServer": "Tidak ada server yang digunakan untuk dikte ini.",
         "connecting": "Menghubungkan …",
         "connected": "Terhubung ke {{server}} (versi {{version}}).",
         "offersPreview": "Server menampilkan kata-kata saat Anda mendikte.",
@@ -871,6 +896,30 @@
         "otherVersion": "Server memakai versi yang berbeda dari DanyWhere ini.",
         "invalidAddress": "Ini bukan alamat. Bentuknya seperti ws://server:8443 atau wss://server.",
         "notAServer": "Ada yang menjawab di alamat ini, tetapi bukan server DanyWhere."
+      },
+      "serverPostProcessing": {
+        "title": "Pascaproses di Server",
+        "description": "Siapa yang melakukan pascaproses dikte saat sebuah server DanyWhere digunakan. Secara bawaan, penyedia yang diatur di tiap profil yang melakukannya, dari komputer ini.",
+        "who": {
+          "label": "Pascaproses oleh",
+          "off": "Penyedia yang diatur di profil, dari komputer ini",
+          "model": "{{model}} di server",
+          "modelNotOffered": "{{model}} di server (saat ini tidak ditawarkan)",
+          "forward": "Penyedia yang diatur di profil, melalui server",
+          "forwardNotOffered": "Penyedia yang diatur di profil, melalui server (saat ini tidak ditawarkan)"
+        },
+        "modelNote": "Dikte dikirim ke server; tidak ada penyedia lain yang menerimanya.",
+        "forwardNote": "Dikte dan kunci API profil dikirim ke server, yang lalu menanyakan penyedia.",
+        "fallback": {
+          "label": "Jika server tidak melakukan pascaproses",
+          "keepText": "Sisipkan teks seperti yang didiktekan",
+          "profileProvider": "Gunakan penyedia yang diatur di profil, disertai peringatan"
+        },
+        "noServer": "Tidak ada server DanyWhere yang diatur.",
+        "noSession": "Saat ini tidak ada sesi dengan server.",
+        "offersModels": "Server melakukan pascaproses dengan: {{models}}.",
+        "offersForwards": "Server meneruskan ke: {{providers}}.",
+        "offersNothing": "Server tidak menawarkan pascaproses."
       },
       "startHidden": {
         "label": "Mulai dalam Keadaan Tersembunyi",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "Konteks dari dikte sebelumnya",
-        "privacy": "Dikte sebelumnya dari jendela yang sama dikirim ke penyedia pascaproses bersama dikte saat ini, termasuk yang belum pernah dipascaproses. Riwayat menandai setiap entri yang terkirim dengan cara ini.",
+        "privacy": "Dikte sebelumnya dari jendela yang sama dikirim ke penyedia pascaproses bersama dikte saat ini, termasuk yang belum pernah dipascaproses. Jika “aplikasi yang sama” dipilih, dikte dari jendela lain aplikasi itu juga dikirim. Riwayat menandai setiap entri yang terkirim dengan cara ini.",
+        "scope": {
+          "title": "Dikte sebelumnya dari",
+          "description": "Dikte sebelumnya mana yang dihitung sebagai konteks: yang dari jendela yang sama, dikenali dari aplikasi dan judul jendelanya, atau yang dari semua jendela aplikasi yang sama.",
+          "options": {
+            "window": "jendela yang sama",
+            "app": "aplikasi yang sama"
+          },
+          "appHint": "Maka dikte dari jendela lain aplikasi ini juga ikut terkirim, misalnya dari tab, obrolan, atau dokumen lain."
+        },
         "ageLimit": "Batas usia",
         "ageLimitDescription": "Hanya dikte yang paling lama sekian menit lebih tua dari dikte saat ini ({{min}}–{{max}}).",
         "minutes": "mnt",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "Pascaproses",
         "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
+        "serverDescription": "Kapan server DanyWhere melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
         "options": {
           "never": "Tidak pernah",
           "withInstructionKey": "Sesuai permintaan",
@@ -1237,6 +1296,11 @@
           "never": "Tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai.",
           "withInstructionKey": "Dikte dikirim ke penyedia jika Anda menekan pintasan instruksi di dalamnya, atau mengakhirinya dengan pintasan yang mencentang \"Pascaproses\".",
           "always": "Setiap dikte dikirim ke penyedia; pintasan instruksi menambahkan instruksi."
+        },
+        "serverHints": {
+          "never": "Server DanyWhere tidak melakukan pascaproses pada dikte mana pun, dan pintasan instruksi tidak dipakai.",
+          "withInstructionKey": "Server DanyWhere melakukan pascaproses pada dikte jika Anda menekan pintasan instruksi di dalamnya, atau mengakhirinya dengan pintasan yang mencentang \"Pascaproses\".",
+          "always": "Server DanyWhere melakukan pascaproses pada setiap dikte; pintasan instruksi menambahkan instruksi."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "Disarankan untuk komputer ini dan dikte dalam bahasa {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Di server DanyWhere: {{model}}",
+          "connectedBody": "Jika pascaproses dilakukan pada dikte, server yang melakukannya dengan model ini, di setiap profil.",
+          "noProvider": "Belum ada penyedia sendiri yang disiapkan.",
+          "providerStepsIn": "{{provider}} mengambil alih jika server tidak melakukan pascaproses.",
+          "providerNotAsked": "{{provider}} tidak dipakai untuk pascaproses dikte selama server melakukan pascaproses."
+        },
         "signIn": {
           "waiting": "Menunggu browser …",
           "title": "Masuk ke {{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "Terlalu panjang: hanya bagian awalnya yang disimpan dan dikirim."
       },
       "windowFilter": "Jendela: {{window}} ({{count}})",
+      "appFilter": "Aplikasi: {{app}}",
+      "appFilterCount": "Aplikasi: {{app}} ({{count}})",
       "showAll": "Tampilkan semua",
       "showWindowEntries": "Tampilkan hanya dikte dari jendela ini",
+      "showAppEntries": "Tampilkan hanya dikte dari aplikasi ini",
       "search": {
         "text": "Cari di Riwayat",
         "textTooltip": "Mencari di transkripsi, teks hasil pascaproses, dan koreksi Anda",
-        "window": "Aplikasi, judul jendela, atau file",
-        "windowTooltip": "Cocok dengan aplikasi, judul jendela, baris yang ditampilkan di bawah entri, atau nama file yang ditranskripsikan",
-        "regex": "Ekspresi reguler (kedua kolom)",
+        "app": "Aplikasi",
+        "appTooltip": "Cocok dengan aplikasi tempat entri didiktekan",
+        "title": "Judul jendela atau file",
+        "titleTooltip": "Cocok dengan judul jendela atau nama file yang ditranskripsikan",
+        "regex": "Ekspresi reguler (ketiga kolom)",
         "caseSensitive": "Cocokkan huruf besar/kecil",
         "wholeWord": "Hanya kata utuh",
         "filters": "Filter",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "Ditranskripsikan",
           "transcriptionModel": "Ditranskripsikan dengan {{model}}",
+          "onServer": "{{step}} di server {{server}}",
+          "onServerUnnamed": "{{step}} di server",
+          "hereUnreachable": "{{step}} di komputer ini, karena server tidak menjawab",
+          "hereFailed": "{{step}} di komputer ini, karena server tidak dapat melakukannya",
+          "hereNotOffered": "{{step}} di komputer ini, karena server tidak menawarkan model ini",
+          "hereNotAsked": "{{step}} di komputer ini; server tidak diminta",
+          "viaServer": "{{step}} melalui server {{server}}",
+          "viaServerUnnamed": "{{step}} melalui server",
+          "providerUnreachable": "{{step}} oleh penyedia yang diatur di profil, karena server tidak menjawab",
+          "providerFailed": "{{step}} oleh penyedia yang diatur di profil, karena server tidak dapat melakukannya",
+          "providerNotOffered": "{{step}} oleh penyedia yang diatur di profil, karena server tidak menawarkan pascaproses yang dipilih",
           "ai": "Dipascaproses",
           "aiPrompt": "Dipascaproses dengan “{{prompt}}”",
           "user": "Diedit oleh Anda",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "Diakhiri dengan “{{name}}” ({{keys}})",
         "noResultBecause": "Pascaproses diminta, tanpa hasil: {{reason}}"
       },
+      "context": {
+        "label": "Konteks:",
+        "fromWindow_zero": "{{count}} dikte sebelumnya dari jendela ini",
+        "fromWindow_one": "{{count}} dikte sebelumnya dari jendela ini",
+        "fromWindow_two": "{{count}} dikte sebelumnya dari jendela ini",
+        "fromWindow_few": "{{count}} dikte sebelumnya dari jendela ini",
+        "fromWindow_many": "{{count}} dikte sebelumnya dari jendela ini",
+        "fromWindow_other": "{{count}} dikte sebelumnya dari jendela ini",
+        "fromApp_zero": "{{count}} dikte sebelumnya dari aplikasi ini",
+        "fromApp_one": "{{count}} dikte sebelumnya dari aplikasi ini",
+        "fromApp_two": "{{count}} dikte sebelumnya dari aplikasi ini",
+        "fromApp_few": "{{count}} dikte sebelumnya dari aplikasi ini",
+        "fromApp_many": "{{count}} dikte sebelumnya dari aplikasi ini",
+        "fromApp_other": "{{count}} dikte sebelumnya dari aplikasi ini",
+        "since": "(sejak {{time}})",
+        "none": "tidak ada.",
+        "notAsked": "“Kirim Konteks” nonaktif untuk dikte ini.",
+        "appExcluded": "Aplikasi ini dikecualikan dari konteks.",
+        "noApp": "Aplikasi di depan tidak dicatat.",
+        "noAppLinux": "Di Linux, DanyWhere belum mencatat jendela.",
+        "noTitle": "Jendela ini tidak punya judul sendiri.",
+        "noneEarlierWindow": "Belum ada dikte dari jendela ini; judulnya belum pernah muncul.",
+        "noneEarlierApp": "Belum ada dikte dari aplikasi ini.",
+        "tooOldWindow": "Dikte terakhir dari jendela ini berusia {{age}}; batas usianya {{limit}}.",
+        "tooOldApp": "Dikte terakhir dari aplikasi ini berusia {{age}}; batas usianya {{limit}}.",
+        "rework": "Instruksi lisan mengolah ulang teks terpilih; dalam hal itu dikte sebelumnya tidak ikut dikirim."
+      },
       "sent": {
         "label": "Yang keluar dari komputer ini",
         "nothing": "Dikirim: tidak ada. Semuanya tetap di komputer ini.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Ke model lokal {{model}}, tetap di komputer ini: {{items}}",
         "toLocalProvider": "Ke {{provider}}, tetap di komputer ini: {{items}}",
+        "toServer": "Dikirim ke server DanyWhere {{server}}: {{items}}",
+        "toServerUnnamed": "Dikirim ke server DanyWhere: {{items}}",
+        "viaServer": "Dikirim ke server DanyWhere {{server}} dan melaluinya ke {{provider}}: {{items}}",
+        "viaServerUnnamed": "Dikirim ke server DanyWhere dan melaluinya ke {{provider}}: {{items}}",
+        "keyToServer": "Kunci API profil untuk {{provider}} ikut dikirim ke server.",
         "forVersion": "Versi {{number}}: {{sent}}",
         "asContext": "Terkirim sebagai konteks ke {{provider}} ({{times}})",
         "asContextLocal": "Diberikan sebagai konteks ke {{provider}} ({{times}}), tetap di komputer ini",
         "asContextUnknown": "Terkirim sebagai konteks ({{times}})",
+        "asContextToServer": "Terkirim sebagai konteks ke server DanyWhere {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Terkirim sebagai konteks ke server DanyWhere ({{times}})",
+        "asContextViaServer": "Terkirim sebagai konteks ke server DanyWhere {{server}} dan melaluinya ke {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Terkirim sebagai konteks ke server DanyWhere dan melaluinya ke {{provider}} ({{times}})",
         "asContextAt": "Terkirim sebagai konteks, {{date}}",
         "version": "Versi {{number}}",
         "system": "Pesan sistem",
         "user": "Pesan",
         "whole": "Permintaan",
         "notRecorded": "Kerangka dan tag permintaan ini saat itu belum dicatat. Yang diketahui:",
+        "serverFirst": "Server DanyWhere {{server}} lebih dulu menerima isi yang sama dan tidak melakukan pascaproses. Yang diterimanya tidak disimpan; ini adalah permintaan ke {{provider}}.",
+        "serverFirstUnnamed": "Server DanyWhere lebih dulu menerima isi yang sama dan tidak melakukan pascaproses. Yang diterimanya tidak disimpan; ini adalah permintaan ke {{provider}}.",
         "left": "Keluar dari komputer ini",
         "leftTo": "Keluar dari komputer ini: ke {{providers}}",
+        "leftToServer": "Keluar dari komputer ini: ke server DanyWhere {{server}}",
+        "leftToServerUnnamed": "Keluar dari komputer ini: ke server DanyWhere",
         "deleteKeepsText": "Terkirim sebagai konteks dikte berikutnya: teksnya tetap ada di permintaan tersimpan dikte tersebut.",
         "item": {
           "dictation": "dikte",
+          "recording": "rekaman",
           "spokenInstruction": "instruksi lisan",
           "typedInstruction": "instruksi Anda",
           "selection": "teks terpilih",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} prompt",
           "prompts_many": "{{count}} prompt",
           "prompts_other": "{{count}} prompt",
+          "knownTerms_zero": "{{count}} istilah yang dikenal",
+          "knownTerms_one": "{{count}} istilah yang dikenal",
+          "knownTerms_two": "{{count}} istilah yang dikenal",
+          "knownTerms_few": "{{count}} istilah yang dikenal",
+          "knownTerms_many": "{{count}} istilah yang dikenal",
+          "knownTerms_other": "{{count}} istilah yang dikenal",
           "earlierDictations_zero": "{{count}} dikte sebelumnya",
           "earlierDictations_one": "{{count}} dikte sebelumnya",
           "earlierDictations_two": "{{count}} dikte sebelumnya",
           "earlierDictations_few": "{{count}} dikte sebelumnya",
           "earlierDictations_many": "{{count}} dikte sebelumnya",
           "earlierDictations_other": "{{count}} dikte sebelumnya"
+        },
+        "sections": {
+          "opening": "Blok pembuka",
+          "instructions": "Instruksi Anda",
+          "knownTerms": "Istilah yang dikenal",
+          "context": "Konteks",
+          "selection": "Teks terpilih",
+          "spokenInstruction": "Instruksi lisan",
+          "dictation": "Dikte",
+          "characters_zero": "{{count}} karakter",
+          "characters_one": "{{count}} karakter",
+          "characters_two": "{{count}} karakter",
+          "characters_few": "{{count}} karakter",
+          "characters_many": "{{count}} karakter",
+          "characters_other": "{{count}} karakter",
+          "oneField": "Semua dalam satu bidang, persis seperti yang dikirim"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere tidak dapat menyimpan rekaman dikte ini, jadi entrinya di riwayat tidak punya rekaman dan tidak dapat diputar atau ditranskripsi ulang. Detail: {{reason}}",
     "serverDidNotTranscribeTitle": "Server Tidak Mentranskripsi",
     "serverDidNotTranscribe": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya, jadi komputer ini yang mentranskripsi.",
+    "serverDidNotTranscribeOpen": "Buka Pengaturan Server",
     "postProcessFailure": {
       "noProvider": "Tidak ada penyedia yang dipilih untuk pascaproses.",
       "noModel": "Tidak ada model yang dipilih untuk {{provider}}.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "Pascaproses Belum Disiapkan",
       "rateLimited": "{{provider}} membatasi jumlah yang boleh dikirim per menit; tunggu sebentar lalu dikte lagi.",
       "localModelMissing": "Model di komputer ini belum diunduh; siapkan lagi di Pascaproses.",
+      "serverDidNotPostProcess": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya. Teks disisipkan seperti yang didiktekan, dan tidak ada yang dikirim ke penyedia lain.",
       "actions": {
         "setUp": "Siapkan",
         "topUp": "Isi ulang",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "Selama prompt dengan ${output} aktif, ia berjalan sendiri, dan prompt aktif lainnya di profil tidak diikutkan.",
     "postProcessEffortRefusedTitle": "Upaya Ditolak",
     "postProcessEffortRefused": "{{model}} menolak upaya yang dipilih, jadi teks datang dengan bawaan model. Pilih upaya lain, atau “Bawaan model”, di samping model pascaproses.",
+    "serverDidNotPostProcessTitle": "Tanpa Pascaproses dari Server",
+    "serverDidNotPostProcess": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya, jadi penyedia yang diatur di profil yang melakukan pascaproses dari komputer ini.",
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",
     "transcriptionFailedTitle": "Transkripsi Gagal",
     "transcriptCutShortTitle": "Teks mungkin tidak lengkap",

@@ -1076,8 +1076,8 @@ async getRecognitionState() : Promise<RecognitionState> {
 },
 /**
  * DanyWhere: the address of the DanyWhere server the app holds a session
- * with (`danywhere_core::speech_server`), the application's, on the Debug
- * page; empty, as it comes: none, and nothing changes. The link dials the
+ * with (`danywhere_core::speech_server`), the application's, on the page
+ * Server; empty, as it comes: none, and nothing changes. The link dials the
  * new address at once, and the model in use is loaded again at its next
  * use, by whoever holds it then.
  */
@@ -1102,11 +1102,62 @@ async changeServerAccessKeySetting(key: string) : Promise<Result<null, string>> 
 }
 },
 /**
- * DanyWhere: what the row of those settings says: where the link to the
- * server stands and what the server offers.
+ * DanyWhere: whether the app uses the server its settings name
+ * (`server_enabled`, the switch "Use Server" of the page Server). Off, the
+ * link has no server to dial although the address and the access key stay
+ * stored, and this computer transcribes; the model in use is loaded again
+ * at its next use, by whoever holds it then.
+ */
+async changeServerEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_enabled_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: the speech models the defaults and the profiles chose, each
+ * with who transcribes with it now (`danywhere_core::speech_server`), for
+ * the page Server. Empty while no server is in use.
+ */
+async getServerModels() : Promise<ServerModel[]> {
+    return await TAURI_INVOKE("get_server_models");
+},
+/**
+ * DanyWhere: what the page Server says of the link: where it stands and
+ * what the server offers.
  */
 async getServerState() : Promise<ServerState> {
     return await TAURI_INVOKE("get_server_state");
+},
+/**
+ * DanyWhere: who post-processes while a DanyWhere server is set
+ * (`danywhere_core::post_process_place`), the application's: each
+ * profile's provider from this computer, as it comes; a model of the
+ * server's own, for every profile; or each profile's provider, asked by
+ * the server with the profile's key. It applies to the next dictation.
+ */
+async changeServerPostProcessingSetting(value: ServerPostProcessing) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_post_processing_setting", { value }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: what follows a server that was to post-process a dictation
+ * and didn't, the application's: the text as it was dictated, as it comes,
+ * or the profile's provider from this computer, with a warning.
+ */
+async changeServerPostProcessingFallbackSetting(value: ServerFallback) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_post_processing_fallback_setting", { value }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 async changeVadBackendSetting(backend: VadBackend) : Promise<Result<null, string>> {
     try {
@@ -1927,6 +1978,18 @@ async getHistoryEntriesInWindow(appId: string, title: string) : Promise<Result<H
 }
 },
 /**
+ * How many entries History has of the app `app_id`, whatever their window:
+ * the number beside History's "same app" filter.
+ */
+async countHistoryEntriesInApp(appId: string) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_history_entries_in_app", { appId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The entries that went along as context, for the History to show them.
  */
 async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], string>> {
@@ -1940,8 +2003,8 @@ async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], str
 /**
  * One page of History's entries that match `query`, newest first, older
  * than the entry `cursor` (`None`: from the newest). Errors:
- * `invalid_text_pattern` / `invalid_window_pattern` when that field's
- * regular expression doesn't compile.
+ * `invalid_text_pattern`, `invalid_app_pattern` or `invalid_title_pattern`
+ * when that field's regular expression doesn't compile.
  */
 async searchHistoryEntries(query: HistorySearchQuery, cursor: number | null, limit: number) : Promise<Result<PaginatedHistory, string>> {
     try {
@@ -2149,6 +2212,7 @@ localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingStateEvent: RecordingStateEvent,
+showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
@@ -2160,6 +2224,7 @@ localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingStateEvent: "recording-state-event",
+showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
 transcriptionCompleteEvent: "transcription-complete-event",
@@ -2387,7 +2452,29 @@ server_address?: string;
 /**
  * DanyWhere: the app's access key for that server (`speech_server`).
  */
-server_access_key?: Secret; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+server_access_key?: Secret; 
+/**
+ * DanyWhere: whether the app uses that server (the switch "Use Server" of
+ * the page Server). On, as it comes; off, the address and the access key
+ * stay stored and this computer transcribes, as without a server.
+ */
+server_enabled?: boolean; 
+/**
+ * DanyWhere: who post-processes when that server is set
+ * (`post_process_place`): each profile's provider from this computer,
+ * a model of the server's own, or each profile's provider asked by the
+ * server with the profile's key. Off, as it comes: from this computer,
+ * and nothing changes.
+ */
+server_post_processing?: ServerPostProcessing; 
+/**
+ * DanyWhere: what follows when the server was to post-process a
+ * dictation and didn't (`post_process_place`, user, 2026-12-08). As it
+ * comes, the dictation's text goes out as dictated, with a notice;
+ * switched on, the profile's provider takes over from this computer,
+ * with a warning.
+ */
+server_post_processing_fallback?: ServerFallback; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Experimental detector implementation. Silero remains the stable default.
  */
@@ -2609,6 +2696,20 @@ export type ChineseScript =
  */
 "traditional_hk"
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
+/**
+ * Which earlier dictations count as made in the same place as the current
+ * one.
+ */
+export type ContextScope = 
+/**
+ * The same window: the same app and the same window title. Without a
+ * title that tells the window apart there is no context.
+ */
+"window" | 
+/**
+ * The same app, whatever its window's title, also without one.
+ */
+"app"
 export type CustomSounds = { start: boolean; stop: boolean }
 /**
  * How a dictation's text got where it went (`dictation_flow::deliver_dictation`).
@@ -2677,7 +2778,11 @@ char_budget?: number;
  * as context; matched against the app's id (bundle id, exe name) or name,
  * ignoring case.
  */
-excluded_apps?: string[] }
+excluded_apps?: string[]; 
+/**
+ * Which earlier dictations count as made in the same place.
+ */
+scope?: ContextScope }
 /**
  * What a dictation's entry keeps of its making and delivery; every part
  * `None` when it wasn't recorded.
@@ -2848,6 +2953,49 @@ export type Engine =
  */
 "server"
 /**
+ * What became of the context from earlier dictations when an entry was last
+ * post-processed: how many went along and from where, or why none did.
+ * History keeps it with the entry and says it in the entry's line "Context".
+ */
+export type EntryContextOutcome = 
+/**
+ * Earlier dictations went along: `count` of them from the place `scope`
+ * names, the oldest made at `oldest_at` (Unix seconds; `None` when its
+ * entry could not be read).
+ */
+{ kind: "sent"; scope: ContextScope; count: number; oldest_at: number | null } | 
+/**
+ * The dictation didn't ask for context: "Send Context" was off for it.
+ */
+{ kind: "not_asked" } | 
+/**
+ * The app it was dictated in is one the settings exclude from context.
+ */
+{ kind: "app_excluded" } | 
+/**
+ * No app was captured for it (on Linux none is yet).
+ */
+{ kind: "no_app" } | 
+/**
+ * Its window had no title of its own, and context went by the window.
+ */
+{ kind: "no_title" } | 
+/**
+ * No earlier dictation was made in the place `scope` names.
+ */
+{ kind: "none_earlier"; scope: ContextScope } | 
+/**
+ * The newest earlier dictation from the place `scope` names was made
+ * `age_minutes` before it, longer ago than the age limit of
+ * `limit_minutes` allowed then.
+ */
+{ kind: "too_old"; scope: ContextScope; age_minutes: number; limit_minutes: number } | 
+/**
+ * A spoken instruction reworked the selected text, which takes no
+ * earlier dictations along.
+ */
+{ kind: "rework" }
+/**
  * A selection as History keeps it with its entry, when it went along.
  */
 export type EntrySelection = { 
@@ -2888,7 +3036,13 @@ sent_as_context_at: number | null;
 /**
  * What the word list replaced in its transcription.
  */
-word_replacements: WordReplacement[] }
+word_replacements: WordReplacement[]; 
+/**
+ * What became of its context when it was last post-processed; `None`
+ * for an entry from before that was kept, and for one not
+ * post-processed since. Left out when `None`.
+ */
+context_outcome?: EntryContextOutcome | null }
 /**
  * A failure as the setup's commands return it: the reason's name
  * (`post_process_failure`) and the notice's detail, a JSON object that
@@ -3011,16 +3165,11 @@ export type HistorySearchQuery = {
  */
 text: string; 
 /**
- * Searched in the window it was dictated in, or in the name of the
- * file it was transcribed from; an entry with neither never matches it.
- */
-window: string; 
-/**
- * Both fields are regular expressions.
+ * The text, the app and the title are regular expressions.
  */
 regex: boolean; 
 /**
- * The text matches case; the window always ignores it.
+ * The text matches case; the app and the title always ignore it.
  */
 case_sensitive: boolean; 
 /**
@@ -3046,7 +3195,28 @@ post_processed?: boolean;
  * the dictation, or one a post-processing of any of its versions ran
  * with (spoken, or typed in History).
  */
-with_instruction?: boolean }
+with_instruction?: boolean; 
+/**
+ * DanyWhere: searched in the app the entry was dictated in, by the name
+ * History shows for it (its name, or else its id). An entry without an
+ * app, such as a transcribed file's, never matches it.
+ */
+app?: string; 
+/**
+ * DanyWhere: searched in the title of the window it was dictated in, or
+ * in the name of the file it was transcribed from; an entry with
+ * neither never matches it. Like `app` it looks at its own part only:
+ * the line History shows for both ("App – Title") is never matched, so
+ * the dash between them is nothing a search has to know.
+ */
+title?: string; 
+/**
+ * DanyWhere: only entries dictated in exactly this app, by its id,
+ * whatever its window (History's "same app" filter): the entries a
+ * profile that takes the app as the place of earlier dictations gets
+ * its context from (`dictation_context::ContextScope::App`).
+ */
+same_app?: string | null }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
  * One version of an entry's text.
@@ -3586,7 +3756,15 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * transcribed (`speech_server`). It ends when the server next takes a
  * model.
  */
-"ServerDidNotTranscribe"
+"ServerDidNotTranscribe" | 
+/**
+ * DanyWhere: the DanyWhere server was to post-process a dictation and
+ * didn't, and the profile's provider did it from this computer, as the
+ * setting `server_post_processing_fallback` allows
+ * (`post_process_place`): the text came, but the dictation went to
+ * another provider than the one the user set up.
+ */
+"ServerDidNotPostProcess"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -4014,7 +4192,11 @@ word_list_llm_check: boolean;
  * With the live overlay, the preview's model shows the words beside a
  * model that doesn't stream (`live_preview`).
  */
-live_preview_beside_model: boolean }
+live_preview_beside_model: boolean; 
+/**
+ * `dictation_context.scope`
+ */
+context_scope: ContextScope }
 /**
  * One prompt of the library in a profile's list.
  */
@@ -4292,6 +4474,107 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * What follows when the server was to post-process a dictation and didn't
+ * (the application's setting `server_post_processing_fallback`).
+ */
+export type ServerFallback = 
+/**
+ * The dictation's text goes out as it was dictated, with a notice;
+ * nothing goes to another provider.
+ */
+"keep_text" | 
+/**
+ * The profile's provider post-processes from this computer, with a
+ * warning.
+ */
+"profile_provider"
+/**
+ * A speech model the settings chose while a DanyWhere server is in use: who
+ * chose it, and who transcribes with it now.
+ */
+export type ServerModel = { 
+/**
+ * The model, by the id the app knows it under.
+ */
+model: string; 
+/**
+ * The defaults chose it.
+ */
+defaults: boolean; 
+/**
+ * The profiles that chose it as a value of their own, by their ids, in
+ * the settings' order.
+ */
+profiles: string[]; place: ServerModelPlace }
+/**
+ * Who transcribes with a speech model now, while a DanyWhere server is in
+ * use.
+ */
+export type ServerModelPlace = 
+/**
+ * The server: a session is open, and it offers the model.
+ */
+"server" | 
+/**
+ * This computer: no session with the server is open.
+ */
+"no_session" | 
+/**
+ * This computer: the server is there and doesn't offer the model.
+ */
+"not_offered" | 
+/**
+ * This computer: the server isn't asked, since the model is no model of
+ * the catalog (a file of the user's).
+ */
+"not_asked"
+/**
+ * DanyWhere: a DanyWhere server's part in a step.
+ */
+export type ServerPart = 
+/**
+ * The server computed the step.
+ */
+"ran" | 
+/**
+ * This computer did: there was no session with the server.
+ */
+"unreachable" | 
+/**
+ * This computer did: the server took it and didn't get it done.
+ */
+"failed" | 
+/**
+ * This computer did: the server is there and doesn't offer the model.
+ */
+"not_offered" | 
+/**
+ * This computer did, and the server wasn't asked: the step is this
+ * computer's by what it runs with (a model file of the user's, a
+ * compute device named for it).
+ */
+"not_asked"
+/**
+ * Who post-processes when a DanyWhere server is set (the application's
+ * setting `server_post_processing`).
+ */
+export type ServerPostProcessing = 
+/**
+ * Each profile's provider, asked from this computer, as without a
+ * server.
+ */
+{ kind: "off" } | 
+/**
+ * A model of the server's own, by its id in the server's offer, for
+ * every profile.
+ */
+{ kind: "model"; id: string } | 
+/**
+ * Each profile's provider and model, asked by the server with the
+ * profile's key, which goes to the server with the dictation.
+ */
+{ kind: "forward" }
+/**
  * What the settings say of the DanyWhere server.
  */
 export type ServerState = { status: ServerStatus; 
@@ -4311,7 +4594,17 @@ live_models: string[];
 /**
  * The models the server writes text with, by their ids in the catalog.
  */
-text_models: string[] }
+text_models: string[]; 
+/**
+ * The server's own models that post-process, by their ids in its
+ * offer; empty without a session.
+ */
+post_process_models: string[]; 
+/**
+ * The providers the server hands a post-processing on to, by their
+ * ids; empty without a session.
+ */
+post_process_forwards: string[] }
 /**
  * Where the link to the DanyWhere server stands, for the settings to say.
  */
@@ -4352,6 +4645,15 @@ export type ServerStatus =
  * Something answers at the address that is no DanyWhere server.
  */
 "not_a_server"
+/**
+ * A page of the settings window that something outside the window asks it
+ * to show.
+ */
+export type SettingsPage = 
+/**
+ * Application settings › Server (`speech_server`).
+ */
+"server"
 /**
  * The answers so far, in the names of `questions.ts` (snake_case there too).
  */
@@ -4429,6 +4731,12 @@ export type SetupWay =
  */
 { kind: "local_model"; model: string }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
+/**
+ * DanyWhere: the settings window is to show `page`, as a click on the
+ * tray's line about the DanyWhere server asks for; the window listens and
+ * goes there (`src/stores/navigationRequestStore.ts`).
+ */
+export type ShowSettingsPage = { page: SettingsPage }
 /**
  * Why a sign-in failed, as [`PostProcessSignInFinished`] tells the
  * frontend: a code, never the error's text (review of 2026-11-27, N5; the
@@ -4522,6 +4830,37 @@ export type StepPrompt = { name: string;
  * Its text, as it went into the request.
  */
 text: string }
+/**
+ * DanyWhere: what a DanyWhere server had to do with a step
+ * ([`VersionStep::server`]).
+ */
+export type StepServer = { 
+/**
+ * The server's name as its operator set it, as the app knew it then;
+ * `None` when no session had told it yet. Left out of the column when
+ * `None`.
+ */
+name?: string | null; 
+/**
+ * Whether the server computed the step, or why this computer did.
+ */
+part: ServerPart; 
+/**
+ * Whether what the step was made from reached the server (a
+ * recording's audio, a request): always when it computed the step, and
+ * also when it got it and this computer computed the step all the
+ * same. Left out of the column when false.
+ */
+sent?: boolean; 
+/**
+ * Whether the job the server got carried the profile's API key: a job
+ * to hand on to the profile's provider that reached the server, whether
+ * the server handed it on or didn't get it done. Never for a model of
+ * the server's own, and never for a recording. Left out of the column
+ * when false, so a step stored before this was kept reads as one
+ * without a key.
+ */
+with_key?: boolean }
 /**
  * Phase of the streaming overlay card, emitted to drive its UI state.
  */
@@ -4776,7 +5115,15 @@ selection?: SelectionUse | null;
  * model, word for word (user, 2026-12-06); `None` before it was
  * recorded. Left out of the column when `None`.
  */
-request?: SentRequest | null }
+request?: SentRequest | null; 
+/**
+ * DanyWhere: what a DanyWhere server had to do with the step, kept for
+ * every step made while a server was set: whether it computed the step,
+ * and why this computer did where it didn't. `None` for a step made
+ * without a server set, or before it was recorded. Left out of the
+ * column when `None`, so stacks stored without it read the same.
+ */
+server?: StepServer | null }
 /**
  * What the settings show about window titles on this computer.
  */

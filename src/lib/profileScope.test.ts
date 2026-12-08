@@ -348,6 +348,24 @@ check("scoped settings: the scope's values over the flat ones", () => {
   assert.equal(flat.dictation_context.max_entries, 1);
 });
 
+// DanyWhere: where earlier dictations come from (`ContextScope`) is a
+// context part too: a profile's `context_scope` is `dictation_context.scope`.
+check(
+  "scoped settings: the place of earlier dictations is a context part",
+  () => {
+    const flat = {
+      dictation_context: { max_entries: 1, scope: "window" },
+    };
+    const scoped = scopedSettings(flat, { context_scope: "app" });
+    assert.deepEqual(scoped.dictation_context, {
+      max_entries: 1,
+      scope: "app",
+    });
+    assert.equal("context_scope" in scoped, false);
+    assert.equal(flat.dictation_context.scope, "window");
+  },
+);
+
 // ---- what a change writes ------------------------------------------------
 
 const FIELDS = new Set([
@@ -395,6 +413,35 @@ check("the context settings write the parts that changed", () => {
     ],
   );
 });
+
+check(
+  "the context settings write a changed place of earlier dictations",
+  () => {
+    const before = {
+      dictation_context: { max_entries: 3, excluded_apps: [], scope: "window" },
+    };
+    const fields = new Set([...FIELDS, "context_scope"]);
+    assert.deepEqual(
+      profileWrites(
+        "dictation_context",
+        { max_entries: 3, excluded_apps: [], scope: "app" },
+        before,
+        fields,
+      ),
+      [["context_scope", "app"]],
+    );
+    // The same place writes nothing.
+    assert.deepEqual(
+      profileWrites(
+        "dictation_context",
+        { max_entries: 3, excluded_apps: [], scope: "window" },
+        before,
+        fields,
+      ),
+      [],
+    );
+  },
+);
 
 // ---- an optimistic change ------------------------------------------------
 

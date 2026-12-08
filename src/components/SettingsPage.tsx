@@ -13,6 +13,7 @@ import {
 import {
   AccessibilitySettings,
   ApplicationGeneralSettings,
+  ServerSettings,
   StorageSettings,
   UpdatesSettings,
 } from "./settings/application";
@@ -162,6 +163,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       switch (location.page) {
         case "general":
           page = <ApplicationGeneralSettings />;
+          break;
+        // DanyWhere: the DanyWhere server that transcribes instead of this
+        // computer; a row of the Debug page until 0.9.5.
+        case "server":
+          page = <ServerSettings />;
           break;
         case "updates":
           page = <UpdatesSettings />;

@@ -12,8 +12,10 @@ import { providerPages } from "@/lib/postProcessSetup/guides";
 import { dollarsLabel, secondsLabel } from "@/lib/postProcessSetup/labels";
 import { bytesLabel } from "@/lib/postProcessSetup/localModel";
 import { localModelName } from "@/lib/postProcessSetup/localModels";
+import type { ProviderBesideServer } from "@/lib/postProcessSetup/serverModel";
 import { useLocalModel, useLocalModelList } from "@/stores/localModelStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
+import { ProviderBesideServerLine } from "./ServerModelCard";
 import { CardLine, SetupCard } from "./SetupCard";
 import {
   LocalModelStateLine,
@@ -209,6 +211,10 @@ interface ConnectedCardProps {
    * opens the rest (sidecar qa 2026-12-02_2350, V4). `onOpen` opens it
    * when something waits for the user, such as a top-up. */
   collapsible?: { open: boolean; onToggle: () => void; onOpen: () => void };
+  /** While a model of a DanyWhere server's own post-processes: what this
+   * provider is for then (`providerBesideServer`). The card says it under
+   * its title, folded or open. */
+  besideServer?: ProviderBesideServer | null;
 }
 
 /**
@@ -217,7 +223,10 @@ interface ConnectedCardProps {
  * managed, disconnecting, and the questions again. For ChatGPT the texts
  * follow OpenAI's guidelines ("Using ChatGPT plan", "Manage usage").
  * On the settings page it is folded to its title, the model and "Try it"
- * until "Change …" opens it.
+ * until "Change …" opens it. Under the card of a DanyWhere server's model
+ * that post-processes, it also says what the provider is for then (user,
+ * 2026-12-08, "92: a"); the sample, Disconnect and the rest stay the
+ * provider's.
  */
 export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   status,
@@ -226,6 +235,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   inert = false,
   advanced,
   collapsible,
+  besideServer = null,
 }) => {
   const { t, i18n } = useTranslation();
   const runSample = usePostProcessSetupStore((s) => s.runSample);
@@ -365,6 +375,10 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
       />
     </Button>
   );
+  // The provider by the name the card's title has for it.
+  const role = besideServer && (
+    <ProviderBesideServerLine role={besideServer} provider={target} />
+  );
 
   if (!open) {
     return (
@@ -385,6 +399,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
           </>
         }
       >
+        {role}
         <SampleRun
           providerLabel={name}
           target={target}
@@ -397,6 +412,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   return (
     <div className="space-y-3">
       <SetupCard icon={<DoneMark />} title={title} action={change || undefined}>
+        {role}
         {lines.map((line, index) => (
           <CardLine key={index}>{line}</CardLine>
         ))}

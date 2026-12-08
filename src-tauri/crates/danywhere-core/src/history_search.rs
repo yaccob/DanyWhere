@@ -1,16 +1,23 @@
 //! Searching History (DanyWhere): a full-text search over an entry's texts
-//! and a filter by the window it was dictated in, over the whole history
-//! rather than the page History has loaded.
+//! and two filters by where it was dictated, the app and the window's title,
+//! over the whole history rather than the page History has loaded.
 //!
 //! The text is searched in every version of the entry (`history_versions`),
-//! from the transcription up to the one History shows; the window in the
-//! app's name, the window's title and the line History shows for them ("App
-//! – Title"), and in the name of the file a transcribed file's entry shows
-//! instead. Both are substrings by default, ignoring case. The text can also
-//! match case and whole words only, and both can be regular expressions (the
-//! `regex` crate's syntax, which runs in linear time whatever is typed). The
-//! two fields combine with each other and with History's "same window"
-//! filter, and (DanyWhere V5, 2026-12-03) with History's filters by what an
+//! from the transcription up to the one History shows. The window is
+//! searched in two fields (user, 2026-12-08: the filter in two parts, the
+//! app and what is shown for it, and nothing treated specially): `app` looks
+//! at the app alone, by its name or else its id, and `title` at the window's
+//! title alone, or at the name of the file a transcribed file's entry shows
+//! instead. The line History shows for both ("App – Title") is never
+//! compared, so the dash it puts between the two is nothing a search has to
+//! know. All three are substrings by default, ignoring case. The text can
+//! also match case and whole words only, and all three can be regular
+//! expressions (the `regex` crate's syntax, which runs in linear time
+//! whatever is typed).
+//!
+//! The fields combine with each other, with History's "same window" filter
+//! and its "same app" filter (every window of one app), and (DanyWhere V5,
+//! 2026-12-03) with History's filters by what an
 //! entry is: kept permanently (★), its result post-processed (✨), and made
 //! with an instruction. The filters decide over the whole history, as the
 //! text does, never over the pages History has loaded.
@@ -33,12 +40,9 @@ use crate::history_versions::{HistoryVersion, VersionAuthor};
 pub struct HistorySearchQuery {
     /// Searched in the entry's texts.
     pub text: String,
-    /// Searched in the window it was dictated in, or in the name of the
-    /// file it was transcribed from; an entry with neither never matches it.
-    pub window: String,
-    /// Both fields are regular expressions.
+    /// The text, the app and the title are regular expressions.
     pub regex: bool,
-    /// The text matches case; the window always ignores it.
+    /// The text matches case; the app and the title always ignore it.
     pub case_sensitive: bool,
     /// The text matches whole words only.
     pub whole_word: bool,
@@ -57,6 +61,24 @@ pub struct HistorySearchQuery {
     /// with (spoken, or typed in History).
     #[serde(default)]
     pub with_instruction: bool,
+    /// DanyWhere: searched in the app the entry was dictated in, by the name
+    /// History shows for it (its name, or else its id). An entry without an
+    /// app, such as a transcribed file's, never matches it.
+    #[serde(default)]
+    pub app: String,
+    /// DanyWhere: searched in the title of the window it was dictated in, or
+    /// in the name of the file it was transcribed from; an entry with
+    /// neither never matches it. Like `app` it looks at its own part only:
+    /// the line History shows for both ("App – Title") is never matched, so
+    /// the dash between them is nothing a search has to know.
+    #[serde(default)]
+    pub title: String,
+    /// DanyWhere: only entries dictated in exactly this app, by its id,
+    /// whatever its window (History's "same app" filter): the entries a
+    /// profile that takes the app as the place of earlier dictations gets
+    /// its context from (`dictation_context::ContextScope::App`).
+    #[serde(default)]
+    pub same_app: Option<String>,
 }
 
 /// One window, as History's "same window" filter names it.
@@ -70,7 +92,8 @@ pub struct SameWindow {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InvalidField {
     Text,
-    Window,
+    App,
+    Title,
 }
 
 impl InvalidField {
@@ -78,7 +101,8 @@ impl InvalidField {
     pub fn code(self) -> &'static str {
         match self {
             InvalidField::Text => "invalid_text_pattern",
-            InvalidField::Window => "invalid_window_pattern",
+            InvalidField::App => "invalid_app_pattern",
+            InvalidField::Title => "invalid_title_pattern",
         }
     }
 }
@@ -134,8 +158,10 @@ impl<'a> Searched<'a> {
 pub struct Search {
     text: Option<Regex>,
     whole_word: bool,
-    window: Option<Regex>,
+    app: Option<Regex>,
+    title: Option<Regex>,
     same_window: Option<SameWindow>,
+    same_app: Option<String>,
     saved: bool,
     post_processed: bool,
     with_instruction: bool,
@@ -204,8 +230,9 @@ fn matches_whole_word(regex: &Regex, text: &str) -> bool {
     false
 }
 
-/// The line History shows for a window ("App – Title"), from the app's name
-/// or else its id, as the frontend's `windowLabel` builds it.
+/// The two parts of the window an entry was dictated in, as History shows
+/// them and as the frontend's `windowParts` gives them: the app by its name
+/// or else its id, and the window's title; each `None` when it is empty.
 fn window_parts<'a>(entry: &Searched<'a>) -> (Option<&'a str>, Option<&'a str>) {
     let app = entry
         .app_name
@@ -228,16 +255,25 @@ impl Search {
                     .map_err(|_| InvalidField::Text)?,
             )
         };
-        let window = if query.window.is_empty() {
-            None
-        } else {
-            Some(compile(&query.window, query.regex, true).map_err(|_| InvalidField::Window)?)
+        // The app and the title always ignore case.
+        let field = |needle: &str, invalid: InvalidField| {
+            if needle.is_empty() {
+                Ok(None)
+            } else {
+                compile(needle, query.regex, true)
+                    .map(Some)
+                    .map_err(|_| invalid)
+            }
         };
+        let app = field(&query.app, InvalidField::App)?;
+        let title = field(&query.title, InvalidField::Title)?;
         Ok(Self {
             text,
             whole_word: query.whole_word,
-            window,
+            app,
+            title,
             same_window: query.same_window.clone(),
+            same_app: query.same_app.clone(),
             saved: query.saved,
             post_processed: query.post_processed,
             with_instruction: query.with_instruction,
@@ -259,9 +295,24 @@ impl Search {
                 return false;
             }
         }
-        if let Some(window) = &self.window {
-            if !Self::window_matches(window, entry) {
+        if let Some(app_id) = &self.same_app {
+            if entry.app_id != Some(app_id.as_str()) {
                 return false;
+            }
+        }
+        if self.app.is_some() || self.title.is_some() {
+            let (app, title) = window_parts(entry);
+            if let Some(wanted) = &self.app {
+                if !app.is_some_and(|app| wanted.is_match(app)) {
+                    return false;
+                }
+            }
+            if let Some(wanted) = &self.title {
+                if !title.is_some_and(|title| wanted.is_match(title))
+                    && !entry.file.is_some_and(|file| wanted.is_match(file))
+                {
+                    return false;
+                }
             }
         }
         match &self.text {
@@ -273,6 +324,12 @@ impl Search {
     /// History's "same window" filter, which the database applies.
     pub fn same_window(&self) -> Option<&SameWindow> {
         self.same_window.as_ref()
+    }
+
+    /// DanyWhere: History's "same app" filter, which the database applies
+    /// too.
+    pub fn same_app(&self) -> Option<&str> {
+        self.same_app.as_deref()
     }
 
     /// DanyWhere (V5): whether only entries kept permanently match, which
@@ -297,22 +354,6 @@ impl Search {
             matches_whole_word(regex, text)
         } else {
             regex.is_match(text)
-        }
-    }
-
-    /// The app, the title, the line History shows for both, or the name of
-    /// the file a transcribed file's entry shows instead.
-    fn window_matches(regex: &Regex, entry: &Searched<'_>) -> bool {
-        let (app, title) = window_parts(entry);
-        if app.is_some_and(|app| regex.is_match(app))
-            || title.is_some_and(|title| regex.is_match(title))
-            || entry.file.is_some_and(|file| regex.is_match(file))
-        {
-            return true;
-        }
-        match (app, title) {
-            (Some(app), Some(title)) => regex.is_match(&format!("{app} – {title}")),
-            _ => false,
         }
     }
 }
@@ -360,9 +401,23 @@ pub mod tests {
         }
     }
 
-    pub fn window_query(window: &str) -> HistorySearchQuery {
+    pub fn app_query(app: &str) -> HistorySearchQuery {
         HistorySearchQuery {
-            window: window.to_string(),
+            app: app.to_string(),
+            ..Default::default()
+        }
+    }
+
+    pub fn title_query(title: &str) -> HistorySearchQuery {
+        HistorySearchQuery {
+            title: title.to_string(),
+            ..Default::default()
+        }
+    }
+
+    pub fn same_app_query(app_id: &str) -> HistorySearchQuery {
+        HistorySearchQuery {
+            same_app: Some(app_id.to_string()),
             ..Default::default()
         }
     }
@@ -516,90 +571,37 @@ pub mod tests {
             ..query("(unclosed")
         };
         assert_eq!(Search::new(&text).err(), Some(InvalidField::Text));
-        let window = HistorySearchQuery {
+        let title = HistorySearchQuery {
             regex: true,
-            ..window_query("[a-")
+            ..title_query("[a-")
         };
-        assert_eq!(Search::new(&window).err(), Some(InvalidField::Window));
+        assert_eq!(Search::new(&title).err(), Some(InvalidField::Title));
         assert_eq!(InvalidField::Text.code(), "invalid_text_pattern");
-        assert_eq!(InvalidField::Window.code(), "invalid_window_pattern");
     }
 
-    // ---- The window -----------------------------------------------------
+    // ---- A transcribed file's name ---------------------------------------
 
     #[test]
-    fn the_window_matches_the_app_the_title_or_the_line_history_shows() {
-        let safari = in_window("com.apple.Safari", "Safari", "GitHub – DanyWhere");
-        assert!(matches(&window_query("safari"), &safari));
-        assert!(matches(&window_query("github"), &safari));
-        assert!(matches(&window_query("Safari – GitHub"), &safari));
-        assert!(!matches(&window_query("chrome"), &safari));
-        assert!(!matches(
-            &window_query("safari"),
-            &text("dictated in Safari")
-        ));
-    }
-
-    #[test]
-    fn the_window_falls_back_to_the_app_id_as_history_does() {
-        let unnamed = in_window("com.apple.mail", "", "Inbox");
-        assert!(matches(&window_query("apple.mail"), &unnamed));
-        let named = in_window("com.apple.mail", "Mail", "Inbox");
-        assert!(!matches(&window_query("apple.mail"), &named));
-    }
-
-    #[test]
-    fn a_window_regex_can_anchor_the_app_or_the_title() {
-        let regex = |pattern: &str| HistorySearchQuery {
-            regex: true,
-            ..window_query(pattern)
-        };
-        assert!(matches(&regex("^mail$"), &in_window("m", "Mail", "Inbox")));
-        assert!(!matches(
-            &regex("^mail$"),
-            &in_window("m", "Mailbox", "Inbox")
-        ));
-        assert!(matches(
-            &regex("^Inbox"),
-            &in_window("m", "Mail", "Inbox (3)")
-        ));
-        assert!(matches(
-            &regex("^Mail – In"),
-            &in_window("m", "Mail", "Inbox")
-        ));
-    }
-
-    #[test]
-    fn the_window_ignores_case_and_whole_word() {
-        let q = HistorySearchQuery {
-            case_sensitive: true,
-            whole_word: true,
-            ..window_query("SAF")
-        };
-        assert!(matches(&q, &in_window("s", "Safari", "Start")));
-    }
-
-    #[test]
-    fn the_window_matches_a_transcribed_files_name_ignoring_case() {
+    fn the_title_matches_a_transcribed_files_name_ignoring_case() {
         let file = from_file("Interview Müller 2026-11-15.m4a");
-        assert!(matches(&window_query("interview"), &file));
-        assert!(matches(&window_query("MÜLLER"), &file));
-        assert!(matches(&window_query(".m4a"), &file));
-        assert!(!matches(&window_query("zoom"), &file));
+        assert!(matches(&title_query("interview"), &file));
+        assert!(matches(&title_query("MÜLLER"), &file));
+        assert!(matches(&title_query(".m4a"), &file));
+        assert!(!matches(&title_query("zoom"), &file));
         // Literal without the regex toggle.
-        assert!(!matches(&window_query("2026.11"), &file));
+        assert!(!matches(&title_query("2026.11"), &file));
         // A dictation has no file name to match.
         assert!(!matches(
-            &window_query("m4a"),
+            &title_query("m4a"),
             &in_window("m", "Mail", "Inbox")
         ));
     }
 
     #[test]
-    fn a_window_regex_matches_a_transcribed_files_name() {
+    fn a_title_regex_matches_a_transcribed_files_name() {
         let regex = |pattern: &str| HistorySearchQuery {
             regex: true,
-            ..window_query(pattern)
+            ..title_query(pattern)
         };
         let file = from_file("Interview Müller 2026-11-15.m4a");
         assert!(matches(&regex(r"\.m4a$"), &file));
@@ -617,19 +619,19 @@ pub mod tests {
             ..Default::default()
         };
         let both = HistorySearchQuery {
-            window: "meeting".to_string(),
+            title: "meeting".to_string(),
             ..query("budget")
         };
         assert!(matches(&both, &file));
         let wrong_text = HistorySearchQuery {
-            window: "meeting".to_string(),
+            title: "meeting".to_string(),
             ..query("holiday")
         };
         assert!(!matches(&wrong_text, &file));
     }
 
     #[test]
-    fn text_window_and_same_window_combine() {
+    fn text_app_and_same_window_combine() {
         let entry = Searched {
             texts: texts(&["the build hangs"]),
             app_id: Some("com.apple.Safari"),
@@ -638,15 +640,15 @@ pub mod tests {
             ..Default::default()
         };
         let both = HistorySearchQuery {
-            window: "safari".to_string(),
+            app: "safari".to_string(),
             ..query("build")
         };
         assert!(matches(&both, &entry));
-        let wrong_window = HistorySearchQuery {
-            window: "mail".to_string(),
+        let wrong_app = HistorySearchQuery {
+            app: "mail".to_string(),
             ..query("build")
         };
-        assert!(!matches(&wrong_window, &entry));
+        assert!(!matches(&wrong_app, &entry));
         let same = |app_id: &str, title: &str| HistorySearchQuery {
             same_window: Some(SameWindow {
                 app_id: app_id.to_string(),
@@ -656,6 +658,184 @@ pub mod tests {
         };
         assert!(matches(&same("com.apple.Safari", "CI"), &entry));
         assert!(!matches(&same("com.apple.Safari", "Other"), &entry));
+    }
+
+    // ---- DanyWhere: the app and the title, each a field of its own ------
+
+    /// A terminal's window, whose title has dashes of its own.
+    fn terminal() -> Searched<'static> {
+        in_window("com.googlecode.iterm2", "iTerm2", "release-0.9.6 — zsh")
+    }
+
+    #[test]
+    fn the_app_field_matches_the_app_alone() {
+        assert!(matches(&app_query("iterm"), &terminal()));
+        assert!(matches(&app_query("iTerm2"), &terminal()));
+        // Not the title, and not the line History shows for both.
+        assert!(!matches(&app_query("release"), &terminal()));
+        assert!(!matches(&app_query("iTerm2 – release"), &terminal()));
+        assert!(!matches(&app_query("safari"), &terminal()));
+        // Without an app nothing matches it: a dictation without a window,
+        // a transcribed file.
+        assert!(!matches(&app_query("iterm"), &text("typed in iTerm2")));
+        assert!(!matches(&app_query("iterm"), &from_file("iterm.m4a")));
+    }
+
+    #[test]
+    fn the_app_field_falls_back_to_the_app_id_as_history_does() {
+        let unnamed = in_window("com.apple.mail", "", "Inbox");
+        assert!(matches(&app_query("apple.mail"), &unnamed));
+        let named = in_window("com.apple.mail", "Mail", "Inbox");
+        assert!(!matches(&app_query("apple.mail"), &named));
+        assert!(matches(&app_query("mail"), &named));
+    }
+
+    #[test]
+    fn the_title_field_matches_the_title_or_a_files_name_alone() {
+        assert!(matches(&title_query("release"), &terminal()));
+        assert!(matches(&title_query("ZSH"), &terminal()));
+        // Not the app, and not the line History shows for both.
+        assert!(!matches(&title_query("iterm"), &terminal()));
+        assert!(!matches(&title_query("iTerm2 – release"), &terminal()));
+        // A transcribed file's name stands where a title would.
+        let file = from_file("Interview Müller 2026-11-15.m4a");
+        assert!(matches(&title_query("müller"), &file));
+        assert!(!matches(&title_query("zoom"), &file));
+        // A window without a title has nothing to match.
+        assert!(!matches(
+            &title_query("inbox"),
+            &in_window("com.apple.mail", "Mail", "")
+        ));
+        assert!(!matches(&title_query("words"), &text("words")));
+    }
+
+    #[test]
+    fn with_both_fields_an_entry_has_to_match_both() {
+        let both = |app: &str, title: &str| HistorySearchQuery {
+            title: title.to_string(),
+            ..app_query(app)
+        };
+        assert!(matches(&both("iterm", "release"), &terminal()));
+        assert!(!matches(&both("iterm", "notes"), &terminal()));
+        assert!(!matches(&both("safari", "release"), &terminal()));
+        // And with the text.
+        let with_text = |text: &str| HistorySearchQuery {
+            text: text.to_string(),
+            ..both("iterm", "release")
+        };
+        assert!(matches(&with_text("words"), &terminal()));
+        assert!(!matches(&with_text("other"), &terminal()));
+    }
+
+    #[test]
+    fn a_dash_is_a_character_like_any_other() {
+        // The title's own dash is found as typed, and only as typed.
+        assert!(matches(&title_query("— zsh"), &terminal()));
+        assert!(!matches(&title_query("- zsh"), &terminal()));
+        assert!(matches(&title_query("release-0.9.6"), &terminal()));
+        // The dash History puts between the app and the title belongs to
+        // neither.
+        assert!(!matches(&app_query("iTerm2 –"), &terminal()));
+        assert!(!matches(&app_query("iTerm2 -"), &terminal()));
+        assert!(!matches(&title_query("– release"), &terminal()));
+    }
+
+    #[test]
+    fn the_app_and_the_title_ignore_case_and_whole_word() {
+        let q = HistorySearchQuery {
+            case_sensitive: true,
+            whole_word: true,
+            title: "RELEA".to_string(),
+            ..app_query("ITER")
+        };
+        assert!(matches(&q, &terminal()));
+    }
+
+    #[test]
+    fn the_app_and_the_title_can_be_regular_expressions() {
+        let regex = |query: HistorySearchQuery| HistorySearchQuery {
+            regex: true,
+            ..query
+        };
+        assert!(matches(&regex(app_query("^iterm2$")), &terminal()));
+        assert!(!matches(&regex(app_query("^term")), &terminal()));
+        assert!(matches(&regex(title_query(r"^release-\d")), &terminal()));
+        assert!(!matches(&regex(title_query("^zsh")), &terminal()));
+        // Without the toggle the pattern is literal.
+        assert!(!matches(&app_query("^iterm2$"), &terminal()));
+        // A pattern that doesn't compile names its field.
+        let invalid = |query: HistorySearchQuery| Search::new(&regex(query)).unwrap_err();
+        assert_eq!(invalid(app_query("(")), InvalidField::App);
+        assert_eq!(invalid(title_query("(")), InvalidField::Title);
+        assert_eq!(InvalidField::App.code(), "invalid_app_pattern");
+        assert_eq!(InvalidField::Title.code(), "invalid_title_pattern");
+        // Literal, the same text is no error.
+        assert!(Search::new(&app_query("(")).is_ok());
+    }
+
+    #[test]
+    fn the_same_app_keeps_every_window_of_that_app() {
+        let same = same_app_query("com.googlecode.iterm2");
+        assert!(matches(&same, &terminal()));
+        assert!(matches(
+            &same,
+            &in_window("com.googlecode.iterm2", "iTerm2", "notes — vim")
+        ));
+        // A window without a title of its own counts too.
+        let untitled = Searched {
+            texts: texts(&["words"]),
+            app_id: Some("com.googlecode.iterm2"),
+            app_name: Some("iTerm2"),
+            ..Default::default()
+        };
+        assert!(matches(&same, &untitled));
+        // By the id, exactly: not another app, not a part of the id, not the
+        // name.
+        assert!(!matches(
+            &same,
+            &in_window("com.apple.Terminal", "Terminal", "zsh")
+        ));
+        assert!(!matches(&same_app_query("com.googlecode"), &terminal()));
+        assert!(!matches(&same_app_query("iTerm2"), &terminal()));
+        assert!(!matches(&same, &text("words")));
+        assert!(!matches(&same, &from_file("iterm.m4a")));
+        // The search hands it to the database.
+        assert_eq!(
+            Search::new(&same).expect("query compiles").same_app(),
+            Some("com.googlecode.iterm2")
+        );
+        assert_eq!(
+            Search::new(&query("words"))
+                .expect("query compiles")
+                .same_app(),
+            None
+        );
+    }
+
+    #[test]
+    fn the_same_app_combines_with_the_fields() {
+        let q = HistorySearchQuery {
+            title: "release".to_string(),
+            ..same_app_query("com.googlecode.iterm2")
+        };
+        assert!(matches(&q, &terminal()));
+        assert!(!matches(
+            &q,
+            &in_window("com.googlecode.iterm2", "iTerm2", "notes — vim")
+        ));
+    }
+
+    // The field for the line as a whole is gone: a query that still names
+    // it reads, and asks for no window.
+    #[test]
+    fn a_query_that_still_names_the_window_field_reads_without_it() {
+        let old: HistorySearchQuery = serde_json::from_str(
+            r#"{"text":"build","window":"safari","regex":false,"case_sensitive":false,
+                "whole_word":false,"same_window":null}"#,
+        )
+        .expect("an older query reads");
+        assert_eq!(old, query("build"));
+        assert!(matches(&old, &text("the build hangs")));
     }
 
     // ---- DanyWhere (V5): the filters by what an entry is ----------------

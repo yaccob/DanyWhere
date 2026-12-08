@@ -201,3 +201,109 @@ describe("a version post-processing didn't make", () => {
     expect(rawTextIn(document.body)).toEqual([]);
   });
 });
+
+// DanyWhere (user, 2026-12-08, "63: a"): the line of the post-processing says
+// what a DanyWhere server had to do with it, in the words of the version's
+// step (`stepLine`): it is the one line of an open entry that names the
+// post-processing without a tooltip.
+describe("a post-processing a DanyWhere server had to do with", () => {
+  type Server = NonNullable<VersionStep["server"]>;
+  const RAN: Server = { name: "trooper-frankfurt", part: "ran", sent: true };
+  /** By a model of the server's own: the step has no provider. */
+  const OWN_MODEL: Partial<VersionStep> = {
+    ...RECORDED,
+    provider: null,
+    model: "gemma-4-12b",
+    server: RAN,
+  };
+
+  test("a model of the server's own: on the server, after what it ran with", () => {
+    render(line(entryWith(OWN_MODEL)));
+    const text = visibleText(document.body);
+    expect(text.trim()).toBe(
+      "Post-processed with “Grammar + Formal” + your instruction on the server trooper-frankfurt · Profile “Arbeit”",
+    );
+    // A step without a provider leaves no gap and no id.
+    expect(text).not.toContain("gemma-4-12b");
+    expect(text).not.toContain("null");
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("handed on to the profile's provider: through the server", () => {
+    render(line(entryWith({ ...RECORDED, instruction: null, server: RAN })));
+    expect(visibleText(document.body).trim()).toBe(
+      "Post-processed with “Grammar + Formal” through the server trooper-frankfurt · Profile “Arbeit”",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("the server was to and didn't: the profile's provider, and why", () => {
+    for (const [part, why] of [
+      ["unreachable", "because the server didn't answer"],
+      ["failed", "because the server couldn't do it"],
+      [
+        "not_offered",
+        "because the server doesn't offer the chosen post-processing",
+      ],
+    ] as const) {
+      render(
+        line(
+          entryWith({
+            ...RECORDED,
+            instruction: null,
+            server: { name: "trooper-frankfurt", part },
+          }),
+        ),
+      );
+      expect(visibleText(document.body).trim()).toBe(
+        `Post-processed with “Grammar + Formal” by the provider set in the profile, ${why} · Profile “Arbeit”`,
+      );
+      expect(rawTextIn(document.body)).toEqual([]);
+      cleanup();
+    }
+  });
+
+  test("a server whose name isn't known is the server", () => {
+    render(
+      line(
+        entryWith({
+          ...OWN_MODEL,
+          instruction: null,
+          server: { part: "ran", sent: true },
+        }),
+      ),
+    );
+    expect(visibleText(document.body).trim()).toBe(
+      "Post-processed with “Grammar + Formal” on the server · Profile “Arbeit”",
+    );
+  });
+
+  test("a post-processing no server was to run reads as before", () => {
+    render(line(entryWith({ ...RECORDED, server: null })));
+    expect(visibleText(document.body).trim()).toBe(
+      "Post-processed with “Grammar + Formal” + your instruction · Profile “Arbeit”",
+    );
+  });
+
+  test("in the user's language", async () => {
+    await switchTestLanguage("de");
+    render(line(entryWith({ ...OWN_MODEL, instruction: null })));
+    expect(visibleText(document.body).trim()).toBe(
+      "Nachbearbeitet mit „Grammar + Formal“ auf dem Server trooper-frankfurt · Profil „Arbeit“",
+    );
+    cleanup();
+    render(
+      line(
+        entryWith({
+          ...RECORDED,
+          instruction: null,
+          server: { name: "trooper-frankfurt", part: "failed", sent: true },
+        }),
+      ),
+    );
+    expect(visibleText(document.body).trim()).toBe(
+      "Nachbearbeitet mit „Grammar + Formal“ von dem im Profil eingestellten Anbieter, weil der Server es nicht konnte · Profil „Arbeit“",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});

@@ -14,9 +14,11 @@ import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
   Check,
   ChevronRight,
+  Cloud,
   CloudUpload,
   Copy,
   FileAudio,
+  Laptop,
   Mic,
   Paperclip,
   Play,
@@ -46,6 +48,7 @@ import {
 import {
   EntryContextInfo,
   EntryWindowLine,
+  type ShowApp,
   type ShowWindow,
 } from "../dictation-context/EntryContext";
 import { matchRanges, type TextMatcher } from "./historySearch";
@@ -56,6 +59,7 @@ import { SpokenInstructionLine } from "./SpokenInstructionLine";
 import { MadeWithLine } from "./MadeWithLine";
 // DanyWhere (V2, V7): what of the entry left this computer.
 import { SentLine } from "./SentLine";
+import { computePlace, placed, transcriptStep } from "./computePlace";
 import {
   phraseList,
   providerLabel,
@@ -258,12 +262,14 @@ export interface HistoryEntryItemProps {
   expanded: boolean;
   onToggle: () => void;
   onOpen: () => void;
-  // DanyWhere: shows the History of one window.
+  // DanyWhere: shows the History of one window, or of one app.
   onShowWindow: ShowWindow;
-  // DanyWhere: what the search highlights in the text, and in the window
-  // line and the file name.
+  onShowApp: ShowApp;
+  // DanyWhere: what the search highlights in the text; in the app of the
+  // window line; and in the line's title and the file name.
   highlight: TextMatcher | null;
-  windowHighlight: TextMatcher | null;
+  appHighlight: TextMatcher | null;
+  titleHighlight: TextMatcher | null;
   job?: ActiveJobStatus;
   onToggleSaved: () => void;
   onCopyText: (text: string) => Promise<boolean>;
@@ -291,6 +297,9 @@ export interface HistoryEntryItemProps {
   // DanyWhere (V2): the later entries loaded that took this one as context
   // (`contextUsersOf`).
   contextUsers?: readonly HistoryEntry[];
+  // DanyWhere: some entry of the list has the sign of where it was computed
+  // (`computePlace`); a row without one keeps the sign's place then.
+  placeColumn?: boolean;
   cancelTranscription: (id: number) => Promise<void>;
   // DanyWhere: the entry's versions (`history_versions`).
   saveVersion: (
@@ -321,8 +330,10 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   onToggle,
   onOpen,
   onShowWindow,
+  onShowApp,
   highlight,
-  windowHighlight,
+  appHighlight,
+  titleHighlight,
   job,
   onToggleSaved,
   onCopyText,
@@ -334,6 +345,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   promptMenuUsable,
   providers,
   contextUsers = NO_CONTEXT_USERS,
+  placeColumn = false,
   cancelTranscription,
   saveVersion,
   moveVersion,
@@ -399,19 +411,34 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
     () => sentSummary(entry, contextUsers),
     [entry, contextUsers],
   );
+  // DanyWhere (user, 2026-12-08): each DanyWhere server that got its
+  // recording has a line of its own, before the one that names the
+  // providers its requests went to.
+  const sentLines = [
+    ...sent.servers.map((server) =>
+      server === null
+        ? t("settings.history.sent.leftToServerUnnamed")
+        : t("settings.history.sent.leftToServer", { server }),
+    ),
+    ...(sent.destinations.length > 0
+      ? [
+          t("settings.history.sent.leftTo", {
+            providers: phraseList(
+              i18n.language,
+              sent.destinations.map((id) => providerLabel(providers, id, t)),
+            ),
+          }),
+        ]
+      : []),
+  ];
   const sentBadge = !sent.leftComputer
     ? null
-    : sent.destinations.length > 0
-      ? t("settings.history.sent.leftTo", {
-          providers: phraseList(
-            i18n.language,
-            sent.destinations.map((id) => providerLabel(providers, id, t)),
-          ),
-        })
+    : sentLines.length > 0
+      ? sentLines.join("\n")
       : t("settings.history.sent.left");
   const sourceHighlights = useMemo(
-    () => (sourceLabel ? matchRanges(sourceLabel, windowHighlight) : []),
-    [sourceLabel, windowHighlight],
+    () => (sourceLabel ? matchRanges(sourceLabel, titleHighlight) : []),
+    [sourceLabel, titleHighlight],
   );
 
   /** Shows version `index` (null: the top) as the user's choice. */
@@ -583,9 +610,23 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
         ),
       })
     : undefined;
-  const timeTitle = transcribedWith
-    ? `${formattedDate}\n${transcribedWith}`
-    : formattedDate;
+  // DanyWhere (user, 2026-12-08: "es gibt nichts, woran ich es erkennen
+  // könnte"): where that transcription was computed, for an entry made
+  // while a DanyWhere server was set. A sign after the time says it, and
+  // the time's tooltip says it in words; an entry made without a server
+  // set shows neither.
+  const computedWith = transcriptStep(entry)?.step.server ?? null;
+  const place = computePlace(computedWith);
+  const placeLabel =
+    place === null
+      ? null
+      : placed(
+          t,
+          transcribedWith ?? t("settings.history.versions.step.transcription"),
+          computedWith,
+        );
+  const madeLine = placeLabel ?? transcribedWith;
+  const timeTitle = madeLine ? `${formattedDate}\n${madeLine}` : formattedDate;
   const saveKeys = osType === "macos" ? "⌘↩" : "Ctrl+Enter";
 
   let progressText = t("settings.history.transcribing");
@@ -647,6 +688,40 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
           >
             {timeOfDay(entry.timestamp, i18n.language)}
           </time>
+          {/* DanyWhere: where its text was computed (see `place`): a cloud
+              for the server, a laptop for this computer, in the warning
+              colour when the server didn't answer or failed. */}
+          {place !== null && placeLabel !== null && (
+            <span
+              role="img"
+              aria-label={placeLabel}
+              title={placeLabel}
+              data-compute-place={place}
+              className={`flex shrink-0 items-center ${
+                place === "server"
+                  ? "text-moss"
+                  : place === "here_instead"
+                    ? "text-warning"
+                    : "text-ink-3"
+              }`}
+            >
+              {place === "server" ? (
+                <Cloud width={BADGE_ICON} height={BADGE_ICON} />
+              ) : (
+                <Laptop width={BADGE_ICON} height={BADGE_ICON} />
+              )}
+            </span>
+          )}
+          {/* A row without the sign keeps its place beside rows that have
+              one, so that the columns after it stay aligned. */}
+          {place === null && placeColumn && (
+            <span
+              aria-hidden="true"
+              data-compute-place-none
+              className="shrink-0"
+              style={{ width: BADGE_ICON }}
+            />
+          )}
           <span
             className={`flex shrink-0 items-center gap-1 min-w-0 text-ink-2 ${
               expanded ? "max-w-[60%]" : "w-20"
@@ -796,11 +871,14 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
 
       {expanded && (
         <div id={detailsId} className="flex flex-col gap-2 ps-9 pe-4">
-          {/* DanyWhere: the window it was dictated in; shows that window. */}
+          {/* DanyWhere: the app and the window it was dictated in; each
+              shows its dictations. */}
           <EntryWindowLine
             entry={entry}
             onShowWindow={onShowWindow}
-            highlight={windowHighlight}
+            onShowApp={onShowApp}
+            highlightApp={appHighlight}
+            highlightTitle={titleHighlight}
           />
 
           <div className="flex flex-col items-start gap-1">
@@ -915,6 +993,12 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 getAudioUrl={getAudioUrl}
               />
             )}
+            {/* DanyWhere: its context and the selected text; the line
+                "Context" stands above the line "Sent" (user, 2026-12-08,
+                "88"). */}
+            {!retrying && (
+              <EntryContextInfo entry={entry} onShowWindow={onShowWindow} />
+            )}
             {/* DanyWhere (V2): what left this computer, and on request
                 every request word for word. */}
             {!retrying && (
@@ -923,10 +1007,6 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 contextUsers={contextUsers}
                 providers={providers}
               />
-            )}
-            {/* DanyWhere: its context and the selected text. */}
-            {!retrying && (
-              <EntryContextInfo entry={entry} onShowWindow={onShowWindow} />
             )}
           </div>
 

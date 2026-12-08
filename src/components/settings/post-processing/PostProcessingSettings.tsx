@@ -46,6 +46,15 @@ import {
   useLocalModelShortState,
 } from "./setup/LocalModelState";
 import { LOCAL_PROVIDER_ID } from "@/lib/postProcessSetup/localModel";
+import { postProcessReadiness } from "@/lib/postProcessSetup/readiness";
+import {
+  providerBesideServer,
+  serverModelInUse,
+} from "@/lib/postProcessSetup/serverModel";
+import {
+  ProviderBesideServerLine,
+  ServerModelCard,
+} from "./setup/ServerModelCard";
 import { useLocalModel } from "@/stores/localModelStore";
 import {
   CollapsibleGroup,
@@ -298,29 +307,37 @@ const PROVIDER_FIELDS = [
   "post_process_efforts",
 ] as const;
 
-/** DanyWhere (sidecar qa 2026-12-02_2350, V4): a profile's provider
- * settings, folded with the provider and model beside them while the
- * profile follows the defaults', open where it has one of its own. */
-const ProfileProvider: React.FC = () => {
+/** The provider of the page's scope as the page names it: its name, and
+ * its model, the model on this computer by its name (sidecar qa
+ * 2026-12-04_0825; the profile's own, qa 2026-12-04_1255). */
+const useScopeProvider = () => {
   const { t } = useTranslation();
   const { getSetting } = useSettings();
-  const [open, toggle] = useOpenByItself(useOwnHere(PROVIDER_FIELDS));
   const id = getSetting("post_process_provider_id") ?? "";
   const provider = (getSetting("post_process_providers") ?? []).find(
     (candidate) => candidate.id === id,
   );
   const model = getSetting("post_process_models")?.[id] ?? "";
-  // The model on this computer by its name, with what it is doing after it
-  // (sidecar qa 2026-12-04_0825; the profile's own, qa 2026-12-04_1255).
   const local = id === LOCAL_PROVIDER_ID;
   const localModel = useLocalModel(model);
+  return {
+    model,
+    local,
+    providerLabel: provider ? providerName(provider, t) : id,
+    modelName: local ? (localModel?.name ?? model) : model,
+  };
+};
+
+/** DanyWhere (sidecar qa 2026-12-02_2350, V4): a profile's provider
+ * settings, folded with the provider and model beside them while the
+ * profile follows the defaults', open where it has one of its own. */
+const ProfileProvider: React.FC = () => {
+  const { t } = useTranslation();
+  const [open, toggle] = useOpenByItself(useOwnHere(PROVIDER_FIELDS));
+  const { model, local, providerLabel, modelName } = useScopeProvider();
+  // After the model on this computer comes what it is doing.
   const localState = useLocalModelShortState(local, model);
-  const modelName = local ? (localModel?.name ?? model) : model;
-  const summary = [
-    provider ? providerName(provider, t) : id,
-    modelName,
-    localState,
-  ]
+  const summary = [providerLabel, modelName, localState]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -332,6 +349,35 @@ const ProfileProvider: React.FC = () => {
     >
       <PostProcessingSettingsApi />
     </DisclosureRow>
+  );
+};
+
+/** DanyWhere (user, 2026-12-08, "93: a"): while a model of a DanyWhere
+ * server's own post-processes (`serverModelInUse`), a profile's page names
+ * the server above its provider, with the card of the defaults' page, since
+ * that model post-processes this profile's dictations too. Under it, what
+ * the profile's provider is for then ("92: a"), where it is ready
+ * (`postProcessReadiness`): the provider by its name, the model on this
+ * computer by its own. Nothing without such a model. */
+const ProfileServer: React.FC = () => {
+  const { settings } = useSettings();
+  const { local, providerLabel, modelName } = useScopeProvider();
+  const serverModel = serverModelInUse(settings);
+  if (serverModel === null) return null;
+  const role =
+    postProcessReadiness(settings) === "ready"
+      ? providerBesideServer(settings)
+      : null;
+  return (
+    <div className="space-y-2 px-4 py-3">
+      <ServerModelCard modelId={serverModel} />
+      {role && (
+        <ProviderBesideServerLine
+          role={role}
+          provider={local ? modelName : providerLabel}
+        />
+      )}
+    </div>
   );
 };
 
@@ -366,7 +412,7 @@ export const PostProcessingSettings: React.FC = () => {
   const { t } = useTranslation();
   // DanyWhere (strand E2): a deviating profile's prompts under the
   // defaults, as the names of its active ones (P7.2).
-  const { getSetting, setPostProcessProvider } = useSettings();
+  const { settings, getSetting, setPostProcessProvider } = useSettings();
   const library = getSetting("post_process_prompts") ?? [];
   const promptSummary = (values: Record<string, unknown>) => {
     const order = Array.isArray(values.post_process_prompt_order)
@@ -394,13 +440,21 @@ export const PostProcessingSettings: React.FC = () => {
   // what follows "When" is dimmed but can still be changed.
   const never = getSetting("post_process_mode") === "never";
 
+  // DanyWhere (user, 2026-12-08, "108: a"): while a model of a DanyWhere
+  // server's own post-processes (`serverModelInUse`), the info behind
+  // "When" names the server that post-processes where it named the provider
+  // a dictation goes to, as the sentence under the buttons does
+  // (`PostProcessModeSetting`).
+  const whenInfo =
+    serverModelInUse(settings) === null
+      ? t("settings.postProcessing.mode.description")
+      : t("settings.postProcessing.mode.serverDescription");
+
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup
         title={t("settings.postProcessing.sections.when")}
-        titleAction={
-          <InfoTooltip text={t("settings.postProcessing.mode.description")} />
-        }
+        titleAction={<InfoTooltip text={whenInfo} />}
       >
         <ScopedSetting field="post_process_mode">
           <PostProcessModeSetting />
@@ -437,7 +491,10 @@ export const PostProcessingSettings: React.FC = () => {
               }}
             />
           ) : (
-            <ProfileProvider />
+            <>
+              <ProfileServer />
+              <ProfileProvider />
+            </>
           )}
           {inDefaults && providersOpen && <PostProcessingSettingsApi />}
         </SettingsGroup>

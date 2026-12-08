@@ -104,6 +104,17 @@ pub fn get_history_entries_in_window(
     danywhere_storage::history_context::history_in_window(&history, &app_id, &title)
 }
 
+/// How many entries History has of the app `app_id`, whatever their window:
+/// the number beside History's "same app" filter.
+#[tauri::command]
+#[specta::specta]
+pub fn count_history_entries_in_app(
+    history: State<'_, Arc<HistoryManager>>,
+    app_id: String,
+) -> Result<u32, String> {
+    danywhere_storage::history_context::history_count_in_app(&history, &app_id)
+}
+
 /// The entries that went along as context, for the History to show them.
 #[tauri::command]
 #[specta::specta]
@@ -116,8 +127,8 @@ pub fn get_history_entries_by_ids(
 
 /// One page of History's entries that match `query`, newest first, older
 /// than the entry `cursor` (`None`: from the newest). Errors:
-/// `invalid_text_pattern` / `invalid_window_pattern` when that field's
-/// regular expression doesn't compile.
+/// `invalid_text_pattern`, `invalid_app_pattern` or `invalid_title_pattern`
+/// when that field's regular expression doesn't compile.
 #[tauri::command]
 #[specta::specta]
 pub async fn search_history_entries(

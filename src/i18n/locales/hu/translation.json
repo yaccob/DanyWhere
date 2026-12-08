@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Nincs további lista",
     "profile": "Profil",
     "defaultSettings": "Alapbeállítások",
-    "profileAutoByApp": "Profilválasztás alkalmazás szerint"
+    "profileAutoByApp": "Profilválasztás alkalmazás szerint",
+    "serverTranscribes": "A(z) {{server}} szerver ír át",
+    "serverDoesNotOffer": "A szerver nem kínálja a(z) {{model}} modellt: ez a számítógép ír át",
+    "serverNotConnected": "⚠ A szerver nincs csatlakoztatva: ez a számítógép ír át"
   },
   "sidebar": {
     "general": "Általános",
@@ -32,6 +35,7 @@
       "application": "Programbeállítások"
     },
     "inUse": "Használatban",
+    "server": "Szerver",
     "updates": "Frissítések",
     "storage": "Tárhely",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere szerver",
-        "description": "Egy DanyWhere szerver ír át e számítógép helyett, és diktálás közben megjeleníti a szavakat, az általa kínált beszédmodellekkel. Ha nem válaszol, továbbra is ez a számítógép végzi, és erről értesítés tájékoztat. Ha nem szeretne szervert használni, hagyja üresen a címet.",
+        "about": "Egy DanyWhere szerver ír át e számítógép helyett, és diktálás közben megjeleníti a szavakat, az általa kínált beszédmodellekkel. Ha nem válaszol, továbbra is ez a számítógép végzi, és erről értesítés tájékoztat.",
+        "whereFrom": "Címre és hozzáférési kulcsra van szüksége valakitől, aki DanyWhere szervert üzemeltet.",
+        "use": {
+          "label": "Szerver használata",
+          "description": "Kikapcsolva ez a számítógép ír át. A cím és a hozzáférési kulcs mentve marad."
+        },
         "address": "Cím",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Hozzáférési kulcs",
+        "showAccessKey": "Hozzáférési kulcs megjelenítése",
+        "hideAccessKey": "Hozzáférési kulcs elrejtése",
+        "off": "Kikapcsolva. Ez a számítógép ír át.",
+        "unencrypted": "Ez a kapcsolat nincs titkosítva: a hang és a hozzáférési kulcs védelem nélkül halad át a hálózaton. Használjon wss:// címet vagy VPN-t.",
+        "offersTitle": "Amit kínál",
+        "notThroughServer": "A szólisták és a(z) „{{translate}}” beállítás a szerveren keresztül még nem működik.",
+        "modelsTitle": "Az Ön beszédmodelljei",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): a szerver ír át.",
+          "noSession": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert nincs kapcsolat a szerverrel.",
+          "notOffered": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert a szerver nem kínálja ezt a modellt.",
+          "notAsked": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert ez egy saját modellfájl, amelyet egyetlen szerver sem ismer.",
+          "profile": "„{{name}}” profil"
+        },
+        "lastTitle": "Utolsó diktálás",
+        "lastNoServer": "Ennél nem volt használatban szerver.",
         "connecting": "Csatlakozás …",
         "connected": "Csatlakoztatva: {{server}} (verzió: {{version}}).",
         "offersPreview": "Diktálás közben megjeleníti a szavakat.",
@@ -871,6 +896,30 @@
         "otherVersion": "A szerver más verziót használ, mint ez a DanyWhere.",
         "invalidAddress": "Ez nem cím. Egy cím így néz ki: ws://server:8443 vagy wss://server.",
         "notAServer": "Ezen a címen válaszol valami, de az nem DanyWhere szerver."
+      },
+      "serverPostProcessing": {
+        "title": "Utófeldolgozás a szerveren",
+        "description": "Ki végzi a diktálás utófeldolgozását, amikor DanyWhere szerver van használatban. Alapértelmezés szerint az egyes profilokban beállított szolgáltató végzi, erről a számítógépről.",
+        "who": {
+          "label": "Az utófeldolgozást végzi",
+          "off": "A profilban beállított szolgáltató, erről a számítógépről",
+          "model": "{{model}} a szerveren",
+          "modelNotOffered": "{{model}} a szerveren (most nem érhető el)",
+          "forward": "A profilban beállított szolgáltató, a szerveren keresztül",
+          "forwardNotOffered": "A profilban beállított szolgáltató, a szerveren keresztül (most nem érhető el)"
+        },
+        "modelNote": "A diktálás a szerverhez kerül; más szolgáltató nem kapja meg.",
+        "forwardNote": "A diktálás és a profil API-kulcsa a szerverhez kerül, amely a szolgáltatóhoz fordul.",
+        "fallback": {
+          "label": "Ha a szerver nem végzi el az utófeldolgozást",
+          "keepText": "A szöveg beillesztése a diktált formában",
+          "profileProvider": "A profilban beállított szolgáltató használata, figyelmeztetéssel"
+        },
+        "noServer": "Nincs beállítva DanyWhere szerver.",
+        "noSession": "Jelenleg nincs munkamenet a szerverrel.",
+        "offersModels": "A szerver ezekkel végez utófeldolgozást: {{models}}.",
+        "offersForwards": "A szerver ezekhez továbbít: {{providers}}.",
+        "offersNothing": "A szerver nem kínál utófeldolgozást."
       },
       "startHidden": {
         "label": "Indítás rejtve",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "Kontextus a korábbi diktálásokból",
-        "privacy": "Az ugyanabból az ablakból származó korábbi diktálások a jelenlegivel együtt az utófeldolgozás szolgáltatójához kerülnek, azok is, amelyeken soha nem futott utófeldolgozás. Az Előzmények oldalon minden így kiküldött bejegyzés meg van jelölve.",
+        "privacy": "Az ugyanabból az ablakból származó korábbi diktálások a jelenlegivel együtt az utófeldolgozás szolgáltatójához kerülnek, azok is, amelyeken soha nem futott utófeldolgozás. Ha „Ugyanaz az app” van kiválasztva, az app többi ablakából származó diktálások is odakerülnek. Az Előzmények oldalon minden így kiküldött bejegyzés meg van jelölve.",
+        "scope": {
+          "title": "Korábbi diktálások forrása",
+          "description": "Mely korábbi diktálások számítanak kontextusnak: az ugyanabból az ablakból származók, amelyet az app és az ablakcím azonosít, vagy az ugyanazon app összes ablakából származók.",
+          "options": {
+            "window": "Ugyanaz az ablak",
+            "app": "Ugyanaz az app"
+          },
+          "appHint": "Ilyenkor az app más ablakaiból származó diktálások is mennek, például egy másik lapról, csevegésből vagy dokumentumból."
+        },
         "ageLimit": "Korhatár",
         "ageLimitDescription": "Csak azok a diktálások, amelyek legfeljebb ennyi perccel régebbiek a jelenleginél ({{min}}–{{max}}).",
         "minutes": "perc",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "Utófeldolgozás",
         "description": "Mikor kerül egy diktálás az utófeldolgozás szolgáltatójához. Soha: semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amely olyan záró- vagy nyomva tartott billentyűvel ér véget, amelynél be van jelölve az „Utófeldolgozás”. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
+        "serverDescription": "Mikor végez a DanyWhere szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amely olyan záró- vagy nyomva tartott billentyűvel ér véget, amelynél be van jelölve az „Utófeldolgozás”. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
         "options": {
           "never": "Soha",
           "withInstructionKey": "Kérésre",
@@ -1237,6 +1296,11 @@
           "never": "Semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva.",
           "withInstructionKey": "Egy diktálás akkor kerül a szolgáltatóhoz, ha közben megnyom egy utasításbillentyűt, vagy olyan billentyűvel fejezi be, amelynél be van jelölve az „Utófeldolgozás”.",
           "always": "Minden diktálás a szolgáltatóhoz kerül; az utasításbillentyű utasítást ad hozzá."
+        },
+        "serverHints": {
+          "never": "A DanyWhere szerver egyetlen diktáláson sem végez utófeldolgozást, és az utasításbillentyűk nincsenek lefoglalva.",
+          "withInstructionKey": "A DanyWhere szerver akkor végez utófeldolgozást egy diktáláson, ha közben megnyom egy utasításbillentyűt, vagy olyan billentyűvel fejezi be, amelynél be van jelölve az „Utófeldolgozás”.",
+          "always": "A DanyWhere szerver minden diktáláson utófeldolgozást végez; az utasításbillentyű utasítást ad hozzá."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "Ehhez a számítógéphez javasolt; a diktálás nyelve: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "A DanyWhere szerveren: {{model}}",
+          "connectedBody": "Ha egy diktálás utófeldolgozásra kerül, azt a szerver végzi ezzel a modellel, minden profilban.",
+          "noProvider": "Nincs beállítva saját szolgáltató.",
+          "providerStepsIn": "{{provider}}: akkor lép be, ha a szerver nem végzi el az utófeldolgozást.",
+          "providerNotAsked": "{{provider}}: diktálások utófeldolgozására nem kap kérést, amíg a szerver végzi az utófeldolgozást."
+        },
         "signIn": {
           "waiting": "Várakozás a böngészőre …",
           "title": "Bejelentkezés: {{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "Túl hosszú: csak az eleje marad meg, és csak az megy el."
       },
       "windowFilter": "Ablak: {{window}} ({{count}})",
+      "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Összes megjelenítése",
       "showWindowEntries": "Csak ennek az ablaknak a diktálásai",
+      "showAppEntries": "Csak ennek az appnak a diktálásai",
       "search": {
         "text": "Keresés az előzményekben",
         "textTooltip": "Keres az átiratokban, az utófeldolgozott szövegekben és a javításaiban",
-        "window": "App, ablakcím vagy fájl",
-        "windowTooltip": "Keres az app nevében, az ablakcímben, a bejegyzés alatt látható sorban és az átírt fájlok nevében",
-        "regex": "Reguláris kifejezések (mindkét mező)",
+        "app": "App",
+        "appTooltip": "Keres annak az appnak a nevében, amelyben a bejegyzést diktálták",
+        "title": "Ablakcím vagy fájl",
+        "titleTooltip": "Keres az ablakcímben és az átírt fájlok nevében",
+        "regex": "Reguláris kifejezések (mindhárom mező)",
         "caseSensitive": "Kis- és nagybetűk megkülönböztetése",
         "wholeWord": "Csak teljes szavak",
         "filters": "Szűrők",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "Átírva",
           "transcriptionModel": "Átírva ezzel: {{model}}",
+          "onServer": "{{step}} a(z) {{server}} szerveren",
+          "onServerUnnamed": "{{step}} a szerveren",
+          "hereUnreachable": "{{step}} ezen a számítógépen, mert a szerver nem válaszolt",
+          "hereFailed": "{{step}} ezen a számítógépen, mert a szerver nem tudta elvégezni",
+          "hereNotOffered": "{{step}} ezen a számítógépen, mert a szerver nem kínálja ezt a modellt",
+          "hereNotAsked": "{{step}} ezen a számítógépen; a szerver nem kapott kérést",
+          "viaServer": "{{step}} a(z) {{server}} szerveren keresztül",
+          "viaServerUnnamed": "{{step}} a szerveren keresztül",
+          "providerUnreachable": "{{step}} a profilban beállított szolgáltató által, mert a szerver nem válaszolt",
+          "providerFailed": "{{step}} a profilban beállított szolgáltató által, mert a szerver nem tudta elvégezni",
+          "providerNotOffered": "{{step}} a profilban beállított szolgáltató által, mert a szerver nem kínálja a kiválasztott utófeldolgozást",
           "ai": "Utófeldolgozva",
           "aiPrompt": "Utófeldolgozva ezzel: „{{prompt}}”",
           "user": "Ön szerkesztette",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "Befejezve ezzel: „{{name}}” ({{keys}})",
         "noResultBecause": "Utófeldolgozás kérve, eredmény nélkül: {{reason}}"
       },
+      "context": {
+        "label": "Kontextus:",
+        "fromWindow_zero": "{{count}} korábbi diktálás ebből az ablakból",
+        "fromWindow_one": "{{count}} korábbi diktálás ebből az ablakból",
+        "fromWindow_two": "{{count}} korábbi diktálás ebből az ablakból",
+        "fromWindow_few": "{{count}} korábbi diktálás ebből az ablakból",
+        "fromWindow_many": "{{count}} korábbi diktálás ebből az ablakból",
+        "fromWindow_other": "{{count}} korábbi diktálás ebből az ablakból",
+        "fromApp_zero": "{{count}} korábbi diktálás ebből az appból",
+        "fromApp_one": "{{count}} korábbi diktálás ebből az appból",
+        "fromApp_two": "{{count}} korábbi diktálás ebből az appból",
+        "fromApp_few": "{{count}} korábbi diktálás ebből az appból",
+        "fromApp_many": "{{count}} korábbi diktálás ebből az appból",
+        "fromApp_other": "{{count}} korábbi diktálás ebből az appból",
+        "since": "({{time}} óta)",
+        "none": "nincs.",
+        "notAsked": "A „Kontextus küldése” ki volt kapcsolva ennél a diktálásnál.",
+        "appExcluded": "Ez az app ki van zárva a kontextusból.",
+        "noApp": "Az előtérben lévő app nem lett rögzítve.",
+        "noAppLinux": "Linuxon a DanyWhere még nem rögzít ablakokat.",
+        "noTitle": "Ennek az ablaknak nem volt saját címe.",
+        "noneEarlierWindow": "Ebből az ablakból még nem volt diktálás; a címe eddig nem fordult elő.",
+        "noneEarlierApp": "Ebből az appból még nem volt diktálás.",
+        "tooOldWindow": "Az ebből az ablakból származó utolsó diktálás kora: {{age}}; a korhatár {{limit}} volt.",
+        "tooOldApp": "Az ebből az appból származó utolsó diktálás kora: {{age}}; a korhatár {{limit}} volt.",
+        "rework": "A szóbeli utasítás átdolgozta a kijelölt szöveget; ilyenkor nem mennek vele korábbi diktálások."
+      },
       "sent": {
         "label": "Ami elhagyta ezt a számítógépet",
         "nothing": "Elküldve: semmi. Minden ezen a számítógépen maradt.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "A(z) {{model}} helyi modellnek, ezen a számítógépen maradt: {{items}}",
         "toLocalProvider": "A(z) {{provider}} szolgáltatónak, ezen a számítógépen maradt: {{items}}",
+        "toServer": "Elküldve a(z) {{server}} DanyWhere szervernek: {{items}}",
+        "toServerUnnamed": "Elküldve a DanyWhere szervernek: {{items}}",
+        "viaServer": "Elküldve a(z) {{server}} DanyWhere szervernek, és rajta keresztül a(z) {{provider}} szolgáltatónak: {{items}}",
+        "viaServerUnnamed": "Elküldve a DanyWhere szervernek, és rajta keresztül a(z) {{provider}} szolgáltatónak: {{items}}",
+        "keyToServer": "A profil API-kulcsa a(z) {{provider}} szolgáltatóhoz ezzel együtt a szerverhez került.",
         "forVersion": "{{number}}. változat: {{sent}}",
         "asContext": "Kontextusként elküldve a(z) {{provider}} szolgáltatónak ({{times}})",
         "asContextLocal": "Kontextusként átadva a(z) {{provider}} szolgáltatónak ({{times}}), ezen a számítógépen maradt",
         "asContextUnknown": "Kontextusként elküldve ({{times}})",
+        "asContextToServer": "Kontextusként elküldve a(z) {{server}} DanyWhere szervernek ({{times}})",
+        "asContextToServerUnnamed": "Kontextusként elküldve a DanyWhere szervernek ({{times}})",
+        "asContextViaServer": "Kontextusként elküldve a(z) {{server}} DanyWhere szervernek, és rajta keresztül a(z) {{provider}} szolgáltatónak ({{times}})",
+        "asContextViaServerUnnamed": "Kontextusként elküldve a DanyWhere szervernek, és rajta keresztül a(z) {{provider}} szolgáltatónak ({{times}})",
         "asContextAt": "Kontextusként elküldve, {{date}}",
         "version": "{{number}}. változat",
         "system": "Rendszerüzenet",
         "user": "Üzenet",
         "whole": "Kérés",
         "notRecorded": "Ennek a kérésnek a keretét és címkéit akkor még nem rögzítettük. Ismert:",
+        "serverFirst": "A(z) {{server}} DanyWhere szerver először ugyanezt a tartalmat kapta meg, és nem végezte el az utófeldolgozást. Amit kapott, az nem maradt meg; ez a(z) {{provider}} szolgáltatónak küldött kérés.",
+        "serverFirstUnnamed": "A DanyWhere szerver először ugyanezt a tartalmat kapta meg, és nem végezte el az utófeldolgozást. Amit kapott, az nem maradt meg; ez a(z) {{provider}} szolgáltatónak küldött kérés.",
         "left": "Elhagyta ezt a számítógépet",
         "leftTo": "Elhagyta ezt a számítógépet: {{providers}}",
+        "leftToServer": "Elhagyta ezt a számítógépet: a(z) {{server}} DanyWhere szerverre",
+        "leftToServerUnnamed": "Elhagyta ezt a számítógépet: a DanyWhere szerverre",
         "deleteKeepsText": "Későbbi diktálások kontextusaként elküldve: a szövege megmarad azok mentett kéréseiben.",
         "item": {
           "dictation": "diktálás",
+          "recording": "felvétel",
           "spokenInstruction": "szóbeli utasítás",
           "typedInstruction": "az Ön utasítása",
           "selection": "kijelölt szöveg",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} prompt",
           "prompts_many": "{{count}} prompt",
           "prompts_other": "{{count}} prompt",
+          "knownTerms_zero": "{{count}} ismert kifejezés",
+          "knownTerms_one": "{{count}} ismert kifejezés",
+          "knownTerms_two": "{{count}} ismert kifejezés",
+          "knownTerms_few": "{{count}} ismert kifejezés",
+          "knownTerms_many": "{{count}} ismert kifejezés",
+          "knownTerms_other": "{{count}} ismert kifejezés",
           "earlierDictations_zero": "{{count}} korábbi diktálás",
           "earlierDictations_one": "{{count}} korábbi diktálás",
           "earlierDictations_two": "{{count}} korábbi diktálás",
           "earlierDictations_few": "{{count}} korábbi diktálás",
           "earlierDictations_many": "{{count}} korábbi diktálás",
           "earlierDictations_other": "{{count}} korábbi diktálás"
+        },
+        "sections": {
+          "opening": "Nyitó blokk",
+          "instructions": "Az Ön utasításai",
+          "knownTerms": "Ismert kifejezések",
+          "context": "Kontextus",
+          "selection": "Kijelölt szöveg",
+          "spokenInstruction": "Szóbeli utasítás",
+          "dictation": "Diktálás",
+          "characters_zero": "{{count}} karakter",
+          "characters_one": "{{count}} karakter",
+          "characters_two": "{{count}} karakter",
+          "characters_few": "{{count}} karakter",
+          "characters_many": "{{count}} karakter",
+          "characters_other": "{{count}} karakter",
+          "oneField": "Minden egy mezőben, pontosan úgy, ahogy el lett küldve"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "A DanyWhere nem tudta menteni ennek a diktálásnak a felvételét, ezért az előzményekben lévő bejegyzéséhez nem tartozik felvétel, és nem játszható le, sem nem írható át újra. Részletek: {{reason}}",
     "serverDidNotTranscribeTitle": "A szerver nem írt át",
     "serverDidNotTranscribe": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette ez a számítógép írt át.",
+    "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
     "postProcessFailure": {
       "noProvider": "Nincs kiválasztva szolgáltató az utófeldolgozáshoz.",
       "noModel": "Nincs kiválasztott modell a(z) {{provider}} szolgáltatónál.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "Utófeldolgozás nincs beállítva",
       "rateLimited": "A(z) {{provider}} szolgáltató korlátozza, mennyit lehet percenként küldeni; várjon egy kicsit, és diktáljon újra.",
       "localModelMissing": "Az ezen a számítógépen futó modell nincs letöltve; állítsa be újra az Utófeldolgozás oldalon.",
+      "serverDidNotPostProcess": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni. A szöveg a diktált formában lett beillesztve, és más szolgáltatóhoz nem került semmi.",
       "actions": {
         "setUp": "Beállítás",
         "topUp": "Feltöltés",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "Amíg egy ${output} jelölőt tartalmazó prompt aktív, egyedül fut, a profil többi aktív promptja pedig kimarad.",
     "postProcessEffortRefusedTitle": "Gondolkodási szint elutasítva",
     "postProcessEffortRefused": "A(z) {{model}} modell elutasította a választott gondolkodási szintet, ezért a szöveg a modell alapértelmezett szintjével készült. Válasszon másik szintet vagy a „Modell alapértelmezése” lehetőséget az utófeldolgozási modell mellett.",
+    "serverDidNotPostProcessTitle": "Utófeldolgozás a szerver nélkül",
+    "serverDidNotPostProcess": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette a profilban beállított szolgáltató végezte el az utófeldolgozást erről a számítógépről.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
     "transcriptionFailedTitle": "Az átírás sikertelen",
     "transcriptCutShortTitle": "A szöveg hiányos lehet",

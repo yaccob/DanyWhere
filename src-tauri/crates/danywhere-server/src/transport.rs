@@ -36,6 +36,7 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::access::{Access, Admission, Denied};
 use crate::engines::Engines;
+use crate::post_process::PostProcessing;
 use crate::session::{Outbox, Session, SessionConfig, Verdict};
 
 /// How often a session is told what time it is.
@@ -72,12 +73,34 @@ pub struct ServerSetup {
     pub limits: Limits,
     /// How many operations one session may have open at once.
     pub max_operations: usize,
+    /// The largest message of a post-processing a session takes, in bytes;
+    /// 0: of any size. What the post-processing's offer names.
+    pub post_process_request_bytes: u32,
 }
 
-/// The server: its engines, who may use them, and what it holds every
-/// session to.
+/// The largest message a connection takes; `None`: as large as the library
+/// lets it be. A run's audio comes as one message, and so does a
+/// post-processing: twice what a piece may hold, or twice what a session
+/// takes of a post-processing where that is more, so that a piece too long
+/// and a post-processing too large are answered with their code, and only
+/// far more breaks the connection.
+fn message_bytes(piece_seconds: u32, request_bytes: u32) -> Option<usize> {
+    if piece_seconds == 0 {
+        return None;
+    }
+    let samples = piece_seconds as usize * SAMPLE_RATE as usize;
+    let audio = samples * 2 * 2 + 4096;
+    let request = (request_bytes as usize)
+        .saturating_mul(2)
+        .saturating_add(4096);
+    Some(audio.max(request))
+}
+
+/// The server: its engines and its post-processing, who may use them, and
+/// what it holds every session to.
 pub struct Server {
     engines: Arc<dyn Engines>,
+    post_processing: Arc<dyn PostProcessing>,
     access: Access,
     setup: ServerSetup,
     /// The sessions opened so far, for their numbers in the log.
@@ -85,9 +108,15 @@ pub struct Server {
 }
 
 impl Server {
-    pub fn new(engines: Arc<dyn Engines>, access: Access, setup: ServerSetup) -> Self {
+    pub fn new(
+        engines: Arc<dyn Engines>,
+        post_processing: Arc<dyn PostProcessing>,
+        access: Access,
+        setup: ServerSetup,
+    ) -> Self {
         Self {
             engines,
+            post_processing,
             access,
             setup,
             sessions: AtomicU64::new(0),
@@ -122,11 +151,13 @@ impl Server {
         let (sender, mut outgoing) = unbounded_channel();
         let mut session = Session::new(
             Arc::clone(&self.engines),
+            Arc::clone(&self.post_processing),
             SessionConfig {
                 server: self.setup.name.clone(),
                 version: self.setup.version.clone(),
                 limits: self.setup.limits,
                 max_operations: self.setup.max_operations,
+                post_process_request_bytes: self.setup.post_process_request_bytes,
                 label: format!("{}#{number}", admission.name()),
             },
             Outbox::new(sender),
@@ -205,20 +236,15 @@ impl Server {
         Ok(response)
     }
 
-    /// How large a message of the app may be. A run's audio comes as one
-    /// message: twice what a piece may hold, so that a piece too long is
-    /// answered with its code and only far more breaks the connection.
+    /// How large a message of the app may be ([`message_bytes`]).
     fn socket_config(&self) -> WebSocketConfig {
         let config = WebSocketConfig::default();
-        match self.setup.limits.piece_seconds {
-            0 => config,
-            seconds => {
-                let samples = seconds as usize * SAMPLE_RATE as usize;
-                let bytes = samples * 2 * 2 + 4096;
-                config
-                    .max_message_size(Some(bytes))
-                    .max_frame_size(Some(bytes))
-            }
+        let piece_seconds = self.setup.limits.piece_seconds;
+        match message_bytes(piece_seconds, self.setup.post_process_request_bytes) {
+            None => config,
+            Some(bytes) => config
+                .max_message_size(Some(bytes))
+                .max_frame_size(Some(bytes)),
         }
     }
 
@@ -248,14 +274,17 @@ impl Server {
 mod tests {
     use super::*;
     use std::path::PathBuf;
+    use std::sync::atomic::AtomicBool;
     use std::time::Duration;
 
+    use danywhere_core::post_process_job::{Job, JobDone, JobModel};
     use danywhere_core::recognition::testing::RecordingRuns;
     use danywhere_core::recognition::RunEngine;
     use danywhere_core::server_protocol::{
         audio_message, AudioHead, AudioKind, ClientMessage, ErrorCode, OfferedModel, Refused,
         ServerMessage, UpdateKind, PROTOCOL, REFUSED_HEADER,
     };
+    use danywhere_core::settings::Secret;
     use danywhere_core::speech_engine::testing::RecordingEngine;
     use danywhere_core::speech_engine::{SpeechEngine, StreamRequest, StreamUpdate};
     use danywhere_core::speech_server::ServerLink;
@@ -270,9 +299,13 @@ mod tests {
 
     use crate::access::{key_sha256, AccessKey};
     use crate::pool::{LiveModel, Pool, TextModel};
+    use crate::post_process::{JobError, NoPostProcessing, OwnModel};
+    use crate::post_process_queue::{OwnLlm, PostProcessQueue, QueueLimits};
 
     const LIVE: &str = "nemotron-3.5-asr-streaming-0.6b";
     const TEXT: &str = "parakeet-ultra";
+    /// The model the server post-processes with, where it does.
+    const LLM: &str = "gemma-4-12b";
     const ANNAS_KEY: &str = "annas-key";
     /// How long a test waits before it gives up.
     const WAIT: Duration = Duration::from_secs(5);
@@ -288,9 +321,21 @@ mod tests {
         }
     }
 
-    /// A server on the core's fakes: one place for a live stream and one
-    /// model that writes text; "anna" has a key.
+    /// A server on the core's fakes that post-processes nothing: one place
+    /// for a live stream and one model that writes text; "anna" has a key.
     fn server_with(place: &RecordingEngine, runs: &RecordingRuns, limits: Limits) -> Arc<Server> {
+        serving(place, runs, limits, Arc::new(NoPostProcessing), 0)
+    }
+
+    /// The same server on `post_processing`, taking a post-processing's
+    /// message of `request_bytes` at most.
+    fn serving(
+        place: &RecordingEngine,
+        runs: &RecordingRuns,
+        limits: Limits,
+        post_processing: Arc<dyn PostProcessing>,
+        request_bytes: u32,
+    ) -> Arc<Server> {
         let pool = Pool::new(
             vec![LiveModel {
                 id: LIVE.to_string(),
@@ -314,14 +359,32 @@ mod tests {
         );
         Arc::new(Server::new(
             Arc::new(pool),
+            post_processing,
             access,
             ServerSetup {
                 name: "testserver".to_string(),
                 version: "0.0.0".to_string(),
                 limits,
                 max_operations: 4,
+                post_process_request_bytes: request_bytes,
             },
         ))
+    }
+
+    /// A model of the server's own that answers at once, in capitals.
+    struct Shouts;
+
+    impl OwnModel for Shouts {
+        fn run(&self, job: &Job, _: &AtomicBool) -> Result<JobDone, JobError> {
+            Ok(JobDone {
+                text: job.text.to_uppercase(),
+                ..JobDone::default()
+            })
+        }
+
+        fn warm(&self, _: &Job, _: &AtomicBool) -> Result<(), JobError> {
+            Ok(())
+        }
     }
 
     fn server() -> (Arc<Server>, RecordingEngine, RecordingRuns) {
@@ -444,6 +507,7 @@ mod tests {
                     },
                 ],
                 limits: limits(),
+                post_process: danywhere_core::server_protocol::PostProcessOffer::default(),
             }
         );
 
@@ -547,6 +611,111 @@ mod tests {
         );
         let samples: Vec<usize> = runs.runs().iter().map(|(samples, _)| *samples).collect();
         assert_eq!(samples, vec![8_000, 8_000, 4_000]);
+    }
+
+    #[tokio::test]
+    async fn a_post_processing_runs_over_a_connection_within_the_servers_limit() {
+        let queue = Arc::new(PostProcessQueue::new(
+            vec![OwnLlm {
+                id: LLM.to_string(),
+                model: Arc::new(Shouts),
+            }],
+            None,
+            QueueLimits {
+                waiting: 2,
+                request_bytes: 400,
+            },
+        ));
+        let offer = queue.offer();
+        let server = serving(
+            &RecordingEngine::default(),
+            &RecordingRuns::default(),
+            limits(),
+            queue,
+            400,
+        );
+        let mut socket = connect(&server, Some(ANNAS_KEY), Some("danywhere.v1"))
+            .await
+            .expect("a session");
+        // The session's hello names what the server post-processes with.
+        let ServerMessage::Hello { post_process, .. } = next(&mut socket).await else {
+            panic!("no hello");
+        };
+        assert!(!offer.is_empty());
+        assert_eq!(post_process, offer);
+
+        let own = JobModel::Own {
+            id: LLM.to_string(),
+        };
+        let job = |text: &str| Job {
+            text: text.to_string(),
+            ..Job::default()
+        };
+        let message = |id, model: &JobModel, text: &str| ClientMessage::PostProcess {
+            id,
+            model: model.clone(),
+            requires: Vec::new(),
+            job: job(text),
+        };
+        say(&mut socket, message(1, &own, "heute ist ein schöner tag")).await;
+        let ServerMessage::PostProcessDone { id: 1, result } = next(&mut socket).await else {
+            panic!("no text");
+        };
+        assert_eq!(result.text, "HEUTE IST EIN SCHÖNER TAG");
+        say(
+            &mut socket,
+            ClientMessage::PostProcessWarm {
+                id: 2,
+                model: own.clone(),
+                requires: Vec::new(),
+                job: job(""),
+            },
+        )
+        .await;
+        assert!(matches!(
+            next(&mut socket).await,
+            ServerMessage::PostProcessWarmed { id: 2, .. }
+        ));
+
+        // A message over the server's limit is answered with its code, and
+        // so is a job for a provider, which this server hands nothing to.
+        let refused = |id, code| ServerMessage::PostProcessFailed {
+            id,
+            code,
+            reason: None,
+            status: None,
+        };
+        say(&mut socket, message(3, &own, &"zu lang ".repeat(60))).await;
+        assert_eq!(
+            next(&mut socket).await,
+            refused(3, ErrorCode::RequestTooLarge)
+        );
+        let elsewhere = JobModel::Forwarded {
+            provider: "anthropic".to_string(),
+            model: "claude-haiku-5-5".to_string(),
+            api_key: Secret::new("sk-ant-secret"),
+        };
+        say(&mut socket, message(4, &elsewhere, "kurz")).await;
+        assert_eq!(next(&mut socket).await, refused(4, ErrorCode::NotForwarded));
+        // The session goes on.
+        say(&mut socket, ClientMessage::Ping { id: 9 }).await;
+        assert_eq!(next(&mut socket).await, ServerMessage::Pong { id: 9 });
+    }
+
+    #[test]
+    fn a_connection_takes_a_message_twice_as_large_as_a_session_answers() {
+        // Without a limit for a piece the library's own limit holds.
+        assert_eq!(message_bytes(0, 0), None);
+        assert_eq!(message_bytes(0, 262_144), None);
+        // A run's audio comes as one message: twice a piece of a minute.
+        let audio = 60 * 16_000 * 2 * 2 + 4096;
+        assert_eq!(message_bytes(60, 0), Some(audio));
+        // A post-processing that is smaller than that changes nothing.
+        assert_eq!(message_bytes(60, 262_144), Some(audio));
+        // Where it may be larger than the audio, the connection takes
+        // twice what the session does, so that the session answers one too
+        // large with its code and only far more breaks the connection.
+        assert_eq!(message_bytes(1, 262_144), Some(2 * 262_144 + 4096));
     }
 
     #[tokio::test]

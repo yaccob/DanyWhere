@@ -64,8 +64,9 @@ check("Handy's ShowOverlay still draws both rows", () => {
   assert.match(body, /<OverlayPositionSetting\b/);
 });
 
-// --- The context from earlier dictations: four rows ---------------------
+// --- The context from earlier dictations: five rows ---------------------
 const CONTEXT_FIELDS = [
+  "context_scope",
   "context_age_limit_minutes",
   "context_max_entries",
   "context_char_budget",
@@ -76,6 +77,13 @@ for (const field of CONTEXT_FIELDS) {
     assert.match(context, new RegExp(`<ScopedSetting field="${field}">`)),
   );
 }
+// Where the earlier dictations come from is the section's first row, above
+// the three limits (sidecar qa 2026-12-08_1554, part A).
+check("the place of earlier dictations comes before the limits", () => {
+  const place = context.indexOf('<ScopedSetting field="context_scope">');
+  const limits = context.indexOf("data-context-limits");
+  assert.ok(place >= 0 && limits >= 0 && place < limits);
+});
 // Under the defaults a deviating profile shows its own control, as for any
 // small setting, so each row reads its scope's values itself instead of
 // getting the page's as props.

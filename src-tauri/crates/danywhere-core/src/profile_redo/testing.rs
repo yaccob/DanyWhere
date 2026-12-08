@@ -6,7 +6,7 @@ use std::sync::{Mutex, PoisonError};
 
 use super::{MadeWith, RedoPorts};
 use crate::app_profiles::{testing::FixedFrontmost, FrontmostApp};
-use crate::dictation_context::{ContextQuery, WordReplacement};
+use crate::dictation_context::{ContextQuery, EntryContextOutcome, WordReplacement};
 use crate::history_entry::{HistoryEntry, TranscribedWith};
 use crate::history_versions::{PostProcessTarget, PostProcessed};
 use crate::notice_board::{testing::RecordingNotices, NoticeBoard};
@@ -65,9 +65,19 @@ pub struct FakeRedo {
     pub heard: String,
     /// DanyWhere: the language transcribing again names.
     pub heard_language: Option<String>,
+    /// DanyWhere: what transcribing again says a DanyWhere server had to
+    /// do with it.
+    pub heard_by: Option<crate::history_versions::StepServer>,
+    /// DanyWhere: what a post-processing that runs says became of the
+    /// context from earlier dictations.
+    pub context_outcome: Option<EntryContextOutcome>,
     calls: Mutex<Vec<RedoCall>>,
     /// DanyWhere: the dictation language of each post-processing's query.
     languages: Mutex<Vec<Option<String>>>,
+    /// DanyWhere: what each transcription stored says of a server.
+    servers: Mutex<Vec<Option<crate::history_versions::StepServer>>>,
+    /// DanyWhere: what became of the context, as stored with each entry.
+    outcomes: Mutex<Vec<(i64, Option<EntryContextOutcome>)>>,
 }
 
 impl FakeRedo {
@@ -84,9 +94,32 @@ impl FakeRedo {
             post_processed: Ok("POLISHED".to_string()),
             heard: "hallo".to_string(),
             heard_language: None,
+            heard_by: None,
+            context_outcome: None,
             calls: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
+            servers: Mutex::new(Vec::new()),
+            outcomes: Mutex::new(Vec::new()),
         }
+    }
+
+    /// DanyWhere: what became of the context as it was stored, each with
+    /// its entry, in order; kept apart from the requests, which tests
+    /// compare as a whole.
+    pub fn outcomes_kept(&self) -> Vec<(i64, Option<EntryContextOutcome>)> {
+        self.outcomes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// DanyWhere: what each transcription stored says of a DanyWhere
+    /// server, in order.
+    pub fn servers_kept(&self) -> Vec<Option<crate::history_versions::StepServer>> {
+        self.servers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// DanyWhere: the dictation language each post-processing went with,
@@ -179,8 +212,11 @@ impl RedoPorts for FakeRedo {
             post_process_details: Default::default(),
             post_process_failure: failure,
             post_process_effort_refused_by: None,
+            post_process_server_fallback: false,
             context_entry_ids: Vec::new(),
             selection_sent: None,
+            // Context is looked for only when it post-processes.
+            context_outcome: self.context_outcome.clone().filter(|_| post_process),
         }
     }
 
@@ -211,6 +247,18 @@ impl RedoPorts for FakeRedo {
         Ok(())
     }
 
+    fn record_context_outcome(
+        &self,
+        entry_id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> anyhow::Result<()> {
+        self.outcomes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push((entry_id, outcome.cloned()));
+        Ok(())
+    }
+
     fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()> {
         self.push(RedoCall::MarkSelectionSent(entry_id));
         Ok(())
@@ -238,6 +286,7 @@ impl RedoPorts for FakeRedo {
             model_id: Some(settings.selected_model.clone()),
             takes_vocabulary: false,
             cut_short: None,
+            server: self.heard_by.clone(),
         })
     }
 
@@ -247,9 +296,13 @@ impl RedoPorts for FakeRedo {
         transcription: String,
         post_processed: Option<String>,
         _prompt: Option<String>,
-        _made_with: TranscribedWith,
+        made_with: TranscribedWith,
         post_process_requested: bool,
     ) -> anyhow::Result<()> {
+        self.servers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(made_with.server);
         self.push(RedoCall::UpdateTranscription {
             entry_id,
             transcription,

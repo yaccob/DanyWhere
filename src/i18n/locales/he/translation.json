@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "ללא רשימה נוספת",
     "profile": "פרופיל",
     "defaultSettings": "הגדרות בסיס",
-    "profileAutoByApp": "בחירת פרופיל לפי יישום"
+    "profileAutoByApp": "בחירת פרופיל לפי יישום",
+    "serverTranscribes": "השרת {{server}} מתמלל",
+    "serverDoesNotOffer": "השרת לא מציע את {{model}}: המחשב הזה מתמלל",
+    "serverNotConnected": "⚠ השרת לא מחובר: המחשב הזה מתמלל"
   },
   "sidebar": {
     "general": "כללי",
@@ -32,6 +35,7 @@
       "application": "הגדרות היישום"
     },
     "inUse": "בשימוש",
+    "server": "שרת",
     "updates": "עדכונים",
     "storage": "אחסון",
     "profile": "פרופיל"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "שרת DanyWhere",
-        "description": "שרת DanyWhere מתמלל במקום המחשב הזה ומציג את המילים בזמן ההכתבה, באמצעות מודלי הדיבור שהוא מציע. אם הוא לא עונה, המחשב הזה עושה זאת כמו עד כה, והודעה מציינת זאת. כדי לא להשתמש בשרת, יש להשאיר את הכתובת ריקה.",
+        "about": "שרת DanyWhere מתמלל במקום המחשב הזה ומציג את המילים בזמן ההכתבה, באמצעות מודלי הדיבור שהוא מציע. אם הוא לא עונה, המחשב הזה עושה זאת כמו עד כה, והודעה מציינת זאת.",
+        "whereFrom": "נדרשים כתובת ומפתח גישה ממי שמפעיל שרת DanyWhere.",
+        "use": {
+          "label": "השתמש בשרת",
+          "description": "כשכבוי, המחשב הזה מתמלל. הכתובת ומפתח הגישה נשארים שמורים."
+        },
         "address": "כתובת",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "מפתח גישה",
+        "showAccessKey": "הצג את מפתח הגישה",
+        "hideAccessKey": "הסתר את מפתח הגישה",
+        "off": "כבוי. המחשב הזה מתמלל.",
+        "unencrypted": "החיבור הזה אינו מוצפן: השמע ומפתח הגישה עוברים ברשת באופן גלוי. יש להשתמש ב-wss:// או ב-VPN.",
+        "offersTitle": "מה הוא מציע",
+        "notThroughServer": "רשימות מילים ו„{{translate}}” עדיין לא פועלות דרך השרת.",
+        "modelsTitle": "מודלי הדיבור שלך",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): השרת מתמלל.",
+          "noSession": "{{model}} ({{chosenBy}}): המחשב הזה מתמלל, כי אין חיבור לשרת.",
+          "notOffered": "{{model}} ({{chosenBy}}): המחשב הזה מתמלל, כי השרת לא מציע את המודל הזה.",
+          "notAsked": "{{model}} ({{chosenBy}}): המחשב הזה מתמלל, כי זה קובץ מודל משלך, ששום שרת לא מכיר.",
+          "profile": "פרופיל „{{name}}”"
+        },
+        "lastTitle": "ההכתבה האחרונה",
+        "lastNoServer": "לא נעשה בה שימוש בשרת.",
         "connecting": "מתחבר …",
         "connected": "מחובר ל-{{server}} (גרסה {{version}}).",
         "offersPreview": "הוא מציג את המילים בזמן ההכתבה.",
@@ -871,6 +896,30 @@
         "otherVersion": "השרת מדבר בגרסה אחרת מזו של ה-DanyWhere הזה.",
         "invalidAddress": "זו אינה כתובת. כתובת נראית כך: ws://server:8443 או wss://server.",
         "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת DanyWhere."
+      },
+      "serverPostProcessing": {
+        "title": "עיבוד משלים בשרת",
+        "description": "מי מבצע את העיבוד המשלים של הכתבה כשמשתמשים בשרת DanyWhere. כברירת מחדל עושה זאת הספק המוגדר בכל פרופיל, מהמחשב הזה.",
+        "who": {
+          "label": "העיבוד המשלים מתבצע על ידי",
+          "off": "הספק המוגדר בפרופיל, מהמחשב הזה",
+          "model": "{{model}} בשרת",
+          "modelNotOffered": "{{model}} בשרת (לא מוצע כרגע)",
+          "forward": "הספק המוגדר בפרופיל, דרך השרת",
+          "forwardNotOffered": "הספק המוגדר בפרופיל, דרך השרת (לא מוצע כרגע)"
+        },
+        "modelNote": "ההכתבה נשלחת לשרת; אף ספק אחר לא מקבל אותה.",
+        "forwardNote": "ההכתבה ומפתח ה-API של הפרופיל נשלחים לשרת, והוא פונה לספק.",
+        "fallback": {
+          "label": "אם השרת לא מבצע עיבוד משלים",
+          "keepText": "להוסיף את הטקסט כפי שהוכתב",
+          "profileProvider": "להשתמש בספק המוגדר בפרופיל, עם אזהרה"
+        },
+        "noServer": "לא מוגדר שרת DanyWhere.",
+        "noSession": "כרגע אין סשן עם השרת.",
+        "offersModels": "השרת מבצע עיבוד משלים באמצעות: {{models}}.",
+        "offersForwards": "השרת מעביר הלאה אל: {{providers}}.",
+        "offersNothing": "השרת לא מציע עיבוד משלים."
       },
       "startHidden": {
         "label": "התחל מוסתר",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "הקשר מהכתבות קודמות",
-        "privacy": "הכתבות קודמות מאותו חלון נשלחות לספק העיבוד המשלים יחד עם ההכתבה הנוכחית, כולל כאלה שמעולם לא עברו עיבוד משלים. ההיסטוריה מסמנת כל רשומה שנשלחה כך.",
+        "privacy": "הכתבות קודמות מאותו חלון נשלחות לספק העיבוד המשלים יחד עם ההכתבה הנוכחית, כולל כאלה שמעולם לא עברו עיבוד משלים. כשנבחר “אותה אפליקציה”, נשלחות גם הכתבות מהחלונות האחרים של האפליקציה. ההיסטוריה מסמנת כל רשומה שנשלחה כך.",
+        "scope": {
+          "title": "מקור ההכתבות הקודמות",
+          "description": "אילו הכתבות קודמות נחשבות כהקשר: אלה מאותו חלון, המזוהה לפי האפליקציה וכותרת החלון, או אלה מכל החלונות של אותה אפליקציה.",
+          "options": {
+            "window": "אותו חלון",
+            "app": "אותה אפליקציה"
+          },
+          "appHint": "אז נשלחות גם הכתבות מחלונות אחרים של האפליקציה הזו, למשל מלשונית, צ׳אט או מסמך אחר."
+        },
         "ageLimit": "מגבלת גיל",
         "ageLimitDescription": "רק הכתבות שישנות מהנוכחית לכל היותר במספר הדקות הזה ({{min}}–{{max}}).",
         "minutes": "דק׳",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "עיבוד משלים",
         "description": "מתי הכתבה נשלחת לספק העיבוד המשלים. אף פעם: שום דבר לא נשלח לספק, וקיצורי ההוראה אינם תפוסים. לפי בקשה: הכתבה שבה נלחץ קיצור הוראה, או שמסתיימת בקיצור סיום או בקיצור לחיצה ארוכה שבו מסומנת האפשרות עיבוד משלים. תמיד: כל הכתבה; קיצור הוראה מוסיף הוראה.",
+        "serverDescription": "מתי שרת DanyWhere מבצע עיבוד משלים להכתבה. אף פעם: אף הכתבה, וקיצורי ההוראה אינם תפוסים. לפי בקשה: הכתבה שבה נלחץ קיצור הוראה, או שמסתיימת בקיצור סיום או בקיצור לחיצה ארוכה שבו מסומנת האפשרות עיבוד משלים. תמיד: כל הכתבה; קיצור הוראה מוסיף הוראה.",
         "options": {
           "never": "אף פעם",
           "withInstructionKey": "לפי בקשה",
@@ -1237,6 +1296,11 @@
           "never": "שום דבר לא נשלח לספק, וקיצורי ההוראה אינם תפוסים.",
           "withInstructionKey": "הכתבה נשלחת לספק כשלוחצים בה על קיצור הוראה, או כשמסיימים אותה בקיצור שבו מסומנת האפשרות עיבוד משלים.",
           "always": "כל הכתבה נשלחת לספק; קיצור הוראה מוסיף הוראה."
+        },
+        "serverHints": {
+          "never": "שרת DanyWhere לא מבצע עיבוד משלים לאף הכתבה, וקיצורי ההוראה אינם תפוסים.",
+          "withInstructionKey": "שרת DanyWhere מבצע עיבוד משלים להכתבה כשלוחצים בה על קיצור הוראה, או כשמסיימים אותה בקיצור שבו מסומנת האפשרות עיבוד משלים.",
+          "always": "שרת DanyWhere מבצע עיבוד משלים לכל הכתבה; קיצור הוראה מוסיף הוראה."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "מוצע למחשב הזה ולשפת ההכתבה: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "בשרת DanyWhere: {{model}}",
+          "connectedBody": "כשהכתבה עוברת עיבוד משלים, השרת מבצע אותו באמצעות המודל הזה, בכל פרופיל.",
+          "noProvider": "לא הוגדר ספק משלך.",
+          "providerStepsIn": "{{provider}}: נכנס לפעולה אם השרת לא מבצע עיבוד משלים.",
+          "providerNotAsked": "{{provider}}: לא נעשה בו שימוש לעיבוד משלים של הכתבות כל עוד השרת מבצע עיבוד משלים."
+        },
         "signIn": {
           "waiting": "ממתין לדפדפן …",
           "title": "התחברות ל-{{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "ארוך מדי: רק תחילתו נשמרת ונשלחת."
       },
       "windowFilter": "חלון: {{window}} ({{count}})",
+      "appFilter": "אפליקציה: {{app}}",
+      "appFilterCount": "אפליקציה: {{app}} ({{count}})",
       "showAll": "הצג הכול",
       "showWindowEntries": "הצג רק הכתבות מהחלון הזה",
+      "showAppEntries": "הצג רק הכתבות מהאפליקציה הזו",
       "search": {
         "text": "חיפוש בהיסטוריה",
         "textTooltip": "מחפש בתמלולים, בטקסטים המעובדים ובתיקונים שלך",
-        "window": "אפליקציה, כותרת חלון או קובץ",
-        "windowTooltip": "תואם את האפליקציה, את כותרת החלון, את השורה שמתחת לרשומה או את שם הקובץ שתומלל",
-        "regex": "ביטויים רגולריים (שני השדות)",
+        "app": "אפליקציה",
+        "appTooltip": "תואם את האפליקציה שבה הוכתבה הרשומה",
+        "title": "כותרת חלון או קובץ",
+        "titleTooltip": "תואם את כותרת החלון או את שם הקובץ שתומלל",
+        "regex": "ביטויים רגולריים (שלושת השדות)",
         "caseSensitive": "התאמת רישיות",
         "wholeWord": "מילים שלמות בלבד",
         "filters": "מסננים",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "תומלל",
           "transcriptionModel": "תומלל עם {{model}}",
+          "onServer": "{{step}} בשרת {{server}}",
+          "onServerUnnamed": "{{step}} בשרת",
+          "hereUnreachable": "{{step}} במחשב הזה, כי השרת לא ענה",
+          "hereFailed": "{{step}} במחשב הזה, כי השרת לא הצליח בכך",
+          "hereNotOffered": "{{step}} במחשב הזה, כי השרת לא מציע את המודל הזה",
+          "hereNotAsked": "{{step}} במחשב הזה; לא נעשתה פנייה לשרת",
+          "viaServer": "{{step}} דרך השרת {{server}}",
+          "viaServerUnnamed": "{{step}} דרך השרת",
+          "providerUnreachable": "{{step}} על ידי הספק המוגדר בפרופיל, כי השרת לא ענה",
+          "providerFailed": "{{step}} על ידי הספק המוגדר בפרופיל, כי השרת לא הצליח בכך",
+          "providerNotOffered": "{{step}} על ידי הספק המוגדר בפרופיל, כי השרת לא מציע את העיבוד המשלים שנבחר",
           "ai": "עבר עיבוד משלים",
           "aiPrompt": "עבר עיבוד משלים עם “{{prompt}}”",
           "user": "נערך על ידך",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "הסתיים עם „{{name}}” ({{keys}})",
         "noResultBecause": "התבקש עיבוד משלים, ללא תוצאה: {{reason}}"
       },
+      "context": {
+        "label": "הקשר:",
+        "fromWindow_zero": "{{count}} הכתבות קודמות מהחלון הזה",
+        "fromWindow_one": "הכתבה קודמת אחת מהחלון הזה",
+        "fromWindow_two": "שתי הכתבות קודמות מהחלון הזה",
+        "fromWindow_few": "{{count}} הכתבות קודמות מהחלון הזה",
+        "fromWindow_many": "{{count}} הכתבות קודמות מהחלון הזה",
+        "fromWindow_other": "{{count}} הכתבות קודמות מהחלון הזה",
+        "fromApp_zero": "{{count}} הכתבות קודמות מהאפליקציה הזו",
+        "fromApp_one": "הכתבה קודמת אחת מהאפליקציה הזו",
+        "fromApp_two": "שתי הכתבות קודמות מהאפליקציה הזו",
+        "fromApp_few": "{{count}} הכתבות קודמות מהאפליקציה הזו",
+        "fromApp_many": "{{count}} הכתבות קודמות מהאפליקציה הזו",
+        "fromApp_other": "{{count}} הכתבות קודמות מהאפליקציה הזו",
+        "since": "(מאז {{time}})",
+        "none": "אין.",
+        "notAsked": "“שליחת הקשר” הייתה כבויה בהכתבה הזו.",
+        "appExcluded": "האפליקציה הזו מוחרגת מההקשר.",
+        "noApp": "האפליקציה שבחזית לא נרשמה.",
+        "noAppLinux": "ב-Linux, DanyWhere עדיין לא רושם חלונות.",
+        "noTitle": "לחלון הזה לא הייתה כותרת משלו.",
+        "noneEarlierWindow": "עדיין לא הייתה הכתבה מהחלון הזה; הכותרת שלו לא הופיעה קודם.",
+        "noneEarlierApp": "עדיין לא הייתה הכתבה מהאפליקציה הזו.",
+        "tooOldWindow": "גיל ההכתבה האחרונה מהחלון הזה: {{age}}; מגבלת הגיל הייתה {{limit}}.",
+        "tooOldApp": "גיל ההכתבה האחרונה מהאפליקציה הזו: {{age}}; מגבלת הגיל הייתה {{limit}}.",
+        "rework": "ההוראה הקולית עיבדה את הטקסט המסומן; במקרה כזה לא נשלחות הכתבות קודמות."
+      },
       "sent": {
         "label": "מה יצא מהמחשב הזה",
         "nothing": "נשלח: כלום. הכול נשאר במחשב הזה.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "אל המודל המקומי {{model}}, נשאר במחשב הזה: {{items}}",
         "toLocalProvider": "אל {{provider}}, נשאר במחשב הזה: {{items}}",
+        "toServer": "נשלח אל שרת DanyWhere {{server}}: {{items}}",
+        "toServerUnnamed": "נשלח אל שרת DanyWhere: {{items}}",
+        "viaServer": "נשלח אל שרת DanyWhere {{server}} ודרכו אל {{provider}}: {{items}}",
+        "viaServerUnnamed": "נשלח אל שרת DanyWhere ודרכו אל {{provider}}: {{items}}",
+        "keyToServer": "מפתח ה-API של הפרופיל עבור {{provider}} נשלח איתה לשרת.",
         "forVersion": "גרסה {{number}}: {{sent}}",
         "asContext": "נשלחה כהקשר אל {{provider}} ({{times}})",
         "asContextLocal": "ניתנה כהקשר אל {{provider}} ({{times}}), נשארה במחשב הזה",
         "asContextUnknown": "נשלחה כהקשר ({{times}})",
+        "asContextToServer": "נשלחה כהקשר אל שרת DanyWhere {{server}} ({{times}})",
+        "asContextToServerUnnamed": "נשלחה כהקשר אל שרת DanyWhere ({{times}})",
+        "asContextViaServer": "נשלחה כהקשר אל שרת DanyWhere {{server}} ודרכו אל {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "נשלחה כהקשר אל שרת DanyWhere ודרכו אל {{provider}} ({{times}})",
         "asContextAt": "נשלחה כהקשר, {{date}}",
         "version": "גרסה {{number}}",
         "system": "הודעת מערכת",
         "user": "הודעה",
         "whole": "בקשה",
         "notRecorded": "המסגרת והתגים של הבקשה הזו עוד לא נשמרו אז. ידוע:",
+        "serverFirst": "שרת DanyWhere {{server}} קיבל קודם את אותם תכנים ולא ביצע להם עיבוד משלים. מה שקיבל לא נשמר; זו הבקשה אל {{provider}}.",
+        "serverFirstUnnamed": "שרת DanyWhere קיבל קודם את אותם תכנים ולא ביצע להם עיבוד משלים. מה שקיבל לא נשמר; זו הבקשה אל {{provider}}.",
         "left": "יצא מהמחשב הזה",
         "leftTo": "יצא מהמחשב הזה: אל {{providers}}",
+        "leftToServer": "יצא מהמחשב הזה: אל שרת DanyWhere {{server}}",
+        "leftToServerUnnamed": "יצא מהמחשב הזה: אל שרת DanyWhere",
         "deleteKeepsText": "נשלחה כהקשר של הכתבות מאוחרות יותר: הטקסט שלה נשאר בבקשות השמורות שלהן.",
         "item": {
           "dictation": "הכתבה",
+          "recording": "הקלטה",
           "spokenInstruction": "הוראה קולית",
           "typedInstruction": "ההוראה שלך",
           "selection": "טקסט מסומן",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} הנחיות",
           "prompts_many": "{{count}} הנחיות",
           "prompts_other": "{{count}} הנחיות",
+          "knownTerms_zero": "{{count}} מונחים מוכרים",
+          "knownTerms_one": "מונח מוכר אחד",
+          "knownTerms_two": "שני מונחים מוכרים",
+          "knownTerms_few": "{{count}} מונחים מוכרים",
+          "knownTerms_many": "{{count}} מונחים מוכרים",
+          "knownTerms_other": "{{count}} מונחים מוכרים",
           "earlierDictations_zero": "{{count}} הכתבות קודמות",
           "earlierDictations_one": "הכתבה קודמת אחת",
           "earlierDictations_two": "שתי הכתבות קודמות",
           "earlierDictations_few": "{{count}} הכתבות קודמות",
           "earlierDictations_many": "{{count}} הכתבות קודמות",
           "earlierDictations_other": "{{count}} הכתבות קודמות"
+        },
+        "sections": {
+          "opening": "בלוק הפתיחה",
+          "instructions": "ההוראות שלך",
+          "knownTerms": "מונחים מוכרים",
+          "context": "הקשר",
+          "selection": "טקסט מסומן",
+          "spokenInstruction": "הוראה קולית",
+          "dictation": "הכתבה",
+          "characters_zero": "{{count}} תווים",
+          "characters_one": "{{count}} תו",
+          "characters_two": "{{count}} תווים",
+          "characters_few": "{{count}} תווים",
+          "characters_many": "{{count}} תווים",
+          "characters_other": "{{count}} תווים",
+          "oneField": "הכול בשדה אחד, בדיוק כפי שנשלח"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere לא הצליח לשמור את ההקלטה של ההכתבה הזו, ולכן לרשומה שלה בהיסטוריה אין הקלטה ואי אפשר להשמיע אותה או לתמלל אותה מחדש. פרטים: {{reason}}",
     "serverDidNotTranscribeTitle": "השרת לא תמלל",
     "serverDidNotTranscribe": "שרת DanyWhere לא ענה או לא הצליח בכך, ולכן המחשב הזה תמלל במקומו.",
+    "serverDidNotTranscribeOpen": "פתח את הגדרות השרת",
     "postProcessFailure": {
       "noProvider": "לא נבחר ספק לעיבוד המשלים.",
       "noModel": "{{provider}}: לא נבחר מודל.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "עיבוד משלים לא הוגדר",
       "rateLimited": "{{provider}}: יש מגבלה על כמה אפשר לשלוח בדקה; כדאי לחכות רגע ולהכתיב שוב.",
       "localModelMissing": "המודל במחשב הזה לא הורד; יש להגדיר אותו מחדש תחת עיבוד משלים.",
+      "serverDidNotPostProcess": "שרת DanyWhere לא ענה או לא הצליח בכך. הטקסט נוסף כפי שהוכתב, ודבר לא נשלח לספק אחר.",
       "actions": {
         "setUp": "הגדרה",
         "topUp": "טעינת יתרה",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "כל עוד פרומפט עם ${output} פעיל, הוא פועל לבד, ושאר הפרומפטים הפעילים של הפרופיל לא נכללים.",
     "postProcessEffortRefusedTitle": "המאמץ נדחה",
     "postProcessEffortRefused": "{{model}} דחה את המאמץ שנבחר, ולכן הטקסט הגיע בברירת המחדל של המודל. בחר מאמץ אחר, או „ברירת המחדל של המודל”, ליד מודל העיבוד המשלים.",
+    "serverDidNotPostProcessTitle": "השרת לא ביצע עיבוד משלים",
+    "serverDidNotPostProcess": "שרת DanyWhere לא ענה או לא הצליח בכך, ולכן הספק המוגדר בפרופיל ביצע את העיבוד המשלים מהמחשב הזה.",
     "fileTranscriptionFailedTitle": "תמלול הקובץ נכשל",
     "transcriptionFailedTitle": "התמלול נכשל",
     "transcriptCutShortTitle": "ייתכן שהטקסט חלקי",

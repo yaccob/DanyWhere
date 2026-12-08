@@ -10,7 +10,13 @@
 // Process page, three buttons with a sentence on the chosen one, and the
 // time limit is the section "Limits" at its end; Advanced has neither.
 import { describe, expect, test } from "bun:test";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
 import { AdvancedSettings } from "./advanced/AdvancedSettings";
 import { PostProcessingSettings } from "./post-processing/PostProcessingSettings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
@@ -54,6 +60,23 @@ const modeWrites = () =>
  * defaults would come after them). */
 const modeButton = (name: string) => screen.getAllByRole("button", { name })[0];
 const pressed = (name: string) => modeButton(name).getAttribute("aria-pressed");
+
+/** What the info behind a section's title says once its button is pressed:
+ * the text of the tooltip the button then names as its description. */
+const infoBehind = async (title: string, label = "More information") => {
+  const heading = screen.getByRole("heading", { level: 2, name: title });
+  const info = within(heading.parentElement!).getByRole("button", {
+    name: label,
+  });
+  await act(async () => {
+    fireEvent.pointerDown(info);
+  });
+  await settle();
+  const tip = document.getElementById(
+    info.getAttribute("aria-describedby") ?? "",
+  );
+  return tip?.textContent ?? "";
+};
 
 describe("When: three buttons at the top of Post Process", () => {
   test("out of the box: On Request, with its sentence", async () => {
@@ -242,6 +265,222 @@ describe("Advanced without them", () => {
     ).toBeNull();
     expect(visibleText()).not.toContain("Post-Processing Time Limit");
     expect(visibleText()).not.toContain("On Request");
+  });
+});
+
+// DanyWhere (user, 2026-12-08, "93: a"): while a model of a DanyWhere
+// server's own post-processes (`serverModelInUse`: a server in use and the
+// setting naming a model of its own), the sentence under the buttons names
+// the server where it named the provider, under the defaults and in a
+// profile. Without such a model it reads as before.
+describe("When, with a model of the DanyWhere server's own", () => {
+  const SERVER = {
+    server_address: "wss://server.example:8443",
+    server_enabled: true,
+  };
+  const SERVER_MODEL = {
+    ...SERVER,
+    server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
+  };
+  const SERVER_NEVER =
+    "The DanyWhere server post-processes no dictation, and instruction shortcuts aren't taken.";
+  const SERVER_WITH_KEY =
+    "The DanyWhere server post-processes a dictation when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked.";
+  const SERVER_ALWAYS =
+    "The DanyWhere server post-processes every dictation; an instruction shortcut adds an instruction.";
+
+  test("each choice's sentence names the server", async () => {
+    const choices = [
+      ["with_instruction_key", SERVER_WITH_KEY, HINT_WITH_KEY],
+      ["always", SERVER_ALWAYS, HINT_ALWAYS],
+      ["never", SERVER_NEVER, HINT_NEVER],
+    ] as const;
+    for (const [mode, withServer, before] of choices) {
+      await renderPostProcess({
+        defaults: { post_process_mode: mode },
+        app: SERVER_MODEL,
+      });
+      const text = visibleText();
+      expect(text).toContain(withServer);
+      expect(text).not.toContain(before);
+      expect(rawTextIn()).toEqual([]);
+      cleanup();
+    }
+  });
+
+  test("choosing another mode changes the sentence", async () => {
+    await renderPostProcess({ app: SERVER_MODEL });
+    expect(visibleText()).toContain(SERVER_WITH_KEY);
+
+    await press(modeButton("Always"));
+
+    expect(visibleText()).toContain(SERVER_ALWAYS);
+    expect(visibleText()).not.toContain(SERVER_WITH_KEY);
+  });
+
+  test("on a profile's page too", async () => {
+    await renderPostProcess(
+      {
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: ["post_process_mode"],
+            values: { post_process_mode: "always" },
+          },
+        ],
+        app: SERVER_MODEL,
+      },
+      { kind: "profile", id: WORK },
+    );
+    const text = visibleText();
+    expect(text).toContain(SERVER_ALWAYS);
+    expect(text).not.toContain(HINT_ALWAYS);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without a model of the server's in use, the sentences are as before", async () => {
+    const others = [
+      { ...SERVER, server_post_processing: { kind: "off" as const } },
+      { ...SERVER, server_post_processing: { kind: "forward" as const } },
+      { ...SERVER_MODEL, server_enabled: false },
+      { ...SERVER_MODEL, server_address: "" },
+    ];
+    for (const app of others) {
+      await renderPostProcess({ app });
+      expect(visibleText()).toContain(HINT_WITH_KEY);
+      expect(visibleText()).not.toContain(
+        "The DanyWhere server post-processes",
+      );
+      cleanup();
+      // In a profile as well.
+      await renderPostProcess(
+        { profiles: [{ id: WORK, name: "Work" }], app },
+        { kind: "profile", id: WORK },
+      );
+      expect(visibleText()).toContain(HINT_WITH_KEY);
+      expect(visibleText()).not.toContain(
+        "The DanyWhere server post-processes",
+      );
+      cleanup();
+    }
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await renderPostProcess({ app: SERVER_MODEL });
+    expect(visibleText()).toContain(
+      "Der DanyWhere Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
+    );
+    expect(visibleText()).not.toContain("Ein Diktat geht an den Anbieter");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // DanyWhere (user, 2026-12-08, "108: a"): the info behind the title
+  // "When" has a version of its own for the same case. It names the server
+  // that post-processes where the other names the provider a dictation goes
+  // to, in the words of the sentences under the buttons; what it says of
+  // the instruction shortcuts and of the box "Post-process" is the same.
+  // Without a model of the server's in use the info is the one from before.
+  const INFO =
+    "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.";
+  const SERVER_INFO =
+    "When the DanyWhere server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.";
+
+  test("the info behind the title names the server, not the provider", async () => {
+    await renderPostProcess({ app: SERVER_MODEL });
+
+    expect(await infoBehind("When")).toBe(SERVER_INFO);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the info names the server in every mode", async () => {
+    for (const mode of ["never", "with_instruction_key", "always"] as const) {
+      await renderPostProcess({
+        defaults: { post_process_mode: mode },
+        app: SERVER_MODEL,
+      });
+      expect(await infoBehind("When")).toBe(SERVER_INFO);
+      cleanup();
+      await settle();
+    }
+  });
+
+  test("the info on a profile's page names the server too", async () => {
+    await renderPostProcess(
+      { profiles: [{ id: WORK, name: "Work" }], app: SERVER_MODEL },
+      { kind: "profile", id: WORK },
+    );
+
+    expect(await infoBehind("When")).toBe(SERVER_INFO);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without a model of the server's in use, the info is as before", async () => {
+    const others = [
+      { ...SERVER, server_post_processing: { kind: "off" as const } },
+      { ...SERVER, server_post_processing: { kind: "forward" as const } },
+      // The switch off, or no address, counts as no server.
+      { ...SERVER_MODEL, server_enabled: false },
+      { ...SERVER_MODEL, server_address: "" },
+      { ...SERVER_MODEL, server_address: "   " },
+    ];
+    for (const app of others) {
+      await renderPostProcess({ app });
+      expect(await infoBehind("When")).toBe(INFO);
+      cleanup();
+      await settle();
+      // In a profile as well.
+      await renderPostProcess(
+        { profiles: [{ id: WORK, name: "Work" }], app },
+        { kind: "profile", id: WORK },
+      );
+      expect(await infoBehind("When")).toBe(INFO);
+      cleanup();
+      await settle();
+    }
+  });
+
+  test("without a server at all, the info is as before", async () => {
+    await renderPostProcess();
+
+    expect(await infoBehind("When")).toBe(INFO);
+  });
+
+  test("the info in German", async () => {
+    await switchTestLanguage("de");
+    await renderPostProcess({ app: SERVER_MODEL });
+
+    expect(await infoBehind("Wann", "Weitere Informationen")).toBe(
+      "Wann der DanyWhere Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // DanyWhere (user, 2026-12-08, "109: a"): the sentence of the server's
+  // card under "With What" holds beside each choice's sentence, Never
+  // included: it says who post-processes when a dictation is
+  // post-processed, not that every dictation is.
+  test("the server's card contradicts no choice's sentence", async () => {
+    const choices = [
+      ["never", SERVER_NEVER],
+      ["with_instruction_key", SERVER_WITH_KEY],
+      ["always", SERVER_ALWAYS],
+    ] as const;
+    for (const [mode, sentence] of choices) {
+      await renderPostProcess({
+        defaults: { post_process_mode: mode },
+        app: SERVER_MODEL,
+      });
+      const text = visibleText();
+      expect(text).toContain(sentence);
+      expect(text).toContain(
+        "When a dictation is post-processed, the server does it with this model, in every profile.",
+      );
+      expect(text).not.toContain("the dictations of every profile");
+      cleanup();
+      await settle();
+    }
   });
 });
 

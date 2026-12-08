@@ -136,9 +136,12 @@ check("a profile that never post-processes lists Post Process too", () =>
     "advanced",
   ]),
 );
+// DanyWhere: Server is the application's second page, right after General
+// (sidecar qa 2026-12-08_1220), for everyone and without debug mode.
 check("the application settings have their pages without debug mode", () =>
   assert.deepEqual(applicationPages(ctx), [
     "general",
+    "server",
     "updates",
     "storage",
     "accessibility",
@@ -147,12 +150,18 @@ check("the application settings have their pages without debug mode", () =>
 check("debug mode adds Debug to the application settings", () =>
   assert.deepEqual(applicationPages(debug), [
     "general",
+    "server",
     "updates",
     "storage",
     "accessibility",
     "debug",
   ]),
 );
+check("Server stays without debug mode and has a key of its own", () => {
+  const server: NavLocation = { kind: "application", page: "server" };
+  assert.deepEqual(resolveLocation(server, ctx), server);
+  assert.equal(locationKey(server), "application/server");
+});
 check("the page lists name every page there is", () => {
   assert.deepEqual([...DEFAULTS_PAGES], defaultsPages(ctx));
   assert.deepEqual(
@@ -175,6 +184,7 @@ check("a profile's pages read like the defaults', plus Profile", () => {
 });
 check("the application pages have their labels", () => {
   assert.equal(pageLabelKey("general"), "sidebar.general");
+  assert.equal(pageLabelKey("server"), "sidebar.server");
   assert.equal(pageLabelKey("updates"), "sidebar.updates");
   assert.equal(pageLabelKey("storage"), "sidebar.storage");
   assert.equal(
@@ -428,6 +438,7 @@ check(
       "profile/private",
       "application",
       "application/general",
+      "application/server",
       "application/updates",
       "application/storage",
       "application/accessibility",

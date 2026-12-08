@@ -15,7 +15,9 @@ use crate::app_ports::dictation_flow::post_process_dictation;
 use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::delivery::DictationEnd;
-use danywhere_core::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use danywhere_core::dictation_context::{
+    CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, NoApp, WordReplacement,
+};
 use danywhere_core::dictation_flow::ports::{
     CheckWordList, Deliver, History, Overlay, PostProcess, Recording, RecordingFault, Report,
     Session, Transcribe,
@@ -96,6 +98,9 @@ pub struct Script {
     /// DanyWhere: the speech model stopped before the end of the
     /// recording, and why.
     pub cut_short: Option<CutShort>,
+    /// DanyWhere: what the transcription says a DanyWhere server had to do
+    /// with the transcript; `None`: no server is set.
+    pub server: Option<danywhere_core::history_versions::StepServer>,
     /// What the word list check answers: the heard words of the candidates
     /// it confirms, or its error.
     pub word_list_check: Result<Vec<&'static str>, String>,
@@ -104,6 +109,10 @@ pub struct Script {
     pub owns_ui: bool,
     /// The window the dictation ends in.
     pub window: Option<CapturedApp>,
+    /// DanyWhere: the app the dictation ends in is one the settings exclude
+    /// from context, so its capture gives no window and says so
+    /// (`FrontCapture::Excluded`).
+    pub front_excluded: bool,
     /// "Copy Last Transcript" was pressed during the dictation.
     pub copy_requested: bool,
     /// A service call waits for the text.
@@ -168,6 +177,11 @@ pub struct Script {
     /// DanyWhere: the name of the application in front when the text goes
     /// (`Deliver::app_in_front`); `None`: the system doesn't say.
     pub app_in_front: Option<String>,
+    /// DanyWhere: the DanyWhere server the app holds a session with, for
+    /// the post-processing (`post_process_place`); `None`: the app has no
+    /// client for one. (`server` above is what a transcription says of a
+    /// server; this is the session the post-processing asks.)
+    pub server_session: Option<danywhere_core::post_process_place::testing::FakeServer>,
 }
 
 /// DanyWhere: holds a scripted step until a test opens it. Clones share it.
@@ -207,10 +221,12 @@ impl Default for Script {
             word_replacements: Vec::new(),
             takes_vocabulary: false,
             cut_short: None,
+            server: None,
             word_list_check: Ok(Vec::new()),
             cancel_at: None,
             owns_ui: true,
             window: None,
+            front_excluded: false,
             copy_requested: false,
             call_waiting: false,
             service_takes: false,
@@ -239,6 +255,7 @@ impl Default for Script {
             recording_save_fails: None,
             entry_save_fails: None,
             app_in_front: None,
+            server_session: None,
         }
     }
 }
@@ -350,6 +367,10 @@ pub struct Fake {
     restart_asks: AtomicUsize,
     /// [`FakePorts::transcribed_with`].
     transcribed_with: Mutex<Vec<String>>,
+    /// [`FakePorts::asked_without_app`].
+    asked_without_app: Mutex<Vec<Option<NoApp>>>,
+    /// [`FakePorts::context_outcomes`].
+    context_outcomes: Mutex<Vec<(i64, Option<EntryContextOutcome>)>>,
     /// One message per finished dictation ([`FakePorts::wait_finished`]).
     finished: (
         Mutex<std::sync::mpsc::Sender<()>>,
@@ -402,6 +423,8 @@ impl FakePorts {
             transcripts_kept: Mutex::new(Vec::new()),
             restart_asks: AtomicUsize::new(0),
             transcribed_with: Mutex::new(Vec::new()),
+            asked_without_app: Mutex::new(Vec::new()),
+            context_outcomes: Mutex::new(Vec::new()),
             finished: {
                 let (tx, rx) = std::sync::mpsc::channel();
                 (Mutex::new(tx), Mutex::new(rx))
@@ -439,6 +462,21 @@ impl FakePorts {
     /// events, which tests compare as a whole.
     pub fn transcribed_with(&self) -> Vec<String> {
         self.0.transcribed_with.lock().unwrap().clone()
+    }
+
+    /// DanyWhere: for each post-processing the flow asked for, why its
+    /// query named no app (`ContextQuery::no_app`), `None` when it named
+    /// one, in order; kept apart from the events, which tests compare as a
+    /// whole.
+    pub fn asked_without_app(&self) -> Vec<Option<NoApp>> {
+        self.0.asked_without_app.lock().unwrap().clone()
+    }
+
+    /// DanyWhere: what the flow stored as what became of the context, each
+    /// with its entry, in order (`History::record_context_outcome`); kept
+    /// apart from the events, which tests compare as a whole.
+    pub fn context_outcomes(&self) -> Vec<(i64, Option<EntryContextOutcome>)> {
+        self.0.context_outcomes.lock().unwrap().clone()
     }
 
     fn note_settings(&self, settings: &AppSettings) {
@@ -586,6 +624,7 @@ impl Transcribe for FakePorts {
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
                 cut_short: script.cut_short,
+                server: script.server.clone(),
             }),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
@@ -619,6 +658,7 @@ impl Transcribe for FakePorts {
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
                 cut_short: script.cut_short,
+                server: script.server.clone(),
             }),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
@@ -644,6 +684,7 @@ impl Transcribe for FakePorts {
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
                 cut_short: script.cut_short,
+                server: None,
             }),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
@@ -676,12 +717,22 @@ impl PostProcess for FakePorts {
         if let Some(language) = &context.dictation_language {
             self.record(Event::DictationLanguage(language.clone()));
         }
+        self.0
+            .asked_without_app
+            .lock()
+            .unwrap()
+            .push(context.app.is_none().then_some(context.no_app));
         let pend = self.cancel_if(CancelAt::PostProcessing);
+        // DanyWhere: the DanyWhere server the script gives the app.
+        let server = self.0.script.lock().unwrap().server_session.clone();
         async move {
             if pend {
                 std::future::pending::<()>().await;
             }
             let processed = post_process_dictation(
+                server.as_ref().map(|server| {
+                    server as &dyn danywhere_core::post_process_place::ServerPostProcess
+                }),
                 &self.0.history,
                 settings,
                 transcription,
@@ -829,6 +880,24 @@ impl History for FakePorts {
         self.0
             .history
             .record_entry_context(entry_id, window, word_replacements, context_entry_ids)
+    }
+
+    /// Stores it without telling anyone, as [`Self::record_entry_delivered`]
+    /// does, and keeps what it was given
+    /// ([`FakePorts::context_outcomes`]).
+    fn record_context_outcome(
+        &self,
+        entry_id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> anyhow::Result<()> {
+        self.0
+            .context_outcomes
+            .lock()
+            .unwrap()
+            .push((entry_id, outcome.cloned()));
+        self.0
+            .history
+            .record_context_outcome_quietly(entry_id, outcome)
     }
 
     fn record_entry_selection(
@@ -1058,8 +1127,15 @@ impl Session for FakePorts {
         self.record(Event::BeginWindowCapture);
     }
 
-    fn take_window(&self) -> Option<CapturedApp> {
-        self.script().window.clone()
+    /// The script's window; that the app is excluded when the script says
+    /// so; else nothing.
+    fn take_window(&self) -> FrontCapture {
+        let script = self.script();
+        if script.front_excluded {
+            FrontCapture::Excluded
+        } else {
+            script.window.clone().into()
+        }
     }
 
     fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {

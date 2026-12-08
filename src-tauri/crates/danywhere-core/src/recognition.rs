@@ -377,6 +377,11 @@ pub enum RunError {
     /// The engine failed, ended or took too long. The worker runs the same
     /// audio.
     Failed(String),
+    /// The engine wasn't reached, or not any more: no session with it
+    /// opened in time, or its connection went before it answered. `sent`:
+    /// the audio had gone out to it by then. The worker runs the same
+    /// audio. Only an engine behind a connection says this.
+    Unreachable { reason: String, sent: bool },
 }
 
 /// A speech engine in a process of its own that runs whole recordings.

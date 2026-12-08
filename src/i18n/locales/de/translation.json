@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Keine zusätzliche Liste",
     "profile": "Profil",
     "defaultSettings": "Grundeinstellungen",
-    "profileAutoByApp": "Profil nach Anwendung wählen"
+    "profileAutoByApp": "Profil nach Anwendung wählen",
+    "serverTranscribes": "Server {{server}} transkribiert",
+    "serverDoesNotOffer": "Server bietet {{model}} nicht an: Dieser Computer transkribiert",
+    "serverNotConnected": "⚠ Server nicht verbunden: Dieser Computer transkribiert"
   },
   "sidebar": {
     "general": "Allgemein",
@@ -32,6 +35,7 @@
       "application": "App-Einstellungen"
     },
     "inUse": "In Verwendung",
+    "server": "Server",
     "updates": "Updates",
     "storage": "Speicher",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere Server",
-        "description": "Ein DanyWhere Server transkribiert statt dieses Computers und zeigt die Worte, während du diktierst, mit den Sprachmodellen, die er anbietet. Antwortet er nicht, macht es dieser Computer wie bisher, und ein Hinweis sagt es. Lass die Adresse leer, um keinen Server zu verwenden.",
+        "about": "Ein DanyWhere Server transkribiert statt dieses Computers und zeigt die Worte, während du diktierst, mit den Sprachmodellen, die er anbietet. Antwortet er nicht, macht es dieser Computer wie bisher, und ein Hinweis sagt es.",
+        "whereFrom": "Du brauchst Adresse und Zugangsschlüssel von jemandem, der einen DanyWhere Server betreibt.",
+        "use": {
+          "label": "Server verwenden",
+          "description": "Aus: Dieser Computer transkribiert. Adresse und Zugangsschlüssel bleiben gespeichert."
+        },
         "address": "Adresse",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Zugangsschlüssel",
+        "showAccessKey": "Zugangsschlüssel anzeigen",
+        "hideAccessKey": "Zugangsschlüssel verbergen",
+        "off": "Aus. Dieser Computer transkribiert.",
+        "unencrypted": "Diese Verbindung ist nicht verschlüsselt: Ton und Zugangsschlüssel gehen offen über das Netz. Nimm wss:// oder ein VPN.",
+        "offersTitle": "Was er anbietet",
+        "notThroughServer": "Wortlisten und „{{translate}}“ gehen über den Server noch nicht mit.",
+        "modelsTitle": "Deine Sprachmodelle",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): Der Server transkribiert.",
+          "noSession": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil keine Verbindung zum Server besteht.",
+          "notOffered": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil der Server dieses Modell nicht anbietet.",
+          "notAsked": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil es eine eigene Modelldatei ist, die kein Server kennt.",
+          "profile": "Profil „{{name}}“"
+        },
+        "lastTitle": "Letztes Diktat",
+        "lastNoServer": "Dabei war kein Server in Verwendung.",
         "connecting": "Verbindung wird aufgebaut …",
         "connected": "Verbunden mit {{server}} (Version {{version}}).",
         "offersPreview": "Er zeigt die Worte, während du diktierst.",
@@ -871,6 +896,30 @@
         "otherVersion": "Der Server spricht eine andere Version als dieses DanyWhere.",
         "invalidAddress": "Das ist keine Adresse. Sie sieht aus wie ws://server:8443 oder wss://server.",
         "notAServer": "Unter dieser Adresse antwortet etwas, aber kein DanyWhere Server."
+      },
+      "serverPostProcessing": {
+        "title": "Nachbearbeitung auf dem Server",
+        "description": "Wer ein Diktat nachbearbeitet, wenn ein DanyWhere Server verwendet wird. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.",
+        "who": {
+          "label": "Nachbearbeitet von",
+          "off": "Im Profil eingestellter Anbieter, von diesem Computer",
+          "model": "{{model}} auf dem Server",
+          "modelNotOffered": "{{model}} auf dem Server (gerade nicht im Angebot)",
+          "forward": "Im Profil eingestellter Anbieter, über den Server",
+          "forwardNotOffered": "Im Profil eingestellter Anbieter, über den Server (gerade nicht im Angebot)"
+        },
+        "modelNote": "Das Diktat geht an den Server; kein anderer Anbieter bekommt es.",
+        "forwardNote": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
+        "fallback": {
+          "label": "Wenn der Server nicht nachbearbeitet",
+          "keepText": "Text einfügen, wie er diktiert wurde",
+          "profileProvider": "Im Profil eingestellten Anbieter verwenden, mit Warnung"
+        },
+        "noServer": "Es ist kein DanyWhere Server eingetragen.",
+        "noSession": "Gerade besteht keine Sitzung mit dem Server.",
+        "offersModels": "Der Server bearbeitet nach mit: {{models}}.",
+        "offersForwards": "Der Server reicht weiter an: {{providers}}.",
+        "offersNothing": "Der Server bietet keine Nachbearbeitung an."
       },
       "startHidden": {
         "label": "Versteckt starten",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "Kontext aus früheren Diktaten",
-        "privacy": "Frühere Diktate aus demselben Fenster gehen zusammen mit dem aktuellen an den Anbieter der Nachbearbeitung, auch solche, die nie nachbearbeitet wurden. Der Verlauf markiert jeden Eintrag, der so hinausging.",
+        "privacy": "Frühere Diktate aus demselben Fenster gehen zusammen mit dem aktuellen an den Anbieter der Nachbearbeitung, auch solche, die nie nachbearbeitet wurden. Ist „derselben App“ gewählt, gehen auch Diktate aus anderen Fenstern der App mit. Der Verlauf markiert jeden Eintrag, der so hinausging.",
+        "scope": {
+          "title": "Frühere Diktate aus",
+          "description": "Welche früheren Diktate als Kontext zählen: die aus demselben Fenster, erkannt an App und Fenstertitel, oder die aus allen Fenstern derselben App.",
+          "options": {
+            "window": "demselben Fenster",
+            "app": "derselben App"
+          },
+          "appHint": "Dann gehen auch Diktate aus anderen Fenstern dieser App mit, etwa aus einem anderen Tab, Chat oder Dokument."
+        },
         "ageLimit": "Altersgrenze",
         "ageLimitDescription": "Nur Diktate, die höchstens so viele Minuten älter sind als das aktuelle ({{min}}–{{max}}).",
         "minutes": "Min.",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "Nachbearbeitung",
         "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "serverDescription": "Wann der DanyWhere Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
         "options": {
           "never": "Nie",
           "withInstructionKey": "Auf Wunsch",
@@ -1237,6 +1296,11 @@
           "never": "Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt.",
           "withInstructionKey": "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
           "always": "Jedes Diktat geht an den Anbieter; eine Anweisungstaste fügt eine Anweisung hinzu."
+        },
+        "serverHints": {
+          "never": "Der DanyWhere Server bearbeitet kein Diktat nach, Anweisungstasten sind nicht belegt.",
+          "withInstructionKey": "Der DanyWhere Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
+          "always": "Der DanyWhere Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "Für diesen Computer und Diktate auf {{languages}} vorgeschlagen."
           }
         },
+        "server": {
+          "connectedTitle": "Auf dem DanyWhere Server: {{model}}",
+          "connectedBody": "Wird ein Diktat nachbearbeitet, macht das der Server mit diesem Modell, in jedem Profil.",
+          "noProvider": "Ein eigener Anbieter ist nicht eingerichtet.",
+          "providerStepsIn": "{{provider}} springt ein, wenn der Server nicht nachbearbeitet.",
+          "providerNotAsked": "{{provider}} wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet."
+        },
         "signIn": {
           "waiting": "Warte auf den Browser …",
           "title": "Anmeldung bei {{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "Zu lang: Nur der Anfang ist gespeichert und wird gesendet."
       },
       "windowFilter": "Fenster: {{window}} ({{count}})",
+      "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Alle anzeigen",
       "showWindowEntries": "Nur Diktate aus diesem Fenster zeigen",
+      "showAppEntries": "Nur Diktate aus dieser App zeigen",
       "search": {
         "text": "Verlauf durchsuchen",
         "textTooltip": "Sucht in den Transkriptionen, den nachbearbeiteten Texten und deinen Korrekturen",
-        "window": "App, Fenstertitel oder Datei",
-        "windowTooltip": "Passt auf die App, den Fenstertitel, die Zeile unter einem Eintrag oder den Namen einer transkribierten Datei",
-        "regex": "Reguläre Ausdrücke (beide Felder)",
+        "app": "App",
+        "appTooltip": "Passt auf die App, in der ein Eintrag diktiert wurde",
+        "title": "Fenstertitel oder Datei",
+        "titleTooltip": "Passt auf den Fenstertitel oder den Namen einer transkribierten Datei",
+        "regex": "Reguläre Ausdrücke (alle drei Felder)",
         "caseSensitive": "Groß-/Kleinschreibung beachten",
         "wholeWord": "Nur ganze Wörter",
         "filters": "Filter",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "Transkribiert",
           "transcriptionModel": "Transkribiert mit {{model}}",
+          "onServer": "{{step}} auf dem Server {{server}}",
+          "onServerUnnamed": "{{step}} auf dem Server",
+          "hereUnreachable": "{{step}} auf diesem Computer, weil der Server nicht antwortete",
+          "hereFailed": "{{step}} auf diesem Computer, weil der Server es nicht konnte",
+          "hereNotOffered": "{{step}} auf diesem Computer, weil der Server das Modell nicht anbietet",
+          "hereNotAsked": "{{step}} auf diesem Computer; der Server wurde nicht gefragt",
+          "viaServer": "{{step}} über den Server {{server}}",
+          "viaServerUnnamed": "{{step}} über den Server",
+          "providerUnreachable": "{{step}} von dem im Profil eingestellten Anbieter, weil der Server nicht antwortete",
+          "providerFailed": "{{step}} von dem im Profil eingestellten Anbieter, weil der Server es nicht konnte",
+          "providerNotOffered": "{{step}} von dem im Profil eingestellten Anbieter, weil der Server die gewählte Nachbearbeitung nicht anbietet",
           "ai": "Nachbearbeitet",
           "aiPrompt": "Nachbearbeitet mit „{{prompt}}“",
           "user": "Von dir bearbeitet",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "Beendet mit „{{name}}“ ({{keys}})",
         "noResultBecause": "Nachbearbeitung angefordert, ohne Ergebnis: {{reason}}"
       },
+      "context": {
+        "label": "Kontext:",
+        "fromWindow_zero": "{{count}} frühere Diktate aus diesem Fenster",
+        "fromWindow_one": "{{count}} früheres Diktat aus diesem Fenster",
+        "fromWindow_two": "{{count}} frühere Diktate aus diesem Fenster",
+        "fromWindow_few": "{{count}} frühere Diktate aus diesem Fenster",
+        "fromWindow_many": "{{count}} frühere Diktate aus diesem Fenster",
+        "fromWindow_other": "{{count}} frühere Diktate aus diesem Fenster",
+        "fromApp_zero": "{{count}} frühere Diktate aus dieser App",
+        "fromApp_one": "{{count}} früheres Diktat aus dieser App",
+        "fromApp_two": "{{count}} frühere Diktate aus dieser App",
+        "fromApp_few": "{{count}} frühere Diktate aus dieser App",
+        "fromApp_many": "{{count}} frühere Diktate aus dieser App",
+        "fromApp_other": "{{count}} frühere Diktate aus dieser App",
+        "since": "(seit {{time}})",
+        "none": "keiner.",
+        "notAsked": "„Kontext senden“ war für dieses Diktat aus.",
+        "appExcluded": "Diese App ist vom Kontext ausgenommen.",
+        "noApp": "Die App im Vordergrund wurde nicht erfasst.",
+        "noAppLinux": "Unter Linux erfasst DanyWhere noch kein Fenster.",
+        "noTitle": "Dieses Fenster hatte keinen eigenen Titel.",
+        "noneEarlierWindow": "Aus diesem Fenster gab es noch kein Diktat; sein Titel kam bisher nicht vor.",
+        "noneEarlierApp": "Aus dieser App gab es noch kein Diktat.",
+        "tooOldWindow": "Das letzte Diktat aus diesem Fenster war {{age}} alt, die Altersgrenze war {{limit}}.",
+        "tooOldApp": "Das letzte Diktat aus dieser App war {{age}} alt, die Altersgrenze war {{limit}}.",
+        "rework": "Die gesprochene Anweisung hat den markierten Text bearbeitet; dabei gehen keine früheren Diktate mit."
+      },
       "sent": {
         "label": "Was diesen Computer verlassen hat",
         "nothing": "Gesendet: nichts. Alles blieb auf diesem Computer.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "An das lokale Modell {{model}}, blieb auf diesem Computer: {{items}}",
         "toLocalProvider": "An {{provider}}, blieb auf diesem Computer: {{items}}",
+        "toServer": "Gesendet an den DanyWhere Server {{server}}: {{items}}",
+        "toServerUnnamed": "Gesendet an den DanyWhere Server: {{items}}",
+        "viaServer": "Gesendet an den DanyWhere Server {{server}} und über ihn an {{provider}}: {{items}}",
+        "viaServerUnnamed": "Gesendet an den DanyWhere Server und über ihn an {{provider}}: {{items}}",
+        "keyToServer": "Der API-Schlüssel des Profils für {{provider}} ging mit an den Server.",
         "forVersion": "Fassung {{number}}: {{sent}}",
         "asContext": "Gesendet als Kontext von {{times}} an {{provider}}",
         "asContextLocal": "Als Kontext von {{times}} an {{provider}}, blieb auf diesem Computer",
         "asContextUnknown": "Gesendet als Kontext von {{times}}",
+        "asContextToServer": "Gesendet als Kontext von {{times}} an den DanyWhere Server {{server}}",
+        "asContextToServerUnnamed": "Gesendet als Kontext von {{times}} an den DanyWhere Server",
+        "asContextViaServer": "Gesendet als Kontext von {{times}} an den DanyWhere Server {{server}} und über ihn an {{provider}}",
+        "asContextViaServerUnnamed": "Gesendet als Kontext von {{times}} an den DanyWhere Server und über ihn an {{provider}}",
         "asContextAt": "Als Kontext gesendet, {{date}}",
         "version": "Fassung {{number}}",
         "system": "Systemnachricht",
         "user": "Nachricht",
         "whole": "Anfrage",
         "notRecorded": "Rahmen und Tags dieser Anfrage wurden damals noch nicht aufgezeichnet. Bekannt ist:",
+        "serverFirst": "Der DanyWhere Server {{server}} bekam zuerst dieselben Inhalte und hat sie nicht nachbearbeitet. Was er bekam, wurde nicht aufbewahrt; dies ist die Anfrage an {{provider}}.",
+        "serverFirstUnnamed": "Der DanyWhere Server bekam zuerst dieselben Inhalte und hat sie nicht nachbearbeitet. Was er bekam, wurde nicht aufbewahrt; dies ist die Anfrage an {{provider}}.",
         "left": "Hat diesen Computer verlassen",
         "leftTo": "Hat diesen Computer verlassen: an {{providers}}",
+        "leftToServer": "Hat diesen Computer verlassen: an den DanyWhere Server {{server}}",
+        "leftToServerUnnamed": "Hat diesen Computer verlassen: an den DanyWhere Server",
         "deleteKeepsText": "Als Kontext späterer Diktate gesendet: Sein Text bleibt in deren gespeicherten Anfragen.",
         "item": {
           "dictation": "Diktat",
+          "recording": "Aufnahme",
           "spokenInstruction": "gesprochene Anweisung",
           "typedInstruction": "deine Anweisung",
           "selection": "markierter Text",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} Prompts",
           "prompts_many": "{{count}} Prompts",
           "prompts_other": "{{count}} Prompts",
+          "knownTerms_zero": "{{count}} bekannte Begriffe",
+          "knownTerms_one": "{{count}} bekannter Begriff",
+          "knownTerms_two": "{{count}} bekannte Begriffe",
+          "knownTerms_few": "{{count}} bekannte Begriffe",
+          "knownTerms_many": "{{count}} bekannte Begriffe",
+          "knownTerms_other": "{{count}} bekannte Begriffe",
           "earlierDictations_zero": "{{count}} frühere Diktate",
           "earlierDictations_one": "{{count}} früheres Diktat",
           "earlierDictations_two": "{{count}} frühere Diktate",
           "earlierDictations_few": "{{count}} frühere Diktate",
           "earlierDictations_many": "{{count}} frühere Diktate",
           "earlierDictations_other": "{{count}} frühere Diktate"
+        },
+        "sections": {
+          "opening": "Anfangsblock",
+          "instructions": "Deine Anweisungen",
+          "knownTerms": "Bekannte Begriffe",
+          "context": "Kontext",
+          "selection": "Markierter Text",
+          "spokenInstruction": "Gesprochene Anweisung",
+          "dictation": "Diktat",
+          "characters_zero": "{{count}} Zeichen",
+          "characters_one": "{{count}} Zeichen",
+          "characters_two": "{{count}} Zeichen",
+          "characters_few": "{{count}} Zeichen",
+          "characters_many": "{{count}} Zeichen",
+          "characters_other": "{{count}} Zeichen",
+          "oneField": "Alles in einem Feld, genau wie gesendet"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere konnte die Aufnahme dieses Diktats nicht speichern, darum hat sein Eintrag im Verlauf keine und lässt sich weder abspielen noch neu transkribieren. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server hat nicht transkribiert",
     "serverDidNotTranscribe": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat dieser Computer transkribiert.",
+    "serverDidNotTranscribeOpen": "Server-Einstellungen öffnen",
     "postProcessFailure": {
       "noProvider": "Für die Nachbearbeitung ist kein Anbieter ausgewählt.",
       "noModel": "Beim Anbieter „{{provider}}“ ist kein Modell ausgewählt.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "Nachbearbeitung nicht eingerichtet",
       "rateLimited": "Der Anbieter „{{provider}}“ begrenzt, wie viel pro Minute gehen darf; warte kurz und diktiere noch einmal.",
       "localModelMissing": "Das Modell auf diesem Computer ist nicht heruntergeladen; richte es unter Nachbearbeitung neu ein.",
+      "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht. Der Text wurde eingefügt, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
       "actions": {
         "setUp": "Einrichten",
         "topUp": "Aufladen",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "Solange ein Prompt mit ${output} aktiv ist, läuft er allein, und die anderen aktiven Prompts des Profils bleiben unberücksichtigt.",
     "postProcessEffortRefusedTitle": "Denkaufwand abgelehnt",
     "postProcessEffortRefused": "{{model}} hat den gewählten Denkaufwand abgelehnt, darum kam der Text mit dem Standard des Modells. Wähle neben dem Modell der Nachbearbeitung einen anderen Denkaufwand oder „Standard des Modells“.",
+    "serverDidNotPostProcessTitle": "Server hat nicht nachbearbeitet",
+    "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
     "transcriptCutShortTitle": "Text womöglich unvollständig",

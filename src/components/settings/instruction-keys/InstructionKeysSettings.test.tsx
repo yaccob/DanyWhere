@@ -446,6 +446,80 @@ describe("Instruction Shortcuts that aren't taken", () => {
   });
 });
 
+// DanyWhere (user, 2026-12-08): with a DanyWhere server in use and a model
+// of its own chosen, the server post-processes for every profile, also for
+// one without a provider (the core's `post_process_place::needs_no_provider`).
+// A dictation with an instruction is post-processed then, so the card
+// doesn't say that nothing is set up, under the defaults or in a profile.
+describe("Instruction Shortcuts with a model of the DanyWhere server's own", () => {
+  const SERVER = {
+    server_address: "wss://server.example:8443",
+    server_enabled: true,
+  };
+  const SERVER_MODEL = {
+    ...SERVER,
+    server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
+  };
+
+  test("without a provider, the card doesn't say that nothing is set up", async () => {
+    await renderGeneral({ app: SERVER_MODEL });
+
+    const text = visibleText(card());
+    expect(text).not.toContain(NOT_SET_UP);
+    expect(text).not.toContain(NEVER);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("nor with a provider that lacks its key", async () => {
+    answerStatus(notReady({ readiness: "key", model: "gpt-5-mini" }));
+    await renderGeneral({ defaults: WITHOUT_KEY, app: SERVER_MODEL });
+    expect(visibleText(card())).not.toContain(NOT_SET_UP);
+  });
+
+  test("nor in a profile whose provider lacks its key", async () => {
+    await renderGeneral(
+      {
+        defaults: WITHOUT_KEY,
+        profiles: [{ id: WORK, name: "Work" }],
+        app: SERVER_MODEL,
+      },
+      { kind: "profile", id: WORK },
+    );
+    expect(visibleText(card())).not.toContain(NOT_SET_UP);
+  });
+
+  test("with post-processing set to Never, the card still says so", async () => {
+    await renderGeneral({
+      defaults: { post_process_mode: "never" },
+      app: SERVER_MODEL,
+    });
+    expect(visibleText(card())).toContain(NEVER);
+  });
+
+  test("without a model of the server's in use, the card says it as before", async () => {
+    const FORWARD = {
+      ...SERVER,
+      server_post_processing: { kind: "forward" as const },
+    };
+    const others = [
+      FORWARD,
+      { ...SERVER_MODEL, server_enabled: false },
+      { ...SERVER_MODEL, server_address: "" },
+    ];
+    for (const app of others) {
+      await renderGeneral({ app });
+      expect(visibleText(card())).toContain(NOT_SET_UP);
+      cleanup();
+    }
+    // In a profile too.
+    await renderGeneral(
+      { profiles: [{ id: WORK, name: "Work" }], app: FORWARD },
+      { kind: "profile", id: WORK },
+    );
+    expect(visibleText(card())).toContain(NOT_SET_UP);
+  });
+});
+
 // Linux (user, 2026-11-28; sidecar qa 2026-11-28_1405): nothing is taken
 // there only during a recording, so an instruction shortcut works only with
 // a start or hold shortcut's combination, out of the box Ctrl+Alt+Shift+Space.

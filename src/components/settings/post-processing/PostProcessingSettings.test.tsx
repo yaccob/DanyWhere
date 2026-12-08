@@ -6,8 +6,14 @@
 // it follows the defaults, the prompts as rows, and the context's numbers
 // in one row with the exceptions folded away.
 import { describe, expect, test } from "bun:test";
-import { act, fireEvent, screen, within } from "@testing-library/react";
-import type { LLMPrompt, PromptOrderEntry } from "@/bindings";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
+import type { AppSettings, LLMPrompt, PromptOrderEntry } from "@/bindings";
 import { PostProcessingSettings } from "./PostProcessingSettings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
@@ -186,6 +192,171 @@ describe("With What on a profile's page", () => {
   });
 });
 
+// DanyWhere (user, 2026-12-08, "93: a" and "92: a"): while a model of a
+// DanyWhere server's own post-processes (`serverModelInUse`), a profile's
+// page names the server above its provider, with the card the defaults'
+// page shows, and says what the profile's provider is for then where it is
+// ready: it steps in when the server doesn't post-process, or it isn't
+// asked for dictations. Without such a model the page is as it was.
+describe("With What on a profile's page, with a model of the DanyWhere server's own", () => {
+  const SERVER = {
+    server_address: "wss://server.example:8443",
+    server_enabled: true,
+  };
+  const SERVER_MODEL = {
+    ...SERVER,
+    server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
+  };
+  const WAY_BACK = {
+    server_post_processing_fallback: "profile_provider" as const,
+  };
+  const ON_SERVER = "On the DanyWhere server: Gemma 4 12B";
+  const EVERY_PROFILE =
+    "When a dictation is post-processed, the server does it with this model, in every profile.";
+  const PROVIDER_ROW = "Anthropic · claude-haiku-5-5";
+  /** A provider with its model and key: post-processing can run with it. */
+  const READY = {
+    post_process_provider_id: "anthropic",
+    post_process_models: { anthropic: "claude-haiku-5-5" },
+    post_process_api_keys: { anthropic: "sk-ant-test" },
+  };
+  /** The same without its key: not ready. */
+  const WITHOUT_KEY = { ...READY, post_process_api_keys: {} };
+
+  /** The page of the profile Work, which follows the defaults' provider. */
+  const profilePage = async (
+    app: Partial<AppSettings>,
+    defaults: SettingsSpec["defaults"] = READY,
+  ) => {
+    answerStatus(notReady());
+    // The app knows the model the server names by its id.
+    answerLocalModels([localModel()]);
+    return renderWith(
+      { defaults, profiles: [{ id: WORK, name: "Work" }], app },
+      { kind: "profile", id: WORK },
+    );
+  };
+
+  test("names the server above the profile's provider", async () => {
+    await profilePage(SERVER_MODEL);
+
+    const text = visibleText();
+    expect(text).toContain(ON_SERVER);
+    expect(text).toContain(EVERY_PROFILE);
+    // The profile's provider row stays, below it.
+    expect(text).toContain(PROVIDER_ROW);
+    expect(text.indexOf(ON_SERVER)).toBeLessThan(text.indexOf(PROVIDER_ROW));
+    // No setup on a profile's page, as before.
+    expect(text).not.toContain("Improve Your Texts");
+    expect(text).not.toContain("No provider of your own is set up.");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a ready provider that is the way back steps in", async () => {
+    await profilePage({ ...SERVER_MODEL, ...WAY_BACK });
+
+    const text = visibleText();
+    expect(text).toContain(
+      "Anthropic steps in when the server doesn't post-process.",
+    );
+    expect(text).not.toContain("isn't asked to post-process");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a ready provider without the way back isn't asked", async () => {
+    const stored: Partial<AppSettings>[] = [
+      {},
+      { server_post_processing_fallback: "keep_text" },
+    ];
+    for (const fallback of stored) {
+      await profilePage({ ...SERVER_MODEL, ...fallback });
+      const text = visibleText();
+      expect(text).toContain(
+        "Anthropic isn't asked to post-process dictations while the server post-processes.",
+      );
+      expect(text).not.toContain("steps in when the server");
+      expect(rawTextIn()).toEqual([]);
+      cleanup();
+    }
+  });
+
+  test("a provider that isn't ready gets neither sentence", async () => {
+    await profilePage({ ...SERVER_MODEL, ...WAY_BACK }, WITHOUT_KEY);
+
+    const text = visibleText();
+    expect(text).toContain(ON_SERVER);
+    expect(text).toContain(PROVIDER_ROW);
+    expect(text).not.toContain("steps in when the server");
+    expect(text).not.toContain("isn't asked to post-process");
+  });
+
+  test("the profile's own provider is the one named", async () => {
+    answerStatus(notReady());
+    answerLocalModels([localModel()]);
+    await renderWith(
+      {
+        defaults: READY,
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: [
+              "post_process_provider_id",
+              "post_process_models",
+              "post_process_api_keys",
+            ],
+            values: {
+              post_process_provider_id: "groq",
+              post_process_models: { groq: "llama-4-70b" },
+              post_process_api_keys: { groq: "gsk-test" },
+            },
+          },
+        ],
+        app: { ...SERVER_MODEL, ...WAY_BACK },
+      },
+      { kind: "profile", id: WORK },
+    );
+
+    const text = visibleText();
+    expect(text).toContain(
+      "Groq steps in when the server doesn't post-process.",
+    );
+    expect(text).not.toContain("Anthropic steps in");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without a model of the server's in use the page is as before", async () => {
+    const others: Partial<AppSettings>[] = [
+      {},
+      { ...SERVER, server_post_processing: { kind: "off" } },
+      { ...SERVER, server_post_processing: { kind: "forward" } },
+      { ...SERVER_MODEL, server_enabled: false },
+      { ...SERVER_MODEL, server_address: "" },
+    ];
+    for (const app of others) {
+      await profilePage({ ...app, ...WAY_BACK });
+      const text = visibleText();
+      expect(text).toContain(PROVIDER_ROW);
+      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain(EVERY_PROFILE);
+      expect(text).not.toContain("steps in when the server");
+      expect(text).not.toContain("isn't asked to post-process");
+      cleanup();
+    }
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await profilePage({ ...SERVER_MODEL, ...WAY_BACK });
+    const text = visibleText();
+    expect(text).toContain("Auf dem DanyWhere Server: Gemma 4 12B");
+    expect(text).toContain(
+      "Anthropic springt ein, wenn der Server nicht nachbearbeitet.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
 // The prompts as rows (V4, "Prompts"): no text preview; the length instead,
 // the warning as a badge, a pencil that opens the editor under the row.
 describe("Prompts as rows", () => {
@@ -280,8 +451,10 @@ describe("Prompts as rows", () => {
 // the exceptions and window titles folded away unless they need something.
 describe("Context", () => {
   const CONTEXT = "Context from Earlier Dictations";
+  // It names both places earlier dictations can come from (sidecar qa
+  // 2026-12-08_1554, part A).
   const PRIVACY =
-    "Earlier dictations from the same window go to the post-processing provider along with the current one, including dictations that were never post-processed. The History marks every entry that went out this way.";
+    "Earlier dictations from the same window go to the post-processing provider along with the current one, including dictations that were never post-processed. With “the Same App” chosen, so do dictations from the app's other windows. The History marks every entry that went out this way.";
   // Its name ends with the excluded apps, when there are any.
   const exceptions = () =>
     screen.getByRole("button", { name: /^Exceptions and Window Titles/ });
@@ -360,6 +533,128 @@ describe("Context", () => {
       { kind: "profile", id: WORK },
     );
     expect(exceptions().getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+// Where earlier dictations come from (sidecar qa 2026-12-08_1554, part A;
+// the user's "86: a"): the same window, as before, or the same app with all
+// its windows. A value of the profile like the section's other four; the
+// same window out of the box.
+describe("Context: where earlier dictations come from", () => {
+  const ROW = "Earlier Dictations From";
+  const WINDOW = "the Same Window";
+  const APP = "the Same App";
+  const HINT =
+    "Then dictations from other windows of this app go along too, for example from another tab, chat or document.";
+  const NO_TITLES =
+    "DanyWhere can't tell window titles on this system yet, so there is no context here.";
+  const work: SettingsSpec = { profiles: [{ id: WORK, name: "Work" }] };
+  const inWork: Scope = { kind: "profile", id: WORK };
+
+  /** The writes of the place, as `set_profile_value` got them. */
+  const placeWrites = () =>
+    callsOf("setProfileValue").filter(([, field]) => field === "context_scope");
+  /** How often `text` shows on the page. */
+  const shown = (text: string) => visibleText().split(text).length - 1;
+
+  test("the section's first row, the same window out of the box", async () => {
+    answerStatus(notReady());
+    await renderWith();
+    const text = visibleText();
+    const row = text.indexOf(ROW);
+    expect(row).toBeGreaterThan(
+      text.indexOf("Context from Earlier Dictations"),
+    );
+    expect(row).toBeLessThan(text.indexOf("Age Limit"));
+    expect(button(WINDOW)).not.toBeNull();
+    expect(button(APP)).toBeNull();
+    expect(shown(HINT)).toBe(0);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the same app is chosen for the defaults, and says what goes along", async () => {
+    answerStatus(notReady());
+    await renderWith();
+    await press(button(WINDOW)!);
+    await press(button(APP)!);
+    expect(placeWrites()).toEqual([[DEFAULTS_SCOPE, "context_scope", "app"]]);
+    expect(button(APP)).not.toBeNull();
+    expect(shown(HINT)).toBe(1);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a profile takes the same app as a value of its own", async () => {
+    answerStatus(notReady());
+    await renderWith(work, inWork);
+    expect(shown(HINT)).toBe(0);
+    await press(button(WINDOW)!);
+    await press(button(APP)!);
+    expect(placeWrites()).toEqual([[inWork, "context_scope", "app"]]);
+    const text = visibleText();
+    expect(shown(HINT)).toBe(1);
+    expect(text).toContain(`Default: ${WINDOW}`);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("under the defaults, a profile with the same app shows its own choice", async () => {
+    answerStatus(notReady());
+    await renderWith({
+      profiles: [
+        {
+          id: WORK,
+          name: "Work",
+          own: ["context_scope"],
+          values: { context_scope: "app" },
+        },
+      ],
+    });
+    expect(button(WINDOW)).not.toBeNull();
+    expect(button(APP)).not.toBeNull();
+    expect(shown(HINT)).toBe(1);
+    expect(placeWrites()).toEqual([]);
+  });
+
+  test("greyed out with the reason where no window is captured", async () => {
+    answerStatus(notReady());
+    mockCommand("getWindowTitleAccess", async () => ({
+      supported: false,
+      accessibility: false,
+      apps: [],
+    }));
+    await renderWith();
+    const choice = button(WINDOW)!;
+    expect(choice.hasAttribute("disabled")).toBe(true);
+    expect(shown(NO_TITLES)).toBe(1);
+    await press(choice);
+    expect(button(APP)).toBeNull();
+    expect(placeWrites()).toEqual([]);
+  });
+
+  test("where windows are captured the choice is free and gives no reason", async () => {
+    answerStatus(notReady());
+    mockCommand("getWindowTitleAccess", async () => ({
+      supported: true,
+      accessibility: true,
+      apps: [],
+    }));
+    await renderWith();
+    expect(button(WINDOW)!.hasAttribute("disabled")).toBe(false);
+    expect(shown(NO_TITLES)).toBe(0);
+  });
+
+  test("in German", async () => {
+    answerStatus(notReady());
+    await switchTestLanguage("de");
+    await renderWith({ defaults: { context_scope: "app" } });
+    const text = visibleText();
+    expect(text).toContain("Frühere Diktate aus");
+    expect(button("derselben App")).not.toBeNull();
+    expect(text).toContain(
+      "Dann gehen auch Diktate aus anderen Fenstern dieser App mit, etwa aus einem anderen Tab, Chat oder Dokument.",
+    );
+    await press(button("derselben App")!);
+    expect(button("demselben Fenster")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

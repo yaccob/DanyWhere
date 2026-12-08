@@ -23,7 +23,10 @@
 //!   permission.
 //! - Linux: nothing yet, so no context.
 //!
-//! Apps on the user's exclusion list are not captured at all.
+//! Apps on the user's exclusion list are not captured at all: the capture
+//! only says that the app in front is excluded
+//! (`dictation_context::FrontCapture`), so History can say why its dictation
+//! took no context along.
 //!
 //! It also tells where the frontmost window and the mouse pointer are, so the
 //! recording overlay shows on that window's screen (`overlay`); that needs no
@@ -39,7 +42,7 @@ use specta::Type;
 
 use crate::accessibility::AccessibilityState;
 use danywhere_core::dictation_context;
-use danywhere_core::dictation_context::CapturedApp;
+use danywhere_core::dictation_context::{CapturedApp, FrontCapture};
 // The title query by Apple event exists on macOS only (`title_query`), and
 // with it everything below that asks for a title that way.
 #[cfg(target_os = "macos")]
@@ -97,7 +100,7 @@ pub fn status_from_os(code: i32) -> AutomationStatus {
 /// One capture per recording, handed from the capture thread to the end of
 /// the recording.
 pub struct CaptureSlot {
-    state: Mutex<Option<(u64, Option<Option<CapturedApp>>)>>,
+    state: Mutex<Option<(u64, Option<FrontCapture>)>>,
     ready: Condvar,
 }
 
@@ -121,34 +124,38 @@ impl CaptureSlot {
         *state = Some((session, None));
     }
 
-    /// The capture for `session` is done; ignored when a newer one began.
-    pub fn finish(&self, session: u64, window: Option<CapturedApp>) {
+    /// The capture for `session` is done and gave `capture`; ignored when a
+    /// newer one began.
+    pub fn finish(&self, session: u64, capture: FrontCapture) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((current, result)) = state.as_mut() {
             if *current == session {
-                *result = Some(window);
+                *result = Some(capture);
                 self.ready.notify_all();
             }
         }
     }
 
-    /// The app captured for `session`, waiting up to `wait` for a capture
-    /// still under way. `None` when there was none or it took too long.
-    pub fn take(&self, session: u64, wait: Duration) -> Option<CapturedApp> {
+    /// What the capture for `session` gave, waiting up to `wait` for one
+    /// still under way: the app, or that it is excluded from context.
+    /// Nothing when there was no capture or it took too long.
+    pub fn take(&self, session: u64, wait: Duration) -> FrontCapture {
         let deadline = Instant::now() + wait;
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         loop {
             match state.as_mut() {
-                Some((current, _)) if *current != session => return None,
-                None => return None,
+                Some((current, _)) if *current != session => return FrontCapture::Nothing,
+                None => return FrontCapture::Nothing,
                 Some((_, Some(_))) => {
-                    let (_, result) = state.take()?;
-                    return result.flatten();
+                    return state
+                        .take()
+                        .and_then(|(_, capture)| capture)
+                        .unwrap_or_default();
                 }
                 Some((_, None)) => {
                     let now = Instant::now();
                     if now >= deadline {
-                        return None;
+                        return FrontCapture::Nothing;
                     }
                     state = self
                         .ready
@@ -178,28 +185,32 @@ pub fn begin_capture(settings: &danywhere_core::settings::AppSettings, session: 
         .name("window-capture".into())
         .spawn(move || {
             let started = Instant::now();
-            let window = frontmost_window(&excluded, access);
+            let capture = frontmost_window(&excluded, access);
             log::debug!(
                 "Captured the dictation's window in {:?}: {}",
                 started.elapsed(),
-                match &window {
-                    Some(w) => match &w.title {
+                match &capture {
+                    FrontCapture::App(w) => match &w.title {
                         Some(title) => {
                             format!("{} ({} title characters)", w.app_id, title.chars().count())
                         }
                         None => format!("{} (no title that tells its windows apart)", w.app_id),
                     },
-                    None => "none".to_string(),
+                    FrontCapture::Excluded => "an app excluded from context".to_string(),
+                    FrontCapture::Nothing => "none".to_string(),
                 }
             );
-            SLOT.finish(session, window);
+            SLOT.finish(session, capture);
         })
         .map_err(|e| log::warn!("Could not start the window capture: {e}"))
         .ok();
 }
 
-/// The app and window captured when the recording `session` ended.
-pub fn take_capture(session: u64) -> Option<CapturedApp> {
+/// What the capture gave when the recording `session` ended: the app and
+/// its window, that the app is one the settings exclude from context, or
+/// nothing (no capture ran, it took too long, DanyWhere itself was in
+/// front, Linux).
+pub fn take_capture(session: u64) -> FrontCapture {
     SLOT.take(session, CAPTURE_LIMIT)
 }
 
@@ -331,10 +342,11 @@ fn frontmost_window_of(windows: &[ListedWindow], pid: i32) -> Option<ScreenRect>
         .map(|window| window.bounds)
 }
 
-/// The frontmost app and its window's title as a [`CapturedApp`], unless the
-/// app is excluded or is DanyWhere itself. `access` says how its title may be
-/// read ([`title_source`]).
-fn frontmost_window(excluded: &[String], access: AccessibilityState) -> Option<CapturedApp> {
+/// The frontmost app and its window's title as a [`CapturedApp`]; that it
+/// is excluded, when it is; nothing when DanyWhere itself is in front or
+/// the system names no app. `access` says how its title may be read
+/// ([`title_source`]).
+fn frontmost_window(excluded: &[String], access: AccessibilityState) -> FrontCapture {
     capture_front(
         |wants_title| platform::frontmost(wants_title, access),
         excluded,
@@ -350,19 +362,23 @@ type WantsTitle<'a> = &'a dyn Fn(&str, &str) -> bool;
 fn capture_front(
     front: impl FnOnce(WantsTitle) -> Option<(String, String, Option<String>)>,
     excluded: &[String],
-) -> Option<CapturedApp> {
+) -> FrontCapture {
     let not_excluded =
         |id: &str, name: &str| !dictation_context::is_excluded_app(id, name, excluded);
-    let (app_id, app_name, raw_title) = front(&not_excluded)?;
+    let Some((app_id, app_name, raw_title)) = front(&not_excluded) else {
+        return FrontCapture::Nothing;
+    };
     if !not_excluded(&app_id, &app_name) {
         log::debug!("The frontmost app is excluded from context");
-        return None;
+        // Nothing of it is kept; that it is excluded goes on, so History
+        // can say why its dictation took no context along.
+        return FrontCapture::Excluded;
     }
     let app_name = dictation_context::clean_app_name(&app_name);
     // Without a title that tells the window apart, History still shows the
     // app; context needs the title (`CapturedApp::window`).
     let title = raw_title.and_then(|raw| dictation_context::clean_window_title(&raw, &app_name));
-    Some(CapturedApp {
+    FrontCapture::App(CapturedApp {
         app_id,
         app_name,
         title,
@@ -1747,14 +1763,71 @@ mod tests {
         assert_eq!(source_for(true, true), TitleSource::AppleEvents);
     }
 
+    /// The app `capture` captured.
+    fn app_of(capture: FrontCapture) -> CapturedApp {
+        match capture {
+            FrontCapture::App(app) => app,
+            other => panic!("no app was captured: {other:?}"),
+        }
+    }
+
     #[test]
     fn an_excluded_app_is_never_asked_for_its_title() {
         let excluded = vec!["com.example.vault".to_string(), "Mail".to_string()];
         for (id, name) in [("com.example.vault", "Vault"), ("com.apple.mail", "Mail")] {
             let asked = Cell::new(false);
-            assert_eq!(capture_front(front_app(id, name, &asked), &excluded), None);
+            // It is told apart from no app at all: History says why a
+            // dictation there took no context along.
+            assert_eq!(
+                capture_front(front_app(id, name, &asked), &excluded),
+                FrontCapture::Excluded
+            );
             assert!(!asked.get(), "{name} was asked for its title");
         }
+    }
+
+    // DanyWhere: what a capture gave reaches the end of the recording as
+    // one of three: the app, that it is excluded, or nothing.
+
+    /// What the end of a recording takes when its capture gave `capture`.
+    fn through_the_slot(capture: FrontCapture) -> FrontCapture {
+        let slot = CaptureSlot::new();
+        slot.begin(4);
+        slot.finish(4, capture);
+        slot.take(4, Duration::ZERO)
+    }
+
+    #[test]
+    fn an_excluded_app_reaches_the_end_of_the_recording_as_excluded() {
+        let excluded = vec!["com.example.vault".to_string()];
+        let asked = Cell::new(false);
+        let capture = capture_front(front_app("com.example.vault", "Vault", &asked), &excluded);
+        assert_eq!(through_the_slot(capture), FrontCapture::Excluded);
+    }
+
+    #[test]
+    fn an_app_that_is_not_excluded_reaches_the_end_of_the_recording_as_captured() {
+        let excluded = vec!["com.example.vault".to_string()];
+        let asked = Cell::new(false);
+        let capture = capture_front(front_app("com.apple.Notes", "Notes", &asked), &excluded);
+        let app = app_of(through_the_slot(capture));
+        assert_eq!(app.app_id, "com.apple.Notes");
+        assert_eq!(app.title.as_deref(), Some("Notes about the trip"));
+    }
+
+    #[test]
+    fn no_app_in_front_is_nothing_captured() {
+        // DanyWhere itself in front, or a system that names no app (Linux).
+        let excluded = vec!["com.example.vault".to_string()];
+        let capture = capture_front(|_| None, &excluded);
+        assert_eq!(capture, FrontCapture::Nothing);
+        assert_eq!(through_the_slot(capture), FrontCapture::Nothing);
+        // Taken once: a second take finds nothing, whatever it gave.
+        let slot = CaptureSlot::new();
+        slot.begin(4);
+        slot.finish(4, FrontCapture::Excluded);
+        assert_eq!(slot.take(4, Duration::ZERO), FrontCapture::Excluded);
+        assert_eq!(slot.take(4, Duration::ZERO), FrontCapture::Nothing);
     }
 
     /// `prime_front` with TextEdit in front as process `pid`, counting the
@@ -1852,7 +1925,7 @@ mod tests {
         let asked = Cell::new(false);
         let captured = capture_front(front_app("com.apple.Notes", "Notes", &asked), &excluded);
         assert!(asked.get());
-        let captured = captured.expect("a window");
+        let captured = app_of(captured);
         assert_eq!(captured.app_id, "com.apple.Notes");
         assert_eq!(captured.title.as_deref(), Some("Notes about the trip"));
     }
@@ -1887,8 +1960,7 @@ mod tests {
             ),
             ("org.whispersystems.signal-desktop", "Signal", "Signal (3)"),
         ] {
-            let captured = capture_front(front_with_title(id, name, Some(title)), &[])
-                .unwrap_or_else(|| panic!("{title:?}: the app was dropped"));
+            let captured = app_of(capture_front(front_with_title(id, name, Some(title)), &[]));
             assert_eq!(captured.app_id, id);
             assert_eq!(captured.app_name, name.trim_start_matches('\u{200e}'));
             assert_eq!(captured.title, None, "{title:?} tells no window apart");
@@ -1901,9 +1973,10 @@ mod tests {
         // No window, an empty title, or (without Accessibility) an app that
         // can't be asked: the app is still known.
         for title in [None, Some(""), Some("  ")] {
-            let captured =
-                capture_front(front_with_title("com.apple.finder", "Finder", title), &[])
-                    .unwrap_or_else(|| panic!("{title:?}: the app was dropped"));
+            let captured = app_of(capture_front(
+                front_with_title("com.apple.finder", "Finder", title),
+                &[],
+            ));
             assert_eq!(captured.app_name, "Finder");
             assert_eq!(captured.title, None);
         }
@@ -1920,7 +1993,7 @@ mod tests {
             ),
             &excluded,
         );
-        assert_eq!(captured, None);
+        assert_eq!(captured, FrontCapture::Excluded);
     }
 
     fn window(title: &str) -> CapturedApp {
@@ -1940,13 +2013,18 @@ mod tests {
         assert_eq!(status_from_os(-50), AutomationStatus::Unknown);
     }
 
+    /// A capture that gave the window titled `title`.
+    fn captured(title: &str) -> FrontCapture {
+        FrontCapture::App(window(title))
+    }
+
     #[test]
     fn a_finished_capture_is_taken_once() {
         let slot = CaptureSlot::new();
         slot.begin(7);
-        slot.finish(7, Some(window("Release")));
-        assert_eq!(slot.take(7, Duration::ZERO), Some(window("Release")));
-        assert_eq!(slot.take(7, Duration::ZERO), None);
+        slot.finish(7, captured("Release"));
+        assert_eq!(slot.take(7, Duration::ZERO), captured("Release"));
+        assert_eq!(slot.take(7, Duration::ZERO), FrontCapture::Nothing);
     }
 
     #[test]
@@ -1956,9 +2034,9 @@ mod tests {
         let writer = std::sync::Arc::clone(&slot);
         let handle = std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(50));
-            writer.finish(3, Some(window("Later")));
+            writer.finish(3, captured("Later"));
         });
-        assert_eq!(slot.take(3, Duration::from_secs(2)), Some(window("Later")));
+        assert_eq!(slot.take(3, Duration::from_secs(2)), captured("Later"));
         handle.join().unwrap();
     }
 
@@ -1967,10 +2045,10 @@ mod tests {
         let slot = CaptureSlot::new();
         slot.begin(1);
         slot.begin(2);
-        slot.finish(1, Some(window("Old")));
-        assert_eq!(slot.take(2, Duration::ZERO), None);
-        slot.finish(2, Some(window("New")));
-        assert_eq!(slot.take(1, Duration::ZERO), None);
+        slot.finish(1, captured("Old"));
+        assert_eq!(slot.take(2, Duration::ZERO), FrontCapture::Nothing);
+        slot.finish(2, captured("New"));
+        assert_eq!(slot.take(1, Duration::ZERO), FrontCapture::Nothing);
     }
 
     fn listed(owner_pid: i32, layer: i32, x: f64, width: f64) -> ListedWindow {
@@ -2063,7 +2141,7 @@ mod tests {
     fn a_capture_that_never_began_is_none_at_once() {
         let slot = CaptureSlot::new();
         let started = Instant::now();
-        assert_eq!(slot.take(5, Duration::from_secs(5)), None);
+        assert_eq!(slot.take(5, Duration::from_secs(5)), FrontCapture::Nothing);
         assert!(started.elapsed() < Duration::from_secs(1));
     }
 

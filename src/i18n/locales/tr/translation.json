@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Ek Liste Yok",
     "profile": "Profil",
     "defaultSettings": "Temel ayarlar",
-    "profileAutoByApp": "Profili uygulamaya göre seç"
+    "profileAutoByApp": "Profili uygulamaya göre seç",
+    "serverTranscribes": "{{server}} Sunucusu Transkripsiyon Yapıyor",
+    "serverDoesNotOffer": "Sunucu {{model}} Modelini Sunmuyor: Transkripsiyonu Bu Bilgisayar Yapıyor",
+    "serverNotConnected": "⚠ Sunucu Bağlı Değil: Transkripsiyonu Bu Bilgisayar Yapıyor"
   },
   "sidebar": {
     "general": "Genel",
@@ -32,6 +35,7 @@
       "application": "Uygulama Ayarları"
     },
     "inUse": "Kullanımda",
+    "server": "Sunucu",
     "updates": "Güncellemeler",
     "storage": "Depolama",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere Sunucusu",
-        "description": "Bir DanyWhere sunucusu, bu bilgisayarın yerine transkripsiyon yapar ve siz dikte ederken sözleri gösterir; bunu sunduğu konuşma modelleriyle yapar. Yanıt vermediğinde bu işi eskisi gibi bu bilgisayar yapar ve bir bildirim bunu haber verir. Sunucu kullanmamak için adresi boş bırakın.",
+        "about": "Bir DanyWhere sunucusu, bu bilgisayarın yerine transkripsiyon yapar ve siz dikte ederken sözleri gösterir; bunu sunduğu konuşma modelleriyle yapar. Yanıt vermediğinde bu işi eskisi gibi bu bilgisayar yapar ve bir bildirim bunu haber verir.",
+        "whereFrom": "DanyWhere sunucusu işleten birinden bir adres ve bir erişim anahtarı almanız gerekir.",
+        "use": {
+          "label": "Sunucuyu Kullan",
+          "description": "Kapalıyken transkripsiyonu bu bilgisayar yapar. Adres ve erişim anahtarı kayıtlı kalır."
+        },
         "address": "Adres",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Erişim Anahtarı",
+        "showAccessKey": "Erişim Anahtarını Göster",
+        "hideAccessKey": "Erişim Anahtarını Gizle",
+        "off": "Kapalı. Transkripsiyonu bu bilgisayar yapar.",
+        "unencrypted": "Bu bağlantı şifreli değil: ses ve erişim anahtarı ağ üzerinden açık olarak iletilir. wss:// veya bir VPN kullanın.",
+        "offersTitle": "Sunucunun Sundukları",
+        "notThroughServer": "Kelime listeleri ve “{{translate}}” henüz sunucu üzerinden çalışmıyor.",
+        "modelsTitle": "Konuşma Modelleriniz",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): transkripsiyonu sunucu yapar.",
+          "noSession": "{{model}} ({{chosenBy}}): sunucuyla bağlantı olmadığı için transkripsiyonu bu bilgisayar yapar.",
+          "notOffered": "{{model}} ({{chosenBy}}): sunucu bu modeli sunmadığı için transkripsiyonu bu bilgisayar yapar.",
+          "notAsked": "{{model}} ({{chosenBy}}): hiçbir sunucunun tanımadığı, size ait bir model dosyası olduğu için transkripsiyonu bu bilgisayar yapar.",
+          "profile": "“{{name}}” profili"
+        },
+        "lastTitle": "Son Dikte",
+        "lastNoServer": "Bunda sunucu kullanılmadı.",
         "connecting": "Bağlanılıyor …",
         "connected": "Bağlandı: {{server}} (sürüm {{version}}).",
         "offersPreview": "Siz dikte ederken sözleri gösterir.",
@@ -871,6 +896,30 @@
         "otherVersion": "Sunucu, bu DanyWhere ile aynı sürümü kullanmıyor.",
         "invalidAddress": "Bu bir adres değil. Adres ws://server:8443 veya wss://server biçimindedir.",
         "notAServer": "Bu adreste bir şey yanıt veriyor, ancak bu bir DanyWhere sunucusu değil."
+      },
+      "serverPostProcessing": {
+        "title": "Sunucuda Son İşlem",
+        "description": "Bir DanyWhere sunucusu kullanıldığında bir dikteye son işlemi kimin yapacağını belirler. Varsayılan olarak bunu her profilde ayarlanan sağlayıcı, bu bilgisayardan yapar.",
+        "who": {
+          "label": "Son işlemi yapan",
+          "off": "Profilde ayarlanan sağlayıcı, bu bilgisayardan",
+          "model": "Sunucudaki {{model}}",
+          "modelNotOffered": "Sunucudaki {{model}} (şu anda sunulmuyor)",
+          "forward": "Profilde ayarlanan sağlayıcı, sunucu üzerinden",
+          "forwardNotOffered": "Profilde ayarlanan sağlayıcı, sunucu üzerinden (şu anda sunulmuyor)"
+        },
+        "modelNote": "Dikte sunucuya gider; başka hiçbir sağlayıcı onu almaz.",
+        "forwardNote": "Dikte ve profilin API anahtarı sunucuya gider; sağlayıcıya sunucu sorar.",
+        "fallback": {
+          "label": "Sunucu son işlem yapmazsa",
+          "keepText": "Metni dikte edildiği gibi ekle",
+          "profileProvider": "Profilde ayarlanan sağlayıcıyı kullan, bir uyarıyla"
+        },
+        "noServer": "Ayarlı bir DanyWhere sunucusu yok.",
+        "noSession": "Şu anda sunucuyla oturum yok.",
+        "offersModels": "Sunucu şu modellerle son işlem yapar: {{models}}.",
+        "offersForwards": "Sunucu şu sağlayıcılara iletir: {{providers}}.",
+        "offersNothing": "Sunucu son işlem sunmuyor."
       },
       "startHidden": {
         "label": "Gizli Başlat",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "Önceki dikteler bağlam olarak",
-        "privacy": "Aynı penceredeki önceki dikteler, şimdiki dikteyle birlikte son işlem sağlayıcısına gider; hiç son işlemden geçmemiş olanlar da dahil. Geçmiş, bu şekilde giden her kaydı işaretler.",
+        "privacy": "Aynı penceredeki önceki dikteler, şimdiki dikteyle birlikte son işlem sağlayıcısına gider; hiç son işlemden geçmemiş olanlar da dahil. “Aynı uygulama” seçiliyse uygulamanın diğer pencerelerindeki dikteler de gider. Geçmiş, bu şekilde giden her kaydı işaretler.",
+        "scope": {
+          "title": "Önceki diktelerin kaynağı",
+          "description": "Hangi önceki diktelerin bağlam sayılacağı: uygulaması ve pencere başlığıyla tanınan aynı penceredekiler ya da aynı uygulamanın tüm pencerelerindekiler.",
+          "options": {
+            "window": "Aynı pencere",
+            "app": "Aynı uygulama"
+          },
+          "appHint": "O zaman bu uygulamanın başka pencerelerindeki dikteler de gider; örneğin başka bir sekme, sohbet veya belgedekiler."
+        },
         "ageLimit": "Yaş sınırı",
         "ageLimitDescription": "Yalnızca şimdikinden en fazla bu kadar dakika eski dikteler ({{min}}–{{max}}).",
         "minutes": "dk",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "Son İşlem",
         "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "serverDescription": "DanyWhere sunucusunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
         "options": {
           "never": "Asla",
           "withInstructionKey": "İstek üzerine",
@@ -1237,6 +1296,11 @@
           "never": "Hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz.",
           "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya onu \"Son işle\" seçili bir kısayolla bitirdiğinizde sağlayıcıya gider.",
           "always": "Her dikte sağlayıcıya gider; bir talimat kısayolu bir talimat ekler."
+        },
+        "serverHints": {
+          "never": "DanyWhere sunucusu hiçbir dikteye son işlem yapmaz ve talimat kısayolları kullanılmaz.",
+          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya onu \"Son işle\" seçili bir kısayolla bitirdiğinizde DanyWhere sunucusunda son işlemden geçer.",
+          "always": "DanyWhere sunucusu her dikteye son işlem yapar; bir talimat kısayolu bir talimat ekler."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "Bu bilgisayar ve şu dikte dilleri için önerilir: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "DanyWhere sunucusunda: {{model}}",
+          "connectedBody": "Bir dikteye son işlem yapıldığında bunu sunucu bu modelle yapar, her profilde.",
+          "noProvider": "Kendi sağlayıcın ayarlanmadı.",
+          "providerStepsIn": "{{provider}}: sunucu son işlem yapmazsa devreye girer.",
+          "providerNotAsked": "{{provider}}: sunucu son işlem yaptığı sürece diktelerin son işlemi için kullanılmaz."
+        },
         "signIn": {
           "waiting": "Tarayıcı bekleniyor …",
           "title": "{{provider}} oturumu",
@@ -1566,14 +1637,19 @@
         "cut": "Çok uzun: yalnızca başı saklanır ve gönderilir."
       },
       "windowFilter": "Pencere: {{window}} ({{count}})",
+      "appFilter": "Uygulama: {{app}}",
+      "appFilterCount": "Uygulama: {{app}} ({{count}})",
       "showAll": "Tümünü göster",
       "showWindowEntries": "Yalnızca bu pencerenin diktelerini göster",
+      "showAppEntries": "Yalnızca bu uygulamanın diktelerini göster",
       "search": {
         "text": "Geçmişte ara",
         "textTooltip": "Transkripsiyonlarda, son işlemden geçmiş metinlerde ve düzeltmelerinizde arar",
-        "window": "Uygulama, pencere başlığı veya dosya",
-        "windowTooltip": "Uygulamayla, pencere başlığıyla, bir kaydın altında gösterilen satırla veya yazıya dökülmüş bir dosyanın adıyla eşleşir",
-        "regex": "Düzenli ifadeler (iki alan da)",
+        "app": "Uygulama",
+        "appTooltip": "Bir kaydın dikte edildiği uygulamayla eşleşir",
+        "title": "Pencere başlığı veya dosya",
+        "titleTooltip": "Pencere başlığıyla veya yazıya dökülmüş bir dosyanın adıyla eşleşir",
+        "regex": "Düzenli ifadeler (üç alan da)",
         "caseSensitive": "Büyük/küçük harf duyarlı",
         "wholeWord": "Yalnızca tam sözcükler",
         "filters": "Filtreler",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "Transkribe edildi",
           "transcriptionModel": "{{model}} ile transkribe edildi",
+          "onServer": "{{server}} sunucusunda {{step}}",
+          "onServerUnnamed": "Sunucuda {{step}}",
+          "hereUnreachable": "Sunucu yanıt vermediği için bu bilgisayarda {{step}}",
+          "hereFailed": "Sunucu bunu yapamadığı için bu bilgisayarda {{step}}",
+          "hereNotOffered": "Sunucu bu modeli sunmadığı için bu bilgisayarda {{step}}",
+          "hereNotAsked": "Bu bilgisayarda {{step}}; sunucuya sorulmadı",
+          "viaServer": "{{server}} sunucusu üzerinden {{step}}",
+          "viaServerUnnamed": "Sunucu üzerinden {{step}}",
+          "providerUnreachable": "Sunucu yanıt vermediği için profilde ayarlanan sağlayıcıyla {{step}}",
+          "providerFailed": "Sunucu bunu yapamadığı için profilde ayarlanan sağlayıcıyla {{step}}",
+          "providerNotOffered": "Sunucu seçilen son işlemi sunmadığı için profilde ayarlanan sağlayıcıyla {{step}}",
           "ai": "Son işlem uygulandı",
           "aiPrompt": "“{{prompt}}” ile son işlem uygulandı",
           "user": "Sizin tarafınızdan düzenlendi",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "“{{name}}” ({{keys}}) ile bitirildi",
         "noResultBecause": "Son işlem istendi, sonuç yok: {{reason}}"
       },
+      "context": {
+        "label": "Bağlam:",
+        "fromWindow_zero": "bu pencereden {{count}} önceki dikte",
+        "fromWindow_one": "bu pencereden {{count}} önceki dikte",
+        "fromWindow_two": "bu pencereden {{count}} önceki dikte",
+        "fromWindow_few": "bu pencereden {{count}} önceki dikte",
+        "fromWindow_many": "bu pencereden {{count}} önceki dikte",
+        "fromWindow_other": "bu pencereden {{count}} önceki dikte",
+        "fromApp_zero": "bu uygulamadan {{count}} önceki dikte",
+        "fromApp_one": "bu uygulamadan {{count}} önceki dikte",
+        "fromApp_two": "bu uygulamadan {{count}} önceki dikte",
+        "fromApp_few": "bu uygulamadan {{count}} önceki dikte",
+        "fromApp_many": "bu uygulamadan {{count}} önceki dikte",
+        "fromApp_other": "bu uygulamadan {{count}} önceki dikte",
+        "since": "(en eskisi: {{time}})",
+        "none": "yok.",
+        "notAsked": "Bu dikte için “Bağlam Gönder” kapalıydı.",
+        "appExcluded": "Bu uygulama bağlamın dışında tutuluyor.",
+        "noApp": "Öndeki uygulama kaydedilmedi.",
+        "noAppLinux": "DanyWhere, Linux'ta henüz pencereleri kaydetmiyor.",
+        "noTitle": "Bu pencerenin kendine ait bir başlığı yoktu.",
+        "noneEarlierWindow": "Bu pencereden henüz bir dikte yoktu; başlığı daha önce hiç görülmemişti.",
+        "noneEarlierApp": "Bu uygulamadan henüz bir dikte yoktu.",
+        "tooOldWindow": "Bu pencereden gelen son diktenin yaşı: {{age}}; yaş sınırı: {{limit}}.",
+        "tooOldApp": "Bu uygulamadan gelen son diktenin yaşı: {{age}}; yaş sınırı: {{limit}}.",
+        "rework": "Sesli talimat seçili metni yeniden işledi; bu durumda önceki dikteler birlikte gönderilmez."
+      },
       "sent": {
         "label": "Bu bilgisayardan çıkanlar",
         "nothing": "Gönderilen: hiçbir şey. Her şey bu bilgisayarda kaldı.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "{{model}} yerel modeline, bu bilgisayarda kaldı: {{items}}",
         "toLocalProvider": "{{provider}} sağlayıcısına, bu bilgisayarda kaldı: {{items}}",
+        "toServer": "{{server}} DanyWhere sunucusuna gönderildi: {{items}}",
+        "toServerUnnamed": "DanyWhere sunucusuna gönderildi: {{items}}",
+        "viaServer": "{{server}} DanyWhere sunucusuna ve onun üzerinden {{provider}} sağlayıcısına gönderildi: {{items}}",
+        "viaServerUnnamed": "DanyWhere sunucusuna ve onun üzerinden {{provider}} sağlayıcısına gönderildi: {{items}}",
+        "keyToServer": "Profilin {{provider}} sağlayıcısı için API anahtarı da bununla birlikte sunucuya gitti.",
         "forVersion": "Sürüm {{number}}: {{sent}}",
         "asContext": "Bağlam olarak {{provider}} sağlayıcısına gönderildi ({{times}})",
         "asContextLocal": "Bağlam olarak {{provider}} sağlayıcısına verildi ({{times}}), bu bilgisayarda kaldı",
         "asContextUnknown": "Bağlam olarak gönderildi ({{times}})",
+        "asContextToServer": "Bağlam olarak {{server}} DanyWhere sunucusuna gönderildi ({{times}})",
+        "asContextToServerUnnamed": "Bağlam olarak DanyWhere sunucusuna gönderildi ({{times}})",
+        "asContextViaServer": "Bağlam olarak {{server}} DanyWhere sunucusuna ve onun üzerinden {{provider}} sağlayıcısına gönderildi ({{times}})",
+        "asContextViaServerUnnamed": "Bağlam olarak DanyWhere sunucusuna ve onun üzerinden {{provider}} sağlayıcısına gönderildi ({{times}})",
         "asContextAt": "Bağlam olarak gönderildi, {{date}}",
         "version": "Sürüm {{number}}",
         "system": "Sistem mesajı",
         "user": "Mesaj",
         "whole": "İstek",
         "notRecorded": "Bu isteğin çerçevesi ve etiketleri o zaman henüz kaydedilmiyordu. Bilinenler:",
+        "serverFirst": "{{server}} DanyWhere sunucusu önce aynı içeriği aldı ve son işlem yapmadı. Aldığı şey saklanmadı; bu, {{provider}} sağlayıcısına giden istektir.",
+        "serverFirstUnnamed": "DanyWhere sunucusu önce aynı içeriği aldı ve son işlem yapmadı. Aldığı şey saklanmadı; bu, {{provider}} sağlayıcısına giden istektir.",
         "left": "Bu bilgisayardan çıktı",
         "leftTo": "Bu bilgisayardan çıktı: {{providers}}",
+        "leftToServer": "Bu bilgisayardan çıktı: {{server}} DanyWhere sunucusuna",
+        "leftToServerUnnamed": "Bu bilgisayardan çıktı: DanyWhere sunucusuna",
         "deleteKeepsText": "Daha sonraki diktelerin bağlamı olarak gönderildi: metni onların kayıtlı isteklerinde kalır.",
         "item": {
           "dictation": "dikte",
+          "recording": "ses kaydı",
           "spokenInstruction": "sesli talimat",
           "typedInstruction": "sizin talimatınız",
           "selection": "seçili metin",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} istem",
           "prompts_many": "{{count}} istem",
           "prompts_other": "{{count}} istem",
+          "knownTerms_zero": "{{count}} bilinen terim",
+          "knownTerms_one": "{{count}} bilinen terim",
+          "knownTerms_two": "{{count}} bilinen terim",
+          "knownTerms_few": "{{count}} bilinen terim",
+          "knownTerms_many": "{{count}} bilinen terim",
+          "knownTerms_other": "{{count}} bilinen terim",
           "earlierDictations_zero": "{{count}} önceki dikte",
           "earlierDictations_one": "{{count}} önceki dikte",
           "earlierDictations_two": "{{count}} önceki dikte",
           "earlierDictations_few": "{{count}} önceki dikte",
           "earlierDictations_many": "{{count}} önceki dikte",
           "earlierDictations_other": "{{count}} önceki dikte"
+        },
+        "sections": {
+          "opening": "Açılış bloğu",
+          "instructions": "Talimatlarınız",
+          "knownTerms": "Bilinen terimler",
+          "context": "Bağlam",
+          "selection": "Seçili metin",
+          "spokenInstruction": "Sesli talimat",
+          "dictation": "Dikte",
+          "characters_zero": "{{count}} karakter",
+          "characters_one": "{{count}} karakter",
+          "characters_two": "{{count}} karakter",
+          "characters_few": "{{count}} karakter",
+          "characters_many": "{{count}} karakter",
+          "characters_other": "{{count}} karakter",
+          "oneField": "Her şey tek alanda, tam olarak gönderildiği gibi"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere bu diktenin ses kaydını saklayamadı, bu yüzden geçmişteki girdisinin kaydı yok; çalınamaz ve yeniden transkribe edilemez. Ayrıntılar: {{reason}}",
     "serverDidNotTranscribeTitle": "Sunucu transkripsiyon yapmadı",
     "serverDidNotTranscribe": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı, bu yüzden transkripsiyonu bu bilgisayar yaptı.",
+    "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
     "postProcessFailure": {
       "noProvider": "Son işlem için bir sağlayıcı seçilmedi.",
       "noModel": "{{provider}}: model seçilmedi.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "Son işlem ayarlanmadı",
       "rateLimited": "{{provider}}: dakikada gönderilebilecek miktarı sınırlıyor; biraz bekleyip yeniden dikte edin.",
       "localModelMissing": "Bu bilgisayardaki model indirilmemiş; Son İşlem altında yeniden ayarlayın.",
+      "serverDidNotPostProcess": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı. Metin dikte edildiği gibi eklendi ve başka bir sağlayıcıya hiçbir şey gönderilmedi.",
       "actions": {
         "setUp": "Ayarla",
         "topUp": "Kredi yükle",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "${output} içeren bir prompt etkin olduğu sürece tek başına çalışır ve profilin diğer etkin promptları dışarıda kalır.",
     "postProcessEffortRefusedTitle": "Düşünme düzeyi reddedildi",
     "postProcessEffortRefused": "{{model}} seçilen düşünme düzeyini reddetti, bu yüzden metin modelin varsayılanıyla geldi. Son işlem modelinin yanında başka bir düzey veya “Model varsayılanı” seçin.",
+    "serverDidNotPostProcessTitle": "Sunucu son işlem yapmadı",
+    "serverDidNotPostProcess": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı, bu yüzden son işlemi profilde ayarlanan sağlayıcı bu bilgisayardan yaptı.",
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
     "transcriptionFailedTitle": "Transkripsiyon başarısız oldu",
     "transcriptCutShortTitle": "Metin eksik olabilir",

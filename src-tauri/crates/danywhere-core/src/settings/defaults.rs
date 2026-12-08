@@ -95,6 +95,12 @@ pub(super) fn default_vad_enabled() -> bool {
     true
 }
 
+/// DanyWhere: the switch "Use Server" is on as it comes, and in a store
+/// from before there was one: a server that is set stays in use.
+pub(super) fn default_server_enabled() -> bool {
+    true
+}
+
 pub(super) fn default_long_form_chunking() -> bool {
     true
 }
@@ -756,6 +762,9 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         speech_worker_in_rust: false,
         server_address: String::new(),
         server_access_key: Secret::default(),
+        server_enabled: default_server_enabled(),
+        server_post_processing: crate::post_process_place::ServerPostProcessing::Off,
+        server_post_processing_fallback: crate::post_process_place::ServerFallback::KeepText,
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),
         vad_backend: VadBackend::default(),

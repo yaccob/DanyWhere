@@ -6,7 +6,7 @@
 // needs a post-processing provider with a model, a button to Whisper Large
 // v3 Turbo, which takes them, and without a provider a way to set one up.
 import { beforeEach, describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import React, { useState } from "react";
 import type { ModelInfo } from "@/bindings";
 import type { NavLocation } from "@/lib/navigation";
@@ -240,6 +240,99 @@ describe("the line under the word lists' heading", () => {
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
     expect(llmSwitch()?.disabled).toBe(false);
+  });
+});
+
+// DanyWhere (user, 2026-12-08): with a DanyWhere server in use and a model
+// of its own chosen, the server post-processes for every profile and gets
+// the word lists' terms with each dictation, also where the profile has no
+// provider. The line then says what it says with post-processing set up.
+// The LLM check asks the profile's provider itself and never a server, so
+// its switch stays as it is.
+describe("the line with a model of the DanyWhere server's own", () => {
+  const SERVER = {
+    server_address: "wss://server.example:8443",
+    server_enabled: true,
+  };
+  const SERVER_MODEL = {
+    ...SERVER,
+    server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
+  };
+
+  test("without a provider: post-processing gets the lists, and no set-up is offered", async () => {
+    await openAdvanced({
+      defaults: { selected_model: CANARY.id, ...NOT_READY },
+      app: SERVER_MODEL,
+    });
+
+    const text = visibleText();
+    expect(text).toContain(LINE_WITH_LLM);
+    expect(text).not.toContain(LINE_NO_EFFECT);
+    // (A boolean, not the element: a failure would print the whole DOM.)
+    expect(button(SET_UP) === null).toBe(true);
+    expect(button(TO_TURBO)).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the switch of the LLM check still needs the profile's provider", async () => {
+    await openAdvanced({
+      defaults: { selected_model: CANARY.id, ...NOT_READY },
+      app: SERVER_MODEL,
+    });
+
+    expect(llmSwitch()?.disabled).toBe(true);
+    expect(visibleText()).toContain(NEEDS_PROVIDER);
+    expect(visibleText()).not.toContain(SWITCH_ABOUT);
+  });
+
+  test("on a profile's page without a provider too", async () => {
+    await openAdvanced(
+      {
+        defaults: { selected_model: CANARY.id, ...NOT_READY },
+        profiles: [{ id: WORK, name: "Work" }],
+        app: SERVER_MODEL,
+      },
+      [CANARY, TURBO],
+      WORK_ADVANCED,
+    );
+
+    expect(visibleText()).toContain(LINE_WITH_LLM);
+    expect(button(SET_UP) === null).toBe(true);
+    expect(llmSwitch()?.disabled).toBe(true);
+  });
+
+  test("with post-processing Never the lists still have no effect", async () => {
+    await openAdvanced({
+      defaults: {
+        selected_model: CANARY.id,
+        ...NOT_READY,
+        post_process_mode: "never",
+      },
+      app: SERVER_MODEL,
+    });
+
+    expect(visibleText()).toContain(LINE_NO_EFFECT);
+    expect(button(SET_UP)).not.toBeNull();
+  });
+
+  test("without a model of the server's in use nothing changes", async () => {
+    const others = [
+      { ...SERVER, server_post_processing: { kind: "forward" as const } },
+      { ...SERVER_MODEL, server_enabled: false },
+      { ...SERVER_MODEL, server_address: "" },
+    ];
+    for (const app of others) {
+      await openAdvanced({
+        defaults: { selected_model: CANARY.id, ...NOT_READY },
+        app,
+      });
+
+      const text = visibleText();
+      expect(text).toContain(LINE_NO_EFFECT);
+      expect(text).toContain(NEEDS_PROVIDER);
+      expect(button(SET_UP)).not.toBeNull();
+      cleanup();
+    }
   });
 });
 

@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Žádný doplňkový seznam",
     "profile": "Profil",
     "defaultSettings": "Základní nastavení",
-    "profileAutoByApp": "Vybírat profil podle aplikace"
+    "profileAutoByApp": "Vybírat profil podle aplikace",
+    "serverTranscribes": "Server {{server}} přepisuje",
+    "serverDoesNotOffer": "Server nenabízí model {{model}}: přepisuje tento počítač",
+    "serverNotConnected": "⚠ Server není připojen: přepisuje tento počítač"
   },
   "sidebar": {
     "general": "Obecné",
@@ -32,6 +35,7 @@
       "application": "Nastavení aplikace"
     },
     "inUse": "Používá se",
+    "server": "Server",
     "updates": "Aktualizace",
     "storage": "Úložiště",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Server DanyWhere",
-        "description": "Server DanyWhere přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní. Chcete-li žádný server nepoužívat, nechte adresu prázdnou.",
+        "about": "Server DanyWhere přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní.",
+        "whereFrom": "Potřebujete adresu a přístupový klíč od někoho, kdo provozuje server DanyWhere.",
+        "use": {
+          "label": "Používat server",
+          "description": "Když je vypnuto, přepisuje tento počítač. Adresa a přístupový klíč zůstávají uložené."
+        },
         "address": "Adresa",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Přístupový klíč",
+        "showAccessKey": "Zobrazit přístupový klíč",
+        "hideAccessKey": "Skrýt přístupový klíč",
+        "off": "Vypnuto. Přepisuje tento počítač.",
+        "unencrypted": "Toto připojení není šifrované: zvuk a přístupový klíč jdou po síti nechráněné. Použijte wss:// nebo VPN.",
+        "offersTitle": "Co nabízí",
+        "notThroughServer": "Seznamy slov a „{{translate}}“ zatím přes server nefungují.",
+        "modelsTitle": "Vaše modely řeči",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): přepisuje server.",
+          "noSession": "{{model}} ({{chosenBy}}): přepisuje tento počítač, protože není připojení k serveru.",
+          "notOffered": "{{model}} ({{chosenBy}}): přepisuje tento počítač, protože server tento model nenabízí.",
+          "notAsked": "{{model}} ({{chosenBy}}): přepisuje tento počítač, protože je to váš vlastní soubor modelu, který žádný server nezná.",
+          "profile": "profil „{{name}}“"
+        },
+        "lastTitle": "Poslední diktát",
+        "lastNoServer": "Nebyl při něm použit žádný server.",
         "connecting": "Připojování …",
         "connected": "Připojeno: {{server}} (verze {{version}}).",
         "offersPreview": "Zobrazuje slova už během diktování.",
@@ -871,6 +896,30 @@
         "otherVersion": "Server používá jinou verzi než tento DanyWhere.",
         "invalidAddress": "Toto není adresa. Adresa vypadá jako ws://server:8443 nebo wss://server.",
         "notAServer": "Na této adrese něco odpovídá, ale není to server DanyWhere."
+      },
+      "serverPostProcessing": {
+        "title": "Následné zpracování na serveru",
+        "description": "Kdo následně zpracuje diktát, když se používá server DanyWhere. Ve výchozím stavu to dělá poskytovatel nastavený v každém profilu, z tohoto počítače.",
+        "who": {
+          "label": "Následně zpracovává",
+          "off": "Poskytovatel nastavený v profilu, z tohoto počítače",
+          "model": "{{model}} na serveru",
+          "modelNotOffered": "{{model}} na serveru (teď není v nabídce)",
+          "forward": "Poskytovatel nastavený v profilu, přes server",
+          "forwardNotOffered": "Poskytovatel nastavený v profilu, přes server (teď není v nabídce)"
+        },
+        "modelNote": "Diktát jde na server; žádný jiný poskytovatel ho nedostane.",
+        "forwardNote": "Diktát a API klíč profilu jdou na server, který se zeptá poskytovatele.",
+        "fallback": {
+          "label": "Když server následně nezpracuje",
+          "keepText": "Vložit text tak, jak byl nadiktován",
+          "profileProvider": "Použít poskytovatele nastaveného v profilu, s upozorněním"
+        },
+        "noServer": "Není nastaven žádný server DanyWhere.",
+        "noSession": "Se serverem teď není žádná relace.",
+        "offersModels": "Server následně zpracovává pomocí: {{models}}.",
+        "offersForwards": "Server předává poskytovatelům: {{providers}}.",
+        "offersNothing": "Server nenabízí žádné následné zpracování."
       },
       "startHidden": {
         "label": "Spouštět skrytě",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "Kontext z dřívějších diktátů",
-        "privacy": "Dřívější diktáty ze stejného okna jdou poskytovateli následného zpracování spolu s aktuálním, i ty, které nikdy nebyly následně zpracovány. Historie označí každý záznam, který takto odešel.",
+        "privacy": "Dřívější diktáty ze stejného okna jdou poskytovateli následného zpracování spolu s aktuálním, i ty, které nikdy nebyly následně zpracovány. Je-li zvoleno „stejné aplikace“, jdou s nimi i diktáty z ostatních oken aplikace. Historie označí každý záznam, který takto odešel.",
+        "scope": {
+          "title": "Dřívější diktáty ze",
+          "description": "Které dřívější diktáty se počítají jako kontext: ty ze stejného okna, rozpoznaného podle aplikace a názvu okna, nebo ty ze všech oken stejné aplikace.",
+          "options": {
+            "window": "stejného okna",
+            "app": "stejné aplikace"
+          },
+          "appHint": "Pak jdou s sebou i diktáty z jiných oken této aplikace, například z jiné karty, chatu nebo dokumentu."
+        },
         "ageLimit": "Věková hranice",
         "ageLimitDescription": "Jen diktáty nejvýše o tolik minut starší než aktuální ({{min}}–{{max}}).",
         "minutes": "min",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "Následné zpracování",
         "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
+        "serverDescription": "Kdy server DanyWhere diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
         "options": {
           "never": "Nikdy",
           "withInstructionKey": "Na požádání",
@@ -1237,6 +1296,11 @@
           "never": "Nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené.",
           "withInstructionKey": "Diktát jde k poskytovateli, když v něm stisknete zkratku pro pokyn nebo ho ukončíte zkratkou se zaškrtnutým „Dodatečně zpracovat“.",
           "always": "Každý diktát jde k poskytovateli; zkratka pro pokyn přidá pokyn."
+        },
+        "serverHints": {
+          "never": "Server DanyWhere následně nezpracovává žádný diktát a zkratky pro pokyn nejsou obsazené.",
+          "withInstructionKey": "Server DanyWhere diktát následně zpracuje, když v něm stisknete zkratku pro pokyn nebo ho ukončíte zkratkou se zaškrtnutým „Dodatečně zpracovat“.",
+          "always": "Server DanyWhere následně zpracuje každý diktát; zkratka pro pokyn přidá pokyn."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "Navrženo pro tento počítač; jazyky diktování: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Na serveru DanyWhere: {{model}}",
+          "connectedBody": "Když se diktát následně zpracovává, dělá to server pomocí tohoto modelu, v každém profilu.",
+          "noProvider": "Vlastní poskytovatel není nastavený.",
+          "providerStepsIn": "{{provider}}: zaskočí, když server následně nezpracuje.",
+          "providerNotAsked": "{{provider}}: pro následné zpracování diktátů se nepoužívá, dokud následně zpracovává server."
+        },
         "signIn": {
           "waiting": "Čekám na prohlížeč …",
           "title": "Přihlášení k {{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "Příliš dlouhý: uloží a odešle se jen jeho začátek."
       },
       "windowFilter": "Okno: {{window}} ({{count}})",
+      "appFilter": "Aplikace: {{app}}",
+      "appFilterCount": "Aplikace: {{app}} ({{count}})",
       "showAll": "Zobrazit vše",
       "showWindowEntries": "Zobrazit jen diktáty z tohoto okna",
+      "showAppEntries": "Zobrazit jen diktáty z této aplikace",
       "search": {
         "text": "Hledat v historii",
         "textTooltip": "Hledá v přepisech, zpracovaných textech a vašich opravách",
-        "window": "Aplikace, název okna nebo soubor",
-        "windowTooltip": "Odpovídá aplikaci, názvu okna, řádku pod záznamem nebo názvu přepsaného souboru",
-        "regex": "Regulární výrazy (obě pole)",
+        "app": "Aplikace",
+        "appTooltip": "Odpovídá aplikaci, ve které byl záznam nadiktován",
+        "title": "Název okna nebo soubor",
+        "titleTooltip": "Odpovídá názvu okna nebo názvu přepsaného souboru",
+        "regex": "Regulární výrazy (všechna tři pole)",
         "caseSensitive": "Rozlišovat velká a malá písmena",
         "wholeWord": "Jen celá slova",
         "filters": "Filtry",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "Přepsáno",
           "transcriptionModel": "Přepsáno pomocí {{model}}",
+          "onServer": "{{step}} na serveru {{server}}",
+          "onServerUnnamed": "{{step}} na serveru",
+          "hereUnreachable": "{{step}} na tomto počítači, protože server neodpověděl",
+          "hereFailed": "{{step}} na tomto počítači, protože to server nezvládl",
+          "hereNotOffered": "{{step}} na tomto počítači, protože server tento model nenabízí",
+          "hereNotAsked": "{{step}} na tomto počítači; server nebyl dotázán",
+          "viaServer": "{{step}} přes server {{server}}",
+          "viaServerUnnamed": "{{step}} přes server",
+          "providerUnreachable": "{{step}} poskytovatelem nastaveným v profilu, protože server neodpověděl",
+          "providerFailed": "{{step}} poskytovatelem nastaveným v profilu, protože to server nezvládl",
+          "providerNotOffered": "{{step}} poskytovatelem nastaveným v profilu, protože server zvolené následné zpracování nenabízí",
           "ai": "Následně zpracováno",
           "aiPrompt": "Následně zpracováno pomocí „{{prompt}}“",
           "user": "Upraveno vámi",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "Ukončeno pomocí „{{name}}“ ({{keys}})",
         "noResultBecause": "Následné zpracování vyžádáno, bez výsledku: {{reason}}"
       },
+      "context": {
+        "label": "Kontext:",
+        "fromWindow_zero": "{{count}} dřívějších diktátů z tohoto okna",
+        "fromWindow_one": "{{count}} dřívější diktát z tohoto okna",
+        "fromWindow_two": "{{count}} dřívějších diktátů z tohoto okna",
+        "fromWindow_few": "{{count}} dřívější diktáty z tohoto okna",
+        "fromWindow_many": "{{count}} dřívějšího diktátu z tohoto okna",
+        "fromWindow_other": "{{count}} dřívějších diktátů z tohoto okna",
+        "fromApp_zero": "{{count}} dřívějších diktátů z této aplikace",
+        "fromApp_one": "{{count}} dřívější diktát z této aplikace",
+        "fromApp_two": "{{count}} dřívějších diktátů z této aplikace",
+        "fromApp_few": "{{count}} dřívější diktáty z této aplikace",
+        "fromApp_many": "{{count}} dřívějšího diktátu z této aplikace",
+        "fromApp_other": "{{count}} dřívějších diktátů z této aplikace",
+        "since": "(od {{time}})",
+        "none": "žádný.",
+        "notAsked": "„Posílat kontext“ bylo pro tento diktát vypnuto.",
+        "appExcluded": "Tato aplikace je z kontextu vyloučena.",
+        "noApp": "Aplikace v popředí nebyla zaznamenána.",
+        "noAppLinux": "V Linuxu DanyWhere zatím okna nezaznamenává.",
+        "noTitle": "Toto okno nemělo vlastní název.",
+        "noneEarlierWindow": "Z tohoto okna zatím žádný diktát nebyl; jeho název se dosud neobjevil.",
+        "noneEarlierApp": "Z této aplikace zatím žádný diktát nebyl.",
+        "tooOldWindow": "Stáří posledního diktátu z tohoto okna: {{age}}; věková hranice byla {{limit}}.",
+        "tooOldApp": "Stáří posledního diktátu z této aplikace: {{age}}; věková hranice byla {{limit}}.",
+        "rework": "Mluvený pokyn přepracoval označený text; dřívější diktáty se přitom neposílají."
+      },
       "sent": {
         "label": "Co opustilo tento počítač",
         "nothing": "Odesláno: nic. Vše zůstalo na tomto počítači.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Místnímu modelu {{model}}, zůstalo na tomto počítači: {{items}}",
         "toLocalProvider": "Poskytovateli {{provider}}, zůstalo na tomto počítači: {{items}}",
+        "toServer": "Odesláno na server DanyWhere {{server}}: {{items}}",
+        "toServerUnnamed": "Odesláno na server DanyWhere: {{items}}",
+        "viaServer": "Odesláno na server DanyWhere {{server}} a přes něj poskytovateli {{provider}}: {{items}}",
+        "viaServerUnnamed": "Odesláno na server DanyWhere a přes něj poskytovateli {{provider}}: {{items}}",
+        "keyToServer": "Spolu s tím šel na server i API klíč profilu pro poskytovatele {{provider}}.",
         "forVersion": "Verze {{number}}: {{sent}}",
         "asContext": "Odesláno jako kontext poskytovateli {{provider}} ({{times}})",
         "asContextLocal": "Předáno jako kontext poskytovateli {{provider}} ({{times}}), zůstalo na tomto počítači",
         "asContextUnknown": "Odesláno jako kontext ({{times}})",
+        "asContextToServer": "Odesláno jako kontext na server DanyWhere {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Odesláno jako kontext na server DanyWhere ({{times}})",
+        "asContextViaServer": "Odesláno jako kontext na server DanyWhere {{server}} a přes něj poskytovateli {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Odesláno jako kontext na server DanyWhere a přes něj poskytovateli {{provider}} ({{times}})",
         "asContextAt": "Odesláno jako kontext, {{date}}",
         "version": "Verze {{number}}",
         "system": "Systémová zpráva",
         "user": "Zpráva",
         "whole": "Požadavek",
         "notRecorded": "Rámec a značky tohoto požadavku se tehdy ještě nezaznamenávaly. Známo je:",
+        "serverFirst": "Server DanyWhere {{server}} dostal nejdřív stejný obsah a následně ho nezpracoval. Co dostal, se neuchovalo; toto je požadavek poskytovateli {{provider}}.",
+        "serverFirstUnnamed": "Server DanyWhere dostal nejdřív stejný obsah a následně ho nezpracoval. Co dostal, se neuchovalo; toto je požadavek poskytovateli {{provider}}.",
         "left": "Opustilo tento počítač",
         "leftTo": "Opustilo tento počítač: poskytovateli {{providers}}",
+        "leftToServer": "Opustilo tento počítač: na server DanyWhere {{server}}",
+        "leftToServerUnnamed": "Opustilo tento počítač: na server DanyWhere",
         "deleteKeepsText": "Odesláno jako kontext pozdějších diktátů: jeho text zůstává v jejich uložených požadavcích.",
         "item": {
           "dictation": "diktát",
+          "recording": "nahrávka",
           "spokenInstruction": "mluvený pokyn",
           "typedInstruction": "váš pokyn",
           "selection": "označený text",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} pokyny",
           "prompts_many": "{{count}} pokynu",
           "prompts_other": "{{count}} pokynů",
+          "knownTerms_zero": "{{count}} známých pojmů",
+          "knownTerms_one": "{{count}} známý pojem",
+          "knownTerms_two": "{{count}} známých pojmů",
+          "knownTerms_few": "{{count}} známé pojmy",
+          "knownTerms_many": "{{count}} známého pojmu",
+          "knownTerms_other": "{{count}} známých pojmů",
           "earlierDictations_zero": "{{count}} dřívějších diktátů",
           "earlierDictations_one": "{{count}} dřívější diktát",
           "earlierDictations_two": "{{count}} dřívějších diktátů",
           "earlierDictations_few": "{{count}} dřívější diktáty",
           "earlierDictations_many": "{{count}} dřívějšího diktátu",
           "earlierDictations_other": "{{count}} dřívějších diktátů"
+        },
+        "sections": {
+          "opening": "Úvodní blok",
+          "instructions": "Vaše instrukce",
+          "knownTerms": "Známé pojmy",
+          "context": "Kontext",
+          "selection": "Označený text",
+          "spokenInstruction": "Mluvený pokyn",
+          "dictation": "Diktát",
+          "characters_zero": "{{count}} znaků",
+          "characters_one": "{{count}} znak",
+          "characters_two": "{{count}} znaky",
+          "characters_few": "{{count}} znaky",
+          "characters_many": "{{count}} znaku",
+          "characters_other": "{{count}} znaků",
+          "oneField": "Vše v jednom poli, přesně jak bylo odesláno"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere nemohl uložit nahrávku tohoto diktátu, proto jeho záznam v historii žádnou nemá a nelze ho přehrát ani znovu přepsat. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Server nahrávku nepřepsal",
     "serverDidNotTranscribe": "Server DanyWhere neodpověděl nebo to nezvládl, proto nahrávku přepsal tento počítač.",
+    "serverDidNotTranscribeOpen": "Otevřít nastavení serveru",
     "postProcessFailure": {
       "noProvider": "Pro následné zpracování není vybrán žádný poskytovatel.",
       "noModel": "{{provider}}: není vybrán žádný model.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "Následné zpracování není nastavené",
       "rateLimited": "{{provider}}: omezuje, kolik se smí poslat za minutu; chvíli počkejte a diktujte znovu.",
       "localModelMissing": "Model na tomto počítači není stažený; nastavte ho znovu v části Následné zpracování.",
+      "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl. Text byl vložen tak, jak byl nadiktován, a žádnému jinému poskytovateli se nic neposlalo.",
       "actions": {
         "setUp": "Nastavit",
         "topUp": "Dobít",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "Dokud je aktivní prompt s ${output}, běží sám a ostatní aktivní prompty profilu se vynechají.",
     "postProcessEffortRefusedTitle": "Úsilí odmítnuto",
     "postProcessEffortRefused": "{{model}} odmítl zvolené úsilí, proto text přišel s výchozím nastavením modelu. Zvolte jiné úsilí nebo „Výchozí modelu“ vedle modelu následného zpracování.",
+    "serverDidNotPostProcessTitle": "Server následně nezpracoval",
+    "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl, proto následné zpracování provedl poskytovatel nastavený v profilu z tohoto počítače.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
     "transcriptionFailedTitle": "Přepis selhal",
     "transcriptCutShortTitle": "Text může být neúplný",

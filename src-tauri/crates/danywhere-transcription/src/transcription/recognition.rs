@@ -44,6 +44,7 @@ use std::thread;
 use std::time::Duration;
 
 use danywhere_core::decode_policy::{piece_limits, PieceLimits};
+use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{
@@ -150,15 +151,43 @@ struct ServerHeld {
     spec: LoadSpec,
     model_id: String,
     model: ModelInfo,
+    /// The server's name when it took the model, for what History says of
+    /// the texts it writes.
+    name: Option<String>,
 }
 
 /// How a run that began with the model in a server ended.
 enum ServerRun {
-    /// With its text, a cancel or an error of this computer's own.
-    Done(Result<Decoded, EngineError>),
+    /// With its text, a cancel or an error of this computer's own. Boxed:
+    /// a run's text with what a server had to do with it is far larger than
+    /// the other variant.
+    Done(Box<Result<Decoded, EngineError>>),
     /// The server didn't run it and holds the model no more: this computer
-    /// has loaded it and runs the same audio.
-    BackHere,
+    /// has loaded it and runs the same audio. `sent`: the server got the
+    /// audio, and failed the run or wasn't reached any more; not so when no
+    /// session took the run, or when the model was let go of, or handed
+    /// back, while the run waited.
+    BackHere { sent: bool },
+}
+
+impl ServerRun {
+    /// The run ended with `result`.
+    fn done(result: Result<Decoded, EngineError>) -> Self {
+        Self::Done(Box::new(result))
+    }
+}
+
+/// Why this computer holds the model although a DanyWhere server is set,
+/// where the reason lasts until the model is loaded again: the load was this
+/// computer's by its own words, or the server failed a run, or it wasn't
+/// reached for one. History says it
+/// of every text written meanwhile ([`TranscriptionManager::server_part_here`]).
+#[derive(Clone)]
+struct KeptHere {
+    part: ServerPart,
+    /// The server's name where it was known then (a server that failed a
+    /// run may have no session to tell it any more).
+    name: Option<String>,
 }
 
 /// What Sharplight and a server hold for the manager, and whose turn it is
@@ -171,6 +200,9 @@ pub(super) struct SharplightSide {
     /// The model a DanyWhere server holds; `None` while this computer holds
     /// it, or nobody.
     server: Mutex<Option<ServerHeld>>,
+    /// Why this computer holds the model although a server is set, where
+    /// that lasts until the next load; `None` otherwise.
+    kept_here: Mutex<Option<KeptHere>>,
     /// The engine one run without a window names for its loads (`--engine`).
     forced: Mutex<Option<Engine>>,
     /// Held for each load, run and unload of the helper: they come one at a
@@ -341,8 +373,12 @@ impl TranscriptionManager {
         {
             let _turn = lock(&self.sharplight.turn);
             self.sharplight.loads.fetch_add(1, Ordering::SeqCst);
-            if let Some(info) = self.load_in_server(model_id, model, &spec, pinned) {
-                return Ok((info, Engine::Server));
+            match self.load_in_server(model_id, model, &spec, pinned) {
+                Ok(info) => {
+                    *lock(&self.sharplight.kept_here) = None;
+                    return Ok((info, Engine::Server));
+                }
+                Err(kept) => *lock(&self.sharplight.kept_here) = kept,
             }
             // This computer loads: a server that still holds a model, an
             // older one, lets it go first.
@@ -365,31 +401,45 @@ impl TranscriptionManager {
         self.worker.load(spec).map(|info| (info, Engine::Worker))
     }
 
-    /// The server's part of a load, in its turn: `None` when no server is
+    /// The server's part of a load, in its turn: `Err` when no server is
     /// set, the load is this computer's by its own words (a device, an
     /// engine named for measuring), the model is none of the catalog's, or
     /// the server didn't take it. A server that is set and has no session
-    /// to take the model in leaves a notice.
+    /// to take the model in leaves a notice. The error says why this
+    /// computer loads where that lasts until the next load ([`KeptHere`]:
+    /// the server wasn't asked); `None` where no server is set, or where
+    /// what the server says now gives the reason.
     fn load_in_server(
         &self,
         model_id: &str,
         model: &ModelInfo,
         spec: &LoadSpec,
         pinned: bool,
-    ) -> Option<LoadedInfo> {
-        let server = self.host.server.as_ref()?;
-        if !server.wanted() || pinned {
-            return None;
+    ) -> Result<LoadedInfo, Option<KeptHere>> {
+        let Some(server) = self.host.server.as_ref() else {
+            return Err(None);
+        };
+        if !server.wanted() {
+            return Err(None);
+        }
+        let not_asked = Some(KeptHere {
+            part: ServerPart::NotAsked,
+            name: None,
+        });
+        if pinned {
+            return Err(not_asked);
         }
         // A run that names an engine of this computer measures that one.
         if matches!(
             *lock(&self.sharplight.forced),
             Some(Engine::Worker | Engine::Sharplight)
         ) {
-            return None;
+            return Err(not_asked);
         }
         // A file of the user's is no model a server knows.
-        let catalog_id = danywhere_core::catalog::catalog_id(model_id)?;
+        let Some(catalog_id) = danywhere_core::catalog::catalog_id(model_id) else {
+            return Err(not_asked);
+        };
         let request = LoadRequest {
             model: spec.path.clone(),
             cpu_only: false,
@@ -409,13 +459,14 @@ impl TranscriptionManager {
                     spec: spec.clone(),
                     model_id: model_id.to_string(),
                     model: model.clone(),
+                    name: server.name(),
                 });
                 // The server transcribes again: what was said of it ends.
                 self.host.notices.clear_matching(
                     NoticeSource::Model,
                     Some(NoticeCode::ServerDidNotTranscribe),
                 );
-                Some(info)
+                Ok(info)
             }
             Err(reason) if server.reachable() => {
                 // It is there and doesn't offer this model: nothing failed.
@@ -423,7 +474,7 @@ impl TranscriptionManager {
                     "The DanyWhere server doesn't take the model '{model_id}' ({reason}); \
                      this computer loads it"
                 );
-                None
+                Err(None)
             }
             Err(reason) => {
                 warn!(
@@ -431,9 +482,43 @@ impl TranscriptionManager {
                      this computer loads it"
                 );
                 self.raise_server_did_not_transcribe();
-                None
+                Err(None)
             }
         }
+    }
+
+    /// DanyWhere: what History says of a text this computer writes: nothing
+    /// (`None`) without a DanyWhere server set, else why this computer wrote
+    /// it although one is. `sent`: the server got the audio all the same.
+    ///
+    /// The reason is the one that lasts until the model is loaded again
+    /// ([`KeptHere`]), else what the server says now: no session with it, or
+    /// a session in which it doesn't offer the model.
+    pub(super) fn server_part_here(&self, sent: bool) -> Option<StepServer> {
+        let server = self.host.server.as_ref()?;
+        if !server.wanted() {
+            return None;
+        }
+        if let Some(kept) = lock(&self.sharplight.kept_here).clone() {
+            let name = kept.name.or_else(|| server.name());
+            return Some(StepServer::here(name, kept.part, sent));
+        }
+        let part = if !server.reachable() {
+            ServerPart::Unreachable
+        } else {
+            let current = self.get_current_model();
+            let catalog_id = current
+                .as_deref()
+                .and_then(danywhere_core::catalog::catalog_id);
+            if server.takes(catalog_id) {
+                // It would take the model and wasn't asked for this text:
+                // the model goes to it at its next load.
+                ServerPart::NotAsked
+            } else {
+                ServerPart::NotOffered
+            }
+        };
+        Some(StepServer::here(server.name(), part, sent))
     }
 
     /// The server has a session (again): a model this computer holds only
@@ -480,10 +565,10 @@ impl TranscriptionManager {
         let _turn = lock(&self.sharplight.turn);
         // Let go of, or handed back, while this run waited.
         let Some(held) = lock(&self.sharplight.server).clone() else {
-            return ServerRun::BackHere;
+            return ServerRun::BackHere { sent: false };
         };
         if self.engine.cancelled_since(mark) {
-            return ServerRun::Done(Err(EngineError::Cancelled));
+            return ServerRun::done(Err(EngineError::Cancelled));
         }
         let seconds = pcm.len() as f64 / 16_000.0;
         // The protocol with a server gives a run its language and nothing
@@ -495,33 +580,44 @@ impl TranscriptionManager {
         // The deadline of a run on a GPU; a connection that is gone ends
         // the run far sooner.
         let limit = run_deadline(true, pcm.len());
-        let reason = match server.engine().run(pcm, &request, limit) {
+        // What the server had to do with a run that gave no text: it had the
+        // run and failed it, or it wasn't reached, with or without the audio.
+        let (reason, part, sent) = match server.engine().run(pcm, &request, limit) {
             Ok(text) => {
                 // A cancel that came too late to stop the run still drops
                 // its text.
                 if self.engine.cancelled_since(mark) {
-                    return ServerRun::Done(Err(EngineError::Cancelled));
+                    return ServerRun::done(Err(EngineError::Cancelled));
                 }
-                return ServerRun::Done(Ok(Decoded {
+                return ServerRun::done(Ok(Decoded {
                     transcript: Transcript {
                         text: text.text,
                         language: text.language,
                         ..Default::default()
                     },
                     cut_short: None,
+                    server: Some(StepServer::ran(held.name.clone())),
                 }));
             }
-            Err(RunError::Cancelled) => return ServerRun::Done(Err(EngineError::Cancelled)),
-            Err(RunError::Failed(reason)) => reason,
+            Err(RunError::Cancelled) => return ServerRun::done(Err(EngineError::Cancelled)),
+            Err(RunError::Failed(reason)) => (reason, ServerPart::Failed, true),
+            Err(RunError::Unreachable { reason, sent }) => (reason, ServerPart::Unreachable, sent),
         };
         if self.engine.cancelled_since(mark) {
-            return ServerRun::Done(Err(EngineError::Cancelled));
+            return ServerRun::done(Err(EngineError::Cancelled));
         }
         warn!(
             "The DanyWhere server didn't run {seconds:.1} s of audio ({reason}); \
              this computer loads the model and runs the same audio"
         );
         *lock(&self.sharplight.server) = None;
+        // Until the model is loaded again, this computer writes the texts
+        // for the reason this run gave: the server failed it, or wasn't
+        // reached.
+        *lock(&self.sharplight.kept_here) = Some(KeptHere {
+            part,
+            name: held.name.clone(),
+        });
         server.engine().unload();
         self.raise_server_did_not_transcribe();
         // This computer's engines, by the rule they had before there were
@@ -531,10 +627,10 @@ impl TranscriptionManager {
             .is_none()
         {
             if let Err(error) = self.worker.load(held.spec) {
-                return ServerRun::Done(Err(error));
+                return ServerRun::done(Err(error));
             }
         }
-        ServerRun::BackHere
+        ServerRun::BackHere { sent }
     }
 
     /// The helper's part of a load, in its turn: `None` when the rule leaves
@@ -596,14 +692,31 @@ impl TranscriptionManager {
         pcm: Vec<f32>,
         run: &RunOptions,
     ) -> Result<Decoded, EngineError> {
+        // DanyWhere: whether a server got this audio and didn't run it.
+        let mut sent = false;
         if let Some(server) = &self.host.server {
             if lock(&self.sharplight.server).is_some() {
-                if let ServerRun::Done(result) = self.run_in_server(server, mark, &pcm, run) {
-                    return result;
+                match self.run_in_server(server, mark, &pcm, run) {
+                    ServerRun::Done(result) => return *result,
+                    // This computer holds the model now, and runs the same
+                    // audio.
+                    ServerRun::BackHere { sent: got } => sent = got,
                 }
-                // This computer holds the model now, and runs the same audio.
             }
         }
+        let mut decoded = self.run_piece_here(mark, pcm, run)?;
+        decoded.server = self.server_part_here(sent);
+        Ok(decoded)
+    }
+
+    /// [`run_piece`](Self::run_piece) by this computer's engines: the helper
+    /// where it holds the model, else the worker.
+    fn run_piece_here(
+        &self,
+        mark: CancelMark,
+        pcm: Vec<f32>,
+        run: &RunOptions,
+    ) -> Result<Decoded, EngineError> {
         let Some(recognition) = &self.host.recognition else {
             return self.worker.transcribe_since(mark, pcm, run.clone());
         };
@@ -650,10 +763,12 @@ impl TranscriptionManager {
                             ..Default::default()
                         },
                         cut_short: None,
+                        // What a server had to do with it says `run_piece`.
+                        server: None,
                     });
                 }
                 Err(RunError::Cancelled) => return Err(EngineError::Cancelled),
-                Err(RunError::Failed(reason)) => reason,
+                Err(RunError::Failed(reason) | RunError::Unreachable { reason, .. }) => reason,
             }
         };
         if self.engine.cancelled_since(mark) {
@@ -937,6 +1052,7 @@ mod tests {
                     ..Default::default()
                 },
                 cut_short: None,
+                server: None,
             })
         }
     }
@@ -2531,5 +2647,247 @@ mod tests {
                 ["holding"],
             "server"
         );
+    }
+
+    // DanyWhere: what History says of a text a DanyWhere server had to do
+    // with (`danywhere_core::history_versions::VersionStep::server`).
+
+    use danywhere_core::history_versions::{ServerPart, StepServer};
+    use danywhere_core::speech_server::testing::SERVER_NAME;
+
+    /// What the transcription of `seconds` of audio says of the server.
+    fn servers_part(test: &Setup, seconds: usize) -> Option<StepServer> {
+        test.manager
+            .transcribe_batch(vec![0.0; seconds * SECOND], &test.settings)
+            .unwrap()
+            .server
+    }
+
+    /// The name the server of the tests gives while a session is open.
+    fn named() -> Option<String> {
+        Some(SERVER_NAME.to_string())
+    }
+
+    #[test]
+    fn a_text_the_server_wrote_says_so_with_the_servers_name() {
+        let with = with_server(true);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+
+        assert_eq!(servers_part(&with.test, 2), Some(StepServer::ran(named())));
+        // A long recording whose every piece the server ran says the same.
+        assert_eq!(
+            servers_part(&with.test, 100),
+            Some(StepServer::ran(named()))
+        );
+        assert!(with.remote.runs().len() >= 5, "{:?}", with.remote.runs());
+    }
+
+    #[test]
+    fn without_a_server_set_a_text_says_nothing_of_one() {
+        // A server's recognition that no settings name.
+        let with = with_server(false);
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(servers_part(&with.test, 2), None);
+        // And an app that has none.
+        let test = setup(true);
+        test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(servers_part(&test, 2), None);
+    }
+
+    #[test]
+    fn a_text_written_here_for_lack_of_a_session_says_the_server_was_not_reached() {
+        let with = with_server(false);
+        with.link.set();
+        with.remote
+            .answer_load(Err("no session with the server".to_string()));
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+
+        // No session ever told the server's name.
+        assert_eq!(
+            servers_part(&with.test, 2),
+            Some(StepServer::here(None, ServerPart::Unreachable, false))
+        );
+    }
+
+    #[test]
+    fn a_text_written_here_because_the_server_does_not_offer_the_model_says_so() {
+        let with = with_server(false);
+        with.link
+            .connected(vec![offered("another-model", false, true)]);
+        with.remote
+            .answer_load(Err("the server doesn't offer the model".to_string()));
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+
+        assert_eq!(
+            servers_part(&with.test, 2),
+            Some(StepServer::here(named(), ServerPart::NotOffered, false))
+        );
+    }
+
+    #[test]
+    fn a_run_the_server_fails_says_so_and_that_the_server_got_the_audio() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        // The server had the run and gave no text for it.
+        with.remote.answer_run(Err(RunError::Failed(
+            "the server ran nothing (EngineFailed)".to_string(),
+        )));
+        // The session went after it: the name is the one the server gave
+        // when it took the model.
+        with.link.gone();
+
+        assert_eq!(
+            servers_part(&with.test, 3),
+            Some(StepServer::here(named(), ServerPart::Failed, true))
+        );
+        // Until the model is loaded again this computer writes for that
+        // reason, and the server gets nothing.
+        assert_eq!(
+            servers_part(&with.test, 1),
+            Some(StepServer::here(named(), ServerPart::Failed, false))
+        );
+        assert_eq!(with.remote.runs().len(), 1);
+    }
+
+    // Found in Dev on 2026-12-08: the session went after the server had
+    // taken the model, the next dictation found none within three seconds,
+    // and History said "the server couldn't do it" and "sent to the
+    // server" of audio that never left this computer.
+    #[test]
+    fn a_run_that_finds_no_session_says_the_server_was_not_reached_and_got_nothing() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        with.server_notices();
+        // The session is gone, and the run waited for a new one in vain.
+        with.link.gone();
+        with.remote.answer_run(Err(RunError::Unreachable {
+            reason: "no session with the server within three seconds".to_string(),
+            sent: false,
+        }));
+
+        // The name is the one the server gave when it took the model.
+        assert_eq!(
+            servers_part(&with.test, 3),
+            Some(StepServer::here(named(), ServerPart::Unreachable, false))
+        );
+        // This computer wrote the text, and the notice says so.
+        assert_eq!(
+            with.test.worker.runs(),
+            vec![(3 * SECOND, Some("de".to_string()))]
+        );
+        assert_eq!(with.server_notices(), vec![said_so()]);
+        // Until the model is loaded again this computer writes for that
+        // reason, and the server gets nothing.
+        assert_eq!(
+            servers_part(&with.test, 1),
+            Some(StepServer::here(named(), ServerPart::Unreachable, false))
+        );
+        assert_eq!(with.remote.runs().len(), 1);
+    }
+
+    #[test]
+    fn a_run_whose_connection_went_after_its_audio_says_not_reached_and_sent() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        // The audio went out, then the connection went, and no new session
+        // answered in time.
+        with.remote.answer_run(Err(RunError::Unreachable {
+            reason: "no answer within three seconds after the connection to the server was lost"
+                .to_string(),
+            sent: true,
+        }));
+        with.link.gone();
+
+        assert_eq!(
+            servers_part(&with.test, 3),
+            Some(StepServer::here(named(), ServerPart::Unreachable, true))
+        );
+        // The text after it never left this computer.
+        assert_eq!(
+            servers_part(&with.test, 1),
+            Some(StepServer::here(named(), ServerPart::Unreachable, false))
+        );
+        assert_eq!(with.remote.runs().len(), 1);
+    }
+
+    #[test]
+    fn a_long_recording_the_server_fails_midway_says_it_failed_and_got_audio() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        // The first piece is the server's; it fails the second.
+        with.remote.answer_run(Ok(RunText {
+            text: "the first piece".to_string(),
+            language: None,
+        }));
+        with.remote
+            .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
+
+        assert_eq!(
+            servers_part(&with.test, 100),
+            Some(StepServer::here(named(), ServerPart::Failed, true))
+        );
+        assert_eq!(with.remote.runs().len(), 2);
+        assert!(with.test.worker.runs().len() >= 3);
+    }
+
+    #[test]
+    fn a_load_that_is_this_computers_by_its_own_words_says_the_server_was_not_asked() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test
+            .manager
+            .load_model_with_device(&id(ULTRA), Some(0))
+            .unwrap();
+
+        assert_eq!(
+            servers_part(&with.test, 2),
+            Some(StepServer::here(named(), ServerPart::NotAsked, false))
+        );
+        assert!(with.remote.runs().is_empty(), "{:?}", with.remote.runs());
+    }
+
+    #[test]
+    fn a_server_set_or_taken_away_after_the_load_counts_as_it_is_now() {
+        let with = with_server(false);
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(servers_part(&with.test, 1), None);
+
+        // Set since, and not reached.
+        with.link.set();
+        assert_eq!(
+            servers_part(&with.test, 1),
+            Some(StepServer::here(None, ServerPart::Unreachable, false))
+        );
+        // Reached, with other models.
+        with.link
+            .connected(vec![offered("another-model", false, true)]);
+        assert_eq!(
+            servers_part(&with.test, 1),
+            Some(StepServer::here(named(), ServerPart::NotOffered, false))
+        );
+        // Taken away again: nothing is said, as before there were servers.
+        with.link.off();
+        assert_eq!(servers_part(&with.test, 1), None);
+    }
+
+    #[test]
+    fn a_server_taken_away_after_it_failed_a_run_is_said_nothing_of_any_more() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        with.remote
+            .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
+        assert_eq!(
+            servers_part(&with.test, 2),
+            Some(StepServer::here(named(), ServerPart::Failed, true))
+        );
+
+        with.link.off();
+        assert_eq!(servers_part(&with.test, 2), None);
     }
 }

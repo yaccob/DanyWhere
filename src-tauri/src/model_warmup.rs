@@ -86,9 +86,7 @@ pub fn warmup_system(settings: &AppSettings) -> Option<String> {
 /// recording; user, 2026-11-28), and the profile may (not "never"), with a
 /// provider on this computer that has a model.
 pub fn warmup_for(settings: &AppSettings, post_process: bool) -> Option<Warmup> {
-    let may_post_process =
-        post_process || settings.post_process_mode == PostProcessMode::WithInstructionKey;
-    if !may_post_process || !settings.post_process_mode.allows() {
+    if !may_post_process(settings, post_process) {
         return None;
     }
     let provider = settings.active_post_process_provider()?;
@@ -129,12 +127,39 @@ pub fn warmup_for(settings: &AppSettings, post_process: bool) -> Option<Warmup> 
     })
 }
 
+/// Whether a dictation that begins now may be post-processed: it
+/// post-processes (`post_process`), or may still (the mode "only with an
+/// instruction key"), and its profile may (not "never").
+fn may_post_process(settings: &AppSettings, post_process: bool) -> bool {
+    (post_process || settings.post_process_mode == PostProcessMode::WithInstructionKey)
+        && settings.post_process_mode.allows()
+}
+
 /// Starts the warm-up for a dictation that begins now, if it needs one.
 pub fn start(settings: &AppSettings, post_process: bool) {
     let Some(warmup) = warmup_for(settings, post_process) else {
         return;
     };
     send(warmup);
+}
+
+/// DanyWhere: [`start`] with the DanyWhere server the app holds a session
+/// with (`server`; `None`: none). Where the server post-processes the
+/// dictation (`post_process_place`), its own model reads ahead instead and
+/// nothing is loaded on this computer; where it was to and can't, nothing
+/// warms up, unless the user's setting sends the dictation to the
+/// profile's provider.
+pub fn start_through(
+    server: Option<&dyn danywhere_core::post_process_place::ServerPostProcess>,
+    settings: &AppSettings,
+    post_process: bool,
+) {
+    if may_post_process(settings, post_process)
+        && crate::actions::warm_up_at_server(server, settings) != crate::actions::WarmUp::Here
+    {
+        return;
+    }
+    start(settings, post_process);
 }
 
 /// Sends `warmup` on its own, unless a warm-up runs already: at a

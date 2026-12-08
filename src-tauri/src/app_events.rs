@@ -23,8 +23,8 @@ use crate::app_ports::AppSide;
 use crate::local_llm::LocalModelActivity;
 use danywhere_core::dictation_flow::TranscriptionOutcome;
 use danywhere_core::events::{
-    CoreEvent, DownloadEvent, EventSink, HistoryChange, ModelState, ModelStateKind, SignInFailure,
-    SignInProvider, StreamPhase, StreamWorkKind, TranscriptionJobStatus,
+    CoreEvent, DownloadEvent, EventSink, HistoryChange, ModelState, ModelStateKind, SettingsPage,
+    SignInFailure, SignInProvider, StreamPhase, StreamWorkKind, TranscriptionJobStatus,
 };
 use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::notices::Notice;
@@ -99,6 +99,7 @@ pub fn wire(event: CoreEvent) -> (&'static str, Value) {
             error: finished.error,
             free_tier: finished.free_tier,
         }),
+        CoreEvent::ShowSettingsPage(page) => typed(ShowSettingsPage { page }),
     }
 }
 
@@ -222,6 +223,14 @@ pub struct NoticesChanged {
     pub notices: Vec<Notice>,
     /// `None` when a notice was cleared (DanyWhere: or updated in place).
     pub raised: Option<Notice>,
+}
+
+/// DanyWhere: the settings window is to show `page`, as a click on the
+/// tray's line about the DanyWhere server asks for; the window listens and
+/// goes there (`src/stores/navigationRequestStore.ts`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ShowSettingsPage {
+    pub page: SettingsPage,
 }
 
 /// What the field hears when its dictation ends.
@@ -524,6 +533,14 @@ mod tests {
                 "stream-text-event",
                 json!({ "committed": "Hello", "tentative": " wor", "confirms_while_recording": true })
             )
+        );
+    }
+
+    #[test]
+    fn the_window_is_asked_for_the_page_server() {
+        assert_eq!(
+            wire(CoreEvent::ShowSettingsPage(SettingsPage::Server)),
+            ("show-settings-page", json!({ "page": "server" }))
         );
     }
 

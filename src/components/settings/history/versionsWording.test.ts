@@ -64,7 +64,9 @@ const NAMED = {
     allowed:
       /\b(?:aktuelle[nrs]?|vorige[nrs]?|neue[nrs]?) Fassung(?:en)?\b|\bFassung(?:en)? (?:über der aktuellen|darüber)(?![\p{L}])|\{\{count\}\} Fassung(?:en)?\b/giu,
     noun: /\bFassung/iu,
-    vague: /\b(?:diese[mnrs]?|jene[mnrs]?)\b/iu,
+    // „dieser Computer“ is the app's name for the user's machine (where a
+    // transcription was computed, `step.here…`); it points at no version.
+    vague: /\b(?:diese[mnrs]?|jene[mnrs]?)\b(?! Computer\b)/iu,
     top: /\boberste/iu,
   },
 };

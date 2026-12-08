@@ -25,6 +25,11 @@ pub struct Transcription {
     /// `text` is what it decoded up to there and may miss the rest; `None`
     /// when it decoded all of it.
     pub cut_short: Option<CutShort>,
+    /// DanyWhere: what a DanyWhere server had to do with `text`: whether it
+    /// wrote it, or why this computer did, and whether the audio reached it
+    /// (`history_versions::VersionStep::server`); `None` without a server
+    /// set, and when there was no audio to run.
+    pub server: Option<crate::history_versions::StepServer>,
 }
 
 /// DanyWhere: why a speech model stopped decoding before the end of the

@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Aucune liste supplémentaire",
     "profile": "Profil",
     "defaultSettings": "Réglages de base",
-    "profileAutoByApp": "Choisir le profil selon l'application"
+    "profileAutoByApp": "Choisir le profil selon l'application",
+    "serverTranscribes": "Le serveur {{server}} transcrit",
+    "serverDoesNotOffer": "Le serveur ne propose pas {{model}} : cet ordinateur transcrit",
+    "serverNotConnected": "⚠ Serveur non connecté : cet ordinateur transcrit"
   },
   "sidebar": {
     "general": "Général",
@@ -32,6 +35,7 @@
       "application": "Paramètres de l'application"
     },
     "inUse": "En cours d'utilisation",
+    "server": "Serveur",
     "updates": "Mises à jour",
     "storage": "Stockage",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Serveur DanyWhere",
-        "description": "Un serveur DanyWhere transcrit à la place de cet ordinateur et affiche les mots pendant que vous dictez, avec les modèles vocaux qu'il propose. S'il ne répond pas, cet ordinateur s'en charge comme avant, et une notification le signale. Laissez l'adresse vide pour n'utiliser aucun serveur.",
+        "about": "Un serveur DanyWhere transcrit à la place de cet ordinateur et affiche les mots pendant que vous dictez, avec les modèles vocaux qu'il propose. S'il ne répond pas, cet ordinateur s'en charge comme avant, et une notification le signale.",
+        "whereFrom": "Il vous faut une adresse et une clé d'accès fournies par quelqu'un qui exploite un serveur DanyWhere.",
+        "use": {
+          "label": "Utiliser le serveur",
+          "description": "Désactivé : cet ordinateur transcrit. L'adresse et la clé d'accès restent enregistrées."
+        },
         "address": "Adresse",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Clé d'accès",
+        "showAccessKey": "Afficher la clé d'accès",
+        "hideAccessKey": "Masquer la clé d'accès",
+        "off": "Désactivé. Cet ordinateur transcrit.",
+        "unencrypted": "Cette connexion n'est pas chiffrée : le son et la clé d'accès circulent en clair sur le réseau. Utilisez wss:// ou un VPN.",
+        "offersTitle": "Ce qu'il propose",
+        "notThroughServer": "Les listes de mots et « {{translate}} » ne passent pas encore par le serveur.",
+        "modelsTitle": "Vos modèles vocaux",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}) : le serveur transcrit.",
+          "noSession": "{{model}} ({{chosenBy}}) : cet ordinateur transcrit, car il n'y a pas de connexion au serveur.",
+          "notOffered": "{{model}} ({{chosenBy}}) : cet ordinateur transcrit, car le serveur ne propose pas ce modèle.",
+          "notAsked": "{{model}} ({{chosenBy}}) : cet ordinateur transcrit, car c'est un fichier de modèle à vous, qu'aucun serveur ne connaît.",
+          "profile": "profil « {{name}} »"
+        },
+        "lastTitle": "Dernière dictée",
+        "lastNoServer": "Aucun serveur n'a été utilisé pour celle-ci.",
         "connecting": "Connexion …",
         "connected": "Connecté à {{server}} (version {{version}}).",
         "offersPreview": "Il affiche les mots pendant que vous dictez.",
@@ -871,6 +896,30 @@
         "otherVersion": "Le serveur parle une autre version que ce DanyWhere.",
         "invalidAddress": "Ceci n'est pas une adresse. Elle ressemble à ws://server:8443 ou wss://server.",
         "notAServer": "Quelque chose répond à cette adresse, mais ce n'est pas un serveur DanyWhere."
+      },
+      "serverPostProcessing": {
+        "title": "Post-traitement sur le serveur",
+        "description": "Qui post-traite une dictée lorsqu'un serveur DanyWhere est utilisé. Par défaut, le fournisseur défini dans chaque profil s'en charge, depuis cet ordinateur.",
+        "who": {
+          "label": "Post-traitement par",
+          "off": "Le fournisseur défini dans le profil, depuis cet ordinateur",
+          "model": "{{model}} sur le serveur",
+          "modelNotOffered": "{{model}} sur le serveur (pas proposé pour l'instant)",
+          "forward": "Le fournisseur défini dans le profil, via le serveur",
+          "forwardNotOffered": "Le fournisseur défini dans le profil, via le serveur (pas proposé pour l'instant)"
+        },
+        "modelNote": "La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit.",
+        "forwardNote": "La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur.",
+        "fallback": {
+          "label": "Si le serveur ne post-traite pas",
+          "keepText": "Insérer le texte tel qu'il a été dicté",
+          "profileProvider": "Utiliser le fournisseur défini dans le profil, avec un avertissement"
+        },
+        "noServer": "Aucun serveur DanyWhere n'est configuré.",
+        "noSession": "Aucune session avec le serveur pour l'instant.",
+        "offersModels": "Le serveur post-traite avec : {{models}}.",
+        "offersForwards": "Le serveur transmet à : {{providers}}.",
+        "offersNothing": "Le serveur ne propose aucun post-traitement."
       },
       "startHidden": {
         "label": "Démarrer masqué",
@@ -1200,7 +1249,16 @@
       },
       "context": {
         "title": "Contexte des dictées précédentes",
-        "privacy": "Les dictées précédentes de la même fenêtre sont envoyées au fournisseur du post-traitement avec la dictée actuelle, y compris celles qui n'ont jamais été post-traitées. L'historique marque chaque entrée envoyée ainsi.",
+        "privacy": "Les dictées précédentes de la même fenêtre sont envoyées au fournisseur du post-traitement avec la dictée actuelle, y compris celles qui n'ont jamais été post-traitées. Si « la même app » est choisie, des dictées des autres fenêtres de l'app le sont aussi. L'historique marque chaque entrée envoyée ainsi.",
+        "scope": {
+          "title": "Dictées précédentes de",
+          "description": "Quelles dictées précédentes comptent comme contexte : celles de la même fenêtre, reconnue à son app et à son titre, ou celles de toutes les fenêtres de la même app.",
+          "options": {
+            "window": "la même fenêtre",
+            "app": "la même app"
+          },
+          "appHint": "Des dictées d'autres fenêtres de cette app sont alors envoyées aussi, par exemple d'un autre onglet, d'une autre conversation ou d'un autre document."
+        },
         "ageLimit": "Âge maximal",
         "ageLimitDescription": "Uniquement les dictées d'au plus ce nombre de minutes plus anciennes que la dictée actuelle ({{min}}–{{max}}).",
         "minutes": "min",
@@ -1228,6 +1286,7 @@
       "mode": {
         "title": "Post-traitement",
         "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "serverDescription": "Quand le serveur DanyWhere post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
         "options": {
           "never": "Jamais",
           "withInstructionKey": "Sur demande",
@@ -1237,6 +1296,11 @@
           "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
           "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
           "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
+        },
+        "serverHints": {
+          "never": "Le serveur DanyWhere ne post-traite aucune dictée, et les raccourcis d'instruction ne sont pas pris.",
+          "withInstructionKey": "Le serveur DanyWhere post-traite une dictée quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
+          "always": "Le serveur DanyWhere post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction."
         }
       },
       "setup": {
@@ -1430,6 +1494,13 @@
             "suggestedFor": "Suggéré pour cet ordinateur et pour dicter en {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Sur le serveur DanyWhere : {{model}}",
+          "connectedBody": "Quand une dictée est post-traitée, le serveur s'en charge avec ce modèle, dans chaque profil.",
+          "noProvider": "Aucun fournisseur personnel n'est configuré.",
+          "providerStepsIn": "{{provider}} prend le relais quand le serveur ne post-traite pas.",
+          "providerNotAsked": "{{provider}} n'est pas sollicité pour post-traiter les dictées tant que le serveur post-traite."
+        },
         "signIn": {
           "waiting": "En attente du navigateur …",
           "title": "Connexion à {{provider}}",
@@ -1566,14 +1637,19 @@
         "cut": "Trop long : seul son début est conservé et envoyé."
       },
       "windowFilter": "Fenêtre : {{window}} ({{count}})",
+      "appFilter": "Application : {{app}}",
+      "appFilterCount": "Application : {{app}} ({{count}})",
       "showAll": "Tout afficher",
       "showWindowEntries": "N'afficher que les dictées de cette fenêtre",
+      "showAppEntries": "N'afficher que les dictées de cette application",
       "search": {
         "text": "Rechercher dans l'historique",
         "textTooltip": "Recherche dans les transcriptions, les textes post-traités et vos corrections",
-        "window": "Application, titre de fenêtre ou fichier",
-        "windowTooltip": "Correspond à l'application, au titre de la fenêtre, à la ligne affichée sous une entrée ou au nom d'un fichier transcrit",
-        "regex": "Expressions régulières (les deux champs)",
+        "app": "Application",
+        "appTooltip": "Correspond à l'application dans laquelle une entrée a été dictée",
+        "title": "Titre de fenêtre ou fichier",
+        "titleTooltip": "Correspond au titre de la fenêtre ou au nom d'un fichier transcrit",
+        "regex": "Expressions régulières (les trois champs)",
         "caseSensitive": "Respecter la casse",
         "wholeWord": "Mots entiers uniquement",
         "filters": "Filtres",
@@ -1615,6 +1691,17 @@
         "step": {
           "transcription": "Transcrit",
           "transcriptionModel": "Transcrit avec {{model}}",
+          "onServer": "{{step}} sur le serveur {{server}}",
+          "onServerUnnamed": "{{step}} sur le serveur",
+          "hereUnreachable": "{{step}} sur cet ordinateur, car le serveur n'a pas répondu",
+          "hereFailed": "{{step}} sur cet ordinateur, car le serveur n'a pas pu le faire",
+          "hereNotOffered": "{{step}} sur cet ordinateur, car le serveur ne propose pas ce modèle",
+          "hereNotAsked": "{{step}} sur cet ordinateur ; le serveur n'a pas été sollicité",
+          "viaServer": "{{step}} via le serveur {{server}}",
+          "viaServerUnnamed": "{{step}} via le serveur",
+          "providerUnreachable": "{{step}} par le fournisseur défini dans le profil, car le serveur n'a pas répondu",
+          "providerFailed": "{{step}} par le fournisseur défini dans le profil, car le serveur n'a pas pu le faire",
+          "providerNotOffered": "{{step}} par le fournisseur défini dans le profil, car le serveur ne propose pas le post-traitement choisi",
           "ai": "Post-traité",
           "aiPrompt": "Post-traité avec « {{prompt}} »",
           "user": "Modifié par vous",
@@ -1644,6 +1731,33 @@
         "endedWithNamed": "Terminé avec « {{name}} » ({{keys}})",
         "noResultBecause": "Post-traitement demandé, sans résultat : {{reason}}"
       },
+      "context": {
+        "label": "Contexte :",
+        "fromWindow_zero": "{{count}} dictées précédentes de cette fenêtre",
+        "fromWindow_one": "{{count}} dictée précédente de cette fenêtre",
+        "fromWindow_two": "{{count}} dictées précédentes de cette fenêtre",
+        "fromWindow_few": "{{count}} dictées précédentes de cette fenêtre",
+        "fromWindow_many": "{{count}} dictées précédentes de cette fenêtre",
+        "fromWindow_other": "{{count}} dictées précédentes de cette fenêtre",
+        "fromApp_zero": "{{count}} dictées précédentes de cette app",
+        "fromApp_one": "{{count}} dictée précédente de cette app",
+        "fromApp_two": "{{count}} dictées précédentes de cette app",
+        "fromApp_few": "{{count}} dictées précédentes de cette app",
+        "fromApp_many": "{{count}} dictées précédentes de cette app",
+        "fromApp_other": "{{count}} dictées précédentes de cette app",
+        "since": "(depuis {{time}})",
+        "none": "aucun.",
+        "notAsked": "« Envoyer le contexte » était désactivé pour cette dictée.",
+        "appExcluded": "Cette app est exclue du contexte.",
+        "noApp": "L'app au premier plan n'a pas été relevée.",
+        "noAppLinux": "Sous Linux, DanyWhere ne relève pas encore les fenêtres.",
+        "noTitle": "Cette fenêtre n'avait pas de titre propre.",
+        "noneEarlierWindow": "Il n'y avait pas encore de dictée de cette fenêtre ; son titre n'était pas encore apparu.",
+        "noneEarlierApp": "Il n'y avait pas encore de dictée de cette app.",
+        "tooOldWindow": "La dernière dictée de cette fenêtre datait de {{age}} ; l'âge maximal était de {{limit}}.",
+        "tooOldApp": "La dernière dictée de cette app datait de {{age}} ; l'âge maximal était de {{limit}}.",
+        "rework": "L'instruction orale a retravaillé le texte sélectionné ; dans ce cas, aucune dictée précédente n'est envoyée."
+      },
       "sent": {
         "label": "Ce qui a quitté cet ordinateur",
         "nothing": "Envoyé : rien. Tout est resté sur cet ordinateur.",
@@ -1652,21 +1766,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Au modèle local {{model}}, resté sur cet ordinateur : {{items}}",
         "toLocalProvider": "À {{provider}}, resté sur cet ordinateur : {{items}}",
+        "toServer": "Envoyé au serveur DanyWhere {{server}} : {{items}}",
+        "toServerUnnamed": "Envoyé au serveur DanyWhere : {{items}}",
+        "viaServer": "Envoyé au serveur DanyWhere {{server}} et, par son intermédiaire, à {{provider}} : {{items}}",
+        "viaServerUnnamed": "Envoyé au serveur DanyWhere et, par son intermédiaire, à {{provider}} : {{items}}",
+        "keyToServer": "La clé API du profil pour {{provider}} est partie avec vers le serveur.",
         "forVersion": "Version {{number}} : {{sent}}",
         "asContext": "Envoyée comme contexte à {{provider}} ({{times}})",
         "asContextLocal": "Donnée comme contexte à {{provider}} ({{times}}), restée sur cet ordinateur",
         "asContextUnknown": "Envoyée comme contexte ({{times}})",
+        "asContextToServer": "Envoyée comme contexte au serveur DanyWhere {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Envoyée comme contexte au serveur DanyWhere ({{times}})",
+        "asContextViaServer": "Envoyée comme contexte au serveur DanyWhere {{server}} et, par son intermédiaire, à {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Envoyée comme contexte au serveur DanyWhere et, par son intermédiaire, à {{provider}} ({{times}})",
         "asContextAt": "Envoyée comme contexte, {{date}}",
         "version": "Version {{number}}",
         "system": "Message système",
         "user": "Message",
         "whole": "Requête",
         "notRecorded": "Le cadre et les balises de cette requête n'étaient pas encore enregistrés. Ce qui est connu :",
+        "serverFirst": "Le serveur DanyWhere {{server}} a d'abord reçu les mêmes contenus et ne les a pas post-traités. Ce qu'il a reçu n'a pas été conservé ; voici la requête envoyée à {{provider}}.",
+        "serverFirstUnnamed": "Le serveur DanyWhere a d'abord reçu les mêmes contenus et ne les a pas post-traités. Ce qu'il a reçu n'a pas été conservé ; voici la requête envoyée à {{provider}}.",
         "left": "A quitté cet ordinateur",
         "leftTo": "A quitté cet ordinateur : vers {{providers}}",
+        "leftToServer": "A quitté cet ordinateur : vers le serveur DanyWhere {{server}}",
+        "leftToServerUnnamed": "A quitté cet ordinateur : vers le serveur DanyWhere",
         "deleteKeepsText": "Envoyée comme contexte de dictées ultérieures : son texte reste dans leurs requêtes enregistrées.",
         "item": {
           "dictation": "dictée",
+          "recording": "enregistrement",
           "spokenInstruction": "instruction orale",
           "typedInstruction": "votre instruction",
           "selection": "texte sélectionné",
@@ -1676,12 +1804,34 @@
           "prompts_few": "{{count}} prompts",
           "prompts_many": "{{count}} prompts",
           "prompts_other": "{{count}} prompts",
+          "knownTerms_zero": "{{count}} termes connus",
+          "knownTerms_one": "{{count}} terme connu",
+          "knownTerms_two": "{{count}} termes connus",
+          "knownTerms_few": "{{count}} termes connus",
+          "knownTerms_many": "{{count}} termes connus",
+          "knownTerms_other": "{{count}} termes connus",
           "earlierDictations_zero": "{{count}} dictées précédentes",
           "earlierDictations_one": "{{count}} dictée précédente",
           "earlierDictations_two": "{{count}} dictées précédentes",
           "earlierDictations_few": "{{count}} dictées précédentes",
           "earlierDictations_many": "{{count}} dictées précédentes",
           "earlierDictations_other": "{{count}} dictées précédentes"
+        },
+        "sections": {
+          "opening": "Bloc d'ouverture",
+          "instructions": "Vos instructions",
+          "knownTerms": "Termes connus",
+          "context": "Contexte",
+          "selection": "Texte sélectionné",
+          "spokenInstruction": "Instruction orale",
+          "dictation": "Dictée",
+          "characters_zero": "{{count}} caractère",
+          "characters_one": "{{count}} caractère",
+          "characters_two": "{{count}} caractères",
+          "characters_few": "{{count}} caractères",
+          "characters_many": "{{count}} caractères",
+          "characters_other": "{{count}} caractères",
+          "oneField": "Tout dans un seul champ, exactement tel qu'envoyé"
         }
       },
       "inserted": {
@@ -2114,6 +2264,7 @@
     "recordingNotSaved": "DanyWhere n'a pas pu sauvegarder l'enregistrement de cette dictée : son entrée dans l'historique n'en a pas et ne peut être ni écoutée ni retranscrite. Détails : {{reason}}",
     "serverDidNotTranscribeTitle": "Le serveur n'a pas transcrit",
     "serverDidNotTranscribe": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire, c'est donc cet ordinateur qui a transcrit.",
+    "serverDidNotTranscribeOpen": "Ouvrir les paramètres du serveur",
     "postProcessFailure": {
       "noProvider": "Aucun fournisseur n'est sélectionné pour le post-traitement.",
       "noModel": "Aucun modèle n'est sélectionné pour {{provider}}.",
@@ -2142,6 +2293,7 @@
       "notSetUpTitle": "Post-traitement non configuré",
       "rateLimited": "{{provider}} limite ce qui peut être envoyé par minute ; patientez un instant et dictez à nouveau.",
       "localModelMissing": "Le modèle sur cet ordinateur n'est pas téléchargé ; configurez-le à nouveau dans Post-traitement.",
+      "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire. Le texte a été inséré tel qu'il a été dicté, et rien n'est parti vers un autre fournisseur.",
       "actions": {
         "setUp": "Configurer",
         "topUp": "Recharger",
@@ -2163,6 +2315,8 @@
     "outdatedPromptsAlone": "Tant qu'un prompt avec ${output} est actif, il s'exécute seul et les autres prompts actifs du profil sont laissés de côté.",
     "postProcessEffortRefusedTitle": "Effort refusé",
     "postProcessEffortRefused": "{{model}} a refusé l'effort choisi, le texte est donc arrivé avec le réglage par défaut du modèle. Choisissez un autre effort, ou « Par défaut du modèle », à côté du modèle de post-traitement.",
+    "serverDidNotPostProcessTitle": "Le serveur n'a pas post-traité",
+    "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur défini dans le profil qui a post-traité depuis cet ordinateur.",
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",
     "transcriptionFailedTitle": "Échec de la transcription",
     "transcriptCutShortTitle": "Texte peut-être incomplet",

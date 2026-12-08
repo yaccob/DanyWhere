@@ -75,6 +75,7 @@ fn nothing_heard() -> Transcription {
         model_id: None,
         takes_vocabulary: false,
         cut_short: None,
+        server: None,
     }
 }
 

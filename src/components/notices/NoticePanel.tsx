@@ -4,10 +4,7 @@ import { X } from "lucide-react";
 import type { NoticeLevel } from "@/bindings";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import { noticeDisplay, noticeTitle, separateDetail } from "@/lib/notices";
-import {
-  failureActionLabel,
-  runFailureAction,
-} from "@/lib/postProcessSetup/actions";
+import { noticeActionLabel, runNoticeAction } from "@/lib/noticeActions";
 import { type LocalNotice, useNoticeStore } from "@/stores/noticeStore";
 
 // Longer than a usual toast: a notice can carry a raw error worth reading.
@@ -151,8 +148,8 @@ export const NoticePanel: React.FC = () => {
           detail: separateDetail(notice.code, notice.detail),
           action: next
             ? {
-                label: failureActionLabel(t, next),
-                onClick: () => runFailureAction(next),
+                label: noticeActionLabel(t, next),
+                onClick: () => runNoticeAction(next),
               }
             : undefined,
           onDismiss: () => dismiss(notice),
