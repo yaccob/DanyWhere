@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "서버에서 후처리",
-        "description": "DanyWhere 서버가 설정되어 있는 동안 받아쓰기를 누가 후처리할지 정합니다. 기본으로는 각 프로필에 설정된 제공자가 이 컴퓨터에서 후처리합니다.",
+        "description": "DanyWhere 서버를 사용할 때 받아쓰기를 누가 후처리할지 정합니다. 기본으로는 각 프로필에 설정된 제공자가 이 컴퓨터에서 후처리합니다.",
         "who": {
           "label": "후처리 담당",
           "off": "프로필에 설정된 제공자, 이 컴퓨터에서",
@@ -915,6 +915,7 @@
           "keepText": "받아쓴 그대로 텍스트 삽입",
           "profileProvider": "경고와 함께 프로필에 설정된 제공자 사용"
         },
+        "noServer": "설정된 DanyWhere 서버가 없습니다.",
         "noSession": "지금은 서버와의 세션이 없습니다.",
         "offersModels": "서버가 다음 모델로 후처리합니다: {{models}}.",
         "offersForwards": "서버가 다음 제공자에게 전달합니다: {{providers}}.",

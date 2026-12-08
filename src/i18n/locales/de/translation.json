@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Nachbearbeitung auf dem Server",
-        "description": "Wer ein Diktat nachbearbeitet, solange ein DanyWhere Server eingetragen ist. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.",
+        "description": "Wer ein Diktat nachbearbeitet, wenn ein DanyWhere Server verwendet wird. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.",
         "who": {
           "label": "Nachbearbeitet von",
           "off": "Im Profil eingestellter Anbieter, von diesem Computer",
@@ -915,6 +915,7 @@
           "keepText": "Text einfügen, wie er diktiert wurde",
           "profileProvider": "Im Profil eingestellten Anbieter verwenden, mit Warnung"
         },
+        "noServer": "Es ist kein DanyWhere Server eingetragen.",
         "noSession": "Gerade besteht keine Sitzung mit dem Server.",
         "offersModels": "Der Server bearbeitet nach mit: {{models}}.",
         "offersForwards": "Der Server reicht weiter an: {{providers}}.",

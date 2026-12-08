@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Post-traitement sur le serveur",
-        "description": "Qui post-traite une dictée tant qu'un serveur DanyWhere est configuré. Par défaut, le fournisseur défini dans chaque profil s'en charge, depuis cet ordinateur.",
+        "description": "Qui post-traite une dictée lorsqu'un serveur DanyWhere est utilisé. Par défaut, le fournisseur défini dans chaque profil s'en charge, depuis cet ordinateur.",
         "who": {
           "label": "Post-traitement par",
           "off": "Le fournisseur défini dans le profil, depuis cet ordinateur",
@@ -915,6 +915,7 @@
           "keepText": "Insérer le texte tel qu'il a été dicté",
           "profileProvider": "Utiliser le fournisseur défini dans le profil, avec un avertissement"
         },
+        "noServer": "Aucun serveur DanyWhere n'est configuré.",
         "noSession": "Aucune session avec le serveur pour l'instant.",
         "offersModels": "Le serveur post-traite avec : {{models}}.",
         "offersForwards": "Le serveur transmet à : {{providers}}.",

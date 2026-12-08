@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Postprocessament al servidor",
-        "description": "Qui postprocessa un dictat mentre hi ha un servidor DanyWhere configurat. De fàbrica ho fa el proveïdor configurat a cada perfil, des d'aquest ordinador.",
+        "description": "Qui postprocessa un dictat quan es fa servir un servidor DanyWhere. De fàbrica ho fa el proveïdor configurat a cada perfil, des d'aquest ordinador.",
         "who": {
           "label": "Postprocessat per",
           "off": "El proveïdor configurat al perfil, des d'aquest ordinador",
@@ -915,6 +915,7 @@
           "keepText": "Inserir el text tal com s'ha dictat",
           "profileProvider": "Fer servir el proveïdor configurat al perfil, amb un avís"
         },
+        "noServer": "No hi ha cap servidor DanyWhere configurat.",
         "noSession": "Ara mateix no hi ha cap sessió amb el servidor.",
         "offersModels": "El servidor postprocessa amb: {{models}}.",
         "offersForwards": "El servidor reenvia a: {{providers}}.",

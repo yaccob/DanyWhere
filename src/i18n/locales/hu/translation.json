@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Utófeldolgozás a szerveren",
-        "description": "Ki végzi a diktálás utófeldolgozását, amíg be van állítva DanyWhere szerver. Alapértelmezés szerint az egyes profilokban beállított szolgáltató végzi, erről a számítógépről.",
+        "description": "Ki végzi a diktálás utófeldolgozását, amikor DanyWhere szerver van használatban. Alapértelmezés szerint az egyes profilokban beállított szolgáltató végzi, erről a számítógépről.",
         "who": {
           "label": "Az utófeldolgozást végzi",
           "off": "A profilban beállított szolgáltató, erről a számítógépről",
@@ -915,6 +915,7 @@
           "keepText": "A szöveg beillesztése a diktált formában",
           "profileProvider": "A profilban beállított szolgáltató használata, figyelmeztetéssel"
         },
+        "noServer": "Nincs beállítva DanyWhere szerver.",
         "noSession": "Jelenleg nincs munkamenet a szerverrel.",
         "offersModels": "A szerver ezekkel végez utófeldolgozást: {{models}}.",
         "offersForwards": "A szerver ezekhez továbbít: {{providers}}.",
