@@ -1149,6 +1149,13 @@ jobs:
                 echo "ERROR: ${deb} must declare 'libssl3t64 | libssl3' in bundle.linux.deb.depends for OpenSSL 3 runtime libraries. Depends: ${depends}" >&2
                 exit 1
               fi
+              # libggml-vulkan.so needs libvulkan.so.1. Without it the module
+              # is skipped and the app computes on the CPU without a word, and
+              # on a lean Ubuntu 22.04 no other dependency pulls it in.
+              if ! printf '%s\n' "$depends" | grep -Eq '(^|,)[[:space:]]*libvulkan1[[:space:]]*(,|$)'; then
+                echo "ERROR: ${deb} must declare 'libvulkan1' in bundle.linux.deb.depends: libggml-vulkan.so needs libvulkan.so.1. Depends: ${depends}" >&2
+                exit 1
+              fi
               listing="$(mktemp)"
               dpkg-deb -c "$deb" > "$listing"
               require_pattern "$listing" "usr/bin/${BIN}\$" "${BIN} binary"
