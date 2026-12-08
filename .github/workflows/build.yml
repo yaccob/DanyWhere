@@ -69,17 +69,6 @@ on:
         required: false
         type: boolean
         default: false
-      # macOS: build the Apple Intelligence provider as its stub
-      # (DANYWHERE_FORCE_AI_STUB, src-tauri/build.rs). Every DanyWhere release
-      # for macOS so far was built with the Command Line Tools, which can only
-      # build the stub; these runners have the full Xcode and would build the
-      # provider itself. So the stub is the default: a package from here holds
-      # what the released apps hold. Shipping the provider is a decision of
-      # its own, not a side effect of where the app is built.
-      apple-intelligence-stub:
-        required: false
-        type: boolean
-        default: true
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -774,9 +763,6 @@ jobs:
           # linuxdeploy passes this to appimagetool, which writes it as
           # X-AppImage-Version for desktop integration tools such as Gear Lever.
           LINUXDEPLOY_OUTPUT_VERSION: ${{ contains(inputs.platform, 'ubuntu') && steps.get-version.outputs.version || '' }}
-          # macOS: the Apple Intelligence provider as its stub, as every
-          # released app has it (the input apple-intelligence-stub above).
-          DANYWHERE_FORCE_AI_STUB: ${{ runner.os == 'macOS' && inputs.apple-intelligence-stub && '1' || '' }}
         # Builds and signs only. The packages go into the release in the
         # job's last step, "Upload to the release", once every check below
         # has passed (review finding 16).
@@ -790,7 +776,6 @@ jobs:
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DANYWHERE_FORCE_AI_STUB: ${{ inputs.apple-intelligence-stub && '1' || '' }}
         with:
           args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
 

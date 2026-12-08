@@ -138,11 +138,13 @@ jobs:
   # macOS, a job of its own beside the other platforms, so that the updater's
   # list can be written as soon as both architectures are in (the job after
   # this one). build.yml signs with the Developer ID, has Apple notarize the
-  # app and the disk image, puts the input method and both Sharplight helpers
-  # in and builds the Apple Intelligence provider as its stub, as every
-  # release built on the Mac did; the files get the names those releases
-  # have. Apple silicon builds on macos-26; Intel is cross-compiled on
-  # macos-latest, which is Apple silicon too.
+  # app and the disk image and puts the input method and both Sharplight
+  # helpers in, as every release built on the Mac had them; the files get the
+  # names those releases have. The Apple Intelligence provider is built
+  # itself, not as its stub, here as there: both have the full Xcode (the
+  # released programs link FoundationModels). Apple silicon builds on
+  # macos-26; Intel is cross-compiled on macos-latest, which is Apple silicon
+  # too.
   publish-macos:
     if: ${{ inputs.macos }}
     permissions:
