@@ -254,8 +254,11 @@ pub struct ServerOffer {
 pub enum ServerJobError {
     /// The server didn't take the job, or couldn't run it.
     Refused(ErrorCode),
-    /// No session with the server, or it ended before the answer.
-    Lost,
+    /// No session with the server took the job, or the session ended before
+    /// the answer. `sent`: a session was handed the job, so it may have
+    /// left this computer, and run and cost at the server; `false` only
+    /// where nothing went out for certain. History keeps it.
+    Lost { sent: bool },
     /// The job ran on the server and its post-processing failed: the
     /// model's or its provider's doing, as it would be from this computer.
     Failed(FailureReason),
@@ -269,7 +272,7 @@ impl ServerJobError {
     /// failed has failed, and one that ran out of time has used up the
     /// dictation's time, wherever it ran.
     pub fn is_the_servers(&self) -> bool {
-        matches!(self, Self::Refused(_) | Self::Lost)
+        matches!(self, Self::Refused(_) | Self::Lost { .. })
     }
 }
 
@@ -409,11 +412,12 @@ pub mod testing {
             let answer = {
                 let mut known = self.known();
                 known.ran.push((model, job, limit));
-                // A job nobody scripted an answer for meets no session.
+                // A job nobody scripted an answer for is handed over, and
+                // its session ends before the answer.
                 known
                     .answers
                     .pop_front()
-                    .unwrap_or(Err(ServerJobError::Lost))
+                    .unwrap_or(Err(ServerJobError::Lost { sent: true }))
             };
             Box::pin(async move { answer })
         }
@@ -432,7 +436,9 @@ mod tests {
 
     #[test]
     fn only_what_the_server_did_itself_asks_for_the_way_back() {
-        assert!(ServerJobError::Lost.is_the_servers());
+        // Whether or not the job went out.
+        assert!(ServerJobError::Lost { sent: true }.is_the_servers());
+        assert!(ServerJobError::Lost { sent: false }.is_the_servers());
         for code in [
             ErrorCode::UnknownModel,
             ErrorCode::NotForwarded,
@@ -489,10 +495,10 @@ mod tests {
             block_on(server.run(model.clone(), job.clone(), limit)),
             Ok(done)
         );
-        // Nothing scripted: no session answers.
+        // Nothing scripted: the job is handed over, and no session answers.
         assert_eq!(
             block_on(server.run(model.clone(), job.clone(), limit)),
-            Err(ServerJobError::Lost)
+            Err(ServerJobError::Lost { sent: true })
         );
         assert_eq!(server.ran().len(), 2);
         assert_eq!(server.ran()[0], (model.clone(), job.clone(), limit));

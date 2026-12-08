@@ -264,10 +264,12 @@ pub(super) async fn attempt(
                 sent: true,
             })
         }
-        Err(ServerJobError::Lost) => Attempt::NotRun(StepServer {
+        // `sent`: whether a session took the job before it was lost. Only
+        // then did the dictation and its context leave this computer.
+        Err(ServerJobError::Lost { sent }) => Attempt::NotRun(StepServer {
             name,
             part: ServerPart::Unreachable,
-            sent: true,
+            sent,
         }),
     }
 }

@@ -204,7 +204,7 @@ impl ServerClient {
     async fn post_process(&self, model: JobModel, job: Job, limit: Duration) -> JobAnswer {
         let Some(offer) = ServerPostProcess::offer(self) else {
             debug!("A post-processing found no session with the DanyWhere server open");
-            return Err(ServerJobError::Lost);
+            return Err(ServerJobError::Lost { sent: false });
         };
         let id = self.next_id();
         let named = in_log(&model);
@@ -233,8 +233,17 @@ impl ServerClient {
         debug!("Post-processing {id} goes to the DanyWhere server: {named}, {bytes} bytes");
         let commands = &self.0.commands;
         let (reply, answer) = oneshot::channel();
-        // A link that takes no command drops the reply: no session.
-        let _ = commands.send(Command::PostProcess { id, message, reply });
+        // A link without a session answers that the job is lost unsent
+        // (`link::without_a_session`): the session went since the look at
+        // its offer above.
+        if commands
+            .send(Command::PostProcess { id, message, reply })
+            .is_err()
+        {
+            // The link's task is gone: nothing takes a job any more.
+            info!("Post-processing {id}: the link to the DanyWhere server is gone");
+            return Err(ServerJobError::Lost { sent: false });
+        }
         let mut waiting = Waiting {
             id,
             commands: commands.clone(),
@@ -247,14 +256,14 @@ impl ServerClient {
                 waiting.over = true;
                 answer
             }
-            // The session ended with the job unanswered, or none took it.
-            // Never a second time: it may have run, and cost, already.
+            // The session that took the job ended with it unanswered. Never
+            // a second time: it may have run, and cost, already.
             Ok(Err(_)) => {
                 waiting.over = true;
                 info!(
                     "Post-processing {id}: the session with the DanyWhere server ended before its answer"
                 );
-                Err(ServerJobError::Lost)
+                Err(ServerJobError::Lost { sent: true })
             }
             // `waiting` goes, and tells the server.
             Err(_) => {
@@ -344,8 +353,8 @@ impl ServerPostProcess for ServerClient {
 #[cfg(test)]
 mod tests {
     use super::super::fake::{
-        client, connected, connected_offering, llm_offer, offer, target, until, Guest, MemoryDial,
-        Said, LLM, PREVIEW,
+        by_hand, client, connected, connected_offering, hello, llm_offer, offer, target, until,
+        Guest, MemoryDial, Said, LLM, PREVIEW,
     };
     use super::super::ServerRuns;
     use super::*;
@@ -938,7 +947,7 @@ mod tests {
         let begun = Instant::now();
         assert_eq!(
             client.run(own(), job(), LIMIT).await,
-            Err(ServerJobError::Lost)
+            Err(ServerJobError::Lost { sent: false })
         );
         assert!(begun.elapsed() < Duration::from_millis(100));
         assert_eq!(dial.dials(), 0);
@@ -949,7 +958,7 @@ mod tests {
         let begun = Instant::now();
         assert_eq!(
             client.run(own(), job(), LIMIT).await,
-            Err(ServerJobError::Lost)
+            Err(ServerJobError::Lost { sent: false })
         );
         assert!(begun.elapsed() < Duration::from_millis(100));
         // The session that opens later gets nothing of it.
@@ -960,6 +969,79 @@ mod tests {
         assert_eq!(guest.so_far(), Vec::new());
     }
 
+    // A post-processing looks, sees a session open, and hands its job to
+    // the link. If the session went in between, the link has none when it
+    // takes the job: it says that nothing went out, and History keeps that.
+
+    /// Hands the link a job, as `post_process` does once it saw a session
+    /// open, and the link's answer; `None`: the link dropped the reply.
+    async fn handed_a_job(client: &ServerClient) -> Option<JobAnswer> {
+        let (reply, answer) = oneshot::channel();
+        let _ = client.0.commands.send(Command::PostProcess {
+            id: client.next_id(),
+            message: "{}".to_string(),
+            reply,
+        });
+        answer.await.ok()
+    }
+
+    fn not_sent() -> JobAnswer {
+        Err(ServerJobError::Lost { sent: false })
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_link_without_a_session_says_that_a_job_was_not_sent() {
+        {
+            // No server is set.
+            let (client, _dial, _arrivals) = client();
+            assert_eq!(handed_a_job(&client).await, Some(not_sent()));
+        }
+        {
+            // A server nothing answers at: between two attempts.
+            let (client, dial, _arrivals) = client();
+            dial.line().unreachable(true);
+            client.set_target(target("ws://server.test:8443"));
+            until("the first attempt failed", || {
+                matches!(client.state(), LinkState::Down(_))
+            })
+            .await;
+            assert_eq!(handed_a_job(&client).await, Some(not_sent()));
+        }
+        {
+            // A server whose hello doesn't come: while the link dials.
+            let (client, dial, _arrivals) = client();
+            dial.line().stall();
+            client.set_target(target("ws://server.test:8443"));
+            until("the dial", || dial.dials() >= 1).await;
+            assert!(matches!(client.state(), LinkState::Connecting));
+            assert_eq!(handed_a_job(&client).await, Some(not_sent()));
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_job_the_link_took_without_a_session_is_lost_unsent() {
+        // The session is open when the job looks and gone when the link
+        // takes the job.
+        let (client, mut link) = by_hand(LinkState::Connected(hello(llm_offer())));
+        let run = start(&client, own(), job(), LIMIT);
+        let Some(Command::PostProcess { reply, .. }) = link.taken.recv().await else {
+            panic!("the job is handed to the link");
+        };
+        let _ = reply.send(not_sent());
+        assert_eq!(run.await.unwrap(), not_sent());
+        // No session had it: there is nothing to have a server drop.
+        assert!(link.taken.try_recv().is_err());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_job_whose_link_is_gone_is_lost_unsent() {
+        // The link's task ended while its last word was a session: nothing
+        // takes the job.
+        let (client, link) = by_hand(LinkState::Connected(hello(llm_offer())));
+        drop(link.taken);
+        assert_eq!(client.run(own(), job(), LIMIT).await, not_sent());
+    }
+
     #[tokio::test(start_paused = true)]
     async fn a_job_whose_session_ends_before_its_answer_is_lost_and_never_sent_again() {
         let (client, dial, mut arrivals, mut guest) = connected_offering(llm_offer()).await;
@@ -968,7 +1050,8 @@ mod tests {
         // The server ends before it answers, and is back at once.
         guest.close();
         let closed = Instant::now();
-        assert_eq!(run.await.unwrap(), Err(ServerJobError::Lost));
+        // It had gone out: the server asked for it above.
+        assert_eq!(run.await.unwrap(), Err(ServerJobError::Lost { sent: true }));
         assert!(closed.elapsed() < Duration::from_secs(1));
         let mut again = arrivals.accept_offering(offer(), llm_offer()).await;
         until("the new session", || open(&client) && dial.dials() == 2).await;
@@ -993,7 +1076,7 @@ mod tests {
         // The network drops: nothing passes, nothing closes.
         dial.line().stall();
         let dropped = Instant::now();
-        assert_eq!(run.await.unwrap(), Err(ServerJobError::Lost));
+        assert_eq!(run.await.unwrap(), Err(ServerJobError::Lost { sent: true }));
         let took = dropped.elapsed();
         assert!(
             took >= Duration::from_secs(2) && took <= Duration::from_secs(3),

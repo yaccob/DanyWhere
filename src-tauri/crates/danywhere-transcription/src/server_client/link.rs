@@ -33,6 +33,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use danywhere_core::post_process_place::ServerJobError;
 use danywhere_core::server_protocol::{port_update, ClientMessage, ErrorCode, OpId, ServerMessage};
 use danywhere_core::speech_engine::StreamSink;
 use futures_util::{SinkExt, StreamExt};
@@ -91,7 +92,8 @@ pub(super) enum Command {
     End { id: OpId },
     /// Runs a whole recording with the server's model `model`: `audio` is
     /// its binary message. `reply` gets the answer, or is dropped when the
-    /// session ends first or none is open.
+    /// session that took the run ends first. With no session open it gets
+    /// [`RunReply::NotSent`]: whoever asked saw one open a moment ago.
     Run {
         id: OpId,
         model: String,
@@ -103,8 +105,10 @@ pub(super) enum Command {
     Cancel { id: OpId },
     /// Post-processes a dictation on the server: `message` is the job's
     /// text message (`post_process`), made by whoever asks. `reply` gets
-    /// the answer, or is dropped when the session ends first or none is
-    /// open. It is sent in the session that is open and in no other.
+    /// the answer, or is dropped when the session that took the job ends
+    /// first. With no session open it gets a job lost unsent
+    /// (`ServerJobError::Lost`). It is sent in the session that is open
+    /// and in no other.
     PostProcess {
         id: OpId,
         message: String,
@@ -129,6 +133,9 @@ pub(super) enum RunReply {
     },
     /// The server ran nothing, or its engine failed.
     Failed(ErrorCode),
+    /// No session was open when the link took the run: its audio never
+    /// left this computer.
+    NotSent,
 }
 
 /// How a session ended.
@@ -171,7 +178,7 @@ pub(super) async fn run(
                 None => return,
                 Some(Command::Target(new)) => target = new,
                 // Without a session nothing begins, and nothing is carried.
-                Some(_) => {}
+                Some(other) => without_a_session(other),
             }
             continue;
         };
@@ -195,7 +202,7 @@ pub(super) async fn run(
                                 break None;
                             }
                         }
-                        Some(_) => {}
+                        Some(other) => without_a_session(other),
                     },
                 }
             }
@@ -277,12 +284,29 @@ pub(super) async fn run(
                             }
                             // A run waits for a session.
                             Some(Command::Hurry) => break,
-                            Some(_) => {}
+                            Some(other) => without_a_session(other),
                         },
                     }
                 }
             }
         }
+    }
+}
+
+/// Takes a command while no session is open: nothing is sent. A run or a
+/// job is told so. Whoever handed it over saw a session open a moment ago,
+/// and a reply that is only dropped reads there as one whose session ended
+/// with the audio or the job on its way.
+fn without_a_session(command: Command) {
+    match command {
+        Command::Run { reply, .. } => {
+            let _ = reply.send(RunReply::NotSent);
+        }
+        Command::PostProcess { reply, .. } => {
+            let _ = reply.send(Err(ServerJobError::Lost { sent: false }));
+        }
+        // Nobody waits for an answer to any other.
+        _ => {}
     }
 }
 

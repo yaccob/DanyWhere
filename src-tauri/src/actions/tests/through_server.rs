@@ -577,7 +577,11 @@ fn not_run_cases() -> Vec<NotRunCase> {
     let refuses = connected();
     refuses.answers(Err(ServerJobError::Refused(ErrorCode::QueueFull)));
     let loses = connected();
-    loses.answers(Err(ServerJobError::Lost));
+    loses.answers(Err(ServerJobError::Lost { sent: true }));
+    // The session was open when the app looked, and gone when the job was
+    // to go: the client says that nothing went out.
+    let loses_unsent = connected();
+    loses_unsent.answers(Err(ServerJobError::Lost { sent: false }));
     vec![
         NotRunCase {
             name: "no session",
@@ -602,6 +606,12 @@ fn not_run_cases() -> Vec<NotRunCase> {
             server: loses,
             handed: 1,
             says: step(Some(SERVER), ServerPart::Unreachable, true),
+        },
+        NotRunCase {
+            name: "the session is gone when the job is to go",
+            server: loses_unsent,
+            handed: 1,
+            says: step(Some(SERVER), ServerPart::Unreachable, false),
         },
     ]
 }

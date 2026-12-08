@@ -19,8 +19,9 @@ use tokio_tungstenite::tungstenite::http::{HeaderValue, StatusCode};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{accept_hdr_async, WebSocketStream};
 
+use super::link::Command;
 use super::wire::{BoxedWire, Dial, Dialing, Target};
-use super::{LinkState, ServerClient};
+use super::{Hello, LinkState, ServerClient, Shared, Status};
 
 /// How long a test waits, on its own clock, before it gives up.
 pub const WAIT: Duration = Duration::from_secs(60);
@@ -451,6 +452,65 @@ pub fn client() -> (ServerClient, Arc<MemoryDial>, Arrivals) {
     let (client, link) = ServerClient::new(dial.clone());
     tokio::spawn(link);
     (client, dial, arrivals)
+}
+
+/// What a server that offers [`offer`] and post-processes with
+/// `post_process` said of itself.
+pub fn hello(post_process: PostProcessOffer) -> Hello {
+    Hello {
+        server: "testserver".to_string(),
+        version: "0.0.0".to_string(),
+        models: offer(),
+        limits: Limits::default(),
+        post_process,
+    }
+}
+
+/// The link of a client the test plays itself: the commands the client
+/// hands its link, and where the client is told the link stands.
+pub struct LinkByHand {
+    pub taken: UnboundedReceiver<Command>,
+    told: tokio::sync::watch::Sender<Status>,
+}
+
+impl LinkByHand {
+    /// The link stands at `state`, in its first session or after it.
+    pub fn stands(&self, state: LinkState) {
+        self.told.send_replace(Status {
+            state,
+            failures: 0,
+            sessions: 1,
+        });
+    }
+
+    /// A session is open: the link's `number`-th.
+    pub fn opens(&self, number: u64, hello: Hello) {
+        self.told.send_replace(Status {
+            state: LinkState::Connected(hello),
+            failures: 0,
+            sessions: number,
+        });
+    }
+}
+
+/// A client whose link the test plays itself, standing at `state`. For
+/// what the real link does only in a moment no test can hit on purpose: a
+/// command that reaches it just after its session went, while the client
+/// still saw the session open.
+pub fn by_hand(state: LinkState) -> (ServerClient, LinkByHand) {
+    let (commands, taken) = unbounded_channel();
+    let (told, status) = tokio::sync::watch::channel(Status {
+        state,
+        failures: 0,
+        sessions: 1,
+    });
+    let client = ServerClient(Arc::new(Shared {
+        commands,
+        status,
+        next_id: std::sync::atomic::AtomicU32::new(1),
+        tasks: tokio::runtime::Handle::current(),
+    }));
+    (client, LinkByHand { taken, told })
 }
 
 /// A client with a session open to a server that offers [`offer`] and
