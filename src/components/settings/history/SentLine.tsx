@@ -1,7 +1,8 @@
 // DanyWhere (V2 of the sidecar's
 // qa/2026-12-06_0515_verlauf-angaben-einheitlich.md; user, 2026-12-06): the
 // line "Sent" under every open History entry. It says what of the entry left
-// this computer (`sentSummary`): each AI step's request, to which provider
+// this computer (`sentSummary`): the recording a DanyWhere server got (user,
+// 2026-12-08); each AI step's request, to which provider
 // and model, with what went along; the later dictations that took the entry
 // as context, when and to whom; or nothing. A provider on this computer
 // keeps it here, and the line says so. "Show what was sent" shows each
@@ -29,6 +30,7 @@ import {
   sentSummary,
   type ContextSend,
   type ContextUser,
+  type RecordingSend,
   type SentItem,
   type SentRequestOfStep,
 } from "./sent";
@@ -170,7 +172,21 @@ export const SentLine: React.FC<SentLineProps> = ({
       : t(`${KEYS}.asContext`, { times, provider });
   };
 
+  // DanyWhere: a recording a DanyWhere server got, for its text or for the
+  // words it showed while the recording ran.
+  const recordingLine = (recording: RecordingSend): string => {
+    const items = phraseList(language, [t(`${KEYS}.item.recording`)]);
+    const line =
+      recording.server === null
+        ? t(`${KEYS}.toServerUnnamed`, { items })
+        : t(`${KEYS}.toServer`, { server: recording.server, items });
+    return summary.recordings.length > 1
+      ? t(`${KEYS}.forVersion`, { number: recording.version + 1, sent: line })
+      : line;
+  };
+
   const rows = [
+    ...summary.recordings.map(recordingLine),
     ...summary.requests.map(requestLine),
     ...summary.asContext.map(contextLine),
     ...(summary.contextFallbackAt === null

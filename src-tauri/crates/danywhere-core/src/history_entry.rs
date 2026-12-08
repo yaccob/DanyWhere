@@ -102,4 +102,8 @@ pub struct TranscribedWith {
     pub language: Option<LanguageDecision>,
     /// The id of the speech model that ran; `None` when none did.
     pub model: Option<String>,
+    /// What a DanyWhere server had to do with it
+    /// (`history_versions::VersionStep::server`); `None` without a server
+    /// set.
+    pub server: Option<crate::history_versions::StepServer>,
 }

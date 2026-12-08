@@ -52,6 +52,7 @@ impl TranscriptionManager {
                 model_id: None,
                 takes_vocabulary: false,
                 cut_short: None,
+                server: None,
             }));
         }
 
@@ -119,6 +120,10 @@ impl TranscriptionManager {
         let language = setup.spoken_language(agreed_language(&transcripts).as_deref());
         // DanyWhere: a chunk the model stopped early keeps its text.
         let cut_short = CutShort::of_runs(transcripts.iter().map(|d| d.cut_short));
+        // DanyWhere: and what a DanyWhere server had to do with the chunks.
+        let server = danywhere_core::history_versions::StepServer::of_runs(
+            transcripts.iter().map(|d| d.server.clone()),
+        );
         // DanyWhere: also collect what the word list replaced in each chunk.
         let mut word_replacements: Vec<danywhere_core::dictation_context::WordReplacement> =
             Vec::new();
@@ -158,6 +163,7 @@ impl TranscriptionManager {
             model_id: Some(active_model),
             takes_vocabulary: setup.takes_vocabulary,
             cut_short,
+            server,
         }))
     }
 }

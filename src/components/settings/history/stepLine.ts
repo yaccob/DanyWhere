@@ -7,6 +7,7 @@
 import type { HistoryEntry } from "@/bindings";
 import type { Translate } from "@/lib/displayNames";
 import { formatDateTime } from "@/utils/dateFormat";
+import { placed } from "./computePlace";
 import { timeOfDay } from "./historyDays";
 import { instructionOf, selectionPhraseKey } from "./madeWith";
 import {
@@ -41,10 +42,17 @@ export const stepLine = (
   const step = entry.versions[index]?.steps[stepIndex];
   if (!step) return "";
   const { key, prompt, model } = describeStep(step);
-  const made = t(`${KEYS}.step.${key}`, {
-    prompt,
-    model: model === null ? null : speechModel(model),
-  });
+  // DanyWhere: a transcription made while a DanyWhere server was set says
+  // where it was computed ("… on the server …", "… on this computer,
+  // because …"); any other step is named as before.
+  const made = placed(
+    t,
+    t(`${KEYS}.step.${key}`, {
+      prompt,
+      model: model === null ? null : speechModel(model),
+    }),
+    step.by === "transcription" ? step.server : null,
+  );
   // DanyWhere: "… + spoken instruction" (F6), "… + your instruction" for
   // one typed in History; then the selected text it ran with.
   const instruction = step.by === "ai" ? instructionOf(step, entry) : null;

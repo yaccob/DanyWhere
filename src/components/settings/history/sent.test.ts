@@ -518,5 +518,135 @@ check("asked for, but no version has an AI step", () => {
   );
 });
 
+// ---- a DanyWhere server ----------------------------------------------------------
+// DanyWhere (user, 2026-12-08): the recording of a dictation made with a
+// DanyWhere server set goes to that server, for its text or for the words
+// shown while it records. The transcription's step says whether it did
+// (`VersionStep.server.sent`), and the line "Sent" counts it: until now it
+// said "nothing" of a dictation without post-processing whose audio had
+// gone to the server.
+
+type Server = NonNullable<VersionStep["server"]>;
+
+const SERVER_RAN: Server = {
+  name: "trooper-frankfurt",
+  part: "ran",
+  sent: true,
+};
+
+const heardWith = (
+  server: Server | undefined,
+  at: number | null = 1_795_300_000_000,
+): HistoryVersion => ({
+  text: "also die mail kannst du abschicken",
+  steps: [step("transcription", { at, model: "parakeet-ultra", server })],
+});
+
+check("a recording the server transcribed left this computer for it", () => {
+  const summary = sentSummary(
+    entry(1860, { versions: [heardWith(SERVER_RAN)] }),
+    [],
+  );
+  assert.deepEqual(summary.recordings, [
+    { version: 0, server: "trooper-frankfurt", atSeconds: 1_795_300_000 },
+  ]);
+  assert.equal(summary.leftComputer, true);
+  assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
+  // No request to a provider, and no provider it went to.
+  assert.deepEqual(summary.requests, []);
+  assert.deepEqual(summary.destinations, []);
+});
+
+check(
+  "a recording the server got and this computer transcribed left it too",
+  () => {
+    for (const part of ["failed", "not_offered", "not_asked"] as const) {
+      const summary = sentSummary(
+        entry(1861, {
+          versions: [
+            heardWith({ name: "trooper-frankfurt", part, sent: true }),
+          ],
+        }),
+        [],
+      );
+      assert.equal(summary.recordings.length, 1, part);
+      assert.equal(summary.leftComputer, true, part);
+      assert.deepEqual(summary.servers, ["trooper-frankfurt"], part);
+    }
+  },
+);
+
+check("a recording the server never got stayed on this computer", () => {
+  for (const server of [
+    { part: "unreachable" },
+    { name: "trooper-frankfurt", part: "not_offered" },
+    { name: "trooper-frankfurt", part: "failed", sent: false },
+  ] as Server[]) {
+    const summary = sentSummary(
+      entry(1862, { versions: [heardWith(server)] }),
+      [],
+    );
+    assert.deepEqual(summary.recordings, [], server.part);
+    assert.equal(summary.leftComputer, false, server.part);
+    assert.deepEqual(summary.servers, [], server.part);
+  }
+});
+
+check("a dictation made without a server set sends no recording", () => {
+  const summary = sentSummary(
+    entry(1863, { versions: [heardWith(undefined)] }),
+    [],
+  );
+  assert.deepEqual(summary.recordings, []);
+  assert.deepEqual(summary.servers, []);
+  assert.equal(summary.leftComputer, false);
+});
+
+check("a server without a known name got the recording all the same", () => {
+  for (const name of [undefined, null, "  "]) {
+    const summary = sentSummary(
+      entry(1864, {
+        versions: [heardWith({ name, part: "not_asked", sent: true })],
+      }),
+      [],
+    );
+    assert.deepEqual(
+      summary.recordings.map((r) => r.server),
+      [null],
+    );
+    assert.deepEqual(summary.servers, [null]);
+    assert.equal(summary.leftComputer, true);
+  }
+});
+
+check("every transcription a server got counts, and each server once", () => {
+  const summary = sentSummary(
+    entry(1865, {
+      versions: [
+        heardWith(SERVER_RAN, 1_795_300_000_000),
+        version(recorded()),
+        heardWith(SERVER_RAN, 1_795_300_900_000),
+        heardWith(
+          { name: "wohnzimmer", part: "ran", sent: true },
+          1_795_301_800_000,
+        ),
+      ],
+    }),
+    [],
+  );
+  assert.deepEqual(
+    summary.recordings.map((r) => [r.version, r.server, r.atSeconds]),
+    [
+      [0, "trooper-frankfurt", 1_795_300_000],
+      [2, "trooper-frankfurt", 1_795_300_900],
+      [3, "wohnzimmer", 1_795_301_800],
+    ],
+  );
+  assert.deepEqual(summary.servers, ["trooper-frankfurt", "wohnzimmer"]);
+  // The request to the provider is still its own row and destination.
+  assert.equal(summary.requests.length, 1);
+  assert.deepEqual(summary.destinations, ["anthropic"]);
+});
+
 console.log(`${checks - failures} of ${checks} checks passed`);
 if (failures > 0) process.exit(1);

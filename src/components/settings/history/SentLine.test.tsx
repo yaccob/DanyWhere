@@ -407,3 +407,100 @@ describe("in the user's language", () => {
     );
   });
 });
+
+// DanyWhere (user, 2026-12-08): with a DanyWhere server set, a dictation's
+// recording goes to that server, for its text or for the words shown while
+// it records. Until now the line said "nothing" of such a dictation when it
+// had no post-processing.
+describe("a recording a DanyWhere server got", () => {
+  type Server = NonNullable<VersionStep["server"]>;
+  const heardWith = (server: Server): HistoryVersion => ({
+    text: "also die mail kannst du abschicken",
+    steps: [
+      step("transcription", {
+        at: AT * 1000,
+        model: "parakeet-ultra",
+        server,
+      }),
+    ],
+  });
+  const RAN: Server = { name: "trooper-frankfurt", part: "ran", sent: true };
+
+  test("names the server and what it got", () => {
+    line(entry(1860, { versions: [heardWith(RAN)] }));
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt: recording",
+    );
+    expect(text).not.toContain("Sent: nothing");
+    // No request to show word for word.
+    expect(toggle() === null).toBe(true);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("also when this computer wrote the text and the server got the audio", () => {
+    line(
+      entry(1861, {
+        versions: [
+          heardWith({ name: "trooper-frankfurt", part: "failed", sent: true }),
+        ],
+      }),
+    );
+    expect(visibleText(document.body)).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt: recording",
+    );
+  });
+
+  test("a server whose name isn't known is the DanyWhere server", () => {
+    line(
+      entry(1862, {
+        versions: [heardWith({ part: "not_asked", sent: true })],
+      }),
+    );
+    expect(visibleText(document.body)).toContain(
+      "Sent to the DanyWhere server: recording",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("a recording the server never got stayed here", () => {
+    line(entry(1863, { versions: [heardWith({ part: "unreachable" })] }));
+    expect(visibleText(document.body)).toContain(
+      "Sent: nothing. Everything stayed on this computer.",
+    );
+  });
+
+  test("stands beside the request of its post-processing", () => {
+    const polished: HistoryVersion = {
+      text: "Du kannst die E-Mail abschicken.",
+      steps: [aiStep()],
+    };
+    line(entry(1864, { versions: [heardWith(RAN), polished] }));
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt: recording",
+    );
+    expect(text).toContain("Sent to Anthropic (claude-fable-5-2): dictation");
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("several recordings, each with its version", () => {
+    line(entry(1865, { versions: [heardWith(RAN), heardWith(RAN)] }));
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      "Version 1: Sent to the DanyWhere server trooper-frankfurt: recording",
+    );
+    expect(text).toContain(
+      "Version 2: Sent to the DanyWhere server trooper-frankfurt: recording",
+    );
+  });
+
+  test("German", async () => {
+    await switchTestLanguage("de");
+    line(entry(1866, { versions: [heardWith(RAN)] }));
+    expect(visibleText(document.body)).toContain(
+      "Gesendet an den DanyWhere Server trooper-frankfurt: Aufnahme",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});

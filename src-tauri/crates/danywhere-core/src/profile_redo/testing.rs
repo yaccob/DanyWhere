@@ -65,9 +65,14 @@ pub struct FakeRedo {
     pub heard: String,
     /// DanyWhere: the language transcribing again names.
     pub heard_language: Option<String>,
+    /// DanyWhere: what transcribing again says a DanyWhere server had to
+    /// do with it.
+    pub heard_by: Option<crate::history_versions::StepServer>,
     calls: Mutex<Vec<RedoCall>>,
     /// DanyWhere: the dictation language of each post-processing's query.
     languages: Mutex<Vec<Option<String>>>,
+    /// DanyWhere: what each transcription stored says of a server.
+    servers: Mutex<Vec<Option<crate::history_versions::StepServer>>>,
 }
 
 impl FakeRedo {
@@ -84,9 +89,20 @@ impl FakeRedo {
             post_processed: Ok("POLISHED".to_string()),
             heard: "hallo".to_string(),
             heard_language: None,
+            heard_by: None,
             calls: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
+            servers: Mutex::new(Vec::new()),
         }
+    }
+
+    /// DanyWhere: what each transcription stored says of a DanyWhere
+    /// server, in order.
+    pub fn servers_kept(&self) -> Vec<Option<crate::history_versions::StepServer>> {
+        self.servers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// DanyWhere: the dictation language each post-processing went with,
@@ -238,6 +254,7 @@ impl RedoPorts for FakeRedo {
             model_id: Some(settings.selected_model.clone()),
             takes_vocabulary: false,
             cut_short: None,
+            server: self.heard_by.clone(),
         })
     }
 
@@ -247,9 +264,13 @@ impl RedoPorts for FakeRedo {
         transcription: String,
         post_processed: Option<String>,
         _prompt: Option<String>,
-        _made_with: TranscribedWith,
+        made_with: TranscribedWith,
         post_process_requested: bool,
     ) -> anyhow::Result<()> {
+        self.servers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(made_with.server);
         self.push(RedoCall::UpdateTranscription {
             entry_id,
             transcription,

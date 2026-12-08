@@ -35,6 +35,11 @@ pub trait ServerLink: Send + Sync {
     /// refused the app, or the connection is gone. Cheap: every dictation's
     /// start asks.
     fn offer(&self) -> Option<Vec<OfferedModel>>;
+
+    /// The server's name, as its operator set it, while a session with it
+    /// is open; `None` while none is. History keeps it with what the server
+    /// computed.
+    fn name(&self) -> Option<String>;
 }
 
 /// The preview's model as a server offers it: by its id in the catalog.
@@ -93,6 +98,12 @@ impl ServerRecognition {
     /// Whether a session with the server is open now.
     pub fn reachable(&self) -> bool {
         self.link.offer().is_some()
+    }
+
+    /// The server's name while a session with it is open
+    /// ([`ServerLink::name`]).
+    pub fn name(&self) -> Option<String> {
+        self.link.name()
     }
 
     /// Whether the server takes the catalog's model `catalog_id` now: a
@@ -302,6 +313,10 @@ impl PreviewStream for ServerPreviewStream {
     fn feed(&mut self, pcm: &[f32]) {
         self.0.feed(pcm);
     }
+
+    fn through_server(&self) -> bool {
+        true
+    }
 }
 
 /// Begins a recording's preview in `server`: its updates reach `text` as
@@ -364,6 +379,13 @@ pub mod testing {
         pub fn gone(&self) {
             self.0.lock().unwrap_or_else(PoisonError::into_inner).offer = None;
         }
+
+        /// No server is set (any more), and no session is open.
+        pub fn off(&self) {
+            let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            known.wanted = false;
+            known.offer = None;
+        }
     }
 
     impl ServerLink for FakeLink {
@@ -378,7 +400,14 @@ pub mod testing {
                 .offer
                 .clone()
         }
+
+        fn name(&self) -> Option<String> {
+            self.offer().map(|_| SERVER_NAME.to_string())
+        }
     }
+
+    /// What a [`FakeLink`]'s server calls itself while a session is open.
+    pub const SERVER_NAME: &str = "trooper-frankfurt";
 
     /// A model of a server's offer that shows words (`live`) or writes text
     /// (`whole`).
@@ -870,5 +899,42 @@ mod tests {
         // The server holds its models itself.
         assert_eq!(rig.server.rewarms(), 0);
         assert_eq!(rig.server.unloads(), 0);
+    }
+
+    // DanyWhere: History says whether a DanyWhere server got a recording
+    // (`history_versions::VersionStep::server`).
+    #[test]
+    fn a_preview_in_the_server_says_that_the_recording_goes_there_and_this_computers_does_not() {
+        let rig = rig();
+        let (sink, _shown) = kept();
+        let own = rig
+            .preview
+            .begin(Some("de"), sink)
+            .expect("the own preview");
+        assert!(!own.through_server());
+        drop(own);
+
+        rig.link.connected(vec![offered(PREVIEW, true, false)]);
+        let (sink, _shown) = kept();
+        let stream = rig.preview.begin(Some("de"), sink).expect("the server's");
+        assert!(stream.through_server());
+    }
+
+    #[test]
+    fn a_servers_recognition_names_the_server_while_a_session_is_open() {
+        let link = FakeLink::default();
+        let runs = crate::recognition::testing::RecordingRuns::default();
+        let recognition = ServerRecognition::new(Arc::new(runs), Arc::new(link.clone()));
+        assert_eq!(recognition.name(), None);
+        link.set();
+        assert_eq!(recognition.name(), None);
+        link.connected(vec![offered(TEXT, false, true)]);
+        assert_eq!(recognition.name().as_deref(), Some(testing::SERVER_NAME));
+        link.gone();
+        assert_eq!(recognition.name(), None);
+        link.connected(Vec::new());
+        link.off();
+        assert!(!recognition.wanted());
+        assert_eq!(recognition.name(), None);
     }
 }

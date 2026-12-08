@@ -872,6 +872,36 @@ fn a_cut_short_transcript_comes_first_among_a_pasted_dictations_notices() {
     );
 }
 
+// ---- A DanyWhere server's part in a dictation ----------------------------
+
+/// DanyWhere: what the transcription says a DanyWhere server had to do with
+/// the transcript (it wrote it, or why this computer did, and whether it got
+/// the audio) is what the dictation's entry keeps at its transcription;
+/// without a server set the entry says nothing of one.
+#[test]
+fn a_dictations_entry_keeps_what_a_server_had_to_do_with_its_transcription() {
+    use danywhere_core::history_versions::{ServerPart, StepServer};
+    let name = || Some("trooper-frankfurt".to_string());
+    for server in [
+        None,
+        Some(StepServer::ran(name())),
+        Some(StepServer::here(name(), ServerPart::Failed, true)),
+        Some(StepServer::here(name(), ServerPart::NotOffered, false)),
+    ] {
+        let ports = FakePorts::new(Script {
+            transcription: Ok("hello".to_string()),
+            server: server.clone(),
+            ..Access::With.script(Script::default())
+        });
+        finish(&ports, snapshot_with(get_default_settings()));
+
+        let entries = ports.entries();
+        assert_eq!(entries.len(), 1, "{server:?}");
+        assert_eq!(entries[0].transcription_text, "hello", "{server:?}");
+        assert_eq!(entries[0].versions[0].steps[0].server, server, "{server:?}");
+    }
+}
+
 // ---- The word list check -----------------------------------------------
 
 /// What a model without vocabulary heard: "DanyWhere" as "Deniware",

@@ -602,6 +602,9 @@ impl HistoryManager {
             made_with.model.as_deref(),
         );
         danywhere_core::history_versions::name_the_prompt(&mut versions, prompt_name.as_deref());
+        // DanyWhere: what a DanyWhere server had to do with the
+        // transcription, where one was set.
+        danywhere_core::history_versions::note_the_server(&mut versions, made_with.server.as_ref());
         // DanyWhere: and what else made it (user, 2026-11-29).
         danywhere_core::history_versions::describe_ai_steps(&mut versions, &details);
         // DanyWhere: its ✨ step ran with the instruction; one heard as
@@ -868,7 +871,24 @@ impl HistoryManager {
         if updated == 0 {
             return Err(anyhow!("History entry {} not found", id));
         }
-        Self::entry_with_conn(conn, id)
+        let mut entry = Self::entry_with_conn(conn, id)?;
+        // DanyWhere: what a DanyWhere server had to do with the new
+        // transcription. The columns the stack is derived from don't hold
+        // it, so the stack is stored with it (`history_versions`).
+        if made_with.server.is_some() {
+            danywhere_core::history_versions::note_the_server(
+                &mut entry.versions,
+                made_with.server.as_ref(),
+            );
+            conn.execute(
+                "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
+                params![
+                    danywhere_core::history_versions::stored_json(&entry.versions)?,
+                    id
+                ],
+            )?;
+        }
+        Ok(entry)
     }
 
     // DanyWhere: pub for `history_versions`.
@@ -2038,6 +2058,7 @@ mod tests {
             TranscribedWith {
                 language: None,
                 model: Some("turbo".into()),
+                server: None,
             },
             true,
         )
@@ -2128,6 +2149,7 @@ mod tests {
                     TranscribedWith {
                         language: None,
                         model: Some("test-model".into()),
+                        server: None,
                     },
                 )
                 .expect("save entry")
@@ -2423,6 +2445,7 @@ mod tests {
                 TranscribedWith {
                     language: None,
                     model: Some("other-model".into()),
+                    server: None,
                 },
                 false,
             )
@@ -2438,6 +2461,91 @@ mod tests {
         };
         assert_eq!(updated.transcription_text, "new words");
         assert_eq!(updated.transcription_model.as_deref(), Some("other-model"));
+    }
+
+    // ---- A DanyWhere server's part in a transcription (DanyWhere) ----------
+
+    /// What a transcription says that the server of these tests wrote.
+    fn the_server_ran() -> danywhere_core::history_versions::StepServer {
+        danywhere_core::history_versions::StepServer::ran(Some("trooper-frankfurt".into()))
+    }
+
+    /// What ran `model`, with what `server` had to do with it.
+    fn made_with(
+        model: &str,
+        server: Option<danywhere_core::history_versions::StepServer>,
+    ) -> TranscribedWith {
+        TranscribedWith {
+            language: None,
+            model: Some(model.into()),
+            server,
+        }
+    }
+
+    #[test]
+    fn a_dictation_keeps_what_the_server_had_to_do_with_its_transcription() {
+        let open = open_history(RecordingStorageLimit::Unlimited);
+        open.recording("a.opus", 1_000);
+        let entry = open
+            .history
+            .save_entry(
+                "a.opus".into(),
+                "raw words".into(),
+                false,
+                None,
+                made_with("test-model", Some(the_server_ran())),
+            )
+            .expect("save entry");
+        assert_eq!(entry.versions[0].steps[0].server, Some(the_server_ran()));
+        // As the database gives it back.
+        let read = open.entry(entry.id).expect("the entry");
+        assert_eq!(read.versions, entry.versions);
+
+        // One made without a server set says nothing of one.
+        open.recording("b.opus", 1_000);
+        let plain = open.save("b.opus", "other words");
+        assert_eq!(plain.versions[0].steps[0].server, None);
+    }
+
+    #[test]
+    fn a_transcription_that_replaces_the_entrys_keeps_what_the_server_had_to_do_with_it() {
+        let open = open_history(RecordingStorageLimit::Unlimited);
+        open.recording("a.opus", 1_000);
+        let entry = open.save("a.opus", "old words");
+
+        let updated = open
+            .history
+            .update_transcription(
+                entry.id,
+                "new words".into(),
+                Some("New words.".into()),
+                None,
+                made_with("other-model", Some(the_server_ran())),
+                true,
+            )
+            .expect("update transcription");
+        assert_eq!(updated.versions.len(), 2);
+        assert_eq!(updated.versions[0].text, "new words");
+        assert_eq!(updated.versions[0].steps[0].server, Some(the_server_ran()));
+        assert_eq!(updated.versions[1].steps[0].server, None);
+        let read = open.entry(entry.id).expect("the entry");
+        assert_eq!(read.versions, updated.versions);
+
+        // Replaced once more by this computer without a server set: nothing
+        // of the older transcription's server is left.
+        let again = open
+            .history
+            .update_transcription(
+                entry.id,
+                "newer words".into(),
+                None,
+                None,
+                made_with("other-model", None),
+                false,
+            )
+            .expect("update transcription");
+        assert_eq!(again.versions.len(), 1);
+        assert_eq!(again.versions[0].steps[0].server, None);
     }
 
     // ---- The spoken instruction (DanyWhere, F6 ii) -------------------------
@@ -2645,6 +2753,7 @@ mod tests {
                 TranscribedWith {
                     language: None,
                     model: Some("parakeet-tdt-0.6b-v3".into()),
+                    server: None,
                 },
                 Some(instruction("auf Englisch", 4_000)),
             )

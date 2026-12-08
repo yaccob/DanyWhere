@@ -96,6 +96,9 @@ pub struct Script {
     /// DanyWhere: the speech model stopped before the end of the
     /// recording, and why.
     pub cut_short: Option<CutShort>,
+    /// DanyWhere: what the transcription says a DanyWhere server had to do
+    /// with the transcript; `None`: no server is set.
+    pub server: Option<danywhere_core::history_versions::StepServer>,
     /// What the word list check answers: the heard words of the candidates
     /// it confirms, or its error.
     pub word_list_check: Result<Vec<&'static str>, String>,
@@ -207,6 +210,7 @@ impl Default for Script {
             word_replacements: Vec::new(),
             takes_vocabulary: false,
             cut_short: None,
+            server: None,
             word_list_check: Ok(Vec::new()),
             cancel_at: None,
             owns_ui: true,
@@ -586,6 +590,7 @@ impl Transcribe for FakePorts {
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
                 cut_short: script.cut_short,
+                server: script.server.clone(),
             }),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
@@ -619,6 +624,7 @@ impl Transcribe for FakePorts {
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
                 cut_short: script.cut_short,
+                server: script.server.clone(),
             }),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
@@ -644,6 +650,7 @@ impl Transcribe for FakePorts {
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
                 cut_short: script.cut_short,
+                server: None,
             }),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
