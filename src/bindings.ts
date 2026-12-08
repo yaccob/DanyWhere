@@ -2412,13 +2412,13 @@ server_address?: string;
 /**
  * DanyWhere: the app's access key for that server (`speech_server`).
  */
-server_access_key?: Secret;
+server_access_key?: Secret; 
 /**
  * DanyWhere: whether the app uses that server (the switch "Use Server" of
  * the page Server). On, as it comes; off, the address and the access key
  * stay stored and this computer transcribes, as without a server.
  */
-server_enabled?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean;
+server_enabled?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Experimental detector implementation. Silero remains the stable default.
  */
@@ -4326,15 +4326,15 @@ context_entry_ids?: number[] }
  * A speech model the settings chose while a DanyWhere server is in use: who
  * chose it, and who transcribes with it now.
  */
-export type ServerModel = {
+export type ServerModel = { 
 /**
  * The model, by the id the app knows it under.
  */
-model: string;
+model: string; 
 /**
  * The defaults chose it.
  */
-defaults: boolean;
+defaults: boolean; 
 /**
  * The profiles that chose it as a value of their own, by their ids, in
  * the settings' order.
@@ -4344,19 +4344,19 @@ profiles: string[]; place: ServerModelPlace }
  * Who transcribes with a speech model now, while a DanyWhere server is in
  * use.
  */
-export type ServerModelPlace =
+export type ServerModelPlace = 
 /**
  * The server: a session is open, and it offers the model.
  */
-"server" |
+"server" | 
 /**
  * This computer: no session with the server is open.
  */
-"no_session" |
+"no_session" | 
 /**
  * This computer: the server is there and doesn't offer the model.
  */
-"not_offered" |
+"not_offered" | 
 /**
  * This computer: the server isn't asked, since the model is no model of
  * the catalog (a file of the user's).
@@ -4365,23 +4365,23 @@ export type ServerModelPlace =
 /**
  * DanyWhere: a DanyWhere server's part in a step.
  */
-export type ServerPart =
+export type ServerPart = 
 /**
  * The server computed the step.
  */
-"ran" |
+"ran" | 
 /**
  * This computer did: there was no session with the server.
  */
-"unreachable" |
+"unreachable" | 
 /**
  * This computer did: the server took it and didn't get it done.
  */
-"failed" |
+"failed" | 
 /**
  * This computer did: the server is there and doesn't offer the model.
  */
-"not_offered" |
+"not_offered" | 
 /**
  * This computer did, and the server wasn't asked: the step is this
  * computer's by what it runs with (a model file of the user's, a
@@ -4391,7 +4391,7 @@ export type ServerPart =
 /**
  * What the settings say of the DanyWhere server.
  */
-export type ServerState = { status: ServerStatus;
+export type ServerState = { status: ServerStatus; 
 /**
  * The server's name, as its operator set it; `None` without a session.
  */
@@ -4453,7 +4453,7 @@ export type ServerStatus =
  * A page of the settings window that something outside the window asks it
  * to show.
  */
-export type SettingsPage =
+export type SettingsPage = 
 /**
  * Application settings › Server (`speech_server`).
  */
@@ -4629,7 +4629,7 @@ name: string }
 /**
  * DanyWhere: a prompt an AI step ran with, as it was then.
  */
-export type StepPrompt = { name: string;
+export type StepPrompt = { name: string; 
 /**
  * Its text, as it went into the request.
  */
@@ -4638,17 +4638,17 @@ text: string }
  * DanyWhere: what a DanyWhere server had to do with a step
  * ([`VersionStep::server`]).
  */
-export type StepServer = {
+export type StepServer = { 
 /**
  * The server's name as its operator set it, as the app knew it then;
  * `None` when no session had told it yet. Left out of the column when
  * `None`.
  */
-name?: string | null;
+name?: string | null; 
 /**
  * Whether the server computed the step, or why this computer did.
  */
-part: ServerPart;
+part: ServerPart; 
 /**
  * Whether what the step was made from reached the server (a
  * recording's audio, a request): always when it computed the step, and
@@ -4910,7 +4910,7 @@ selection?: SelectionUse | null;
  * model, word for word (user, 2026-12-06); `None` before it was
  * recorded. Left out of the column when `None`.
  */
-request?: SentRequest | null;
+request?: SentRequest | null; 
 /**
  * DanyWhere: what a DanyWhere server had to do with the step, kept for
  * every step made while a server was set: whether it computed the step,
