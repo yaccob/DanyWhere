@@ -28,7 +28,12 @@ import { rawTextIn, visibleText } from "@/test/visible";
 
 const TITLE = "Transcribe with Sharplight";
 const ABOUT =
-  "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. Where Sharplight can't, transcribe.cpp does it as before.";
+  "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. On out of the box on Macs with Apple silicon, where it has been tried. Where Sharplight can't, transcribe.cpp does it as before.";
+// The switch is on as DanyWhere comes where Sharplight's recognition has
+// run, and a way back for as long as transcribe.cpp is in the package: the
+// row says so whatever else it says.
+const WAY_BACK =
+  "This switch is a way back for now: it goes away once DanyWhere no longer ships transcribe.cpp.";
 
 // A made-up id: which model the row is about is the backend's to say
 // (`get_recognition_state`), and its name is the model list's.
@@ -64,7 +69,15 @@ const state = (
   unavailable: Unavailable | null,
   holding: Engine | null = null,
   model_id: string = MODEL,
-): RecognitionState => ({ model_id, unavailable, holding });
+): RecognitionState => ({
+  model_id,
+  unavailable,
+  // The row's model is none of Whisper's: on the other switch,
+  // "Whisper with Sharplight", it is another model.
+  whisper_unavailable: "other_model",
+  holding,
+  tried_here: true,
+});
 
 /**
  * The app as the row meets it: the backend answers `first` when the row
@@ -173,6 +186,80 @@ describe("Transcribe with Sharplight, on the Debug page", () => {
     await backend(state("failing", "sharplight"));
     await renderRow(true);
     expect(shownLines()).toEqual([IN_SHARPLIGHT]);
+  });
+
+  test("whatever it says of the model, it says that the switch is a way back for now", async () => {
+    for (const answer of [
+      state(null, "sharplight"),
+      state(null, null),
+      state(null, "worker"),
+      state(null, "server"),
+      state("not_prepared", "worker"),
+      state("other_model", "worker"),
+      state("failing", "worker"),
+    ]) {
+      await backend(answer);
+      const { unmount } = await renderRow(true);
+      const [line] = shownLines();
+      expect(visibleText(theRow())).toContain(`${line} ${WAY_BACK}`);
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+
+    // Switched off, the description behind the info button says it too.
+    await backend(state(null, "worker"));
+    const off = await renderRow(false);
+    expect(shownLines()).toEqual([]);
+    const info = within(theRow()).getByRole("button", {
+      name: "More information",
+    });
+    await act(async () => {
+      fireEvent.pointerDown(info);
+    });
+    expect(screen.getByRole("tooltip").textContent).toContain(
+      `${ABOUT} ${WAY_BACK}`,
+    );
+    off.unmount();
+
+    // Where Sharplight can never run, there is nothing to go back from.
+    for (const never of ["not_this_computer", "no_helper"] as const) {
+      for (const enabled of [true, false]) {
+        await backend(state(never, "worker"));
+        const { unmount } = await renderRow(enabled);
+        expect(visibleText(theRow())).not.toContain(WAY_BACK);
+        unmount();
+      }
+    }
+  });
+
+  // Whisper has a switch of its own, "Whisper with Sharplight": what this
+  // row would say of another model, that transcribe.cpp transcribes with it
+  // as before, need not hold for a Whisper model. That row speaks of it.
+  test("of a model that waits for the other switch it says nothing", async () => {
+    const whisper = (holding: Engine | null): RecognitionState => ({
+      ...state("other_model", holding),
+      whisper_unavailable: null,
+    });
+    for (const holding of [null, "worker", "sharplight"] as const) {
+      await backend(whisper(holding));
+      const { unmount } = await renderRow(true);
+      expect(shownLines()).toEqual([]);
+      expect(theSwitch().checked).toBe(true);
+      expect(theSwitch().disabled).toBe(false);
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+    // A server that transcribes with it is said all the same: no switch
+    // has a part in that.
+    await backend(whisper("server"));
+    const server = await renderRow(true);
+    expect(shownLines()).toEqual([IN_SERVER]);
+    server.unmount();
+
+    // A model of neither switch is still said to stay with transcribe.cpp.
+    await backend(state("other_model", "worker"));
+    await renderRow(true);
+    expect(shownLines()).toEqual([OTHER_MODEL]);
   });
 
   // A DanyWhere server set in the settings transcribes instead of this
@@ -331,7 +418,7 @@ describe("Transcribe with Sharplight, on the Debug page", () => {
     const text = visibleText();
     expect(text).toContain("Mit Sharplight transkribieren");
     expect(text).toContain(
-      `Sharplight hat das Sprachmodell ${NAME} geladen und transkribiert damit.`,
+      `Sharplight hat das Sprachmodell ${NAME} geladen und transkribiert damit. Dieser Schalter ist ein Rückweg auf Zeit: Er entfällt, sobald DanyWhere transcribe.cpp nicht mehr mitbringt.`,
     );
     expect(rawTextIn()).toEqual([]);
     unmount();
@@ -352,20 +439,37 @@ describe("Transcribe with Sharplight, on the Debug page", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("is a switch after the hardware acceleration, off as it comes", async () => {
+  test("is a switch after the hardware acceleration, showing what the settings say", async () => {
     await backend(state(null));
     // What the page's other rows ask the backend for.
     mockCommand("getAvailableAccelerators", async () => ({
       transcribe: ["auto", "cpu"],
       gpu_devices: [],
     }));
-    await renderPage(
+    const debugPage = () => (
       <DebugSettings
         onPreviewOnboarding={() => {}}
         onRunOnboarding={() => {}}
         onRunModelMigration={() => {}}
-      />,
+      />
     );
+    // What the setting is as DanyWhere comes is the backend's to say: on
+    // where Sharplight's recognition has run, off elsewhere
+    // (`danywhere_core::recognition::on_from_the_factory`). The row shows
+    // what the settings say.
+    const on = await renderPage(debugPage(), {
+      settings: settingsWith({
+        app: { recognition_through_sharplight: true },
+      }),
+    });
+    expect(theSwitch().checked).toBe(true);
+    on.unmount();
+
+    await renderPage(debugPage(), {
+      settings: settingsWith({
+        app: { recognition_through_sharplight: false },
+      }),
+    });
     const page = visibleText();
     const acceleration = page.indexOf("Hardware Acceleration");
     const row = page.indexOf(TITLE);

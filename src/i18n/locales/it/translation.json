@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Trascrizione con Sharplight",
-        "description": "Sharplight trasforma una registrazione in testo al posto di transcribe.cpp, per i modelli con cui è stato verificato su questo tipo di computer. Dove Sharplight non ci riesce, lo fa transcribe.cpp come prima.",
+        "description": "Sharplight trasforma una registrazione in testo al posto di transcribe.cpp, per i modelli con cui è stato verificato su questo tipo di computer. Sui Mac con chip Apple, dove è stato provato, è attivo per impostazione predefinita. Dove Sharplight non ci riesce, lo fa transcribe.cpp come prima.",
+        "wayBack": "Questo interruttore è una via di ritorno provvisoria: sparirà quando DanyWhere non includerà più transcribe.cpp.",
         "inSharplight": "Sharplight ha caricato il modello {{model}} e trascrive con quello.",
         "next": "Sharplight caricherà il modello {{model}} la prossima volta che serve.",
         "inWorker": "transcribe.cpp ha caricato il modello {{model}}. Sharplight lo prenderà al prossimo caricamento.",
@@ -837,6 +838,12 @@
         "notThisComputer": "Non possibile su questo computer.",
         "noHelper": "Questa build di DanyWhere non contiene il componente di Sharplight per la trascrizione.",
         "failing": "Qui Sharplight continua a fallire. Fino al riavvio di DanyWhere trascrive transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper con Sharplight",
+        "description": "Sharplight trasforma una registrazione in testo al posto di transcribe.cpp anche per i modelli Whisper Large v3 Turbo e Whisper Small, parole personalizzate comprese. Sui Mac con chip Apple, dove è stato provato, è attivo per impostazione predefinita; misurato su un M1 Pro, lì impiega un po' più di transcribe.cpp. Non ancora provato su Windows e Linux, dove è disattivato per impostazione predefinita. Dove Sharplight non ci riesce, lo fa transcribe.cpp come prima.",
+        "otherModel": "Solo per Whisper Large v3 Turbo e Whisper Small: questo interruttore non cambia nulla per il modello {{model}}.",
+        "untried": "Non ancora provato su Windows e Linux."
       },
       "speechWorker": {
         "title": "Programma in Rust per i modelli",

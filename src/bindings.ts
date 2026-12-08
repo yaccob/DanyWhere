@@ -1027,6 +1027,23 @@ async changeRecognitionThroughSharplightSetting(enabled: boolean) : Promise<Resu
 }
 },
 /**
+ * DanyWhere: switches Sharplight's recognition with Whisper on or off
+ * (`danywhere_core::recognition::WHISPER_MODELS`): with it the helper on
+ * Sharplight holds Whisper large-v3-turbo and Whisper small instead of the
+ * transcription worker, their word lists included. A setting of its own
+ * beside `recognition_through_sharplight`. The model in use is loaded
+ * again at its next use, by the engine that applies then; switching it on
+ * sets the helper's preparation going.
+ */
+async changeWhisperThroughSharplightSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_whisper_through_sharplight_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * DanyWhere: switches the speech worker in Rust on or off
  * (`danywhere_core::speech_program`). Nothing changes until the app starts
  * again: the program that holds the speech models is chosen once, at
@@ -1049,9 +1066,10 @@ async getSpeechWorkerRow() : Promise<WorkerRow> {
     return await TAURI_INVOKE("get_speech_worker_row");
 },
 /**
- * DanyWhere: what the row of that setting says: about the loaded model, or
- * the selected one while none is loaded, why Sharplight wouldn't take it
- * (`None` when it would), and which engine holds a model now.
+ * DanyWhere: what the rows of those two settings say: about the loaded
+ * model, or the selected one while none is loaded, why Sharplight wouldn't
+ * take it on each setting (`None` when it would), and which engine holds a
+ * model now.
  */
 async getRecognitionState() : Promise<RecognitionState> {
     return await TAURI_INVOKE("get_recognition_state");
@@ -2334,9 +2352,23 @@ transcribe_gpu_device?: string | null;
  * DanyWhere: the helper on Sharplight recognizes a recording's speech
  * where the table says it does that as well (`recognition`); the
  * transcription worker does everywhere else, and wherever the helper
- * fails. Off, as it comes: every model runs in the worker.
+ * fails. On as it comes where Sharplight's recognition has run
+ * (`recognition::on_from_the_factory`) and off elsewhere; a store
+ * without it gets that value (`migrations`). Switching it off is the
+ * way back to the worker for as long as transcribe.cpp is in the
+ * package.
  */
 recognition_through_sharplight?: boolean; 
+/**
+ * DanyWhere: the helper on Sharplight recognizes a recording's speech
+ * with Whisper too (`recognition::WHISPER_MODELS`), its word lists
+ * included. A switch of its own: Sharplight was measured to be slower
+ * with Whisper on an M1 Pro, which someone may want to take back
+ * without giving up the other models. On as it comes where
+ * Sharplight's recognition has run and off elsewhere, as the setting
+ * above.
+ */
+whisper_through_sharplight?: boolean; 
 /**
  * DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API
  * holds the speech models instead of the helper `danywhere-live-host`
@@ -4016,7 +4048,8 @@ export type Readiness = "ready" |
  */
 "sign_in"
 /**
- * What the settings say under the switch `recognition_through_sharplight`.
+ * What the settings say under the switches `recognition_through_sharplight`
+ * and `whisper_through_sharplight`.
  */
 export type RecognitionState = { 
 /**
@@ -4024,14 +4057,25 @@ export type RecognitionState = {
  */
 model_id: string; 
 /**
- * Why Sharplight wouldn't take that model now, were the setting on;
- * `None` when it would.
+ * Why Sharplight wouldn't take that model now, were the setting
+ * `recognition_through_sharplight` on; `None` when it would.
  */
 unavailable: Unavailable | null; 
 /**
+ * The same for the setting `whisper_through_sharplight`: a model that
+ * isn't one of Whisper's is another model there.
+ */
+whisper_unavailable: Unavailable | null; 
+/**
  * The engine that holds a model now; `None` while none is loaded.
  */
-holding: Engine | null }
+holding: Engine | null; 
+/**
+ * Whether Sharplight's recognition has run on this kind of computer
+ * (`danywhere_core::recognition::TRIED_ON`); where it hasn't, the rows
+ * say that nobody has tried it there yet.
+ */
+tried_here: boolean }
 /**
  * How and where a dictation's text went, word for word.
  */

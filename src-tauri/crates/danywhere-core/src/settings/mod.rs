@@ -267,9 +267,22 @@ pub struct AppSettings {
     /// DanyWhere: the helper on Sharplight recognizes a recording's speech
     /// where the table says it does that as well (`recognition`); the
     /// transcription worker does everywhere else, and wherever the helper
-    /// fails. Off, as it comes: every model runs in the worker.
+    /// fails. On as it comes where Sharplight's recognition has run
+    /// (`recognition::on_from_the_factory`) and off elsewhere; a store
+    /// without it gets that value (`migrations`). Switching it off is the
+    /// way back to the worker for as long as transcribe.cpp is in the
+    /// package.
     #[serde(default)]
     pub recognition_through_sharplight: bool,
+    /// DanyWhere: the helper on Sharplight recognizes a recording's speech
+    /// with Whisper too (`recognition::WHISPER_MODELS`), its word lists
+    /// included. A switch of its own: Sharplight was measured to be slower
+    /// with Whisper on an M1 Pro, which someone may want to take back
+    /// without giving up the other models. On as it comes where
+    /// Sharplight's recognition has run and off elsewhere, as the setting
+    /// above.
+    #[serde(default)]
+    pub whisper_through_sharplight: bool,
     /// DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API
     /// holds the speech models instead of the helper `danywhere-live-host`
     /// where this build has one (`speech_program`), from the app's next

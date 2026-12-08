@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight बाट ट्रान्सक्रिप्सन",
-        "description": "transcribe.cpp को सट्टा Sharplight ले रेकर्डिङलाई पाठमा बदल्छ, ती मोडेलहरूका लागि जससँग यसलाई यस किसिमको कम्प्युटरमा जाँचिएको छ। Sharplight ले नसकेको ठाउँमा transcribe.cpp ले पहिले जस्तै गर्छ।",
+        "description": "transcribe.cpp को सट्टा Sharplight ले रेकर्डिङलाई पाठमा बदल्छ, ती मोडेलहरूका लागि जससँग यसलाई यस किसिमको कम्प्युटरमा जाँचिएको छ। Apple चिप भएका Mac मा, जहाँ यो प्रयोग गरेर हेरिएको छ, यो पूर्वनिर्धारित रूपमा खुला हुन्छ। Sharplight ले नसकेको ठाउँमा transcribe.cpp ले पहिले जस्तै गर्छ।",
+        "wayBack": "यो स्विच अहिलेका लागि फर्कने बाटो हो: DanyWhere मा transcribe.cpp नरहेपछि यो हट्नेछ।",
         "inSharplight": "Sharplight ले मोडेल {{model}} लोड गरेको छ र त्यसैबाट ट्रान्सक्रिप्सन गर्छ।",
         "next": "अर्को पटक चाहिँदा Sharplight ले मोडेल {{model}} लोड गर्नेछ।",
         "inWorker": "मोडेल {{model}} transcribe.cpp ले लोड गरेको छ। अर्को पटक लोड हुँदा Sharplight ले यसलाई लिनेछ।",
@@ -837,6 +838,12 @@
         "notThisComputer": "यो कम्प्युटरमा सम्भव छैन।",
         "noHelper": "DanyWhere को यो बिल्डमा ट्रान्सक्रिप्सनका लागि Sharplight को सहायक प्रोग्राम छैन।",
         "failing": "Sharplight यहाँ बारम्बार असफल भइरहेको छ। DanyWhere पुनः सुरु नभएसम्म transcribe.cpp ले ट्रान्सक्रिप्सन गर्छ।"
+      },
+      "sharplightWhisper": {
+        "title": "Sharplight बाट Whisper",
+        "description": "transcribe.cpp को सट्टा Sharplight ले मोडेल Whisper Large v3 Turbo र Whisper Small का लागि पनि रेकर्डिङलाई पाठमा बदल्छ, कस्टम शब्दहरूसहित। Apple चिप भएका Mac मा, जहाँ यो प्रयोग गरेर हेरिएको छ, यो पूर्वनिर्धारित रूपमा खुला हुन्छ; M1 Pro मा नाप्दा त्यहाँ transcribe.cpp भन्दा अलि बढी समय लाग्छ। Windows र Linux मा अझै प्रयोग गरेर हेरिएको छैन, र त्यहाँ यो पूर्वनिर्धारित रूपमा बन्द हुन्छ। Sharplight ले नसकेको ठाउँमा transcribe.cpp ले पहिले जस्तै गर्छ।",
+        "otherModel": "Whisper Large v3 Turbo र Whisper Small का लागि मात्र: मोडेल {{model}} का लागि यो स्विचले केही परिवर्तन गर्दैन।",
+        "untried": "Windows र Linux मा अझै प्रयोग गरेर हेरिएको छैन।"
       },
       "speechWorker": {
         "title": "मोडेलहरूका लागि Rust प्रोग्राम",

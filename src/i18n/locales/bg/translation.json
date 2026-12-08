@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Транскрипция чрез Sharplight",
-        "description": "Sharplight превръща записа в текст вместо transcribe.cpp – за моделите, с които е проверен на този тип компютър. Където Sharplight не може, това прави transcribe.cpp както досега.",
+        "description": "Sharplight превръща записа в текст вместо transcribe.cpp – за моделите, с които е проверен на този тип компютър. На Mac с чип на Apple, където е изпробвано, това е включено по подразбиране. Където Sharplight не може, това прави transcribe.cpp както досега.",
+        "wayBack": "Този превключвател е временен път назад: ще отпадне, когато DanyWhere вече не включва transcribe.cpp.",
         "inSharplight": "Sharplight зареди модела {{model}} и транскрибира с него.",
         "next": "Sharplight ще зареди модела {{model}}, когато следващия път потрябва.",
         "inWorker": "transcribe.cpp зареди модела {{model}}. Sharplight ще го поеме при следващото зареждане.",
@@ -837,6 +838,12 @@
         "notThisComputer": "Не е възможно на този компютър.",
         "noHelper": "Тази компилация на DanyWhere няма помощна програма на Sharplight за транскрипция.",
         "failing": "Sharplight тук се проваля многократно. До рестартирането на DanyWhere транскрибира transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper чрез Sharplight",
+        "description": "Sharplight превръща записа в текст вместо transcribe.cpp и за моделите Whisper Large v3 Turbo и Whisper Small, включително с персонализираните думи. На Mac с чип на Apple, където е изпробвано, това е включено по подразбиране; измерено на M1 Pro, там отнема малко повече време, отколкото с transcribe.cpp. На Windows и Linux все още не е изпробвано и по подразбиране е изключено. Където Sharplight не може, това прави transcribe.cpp както досега.",
+        "otherModel": "Само за Whisper Large v3 Turbo и Whisper Small: за модела {{model}} този превключвател не променя нищо.",
+        "untried": "На Windows и Linux все още не е изпробвано."
       },
       "speechWorker": {
         "title": "Програма на Rust за моделите",

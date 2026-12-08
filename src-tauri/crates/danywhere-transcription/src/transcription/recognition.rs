@@ -45,7 +45,7 @@ use danywhere_core::decode_policy::{piece_limits, PieceLimits};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{
-    Engine, LoadRequest, Loaded, RunError, RunRequest, SharplightRecognition, Switches,
+    Engine, LoadRequest, Loaded, RunError, RunRequest, SharplightRecognition, Switch, Switches,
     Unavailable, Wish,
 };
 use danywhere_core::speech_server::ServerRecognition;
@@ -186,28 +186,42 @@ impl LettingGo {
     }
 }
 
-/// What the settings say under the switch `recognition_through_sharplight`.
+/// What the settings say under the switches `recognition_through_sharplight`
+/// and `whisper_through_sharplight`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
 pub struct RecognitionState {
     /// The model it is about: the loaded one, else the selected one.
     pub model_id: String,
-    /// Why Sharplight wouldn't take that model now, were the setting on;
-    /// `None` when it would.
+    /// Why Sharplight wouldn't take that model now, were the setting
+    /// `recognition_through_sharplight` on; `None` when it would.
     pub unavailable: Option<Unavailable>,
+    /// The same for the setting `whisper_through_sharplight`: a model that
+    /// isn't one of Whisper's is another model there.
+    pub whisper_unavailable: Option<Unavailable>,
     /// The engine that holds a model now; `None` while none is loaded.
     pub holding: Option<Engine>,
+    /// Whether Sharplight's recognition has run on this kind of computer
+    /// (`danywhere_core::recognition::TRIED_ON`); where it hasn't, the rows
+    /// say that nobody has tried it there yet.
+    pub tried_here: bool,
 }
 
 impl TranscriptionManager {
-    /// What the settings say under the switch: about the loaded model, or,
-    /// while none is loaded, about `selected` (the stored choice).
+    /// What the settings say under the switches: about the loaded model,
+    /// or, while none is loaded, about `selected` (the stored choice).
     pub fn recognition_state(&self, selected: &str) -> RecognitionState {
         let model_id = self
             .get_current_model()
             .unwrap_or_else(|| selected.to_string());
         RecognitionState {
             unavailable: self.sharplight_unavailable(&model_id),
+            whisper_unavailable: self.whisper_unavailable(&model_id),
             holding: self.holding_engine(),
+            tried_here: self
+                .host
+                .recognition
+                .as_ref()
+                .is_some_and(|recognition| recognition.tried_here()),
             model_id,
         }
     }
@@ -257,6 +271,28 @@ impl TranscriptionManager {
             .unwrap_or_default();
         recognition
             .ready(danywhere_core::catalog::catalog_id(model_id), &path, false)
+            .err()
+    }
+
+    /// Why Sharplight wouldn't take the model `model_id` now, were the
+    /// setting `whisper_through_sharplight` on and no other; `None` when it
+    /// would. For the line under that setting.
+    pub fn whisper_unavailable(&self, model_id: &str) -> Option<Unavailable> {
+        let Some(recognition) = &self.host.recognition else {
+            return Some(Unavailable::NoHelper);
+        };
+        // A model that isn't downloaded has no file the helper was prepared
+        // for.
+        let path = self
+            .model_manager
+            .get_model_path(model_id)
+            .unwrap_or_default();
+        recognition
+            .ready_on(
+                Switch::Whisper,
+                danywhere_core::catalog::catalog_id(model_id),
+                &path,
+            )
             .err()
     }
 
@@ -500,10 +536,7 @@ impl TranscriptionManager {
         let recognition = self.host.recognition.as_ref()?;
         let wish = match *lock(&self.sharplight.forced) {
             Some(engine) => Wish::Forced(engine),
-            None => Wish::Settings(Switches {
-                measured: self.stored_settings().recognition_through_sharplight,
-                whisper: false,
-            }),
+            None => Wish::Settings(Switches::stored(&self.stored_settings())),
         };
         let catalog_id = danywhere_core::catalog::catalog_id(model_id);
         if recognition.engine_for(wish, catalog_id, &spec.path, pinned) != Engine::Sharplight {
@@ -983,8 +1016,10 @@ mod tests {
             .unwrap_or_else(|| panic!("the catalog offers {prefix}"))
     }
 
-    /// German dictations with Parakeet Ultra and the setting as `switch`
-    /// says.
+    /// German dictations with Parakeet Ultra, the setting of the table's
+    /// models as `switch` says and Whisper's off: both said here, because
+    /// what they are as the settings come depends on the computer the
+    /// tests run on.
     fn settings(switch: bool) -> AppSettings {
         let mut settings = danywhere_core::settings::get_default_settings();
         settings.selected_model = id(ULTRA);
@@ -993,6 +1028,7 @@ mod tests {
         // Scores audio without a model file.
         settings.vad_backend = VadBackend::Earshot;
         settings.recognition_through_sharplight = switch;
+        settings.whisper_through_sharplight = false;
         settings
     }
 
@@ -1997,7 +2033,10 @@ mod tests {
             RecognitionState {
                 model_id: id(CANARY),
                 unavailable: Some(Unavailable::OtherModel),
+                whisper_unavailable: Some(Unavailable::OtherModel),
                 holding: None,
+                // The tests' computer is a Mac with Apple silicon.
+                tried_here: true,
             }
         );
 
@@ -2007,7 +2046,10 @@ mod tests {
             RecognitionState {
                 model_id: id(ULTRA),
                 unavailable: None,
+                // The table's model waits for the other switch.
+                whisper_unavailable: Some(Unavailable::OtherModel),
                 holding: Some(Engine::Sharplight),
+                tried_here: true,
             }
         );
 
@@ -2017,8 +2059,144 @@ mod tests {
             serde_json::json!({
                 "model_id": id(ULTRA),
                 "unavailable": null,
+                "whisper_unavailable": "other_model",
                 "holding": "sharplight",
+                "tried_here": true,
             })
+        );
+
+        // About Whisper, selected and not loaded, each row says its own.
+        let test = setup(false);
+        assert_eq!(
+            test.manager.recognition_state(&id(TURBO)),
+            RecognitionState {
+                model_id: id(TURBO),
+                unavailable: Some(Unavailable::OtherModel),
+                whisper_unavailable: None,
+                holding: None,
+                tried_here: true,
+            }
+        );
+    }
+
+    #[test]
+    fn the_settings_lines_are_told_whether_sharplight_has_run_on_this_kind_of_computer() {
+        let test = setup(true);
+        assert!(test.manager.recognition_state(&id(ULTRA)).tried_here);
+        // Elsewhere nobody has tried it yet, whatever the settings say.
+        for (os, arch) in [
+            ("macos", "x86_64"),
+            ("windows", "x86_64"),
+            ("linux", "x86_64"),
+            ("linux", "aarch64"),
+        ] {
+            test.host.on(os, arch);
+            assert!(
+                !test.manager.recognition_state(&id(TURBO)).tried_here,
+                "{os} {arch}"
+            );
+        }
+
+        // An app without the helper's recognition has tried nothing.
+        let data = tempfile::tempdir().unwrap();
+        let (without, _fakes) = manager(data.path());
+        assert!(!without.recognition_state(&id(ULTRA)).tried_here);
+    }
+
+    /// German dictations with the model whose id begins with `prefix`, the
+    /// user's word list and the two settings as said.
+    fn settings_with_switches(prefix: &str, measured: bool, whisper: bool) -> AppSettings {
+        let mut settings = settings_with_words(prefix);
+        settings.recognition_through_sharplight = measured;
+        settings.whisper_through_sharplight = whisper;
+        settings
+    }
+
+    #[test]
+    fn with_whispers_setting_sharplight_holds_whisper_and_its_runs_carry_the_word_lists() {
+        let test = setup_with(settings_with_switches(TURBO, false, true));
+        test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
+        test.manager.load_model(&id(TURBO)).unwrap();
+
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
+        assert_eq!(
+            test.runs.loads(),
+            vec![LoadRequest {
+                model: test.file(TURBO),
+                cpu_only: false
+            }]
+        );
+        assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
+
+        assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
+        assert_eq!(
+            test.runs.runs(),
+            vec![(
+                2 * SECOND,
+                RunRequest {
+                    language: Some("de".to_string()),
+                    vocabulary: words(),
+                    translate: false,
+                    retry_failed: true,
+                }
+            )]
+        );
+        assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
+    }
+
+    #[test]
+    fn each_setting_hands_over_its_own_models_and_no_others() {
+        // What holds the model whose id begins with `prefix` once it is
+        // loaded with the two settings as said.
+        let holder = |prefix: &str, measured: bool, whisper: bool| {
+            let test = setup_with(settings_with_switches(prefix, measured, whisper));
+            test.manager.load_model(&id(prefix)).unwrap();
+            test.manager.holding_engine()
+        };
+        // Whisper's setting alone: Whisper, and not the table's model.
+        assert_eq!(holder(SMALL, false, true), Some(Engine::Sharplight));
+        assert_eq!(holder(ULTRA, false, true), Some(Engine::Worker));
+        // The other setting alone leaves Whisper where it was.
+        assert_eq!(holder(TURBO, true, false), Some(Engine::Worker));
+        assert_eq!(holder(ULTRA, true, false), Some(Engine::Sharplight));
+        // Both: each model by its own setting; a model of neither stays.
+        assert_eq!(holder(TURBO, true, true), Some(Engine::Sharplight));
+        assert_eq!(holder(ULTRA, true, true), Some(Engine::Sharplight));
+        assert_eq!(holder(CANARY, true, true), Some(Engine::Worker));
+        // Neither: everything as it always was.
+        assert_eq!(holder(TURBO, false, false), Some(Engine::Worker));
+    }
+
+    #[test]
+    fn whispers_line_is_told_why_sharplight_would_not_take_a_model() {
+        let test = setup(false);
+        assert_eq!(test.manager.whisper_unavailable(&id(TURBO)), None);
+        assert_eq!(test.manager.whisper_unavailable(&id(SMALL)), None);
+        for other in [ULTRA, CANARY, UNIFIED] {
+            assert_eq!(
+                test.manager.whisper_unavailable(&id(other)),
+                Some(Unavailable::OtherModel),
+                "{other}"
+            );
+        }
+        test.host.not_prepared();
+        assert_eq!(
+            test.manager.whisper_unavailable(&id(TURBO)),
+            Some(Unavailable::NotPrepared)
+        );
+        test.host.prepared_now();
+        test.runs.fail();
+        assert_eq!(
+            test.manager.whisper_unavailable(&id(TURBO)),
+            Some(Unavailable::Failing)
+        );
+
+        // An app without the helper's recognition has no helper.
+        let data = tempfile::tempdir().unwrap();
+        let (without, _fakes) = manager(data.path());
+        assert_eq!(
+            without.whisper_unavailable(&id(TURBO)),
+            Some(Unavailable::NoHelper)
         );
     }
 

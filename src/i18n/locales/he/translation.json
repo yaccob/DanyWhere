@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "תמלול באמצעות Sharplight",
-        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp, במודלים שעמם הוא נבדק בסוג המחשב הזה. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
+        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp, במודלים שעמם הוא נבדק בסוג המחשב הזה. במחשבי Mac עם שבב של Apple, שם זה נוסה, זה מופעל כברירת מחדל. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
+        "wayBack": "המתג הזה הוא דרך חזרה זמנית: הוא ייעלם כאשר DanyWhere לא יכלול עוד את transcribe.cpp.",
         "inSharplight": "Sharplight טען את המודל {{model}} ומתמלל באמצעותו.",
         "next": "Sharplight יטען את המודל {{model}} בפעם הבאה שיהיה בו צורך.",
         "inWorker": "transcribe.cpp טען את המודל {{model}}. Sharplight ייקח אותו בטעינה הבאה.",
@@ -837,6 +838,12 @@
         "notThisComputer": "לא אפשרי במחשב הזה.",
         "noHelper": "גרסה זו של DanyWhere אינה כוללת תוכנית עזר של Sharplight לתמלול.",
         "failing": "Sharplight נכשל כאן שוב ושוב. עד להפעלה מחדש של DanyWhere, transcribe.cpp מתמלל."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper באמצעות Sharplight",
+        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp גם במודלים Whisper Large v3 Turbo ו-Whisper Small, כולל המילים המותאמות אישית. במחשבי Mac עם שבב של Apple, שם זה נוסה, זה מופעל כברירת מחדל; במדידה על M1 Pro זה אורך שם מעט יותר מאשר עם transcribe.cpp. ב-Windows וב-Linux זה עדיין לא נוסה, ושם זה כבוי כברירת מחדל. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
+        "otherModel": "רק עבור Whisper Large v3 Turbo ו-Whisper Small: המתג הזה אינו משנה דבר עבור המודל {{model}}.",
+        "untried": "ב-Windows וב-Linux עדיין לא נוסה."
       },
       "speechWorker": {
         "title": "תוכנית Rust למודלים",

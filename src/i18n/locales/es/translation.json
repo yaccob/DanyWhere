@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Transcribir con Sharplight",
-        "description": "Sharplight convierte una grabación en texto en lugar de transcribe.cpp, con los modelos de voz con los que se ha comprobado en este tipo de equipo. Donde Sharplight no puede, lo hace transcribe.cpp como hasta ahora.",
+        "description": "Sharplight convierte una grabación en texto en lugar de transcribe.cpp, con los modelos de voz con los que se ha comprobado en este tipo de equipo. En los Mac con chip de Apple, donde se ha probado, viene activado de fábrica. Donde Sharplight no puede, lo hace transcribe.cpp como hasta ahora.",
+        "wayBack": "Este interruptor es un camino de vuelta provisional: desaparecerá cuando DanyWhere deje de incluir transcribe.cpp.",
         "inSharplight": "Sharplight ha cargado el modelo de voz {{model}} y transcribe con él.",
         "next": "Sharplight cargará el modelo de voz {{model}} la próxima vez que haga falta.",
         "inWorker": "transcribe.cpp ha cargado el modelo de voz {{model}}. Sharplight se hará cargo de él la próxima vez que se cargue.",
@@ -837,6 +838,12 @@
         "notThisComputer": "No es posible en este equipo.",
         "noHelper": "Esta compilación de DanyWhere no incluye el componente de Sharplight para la transcripción.",
         "failing": "Sharplight falla aquí una y otra vez. Hasta que DanyWhere se reinicie, la transcripción la hace transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper con Sharplight",
+        "description": "Sharplight convierte una grabación en texto en lugar de transcribe.cpp también con los modelos de voz Whisper Large v3 Turbo y Whisper Small, incluidas las palabras personalizadas. En los Mac con chip de Apple, donde se ha probado, viene activado de fábrica; medido en un M1 Pro, allí tarda un poco más que transcribe.cpp. Todavía no se ha probado en Windows ni en Linux, donde viene desactivado de fábrica. Donde Sharplight no puede, lo hace transcribe.cpp como hasta ahora.",
+        "otherModel": "Solo para Whisper Large v3 Turbo y Whisper Small: este interruptor no cambia nada para el modelo de voz {{model}}.",
+        "untried": "Todavía no se ha probado en Windows ni en Linux."
       },
       "speechWorker": {
         "title": "Programa en Rust para los modelos de voz",

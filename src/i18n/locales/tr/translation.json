@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight ile Transkripsiyon",
-        "description": "Sharplight, bir kaydı transcribe.cpp yerine metne dönüştürür; bu tür bilgisayarda sınandığı modeller için geçerlidir. Sharplight'ın yapamadığı yerde bunu eskisi gibi transcribe.cpp yapar.",
+        "description": "Sharplight, bir kaydı transcribe.cpp yerine metne dönüştürür; bu tür bilgisayarda sınandığı modeller için geçerlidir. Denendiği Apple çipli Mac'lerde varsayılan olarak açıktır. Sharplight'ın yapamadığı yerde bunu eskisi gibi transcribe.cpp yapar.",
+        "wayBack": "Bu anahtar şimdilik bir geri dönüş yoludur: DanyWhere artık transcribe.cpp içermediğinde kaldırılacaktır.",
         "inSharplight": "Sharplight {{model}} modelini yükledi ve onunla transkripsiyon yapıyor.",
         "next": "Sharplight, {{model}} modelini bir sonraki gerektiğinde yükleyecek.",
         "inWorker": "transcribe.cpp {{model}} modelini yükledi. Model bir sonraki yüklenişinde Sharplight devralacak.",
@@ -837,6 +838,12 @@
         "notThisComputer": "Bu bilgisayarda mümkün değil.",
         "noHelper": "DanyWhere'in bu derlemesinde transkripsiyon için Sharplight yardımcı programı yok.",
         "failing": "Sharplight burada tekrar tekrar başarısız oluyor. DanyWhere yeniden başlatılana kadar transkripsiyonu transcribe.cpp yapar."
+      },
+      "sharplightWhisper": {
+        "title": "Sharplight ile Whisper",
+        "description": "Sharplight, bir kaydı Whisper Large v3 Turbo ve Whisper Small modelleri için de transcribe.cpp yerine metne dönüştürür; özel kelimeler de kullanılır. Denendiği Apple çipli Mac'lerde varsayılan olarak açıktır; bir M1 Pro'da yapılan ölçüme göre orada transcribe.cpp'ye göre biraz daha uzun sürer. Windows ve Linux'ta henüz denenmedi; orada varsayılan olarak kapalıdır. Sharplight'ın yapamadığı yerde bunu eskisi gibi transcribe.cpp yapar.",
+        "otherModel": "Yalnızca Whisper Large v3 Turbo ve Whisper Small için: bu anahtar {{model}} modeli için hiçbir şeyi değiştirmez.",
+        "untried": "Windows ve Linux'ta henüz denenmedi."
       },
       "speechWorker": {
         "title": "Modeller için Rust Programı",

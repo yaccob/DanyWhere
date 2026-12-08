@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Transkrypcja przez Sharplight",
-        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp, dla modeli, z którymi został sprawdzony na tego rodzaju komputerze. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
+        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp, dla modeli, z którymi został sprawdzony na tego rodzaju komputerze. Na Macach z czipem Apple, gdzie to wypróbowano, jest to domyślnie włączone. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
+        "wayBack": "Ten przełącznik to tymczasowa droga powrotu: zniknie, gdy DanyWhere przestanie zawierać transcribe.cpp.",
         "inSharplight": "Sharplight wczytał model {{model}} i transkrybuje za jego pomocą.",
         "next": "Sharplight wczyta model {{model}}, gdy następnym razem będzie potrzebny.",
         "inWorker": "transcribe.cpp wczytał model {{model}}. Sharplight przejmie go przy następnym wczytaniu.",
@@ -837,6 +838,12 @@
         "notThisComputer": "Niemożliwe na tym komputerze.",
         "noHelper": "Ta kompilacja DanyWhere nie zawiera programu pomocniczego Sharplight do transkrypcji.",
         "failing": "Sharplight wciąż tu zawodzi. Do ponownego uruchomienia DanyWhere transkrybuje transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper przez Sharplight",
+        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp także dla modeli Whisper Large v3 Turbo i Whisper Small, razem z własnymi słowami. Na Macach z czipem Apple, gdzie to wypróbowano, jest to domyślnie włączone; według pomiaru na M1 Pro trwa to tam nieco dłużej niż z transcribe.cpp. W systemach Windows i Linux jeszcze tego nie wypróbowano i jest to tam domyślnie wyłączone. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
+        "otherModel": "Tylko dla Whisper Large v3 Turbo i Whisper Small: dla modelu {{model}} ten przełącznik niczego nie zmienia.",
+        "untried": "W systemach Windows i Linux jeszcze nie wypróbowano."
       },
       "speechWorker": {
         "title": "Program w języku Rust dla modeli",

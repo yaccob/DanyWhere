@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight로 음성 인식",
-        "description": "transcribe.cpp 대신 Sharplight가 녹음을 텍스트로 변환합니다. 이 종류의 컴퓨터에서 확인된 모델에만 적용됩니다. Sharplight가 처리할 수 없는 경우에는 이전처럼 transcribe.cpp가 처리합니다.",
+        "description": "transcribe.cpp 대신 Sharplight가 녹음을 텍스트로 변환합니다. 이 종류의 컴퓨터에서 확인된 모델에만 적용됩니다. 시험을 마친 Apple 칩 탑재 Mac에서는 기본으로 켜져 있습니다. Sharplight가 처리할 수 없는 경우에는 이전처럼 transcribe.cpp가 처리합니다.",
+        "wayBack": "이 스위치는 당분간 되돌아가기 위한 방법이며, DanyWhere에 transcribe.cpp가 더 이상 포함되지 않으면 없어집니다.",
         "inSharplight": "Sharplight가 {{model}} 모델을 불러와 음성 인식에 사용하고 있습니다.",
         "next": "{{model}} 모델은 다음에 필요할 때 Sharplight가 불러옵니다.",
         "inWorker": "{{model}} 모델은 transcribe.cpp가 불러온 상태입니다. 다음에 모델을 불러올 때 Sharplight가 넘겨받습니다.",
@@ -837,6 +838,12 @@
         "notThisComputer": "이 컴퓨터에서는 사용할 수 없습니다.",
         "noHelper": "이 DanyWhere 빌드에는 음성 인식용 Sharplight 도우미 프로그램이 없습니다.",
         "failing": "여기서는 Sharplight가 계속 실패합니다. DanyWhere를 다시 시작할 때까지 transcribe.cpp가 음성 인식을 수행합니다."
+      },
+      "sharplightWhisper": {
+        "title": "Sharplight로 Whisper",
+        "description": "Whisper Large v3 Turbo 및 Whisper Small 모델에서도 transcribe.cpp 대신 Sharplight가 녹음을 텍스트로 변환하며, 사용자 정의 단어도 함께 적용됩니다. 시험을 마친 Apple 칩 탑재 Mac에서는 기본으로 켜져 있습니다. M1 Pro에서 측정한 결과, 그곳에서는 transcribe.cpp보다 조금 더 오래 걸립니다. Windows와 Linux에서는 아직 시험하지 않았으며, 기본으로 꺼져 있습니다. Sharplight가 처리할 수 없는 경우에는 이전처럼 transcribe.cpp가 처리합니다.",
+        "otherModel": "Whisper Large v3 Turbo와 Whisper Small 전용입니다. {{model}} 모델에는 이 스위치가 아무것도 바꾸지 않습니다.",
+        "untried": "Windows와 Linux에서는 아직 시험하지 않았습니다."
       },
       "speechWorker": {
         "title": "모델용 Rust 프로그램",

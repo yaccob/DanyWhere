@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Přepis přes Sharplight",
-        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp, a to u modelů, se kterými byl na tomto typu počítače ověřen. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
+        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp, a to u modelů, se kterými byl na tomto typu počítače ověřen. Na Macích s čipem Apple, kde je to vyzkoušeno, je to ve výchozím stavu zapnuté. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
+        "wayBack": "Tento přepínač je dočasná cesta zpět: zmizí, jakmile DanyWhere přestane obsahovat transcribe.cpp.",
         "inSharplight": "Sharplight načetl model {{model}} a přepisuje s ním.",
         "next": "Sharplight načte model {{model}}, až bude příště potřeba.",
         "inWorker": "transcribe.cpp načetl model {{model}}. Sharplight ho převezme při příštím načtení.",
@@ -837,6 +838,12 @@
         "notThisComputer": "Na tomto počítači to není možné.",
         "noHelper": "Toto sestavení DanyWhere neobsahuje pomocný program Sharplight pro přepis.",
         "failing": "Sharplight zde opakovaně selhává. Do restartu DanyWhere přepisuje transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper přes Sharplight",
+        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp i u modelů Whisper Large v3 Turbo a Whisper Small, včetně vlastních slov. Na Macích s čipem Apple, kde je to vyzkoušeno, je to ve výchozím stavu zapnuté; podle měření na M1 Pro to tam trvá o něco déle než s transcribe.cpp. Na Windows a Linuxu to zatím vyzkoušeno nebylo a ve výchozím stavu je to vypnuté. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
+        "otherModel": "Jen pro Whisper Large v3 Turbo a Whisper Small: pro model {{model}} tento přepínač nic nemění.",
+        "untried": "Na Windows a Linuxu zatím nevyzkoušeno."
       },
       "speechWorker": {
         "title": "Program v Rustu pro modely",

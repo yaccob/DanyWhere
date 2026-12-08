@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight で文字起こし",
-        "description": "transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。対象は、この種類のコンピューターで確認済みのモデルです。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
+        "description": "transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。対象は、この種類のコンピューターで確認済みのモデルです。試用済みの Apple チップ搭載の Mac では、初期設定でオンになっています。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
+        "wayBack": "このスイッチは当面の戻り道です。DanyWhere に transcribe.cpp が含まれなくなった時点でなくなります。",
         "inSharplight": "Sharplight がモデル {{model}} を読み込み、文字起こしに使用しています。",
         "next": "モデル {{model}} は、次に必要になったときに Sharplight が読み込みます。",
         "inWorker": "モデル {{model}} は transcribe.cpp が読み込んでいます。次に読み込まれるときに Sharplight が引き継ぎます。",
@@ -837,6 +838,12 @@
         "notThisComputer": "このコンピューターでは利用できません。",
         "noHelper": "この DanyWhere のビルドには、文字起こし用の Sharplight ヘルパーが含まれていません。",
         "failing": "ここでは Sharplight の失敗が続いています。DanyWhere を再起動するまで、transcribe.cpp が文字起こしを行います。"
+      },
+      "sharplightWhisper": {
+        "title": "Sharplight で Whisper",
+        "description": "モデル Whisper Large v3 Turbo と Whisper Small でも、transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。カスタム単語も使われます。試用済みの Apple チップ搭載の Mac では、初期設定でオンになっています。M1 Pro での計測では、そこでは transcribe.cpp より少し時間がかかります。Windows と Linux ではまだ試しておらず、初期設定ではオフです。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
+        "otherModel": "Whisper Large v3 Turbo と Whisper Small 専用です。モデル {{model}} については、このスイッチは何も変えません。",
+        "untried": "Windows と Linux ではまだ試していません。"
       },
       "speechWorker": {
         "title": "モデル用の Rust プログラム",

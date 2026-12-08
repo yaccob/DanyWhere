@@ -294,6 +294,10 @@ const settingUpdaters: {
   // the speech models the backend's table names (the Debug page's row).
   recognition_through_sharplight: (value) =>
     commands.changeRecognitionThroughSharplightSetting(value as boolean),
+  // DanyWhere: Sharplight instead of transcribe.cpp for Whisper too, a
+  // switch of its own (the Debug page's row).
+  whisper_through_sharplight: (value) =>
+    commands.changeWhisperThroughSharplightSetting(value as boolean),
   // DanyWhere: the worker in Rust instead of the helper for Sharplight's
   // speech models, from the app's next start (the Debug page's row).
   speech_worker_in_rust: (value) =>

@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Transcribe with Sharplight",
-        "description": "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. Where Sharplight can't, transcribe.cpp does it as before.",
+        "description": "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. On out of the box on Macs with Apple silicon, where it has been tried. Where Sharplight can't, transcribe.cpp does it as before.",
+        "wayBack": "This switch is a way back for now: it goes away once DanyWhere no longer ships transcribe.cpp.",
         "inSharplight": "Sharplight has loaded the speech model {{model}} and transcribes with it.",
         "next": "Sharplight loads the speech model {{model}} the next time it is needed.",
         "inWorker": "transcribe.cpp has loaded the speech model {{model}}. Sharplight takes it over the next time it is loaded.",
@@ -837,6 +838,12 @@
         "notThisComputer": "Not possible on this computer.",
         "noHelper": "This build of DanyWhere has no Sharplight helper for transcription.",
         "failing": "Sharplight keeps failing here. Until DanyWhere restarts, transcribe.cpp transcribes."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper with Sharplight",
+        "description": "Sharplight turns a recording into text instead of transcribe.cpp for the speech models Whisper Large v3 Turbo and Whisper Small too, custom words included. On out of the box on Macs with Apple silicon, where it has been tried; measured on an M1 Pro, it takes a little longer there than transcribe.cpp. Not yet tried on Windows and Linux, where it is off out of the box. Where Sharplight can't, transcribe.cpp does it as before.",
+        "otherModel": "Only for Whisper Large v3 Turbo and Whisper Small: this switch changes nothing for the speech model {{model}}.",
+        "untried": "Not yet tried on Windows and Linux."
       },
       "speechWorker": {
         "title": "Rust Worker for Speech Models",

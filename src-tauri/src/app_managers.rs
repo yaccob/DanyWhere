@@ -21,7 +21,9 @@ use danywhere_core::live_preview::{
 };
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
-use danywhere_core::recognition::{Computer, RecognitionHost, SharplightRecognition};
+use danywhere_core::recognition::{
+    Computer, PreparedModel, RecognitionHost, SharplightRecognition, Switch,
+};
 use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::speech_program::{
     self, SpeechProgram, WorkerRow, WorkerUnavailable, SPEECH_WORKER, SPEECH_WORKER_ENV,
@@ -325,13 +327,26 @@ pub fn speech_helper(paths: &AppPaths, settings: &dyn SettingsFile) -> SpeechHel
     speech
 }
 
-/// The models Sharplight recognizes whole recordings with on `computer`
-/// (`danywhere_core::recognition::models_to_prepare`): the name of each
+/// The models Sharplight recognizes whole recordings with on `computer`,
+/// each with the setting that hands it over, and so prepares it: the
+/// table's models (`danywhere_core::recognition::models_to_prepare`) and
+/// Whisper's (`whisper_to_prepare`).
+fn recognition_to_prepare(computer: Computer) -> Vec<(PreparedModel, Switch)> {
+    let measured = danywhere_core::recognition::models_to_prepare(computer)
+        .into_iter()
+        .map(|model| (model, Switch::Measured));
+    let whisper = danywhere_core::recognition::whisper_to_prepare(computer)
+        .into_iter()
+        .map(|model| (model, Switch::Whisper));
+    measured.chain(whisper).collect()
+}
+
+/// The models of [`recognition_to_prepare`] on `computer`: the name of each
 /// one's file, and the name of its marker among the helper's preparations.
 fn recognition_files(computer: Computer) -> Vec<(String, String)> {
-    danywhere_core::recognition::models_to_prepare(computer)
+    recognition_to_prepare(computer)
         .into_iter()
-        .filter_map(|model| {
+        .filter_map(|(model, _)| {
             let file = model.model_id.rsplit('/').next()?;
             Some((file.to_string(), model.key))
         })
@@ -486,8 +501,10 @@ pub struct LivePreviewPreparation {
 /// What the preparation of the models Sharplight recognizes whole recordings
 /// with asks and tells the app.
 pub struct RecognitionPreparation {
-    /// Whether the setting `recognition_through_sharplight` is on.
-    pub wanted: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// Whether the setting that hands a model over is on:
+    /// `recognition_through_sharplight` for the table's models,
+    /// `whisper_through_sharplight` for Whisper's.
+    pub wanted: Arc<dyn Fn(Switch) -> bool + Send + Sync>,
     /// A model's preparation is noted: Sharplight takes it from its next
     /// load on.
     pub prepared: Arc<dyn Fn() + Send + Sync>,
@@ -519,8 +536,8 @@ impl LivePreviewPreparation {
             on_prepared: Box::new(|| {}),
         }];
         // … and each model Sharplight recognizes whole recordings with
-        // here, without its live path.
-        for model in danywhere_core::recognition::models_to_prepare(Computer::this()) {
+        // here, without its live path, while its own setting is on.
+        for (model, switch) in recognition_to_prepare(Computer::this()) {
             let models = Arc::clone(&self.models);
             let wanted = Arc::clone(&recognition.wanted);
             let prepared = Arc::clone(&recognition.prepared);
@@ -532,7 +549,7 @@ impl LivePreviewPreparation {
                         .ok()
                         .filter(|path| path.is_file())
                 }),
-                wanted: Box::new(move || wanted()),
+                wanted: Box::new(move || wanted(switch)),
                 live: false,
                 on_prepared: Box::new(move || prepared()),
             });
@@ -873,24 +890,80 @@ mod tests {
         }
     }
 
+    /// A model's file and the name of its marker, as [`recognition_files`]
+    /// gives them.
+    fn file_and_marker(file: &str, marker: &str) -> (String, String) {
+        (file.to_string(), marker.to_string())
+    }
+
     #[test]
     fn the_rules_models_are_known_by_their_files_on_their_computer() {
+        let ultra = file_and_marker("parakeet-ultra-Q8_0.gguf", "recognition-parakeet-ultra");
         let apple = Computer {
             os: "macos",
             arch: "aarch64",
         };
-        assert_eq!(
-            recognition_files(apple),
-            vec![(
-                "parakeet-ultra-Q8_0.gguf".to_string(),
-                "recognition-parakeet-ultra".to_string()
-            )]
-        );
+        assert!(recognition_files(apple).contains(&ultra));
         let windows = Computer {
             os: "windows",
             arch: "x86_64",
         };
-        assert_eq!(recognition_files(windows), Vec::new());
+        assert!(!recognition_files(windows).contains(&ultra));
+    }
+
+    #[test]
+    fn whispers_models_are_known_by_their_files_wherever_the_helper_runs() {
+        let whisper = [
+            file_and_marker(
+                "whisper-large-v3-turbo-Q8_0.gguf",
+                "recognition-whisper-large-v3-turbo",
+            ),
+            file_and_marker("whisper-small-Q8_0.gguf", "recognition-whisper-small"),
+        ];
+        for (os, arch) in [
+            ("macos", "aarch64"),
+            ("windows", "x86_64"),
+            ("linux", "x86_64"),
+        ] {
+            let files = recognition_files(Computer { os, arch });
+            for model in &whisper {
+                assert!(files.contains(model), "{os} {arch}: {model:?} in {files:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn each_model_is_prepared_while_its_own_setting_is_on() {
+        // The setting of each model's entry is what the preparation asks
+        // before it starts the helper for that model.
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        let waits_for: Vec<(String, Switch)> = recognition_to_prepare(apple)
+            .into_iter()
+            .map(|(model, switch)| (model.key, switch))
+            .collect();
+        assert_eq!(
+            waits_for,
+            vec![
+                ("recognition-parakeet-ultra".to_string(), Switch::Measured),
+                (
+                    "recognition-whisper-large-v3-turbo".to_string(),
+                    Switch::Whisper
+                ),
+                ("recognition-whisper-small".to_string(), Switch::Whisper),
+            ]
+        );
+        // Elsewhere only Whisper's, which wait for Whisper's setting alone.
+        let linux = Computer {
+            os: "linux",
+            arch: "x86_64",
+        };
+        assert!(recognition_to_prepare(linux)
+            .iter()
+            .all(|(_, switch)| *switch == Switch::Whisper));
+        assert_eq!(recognition_to_prepare(linux).len(), 2);
     }
 
     #[test]

@@ -272,9 +272,32 @@ pub fn change_recognition_through_sharplight_setting(
     Ok(())
 }
 
-/// DanyWhere: what the row of that setting says: about the loaded model, or
-/// the selected one while none is loaded, why Sharplight wouldn't take it
-/// (`None` when it would), and which engine holds a model now.
+/// DanyWhere: switches Sharplight's recognition with Whisper on or off
+/// (`danywhere_core::recognition::WHISPER_MODELS`): with it the helper on
+/// Sharplight holds Whisper large-v3-turbo and Whisper small instead of the
+/// transcription worker, their word lists included. A setting of its own
+/// beside `recognition_through_sharplight`. The model in use is loaded
+/// again at its next use, by the engine that applies then; switching it on
+/// sets the helper's preparation going.
+#[tauri::command]
+#[specta::specta]
+pub fn change_whisper_through_sharplight_setting(
+    app: AppHandle,
+    enabled: bool,
+) -> Result<(), String> {
+    save_accelerator_and_reload_next_use(&app, |s| s.whisper_through_sharplight = enabled)?;
+    if enabled {
+        if let Some(speech) = app.try_state::<crate::app_managers::SpeechHelper>() {
+            speech.nudge();
+        }
+    }
+    Ok(())
+}
+
+/// DanyWhere: what the rows of those two settings say: about the loaded
+/// model, or the selected one while none is loaded, why Sharplight wouldn't
+/// take it on each setting (`None` when it would), and which engine holds a
+/// model now.
 #[tauri::command]
 #[specta::specta]
 pub fn get_recognition_state(

@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight za prepisovanje",
-        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo, in sicer pri modelih, s katerimi je bil preverjen na tej vrsti računalnika. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
+        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo, in sicer pri modelih, s katerimi je bil preverjen na tej vrsti računalnika. Na računalnikih Mac s čipom Apple, kjer je to preizkušeno, je privzeto vklopljeno. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
+        "wayBack": "To stikalo je začasna pot nazaj: odstranjeno bo, ko DanyWhere ne bo več vseboval transcribe.cpp.",
         "inSharplight": "Sharplight je naložil model {{model}} in prepisuje z njim.",
         "next": "Sharplight bo naložil model {{model}}, ko bo naslednjič potreben.",
         "inWorker": "transcribe.cpp je naložil model {{model}}. Sharplight ga bo prevzel ob naslednjem nalaganju.",
@@ -837,6 +838,12 @@
         "notThisComputer": "Na tem računalniku ni mogoče.",
         "noHelper": "Ta različica programa DanyWhere nima pomožnega programa Sharplight za prepisovanje.",
         "failing": "Sharplight tukaj vedno znova odpove. Do ponovnega zagona programa DanyWhere prepisuje transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Sharplight za Whisper",
+        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo tudi pri modelih Whisper Large v3 Turbo in Whisper Small, skupaj z lastnimi besedami. Na računalnikih Mac s čipom Apple, kjer je to preizkušeno, je privzeto vklopljeno; po meritvi na M1 Pro tam traja nekoliko dlje kot s transcribe.cpp. V sistemih Windows in Linux še ni preizkušeno in je tam privzeto izklopljeno. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
+        "otherModel": "Samo za Whisper Large v3 Turbo in Whisper Small: za model {{model}} to stikalo ne spremeni ničesar.",
+        "untried": "V sistemih Windows in Linux še ni preizkušeno."
       },
       "speechWorker": {
         "title": "Program v Rustu za modele",

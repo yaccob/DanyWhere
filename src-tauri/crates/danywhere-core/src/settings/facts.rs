@@ -11,8 +11,8 @@ use super::*;
 /// app's version. The app works them out once at its start and hands them
 /// over ([`set_system_facts`]), so that the settings ask no OS and know no
 /// engine themselves (layer rework, steps 1a and S1). Unset, as in tests: no
-/// locale (so English), no languages, this build's platform, no on-device
-/// post-processing and this crate's version.
+/// locale (so English), no languages, this build's platform and computer, no
+/// on-device post-processing and this crate's version.
 #[derive(Debug, Clone, Default)]
 pub struct SystemFacts {
     /// The OS's locale, e.g. `de_AT` or `de-AT`.
@@ -22,6 +22,11 @@ pub struct SystemFacts {
     /// The system DanyWhere runs on; `None`: this build's
     /// ([`KeyPlatform::current`]).
     pub platform: Option<KeyPlatform>,
+    /// DanyWhere: the system and processor it runs on, for the settings that
+    /// hand speech models to Sharplight: they are on as they come only
+    /// where that has run (`recognition::on_from_the_factory`). `None`: this
+    /// build's ([`crate::recognition::Computer::this`]).
+    pub computer: Option<crate::recognition::Computer>,
     /// Whether Apple Intelligence is offered for post-processing (Macs with
     /// Apple silicon).
     pub apple_intelligence: bool,
@@ -42,6 +47,12 @@ impl SystemFacts {
     /// The platform whose defaults apply.
     pub fn platform(&self) -> KeyPlatform {
         self.platform.unwrap_or(KeyPlatform::current())
+    }
+
+    /// The computer whose defaults apply.
+    pub fn computer(&self) -> crate::recognition::Computer {
+        self.computer
+            .unwrap_or_else(crate::recognition::Computer::this)
     }
 }
 
@@ -66,6 +77,7 @@ pub(super) fn system_facts() -> &'static SystemFacts {
         locale: None,
         languages: Vec::new(),
         platform: None,
+        computer: None,
         apple_intelligence: false,
         local_model: None,
         app_version: None,

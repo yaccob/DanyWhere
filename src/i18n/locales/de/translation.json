@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "Mit Sharplight transkribieren",
-        "description": "Sharplight macht statt transcribe.cpp aus einer Aufnahme Text, bei den Sprachmodellen, mit denen es auf dieser Art Computer geprüft ist. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
+        "description": "Sharplight macht statt transcribe.cpp aus einer Aufnahme Text, bei den Sprachmodellen, mit denen es auf dieser Art Computer geprüft ist. Auf Macs mit Apple-Chip, wo es ausprobiert ist, ist das ab Werk eingeschaltet. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
+        "wayBack": "Dieser Schalter ist ein Rückweg auf Zeit: Er entfällt, sobald DanyWhere transcribe.cpp nicht mehr mitbringt.",
         "inSharplight": "Sharplight hat das Sprachmodell {{model}} geladen und transkribiert damit.",
         "next": "Sharplight lädt das Sprachmodell {{model}}, sobald es gebraucht wird.",
         "inWorker": "transcribe.cpp hat das Sprachmodell {{model}} geladen. Sharplight übernimmt es, wenn es das nächste Mal geladen wird.",
@@ -837,6 +838,12 @@
         "notThisComputer": "Auf diesem Computer nicht möglich.",
         "noHelper": "Dieser Build von DanyWhere hat keinen Sharplight-Helfer für die Transkription.",
         "failing": "Sharplight scheitert hier wiederholt. Bis zum Neustart von DanyWhere transkribiert transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper mit Sharplight",
+        "description": "Sharplight macht auch bei den Sprachmodellen Whisper Large v3 Turbo und Whisper Small statt transcribe.cpp aus einer Aufnahme Text, samt den benutzerdefinierten Wörtern. Auf Macs mit Apple-Chip, wo es ausprobiert ist, ist das ab Werk eingeschaltet; gemessen auf einem M1 Pro dauert es dort etwas länger als mit transcribe.cpp. Unter Windows und Linux ist es noch nicht ausprobiert und ab Werk aus. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
+        "otherModel": "Nur für Whisper Large v3 Turbo und Whisper Small: Für das Sprachmodell {{model}} ändert dieser Schalter nichts.",
+        "untried": "Unter Windows und Linux noch nicht ausprobiert."
       },
       "speechWorker": {
         "title": "Rust-Worker für Sprachmodelle",

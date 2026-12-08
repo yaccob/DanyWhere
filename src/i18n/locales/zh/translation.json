@@ -827,7 +827,8 @@
       },
       "sharplightRecognition": {
         "title": "使用 Sharplight 转录",
-        "description": "由 Sharplight 代替 transcribe.cpp 将录音转换为文字，适用于已在此类电脑上验证过的模型。Sharplight 无法处理时，仍由 transcribe.cpp 照常处理。",
+        "description": "由 Sharplight 代替 transcribe.cpp 将录音转换为文字，适用于已在此类电脑上验证过的模型。在已试用过的搭载 Apple 芯片的 Mac 上，默认开启。Sharplight 无法处理时，仍由 transcribe.cpp 照常处理。",
+        "wayBack": "此开关是暂时的退路：一旦 DanyWhere 不再附带 transcribe.cpp，它就会被移除。",
         "inSharplight": "Sharplight 已加载模型 {{model}}，并用它进行转录。",
         "next": "下次需要时，Sharplight 会加载模型 {{model}}。",
         "inWorker": "transcribe.cpp 已加载模型 {{model}}。下次加载该模型时，将由 Sharplight 接管。",
@@ -837,6 +838,12 @@
         "notThisComputer": "这台电脑无法使用。",
         "noHelper": "此版本的 DanyWhere 不包含用于转录的 Sharplight 辅助程序。",
         "failing": "Sharplight 在这里反复失败。在重新启动 DanyWhere 之前，由 transcribe.cpp 转录。"
+      },
+      "sharplightWhisper": {
+        "title": "使用 Sharplight 运行 Whisper",
+        "description": "对于模型 Whisper Large v3 Turbo 和 Whisper Small，也由 Sharplight 代替 transcribe.cpp 将录音转换为文字，并使用自定义词汇。在已试用过的搭载 Apple 芯片的 Mac 上，默认开启；在 M1 Pro 上测得，在那里比 transcribe.cpp 稍慢。尚未在 Windows 和 Linux 上试用，在那里默认关闭。Sharplight 无法处理时，仍由 transcribe.cpp 照常处理。",
+        "otherModel": "仅适用于 Whisper Large v3 Turbo 和 Whisper Small：此开关不会改变模型 {{model}} 的任何行为。",
+        "untried": "尚未在 Windows 和 Linux 上试用。"
       },
       "speechWorker": {
         "title": "用于模型的 Rust 程序",

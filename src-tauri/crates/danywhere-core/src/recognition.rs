@@ -6,7 +6,10 @@
 //! [`SHARPLIGHT_RECOGNIZES`] says it is at least as good there. Whisper has
 //! a setting of its own, `whisper_through_sharplight`
 //! ([`WHISPER_MODELS`]): Sharplight runs it with the same texts, its word
-//! lists as the prompt included, but more slowly on Apple's M1 to M4.
+//! lists as the prompt included, but more slowly on the M1 Pro it was
+//! measured on. Both settings are on as DanyWhere comes where Sharplight's
+//! recognition has run ([`on_from_the_factory`]); switching one off is the
+//! way back to the worker for as long as transcribe.cpp is in the package.
 //!
 //! This module decides ([`SharplightRecognition::engine_for`]), says why
 //! Sharplight can't take a model now ([`Unavailable`]) and holds the port
@@ -77,8 +80,9 @@ pub struct Row {
 /// Not here, each for its reason: Parakeet Unified (its stream writes the
 /// inserted text, which needs the stream in Sharplight too), Canary
 /// (Sharplight loses words where it joins the pieces of a long recording),
-/// Whisper (slower on Apple's M1 to M4), and everything on Windows and Linux
-/// (slower on the CPU, never measured on a GPU).
+/// Whisper (slower on the M1 Pro it was measured on; it has a setting of its
+/// own, [`WHISPER_MODELS`]), and everything on Windows and Linux (slower on
+/// the CPU, never measured on a GPU).
 pub const SHARPLIGHT_RECOGNIZES: [Row; 1] = [Row {
     model: "parakeet-ultra",
     computer: Computer {
@@ -105,7 +109,7 @@ pub enum Switch {
     /// [`SHARPLIGHT_RECOGNIZES`], measured to be at least as good there.
     Measured,
     /// `whisper_through_sharplight`: [`WHISPER_MODELS`], which Sharplight
-    /// runs with the same texts and, on Apple's M1 to M4, more slowly.
+    /// runs with the same texts and, measured on an M1 Pro, more slowly.
     Whisper,
 }
 
@@ -119,6 +123,14 @@ pub struct Switches {
 }
 
 impl Switches {
+    /// The two settings as `settings` has them.
+    pub fn stored(settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            measured: settings.recognition_through_sharplight,
+            whisper: settings.whisper_through_sharplight,
+        }
+    }
+
     /// `switch` alone.
     pub fn only(switch: Switch) -> Self {
         Self {
@@ -141,10 +153,11 @@ impl Switches {
 /// `qa/2026-12-07_2016_auftrag-whisper-ueber-sharplight.md`): the catalog's
 /// two, each by its catalog id.
 ///
-/// Not rows of [`SHARPLIGHT_RECOGNIZES`]: on the GPU of Apple's M1 to M4
-/// Sharplight takes 14 to 22 % longer for them than the worker, and that
-/// table holds only what is at least as good. Who turns this switch on takes
-/// that, to be rid of transcribe.cpp for Whisper too.
+/// Not rows of [`SHARPLIGHT_RECOGNIZES`]: on the GPU of an M1 Pro, the one
+/// computer it was measured on, Sharplight takes 14 to 22 % longer for them
+/// than the worker, and that table holds only what is at least as good. Who
+/// leaves this switch on takes that, to be rid of transcribe.cpp for Whisper
+/// too; who switches it off keeps the other models in Sharplight.
 pub const WHISPER_MODELS: [&str; 2] = ["whisper-large-v3-turbo", "whisper-small"];
 
 /// The one kind of computer [`WHISPER_MODELS`] go to Sharplight on, or
@@ -167,6 +180,25 @@ pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch>
     let whisper = catalog_id.is_some_and(|id| WHISPER_MODELS.contains(&id));
     let here = WHISPER_ONLY_ON.is_none_or(|only| only == computer);
     (whisper && here).then_some(Switch::Whisper)
+}
+
+/// The kinds of computer Sharplight's recognition of whole recordings has
+/// run on, as a dictation in the app: there both settings are on as
+/// DanyWhere comes ([`on_from_the_factory`]). A new entry needs its run on a
+/// real computer of that kind; until then the settings stay off there and
+/// can be switched on.
+pub const TRIED_ON: [Computer; 1] = [Computer {
+    os: "macos",
+    arch: "aarch64",
+}];
+
+/// Whether the settings `recognition_through_sharplight` and
+/// `whisper_through_sharplight` are on as DanyWhere comes on `computer`: only
+/// where Sharplight's recognition has run ([`TRIED_ON`]). One rule for both,
+/// because both are the way back from Sharplight for as long as transcribe.cpp
+/// is in the package, and go with it.
+pub fn on_from_the_factory(computer: Computer) -> bool {
+    TRIED_ON.contains(&computer)
 }
 
 /// A model the helper is prepared for ahead of any dictation: a row's, on
@@ -372,6 +404,14 @@ impl SharplightRecognition {
     /// The engine itself, for the transcription to load and run with.
     pub fn engine(&self) -> &dyn RunEngine {
         self.engine.as_ref()
+    }
+
+    /// Whether Sharplight's recognition has run on this kind of computer
+    /// ([`TRIED_ON`]). Where it hasn't, the settings' rows say so: there the
+    /// settings are off as they come, and who switches one on is the first
+    /// to try.
+    pub fn tried_here(&self) -> bool {
+        on_from_the_factory(self.host.computer())
     }
 
     /// Whether Sharplight takes the model at `model`, the catalog's
@@ -1046,6 +1086,63 @@ mod tests {
         assert!(models_to_prepare(apple)
             .iter()
             .all(|model| !whisper.contains(model)));
+    }
+
+    #[test]
+    fn both_settings_are_on_as_they_come_only_where_sharplight_has_run() {
+        // A new entry needs its run on a real computer of that kind: this
+        // test is the place that asks for it.
+        assert_eq!(
+            TRIED_ON,
+            [Computer {
+                os: "macos",
+                arch: "aarch64"
+            }]
+        );
+        for (os, arch) in COMPUTERS {
+            assert_eq!(
+                on_from_the_factory(Computer { os, arch }),
+                (os, arch) == ("macos", "aarch64"),
+                "{os} {arch}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_recognition_says_whether_it_has_run_on_its_kind_of_computer() {
+        for (os, arch) in COMPUTERS {
+            let (recognition, _engine, host) = recognition();
+            host.on(os, arch);
+            assert_eq!(
+                recognition.tried_here(),
+                (os, arch) == ("macos", "aarch64"),
+                "{os} {arch}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_switches_are_the_two_settings_each_by_itself() {
+        // Whatever this computer's factory values are.
+        let mut settings = crate::settings::get_default_settings();
+        settings.recognition_through_sharplight = false;
+        settings.whisper_through_sharplight = false;
+        assert_eq!(Switches::stored(&settings), Switches::default());
+        settings.whisper_through_sharplight = true;
+        assert_eq!(Switches::stored(&settings), Switches::only(Switch::Whisper));
+        settings.recognition_through_sharplight = true;
+        assert_eq!(
+            Switches::stored(&settings),
+            Switches {
+                measured: true,
+                whisper: true
+            }
+        );
+        settings.whisper_through_sharplight = false;
+        assert_eq!(
+            Switches::stored(&settings),
+            Switches::only(Switch::Measured)
+        );
     }
 
     #[test]
