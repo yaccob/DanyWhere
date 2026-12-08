@@ -62,8 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGES_RUN: ${{ inputs.packages-run }}
-          # Every Linux runner's packages for this architecture: the rpm and
-          # the AppImage are not built on the same runner.
+          # Every Linux runner's packages for this architecture, whichever
+          # runner built the kind asked for: the deb comes from another runner
+          # than the rpm and the AppImage, and a package's build may move.
           PACKAGES: ${{ inputs.asset-prefix }}-*-${{ matrix.target }}
         run: |
           set -euo pipefail
