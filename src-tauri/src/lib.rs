@@ -748,6 +748,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history_view::move_history_version,
             commands::history_view::set_dictation_context_settings,
             commands::history_view::get_history_entries_in_window,
+            commands::history_view::count_history_entries_in_app,
             commands::history_view::get_history_entries_by_ids,
             commands::history_view::search_history_entries,
             commands::history_view::history_entry_matches_search,

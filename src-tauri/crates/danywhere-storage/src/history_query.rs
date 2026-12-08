@@ -120,9 +120,9 @@ pub fn entry_matches(conn: &Connection, id: i64, search: &Search) -> Result<bool
 /// One page of History's entries that match `query`, newest first, older
 /// than the entry `cursor` (`None`: from the newest), at most `limit` (1 to
 /// 100). Reads the database: run it off the async threads. Errors:
-/// `invalid_text_pattern`, `invalid_window_pattern`, `invalid_app_pattern` or
-/// `invalid_title_pattern` when that field's regular expression doesn't
-/// compile, or the database's message.
+/// `invalid_text_pattern`, `invalid_app_pattern` or `invalid_title_pattern`
+/// when that field's regular expression doesn't compile, or the database's
+/// message.
 pub fn search_page(
     history: &HistoryManager,
     query: &HistorySearchQuery,
@@ -204,14 +204,14 @@ mod tests {
             "dictated about the interview",
             Some(("com.apple.Notes", "Notes", "Interview prep")),
         );
-        let by_name = compiled(&window_query("interview"));
+        let by_name = compiled(&title_query("interview"));
         let page = search_entries(&conn, &by_name, None, 30).expect("search");
         let ids: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
         assert_eq!(ids, vec![dictation, interview]);
 
         let by_regex = compiled(&HistorySearchQuery {
             regex: true,
-            ..window_query(r"\.m4a$")
+            ..title_query(r"\.m4a$")
         });
         let page = search_entries(&conn, &by_regex, None, 30).expect("search");
         let ids: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
@@ -545,7 +545,7 @@ mod tests {
                     ..query(r"\bBuild\s+\d{4}")
                 },
             ),
-            ("window, no match", window_query("chrome")),
+            ("app, no match", app_query("chrome")),
             ("substring, page of 30", query("build")),
         ] {
             let search = compiled(&q);

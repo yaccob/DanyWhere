@@ -1978,6 +1978,18 @@ async getHistoryEntriesInWindow(appId: string, title: string) : Promise<Result<H
 }
 },
 /**
+ * How many entries History has of the app `app_id`, whatever their window:
+ * the number beside History's "same app" filter.
+ */
+async countHistoryEntriesInApp(appId: string) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_history_entries_in_app", { appId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The entries that went along as context, for the History to show them.
  */
 async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], string>> {
@@ -1991,8 +2003,8 @@ async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], str
 /**
  * One page of History's entries that match `query`, newest first, older
  * than the entry `cursor` (`None`: from the newest). Errors:
- * `invalid_text_pattern` / `invalid_window_pattern` when that field's
- * regular expression doesn't compile.
+ * `invalid_text_pattern`, `invalid_app_pattern` or `invalid_title_pattern`
+ * when that field's regular expression doesn't compile.
  */
 async searchHistoryEntries(query: HistorySearchQuery, cursor: number | null, limit: number) : Promise<Result<PaginatedHistory, string>> {
     try {
@@ -2688,12 +2700,12 @@ export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
  * Which earlier dictations count as made in the same place as the current
  * one.
  */
-export type ContextScope =
+export type ContextScope = 
 /**
  * The same window: the same app and the same window title. Without a
  * title that tells the window apart there is no context.
  */
-"window" |
+"window" | 
 /**
  * The same app, whatever its window's title, also without one.
  */
@@ -2766,7 +2778,7 @@ char_budget?: number;
  * as context; matched against the app's id (bundle id, exe name) or name,
  * ignoring case.
  */
-excluded_apps?: string[];
+excluded_apps?: string[]; 
 /**
  * Which earlier dictations count as made in the same place.
  */
@@ -3153,16 +3165,11 @@ export type HistorySearchQuery = {
  */
 text: string; 
 /**
- * Searched in the window it was dictated in, or in the name of the
- * file it was transcribed from; an entry with neither never matches it.
- */
-window: string; 
-/**
- * Both fields are regular expressions.
+ * The text, the app and the title are regular expressions.
  */
 regex: boolean; 
 /**
- * The text matches case; the window always ignores it.
+ * The text matches case; the app and the title always ignore it.
  */
 case_sensitive: boolean; 
 /**
@@ -3188,22 +3195,21 @@ post_processed?: boolean;
  * the dictation, or one a post-processing of any of its versions ran
  * with (spoken, or typed in History).
  */
-with_instruction?: boolean;
+with_instruction?: boolean; 
 /**
  * DanyWhere: searched in the app the entry was dictated in, by the name
  * History shows for it (its name, or else its id). An entry without an
  * app, such as a transcribed file's, never matches it.
  */
-app?: string;
+app?: string; 
 /**
  * DanyWhere: searched in the title of the window it was dictated in, or
  * in the name of the file it was transcribed from; an entry with
- * neither never matches it. With `app` it replaces `window`, which
- * also matched the line History shows for both ("App – Title"): each
- * of the two looks at its own part only, so the dash between them is
- * nothing a search has to know.
+ * neither never matches it. Like `app` it looks at its own part only:
+ * the line History shows for both ("App – Title") is never matched, so
+ * the dash between them is nothing a search has to know.
  */
-title?: string;
+title?: string; 
 /**
  * DanyWhere: only entries dictated in exactly this app, by its id,
  * whatever its window (History's "same app" filter): the entries a
@@ -4186,7 +4192,7 @@ word_list_llm_check: boolean;
  * With the live overlay, the preview's model shows the words beside a
  * model that doesn't stream (`live_preview`).
  */
-live_preview_beside_model: boolean;
+live_preview_beside_model: boolean; 
 /**
  * `dictation_context.scope`
  */
