@@ -5,6 +5,7 @@ sidebar:
   order: 8
 ---
 
+import Screenshot from '@components/Screenshot.astro';
 import { Steps } from '@astrojs/starlight/components';
 
 Turning speech into text is heavy work for a computer, and a small or older one takes its time. A DanyWhere server does that work instead: your computer records, the server sends back the text and shows the words while you talk. Your shortcuts, your microphone and the overlay stay where they are, and the text arrives where you dictate, as always. This chapter shows how to enter a server, what happens when it doesn't answer, and where DanyWhere tells you who did the work.
@@ -34,6 +35,12 @@ To dictate without the server for a while, switch **Use Server** off. This compu
 :::caution
 An address that starts with `ws://` isn't encrypted: the audio and the access key cross the network in the open. Use `wss://` or a VPN. The page warns you when you enter such an address for another computer.
 :::
+
+<Screenshot
+  name="danywhere-server"
+  alt="The group DanyWhere Server under App Settings › Server. Under its title, two sentences say what a DanyWhere server does and that you need an address and an access key from someone who runs one. The switch Use Server is on. The field Address holds wss://dictation.example.org, and the field Access Key shows dots, with an eye next to it. Below, a green dot and the line Connected to office (version 0.9.6)."
+  caption="A server that answers: the switch, the address, the access key as dots, and the line that says who you are connected to."
+/>
 
 ## What the page tells you
 

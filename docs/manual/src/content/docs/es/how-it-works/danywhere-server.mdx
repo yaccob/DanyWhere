@@ -5,6 +5,7 @@ sidebar:
   order: 8
 ---
 
+import Screenshot from '@components/Screenshot.astro';
 import { Steps } from '@astrojs/starlight/components';
 
 Convertir la voz en texto es un trabajo pesado para un equipo, y uno pequeño o antiguo necesita su tiempo. Un servidor DanyWhere hace ese trabajo en su lugar: tu equipo graba, y el servidor devuelve el texto y muestra las palabras mientras hablas. Tus atajos, tu micrófono y el overlay siguen donde están, y el texto llega como siempre adonde dictas. Este capítulo muestra cómo introducir un servidor, qué pasa cuando no responde y dónde te dice DanyWhere quién hizo el trabajo.
@@ -34,6 +35,12 @@ Para dictar un tiempo sin el servidor, desactiva **Usar servidor**. Entonces tra
 :::caution
 Una dirección que empieza por `ws://` no está cifrada: el audio y la clave de acceso viajan por la red sin protección. Usa `wss://` o una VPN. La página te avisa cuando introduces una dirección así de otro equipo.
 :::
+
+<Screenshot
+  name="danywhere-server"
+  alt="El grupo Servidor DanyWhere en Configuración de la aplicación › Servidor. Bajo el título, dos frases dicen qué hace un servidor DanyWhere y que necesitas una dirección y una clave de acceso de alguien que administre uno. El interruptor Usar servidor está activado. El campo Dirección contiene wss://dictation.example.org, y el campo Clave de acceso muestra puntos, con un ojo al lado. Debajo, un punto verde y la línea Conectado a office (versión 0.9.6)."
+  caption="Un servidor que responde: el interruptor, la dirección, la clave de acceso como puntos y la línea que dice a quién estás conectado."
+/>
 
 ## Lo que te dice la página
 

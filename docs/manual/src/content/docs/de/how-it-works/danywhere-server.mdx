@@ -5,6 +5,7 @@ sidebar:
   order: 8
 ---
 
+import Screenshot from '@components/Screenshot.astro';
 import { Steps } from '@astrojs/starlight/components';
 
 Aus Sprache Text zu machen ist schwere Arbeit für einen Computer, und ein kleiner oder älterer braucht dafür seine Zeit. Ein DanyWhere Server nimmt ihm diese Arbeit ab: Dein Computer nimmt auf, der Server schickt den Text zurück und zeigt die Worte, während du sprichst. Deine Tastenkombinationen, dein Mikrofon und das Overlay bleiben, wo sie sind, und der Text kommt wie immer dort an, wo du diktierst. Dieses Kapitel zeigt, wie du einen Server einträgst, was geschieht, wenn er nicht antwortet, und wo DanyWhere dir sagt, wer die Arbeit gemacht hat.
@@ -34,6 +35,12 @@ Willst du eine Weile ohne den Server diktieren, schalte **Server verwenden** aus
 :::caution
 Eine Adresse, die mit `ws://` beginnt, ist nicht verschlüsselt: Ton und Zugangsschlüssel gehen offen über das Netz. Nimm `wss://` oder ein VPN. Die Seite warnt dich, wenn du so eine Adresse für einen anderen Computer einträgst.
 :::
+
+<Screenshot
+  name="danywhere-server"
+  alt="Die Gruppe DanyWhere Server unter App-Einstellungen › Server. Unter dem Titel sagen zwei Sätze, was ein DanyWhere Server tut und dass du Adresse und Zugangsschlüssel von jemandem brauchst, der einen betreibt. Der Schalter Server verwenden ist an. Im Feld Adresse steht wss://dictation.example.org, im Feld Zugangsschlüssel stehen Punkte, daneben das Auge. Darunter ein grüner Punkt und die Zeile Verbunden mit office (Version 0.9.6)."
+  caption="Ein Server, der antwortet: der Schalter, die Adresse, der Zugangsschlüssel als Punkte und die Zeile, die sagt, mit wem du verbunden bist."
+/>
 
 ## Was die Seite dir sagt
 

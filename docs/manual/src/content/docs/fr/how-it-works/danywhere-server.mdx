@@ -5,6 +5,7 @@ sidebar:
   order: 8
 ---
 
+import Screenshot from '@components/Screenshot.astro';
 import { Steps } from '@astrojs/starlight/components';
 
 Transformer la parole en texte est un travail lourd pour un ordinateur, et un petit ou un ancien y met du temps. Un serveur DanyWhere fait ce travail à sa place : votre ordinateur enregistre, le serveur renvoie le texte et affiche les mots pendant que vous parlez. Vos raccourcis, votre micro et l'overlay restent où ils sont, et le texte arrive comme toujours là où vous dictez. Ce chapitre montre comment saisir un serveur, ce qui se passe quand il ne répond pas, et où DanyWhere vous dit qui a fait le travail.
@@ -34,6 +35,12 @@ Pour dicter un moment sans le serveur, désactivez **Utiliser le serveur**. Cet 
 :::caution
 Une adresse qui commence par `ws://` n'est pas chiffrée : le son et la clé d'accès circulent en clair sur le réseau. Utilisez `wss://` ou un VPN. La page vous avertit quand vous saisissez une telle adresse pour un autre ordinateur.
 :::
+
+<Screenshot
+  name="danywhere-server"
+  alt="Le groupe Serveur DanyWhere sous Paramètres de l'application › Serveur. Sous le titre, deux phrases disent ce que fait un serveur DanyWhere et qu'il vous faut une adresse et une clé d'accès fournies par quelqu'un qui en exploite un. L'interrupteur Utiliser le serveur est activé. Le champ Adresse contient wss://dictation.example.org, et le champ Clé d'accès affiche des points, avec un œil à côté. En dessous, un point vert et la ligne Connecté à office (version 0.9.6)."
+  caption="Un serveur qui répond : l'interrupteur, l'adresse, la clé d'accès sous forme de points et la ligne qui dit à qui vous êtes connecté."
+/>
 
 ## Ce que la page vous dit
 
