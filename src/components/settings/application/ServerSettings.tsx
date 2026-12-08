@@ -5,6 +5,8 @@ import { Check, Eye, EyeOff, Info, Laptop, Server } from "lucide-react";
 import { catalog } from "@handy-computer/models";
 import {
   commands,
+  events,
+  type HistoryEntry,
   type ModelInfo,
   type ServerModel,
   type ServerModelPlace,
@@ -15,8 +17,17 @@ import { repoIdOf } from "@/lib/models/retired";
 import { isOpenToTheNetwork } from "@/lib/serverAddress";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
+import { formatDateTime } from "@/utils/dateFormat";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useSettings } from "../../../hooks/useSettings";
+import {
+  computePlace,
+  transcriptStep,
+  type ComputePlace,
+} from "../history/computePlace";
+import { timeOfDay } from "../history/historyDays";
+import { stepLine } from "../history/stepLine";
+import { modelName } from "../history/versions";
 import { Alert } from "../../ui/Alert";
 import { Input } from "../../ui/Input";
 import { SettingsGroup } from "../../ui/SettingsGroup";
@@ -230,13 +241,94 @@ const ListGroup: React.FC<{ title: string; children: React.ReactNode }> = ({
 const ListRow: React.FC<{
   icon: React.ElementType;
   tone?: string;
+  /** The row of the last dictation: where its text was computed. */
+  lastDictation?: string;
   children: React.ReactNode;
-}> = ({ icon: Icon, tone = "text-ink-3", children }) => (
-  <li className="flex items-start gap-2">
+}> = ({ icon: Icon, tone = "text-ink-3", lastDictation, children }) => (
+  <li className="flex items-start gap-2" data-last-dictation={lastDictation}>
     <Icon className={`size-4 shrink-0 mt-0.5 ${tone}`} aria-hidden="true" />
     <span className="min-w-0">{children}</span>
   </li>
 );
+
+/** The sign of the last dictation's row, by where its text was computed;
+ * "none" for a dictation made without a server in use. */
+const PLACE_SIGN: Record<
+  ComputePlace | "none",
+  { icon: React.ElementType; tone: string }
+> = {
+  server: { icon: Server, tone: "text-moss" },
+  here_instead: { icon: Laptop, tone: "text-warning" },
+  here: { icon: Laptop, tone: "text-ink-3" },
+  none: { icon: Laptop, tone: "text-ink-3" },
+};
+
+/** DanyWhere: "Last Dictation", the page's answer to "did my last dictation
+ * go to the server?": where the newest dictation's text was computed, in the
+ * sentence History shows for it (`stepLine`), so both say it in the same
+ * words. It asks History for its newest entry when it opens and whenever
+ * History changes; without a dictation there is no group. */
+const LastDictation: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const listed = useModelStore((store) => store.models);
+  const [entry, setEntry] = useState<HistoryEntry | null>(null);
+  const [asked, setAsked] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    Promise.resolve()
+      .then(() => commands.getHistoryEntries(null, 1))
+      .then((result) => {
+        if (!current) return;
+        setEntry(
+          result.status === "ok" ? (result.data.entries[0] ?? null) : null,
+        );
+      })
+      .catch(() => {
+        // Without an answer from History the page shows the rest.
+        if (current) setEntry(null);
+      });
+    return () => {
+      current = false;
+    };
+  }, [asked]);
+
+  useEffect(() => {
+    const listening = events.historyUpdatePayload.listen(() =>
+      setAsked((count) => count + 1),
+    );
+    return () => {
+      void listening.then((stop) => stop());
+    };
+  }, []);
+
+  const made = entry ? transcriptStep(entry) : null;
+  if (!entry || !made) return null;
+  const place = computePlace(made.step.server) ?? "none";
+  const { icon, tone } = PLACE_SIGN[place];
+  // The time of day for a dictation of today, else its date too: the page
+  // has no day's heading as History has.
+  const today = new Date().toDateString();
+  const time = (seconds: number): string =>
+    new Date(seconds * 1000).toDateString() === today
+      ? timeOfDay(seconds, i18n.language)
+      : formatDateTime(String(seconds), i18n.language);
+  return (
+    <ListGroup title={t(`${TEXTS}.lastTitle`)}>
+      <ListRow icon={icon} tone={tone} lastDictation={place}>
+        {stepLine(entry, made.index, 0, {
+          t,
+          speechModel: (id) =>
+            modelName(id, listed, (model) => getTranslatedModelName(model, t)),
+          time,
+        })}
+      </ListRow>
+      {place === "none" && (
+        <ListRow icon={Info}>{t(`${TEXTS}.lastNoServer`)}</ListRow>
+      )}
+    </ListGroup>
+  );
+};
 
 /** DanyWhere: Application settings › Server (sidecar qa 2026-12-08_1220),
  * the settings `server_enabled`, `server_address` and `server_access_key`.
@@ -423,6 +515,10 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
           ))}
         </ListGroup>
       )}
+
+      {/* Only where a server is stored: without one the question never
+          comes up. */}
+      {address !== "" && <LastDictation />}
     </div>
   );
 };

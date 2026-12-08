@@ -10,16 +10,20 @@
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type {
+  HistoryEntry,
   ServerModel,
   ServerModelPlace,
   ServerState,
   ServerStatus,
+  VersionStep,
 } from "@/bindings";
 import { SettingsPage } from "../../SettingsPage";
 import { DebugSettings } from "../debug/DebugSettings";
+import { timeOfDay } from "../history/historyDays";
 import { ServerSettings } from "./ServerSettings";
 import { useModelStore } from "@/stores/modelStore";
-import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { formatDateTime } from "@/utils/dateFormat";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { modelInfo, settingsWith, type SettingsSpec } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
@@ -790,5 +794,218 @@ describe("the page Server in the settings window", () => {
     expect(screen.queryByLabelText("Address")).toBeNull();
     expect(screen.queryByLabelText("Access Key")).toBeNull();
     expect(asked()).toBe(0);
+  });
+});
+
+// DanyWhere: the page's last group answers "did my last dictation go to the
+// server?" with the sentence History shows for that dictation (`stepLine`),
+// so that both say it in the same words.
+describe("Last Dictation, on the page Server", () => {
+  const LAST = "Last Dictation";
+  const NO_SERVER = "No server was in use for it.";
+
+  /** A time of day, today or `daysAgo` days ago, in seconds. */
+  const at = (hours: number, minutes: number, daysAgo = 0): number => {
+    const day = new Date();
+    day.setDate(day.getDate() - daysAgo);
+    day.setHours(hours, minutes, 0, 0);
+    return Math.floor(day.getTime() / 1000);
+  };
+
+  /** A dictation made at `timestamp` (seconds, as an entry keeps it), whose
+   * transcription step is `step`; a step keeps its time in milliseconds. */
+  const dictation = (
+    step: Partial<VersionStep>,
+    timestamp = at(10, 31),
+    later: { text: string; steps: Partial<VersionStep>[] }[] = [],
+  ): HistoryEntry =>
+    ({
+      id: 7,
+      timestamp,
+      top: later.length,
+      versions: [
+        {
+          text: "Hello there.",
+          steps: [
+            {
+              by: "transcription",
+              model: appId(ULTRA),
+              at: timestamp * 1000,
+              ...step,
+            },
+          ],
+        },
+        ...later,
+      ],
+    }) as unknown as HistoryEntry;
+
+  /** History holds `entries`, newest first. */
+  const history = (entries: HistoryEntry[]) =>
+    mockCommand("getHistoryEntries", async () =>
+      ok({ entries, has_more: false }),
+    );
+
+  /** What the row's sign says: "server", "here_instead", "here" or "none". */
+  const lastPlace = () =>
+    document
+      .querySelector("[data-last-dictation]")
+      ?.getAttribute("data-last-dictation") ?? null;
+
+  const time = () => timeOfDay(at(10, 31), "en");
+
+  test("says where the newest dictation was computed, in History's words", async () => {
+    history([dictation({ server: { name: SERVER, part: "ran", sent: true } })]);
+    await backend(connected([PREVIEW_MODEL], [ULTRA]));
+    await renderServer(SET);
+    expect(rowsOf(LAST)).toEqual([
+      `Transcribed with ${ULTRA_NAME} on the server ${SERVER}, ${time()}`,
+    ]);
+    expect(lastPlace()).toBe("server");
+    // The newest entry alone is asked for.
+    expect(callsOf("getHistoryEntries")).toEqual([[null, 1]]);
+    expect(visibleText()).not.toContain(appId(ULTRA));
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("this computer transcribed because the server didn't answer or couldn't do it", async () => {
+    const cases: ["unreachable" | "failed", string][] = [
+      ["unreachable", "because the server didn't answer"],
+      ["failed", "because the server couldn't do it"],
+    ];
+    for (const [part, why] of cases) {
+      history([dictation({ server: { name: SERVER, part, sent: true } })]);
+      await backend(state("unreachable"));
+      const { unmount } = await renderServer(SET);
+      expect(rowsOf(LAST)).toEqual([
+        `Transcribed with ${ULTRA_NAME} on this computer, ${why}, ${time()}`,
+      ]);
+      expect(lastPlace()).toBe("here_instead");
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+  });
+
+  test("this computer transcribed because the server doesn't offer the model, and nothing went wrong", async () => {
+    history([dictation({ server: { name: SERVER, part: "not_offered" } })]);
+    await backend(connected([], [TURBO]));
+    await renderServer(SET);
+    expect(rowsOf(LAST)).toEqual([
+      `Transcribed with ${ULTRA_NAME} on this computer, because the server doesn't offer this model, ${time()}`,
+    ]);
+    expect(lastPlace()).toBe("here");
+  });
+
+  test("a dictation made without a server says so", async () => {
+    history([dictation({})]);
+    await backend(state("off"));
+    await renderServer({ ...SET, server_enabled: false });
+    expect(rowsOf(LAST)).toEqual([
+      `Transcribed with ${ULTRA_NAME}, ${time()}`,
+      NO_SERVER,
+    ]);
+    expect(lastPlace()).toBe("none");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a dictation of another day is named with its date", async () => {
+    const yesterday = at(22, 5, 1);
+    history([
+      dictation(
+        { server: { name: SERVER, part: "ran", sent: true } },
+        yesterday,
+      ),
+    ]);
+    await backend(connected([PREVIEW_MODEL], [ULTRA]));
+    await renderServer(SET);
+    expect(rowsOf(LAST)).toEqual([
+      `Transcribed with ${ULTRA_NAME} on the server ${SERVER}, ${formatDateTime(String(yesterday), "en")}`,
+    ]);
+  });
+
+  test("the transcription counts, whatever was made of the text afterwards", async () => {
+    history([
+      dictation({ server: { part: "ran", sent: true } }, at(10, 31), [
+        {
+          text: "Hello there!",
+          steps: [{ by: "ai", prompt_name: "Grammar", at: at(10, 32) * 1000 }],
+        },
+      ]),
+    ]);
+    await backend(connected([PREVIEW_MODEL], [ULTRA]));
+    await renderServer(SET);
+    // A server that had no name yet is "the server".
+    expect(rowsOf(LAST)).toEqual([
+      `Transcribed with ${ULTRA_NAME} on the server, ${time()}`,
+    ]);
+    expect(lastPlace()).toBe("server");
+  });
+
+  test("nothing dictated yet, or no server stored: no group", async () => {
+    history([]);
+    await backend(connected([PREVIEW_MODEL], [ULTRA]));
+    const empty = await renderServer(SET);
+    expect(rowsOf(LAST)).toBeNull();
+    empty.unmount();
+
+    history([dictation({})]);
+    await backend(state("off"));
+    await renderServer();
+    expect(rowsOf(LAST)).toBeNull();
+  });
+
+  test("without an answer from History the page shows the rest", async () => {
+    mockCommand("getHistoryEntries", async () => err("History is closed"));
+    await backend(connected([PREVIEW_MODEL], [ULTRA]));
+    await renderServer(SET);
+    expect(rowsOf(LAST)).toBeNull();
+    expect(stateText()).toBe(CONNECTED);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a new dictation shows at once", async () => {
+    let entries = [
+      dictation({ server: { name: SERVER, part: "ran", sent: true } }),
+    ];
+    mockCommand("getHistoryEntries", async () =>
+      ok({ entries, has_more: false }),
+    );
+    await backend(connected([PREVIEW_MODEL], [ULTRA]));
+    await renderServer(SET);
+    expect(lastPlace()).toBe("server");
+
+    // The server is gone, and the next dictation is this computer's.
+    const next = dictation(
+      { server: { name: SERVER, part: "unreachable" } },
+      at(10, 45),
+    );
+    entries = [next, ...entries];
+    await act(async () => {
+      emitEvent("historyUpdatePayload", { action: "added", entry: next });
+    });
+    await waitFor(() => expect(lastPlace()).toBe("here_instead"));
+    expect(rowsOf(LAST)).toEqual([
+      `Transcribed with ${ULTRA_NAME} on this computer, because the server didn't answer, ${timeOfDay(at(10, 45), "en")}`,
+    ]);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    history([dictation({ server: { name: SERVER, part: "ran", sent: true } })]);
+    await backend(connected([PREVIEW_MODEL], [ULTRA]));
+    const { unmount } = await renderServer(SET);
+    const rows = rowsOf("Letztes Diktat");
+    expect(rows?.length).toBe(1);
+    expect(rows?.[0]).toContain(ULTRA_NAME);
+    expect(rows?.[0]).toContain(`auf dem Server ${SERVER}`);
+    expect(rows?.[0]).toContain(timeOfDay(at(10, 31), "de"));
+    expect(rawTextIn()).toEqual([]);
+    unmount();
+
+    history([dictation({})]);
+    await backend(state("off"));
+    await renderServer({ ...SET, server_enabled: false });
+    expect(rowsOf("Letztes Diktat")?.[1]).toBe(
+      "Dabei war kein Server in Verwendung.",
+    );
   });
 });
