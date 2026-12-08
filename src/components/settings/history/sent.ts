@@ -10,6 +10,7 @@
 import type { HistoryEntry, SentRequest, VersionStep } from "@/bindings";
 import { providerName, type Translate } from "@/lib/displayNames";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "@/lib/providerLocation";
+import { serverName } from "./computePlace";
 import { instructionOf } from "./madeWith";
 
 /** DanyWhere's own model on this computer, as the settings name it. */
@@ -96,7 +97,25 @@ export interface ContextSend {
   timestamps: number[];
 }
 
+/** DanyWhere: a recording a DanyWhere server got, for its text or for the
+ * words it showed while the recording ran (`VersionStep.server.sent`). */
+export interface RecordingSend {
+  /** The version its transcription made, its index in the stack. */
+  version: number;
+  /** The server's name; null where it isn't known. */
+  server: string | null;
+  /** When, in seconds; null where it isn't known. */
+  atSeconds: number | null;
+}
+
 export interface SentSummary {
+  /** DanyWhere: every recording a DanyWhere server got, in version order.
+   * A server counts as outside this computer wherever it runs: the app
+   * can't tell, and it is the safer thing to say. */
+  recordings: RecordingSend[];
+  /** The DanyWhere servers the recordings went to, each once, first use
+   * first; null for one whose name isn't known. */
+  servers: (string | null)[];
   /** Every AI step of every version, in version order. */
   requests: SentRequestOfStep[];
   /** By provider, the group with the oldest dictation first. */
@@ -169,8 +188,17 @@ export const sentSummary = (
   contextUsers: readonly ContextUser[],
 ): SentSummary => {
   const requests: SentRequestOfStep[] = [];
+  const recordings: RecordingSend[] = [];
   entry.versions.forEach((version, index) => {
     for (const step of version.steps) {
+      // DanyWhere: a transcription whose recording a DanyWhere server got.
+      if (step.by === "transcription" && step.server?.sent === true) {
+        recordings.push({
+          version: index,
+          server: serverName(step.server),
+          atSeconds: step.at === null ? null : Math.floor(step.at / 1000),
+        });
+      }
       if (step.by !== "ai") continue;
       const provider = filled(step.provider);
       requests.push({
@@ -214,11 +242,19 @@ export const sentSummary = (
     }
   }
 
+  const servers: (string | null)[] = [];
+  for (const { server } of recordings) {
+    if (!servers.includes(server)) servers.push(server);
+  }
+
   return {
+    recordings,
+    servers,
     requests,
     asContext,
     contextFallbackAt,
     leftComputer:
+      recordings.length > 0 ||
       requests.some((r) => !r.local) ||
       asContext.some((g) => !g.local) ||
       contextFallbackAt !== null,

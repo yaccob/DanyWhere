@@ -234,6 +234,63 @@ describe("an entry with one version", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // DanyWhere (user, 2026-12-08: "es gibt nichts, woran ich es erkennen
+  // könnte"): a transcription made while a DanyWhere server was set says
+  // where it was computed, and why on this computer.
+  const heard = (server: NonNullable<VersionStep["server"]>) =>
+    single([
+      step("transcription", {
+        at: AT * 1000,
+        model: "parakeet-ultra",
+        server,
+      }),
+    ]);
+
+  test("says that the server computed its transcription", () => {
+    heard({ name: "trooper-frankfurt", part: "ran", sent: true });
+    expect(visibleText().trim()).toBe(
+      `1 version: Transcribed with parakeet-ultra on the server trooper-frankfurt, ${timeOfDay(AT, "en")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says why this computer computed it although a server was set", () => {
+    const time = timeOfDay(AT, "en");
+    for (const [part, why] of [
+      ["unreachable", "on this computer, because the server didn't answer"],
+      ["failed", "on this computer, because the server couldn't do it"],
+      [
+        "not_offered",
+        "on this computer, because the server doesn't offer this model",
+      ],
+      ["not_asked", "on this computer; the server wasn't asked"],
+    ] as const) {
+      const { unmount } = heard({ name: "trooper-frankfurt", part });
+      expect(visibleText().trim()).toBe(
+        `1 version: Transcribed with parakeet-ultra ${why}, ${time}`,
+      );
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+  });
+
+  test("a server whose name isn't known is the server", () => {
+    heard({ part: "ran", sent: true });
+    expect(visibleText().trim()).toBe(
+      `1 version: Transcribed with parakeet-ultra on the server, ${timeOfDay(AT, "en")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says it in the app's language", async () => {
+    await switchTestLanguage("de");
+    heard({ name: "trooper-frankfurt", part: "unreachable" });
+    expect(visibleText().trim()).toBe(
+      `1 Fassung: Transkribiert mit parakeet-ultra auf diesem Computer, weil der Server nicht antwortete, ${timeOfDay(AT, "de")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
   // The lines under it start with a 12px icon and 6px of space; this one
   // does too, so their texts align (Dev check, 2026-12-06).
   test("starts with an icon, as the lines under it do", () => {

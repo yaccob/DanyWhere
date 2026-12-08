@@ -4292,6 +4292,32 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * DanyWhere: a DanyWhere server's part in a step.
+ */
+export type ServerPart =
+/**
+ * The server computed the step.
+ */
+"ran" |
+/**
+ * This computer did: there was no session with the server.
+ */
+"unreachable" |
+/**
+ * This computer did: the server took it and didn't get it done.
+ */
+"failed" |
+/**
+ * This computer did: the server is there and doesn't offer the model.
+ */
+"not_offered" |
+/**
+ * This computer did, and the server wasn't asked: the step is this
+ * computer's by what it runs with (a model file of the user's, a
+ * compute device named for it).
+ */
+"not_asked"
+/**
  * What the settings say of the DanyWhere server.
  */
 export type ServerState = { status: ServerStatus; 
@@ -4517,11 +4543,33 @@ name: string }
 /**
  * DanyWhere: a prompt an AI step ran with, as it was then.
  */
-export type StepPrompt = { name: string; 
+export type StepPrompt = { name: string;
 /**
  * Its text, as it went into the request.
  */
 text: string }
+/**
+ * DanyWhere: what a DanyWhere server had to do with a step
+ * ([`VersionStep::server`]).
+ */
+export type StepServer = {
+/**
+ * The server's name as its operator set it, as the app knew it then;
+ * `None` when no session had told it yet. Left out of the column when
+ * `None`.
+ */
+name?: string | null;
+/**
+ * Whether the server computed the step, or why this computer did.
+ */
+part: ServerPart;
+/**
+ * Whether what the step was made from reached the server (a
+ * recording's audio, a request): always when it computed the step, and
+ * also when it got it and this computer computed the step all the
+ * same. Left out of the column when false.
+ */
+sent?: boolean }
 /**
  * Phase of the streaming overlay card, emitted to drive its UI state.
  */
@@ -4776,7 +4824,15 @@ selection?: SelectionUse | null;
  * model, word for word (user, 2026-12-06); `None` before it was
  * recorded. Left out of the column when `None`.
  */
-request?: SentRequest | null }
+request?: SentRequest | null;
+/**
+ * DanyWhere: what a DanyWhere server had to do with the step, kept for
+ * every step made while a server was set: whether it computed the step,
+ * and why this computer did where it didn't. `None` for a step made
+ * without a server set, or before it was recorded. Left out of the
+ * column when `None`, so stacks stored without it read the same.
+ */
+server?: StepServer | null }
 /**
  * What the settings show about window titles on this computer.
  */

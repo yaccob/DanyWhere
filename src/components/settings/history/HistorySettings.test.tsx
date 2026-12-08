@@ -910,3 +910,182 @@ describe("the cloud in a closed row", () => {
     ).toBeTruthy();
   });
 });
+
+// ---- where a dictation was computed -------------------------------------------
+// DanyWhere (user, 2026-12-08: "es gibt nichts, woran ich es erkennen
+// könnte"; decided as 21 (a)): the row of a dictation made while a DanyWhere
+// server was set shows a sign after its time that says where its text was
+// computed, and the time's tooltip says it in words. A dictation made
+// without a server set looks as it did.
+
+const heard = (
+  text: string,
+  server?: NonNullable<VersionStep["server"]>,
+): HistoryVersion => ({
+  text,
+  steps: [step("transcription", { model: "parakeet-ultra", server })],
+});
+
+const computed = (
+  id: number,
+  minute: number,
+  text: string,
+  server?: NonNullable<VersionStep["server"]>,
+) =>
+  entry(id, localSeconds(0, 10, minute), [heard(text, server)], {
+    transcription_model: "parakeet-ultra",
+  });
+
+// The newest entry is open; the four of interest are single lines.
+const NEWEST = computed(22, 40, "Das neueste Diktat.");
+const BY_SERVER = computed(21, 31, "Das hat der Mietrechner geschrieben.", {
+  name: "trooper-frankfurt",
+  part: "ran",
+  sent: true,
+});
+const SERVER_SILENT = computed(20, 24, "Hier antwortete der Server nicht.", {
+  part: "unreachable",
+});
+const NOT_OFFERED = computed(19, 11, "Dieses Modell bietet er nicht an.", {
+  name: "trooper-frankfurt",
+  part: "not_offered",
+});
+const WITHOUT_SERVER = computed(18, 5, "Ein Diktat ohne Server.");
+const COMPUTED = [
+  NEWEST,
+  BY_SERVER,
+  SERVER_SILENT,
+  NOT_OFFERED,
+  WITHOUT_SERVER,
+];
+
+/** The sign of entry `id` that says where its text was computed. */
+const placeSign = (id: number) =>
+  toggleOf(id).querySelector<HTMLElement>("[data-compute-place]");
+
+describe("where a dictation was computed", () => {
+  test("a row says that the server wrote the text", async () => {
+    await showHistory(COMPUTED);
+    const sign = placeSign(21);
+    expect(sign?.getAttribute("data-compute-place")).toBe("server");
+    expect(
+      within(toggleOf(21)).getByRole("img", {
+        name: "Transcribed with parakeet-ultra on the server trooper-frankfurt",
+      }),
+    ).toBe(sign as HTMLElement);
+  });
+
+  test("a row says why this computer wrote it, and marks a server that failed", async () => {
+    await showHistory(COMPUTED);
+    expect(placeSign(20)?.getAttribute("data-compute-place")).toBe(
+      "here_instead",
+    );
+    expect(placeSign(20)?.getAttribute("aria-label")).toBe(
+      "Transcribed with parakeet-ultra on this computer, because the server didn't answer",
+    );
+    expect(placeSign(19)?.getAttribute("data-compute-place")).toBe("here");
+    expect(placeSign(19)?.getAttribute("aria-label")).toBe(
+      "Transcribed with parakeet-ultra on this computer, because the server doesn't offer this model",
+    );
+  });
+
+  test("a dictation made without a server set has no sign", async () => {
+    await showHistory(COMPUTED);
+    expect(placeSign(18)).toBeNull();
+    expect(placeSign(22)).toBeNull();
+    // And its time's tooltip names the model, as before.
+    expect(toggleOf(18).querySelector("time")?.getAttribute("title")).toBe(
+      `${formatDateTime(String(WITHOUT_SERVER.timestamp), "en")}\nTranscribed with parakeet-ultra`,
+    );
+  });
+
+  test("the tooltip of the time says it in words", async () => {
+    await showHistory(COMPUTED);
+    expect(toggleOf(21).querySelector("time")?.getAttribute("title")).toBe(
+      `${formatDateTime(String(BY_SERVER.timestamp), "en")}\nTranscribed with parakeet-ultra on the server trooper-frankfurt`,
+    );
+  });
+
+  test("the sign stays while the entry is open", async () => {
+    await showHistory(COMPUTED);
+    await press(toggleOf(21));
+    expect(isOpen(21)).toBe(true);
+    expect(placeSign(21)?.getAttribute("data-compute-place")).toBe("server");
+  });
+
+  test("the cloud of what left this computer names the server", async () => {
+    await showHistory(COMPUTED);
+    expect(
+      within(toggleOf(21)).getByRole("img", {
+        name: "Left this computer: to the DanyWhere server trooper-frankfurt",
+      }),
+    ).toBeTruthy();
+    // The server that didn't answer got nothing.
+    expect(
+      within(toggleOf(20)).queryByRole("img", {
+        name: /Left this computer/u,
+      }) === null,
+    ).toBe(true);
+  });
+
+  test("the cloud names the server and the provider, each on a line", async () => {
+    // The server wrote the transcription, and Anthropic post-processed it.
+    const both = entry(
+      23,
+      localSeconds(0, 10, 35),
+      [
+        heard("du kannst die mail abschicken", {
+          name: "trooper-frankfurt",
+          part: "ran",
+          sent: true,
+        }),
+        {
+          text: "Du kannst die E-Mail abschicken.",
+          steps: [
+            step("ai", {
+              prompt_name: "Grammar",
+              provider: "anthropic",
+              model: "claude-fable-5-2",
+              prompts: [{ name: "Grammar", text: "Fix the grammar." }],
+              profile: { id: "profile_1795300000001", name: "Arbeit" },
+            }),
+          ],
+        },
+      ],
+      { post_process_requested: true, transcription_model: "parakeet-ultra" },
+    );
+    await showWithProviders([NEWEST, both]);
+    expect(isOpen(23)).toBe(false);
+    const cloud = toggleOf(23).querySelector<HTMLElement>(
+      '[title^="Left this computer"]',
+    );
+    expect(cloud?.getAttribute("title")).toBe(
+      "Left this computer: to the DanyWhere server trooper-frankfurt\nLeft this computer: to Anthropic",
+    );
+    expect(cloud?.getAttribute("aria-label")).toBe(
+      cloud?.getAttribute("title"),
+    );
+  });
+
+  test("nothing shows a key or an id", async () => {
+    await showHistory(COMPUTED);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    await showHistory(COMPUTED);
+    expect(placeSign(21)?.getAttribute("aria-label")).toBe(
+      "Transkribiert mit parakeet-ultra auf dem Server trooper-frankfurt",
+    );
+    expect(placeSign(20)?.getAttribute("aria-label")).toBe(
+      "Transkribiert mit parakeet-ultra auf diesem Computer, weil der Server nicht antwortete",
+    );
+    expect(
+      within(toggleOf(21)).getByRole("img", {
+        name: "Hat diesen Computer verlassen: an den DanyWhere Server trooper-frankfurt",
+      }),
+    ).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
+});

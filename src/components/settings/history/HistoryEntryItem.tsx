@@ -14,9 +14,11 @@ import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
   Check,
   ChevronRight,
+  Cloud,
   CloudUpload,
   Copy,
   FileAudio,
+  Laptop,
   Mic,
   Paperclip,
   Play,
@@ -56,6 +58,7 @@ import { SpokenInstructionLine } from "./SpokenInstructionLine";
 import { MadeWithLine } from "./MadeWithLine";
 // DanyWhere (V2, V7): what of the entry left this computer.
 import { SentLine } from "./SentLine";
+import { computePlace, placed, transcriptStep } from "./computePlace";
 import {
   phraseList,
   providerLabel,
@@ -399,15 +402,30 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
     () => sentSummary(entry, contextUsers),
     [entry, contextUsers],
   );
+  // DanyWhere (user, 2026-12-08): each DanyWhere server that got its
+  // recording has a line of its own, before the one that names the
+  // providers its requests went to.
+  const sentLines = [
+    ...sent.servers.map((server) =>
+      server === null
+        ? t("settings.history.sent.leftToServerUnnamed")
+        : t("settings.history.sent.leftToServer", { server }),
+    ),
+    ...(sent.destinations.length > 0
+      ? [
+          t("settings.history.sent.leftTo", {
+            providers: phraseList(
+              i18n.language,
+              sent.destinations.map((id) => providerLabel(providers, id, t)),
+            ),
+          }),
+        ]
+      : []),
+  ];
   const sentBadge = !sent.leftComputer
     ? null
-    : sent.destinations.length > 0
-      ? t("settings.history.sent.leftTo", {
-          providers: phraseList(
-            i18n.language,
-            sent.destinations.map((id) => providerLabel(providers, id, t)),
-          ),
-        })
+    : sentLines.length > 0
+      ? sentLines.join("\n")
       : t("settings.history.sent.left");
   const sourceHighlights = useMemo(
     () => (sourceLabel ? matchRanges(sourceLabel, windowHighlight) : []),
@@ -583,9 +601,23 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
         ),
       })
     : undefined;
-  const timeTitle = transcribedWith
-    ? `${formattedDate}\n${transcribedWith}`
-    : formattedDate;
+  // DanyWhere (user, 2026-12-08: "es gibt nichts, woran ich es erkennen
+  // könnte"): where that transcription was computed, for an entry made
+  // while a DanyWhere server was set. A sign after the time says it, and
+  // the time's tooltip says it in words; an entry made without a server
+  // set shows neither.
+  const computedWith = transcriptStep(entry)?.step.server ?? null;
+  const place = computePlace(computedWith);
+  const placeLabel =
+    place === null
+      ? null
+      : placed(
+          t,
+          transcribedWith ?? t("settings.history.versions.step.transcription"),
+          computedWith,
+        );
+  const madeLine = placeLabel ?? transcribedWith;
+  const timeTitle = madeLine ? `${formattedDate}\n${madeLine}` : formattedDate;
   const saveKeys = osType === "macos" ? "⌘↩" : "Ctrl+Enter";
 
   let progressText = t("settings.history.transcribing");
@@ -647,6 +679,30 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
           >
             {timeOfDay(entry.timestamp, i18n.language)}
           </time>
+          {/* DanyWhere: where its text was computed (see `place`): a cloud
+              for the server, a laptop for this computer, in the warning
+              colour when the server didn't answer or failed. */}
+          {place !== null && placeLabel !== null && (
+            <span
+              role="img"
+              aria-label={placeLabel}
+              title={placeLabel}
+              data-compute-place={place}
+              className={`flex shrink-0 items-center ${
+                place === "server"
+                  ? "text-moss"
+                  : place === "here_instead"
+                    ? "text-warning"
+                    : "text-ink-3"
+              }`}
+            >
+              {place === "server" ? (
+                <Cloud width={BADGE_ICON} height={BADGE_ICON} />
+              ) : (
+                <Laptop width={BADGE_ICON} height={BADGE_ICON} />
+              )}
+            </span>
+          )}
           <span
             className={`flex shrink-0 items-center gap-1 min-w-0 text-ink-2 ${
               expanded ? "max-w-[60%]" : "w-20"
