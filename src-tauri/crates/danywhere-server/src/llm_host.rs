@@ -36,6 +36,7 @@ use danywhere_llm::{client, flow};
 use log::{info, warn};
 use tokio::runtime::Handle;
 
+use crate::config::Config;
 use crate::job_run::{
     run_blocking, unless_cancelled, without_words, AskedProvider, CANCELLED, LONGEST_JOB,
 };
@@ -235,6 +236,67 @@ impl OwnModel for LlmHost {
             )))),
         }
     }
+}
+
+/// The post-processing models `config` names, each in a helper process of
+/// its own. Nothing is started or loaded yet ([`LlmHost::load`]); `Err`
+/// names what is missing on disk (the helper, a model's file).
+pub fn llm_hosts(
+    config: &Config,
+    runtime: &Handle,
+    load_limit: Duration,
+) -> Result<Vec<Arc<LlmHost>>, String> {
+    llm_hosts_on(config, runtime, load_limit, |id, sharplight_home| {
+        Arc::new(HostLauncher {
+            id: id.to_string(),
+            sharplight_home: sharplight_home.cloned(),
+        })
+    })
+}
+
+/// [`llm_hosts`] with `launcher` giving what starts the helper of a model,
+/// by the model's id and the storage the configuration names: a test hands
+/// in a stand-in.
+pub(crate) fn llm_hosts_on(
+    config: &Config,
+    runtime: &Handle,
+    load_limit: Duration,
+    launcher: impl Fn(&str, Option<&PathBuf>) -> Arc<dyn Launcher>,
+) -> Result<Vec<Arc<LlmHost>>, String> {
+    if config.llm.is_empty() {
+        return Ok(Vec::new());
+    }
+    // The configuration's check asks for it; said again for a
+    // configuration built past it.
+    let Some(helper) = &config.llm_helper else {
+        return Err("an [[llm]] entry needs the helper that holds its model: [llm_helper]".into());
+    };
+    if !helper.program.is_file() {
+        return Err(format!(
+            "the helper program of the post-processing models isn't there: {}",
+            helper.program.display()
+        ));
+    }
+    let mut hosts = Vec::new();
+    for llm in &config.llm {
+        let file = llm.path(&config.models.dir)?;
+        if !file.is_file() {
+            return Err(format!(
+                "the file of the post-processing model {} isn't there: {}",
+                llm.model,
+                file.display()
+            ));
+        }
+        hosts.push(Arc::new(LlmHost::new(
+            llm.model.clone(),
+            helper.program.clone(),
+            file,
+            launcher(&llm.model, helper.sharplight_home.as_ref()),
+            runtime.clone(),
+            load_limit,
+        )));
+    }
+    Ok(hosts)
 }
 
 /// What a line of the helper's output says for the server's log; `None`
@@ -838,5 +900,140 @@ mod tests {
             .map(|entry| entry.file_name().to_string_lossy().into_owned())
             .collect();
         assert_eq!(left.len(), 3, "{left:?}");
+    }
+
+    // ---- the models of a configuration -----------------------------------
+
+    /// A configuration with the helper at `program` and the models in
+    /// `dir`: one model by the catalog's file, one by a file of its own.
+    /// The paths as literal strings: a Windows path's backslashes would be
+    /// escapes in a basic one.
+    fn config(program: &Path, dir: &Path) -> Config {
+        Config::parse(&format!(
+            r#"
+            [helper]
+            program = '/opt/danywhere/danywhere-live-host'
+
+            [llm_helper]
+            program = '{}'
+            sharplight_home = '/var/lib/danywhere-server/sharplight-llm'
+
+            [models]
+            dir = '{}'
+
+            [[speech]]
+            model = "parakeet-ultra"
+
+            [[llm]]
+            model = "gemma-4-12b"
+
+            [[llm]]
+            model = "my-own-model"
+            file = "mine.gguf"
+            "#,
+            program.display(),
+            dir.display()
+        ))
+        .expect("a valid configuration")
+    }
+
+    /// A file that exists, to stand for the helper program.
+    fn some_program() -> PathBuf {
+        std::env::current_exe().expect("this test's own program")
+    }
+
+    /// The file of the app's model `id`, where the app keeps it in `dir`.
+    fn catalog_file(dir: &Path, id: &str) -> PathBuf {
+        let catalog = danywhere_core::local_models::bundled();
+        let entry = catalog.model(id).expect("a model of the app");
+        dir.join("llm").join(&entry.file)
+    }
+
+    #[test]
+    fn the_models_of_a_configuration_are_there_and_nothing_starts() {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .expect("a runtime");
+        let dir = tempfile::tempdir().expect("a folder");
+        std::fs::create_dir(dir.path().join("llm")).expect("a folder");
+        std::fs::write(catalog_file(dir.path(), GEMMA), b"").expect("a file");
+        std::fs::write(dir.path().join("mine.gguf"), b"").expect("a file");
+        let launcher = Arc::new(FakeLauncher::new(Behaviour::LoadsAfter(0)));
+        let asked_for = Mutex::new(Vec::new());
+        let hosts = llm_hosts_on(
+            &config(&some_program(), dir.path()),
+            runtime.handle(),
+            Duration::from_secs(10),
+            |id, home| {
+                lock(&asked_for).push((id.to_string(), home.cloned()));
+                Arc::clone(&launcher) as Arc<dyn Launcher>
+            },
+        )
+        .expect("everything is there");
+        let ids: Vec<&str> = hosts.iter().map(|host| host.id()).collect();
+        assert_eq!(ids, vec![GEMMA, "my-own-model"]);
+        // Each model's helper gets the storage the configuration names.
+        let home = Some(PathBuf::from("/var/lib/danywhere-server/sharplight-llm"));
+        assert_eq!(
+            *lock(&asked_for),
+            vec![
+                (GEMMA.to_string(), home.clone()),
+                ("my-own-model".to_string(), home)
+            ]
+        );
+        assert_eq!(launcher.launches(), 0, "nothing starts before a load");
+        // Loaded, each is the configuration's helper with its own file.
+        for host in &hosts {
+            host.load().expect("the model loads");
+        }
+        let specs = launcher.specs();
+        assert_eq!(specs.len(), 2);
+        assert!(specs.iter().all(|spec| spec.binary == some_program()));
+        assert_eq!(specs[0].model, catalog_file(dir.path(), GEMMA));
+        assert_eq!(specs[1].model, dir.path().join("mine.gguf"));
+    }
+
+    #[test]
+    fn a_server_without_a_post_processing_model_needs_no_helper_for_one() {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .expect("a runtime");
+        let config = Config::parse(
+            "[helper]\nprogram = '/h'\n[models]\ndir = '/m'\n[[speech]]\nmodel = \"parakeet-ultra\"\n",
+        )
+        .expect("a valid configuration");
+        let hosts = llm_hosts(&config, runtime.handle(), Duration::from_secs(10))
+            .expect("nothing is asked for");
+        assert!(hosts.is_empty());
+    }
+
+    #[test]
+    fn what_is_missing_on_disk_of_a_post_processing_model_is_named() {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .expect("a runtime");
+        let hosts = |config: &Config| {
+            llm_hosts(config, runtime.handle(), Duration::from_secs(10)).map(|hosts| hosts.len())
+        };
+        let dir = tempfile::tempdir().expect("a folder");
+        std::fs::create_dir(dir.path().join("llm")).expect("a folder");
+        std::fs::write(catalog_file(dir.path(), GEMMA), b"").expect("a file");
+        // The second model's file isn't there.
+        let failed = hosts(&config(&some_program(), dir.path())).expect_err("a file is missing");
+        assert!(failed.contains("my-own-model"), "{failed}");
+        assert!(failed.contains("mine.gguf"), "{failed}");
+
+        std::fs::write(dir.path().join("mine.gguf"), b"").expect("a file");
+        assert_eq!(hosts(&config(&some_program(), dir.path())), Ok(2));
+        let nowhere = dir.path().join("danywhere-llm-host");
+        let failed = hosts(&config(&nowhere, dir.path())).expect_err("the helper is missing");
+        assert!(failed.contains("danywhere-llm-host"), "{failed}");
+        assert!(failed.contains("helper"), "{failed}");
     }
 }
