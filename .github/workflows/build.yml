@@ -63,8 +63,11 @@ on:
         default: ""
       # The package audits also load the live preview's model in
       # danywhere-live-host out of each package and send it a recording at a
-      # microphone's pace (scripts/ci/live-host-speech-check.py). It downloads
-      # 750 MB and takes a few minutes per package, so only on request.
+      # microphone's pace (scripts/ci/live-host-speech-check.py). With the
+      # same model and recording, the app out of each Windows and Linux
+      # package then recognizes the recording itself, once with each of its
+      # engines (scripts/ci/app-transcribe-check.py). It downloads 750 MB and
+      # takes a few minutes per package, so only on request.
       live-host-speech-check:
         required: false
         type: boolean
@@ -926,6 +929,8 @@ jobs:
           PROFILE="${{ steps.build-profile.outputs.profile }}"
           BUNDLE_DIR="src-tauri/target/${PROFILE}/bundle"
           EXPECTED_COMMIT="$(git rev-parse HEAD)"
+          # The folder of the app's data is named after it.
+          APP_IDENTIFIER="$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | cut -d'"' -f4)"
 
           require_pattern() {
             local listing="$1"
@@ -1031,6 +1036,30 @@ jobs:
               touch "${speech}/failed"
           }
 
+          # On request too (the same input): the app itself recognizes that
+          # recording, without a window, once with transcribe.cpp in its
+          # worker process and once with Sharplight in the helper it finds
+          # among its own resources (scripts/ci/app-transcribe-check.py). The
+          # app must be where its package puts it for that: the program out
+          # of an unpacked deb looks for its resources in /usr/lib/<LIBDIR>,
+          # not beside itself. So the deb is installed for the check and the
+          # AppImage is started as a user starts it. The model goes into the
+          # models folder of the app's data for the runs. A failure is noted
+          # like the helper's.
+          app_transcribe() {
+            local speech="${RUNNER_TEMP}/live-host-speech"
+            DANYWHERE_NO_GTK_LAYER_SHELL=1 \
+              python3 "${GITHUB_WORKSPACE}/scripts/ci/app-transcribe-check.py" \
+              --app "$1" --run-with "xvfb-run -a" \
+              --wav "${speech}/jfk.wav" \
+              --model-file "${speech}/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf" \
+              --models-dir "${XDG_DATA_HOME:-$HOME/.local/share}/${APP_IDENTIFIER}/models" \
+              --expect "$SPEECH_EXPECT" \
+              --label "${SPEECH_PLATFORM}, the app out of the $2" \
+              --report "${GITHUB_WORKSPACE}/live-host-speech-report/${SPEECH_PLATFORM}-$2-app.json" ||
+              touch "${speech}/failed"
+          }
+
           # What each package weighs, for comparing builds.
           package_size() {
             echo "package size: $(basename "$1") $(stat -c %s "$1") bytes"
@@ -1068,6 +1097,20 @@ jobs:
               if [ "$LIVE_HOST" = true ]; then
                 require_pattern "$listing" "usr/lib/${LIBDIR}/danywhere-live-host/danywhere-live-host\$" "danywhere-live-host"
                 live_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-live-host" "deb"
+                # apt installs the package with what it depends on, as a
+                # user's `apt install ./<package>.deb` does, and removes it
+                # again: an installed /usr/lib/<LIBDIR> must not stand in for
+                # what a package audited after this one lacks.
+                if [ "$LIVE_HOST_SPEECH" = true ]; then
+                  package="$(dpkg-deb -f "$deb" Package)"
+                  if sudo env DEBIAN_FRONTEND=noninteractive timeout 600 apt-get install -y "$(realpath "$deb")"; then
+                    app_transcribe "/usr/bin/${BIN}" "deb"
+                    sudo env DEBIAN_FRONTEND=noninteractive timeout 600 apt-get remove -y "$package"
+                  else
+                    echo "ERROR: apt-get could not install ${deb}" >&2
+                    touch "${RUNNER_TEMP}/live-host-speech/failed"
+                  fi
+                fi
               fi
               rm -rf "$root" "$listing"
             done
@@ -1181,6 +1224,13 @@ jobs:
                 fi
                 if [ "$LIVE_HOST" = true ]; then
                   live_host_smoke "$(pwd)/squashfs-root/usr/lib/${LIBDIR}/danywhere-live-host" "AppImage"
+                  # The AppImage itself, started as on a system without
+                  # FUSE: its runtime unpacks it and starts the program with
+                  # the AppImage's environment.
+                  if [ "$LIVE_HOST_SPEECH" = true ]; then
+                    export APPIMAGE_EXTRACT_AND_RUN=1
+                    app_transcribe "$(pwd)/Handy.AppImage" "AppImage"
+                  fi
                 fi
               )
               rm -rf "$workdir"
@@ -1188,7 +1238,7 @@ jobs:
           fi
 
           if [ -e "${RUNNER_TEMP}/live-host-speech/failed" ]; then
-            echo "ERROR: danywhere-live-host's speech check failed for at least one package (see above)" >&2
+            echo "ERROR: the speech check of danywhere-live-host or of the app failed for at least one package (see above)" >&2
             exit 1
           fi
 
@@ -1467,6 +1517,33 @@ jobs:
             }
           }
 
+          # On request too (the same input): the app out of the installed
+          # package recognizes that recording itself, without a window, once
+          # with transcribe.cpp in its worker process and once with Sharplight
+          # in the helper it finds in its own folder
+          # (scripts/ci/app-transcribe-check.py); the same check as in the
+          # Linux audit. The model goes into the app's models folder for the
+          # runs: Data\models beside a portable installation
+          # (src-tauri/src/portable.rs), else models in the folder of the
+          # app's data, which is named after the app's identifier.
+          $appIdentifier = (Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json).identifier
+          function Test-AppTranscribe {
+            param([string]$Exe, [string]$Label)
+            $speech = Join-Path $env:RUNNER_TEMP "live-host-speech"
+            $name = ($Label -replace '[^A-Za-z0-9]+', '-').Trim('-')
+            $exeDir = Split-Path -Parent $Exe
+            if (Test-Path (Join-Path $exeDir "portable")) {
+              $modelsDir = Join-Path $exeDir "Data\models"
+            } else {
+              $modelsDir = Join-Path $env:APPDATA "$appIdentifier\models"
+            }
+            python scripts/ci/app-transcribe-check.py --app $Exe --wav (Join-Path $speech "jfk.wav") --model-file (Join-Path $speech "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf") --models-dir $modelsDir --expect $env:SPEECH_EXPECT --label "$($env:SPEECH_PLATFORM), the app out of the $Label package" --report (Join-Path $env:GITHUB_WORKSPACE "live-host-speech-report\$($env:SPEECH_PLATFORM)-$name-app.json")
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "ERROR: $Label $($env:BIN).exe's transcription check ended with $LASTEXITCODE"
+              $script:speechFailed = $true
+            }
+          }
+
           # Both installer types must contain every staged DLL and launch.
           function Assert-PackageContents {
             param([string]$Root, [string]$Label)
@@ -1533,6 +1610,7 @@ jobs:
               Test-LiveHostInfo -Exe $liveHost.FullName -Label $Label
               if ($env:LIVE_HOST_SPEECH -eq "true") {
                 Test-LiveHostSpeech -Exe $liveHost.FullName -Label $Label
+                Test-AppTranscribe -Exe $handy.FullName -Label $Label
               }
             }
           }
@@ -1579,7 +1657,7 @@ jobs:
           }
 
           if ($script:speechFailed) {
-            throw "danywhere-live-host's speech check failed for at least one package (see above)"
+            throw "The speech check of danywhere-live-host or of the app failed for at least one package (see above)"
           }
 
       # The speech check's reports: a few kilobytes of JSON per package, never
