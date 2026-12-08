@@ -1266,9 +1266,16 @@ jobs:
           SPEECH_PLATFORM: ${{ inputs.platform }}
           SPEECH_EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           PYTHONUTF8: "1"
+          # The script below takes every value of the workflow from here and
+          # holds no expression of its own: a script with one is an expression
+          # as a whole, which GitHub limits to 21000 characters ("Exceeded max
+          # expression length 21000"), and this script is longer than that
+          # leaves room for.
+          BUILD_PROFILE: ${{ steps.build-profile.outputs.profile }}
+          TARGET: ${{ inputs.target }}
         run: |
-          $profile = "${{ steps.build-profile.outputs.profile }}"
-          $target = "${{ inputs.target }}"
+          $profile = $env:BUILD_PROFILE
+          $target = $env:TARGET
           $base = "src-tauri/target"
           # Every package names the commit it was built from (build_info.rs).
           $expectedCommit = (git rev-parse HEAD).Trim()
@@ -1286,7 +1293,7 @@ jobs:
 
           # x64 also ships dynamic transcribe/ggml DLLs; ARM64 is otherwise static.
           $requiredStaged = @("msvcp140.dll", "vcruntime140.dll")
-          if ("${{ inputs.target }}" -notlike "aarch64*") {
+          if ($target -notlike "aarch64*") {
             $requiredStaged += @("vcomp140.dll")
             if (-not ($stagedDlls | Where-Object { $_.Name -like "*transcribe*" })) {
               throw "Staging is missing transcribe runtime DLLs"
@@ -1564,10 +1571,10 @@ jobs:
             if ($LASTEXITCODE -ne 0) {
               throw "$Label $exe --list-devices failed"
             }
-            if ("${{ inputs.target }}" -like "aarch64*" -and $deviceOutput -match "kind=(vulkan|cuda|metal|gpu)") {
+            if ($target -like "aarch64*" -and $deviceOutput -match "kind=(vulkan|cuda|metal|gpu)") {
               throw "$Label Windows ARM64 package unexpectedly exposed a GPU compute device"
             }
-            if ("${{ inputs.target }}" -like "aarch64*" -and $deviceOutput -notmatch "kind=cpu") {
+            if ($target -like "aarch64*" -and $deviceOutput -notmatch "kind=cpu") {
               throw "$Label Windows ARM64 package did not expose its required CPU compute device"
             }
 

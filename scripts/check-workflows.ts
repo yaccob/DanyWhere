@@ -35,6 +35,15 @@
 // step that uploads to a release sets `includeUpdaterJson: false`, and no
 // `run:` or github-script names the file.
 //
+// And one is about a limit of GitHub's that no linter knows: a value with a
+// `${{ … }}` in it is one expression as a whole, and an expression may have
+// at most 21000 characters. A long script with a single `${{ inputs.target }}`
+// in it is over that, and GitHub then takes none of the file: every push of
+// the branch leaves a failed run without a job ("Exceeded max expression
+// length 21000"), and every workflow that calls the file fails with it. A
+// script that gets its values through `env:` holds no expression and has no
+// such limit.
+//
 // The check guards `main` against a slip. It is no defence against a pull
 // request that edits the workflows or this file: for pull requests from
 // forks GitHub itself withholds the secrets and gives a read-only token, and
@@ -131,6 +140,55 @@ function expressions(text: string): string[] {
   return [...text.matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((m) => m[1].trim());
 }
 
+/** The most characters GitHub takes for one expression. */
+export const MAX_EXPRESSION_LENGTH = 21000;
+
+/** The length of the expression GitHub makes of a value, or null for a value
+ * without a `${{ … }}`, which is none. A value that is one `${{ … }}` and
+ * nothing else is that expression. Any other becomes
+ * `format('<text>', <expressions>)`: `{0}`, `{1}`, … stand where the
+ * expressions stood, and every quote and every brace of the text is doubled.
+ * That is how the runner's template reader builds it (actions/runner,
+ * `TemplateReader.ParseScalar`); GitHub documents only the limit's message. */
+export function expressionLength(text: string): number | null {
+  const found = expressions(text);
+  if (found.length === 0) return null;
+  const literals = text.split(/\$\{\{[\s\S]*?\}\}/);
+  if (found.length === 1 && literals.every((part) => part.trim() === "")) {
+    return found[0].length;
+  }
+  const format = literals
+    .map((part) => part.replace(/['{}]/g, (character) => character.repeat(2)))
+    .reduce((whole, part, index) => `${whole}{${index - 1}}${part}`);
+  const args = found.map((expression) => `, ${expression}`).join("");
+  return `format('${format}'${args})`.length;
+}
+
+/** Every string below `value` with where it stands, as
+ * `jobs.build.steps["Audit"].run`: an entry of a list that has a `name`, as
+ * a step has, goes by it. */
+function placedStrings(
+  value: Json | undefined,
+  place: string,
+): [string, string][] {
+  if (typeof value === "string") return [[place, value]];
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) => {
+      const name =
+        isMap(item) && typeof item["name"] === "string"
+          ? JSON.stringify(item["name"])
+          : String(index);
+      return placedStrings(item, `${place}[${name}]`);
+    });
+  }
+  if (isMap(value)) {
+    return Object.entries(value).flatMap(([key, item]) =>
+      placedStrings(item, place ? `${place}.${key}` : key),
+    );
+  }
+  return [];
+}
+
 /** What breaks the rules at the top of this file, one line each. */
 export function findViolations(files: WorkflowFile[]): string[] {
   const violations: string[] = [];
@@ -148,6 +206,15 @@ export function findViolations(files: WorkflowFile[]): string[] {
     if (!isMap(doc)) {
       say("is not a workflow");
       continue;
+    }
+
+    for (const [place, text] of placedStrings(doc, "")) {
+      const length = expressionLength(text);
+      if (length !== null && length > MAX_EXPRESSION_LENGTH) {
+        say(
+          `\`${place}\` is one expression of ${length} characters for GitHub, which takes at most ${MAX_EXPRESSION_LENGTH} (a quote or a brace counts twice); hand a script its values through \`env:\`, so that it holds no \`\${{ }}\``,
+        );
+      }
     }
 
     const events = triggers(doc);
