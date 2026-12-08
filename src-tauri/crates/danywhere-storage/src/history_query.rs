@@ -75,6 +75,11 @@ pub fn search_entries(
         values.push(same.app_id.clone().into());
         values.push(same.title.clone().into());
     }
+    // DanyWhere: and so is the "same app" one.
+    if let Some(app_id) = search.same_app() {
+        conditions.push("window_app_id = ?");
+        values.push(app_id.to_string().into());
+    }
     // DanyWhere (V5): so is History's filter ★.
     if search.saved_only() {
         conditions.push("saved = 1");
@@ -115,8 +120,9 @@ pub fn entry_matches(conn: &Connection, id: i64, search: &Search) -> Result<bool
 /// One page of History's entries that match `query`, newest first, older
 /// than the entry `cursor` (`None`: from the newest), at most `limit` (1 to
 /// 100). Reads the database: run it off the async threads. Errors:
-/// `invalid_text_pattern` / `invalid_window_pattern` when that field's
-/// regular expression doesn't compile, or the database's message.
+/// `invalid_text_pattern`, `invalid_window_pattern`, `invalid_app_pattern` or
+/// `invalid_title_pattern` when that field's regular expression doesn't
+/// compile, or the database's message.
 pub fn search_page(
     history: &HistoryManager,
     query: &HistorySearchQuery,
@@ -279,6 +285,78 @@ mod tests {
         let page = search_entries(&conn, &compiled(&q), None, 30).expect("search");
         let ids: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
         assert_eq!(ids, vec![b, a]);
+    }
+
+    // DanyWhere: the "same app" filter, which the database applies as it
+    // applies the "same window" one.
+    #[test]
+    fn a_search_stays_in_the_same_app() {
+        let conn = database();
+        let a = insert(
+            &conn,
+            "build one",
+            Some(("com.apple.Safari", "Safari", "CI")),
+        );
+        let b = insert(
+            &conn,
+            "build two",
+            Some(("com.apple.Safari", "Safari", "Mail")),
+        );
+        insert(&conn, "build three", Some(("com.apple.mail", "Mail", "CI")));
+        insert(&conn, "build four", None);
+        // A window without a title of its own.
+        let untitled = insert(&conn, "build five", None);
+        conn.execute(
+            "UPDATE transcription_history SET window_app_id = 'com.apple.Safari',
+                 window_app_name = 'Safari' WHERE id = ?1",
+            params![untitled],
+        )
+        .expect("set the app alone");
+        insert(&conn, "nothing", Some(("com.apple.Safari", "Safari", "CI")));
+
+        let same = HistorySearchQuery {
+            text: "build".to_string(),
+            ..same_app_query("com.apple.Safari")
+        };
+        let search = compiled(&same);
+        let page = search_entries(&conn, &search, None, 30).expect("search");
+        let ids: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
+        assert_eq!(ids, vec![untitled, b, a]);
+        for id in [a, b, untitled] {
+            assert!(entry_matches(&conn, id, &search).expect("check"));
+        }
+    }
+
+    #[test]
+    fn a_search_by_app_and_title_reads_the_whole_history() {
+        let conn = database();
+        let ci = insert(
+            &conn,
+            "one",
+            Some(("com.apple.Safari", "Safari", "CI – runs")),
+        );
+        insert(&conn, "two", Some(("com.apple.Safari", "Safari", "Mail")));
+        insert(
+            &conn,
+            "three",
+            Some(("com.apple.mail", "Mail", "CI – runs")),
+        );
+        let file = insert_file(&conn, "four", "CI notes.m4a");
+
+        let ids = |query: HistorySearchQuery| -> Vec<i64> {
+            let page = search_entries(&conn, &compiled(&query), None, 30).expect("search");
+            page.entries.iter().map(|e| e.id).collect()
+        };
+        let both = HistorySearchQuery {
+            title: "ci".to_string(),
+            ..app_query("safari")
+        };
+        assert_eq!(ids(both), vec![ci]);
+        // The title alone also finds a transcribed file by its name; the app
+        // alone never does.
+        assert_eq!(ids(title_query("ci")).first(), Some(&file));
+        assert_eq!(ids(title_query("ci")).len(), 3);
+        assert_eq!(ids(app_query("safari")).len(), 2);
     }
 
     fn set(conn: &Connection, id: i64, column: &str, value: &str) {
