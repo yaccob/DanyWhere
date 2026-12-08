@@ -915,7 +915,6 @@
           "keepText": "Indsæt teksten, som den blev dikteret",
           "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
         },
-        "noServer": "Der er ikke angivet nogen DanyWhere-server.",
         "noSession": "Der er ingen session med serveren lige nu.",
         "offersModels": "Serveren efterbehandler med: {{models}}.",
         "offersForwards": "Serveren sender videre til: {{providers}}.",

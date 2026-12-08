@@ -915,7 +915,6 @@
           "keepText": "להוסיף את הטקסט כפי שהוכתב",
           "profileProvider": "להשתמש בספק המוגדר בפרופיל, עם אזהרה"
         },
-        "noServer": "לא מוגדר שרת DanyWhere.",
         "noSession": "כרגע אין סשן עם השרת.",
         "offersModels": "השרת מבצע עיבוד משלים באמצעות: {{models}}.",
         "offersForwards": "השרת מעביר הלאה אל: {{providers}}.",

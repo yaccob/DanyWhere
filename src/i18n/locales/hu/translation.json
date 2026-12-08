@@ -915,7 +915,6 @@
           "keepText": "A szöveg beillesztése a diktált formában",
           "profileProvider": "A profilban beállított szolgáltató használata, figyelmeztetéssel"
         },
-        "noServer": "Nincs beállítva DanyWhere szerver.",
         "noSession": "Jelenleg nincs munkamenet a szerverrel.",
         "offersModels": "A szerver ezekkel végez utófeldolgozást: {{models}}.",
         "offersForwards": "A szerver ezekhez továbbít: {{providers}}.",

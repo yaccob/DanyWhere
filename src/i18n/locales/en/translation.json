@@ -915,7 +915,6 @@
           "keepText": "Insert the text as dictated",
           "profileProvider": "Use the provider set in the profile, with a warning"
         },
-        "noServer": "No DanyWhere server is set.",
         "noSession": "No session with the server right now.",
         "offersModels": "The server post-processes with: {{models}}.",
         "offersForwards": "The server hands on to: {{providers}}.",

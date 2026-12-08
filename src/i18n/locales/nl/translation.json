@@ -915,7 +915,6 @@
           "keepText": "Tekst invoegen zoals die is gedicteerd",
           "profileProvider": "De in het profiel ingestelde provider gebruiken, met een waarschuwing"
         },
-        "noServer": "Er is geen DanyWhere-server ingesteld.",
         "noSession": "Er is nu geen sessie met de server.",
         "offersModels": "De server naverwerkt met: {{models}}.",
         "offersForwards": "De server geeft door aan: {{providers}}.",

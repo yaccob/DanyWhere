@@ -6,13 +6,24 @@
 // everyone, with a switch that turns the server off without deleting them,
 // where the link stands, what the server offers, and for every speech model
 // the settings chose who transcribes with it now. The link comes and goes by
-// itself, so the page asks again and again while it shows.
+// itself, so the page asks again and again while it shows. Between what the
+// server offers and the speech models stands the group "Post-Processing on
+// the Server" (a row of the Debug page until 2026-12-08), which the page
+// hands what the backend said: the page's question is the only one.
 import { describe, expect, test } from "bun:test";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type {
   HistoryEntry,
+  ServerFallback,
   ServerModel,
   ServerModelPlace,
+  ServerPostProcessing,
   ServerState,
   ServerStatus,
   VersionStep,
@@ -90,6 +101,11 @@ const UNENCRYPTED =
 const OFFERS = "What It Offers";
 const MODELS = "Your Speech Models";
 
+// The group between those two, and its two choices.
+const POST_PROCESSING = "Post-Processing on the Server";
+const WHO = "Post-processed by";
+const FALLBACK = "If the server doesn't post-process";
+
 const state = (
   status: ServerStatus,
   session: Partial<ServerState> = {},
@@ -99,7 +115,8 @@ const state = (
   version: null,
   live_models: [],
   text_models: [],
-  // What the server post-processes with is the Debug page's row.
+  // What the server post-processes with is the page's group
+  // "Post-Processing on the Server".
   post_process_models: [],
   post_process_forwards: [],
   ...session,
@@ -180,6 +197,8 @@ type App = {
   server_address?: string;
   server_access_key?: string;
   server_enabled?: boolean;
+  server_post_processing?: ServerPostProcessing;
+  server_post_processing_fallback?: ServerFallback;
 };
 
 /** The page, with the application's settings `app`. Unless a test says how
@@ -776,7 +795,7 @@ describe("the page Server in the settings window", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("the Debug page has no row for the server any more", async () => {
+  test("the Debug page has no row for the server any more, nor one for its post-processing", async () => {
     await backend(state("off"));
     // What the page's other rows ask the backend for.
     mockCommand("getAvailableAccelerators", async () => ({
@@ -796,10 +815,380 @@ describe("the page Server in the settings window", () => {
     expect(page).not.toContain(TITLE);
     expect(screen.queryByLabelText("Address")).toBeNull();
     expect(screen.queryByLabelText("Access Key")).toBeNull();
-    // What still asks for the server's state there is the row of the
-    // post-processing on the server; nothing asks who transcribes.
-    expect(page).toContain("Post-Processing on the Server");
+    // The post-processing on the server went to the page Server too.
+    expect(page).not.toContain(POST_PROCESSING);
+    expect(screen.queryByRole("group", { name: WHO })).toBeNull();
+    expect(screen.queryByRole("group", { name: FALLBACK })).toBeNull();
+    // So nothing there asks where the link stands, nor who transcribes.
+    expect(asked()).toBe(0);
     expect(askedModels()).toBe(0);
+  });
+});
+
+// DanyWhere: the group "Post-Processing on the Server" (the settings
+// `server_post_processing` and `server_post_processing_fallback`), a row of
+// the Debug page until 2026-12-08. The user's decisions: a group of its own
+// after "What It Offers" and before "Your Speech Models" ("72: a"); without
+// a server in use it stays, its two choices locked, what is stored readable,
+// and without its sentence "No DanyWhere server is set." ("73: a"). What the
+// group itself says and sends: ../ServerPostProcessing.test.tsx.
+describe("Post-Processing on the Server, on the page Server", () => {
+  const NO_SERVER = "No DanyWhere server is set.";
+  const HERE = "The provider set in the profile, from this computer";
+  const FORWARD = "The provider set in the profile, through the server";
+  const KEEP_TEXT = "Insert the text as dictated";
+  const PROFILE_PROVIDER =
+    "Use the provider set in the profile, with a warning";
+  // The server names its post-processing models by ids; the app has a name
+  // for those it could run itself.
+  const GEMMA = "gemma-4-12b";
+  const GEMMA_NAME = "Gemma 4 12B";
+  const GEMMA_ON_SERVER = `${GEMMA_NAME} on the server`;
+  const offersModels = (models: string) =>
+    `The server post-processes with: ${models}.`;
+  const OFFERS_NO_POST_PROCESSING = "The server offers no post-processing.";
+  const NO_SESSION = "No session with the server right now.";
+  const MODEL_NOTE =
+    "The dictation goes to the server; no other provider gets it.";
+
+  /** A session with a server that also post-processes with `models`. */
+  const postProcessing = (models: string[]): ServerState => ({
+    ...connected([PREVIEW_MODEL], [ULTRA]),
+    post_process_models: models,
+  });
+
+  /** The page's groups from top to bottom, by their titles. */
+  const groups = () =>
+    screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent?.trim());
+
+  /** One of the group's two choices, by its label. */
+  const choice = (label: string) => screen.getByRole("group", { name: label });
+  /** A choice's button, which shows what is chosen. */
+  const picked = (label: string) =>
+    within(choice(label))
+      .getAllByRole("button")
+      .find((button) =>
+        button.hasAttribute("aria-expanded"),
+      ) as HTMLButtonElement;
+  /** The entries of a choice's open list; none while it is closed. */
+  const entries = (label: string) =>
+    within(choice(label))
+      .getAllByRole("button")
+      .filter((button) => !button.hasAttribute("aria-expanded"));
+  /** Opens the choice `label` and takes the entry `name`. */
+  const choose = async (label: string, name: string) => {
+    await press(picked(label));
+    const found = entries(label).find(
+      (button) => button.textContent?.trim() === name,
+    );
+    if (!found) throw new Error(`“${label}” has no entry “${name}”`);
+    await press(found);
+  };
+  /** What the group says right above its two choices; null while it says
+   * nothing. */
+  const groupLine = () =>
+    choice(WHO).parentElement?.previousElementSibling?.textContent ?? null;
+
+  const whoWrites = () =>
+    callsOf("changeServerPostProcessingSetting").map(([value]) => value);
+  const fallbackWrites = () =>
+    callsOf("changeServerPostProcessingFallbackSetting").map(
+      ([value]) => value,
+    );
+
+  /** History is empty: the page has no group "Last Dictation". */
+  const noDictation = () =>
+    mockCommand("getHistoryEntries", async () =>
+      ok({ entries: [], has_more: false }),
+    );
+
+  test("is a group of its own, after what the server offers and before the speech models", async () => {
+    noDictation();
+    await backend(postProcessing([GEMMA]), {
+      models: [chosen(appId(ULTRA), "server")],
+    });
+    await renderServer(SET);
+    expect(groups()).toEqual([TITLE, OFFERS, POST_PROCESSING, MODELS]);
+    // The page hands it what the backend said of the server.
+    expect(groupLine()).toBe(offersModels(GEMMA_NAME));
+    expect(picked(WHO).textContent).toContain(HERE);
+    expect(picked(WHO).disabled).toBe(false);
+    await press(picked(WHO));
+    expect(entries(WHO).map((button) => button.textContent?.trim())).toEqual([
+      HERE,
+      GEMMA_ON_SERVER,
+    ]);
+    // No id shows, only the model's name.
+    expect(visibleText()).not.toContain(GEMMA);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("stands there whether a session is open or not, and whether a server is set or not", async () => {
+    noDictation();
+    // No session: nothing of an offer above it.
+    await backend(state("unreachable"), {
+      models: [chosen(appId(ULTRA), "no_session")],
+    });
+    const unreachable = await renderServer(SET);
+    expect(groups()).toEqual([TITLE, POST_PROCESSING, MODELS]);
+    expect(groupLine()).toBe(NO_SESSION);
+    unreachable.unmount();
+
+    // Switched off: no offer and no models, and the group still.
+    await backend(state("off"));
+    const off = await renderServer({ ...SET, server_enabled: false });
+    expect(groups()).toEqual([TITLE, POST_PROCESSING]);
+    off.unmount();
+
+    // No server set at all.
+    await backend(state("off"));
+    await renderServer();
+    expect(groups()).toEqual([TITLE, POST_PROCESSING]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the page asks where the link stands once for itself and the group", async () => {
+    noDictation();
+    await backend(postProcessing([GEMMA]));
+    await renderServer({
+      ...SET,
+      server_post_processing: { kind: "model", id: GEMMA },
+    });
+    expect(groupLine()).toBe(`${offersModels(GEMMA_NAME)} ${MODEL_NOTE}`);
+    // One question, and the page's: the group has none of its own.
+    expect(asked()).toBe(1);
+    expect(askedModels()).toBe(1);
+  });
+
+  test("the group follows the page's question as the link comes and goes, and asks none of its own", async () => {
+    noDictation();
+    const app = await backend(state("connecting"));
+    const { unmount } = await renderServer(
+      { ...SET, server_post_processing: { kind: "model", id: GEMMA } },
+      { recheckMs: 20 },
+    );
+    expect(groupLine()).toBe(`${NO_SESSION} ${MODEL_NOTE}`);
+    expect(picked(WHO).textContent).toContain(
+      `${GEMMA_ON_SERVER} (not offered right now)`,
+    );
+
+    app.says(postProcessing([GEMMA]));
+    await waitFor(() =>
+      expect(groupLine()).toBe(`${offersModels(GEMMA_NAME)} ${MODEL_NOTE}`),
+    );
+    expect(picked(WHO).textContent).not.toContain("not offered");
+
+    app.says(postProcessing([]));
+    await waitFor(() =>
+      expect(groupLine()).toBe(`${OFFERS_NO_POST_PROCESSING} ${MODEL_NOTE}`),
+    );
+    // Every question for the link came with the page's question for the
+    // models: none was the group's own.
+    expect(asked()).toBe(askedModels());
+
+    // Gone from the screen: nothing left to ask for.
+    unmount();
+    const gone = asked();
+    await aWhile();
+    expect(asked()).toBe(gone);
+  });
+
+  test("after a choice is stored the page asks at once what holds now, and the group says it", async () => {
+    noDictation();
+    const app = await backend(postProcessing([GEMMA]));
+    // By the time the choice is stored, the server offers the model no more.
+    mockCommand("changeServerPostProcessingSetting", async () => {
+      app.says(postProcessing([]));
+      return ok(null);
+    });
+    mockCommand("changeServerPostProcessingFallbackSetting", async () => {
+      app.says(state("unreachable"));
+      return ok(null);
+    });
+    await renderServer(SET);
+    expect(groupLine()).toBe(offersModels(GEMMA_NAME));
+    const before = asked();
+    const beforeModels = askedModels();
+
+    await choose(WHO, GEMMA_ON_SERVER);
+    expect(whoWrites()).toEqual([{ kind: "model", id: GEMMA }]);
+    // One more question, the page's, without waiting for its two seconds.
+    expect(asked()).toBe(before + 1);
+    expect(askedModels()).toBe(beforeModels + 1);
+    expect(groupLine()).toBe(`${OFFERS_NO_POST_PROCESSING} ${MODEL_NOTE}`);
+    expect(picked(WHO).textContent).toContain(
+      `${GEMMA_ON_SERVER} (not offered right now)`,
+    );
+
+    await choose(FALLBACK, PROFILE_PROVIDER);
+    expect(fallbackWrites()).toEqual(["profile_provider"]);
+    expect(asked()).toBe(before + 2);
+    expect(askedModels()).toBe(beforeModels + 2);
+    // The page says it too, right above.
+    expect(stateText()).toBe(UNREACHABLE);
+    expect(groupLine()).toBe(NO_SESSION);
+    // The application's settings: no profile gets a value of its own.
+    expect(callsOf("setProfileValue")).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("with the switch off it stays, both choices locked, what is stored readable, and without its sentence", async () => {
+    noDictation();
+    await backend(state("off"));
+    await renderServer({
+      ...SET,
+      server_enabled: false,
+      server_post_processing: { kind: "model", id: GEMMA },
+      server_post_processing_fallback: "profile_provider",
+    });
+    expect(groups()).toEqual([TITLE, POST_PROCESSING]);
+    expect(picked(WHO).disabled).toBe(true);
+    expect(picked(WHO).textContent).toContain(GEMMA_ON_SERVER);
+    expect(picked(WHO).textContent).not.toContain("not offered");
+    expect(picked(FALLBACK).disabled).toBe(true);
+    expect(picked(FALLBACK).textContent).toContain(PROFILE_PROVIDER);
+    // A locked choice doesn't open.
+    await press(picked(WHO));
+    expect(entries(WHO)).toEqual([]);
+    await press(picked(FALLBACK));
+    expect(entries(FALLBACK)).toEqual([]);
+    // The page says where the link stands right above; the group has no
+    // sentence of its own, and "no server is set" would be wrong here.
+    expect(stateText()).toBe(OFF);
+    expect(groupLine()).toBeNull();
+    expect(visibleText()).not.toContain(NO_SERVER);
+    expect(visibleText()).not.toContain(GEMMA);
+    expect(whoWrites()).toEqual([]);
+    expect(fallbackWrites()).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without an address likewise, whatever the switch says", async () => {
+    noDictation();
+    await backend(state("off"));
+    const on = await renderServer({
+      server_post_processing: { kind: "forward" },
+    });
+    expect(theSwitch().checked).toBe(true);
+    expect(picked(WHO).disabled).toBe(true);
+    expect(picked(WHO).textContent).toContain(FORWARD);
+    expect(picked(WHO).textContent).not.toContain("not offered");
+    expect(picked(FALLBACK).disabled).toBe(true);
+    expect(picked(FALLBACK).textContent).toContain(KEEP_TEXT);
+    expect(stateLine()).toBeNull();
+    expect(groupLine()).toBeNull();
+    expect(visibleText()).not.toContain(NO_SERVER);
+    expect(rawTextIn()).toEqual([]);
+    on.unmount();
+
+    // As it comes: nothing stored, and what holds is readable.
+    await backend(state("off"));
+    await renderServer({ server_enabled: false });
+    expect(picked(WHO).disabled).toBe(true);
+    expect(picked(WHO).textContent).toContain(HERE);
+    expect(picked(FALLBACK).disabled).toBe(true);
+    expect(picked(FALLBACK).textContent).toContain(KEEP_TEXT);
+    expect(visibleText()).not.toContain(NO_SERVER);
+  });
+
+  test("switching the server off locks the choices at once, and on again opens them", async () => {
+    noDictation();
+    const app = await backend(postProcessing([GEMMA]));
+    mockCommand("changeServerEnabledSetting", async (enabled) => {
+      app.says(enabled ? postProcessing([GEMMA]) : state("off"));
+      return ok(null);
+    });
+    await renderServer({
+      ...SET,
+      server_post_processing: { kind: "model", id: GEMMA },
+    });
+    expect(picked(WHO).disabled).toBe(false);
+    expect(picked(FALLBACK).disabled).toBe(false);
+    expect(groupLine()).toBe(`${offersModels(GEMMA_NAME)} ${MODEL_NOTE}`);
+
+    await press(theSwitch());
+    expect(switchWrites()).toEqual([false]);
+    expect(picked(WHO).disabled).toBe(true);
+    expect(picked(FALLBACK).disabled).toBe(true);
+    expect(picked(WHO).textContent).toContain(GEMMA_ON_SERVER);
+    expect(groupLine()).toBeNull();
+    expect(visibleText()).not.toContain(NO_SERVER);
+    // Locking stores nothing: what was chosen waits for the next time.
+    expect(whoWrites()).toEqual([]);
+    expect(fallbackWrites()).toEqual([]);
+
+    await press(theSwitch());
+    expect(switchWrites()).toEqual([false, true]);
+    expect(picked(WHO).disabled).toBe(false);
+    expect(picked(FALLBACK).disabled).toBe(false);
+    expect(groupLine()).toBe(`${offersModels(GEMMA_NAME)} ${MODEL_NOTE}`);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("emptying the address locks them too", async () => {
+    noDictation();
+    const app = await backend(postProcessing([GEMMA]));
+    mockCommand("changeServerAddressSetting", async () => {
+      app.says(state("off"));
+      return ok(null);
+    });
+    await renderServer(SET);
+    expect(picked(WHO).disabled).toBe(false);
+
+    await type(addressField(), "  ");
+    // Typed, not stored yet: the server is still in use.
+    expect(picked(WHO).disabled).toBe(false);
+    await leave(addressField());
+    expect(addressWrites()).toEqual([""]);
+    expect(picked(WHO).disabled).toBe(true);
+    expect(picked(FALLBACK).disabled).toBe(true);
+    expect(groupLine()).toBeNull();
+    expect(visibleText()).not.toContain(NO_SERVER);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    noDictation();
+    await backend(postProcessing([GEMMA]), {
+      models: [chosen(appId(ULTRA), "server")],
+    });
+    const { unmount } = await renderServer(SET);
+    expect(groups()).toEqual([
+      "DanyWhere Server",
+      "Was er anbietet",
+      "Nachbearbeitung auf dem Server",
+      "Deine Sprachmodelle",
+    ]);
+    expect(rawTextIn()).toEqual([]);
+    unmount();
+
+    await backend(state("off"));
+    await renderServer({
+      ...SET,
+      server_enabled: false,
+      server_post_processing: { kind: "model", id: GEMMA },
+    });
+    expect(groups()).toEqual([
+      "DanyWhere Server",
+      "Nachbearbeitung auf dem Server",
+    ]);
+    const who = within(
+      screen.getByRole("group", { name: "Nachbearbeitet von" }),
+    )
+      .getAllByRole("button")
+      .find((button) =>
+        button.hasAttribute("aria-expanded"),
+      ) as HTMLButtonElement;
+    expect(who.disabled).toBe(true);
+    expect(who.textContent).toContain(`${GEMMA_NAME} auf dem Server`);
+    expect(who.textContent).not.toContain("gerade nicht im Angebot");
+    expect(stateText()).toBe("Aus. Dieser Computer transkribiert.");
+    expect(visibleText()).not.toContain(
+      "Es ist kein DanyWhere Server eingetragen.",
+    );
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

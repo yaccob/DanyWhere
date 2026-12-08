@@ -915,7 +915,6 @@
           "keepText": "按聽寫原樣插入文字",
           "profileProvider": "改用設定檔中設定的供應商，並顯示警告"
         },
-        "noServer": "尚未設定 DanyWhere 伺服器。",
         "noSession": "目前沒有與伺服器的工作階段。",
         "offersModels": "伺服器用以下模型後處理：{{models}}。",
         "offersForwards": "伺服器可轉交給：{{providers}}。",

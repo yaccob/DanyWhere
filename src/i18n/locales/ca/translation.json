@@ -915,7 +915,6 @@
           "keepText": "Inserir el text tal com s'ha dictat",
           "profileProvider": "Fer servir el proveïdor configurat al perfil, amb un avís"
         },
-        "noServer": "No hi ha cap servidor DanyWhere configurat.",
         "noSession": "Ara mateix no hi ha cap sessió amb el servidor.",
         "offersModels": "El servidor postprocessa amb: {{models}}.",
         "offersForwards": "El servidor reenvia a: {{providers}}.",

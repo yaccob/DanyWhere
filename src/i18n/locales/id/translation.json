@@ -915,7 +915,6 @@
           "keepText": "Sisipkan teks seperti yang didiktekan",
           "profileProvider": "Gunakan penyedia yang diatur di profil, disertai peringatan"
         },
-        "noServer": "Tidak ada server DanyWhere yang diatur.",
         "noSession": "Saat ini tidak ada sesi dengan server.",
         "offersModels": "Server melakukan pascaproses dengan: {{models}}.",
         "offersForwards": "Server meneruskan ke: {{providers}}.",
