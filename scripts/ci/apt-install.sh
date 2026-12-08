@@ -23,12 +23,14 @@
 # When the second attempt fails too, the step fails and says which of the two it was: after a time limit a job started
 # again usually gets another runner and with it another mirror; after an error of apt-get its messages say what to do.
 #
-# The ARM runners fetch from ports.ubuntu.com and not through the mirror list, so on them there is no mirror to leave
-# out: the time limit and the second attempt are all this does there.
+# The ARM runners have a mirror list too, but their apt sources name ports.ubuntu.com and never read it. The script
+# looks whether the sources fetch through the list ("mirror+file:<the list>") and leaves a mirror out only then: on a
+# runner that does not, the time limit and the second attempt are all it does.
 #
 # Environment, for trials and for the tests (scripts/ci/apt-install.test.ts):
 #   APT_INSTALL_ATTEMPT_SECONDS  the time limit of one attempt's fetching, default 180
 #   APT_INSTALL_MIRROR_LIST      the mirror list, default /etc/apt/apt-mirrors.txt
+#   APT_INSTALL_SOURCES_DIR      the folder with apt's sources.list and sources.list.d, default /etc/apt
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
@@ -38,6 +40,7 @@ fi
 
 limit=${APT_INSTALL_ATTEMPT_SECONDS:-180}
 mirror_list=${APT_INSTALL_MIRROR_LIST:-/etc/apt/apt-mirrors.txt}
+sources_dir=${APT_INSTALL_SOURCES_DIR:-/etc/apt}
 
 # The package lists and the packages, both under the one time limit. timeout ends the whole group it started, apt-get
 # included, and exits with 124 when the time was up (137 when it had to kill what did not end).
@@ -48,6 +51,11 @@ fetch() {
 # Whether an exit code of fetch means that the time was up.
 timed_out() {
   [ "$1" -eq 124 ] || [ "$1" -eq 137 ]
+}
+
+# Whether apt fetches through the mirror list at all: its sources then name it as "mirror+file:<the list>".
+uses_mirror_list() {
+  grep -rqs -F "mirror+file:$mirror_list" "$sources_dir/sources.list" "$sources_dir/sources.list.d"
 }
 
 # The mirror apt asks first: the entry with the lowest "priority:<n>", or the first entry when none names a priority.
@@ -96,14 +104,18 @@ fetch "$@" || status=$?
 if [ "$status" -ne 0 ]; then
   if timed_out "$status"; then
     echo "apt-install: attempt 1 was stopped after ${limit} s"
-    show_mirror_list "as it was"
-    slow=$(first_mirror)
-    if [ -n "$slow" ] && [ "$(mirror_count)" -gt 1 ]; then
-      leave_out "$slow"
-      echo "apt-install: attempt 2 of 2, without the mirror $slow"
-      show_mirror_list "for attempt 2"
+    if ! uses_mirror_list; then
+      echo "apt-install: attempt 2 of 2, with the same sources: apt on this runner does not fetch through $mirror_list"
     else
-      echo "apt-install: attempt 2 of 2, with the same mirrors: there is no other one to turn to"
+      show_mirror_list "as it was"
+      slow=$(first_mirror)
+      if [ -n "$slow" ] && [ "$(mirror_count)" -gt 1 ]; then
+        leave_out "$slow"
+        echo "apt-install: attempt 2 of 2, without the mirror $slow"
+        show_mirror_list "for attempt 2"
+      else
+        echo "apt-install: attempt 2 of 2, with the same mirrors: there is no other one to turn to"
+      fi
     fi
   else
     echo "apt-install: attempt 1 failed with exit code $status: apt-get gave up by itself, its messages are above"

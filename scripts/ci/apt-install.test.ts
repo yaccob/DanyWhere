@@ -46,7 +46,7 @@ type Scenario =
   | "fetch-fails-once" // the same, but only the first download
   | "install-fails"; // everything is downloaded, then dpkg fails
 
-type Sandbox = { dir: string; mirrors: string; log: string };
+type Sandbox = { dir: string; mirrors: string; sources: string; log: string };
 
 type Outcome = {
   /** The exit code, or null when the harness had to stop the script. */
@@ -142,7 +142,10 @@ exit(($status & 127) ? 128 + ($status & 127) : $status >> 8);
 
 const sandboxes: string[] = [];
 
-function sandbox(mirrors: string | null): Sandbox {
+/** A sandbox with the stand-ins, a mirror list (or none) and apt's sources.
+ * `listed` says whether the sources fetch through the mirror list, as on the
+ * x64 runners, or name an archive themselves, as on the ARM runners. */
+function sandbox(mirrors: string | null, listed = true): Sandbox {
   const dir = mkdtempSync(join(tmpdir(), "apt-install-test-"));
   sandboxes.push(dir);
   const bin = join(dir, "bin");
@@ -159,7 +162,15 @@ function sandbox(mirrors: string | null): Sandbox {
   }
   const list = join(dir, "apt-mirrors.txt");
   if (mirrors !== null) writeFileSync(list, mirrors);
-  return { dir, mirrors: list, log: join(dir, "calls.log") };
+  const sources = join(dir, "apt");
+  mkdirSync(join(sources, "sources.list.d"), { recursive: true });
+  writeFileSync(
+    join(sources, "sources.list.d", "ubuntu.sources"),
+    listed
+      ? `Types: deb\nURIs: mirror+file:${list}\nSuites: noble noble-updates\n`
+      : "Types: deb\nURIs: http://ports.example/ubuntu-ports\nSuites: noble noble-updates\n",
+  );
+  return { dir, mirrors: list, sources, log: join(dir, "calls.log") };
 }
 
 function run(
@@ -178,6 +189,7 @@ function run(
       PATH: `${join(box.dir, "bin")}:${process.env.PATH}`,
       APT_INSTALL_ATTEMPT_SECONDS: String(LIMIT_S),
       APT_INSTALL_MIRROR_LIST: box.mirrors,
+      APT_INSTALL_SOURCES_DIR: box.sources,
       FAKE_APT_SCENARIO: scenario,
       FAKE_APT_LOG: box.log,
       FAKE_APT_MIRRORS: box.mirrors,
@@ -390,6 +402,28 @@ test("the download fails once and then works: installed, the mirror list untouch
     "install",
   ]);
   assert.equal(outcome.mirrorsAfter, THREE_MIRRORS);
+});
+
+// The ARM runners have a mirror list too, with two entries, but their apt
+// sources name ports.ubuntu.com and never read it. Striking an entry off it
+// changes nothing there, and saying so in the log would mislead.
+const UNUSED_LIST = `${NEXT}\tpriority:2\n${LAST}\tpriority:3\n`;
+
+test("apt does not fetch through the mirror list: after the time limit the list stays untouched", async () => {
+  const box = sandbox(UNUSED_LIST, false);
+  const outcome = await run(box, "always-stall", ["patchelf"]);
+  returned(outcome);
+  assert.notEqual(outcome.code, 0);
+  assert.deepEqual(phases(outcome), ["update", "update"]);
+  assert.equal(outcome.mirrorsAfter, UNUSED_LIST);
+});
+
+test("apt does not fetch through the mirror list: the log names no mirror as left out", async () => {
+  const box = sandbox(UNUSED_LIST, false);
+  const outcome = await run(box, "always-stall", ["patchelf"]);
+  returned(outcome);
+  assert.doesNotMatch(outcome.output, /without the mirror/);
+  assert.match(outcome.output, /does not fetch through/);
 });
 
 test("the installation itself fails: its exit code, and no second attempt", async () => {
