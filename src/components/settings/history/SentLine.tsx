@@ -15,14 +15,16 @@
 // recorded shows what is known, as the line "Post-processed with …" did
 // before.
 //
-// Three things more since the user's "79" (2026-12-08): under a request the
-// server handed on, a row says that the profile's API key went to the
-// server with it ("84: a"); an entry that went out as context of a later
-// dictation names the DanyWhere server that dictation's request reached,
-// as the rows of the requests do; and where the server got a request and
-// didn't get it done, a note over the request shown says that the server
-// got the same contents first and that only this request was kept
-// ("85: a").
+// Three things more since the user's "79" (2026-12-08). Under what went to
+// a server that got a job to hand on, a row says that the profile's API key
+// went to the server with it: where the server handed the job on (his
+// "84: a"), and where it didn't get it done, which a step says since his
+// "102: a"; an entry from before stays without the row there. An entry
+// that went out as context of a later dictation names the DanyWhere server
+// that dictation's request reached, as the rows of the requests do. And
+// where the server got a request and didn't get it done, a note over the
+// request shown says that the server got the same contents first and that
+// only this request was kept (his "85: a").
 import React, { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -206,6 +208,20 @@ export const SentLine: React.FC<SentLineProps> = ({
     const items = phraseList(language, request.items.map(itemText));
     const model = modelLabel(request);
     const server = request.server;
+    // DanyWhere (user, 2026-12-08, "84: a" and "102: a"): the profile's API
+    // key for the provider went to the server with a job to hand on,
+    // whether the server handed it on or didn't get it done
+    // (`keyWentToServer`). A row of its own says so, directly under the row
+    // of what went to the server: the key went to the server, not to the
+    // provider this computer asked then.
+    const keyRow =
+      keyWentToServer(server) && request.provider !== null
+        ? [
+            t(`${KEYS}.keyToServer`, {
+              provider: ownRunIn(items, providerLabel(request.provider)),
+            }),
+          ]
+        : [];
     let lines: string[];
     if (server?.role === "own_model") {
       const label =
@@ -226,23 +242,15 @@ export const SentLine: React.FC<SentLineProps> = ({
               provider,
               items,
             }),
+        ...keyRow,
       ];
     } else {
       lines = [
-        ...(server ? [toServer(server.name, server.name, items)] : []),
+        ...(server
+          ? [toServer(server.name, server.name, items), ...keyRow]
+          : []),
         toProvider(request, items, model),
       ];
-    }
-    // DanyWhere (user, 2026-12-08, "84: a"): the profile's API key for the
-    // provider went to the server with a request it handed on; a row of
-    // its own under that request's says so. Only there is it known
-    // (`keyWentToServer`).
-    if (keyWentToServer(server) && request.provider !== null) {
-      lines.push(
-        t(`${KEYS}.keyToServer`, {
-          provider: ownRunIn(items, providerLabel(request.provider)),
-        }),
-      );
     }
     return summary.requests.length > 1
       ? lines.map((line) =>

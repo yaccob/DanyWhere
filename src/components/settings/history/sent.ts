@@ -13,8 +13,9 @@
 // provider asked from this computer where the server didn't get it done.
 // The same holds for an entry a later dictation took as context: it went
 // where that dictation's request went (user, 2026-12-08, "79"). And a
-// request the server handed on carried the profile's API key to the server
-// (`keyWentToServer`).
+// request the server handed on carried the profile's API key to the server,
+// as did one the server was to hand on and didn't get done, which a step
+// says since the user's "102: a" (`keyWentToServer`).
 import type { HistoryEntry, SentRequest, VersionStep } from "@/bindings";
 import { providerName, type Translate } from "@/lib/displayNames";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "@/lib/providerLocation";
@@ -88,7 +89,18 @@ export interface RequestServer {
    * the request's provider ("forwarded"); or it didn't get it done, and
    * this computer asked the request's provider then ("provider_instead"). */
   role: ServerRole;
+  /** Whether the step says that the job the server got carried the
+   * profile's API key (`StepServer.with_key`, kept since the user's
+   * "102: a" of 2026-12-08): a job to hand on to the profile's provider.
+   * False for a step from before that was kept, whatever job the server
+   * got; where the key went all the same says `keyWentToServer`. */
+  withKey: boolean;
 }
+
+/** DanyWhere: a DanyWhere server on the way an entry went as context of
+ * later dictations: who it is, and what it did with their requests. What
+ * their steps say of a key is theirs to show, not this entry's. */
+export type ContextServer = Pick<RequestServer, "name" | "role">;
 
 /** One request an AI step of the entry sent. */
 export interface SentRequestOfStep {
@@ -122,7 +134,7 @@ export interface ContextSend {
   local: boolean;
   /** DanyWhere: the DanyWhere server their requests reached, and the entry
    * with them; null where none was to run them, or never got them. */
-  server: RequestServer | null;
+  server: ContextServer | null;
   /** When the later dictations were made, in seconds, oldest first. */
   timestamps: number[];
 }
@@ -185,20 +197,29 @@ const serverOfRequest = (step: VersionStep): RequestServer | null => {
   const role = serverRole(step);
   if (role === null) return null;
   if (role === "provider_instead" && step.server?.sent !== true) return null;
-  return { name: serverName(step.server), role };
+  return {
+    name: serverName(step.server),
+    role,
+    withKey: step.server?.with_key === true,
+  };
 };
 
-/** DanyWhere (user, 2026-12-08, "84: a"): whether the profile's API key for
- * the request's provider went to the DanyWhere server `server` with the
- * request. It did where the server handed the request on: that job carries
- * the key (`JobModel::Forwarded`). A model of the server's own is asked
- * without one. Where the server got the request and didn't get it done
- * ("provider_instead"), the step doesn't keep what kind of job the server
- * got, one for a model of its own or one to hand on with the key: false
- * there, though a key may have gone, and the line "Sent" says nothing of
- * one. */
+/** DanyWhere (user, 2026-12-08, "84: a" and "102: a"): whether the
+ * profile's API key for the request's provider went to the DanyWhere server
+ * `server` with the request. It did where the server handed the request
+ * on: that job carries the key (`JobModel::Forwarded`), whether the step
+ * says so or is from before that was kept. And it did where the server got
+ * a job to hand on and didn't get it done ("provider_instead"), which the
+ * step says (`RequestServer.withKey`). A step of that kind from before the
+ * key was kept doesn't say what kind of job the server got, one for a model
+ * of its own or one to hand on with the key: false there, though a key may
+ * have gone, and the line "Sent" says nothing of one. A model of the
+ * server's own is asked without a key and its step names no provider a key
+ * could be for: never there. */
 export const keyWentToServer = (server: RequestServer | null): boolean =>
-  server?.role === "forwarded";
+  server !== null &&
+  server.role !== "own_model" &&
+  (server.withKey || server.role === "forwarded");
 
 const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
   entry.versions.flatMap((version) =>
@@ -278,7 +299,9 @@ export const sentSummary = (
   for (const user of users) {
     const step = stepThatTook(user, entry.id);
     const provider = filled(step?.provider);
-    const server = step ? serverOfRequest(step) : null;
+    const reached = step ? serverOfRequest(step) : null;
+    const server: ContextServer | null =
+      reached === null ? null : { name: reached.name, role: reached.role };
     const way = JSON.stringify([provider, server]);
     const group = groups.get(way) ?? {
       provider,
