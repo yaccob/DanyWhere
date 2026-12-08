@@ -24,7 +24,8 @@
 # library than the system's are counted in one problem.
 #
 # Every step after the installation runs, whatever the one before it found. Exit code 0 when nothing was wrong; 1
-# otherwise; 2 on bad input. INSTALL_CHECK_ROOT, for this script's test alone, is a folder that stands for /.
+# otherwise; 2 on bad input. For this script's test alone: INSTALL_CHECK_ROOT is a folder that stands for /, and
+# INSTALL_CHECK_MANAGERS names the package managers the distribution has, in the place of what the path holds.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -79,7 +80,15 @@ finish() {
   echo "$image: FAILED, $problems problem(s), each above after PROBLEM:"
   exit 1
 }
+# Whether the distribution has this package manager. The machine that runs the test has one of its own in its path,
+# which is not the distribution's: there INSTALL_CHECK_MANAGERS says which ones there are.
 has() {
+  if [ -n "${INSTALL_CHECK_MANAGERS+set}" ]; then
+    case " $INSTALL_CHECK_MANAGERS " in
+      *" $1 "*) return 0 ;;
+    esac
+    return 1
+  fi
   command -v "$1" > /dev/null 2>&1
 }
 

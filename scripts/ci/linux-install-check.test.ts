@@ -112,6 +112,9 @@ type Inside = {
   packageName?: string;
   /** The package managers this "distribution" has. */
   managers?: string[];
+  /** Programs the machine that runs the test has in its own path, behind the
+   * distribution's: stand-ins that note "host <name>" and fail. */
+  hostTools?: string[];
   /** `<file>:<library>` that ldd reports as not found. */
   missing?: string;
   /** The exit code of the package's installation. */
@@ -174,6 +177,17 @@ function inside(setup: Inside = {}): Result & { root: string } {
     'case " $* " in *" install "*"/package/"*) exit "$FAKE_INSTALL_EXIT" ;; *" libasound2t64 "*) [ -z "$FAKE_NO_T64" ] || exit 100 ;; esac';
   for (const manager of setup.managers ?? ["apt-get"]) {
     program(join(bin, manager), install);
+  }
+  // What the machine that runs the test has itself: a runner with Ubuntu has
+  // an apt-get, which is not the distribution's.
+  const host = join(dir, "host");
+  mkdirSync(host, { recursive: true });
+  for (const tool of setup.hostTools ?? []) {
+    writeFileSync(
+      join(host, tool),
+      `#!/bin/sh\necho "host ${tool} $*" >> "$FAKE_CALLS"\nexit 1\n`,
+    );
+    chmodSync(join(host, tool), 0o755);
   }
   program(
     join(bin, "ldd"),
@@ -238,10 +252,11 @@ esac`,
       encoding: "utf8",
       env: {
         ...process.env,
-        PATH: `${bin}:/usr/bin:/bin`,
+        PATH: `${bin}:${host}:/usr/bin:/bin`,
         HOME: join(dir, "home"),
         XDG_DATA_HOME: "",
         INSTALL_CHECK_ROOT: root,
+        INSTALL_CHECK_MANAGERS: (setup.managers ?? ["apt-get"]).join(" "),
         FAKE_CALLS: join(dir, "calls"),
         FAKE_MISSING: setup.missing ?? "nothing:nothing",
         FAKE_INSTALL_EXIT: String(setup.installExit ?? 0),
@@ -652,6 +667,35 @@ test("inside: for an AppImage the desktop's libraries come by their own names wh
     assert.ok(libraries, run.calls.join("\n"));
     assert.ok(libraries.includes(" libvulkan.so.1()(64bit)"), libraries);
   }
+});
+
+test("inside: the package manager is the distribution's, whatever the machine that runs the test has", () => {
+  // An AppImage asks for apt first: the machine's own apt-get must not be
+  // taken for the distribution's.
+  const appimage = inside({
+    packageName: APPIMAGE,
+    managers: ["dnf"],
+    hostTools: ["apt-get"],
+  });
+  assert.equal(appimage.code, 0, appimage.out);
+  assert.ok(
+    appimage.calls.some(
+      (call) =>
+        call.startsWith("dnf ") && call.includes(" libasound.so.2()(64bit) "),
+    ),
+    appimage.calls.join("\n"),
+  );
+  assert.equal(position(appimage.calls, "host "), -1);
+  // And a distribution without dnf and zypper has none for an rpm, whatever
+  // the machine has.
+  const rpm = inside({
+    packageName: "DanyWhere-0.9.5-1.x86_64.rpm",
+    managers: ["apt-get"],
+    hostTools: ["dnf", "zypper"],
+  });
+  assert.equal(rpm.code, 1, rpm.out);
+  assert.equal(rpm.calls.length, 0, rpm.calls.join("\n"));
+  assert.match(rpm.out, /has no package manager for a rpm/);
 });
 
 test("inside: where apt has no libasound2t64, the AppImage's desktop gets libasound2", () => {
