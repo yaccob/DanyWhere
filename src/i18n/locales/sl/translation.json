@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Naknadna obdelava na strežniku",
-        "description": "Kdo naknadno obdela narek, dokler je nastavljen strežnik DanyWhere. Privzeto to opravi ponudnik posameznega profila, iz tega računalnika.",
+        "description": "Kdo naknadno obdela narek, dokler je nastavljen strežnik DanyWhere. Privzeto to opravi v posameznem profilu nastavljeni ponudnik, iz tega računalnika.",
         "who": {
           "label": "Naknadno obdela",
-          "off": "Ponudnik profila, iz tega računalnika",
+          "off": "V profilu nastavljeni ponudnik, iz tega računalnika",
           "model": "{{model}} na strežniku",
           "modelNotOffered": "{{model}} na strežniku (trenutno ni v ponudbi)",
-          "forward": "Ponudnik profila, prek strežnika",
-          "forwardNotOffered": "Ponudnik profila, prek strežnika (trenutno ni v ponudbi)"
+          "forward": "V profilu nastavljeni ponudnik, prek strežnika",
+          "forwardNotOffered": "V profilu nastavljeni ponudnik, prek strežnika (trenutno ni v ponudbi)"
         },
         "modelNote": "Narek gre na strežnik; noben drug ponudnik ga ne dobi.",
         "forwardNote": "Narek in ključ API profila gresta na strežnik, ta pa vpraša ponudnika.",
         "fallback": {
           "label": "Če strežnik ne obdela naknadno",
           "keepText": "Vstavi besedilo, kot je bilo narekovano",
-          "profileProvider": "Uporabi ponudnika profila, z opozorilom"
+          "profileProvider": "Uporabi v profilu nastavljenega ponudnika, z opozorilom"
         },
         "noServer": "Nastavljen ni noben strežnik DanyWhere.",
         "noSession": "Trenutno ni seje s strežnikom.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "Narekov ne izgladi zanesljivo: {{languages}}",
             "suggestedFor": "Predlagano za ta računalnik; jeziki nareka: {{languages}}."
           }
+        },
+        "server": {
+          "connectedTitle": "Na strežniku DanyWhere: {{model}}",
+          "connectedBody": "Strežnik nareke vseh profilov naknadno obdeluje s tem modelom.",
+          "noProvider": "Lasten ponudnik ni nastavljen."
         },
         "signIn": {
           "waiting": "Čakanje na brskalnik …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "Stopnja razmisleka zavrnjena",
     "postProcessEffortRefused": "Model {{model}} je zavrnil izbrano stopnjo razmisleka, zato je besedilo nastalo s privzeto stopnjo modela. Poleg modela za naknadno obdelavo izberite drugo stopnjo razmisleka ali »Privzeto za model«.",
     "serverDidNotPostProcessTitle": "Strežnik ni naknadno obdelal",
-    "serverDidNotPostProcess": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel, zato je naknadno obdelavo opravil ponudnik profila iz tega računalnika.",
+    "serverDidNotPostProcess": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel, zato je naknadno obdelavo opravil v profilu nastavljeni ponudnik iz tega računalnika.",
     "fileTranscriptionFailedTitle": "Prepis datoteke ni uspel",
     "transcriptionFailedTitle": "Prepis ni uspel",
     "transcriptCutShortTitle": "Besedilo je morda nepopolno",

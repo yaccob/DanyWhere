@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Postproces na serwerze",
-        "description": "Kto wykonuje postproces dyktowania, gdy ustawiony jest serwer DanyWhere. Domyślnie robi to dostawca każdego profilu, z tego komputera.",
+        "description": "Kto wykonuje postproces dyktowania, gdy ustawiony jest serwer DanyWhere. Domyślnie robi to dostawca ustawiony w każdym profilu, z tego komputera.",
         "who": {
           "label": "Postproces wykonuje",
-          "off": "Dostawca profilu, z tego komputera",
+          "off": "Dostawca ustawiony w profilu, z tego komputera",
           "model": "{{model}} na serwerze",
           "modelNotOffered": "{{model}} na serwerze (teraz nie w ofercie)",
-          "forward": "Dostawca profilu, przez serwer",
-          "forwardNotOffered": "Dostawca profilu, przez serwer (teraz nie w ofercie)"
+          "forward": "Dostawca ustawiony w profilu, przez serwer",
+          "forwardNotOffered": "Dostawca ustawiony w profilu, przez serwer (teraz nie w ofercie)"
         },
         "modelNote": "Dyktowanie trafia na serwer; żaden inny dostawca go nie dostaje.",
         "forwardNote": "Dyktowanie i klucz API profilu trafiają na serwer, który pyta dostawcę.",
         "fallback": {
           "label": "Gdy serwer nie wykona postprocesu",
           "keepText": "Wstaw tekst tak, jak został podyktowany",
-          "profileProvider": "Użyj dostawcy profilu, z ostrzeżeniem"
+          "profileProvider": "Użyj dostawcy ustawionego w profilu, z ostrzeżeniem"
         },
         "noServer": "Nie ustawiono serwera DanyWhere.",
         "noSession": "Teraz nie ma sesji z serwerem.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "Nie wygładza niezawodnie dyktowań: {{languages}}",
             "suggestedFor": "Proponowany dla tego komputera; języki dyktowania: {{languages}}."
           }
+        },
+        "server": {
+          "connectedTitle": "Na serwerze DanyWhere: {{model}}",
+          "connectedBody": "Serwer wykonuje postproces dyktowań wszystkich profili za pomocą tego modelu.",
+          "noProvider": "Nie skonfigurowano własnego dostawcy."
         },
         "signIn": {
           "waiting": "Czekam na przeglądarkę …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "Wysiłek odrzucony",
     "postProcessEffortRefused": "{{model}} odrzucił wybrany wysiłek, więc tekst przyszedł z ustawieniem domyślnym modelu. Wybierz inny wysiłek albo „Domyślny modelu” obok modelu postprocesu.",
     "serverDidNotPostProcessTitle": "Serwer nie wykonał postprocesu",
-    "serverDidNotPostProcess": "Serwer DanyWhere nie odpowiedział albo nie dał rady, więc postproces wykonał dostawca profilu z tego komputera.",
+    "serverDidNotPostProcess": "Serwer DanyWhere nie odpowiedział albo nie dał rady, więc postproces wykonał dostawca ustawiony w profilu z tego komputera.",
     "fileTranscriptionFailedTitle": "Transkrypcja pliku nie powiodła się",
     "transcriptionFailedTitle": "Transkrypcja nie powiodła się",
     "transcriptCutShortTitle": "Tekst może być niepełny",

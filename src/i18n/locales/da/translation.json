@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Efterbehandling på serveren",
-        "description": "Hvem der efterbehandler en diktering, mens en DanyWhere-server er angivet. Fra start gør hver profils udbyder det, fra denne computer.",
+        "description": "Hvem der efterbehandler en diktering, mens en DanyWhere-server er angivet. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
         "who": {
           "label": "Efterbehandles af",
-          "off": "Profilens udbyder, fra denne computer",
+          "off": "Den udbyder, der er indstillet i profilen, fra denne computer",
           "model": "{{model}} på serveren",
           "modelNotOffered": "{{model}} på serveren (tilbydes ikke lige nu)",
-          "forward": "Profilens udbyder, via serveren",
-          "forwardNotOffered": "Profilens udbyder, via serveren (tilbydes ikke lige nu)"
+          "forward": "Den udbyder, der er indstillet i profilen, via serveren",
+          "forwardNotOffered": "Den udbyder, der er indstillet i profilen, via serveren (tilbydes ikke lige nu)"
         },
         "modelNote": "Dikteringen går til serveren; ingen anden udbyder får den.",
         "forwardNote": "Dikteringen og profilens API-nøgle går til serveren, som spørger udbyderen.",
         "fallback": {
           "label": "Hvis serveren ikke efterbehandler",
           "keepText": "Indsæt teksten, som den blev dikteret",
-          "profileProvider": "Brug profilens udbyder, med en advarsel"
+          "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
         },
         "noServer": "Der er ikke angivet nogen DanyWhere-server.",
         "noSession": "Der er ingen session med serveren lige nu.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "Pudser ikke dikteringer pålideligt af på {{languages}}",
             "suggestedFor": "Foreslået til denne computer og til diktering på {{languages}}."
           }
+        },
+        "server": {
+          "connectedTitle": "På DanyWhere-serveren: {{model}}",
+          "connectedBody": "Serveren efterbehandler alle profilers dikteringer med denne model.",
+          "noProvider": "Der er ikke sat en egen udbyder op."
         },
         "signIn": {
           "waiting": "Venter på browseren …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "Indsats afvist",
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
     "serverDidNotPostProcessTitle": "Serveren efterbehandlede ikke",
-    "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke, så profilens udbyder efterbehandlede fra denne computer i stedet.",
+    "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
     "transcriptionFailedTitle": "Transskription mislykkedes",
     "transcriptCutShortTitle": "Teksten er måske ufuldstændig",

@@ -17,6 +17,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import i18n from "i18next";
 import type {
   PostProcessProvider,
   ServerFallback,
@@ -37,22 +38,25 @@ import {
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 
+// The provider a profile's post-processing asks reads "the provider set in
+// the profile" in these texts, in German "Im Profil eingestellter Anbieter"
+// (user, 2026-12-08), no longer "the profile's provider".
 const TITLE = "Post-Processing on the Server";
 const ABOUT =
-  "Who post-processes a dictation while a DanyWhere server is set. As it comes, each profile's provider does, from this computer.";
+  "Who post-processes a dictation while a DanyWhere server is set. As it comes, the provider set in each profile does, from this computer.";
 
 const WHO = "Post-processed by";
-const HERE = "The profile's provider, from this computer";
+const HERE = "The provider set in the profile, from this computer";
 const onServer = (model: string) => `${model} on the server`;
 const notOffered = (model: string) =>
   `${model} on the server (not offered right now)`;
-const FORWARD = "The profile's provider, through the server";
+const FORWARD = "The provider set in the profile, through the server";
 const FORWARD_NOT_OFFERED =
-  "The profile's provider, through the server (not offered right now)";
+  "The provider set in the profile, through the server (not offered right now)";
 
 const FALLBACK = "If the server doesn't post-process";
 const KEEP_TEXT = "Insert the text as dictated";
-const PROFILE_PROVIDER = "Use the profile's provider, with a warning";
+const PROFILE_PROVIDER = "Use the provider set in the profile, with a warning";
 
 const NO_SERVER = "No DanyWhere server is set.";
 const NO_SESSION = "No session with the server right now.";
@@ -556,15 +560,15 @@ describe("Post-Processing on the Server: what the row says", () => {
     );
     await press(chosen(who));
     expect(offered(who)).toEqual([
-      "Anbieter des Profils, von diesem Computer",
+      "Im Profil eingestellter Anbieter, von diesem Computer",
       `${GEMMA_NAME} auf dem Server`,
-      "Anbieter des Profils, über den Server",
+      "Im Profil eingestellter Anbieter, über den Server",
     ]);
     await press(chosen(who));
     await press(chosen(fallback));
     expect(offered(fallback)).toEqual([
       "Text einfügen, wie er diktiert wurde",
-      "Anbieter des Profils verwenden, mit Warnung",
+      "Im Profil eingestellten Anbieter verwenden, mit Warnung",
     ]);
     expect(rawTextIn()).toEqual([]);
     offering.unmount();
@@ -595,7 +599,7 @@ describe("Post-Processing on the Server: what the row says", () => {
       server_post_processing: { kind: "forward" },
     });
     expect(chosen(who).textContent).toContain(
-      "Anbieter des Profils, über den Server (gerade nicht im Angebot)",
+      "Im Profil eingestellter Anbieter, über den Server (gerade nicht im Angebot)",
     );
     expect(theLine(title)).toBe("Es ist kein DanyWhere Server eingetragen.");
     off.unmount();
@@ -656,5 +660,30 @@ describe("Post-Processing on the Server: what the row says", () => {
     });
     expect(screen.getByRole("tooltip").textContent).toContain(ABOUT);
     expect(rawTextIn(theRow())).toEqual([]);
+  });
+});
+
+// The warning that follows the way back (`ServerDidNotPostProcess`) names
+// the provider as the row's second choice does.
+describe("Post-Processing on the Server: the warning's words", () => {
+  test("its explanation says “the provider set in the profile”", async () => {
+    expect(i18n.t("errors.serverDidNotPostProcess")).toBe(
+      "The DanyWhere server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
+    );
+    // Its title doesn't name the provider, and stays.
+    expect(i18n.t("errors.serverDidNotPostProcessTitle")).toBe(
+      "Server Didn't Post-Process",
+    );
+    await switchTestLanguage("de");
+    expect(i18n.t("errors.serverDidNotPostProcess")).toBe(
+      "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
+    );
+    expect(i18n.t("errors.serverDidNotPostProcessTitle")).toBe(
+      "Server hat nicht nachbearbeitet",
+    );
+    // The profile's API key keeps its name.
+    expect(
+      i18n.t("settings.advanced.serverPostProcessing.forwardNote"),
+    ).toContain("der API-Schlüssel des Profils");
   });
 });

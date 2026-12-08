@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "서버에서 후처리",
-        "description": "DanyWhere 서버가 설정되어 있는 동안 받아쓰기를 누가 후처리할지 정합니다. 기본으로는 각 프로필의 제공자가 이 컴퓨터에서 후처리합니다.",
+        "description": "DanyWhere 서버가 설정되어 있는 동안 받아쓰기를 누가 후처리할지 정합니다. 기본으로는 각 프로필에 설정된 제공자가 이 컴퓨터에서 후처리합니다.",
         "who": {
           "label": "후처리 담당",
-          "off": "프로필의 제공자, 이 컴퓨터에서",
+          "off": "프로필에 설정된 제공자, 이 컴퓨터에서",
           "model": "서버의 {{model}}",
           "modelNotOffered": "서버의 {{model}}(지금은 제공되지 않음)",
-          "forward": "프로필의 제공자, 서버를 거쳐",
-          "forwardNotOffered": "프로필의 제공자, 서버를 거쳐(지금은 제공되지 않음)"
+          "forward": "프로필에 설정된 제공자, 서버를 거쳐",
+          "forwardNotOffered": "프로필에 설정된 제공자, 서버를 거쳐(지금은 제공되지 않음)"
         },
         "modelNote": "받아쓰기는 서버로 전송되며, 다른 제공자에게는 전달되지 않습니다.",
         "forwardNote": "받아쓰기와 프로필의 API 키가 서버로 전송되고, 서버가 제공자에게 요청합니다.",
         "fallback": {
           "label": "서버가 후처리하지 못하면",
           "keepText": "받아쓴 그대로 텍스트 삽입",
-          "profileProvider": "경고와 함께 프로필의 제공자 사용"
+          "profileProvider": "경고와 함께 프로필에 설정된 제공자 사용"
         },
         "noServer": "설정된 DanyWhere 서버가 없습니다.",
         "noSession": "지금은 서버와의 세션이 없습니다.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "{{languages}} 받아쓰기를 안정적으로 다듬지 못함",
             "suggestedFor": "이 컴퓨터와 {{languages}} 받아쓰기에 맞춰 추천합니다."
           }
+        },
+        "server": {
+          "connectedTitle": "DanyWhere 서버에서: {{model}}",
+          "connectedBody": "서버가 모든 프로필의 받아쓰기를 이 모델로 후처리합니다.",
+          "noProvider": "직접 설정한 제공자가 없습니다."
         },
         "signIn": {
           "waiting": "브라우저를 기다리는 중 …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "사고 수준 거부됨",
     "postProcessEffortRefused": "{{model}}이(가) 선택한 사고 수준을 거부해 텍스트가 모델 기본값으로 왔습니다. 후처리 모델 옆에서 다른 수준이나 “모델 기본값”을 선택하세요.",
     "serverDidNotPostProcessTitle": "서버가 후처리하지 못함",
-    "serverDidNotPostProcess": "DanyWhere 서버가 응답하지 않았거나 처리하지 못해 프로필의 제공자가 이 컴퓨터에서 대신 후처리했습니다.",
+    "serverDidNotPostProcess": "DanyWhere 서버가 응답하지 않았거나 처리하지 못해 프로필에 설정된 제공자가 이 컴퓨터에서 대신 후처리했습니다.",
     "fileTranscriptionFailedTitle": "파일 음성 인식 실패",
     "transcriptionFailedTitle": "음성 인식 실패",
     "transcriptCutShortTitle": "텍스트가 불완전할 수 있음",

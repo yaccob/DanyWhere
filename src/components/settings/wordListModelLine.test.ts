@@ -18,7 +18,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AppSettings } from "../../bindings";
-import { wordListCheckSetup, wordListModelLine } from "./wordListModelLine";
+import {
+  postProcessingGetsWordLists,
+  wordListCheckSetup,
+  wordListModelLine,
+} from "./wordListModelLine";
 
 const HERE = join(fileURLToPath(import.meta.url), "..");
 const source = (file: string) => readFileSync(join(HERE, file), "utf8");
@@ -220,6 +224,117 @@ check("no settings, nothing ready", () => {
   assert.deepEqual(wordListCheckSetup(null), { kind: "missing" });
   assert.deepEqual(wordListCheckSetup(undefined), { kind: "missing" });
   assert.deepEqual(wordListCheckSetup({}), { kind: "missing" });
+});
+
+// --- a model of the DanyWhere server's own ----------------------------------
+// With a DanyWhere server in use and a model of its own chosen
+// (`serverModelInUse`), the server post-processes the dictations of every
+// profile and gets the word lists' terms with each of them (`known_terms`
+// in the backend's `actions/on_server.rs`), also where the profile has no
+// provider (user, 2026-12-08). The LLM check asks the profile's provider
+// itself and never a server: the server's model doesn't count for it.
+const SERVER = {
+  server_address: "wss://server.example:8443",
+  server_enabled: true,
+};
+const SERVER_MODEL: Partial<AppSettings> = {
+  ...SERVER,
+  server_post_processing: { kind: "model", id: "gemma-4-12b" },
+};
+/** Settings of the server's that name no model of its own in use. */
+const NO_SERVER_MODEL: [string, Partial<AppSettings>][] = [
+  ["no server", {}],
+  ["as it comes", { ...SERVER, server_post_processing: { kind: "off" } }],
+  ["handed on", { ...SERVER, server_post_processing: { kind: "forward" } }],
+  ["no address", { ...SERVER_MODEL, server_address: "" }],
+  ["a blank address", { ...SERVER_MODEL, server_address: "   " }],
+  ["switched off", { ...SERVER_MODEL, server_enabled: false }],
+];
+
+check("a ready provider's post-processing gets the word lists", () => {
+  assert.equal(
+    postProcessingGetsWordLists(settings("openai", { openai: "gpt-5-mini" })),
+    true,
+  );
+  assert.equal(postProcessingGetsWordLists(settings("openai", {})), false);
+  assert.equal(postProcessingGetsWordLists(null), false);
+});
+
+check(
+  "with a model of the server's, post-processing gets them without a provider",
+  () => {
+    assert.equal(
+      postProcessingGetsWordLists(settings("openai", {}, SERVER_MODEL)),
+      true,
+      "no model",
+    );
+    assert.equal(
+      postProcessingGetsWordLists(settings("gone", {}, SERVER_MODEL)),
+      true,
+      "no provider",
+    );
+    // The server post-processes whatever the profile's provider is.
+    assert.equal(
+      postProcessingGetsWordLists(
+        settings("apple_intelligence", {}, SERVER_MODEL),
+      ),
+      true,
+      "Apple Intelligence",
+    );
+  },
+);
+
+check("not while post-processing is set to never", () => {
+  assert.equal(
+    postProcessingGetsWordLists(
+      settings("openai", {}, { ...SERVER_MODEL, post_process_mode: "never" }),
+    ),
+    false,
+  );
+});
+
+check("a model of the server's doesn't make the LLM check ready", () => {
+  assert.deepEqual(wordListCheckSetup(settings("openai", {}, SERVER_MODEL)), {
+    kind: "missing",
+  });
+  assert.deepEqual(
+    wordListCheckSetup(settings("apple_intelligence", {}, SERVER_MODEL)),
+    { kind: "unsupported", provider: APPLE },
+  );
+  assert.deepEqual(
+    wordListCheckSetup(
+      settings("openai", { openai: "gpt-5-mini" }, SERVER_MODEL),
+    ),
+    { kind: "ready", provider: OPENAI },
+  );
+});
+
+check("without a model of the server's in use nothing changes", () => {
+  for (const [name, server] of NO_SERVER_MODEL) {
+    assert.equal(
+      postProcessingGetsWordLists(settings("openai", {}, server)),
+      false,
+      name,
+    );
+    assert.equal(
+      postProcessingGetsWordLists(
+        settings("openai", { openai: "gpt-5-mini" }, server),
+      ),
+      true,
+      name,
+    );
+    assert.equal(
+      postProcessingGetsWordLists(
+        settings(
+          "openai",
+          { openai: "gpt-5-mini" },
+          { ...server, post_process_mode: "never" },
+        ),
+      ),
+      false,
+      name,
+    );
+  }
 });
 
 // --- the strings and where they show --------------------------------------

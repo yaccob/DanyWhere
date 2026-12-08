@@ -5,6 +5,10 @@ import { commands, type EndKey, type Readiness } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { hasCombination } from "@/lib/startKeys";
 import { postProcessReadiness } from "@/lib/postProcessSetup/readiness";
+import {
+  serverModelInUse,
+  type ServerModelSettings,
+} from "@/lib/postProcessSetup/serverModel";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SettingsGroup } from "../../ui/SettingsGroup";
@@ -23,12 +27,19 @@ export type InstructionKeysNote = "never" | "notSetUp" | null;
 
 /** The note of a scope with this mode and readiness, if it has one. Ready
  * is what the backend checks before it sends: a provider, its model and
- * its key or sign-in (qa 2026-11-26_2250, D, N10). */
+ * its key or sign-in (qa 2026-11-26_2250, D, N10). A model of a DanyWhere
+ * server's own post-processes for every scope, also for one that isn't
+ * ready, so nothing is "not set up" then (`serverModelInUse`; user,
+ * 2026-12-08). */
 export const instructionKeysNote = (
-  settings: { post_process_mode?: string | null } | null | undefined,
+  settings:
+    | (ServerModelSettings & { post_process_mode?: string | null })
+    | null
+    | undefined,
   readiness: Readiness,
 ): InstructionKeysNote => {
   if (settings?.post_process_mode === "never") return "never";
+  if (serverModelInUse(settings) !== null) return null;
   return readiness === "ready" ? null : "notSetUp";
 };
 
@@ -63,11 +74,13 @@ const useScopeReadiness = (): Readiness => {
  * a recording, and with a start or hold shortcut's keys, what those do
  * outside one. Above the list, when the scope's mode is "never", that the
  * shortcuts aren't taken, and without a provider, what happens to a
- * dictation with an instruction until one is set up. On Linux, where nothing
- * is taken only during a recording (`profile_sync.rs`), an instruction
- * shortcut works only with a start or hold shortcut's combination (user,
- * 2026-11-28): the card says so, and an entry without one says that Linux
- * doesn't take it, as a warning under its row. Each entry is a compact row
+ * dictation with an instruction until one is set up (not while a model of a
+ * DanyWhere server's own post-processes it all the same). On Linux, where
+ * nothing is taken only during a recording (`profile_sync.rs`), an
+ * instruction shortcut works only with a start or hold shortcut's
+ * combination (user, 2026-11-28): the card says so, and an entry without
+ * one says that Linux doesn't take it, as a warning under its row. Each
+ * entry is a compact row
  * whose hints wait behind its info icon, and the card says one sentence
  * with the rest behind an info button (sidecar qa
  * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2).

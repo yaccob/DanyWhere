@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Post-Processing on the Server",
-        "description": "Who post-processes a dictation while a DanyWhere server is set. As it comes, each profile's provider does, from this computer.",
+        "description": "Who post-processes a dictation while a DanyWhere server is set. As it comes, the provider set in each profile does, from this computer.",
         "who": {
           "label": "Post-processed by",
-          "off": "The profile's provider, from this computer",
+          "off": "The provider set in the profile, from this computer",
           "model": "{{model}} on the server",
           "modelNotOffered": "{{model}} on the server (not offered right now)",
-          "forward": "The profile's provider, through the server",
-          "forwardNotOffered": "The profile's provider, through the server (not offered right now)"
+          "forward": "The provider set in the profile, through the server",
+          "forwardNotOffered": "The provider set in the profile, through the server (not offered right now)"
         },
         "modelNote": "The dictation goes to the server; no other provider gets it.",
         "forwardNote": "The dictation and the profile's API key go to the server, which asks the provider.",
         "fallback": {
           "label": "If the server doesn't post-process",
           "keepText": "Insert the text as dictated",
-          "profileProvider": "Use the profile's provider, with a warning"
+          "profileProvider": "Use the provider set in the profile, with a warning"
         },
         "noServer": "No DanyWhere server is set.",
         "noSession": "No session with the server right now.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "Cleans up dictations unreliably in {{languages}}",
             "suggestedFor": "Suggested for this computer and for dictating in {{languages}}."
           }
+        },
+        "server": {
+          "connectedTitle": "On the DanyWhere server: {{model}}",
+          "connectedBody": "The server post-processes the dictations of every profile with this model.",
+          "noProvider": "No provider of your own is set up."
         },
         "signIn": {
           "waiting": "Waiting for the browser …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "Effort Not Accepted",
     "postProcessEffortRefused": "{{model}} refused the chosen effort, so the text came at the model's default. Choose another effort, or Model Default, next to the post-processing model.",
     "serverDidNotPostProcessTitle": "Server Didn't Post-Process",
-    "serverDidNotPostProcess": "The DanyWhere server didn't answer or couldn't do it, so the profile's provider post-processed from this computer instead.",
+    "serverDidNotPostProcess": "The DanyWhere server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
     "transcriptionFailedTitle": "Transcription Failed",
     "transcriptCutShortTitle": "Text May Be Incomplete",

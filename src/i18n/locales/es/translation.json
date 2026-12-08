@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Post proceso en el servidor",
-        "description": "Quién hace el post proceso de un dictado mientras hay un servidor DanyWhere configurado. De fábrica lo hace el proveedor de cada perfil, desde este equipo.",
+        "description": "Quién hace el post proceso de un dictado mientras hay un servidor DanyWhere configurado. De fábrica lo hace el proveedor configurado en cada perfil, desde este equipo.",
         "who": {
           "label": "Post proceso a cargo de",
-          "off": "El proveedor del perfil, desde este equipo",
+          "off": "El proveedor configurado en el perfil, desde este equipo",
           "model": "{{model}} en el servidor",
           "modelNotOffered": "{{model}} en el servidor (ahora no se ofrece)",
-          "forward": "El proveedor del perfil, a través del servidor",
-          "forwardNotOffered": "El proveedor del perfil, a través del servidor (ahora no se ofrece)"
+          "forward": "El proveedor configurado en el perfil, a través del servidor",
+          "forwardNotOffered": "El proveedor configurado en el perfil, a través del servidor (ahora no se ofrece)"
         },
         "modelNote": "El dictado va al servidor; ningún otro proveedor lo recibe.",
         "forwardNote": "El dictado y la clave API del perfil van al servidor, que pregunta al proveedor.",
         "fallback": {
           "label": "Si el servidor no hace el post proceso",
           "keepText": "Insertar el texto tal como se dictó",
-          "profileProvider": "Usar el proveedor del perfil, con una advertencia"
+          "profileProvider": "Usar el proveedor configurado en el perfil, con una advertencia"
         },
         "noServer": "No hay ningún servidor DanyWhere configurado.",
         "noSession": "Ahora mismo no hay sesión con el servidor.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "No pule los dictados de forma fiable en {{languages}}",
             "suggestedFor": "Sugerido para este ordenador y para dictar en {{languages}}."
           }
+        },
+        "server": {
+          "connectedTitle": "En el servidor DanyWhere: {{model}}",
+          "connectedBody": "El servidor hace el post proceso de los dictados de todos los perfiles con este modelo.",
+          "noProvider": "No hay ningún proveedor propio configurado."
         },
         "signIn": {
           "waiting": "Esperando al navegador …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "Esfuerzo rechazado",
     "postProcessEffortRefused": "{{model}} rechazó el esfuerzo elegido, así que el texto llegó con el valor predeterminado del modelo. Elige otro esfuerzo, o «Predeterminado del modelo», junto al modelo de post proceso.",
     "serverDidNotPostProcessTitle": "Sin post proceso del servidor",
-    "serverDidNotPostProcess": "El servidor DanyWhere no respondió o no pudo hacerlo, así que el proveedor del perfil hizo el post proceso desde este ordenador.",
+    "serverDidNotPostProcess": "El servidor DanyWhere no respondió o no pudo hacerlo, así que el proveedor configurado en el perfil hizo el post proceso desde este ordenador.",
     "fileTranscriptionFailedTitle": "Error al transcribir el archivo",
     "transcriptionFailedTitle": "Error de transcripción",
     "transcriptCutShortTitle": "El texto puede estar incompleto",

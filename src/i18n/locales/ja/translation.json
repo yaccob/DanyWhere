@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "サーバーでの後処理",
-        "description": "DanyWhere サーバーが設定されている間、音声入力の後処理をどこが行うかを決めます。初期設定では、各プロファイルのプロバイダーがこのコンピューターから行います。",
+        "description": "DanyWhere サーバーが設定されている間、音声入力の後処理をどこが行うかを決めます。初期設定では、各プロファイルで設定されたプロバイダーがこのコンピューターから行います。",
         "who": {
           "label": "後処理の担当",
-          "off": "プロファイルのプロバイダー（このコンピューターから）",
+          "off": "プロファイルで設定されたプロバイダー（このコンピューターから）",
           "model": "サーバー上の {{model}}",
           "modelNotOffered": "サーバー上の {{model}}（現在は提供されていません）",
-          "forward": "プロファイルのプロバイダー（サーバー経由）",
-          "forwardNotOffered": "プロファイルのプロバイダー（サーバー経由、現在は提供されていません）"
+          "forward": "プロファイルで設定されたプロバイダー（サーバー経由）",
+          "forwardNotOffered": "プロファイルで設定されたプロバイダー（サーバー経由、現在は提供されていません）"
         },
         "modelNote": "音声入力はサーバーに送られます。ほかのプロバイダーには送られません。",
         "forwardNote": "音声入力とプロファイルの API キーがサーバーに送られ、サーバーがプロバイダーに問い合わせます。",
         "fallback": {
           "label": "サーバーが後処理しなかった場合",
           "keepText": "音声入力のままのテキストを挿入する",
-          "profileProvider": "警告を表示して、プロファイルのプロバイダーを使う"
+          "profileProvider": "警告を表示して、プロファイルで設定されたプロバイダーを使う"
         },
         "noServer": "DanyWhere サーバーが設定されていません。",
         "noSession": "現在、サーバーとのセッションがありません。",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "{{languages}}では音声入力を確実には整えられません",
             "suggestedFor": "このコンピュータと{{languages}}での音声入力向けのおすすめです。"
           }
+        },
+        "server": {
+          "connectedTitle": "DanyWhere サーバー上で：{{model}}",
+          "connectedBody": "サーバーは、すべてのプロファイルの音声入力をこのモデルで後処理します。",
+          "noProvider": "自分用のプロバイダーは設定されていません。"
         },
         "signIn": {
           "waiting": "ブラウザを待っています …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "思考レベルが拒否されました",
     "postProcessEffortRefused": "{{model}} が選択した思考レベルを拒否したため、テキストはモデルの既定で届きました。後処理モデルの横で別のレベルか「モデルの既定」を選んでください。",
     "serverDidNotPostProcessTitle": "サーバーが後処理しませんでした",
-    "serverDidNotPostProcess": "DanyWhere サーバーが応答しなかったか処理できなかったため、代わりにプロファイルのプロバイダーがこのコンピュータから後処理を行いました。",
+    "serverDidNotPostProcess": "DanyWhere サーバーが応答しなかったか処理できなかったため、代わりにプロファイルで設定されたプロバイダーがこのコンピュータから後処理を行いました。",
     "fileTranscriptionFailedTitle": "ファイルの文字起こしに失敗しました",
     "transcriptionFailedTitle": "文字起こしに失敗しました",
     "transcriptCutShortTitle": "テキストが不完全かもしれません",

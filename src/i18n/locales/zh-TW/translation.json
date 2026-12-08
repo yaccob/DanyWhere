@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "在伺服器上後處理",
-        "description": "設定了 DanyWhere 伺服器時，由誰對聽寫進行後處理。預設由各設定檔的供應商從這台電腦處理。",
+        "description": "設定了 DanyWhere 伺服器時，由誰對聽寫進行後處理。預設由各設定檔中設定的供應商從這台電腦處理。",
         "who": {
           "label": "後處理方",
-          "off": "設定檔的供應商，從這台電腦",
+          "off": "設定檔中設定的供應商，從這台電腦",
           "model": "伺服器上的 {{model}}",
           "modelNotOffered": "伺服器上的 {{model}}（目前未提供）",
-          "forward": "設定檔的供應商，經由伺服器",
-          "forwardNotOffered": "設定檔的供應商，經由伺服器（目前未提供）"
+          "forward": "設定檔中設定的供應商，經由伺服器",
+          "forwardNotOffered": "設定檔中設定的供應商，經由伺服器（目前未提供）"
         },
         "modelNote": "聽寫內容會傳送到伺服器；其他供應商不會收到。",
         "forwardNote": "聽寫內容和設定檔的 API 金鑰會傳送到伺服器，由伺服器向供應商請求。",
         "fallback": {
           "label": "伺服器未進行後處理時",
           "keepText": "按聽寫原樣插入文字",
-          "profileProvider": "改用設定檔的供應商，並顯示警告"
+          "profileProvider": "改用設定檔中設定的供應商，並顯示警告"
         },
         "noServer": "尚未設定 DanyWhere 伺服器。",
         "noSession": "目前沒有與伺服器的工作階段。",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "{{languages}}聽寫潤飾不夠可靠",
             "suggestedFor": "針對這台電腦和{{languages}}聽寫推薦。"
           }
+        },
+        "server": {
+          "connectedTitle": "在 DanyWhere 伺服器上：{{model}}",
+          "connectedBody": "伺服器用此模型對所有設定檔的聽寫進行後處理。",
+          "noProvider": "尚未設定自己的供應商。"
         },
         "signIn": {
           "waiting": "正在等待瀏覽器 …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "思考程度遭拒",
     "postProcessEffortRefused": "{{model}} 拒絕了所選的思考程度，因此文字以模型預設值傳回。請在後處理模型旁邊選擇其他程度或「模型預設」。",
     "serverDidNotPostProcessTitle": "伺服器未後處理",
-    "serverDidNotPostProcess": "DanyWhere 伺服器沒有回應或無法處理，因此改由設定檔的供應商從這台電腦進行後處理。",
+    "serverDidNotPostProcess": "DanyWhere 伺服器沒有回應或無法處理，因此改由設定檔中設定的供應商從這台電腦進行後處理。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
     "transcriptionFailedTitle": "轉錄失敗",
     "transcriptCutShortTitle": "文字可能不完整",

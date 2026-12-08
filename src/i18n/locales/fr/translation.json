@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Post-traitement sur le serveur",
-        "description": "Qui post-traite une dictée tant qu'un serveur DanyWhere est configuré. Par défaut, le fournisseur de chaque profil s'en charge, depuis cet ordinateur.",
+        "description": "Qui post-traite une dictée tant qu'un serveur DanyWhere est configuré. Par défaut, le fournisseur défini dans chaque profil s'en charge, depuis cet ordinateur.",
         "who": {
           "label": "Post-traitement par",
-          "off": "Le fournisseur du profil, depuis cet ordinateur",
+          "off": "Le fournisseur défini dans le profil, depuis cet ordinateur",
           "model": "{{model}} sur le serveur",
           "modelNotOffered": "{{model}} sur le serveur (pas proposé pour l'instant)",
-          "forward": "Le fournisseur du profil, via le serveur",
-          "forwardNotOffered": "Le fournisseur du profil, via le serveur (pas proposé pour l'instant)"
+          "forward": "Le fournisseur défini dans le profil, via le serveur",
+          "forwardNotOffered": "Le fournisseur défini dans le profil, via le serveur (pas proposé pour l'instant)"
         },
         "modelNote": "La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit.",
         "forwardNote": "La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur.",
         "fallback": {
           "label": "Si le serveur ne post-traite pas",
           "keepText": "Insérer le texte tel qu'il a été dicté",
-          "profileProvider": "Utiliser le fournisseur du profil, avec un avertissement"
+          "profileProvider": "Utiliser le fournisseur défini dans le profil, avec un avertissement"
         },
         "noServer": "Aucun serveur DanyWhere n'est configuré.",
         "noSession": "Aucune session avec le serveur pour l'instant.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "Ne peaufine pas les dictées de façon fiable en {{languages}}",
             "suggestedFor": "Suggéré pour cet ordinateur et pour dicter en {{languages}}."
           }
+        },
+        "server": {
+          "connectedTitle": "Sur le serveur DanyWhere : {{model}}",
+          "connectedBody": "Le serveur post-traite les dictées de tous les profils avec ce modèle.",
+          "noProvider": "Aucun fournisseur personnel n'est configuré."
         },
         "signIn": {
           "waiting": "En attente du navigateur …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "Effort refusé",
     "postProcessEffortRefused": "{{model}} a refusé l'effort choisi, le texte est donc arrivé avec le réglage par défaut du modèle. Choisissez un autre effort, ou « Par défaut du modèle », à côté du modèle de post-traitement.",
     "serverDidNotPostProcessTitle": "Le serveur n'a pas post-traité",
-    "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur du profil qui a post-traité depuis cet ordinateur.",
+    "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur défini dans le profil qui a post-traité depuis cet ordinateur.",
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",
     "transcriptionFailedTitle": "Échec de la transcription",
     "transcriptCutShortTitle": "Texte peut-être incomplet",

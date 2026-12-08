@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Pós-processamento no servidor",
-        "description": "Quem pós-processa um ditado enquanto um servidor DanyWhere está configurado. Por padrão, o provedor de cada perfil faz isso, a partir deste computador.",
+        "description": "Quem pós-processa um ditado enquanto um servidor DanyWhere está configurado. Por padrão, o provedor configurado em cada perfil faz isso, a partir deste computador.",
         "who": {
           "label": "Pós-processado por",
-          "off": "O provedor do perfil, a partir deste computador",
+          "off": "O provedor configurado no perfil, a partir deste computador",
           "model": "{{model}} no servidor",
           "modelNotOffered": "{{model}} no servidor (não oferecido no momento)",
-          "forward": "O provedor do perfil, por meio do servidor",
-          "forwardNotOffered": "O provedor do perfil, por meio do servidor (não oferecido no momento)"
+          "forward": "O provedor configurado no perfil, por meio do servidor",
+          "forwardNotOffered": "O provedor configurado no perfil, por meio do servidor (não oferecido no momento)"
         },
         "modelNote": "O ditado vai para o servidor; nenhum outro provedor o recebe.",
         "forwardNote": "O ditado e a chave da API do perfil vão para o servidor, que consulta o provedor.",
         "fallback": {
           "label": "Se o servidor não pós-processar",
           "keepText": "Inserir o texto como foi ditado",
-          "profileProvider": "Usar o provedor do perfil, com um aviso"
+          "profileProvider": "Usar o provedor configurado no perfil, com um aviso"
         },
         "noServer": "Nenhum servidor DanyWhere está configurado.",
         "noSession": "No momento não há sessão com o servidor.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "Não dá acabamento confiável aos ditados em {{languages}}",
             "suggestedFor": "Sugerido para este computador e para ditar em {{languages}}."
           }
+        },
+        "server": {
+          "connectedTitle": "No servidor DanyWhere: {{model}}",
+          "connectedBody": "O servidor pós-processa os ditados de todos os perfis com este modelo.",
+          "noProvider": "Nenhum provedor próprio está configurado."
         },
         "signIn": {
           "waiting": "Aguardando o navegador …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "Esforço recusado",
     "postProcessEffortRefused": "{{model}} recusou o esforço escolhido, por isso o texto chegou com o padrão do modelo. Escolha outro esforço, ou “Padrão do modelo”, ao lado do modelo de pós-processamento.",
     "serverDidNotPostProcessTitle": "O servidor não pós-processou",
-    "serverDidNotPostProcess": "O servidor DanyWhere não respondeu ou não conseguiu, então o provedor do perfil pós-processou a partir deste computador.",
+    "serverDidNotPostProcess": "O servidor DanyWhere não respondeu ou não conseguiu, então o provedor configurado no perfil pós-processou a partir deste computador.",
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",
     "transcriptionFailedTitle": "Falha na transcrição",
     "transcriptCutShortTitle": "O texto pode estar incompleto",

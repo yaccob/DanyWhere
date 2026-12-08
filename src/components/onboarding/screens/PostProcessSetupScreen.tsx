@@ -2,7 +2,9 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../ui/Button";
 import { PostProcessSetup } from "../../settings/post-processing/setup/PostProcessSetup";
+import { serverModelInUse } from "@/lib/postProcessSetup/serverModel";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
 
 interface PostProcessSetupScreenProps {
@@ -19,7 +21,8 @@ interface PostProcessSetupScreenProps {
  * 2026-11-26_1840, section 5: at the first installation, as the last
  * screen, with "Later"). The same questions and ways as the page "Post
  * Process"; "Later" is the most prominent button until a way works, then
- * "Continue".
+ * "Continue". A model of a DanyWhere server's own that post-processes is
+ * such a way.
  */
 export const PostProcessSetupScreen: React.FC<PostProcessSetupScreenProps> = ({
   progress,
@@ -28,9 +31,13 @@ export const PostProcessSetupScreen: React.FC<PostProcessSetupScreenProps> = ({
   preview = false,
 }) => {
   const { t } = useTranslation();
-  const ready = usePostProcessSetupStore(
+  const providerReady = usePostProcessSetupStore(
     (s) => s.status?.readiness === "ready",
   );
+  // DanyWhere (user, 2026-12-08): a model of a DanyWhere server's own
+  // post-processes without any provider, so it counts as set up too.
+  const serverModel = useSettingsStore((s) => serverModelInUse(s.settings));
+  const ready = providerReady || serverModel !== null;
   const putOff = usePostProcessSetupStore((s) => s.putOff);
 
   const leave = async () => {

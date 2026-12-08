@@ -32,7 +32,7 @@ import {
   setupSettings,
   signInStarts,
 } from "@/test/postProcessSetupFixtures";
-import type { SetupStatus } from "@/bindings";
+import type { AppSettings, SetupStatus } from "@/bindings";
 import type { SetupAnswers } from "@/lib/postProcessSetup/questions";
 import { runFailureAction } from "@/lib/postProcessSetup/actions";
 
@@ -1102,6 +1102,235 @@ describe("post-processing setup: connected", () => {
     });
     await press(button("Answer the questions again")!);
     expect(radio(FREE).getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+// DanyWhere (user, 2026-12-08): with a DanyWhere server in use and a model
+// of its own chosen, the server post-processes for every profile, also for
+// one without a provider (the core's `post_process_place::needs_no_provider`).
+// The page then says that post-processing is set up and who does it, by the
+// settings alone; a provider of one's own can still be set up, and a ready
+// one keeps its card below, whose "Try it" and "Disconnect" mean the
+// provider.
+describe("post-processing setup: a model of the DanyWhere server's own", () => {
+  const SERVER = {
+    server_address: "wss://server.example:8443",
+    server_enabled: true,
+  };
+  const SERVER_MODEL = {
+    ...SERVER,
+    server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
+  };
+  const ON_SERVER = "On the DanyWhere server: Gemma 4 12B";
+  const EVERY_PROFILE =
+    "The server post-processes the dictations of every profile with this model.";
+  const NO_PROVIDER = "No provider of your own is set up.";
+  const NOT_SET_UP = "Post-processing isn't set up yet.";
+
+  /** The page of the defaults with these settings of the server's. */
+  const renderWithServer = async (
+    app: Partial<AppSettings>,
+    status: SetupStatus = notReady(),
+    kept: { finished?: boolean; skipped?: boolean } = {},
+    answers: SetupAnswers | null = null,
+  ) => {
+    // The app knows the model the server names by its id.
+    answerLocalModel(localModel());
+    answerStatus(status);
+    return renderPage(<PostProcessingSettings />, {
+      settings: setupSettings(answers, { app }, kept),
+      scope: DEFAULTS_SCOPE,
+    });
+  };
+  /** Whether the page has this button (a boolean, never an element in an
+   * `expect`: its failure would print the whole DOM). */
+  const has = (name: string) => button(name) !== null;
+  /** Settings of the server's that name no model of its own in use. */
+  const NO_SERVER_MODEL: Partial<AppSettings>[] = [
+    { ...SERVER, server_post_processing: { kind: "off" } },
+    { ...SERVER, server_post_processing: { kind: "forward" } },
+    { ...SERVER_MODEL, server_enabled: false },
+    { ...SERVER_MODEL, server_address: "" },
+  ];
+
+  test("without a provider: it is set up, and says who post-processes", async () => {
+    await renderWithServer(SERVER_MODEL);
+
+    const text = visibleText();
+    expect(text).toContain(TITLE);
+    expect(text).toContain(ON_SERVER);
+    expect(text).toContain(EVERY_PROFILE);
+    // Neither the questions nor "isn't set up yet" stand there as the state.
+    expect(text).not.toContain(Q1);
+    expect(text).not.toContain(NOT_SET_UP);
+    expect(text).not.toContain("Two short questions");
+    expect(has("Later")).toBe(false);
+    // Nothing of the provider's: no sample, nothing to disconnect.
+    expect(has("Try it")).toBe(false);
+    expect(has("Disconnect")).toBe(false);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a provider of one's own can still be set up: the button opens the questions", async () => {
+    await renderWithServer(SERVER_MODEL);
+
+    expect(visibleText()).toContain(NO_PROVIDER);
+    const setUp = button("Set up")!;
+    // It is offered, not asked for.
+    expect(setUp.className).not.toContain("bg-background-ui");
+    await press(setUp);
+    const text = visibleText();
+    expect(text).toContain(Q1);
+    expect(text).toContain(ON_SERVER);
+    expect(text).not.toContain(NO_PROVIDER);
+    // Later closes them again, and the page still says who post-processes.
+    await press(button("Later")!);
+    expect(visibleText()).not.toContain(Q1);
+    expect(visibleText()).toContain(ON_SERVER);
+    expect(visibleText()).toContain(NO_PROVIDER);
+    expect(visibleText()).not.toContain(NOT_SET_UP);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("put off with Later before: set up all the same", async () => {
+    await renderWithServer(SERVER_MODEL, notReady(), { skipped: true });
+
+    const text = visibleText();
+    expect(text).toContain(ON_SERVER);
+    expect(text).not.toContain(NOT_SET_UP);
+    expect(text).toContain(NO_PROVIDER);
+    // All providers … is still the way for those who know theirs.
+    await press(button("All providers …")!);
+    expect(visibleText()).toContain("API Key");
+  });
+
+  test("a model the app doesn't know goes by the server's id", async () => {
+    await renderWithServer({
+      ...SERVER,
+      server_post_processing: { kind: "model", id: "ministral-3-14b" },
+    });
+
+    expect(visibleText()).toContain("On the DanyWhere server: ministral-3-14b");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("with a ready provider: its card stays below, with Try it and Disconnect for the provider", async () => {
+    mockCommand("runPostProcessSample", async () =>
+      ok({
+        output: "So I'll send you that tomorrow, okay?",
+        model: "nvidia/nemotron-3.5-super-vl:free",
+        millis: 7300,
+      }),
+    );
+    await renderWithServer(
+      SERVER_MODEL,
+      ready(),
+      {},
+      {
+        texts_may_go: "free_services",
+        subscription: "none",
+      },
+    );
+
+    const text = visibleText();
+    expect(text).toContain(ON_SERVER);
+    expect(text).toContain(EVERY_PROFILE);
+    expect(text).toContain("Connected to OpenRouter");
+    expect(text.indexOf(ON_SERVER)).toBeLessThan(
+      text.indexOf("Connected to OpenRouter"),
+    );
+    expect(text).not.toContain(NO_PROVIDER);
+    expect(text).not.toContain(Q1);
+    // The sample asks the provider, as without a server.
+    await press(button("Try it")!);
+    expect(callsOf("runPostProcessSample")).toEqual([[SAMPLE_TEXT]]);
+    expect(visibleText()).toContain(
+      "7.3 s with nvidia/nemotron-3.5-super-vl:free",
+    );
+    await openCard();
+    await press(button("Disconnect")!);
+    expect(callsOf("disconnectPostProcessSignIn")).toEqual([["openrouter"]]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // Without a model of the server's in use nothing changes: as it comes,
+  // handed on to the profile's provider, the server switched off, or no
+  // address.
+  test("without a model of the server's in use: the questions, as before", async () => {
+    for (const app of NO_SERVER_MODEL) {
+      await renderWithServer(app);
+      const text = visibleText();
+      expect(text).toContain(Q1);
+      expect(text).toContain("Two short questions");
+      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain(NO_PROVIDER);
+      expect(has("Later")).toBe(true);
+      cleanup();
+      await settle();
+    }
+  });
+
+  test("without a model of the server's in use, put off: one line and Set up, as before", async () => {
+    for (const app of NO_SERVER_MODEL) {
+      await renderWithServer(app, notReady(), { skipped: true });
+      const text = visibleText();
+      expect(text).toContain(NOT_SET_UP);
+      expect(text).not.toContain(Q1);
+      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain(NO_PROVIDER);
+      expect(button("Set up")?.className ?? "").toContain("bg-background-ui");
+      cleanup();
+      await settle();
+    }
+  });
+
+  test("without a model of the server's in use, a ready provider: its card alone, as before", async () => {
+    for (const app of NO_SERVER_MODEL) {
+      await renderWithServer(app, ready());
+      const text = visibleText();
+      expect(text).toContain("Connected to OpenRouter");
+      expect(text).not.toContain("On the DanyWhere server");
+      expect(has("Try it")).toBe(true);
+      cleanup();
+      await settle();
+    }
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await renderWithServer(SERVER_MODEL);
+
+    const text = visibleText();
+    expect(text).toContain("Auf dem DanyWhere Server: Gemma 4 12B");
+    expect(text).toContain(
+      "Der Server bearbeitet die Diktate aller Profile mit diesem Modell nach.",
+    );
+    expect(text).toContain("Ein eigener Anbieter ist nicht eingerichtet.");
+    expect(text).not.toContain(
+      "Die Nachbearbeitung ist noch nicht eingerichtet.",
+    );
+    expect(button("Einrichten")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // A Latin name in a sentence written from right to left is a run of its
+  // own (`ownRunIn` of src/lib/bidi.ts), so the sentence keeps its order.
+  test("in Hebrew and Arabic the model's name is a run of its own", async () => {
+    const run = `${String.fromCodePoint(0x2068)}Gemma 4 12B${String.fromCodePoint(0x2069)}`;
+    for (const language of ["he", "ar"]) {
+      await switchTestLanguage(language);
+      await renderWithServer(SERVER_MODEL);
+      expect(document.body.textContent).toContain(run);
+      expect(rawTextIn()).toEqual([]);
+      cleanup();
+      await settle();
+    }
+    // Written from left to right, the name goes in as it is.
+    await switchTestLanguage("en");
+    await renderWithServer(SERVER_MODEL);
+    expect(document.body.textContent).not.toContain(
+      String.fromCodePoint(0x2068),
+    );
   });
 });
 

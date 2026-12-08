@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Efterbearbetning på servern",
-        "description": "Vem som efterbearbetar en diktering medan en DanyWhere-server är angiven. Från start gör varje profils leverantör det, från den här datorn.",
+        "description": "Vem som efterbearbetar en diktering medan en DanyWhere-server är angiven. Från start gör leverantören som är inställd i varje profil det, från den här datorn.",
         "who": {
           "label": "Efterbearbetas av",
-          "off": "Profilens leverantör, från den här datorn",
+          "off": "Leverantören som är inställd i profilen, från den här datorn",
           "model": "{{model}} på servern",
           "modelNotOffered": "{{model}} på servern (erbjuds inte just nu)",
-          "forward": "Profilens leverantör, via servern",
-          "forwardNotOffered": "Profilens leverantör, via servern (erbjuds inte just nu)"
+          "forward": "Leverantören som är inställd i profilen, via servern",
+          "forwardNotOffered": "Leverantören som är inställd i profilen, via servern (erbjuds inte just nu)"
         },
         "modelNote": "Dikteringen går till servern; ingen annan leverantör får den.",
         "forwardNote": "Dikteringen och profilens API-nyckel går till servern, som frågar leverantören.",
         "fallback": {
           "label": "Om servern inte efterbearbetar",
           "keepText": "Infoga texten som den dikterades",
-          "profileProvider": "Använd profilens leverantör, med en varning"
+          "profileProvider": "Använd leverantören som är inställd i profilen, med en varning"
         },
         "noServer": "Ingen DanyWhere-server är angiven.",
         "noSession": "Ingen session med servern just nu.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "Putsar inte dikteringar på {{languages}} tillförlitligt",
             "suggestedFor": "Föreslagen för den här datorn och för diktering på {{languages}}."
           }
+        },
+        "server": {
+          "connectedTitle": "På DanyWhere-servern: {{model}}",
+          "connectedBody": "Servern efterbearbetar alla profilers dikteringar med den här modellen.",
+          "noProvider": "Ingen egen leverantör är inställd."
         },
         "signIn": {
           "waiting": "Väntar på webbläsaren …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "Ansträngning avvisad",
     "postProcessEffortRefused": "{{model}} avvisade den valda ansträngningen, så texten kom med modellens standard. Välj en annan ansträngning, eller ”Modellens standard”, bredvid modellen för efterbearbetning.",
     "serverDidNotPostProcessTitle": "Servern efterbearbetade inte",
-    "serverDidNotPostProcess": "DanyWhere-servern svarade inte eller kunde inte, så profilens leverantör efterbearbetade från den här datorn i stället.",
+    "serverDidNotPostProcess": "DanyWhere-servern svarade inte eller kunde inte, så leverantören som är inställd i profilen efterbearbetade från den här datorn i stället.",
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",
     "transcriptionFailedTitle": "Transkriptionen misslyckades",
     "transcriptCutShortTitle": "Texten kan vara ofullständig",

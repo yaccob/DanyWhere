@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Nachbearbeitung auf dem Server",
-        "description": "Wer ein Diktat nachbearbeitet, solange ein DanyWhere Server eingetragen ist. Ab Werk macht das der Anbieter des Profils, von diesem Computer aus.",
+        "description": "Wer ein Diktat nachbearbeitet, solange ein DanyWhere Server eingetragen ist. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.",
         "who": {
           "label": "Nachbearbeitet von",
-          "off": "Anbieter des Profils, von diesem Computer",
+          "off": "Im Profil eingestellter Anbieter, von diesem Computer",
           "model": "{{model}} auf dem Server",
           "modelNotOffered": "{{model}} auf dem Server (gerade nicht im Angebot)",
-          "forward": "Anbieter des Profils, über den Server",
-          "forwardNotOffered": "Anbieter des Profils, über den Server (gerade nicht im Angebot)"
+          "forward": "Im Profil eingestellter Anbieter, über den Server",
+          "forwardNotOffered": "Im Profil eingestellter Anbieter, über den Server (gerade nicht im Angebot)"
         },
         "modelNote": "Das Diktat geht an den Server; kein anderer Anbieter bekommt es.",
         "forwardNote": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
         "fallback": {
           "label": "Wenn der Server nicht nachbearbeitet",
           "keepText": "Text einfügen, wie er diktiert wurde",
-          "profileProvider": "Anbieter des Profils verwenden, mit Warnung"
+          "profileProvider": "Im Profil eingestellten Anbieter verwenden, mit Warnung"
         },
         "noServer": "Es ist kein DanyWhere Server eingetragen.",
         "noSession": "Gerade besteht keine Sitzung mit dem Server.",
@@ -1478,6 +1478,11 @@
             "cleansUpBadly": "Räumt Diktate auf {{languages}} nicht zuverlässig auf",
             "suggestedFor": "Für diesen Computer und Diktate auf {{languages}} vorgeschlagen."
           }
+        },
+        "server": {
+          "connectedTitle": "Auf dem DanyWhere Server: {{model}}",
+          "connectedBody": "Der Server bearbeitet die Diktate aller Profile mit diesem Modell nach.",
+          "noProvider": "Ein eigener Anbieter ist nicht eingerichtet."
         },
         "signIn": {
           "waiting": "Warte auf den Browser …",
@@ -2233,7 +2238,7 @@
     "postProcessEffortRefusedTitle": "Denkaufwand abgelehnt",
     "postProcessEffortRefused": "{{model}} hat den gewählten Denkaufwand abgelehnt, darum kam der Text mit dem Standard des Modells. Wähle neben dem Modell der Nachbearbeitung einen anderen Denkaufwand oder „Standard des Modells“.",
     "serverDidNotPostProcessTitle": "Server hat nicht nachbearbeitet",
-    "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat der Anbieter des Profils von diesem Computer aus nachbearbeitet.",
+    "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
     "transcriptCutShortTitle": "Text womöglich unvollständig",
