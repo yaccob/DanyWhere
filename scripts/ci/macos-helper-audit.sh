@@ -6,8 +6,9 @@
 #
 #   macos-helper-audit.sh <app bundle> <app id> [<signing identity>]
 #
-#   LLM_HOST=true|false    whether the build put danywhere-llm-host into the app
-#   LIVE_HOST=true|false   the same for danywhere-live-host
+#   LLM_HOST=true|false       whether the build put danywhere-llm-host into the app
+#   LIVE_HOST=true|false      the same for danywhere-live-host
+#   INPUT_METHOD=true|false   the same for DanyWhere's input method ("<product> Input.app")
 #
 # Both helpers get into the app as folders through bundle.macOS.files, each from a --config of its own, and Tauri
 # does not sign what comes in that way. So for each helper the build put in:
@@ -19,8 +20,15 @@
 #     entitlements;
 #   - it starts from the bundle: danywhere-llm-host --version, danywhere-live-host --info through
 #     live-host-info-smoke.sh, which also compares the Sharplight build with src-live-host/sharplight.lock.
-# A helper the build did not put in (an Intel Mac gets none) must not be in the app either. Last, the app's own
-# signature must hold with the helpers inside.
+# A helper the build did not put in (an Intel Mac gets none) must not be in the app either.
+#
+# The input method (src-tauri/macos/input-method/) comes in the same way, through a third --config, as the bundle
+# Contents/Helpers/<product> Input.app, on both architectures. It is nested code with a signature of its own, which the
+# app checks before it talks to it: the bundle is there, its identifier is <app id>.inputmethod.DanyWhere, its program
+# runs on both architectures, and its signature is valid, from the identity with the hardened runtime and a timestamp
+# when the build signs, else ad hoc.
+#
+# Last, the app's own signature must hold with all of it inside.
 set -euo pipefail
 
 if [ $# -lt 2 ] || [ $# -gt 3 ]; then
@@ -86,10 +94,50 @@ audit_helper() {
   echo "$name: Contents/Resources/$name/, $count Mach-O files, each signed $how"
 }
 
+# audit_input_method <true|false: the build put it in>
+audit_input_method() {
+  local built=$1
+  local product nested details exe archs arch
+  product=$(basename "$app" .app)
+  nested="$app/Contents/Helpers/$product Input.app"
+  if [ "$built" != true ]; then
+    [ ! -e "$nested" ] || fail "the input method is in the app, but this build made none: $nested"
+    echo "input method: not in this build, and not in the app"
+    return 0
+  fi
+  [ -d "$nested" ] || fail "the input method is missing in the app: no $nested"
+  exe="$nested/Contents/MacOS/DanyWhereInput"
+  [ -x "$exe" ] || fail "$exe is missing or not executable"
+  archs=$(lipo -archs "$exe")
+  for arch in arm64 x86_64; do
+    case " $archs " in
+      *" $arch "*) ;;
+      *) fail "$exe does not run on $arch: it has $archs" ;;
+    esac
+  done
+  codesign --verify --strict "$nested" || fail "$nested: invalid signature"
+  details=$(codesign -dvv "$nested" 2>&1)
+  echo "$details" | grep "^Identifier=$app_id.inputmethod.DanyWhere\$" > /dev/null ||
+    fail "$nested: its identifier is not $app_id.inputmethod.DanyWhere"
+  local how="ad hoc"
+  if [ -n "$identity" ]; then
+    echo "$details" | grep -F "Authority=$identity" > /dev/null || fail "$nested is not signed with $identity"
+    echo "$details" | grep 'flags=.*runtime' > /dev/null || fail "$nested lacks the hardened runtime"
+    echo "$details" | grep '^Timestamp=' > /dev/null || fail "$nested has no secure timestamp"
+    how="by $identity, hardened, with a timestamp"
+  else
+    echo "$details" | grep '^Signature=adhoc$' > /dev/null ||
+      fail "$nested is not signed ad hoc, as a build without an identity signs"
+  fi
+  echo "input method: Contents/Helpers/$product Input.app, $archs, signed $how"
+}
+
 audit_helper danywhere-llm-host llm-host "${LLM_HOST:-false}"
 audit_helper danywhere-live-host live-host "${LIVE_HOST:-false}"
+audit_input_method "${INPUT_METHOD:-false}"
 
-# The helpers are sealed into the app's signature as resources: it must hold with them inside.
+# The helpers are sealed into the app's signature as resources, the input method as nested code: it must hold with
+# them inside.
 codesign --verify --deep --strict "$app" || fail "$app: its signature does not hold"
 echo "the app's signature holds with what is inside"
 

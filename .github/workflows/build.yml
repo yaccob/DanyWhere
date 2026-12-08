@@ -69,6 +69,17 @@ on:
         required: false
         type: boolean
         default: false
+      # macOS: build the Apple Intelligence provider as its stub
+      # (DANYWHERE_FORCE_AI_STUB, src-tauri/build.rs). Every DanyWhere release
+      # for macOS so far was built with the Command Line Tools, which can only
+      # build the stub; these runners have the full Xcode and would build the
+      # provider itself. So the stub is the default: a package from here holds
+      # what the released apps hold. Shipping the provider is a decision of
+      # its own, not a side effect of where the app is built.
+      apple-intelligence-stub:
+        required: false
+        type: boolean
+        default: true
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -473,6 +484,47 @@ jobs:
           printf '{"bundle":{"macOS":{"files":{"Resources/danywhere-live-host":"%s"}}}}\n' "$out" > "$config"
           echo "LIVE_HOST_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
 
+      # macOS: DanyWhere's own input method (src-tauri/macos/input-method/; a
+      # checkout without it builds as before), built universal for both
+      # architectures and put into Contents/Helpers/ through a --config of its
+      # own, as the local release script does. Signed before Tauri signs and
+      # notarizes the app around it, after "verify certificate": with the
+      # Developer ID, the hardened runtime and a timestamp when this build
+      # signs, else ad hoc. The app checks that signature before it talks to
+      # the input method, and notarization refuses nested code without it.
+      # Until this step, an app built here had no input method at all.
+      - name: Build and sign the input method (macOS)
+        id: input-method
+        if: runner.os == 'macOS' && hashFiles('src-tauri/macos/input-method/build.sh') != ''
+        shell: bash
+        env:
+          SIGN: ${{ inputs.sign-binaries }}
+        run: |
+          set -euo pipefail
+          app_id=$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | head -n 1 | cut -d'"' -f4)
+          product=$(grep -o '"productName": "[^"]*"' src-tauri/tauri.conf.json | head -n 1 | cut -d'"' -f4)
+          version=$(grep -o '"version": "[^"]*"' src-tauri/tauri.conf.json | head -n 1 | cut -d'"' -f4)
+          out="$RUNNER_TEMP/input-method"
+          if [ "$SIGN" = true ]; then
+            if [ -z "${CERT_ID:-}" ]; then
+              echo "A build that signs, but \"verify certificate\" set no CERT_ID" >&2
+              exit 1
+            fi
+            bundle=$(bash src-tauri/macos/input-method/build.sh --app-id "$app_id" --name "$product" \
+              --version "$version" --identity "$CERT_ID" --hardened --out "$out" | tail -n 1)
+          else
+            bundle=$(bash src-tauri/macos/input-method/build.sh --app-id "$app_id" --name "$product" \
+              --version "$version" --identity - --out "$out" | tail -n 1)
+          fi
+          if [ ! -d "$bundle" ]; then
+            echo "The input method did not build" >&2
+            exit 1
+          fi
+          config="$RUNNER_TEMP/input-method.macos.conf.json"
+          printf '{"bundle":{"macOS":{"files":{"Helpers/%s Input.app":"%s"}}}}\n' "$product" "$bundle" > "$config"
+          echo "INPUT_METHOD_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
       - name: Patch asset name pattern
         id: patch-release-name
         shell: bash
@@ -722,11 +774,14 @@ jobs:
           # linuxdeploy passes this to appimagetool, which writes it as
           # X-AppImage-Version for desktop integration tools such as Gear Lever.
           LINUXDEPLOY_OUTPUT_VERSION: ${{ contains(inputs.platform, 'ubuntu') && steps.get-version.outputs.version || '' }}
+          # macOS: the Apple Intelligence provider as its stub, as every
+          # released app has it (the input apple-intelligence-stub above).
+          DANYWHERE_FORCE_AI_STUB: ${{ runner.os == 'macOS' && inputs.apple-intelligence-stub && '1' || '' }}
         # Builds and signs only. The packages go into the release in the
         # job's last step, "Upload to the release", once every check below
         # has passed (review finding 16).
         with:
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
 
       # Ad hoc signed (signingIdentity "-" in tauri.conf.json), not notarized,
       # no updater artifacts; never uploads to a release.
@@ -735,8 +790,43 @@ jobs:
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DANYWHERE_FORCE_AI_STUB: ${{ inputs.apple-intelligence-stub && '1' || '' }}
         with:
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+
+      # Tauri has Apple notarize the app and staples it, and it signs the disk
+      # image, but nobody notarizes the image: Gatekeeper checks a downloaded
+      # image as a whole, and without a ticket of its own it has to ask Apple
+      # for the app inside. So sign it again with a timestamp, have it
+      # notarized and staple it, as the local release script does; stapling
+      # fails when Apple did not accept it. Then Gatekeeper's verdict on what
+      # this build made, with the tickets alone: the app as a program, the
+      # image as a download. Only a build that signs can do either.
+      - name: Notarize the disk image and ask Gatekeeper (macOS)
+        if: runner.os == 'macOS' && inputs.sign-binaries
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+          PROFILE: ${{ steps.build-profile.outputs.profile }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          bundle="src-tauri/target/$TARGET/$PROFILE/bundle"
+          app=$(find "$bundle/macos" -maxdepth 1 -name '*.app' -print -quit)
+          dmg=$(find "$bundle/dmg" -maxdepth 1 -name '*.dmg' -print -quit)
+          if [ -z "$app" ] || [ -z "$dmg" ]; then
+            echo "ERROR: no app bundle or no disk image under $bundle" >&2
+            exit 1
+          fi
+          codesign --force --timestamp -s "${CERT_ID:?a build that signs has no CERT_ID}" "$dmg"
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_PASSWORD" --wait
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$app"
+          xcrun stapler validate "$dmg"
+          spctl -a -vv -t exec "$app"
+          spctl -a -vv -t open --context context:primary-signature "$dmg"
 
       # All AppImage filtering happens inside linuxdeploy above, before Tauri
       # signs the AppImage; this verifies the exact artifact Tauri signed and
@@ -781,7 +871,8 @@ jobs:
       # names the Sharplight build src-live-host/sharplight.lock pins. An
       # Intel Mac's app must hold neither. Both helpers are checked because
       # each comes in through a --config of its own: one must not push the
-      # other out.
+      # other out. The input method, a third --config, is checked the same
+      # way: in Contents/Helpers/, universal, with its own signature.
       - name: Audit macOS bundle helpers
         if: contains(inputs.platform, 'macos')
         shell: bash
@@ -790,6 +881,7 @@ jobs:
           PROFILE: ${{ steps.build-profile.outputs.profile }}
           LLM_HOST: ${{ steps.llm-host.outputs.rid != '' }}
           LIVE_HOST: ${{ steps.live-host.outputs.rid != '' }}
+          INPUT_METHOD: ${{ steps.input-method.outputs.built == 'true' }}
           SIGN: ${{ inputs.sign-binaries }}
         run: |
           set -euo pipefail
@@ -1542,6 +1634,14 @@ jobs:
       # it once all platform jobs have ended (release-danywhere.yml, job
       # `latest-json`), and it builds the list from the signatures uploaded
       # here. `bun run check:workflows` fails without the switch.
+      #
+      # macOS gets a name pattern: left to itself, tauri-action uploads the
+      # updater bundle as <name>_<arch>.app.tar.gz, without the version, while
+      # the local release script and scripts/latest-json.ts name it
+      # <name>_<version>_<arch>.app.tar.gz (a signature under another name
+      # belongs to no platform there, and the writer stops). With the pattern
+      # the disk image, the bundle and its signature get the names every
+      # release so far has: DanyWhere_<version>_aarch64.* and _x64.*.
       - name: Upload to the release
         if: inputs.release-id != ''
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
@@ -1553,5 +1653,5 @@ jobs:
           tagName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}
           releaseName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}
           releaseId: ${{ inputs.release-id }}
-          assetNamePattern: ${{ steps.patch-release-name.outputs.platform }}
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+          assetNamePattern: ${{ runner.os == 'macOS' && '[name]_[version]_[arch][ext]' || steps.patch-release-name.outputs.platform }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
