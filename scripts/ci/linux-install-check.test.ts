@@ -322,6 +322,25 @@ test("inside: an rpm is installed with dnf where there is one", () => {
   assert.equal(position(run.calls, "zypper"), -1);
 });
 
+test("inside: the check brings what the helpers' smoke tests use and a bare image lacks", () => {
+  // openSUSE Tumbleweed's image has no awk, which live-host-info-smoke.sh
+  // reads the pinned commit with.
+  assert.ok(
+    inside().calls.includes("apt-get install -y xvfb python3 gawk"),
+    "apt",
+  );
+  const rpm = inside({
+    packageName: "DanyWhere-0.9.5-1.x86_64.rpm",
+    managers: ["zypper"],
+  });
+  assert.ok(
+    rpm.calls.includes(
+      "zypper --non-interactive install xorg-x11-server-Xvfb python3 gawk",
+    ),
+    rpm.calls.join("\n"),
+  );
+});
+
 test("inside: an rpm is installed with zypper where there is no dnf", () => {
   const run = inside({
     packageName: "DanyWhere-0.9.5-1.x86_64.rpm",

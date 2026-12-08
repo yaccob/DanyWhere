@@ -10,7 +10,7 @@
 #      `zypper install` where there is no dnf. A package that can't be installed ends the check.
 #   2. Before anything else is installed, ldd looks at the program, at each library in the app's own folder and at the
 #      helpers: a library that is "not found" now is one the package doesn't say it depends on.
-#   3. Only then come the check's own tools (a display without a screen, Python), and the program starts: --version
+#   3. Only then come the check's own tools (a display without a screen, Python, awk), and the program starts: --version
 #      names the commit, --list-devices lists the compute devices.
 #   4. Each Sharplight helper the package brings gets the smoke test of the package audit.
 #   5. With --speech, the installed app recognizes the recording with each of its engines
@@ -147,10 +147,11 @@ echo "ldd looked at $looked_at files of the package"
 
 # 3. The program starts. GTK wants a display even to say its version.
 case "$manager" in
-  apt-get) tools="xvfb python3" ;;
-  *) tools="xorg-x11-server-Xvfb python3" ;;
+  apt-get) tools="xvfb python3 gawk" ;;
+  *) tools="xorg-x11-server-Xvfb python3 gawk" ;;
 esac
-# shellcheck disable=SC2086 # two package names
+# awk is for the helpers' smoke tests: openSUSE Tumbleweed's image has none.
+# shellcheck disable=SC2086 # a few package names
 if ! install_tools $tools; then
   problem "the check's own tools ($tools) could not be installed"
 fi
