@@ -106,6 +106,27 @@ check("a transcription is named with where it was computed", () => {
   );
 });
 
+// Seen in WebKit in Arabic (2026-12-08): after the Latin name, the time that
+// follows the phrase ("…, 10:31") was drawn before the name.
+check(
+  "in a language written from right to left the server's name is a run of its own",
+  () => {
+    assert.equal(
+      placed(t, "تم التفريغ باستخدام Parakeet Ultra", ran),
+      "settings.history.versions.step.onServer(step=تم التفريغ باستخدام Parakeet Ultra,server=⁨trooper-frankfurt⁩)",
+    );
+    assert.equal(
+      placed(t, "תומלל עם Parakeet Ultra", ran),
+      "settings.history.versions.step.onServer(step=תומלל עם Parakeet Ultra,server=⁨trooper-frankfurt⁩)",
+    );
+    // A name not known stays none.
+    assert.equal(
+      placed(t, "تم التفريغ", { part: "unreachable" }),
+      "settings.history.versions.step.hereUnreachable(step=تم التفريغ,server=)",
+    );
+  },
+);
+
 check("a transcription made without a server set is named as before", () => {
   assert.equal(
     placed(t, "Transcribed with Whisper", undefined),

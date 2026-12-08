@@ -60,19 +60,30 @@ export const placePhraseKey = (server: StepServer): string => {
   }
 };
 
+/** Hebrew and Arabic letters: text of a language written from right to
+ * left. */
+const RIGHT_TO_LEFT = /[֐-ࣿיִ-﷿ﹰ-﻿]/u;
+
+/** `name` as a run with a direction of its own (first strong isolate, pop
+ * directional isolate). In a sentence written from right to left, a Latin
+ * name otherwise takes the digits after it into its run, and the step's
+ * time is drawn before the name ("… on the server 10:31, name"). */
+const isolated = (name: string): string => (name === "" ? name : `⁨${name}⁩`);
+
 /** `made`, a step as it is named ("Transcribed with …"), with where it was
  * computed; `made` itself for a step made without a server set. */
 export const placed = (
   t: Translate,
   made: string,
   server: StepServer | null | undefined,
-): string =>
-  server
-    ? t(`${STEP}.${placePhraseKey(server)}`, {
-        step: made,
-        server: serverName(server) ?? "",
-      })
-    : made;
+): string => {
+  if (!server) return made;
+  const name = serverName(server) ?? "";
+  return t(`${STEP}.${placePhraseKey(server)}`, {
+    step: made,
+    server: RIGHT_TO_LEFT.test(made) ? isolated(name) : name,
+  });
+};
 
 /** The index of the entry's transcript: of the versions the speech model
  * made, the one it made last (a step without a time counts as the oldest;
