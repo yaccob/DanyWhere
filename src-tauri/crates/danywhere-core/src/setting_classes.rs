@@ -164,6 +164,7 @@ pub const NESTED_PROFILE_FIELDS: &[(&str, &[&str])] = &[(
         "context_max_entries",
         "context_char_budget",
         "context_excluded_apps",
+        "context_scope",
     ],
 )];
 

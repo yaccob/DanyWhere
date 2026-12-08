@@ -116,8 +116,9 @@ pub fn get_history_entries_by_ids(
 
 /// One page of History's entries that match `query`, newest first, older
 /// than the entry `cursor` (`None`: from the newest). Errors:
-/// `invalid_text_pattern` / `invalid_window_pattern` when that field's
-/// regular expression doesn't compile.
+/// `invalid_text_pattern`, `invalid_window_pattern`, `invalid_app_pattern` or
+/// `invalid_title_pattern` when that field's regular expression doesn't
+/// compile.
 #[tauri::command]
 #[specta::specta]
 pub async fn search_history_entries(
