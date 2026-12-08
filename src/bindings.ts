@@ -2700,12 +2700,12 @@ export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
  * Which earlier dictations count as made in the same place as the current
  * one.
  */
-export type ContextScope =
+export type ContextScope = 
 /**
  * The same window: the same app and the same window title. Without a
  * title that tells the window apart there is no context.
  */
-"window" |
+"window" | 
 /**
  * The same app, whatever its window's title, also without one.
  */
@@ -2778,7 +2778,7 @@ char_budget?: number;
  * as context; matched against the app's id (bundle id, exe name) or name,
  * ignoring case.
  */
-excluded_apps?: string[];
+excluded_apps?: string[]; 
 /**
  * Which earlier dictations count as made in the same place.
  */
@@ -3146,13 +3146,13 @@ post_processed?: boolean;
  * the dictation, or one a post-processing of any of its versions ran
  * with (spoken, or typed in History).
  */
-with_instruction?: boolean;
+with_instruction?: boolean; 
 /**
  * DanyWhere: searched in the app the entry was dictated in, by the name
  * History shows for it (its name, or else its id). An entry without an
  * app, such as a transcribed file's, never matches it.
  */
-app?: string;
+app?: string; 
 /**
  * DanyWhere: searched in the title of the window it was dictated in, or
  * in the name of the file it was transcribed from; an entry with
@@ -3160,7 +3160,7 @@ app?: string;
  * the line History shows for both ("App – Title") is never matched, so
  * the dash between them is nothing a search has to know.
  */
-title?: string;
+title?: string; 
 /**
  * DanyWhere: only entries dictated in exactly this app, by its id,
  * whatever its window (History's "same app" filter): the entries a
@@ -4143,7 +4143,7 @@ word_list_llm_check: boolean;
  * With the live overlay, the preview's model shows the words beside a
  * model that doesn't stream (`live_preview`).
  */
-live_preview_beside_model: boolean;
+live_preview_beside_model: boolean; 
 /**
  * `dictation_context.scope`
  */
