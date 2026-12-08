@@ -234,6 +234,13 @@ pub trait PreviewEngine: Send + Sync {
 pub trait PreviewStream: Send {
     /// Takes the recording's next samples (16 kHz mono). Never waits.
     fn feed(&mut self, pcm: &[f32]);
+
+    /// Whether the recording's samples leave this computer for a DanyWhere
+    /// server, which shows the words (`speech_server`); History says so of
+    /// the dictation. Not so for a preview of this computer's own.
+    fn through_server(&self) -> bool {
+        false
+    }
 }
 
 /// What the preview's model needs of the computer and the app: whether it
@@ -391,6 +398,7 @@ pub mod testing {
         unloads: usize,
         rewarms: usize,
         sink: Option<PreviewSink>,
+        through_server: bool,
     }
 
     /// A preview engine that keeps what its streams were given, and shows
@@ -406,6 +414,12 @@ pub mod testing {
         /// From now on the preview can't show words, for `reason`.
         pub fn make_unavailable(&self, reason: PreviewUnavailable) {
             self.seen().unavailable = Some(reason);
+        }
+
+        /// From now on its streams say that they run in a DanyWhere server,
+        /// which gets the recording for them.
+        pub fn run_in_a_server(&self) {
+            self.seen().through_server = true;
         }
 
         /// The language of every stream begun, in order; `None` for one
@@ -486,6 +500,13 @@ pub mod testing {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .samples += pcm.len();
+        }
+
+        fn through_server(&self) -> bool {
+            self.0
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .through_server
         }
     }
 

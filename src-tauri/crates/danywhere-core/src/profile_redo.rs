@@ -798,6 +798,7 @@ fn transcribe_again(
         TranscribedWith {
             language: transcription.language,
             model: transcription.model_id,
+            server: transcription.server,
         },
         post_process,
     )?;
@@ -1151,6 +1152,32 @@ mod tests {
         let insert = for_insert(&ports, &e, &settings, &|_| {});
         assert!(insert.is_some());
         assert_eq!(ports.languages_sent(), [Some("es".to_string())]);
+    }
+
+    /// DanyWhere: a dictation transcribed again for the other profile keeps
+    /// what a DanyWhere server had to do with the new transcription
+    /// (`history_versions::VersionStep::server`).
+    #[test]
+    fn a_redo_that_transcribes_again_keeps_what_the_server_had_to_do_with_it() {
+        use crate::history_versions::{ServerPart, StepServer};
+        use testing::FakeRedo;
+        let settings = choosing_mail(|mail| {
+            mail.selected_model = "whisper".to_string();
+        });
+        let e = entry(vec![
+            transcription("hallo"),
+            test_version("Hallo.", VersionAuthor::Ai),
+        ]);
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let part = StepServer::here(
+            Some("trooper-frankfurt".to_string()),
+            ServerPart::NotOffered,
+            false,
+        );
+        let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.heard_by = Some(part.clone());
+        assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+        assert_eq!(ports.servers_kept(), [Some(part)]);
     }
 
     #[test]

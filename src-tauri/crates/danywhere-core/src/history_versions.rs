@@ -181,6 +181,49 @@ impl StepServer {
     pub fn here(name: Option<String>, part: ServerPart, sent: bool) -> Self {
         Self { name, part, sent }
     }
+
+    /// What the step of a transcription says whose runs (its pieces) say
+    /// `runs`, each for itself; `None` where none of them was made with a
+    /// server set. The server computed the step when it computed every
+    /// piece; else this computer did, for the reason of the first piece it
+    /// computed, and the server got something as soon as it got one piece.
+    pub fn of_runs(runs: impl IntoIterator<Item = Option<Self>>) -> Option<Self> {
+        let runs: Vec<Option<Self>> = runs.into_iter().collect();
+        if runs.iter().all(Option::is_none) {
+            return None;
+        }
+        let name = runs.iter().flatten().find_map(|run| run.name.clone());
+        let sent = runs.iter().flatten().any(|run| run.sent);
+        let here = runs
+            .iter()
+            .flatten()
+            .map(|run| run.part)
+            .find(|part| *part != ServerPart::Ran)
+            // A piece made before a server was set was none of its.
+            .or_else(|| {
+                runs.iter()
+                    .any(Option::is_none)
+                    .then_some(ServerPart::NotAsked)
+            });
+        Some(match here {
+            None => Self::ran(name),
+            Some(part) => Self::here(name, part, sent),
+        })
+    }
+
+    /// `place`, the step of a recording's transcription, once the recording
+    /// also went to a server for its preview: the server got the audio,
+    /// whoever wrote the text. A step that says nothing of a server says
+    /// from then on that one got the audio and wasn't asked for the text.
+    pub fn heard_by_a_server(place: Option<Self>) -> Option<Self> {
+        Some(match place {
+            Some(place) => Self {
+                sent: true,
+                ..place
+            },
+            None => Self::here(None, ServerPart::NotAsked, true),
+        })
+    }
 }
 
 /// DanyWhere: the request an AI step sent, as it went out (user, 2026-12-06).
@@ -568,6 +611,21 @@ pub fn describe_ai_steps(versions: &mut [HistoryVersion], details: &AiStepDetail
     }
 }
 
+/// DanyWhere: says of the transcription in a new entry's `versions` what a
+/// DanyWhere server had to do with it ([`VersionStep::server`]); nothing
+/// changes without a server set (`None`). The entry's columns of before
+/// don't hold it, so its whole stack is stored then
+/// ([`column_of_new_entry`]).
+pub fn note_the_server(versions: &mut [HistoryVersion], server: Option<&StepServer>) {
+    let Some(server) = server else {
+        return;
+    };
+    let step = transcript_index(versions).and_then(|index| versions[index].steps.first_mut());
+    if let Some(step) = step {
+        step.server = Some(server.clone());
+    }
+}
+
 /// DanyWhere: what the column `versions` stores for a new `entry`: nothing
 /// (NULL) while its other columns give its stack back, as for every entry
 /// made before; else the whole stack, such as one whose ✨ step names its
@@ -808,6 +866,9 @@ pub struct NewTranscription {
     pub post_process_requested: bool,
     /// The id of the speech model that made it.
     pub model: Option<String>,
+    /// DanyWhere: what a DanyWhere server had to do with it
+    /// ([`VersionStep::server`]); `None` without a server set.
+    pub server: Option<StepServer>,
     /// DanyWhere: the entry's spoken instruction, heard again from its audio
     /// ("Transcribe Again", F6 ii); `None` keeps the one the entry has.
     pub spoken_instruction: Option<String>,
@@ -880,11 +941,12 @@ pub fn with_new_transcription(
         .cloned()
         .collect();
     if !text.is_empty() && versions.last().is_none_or(|top| top.text.trim() != text) {
-        versions.push(HistoryVersion::transcribed_by(
-            text,
-            Some(at),
-            new.model.as_deref(),
-        ));
+        let mut version = HistoryVersion::transcribed_by(text, Some(at), new.model.as_deref());
+        // DanyWhere: and what a DanyWhere server had to do with it.
+        if let Some(step) = version.steps.first_mut() {
+            step.server = new.server.clone();
+        }
+        versions.push(version);
     }
     if let Some(post_processed) = &new.post_processed {
         let mut step = VersionStep::ai(Some(at), post_processed);
@@ -1266,6 +1328,146 @@ pub mod tests {
         assert_eq!(
             json,
             r#"{"stack":[{"text":"raw","steps":[{"by":"transcription","at":5,"prompt_name":null,"model":"canary-1b-v2"}]}]}"#
+        );
+    }
+
+    // DanyWhere: what a DanyWhere server had to do with a transcription
+    // (`VersionStep::server`), from its runs to the entry's column.
+
+    /// The server of these tests computed it.
+    fn the_server_ran() -> StepServer {
+        StepServer::ran(Some("trooper-frankfurt".into()))
+    }
+
+    /// This computer computed it although that server was set.
+    fn here_for(part: ServerPart, sent: bool) -> StepServer {
+        StepServer::here(Some("trooper-frankfurt".into()), part, sent)
+    }
+
+    #[test]
+    fn the_runs_of_a_transcription_say_together_what_the_server_had_to_do_with_it() {
+        // No run was made with a server set.
+        assert_eq!(StepServer::of_runs([None, None]), None);
+        assert_eq!(StepServer::of_runs(Vec::new()), None);
+        // The server ran every piece.
+        assert_eq!(
+            StepServer::of_runs([Some(the_server_ran()), Some(the_server_ran())]),
+            Some(the_server_ran())
+        );
+        // It failed the second piece: this computer wrote the text for that
+        // reason, and the server got audio.
+        assert_eq!(
+            StepServer::of_runs([
+                Some(the_server_ran()),
+                Some(here_for(ServerPart::Failed, true)),
+                Some(here_for(ServerPart::Failed, false)),
+            ]),
+            Some(here_for(ServerPart::Failed, true))
+        );
+        // The model left the server after the first piece: the piece it ran
+        // it got.
+        assert_eq!(
+            StepServer::of_runs([
+                Some(the_server_ran()),
+                Some(here_for(ServerPart::NotOffered, false)),
+            ]),
+            Some(here_for(ServerPart::NotOffered, true))
+        );
+        // This computer ran every piece, and the server got nothing.
+        assert_eq!(
+            StepServer::of_runs([
+                Some(here_for(ServerPart::Unreachable, false)),
+                Some(here_for(ServerPart::Unreachable, false)),
+            ]),
+            Some(here_for(ServerPart::Unreachable, false))
+        );
+        // The reason is the first one given, the name the first one known.
+        assert_eq!(
+            StepServer::of_runs([
+                Some(StepServer::here(None, ServerPart::Unreachable, false)),
+                Some(here_for(ServerPart::NotOffered, false)),
+            ]),
+            Some(here_for(ServerPart::Unreachable, false))
+        );
+        // A server set in the middle of a recording: the pieces before it
+        // were none of its.
+        assert_eq!(
+            StepServer::of_runs([None, Some(here_for(ServerPart::NotOffered, false))]),
+            Some(here_for(ServerPart::NotOffered, false))
+        );
+        assert_eq!(
+            StepServer::of_runs([None, Some(the_server_ran())]),
+            Some(here_for(ServerPart::NotAsked, true))
+        );
+    }
+
+    #[test]
+    fn a_recording_a_server_previewed_says_that_the_server_got_its_audio() {
+        assert_eq!(
+            StepServer::heard_by_a_server(Some(the_server_ran())),
+            Some(the_server_ran())
+        );
+        assert_eq!(
+            StepServer::heard_by_a_server(Some(here_for(ServerPart::NotOffered, false))),
+            Some(here_for(ServerPart::NotOffered, true))
+        );
+        // Nothing said of a server, and one got the audio all the same.
+        assert_eq!(
+            StepServer::heard_by_a_server(None),
+            Some(StepServer::here(None, ServerPart::NotAsked, true))
+        );
+    }
+
+    #[test]
+    fn a_new_entry_keeps_what_the_server_had_to_do_with_its_transcription() {
+        let made = || versions_of_new_entry("raw", Some("Clean."), Some(5_000), Some("ultra"));
+        let mut versions = made();
+        note_the_server(&mut versions, Some(&the_server_ran()));
+        assert_eq!(versions[0].steps[0].server, Some(the_server_ran()));
+        assert_eq!(
+            versions[1].steps[0].server, None,
+            "the ✨ step says of itself where it ran"
+        );
+        // The entry's columns of before don't hold it: its stack is stored.
+        let mut entry = test_entry(versions.clone());
+        entry.timestamp = 5;
+        entry.post_processed_text = Some("Clean.".into());
+        entry.transcription_model = Some("ultra".into());
+        let column = column_of_new_entry(&entry)
+            .unwrap()
+            .expect("the stack is stored");
+        assert!(
+            column.contains(r#""server":{"name":"trooper-frankfurt","part":"ran","sent":true}"#),
+            "{column}"
+        );
+        assert_eq!(stored("raw", &column).versions(), versions);
+
+        // Without a server set nothing changes, and the column stays empty.
+        let mut plain = made();
+        note_the_server(&mut plain, None);
+        assert_eq!(plain, made());
+        entry.versions = plain;
+        assert_eq!(column_of_new_entry(&entry).unwrap(), None);
+    }
+
+    #[test]
+    fn a_transcription_made_again_keeps_what_the_server_had_to_do_with_it() {
+        let old = [HistoryVersion::transcribed("old", Some(1))];
+        let new = NewTranscription {
+            text: "new".into(),
+            model: Some("ultra".into()),
+            server: Some(here_for(ServerPart::Failed, true)),
+            ..Default::default()
+        };
+        let versions = with_new_transcription(&old, &new, 9);
+        assert_eq!(texts(&versions), vec!["old", "new"]);
+        assert_eq!(
+            versions[1].steps[0].server,
+            Some(here_for(ServerPart::Failed, true))
+        );
+        assert_eq!(
+            versions[0].steps[0].server, None,
+            "the older one keeps what it says"
         );
     }
 

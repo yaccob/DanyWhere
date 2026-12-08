@@ -1036,13 +1036,21 @@ impl TranscriptionManager {
     /// cancelled. There is no timeout here: waiting behind a model load is a
     /// queue position, not a failure (#1841), and the engine bounds the
     /// finalize itself by the audio it still has to decode.
-    fn finalize_live(&self, recorded_samples: usize) -> Result<Option<RunOutcome>> {
+    fn finalize_live(&self, recorded_samples: usize) -> Result<LiveEnd> {
         let route = self.router.take();
         // DanyWhere: the preview ends first, so it shows nothing more once
-        // the recording's text is on its way.
-        drop(self.router.take_preview());
+        // the recording's text is on its way. Ended here, it says whether a
+        // DanyWhere server got the recording for it.
+        let previewed_by_server = self
+            .router
+            .take_preview()
+            .is_some_and(|preview| preview.through_server());
+        let ended = |outcome| LiveEnd {
+            outcome,
+            previewed_by_server,
+        };
         let Some(route) = route else {
-            return Ok(None);
+            return Ok(ended(None));
         };
         let (reply_tx, reply_rx) = mpsc::channel();
         let finalize = StreamCmd::Finalize {
@@ -1050,12 +1058,12 @@ impl TranscriptionManager {
             samples: recorded_samples,
         };
         if route.tx.send(finalize).is_err() {
-            return Ok(None);
+            return Ok(ended(None));
         }
         match reply_rx.recv() {
-            Ok(Ok(outcome)) => Ok(outcome),
+            Ok(Ok(outcome)) => Ok(ended(outcome)),
             Ok(Err(e)) => Err(e.into()),
-            Err(_) => Ok(None),
+            Err(_) => Ok(ended(None)),
         }
     }
 
@@ -1095,7 +1103,9 @@ impl TranscriptionManager {
     /// the settings the work runs with, its profile's values over the
     /// stored ones).
     pub fn transcribe(&self, audio: Vec<f32>, settings: &AppSettings) -> Result<String> {
-        Ok(self.complete(Instant::now(), audio, None, settings)?.text)
+        Ok(self
+            .complete(Instant::now(), audio, LiveEnd::none(), settings)?
+            .text)
     }
 
     /// DanyWhere: [`transcribe`](Self::transcribe) with the language and the
@@ -1107,7 +1117,7 @@ impl TranscriptionManager {
         audio: Vec<f32>,
         settings: &AppSettings,
     ) -> Result<Transcription> {
-        self.complete(Instant::now(), audio, None, settings)
+        self.complete(Instant::now(), audio, LiveEnd::none(), settings)
     }
 
     /// Transcribe a finished recording: what its live decode produced, or a
@@ -1145,7 +1155,7 @@ impl TranscriptionManager {
         &self,
         started: Instant,
         audio: Vec<f32>,
-        live: Option<RunOutcome>,
+        live: LiveEnd,
         settings: &AppSettings,
     ) -> Result<Transcription> {
         self.complete_with(started, audio, live, true, settings)
@@ -1157,10 +1167,14 @@ impl TranscriptionManager {
         &self,
         started: Instant,
         audio: Vec<f32>,
-        live: Option<RunOutcome>,
+        live: LiveEnd,
         unload: bool,
         settings: &AppSettings,
     ) -> Result<Transcription> {
+        let LiveEnd {
+            outcome: live,
+            previewed_by_server,
+        } = live;
         #[cfg(debug_assertions)]
         if danywhere_core::env_vars::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {
             return Err(anyhow::anyhow!(
@@ -1182,6 +1196,7 @@ impl TranscriptionManager {
                 model_id: None,
                 takes_vocabulary: false,
                 cut_short: None,
+                server: None,
             });
         }
 
@@ -1195,6 +1210,20 @@ impl TranscriptionManager {
         let model_id = outcome.model_id.clone();
         let takes_vocabulary = outcome.setup.takes_vocabulary;
         let cut_short = outcome.cut_short;
+        // DanyWhere: what a DanyWhere server had to do with the text
+        // (`recognition`): what its runs say, and for a text no run of the
+        // engines here says anything of (the worker's own stream), why this
+        // computer wrote it. A preview in the server sent it the recording
+        // whoever wrote the text.
+        let server = outcome
+            .server
+            .clone()
+            .or_else(|| self.server_part_here(false));
+        let server = if previewed_by_server {
+            StepServer::heard_by_a_server(server)
+        } else {
+            server
+        };
         let (final_result, word_replacements) = finish_text(outcome, settings);
 
         let translation_note = if settings.translate_to_english {
@@ -1233,6 +1262,7 @@ impl TranscriptionManager {
             model_id: Some(model_id),
             takes_vocabulary,
             cut_short,
+            server,
         })
     }
 
@@ -1378,6 +1408,7 @@ impl TranscriptionManager {
             text,
             model_detected_language,
             cut_short,
+            server,
         } = join_chunks(transcripts);
         Ok(RunOutcome {
             setup,
@@ -1385,6 +1416,7 @@ impl TranscriptionManager {
             model_detected_language,
             model_id: active_model,
             cut_short,
+            server,
         })
     }
 
@@ -1428,6 +1460,30 @@ struct BatchContext {
 // dictation ports were cleaned (`transcription_result`).
 use danywhere_core::transcription_result::{CutShort, Transcription};
 
+// DanyWhere: what a DanyWhere server had to do with a transcription.
+use danywhere_core::history_versions::StepServer;
+
+/// DanyWhere: what a recording's live side left when the recording ended.
+struct LiveEnd {
+    /// What the live decode produced; `None`: there is no usable live
+    /// result, and the recording is transcribed in batch.
+    outcome: Option<RunOutcome>,
+    /// The recording's preview ran in a DanyWhere server, which got the
+    /// recording for it.
+    previewed_by_server: bool,
+}
+
+impl LiveEnd {
+    /// Of audio that was no recording with a live side: a file, an entry
+    /// transcribed again.
+    fn none() -> Self {
+        Self {
+            outcome: None,
+            previewed_by_server: false,
+        }
+    }
+}
+
 /// What one transcription decoded (live or in batch), with how its runs were
 /// set up, which post-processing needs to know.
 struct RunOutcome {
@@ -1439,6 +1495,9 @@ struct RunOutcome {
     model_id: String,
     /// DanyWhere: a run stopped before the end of its audio, and why.
     cut_short: Option<CutShort>,
+    /// DanyWhere: what a DanyWhere server had to do with its runs
+    /// (`StepServer::of_runs`); `None` without a server set.
+    server: Option<StepServer>,
 }
 
 /// One transcription's final text: its output language resolved, then
@@ -1595,6 +1654,7 @@ fn engine_error(e: EngineError) -> anyhow::Error {
 fn join_chunks(decoded: Vec<Decoded>) -> Joined {
     let model_detected_language = agreed_language(&decoded);
     let cut_short = CutShort::of_runs(decoded.iter().map(|d| d.cut_short));
+    let server = StepServer::of_runs(decoded.iter().map(|d| d.server.clone()));
     let text = match <[Decoded; 1]>::try_from(decoded) {
         Ok([one]) => one.transcript.text,
         Err(many) => chunking::join_transcripts(
@@ -1608,6 +1668,7 @@ fn join_chunks(decoded: Vec<Decoded>) -> Joined {
         text,
         model_detected_language,
         cut_short,
+        server,
     }
 }
 
@@ -1619,6 +1680,9 @@ struct Joined {
     /// DanyWhere: a chunk's run stopped before the end of its audio
     /// (`CutShort::of_runs`).
     cut_short: Option<CutShort>,
+    /// DanyWhere: what a DanyWhere server had to do with the chunks' runs
+    /// (`StepServer::of_runs`).
+    server: Option<StepServer>,
 }
 
 /// The language every chunk's model reported, if they all agree.
@@ -2296,6 +2360,7 @@ mod tests {
                 ..Default::default()
             },
             cut_short,
+            server: None,
         }
     }
 

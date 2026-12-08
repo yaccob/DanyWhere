@@ -151,6 +151,7 @@ fn hear_again(
             model_id: None,
             takes_vocabulary: false,
             cut_short: None,
+            server: None,
         }
     } else {
         let Some(text) = transcribe(samples, Part::Text)? else {
@@ -751,6 +752,7 @@ impl TranscriptionJobManager {
                     language,
                     word_replacements,
                     model_id,
+                    server,
                     ..
                 },
             instruction,
@@ -847,6 +849,9 @@ impl TranscriptionJobManager {
                 spoken_instruction: heard_again,
                 // DanyWhere: the entry's spoken one, not one typed.
                 instruction_applied: instruction_applied && !typed,
+                // DanyWhere: what a DanyWhere server had to do with the
+                // new transcription.
+                server,
             },
         )?;
         if let Err(e) = hm.record_entry_context(
@@ -1420,6 +1425,7 @@ mod tests {
             model_id: Some("fake-model".into()),
             takes_vocabulary: false,
             cut_short: None,
+            server: None,
         }
     }
 

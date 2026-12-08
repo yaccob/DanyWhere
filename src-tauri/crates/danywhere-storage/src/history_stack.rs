@@ -829,6 +829,7 @@ mod tests {
             model: None,
             spoken_instruction: None,
             instruction_applied: false,
+            server: None,
         }
     }
 
@@ -1069,6 +1070,31 @@ mod tests {
         let e = get(&conn, id);
         assert_eq!(texts(&e.versions), vec!["new words", "New words."]);
         assert_eq!(stored_column(&conn, id), None);
+    }
+
+    // DanyWhere: what a DanyWhere server had to do with a transcription
+    // (`VersionStep::server`).
+    #[test]
+    fn transcribing_again_stores_what_the_server_had_to_do_with_it() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        let part = StepServer::here(Some("trooper-frankfurt".into()), ServerPart::Failed, true);
+
+        let e = add_transcription_with_conn(
+            &conn,
+            id,
+            NewTranscription {
+                server: Some(part.clone()),
+                ..new_transcription("new words", None)
+            },
+            LATER,
+        )
+        .expect("transcribe again");
+
+        assert_eq!(texts(&e.versions), vec!["raw", "new words"]);
+        assert_eq!(e.versions[0].steps[0].server, None);
+        assert_eq!(e.versions[1].steps[0].server, Some(part));
+        assert_eq!(stored_stack(&conn, id), e.versions);
     }
 
     #[test]

@@ -535,6 +535,7 @@ async fn finish_transcribed<P: DictationPorts>(
                 model_id,
                 takes_vocabulary,
                 cut_short,
+                server,
             },
         instruction,
         input_silent,
@@ -715,6 +716,9 @@ async fn finish_transcribed<P: DictationPorts>(
             TranscribedWith {
                 language,
                 model: model_id,
+                // DanyWhere: and what a DanyWhere server had to do with
+                // the transcript, for the entry's transcription step.
+                server,
             },
             instruction,
             // DanyWhere (V6): its profile, its end, and why its
@@ -1062,6 +1066,7 @@ async fn finish_with_instruction<P: DictationPorts>(
                 model_id: None,
                 takes_vocabulary: false,
                 cut_short: None,
+                server: None,
             })
         } else {
             ports.transcribe(dictated.samples.clone(), &snapshot.settings, true)

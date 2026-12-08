@@ -314,6 +314,13 @@ impl ServerLink for ServerClient {
             _ => None,
         }
     }
+
+    fn name(&self) -> Option<String> {
+        match &self.0.status.borrow().state {
+            LinkState::Connected(hello) => Some(hello.server.clone()),
+            _ => None,
+        }
+    }
 }
 
 /// A server's streams with one of its models: a recording's words while it
@@ -1004,5 +1011,23 @@ mod tests {
         tokio::time::sleep(Duration::from_secs(120)).await;
         assert_eq!(dial.dials(), 1);
         assert_eq!(client.offer(), None);
+    }
+
+    // DanyWhere: History keeps the server's name with what it computed.
+    #[tokio::test(start_paused = true)]
+    async fn the_link_names_its_server_while_a_session_is_open_and_not_otherwise() {
+        let (client, _dial, mut arrivals) = client();
+        assert_eq!(client.name(), None);
+        client.set_target(target("ws://server.test:8443"));
+        assert_eq!(client.name(), None);
+        let _guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        assert_eq!(client.name().as_deref(), Some("testserver"));
+        client.set_target(None);
+        until("the link is off", || client.state() == LinkState::Off).await;
+        assert_eq!(client.name(), None);
     }
 }
