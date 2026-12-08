@@ -193,11 +193,7 @@ pub(super) async fn attempt(
                 NotOnServer::NoSession => ServerPart::Unreachable,
                 NotOnServer::NotOffered | NotOnServer::NotForwarded => ServerPart::NotOffered,
             };
-            return Attempt::NotRun(StepServer {
-                name,
-                part,
-                sent: false,
-            });
+            return Attempt::NotRun(StepServer::here(name, part, false));
         }
         Place::Server(model) => model,
     };
@@ -221,6 +217,10 @@ pub(super) async fn attempt(
         ));
     }
     log::info!("Post-processing at the DanyWhere server: {}", named(&model));
+    // DanyWhere (user, 2026-12-08): a job to hand on carries the profile's
+    // API key, so the key goes to the server wherever the job does. The
+    // step keeps that (`StepServer::of_a_job`), for History's line "Sent".
+    let to_hand_on = matches!(model, JobModel::Forwarded { .. });
     at_server.set(Some(model.clone()));
     let answer = server.run(model.clone(), job, dictation.limit).await;
     at_server.set(None);
@@ -241,11 +241,7 @@ pub(super) async fn attempt(
                 } => (Some(provider.clone()), model.clone()),
             };
             Attempt::Ran(Box::new(ServerRun {
-                server: StepServer {
-                    name,
-                    part: ServerPart::Ran,
-                    sent: true,
-                },
+                server: StepServer::ran(name).of_a_job(to_hand_on),
                 provider,
                 model,
                 done,
@@ -258,11 +254,7 @@ pub(super) async fn attempt(
         // The server's own doing: the setting says what follows.
         Err(ServerJobError::Refused(code)) => {
             log::warn!("The DanyWhere server didn't take the post-processing ({code:?})");
-            Attempt::NotRun(StepServer {
-                name,
-                part: ServerPart::Failed,
-                sent: true,
-            })
+            Attempt::NotRun(StepServer::here(name, ServerPart::Failed, true).of_a_job(to_hand_on))
         }
         // The server's doing as well, by its limit: the client kept the
         // job here, so the dictation and its context didn't leave this
@@ -271,19 +263,13 @@ pub(super) async fn attempt(
             log::warn!(
                 "The post-processing didn't go to the DanyWhere server, which wouldn't take it ({code:?})"
             );
-            Attempt::NotRun(StepServer {
-                name,
-                part: ServerPart::Failed,
-                sent: false,
-            })
+            Attempt::NotRun(StepServer::here(name, ServerPart::Failed, false))
         }
         // `sent`: whether a session took the job before it was lost. Only
         // then did the dictation and its context leave this computer.
-        Err(ServerJobError::Lost { sent }) => Attempt::NotRun(StepServer {
-            name,
-            part: ServerPart::Unreachable,
-            sent,
-        }),
+        Err(ServerJobError::Lost { sent }) => Attempt::NotRun(
+            StepServer::here(name, ServerPart::Unreachable, sent).of_a_job(to_hand_on),
+        ),
     }
 }
 

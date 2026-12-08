@@ -4752,7 +4752,16 @@ part: ServerPart;
  * also when it got it and this computer computed the step all the
  * same. Left out of the column when false.
  */
-sent?: boolean }
+sent?: boolean;
+/**
+ * Whether the job the server got carried the profile's API key: a job
+ * to hand on to the profile's provider that reached the server, whether
+ * the server handed it on or didn't get it done. Never for a model of
+ * the server's own, and never for a recording. Left out of the column
+ * when false, so a step stored before this was kept reads as one
+ * without a key.
+ */
+with_key?: boolean }
 /**
  * Phase of the streaming overlay card, emitted to drive its UI state.
  */

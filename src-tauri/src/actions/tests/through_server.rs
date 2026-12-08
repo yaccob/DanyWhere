@@ -162,6 +162,15 @@ fn step(name: Option<&str>, part: ServerPart, sent: bool) -> StepServer {
         name: name.map(str::to_string),
         part,
         sent,
+        with_key: false,
+    }
+}
+
+/// [`step`], of a job that carried the profile's API key to the server.
+fn step_with_key(name: Option<&str>, part: ServerPart) -> StepServer {
+    StepServer {
+        with_key: true,
+        ..step(name, part, true)
     }
 }
 
@@ -318,11 +327,12 @@ fn the_profiles_provider_is_handed_on_with_its_model_its_key_and_its_effort() {
         }
     );
     assert_eq!(job.effort, effort);
-    // History's step names the provider the server asked, and the server.
+    // History's step names the provider the server asked, and the server,
+    // and keeps that the profile's key went to the server with the job.
     let details = processed.post_process_details;
     assert_eq!(
         details.server,
-        Some(step(Some(SERVER), ServerPart::Ran, true))
+        Some(step_with_key(Some(SERVER), ServerPart::Ran))
     );
     assert_eq!(details.provider.as_deref(), Some("openai"));
     assert_eq!(details.model.as_deref(), Some("model"));
@@ -675,6 +685,65 @@ fn with_the_way_back_on_the_profiles_provider_takes_over_and_history_says_why() 
         assert_eq!(details.provider.as_deref(), Some("openai"), "{}", case.name);
         assert_eq!(details.model.as_deref(), Some("model"), "{}", case.name);
     }
+}
+
+#[test]
+fn a_job_to_hand_on_that_the_server_got_says_that_the_key_went_with_it() {
+    // (User, 2026-12-08: History's line "Sent" says on the way back too
+    // that the profile's API key went to the server.) The job to hand on
+    // carries the key. A server that got it and didn't get it done has the
+    // key all the same; a job that never went out took none along.
+    let cases = [
+        (
+            ServerJobError::Refused(ErrorCode::QueueFull),
+            step_with_key(Some(SERVER), ServerPart::Failed),
+        ),
+        (
+            ServerJobError::Lost { sent: true },
+            step_with_key(Some(SERVER), ServerPart::Unreachable),
+        ),
+        (
+            ServerJobError::Lost { sent: false },
+            step(Some(SERVER), ServerPart::Unreachable, false),
+        ),
+        (
+            ServerJobError::NotSent(ErrorCode::RequestTooLarge),
+            step(Some(SERVER), ServerPart::Failed, false),
+        ),
+    ];
+    for (answer, says) in cases {
+        let url = serve_once(POLISHED);
+        let mut settings = settings_at(&url, ServerPostProcessing::Forward);
+        settings.server_post_processing_fallback = ServerFallback::ProfileProvider;
+        let server = connected();
+        server.answers(Err(answer.clone()));
+        let processed = process(&server, &settings, "hello", None, None);
+        assert_eq!(processed.final_text, "polished", "{answer:?}");
+        assert_eq!(server.ran().len(), 1, "{answer:?}");
+        assert_eq!(
+            processed.post_process_details.server,
+            Some(says),
+            "{answer:?}"
+        );
+    }
+    // A model of the server's own is asked without a key, whatever becomes
+    // of the job: `not_run_cases` says so for each case, and here for one
+    // that ran.
+    let (url, provider) = Untouched::new();
+    let server = connected();
+    server.answers(Ok(done("Server text.")));
+    let processed = process(
+        &server,
+        &settings_at(&url, model_setting()),
+        "hello",
+        None,
+        None,
+    );
+    assert_eq!(
+        processed.post_process_details.server,
+        Some(step(Some(SERVER), ServerPart::Ran, true))
+    );
+    provider.check();
 }
 
 #[test]

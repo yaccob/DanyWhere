@@ -145,6 +145,14 @@ pub struct StepServer {
     // `default` last, as for `VersionStep::spoken_instruction`.
     #[serde(skip_serializing_if = "is_false", default)]
     pub sent: bool,
+    /// Whether the job the server got carried the profile's API key: a job
+    /// to hand on to the profile's provider that reached the server, whether
+    /// the server handed it on or didn't get it done. Never for a model of
+    /// the server's own, and never for a recording. Left out of the column
+    /// when false, so a step stored before this was kept reads as one
+    /// without a key.
+    #[serde(skip_serializing_if = "is_false", default)]
+    pub with_key: bool,
 }
 
 /// DanyWhere: a DanyWhere server's part in a step.
@@ -172,6 +180,7 @@ impl StepServer {
             name,
             part: ServerPart::Ran,
             sent: true,
+            with_key: false,
         }
     }
 
@@ -179,7 +188,23 @@ impl StepServer {
     /// for the reason `part` gives; `sent`: the server got what the step was
     /// made from all the same.
     pub fn here(name: Option<String>, part: ServerPart, sent: bool) -> Self {
-        Self { name, part, sent }
+        Self {
+            name,
+            part,
+            sent,
+            with_key: false,
+        }
+    }
+
+    /// The same step of a post-processing whose job was one to hand on to
+    /// the profile's provider (`to_hand_on`): such a job carries the
+    /// profile's API key, so the key went to the server if the job did
+    /// (`with_key`). A job for a model of the server's own carries none.
+    pub fn of_a_job(self, to_hand_on: bool) -> Self {
+        Self {
+            with_key: to_hand_on && self.sent,
+            ..self
+        }
     }
 
     /// What the step of a transcription says whose runs (its pieces) say
@@ -1404,6 +1429,64 @@ pub mod tests {
             StepServer::of_runs([None, Some(the_server_ran())]),
             Some(here_for(ServerPart::NotAsked, true))
         );
+    }
+
+    // DanyWhere (user, 2026-12-08): whether the job a server got carried the
+    // profile's API key (`StepServer::with_key`), for History's line "Sent".
+
+    #[test]
+    fn a_job_to_hand_on_takes_the_key_to_the_server_wherever_it_goes() {
+        // Handed on: the key went with it.
+        assert!(the_server_ran().of_a_job(true).with_key);
+        // Got and not done: the server has the key all the same.
+        assert!(here_for(ServerPart::Failed, true).of_a_job(true).with_key);
+        assert!(
+            here_for(ServerPart::Unreachable, true)
+                .of_a_job(true)
+                .with_key
+        );
+        // Never sent: no key left this computer.
+        for part in [
+            ServerPart::Unreachable,
+            ServerPart::Failed,
+            ServerPart::NotOffered,
+        ] {
+            assert!(!here_for(part, false).of_a_job(true).with_key, "{part:?}");
+        }
+        // A model of the server's own is asked without a key.
+        assert!(!the_server_ran().of_a_job(false).with_key);
+        assert!(!here_for(ServerPart::Failed, true).of_a_job(false).with_key);
+        // Nothing else of the step changes.
+        assert_eq!(
+            StepServer {
+                with_key: false,
+                ..the_server_ran().of_a_job(true)
+            },
+            the_server_ran()
+        );
+        // A recording carries none: its step is made of its runs.
+        assert_eq!(
+            StepServer::of_runs([Some(the_server_ran())]).map(|step| step.with_key),
+            Some(false)
+        );
+    }
+
+    #[test]
+    fn the_key_is_kept_in_the_column_only_where_one_went() {
+        let with_key = the_server_ran().of_a_job(true);
+        let kept = serde_json::to_string(&with_key).unwrap();
+        assert_eq!(
+            kept,
+            r#"{"name":"trooper-frankfurt","part":"ran","sent":true,"with_key":true}"#
+        );
+        assert_eq!(serde_json::from_str::<StepServer>(&kept).unwrap(), with_key);
+        // Without one the column reads as it did before the key was kept,
+        // and a step stored then reads as one without a key.
+        let before = r#"{"name":"trooper-frankfurt","part":"ran","sent":true}"#;
+        assert_eq!(serde_json::to_string(&the_server_ran()).unwrap(), before);
+        let stored_before: StepServer = serde_json::from_str(before).unwrap();
+        assert!(!stored_before.with_key);
+        assert_eq!(stored_before, the_server_ran());
     }
 
     #[test]
