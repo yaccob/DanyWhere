@@ -38,7 +38,7 @@ use danywhere_core::post_process_failure::FailureReason;
 use danywhere_core::post_process_job::{Job, JobDone, JobFailure, JobModel};
 use danywhere_core::post_process_place::{ServerJobError, ServerOffer, ServerPostProcess};
 use danywhere_core::server_protocol::{
-    ClientMessage, ErrorCode, OpId, PostProcessOffer, REQUIREMENTS,
+    required_by, ClientMessage, ErrorCode, OpId, PostProcessOffer,
 };
 use log::{debug, info};
 use tokio::sync::mpsc::UnboundedSender;
@@ -66,15 +66,6 @@ fn in_log(model: &JobModel) -> String {
 fn too_large(bytes: usize, offer: &PostProcessOffer) -> bool {
     let limit = usize::try_from(offer.request_bytes).unwrap_or(usize::MAX);
     limit > 0 && bytes > limit
-}
-
-/// What a job of this build requires of a server, by name
-/// (`server_protocol::REQUIREMENTS`): nothing yet.
-fn requires() -> Vec<String> {
-    REQUIREMENTS
-        .iter()
-        .map(|name| (*name).to_string())
-        .collect()
 }
 
 /// What a `post_process.failed` says to whoever waits: with the code "it
@@ -218,10 +209,13 @@ impl ServerClient {
         let id = self.next_id();
         let named = in_log(&model);
         // Made here, by whoever asks: the link's task only passes it on.
+        // What the job requires of a server goes with it
+        // (`server_protocol::required_by`): one that doesn't know a value
+        // the job carries refuses it rather than run it without.
         let message = ClientMessage::PostProcess {
             id,
             model,
-            requires: requires(),
+            requires: required_by(&job),
             job,
         }
         .to_json();
@@ -330,7 +324,7 @@ impl ServerPostProcess for ServerClient {
         let message = ClientMessage::PostProcessWarm {
             id,
             model,
-            requires: requires(),
+            requires: required_by(&job),
             job,
         }
         .to_json();
@@ -357,12 +351,13 @@ mod tests {
     use super::*;
 
     use danywhere_core::dictation_context::WordReplacement;
+    use danywhere_core::openrouter_way::OpenRouterWay;
     use danywhere_core::post_process_job::{
         JobContext, JobMisheard, JobPrompt, JobRequest, JobSelection,
     };
     use danywhere_core::post_process_place::SESSION_WAIT;
     use danywhere_core::prompt_frame::SelectionUse;
-    use danywhere_core::server_protocol::ServerMessage;
+    use danywhere_core::server_protocol::{ServerMessage, OPENROUTER_WAY};
     use danywhere_core::settings::Secret;
     use danywhere_core::speech_engine::{SpeechEngine, StreamRequest};
     use tokio::task::JoinHandle;
@@ -412,7 +407,26 @@ mod tests {
                 }),
             }),
             effort: Some("low".to_string()),
+            // No job for OpenRouter: it says no way there.
+            openrouter_way: None,
             time_limit_ms: 60_000,
+        }
+    }
+
+    /// OpenRouter's model, with the profile's key.
+    fn at_openrouter() -> JobModel {
+        JobModel::Forwarded {
+            provider: "openrouter".to_string(),
+            model: "anthropic/claude-haiku-5.5".to_string(),
+            api_key: Secret::new("sk-or-secret"),
+        }
+    }
+
+    /// [`job`] as it goes to OpenRouter on `way`.
+    fn job_on(way: OpenRouterWay) -> Job {
+        Job {
+            openrouter_way: Some(way),
+            ..job()
         }
     }
 
@@ -717,12 +731,8 @@ mod tests {
         let (id, model, requires, sent) = asked(&mut guest).await;
         assert_eq!(model, own());
         assert_eq!(sent, job());
-        // What a job of this build requires of a server: nothing yet.
-        let known: Vec<String> = REQUIREMENTS
-            .iter()
-            .map(|name| (*name).to_string())
-            .collect();
-        assert_eq!(requires, known);
+        // A job that says no way at OpenRouter requires nothing of a
+        // server, whatever this build's servers know: it reads as it did.
         assert_eq!(requires, Vec::<String>::new());
         guest.say(done(id, "Heute ist ein schöner Tag."));
         assert_eq!(run.await.unwrap(), Ok(result("Heute ist ein schöner Tag.")));
@@ -744,6 +754,53 @@ mod tests {
         assert_eq!(sent, job());
         guest.say(done(id, "Heute ist ein schöner Tag."));
         assert_eq!(run.await.unwrap(), Ok(result("Heute ist ein schöner Tag.")));
+    }
+
+    // A job for OpenRouter says the way its request takes there (the data
+    // policy with credit, the free models to fall back on, or a key entered
+    // by hand), and requires a server that knows the way: one that doesn't
+    // would skip it and hand the dictation on without.
+    #[tokio::test(start_paused = true)]
+    async fn a_job_for_openrouter_goes_out_with_its_way_and_requires_a_server_that_knows_it() {
+        let (client, _dial, _arrivals, mut guest) = connected_offering(llm_offer()).await;
+        let free = OpenRouterWay::Free {
+            models: vec!["particle-ai/particle-1:free".to_string()],
+        };
+        for way in [OpenRouterWay::Credit, free, OpenRouterWay::ByHand] {
+            let run = start(&client, at_openrouter(), job_on(way.clone()), LIMIT);
+            let (id, model, requires, sent) = asked(&mut guest).await;
+            assert_eq!(model, at_openrouter());
+            assert_eq!(sent.openrouter_way, Some(way.clone()), "{way:?}");
+            assert_eq!(sent, job_on(way.clone()));
+            assert_eq!(requires, vec![OPENROUTER_WAY.to_string()], "{way:?}");
+            guest.say(done(id, "Heute ist ein schöner Tag."));
+            assert_eq!(run.await.unwrap(), Ok(result("Heute ist ein schöner Tag.")));
+        }
+    }
+
+    // New app, old server: a server of a build before the way refuses the
+    // job for what it requires. The job is lost to the server: it is not
+    // sent again, and above all not without its way.
+    #[tokio::test(start_paused = true)]
+    async fn a_server_that_does_not_know_the_way_refuses_the_job_and_gets_no_other() {
+        let (client, _dial, _arrivals, mut guest) = connected_offering(llm_offer()).await;
+        let run = start(
+            &client,
+            at_openrouter(),
+            job_on(OpenRouterWay::Credit),
+            LIMIT,
+        );
+        let (id, ..) = asked(&mut guest).await;
+        guest.say(refused(id, ErrorCode::UnmetRequirement));
+        let answer = run.await.unwrap();
+        assert_eq!(
+            answer,
+            Err(ServerJobError::Refused(ErrorCode::UnmetRequirement))
+        );
+        // The server's own doing: the user's setting says what follows.
+        assert!(answer.is_err_and(|error| error.is_the_servers()));
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        assert_eq!(guest.so_far(), Vec::new());
     }
 
     #[tokio::test(start_paused = true)]

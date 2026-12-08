@@ -1294,6 +1294,7 @@ mod tests {
                 }),
             }),
             effort: None,
+            openrouter_way: None,
             time_limit_ms: 0,
         }
     }

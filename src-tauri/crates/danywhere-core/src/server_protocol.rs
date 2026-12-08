@@ -23,8 +23,9 @@
 //! values (`post_process_job`) and the model it is for, and the server
 //! answers with the checked text and the request it sent, or with why not.
 //! What a job needs of a later build it names under `requires`
-//! ([`unmet`]): a server that doesn't know one of them refuses the job
-//! rather than leave something out.
+//! ([`required_by`], [`unmet`]): a server that doesn't know one of them
+//! refuses the job rather than leave something out. The first such value
+//! is the way a job's request takes at OpenRouter ([`OPENROUTER_WAY`]).
 
 use serde::{Deserialize, Serialize};
 
@@ -119,8 +120,10 @@ pub enum ErrorCode {
     QueueFull,
     /// The job requires something this server doesn't know ([`unmet`]).
     UnmetRequirement,
-    /// The server hands no job on to this provider: it forwards none at
-    /// all, or doesn't know the provider.
+    /// The server hands this job on to no provider: it forwards none at
+    /// all, doesn't know the provider, or the job is for OpenRouter and
+    /// doesn't say the way its request takes there
+    /// (`Job::says_its_way_to`).
     NotForwarded,
     /// A post-processing's message is larger than the server's limit.
     RequestTooLarge,
@@ -131,11 +134,31 @@ pub enum ErrorCode {
     Unknown,
 }
 
-/// What a job may require of a server of this build, by name. Nothing yet:
-/// everything a job of the first version carries, every server of it
-/// knows. A value added later gets a name here, and a job that carries it
-/// names it under `requires`.
-pub const REQUIREMENTS: [&str; 0] = [];
+/// What a job may require of a server of this build, by name. Everything
+/// a job of the first build carried, every server knows; a value added
+/// later gets a name here, and a job that carries it names it under
+/// `requires` ([`required_by`]). A reader skips the fields it doesn't know,
+/// so this is what keeps an older server from running a job without a
+/// value it must not leave out.
+pub const REQUIREMENTS: [&str; 1] = [OPENROUTER_WAY];
+
+/// The requirement of a job that says the way its request takes at
+/// OpenRouter (`Job::openrouter_way`): a server that knows the way and
+/// builds the request's fields from it. A server that skipped the way
+/// would hand a dictation on without the data policy its sign-in asks for.
+pub const OPENROUTER_WAY: &str = "openrouter_way";
+
+/// What `job` requires of the server that is to run it, by name: what goes
+/// under `requires` in its message. Only what the job carries: a job
+/// without any such value requires nothing, and its message is what it
+/// was before the value had a name.
+pub fn required_by(job: &Job) -> Vec<String> {
+    let mut requires = Vec::new();
+    if job.openrouter_way.is_some() {
+        requires.push(OPENROUTER_WAY.to_string());
+    }
+    requires
+}
 
 /// The first of `requires` this build doesn't meet; `None`: it meets them
 /// all, and may run the job.
@@ -1317,8 +1340,8 @@ mod tests {
     fn a_job_that_requires_what_a_build_does_not_know_is_unmet() {
         let requires =
             |names: &[&str]| -> Vec<String> { names.iter().map(|name| name.to_string()).collect() };
-        // This build knows no requirement yet: a job that names none may
-        // run, one that names any may not.
+        // A job that names no requirement may run; one that names what this
+        // build doesn't know may not.
         assert_eq!(unmet(&[]), None);
         assert_eq!(
             unmet(&requires(&["selection_ranges"])),
@@ -1338,6 +1361,120 @@ mod tests {
         );
         // A name is met as it is written, nothing else.
         assert_eq!(unmet_among(&requires(&["Images"]), &known), Some("Images"));
+    }
+
+    /// A job for OpenRouter that says `way`.
+    fn job_on(way: crate::openrouter_way::OpenRouterWay) -> Job {
+        Job {
+            text: "nur der Text".to_string(),
+            openrouter_way: Some(way),
+            ..Job::default()
+        }
+    }
+
+    fn openrouter_model() -> JobModel {
+        JobModel::Forwarded {
+            provider: "openrouter".to_string(),
+            model: "anthropic/claude-haiku-5.5".to_string(),
+            api_key: crate::settings::Secret::new("sk-or-secret"),
+        }
+    }
+
+    #[test]
+    fn a_job_that_says_its_way_at_openrouter_requires_a_server_that_knows_it() {
+        use crate::openrouter_way::OpenRouterWay;
+        let free = OpenRouterWay::Free {
+            models: vec!["a:free".to_string()],
+        };
+        // Whatever the way is: also a key entered by hand, which adds
+        // nothing to the request, is said and required.
+        for way in [OpenRouterWay::Credit, free, OpenRouterWay::ByHand] {
+            assert_eq!(
+                required_by(&job_on(way.clone())),
+                vec![OPENROUTER_WAY.to_string()],
+                "{way:?}"
+            );
+        }
+        // A job that says no way requires nothing, however much it carries.
+        assert_eq!(required_by(&job()), Vec::<String>::new());
+        assert_eq!(required_by(&Job::default()), Vec::<String>::new());
+    }
+
+    // New app, old server: a server of a build before the way skips the
+    // field it doesn't know (`fields_a_reader_does_not_know_are_skipped`),
+    // and would hand the job on without what the way asks for. What it
+    // can't skip is the requirement: its list is empty, so it refuses.
+    #[test]
+    fn this_build_knows_the_openrouter_way_and_an_older_build_refuses_a_job_that_says_it() {
+        let requires = vec![OPENROUTER_WAY.to_string()];
+        assert_eq!(unmet(&requires), None);
+        assert!(REQUIREMENTS.contains(&OPENROUTER_WAY));
+        let older: [&str; 0] = [];
+        assert_eq!(unmet_among(&requires, &older), Some(OPENROUTER_WAY));
+        assert_eq!(OPENROUTER_WAY, "openrouter_way");
+    }
+
+    #[test]
+    fn a_post_processing_for_openrouter_goes_out_with_its_way_and_what_it_requires() {
+        use crate::openrouter_way::OpenRouterWay;
+        let job = Job {
+            time_limit_ms: 60_000,
+            ..job_on(OpenRouterWay::Credit)
+        };
+        let message = ClientMessage::PostProcess {
+            id: 7,
+            model: openrouter_model(),
+            requires: required_by(&job),
+            job,
+        };
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&message.to_json()).ok(),
+            Some(serde_json::json!({
+                "type": "post_process", "id": 7,
+                "model": {
+                    "kind": "forwarded", "provider": "openrouter",
+                    "model": "anthropic/claude-haiku-5.5", "api_key": "sk-or-secret"
+                },
+                "requires": ["openrouter_way"],
+                "job": {
+                    "text": "nur der Text",
+                    "openrouter_way": {"kind": "credit"},
+                    "time_limit_ms": 60_000
+                }
+            }))
+        );
+        assert_eq!(ClientMessage::parse(&message.to_json()), Ok(message));
+    }
+
+    // A job for another provider, or for a model of the server's own, is on
+    // the wire what it was before a job could say a way: every byte.
+    #[test]
+    fn a_job_that_says_no_way_is_on_the_wire_as_it_was() {
+        let only = |text: &str| Job {
+            text: text.to_string(),
+            ..Job::default()
+        };
+        let forwarded = ClientMessage::PostProcess {
+            id: 6,
+            model: forwarded_model(),
+            requires: required_by(&only("nur der Text")),
+            job: only("nur der Text"),
+        };
+        let as_it_was = r#"{"type":"post_process","id":6,"model":{"kind":"forwarded","provider":"anthropic","model":"claude-haiku-5-5","api_key":"sk-ant-secret"},"job":{"text":"nur der Text"}}"#;
+        assert_eq!(forwarded.to_json(), as_it_was);
+        let own = ClientMessage::PostProcess {
+            id: 5,
+            model: own_model(),
+            requires: required_by(&only("nur der Text")),
+            job: only("nur der Text"),
+        };
+        assert_eq!(
+            own.to_json(),
+            r#"{"type":"post_process","id":5,"model":{"kind":"own","id":"gemma-4-12b"},"job":{"text":"nur der Text"}}"#
+        );
+        // Old app, new server: a message of a build before the way reads
+        // as a job that says none and requires nothing.
+        assert_eq!(ClientMessage::parse(as_it_was), Ok(forwarded));
     }
 
     #[test]

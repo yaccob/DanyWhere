@@ -11,6 +11,7 @@ use std::time::Duration;
 use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_core::dictation_context::ContextBlock;
 use danywhere_core::history_versions::{SentRequest, ServerPart, StepServer};
+use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
 use danywhere_core::post_process_job::{
     Job, JobContext, JobDone, JobMisheard, JobModel, JobPrompt, JobRequest,
@@ -19,6 +20,7 @@ use danywhere_core::post_process_place::testing::FakeServer;
 use danywhere_core::post_process_place::{
     ServerFallback, ServerJobError, ServerOffer, ServerPostProcess, ServerPostProcessing,
 };
+use danywhere_core::post_process_setup::OpenRouterConnection;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::server_protocol::{ErrorCode, OfferedLlm, PostProcessOffer};
@@ -274,6 +276,8 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
             context: JobContext::of(&block),
             // A model of the server's own is asked for no effort.
             effort: None,
+            // And it is no request to OpenRouter.
+            openrouter_way: None,
             time_limit_ms: u64::try_from(expected_limit.as_millis()).unwrap(),
         }
     );
@@ -327,6 +331,199 @@ fn the_profiles_provider_is_handed_on_with_its_model_its_key_and_its_effort() {
         processed.post_process_effort_refused_by.as_deref(),
         Some("model")
     );
+    // A job for another provider says no way at OpenRouter.
+    assert_eq!(job.openrouter_way, None);
+    provider.check();
+}
+
+// ---- OpenRouter handed on: the way of its sign-in goes with the job ----
+//
+// What this computer adds to a request to OpenRouter (the data policy with
+// credit, the free models to fall back on) the server has to add as well,
+// and only this computer knows what the key's sign-in was for.
+
+const HAIKU: &str = "anthropic/claude-haiku-5.5";
+const FREE_MODELS: [&str; 4] = [
+    "particle-ai/particle-1:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+];
+
+/// What a sign-in with OpenRouter left: for credit (`paid_only`), for the
+/// free models (`free_only`), or from before the setup asked (neither), on
+/// the free tier or with credit.
+fn openrouter_connection(
+    paid_only: bool,
+    free_only: bool,
+    free_tier: bool,
+) -> OpenRouterConnection {
+    OpenRouterConnection {
+        free_tier,
+        limit_usd: Some(10.0),
+        free_models: if paid_only {
+            Vec::new()
+        } else {
+            FREE_MODELS.iter().map(|model| model.to_string()).collect()
+        },
+        checked_at: 1_795_300_000,
+        paid_only,
+        free_only,
+    }
+}
+
+/// Settings whose profile asks OpenRouter (reached at `url`, so that a
+/// request from this computer would show), handed on by the server.
+/// `connection` is what the sign-in left; `None`: the key was entered by
+/// hand.
+fn openrouter_settings(url: &str, connection: Option<OpenRouterConnection>) -> AppSettings {
+    let mut settings = settings_at(url, ServerPostProcessing::Forward);
+    let openrouter = settings
+        .post_process_providers
+        .iter_mut()
+        .find(|provider| provider.id == "openrouter")
+        .expect("the factory's OpenRouter");
+    openrouter.base_url = url.to_string();
+    settings.post_process_provider_id = "openrouter".to_string();
+    settings
+        .post_process_models
+        .insert("openrouter".to_string(), HAIKU.to_string());
+    settings
+        .post_process_api_keys
+        .insert("openrouter".to_string(), "sk-or-test".to_string());
+    settings.openrouter_connection = connection;
+    settings
+}
+
+/// A server with an open session that hands on to OpenRouter.
+fn hands_on_to_openrouter() -> FakeServer {
+    let server = FakeServer::default();
+    server.connected(SERVER, offer(&["openrouter"]));
+    server
+}
+
+#[test]
+fn a_job_for_openrouter_says_the_way_of_the_profiles_sign_in() {
+    let free = OpenRouterWay::Free {
+        models: FREE_MODELS[..3]
+            .iter()
+            .map(|model| model.to_string())
+            .collect(),
+    };
+    let cases = [
+        (
+            "signed in for credit, before topping up",
+            Some(openrouter_connection(true, false, true)),
+            OpenRouterWay::Credit,
+        ),
+        (
+            "signed in for credit",
+            Some(openrouter_connection(true, false, false)),
+            OpenRouterWay::Credit,
+        ),
+        (
+            "signed in for the free models, on an account with credit",
+            Some(openrouter_connection(false, true, false)),
+            free.clone(),
+        ),
+        (
+            "signed in before the setup asked, on the free tier",
+            Some(openrouter_connection(false, false, true)),
+            free.clone(),
+        ),
+        (
+            "signed in before the setup asked, with credit",
+            Some(openrouter_connection(false, false, false)),
+            OpenRouterWay::Credit,
+        ),
+        ("a key entered by hand", None, OpenRouterWay::ByHand),
+    ];
+    for (name, connection, way) in cases {
+        let (url, provider) = Untouched::new();
+        let settings = openrouter_settings(&url, connection);
+        let server = hands_on_to_openrouter();
+        server.answers(Ok(done("Server text.")));
+        let processed = process(&server, &settings, "hello", None, None);
+        assert_eq!(processed.final_text, "Server text.", "{name}");
+
+        let (model, job, _) = server.ran().remove(0);
+        assert_eq!(
+            model,
+            JobModel::Forwarded {
+                provider: "openrouter".to_string(),
+                model: HAIKU.to_string(),
+                api_key: Secret::new("sk-or-test"),
+            },
+            "{name}"
+        );
+        assert_eq!(job.openrouter_way, Some(way), "{name}");
+        // What the server builds from the way is what this computer would
+        // have added to its own request, field for field.
+        let from_here = crate::post_process_signin::commands::openrouter_request_fields(
+            &settings,
+            "openrouter",
+        );
+        assert_eq!(
+            job.openrouter_way
+                .as_ref()
+                .map(OpenRouterWay::request_fields),
+            Some(from_here),
+            "{name}"
+        );
+        // Nothing went to OpenRouter from this computer.
+        provider.check();
+    }
+}
+
+// The rule over all of it, at this end: whatever this computer would send
+// with the data policy leaves it with the way that says so.
+#[test]
+fn a_dictation_this_computer_would_send_with_the_data_policy_says_so_to_the_server() {
+    let (url, provider) = Untouched::new();
+    let settings = openrouter_settings(&url, Some(openrouter_connection(true, false, true)));
+    assert_eq!(
+        serde_json::Value::Object(
+            crate::post_process_signin::commands::openrouter_request_fields(
+                &settings,
+                "openrouter"
+            )
+        ),
+        serde_json::json!({"provider": {"data_collection": "deny"}})
+    );
+    let server = hands_on_to_openrouter();
+    server.answers(Ok(done("Server text.")));
+    process(&server, &settings, "hello", None, None);
+    let (_, job, _) = server.ran().remove(0);
+    assert_eq!(job.openrouter_way, Some(OpenRouterWay::Credit));
+    assert_eq!(
+        danywhere_core::server_protocol::required_by(&job),
+        vec![danywhere_core::server_protocol::OPENROUTER_WAY.to_string()]
+    );
+    provider.check();
+}
+
+// New app, old server: a server of a build before the way refuses the job
+// for what it requires. As it comes, the text then goes out as dictated,
+// with the notice; the job is not handed over again, and nothing goes to
+// OpenRouter from this computer.
+#[test]
+fn a_server_that_does_not_know_the_way_post_processes_nothing_for_openrouter() {
+    let (url, provider) = Untouched::new();
+    let settings = openrouter_settings(&url, Some(openrouter_connection(true, false, false)));
+    assert_eq!(
+        settings.server_post_processing_fallback,
+        ServerFallback::KeepText
+    );
+    let server = hands_on_to_openrouter();
+    server.answers(Err(ServerJobError::Refused(ErrorCode::UnmetRequirement)));
+    let processed = process(&server, &settings, "hello", None, None);
+    assert_eq!(processed.final_text, "hello");
+    assert_eq!(processed.post_processed_text, None);
+    assert_eq!(
+        processed.post_process_failure,
+        Some(PostProcessFailure::server_did_not())
+    );
+    assert_eq!(server.ran().len(), 1);
     provider.check();
 }
 

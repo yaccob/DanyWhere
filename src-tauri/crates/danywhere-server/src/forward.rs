@@ -13,6 +13,19 @@
 //! computer holds, a sign-in whose tokens change, an address its user
 //! entered.
 //!
+//! **OpenRouter** is asked as the app asks it. What its sign-in was for
+//! only the app's computer knows, so a job for it says the way its request
+//! takes (`Job::openrouter_way`): with credit every request goes out with
+//! `provider.data_collection = "deny"`, on the way to the free models with
+//! the models to fall back on, and a key entered by hand gets nothing
+//! added. The fields are built here from the way
+//! (`OpenRouterWay::request_fields`, the function the app uses); none
+//! comes off the wire. A job for OpenRouter that says no way is not handed
+//! on at all: a dictation the app would send with the data policy never
+//! leaves a server without it. A 429 on the free way asks OpenRouter's key
+//! info, at the site of the factory's address, whether it is the free
+//! models' daily limit (`job_run`).
+//!
 //! The key of a job is used for its request and nothing else: it reaches no
 //! log line and no error.
 
@@ -161,12 +174,19 @@ impl Forwarder for ProviderForwarder {
         let Some(provider) = self.providers.iter().find(|known| known.id == provider) else {
             return Err(NOT_HANDED_ON);
         };
+        // A job for OpenRouter that says no way is not handed on: nobody
+        // here knows whether its request needs the data policy. The queue
+        // refuses such a job before it gets here.
+        if !job.says_its_way_to(&provider.id) {
+            return Err(NOT_HANDED_ON);
+        }
         let asked = AskedProvider {
             provider,
             model,
             api_key: api_key.expose(),
             effort: job.effort.as_deref(),
             disable_reasoning: provider.id == SKIPS_REASONING,
+            openrouter_way: job.way_at(&provider.id),
         };
         run_blocking(&self.runtime, job, &asked, self.longest_job, cancelled)
     }
@@ -180,12 +200,14 @@ mod tests {
     use std::thread;
     use std::time::Instant;
 
+    use danywhere_core::openrouter_way::OpenRouterWay;
     use danywhere_core::post_process_job::JobPrompt;
     use danywhere_core::prompt_frame;
     use danywhere_core::settings::{
         PostProcessApiFormat, APPLE_INTELLIGENCE_PROVIDER_ID, LOCAL_MODEL_PROVIDER_ID,
     };
     use danywhere_llm::http_stub::{HttpStub, Reply};
+    use serde_json::json;
 
     const CLEAN: &str = "Correct the punctuation.";
     const SPOKEN: &str = "heute ist ein schöner tag";
@@ -238,6 +260,14 @@ mod tests {
 
     fn not_cancelled() -> AtomicBool {
         AtomicBool::new(false)
+    }
+
+    /// [`job`] as it goes to OpenRouter on `way`.
+    fn on(way: OpenRouterWay) -> Job {
+        Job {
+            openrouter_way: Some(way),
+            ..job()
+        }
     }
 
     #[test]
@@ -416,7 +446,7 @@ mod tests {
                 "openrouter",
                 model,
                 &Secret::new(KEY),
-                &job(),
+                &on(OpenRouterWay::ByHand),
                 &not_cancelled(),
             )
             .expect("the job runs");
@@ -427,7 +457,7 @@ mod tests {
         stub.exchange().reply(Reply::transcription(WRITTEN));
         let with_effort = Job {
             effort: Some("high".to_string()),
-            ..job()
+            ..on(OpenRouterWay::ByHand)
         };
         forwarder
             .run(
@@ -622,6 +652,366 @@ mod tests {
         }
     }
 
+    // ---- OpenRouter: the way a job says ----
+    //
+    // As the app asks OpenRouter itself
+    // (`post_process_signin::commands::openrouter_request_fields`,
+    // `openrouter_tier::refine_failure`). Every test here has the stub in
+    // the place of OpenRouter's whole site, so the key info is asked there
+    // too and nothing reaches OpenRouter itself.
+
+    const HAIKU: &str = "anthropic/claude-haiku-5.5";
+    const FREE: [&str; 4] = [
+        "particle-ai/particle-1:free",
+        "nvidia/nemotron-3.5-super-vl:free",
+        "google/gemma-4-31b-it:free",
+        "google/gemma-4-26b-a4b-it:free",
+    ];
+    /// OpenRouter's own rate limit, which doesn't say which limit.
+    const RATE_LIMITED: &str = r#"{"error":{"code":429,"message":"Rate limit exceeded","metadata":{"error_type":"rate_limit_exceeded"}}}"#;
+
+    /// OpenRouter as the factory lists it, with `stub` in the place of its
+    /// site: its requests go to `<stub>/api/v1`, and its key info is asked
+    /// at `<stub>/api/v1/key`.
+    fn openrouter_at(stub: &HttpStub) -> PostProcessProvider {
+        let mut provider = at(stub, "openrouter");
+        provider.base_url = format!("{}/api/v1", stub.url());
+        provider
+    }
+
+    fn free(models: &[&str]) -> OpenRouterWay {
+        OpenRouterWay::Free {
+            models: models.iter().map(|model| model.to_string()).collect(),
+        }
+    }
+
+    /// What OpenRouter says about a key that has `remaining` free requests
+    /// left today.
+    fn key_info(remaining: u32) -> Reply {
+        let body = json!({"data": {
+            "label": "sk-or-v1-abc...xyz", "limit": 10, "limit_remaining": 10, "usage": 0,
+            "is_free_tier": true,
+            "free_model_daily_requests": {"used": 50 - remaining.min(50), "limit": 50, "remaining": remaining}
+        }});
+        Reply::status(200, body.to_string())
+    }
+
+    /// Hands `job` on to OpenRouter at `stub`, for `model` with [`KEY`].
+    fn run_at(
+        runtime: &tokio::runtime::Runtime,
+        stub: &HttpStub,
+        model: &str,
+        job: &Job,
+    ) -> Result<JobDone, JobError> {
+        let forwarder = ProviderForwarder::to(vec![openrouter_at(stub)], runtime.handle().clone());
+        forwarder.run(
+            "openrouter",
+            model,
+            &Secret::new(KEY),
+            job,
+            &not_cancelled(),
+        )
+    }
+
+    // Where the key info is asked outside a test: at the site of the
+    // factory's address, which no job can change. (Nothing is asked here.)
+    #[test]
+    fn openrouter_s_key_info_is_asked_at_the_site_of_the_factory_s_address() {
+        let runtime = runtime();
+        let forwarder = ProviderForwarder::new(&names(&["openrouter"]), runtime.handle().clone())
+            .expect("it may be allowed");
+        let address = forwarder.address_of("openrouter").expect("its address");
+        assert_eq!(address, "https://openrouter.ai/api/v1");
+        assert_eq!(
+            danywhere_llm::openrouter::site_of(address),
+            "https://openrouter.ai"
+        );
+    }
+
+    // The rule over all of it: a dictation the app would send with the data
+    // policy never leaves a server without it.
+    #[test]
+    fn with_credit_openrouter_is_asked_only_for_providers_that_do_not_collect_data() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::transcription(WRITTEN));
+        let done =
+            run_at(&runtime, &stub, HAIKU, &on(OpenRouterWay::Credit)).expect("the job runs");
+        assert_eq!(done.text, WRITTEN);
+        let asked = stub.exchange().asked();
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        assert_eq!(asked[0].path, "/api/v1/chat/completions");
+        let body = asked[0].json();
+        assert_eq!(body["provider"], json!({"data_collection": "deny"}));
+        assert_eq!(body["model"], HAIKU);
+        // Never a free model on the way with credit.
+        assert!(body.get("models").is_none(), "{body}");
+    }
+
+    // The policy is the request's, not the first attempt's: it goes out
+    // again with the request that leaves the reasoning fields away, and
+    // with the one message that follows a failed request with the schema.
+    #[test]
+    fn the_data_policy_goes_out_with_every_request_of_a_job_on_the_way_with_credit() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        // With the schema: the reasoning fields are refused, then the plain
+        // request fails. As one message: refused again, then answered.
+        stub.exchange().reply(Reply::status(400, "{}"));
+        stub.exchange().reply(Reply::status(500, "{}"));
+        stub.exchange().reply(Reply::status(400, "{}"));
+        stub.exchange().reply(Reply::completion(WRITTEN));
+        let done = run_at(&runtime, &stub, HAIKU, &on(OpenRouterWay::Credit))
+            .expect("the one message is answered");
+        assert_eq!(done.text, WRITTEN);
+        let asked = stub.exchange().asked();
+        assert_eq!(asked.len(), 4, "{asked:?}");
+        for (at, request) in asked.iter().enumerate() {
+            let body = request.json();
+            assert_eq!(
+                body["provider"],
+                json!({"data_collection": "deny"}),
+                "request {at}: {body}"
+            );
+            assert!(body.get("models").is_none(), "request {at}: {body}");
+        }
+        // The four did differ in what the test says they differ in.
+        assert!(asked[0].json().get("reasoning").is_some());
+        assert!(asked[1].json().get("reasoning").is_none());
+        assert!(asked[0].json().get("response_format").is_some());
+        assert!(asked[3].json().get("response_format").is_none());
+    }
+
+    #[test]
+    fn for_the_free_models_openrouter_is_asked_with_the_models_to_fall_back_on() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::transcription(WRITTEN));
+        run_at(&runtime, &stub, FREE[0], &on(free(&FREE[..2]))).expect("the job runs");
+        let body = stub.exchange().asked()[0].json();
+        assert_eq!(body["models"], json!([FREE[0], FREE[1]]));
+        assert_eq!(body["model"], FREE[0]);
+        // The free way asks for no data policy.
+        assert!(body.get("provider").is_none(), "{body}");
+
+        // OpenRouter refuses a list of more than three: whatever a job
+        // names, three go out, in their order.
+        stub.exchange().reply(Reply::transcription(WRITTEN));
+        run_at(&runtime, &stub, FREE[0], &on(free(&FREE))).expect("the job runs");
+        let body = stub.exchange().asked()[1].json();
+        assert_eq!(body["models"], json!([FREE[0], FREE[1], FREE[2]]));
+
+        // Without a model to fall back on nothing is added.
+        stub.exchange().reply(Reply::transcription(WRITTEN));
+        run_at(&runtime, &stub, FREE[0], &on(free(&[]))).expect("the job runs");
+        let body = stub.exchange().asked()[2].json();
+        assert!(body.get("models").is_none(), "{body}");
+        assert!(body.get("provider").is_none(), "{body}");
+    }
+
+    #[test]
+    fn a_key_entered_by_hand_gets_nothing_added() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::transcription(WRITTEN));
+        run_at(&runtime, &stub, HAIKU, &on(OpenRouterWay::ByHand)).expect("the job runs");
+        let body = stub.exchange().asked()[0].json();
+        assert!(body.get("models").is_none(), "{body}");
+        assert!(body.get("provider").is_none(), "{body}");
+        assert_eq!(body["model"], HAIKU);
+    }
+
+    // An app of a build before the way says none. It may be signed in for
+    // credit, and nobody here can tell: nothing leaves the server.
+    #[test]
+    fn a_job_for_openrouter_that_says_no_way_leaves_nothing() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        assert_eq!(run_at(&runtime, &stub, HAIKU, &job()), Err(NOT_HANDED_ON));
+        let asked = stub.exchange().asked();
+        assert!(asked.is_empty(), "{asked:?}");
+    }
+
+    #[test]
+    fn the_way_a_job_says_for_openrouter_means_nothing_to_another_provider() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        let forwarder = ProviderForwarder::to(vec![at(&stub, "openai")], runtime.handle().clone());
+        for way in [OpenRouterWay::Credit, free(&FREE[..2])] {
+            stub.exchange().reply(Reply::transcription(WRITTEN));
+            forwarder
+                .run(
+                    "openai",
+                    "gpt-5-mini",
+                    &Secret::new(KEY),
+                    &on(way),
+                    &not_cancelled(),
+                )
+                .expect("the job runs");
+        }
+        for request in stub.exchange().asked() {
+            let body = request.json();
+            assert!(body.get("provider").is_none(), "{body}");
+            assert!(body.get("models").is_none(), "{body}");
+        }
+        // And a 429 there asks nobody about a key.
+        stub.exchange().reply(Reply::status(429, RATE_LIMITED));
+        assert_eq!(
+            forwarder.run(
+                "openai",
+                "gpt-5-mini",
+                &Secret::new(KEY),
+                &on(free(&FREE[..2])),
+                &not_cancelled()
+            ),
+            Err((JobFailure::RateLimited, None))
+        );
+        assert_eq!(stub.exchange().asked().len(), 3);
+    }
+
+    #[test]
+    fn a_429_on_the_free_way_is_the_free_models_daily_limit_once_no_free_request_is_left() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::status(429, RATE_LIMITED));
+        stub.exchange().reply(key_info(0));
+        assert_eq!(
+            run_at(&runtime, &stub, FREE[0], &on(free(&FREE[..2]))),
+            Err((JobFailure::FreeDailyLimit, None))
+        );
+        // The key info was asked once, where the provider is, with the key
+        // that came with the job; and the request was not sent again as one
+        // message, which would meet the same limit.
+        let asked = stub.exchange().asked();
+        assert_eq!(asked.len(), 2, "{asked:?}");
+        assert_eq!(asked[0].path, "/api/v1/chat/completions");
+        assert_eq!(
+            (asked[1].method.as_str(), asked[1].path.as_str()),
+            ("GET", "/api/v1/key")
+        );
+        assert_eq!(
+            asked[1].header("authorization"),
+            Some(format!("Bearer {KEY}").as_str())
+        );
+        assert_eq!(asked[1].body, "");
+    }
+
+    #[test]
+    fn with_free_requests_left_a_429_on_the_free_way_keeps_its_reason() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::status(429, RATE_LIMITED));
+        stub.exchange().reply(key_info(7));
+        assert_eq!(
+            run_at(&runtime, &stub, FREE[0], &on(free(&FREE[..2]))),
+            Err((JobFailure::RateLimited, None))
+        );
+        assert_eq!(stub.exchange().asked().len(), 2);
+        // A key info that can't be read changes nothing either.
+        stub.exchange().reply(Reply::status(429, RATE_LIMITED));
+        stub.exchange().reply(Reply::status(500, "{}"));
+        assert_eq!(
+            run_at(&runtime, &stub, FREE[0], &on(free(&FREE[..2]))),
+            Err((JobFailure::RateLimited, None))
+        );
+        assert_eq!(stub.exchange().asked().len(), 4);
+    }
+
+    #[test]
+    fn only_the_free_way_asks_openrouter_about_the_key() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        // With credit a 429 is never the free models' limit, and of a key
+        // entered by hand nobody knows a way to them.
+        for way in [OpenRouterWay::Credit, OpenRouterWay::ByHand] {
+            stub.exchange().reply(Reply::status(429, RATE_LIMITED));
+            assert_eq!(
+                run_at(&runtime, &stub, HAIKU, &on(way.clone())),
+                Err((JobFailure::RateLimited, None)),
+                "{way:?}"
+            );
+        }
+        // On the free way, another status asks nobody either.
+        stub.exchange().reply(Reply::status(401, "{}"));
+        stub.exchange().reply(Reply::status(401, "{}"));
+        assert_eq!(
+            run_at(&runtime, &stub, FREE[0], &on(free(&FREE[..2]))),
+            Err((JobFailure::KeyRefused, None))
+        );
+        let asked = stub.exchange().asked();
+        assert_eq!(asked.len(), 4, "{asked:?}");
+        for request in &asked {
+            assert_eq!(request.path, "/api/v1/chat/completions");
+        }
+    }
+
+    // The key info is a provider's answer too, and the way a job says is the
+    // job's: neither reaches a line of the log, nor does the key.
+    #[test]
+    fn no_line_of_the_log_holds_the_way_of_a_job_or_what_openrouter_said_about_its_key() {
+        use crate::log_capture::{
+            capture_the_log, echo_of_a_marked_job, marked_job, no_line_of_the_program_holds,
+            IN_A_JOB, IN_THE_WAY, MARKED_FALLBACK, MARKED_KEY,
+        };
+        capture_the_log();
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        let forwarder = ProviderForwarder::to(vec![openrouter_at(&stub)], runtime.handle().clone());
+        let job = marked_job();
+        let run = || {
+            forwarder.run(
+                "openrouter",
+                FREE[0],
+                &Secret::new(MARKED_KEY),
+                &job,
+                &not_cancelled(),
+            )
+        };
+        // A rate limit whose answer repeats the request, then a key info
+        // that fails in words of its own …
+        stub.exchange()
+            .reply(Reply::status(429, echo_of_a_marked_job()));
+        stub.exchange().reply(Reply::status(
+            500,
+            format!("{{\"error\":\"Sumpfdotterblume, said of {MARKED_KEY}\"}}"),
+        ));
+        assert_eq!(run(), Err((JobFailure::RateLimited, None)));
+        // … and one more, with a key info that says none is left and names
+        // the key.
+        stub.exchange()
+            .reply(Reply::status(429, echo_of_a_marked_job()));
+        stub.exchange().reply(Reply::status(
+            200,
+            json!({"data": {
+                "label": format!("Sumpfdotterblume {MARKED_KEY}"), "is_free_tier": true,
+                "free_model_daily_requests": {"remaining": 0}
+            }})
+            .to_string(),
+        ));
+        assert_eq!(run(), Err((JobFailure::FreeDailyLimit, None)));
+
+        // OpenRouter did get the models to fall back on, and the key for
+        // both kinds of request …
+        let asked = stub.exchange().asked();
+        assert_eq!(asked.len(), 4, "{asked:?}");
+        assert_eq!(asked[0].json()["models"], json!([MARKED_FALLBACK]));
+        assert_eq!(asked[1].path, "/api/v1/key");
+        for request in &asked {
+            assert_eq!(
+                request.header("authorization"),
+                Some(format!("Bearer {MARKED_KEY}").as_str())
+            );
+        }
+        // … but no line of the log holds any of it.
+        no_line_of_the_program_holds(&IN_A_JOB);
+        no_line_of_the_program_holds(&[
+            MARKED_KEY,
+            "Wiesenschaumkraut",
+            IN_THE_WAY,
+            "Sumpfdotterblume",
+        ]);
+    }
+
     // The server keeps nothing: what a job carries, the key it comes with
     // and what a provider says of it reach no line of the server's log.
     #[test]
@@ -634,9 +1024,9 @@ mod tests {
         let runtime = runtime();
         let stub = HttpStub::start();
         // OpenRouter: the one provider whose request says something about
-        // reasoning either way.
-        let forwarder =
-            ProviderForwarder::to(vec![at(&stub, "openrouter")], runtime.handle().clone());
+        // reasoning either way. (With the stub in the place of its whole
+        // site: the marked job takes the way to the free models.)
+        let forwarder = ProviderForwarder::to(vec![openrouter_at(&stub)], runtime.handle().clone());
         let job = marked_job();
         let echo = echo_of_a_marked_job();
         let run = || {
