@@ -1108,6 +1108,34 @@ async changeServerAccessKeySetting(key: string) : Promise<Result<null, string>> 
 async getServerState() : Promise<ServerState> {
     return await TAURI_INVOKE("get_server_state");
 },
+/**
+ * DanyWhere: who post-processes while a DanyWhere server is set
+ * (`danywhere_core::post_process_place`), the application's: each
+ * profile's provider from this computer, as it comes; a model of the
+ * server's own, for every profile; or each profile's provider, asked by
+ * the server with the profile's key. It applies to the next dictation.
+ */
+async changeServerPostProcessingSetting(value: ServerPostProcessing) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_post_processing_setting", { value }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: what follows a server that was to post-process a dictation
+ * and didn't, the application's: the text as it was dictated, as it comes,
+ * or the profile's provider from this computer, with a warning.
+ */
+async changeServerPostProcessingFallbackSetting(value: ServerFallback) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_post_processing_fallback_setting", { value }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeVadBackendSetting(backend: VadBackend) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_vad_backend_setting", { backend }) };
@@ -2387,7 +2415,23 @@ server_address?: string;
 /**
  * DanyWhere: the app's access key for that server (`speech_server`).
  */
-server_access_key?: Secret; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+server_access_key?: Secret; 
+/**
+ * DanyWhere: who post-processes when that server is set
+ * (`post_process_place`): each profile's provider from this computer,
+ * a model of the server's own, or each profile's provider asked by the
+ * server with the profile's key. Off, as it comes: from this computer,
+ * and nothing changes.
+ */
+server_post_processing?: ServerPostProcessing; 
+/**
+ * DanyWhere: what follows when the server was to post-process a
+ * dictation and didn't (`post_process_place`, user, 2026-12-08). As it
+ * comes, the dictation's text goes out as dictated, with a notice;
+ * switched on, the profile's provider takes over from this computer,
+ * with a warning.
+ */
+server_post_processing_fallback?: ServerFallback; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Experimental detector implementation. Silero remains the stable default.
  */
@@ -3586,7 +3630,15 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * transcribed (`speech_server`). It ends when the server next takes a
  * model.
  */
-"ServerDidNotTranscribe"
+"ServerDidNotTranscribe" | 
+/**
+ * DanyWhere: the DanyWhere server was to post-process a dictation and
+ * didn't, and the profile's provider did it from this computer, as the
+ * setting `server_post_processing_fallback` allows
+ * (`post_process_place`): the text came, but the dictation went to
+ * another provider than the one the user set up.
+ */
+"ServerDidNotPostProcess"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -4292,6 +4344,67 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * What follows when the server was to post-process a dictation and didn't
+ * (the application's setting `server_post_processing_fallback`).
+ */
+export type ServerFallback = 
+/**
+ * The dictation's text goes out as it was dictated, with a notice;
+ * nothing goes to another provider.
+ */
+"keep_text" | 
+/**
+ * The profile's provider post-processes from this computer, with a
+ * warning.
+ */
+"profile_provider"
+/**
+ * DanyWhere: a DanyWhere server's part in a step.
+ */
+export type ServerPart = 
+/**
+ * The server computed the step.
+ */
+"ran" | 
+/**
+ * This computer did: there was no session with the server.
+ */
+"unreachable" | 
+/**
+ * This computer did: the server took it and didn't get it done.
+ */
+"failed" | 
+/**
+ * This computer did: the server is there and doesn't offer the model.
+ */
+"not_offered" | 
+/**
+ * This computer did, and the server wasn't asked: the step is this
+ * computer's by what it runs with (a model file of the user's, a
+ * compute device named for it).
+ */
+"not_asked"
+/**
+ * Who post-processes when a DanyWhere server is set (the application's
+ * setting `server_post_processing`).
+ */
+export type ServerPostProcessing = 
+/**
+ * Each profile's provider, asked from this computer, as without a
+ * server.
+ */
+{ kind: "off" } | 
+/**
+ * A model of the server's own, by its id in the server's offer, for
+ * every profile.
+ */
+{ kind: "model"; id: string } | 
+/**
+ * Each profile's provider and model, asked by the server with the
+ * profile's key, which goes to the server with the dictation.
+ */
+{ kind: "forward" }
+/**
  * What the settings say of the DanyWhere server.
  */
 export type ServerState = { status: ServerStatus; 
@@ -4311,7 +4424,17 @@ live_models: string[];
 /**
  * The models the server writes text with, by their ids in the catalog.
  */
-text_models: string[] }
+text_models: string[]; 
+/**
+ * The server's own models that post-process, by their ids in its
+ * offer; empty without a session.
+ */
+post_process_models: string[]; 
+/**
+ * The providers the server hands a post-processing on to, by their
+ * ids; empty without a session.
+ */
+post_process_forwards: string[] }
 /**
  * Where the link to the DanyWhere server stands, for the settings to say.
  */
@@ -4522,6 +4645,28 @@ export type StepPrompt = { name: string;
  * Its text, as it went into the request.
  */
 text: string }
+/**
+ * DanyWhere: what a DanyWhere server had to do with a step
+ * ([`VersionStep::server`]).
+ */
+export type StepServer = { 
+/**
+ * The server's name as its operator set it, as the app knew it then;
+ * `None` when no session had told it yet. Left out of the column when
+ * `None`.
+ */
+name?: string | null; 
+/**
+ * Whether the server computed the step, or why this computer did.
+ */
+part: ServerPart; 
+/**
+ * Whether what the step was made from reached the server (a
+ * recording's audio, a request): always when it computed the step, and
+ * also when it got it and this computer computed the step all the
+ * same. Left out of the column when false.
+ */
+sent?: boolean }
 /**
  * Phase of the streaming overlay card, emitted to drive its UI state.
  */
@@ -4776,7 +4921,15 @@ selection?: SelectionUse | null;
  * model, word for word (user, 2026-12-06); `None` before it was
  * recorded. Left out of the column when `None`.
  */
-request?: SentRequest | null }
+request?: SentRequest | null; 
+/**
+ * DanyWhere: what a DanyWhere server had to do with the step, kept for
+ * every step made while a server was set: whether it computed the step,
+ * and why this computer did where it didn't. `None` for a step made
+ * without a server set, or before it was recorded. Left out of the
+ * column when `None`, so stacks stored without it read the same.
+ */
+server?: StepServer | null }
 /**
  * What the settings show about window titles on this computer.
  */
