@@ -324,14 +324,16 @@ cases.push([
       );
     }
     // The text selected at the start goes along with the same switch
-    // (user, 2026-11-29).
+    // (user, 2026-11-29). Earlier dictations come from the same window or,
+    // where a profile says so, from the same app, and the hint names both
+    // (user, 2026-12-08, "C 8": one fixed wording).
     assert.equal(
       t("settings.endKeys.sendContextHint"),
-      "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window or the same app and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
     );
     assert.equal(
       tDe("settings.endKeys.sendContextHint"),
-      "Frühere Diktate aus demselben Fenster und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "Frühere Diktate aus demselben Fenster oder derselben App und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
     );
   },
 ]);
@@ -364,19 +366,19 @@ cases.push([
     }
     assert.equal(
       t("settings.endKeys.sendContextHintWithoutAccessibility"),
-      "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window or the same app go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
     );
     assert.equal(
       tDe("settings.endKeys.sendContextHintWithoutAccessibility"),
-      "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
     );
     assert.equal(
       t("settings.endKeys.sendContextHintWithoutSelection"),
-      "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
     );
     assert.equal(
       tDe("settings.endKeys.sendContextHintWithoutSelection"),
-      "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
     );
   },
 ]);

@@ -247,7 +247,7 @@ describe("End Shortcuts under the defaults", () => {
     await openRow("⌃ Space");
     expect([box().checked, box().disabled]).toEqual([false, false]);
     expect(box().closest("label")?.getAttribute("title")).toBe(
-      "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window or the same app and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
     );
 
     await press(box());
@@ -269,7 +269,7 @@ describe("End Shortcuts under the defaults", () => {
     await openRow("⌥⌃K");
 
     expect(contextHint()).toBe(
-      "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window or the same app go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
     );
   });
 
@@ -280,7 +280,7 @@ describe("End Shortcuts under the defaults", () => {
       await openRowAt(0);
 
       expect(contextHint()).toBe(
-        "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
+        "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
       );
       cleanup();
     }
