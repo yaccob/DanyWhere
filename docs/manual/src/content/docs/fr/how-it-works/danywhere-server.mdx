@@ -1,0 +1,88 @@
+---
+title: "Un serveur DanyWhere"
+description: "Laissez un serveur DanyWhere transcrire et post-traiter vos dictées à la place de cet ordinateur, et voyez à chaque étape qui a fait le travail."
+sidebar:
+  order: 8
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Transformer la parole en texte est un travail lourd pour un ordinateur, et un petit ou un ancien y met du temps. Un serveur DanyWhere fait ce travail à sa place : votre ordinateur enregistre, le serveur renvoie le texte et affiche les mots pendant que vous parlez. Vos raccourcis, votre micro et l'overlay restent où ils sont, et le texte arrive comme toujours là où vous dictez. Ce chapitre montre comment saisir un serveur, ce qui se passe quand il ne répond pas, et où DanyWhere vous dit qui a fait le travail.
+
+## Ce qu'il vous faut
+
+Il vous faut une adresse et une clé d'accès fournies par quelqu'un qui exploite un serveur DanyWhere. Les deux vont dans une page des paramètres, et rien d'autre ne change : vos profils, vos modèles vocaux et vos prompts restent les vôtres.
+
+Vos modèles vocaux restent eux aussi sur cet ordinateur. Le serveur transcrit avec le modèle que vous avez choisi, s'il le propose, et cet ordinateur prend le relais avec le même modèle quand le serveur ne peut pas. Un modèle vocal doit donc être téléchargé ici avant que vous dictiez avec lui, avec un serveur comme sans.
+
+## Saisir le serveur
+
+<Steps>
+
+1. Ouvrez **Paramètres de l'application › Serveur**.
+
+2. Saisissez l'**Adresse**, de la forme `ws://server:8443` ou `wss://server`, et la **Clé d'accès**. Chacune est enregistrée quand vous quittez son champ ou appuyez sur Entrée.
+
+3. Laissez **Utiliser le serveur** activé.
+
+</Steps>
+
+La page dit **Connexion …** puis **Connecté à …**, avec le nom et la version du serveur. Si quelque chose ne va pas, elle dit quoi : **Le serveur ne répond pas. DanyWhere continue d'essayer ; d'ici là, cet ordinateur transcrit.**, ou **Le serveur ne connaît pas cette clé d'accès.** La clé d'accès s'affiche sous forme de points jusqu'à ce que vous cliquiez sur l'œil à côté.
+
+Pour dicter un moment sans le serveur, désactivez **Utiliser le serveur**. Cet ordinateur transcrit alors, et l'adresse et la clé d'accès restent enregistrées.
+
+:::caution
+Une adresse qui commence par `ws://` n'est pas chiffrée : le son et la clé d'accès circulent en clair sur le réseau. Utilisez `wss://` ou un VPN. La page vous avertit quand vous saisissez une telle adresse pour un autre ordinateur.
+:::
+
+## Ce que la page vous dit
+
+Sous l'adresse, la page répond à ce que vous devriez sinon deviner.
+
+- **Ce qu'il propose** dit si le serveur affiche les mots pendant que vous dictez, et avec quels modèles vocaux il transcrit.
+- **Vos modèles vocaux** liste chaque modèle vocal que vous avez choisi, dans les paramètres de base et dans chaque profil, et dit qui transcrit avec lui. Supposons que vos paramètres de base utilisent Parakeet Ultra et votre profil pour le terminal Whisper Small. Un serveur qui ne propose que Parakeet Ultra transcrit tout sauf ce que vous dictez dans le terminal, et la page le dit en deux lignes.
+- **Dernière dictée** dit où votre dernière dictée a été calculée.
+
+:::caution
+Tout ne passe pas encore par le serveur. Les listes de mots et **Traduire en anglais** ne partent pas avec : une dictée que le serveur transcrit se fait sans eux. Et Whisper Large v3 Turbo peut y omettre un passage d'une longue dictée. Pour les longues dictées, choisissez un autre modèle vocal.
+:::
+
+## Quand le serveur ne peut pas
+
+Un serveur peut être injoignable, occupé, ou ne pas avoir le modèle vocal que vous avez choisi. Dans chaque cas, cet ordinateur transcrit le même enregistrement, comme il le faisait avant que vous saisissiez un serveur. Rien n'est perdu ; le texte peut arriver un peu plus tard.
+
+Quand le serveur n'a pas répondu ou n'a pas pu traiter un enregistrement, la notification **Le serveur n'a pas transcrit** le dit, et **Ouvrir les paramètres du serveur** vous mène à la page. Un modèle vocal que le serveur ne propose pas est transcrit par cet ordinateur sans notification, car ce n'est pas une panne : **Vos modèles vocaux** vous l'a déjà dit.
+
+Tant qu'un serveur est utilisé, le menu de la barre système a lui aussi une ligne pour lui : **Le serveur … transcrit**, **Le serveur ne propose pas … : cet ordinateur transcrit**, ou **⚠ Serveur non connecté : cet ordinateur transcrit**. Un clic dessus ouvre la page.
+
+## Le post-traitement sur le serveur
+
+Un serveur peut aussi post-traiter. Le groupe **Post-traitement sur le serveur**, sur la même page, décide qui post-traite une dictée quand un serveur DanyWhere est utilisé, et dit ce que le serveur propose.
+
+**Post-traitement par** offre jusqu'à trois choix :
+
+| Choix | Qui post-traite | Ce qui quitte cet ordinateur |
+|---|---|---|
+| **Le fournisseur défini dans le profil, depuis cet ordinateur** | Votre propre fournisseur, comme sans serveur. C'est le réglage d'usine. | La dictée part vers votre fournisseur. |
+| Un modèle du serveur, affiché comme **… sur le serveur** | Le serveur, avec ce modèle, dans tous les profils. | La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit. |
+| **Le fournisseur défini dans le profil, via le serveur** | Votre propre fournisseur, interrogé par le serveur. | La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur. |
+
+Avec un modèle sur le serveur, le post-traitement compte comme configuré même sans fournisseur à vous. La page **Post-traitement** dit alors **Sur le serveur DanyWhere : …**, et à quoi sert encore votre propre fournisseur : il prend le relais quand le serveur ne post-traite pas, ou il n'est pas sollicité pour post-traiter les dictées tant que le serveur le fait.
+
+Quelles dictées sont post-traitées ne change pas : **Post-traitement**, sous **Paramètres de base › Post-traitement › Quand**, en décide toujours. L'indication à cet endroit nomme le serveur, par exemple **Le serveur DanyWhere post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction.**
+
+**Si le serveur ne post-traite pas** dit ce qui se passe quand le serveur ne peut pas : **Insérer le texte tel qu'il a été dicté**, ou **Utiliser le fournisseur défini dans le profil, avec un avertissement**. Une nouvelle installation insère le texte tel qu'il a été dicté. Dans les deux cas, une notification vous le dit.
+
+Tant qu'aucun serveur n'est utilisé, le groupe reste visible et ses choix sont verrouillés. Sans adresse, il dit **Aucun serveur DanyWhere n'est configuré.**
+
+## Qui a fait le travail
+
+L'**Historique** dit, pour chaque dictée faite avec un serveur, où son texte a été calculé. Juste après l'heure d'une entrée se trouve un petit signe : un nuage pour le serveur, un ordinateur portable pour cet ordinateur, dans la couleur d'avertissement quand le serveur n'a pas répondu ou n'a pas pu le faire. Survolez-le pour lire la phrase : **Transcrit avec Parakeet Ultra sur le serveur …**, ou **… sur cet ordinateur, car le serveur n'a pas répondu**, n'a pas pu le faire ou ne propose pas ce modèle. La ligne sous une version post-traitée le dit de la même façon.
+
+Une entrée ouverte dit aussi ce qui a quitté cet ordinateur, par exemple **Envoyé au serveur DanyWhere … : enregistrement**. Quand le serveur a interrogé votre fournisseur, l'entrée nomme les deux et dit que la clé API du profil est partie avec vers le serveur. Quand le serveur n'a pas post-traité et que votre fournisseur l'a fait à sa place, l'entrée le dit aussi : le serveur a reçu d'abord le même contenu, et ce qu'il a reçu n'a pas été conservé.
+
+Il reste une lacune. Un post-traitement qui a échoué ne laisse aucune étape dans l'historique : l'entrée dit pourquoi il a échoué, mais pas qui a été interrogé, et elle ne garde pas la requête.
+
+## Ensuite
+
+[Historique](../history/) montre tout ce qu'une entrée garde d'autre, et comment post-traiter une dictée une fois de plus.

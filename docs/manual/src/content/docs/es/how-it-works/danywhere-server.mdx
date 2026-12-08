@@ -1,0 +1,88 @@
+---
+title: "Un servidor DanyWhere"
+description: "Deja que un servidor DanyWhere transcriba y posprocese tus dictados en lugar de este equipo, y mira en cada paso quién hizo el trabajo."
+sidebar:
+  order: 8
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Convertir la voz en texto es un trabajo pesado para un equipo, y uno pequeño o antiguo necesita su tiempo. Un servidor DanyWhere hace ese trabajo en su lugar: tu equipo graba, y el servidor devuelve el texto y muestra las palabras mientras hablas. Tus atajos, tu micrófono y el overlay siguen donde están, y el texto llega como siempre adonde dictas. Este capítulo muestra cómo introducir un servidor, qué pasa cuando no responde y dónde te dice DanyWhere quién hizo el trabajo.
+
+## Lo que necesitas
+
+Necesitas una dirección y una clave de acceso de alguien que administre un servidor DanyWhere. Las dos van en una página de la configuración, y nada más cambia: tus perfiles, tus modelos de voz y tus prompts siguen siendo tuyos.
+
+Tus modelos de voz también se quedan en este equipo. El servidor transcribe con el modelo que elegiste, si lo ofrece, y este equipo entra con el mismo modelo cuando el servidor no puede. Así que un modelo de voz tiene que estar descargado aquí antes de dictar con él, con servidor o sin él.
+
+## Introducir el servidor
+
+<Steps>
+
+1. Abre **Configuración de la aplicación › Servidor**.
+
+2. Escribe la **Dirección**, que tiene la forma `ws://server:8443` o `wss://server`, y la **Clave de acceso**. Cada una se guarda al salir de su campo o al pulsar Enter.
+
+3. Deja **Usar servidor** activado.
+
+</Steps>
+
+La página dice **Conectando …** y luego **Conectado a …**, con el nombre y la versión del servidor. Si algo va mal, dice qué: **El servidor no responde. DanyWhere lo sigue intentando; hasta entonces transcribe este equipo.**, o **El servidor no conoce esta clave de acceso.** La clave de acceso se muestra como puntos hasta que pulsas el ojo que tiene al lado.
+
+Para dictar un tiempo sin el servidor, desactiva **Usar servidor**. Entonces transcribe este equipo, y la dirección y la clave de acceso siguen guardadas.
+
+:::caution
+Una dirección que empieza por `ws://` no está cifrada: el audio y la clave de acceso viajan por la red sin protección. Usa `wss://` o una VPN. La página te avisa cuando introduces una dirección así de otro equipo.
+:::
+
+## Lo que te dice la página
+
+Debajo de la dirección, la página responde lo que de otro modo tendrías que adivinar.
+
+- **Qué ofrece** dice si el servidor muestra las palabras mientras dictas, y con qué modelos de voz transcribe.
+- **Tus modelos de voz** enumera cada modelo de voz que elegiste, en la configuración básica y en cada perfil, y dice quién transcribe con él. Supón que tu configuración básica usa Parakeet Ultra y tu perfil para el terminal usa Whisper Small. Un servidor que solo ofrece Parakeet Ultra transcribe todo menos lo que dictas en el terminal, y la página lo dice en dos líneas.
+- **Último dictado** dice dónde se calculó tu último dictado.
+
+:::caution
+Todavía no todo pasa por el servidor. Las listas de palabras y **Traducir al inglés** no van con él: un dictado que transcribe el servidor se hace sin ellas. Y Whisper Large v3 Turbo puede dejarse allí un pasaje de un dictado largo. Para dictados largos, elige otro modelo de voz.
+:::
+
+## Cuando el servidor no puede
+
+Un servidor puede estar fuera de alcance, ocupado o sin el modelo de voz que elegiste. En cada caso, este equipo transcribe la misma grabación, como hacía antes de que introdujeras un servidor. No se pierde nada; el texto puede llegar un poco más tarde.
+
+Cuando el servidor no respondió o no pudo con una grabación, lo dice el aviso **El servidor no transcribió**, y **Abrir configuración del servidor** te lleva a la página. Un modelo de voz que el servidor no ofrece lo transcribe este equipo sin aviso, porque no es ningún fallo: **Tus modelos de voz** ya te lo ha dicho.
+
+Mientras se usa un servidor, el menú de la bandeja también tiene una línea para él: **El servidor … transcribe**, **El servidor no ofrece …: transcribe este equipo** o **⚠ Servidor no conectado: transcribe este equipo**. Un clic en ella abre la página.
+
+## Posprocesamiento en el servidor
+
+Un servidor también puede posprocesar. El grupo **Post proceso en el servidor**, en la misma página, decide quién posprocesa un dictado cuando se usa un servidor DanyWhere, y dice lo que ofrece el servidor.
+
+**Post proceso a cargo de** tiene hasta tres opciones:
+
+| Opción | Quién posprocesa | Qué sale de este equipo |
+|---|---|---|
+| **El proveedor configurado en el perfil, desde este equipo** | Tu propio proveedor, como sin servidor. Es la configuración de fábrica. | El dictado va a tu proveedor. |
+| Un modelo del servidor, que aparece como **… en el servidor** | El servidor, con ese modelo, en todos los perfiles. | El dictado va al servidor; ningún otro proveedor lo recibe. |
+| **El proveedor configurado en el perfil, a través del servidor** | Tu propio proveedor, al que pregunta el servidor. | El dictado y la clave API del perfil van al servidor, que pregunta al proveedor. |
+
+Con un modelo en el servidor, el posprocesamiento cuenta como configurado aunque no tengas un proveedor propio. La página **Post proceso** dice entonces **En el servidor DanyWhere: …**, y para qué sirve todavía tu propio proveedor: entra cuando el servidor no posprocesa, o no se le pide posprocesar dictados mientras lo hace el servidor.
+
+Qué dictados se posprocesan no cambia: lo sigue decidiendo **Post procesamiento** en **Configuración básica › Post proceso › Cuándo**. La indicación de ahí nombra al servidor, por ejemplo **El servidor DanyWhere hace el post proceso de cada dictado; un atajo de instrucción añade una instrucción.**
+
+**Si el servidor no hace el post proceso** dice qué pasa cuando el servidor no puede: **Insertar el texto tal como se dictó**, o **Usar el proveedor configurado en el perfil, con una advertencia**. Una instalación nueva inserta el texto tal como se dictó. En los dos casos te lo dice un aviso.
+
+Mientras no se usa ningún servidor, el grupo sigue visible y sus opciones están bloqueadas. Sin dirección dice **No hay ningún servidor DanyWhere configurado.**
+
+## Quién hizo el trabajo
+
+El **Historial** dice de cada dictado hecho con un servidor dónde se calculó su texto. Justo después de la hora de una entrada hay un pequeño signo: una nube para el servidor, un portátil para este equipo, en el color de advertencia cuando el servidor no respondió o no pudo hacerlo. Pasa el puntero por él para leer la frase: **Transcrito con Parakeet Ultra en el servidor …**, o **… en este ordenador, porque el servidor no respondió**, no pudo hacerlo o no ofrece este modelo. La línea bajo una versión posprocesada lo dice del mismo modo.
+
+Una entrada abierta dice también qué salió de este equipo, por ejemplo **Enviado al servidor DanyWhere …: grabación**. Cuando el servidor preguntó a tu proveedor, la entrada nombra a los dos y dice que la clave API del perfil fue con ello al servidor. Cuando el servidor no posprocesó y lo hizo tu proveedor en su lugar, la entrada también lo dice: el servidor recibió primero el mismo contenido, y lo que recibió no se guardó.
+
+Queda un hueco. Un posprocesamiento que falló no deja ningún paso en el historial: la entrada dice por qué falló, pero no a quién se preguntó, y no guarda la petición.
+
+## Siguiente
+
+[Historial](../history/) muestra todo lo demás que guarda una entrada, y cómo posprocesar un dictado una vez más.
