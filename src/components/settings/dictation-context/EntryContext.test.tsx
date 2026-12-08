@@ -1,17 +1,28 @@
 // DanyWhere: the window line under a History entry. An app whose window
 // title tells no window apart (Signal and WhatsApp call every window just
-// "Signal" and "WhatsApp") still shows which app it was; only a window with
-// a title of its own can be filtered by, since that is what context goes by
-// (sidecar qa/2026-11-29_2005_auftrag-fenstertitel-im-verlauf.md).
+// "Signal" and "WhatsApp") still shows which app it was (sidecar
+// qa/2026-11-29_2005_auftrag-fenstertitel-im-verlauf.md). Since sidecar qa
+// 2026-12-08_1554 (part D) the line is two links: the app shows every
+// dictation of that app, the title the dictations of that window; the dash
+// between them stays and is no part of either.
 import { describe, expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import React from "react";
 import type {
   EntrySelection,
   EntryWindowContext,
   HistoryEntry,
 } from "@/bindings";
-import { EntryContextInfo, EntryWindowLine } from "./EntryContext";
+import {
+  AppFilterChip,
+  EntryContextInfo,
+  EntryWindowLine,
+} from "./EntryContext";
+import {
+  EMPTY_SEARCH,
+  appMatcher,
+  titleMatcher,
+} from "../history/historySearch";
 import { formatDateTime } from "@/utils/dateFormat";
 import { switchTestLanguage } from "@/test/i18n";
 import { press } from "@/test/render";
@@ -31,23 +42,44 @@ const context = (
   word_replacements: [],
 });
 
-/** The line for an entry with `window`, recording what a click shows. */
-const line = (window: EntryWindowContext) => {
-  const shown: unknown[] = [];
+/** The line for an entry with `window`, recording what a click shows: the
+ * filters for a window and those for an app. */
+const line = (
+  window: EntryWindowContext,
+  search: { app?: string; title?: string } = {},
+) => {
+  const windows: unknown[] = [];
+  const apps: unknown[] = [];
+  const fields = { ...EMPTY_SEARCH, ...search };
   render(
     <EntryWindowLine
       entry={{ window_context: window } as HistoryEntry}
-      onShowWindow={(filter) => shown.push(filter)}
+      onShowWindow={(filter) => windows.push(filter)}
+      onShowApp={(filter) => apps.push(filter)}
+      highlightApp={appMatcher(fields)}
+      highlightTitle={titleMatcher(fields)}
     />,
   );
-  return shown;
+  return { windows, apps };
 };
 
+/** The texts the line highlights, in order. */
+const marked = () =>
+  Array.from(document.querySelectorAll("mark")).map((mark) => mark.textContent);
+
+const TERMINAL = context("iTerm2", "Release 0.6.1", "com.googlecode.iterm2");
+const ITERM = { app_id: "com.googlecode.iterm2", label: "iTerm2" };
+
 describe("the window line", () => {
-  test("names the app when its window has no title of its own", () => {
-    line(context("Signal", null));
+  test("names the app when its window has no title of its own, to show its dictations", async () => {
+    const { windows, apps } = line(context("Signal", null));
     expect(visibleText()).toContain("Signal");
-    expect(document.querySelector("button")).toBeNull();
+    expect(document.querySelectorAll("button").length).toBe(1);
+    await press(screen.getByRole("button", { name: "Signal" }));
+    expect(apps).toEqual([
+      { app_id: "org.whispersystems.signal-desktop", label: "Signal" },
+    ]);
+    expect(windows).toEqual([]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -56,26 +88,91 @@ describe("the window line", () => {
     expect(visibleText()).toContain("net.whatsapp.WhatsApp");
   });
 
-  test("shows app and title and filters by them", async () => {
-    const shown = line(
-      context("iTerm2", "Release 0.6.1", "com.googlecode.iterm2"),
-    );
+  test("shows app and title with the dash between them, as two links", () => {
+    line(TERMINAL);
     expect(visibleText()).toContain("iTerm2 – Release 0.6.1");
-    const button = document.querySelector("button");
-    expect(button).not.toBeNull();
-    await press(button!);
-    expect(shown).toEqual([
+    expect(document.querySelectorAll("button").length).toBe(2);
+    expect(screen.getByRole("button", { name: "iTerm2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Release 0.6.1" })).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the app shows every dictation of that app", async () => {
+    const { windows, apps } = line(TERMINAL);
+    await press(screen.getByRole("button", { name: "iTerm2" }));
+    expect(apps).toEqual([ITERM]);
+    expect(windows).toEqual([]);
+  });
+
+  test("the title shows the dictations of that window, as before", async () => {
+    const { windows, apps } = line(TERMINAL);
+    await press(screen.getByRole("button", { name: "Release 0.6.1" }));
+    expect(windows).toEqual([
       {
         app_id: "com.googlecode.iterm2",
         title: "Release 0.6.1",
         label: "iTerm2 – Release 0.6.1",
       },
     ]);
+    expect(apps).toEqual([]);
+  });
+
+  test("each link says in its tooltip what a click shows", () => {
+    line(TERMINAL);
+    expect(
+      screen.getByRole("button", { name: "iTerm2" }).getAttribute("title"),
+    ).toBe("iTerm2\nShow only dictations from this app");
+    expect(
+      screen
+        .getByRole("button", { name: "Release 0.6.1" })
+        .getAttribute("title"),
+    ).toBe("iTerm2 – Release 0.6.1\nShow only dictations from this window");
+  });
+
+  test("an app without an id is named and can't be clicked", () => {
+    line(context("Signal", null, null));
+    expect(visibleText()).toContain("Signal");
+    expect(document.querySelector("button")).toBeNull();
   });
 
   test("is not there without an app", () => {
     line(context(null, null, null));
     expect(visibleText().trim()).toBe("");
+  });
+
+  test("the app's field highlights in the app, the title's in the title", () => {
+    line(TERMINAL, { app: "term", title: "0.6" });
+    expect(marked()).toEqual(["Term", "0.6"]);
+  });
+
+  test("neither field highlights in the other's part or across the dash", () => {
+    line(TERMINAL, { app: "release", title: "iterm" });
+    expect(marked()).toEqual([]);
+    cleanup();
+    line(TERMINAL, { app: "2 – Rel", title: "2 – Rel" });
+    expect(marked()).toEqual([]);
+  });
+
+  test("says it in the app's language", async () => {
+    await switchTestLanguage("de");
+    line(TERMINAL);
+    expect(
+      screen.getByRole("button", { name: "iTerm2" }).getAttribute("title"),
+    ).toBe("iTerm2\nNur Diktate aus dieser App zeigen");
+  });
+});
+
+// The chip above the list while it shows one app's dictations: which app,
+// and the way back. It names no number: an app's dictations come page by
+// page, so how many there are isn't known.
+describe("the chip of an app's dictations", () => {
+  test("names the app and leads back", async () => {
+    let cleared = 0;
+    render(<AppFilterChip filter={ITERM} onClear={() => (cleared += 1)} />);
+    expect(visibleText()).toContain("App: iTerm2");
+    await press(screen.getByRole("button", { name: "Show all" }));
+    expect(cleared).toBe(1);
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

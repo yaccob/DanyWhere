@@ -53,17 +53,42 @@ export const parseExcludedApps = (text: string): string[] =>
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 
+/** The two parts of the window an entry was dictated in, as History shows
+ * and searches them, each null when the entry has none: the app by its name,
+ * or else its id, and the window's title (the backend's `window_parts`). */
+export const windowParts = (
+  context: EntryWindowContext | null | undefined,
+): { app: string | null; title: string | null } => ({
+  app: context?.window_app_name?.trim() || context?.window_app_id || null,
+  title: context?.window_title?.trim() || null,
+});
+
 /** The window an entry was dictated in, as History shows it, or null:
  * "App – Title", or only the app when its window had no title of its own
- * (Signal and WhatsApp call every window just "Signal" and "WhatsApp"). */
+ * (Signal and WhatsApp call every window just "Signal" and "WhatsApp"). The
+ * dash is History's alone: no search and no filter looks at it. */
 export const windowLabel = (
   context: EntryWindowContext | null | undefined,
 ): string | null => {
-  if (!context) return null;
-  const title = context.window_title?.trim();
-  const app = context.window_app_name?.trim() || context.window_app_id || "";
+  const { app, title } = windowParts(context);
   if (app && title) return `${app} – ${title}`;
   return app || title || null;
+};
+
+/** One app with all its windows, as History filters by it: what a profile
+ * that takes "the same app" chooses its context by. */
+export type AppFilter = { app_id: string; label: string };
+
+/** The filter for the app an entry was dictated in, or null: the app goes
+ * by its id, so an entry without one can't be filtered by. A window without
+ * a title counts like any other. */
+export const appFilterOf = (
+  context: EntryWindowContext | null | undefined,
+): AppFilter | null => {
+  const appId = context?.window_app_id;
+  const label = windowParts(context).app;
+  if (!appId || !label) return null;
+  return { app_id: appId, label };
 };
 
 /** One window, as History filters by it: the criterion context is chosen by. */

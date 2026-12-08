@@ -24,7 +24,7 @@ import type {
 import { HistorySettings } from "./HistorySettings";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { formatDateTime } from "@/utils/dateFormat";
-import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
@@ -574,6 +574,201 @@ describe("the filters ★, ✨ and with an instruction", () => {
     await settle();
     expect(document.getElementById("history-entry-7")).not.toBeNull();
     expect(document.getElementById("history-entry-2")).not.toBeNull();
+  });
+});
+
+// ---- the app and the window title ------------------------------------------------
+
+// The window an entry was dictated in is searched in two fields, the app and
+// the window's title, each looking at its own part only (sidecar qa
+// 2026-12-08_1554, part D; the user's "87: passt so"). Under an open entry
+// the app and the title are two links: the app shows every dictation of that
+// app, the set a profile with "the Same App" takes its context from; the
+// title shows the window's, as before.
+describe("the app and the window title, each on its own", () => {
+  const pause = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+  const lastQuery = () => {
+    const calls = callsOf("searchHistoryEntries");
+    expect(calls.length).toBeGreaterThan(0);
+    return calls[calls.length - 1][0];
+  };
+  const type = async (placeholder: string, value: string) => {
+    fireEvent.change(screen.getByPlaceholderText(placeholder), {
+      target: { value },
+    });
+    await pause();
+    await settle();
+  };
+  const linkIn = (id: number, name: string) =>
+    within(entryElement(id)).getByRole("button", { name });
+
+  test("the search bar has a field for each", async () => {
+    await showHistory();
+    expect(screen.queryByPlaceholderText("App")).not.toBeNull();
+    expect(
+      screen.queryByPlaceholderText("Window title or file"),
+    ).not.toBeNull();
+    expect(
+      screen.queryByPlaceholderText("App, window title or file"),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: "Regular expressions (all three fields)",
+      }),
+    ).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the app's field asks the backend for the app alone", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E5], has_more: false }),
+    );
+    await showHistory();
+    await type("App", "iterm");
+    const query = lastQuery();
+    expect(query.app).toBe("iterm");
+    expect(query.title).toBe("");
+    expect("window" in query).toBe(false);
+    expect(document.getElementById("history-entry-5")).not.toBeNull();
+    expect(document.getElementById("history-entry-7")).toBeNull();
+  });
+
+  test("the title's field asks for the title alone, and both narrow together", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E5], has_more: false }),
+    );
+    await showHistory();
+    await type("Window title or file", "zsh");
+    expect(lastQuery()).toMatchObject({ app: "", title: "zsh" });
+    await type("App", "iterm");
+    expect(lastQuery()).toMatchObject({ app: "iterm", title: "zsh" });
+    expect("window" in lastQuery()).toBe(false);
+  });
+
+  test("an expression that doesn't compile marks the field it is in", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      err("invalid_title_pattern"),
+    );
+    await showHistory();
+    await type("Window title or file", "[a-");
+    expect(
+      screen
+        .getByPlaceholderText("Window title or file")
+        .getAttribute("aria-invalid"),
+    ).toBe("true");
+    expect(
+      screen.getByPlaceholderText("App").getAttribute("aria-invalid"),
+    ).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Not a valid regular expression",
+    );
+  });
+
+  test("a click on an open entry's app shows that app's dictations", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    const query = lastQuery();
+    expect(query.same_app).toBe("com.apple.mail");
+    expect(query.same_window).toBeNull();
+    expect(visibleText()).toContain("App: Mail");
+    expect(document.getElementById("history-entry-7")).not.toBeNull();
+    expect(document.getElementById("history-entry-6")).toBeNull();
+    // The way back.
+    await press(screen.getByRole("button", { name: "Show all" }));
+    await pause();
+    await settle();
+    expect(visibleText()).not.toContain("App: Mail");
+    expect(document.getElementById("history-entry-6")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a click on its title shows that window's dictations, as before", async () => {
+    mockCommand("getHistoryEntriesInWindow", async () => ok([E7]));
+    await showHistory();
+    await press(linkIn(7, "Re: Meeting on Thursday"));
+    await settle();
+    expect(callsOf("getHistoryEntriesInWindow")).toEqual([
+      ["com.apple.mail", "Re: Meeting on Thursday"],
+    ]);
+    expect(visibleText()).toContain(
+      "Window: Mail – Re: Meeting on Thursday (1)",
+    );
+    expect(visibleText()).not.toContain("App: Mail");
+    expect(callsOf("searchHistoryEntries").length).toBe(0);
+  });
+
+  test("an app's dictations and a window's are one filter at a time", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    mockCommand("getHistoryEntriesInWindow", async () => ok([E7]));
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(visibleText()).toContain("App: Mail");
+    await press(linkIn(7, "Re: Meeting on Thursday"));
+    await pause();
+    await settle();
+    expect(visibleText()).not.toContain("App: Mail");
+    expect(visibleText()).toContain("Window: Mail – Re: Meeting on Thursday");
+    // And back to the app from the window.
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(visibleText()).toContain("App: Mail");
+    expect(visibleText()).not.toContain("Window: Mail");
+    expect(lastQuery().same_window).toBeNull();
+  });
+
+  test("the fields narrow an app's dictations further", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    await type("Window title or file", "meeting");
+    expect(lastQuery()).toMatchObject({
+      same_app: "com.apple.mail",
+      title: "meeting",
+      app: "",
+    });
+    expect(visibleText()).toContain("App: Mail");
+  });
+
+  test("speaks German", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    await switchTestLanguage("de");
+    await showHistory();
+    expect(screen.queryByPlaceholderText("App")).not.toBeNull();
+    expect(
+      screen.queryByPlaceholderText("Fenstertitel oder Datei"),
+    ).not.toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: "Reguläre Ausdrücke (alle drei Felder)",
+      }),
+    ).not.toBeNull();
+    expect(linkIn(7, "Mail").getAttribute("title")).toBe(
+      "Mail\nNur Diktate aus dieser App zeigen",
+    );
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(visibleText()).toContain("App: Mail");
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

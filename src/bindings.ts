@@ -1991,8 +1991,8 @@ async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], str
 /**
  * One page of History's entries that match `query`, newest first, older
  * than the entry `cursor` (`None`: from the newest). Errors:
- * `invalid_text_pattern` / `invalid_window_pattern` when that field's
- * regular expression doesn't compile.
+ * `invalid_text_pattern`, `invalid_app_pattern` or `invalid_title_pattern`
+ * when that field's regular expression doesn't compile.
  */
 async searchHistoryEntries(query: HistorySearchQuery, cursor: number | null, limit: number) : Promise<Result<PaginatedHistory, string>> {
     try {
@@ -3104,16 +3104,11 @@ export type HistorySearchQuery = {
  */
 text: string; 
 /**
- * Searched in the window it was dictated in, or in the name of the
- * file it was transcribed from; an entry with neither never matches it.
- */
-window: string; 
-/**
- * Both fields are regular expressions.
+ * The text, the app and the title are regular expressions.
  */
 regex: boolean; 
 /**
- * The text matches case; the window always ignores it.
+ * The text matches case; the app and the title always ignore it.
  */
 case_sensitive: boolean; 
 /**
@@ -3149,10 +3144,9 @@ app?: string;
 /**
  * DanyWhere: searched in the title of the window it was dictated in, or
  * in the name of the file it was transcribed from; an entry with
- * neither never matches it. With `app` it replaces `window`, which
- * also matched the line History shows for both ("App – Title"): each
- * of the two looks at its own part only, so the dash between them is
- * nothing a search has to know.
+ * neither never matches it. Like `app` it looks at its own part only:
+ * the line History shows for both ("App – Title") is never matched, so
+ * the dash between them is nothing a search has to know.
  */
 title?: string;
 /**

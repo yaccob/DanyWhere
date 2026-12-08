@@ -48,6 +48,7 @@ import {
 import {
   EntryContextInfo,
   EntryWindowLine,
+  type ShowApp,
   type ShowWindow,
 } from "../dictation-context/EntryContext";
 import { matchRanges, type TextMatcher } from "./historySearch";
@@ -261,12 +262,14 @@ export interface HistoryEntryItemProps {
   expanded: boolean;
   onToggle: () => void;
   onOpen: () => void;
-  // DanyWhere: shows the History of one window.
+  // DanyWhere: shows the History of one window, or of one app.
   onShowWindow: ShowWindow;
-  // DanyWhere: what the search highlights in the text, and in the window
-  // line and the file name.
+  onShowApp: ShowApp;
+  // DanyWhere: what the search highlights in the text; in the app of the
+  // window line; and in the line's title and the file name.
   highlight: TextMatcher | null;
-  windowHighlight: TextMatcher | null;
+  appHighlight: TextMatcher | null;
+  titleHighlight: TextMatcher | null;
   job?: ActiveJobStatus;
   onToggleSaved: () => void;
   onCopyText: (text: string) => Promise<boolean>;
@@ -327,8 +330,10 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   onToggle,
   onOpen,
   onShowWindow,
+  onShowApp,
   highlight,
-  windowHighlight,
+  appHighlight,
+  titleHighlight,
   job,
   onToggleSaved,
   onCopyText,
@@ -432,8 +437,8 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
       ? sentLines.join("\n")
       : t("settings.history.sent.left");
   const sourceHighlights = useMemo(
-    () => (sourceLabel ? matchRanges(sourceLabel, windowHighlight) : []),
-    [sourceLabel, windowHighlight],
+    () => (sourceLabel ? matchRanges(sourceLabel, titleHighlight) : []),
+    [sourceLabel, titleHighlight],
   );
 
   /** Shows version `index` (null: the top) as the user's choice. */
@@ -866,11 +871,14 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
 
       {expanded && (
         <div id={detailsId} className="flex flex-col gap-2 ps-9 pe-4">
-          {/* DanyWhere: the window it was dictated in; shows that window. */}
+          {/* DanyWhere: the app and the window it was dictated in; each
+              shows its dictations. */}
           <EntryWindowLine
             entry={entry}
             onShowWindow={onShowWindow}
-            highlight={windowHighlight}
+            onShowApp={onShowApp}
+            highlightApp={appHighlight}
+            highlightTitle={titleHighlight}
           />
 
           <div className="flex flex-col items-start gap-1">

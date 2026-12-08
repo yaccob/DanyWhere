@@ -1,6 +1,7 @@
 // DanyWhere: what History shows about context from earlier dictations
-// (`dictation_context.rs`): the window an entry was dictated in (the
-// criterion context is chosen by, so the user sees what to correct), the
+// (`dictation_context.rs`): the app and the window an entry was dictated in
+// (the two criteria context is chosen by, so the user sees what to correct,
+// each a link to the dictations it stands for), the
 // entries that went along as its context, and the text selected when it was
 // dictated, when that went along (`selected_text`). Whether it went out as
 // context of a later dictation, and to whom, says History's line "Sent"
@@ -19,12 +20,13 @@ import {
 import { commands, type EntrySelection, type HistoryEntry } from "@/bindings";
 import { formatDateTime } from "@/utils/dateFormat";
 import { entryText } from "../history/versions";
-import { windowLineRanges, type TextMatcher } from "../history/historySearch";
+import { windowLineParts, type TextMatcher } from "../history/historySearch";
 import { Highlighted } from "../history/HistorySearchBar";
 import {
+  appFilterOf,
   firstWords,
   windowFilterOf,
-  windowLabel,
+  type AppFilter,
   type WindowFilter,
 } from "./dictationContext";
 
@@ -34,47 +36,85 @@ const PREVIEW_WORDS = 8;
 /** Shows the History of one window, optionally scrolled to an entry. */
 export type ShowWindow = (filter: WindowFilter, focusId?: number) => void;
 
+/** Shows the History of one app, whatever its window. */
+export type ShowApp = (filter: AppFilter) => void;
+
 /** The window an entry was dictated in, on a line of its own so a long
- * title stays readable; a click shows only that window's entries. A window
- * without a title of its own (Signal, WhatsApp) shows only its app and can't
- * be clicked: context goes by the title, and without one DanyWhere can't
- * tell the app's windows apart. Where the search's window field
- * (`highlight`) matches is highlighted. */
+ * title stays readable: the app and the title with History's dash between
+ * them, each a link of its own (sidecar qa 2026-12-08_1554, part D). A click
+ * on the app shows every dictation of that app, the set a profile that takes
+ * "the same app" chooses its context from; a click on the title shows that
+ * window's dictations, the set "the same window" chooses from. A window
+ * without a title of its own (Signal, WhatsApp) shows only its app. An app
+ * without an id, and a title without one, are named and can't be clicked:
+ * both filters go by the app's id. Where the search's app field
+ * (`highlightApp`) matches is highlighted in the app, where its title field
+ * (`highlightTitle`) matches in the title; the dash belongs to neither. */
 export const EntryWindowLine: React.FC<{
   entry: HistoryEntry;
   onShowWindow: ShowWindow;
-  highlight?: TextMatcher | null;
-}> = ({ entry, onShowWindow, highlight = null }) => {
+  onShowApp: ShowApp;
+  highlightApp?: TextMatcher | null;
+  highlightTitle?: TextMatcher | null;
+}> = ({
+  entry,
+  onShowWindow,
+  onShowApp,
+  highlightApp = null,
+  highlightTitle = null,
+}) => {
   const { t } = useTranslation();
-  const label = windowLabel(entry.window_context);
-  if (!label) return null;
-  const ranges = windowLineRanges(entry.window_context, highlight);
-  const filter = windowFilterOf(entry.window_context);
-  if (!filter) {
-    return (
-      <span
-        title={label}
-        className="flex items-start gap-1 w-full text-start text-xs text-ink-3"
-      >
-        <AppWindow width={12} height={12} className="shrink-0 mt-0.5" />
-        <span className="line-clamp-2 break-words">
-          <Highlighted text={label} ranges={ranges} />
-        </span>
-      </span>
-    );
-  }
+  const context = entry.window_context;
+  const line = windowLineParts(context, highlightApp, highlightTitle);
+  if (!line.app && !line.title) return null;
+  const appFilter = appFilterOf(context);
+  const windowFilter = windowFilterOf(context);
+  const link = "text-start hover:text-logo-primary cursor-pointer";
+  // Beside a title the app stays on one line; alone it may take two, as the
+  // title does.
+  const appShape = line.title
+    ? "shrink-0 max-w-[50%] truncate"
+    : "min-w-0 line-clamp-2 break-words";
+  const titleShape = "min-w-0 line-clamp-2 break-words";
   return (
-    <button
-      type="button"
-      onClick={() => onShowWindow(filter)}
-      title={`${filter.label}\n${t("settings.history.showWindowEntries")}`}
-      className="flex items-start gap-1 w-full text-start text-xs text-ink-3 hover:text-logo-primary cursor-pointer"
-    >
+    <span className="flex items-start gap-1 w-full text-start text-xs text-ink-3">
       <AppWindow width={12} height={12} className="shrink-0 mt-0.5" />
-      <span className="line-clamp-2 break-words">
-        <Highlighted text={filter.label} ranges={ranges} />
+      <span className="flex min-w-0 items-start">
+        {line.app &&
+          (appFilter ? (
+            <button
+              type="button"
+              onClick={() => onShowApp(appFilter)}
+              title={`${line.app.text}\n${t("settings.history.showAppEntries")}`}
+              className={`${appShape} ${link}`}
+            >
+              <Highlighted text={line.app.text} ranges={line.app.ranges} />
+            </button>
+          ) : (
+            <span title={line.app.text} className={appShape}>
+              <Highlighted text={line.app.text} ranges={line.app.ranges} />
+            </span>
+          ))}
+        {line.app && line.title && (
+          <span className="shrink-0 whitespace-pre"> – </span>
+        )}
+        {line.title &&
+          (windowFilter ? (
+            <button
+              type="button"
+              onClick={() => onShowWindow(windowFilter)}
+              title={`${windowFilter.label}\n${t("settings.history.showWindowEntries")}`}
+              className={`${titleShape} ${link}`}
+            >
+              <Highlighted text={line.title.text} ranges={line.title.ranges} />
+            </button>
+          ) : (
+            <span title={line.title.text} className={titleShape}>
+              <Highlighted text={line.title.text} ranges={line.title.ranges} />
+            </span>
+          ))}
       </span>
-    </button>
+    </span>
   );
 };
 
@@ -223,6 +263,21 @@ export const EntryContextInfo: React.FC<{
   );
 };
 
+/** The way back from a filtered list to the whole History. */
+const ShowAllButton: React.FC<{ onClear: () => void }> = ({ onClear }) => {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={onClear}
+      className="flex items-center gap-1 rounded-md border border-logo-primary px-2 py-1 text-xs font-medium text-logo-primary hover:bg-logo-primary/10 cursor-pointer"
+    >
+      <X width={12} height={12} />
+      {t("settings.history.showAll")}
+    </button>
+  );
+};
+
 /** Above the list while it shows one window: which one, and the way back. */
 export const WindowFilterChip: React.FC<{
   filter: WindowFilter;
@@ -244,14 +299,30 @@ export const WindowFilterChip: React.FC<{
           })}
         </span>
       </span>
-      <button
-        type="button"
-        onClick={onClear}
-        className="flex items-center gap-1 rounded-md border border-logo-primary px-2 py-1 text-xs font-medium text-logo-primary hover:bg-logo-primary/10 cursor-pointer"
+      <ShowAllButton onClear={onClear} />
+    </div>
+  );
+};
+
+/** Above the list while it shows one app's dictations, whatever their
+ * window: which app, and the way back. */
+export const AppFilterChip: React.FC<{
+  filter: AppFilter;
+  onClear: () => void;
+}> = ({ filter, onClear }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="px-4 flex flex-wrap items-center gap-2">
+      <span
+        className="flex items-start gap-1 min-w-0 max-w-full rounded-md border border-line px-2 py-1 text-xs text-ink-2"
+        title={filter.label}
       >
-        <X width={12} height={12} />
-        {t("settings.history.showAll")}
-      </button>
+        <AppWindow width={12} height={12} className="shrink-0 mt-0.5" />
+        <span className="break-words">
+          {t("settings.history.appFilter", { app: filter.label })}
+        </span>
+      </span>
+      <ShowAllButton onClear={onClear} />
     </div>
   );
 };
