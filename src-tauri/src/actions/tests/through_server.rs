@@ -1097,7 +1097,9 @@ fn nobody_waits_for_a_session_where_the_server_is_not_to_post_process() {
         settings.server_address = String::new();
         settings
     };
-    let cases: [(&str, &dyn Fn(&str) -> AppSettings); 3] = [
+    // A case's settings, made from the address of its provider.
+    type SettingsAt<'a> = &'a dyn Fn(&str) -> AppSettings;
+    let cases: [(&str, SettingsAt); 3] = [
         ("as it comes", &off),
         ("the server switched off", &switched_off),
         ("no server entered", &unset),
