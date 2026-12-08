@@ -872,6 +872,30 @@
         "invalidAddress": "This is no address. It looks like ws://server:8443 or wss://server.",
         "notAServer": "Something answers at this address, but it is no DanyWhere server."
       },
+      "serverPostProcessing": {
+        "title": "Post-Processing on the Server",
+        "description": "Who post-processes a dictation while a DanyWhere server is set. As it comes, each profile's provider does, from this computer.",
+        "who": {
+          "label": "Post-processed by",
+          "off": "The profile's provider, from this computer",
+          "model": "{{model}} on the server",
+          "modelNotOffered": "{{model}} on the server (not offered right now)",
+          "forward": "The profile's provider, through the server",
+          "forwardNotOffered": "The profile's provider, through the server (not offered right now)"
+        },
+        "modelNote": "The dictation goes to the server; no other provider gets it.",
+        "forwardNote": "The dictation and the profile's API key go to the server, which asks the provider.",
+        "fallback": {
+          "label": "If the server doesn't post-process",
+          "keepText": "Insert the text as dictated",
+          "profileProvider": "Use the profile's provider, with a warning"
+        },
+        "noServer": "No DanyWhere server is set.",
+        "noSession": "No session with the server right now.",
+        "offersModels": "The server post-processes with: {{models}}.",
+        "offersForwards": "The server hands on to: {{providers}}.",
+        "offersNothing": "The server offers no post-processing."
+      },
       "startHidden": {
         "label": "Start Hidden",
         "description": "Launch to system tray without opening the window."
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "Post-Processing Not Set Up",
       "rateLimited": "{{provider}} limits how much may be sent per minute; wait a moment and dictate again.",
       "localModelMissing": "The model on this computer isn't downloaded; set it up again under Post Process.",
+      "serverDidNotPostProcess": "The DanyWhere server didn't answer or couldn't do it. The text was inserted as dictated, and nothing went to another provider.",
       "actions": {
         "setUp": "Set up",
         "topUp": "Top up",
