@@ -40,7 +40,12 @@ here = os.path.exists(os.path.join(models_dir, "${MODEL_FILE}"))
 with open(os.environ["FAKE_CALLS"], "a") as calls:
     calls.write(json.dumps({"args": args, "wrapped": os.environ.get("FAKE_WRAPPED", ""), "model_here": here}) + "\\n")
 
+# The app's log goes to standard error in a run without a window, a line like this at every start.
+print("[2026-12-08][19:26:30][danywhere_app_lib][INFO] DanyWhere 0.9.5 (commit 0123456)", file=sys.stderr)
 if "--list-models" in args:
+    if os.environ.get("FAKE_FAULT") == "list:garbage":
+        print("this is no list")
+        sys.exit(0)
     print(json.dumps([
         {"id": "whisper-small", "filename": "whisper-small.gguf", "is_downloaded": False},
         {"id": "${MODEL_ID}", "filename": "${MODEL_FILE}", "is_downloaded": here},
@@ -303,6 +308,37 @@ test("only the engines named run", () => {
   assert.equal(run.code, 0, run.out);
   assert.deepEqual(Object.keys(run.report.engines), ["worker"]);
   assert.equal(transcriptions(run).length, 1);
+});
+
+// xvfb-run, which the Linux audit starts the app with, writes what the app
+// sends to standard error into its standard output: the log's lines, which
+// begin with a bracket, then stand before the answer.
+const MERGED = `sh -c 'exec "$0" "$@" 2>&1'`;
+
+test("the app's log in its standard output, as under xvfb-run, doesn't hide its answers", () => {
+  const run = check({
+    args: (usual) => [...flat(usual), "--run-with", MERGED],
+  });
+  assert.equal(run.code, 0, run.out);
+  assert.equal(run.report.engines.worker.ok, true);
+  assert.equal(run.report.engines.sharplight.ok, true);
+});
+
+test("a failed run shows the end of the app's log also where it comes with the standard output", () => {
+  const run = check({
+    fault: "sharplight:fallback",
+    args: (usual) => [...flat(usual), "--run-with", MERGED],
+  });
+  assert.equal(run.code, 1, run.out);
+  assert.equal(run.report.engines.worker.ok, true);
+  assert.match(run.out, /the helper loads the model for the sharplight run/);
+});
+
+test("an app that lists no models shows what it wrote instead", () => {
+  const run = check({ fault: "list:garbage" });
+  assert.equal(run.code, 1, run.out);
+  assert.match(run.out, /gave no list of models/);
+  assert.match(run.out, /this is no list/);
 });
 
 test("the words of --run-with come before the program", () => {

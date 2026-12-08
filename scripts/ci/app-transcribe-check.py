@@ -102,15 +102,20 @@ def run_app(command, timeout):
 
 
 def listed_models(out):
-    """The models of `--list-models --json`: one array, pretty-printed."""
-    start, end = out.find("["), out.rfind("]")
-    if start < 0 or end < start:
-        return None
-    try:
-        models = json.loads(out[start : end + 1])
-    except ValueError:
-        return None
-    return models if isinstance(models, list) else None
+    """The models of `--list-models --json`: one array of objects, pretty-printed. Lines of the app's log may stand
+    before it, and each of them begins with a bracket too: xvfb-run, which the Linux audit starts the app with, writes
+    the app's standard error into its standard output."""
+    decoder = json.JSONDecoder()
+    start = out.find("[")
+    while start >= 0:
+        try:
+            models, _ = decoder.raw_decode(out, start)
+        except ValueError:
+            models = None
+        if isinstance(models, list) and models and all(isinstance(model, dict) for model in models):
+            return models
+        start = out.find("[", start + 1)
+    return None
 
 
 def result_of(out):
@@ -129,8 +134,20 @@ def result_of(out):
 
 
 def log_tail(run):
-    lines = [line for line in run["err"].splitlines() if line.strip()]
-    return lines[-LOG_TAIL_LINES:]
+    """The end of what a run wrote besides its result: the app's log, which is its standard error, or under xvfb-run
+    part of its standard output."""
+    written = run["err"].splitlines() + [line for line in run["out"].splitlines() if not line.lstrip().startswith("{")]
+    return [line for line in written if line.strip()][-LOG_TAIL_LINES:]
+
+
+def before_the_list(run):
+    """What `--list-models` wrote apart from its list: everything up to the line that opens the array."""
+    lines = run["err"].splitlines()
+    for line in run["out"].splitlines():
+        if line.strip() == "[":
+            break
+        lines.append(line)
+    return [line for line in lines if line.strip()][-LOG_TAIL_LINES:]
 
 
 def check_engine(args, command, engine):
@@ -284,7 +301,8 @@ def main():
                     f"FAILED: the app doesn't list {args.model_id} as installed, though {model_file.name} is in "
                     f"{models_dir}; installed by its list: {', '.join(installed) or 'none'}"
                 )
-            for line in log_tail(listing):
+            print("    what the app wrote apart from a list:")
+            for line in before_the_list(listing):
                 print(f"    {line}")
         else:
             say(f"the app lists {args.model_id} as installed")
