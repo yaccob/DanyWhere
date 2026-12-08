@@ -915,7 +915,6 @@
           "keepText": "Text einfügen, wie er diktiert wurde",
           "profileProvider": "Im Profil eingestellten Anbieter verwenden, mit Warnung"
         },
-        "noServer": "Es ist kein DanyWhere Server eingetragen.",
         "noSession": "Gerade besteht keine Sitzung mit dem Server.",
         "offersModels": "Der Server bearbeitet nach mit: {{models}}.",
         "offersForwards": "Der Server reicht weiter an: {{providers}}.",

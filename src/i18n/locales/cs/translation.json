@@ -915,7 +915,6 @@
           "keepText": "Vložit text tak, jak byl nadiktován",
           "profileProvider": "Použít poskytovatele nastaveného v profilu, s upozorněním"
         },
-        "noServer": "Není nastaven žádný server DanyWhere.",
         "noSession": "Se serverem teď není žádná relace.",
         "offersModels": "Server následně zpracovává pomocí: {{models}}.",
         "offersForwards": "Server předává poskytovatelům: {{providers}}.",

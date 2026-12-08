@@ -915,7 +915,6 @@
           "keepText": "音声入力のままのテキストを挿入する",
           "profileProvider": "警告を表示して、プロファイルで設定されたプロバイダーを使う"
         },
-        "noServer": "DanyWhere サーバーが設定されていません。",
         "noSession": "現在、サーバーとのセッションがありません。",
         "offersModels": "サーバーは次のモデルで後処理を行います: {{models}}。",
         "offersForwards": "サーバーは次のプロバイダーに取り次ぎます: {{providers}}。",

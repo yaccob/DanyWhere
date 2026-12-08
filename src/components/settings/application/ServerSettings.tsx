@@ -28,6 +28,7 @@ import {
 import { timeOfDay } from "../history/historyDays";
 import { stepLine } from "../history/stepLine";
 import { modelName } from "../history/versions";
+import { ServerPostProcessing } from "../ServerPostProcessing";
 import { Alert } from "../../ui/Alert";
 import { Input } from "../../ui/Input";
 import { SettingsGroup } from "../../ui/SettingsGroup";
@@ -339,7 +340,15 @@ const LastDictation: React.FC = () => {
  * where the link stands, what the server offers, and for every speech model
  * the settings chose who transcribes with it now. The link comes and goes
  * by itself and no event tells, so the page asks when it opens, after every
- * save, and again and again while it shows. */
+ * save, and again and again while it shows.
+ *
+ * Between what the server offers and the speech models stands the group
+ * "Post-Processing on the Server" (`ServerPostProcessing`, the settings
+ * `server_post_processing` and `server_post_processing_fallback`). It needs
+ * the same answer, so the page hands it over instead of the group asking a
+ * second time, and the group's saves make the page ask at once like the
+ * page's own. The group stands there with a server in use and without
+ * one. */
 export const ServerSettings: React.FC<ServerSettingsProps> = ({
   recheckMs = 2000,
 }) => {
@@ -354,6 +363,9 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
 
   const enabled = getSetting("server_enabled") ?? true;
   const address = (getSetting("server_address") ?? "").trim();
+  // The core's rule (`speech_server::server_in_use`): an address, and the
+  // switch on. Read from the settings, so it holds the moment they change.
+  const inUse = enabled && address !== "";
 
   useEffect(() => {
     let current = true;
@@ -492,6 +504,10 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
           )}
         </ListGroup>
       )}
+
+      {/* Always there, unlike the offer above it: without a server in use
+          it shows what is stored, locked. */}
+      <ServerPostProcessing state={state} inUse={inUse} onStored={askAgain} />
 
       {models.length > 0 && (
         <ListGroup title={t(`${TEXTS}.modelsTitle`)}>

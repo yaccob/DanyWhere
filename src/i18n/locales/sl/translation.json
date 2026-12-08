@@ -915,7 +915,6 @@
           "keepText": "Vstavi besedilo, kot je bilo narekovano",
           "profileProvider": "Uporabi v profilu nastavljenega ponudnika, z opozorilom"
         },
-        "noServer": "Nastavljen ni noben strežnik DanyWhere.",
         "noSession": "Trenutno ni seje s strežnikom.",
         "offersModels": "Strežnik naknadno obdeluje z modeli: {{models}}.",
         "offersForwards": "Strežnik posreduje naprej ponudnikom: {{providers}}.",
