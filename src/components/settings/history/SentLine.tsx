@@ -25,6 +25,11 @@
 // where the server got a request and didn't get it done, a note over the
 // request shown says that the server got the same contents first and that
 // only this request was kept (his "85: a").
+//
+// Since his "88" (2026-12-08) the line names the known terms a request
+// carried, and a request shown is listed in its parts, which fold, with a
+// switch for the one field per message it showed before
+// (`SentRequestView`).
 import React, { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -53,6 +58,7 @@ import {
 } from "./sent";
 import { timeOnEntryDay } from "./stepLine";
 import { deliveryLine } from "./dictationRecord";
+import { SentRequestView } from "./SentRequestView";
 import { useOsType } from "@/hooks/useOsType";
 
 const KEYS = "settings.history.sent";
@@ -69,22 +75,6 @@ export interface SentLineProps {
   /** The providers of the settings, for their names. */
   providers: { id: string; label: string }[];
 }
-
-/** A request as it went out, word for word: its whitespace and tags kept. */
-const Verbatim: React.FC<{ label: string; text: string }> = ({
-  label,
-  text,
-}) => (
-  <div className="flex flex-col gap-0.5">
-    <span className="font-medium text-ink-2">{label}</span>
-    <pre
-      dir="auto"
-      className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-wash px-2 py-1 font-mono text-[11px] leading-snug text-ink-2"
-    >
-      {text}
-    </pre>
-  </div>
-);
 
 /** A text as it was kept, its line breaks kept. */
 const KeptText: React.FC<{ label: string; text: string }> = ({
@@ -151,6 +141,8 @@ export const SentLine: React.FC<SentLineProps> = ({
         return t(`${KEYS}.item.spokenInstruction`);
       case "typedInstruction":
         return t(`${KEYS}.item.typedInstruction`);
+      case "knownTerms":
+        return t(`${KEYS}.item.knownTerms`, { count: item.count });
       case "selection":
         return t(`${KEYS}.item.selection`);
       case "earlierDictations":
@@ -477,22 +469,10 @@ export const SentLine: React.FC<SentLineProps> = ({
               <span className="font-medium text-ink-2">{heading(request)}</span>
               {serverFirstNote(request)}
               {request.request ? (
-                <>
-                  {request.request.system !== null && (
-                    <Verbatim
-                      label={t(`${KEYS}.system`)}
-                      text={request.request.system}
-                    />
-                  )}
-                  <Verbatim
-                    label={
-                      request.request.system !== null
-                        ? t(`${KEYS}.user`)
-                        : t(`${KEYS}.whole`)
-                    }
-                    text={request.request.user}
-                  />
-                </>
+                <SentRequestView
+                  request={request.request}
+                  step={request.step}
+                />
               ) : (
                 known(request)
               )}

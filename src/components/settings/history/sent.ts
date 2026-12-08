@@ -21,6 +21,7 @@ import { providerName, type Translate } from "@/lib/displayNames";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "@/lib/providerLocation";
 import { serverName, serverRole, type ServerRole } from "./computePlace";
 import { instructionOf } from "./madeWith";
+import { knownTermsCount } from "./requestSections";
 
 /** DanyWhere's own model on this computer, as the settings name it. */
 export const LOCAL_PROVIDER_ID = "local";
@@ -39,6 +40,7 @@ export type SentItem =
   | { kind: "prompts"; count: number }
   | { kind: "spokenInstruction" }
   | { kind: "typedInstruction" }
+  | { kind: "knownTerms"; count: number }
   | { kind: "selection" }
   | { kind: "earlierDictations"; count: number };
 
@@ -55,8 +57,10 @@ const recorded = (step: VersionStep): boolean =>
 /** What AI step `step` sent: the dictation (not when an instruction alone
  * reworked the selected text, `selection_use`), its prompts (one by name
  * for a step from before they were recorded), the instruction spoken or
- * typed, the selected text, and the earlier dictations its recorded request
- * took as context. */
+ * typed, the word lists' terms its recorded request carried as known terms
+ * (user, 2026-12-08, "88"; a step without a recorded request says nothing
+ * of them), the selected text, and the earlier dictations its recorded
+ * request took as context. */
 export const sentItems = (
   step: VersionStep,
   entry: Pick<HistoryEntry, "spoken_instruction">,
@@ -74,6 +78,8 @@ export const sentItems = (
       kind: instruction.spoken ? "spokenInstruction" : "typedInstruction",
     });
   }
+  const terms = step.request ? knownTermsCount(step.request) : 0;
+  if (terms > 0) items.push({ kind: "knownTerms", count: terms });
   if (step.selection) items.push({ kind: "selection" });
   const earlier = step.request?.context_entry_ids?.length ?? 0;
   if (earlier > 0) items.push({ kind: "earlierDictations", count: earlier });

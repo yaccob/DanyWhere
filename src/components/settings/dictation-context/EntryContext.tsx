@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { commands, type EntrySelection, type HistoryEntry } from "@/bindings";
 import { formatDateTime } from "@/utils/dateFormat";
+import { ContextOutcomeText } from "./ContextOutcomeText";
 import { entryText } from "../history/versions";
 import { windowLineRanges, type TextMatcher } from "../history/historySearch";
 import { Highlighted } from "../history/HistorySearchBar";
@@ -147,11 +148,17 @@ export const EntryContextInfo: React.FC<{
   );
   const context = entry.window_context;
   const ids = context?.context_entry_ids ?? [];
-  // DanyWhere (user, 2026-12-06): a line only where context went along;
-  // context asked for but none sent says nothing.
-  const sentEarlier = (context?.context_requested ?? false) && ids.length > 0;
+  // DanyWhere (user, 2026-12-08, "88"): an entry that keeps what became of
+  // its context (`context_outcome`) says it in its line "Context"
+  // (`ContextOutcomeText`): with earlier dictations the line opens to list
+  // them, as before; without, it says why. An entry from before that was
+  // kept has a line only where context went along (user, 2026-12-06).
+  const outcome = context?.context_outcome ?? null;
+  const sentEarlier = outcome
+    ? outcome.kind === "sent"
+    : (context?.context_requested ?? false) && ids.length > 0;
   const selection = entry.selection ?? null;
-  if (!sentEarlier && selection === null) return null;
+  if (!sentEarlier && outcome === null && selection === null) return null;
 
   const toggle = async () => {
     const next = !open;
@@ -186,9 +193,20 @@ export const EntryContextInfo: React.FC<{
             ) : (
               <ChevronRight width={12} height={12} />
             )}
-            {t("settings.history.contextUsed", { count: ids.length })}
+            {outcome ? (
+              <ContextOutcomeText entry={entry} outcome={outcome} />
+            ) : (
+              t("settings.history.contextUsed", { count: ids.length })
+            )}
           </button>
         </div>
+      )}
+      {/* Without earlier dictations: no chevron, its text under the
+          others' (12px and 6px, as above). */}
+      {outcome && !sentEarlier && (
+        <p className="ps-[18px]">
+          <ContextOutcomeText entry={entry} outcome={outcome} />
+        </p>
       )}
       {open && (
         <ul className="flex flex-col gap-1 ps-4">

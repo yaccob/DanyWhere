@@ -985,6 +985,12 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 getAudioUrl={getAudioUrl}
               />
             )}
+            {/* DanyWhere: its context and the selected text; the line
+                "Context" stands above the line "Sent" (user, 2026-12-08,
+                "88"). */}
+            {!retrying && (
+              <EntryContextInfo entry={entry} onShowWindow={onShowWindow} />
+            )}
             {/* DanyWhere (V2): what left this computer, and on request
                 every request word for word. */}
             {!retrying && (
@@ -993,10 +999,6 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 contextUsers={contextUsers}
                 providers={providers}
               />
-            )}
-            {/* DanyWhere: its context and the selected text. */}
-            {!retrying && (
-              <EntryContextInfo entry={entry} onShowWindow={onShowWindow} />
             )}
           </div>
 

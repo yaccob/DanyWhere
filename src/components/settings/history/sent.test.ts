@@ -216,6 +216,98 @@ check("earlier dictations count only from the recorded request", () => {
   ]);
 });
 
+// DanyWhere (user, 2026-12-08, "88"): the line "Sent" names the known terms
+// a request carried, the word lists' terms in its <known_terms> block
+// (`prompt_frame.rs`, `append_known_terms`). They are counted in the
+// request as it was stored: the block's lines after its explanation, up to
+// the words possibly misheard.
+
+const TERMS_EXPLANATION =
+  "Names and terms from the speaker's word lists, written as they should appear. Where the transcript has a word or phrase that sounds like one of them but does not fit the context, write the term as listed; keep every word that fits the context as dictated.";
+
+/** The block as the backend writes it after the instructions. */
+const knownTerms = (terms: string[], misheard: string[] = []): string => {
+  const heard = ["", "Possibly misheard in this dictation:", ...misheard];
+  const hints = misheard.length > 0 ? heard : [];
+  const lines = [TERMS_EXPLANATION, ...terms, ...hints];
+  return `<known_terms>\n${lines.join("\n")}\n</known_terms>`;
+};
+
+const FOUR_TERMS = ["Sharplight", "DanyWhere", "Trooper.AI", "Parakeet Ultra"];
+
+/** A request with `block` after its instructions. */
+const requestWith = (block: string, ids: number[] = []) => ({
+  system: `You process the output of a speech recognition system.\n\nInstructions:\nClean it up.\n\n${block}`,
+  user: REQUEST.user,
+  context_entry_ids: ids,
+});
+
+/** What a recorded step with `request` and no instruction sent. */
+const sentWith = (request: VersionStep["request"]) =>
+  sentItems(recorded({ request }), { spoken_instruction: null });
+
+check("a request names its known terms, after the instruction", () => {
+  const request = requestWith(knownTerms(FOUR_TERMS), [1851, 1852, 1853]);
+  const made = recorded({
+    spoken_instruction: true,
+    instruction: "auf Englisch",
+    selection: "context",
+    request,
+  });
+  const items = sentItems(made, { spoken_instruction: "auf Englisch" });
+  assert.deepEqual(items, [
+    { kind: "dictation" },
+    { kind: "prompts", count: 1 },
+    { kind: "spokenInstruction" },
+    { kind: "knownTerms", count: 4 },
+    { kind: "selection" },
+    { kind: "earlierDictations", count: 3 },
+  ]);
+});
+
+check("after the prompts where no instruction went along", () => {
+  assert.deepEqual(sentWith(requestWith(knownTerms(["Sharplight"]))), [
+    { kind: "dictation" },
+    { kind: "prompts", count: 1 },
+    { kind: "knownTerms", count: 1 },
+  ]);
+});
+
+check("the block's explanation and the words misheard are no terms", () => {
+  const heard = ['"Scharf Leid" (Sharplight?)', '"Denny wer" (DanyWhere?)'];
+  const block = knownTerms(["Sharplight", "DanyWhere"], heard);
+  assert.deepEqual(sentWith(requestWith(block)), [
+    { kind: "dictation" },
+    { kind: "prompts", count: 1 },
+    { kind: "knownTerms", count: 2 },
+  ]);
+});
+
+check("the known terms of a request that went as one message count", () => {
+  const { system, user } = requestWith(knownTerms(FOUR_TERMS));
+  const whole = { system: null, user: `${system}\n\n${user}` };
+  assert.deepEqual(sentWith(whole)[2], { kind: "knownTerms", count: 4 });
+});
+
+check("a step without a recorded request says nothing about terms", () => {
+  for (const request of [undefined, null]) {
+    assert.deepEqual(sentWith(request), [
+      { kind: "dictation" },
+      { kind: "prompts", count: 1 },
+    ]);
+  }
+});
+
+check("the summary's request carries its known terms", () => {
+  const made = recorded({ request: requestWith(knownTerms(FOUR_TERMS)) });
+  const dictation = entry(1857, { versions: [transcription, version(made)] });
+  assert.deepEqual(sentSummary(dictation, []).requests[0].items, [
+    { kind: "dictation" },
+    { kind: "prompts", count: 1 },
+    { kind: "knownTerms", count: 4 },
+  ]);
+});
+
 // ---- the summary ---------------------------------------------------------------
 
 check(
