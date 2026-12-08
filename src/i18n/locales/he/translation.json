@@ -2229,8 +2229,8 @@
     "pasteFailed": "לא ניתן היה להדביק את הטקסט ביישום הפעיל.",
     "pasteBlockedElevatedTitle": "לא ניתן להדביק ביישומי מנהל",
     "pasteBlockedElevated": "היישום הפעיל רץ כמנהל מערכת, ולכן DanyWhere לא יכול להדביק בו. אפשר להעתיק את התמלול מההיסטוריה.",
-    "postProcessFailedTitle": "הודבק ללא עיבוד משלים",
-    "postProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול הודבק כפי שהוא.",
+    "postProcessFailedTitle": "ללא עיבוד משלים",
+    "postProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול נשאר כפי שהוא.",
     "selectionReworkFailed": {
       "title": "הטקסט המסומן לא עובד מחדש",
       "explanation": "העיבוד המשלים לא הסתיים, ולכן הטקסט המסומן נשאר ללא שינוי."

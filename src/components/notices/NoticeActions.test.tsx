@@ -161,7 +161,7 @@ describe("a post-processing notice with its next step", () => {
     await showToast(failedWith("not-set-up", {}));
     const text = visibleText();
     expect(text).toContain("Post-Processing Not Set Up");
-    expect(text).not.toContain("Pasted Without Post-Processing");
+    expect(text).not.toContain("Without Post-Processing");
     expect(text).toContain("Post-processing isn't set up yet.");
     await press(button("Set up")!);
     expect(useNavigationRequest.getState().requested).toEqual(

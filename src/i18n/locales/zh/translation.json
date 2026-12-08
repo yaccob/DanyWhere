@@ -2229,8 +2229,8 @@
     "pasteFailed": "无法将文本粘贴到当前活动的应用程序中。",
     "pasteBlockedElevatedTitle": "无法粘贴到管理员应用",
     "pasteBlockedElevated": "当前活动的应用程序以管理员身份运行，因此 DanyWhere 无法粘贴到其中。可以从历史记录中复制转录内容。",
-    "postProcessFailedTitle": "已粘贴，未经后处理",
-    "postProcessFailed": "后处理未完成，因此按原样粘贴转录内容。",
+    "postProcessFailedTitle": "未经后处理",
+    "postProcessFailed": "后处理未完成，因此转录内容保持原样。",
     "selectionReworkFailed": {
       "title": "选中的文本未改写",
       "explanation": "后处理未完成，因此选中的文本保持不变。"

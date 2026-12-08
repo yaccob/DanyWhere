@@ -38,10 +38,14 @@ describe("a failed post-processing's notice", () => {
     await showToast(notice("PostProcessFailed", "dictation", MODEL_NOT_FOUND));
 
     const text = visibleText();
-    expect(text).toContain("Pasted Without Post-Processing");
+    expect(text).toContain("Without Post-Processing");
     expect(text).toContain(
-      "Post Process didn't finish, so the transcript was pasted as is. Custom doesn't have the model “gemma4-12b-qat”.",
+      "Post Process didn't finish, so the transcript is unchanged. Custom doesn't have the model “gemma4-12b-qat”.",
     );
+    // It says nothing of where the text went: with pasting off, or without
+    // Accessibility, the transcript is not pasted.
+    expect(text).not.toContain("Pasted");
+    expect(text).not.toContain("pasted");
     // The detail itself never shows.
     expect(text).not.toContain("model-not-found");
     expect(text).not.toContain("{");
@@ -69,16 +73,19 @@ describe("a failed post-processing's notice", () => {
   test("says it in German", async () => {
     await switchTestLanguage("de");
     await showToast(notice("PostProcessFailed", "dictation", MODEL_NOT_FOUND));
-    expect(visibleText()).toContain(
-      "Der Anbieter „Eigener Anbieter“ kennt das Modell „gemma4-12b-qat“ nicht.",
+    const text = visibleText();
+    expect(text).toContain("Ohne Nachbearbeitung");
+    expect(text).toContain(
+      "Die Nachbearbeitung wurde nicht abgeschlossen, daher ist das Transkript unverändert. Der Anbieter „Eigener Anbieter“ kennt das Modell „gemma4-12b-qat“ nicht.",
     );
+    expect(text).not.toContain("eingefügt");
     expect(rawTextIn()).toEqual([]);
   });
 
   test("without a reason says what it said before", async () => {
     await showToast(notice("PostProcessFailed", "dictation", null));
     expect(visibleText()).toContain(
-      "Post Process didn't finish, so the transcript was pasted as is.",
+      "Post Process didn't finish, so the transcript is unchanged.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -93,7 +100,7 @@ describe("a failed post-processing's notice", () => {
     );
     const text = visibleText();
     expect(text).toContain(
-      "Post Process didn't finish, so the transcript was pasted as is.",
+      "Post Process didn't finish, so the transcript is unchanged.",
     );
     expect(text).not.toContain("quota-exceeded");
     expect(text).not.toContain("{");

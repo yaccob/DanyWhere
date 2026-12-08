@@ -2229,8 +2229,8 @@
     "pasteFailed": "A szöveget nem sikerült beilleszteni az aktív appba.",
     "pasteBlockedElevatedTitle": "Nincs beillesztés admin appba",
     "pasteBlockedElevated": "Az aktív app rendszergazdaként fut, ezért a DanyWhere nem tud beilleszteni bele. Az átiratot az Előzményekből másolhatja ki.",
-    "postProcessFailedTitle": "Beillesztve utófeldolgozás nélkül",
-    "postProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az átirat változatlanul lett beillesztve.",
+    "postProcessFailedTitle": "Utófeldolgozás nélkül",
+    "postProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az átirat változatlan.",
     "selectionReworkFailed": {
       "title": "A kijelölt szöveg nincs átdolgozva",
       "explanation": "Az utófeldolgozás nem fejeződött be, ezért a kijelölt szöveg változatlan maradt."

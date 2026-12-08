@@ -195,7 +195,7 @@ check("the user's case, in full, under the dictation's explanation", () =>
       en("errors.postProcessFailed"),
       detail({ reason: "model-not-found", ...CUSTOM }),
     ),
-    "Post Process didn't finish, so the transcript was pasted as is. Custom doesn't have the model “gemma4-12b-qat”.",
+    "Post Process didn't finish, so the transcript is unchanged. Custom doesn't have the model “gemma4-12b-qat”.",
   ),
 );
 
@@ -207,7 +207,7 @@ check("German: a model the custom provider doesn't have", () =>
       de("errors.postProcessFailed"),
       detail({ reason: "model-not-found", ...CUSTOM }),
     ),
-    "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert eingefügt. Der Anbieter „Eigener Anbieter“ kennt das Modell „gemma4-12b-qat“ nicht.",
+    "Die Nachbearbeitung wurde nicht abgeschlossen, daher ist das Transkript unverändert. Der Anbieter „Eigener Anbieter“ kennt das Modell „gemma4-12b-qat“ nicht.",
   ),
 );
 check("German: a dictation too long for the model on this computer", () =>
@@ -267,7 +267,7 @@ check("German: the user's case of 2026-11-26, a used-up credit", () =>
         model: "claude-fable-5-2",
       }),
     ),
-    "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert eingefügt. Das Guthaben beim Anbieter „Anthropic“ ist aufgebraucht; lade es dort auf.",
+    "Die Nachbearbeitung wurde nicht abgeschlossen, daher ist das Transkript unverändert. Das Guthaben beim Anbieter „Anthropic“ ist aufgebraucht; lade es dort auf.",
   ),
 );
 check("German: no answer in time", () =>
@@ -353,14 +353,15 @@ check("every locale says so of the server, by DanyWhere's name", () => {
 // ---- reworking a selected text (user, 2026-11-30) ---------------------------
 // With only an instruction, the selection is the text worked on; when that
 // fails nothing is inserted and the selection stays, so the notice says so
-// instead of "pasted as is". The backend marks the detail with `rework`.
-check("a dictation's failure still says the transcript was pasted", () =>
+// instead of "the transcript is unchanged". The backend marks the detail
+// with `rework`.
+check("a dictation's failure says the transcript is unchanged", () =>
   assert.equal(
     dictationFailureExplanation(
       en,
       detail({ reason: "unreachable", ...OPENAI }),
     ),
-    "Post Process didn't finish, so the transcript was pasted as is. OpenAI couldn't be reached.",
+    "Post Process didn't finish, so the transcript is unchanged. OpenAI couldn't be reached.",
   ),
 );
 check("a failed rework says the selection stayed, with its reason", () =>

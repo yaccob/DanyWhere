@@ -2229,8 +2229,8 @@
     "pasteFailed": "No s'ha pogut enganxar el text a l'aplicació activa.",
     "pasteBlockedElevatedTitle": "No es pot enganxar en apps admin",
     "pasteBlockedElevated": "L'aplicació activa s'executa com a administrador, així que DanyWhere no hi pot enganxar. Pots copiar la transcripció des d'Historial.",
-    "postProcessFailedTitle": "Enganxat sense postprocessament",
-    "postProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha enganxat tal qual.",
+    "postProcessFailedTitle": "Sense postprocessament",
+    "postProcessFailed": "El postprocessament no ha acabat, així que la transcripció no ha canviat.",
     "selectionReworkFailed": {
       "title": "Text seleccionat sense reelaborar",
       "explanation": "El postprocessament no ha acabat, així que el text seleccionat es queda com estava."

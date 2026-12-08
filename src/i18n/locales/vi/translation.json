@@ -2229,8 +2229,8 @@
     "pasteFailed": "Không thể dán văn bản vào ứng dụng đang hoạt động.",
     "pasteBlockedElevatedTitle": "Không thể dán vào ứng dụng admin",
     "pasteBlockedElevated": "Ứng dụng đang hoạt động chạy với quyền quản trị viên nên DanyWhere không thể dán vào đó. Bạn có thể sao chép bản chép lời từ Lịch sử.",
-    "postProcessFailedTitle": "Đã dán không qua xử lý sau",
-    "postProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được dán nguyên trạng.",
+    "postProcessFailedTitle": "Không qua xử lý sau",
+    "postProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời vẫn giữ nguyên.",
     "selectionReworkFailed": {
       "title": "Văn bản đã chọn không được viết lại",
       "explanation": "Xử lý sau chưa hoàn tất nên văn bản đã chọn vẫn giữ nguyên."

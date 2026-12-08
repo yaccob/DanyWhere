@@ -2229,8 +2229,8 @@
     "pasteFailed": "Teks tidak dapat ditempelkan ke aplikasi aktif.",
     "pasteBlockedElevatedTitle": "Gagal Tempel ke Aplikasi Admin",
     "pasteBlockedElevated": "Aplikasi aktif berjalan sebagai administrator, jadi DanyWhere tidak dapat menempel ke dalamnya. Anda dapat menyalin transkrip dari Riwayat.",
-    "postProcessFailedTitle": "Ditempel Tanpa Pascaproses",
-    "postProcessFailed": "Pascaproses tidak selesai, jadi transkrip ditempelkan apa adanya.",
+    "postProcessFailedTitle": "Tanpa Pascaproses",
+    "postProcessFailed": "Pascaproses tidak selesai, jadi transkrip tidak berubah.",
     "selectionReworkFailed": {
       "title": "Teks Terpilih Tidak Diolah Ulang",
       "explanation": "Pascaproses tidak selesai, jadi teks terpilih tetap seperti semula."
