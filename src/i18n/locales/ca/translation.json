@@ -822,7 +822,8 @@
       },
       "sharplightRecognition": {
         "title": "Transcripció amb el Sharplight",
-        "description": "El Sharplight converteix un enregistrament en text en lloc del transcribe.cpp, amb els models amb què s'ha comprovat en aquest tipus d'ordinador. On el Sharplight no pot, ho fa el transcribe.cpp com fins ara.",
+        "description": "El Sharplight converteix un enregistrament en text en lloc del transcribe.cpp, amb els models amb què s'ha comprovat en aquest tipus d'ordinador. Als Mac amb xip d'Apple, on s'ha provat, ve activat de fàbrica. On el Sharplight no pot, ho fa el transcribe.cpp com fins ara.",
+        "wayBack": "Aquest commutador és un camí de tornada provisional: desapareixerà quan el DanyWhere ja no inclogui el transcribe.cpp.",
         "inSharplight": "El Sharplight ha carregat el model {{model}} i transcriu amb aquest.",
         "next": "El Sharplight carregarà el model {{model}} la pròxima vegada que calgui.",
         "inWorker": "El transcribe.cpp ha carregat el model {{model}}. El Sharplight se'n farà càrrec la pròxima vegada que es carregui.",
@@ -832,6 +833,12 @@
         "notThisComputer": "No és possible en aquest ordinador.",
         "noHelper": "Aquesta compilació del DanyWhere no inclou el component del Sharplight per a la transcripció.",
         "failing": "El Sharplight falla aquí una vegada i una altra. Fins que el DanyWhere es reiniciï, transcriu el transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper amb el Sharplight",
+        "description": "El Sharplight converteix un enregistrament en text en lloc del transcribe.cpp també amb els models Whisper Large v3 Turbo i Whisper Small, incloses les paraules personalitzades. Als Mac amb xip d'Apple, on s'ha provat, ve activat de fàbrica; mesurat en un M1 Pro, hi triga una mica més que el transcribe.cpp. Encara no s'ha provat a Windows ni a Linux, on ve desactivat de fàbrica. On el Sharplight no pot, ho fa el transcribe.cpp com fins ara.",
+        "otherModel": "Només per a Whisper Large v3 Turbo i Whisper Small: aquest commutador no canvia res per al model {{model}}.",
+        "untried": "Encara no s'ha provat a Windows ni a Linux."
       },
       "speechWorker": {
         "title": "Programa en Rust per als models",

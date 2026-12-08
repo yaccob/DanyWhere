@@ -822,7 +822,8 @@
       },
       "sharplightRecognition": {
         "title": "Transkribera med Sharplight",
-        "description": "Sharplight gör om en inspelning till text i stället för transcribe.cpp, för de modeller som det har kontrollerats med på den här typen av dator. Där Sharplight inte kan gör transcribe.cpp det som tidigare.",
+        "description": "Sharplight gör om en inspelning till text i stället för transcribe.cpp, för de modeller som det har kontrollerats med på den här typen av dator. På Mac med Apple-chip, där det är provat, är det på från start. Där Sharplight inte kan gör transcribe.cpp det som tidigare.",
+        "wayBack": "Den här omkopplaren är en tillfällig väg tillbaka: den försvinner när DanyWhere inte längre innehåller transcribe.cpp.",
         "inSharplight": "Sharplight har läst in modellen {{model}} och transkriberar med den.",
         "next": "Sharplight läser in modellen {{model}} nästa gång den behövs.",
         "inWorker": "transcribe.cpp har läst in modellen {{model}}. Sharplight tar över den nästa gång den läses in.",
@@ -832,6 +833,12 @@
         "notThisComputer": "Inte möjligt på den här datorn.",
         "noHelper": "Den här versionen av DanyWhere har inget Sharplight-hjälpprogram för transkription.",
         "failing": "Sharplight misslyckas här gång på gång. Tills DanyWhere startas om transkriberar transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper med Sharplight",
+        "description": "Sharplight gör om en inspelning till text i stället för transcribe.cpp även för modellerna Whisper Large v3 Turbo och Whisper Small, med de anpassade orden. På Mac med Apple-chip, där det är provat, är det på från start; mätt på en M1 Pro tar det där lite längre tid än med transcribe.cpp. Ännu inte provat på Windows och Linux, där det är av från start. Där Sharplight inte kan gör transcribe.cpp det som tidigare.",
+        "otherModel": "Bara för Whisper Large v3 Turbo och Whisper Small: för modellen {{model}} ändrar den här omkopplaren ingenting.",
+        "untried": "Ännu inte provat på Windows och Linux."
       },
       "speechWorker": {
         "title": "Rust-program för modellerna",

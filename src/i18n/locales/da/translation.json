@@ -822,7 +822,8 @@
       },
       "sharplightRecognition": {
         "title": "Transskription med Sharplight",
-        "description": "Sharplight laver en optagelse om til tekst i stedet for transcribe.cpp, for de modeller, det er afprøvet med på denne type computer. Hvor Sharplight ikke kan, gør transcribe.cpp det som hidtil.",
+        "description": "Sharplight laver en optagelse om til tekst i stedet for transcribe.cpp, for de modeller, det er afprøvet med på denne type computer. På Mac med Apple-chip, hvor det er afprøvet, er det slået til fra start. Hvor Sharplight ikke kan, gør transcribe.cpp det som hidtil.",
+        "wayBack": "Denne kontakt er en midlertidig vej tilbage: den forsvinder, når DanyWhere ikke længere indeholder transcribe.cpp.",
         "inSharplight": "Sharplight har indlæst modellen {{model}} og transskriberer med den.",
         "next": "Sharplight indlæser modellen {{model}}, næste gang der er brug for den.",
         "inWorker": "transcribe.cpp har indlæst modellen {{model}}. Sharplight overtager den, næste gang den indlæses.",
@@ -832,6 +833,12 @@
         "notThisComputer": "Ikke muligt på denne computer.",
         "noHelper": "Denne version af DanyWhere har ikke noget Sharplight-hjælpeprogram til transskription.",
         "failing": "Sharplight bliver ved med at fejle her. Indtil DanyWhere genstartes, transskriberer transcribe.cpp."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper med Sharplight",
+        "description": "Sharplight laver en optagelse om til tekst i stedet for transcribe.cpp også for modellerne Whisper Large v3 Turbo og Whisper Small, med de brugerdefinerede ord. På Mac med Apple-chip, hvor det er afprøvet, er det slået til fra start; målt på en M1 Pro tager det dér lidt længere tid end med transcribe.cpp. Endnu ikke afprøvet på Windows og Linux, hvor det er slået fra fra start. Hvor Sharplight ikke kan, gør transcribe.cpp det som hidtil.",
+        "otherModel": "Kun for Whisper Large v3 Turbo og Whisper Small: for modellen {{model}} ændrer denne kontakt ingenting.",
+        "untried": "Endnu ikke afprøvet på Windows og Linux."
       },
       "speechWorker": {
         "title": "Rust-program til modellerne",

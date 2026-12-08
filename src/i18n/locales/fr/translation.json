@@ -822,7 +822,8 @@
       },
       "sharplightRecognition": {
         "title": "Transcrire avec Sharplight",
-        "description": "Sharplight transforme un enregistrement en texte à la place de transcribe.cpp, pour les modèles vocaux avec lesquels il a été vérifié sur ce type d'ordinateur. Là où Sharplight ne le peut pas, transcribe.cpp s'en charge comme avant.",
+        "description": "Sharplight transforme un enregistrement en texte à la place de transcribe.cpp, pour les modèles vocaux avec lesquels il a été vérifié sur ce type d'ordinateur. Sur les Mac à puce Apple, où il a été essayé, il est activé par défaut. Là où Sharplight ne le peut pas, transcribe.cpp s'en charge comme avant.",
+        "wayBack": "Ce réglage est un retour en arrière provisoire : il disparaîtra quand DanyWhere n'inclura plus transcribe.cpp.",
         "inSharplight": "Sharplight a chargé le modèle vocal {{model}} et transcrit avec lui.",
         "next": "Sharplight chargera le modèle vocal {{model}} dès qu'il sera nécessaire.",
         "inWorker": "transcribe.cpp a chargé le modèle vocal {{model}}. Sharplight le reprendra à son prochain chargement.",
@@ -832,6 +833,12 @@
         "notThisComputer": "Impossible sur cet ordinateur.",
         "noHelper": "Cette version de DanyWhere ne contient pas le programme auxiliaire de Sharplight pour la transcription.",
         "failing": "Sharplight échoue ici de façon répétée. Jusqu'au redémarrage de DanyWhere, c'est transcribe.cpp qui transcrit."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper avec Sharplight",
+        "description": "Sharplight transforme un enregistrement en texte à la place de transcribe.cpp aussi pour les modèles vocaux Whisper Large v3 Turbo et Whisper Small, mots personnalisés compris. Sur les Mac à puce Apple, où il a été essayé, il est activé par défaut ; mesuré sur un M1 Pro, il y prend un peu plus de temps que transcribe.cpp. Pas encore essayé sous Windows et Linux, où il est désactivé par défaut. Là où Sharplight ne le peut pas, transcribe.cpp s'en charge comme avant.",
+        "otherModel": "Seulement pour Whisper Large v3 Turbo et Whisper Small : ce réglage ne change rien pour le modèle vocal {{model}}.",
+        "untried": "Pas encore essayé sous Windows et Linux."
       },
       "speechWorker": {
         "title": "Programme en Rust pour les modèles vocaux",

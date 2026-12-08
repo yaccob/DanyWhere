@@ -822,7 +822,8 @@
       },
       "sharplightRecognition": {
         "title": "Chuyển đổi giọng nói bằng Sharplight",
-        "description": "Sharplight chuyển bản ghi âm thành văn bản thay cho transcribe.cpp, với những mô hình đã được kiểm tra cùng nó trên loại máy tính này. Khi Sharplight không làm được, transcribe.cpp sẽ làm như trước.",
+        "description": "Sharplight chuyển bản ghi âm thành văn bản thay cho transcribe.cpp, với những mô hình đã được kiểm tra cùng nó trên loại máy tính này. Trên máy Mac dùng chip Apple, nơi đã thử, tính năng này được bật mặc định. Khi Sharplight không làm được, transcribe.cpp sẽ làm như trước.",
+        "wayBack": "Công tắc này là đường quay lại tạm thời: nó sẽ bị gỡ bỏ khi DanyWhere không còn kèm transcribe.cpp.",
         "inSharplight": "Sharplight đã tải mô hình {{model}} và đang dùng nó để chuyển đổi giọng nói.",
         "next": "Sharplight sẽ tải mô hình {{model}} vào lần tới khi cần đến.",
         "inWorker": "transcribe.cpp đã tải mô hình {{model}}. Sharplight sẽ tiếp nhận vào lần tải tiếp theo.",
@@ -832,6 +833,12 @@
         "notThisComputer": "Không thể thực hiện trên máy tính này.",
         "noHelper": "Bản dựng DanyWhere này không có chương trình trợ giúp Sharplight cho việc chuyển đổi giọng nói.",
         "failing": "Sharplight liên tục gặp lỗi ở đây. Cho đến khi DanyWhere khởi động lại, transcribe.cpp sẽ chuyển đổi giọng nói."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper bằng Sharplight",
+        "description": "Sharplight chuyển bản ghi âm thành văn bản thay cho transcribe.cpp cả với các mô hình Whisper Large v3 Turbo và Whisper Small, kèm theo từ tùy chỉnh. Trên máy Mac dùng chip Apple, nơi đã thử, tính năng này được bật mặc định; đo trên M1 Pro, ở đó sẽ mất nhiều thời gian hơn một chút so với transcribe.cpp. Chưa thử trên Windows và Linux; ở đó tính năng này tắt mặc định. Khi Sharplight không làm được, transcribe.cpp sẽ làm như trước.",
+        "otherModel": "Chỉ dành cho Whisper Large v3 Turbo và Whisper Small: công tắc này không thay đổi gì với mô hình {{model}}.",
+        "untried": "Chưa thử trên Windows và Linux."
       },
       "speechWorker": {
         "title": "Chương trình Rust cho các mô hình",

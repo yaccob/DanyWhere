@@ -822,7 +822,8 @@
       },
       "sharplightRecognition": {
         "title": "Átírás a Sharplight motorral",
-        "description": "A Sharplight a transcribe.cpp helyett alakítja szöveggé a felvételt, azoknál a modelleknél, amelyekkel ezen a számítógéptípuson ellenőrizték. Ahol a Sharplight nem tudja, ott továbbra is a transcribe.cpp végzi.",
+        "description": "A Sharplight a transcribe.cpp helyett alakítja szöveggé a felvételt, azoknál a modelleknél, amelyekkel ezen a számítógéptípuson ellenőrizték. Apple-chipes Maceken, ahol kipróbáltuk, alapértelmezés szerint be van kapcsolva. Ahol a Sharplight nem tudja, ott továbbra is a transcribe.cpp végzi.",
+        "wayBack": "Ez a kapcsoló átmeneti visszaút: megszűnik, amint a DanyWhere már nem tartalmazza a transcribe.cpp-t.",
         "inSharplight": "A Sharplight betöltötte a(z) {{model}} modellt, és azzal ír át.",
         "next": "A Sharplight betölti a(z) {{model}} modellt, amikor legközelebb szükség lesz rá.",
         "inWorker": "A transcribe.cpp betöltötte a(z) {{model}} modellt. A Sharplight a következő betöltéskor veszi át.",
@@ -832,6 +833,12 @@
         "notThisComputer": "Ezen a számítógépen nem lehetséges.",
         "noHelper": "A DanyWhere ezen változata nem tartalmazza a Sharplight segédprogramját az átíráshoz.",
         "failing": "A Sharplight itt ismételten hibázik. A DanyWhere újraindításáig a transcribe.cpp ír át."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper a Sharplight motorral",
+        "description": "A Sharplight a transcribe.cpp helyett alakítja szöveggé a felvételt a Whisper Large v3 Turbo és a Whisper Small modellnél is, a saját szavakkal együtt. Apple-chipes Maceken, ahol kipróbáltuk, alapértelmezés szerint be van kapcsolva; egy M1 Pro gépen mérve ott valamivel tovább tart, mint a transcribe.cpp-vel. Windows és Linux rendszeren még nem próbáltuk ki, ott alapértelmezés szerint ki van kapcsolva. Ahol a Sharplight nem tudja, ott továbbra is a transcribe.cpp végzi.",
+        "otherModel": "Csak a Whisper Large v3 Turbo és a Whisper Small modellhez: a(z) {{model}} modellnél ez a kapcsoló semmit sem változtat.",
+        "untried": "Windows és Linux rendszeren még nem próbáltuk ki."
       },
       "speechWorker": {
         "title": "Rust nyelvű program a modellekhez",

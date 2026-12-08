@@ -822,7 +822,8 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight से ट्रांसक्रिप्शन",
-        "description": "transcribe.cpp की जगह Sharplight रिकॉर्डिंग को टेक्स्ट में बदलता है, उन मॉडलों के लिए जिनके साथ इसे इस तरह के कंप्यूटर पर जाँचा गया है. जहाँ Sharplight नहीं कर पाता, वहाँ transcribe.cpp पहले की तरह करता है.",
+        "description": "transcribe.cpp की जगह Sharplight रिकॉर्डिंग को टेक्स्ट में बदलता है, उन मॉडलों के लिए जिनके साथ इसे इस तरह के कंप्यूटर पर जाँचा गया है. Apple चिप वाले Mac पर, जहाँ इसे आज़माया गया है, यह डिफ़ॉल्ट रूप से चालू है. जहाँ Sharplight नहीं कर पाता, वहाँ transcribe.cpp पहले की तरह करता है.",
+        "wayBack": "यह स्विच फ़िलहाल वापसी का एक रास्ता है: जब DanyWhere में transcribe.cpp नहीं रहेगा, तब यह हट जाएगा.",
         "inSharplight": "Sharplight ने मॉडल {{model}} लोड किया है और उसी से ट्रांसक्रिप्शन करता है.",
         "next": "अगली बार ज़रूरत पड़ने पर Sharplight मॉडल {{model}} लोड करेगा.",
         "inWorker": "मॉडल {{model}} को transcribe.cpp ने लोड किया है. अगली बार लोड होने पर Sharplight इसे सँभालेगा.",
@@ -832,6 +833,12 @@
         "notThisComputer": "इस कंप्यूटर पर संभव नहीं है.",
         "noHelper": "DanyWhere के इस बिल्ड में ट्रांसक्रिप्शन के लिए Sharplight का सहायक प्रोग्राम नहीं है.",
         "failing": "Sharplight यहाँ बार-बार विफल हो रहा है. DanyWhere के दोबारा शुरू होने तक transcribe.cpp ट्रांसक्रिप्शन करता है."
+      },
+      "sharplightWhisper": {
+        "title": "Sharplight से Whisper",
+        "description": "transcribe.cpp की जगह Sharplight मॉडल Whisper Large v3 Turbo और Whisper Small के लिए भी रिकॉर्डिंग को टेक्स्ट में बदलता है, कस्टम शब्दों के साथ. Apple चिप वाले Mac पर, जहाँ इसे आज़माया गया है, यह डिफ़ॉल्ट रूप से चालू है; M1 Pro पर मापने पर यह वहाँ transcribe.cpp से थोड़ा ज़्यादा समय लेता है. Windows और Linux पर इसे अभी आज़माया नहीं गया है, और वहाँ यह डिफ़ॉल्ट रूप से बंद है. जहाँ Sharplight नहीं कर पाता, वहाँ transcribe.cpp पहले की तरह करता है.",
+        "otherModel": "केवल Whisper Large v3 Turbo और Whisper Small के लिए: मॉडल {{model}} के लिए यह स्विच कुछ नहीं बदलता.",
+        "untried": "Windows और Linux पर अभी आज़माया नहीं गया है."
       },
       "speechWorker": {
         "title": "मॉडलों के लिए Rust प्रोग्राम",

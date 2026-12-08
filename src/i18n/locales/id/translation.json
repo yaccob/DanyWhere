@@ -822,7 +822,8 @@
       },
       "sharplightRecognition": {
         "title": "Transkripsi dengan Sharplight",
-        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp, untuk model yang sudah diperiksa dengannya di jenis komputer ini. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
+        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp, untuk model yang sudah diperiksa dengannya di jenis komputer ini. Di Mac dengan chip Apple, tempat fitur ini sudah dicoba, fitur ini aktif secara bawaan. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
+        "wayBack": "Sakelar ini adalah jalan kembali untuk sementara: sakelar ini akan dihapus setelah DanyWhere tidak lagi menyertakan transcribe.cpp.",
         "inSharplight": "Sharplight telah memuat model {{model}} dan mentranskripsi dengannya.",
         "next": "Sharplight akan memuat model {{model}} saat berikutnya diperlukan.",
         "inWorker": "transcribe.cpp telah memuat model {{model}}. Sharplight akan mengambil alih saat model itu dimuat berikutnya.",
@@ -832,6 +833,12 @@
         "notThisComputer": "Tidak dapat dilakukan di komputer ini.",
         "noHelper": "Build DanyWhere ini tidak memiliki program pembantu Sharplight untuk transkripsi.",
         "failing": "Sharplight terus gagal di sini. Sampai DanyWhere dimulai ulang, transcribe.cpp yang mentranskripsi."
+      },
+      "sharplightWhisper": {
+        "title": "Whisper dengan Sharplight",
+        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp juga untuk model Whisper Large v3 Turbo dan Whisper Small, termasuk kata khusus. Di Mac dengan chip Apple, tempat fitur ini sudah dicoba, fitur ini aktif secara bawaan; diukur di M1 Pro, prosesnya di sana sedikit lebih lama daripada transcribe.cpp. Belum dicoba di Windows dan Linux; di sana fitur ini nonaktif secara bawaan. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
+        "otherModel": "Hanya untuk Whisper Large v3 Turbo dan Whisper Small: sakelar ini tidak mengubah apa pun untuk model {{model}}.",
+        "untried": "Belum dicoba di Windows dan Linux."
       },
       "speechWorker": {
         "title": "Program Rust untuk model",
