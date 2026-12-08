@@ -75,9 +75,64 @@ struct TextQueue {
     id: String,
     model: PathBuf,
     engine: Arc<dyn RunEngine>,
+    /// What the engine said of a run's wishes when it loaded the model;
+    /// nothing before that.
+    takes: Mutex<Takes>,
     /// What the model's thread takes its jobs from; the thread ends when the
     /// pool is dropped.
     jobs: mpsc::Sender<Job>,
+}
+
+/// What a model's engine does with a run's wishes, as it said when it
+/// loaded the model. An engine from before the wishes says nothing, which
+/// is neither.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Takes {
+    /// It passes a run's word lists and its wish for a second try on to the
+    /// model.
+    vocabulary: bool,
+    /// The model translates into English, and the engine passes a run's
+    /// wish for it on.
+    translate: bool,
+}
+
+impl TextQueue {
+    /// `request` with the wishes the model's engine takes and no other: an
+    /// engine is asked only for what it said it does
+    /// (`danywhere_core::recognition::RunRequest`). The offer says the same
+    /// to the app, which asks for nothing else; whatever a client asks
+    /// beyond it is left out here, and the run goes on without it. A line
+    /// of the log names each wish that was left out, a word list by the
+    /// number of its terms and nothing more.
+    fn asked(&self, mut request: RunRequest) -> RunRequest {
+        let takes = *lock(&self.takes);
+        let mut left_out: Vec<String> = Vec::new();
+        if !takes.vocabulary {
+            if !request.vocabulary.is_empty() {
+                left_out.push(format!(
+                    "its word list of {} terms",
+                    request.vocabulary.len()
+                ));
+                request.vocabulary.clear();
+            }
+            if request.retry_failed {
+                left_out.push("its wish for a second try".to_string());
+                request.retry_failed = false;
+            }
+        }
+        if !takes.translate && request.translate {
+            left_out.push("its wish to translate".to_string());
+            request.translate = false;
+        }
+        if !left_out.is_empty() {
+            info!(
+                "Model {}: a run goes on without {}, which the model's engine doesn't take",
+                self.id,
+                left_out.join(", ")
+            );
+        }
+        request
+    }
 }
 
 /// What a model's thread runs its jobs with.
@@ -154,6 +209,7 @@ impl Pool {
                     id: model.id,
                     model: model.model,
                     engine: model.engine,
+                    takes: Mutex::default(),
                     jobs,
                 }
             })
@@ -175,9 +231,18 @@ impl Pool {
                 .engine
                 .load(&request, limit)
                 .map_err(|reason| format!("the model {} wasn't loaded: {reason}", queue.id))?;
+            *lock(&queue.takes) = Takes {
+                vocabulary: loaded.takes_vocabulary,
+                translate: loaded.translates,
+            };
             info!(
-                "Model {}: loaded on {} ({}), for pieces and whole recordings",
-                queue.id, loaded.provider, loaded.device
+                "Model {}: loaded on {} ({}), for pieces and whole recordings (word lists: {}, \
+                 translating: {})",
+                queue.id,
+                loaded.provider,
+                loaded.device,
+                if loaded.takes_vocabulary { "yes" } else { "no" },
+                if loaded.translates { "yes" } else { "no" }
             );
         }
         for live in &self.live {
@@ -213,13 +278,21 @@ impl Engines for Pool {
             })
             .collect();
         for queue in &self.text {
+            // What its engine said when it loaded the model: the app asks a
+            // run for nothing else.
+            let takes = *lock(&queue.takes);
             match offer.iter_mut().find(|offered| offered.id == queue.id) {
-                Some(offered) => offered.whole = true,
+                Some(offered) => {
+                    offered.whole = true;
+                    offered.vocabulary = takes.vocabulary;
+                    offered.translate = takes.translate;
+                }
                 None => offer.push(OfferedModel {
                     id: queue.id.clone(),
                     live: false,
                     whole: true,
-                    ..OfferedModel::default()
+                    vocabulary: takes.vocabulary,
+                    translate: takes.translate,
                 }),
             }
         }
@@ -282,6 +355,7 @@ impl Engines for Pool {
                 RunRefused::UnknownModel
             });
         };
+        let request = queue.asked(request);
         if let Err(mpsc::SendError(job)) = queue.jobs.send(Job { pcm, request, done }) {
             // The queue's thread is gone: answered here, so that nobody
             // waits for a text that never comes.
@@ -337,6 +411,7 @@ mod tests {
     use danywhere_core::speech_engine::StreamUpdate;
 
     use crate::engines::RunOutcome;
+    use crate::session::tests::{capture_the_log, LINES};
     use crate::session::{Outbox, Session, SessionConfig};
 
     const LIVE: &str = "nemotron-3.5-asr-streaming-0.6b";
@@ -977,5 +1052,69 @@ mod tests {
                 }
             )]
         );
+    }
+
+    /// The lines of `lines` that say what a run for `model` goes on
+    /// without.
+    fn dropped_for(lines: &[String], model: &str) -> Vec<String> {
+        lines
+            .iter()
+            .filter(|line| line.contains(model) && line.contains("goes on without"))
+            .cloned()
+            .collect()
+    }
+
+    #[test]
+    fn what_a_run_goes_on_without_is_named_in_the_log_and_no_term_is() {
+        capture_the_log();
+        const TERM: &str = "Powidltascherl";
+        let (pool, ..) = three_engines();
+        pool.load(WAIT).expect("every model loads");
+        let asked = RunRequest {
+            vocabulary: vec![
+                TERM.to_string(),
+                "Okonkwo".to_string(),
+                "Brehmer".to_string(),
+            ],
+            ..everything()
+        };
+        let results = Results::new();
+        for (tag, model) in [SMALL, TURBO, TEXT].into_iter().enumerate() {
+            assert_eq!(
+                pool.run(model, vec![0.0; 320], asked.clone(), results.done(tag)),
+                Ok(())
+            );
+            assert_eq!(results.next_tag(), Some(tag));
+        }
+        let lines = LINES.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        // Nothing is dropped for an engine that takes everything.
+        let small = dropped_for(&lines, SMALL);
+        assert!(small.is_empty(), "{small:?}");
+        // Whisper large-v3-turbo doesn't translate: that wish is named, and
+        // no other.
+        let turbo = dropped_for(&lines, TURBO);
+        assert!(
+            turbo
+                .iter()
+                .any(|line| line.contains("its wish to translate") && !line.contains("word list")),
+            "{turbo:?}"
+        );
+        // An engine from before the wishes takes none of them; the word
+        // list is named by the number of its terms.
+        let older = dropped_for(&lines, TEXT);
+        assert!(
+            older.iter().any(|line| {
+                line.contains("its word list of 3 terms")
+                    && line.contains("its wish for a second try")
+                    && line.contains("its wish to translate")
+            }),
+            "{older:?}"
+        );
+        for line in &lines {
+            assert!(
+                !line.contains(TERM),
+                "a line of the log holds a term of a word list: {line}"
+            );
+        }
     }
 }

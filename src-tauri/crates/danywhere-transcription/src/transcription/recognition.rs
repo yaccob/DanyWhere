@@ -27,7 +27,10 @@
 //!   as it did before there were servers and runs the same audio; a notice
 //!   says so, because the text came from another place than the one set up.
 //!   Once the server has a session again, the model goes back to it at its
-//!   next use.
+//!   next use. Whisper keeps there what it gets here: its runs on a server
+//!   carry the word lists, the wish to translate and the second try, each
+//!   only where the server's offer says its engine passes it on. A server
+//!   from before these wishes is sent the runs it always was.
 //! - **One at a time, in the order they came.** A load, a run and an unload
 //!   of the helper never cut into each other, as the worker's queue sees to
 //!   for the worker: an unload asked for during a run waits for it instead of
@@ -428,11 +431,17 @@ impl TranscriptionManager {
             return ServerRun::Done(Err(EngineError::Cancelled));
         }
         let seconds = pcm.len() as f64 / 16_000.0;
-        // The protocol with a server gives a run its language and nothing
-        // else: no word lists, no translating.
+        // As a run in this computer's helper: the word lists where the
+        // model reads as taking them, translating where it reads as doing
+        // that, and for Whisper a second try at what looks failed. The run
+        // was set up from what the model reads as while the server holds it
+        // (`server_info`), so a server that passes none of this on is
+        // asked for a run's language alone.
         let request = RunRequest {
             language: run.language.clone(),
-            ..Default::default()
+            vocabulary: run.vocabulary.clone(),
+            translate: matches!(run.task, Task::Translate),
+            retry_failed: held.info.supports_vocabulary,
         };
         // The deadline of a run on a GPU; a connection that is gone ends
         // the run far sooner.
@@ -682,15 +691,18 @@ const WHISPER: &str = "whisper";
 
 /// What a model reads as while a DanyWhere server holds it: as while
 /// Sharplight holds it ([`sharplight_info`]), which runs it there, with the
-/// server's name as its device. Never as taking a word list or translating,
-/// whatever the server says of its load: the protocol with a server gives a
-/// run its language and nothing else.
+/// server's name as its device. `loaded` is what the server's offer says of
+/// the model (`ServerRuns::load`), so the same rule holds as for this
+/// computer's helper: as taking the word lists only where the server says
+/// its engine passes them on and the model decodes with a prompt, as
+/// translating only where the app's list of models and the server both say
+/// so. A server from before it said either gets neither, and its runs are
+/// the ones it always got.
 fn server_info(catalog_id: &str, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
-    let mut info = sharplight_info(Some(catalog_id), model, loaded);
-    info.backend = "server".to_string();
-    info.supports_vocabulary = false;
-    info.capabilities.supports_translate = false;
-    info
+    LoadedInfo {
+        backend: "server".to_string(),
+        ..sharplight_info(Some(catalog_id), model, loaded)
+    }
 }
 
 /// What a model reads as while the helper holds it: what the models'

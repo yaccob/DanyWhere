@@ -5,6 +5,13 @@
 //! whether it offers the model; nothing is loaded on this computer. A run
 //! sends the audio once and waits for its text.
 //!
+//! **What a run asks for beside its language** (the word lists, translating,
+//! a second try at what looks failed) goes along only where the server's
+//! offer says the model's engine passes it on, and the word lists only
+//! within the protocol's limits (`danywhere_core::server_protocol`). So a
+//! server from before these wishes is sent, character for character, the
+//! run it always was.
+//!
 //! **When the connection goes.** A run whose session ends before its answer
 //! is sent again, once the link has a new session, and so is a run that
 //! finds no session at its start. From the moment the connection is found
@@ -19,7 +26,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use danywhere_core::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
-use danywhere_core::server_protocol::{audio_message, AudioHead, AudioKind};
+use danywhere_core::server_protocol::{
+    audio_message, fit_vocabulary, AudioHead, AudioKind, RunWishes,
+};
 use tokio::sync::{oneshot, watch};
 use tokio::time::Instant;
 
@@ -121,6 +130,31 @@ impl ServerRuns {
         cancels
     }
 
+    /// What `request` asks of the server's model `model` beside its
+    /// language, in the session that is open now: only what the server's
+    /// offer says the model's engine passes on, and the word lists within
+    /// the protocol's limits. A server from before these wishes offers none
+    /// of them and is sent the run it always was; and a server sees no more
+    /// of a list than a model can use.
+    fn wishes(&self, model: &str, request: &RunRequest) -> RunWishes {
+        let LinkState::Connected(hello) = self.0.client.state() else {
+            return RunWishes::default();
+        };
+        let Some(offered) = hello.models.iter().find(|offered| offered.id == model) else {
+            return RunWishes::default();
+        };
+        RunWishes {
+            vocabulary: if offered.vocabulary {
+                fit_vocabulary(&request.vocabulary)
+            } else {
+                Vec::new()
+            },
+            translate: request.translate && offered.translate,
+            // An engine that passes word lists on takes this wish too.
+            retry: request.retry_failed && offered.vocabulary,
+        }
+    }
+
     /// Runs `pcm` with the server's model `model` and waits for its text,
     /// `limit` at most; `cancels` is [`cancels`](Self::cancels), taken when
     /// the run was asked for.
@@ -165,6 +199,9 @@ impl ServerRuns {
                 id,
                 model: model.to_string(),
                 language: request.language.clone(),
+                // Asked anew for each session: a run that is sent again
+                // may reach a server that offers something else.
+                wishes: self.wishes(model, request),
                 audio: audio_message(head, pcm),
                 reply,
             });
@@ -241,23 +278,26 @@ impl RunEngine for ServerRuns {
         let LinkState::Connected(hello) = client.state() else {
             return Err("no session with a DanyWhere server is open".to_string());
         };
-        if !hello
+        let Some(offered) = hello
             .models
             .iter()
-            .any(|offered| offered.id == model && offered.whole)
-        {
+            .find(|offered| offered.id == model && offered.whole)
+        else {
             return Err(format!(
                 "the server '{}' doesn't offer the model {model} for whole recordings",
                 hello.server
             ));
-        }
+        };
+        // What the server's engine passes on to the model, as its offer
+        // says; a server from before the wishes says nothing, which is
+        // neither.
+        let (takes_vocabulary, translates) = (offered.vocabulary, offered.translate);
         *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = Some(model.to_string());
-        // A server's run gets its language and nothing else
-        // (`danywhere_core::server_protocol`): no word lists, no translating.
         Ok(Loaded {
             provider: "server".to_string(),
             device: hello.server,
-            ..Default::default()
+            takes_vocabulary,
+            translates,
         })
     }
 

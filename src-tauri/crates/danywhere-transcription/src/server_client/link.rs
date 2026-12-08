@@ -89,6 +89,9 @@ pub(super) enum Command {
         id: OpId,
         model: String,
         language: Option<String>,
+        /// What the run asks for beside its language: only what the
+        /// server's offer says of the model.
+        wishes: RunWishes,
         audio: Vec<u8>,
         reply: oneshot::Sender<RunReply>,
     },
@@ -368,12 +371,12 @@ async fn session(
                         say(ClientMessage::Cancel { id });
                     }
                 }
-                Some(Command::Run { id, model, language, audio, reply }) => {
+                Some(Command::Run { id, model, language, wishes, audio, reply }) => {
                     say(ClientMessage::Run {
                         id,
                         model,
                         language,
-                        wishes: RunWishes::default(),
+                        wishes,
                     });
                     let _ = out.send(Message::binary(audio));
                     runs.insert(id, reply);

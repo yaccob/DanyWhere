@@ -30,8 +30,8 @@ use std::time::{Duration, Instant};
 
 use danywhere_core::recognition::{RunError, RunRequest};
 use danywhere_core::server_protocol::{
-    samples_from_pcm16, AudioHead, AudioKind, ClientMessage, ErrorCode, Limits, OfferedModel, OpId,
-    Refusal, ServerMessage, PROTOCOL, SAMPLE_RATE,
+    fit_vocabulary, samples_from_pcm16, AudioHead, AudioKind, ClientMessage, ErrorCode, Limits,
+    OfferedModel, OpId, Refusal, RunWishes, ServerMessage, PROTOCOL, SAMPLE_RATE,
 };
 use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink, StreamUpdate};
 use log::info;
@@ -107,6 +107,34 @@ fn run_refusal(refused: RunRefused) -> ErrorCode {
 /// The message that refuses operation `id` with `code`.
 fn refusal(code: ErrorCode, id: OpId) -> ServerMessage {
     ServerMessage::Error { code, id: Some(id) }
+}
+
+/// What an engine is asked for a run or a piece: its language and what the
+/// app wishes beside it, the word list within the protocol's limits. The app
+/// fits its list before it sends it; whatever a client sends is fitted here
+/// once more, and a list that is too long loses its end instead of failing
+/// the run.
+fn run_request(language: Option<String>, wishes: RunWishes) -> RunRequest {
+    RunRequest {
+        language,
+        vocabulary: fit_vocabulary(&wishes.vocabulary),
+        translate: wishes.translate,
+        retry_failed: wishes.retry,
+    }
+}
+
+/// Says in the log that the operation `what` `id` carries a word list: how
+/// many terms the engine is asked with, and how many were sent where that is
+/// another number. Never a term: a word list is as private as what was said.
+fn note_word_list(label: &str, what: &str, id: OpId, sent: usize, asked: usize) {
+    if sent == 0 {
+        return;
+    }
+    if sent == asked {
+        info!("{label}: {what} {id} carries a word list of {asked} terms");
+    } else {
+        info!("{label}: {what} {id} carries a word list of {asked} terms ({sent} were sent)");
+    }
 }
 
 /// How a stream stands, and its pieces that are with the engines.
@@ -224,7 +252,9 @@ struct StreamOp {
     live: Option<Box<dyn SpeechStream>>,
     /// The model that writes the pieces' text.
     text_model: Option<String>,
-    language: Option<String>,
+    /// What that model is asked for every piece: the stream's language and
+    /// its wishes.
+    request: RunRequest,
     shared: Arc<StreamShared>,
     /// The audio after the last cut, for the next piece; nothing is kept
     /// without a model for the text.
@@ -295,7 +325,8 @@ impl RunShared {
 /// A run: one whole recording or piece.
 struct RunOp {
     model: String,
-    language: Option<String>,
+    /// What the model is asked: the run's language and its wishes.
+    request: RunRequest,
     shared: Arc<RunShared>,
     /// Its one binary message hasn't come yet.
     awaits_audio: bool,
@@ -326,13 +357,13 @@ impl Operation {
     }
 }
 
-/// Hands piece `piece` of a stream to the engines; its answer goes out
-/// through `shared`.
+/// Hands piece `piece` of a stream to the engines, asked with the stream's
+/// `request`; its answer goes out through `shared`.
 fn run_piece(
     engines: &dyn Engines,
     shared: &Arc<StreamShared>,
     model: &str,
-    language: Option<String>,
+    request: RunRequest,
     piece: u32,
     pcm: Vec<f32>,
 ) {
@@ -340,11 +371,6 @@ fn run_piece(
     shared.piece_begins();
     let answer = Arc::clone(shared);
     let done: RunDone = Box::new(move |result| answer.piece_done(piece, seconds, result));
-    // The protocol gives a piece its language and nothing else.
-    let request = RunRequest {
-        language,
-        ..Default::default()
-    };
     if let Err(refused) = engines.run(model, pcm, request, done) {
         // The offer changed under the stream.
         shared.piece_answered(ServerMessage::PieceFailed {
@@ -411,16 +437,16 @@ impl Session {
                 preview_model,
                 text_model,
                 language,
-                ..
-            }) => self.begin_stream(id, preview_model, text_model, language),
+                wishes,
+            }) => self.begin_stream(id, preview_model, text_model, language, wishes),
             Ok(ClientMessage::StreamCut { id, piece, end }) => self.cut(id, piece, end),
             Ok(ClientMessage::StreamEnd { id, piece }) => self.end_stream(id, piece),
             Ok(ClientMessage::Run {
                 id,
                 model,
                 language,
-                ..
-            }) => self.begin_run(id, model, language),
+                wishes,
+            }) => self.begin_run(id, model, language, wishes),
             Ok(ClientMessage::Cancel { id }) => self.cancel(id),
         }
     }
@@ -519,6 +545,7 @@ impl Session {
         preview_model: Option<String>,
         text_model: Option<String>,
         language: Option<String>,
+        wishes: RunWishes,
     ) {
         if !self.admits(id) {
             return;
@@ -597,12 +624,25 @@ impl Session {
             text_model.as_deref().unwrap_or("none"),
             language.as_deref().unwrap_or("left to the model")
         );
+        // The wishes are for the model that writes the text; a stream
+        // without one has nobody to ask.
+        let sent = wishes.vocabulary.len();
+        let request = run_request(language, wishes);
+        if text_model.is_some() {
+            note_word_list(
+                &self.config.label,
+                "stream",
+                id,
+                sent,
+                request.vocabulary.len(),
+            );
+        }
         self.operations.insert(
             id,
             Operation::Stream(StreamOp {
                 live,
                 text_model,
-                language,
+                request,
                 shared,
                 rest: Vec::new(),
                 cut_at: 0,
@@ -683,7 +723,7 @@ impl Session {
             engines.as_ref(),
             &stream.shared,
             &model,
-            stream.language.clone(),
+            stream.request.clone(),
             piece,
             pcm,
         );
@@ -707,7 +747,7 @@ impl Session {
                     engines.as_ref(),
                     &stream.shared,
                     &model,
-                    stream.language.clone(),
+                    stream.request.clone(),
                     piece.unwrap_or(stream.next_piece),
                     rest,
                 );
@@ -716,7 +756,7 @@ impl Session {
         stream.shared.end();
     }
 
-    fn begin_run(&mut self, id: OpId, model: String, language: Option<String>) {
+    fn begin_run(&mut self, id: OpId, model: String, language: Option<String>, wishes: RunWishes) {
         if !self.admits(id) {
             return;
         }
@@ -734,11 +774,20 @@ impl Session {
             out: self.out.clone(),
             state: Mutex::default(),
         });
+        let sent = wishes.vocabulary.len();
+        let request = run_request(language, wishes);
+        note_word_list(
+            &self.config.label,
+            "run",
+            id,
+            sent,
+            request.vocabulary.len(),
+        );
         self.operations.insert(
             id,
             Operation::Run(RunOp {
                 model,
-                language,
+                request,
                 shared,
                 awaits_audio: true,
             }),
@@ -769,10 +818,8 @@ impl Session {
         }
         let answer = Arc::clone(&run.shared);
         let done: RunDone = Box::new(move |result| answer.done(seconds, result));
-        let request = RunRequest {
-            language: run.language.clone(),
-            ..Default::default()
-        };
+        // The run has its one binary message: nothing asks for it again.
+        let request = std::mem::take(&mut run.request);
         if let Err(refused) = self.engines.run(&run.model, pcm, request, done) {
             // The offer changed under the run.
             run.shared.answer(ServerMessage::RunFailed {
@@ -808,7 +855,7 @@ impl Drop for Session {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -1849,7 +1896,7 @@ mod tests {
         );
     }
 
-    static LINES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    pub(crate) static LINES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
     /// Keeps every line of the log, of every test of this crate.
     struct Capture;
@@ -1871,7 +1918,7 @@ mod tests {
 
     static CAPTURE: Capture = Capture;
 
-    fn capture_the_log() {
+    pub(crate) fn capture_the_log() {
         static ONCE: Once = Once::new();
         ONCE.call_once(|| {
             log::set_logger(&CAPTURE).expect("no other logger in this crate's tests");

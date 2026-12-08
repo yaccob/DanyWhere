@@ -57,20 +57,38 @@ pub const MAX_VOCABULARY_BYTES: usize = 8 * 1024;
 ///
 /// It never prints its terms: a word list is as private as what was said,
 /// and a line of a log that shows a message shows how many terms it has.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RunWishes {
     /// The word lists' terms, the most important first, for a model that
     /// takes them when it decodes (Whisper, as its prompt); within the
     /// limits of [`fit_vocabulary`].
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vocabulary: Vec<String>,
     /// Translate the speech into English instead of transcribing it.
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub translate: bool,
     /// Decode again what looks failed (repetitive or unlikely text), as
     /// whisper.cpp does out of the box.
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub retry: bool,
+}
+
+impl std::fmt::Debug for RunWishes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RunWishes")
+            .field(
+                "vocabulary",
+                &format_args!("{} terms", self.vocabulary.len()),
+            )
+            .field("translate", &self.translate)
+            .field("retry", &self.retry)
+            .finish()
+    }
+}
+
+/// Whether a flag is off: such a field is left out of its message.
+fn is_false(flag: &bool) -> bool {
+    !*flag
 }
 
 /// A word list as a run or a stream carries it: the terms of `terms` in
@@ -90,7 +108,19 @@ pub struct RunWishes {
 /// The app fits a list before it sends it, so that a server sees no more of
 /// it than a model can use; the server fits what it is sent again.
 pub fn fit_vocabulary<S: AsRef<str>>(terms: &[S]) -> Vec<String> {
-    terms.iter().map(|term| term.as_ref().to_string()).collect()
+    let mut fitted = Vec::new();
+    let mut bytes = 0;
+    for term in terms.iter().map(|term| term.as_ref().trim()) {
+        if term.is_empty() {
+            continue;
+        }
+        bytes += term.len();
+        if fitted.len() == MAX_VOCABULARY_TERMS || bytes > MAX_VOCABULARY_BYTES {
+            break;
+        }
+        fitted.push(term.to_string());
+    }
+    fitted
 }
 
 /// The newest version both sides speak: the first of [`SUBPROTOCOLS`] that
@@ -207,11 +237,11 @@ pub struct OfferedModel {
     /// decodes is the app's to know. A server from before this field says
     /// nothing of it, which reads as no: the app then asks for neither, and
     /// sends the run it always sent.
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub vocabulary: bool,
     /// The model translates into English, and its engine passes a run's
     /// wish for it on ([`RunWishes::translate`]); left out, it reads as no.
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub translate: bool,
 }
 
