@@ -21,6 +21,16 @@ test-support = []
 [dependencies]
 danywhere-core = { path = "../danywhere-core" }
 log = { workspace = true }
+# The providers' HTTP client (`client`): the requests' and answers' JSON.
+serde = { workspace = true }
+serde_json = { workspace = true }
+# The same features as the app's own reqwest, so that both are one build
+# with one set of connections.
+reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
+# The wait before the one retry after a short rate limit ("time").
+tokio = { workspace = true, features = ["time"] }
 
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+# The local socket servers the client's tests ask.
+tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread"] }

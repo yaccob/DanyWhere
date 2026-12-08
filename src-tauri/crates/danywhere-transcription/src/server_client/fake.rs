@@ -174,6 +174,9 @@ impl Dial for MemoryDial {
 pub struct Arrivals(UnboundedReceiver<DuplexStream>);
 
 /// What the app said to a guest, its signs of life left out.
+// A message with a post-processing's job is far larger than the rest; a
+// test's handful of them needs no box.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, PartialEq)]
 pub enum Said {
     Text(ClientMessage),
