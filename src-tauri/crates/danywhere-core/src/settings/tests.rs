@@ -1,6 +1,9 @@
 use super::testing::MemoryFile;
 use super::*;
 
+// DanyWhere: tests of their own files, as this one is past 2000 lines.
+mod shortcuts_at_load;
+
 fn facts_on(platform: KeyPlatform) -> SystemFacts {
     SystemFacts {
         platform: Some(platform),
