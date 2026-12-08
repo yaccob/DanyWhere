@@ -14,6 +14,15 @@
 // (user: "genau das, was gesendet wurde"); a request from before that was
 // recorded shows what is known, as the line "Post-processed with …" did
 // before.
+//
+// Three things more since the user's "79" (2026-12-08): under a request the
+// server handed on, a row says that the profile's API key went to the
+// server with it ("84: a"); an entry that went out as context of a later
+// dictation names the DanyWhere server that dictation's request reached,
+// as the rows of the requests do; and where the server got a request and
+// didn't get it done, a note over the request shown says that the server
+// got the same contents first and that only this request was kept
+// ("85: a").
 import React, { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -29,6 +38,7 @@ import { localModelName } from "@/lib/postProcessSetup/localModels";
 import { useLocalModelList } from "@/stores/localModelStore";
 import { instructionOf, type MadeWithEntry } from "./madeWith";
 import {
+  keyWentToServer,
   LOCAL_PROVIDER_ID,
   phraseList,
   providerLabel as labelOf,
@@ -118,6 +128,10 @@ export const SentLine: React.FC<SentLineProps> = ({
   );
 
   const providerLabel = (id: string): string => labelOf(providers, id, t);
+  /** `name` as it goes into a sentence of this line that lists no items: a
+   * run of its own where the language is written from right to left
+   * (`ownRunIn`, told by a text of the language). */
+  const ownRun = (name: string): string => ownRunIn(t(`${KEYS}.label`), name);
   const modelLabel = (request: SentRequestOfStep): string | null =>
     request.model === null
       ? null
@@ -219,6 +233,17 @@ export const SentLine: React.FC<SentLineProps> = ({
         toProvider(request, items, model),
       ];
     }
+    // DanyWhere (user, 2026-12-08, "84: a"): the profile's API key for the
+    // provider went to the server with a request it handed on; a row of
+    // its own under that request's says so. Only there is it known
+    // (`keyWentToServer`).
+    if (keyWentToServer(server) && request.provider !== null) {
+      lines.push(
+        t(`${KEYS}.keyToServer`, {
+          provider: ownRunIn(items, providerLabel(request.provider)),
+        }),
+      );
+    }
     return summary.requests.length > 1
       ? lines.map((line) =>
           t(`${KEYS}.forVersion`, { number: request.version + 1, sent: line }),
@@ -226,18 +251,48 @@ export const SentLine: React.FC<SentLineProps> = ({
       : lines;
   };
 
-  const contextLine = (group: ContextSend): string => {
+  // DanyWhere (user, 2026-12-08, "79"): as context of later dictations the
+  // entry went where their requests went, so its rows name a DanyWhere
+  // server as the rows of the requests do: the server alone where a model
+  // of its own post-processed, the server and through it the provider, or
+  // the server and then, in a row of its own, the provider this computer
+  // asked.
+  const contextLines = (group: ContextSend): string[] => {
     const times = phraseList(
       language,
       group.timestamps.map(timeOnEntryDay(entry, language)),
     );
-    if (group.provider === null) {
-      return t(`${KEYS}.asContextUnknown`, { times });
+    const server = group.server;
+    const asContextToServer = (name: string | null): string =>
+      name === null
+        ? t(`${KEYS}.asContextToServerUnnamed`, { times })
+        : t(`${KEYS}.asContextToServer`, { times, server: ownRun(name) });
+    const asContextToProvider = (): string => {
+      if (group.provider === null) {
+        return t(`${KEYS}.asContextUnknown`, { times });
+      }
+      const provider = providerLabel(group.provider);
+      return group.local
+        ? t(`${KEYS}.asContextLocal`, { times, provider })
+        : t(`${KEYS}.asContext`, { times, provider });
+    };
+    if (server?.role === "own_model") return [asContextToServer(server.name)];
+    if (server?.role === "forwarded" && group.provider !== null) {
+      const provider = ownRun(providerLabel(group.provider));
+      return [
+        server.name === null
+          ? t(`${KEYS}.asContextViaServerUnnamed`, { times, provider })
+          : t(`${KEYS}.asContextViaServer`, {
+              times,
+              server: ownRun(server.name),
+              provider,
+            }),
+      ];
     }
-    const provider = providerLabel(group.provider);
-    return group.local
-      ? t(`${KEYS}.asContextLocal`, { times, provider })
-      : t(`${KEYS}.asContext`, { times, provider });
+    return [
+      ...(server ? [asContextToServer(server.name)] : []),
+      asContextToProvider(),
+    ];
   };
 
   // DanyWhere: a recording a DanyWhere server got, for its text or for the
@@ -256,7 +311,7 @@ export const SentLine: React.FC<SentLineProps> = ({
   const rows = [
     ...summary.recordings.map(recordingLine),
     ...summary.requests.flatMap(requestLines),
-    ...summary.asContext.map(contextLine),
+    ...summary.asContext.flatMap(contextLines),
     ...(summary.contextFallbackAt === null
       ? []
       : [
@@ -327,6 +382,31 @@ export const SentLine: React.FC<SentLineProps> = ({
     ].join(" · ");
   };
 
+  // DanyWhere (user, 2026-12-08, "85: a"): where a DanyWhere server got the
+  // request and didn't get it done, the server's job isn't kept, only the
+  // request this computer then sent to the provider. A note over that
+  // request says so; what is stored shows as it is. Only where the request
+  // reached the server (`RequestServer` of "provider_instead"). A step the
+  // app writes that way always names the provider that post-processed
+  // then, and the note names it.
+  const serverFirstNote = (request: SentRequestOfStep) => {
+    const server = request.server;
+    if (server?.role !== "provider_instead" || request.provider === null) {
+      return null;
+    }
+    const provider = ownRun(providerLabel(request.provider));
+    return (
+      <p className="italic">
+        {server.name === null
+          ? t(`${KEYS}.serverFirstUnnamed`, { provider })
+          : t(`${KEYS}.serverFirst`, {
+              server: ownRun(server.name),
+              provider,
+            })}
+      </p>
+    );
+  };
+
   return (
     <div
       className="w-full flex flex-col gap-1 text-xs text-ink-3"
@@ -387,6 +467,7 @@ export const SentLine: React.FC<SentLineProps> = ({
           {summary.requests.map((request, index) => (
             <section key={index} className="flex flex-col gap-1.5">
               <span className="font-medium text-ink-2">{heading(request)}</span>
+              {serverFirstNote(request)}
               {request.request ? (
                 <>
                   {request.request.system !== null && (
