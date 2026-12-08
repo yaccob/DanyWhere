@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "開始・終了ショートカット",
       "defaultsAndProfiles": "基本設定とプロファイル",
-      "postProcessingSetup": "後処理の設定"
+      "postProcessingSetup": "後処理の設定",
+      "danywhereServer": "DanyWhere サーバー"
     },
     "unavailable": "このビルドの DanyWhere にはマニュアルが含まれていません。"
   },

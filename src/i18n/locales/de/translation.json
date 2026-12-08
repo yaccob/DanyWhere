@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Start- und Endtasten",
       "defaultsAndProfiles": "Grundeinstellungen und Profile",
-      "postProcessingSetup": "Nachbearbeitung einrichten"
+      "postProcessingSetup": "Nachbearbeitung einrichten",
+      "danywhereServer": "Ein DanyWhere Server"
     },
     "unavailable": "Dieser Build von DanyWhere enthält kein Handbuch."
   },

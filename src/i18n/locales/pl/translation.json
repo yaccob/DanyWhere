@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Skróty rozpoczynające i kończące",
       "defaultsAndProfiles": "Ustawienia podstawowe i profile",
-      "postProcessingSetup": "Konfiguracja postprocesu"
+      "postProcessingSetup": "Konfiguracja postprocesu",
+      "danywhereServer": "Serwer DanyWhere"
     },
     "unavailable": "Ta wersja DanyWhere nie zawiera instrukcji."
   },

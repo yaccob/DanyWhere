@@ -24,6 +24,9 @@ export const MANUAL_PAGES = {
   startAndEndShortcuts: "how-it-works/start-and-end-shortcuts/",
   defaultsAndProfiles: "how-it-works/defaults-and-profiles/",
   postProcessingSetup: "how-it-works/post-processing/",
+  /** What a DanyWhere server is, what goes to it and how to set one up:
+   * the "?" next to the title of the page Server. */
+  danywhereServer: "how-it-works/danywhere-server/",
   /** What to do when macOS Secure Input blocks shortcuts: the Secure Input
    * bar's and the shortcut recorder's "How to fix". */
   secureInput: "troubleshooting/secure-input/",

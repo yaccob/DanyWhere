@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Pintasan Mulai dan Akhir",
       "defaultsAndProfiles": "Pengaturan Dasar dan Profil",
-      "postProcessingSetup": "Menyiapkan Pascaproses"
+      "postProcessingSetup": "Menyiapkan Pascaproses",
+      "danywhereServer": "Server DanyWhere"
     },
     "unavailable": "Build DanyWhere ini tidak menyertakan panduan."
   },

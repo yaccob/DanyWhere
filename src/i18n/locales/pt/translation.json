@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Atalhos de início e de fim",
       "defaultsAndProfiles": "Configurações básicas e perfis",
-      "postProcessingSetup": "Configurar o pós-processamento"
+      "postProcessingSetup": "Configurar o pós-processamento",
+      "danywhereServer": "Um servidor DanyWhere"
     },
     "unavailable": "Esta versão do DanyWhere não inclui o manual."
   },

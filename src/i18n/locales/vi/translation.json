@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Phím tắt bắt đầu và kết thúc",
       "defaultsAndProfiles": "Cài đặt cơ bản và hồ sơ",
-      "postProcessingSetup": "Thiết lập xử lý sau"
+      "postProcessingSetup": "Thiết lập xử lý sau",
+      "danywhereServer": "Máy chủ DanyWhere"
     },
     "unavailable": "Bản dựng DanyWhere này không có hướng dẫn sử dụng."
   },

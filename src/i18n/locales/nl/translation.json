@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Start- en eindsneltoetsen",
       "defaultsAndProfiles": "Basisinstellingen en profielen",
-      "postProcessingSetup": "Naverwerking instellen"
+      "postProcessingSetup": "Naverwerking instellen",
+      "danywhereServer": "Een DanyWhere-server"
     },
     "unavailable": "Deze build van DanyWhere bevat geen handleiding."
   },

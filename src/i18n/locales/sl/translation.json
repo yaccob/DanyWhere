@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Bližnjice za začetek in konec",
       "defaultsAndProfiles": "Osnovne nastavitve in profili",
-      "postProcessingSetup": "Nastavitev naknadne obdelave"
+      "postProcessingSetup": "Nastavitev naknadne obdelave",
+      "danywhereServer": "Strežnik DanyWhere"
     },
     "unavailable": "Ta različica aplikacije DanyWhere nima priročnika."
   },

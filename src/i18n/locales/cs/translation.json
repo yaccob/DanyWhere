@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Spouštěcí a ukončovací zkratky",
       "defaultsAndProfiles": "Základní nastavení a profily",
-      "postProcessingSetup": "Nastavení následného zpracování"
+      "postProcessingSetup": "Nastavení následného zpracování",
+      "danywhereServer": "Server DanyWhere"
     },
     "unavailable": "Toto sestavení DanyWhere neobsahuje příručku."
   },

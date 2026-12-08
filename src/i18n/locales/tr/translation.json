@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Başlatma ve Bitirme Kısayolları",
       "defaultsAndProfiles": "Temel Ayarlar ve Profiller",
-      "postProcessingSetup": "Son İşlemi Ayarlama"
+      "postProcessingSetup": "Son İşlemi Ayarlama",
+      "danywhereServer": "DanyWhere Sunucusu"
     },
     "unavailable": "DanyWhere'in bu sürümünde kılavuz bulunmuyor."
   },

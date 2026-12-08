@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Start and End Shortcuts",
       "defaultsAndProfiles": "Defaults and Profiles",
-      "postProcessingSetup": "Setting Up Post-Processing"
+      "postProcessingSetup": "Setting Up Post-Processing",
+      "danywhereServer": "A DanyWhere Server"
     },
     "unavailable": "This build of DanyWhere has no manual."
   },

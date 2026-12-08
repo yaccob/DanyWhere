@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Dreceres d'inici i de final",
       "defaultsAndProfiles": "Configuració bàsica i perfils",
-      "postProcessingSetup": "Configurar el postprocessament"
+      "postProcessingSetup": "Configurar el postprocessament",
+      "danywhereServer": "Un servidor DanyWhere"
     },
     "unavailable": "Aquesta compilació de DanyWhere no inclou el manual."
   },

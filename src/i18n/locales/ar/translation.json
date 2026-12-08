@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "اختصارات البدء والإنهاء",
       "defaultsAndProfiles": "الإعدادات الأساسية والملفات الشخصية",
-      "postProcessingSetup": "إعداد المعالجة اللاحقة"
+      "postProcessingSetup": "إعداد المعالجة اللاحقة",
+      "danywhereServer": "خادم DanyWhere"
     },
     "unavailable": "هذا الإصدار من DanyWhere لا يتضمن الدليل."
   },

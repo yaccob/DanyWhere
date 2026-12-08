@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "קיצורי התחלה וסיום",
       "defaultsAndProfiles": "הגדרות בסיס ופרופילים",
-      "postProcessingSetup": "הגדרת העיבוד המשלים"
+      "postProcessingSetup": "הגדרת העיבוד המשלים",
+      "danywhereServer": "שרת DanyWhere"
     },
     "unavailable": "גרסה זו של DanyWhere אינה כוללת את המדריך."
   },

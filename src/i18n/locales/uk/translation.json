@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Клавіші запуску та завершення",
       "defaultsAndProfiles": "Основні налаштування та профілі",
-      "postProcessingSetup": "Налаштування постобробки"
+      "postProcessingSetup": "Налаштування постобробки",
+      "danywhereServer": "Сервер DanyWhere"
     },
     "unavailable": "У цій збірці DanyWhere немає посібника."
   },

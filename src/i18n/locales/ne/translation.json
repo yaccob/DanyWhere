@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "सुरु र अन्त्य सर्टकटहरू",
       "defaultsAndProfiles": "आधारभूत सेटिङहरू र प्रोफाइलहरू",
-      "postProcessingSetup": "पोस्ट-प्रोसेसिङ सेट गर्ने"
+      "postProcessingSetup": "पोस्ट-प्रोसेसिङ सेट गर्ने",
+      "danywhereServer": "DanyWhere सर्भर"
     },
     "unavailable": "DanyWhere को यो बिल्डमा पुस्तिका समावेश छैन।"
   },

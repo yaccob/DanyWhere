@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Scorciatoie di avvio e di fine",
       "defaultsAndProfiles": "Impostazioni di base e profili",
-      "postProcessingSetup": "Configurare la post-elaborazione"
+      "postProcessingSetup": "Configurare la post-elaborazione",
+      "danywhereServer": "Un server DanyWhere"
     },
     "unavailable": "Questa build di DanyWhere non include il manuale."
   },

@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Indító- és záróbillentyűk",
       "defaultsAndProfiles": "Alapbeállítások és profilok",
-      "postProcessingSetup": "Az utófeldolgozás beállítása"
+      "postProcessingSetup": "Az utófeldolgozás beállítása",
+      "danywhereServer": "DanyWhere szerver"
     },
     "unavailable": "A DanyWhere ezen kiadása nem tartalmaz kézikönyvet."
   },

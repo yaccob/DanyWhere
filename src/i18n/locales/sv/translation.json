@@ -45,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Start- och avslutningskortkommandon",
       "defaultsAndProfiles": "Grundinställningar och profiler",
-      "postProcessingSetup": "Ställa in efterbearbetning"
+      "postProcessingSetup": "Ställa in efterbearbetning",
+      "danywhereServer": "En DanyWhere-server"
     },
     "unavailable": "Den här versionen av DanyWhere har ingen handbok."
   },
