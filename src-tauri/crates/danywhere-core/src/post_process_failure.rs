@@ -190,6 +190,44 @@ impl PostProcessFailure {
         }
     }
 
+    /// `reason` for a post-processing that a DanyWhere server ran with
+    /// `model` (`post_process_place`). A model of the server's own has no
+    /// provider, and its id is the model the notice names; one the server
+    /// handed on is the profile's provider and model, as [`Self::new`]
+    /// names them. A timeout names `limit`, the time the job was given.
+    pub fn on_server(
+        settings: &AppSettings,
+        model: &crate::post_process_job::JobModel,
+        reason: FailureReason,
+        limit: std::time::Duration,
+    ) -> Self {
+        let seconds = (reason == FailureReason::Timeout).then_some(limit.as_secs());
+        match model {
+            crate::post_process_job::JobModel::Own { id } => Self {
+                reason,
+                provider: None,
+                model: Some(id.clone()),
+                seconds,
+            },
+            crate::post_process_job::JobModel::Forwarded { .. } => Self {
+                seconds,
+                ..Self::new(settings, reason)
+            },
+        }
+    }
+
+    /// A DanyWhere server was to post-process and didn't
+    /// ([`FailureReason::ServerDidNotPostProcess`]): it names no provider
+    /// and no model, since none was asked.
+    pub fn server_did_not() -> Self {
+        Self {
+            reason: FailureReason::ServerDidNotPostProcess,
+            provider: None,
+            model: None,
+            seconds: None,
+        }
+    }
+
     /// The notice's detail: a JSON object (see the module's documentation),
     /// or `None` for [`FailureReason::Unknown`].
     pub fn notice_detail(&self) -> Option<String> {
@@ -572,6 +610,71 @@ mod tests {
     const TIMED_OUT: &str = "HTTP request failed (kind: request, timeout, url: http://127.0.0.1:9/chat/completions): caused by: operation timed out";
     const TRUNCATED: &str = "Response was truncated at the provider's output token limit";
     const ANTHROPIC_TRUNCATED: &str = "Response was truncated at the 4096 token limit";
+
+    // DanyWhere: a post-processing through a DanyWhere server
+    // (`post_process_place`).
+    #[test]
+    fn a_failure_on_a_server_names_what_computed_there() {
+        use crate::post_process_job::JobModel;
+        use crate::settings::Secret;
+        use std::time::Duration;
+        let mut settings = get_default_settings();
+        settings.post_process_provider_id = "anthropic".to_string();
+        settings
+            .post_process_models
+            .insert("anthropic".to_string(), "claude-haiku-5-5".to_string());
+        let limit = Duration::from_secs(42);
+
+        // A model of the server's own: no provider, and its id as the model.
+        let own = JobModel::Own {
+            id: "gemma-4-12b".to_string(),
+        };
+        let failure =
+            PostProcessFailure::on_server(&settings, &own, FailureReason::EmptyReply, limit);
+        assert_eq!(failure.reason, FailureReason::EmptyReply);
+        assert_eq!(failure.provider, None);
+        assert_eq!(failure.model.as_deref(), Some("gemma-4-12b"));
+        assert_eq!(failure.seconds, None);
+        // A timeout names the time the job was given.
+        let failure = PostProcessFailure::on_server(&settings, &own, FailureReason::Timeout, limit);
+        assert_eq!(failure.seconds, Some(42));
+        assert_eq!(failure.provider, None);
+        assert_eq!(failure.model.as_deref(), Some("gemma-4-12b"));
+
+        // Handed on: the profile's provider and model, as from this computer.
+        let handed_on = JobModel::Forwarded {
+            provider: "anthropic".to_string(),
+            model: "claude-haiku-5-5".to_string(),
+            api_key: Secret::new("sk-ant-secret"),
+        };
+        let failure =
+            PostProcessFailure::on_server(&settings, &handed_on, FailureReason::KeyRefused, limit);
+        assert_eq!(
+            failure,
+            PostProcessFailure::new(&settings, FailureReason::KeyRefused)
+        );
+        let failure =
+            PostProcessFailure::on_server(&settings, &handed_on, FailureReason::Timeout, limit);
+        assert_eq!(failure.seconds, Some(42));
+        assert_eq!(
+            failure.provider.as_ref().map(|(id, _)| id.as_str()),
+            Some("anthropic")
+        );
+        // Never the key.
+        assert!(!format!("{failure:?}").contains("sk-ant-secret"));
+    }
+
+    #[test]
+    fn a_server_that_did_not_post_process_names_no_provider() {
+        let failure = PostProcessFailure::server_did_not();
+        assert_eq!(failure.reason, FailureReason::ServerDidNotPostProcess);
+        assert_eq!(failure.provider, None);
+        assert_eq!(failure.model, None);
+        assert_eq!(failure.seconds, None);
+        let detail: Value =
+            serde_json::from_str(&failure.notice_detail().expect("a detail")).unwrap();
+        assert_eq!(detail, json!({"reason": "server-did-not-post-process"}));
+    }
 
     #[test]
     fn a_model_the_provider_doesn_t_have_is_named_as_such() {

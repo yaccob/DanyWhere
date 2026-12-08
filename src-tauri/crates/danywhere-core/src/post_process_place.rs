@@ -27,7 +27,7 @@ use crate::post_process_failure::FailureReason;
 use crate::post_process_job::{Job, JobDone, JobModel};
 use crate::server_protocol::{ErrorCode, PostProcessOffer};
 use crate::settings::{
-    PostProcessApiFormat, PostProcessProvider, Secret, APPLE_INTELLIGENCE_PROVIDER_ID,
+    AppSettings, PostProcessApiFormat, PostProcessProvider, Secret, APPLE_INTELLIGENCE_PROVIDER_ID,
     LOCAL_MODEL_PROVIDER_ID,
 };
 
@@ -127,11 +127,72 @@ pub fn place(
             )
         }
     };
+    on_server(wanted, not_taken, offer)
+}
+
+/// The server with the model `wanted`, if it offers it now (`offer`;
+/// `None`: no session with it is open); `not_taken` says why not when a
+/// session is open.
+fn on_server(wanted: JobModel, not_taken: NotOnServer, offer: Option<&PostProcessOffer>) -> Place {
     match offer {
         None => Place::NoServer(NotOnServer::NoSession),
         Some(offer) if offer.takes(&wanted) => Place::Server(wanted),
         Some(_) => Place::NoServer(not_taken),
     }
+}
+
+/// Where a dictation with `settings` (its profile's values over the
+/// application's) is post-processed, by what the server offers now
+/// (`offer`; `None`: no session with it is open): [`place`] for the
+/// profile's provider, its model and its key.
+///
+/// A model of the server's own asks for none of the three: it takes the
+/// post-processing of a profile that has no provider set up as well.
+/// Handing on needs all three, and a profile that lacks one is
+/// post-processed on this computer's way, which says what is missing.
+pub fn place_for(settings: &AppSettings, offer: Option<&PostProcessOffer>) -> Place {
+    match &settings.server_post_processing {
+        ServerPostProcessing::Off => Place::Here,
+        ServerPostProcessing::Model { id } => on_server(
+            JobModel::Own { id: id.clone() },
+            NotOnServer::NotOffered,
+            offer,
+        ),
+        ServerPostProcessing::Forward => {
+            let Some(provider) = settings.active_post_process_provider() else {
+                return Place::Here;
+            };
+            let model = settings
+                .post_process_models
+                .get(&provider.id)
+                .map_or("", |model| model.trim());
+            let api_key = settings
+                .post_process_api_keys
+                .get(&provider.id)
+                .map_or("", String::as_str);
+            if model.is_empty() || api_key.trim().is_empty() {
+                return Place::Here;
+            }
+            place(
+                &ServerPostProcessing::Forward,
+                offer,
+                provider,
+                model,
+                api_key,
+            )
+        }
+    }
+}
+
+/// Whether a dictation with `settings` is post-processed without any
+/// provider of its profile: the application's setting names a model of the
+/// server's own. Such a dictation has work for a post-processing, and a
+/// context to build, also where its profile has no provider set up.
+pub fn needs_no_provider(settings: &AppSettings) -> bool {
+    matches!(
+        settings.server_post_processing,
+        ServerPostProcessing::Model { .. }
+    )
 }
 
 /// What a server offers for post-processing while a session with it is
@@ -391,6 +452,137 @@ mod tests {
 
     fn own(id: &str) -> ServerPostProcessing {
         ServerPostProcessing::Model { id: id.to_string() }
+    }
+
+    /// A dictation's settings: its profile asks the provider `id` for
+    /// `model` with `api_key`, and the application's setting is `setting`.
+    fn dictation(
+        setting: ServerPostProcessing,
+        id: &str,
+        model: &str,
+        api_key: &str,
+    ) -> AppSettings {
+        let mut settings = get_default_settings();
+        if settings.post_process_provider(id).is_none() {
+            settings.post_process_providers.push(provider(id));
+        }
+        settings.post_process_provider_id = id.to_string();
+        settings
+            .post_process_models
+            .insert(id.to_string(), model.to_string());
+        settings
+            .post_process_api_keys
+            .insert(id.to_string(), api_key.to_string());
+        settings.server_post_processing = setting;
+        settings
+    }
+
+    #[test]
+    fn a_dictation_s_settings_say_where_it_is_post_processed() {
+        let offer = offer();
+        // As it comes: here, whatever the server offers.
+        let off = dictation(ServerPostProcessing::Off, "anthropic", "claude", "sk-key");
+        assert_eq!(place_for(&off, Some(&offer)), Place::Here);
+        assert_eq!(place_for(&off, None), Place::Here);
+
+        // The server's own model, by the setting alone.
+        let gemma = dictation(own("gemma-4-12b"), "anthropic", "claude", "sk-key");
+        assert_eq!(
+            place_for(&gemma, Some(&offer)),
+            Place::Server(JobModel::Own {
+                id: "gemma-4-12b".to_string()
+            })
+        );
+        assert_eq!(
+            place_for(&gemma, None),
+            Place::NoServer(NotOnServer::NoSession)
+        );
+        let other = dictation(own("qwen-3.5-9b"), "anthropic", "claude", "sk-key");
+        assert_eq!(
+            place_for(&other, Some(&offer)),
+            Place::NoServer(NotOnServer::NotOffered)
+        );
+
+        // The profile's provider, handed on with its model and its key.
+        let forward = dictation(
+            ServerPostProcessing::Forward,
+            "anthropic",
+            "claude",
+            "sk-key",
+        );
+        assert_eq!(
+            place_for(&forward, Some(&offer)),
+            Place::Server(JobModel::Forwarded {
+                provider: "anthropic".to_string(),
+                model: "claude".to_string(),
+                api_key: Secret::new("sk-key"),
+            })
+        );
+        assert_eq!(
+            place_for(&forward, None),
+            Place::NoServer(NotOnServer::NoSession)
+        );
+        // A provider the server hands nothing on to.
+        let groq = dictation(ServerPostProcessing::Forward, "groq", "llama", "gsk-key");
+        assert_eq!(
+            place_for(&groq, Some(&offer)),
+            Place::NoServer(NotOnServer::NotForwarded)
+        );
+        // A provider only this computer can ask stays here.
+        let custom = dictation(ServerPostProcessing::Forward, "custom", "a-model", "");
+        assert_eq!(place_for(&custom, Some(&offer)), Place::Here);
+    }
+
+    #[test]
+    fn the_servers_own_model_takes_a_profile_that_has_no_provider_set_up() {
+        let offer = offer();
+        // A new installation: a provider without a model and without a key.
+        let mut fresh = get_default_settings();
+        fresh.server_post_processing = own("gemma-4-12b");
+        assert_eq!(
+            place_for(&fresh, Some(&offer)),
+            Place::Server(JobModel::Own {
+                id: "gemma-4-12b".to_string()
+            })
+        );
+        // No provider chosen at all.
+        fresh.post_process_provider_id = "no-such-provider".to_string();
+        assert_eq!(
+            place_for(&fresh, Some(&offer)),
+            Place::Server(JobModel::Own {
+                id: "gemma-4-12b".to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn only_a_model_of_the_servers_own_needs_no_provider() {
+        let mut settings = get_default_settings();
+        assert!(!needs_no_provider(&settings));
+        settings.server_post_processing = ServerPostProcessing::Forward;
+        assert!(!needs_no_provider(&settings));
+        settings.server_post_processing = own("gemma-4-12b");
+        assert!(needs_no_provider(&settings));
+    }
+
+    #[test]
+    fn handing_on_a_profile_that_lacks_its_provider_model_or_key_stays_here() {
+        let offer = offer();
+        // This computer's way says what is missing; nothing is handed on.
+        let no_key = dictation(ServerPostProcessing::Forward, "anthropic", "claude", "  ");
+        assert_eq!(place_for(&no_key, Some(&offer)), Place::Here);
+        let no_model = dictation(ServerPostProcessing::Forward, "anthropic", " ", "sk-key");
+        assert_eq!(place_for(&no_model, Some(&offer)), Place::Here);
+        let mut no_provider = dictation(
+            ServerPostProcessing::Forward,
+            "anthropic",
+            "claude",
+            "sk-key",
+        );
+        no_provider.post_process_provider_id = "no-such-provider".to_string();
+        assert_eq!(place_for(&no_provider, Some(&offer)), Place::Here);
+        // Nor without a session: the profile's own way fails as it would.
+        assert_eq!(place_for(&no_key, None), Place::Here);
     }
 
     #[test]

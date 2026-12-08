@@ -1769,6 +1769,7 @@ mod without_the_app_tests {
                 post_process_details: Default::default(),
                 post_process_failure: self.answer.is_none().then(PostProcessFailure::unknown),
                 post_process_effort_refused_by: None,
+                post_process_server_fallback: false,
                 context_entry_ids: Vec::new(),
                 selection_sent: None,
             }

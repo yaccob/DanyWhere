@@ -565,7 +565,10 @@ pub(crate) async fn post_process_dictation(
     post_process: bool,
     context: &ContextQuery,
 ) -> ProcessedTranscription {
-    crate::actions::process_transcription_with_settings(
+    crate::actions::process_transcription_through(
+        // The app's session with a DanyWhere server is handed in once its
+        // client post-processes (`server_client`).
+        None,
         settings,
         transcription,
         spoken_instruction,
