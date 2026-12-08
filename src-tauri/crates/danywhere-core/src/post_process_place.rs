@@ -254,6 +254,10 @@ pub struct ServerOffer {
 pub enum ServerJobError {
     /// The server didn't take the job, or couldn't run it.
     Refused(ErrorCode),
+    /// The app didn't send the job, because the server would refuse it with
+    /// this code (too large for what the server takes): nothing left this
+    /// computer. History keeps the difference.
+    NotSent(ErrorCode),
     /// No session with the server took the job, or the session ended before
     /// the answer. `sent`: a session was handed the job, so it may have
     /// left this computer, and run and cost at the server; `false` only
@@ -272,7 +276,10 @@ impl ServerJobError {
     /// failed has failed, and one that ran out of time has used up the
     /// dictation's time, wherever it ran.
     pub fn is_the_servers(&self) -> bool {
-        matches!(self, Self::Refused(_) | Self::Lost { .. })
+        matches!(
+            self,
+            Self::Refused(_) | Self::NotSent(_) | Self::Lost { .. }
+        )
     }
 }
 
@@ -439,6 +446,8 @@ mod tests {
         // Whether or not the job went out.
         assert!(ServerJobError::Lost { sent: true }.is_the_servers());
         assert!(ServerJobError::Lost { sent: false }.is_the_servers());
+        // The server's limit kept the job here: its doing as well.
+        assert!(ServerJobError::NotSent(ErrorCode::RequestTooLarge).is_the_servers());
         for code in [
             ErrorCode::UnknownModel,
             ErrorCode::NotForwarded,

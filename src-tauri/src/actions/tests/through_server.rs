@@ -582,6 +582,9 @@ fn not_run_cases() -> Vec<NotRunCase> {
     // to go: the client says that nothing went out.
     let loses_unsent = connected();
     loses_unsent.answers(Err(ServerJobError::Lost { sent: false }));
+    // Larger than the server takes: the client doesn't send it.
+    let too_large = connected();
+    too_large.answers(Err(ServerJobError::NotSent(ErrorCode::RequestTooLarge)));
     vec![
         NotRunCase {
             name: "no session",
@@ -612,6 +615,12 @@ fn not_run_cases() -> Vec<NotRunCase> {
             server: loses_unsent,
             handed: 1,
             says: step(Some(SERVER), ServerPart::Unreachable, false),
+        },
+        NotRunCase {
+            name: "the job is larger than the server takes",
+            server: too_large,
+            handed: 1,
+            says: step(Some(SERVER), ServerPart::Failed, false),
         },
     ]
 }

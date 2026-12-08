@@ -228,7 +228,9 @@ impl ServerClient {
                 "Post-processing {id} ({named}) is not sent: {bytes} bytes, and the DanyWhere server takes {}",
                 offer.post_process.request_bytes
             );
-            return Err(ServerJobError::Refused(ErrorCode::RequestTooLarge));
+            // Not the server's refusal of a job it got: this one never
+            // left the computer, and History says so.
+            return Err(ServerJobError::NotSent(ErrorCode::RequestTooLarge));
         }
         debug!("Post-processing {id} goes to the DanyWhere server: {named}, {bytes} bytes");
         let commands = &self.0.commands;
@@ -1212,9 +1214,11 @@ mod tests {
         // 1500 characters, 3000 bytes: the server counts bytes.
         let large = only(&"ä".repeat(1500));
         let begun = Instant::now();
+        // Not sent, which is not the server's refusal of a job it got:
+        // History keeps the difference.
         assert_eq!(
             client.run(own(), large, LIMIT).await,
-            Err(ServerJobError::Refused(ErrorCode::RequestTooLarge))
+            Err(ServerJobError::NotSent(ErrorCode::RequestTooLarge))
         );
         assert!(begun.elapsed() < Duration::from_millis(100));
         tokio::time::sleep(Duration::from_secs(1)).await;

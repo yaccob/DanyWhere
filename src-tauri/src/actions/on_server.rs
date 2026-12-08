@@ -264,6 +264,19 @@ pub(super) async fn attempt(
                 sent: true,
             })
         }
+        // The server's doing as well, by its limit: the client kept the
+        // job here, so the dictation and its context didn't leave this
+        // computer.
+        Err(ServerJobError::NotSent(code)) => {
+            log::warn!(
+                "The post-processing didn't go to the DanyWhere server, which wouldn't take it ({code:?})"
+            );
+            Attempt::NotRun(StepServer {
+                name,
+                part: ServerPart::Failed,
+                sent: false,
+            })
+        }
         // `sent`: whether a session took the job before it was lost. Only
         // then did the dictation and its context leave this computer.
         Err(ServerJobError::Lost { sent }) => Attempt::NotRun(StepServer {
