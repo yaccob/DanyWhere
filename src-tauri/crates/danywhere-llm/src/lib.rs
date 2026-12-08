@@ -9,6 +9,8 @@
 //!   against a [`flow::Model`], which is whoever holds the model.
 //! - [`client`]: the providers' HTTP client, for a provider whose address,
 //!   format, key and model are resolved
+//! - [`helper`]: the helper process `danywhere-llm-host`, which holds a
+//!   model on this computer: how it is started and when it is ready
 //! - [`http_route`]: which way a request takes, past a proxy or through it
 //!
 //! This crate may depend on the core only: never on Tauri, on the platform
@@ -17,4 +19,8 @@
 
 pub mod client;
 pub mod flow;
+pub mod helper;
 pub mod http_route;
+/// A local HTTP server for tests (`http_stub.rs`).
+#[cfg(any(test, feature = "test-support"))]
+pub mod http_stub;

@@ -9,8 +9,12 @@
 
 use std::path::{Path, PathBuf};
 
-/// The Sharplight helper's file name (`.exe` on Windows).
-pub const SHARPLIGHT_HOST: &str = "danywhere-llm-host";
+// The Sharplight helper's file name (`.exe` on Windows) and the path that
+// answers 200 once the model is loaded: with the helper's start in
+// `danywhere-llm`, which the program `danywhere-server` uses too. Both names
+// stay here as they were; the path has no caller in the app any more.
+#[allow(unused_imports)]
+pub use danywhere_llm::helper::{HEALTH_PATH, SHARPLIGHT_HOST};
 
 /// A full path to the Sharplight helper, for trying one in Dev.
 pub const SHARPLIGHT_HOST_ENV: &str = "DANYWHERE_LLM_HOST";
@@ -20,13 +24,6 @@ pub const SHARPLIGHT_HOST_ENV: &str = "DANYWHERE_LLM_HOST";
 /// comes in the installer or with the model is still open (question 2 of
 /// the sidecar note); this has to match what a download puts there.
 pub const SHARPLIGHT_HOST_VERSION: &str = "0.1.0";
-
-/// The path that answers 200 once the model is loaded: the helper loads the
-/// model before it listens, so its `/health/live` answering means ready.
-/// (Since Sharplight 0.5 `/health/ready` answers 200 only while the model is
-/// resident, so after the helper's idle unload it says 503 although the next
-/// request loads the model again.)
-pub const HEALTH_PATH: &str = "/health/live";
 
 /// Whether DanyWhere runs a local model on `os` and `arch` (as in
 /// `std::env::consts`): Macs with Apple silicon, Windows and Linux.

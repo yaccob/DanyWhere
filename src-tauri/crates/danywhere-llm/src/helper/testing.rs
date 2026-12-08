@@ -1,0 +1,121 @@
+//! A stand-in for the helper `danywhere-llm-host`: a launcher that starts no
+//! process but a local HTTP server on the launch's port (`http_stub`), which
+//! answers the health path and whatever a test scripted. For this crate's
+//! tests and, with the feature `test-support`, for those of other crates.
+
+use std::io;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use super::{LaunchSpec, Launcher, Process};
+use crate::http_stub::{Exchange, HttpStub};
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// How the stand-in behaves after a launch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Behaviour {
+    /// The health path answers 503 this many times, then 200.
+    LoadsAfter(usize),
+    /// The process ends before it answers.
+    Exits,
+    /// It runs but never answers.
+    Hangs,
+}
+
+/// A launched stand-in.
+struct FakeProcess {
+    alive: Arc<AtomicBool>,
+    stub: Option<HttpStub>,
+}
+
+impl Process for FakeProcess {
+    fn is_running(&mut self) -> bool {
+        self.alive.load(Ordering::SeqCst)
+    }
+
+    fn stop(&mut self) {
+        self.alive.store(false, Ordering::SeqCst);
+        // Its port is free once the stub is gone.
+        self.stub.take();
+    }
+}
+
+/// Launches stand-ins and keeps what it was asked to launch.
+pub struct FakeLauncher {
+    behaviour: Mutex<Behaviour>,
+    exchange: Exchange,
+    launches: AtomicUsize,
+    specs: Mutex<Vec<LaunchSpec>>,
+    alive: Mutex<Vec<Arc<AtomicBool>>>,
+}
+
+impl FakeLauncher {
+    pub fn new(behaviour: Behaviour) -> Self {
+        Self {
+            behaviour: Mutex::new(behaviour),
+            exchange: Exchange::default(),
+            launches: AtomicUsize::new(0),
+            specs: Mutex::new(Vec::new()),
+            alive: Mutex::new(Vec::new()),
+        }
+    }
+
+    /// What the stand-ins answer and were asked, whichever launch it was.
+    pub fn exchange(&self) -> &Exchange {
+        &self.exchange
+    }
+
+    /// How the next launches behave.
+    pub fn behave(&self, behaviour: Behaviour) {
+        *lock(&self.behaviour) = behaviour;
+    }
+
+    pub fn launches(&self) -> usize {
+        self.launches.load(Ordering::SeqCst)
+    }
+
+    /// What each launch was given, in their order.
+    pub fn specs(&self) -> Vec<LaunchSpec> {
+        lock(&self.specs).clone()
+    }
+
+    /// Whether each launch's process runs, in their order.
+    pub fn alive(&self) -> Vec<Arc<AtomicBool>> {
+        lock(&self.alive).clone()
+    }
+
+    /// The health paths the stand-ins were asked for, in their order.
+    pub fn health_paths(&self) -> Vec<String> {
+        self.exchange.health_paths()
+    }
+
+    /// Ends the process of launch `at` as a crash would: nobody stopped it.
+    pub fn crash(&self, at: usize) {
+        lock(&self.alive)[at].store(false, Ordering::SeqCst);
+    }
+}
+
+impl Launcher for FakeLauncher {
+    fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
+        self.launches.fetch_add(1, Ordering::SeqCst);
+        lock(&self.specs).push(spec.clone());
+        let alive = Arc::new(AtomicBool::new(true));
+        lock(&self.alive).push(Arc::clone(&alive));
+        let behaviour = *lock(&self.behaviour);
+        let stub = match behaviour {
+            Behaviour::LoadsAfter(unavailable) => {
+                self.exchange.refuse_health(unavailable);
+                Some(HttpStub::on(spec.port, self.exchange.clone())?)
+            }
+            Behaviour::Exits => {
+                alive.store(false, Ordering::SeqCst);
+                None
+            }
+            Behaviour::Hangs => None,
+        };
+        Ok(Box::new(FakeProcess { alive, stub }))
+    }
+}
