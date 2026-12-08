@@ -214,7 +214,10 @@ pub(crate) fn run_blocking<M: flow::Model>(
     } else {
         job
     };
-    match runtime.block_on(unless_cancelled(cancelled, flow::run_job(job, model))) {
+    // Whatever the provider answers stays out of the log: the client's own
+    // lines would repeat an answer that refuses a request.
+    let running = client::without_providers_words_in_the_log(flow::run_job(job, model));
+    match runtime.block_on(unless_cancelled(cancelled, running)) {
         Some(outcome) => result_of(outcome),
         None => Err(CANCELLED),
     }
@@ -291,8 +294,8 @@ mod tests {
 
     #[test]
     fn a_provider_s_words_stay_with_the_provider() {
-        let echoed = FailureReason::other("the prompt was: Zitronenfalter");
-        assert!(format!("{echoed:?}").contains("Zitronenfalter"));
+        let echoed = FailureReason::other("the prompt was: Schwalbenschwanz");
+        assert!(format!("{echoed:?}").contains("Schwalbenschwanz"));
         let kept = without_words(echoed);
         assert_eq!(kept, FailureReason::Other(String::new()));
         // It is still "an error with a text of its own" on the wire.

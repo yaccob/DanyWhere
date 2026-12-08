@@ -47,6 +47,9 @@ pub mod forward;
 pub mod host;
 pub mod job_run;
 pub mod llm_host;
+/// The log of this crate's tests, kept (`log_capture.rs`).
+#[cfg(test)]
+mod log_capture;
 pub mod pool;
 pub mod post_process;
 pub mod post_process_queue;

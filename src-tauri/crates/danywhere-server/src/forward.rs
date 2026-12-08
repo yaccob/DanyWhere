@@ -190,7 +190,7 @@ mod tests {
     const CLEAN: &str = "Correct the punctuation.";
     const SPOKEN: &str = "heute ist ein schöner tag";
     const WRITTEN: &str = "Heute ist ein schöner Tag.";
-    const KEY: &str = "sk-test-Vogelbeere";
+    const KEY: &str = "sk-test-Eberesche";
     /// How long a test waits before it calls something stuck.
     const WAIT: Duration = Duration::from_secs(10);
 
@@ -538,7 +538,7 @@ mod tests {
         };
         // A key the provider refuses, asked with the schema and then as one
         // message; without a key it is a key that is missing.
-        let refused = r#"{"error":{"message":"Incorrect API key provided: sk-test-Vogelbeere"}}"#;
+        let refused = r#"{"error":{"message":"Incorrect API key provided: sk-test-Eberesche"}}"#;
         for _ in 0..4 {
             stub.exchange().reply(Reply::status(401, refused));
         }
@@ -556,8 +556,10 @@ mod tests {
         assert_eq!(run(KEY), Err((JobFailure::Status, Some(502))));
         // An answer nobody can read is an error with a text of its own,
         // and the text stays here.
-        stub.exchange().reply(Reply::status(200, "Zitronenfalter"));
-        stub.exchange().reply(Reply::status(200, "Zitronenfalter"));
+        stub.exchange()
+            .reply(Reply::status(200, "Schwalbenschwanz"));
+        stub.exchange()
+            .reply(Reply::status(200, "Schwalbenschwanz"));
         assert_eq!(run(KEY), Err((JobFailure::Other, None)));
     }
 
@@ -618,5 +620,71 @@ mod tests {
             assert!(began.elapsed() < WAIT, "a request was not let go");
             thread::sleep(Duration::from_millis(2));
         }
+    }
+
+    // The server keeps nothing: what a job carries, the key it comes with
+    // and what a provider says of it reach no line of the server's log.
+    #[test]
+    fn no_line_of_the_log_holds_what_a_job_handed_on_carried() {
+        use crate::log_capture::{
+            capture_the_log, echo_of_a_marked_job, lines_of_the_program, marked_job,
+            no_line_of_the_program_holds, IN_A_JOB, MARKED_KEY,
+        };
+        capture_the_log();
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        // OpenRouter: the one provider whose request says something about
+        // reasoning either way.
+        let forwarder =
+            ProviderForwarder::to(vec![at(&stub, "openrouter")], runtime.handle().clone());
+        let job = marked_job();
+        let echo = echo_of_a_marked_job();
+        let run = || {
+            forwarder.run(
+                "openrouter",
+                "a-model-of-theirs",
+                &Secret::new(MARKED_KEY),
+                &job,
+                &not_cancelled(),
+            )
+        };
+        // The provider refuses the request with its effort, in words that
+        // repeat all of it, and answers the plain one: once it answers well.
+        stub.exchange().reply(Reply::status(400, echo.clone()));
+        stub.exchange()
+            .reply(Reply::transcription("Die Ringelblume blüht."));
+        let done = run().expect("the plain request is answered");
+        assert!(done.effort_refused);
+        // Then it fails for good, repeating everything again, to the
+        // request with the schema and to the one message.
+        stub.exchange().reply(Reply::status(500, echo.clone()));
+        stub.exchange().reply(Reply::status(500, echo.clone()));
+        assert_eq!(run(), Err((JobFailure::Status, Some(500))));
+        // And it says the same where an answer should be.
+        stub.exchange().reply(Reply::status(200, echo.clone()));
+        stub.exchange().reply(Reply::status(200, echo));
+        assert_eq!(run(), Err((JobFailure::Other, None)));
+
+        // The provider did get all of it, with the key …
+        let asked = stub.exchange().asked();
+        assert_eq!(asked.len(), 6, "{asked:?}");
+        for word in IN_A_JOB {
+            assert!(asked[0].body.contains(word), "{word} was not sent");
+        }
+        assert_eq!(
+            asked[0].header("authorization"),
+            Some(format!("Bearer {MARKED_KEY}").as_str())
+        );
+        // … and the log did say what happened …
+        let lines = lines_of_the_program();
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("rejected the request's reasoning fields")),
+            "{lines:?}"
+        );
+        // … but no line of it holds any of it.
+        no_line_of_the_program_holds(&IN_A_JOB);
+        no_line_of_the_program_holds(&[MARKED_KEY, "Wiesenschaumkraut"]);
     }
 }

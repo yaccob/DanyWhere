@@ -29,8 +29,10 @@ serde_json = { workspace = true }
 # with one set of connections.
 reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
 # The wait before the one retry after a short rate limit, and between two
-# looks at a helper that loads its model ("time").
-tokio = { workspace = true, features = ["time"] }
+# looks at a helper that loads its model ("time"); the requests whose
+# provider's words stay out of the log, marked for as long as they run
+# (`task_local!`, "rt").
+tokio = { workspace = true, features = ["time", "rt"] }
 # The helper process (`helper`): a new key for each start, and the signal
 # that ends a helper left over from before.
 getrandom = { workspace = true }

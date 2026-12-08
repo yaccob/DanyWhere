@@ -216,14 +216,16 @@ impl OwnModel for LlmHost {
         // helper writes it into what it reads: without it the start read
         // now would not be the start of that request.
         let schema = prompt_frame::transcription_output_schema();
-        let sending = client::send_warmup_with_schema(
+        // As a job's requests: whatever the helper answers stays out of
+        // the log.
+        let sending = client::without_providers_words_in_the_log(client::send_warmup_with_schema(
             &provider,
             &endpoint.api_key,
             &self.id,
             Some(&system),
             Some(&schema),
             WARM_UP_LIMIT,
-        );
+        ));
         match self.runtime.block_on(unless_cancelled(cancelled, sending)) {
             None => Err(CANCELLED),
             Some(Ok(())) => Ok(()),
@@ -781,7 +783,7 @@ mod tests {
         let rig = rig(Behaviour::LoadsAfter(0));
         rig.launcher
             .exchange()
-            .reply(Reply::status(500, "the prompt was: Zitronenfalter"));
+            .reply(Reply::status(500, "the prompt was: Schwalbenschwanz"));
         let failed = rig
             .host
             .warm(&job(), &not_cancelled())
@@ -815,7 +817,7 @@ mod tests {
         );
         // Whatever a library writes may hold anything.
         for line in [
-            "warn: Microsoft.AspNetCore.Server.Kestrel[0] request body: Zitronenfalter",
+            "warn: Microsoft.AspNetCore.Server.Kestrel[0] request body: Schwalbenschwanz",
             "load: 512 rows per pass",
             "  danywhere-llm-host: not at the line's start",
             "",
@@ -1035,5 +1037,75 @@ mod tests {
         let failed = hosts(&config(&nowhere, dir.path())).expect_err("the helper is missing");
         assert!(failed.contains("danywhere-llm-host"), "{failed}");
         assert!(failed.contains("helper"), "{failed}");
+    }
+
+    // The server keeps nothing: what a job carries and what the helper says
+    // of it reach no line of the server's log, and neither does the key of
+    // the helper's start.
+    #[test]
+    fn no_line_of_the_log_holds_what_a_job_carried_or_what_the_helper_said_of_it() {
+        use crate::log_capture::{
+            capture_the_log, echo_of_a_marked_job, lines_of_the_program, marked_job,
+            no_line_of_the_program_holds, IN_A_JOB,
+        };
+        capture_the_log();
+        let rig = rig(Behaviour::LoadsAfter(0));
+        let job = marked_job();
+        let echo = echo_of_a_marked_job();
+        let exchange = rig.launcher.exchange();
+        // The helper refuses the request with its effort, in words that
+        // repeat all of it, and answers the plain one: once it answers well.
+        exchange.reply(Reply::status(400, echo.clone()));
+        exchange.reply(Reply::transcription("Die Ringelblume blüht."));
+        let done = rig
+            .host
+            .run(&job, &not_cancelled())
+            .expect("the plain request is answered");
+        assert!(done.effort_refused);
+        // Then it fails for good, repeating everything again, to the
+        // request with the schema and to the one message.
+        exchange.reply(Reply::status(500, echo.clone()));
+        exchange.reply(Reply::status(500, echo.clone()));
+        assert_eq!(
+            rig.host.run(&job, &not_cancelled()),
+            Err((JobFailure::Status, Some(500)))
+        );
+        // And a warm-up it refuses in the same words.
+        exchange.reply(Reply::status(500, echo));
+        assert_eq!(
+            rig.host.warm(&job, &not_cancelled()),
+            Err((JobFailure::Other, None))
+        );
+
+        // The helper did get all of it …
+        let asked = exchange.asked();
+        assert_eq!(asked.len(), 5, "{asked:?}");
+        for word in IN_A_JOB {
+            assert!(asked[0].body.contains(word), "{word} was not sent");
+        }
+        // … and the log did say what happened …
+        let lines = lines_of_the_program();
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("rejected the request's reasoning fields")),
+            "{lines:?}"
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("its helper holds it")),
+            "{lines:?}"
+        );
+        // … but no line of it holds any of it, nor the key of the start.
+        no_line_of_the_program_holds(&IN_A_JOB);
+        let keys: Vec<String> = rig
+            .launcher
+            .specs()
+            .into_iter()
+            .map(|spec| spec.api_key)
+            .collect();
+        assert_eq!(keys.len(), 1);
+        no_line_of_the_program_holds(&[keys[0].as_str()]);
     }
 }

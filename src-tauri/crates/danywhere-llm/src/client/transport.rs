@@ -219,12 +219,69 @@ pub fn report_reqwest_error(context: &str, error: &reqwest::Error) -> String {
     details
 }
 
+/// What a log line holds in the place of a provider's words, where they are
+/// kept out of the log ([`without_providers_words_in_the_log`]).
+pub const WORDS_KEPT_OUT: &str = "[what it answered is kept out of this log]";
+
+tokio::task_local! {
+    /// Set for as long as requests run whose provider's words stay out of
+    /// the log ([`without_providers_words_in_the_log`]).
+    static WORDS_STAY_OUT: ();
+}
+
+/// Runs `requests` with every provider's own words kept out of the log.
+///
+/// An answer that refuses a request may repeat the request: its prompt, its
+/// text. The app logs such an answer on purpose, shortened and without what
+/// names an account, for whoever looks for the reason on their own
+/// computer. The program `danywhere-server` keeps nothing of what a
+/// dictation said, in no file and in no log, so it sends its requests
+/// through here; the same lines then say what happened without the
+/// provider's words.
+///
+/// The mark is the future's, not the thread's or the process's: requests of
+/// others that run meanwhile are not touched by it, and it is gone when
+/// these have ended, however they end.
+pub async fn without_providers_words_in_the_log<F: std::future::Future>(requests: F) -> F::Output {
+    WORDS_STAY_OUT.scope((), requests).await
+}
+
+/// `words`, a provider's answer to a request it refused, as a log line may
+/// hold them: as they are, or [`WORDS_KEPT_OUT`] in their place inside
+/// [`without_providers_words_in_the_log`].
+pub(super) fn providers_words_for_the_log(words: &str) -> &str {
+    if WORDS_STAY_OUT.try_with(|_| ()).is_ok() {
+        WORDS_KEPT_OUT
+    } else {
+        words
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::body::ChatCompletionResponse;
     use super::super::testing::{anthropic_format_provider, provider, serve_one_response};
     use super::*;
     use std::fmt;
+
+    #[tokio::test]
+    async fn a_provider_s_words_stay_out_of_the_log_only_where_that_is_asked() {
+        let words = "the prompt was: Zitronenfalter";
+        // The app's requests: its log lines hold them, as before.
+        assert_eq!(providers_words_for_the_log(words), words);
+        let inside = without_providers_words_in_the_log(async {
+            // Also behind an await, as the client's own lines are.
+            tokio::task::yield_now().await;
+            providers_words_for_the_log(words).to_string()
+        })
+        .await;
+        assert_eq!(inside, WORDS_KEPT_OUT);
+        assert!(!inside.contains("Zitronenfalter"));
+        // What the requests gave comes back as it is, and after them the
+        // words are the app's to log again.
+        assert_eq!(without_providers_words_in_the_log(async { 7 }).await, 7);
+        assert_eq!(providers_words_for_the_log(words), words);
+    }
 
     #[derive(Debug)]
     struct TestError {
