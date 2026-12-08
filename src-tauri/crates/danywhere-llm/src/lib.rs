@@ -12,6 +12,8 @@
 //! - [`helper`]: the helper process `danywhere-llm-host`, which holds a
 //!   model on this computer: how it is started and when it is ready
 //! - [`http_route`]: which way a request takes, past a proxy or through it
+//! - [`openrouter`]: what OpenRouter says about a key, and what that makes
+//!   of a 429 on the way to its free models
 //!
 //! This crate may depend on the core only: never on Tauri, on the platform
 //! adapter or on another adapter crate. The app and `danywhere-server`
@@ -24,3 +26,4 @@ pub mod http_route;
 /// A local HTTP server for tests (`http_stub.rs`).
 #[cfg(any(test, feature = "test-support"))]
 pub mod http_stub;
+pub mod openrouter;

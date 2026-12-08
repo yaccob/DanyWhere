@@ -7,12 +7,22 @@
 //!
 //! Every request takes the `base` (`DEFAULT_BASE` in the app) so that tests
 //! can point it at a fake server.
+//!
+//! What a DanyWhere server needs as well when it hands a job on to
+//! OpenRouter lives where both reach it: the key info ([`key_info`]) and how
+//! a failed request reads (`danywhere_llm::openrouter`), and the fields a
+//! request gets by what the sign-in was for
+//! (`danywhere_core::openrouter_way`).
 
 use super::loopback::{CallbackHost, CallbackSpec, Pkce};
-use serde_json::{json, Map, Value};
+use danywhere_llm::openrouter::{json_answer, transport_error};
+use serde_json::{json, Value};
+
+pub use danywhere_core::openrouter_way::MAX_FALLBACK_MODELS;
+pub use danywhere_llm::openrouter::{key_info, KeyInfo};
 
 /// OpenRouter itself.
-pub const DEFAULT_BASE: &str = "https://openrouter.ai";
+pub const DEFAULT_BASE: &str = danywhere_llm::openrouter::SITE;
 /// The page the browser opens.
 pub const AUTHORIZE_URL: &str = "https://openrouter.ai/auth";
 /// The credit limit DanyWhere asks for on a new key, in US dollars.
@@ -22,9 +32,6 @@ pub const DEFAULT_KEY_LABEL: &str = "DanyWhere";
 /// The model with credit: Claude Haiku 5.5, sent with
 /// `provider.data_collection = "deny"`.
 pub const PAID_MODEL: &str = "anthropic/claude-haiku-5.5";
-/// OpenRouter refuses a longer `models` list: "'models' array must have 3
-/// items or fewer." (HTTP 400, tried 2026-11-26).
-pub const MAX_FALLBACK_MODELS: usize = 3;
 /// Free models to try first, in this order, where the model list still has
 /// them. Ordered by how often each followed a spoken instruction, measured
 /// 2026-11-28 with DanyWhere's own requests (translate, shorten, make a
@@ -54,11 +61,6 @@ pub const RETIRED_FREE_MODELS: &[&str] = &["baidu/ernie-5.5-flash-preview:free"]
 /// The smallest context a free model needs to take a long dictation with
 /// its prompt.
 pub const MIN_FREE_CONTEXT: u64 = 32_000;
-
-/// The start of `llm_client`'s error text for an error answer
-/// (`llm_client::STATUS_ERROR_PREFIX`), so that `classify_llm_error` reads
-/// these errors too.
-pub const STATUS_ERROR_PREFIX: &str = "API request failed with status ";
 
 /// OpenRouter's sign-in: a key with a credit limit and a label.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -132,119 +134,6 @@ pub async fn exchange_code(
         Some(key) if !key.is_empty() => Ok(key.to_string()),
         _ => Err("OpenRouter answered the code exchange with no key".to_string()),
     }
-}
-
-/// The JSON of a successful answer, or the error in `llm_client`'s format.
-async fn json_answer(response: reqwest::Response) -> Result<Value, String> {
-    let status = response.status();
-    if !status.is_success() {
-        let body = response
-            .text()
-            .await
-            .unwrap_or_else(|_| "Failed to read error response".to_string());
-        return Err(format!("{STATUS_ERROR_PREFIX}{status}: {body}"));
-    }
-    response
-        .json::<Value>()
-        .await
-        .map_err(|error| transport_error("Failed to read OpenRouter's answer", &error))
-}
-
-/// A failed request in the format of `llm_client::report_reqwest_error`
-/// ("… (kind: connect, url: …)"), which `classify_llm_error` reads; the URL
-/// without its query, and never a body.
-fn transport_error(context: &str, error: &reqwest::Error) -> String {
-    let mut kinds = Vec::new();
-    if error.is_builder() {
-        kinds.push("builder");
-    }
-    if error.is_connect() {
-        kinds.push("connect");
-    }
-    if error.is_request() {
-        kinds.push("request");
-    }
-    if error.is_redirect() {
-        kinds.push("redirect");
-    }
-    if error.is_timeout() {
-        kinds.push("timeout");
-    }
-    if error.is_body() {
-        kinds.push("body");
-    }
-    if error.is_decode() {
-        kinds.push("decode");
-    }
-    if kinds.is_empty() {
-        kinds.push("unknown");
-    }
-    let url = error
-        .url()
-        .map(|url| {
-            let mut url = url.clone();
-            url.set_query(None);
-            url.set_fragment(None);
-            format!(", url: {url}")
-        })
-        .unwrap_or_default();
-    let message = format!("{context} (kind: {}{url})", kinds.join(", "));
-    log::error!("{message}");
-    message
-}
-
-/// What `GET /api/v1/key` says about a key.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
-pub struct KeyInfo {
-    /// `is_free_tier`: the account never bought credits.
-    pub free_tier: bool,
-    /// `limit`: the key's credit limit in US dollars, `None` without one.
-    pub limit_usd: Option<f64>,
-    /// `usage`: what the key has used, in US dollars.
-    pub usage_usd: f64,
-    /// `label`. OpenRouter fills it with a shortened form of the key
-    /// ("sk-or-v1-abc...xyz"), not with the `key_label` of the sign-in.
-    pub label: Option<String>,
-    /// `limit_remaining`: what is left of the limit, `None` without one.
-    #[serde(default)]
-    pub limit_remaining_usd: Option<f64>,
-    /// `free_model_daily_requests.remaining`: free requests left today (UTC).
-    #[serde(default)]
-    pub free_requests_remaining: Option<u32>,
-}
-
-/// Reads what OpenRouter says about `key` (`GET {base}/api/v1/key`).
-pub async fn key_info(client: &reqwest::Client, base: &str, key: &str) -> Result<KeyInfo, String> {
-    let response = client
-        .get(format!("{}/api/v1/key", base.trim_end_matches('/')))
-        .bearer_auth(key)
-        .send()
-        .await
-        .map_err(|error| transport_error("Failed to read the OpenRouter key", &error))?;
-    let answer = json_answer(response).await?;
-    let data = answer
-        .get("data")
-        .filter(|data| data.is_object())
-        .ok_or_else(|| "OpenRouter's key info had no data".to_string())?;
-    let free_tier = data
-        .get("is_free_tier")
-        .and_then(Value::as_bool)
-        .ok_or_else(|| "OpenRouter's key info had no is_free_tier".to_string())?;
-    Ok(KeyInfo {
-        free_tier,
-        limit_usd: data.get("limit").and_then(Value::as_f64),
-        usage_usd: data.get("usage").and_then(Value::as_f64).unwrap_or(0.0),
-        label: data
-            .get("label")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        limit_remaining_usd: data.get("limit_remaining").and_then(Value::as_f64),
-        free_requests_remaining: data
-            .get("free_model_daily_requests")
-            .and_then(|requests| requests.get("remaining"))
-            .and_then(Value::as_u64)
-            .and_then(|remaining| u32::try_from(remaining).ok()),
-    })
 }
 
 /// OpenRouter's model list as it comes (`GET {base}/api/v1/models`, no key
@@ -387,29 +276,6 @@ fn has_expiry(model: &Value) -> bool {
         .is_some_and(|date| !date.is_empty())
 }
 
-/// Extra fields for a chat completion request: `models` (the fallback list,
-/// at most [`MAX_FALLBACK_MODELS`]) when free, `provider.data_collection =
-/// "deny"` when paid. The request's `model` should be the list's first: a
-/// request with `model` and three `models` is accepted (tried 2026-11-26),
-/// and whether OpenRouter tries `model` first or only `models`, the list's
-/// first then comes first.
-pub fn request_extras(free_models: &[String], free_tier: bool) -> Map<String, Value> {
-    let mut extras = Map::new();
-    if free_tier {
-        if !free_models.is_empty() {
-            let models: Vec<Value> = free_models
-                .iter()
-                .take(MAX_FALLBACK_MODELS)
-                .map(|model| Value::String(model.clone()))
-                .collect();
-            extras.insert("models".to_string(), Value::Array(models));
-        }
-    } else {
-        extras.insert("provider".to_string(), json!({ "data_collection": "deny" }));
-    }
-    extras
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::{SignInCode, SignInFlow};
@@ -519,11 +385,6 @@ mod tests {
             "supported_parameters": params,
             "expiration_date": null
         })
-    }
-
-    #[test]
-    fn the_prefix_is_the_one_of_llm_client() {
-        assert_eq!(STATUS_ERROR_PREFIX, "API request failed with status ");
     }
 
     #[test]
@@ -949,32 +810,9 @@ mod tests {
         assert_eq!(choose_free_models(&list, false, 3), vec!["a/b:free"]);
     }
 
-    #[test]
-    fn free_requests_fall_back_through_at_most_three_models() {
-        let models: Vec<String> = ["a:free", "b:free", "c:free", "d:free"]
-            .iter()
-            .map(|id| id.to_string())
-            .collect();
-        let extras = request_extras(&models, true);
-        assert_eq!(
-            Value::Object(extras),
-            json!({"models": ["a:free", "b:free", "c:free"]})
-        );
-    }
-
-    #[test]
-    fn free_requests_without_a_list_add_nothing() {
-        assert!(request_extras(&[], true).is_empty());
-    }
-
-    #[test]
-    fn paid_requests_only_go_to_providers_that_do_not_collect_data() {
-        let models = vec!["a:free".to_string()];
-        assert_eq!(
-            Value::Object(request_extras(&models, false)),
-            json!({"provider": {"data_collection": "deny"}})
-        );
-    }
+    // What a request gets by what the sign-in was for (the free models to
+    // fall back on, or the data policy with credit) is tested where it is
+    // built now: `danywhere_core::openrouter_way`.
 
     #[test]
     fn the_paid_model_is_in_the_stored_list_costs_money_and_takes_structured_outputs() {
