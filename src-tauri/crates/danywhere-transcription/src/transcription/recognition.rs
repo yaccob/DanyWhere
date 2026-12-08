@@ -164,8 +164,9 @@ enum ServerRun {
     Done(Box<Result<Decoded, EngineError>>),
     /// The server didn't run it and holds the model no more: this computer
     /// has loaded it and runs the same audio. `sent`: the server got the
-    /// audio and failed the run; not so when the model was let go of, or
-    /// handed back, while the run waited.
+    /// audio, and failed the run or wasn't reached any more; not so when no
+    /// session took the run, or when the model was let go of, or handed
+    /// back, while the run waited.
     BackHere { sent: bool },
 }
 
@@ -178,7 +179,8 @@ impl ServerRun {
 
 /// Why this computer holds the model although a DanyWhere server is set,
 /// where the reason lasts until the model is loaded again: the load was this
-/// computer's by its own words, or the server failed a run. History says it
+/// computer's by its own words, or the server failed a run, or it wasn't
+/// reached for one. History says it
 /// of every text written meanwhile ([`TranscriptionManager::server_part_here`]).
 #[derive(Clone)]
 struct KeptHere {
@@ -578,7 +580,9 @@ impl TranscriptionManager {
         // The deadline of a run on a GPU; a connection that is gone ends
         // the run far sooner.
         let limit = run_deadline(true, pcm.len());
-        let reason = match server.engine().run(pcm, &request, limit) {
+        // What the server had to do with a run that gave no text: it had the
+        // run and failed it, or it wasn't reached, with or without the audio.
+        let (reason, part, sent) = match server.engine().run(pcm, &request, limit) {
             Ok(text) => {
                 // A cancel that came too late to stop the run still drops
                 // its text.
@@ -596,7 +600,8 @@ impl TranscriptionManager {
                 }));
             }
             Err(RunError::Cancelled) => return ServerRun::done(Err(EngineError::Cancelled)),
-            Err(RunError::Failed(reason)) => reason,
+            Err(RunError::Failed(reason)) => (reason, ServerPart::Failed, true),
+            Err(RunError::Unreachable { reason, sent }) => (reason, ServerPart::Unreachable, sent),
         };
         if self.engine.cancelled_since(mark) {
             return ServerRun::done(Err(EngineError::Cancelled));
@@ -607,9 +612,10 @@ impl TranscriptionManager {
         );
         *lock(&self.sharplight.server) = None;
         // Until the model is loaded again, this computer writes the texts
-        // because the server failed this run.
+        // for the reason this run gave: the server failed it, or wasn't
+        // reached.
         *lock(&self.sharplight.kept_here) = Some(KeptHere {
-            part: ServerPart::Failed,
+            part,
             name: held.name.clone(),
         });
         server.engine().unload();
@@ -624,7 +630,7 @@ impl TranscriptionManager {
                 return ServerRun::done(Err(error));
             }
         }
-        ServerRun::BackHere { sent: true }
+        ServerRun::BackHere { sent }
     }
 
     /// The helper's part of a load, in its turn: `None` when the rule leaves
@@ -762,7 +768,7 @@ impl TranscriptionManager {
                     });
                 }
                 Err(RunError::Cancelled) => return Err(EngineError::Cancelled),
-                Err(RunError::Failed(reason)) => reason,
+                Err(RunError::Failed(reason) | RunError::Unreachable { reason, .. }) => reason,
             }
         };
         if self.engine.cancelled_since(mark) {
@@ -2724,10 +2730,11 @@ mod tests {
         let with = with_server(false);
         with.server_is_there();
         with.test.manager.load_model(&id(ULTRA)).unwrap();
+        // The server had the run and gave no text for it.
         with.remote.answer_run(Err(RunError::Failed(
-            "the connection to the server was lost".to_string(),
+            "the server ran nothing (EngineFailed)".to_string(),
         )));
-        // The session went with it: the name is the one the server gave
+        // The session went after it: the name is the one the server gave
         // when it took the model.
         with.link.gone();
 
@@ -2740,6 +2747,69 @@ mod tests {
         assert_eq!(
             servers_part(&with.test, 1),
             Some(StepServer::here(named(), ServerPart::Failed, false))
+        );
+        assert_eq!(with.remote.runs().len(), 1);
+    }
+
+    // Found in Dev on 2026-12-08: the session went after the server had
+    // taken the model, the next dictation found none within three seconds,
+    // and History said "the server couldn't do it" and "sent to the
+    // server" of audio that never left this computer.
+    #[test]
+    fn a_run_that_finds_no_session_says_the_server_was_not_reached_and_got_nothing() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        with.server_notices();
+        // The session is gone, and the run waited for a new one in vain.
+        with.link.gone();
+        with.remote.answer_run(Err(RunError::Unreachable {
+            reason: "no session with the server within three seconds".to_string(),
+            sent: false,
+        }));
+
+        // The name is the one the server gave when it took the model.
+        assert_eq!(
+            servers_part(&with.test, 3),
+            Some(StepServer::here(named(), ServerPart::Unreachable, false))
+        );
+        // This computer wrote the text, and the notice says so.
+        assert_eq!(
+            with.test.worker.runs(),
+            vec![(3 * SECOND, Some("de".to_string()))]
+        );
+        assert_eq!(with.server_notices(), vec![said_so()]);
+        // Until the model is loaded again this computer writes for that
+        // reason, and the server gets nothing.
+        assert_eq!(
+            servers_part(&with.test, 1),
+            Some(StepServer::here(named(), ServerPart::Unreachable, false))
+        );
+        assert_eq!(with.remote.runs().len(), 1);
+    }
+
+    #[test]
+    fn a_run_whose_connection_went_after_its_audio_says_not_reached_and_sent() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        // The audio went out, then the connection went, and no new session
+        // answered in time.
+        with.remote.answer_run(Err(RunError::Unreachable {
+            reason: "no answer within three seconds after the connection to the server was lost"
+                .to_string(),
+            sent: true,
+        }));
+        with.link.gone();
+
+        assert_eq!(
+            servers_part(&with.test, 3),
+            Some(StepServer::here(named(), ServerPart::Unreachable, true))
+        );
+        // The text after it never left this computer.
+        assert_eq!(
+            servers_part(&with.test, 1),
+            Some(StepServer::here(named(), ServerPart::Unreachable, false))
         );
         assert_eq!(with.remote.runs().len(), 1);
     }
