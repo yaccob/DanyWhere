@@ -10,11 +10,13 @@
 #
 # The program is started the way the audit's Invoke-Helper starts the helpers, through System.Diagnostics.Process,
 # never with the call operator. In the Build Test of 2026-12-08 (run 48085154917) this script called it with `&`, the
-# refusal last and with its error output discarded: every check passed for both packages, the line below was
-# printed, and the step then ended with exit code 1 and no message. Why it was 1 was not found out. What is known:
-# the helpers' checks in the same step also expect a program to end with 2, start it this way, and the step was
-# green without this script. A start this way leaves PowerShell's $LASTEXITCODE and $? alone, and it has a time
-# limit, which the call operator had not.
+# refusal last: every check passed for both packages, the line below was printed, and the step then ended with exit
+# code 1 and no message. The call operator leaves the program's exit code in PowerShell's $LASTEXITCODE, here the 2
+# of the refusal this script asks for, and nothing after it in the step ran another program. GitHub ends a step of
+# its pwsh shell with `exit $LASTEXITCODE` (workflow syntax, "Exit codes and error action preference"), and pwsh
+# -Command turns an exit code other than 0 or 1 into 1 (about_pwsh). Started this way, the program leaves
+# $LASTEXITCODE alone: the next run (48094941080) printed 0 for it on this script's return, and the step was green.
+# A start this way also has a time limit, which the call operator had not.
 param(
   [Parameter(Mandatory = $true)][string]$Program,
   [Parameter(Mandatory = $true)][string]$Label,
@@ -66,8 +68,3 @@ if ($refusal.Code -ne 2) {
 }
 
 Write-Host "$Label danywhere-server: $bytes bytes, '$($named.Out)'; without arguments it names its usage, without a configuration it does not listen"
-
-# A diagnosis for the question above, to be taken out once it is answered: what PowerShell holds as the last native
-# exit code when this script returns. Never fails the audit.
-$last = Get-Variable -Name LASTEXITCODE -Scope Global -ValueOnly -ErrorAction SilentlyContinue
-Write-Host "$Label danywhere-server: on return, PowerShell's last native exit code is '$last'"

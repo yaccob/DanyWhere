@@ -675,19 +675,17 @@ jobs:
       # target directory of its own (scripts/ci/build-server.sh says why);
       # the script starts the program once.
       #
-      # MSYS2_ENV_CONV_EXCL, a trial: on Windows on ARM this step failed in
-      # the Build Test of 2026-12-08 (run 48085154917). clang-cl refused the
-      # first C file it was given, "cannot specify '/Fo…' when compiling
-      # multiple source files", though its command line named one source.
-      # Seen in that log: the error, and CL=/EHsc in the step's environment
-      # (set for Windows on ARM above). Not seen, only concluded: that Git
-      # Bash, which starts cargo here, rewrote CL as if it were a POSIX path
-      # and clang-cl took the result for file names; the app's own build is
-      # started by Node and passes. The variable keeps Git Bash from
-      # rewriting CL, if that is what happens. scripts/ci/build-server.sh
-      # prints what a Windows program gets for such a value without and
-      # with the variable, and CL as this build gets it: that shows whether
-      # Git Bash rewrites at all and whether the variable stops it.
+      # MSYS2_ENV_CONV_EXCL keeps Git Bash, which starts cargo here, from
+      # rewriting CL=/EHsc (set for Windows on ARM above) as if it were a
+      # POSIX path. In the Build Test of 2026-12-08 (run 48085154917) clang-cl
+      # refused the first C file on Windows on ARM, "cannot specify '/Fo…'
+      # when compiling multiple source files", though its command line named
+      # one source. The next run (48094941080) printed on both Windows
+      # runners what a Windows program started from Git Bash gets for a
+      # variable holding /EHsc: "C:/Program Files/Git/EHsc" without this
+      # variable, "/EHsc" with it. With it, CL reached this build as /EHsc
+      # and that error was gone. The app's own build is started by Node and
+      # passes without it.
       - name: Build danywhere-server (Windows, Linux)
         if: steps.server.outputs.built == 'true' && runner.os != 'macOS'
         shell: bash

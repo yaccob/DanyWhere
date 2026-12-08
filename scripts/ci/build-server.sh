@@ -78,19 +78,6 @@ if [ "$(uname -s)" = Darwin ] && [ -z "${MACOSX_DEPLOYMENT_TARGET:-}" ]; then
   export MACOSX_DEPLOYMENT_TARGET=11.0
 fi
 
-# Windows: a diagnosis for the step's comment in .github/workflows/build.yml, where it was concluded, not seen, that
-# Git Bash rewrites CL=/EHsc on its way to the compiler. Three lines say what a Windows program started from here
-# gets: a value like that one in a variable of this script's own, without and with Git Bash told to leave it alone
-# (MSYS2_ENV_CONV_EXCL), and CL itself as the build below gets it (unset, cmd prints %CL%). The first two answer
-# the question on any Windows runner, whether CL is set there or not. Never fails the build.
-if command -v cygpath > /dev/null 2>&1; then
-  MSYS2_ENV_CONV_EXCL='' DANYWHERE_MSYS_PROBE=/EHsc cmd //c "echo a value /EHsc, as a Windows program gets it: %DANYWHERE_MSYS_PROBE%" ||
-    echo "a value /EHsc, as a Windows program gets it: could not be shown"
-  MSYS2_ENV_CONV_EXCL=DANYWHERE_MSYS_PROBE DANYWHERE_MSYS_PROBE=/EHsc cmd //c "echo the same with MSYS2_ENV_CONV_EXCL naming it: %DANYWHERE_MSYS_PROBE%" ||
-    echo "the same with MSYS2_ENV_CONV_EXCL naming it: could not be shown"
-  cmd //c "echo CL as the build gets it: %CL%" || echo "CL as the build gets it: could not be shown"
-fi
-
 version=$(grep -o '"version": "[^"]*"' "$root/src-tauri/tauri.conf.json" | head -n 1 | cut -d'"' -f4)
 started=$SECONDS
 (
