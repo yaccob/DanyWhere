@@ -158,13 +158,22 @@ struct ServerHeld {
 
 /// How a run that began with the model in a server ended.
 enum ServerRun {
-    /// With its text, a cancel or an error of this computer's own.
-    Done(Result<Decoded, EngineError>),
+    /// With its text, a cancel or an error of this computer's own. Boxed:
+    /// a run's text with what a server had to do with it is far larger than
+    /// the other variant.
+    Done(Box<Result<Decoded, EngineError>>),
     /// The server didn't run it and holds the model no more: this computer
     /// has loaded it and runs the same audio. `sent`: the server got the
     /// audio and failed the run; not so when the model was let go of, or
     /// handed back, while the run waited.
     BackHere { sent: bool },
+}
+
+impl ServerRun {
+    /// The run ended with `result`.
+    fn done(result: Result<Decoded, EngineError>) -> Self {
+        Self::Done(Box::new(result))
+    }
 }
 
 /// Why this computer holds the model although a DanyWhere server is set,
@@ -557,7 +566,7 @@ impl TranscriptionManager {
             return ServerRun::BackHere { sent: false };
         };
         if self.engine.cancelled_since(mark) {
-            return ServerRun::Done(Err(EngineError::Cancelled));
+            return ServerRun::done(Err(EngineError::Cancelled));
         }
         let seconds = pcm.len() as f64 / 16_000.0;
         // The protocol with a server gives a run its language and nothing
@@ -574,9 +583,9 @@ impl TranscriptionManager {
                 // A cancel that came too late to stop the run still drops
                 // its text.
                 if self.engine.cancelled_since(mark) {
-                    return ServerRun::Done(Err(EngineError::Cancelled));
+                    return ServerRun::done(Err(EngineError::Cancelled));
                 }
-                return ServerRun::Done(Ok(Decoded {
+                return ServerRun::done(Ok(Decoded {
                     transcript: Transcript {
                         text: text.text,
                         language: text.language,
@@ -586,11 +595,11 @@ impl TranscriptionManager {
                     server: Some(StepServer::ran(held.name.clone())),
                 }));
             }
-            Err(RunError::Cancelled) => return ServerRun::Done(Err(EngineError::Cancelled)),
+            Err(RunError::Cancelled) => return ServerRun::done(Err(EngineError::Cancelled)),
             Err(RunError::Failed(reason)) => reason,
         };
         if self.engine.cancelled_since(mark) {
-            return ServerRun::Done(Err(EngineError::Cancelled));
+            return ServerRun::done(Err(EngineError::Cancelled));
         }
         warn!(
             "The DanyWhere server didn't run {seconds:.1} s of audio ({reason}); \
@@ -612,7 +621,7 @@ impl TranscriptionManager {
             .is_none()
         {
             if let Err(error) = self.worker.load(held.spec) {
-                return ServerRun::Done(Err(error));
+                return ServerRun::done(Err(error));
             }
         }
         ServerRun::BackHere { sent: true }
@@ -682,7 +691,7 @@ impl TranscriptionManager {
         if let Some(server) = &self.host.server {
             if lock(&self.sharplight.server).is_some() {
                 match self.run_in_server(server, mark, &pcm, run) {
-                    ServerRun::Done(result) => return result,
+                    ServerRun::Done(result) => return *result,
                     // This computer holds the model now, and runs the same
                     // audio.
                     ServerRun::BackHere { sent: got } => sent = got,
