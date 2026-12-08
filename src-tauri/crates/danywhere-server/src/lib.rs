@@ -14,6 +14,11 @@
 //! - [`engines`]: the speech engines as a session sees them.
 //! - [`pool`]: the engines the server holds: a place per live stream and a
 //!   queue per model that writes text.
+//! - [`post_process`]: post-processing as a session sees it, and the ports
+//!   of what computes: a model of the server's own, and what hands a job on
+//!   to a provider.
+//! - [`post_process_queue`]: the post-processing the server holds: a queue
+//!   per model of its own, and a thread per job handed on.
 //! - [`access`]: who may open a session, and how many at once.
 //! - [`transport`]: a session over a connection (a WebSocket over any
 //!   stream of bytes).
@@ -28,6 +33,8 @@ pub mod config;
 pub mod engines;
 pub mod host;
 pub mod pool;
+pub mod post_process;
+pub mod post_process_queue;
 pub mod program;
 pub mod session;
 pub mod transport;
