@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Následné zpracování na serveru",
-        "description": "Kdo následně zpracuje diktát, dokud je nastaven server DanyWhere. Ve výchozím stavu to dělá poskytovatel každého profilu, z tohoto počítače.",
+        "description": "Kdo následně zpracuje diktát, dokud je nastaven server DanyWhere. Ve výchozím stavu to dělá poskytovatel nastavený v každém profilu, z tohoto počítače.",
         "who": {
           "label": "Následně zpracovává",
-          "off": "Poskytovatel profilu, z tohoto počítače",
+          "off": "Poskytovatel nastavený v profilu, z tohoto počítače",
           "model": "{{model}} na serveru",
           "modelNotOffered": "{{model}} na serveru (teď není v nabídce)",
-          "forward": "Poskytovatel profilu, přes server",
-          "forwardNotOffered": "Poskytovatel profilu, přes server (teď není v nabídce)"
+          "forward": "Poskytovatel nastavený v profilu, přes server",
+          "forwardNotOffered": "Poskytovatel nastavený v profilu, přes server (teď není v nabídce)"
         },
         "modelNote": "Diktát jde na server; žádný jiný poskytovatel ho nedostane.",
         "forwardNote": "Diktát a API klíč profilu jdou na server, který se zeptá poskytovatele.",
         "fallback": {
           "label": "Když server následně nezpracuje",
           "keepText": "Vložit text tak, jak byl nadiktován",
-          "profileProvider": "Použít poskytovatele profilu, s upozorněním"
+          "profileProvider": "Použít poskytovatele nastaveného v profilu, s upozorněním"
         },
         "noServer": "Není nastaven žádný server DanyWhere.",
         "noSession": "Se serverem teď není žádná relace.",
@@ -2231,7 +2231,7 @@
     "postProcessEffortRefusedTitle": "Úsilí odmítnuto",
     "postProcessEffortRefused": "{{model}} odmítl zvolené úsilí, proto text přišel s výchozím nastavením modelu. Zvolte jiné úsilí nebo „Výchozí modelu“ vedle modelu následného zpracování.",
     "serverDidNotPostProcessTitle": "Server následně nezpracoval",
-    "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl, proto následné zpracování provedl poskytovatel profilu z tohoto počítače.",
+    "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl, proto následné zpracování provedl poskytovatel nastavený v profilu z tohoto počítače.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
     "transcriptionFailedTitle": "Přepis selhal",
     "transcriptCutShortTitle": "Text může být neúplný",

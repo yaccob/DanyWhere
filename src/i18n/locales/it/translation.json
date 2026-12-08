@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Post-elaborazione sul server",
-        "description": "Chi post-elabora una dettatura finché è impostato un server DanyWhere. Per impostazione predefinita lo fa il provider di ogni profilo, da questo computer.",
+        "description": "Chi post-elabora una dettatura finché è impostato un server DanyWhere. Per impostazione predefinita lo fa il provider impostato in ogni profilo, da questo computer.",
         "who": {
           "label": "Post-elaborazione a cura di",
-          "off": "Il provider del profilo, da questo computer",
+          "off": "Il provider impostato nel profilo, da questo computer",
           "model": "{{model}} sul server",
           "modelNotOffered": "{{model}} sul server (al momento non offerto)",
-          "forward": "Il provider del profilo, tramite il server",
-          "forwardNotOffered": "Il provider del profilo, tramite il server (al momento non offerto)"
+          "forward": "Il provider impostato nel profilo, tramite il server",
+          "forwardNotOffered": "Il provider impostato nel profilo, tramite il server (al momento non offerto)"
         },
         "modelNote": "La dettatura va al server; nessun altro provider la riceve.",
         "forwardNote": "La dettatura e la chiave API del profilo vanno al server, che interroga il provider.",
         "fallback": {
           "label": "Se il server non post-elabora",
           "keepText": "Inserisci il testo così come è stato dettato",
-          "profileProvider": "Usa il provider del profilo, con un avviso"
+          "profileProvider": "Usa il provider impostato nel profilo, con un avviso"
         },
         "noServer": "Non è impostato alcun server DanyWhere.",
         "noSession": "Al momento non c'è alcuna sessione con il server.",
@@ -2231,7 +2231,7 @@
     "postProcessEffortRefusedTitle": "Sforzo rifiutato",
     "postProcessEffortRefused": "{{model}} ha rifiutato lo sforzo scelto, quindi il testo è arrivato con l'impostazione predefinita del modello. Scegli un altro sforzo, o «Predefinito del modello», accanto al modello di post-elaborazione.",
     "serverDidNotPostProcessTitle": "Il server non ha post-elaborato",
-    "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider del profilo da questo computer.",
+    "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider impostato nel profilo da questo computer.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita",
     "transcriptCutShortTitle": "Testo forse incompleto",

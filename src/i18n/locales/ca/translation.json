@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Postprocessament al servidor",
-        "description": "Qui postprocessa un dictat mentre hi ha un servidor DanyWhere configurat. De fàbrica ho fa el proveïdor de cada perfil, des d'aquest ordinador.",
+        "description": "Qui postprocessa un dictat mentre hi ha un servidor DanyWhere configurat. De fàbrica ho fa el proveïdor configurat a cada perfil, des d'aquest ordinador.",
         "who": {
           "label": "Postprocessat per",
-          "off": "El proveïdor del perfil, des d'aquest ordinador",
+          "off": "El proveïdor configurat al perfil, des d'aquest ordinador",
           "model": "{{model}} al servidor",
           "modelNotOffered": "{{model}} al servidor (ara no s'ofereix)",
-          "forward": "El proveïdor del perfil, a través del servidor",
-          "forwardNotOffered": "El proveïdor del perfil, a través del servidor (ara no s'ofereix)"
+          "forward": "El proveïdor configurat al perfil, a través del servidor",
+          "forwardNotOffered": "El proveïdor configurat al perfil, a través del servidor (ara no s'ofereix)"
         },
         "modelNote": "El dictat va al servidor; cap altre proveïdor no el rep.",
         "forwardNote": "El dictat i la clau de l'API del perfil van al servidor, que pregunta al proveïdor.",
         "fallback": {
           "label": "Si el servidor no postprocessa",
           "keepText": "Inserir el text tal com s'ha dictat",
-          "profileProvider": "Fer servir el proveïdor del perfil, amb un avís"
+          "profileProvider": "Fer servir el proveïdor configurat al perfil, amb un avís"
         },
         "noServer": "No hi ha cap servidor DanyWhere configurat.",
         "noSession": "Ara mateix no hi ha cap sessió amb el servidor.",
@@ -2231,7 +2231,7 @@
     "postProcessEffortRefusedTitle": "Esforç rebutjat",
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
     "serverDidNotPostProcessTitle": "El servidor no ha postprocessat",
-    "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor del perfil des d'aquest ordinador.",
+    "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat al perfil des d'aquest ordinador.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
     "transcriptionFailedTitle": "La transcripció ha fallat",
     "transcriptCutShortTitle": "El text pot estar incomplet",

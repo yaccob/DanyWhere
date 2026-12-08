@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "在服务器上后处理",
-        "description": "设置了 DanyWhere 服务器时，由谁对听写进行后处理。默认由各配置文件的提供商从这台电脑处理。",
+        "description": "设置了 DanyWhere 服务器时，由谁对听写进行后处理。默认由各配置文件中设置的提供商从这台电脑处理。",
         "who": {
           "label": "后处理方",
-          "off": "配置文件的提供商，从这台电脑",
+          "off": "配置文件中设置的提供商，从这台电脑",
           "model": "服务器上的 {{model}}",
           "modelNotOffered": "服务器上的 {{model}}（目前未提供）",
-          "forward": "配置文件的提供商，经由服务器",
-          "forwardNotOffered": "配置文件的提供商，经由服务器（目前未提供）"
+          "forward": "配置文件中设置的提供商，经由服务器",
+          "forwardNotOffered": "配置文件中设置的提供商，经由服务器（目前未提供）"
         },
         "modelNote": "听写内容会发送到服务器；其他提供商不会收到。",
         "forwardNote": "听写内容和配置文件的 API 密钥会发送到服务器，由服务器向提供商请求。",
         "fallback": {
           "label": "服务器未进行后处理时",
           "keepText": "按听写原样插入文本",
-          "profileProvider": "改用配置文件的提供商，并显示警告"
+          "profileProvider": "改用配置文件中设置的提供商，并显示警告"
         },
         "noServer": "尚未设置 DanyWhere 服务器。",
         "noSession": "目前没有与服务器的会话。",
@@ -2231,7 +2231,7 @@
     "postProcessEffortRefusedTitle": "思考程度被拒绝",
     "postProcessEffortRefused": "{{model}} 拒绝了所选的思考程度，因此文本以模型默认值返回。请在后处理模型旁边选择其他程度或“模型默认”。",
     "serverDidNotPostProcessTitle": "服务器未后处理",
-    "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理，因此改由配置文件的提供商从此电脑进行后处理。",
+    "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理，因此改由配置文件中设置的提供商从此电脑进行后处理。",
     "fileTranscriptionFailedTitle": "文件转录失败",
     "transcriptionFailedTitle": "转录失败",
     "transcriptCutShortTitle": "文本可能不完整",

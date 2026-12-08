@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Naverwerking op de server",
-        "description": "Wie een dictaat naverwerkt zolang er een DanyWhere-server is ingesteld. Standaard doet de provider van elk profiel dat, vanaf deze computer.",
+        "description": "Wie een dictaat naverwerkt zolang er een DanyWhere-server is ingesteld. Standaard doet de in elk profiel ingestelde provider dat, vanaf deze computer.",
         "who": {
           "label": "Naverwerkt door",
-          "off": "De provider van het profiel, vanaf deze computer",
+          "off": "De in het profiel ingestelde provider, vanaf deze computer",
           "model": "{{model}} op de server",
           "modelNotOffered": "{{model}} op de server (nu niet aangeboden)",
-          "forward": "De provider van het profiel, via de server",
-          "forwardNotOffered": "De provider van het profiel, via de server (nu niet aangeboden)"
+          "forward": "De in het profiel ingestelde provider, via de server",
+          "forwardNotOffered": "De in het profiel ingestelde provider, via de server (nu niet aangeboden)"
         },
         "modelNote": "Het dictaat gaat naar de server; geen andere provider krijgt het.",
         "forwardNote": "Het dictaat en de API-sleutel van het profiel gaan naar de server, die de provider vraagt.",
         "fallback": {
           "label": "Als de server niet naverwerkt",
           "keepText": "Tekst invoegen zoals die is gedicteerd",
-          "profileProvider": "De provider van het profiel gebruiken, met een waarschuwing"
+          "profileProvider": "De in het profiel ingestelde provider gebruiken, met een waarschuwing"
         },
         "noServer": "Er is geen DanyWhere-server ingesteld.",
         "noSession": "Er is nu geen sessie met de server.",
@@ -2231,7 +2231,7 @@
     "postProcessEffortRefusedTitle": "Inspanning geweigerd",
     "postProcessEffortRefused": "{{model}} weigerde de gekozen inspanning, dus kwam de tekst met de standaard van het model. Kies naast het naverwerkingsmodel een andere inspanning of ‘Standaard van het model’.",
     "serverDidNotPostProcessTitle": "Server naverwerkte niet",
-    "serverDidNotPostProcess": "De DanyWhere-server antwoordde niet of kon het niet, dus heeft de provider van het profiel vanaf deze computer naverwerkt.",
+    "serverDidNotPostProcess": "De DanyWhere-server antwoordde niet of kon het niet, dus heeft de in het profiel ingestelde provider vanaf deze computer naverwerkt.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
     "transcriptionFailedTitle": "Transcriptie mislukt",
     "transcriptCutShortTitle": "Tekst mogelijk onvolledig",

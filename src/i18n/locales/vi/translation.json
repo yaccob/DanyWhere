@@ -899,21 +899,21 @@
       },
       "serverPostProcessing": {
         "title": "Xử lý sau trên máy chủ",
-        "description": "Ai xử lý sau một bản đọc chính tả khi đã thiết lập một máy chủ DanyWhere. Mặc định, nhà cung cấp của từng hồ sơ làm việc đó, từ máy tính này.",
+        "description": "Ai xử lý sau một bản đọc chính tả khi đã thiết lập một máy chủ DanyWhere. Mặc định, nhà cung cấp được đặt trong từng hồ sơ làm việc đó, từ máy tính này.",
         "who": {
           "label": "Xử lý sau bởi",
-          "off": "Nhà cung cấp của hồ sơ, từ máy tính này",
+          "off": "Nhà cung cấp được đặt trong hồ sơ, từ máy tính này",
           "model": "{{model}} trên máy chủ",
           "modelNotOffered": "{{model}} trên máy chủ (hiện không được cung cấp)",
-          "forward": "Nhà cung cấp của hồ sơ, qua máy chủ",
-          "forwardNotOffered": "Nhà cung cấp của hồ sơ, qua máy chủ (hiện không được cung cấp)"
+          "forward": "Nhà cung cấp được đặt trong hồ sơ, qua máy chủ",
+          "forwardNotOffered": "Nhà cung cấp được đặt trong hồ sơ, qua máy chủ (hiện không được cung cấp)"
         },
         "modelNote": "Bản đọc chính tả được gửi đến máy chủ; không nhà cung cấp nào khác nhận được.",
         "forwardNote": "Bản đọc chính tả và khóa API của hồ sơ được gửi đến máy chủ, rồi máy chủ hỏi nhà cung cấp.",
         "fallback": {
           "label": "Nếu máy chủ không xử lý sau",
           "keepText": "Chèn văn bản đúng như đã đọc",
-          "profileProvider": "Dùng nhà cung cấp của hồ sơ, kèm cảnh báo"
+          "profileProvider": "Dùng nhà cung cấp được đặt trong hồ sơ, kèm cảnh báo"
         },
         "noServer": "Chưa thiết lập máy chủ DanyWhere nào.",
         "noSession": "Hiện không có phiên nào với máy chủ.",
@@ -2231,7 +2231,7 @@
     "postProcessEffortRefusedTitle": "Mức suy nghĩ bị từ chối",
     "postProcessEffortRefused": "{{model}} đã từ chối mức suy nghĩ đã chọn, nên văn bản đến với mặc định của mô hình. Hãy chọn mức khác, hoặc “Mặc định của mô hình”, bên cạnh mô hình xử lý sau.",
     "serverDidNotPostProcessTitle": "Máy chủ không xử lý sau",
-    "serverDidNotPostProcess": "Máy chủ DanyWhere không trả lời hoặc không làm được, nên nhà cung cấp của hồ sơ đã xử lý sau từ máy tính này.",
+    "serverDidNotPostProcess": "Máy chủ DanyWhere không trả lời hoặc không làm được, nên nhà cung cấp được đặt trong hồ sơ đã xử lý sau từ máy tính này.",
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
     "transcriptionFailedTitle": "Phiên âm thất bại",
     "transcriptCutShortTitle": "Văn bản có thể chưa đầy đủ",
