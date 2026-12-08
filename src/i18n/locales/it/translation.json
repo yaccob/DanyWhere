@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, testo selezionato rielaborato",
         "show": "Mostra cosa è stato inviato",
         "hide": "Nascondi cosa è stato inviato",
+        "showText": "Mostra il testo",
+        "hideText": "Nascondi il testo",
         "typedInstruction": "La tua istruzione:",
         "instruction": "Istruzione: «{{text}}»",
         "sent": "Inviato:",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "Post-elaborazione non configurata",
       "rateLimited": "{{provider}} limita quanto si può inviare al minuto; aspetta un momento e detta di nuovo.",
       "localModelMissing": "Il modello su questo computer non è scaricato; configuralo di nuovo in Post-Elaborazione.",
-      "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito. Il testo è stato inserito così come è stato dettato e nulla è andato a un altro provider.",
+      "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito. Il testo è rimasto così come è stato dettato e nulla è andato a un altro provider.",
       "actions": {
         "setUp": "Configura",
         "topUp": "Ricarica",

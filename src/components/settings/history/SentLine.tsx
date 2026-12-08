@@ -30,6 +30,11 @@
 // carried, and a request shown is listed in its parts, which fold, with a
 // switch for the one field per message it showed before
 // (`SentRequestView`).
+//
+// Since his "C 15: a" (2026-12-08) the button under the line is named by
+// what it shows: "Show the text" where it has only the text as it left
+// DanyWhere to show and none of that text was sent, "Show what was sent"
+// as before everywhere else (`showsOnlyUnsentText`).
 import React, { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -322,6 +327,27 @@ export const SentLine: React.FC<SentLineProps> = ({
   ];
   const Icon = summary.leftComputer ? CloudUpload : Laptop;
 
+  // DanyWhere (user, 2026-12-08, "C 15: a", and his "c" on how far it
+  // reaches): the one place that says what the button under the line is
+  // named by. With a request it shows what was sent. Without one it has
+  // only the text as it left DanyWhere to show; where that very text went
+  // out, as context of a later dictation, the text is still what was sent.
+  // Otherwise none of it was sent: the line says "nothing", or only the
+  // recording went to a DanyWhere server. There "Show what was sent" would
+  // promise what the line doesn't hold, and the button is named by the
+  // text.
+  const showsOnlyUnsentText =
+    summary.requests.length === 0 &&
+    summary.asContext.length === 0 &&
+    summary.contextFallbackAt === null;
+  const toggleLabel = showsOnlyUnsentText
+    ? open
+      ? t(`${MADE}.hideText`)
+      : t(`${MADE}.showText`)
+    : open
+      ? t(`${MADE}.hide`)
+      : t(`${MADE}.show`);
+
   /** What is known of a request from before it was recorded: its prompts
    * with their texts, Handy's column, the instruction. */
   const known = (request: SentRequestOfStep) => {
@@ -459,7 +485,7 @@ export const SentLine: React.FC<SentLineProps> = ({
               className="rtl:rotate-180"
             />
           )}
-          {open ? t(`${MADE}.hide`) : t(`${MADE}.show`)}
+          {toggleLabel}
         </button>
       )}
       {open && (

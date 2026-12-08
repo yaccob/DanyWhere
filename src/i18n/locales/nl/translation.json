@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, geselecteerde tekst herwerkt",
         "show": "Tonen wat er is verstuurd",
         "hide": "Verbergen wat er is verstuurd",
+        "showText": "Tekst tonen",
+        "hideText": "Tekst verbergen",
         "typedInstruction": "Je instructie:",
         "instruction": "Instructie: ‘{{text}}’",
         "sent": "Verstuurd:",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "Naverwerking niet ingesteld",
       "rateLimited": "{{provider}} beperkt hoeveel er per minuut mag worden verstuurd; wacht even en dicteer opnieuw.",
       "localModelMissing": "Het model op deze computer is niet gedownload; stel het opnieuw in onder Naverwerking.",
-      "serverDidNotPostProcess": "De DanyWhere-server antwoordde niet of kon het niet. De tekst is ingevoegd zoals die is gedicteerd, en er ging niets naar een andere provider.",
+      "serverDidNotPostProcess": "De DanyWhere-server antwoordde niet of kon het niet. De tekst bleef zoals die is gedicteerd, en er ging niets naar een andere provider.",
       "actions": {
         "setUp": "Instellen",
         "topUp": "Aanvullen",

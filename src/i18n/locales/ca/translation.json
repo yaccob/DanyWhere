@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, text seleccionat reelaborat",
         "show": "Mostra què s'ha enviat",
         "hide": "Amaga què s'ha enviat",
+        "showText": "Mostra el text",
+        "hideText": "Amaga el text",
         "typedInstruction": "La vostra instrucció:",
         "instruction": "Instrucció: «{{text}}»",
         "sent": "Enviat:",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "Postprocessament no configurat",
       "rateLimited": "{{provider}} limita quant es pot enviar per minut; espereu una mica i torneu a dictar.",
       "localModelMissing": "El model d'aquest ordinador no està baixat; torneu-lo a configurar a Postprocessament.",
-      "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho. El text s'ha inserit tal com s'ha dictat i no s'ha enviat res a cap altre proveïdor.",
+      "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho. El text s'ha quedat tal com s'ha dictat i no s'ha enviat res a cap altre proveïdor.",
       "actions": {
         "setUp": "Configura",
         "topUp": "Recarrega",

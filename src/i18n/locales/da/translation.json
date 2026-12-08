@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, markeret tekst omarbejdet",
         "show": "Vis, hvad der blev sendt",
         "hide": "Skjul, hvad der blev sendt",
+        "showText": "Vis teksten",
+        "hideText": "Skjul teksten",
         "typedInstruction": "Din instruktion:",
         "instruction": "Instruktion: „{{text}}“",
         "sent": "Sendt:",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "Efterbehandling ikke sat op",
       "rateLimited": "{{provider}} begrænser, hvor meget der må sendes pr. minut; vent lidt, og dikter igen.",
       "localModelMissing": "Modellen på denne computer er ikke downloadet; sæt den op igen under Efterbehandling.",
-      "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke. Teksten blev indsat, som den blev dikteret, og intet gik til en anden udbyder.",
+      "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke. Teksten forblev, som den blev dikteret, og intet gik til en anden udbyder.",
       "actions": {
         "setUp": "Sæt op",
         "topUp": "Fyld op",

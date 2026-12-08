@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, đã viết lại văn bản đã chọn",
         "show": "Hiện những gì đã gửi",
         "hide": "Ẩn những gì đã gửi",
+        "showText": "Hiện văn bản",
+        "hideText": "Ẩn văn bản",
         "typedInstruction": "Hướng dẫn của bạn:",
         "instruction": "Hướng dẫn: “{{text}}”",
         "sent": "Đã gửi:",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "Chưa thiết lập xử lý sau",
       "rateLimited": "{{provider}} giới hạn lượng dữ liệu được gửi mỗi phút; hãy chờ một chút rồi đọc lại.",
       "localModelMissing": "Mô hình trên máy tính này chưa được tải xuống; hãy thiết lập lại trong Xử lý sau.",
-      "serverDidNotPostProcess": "Máy chủ DanyWhere không trả lời hoặc không làm được. Văn bản được chèn đúng như đã đọc, và không có gì được gửi đến nhà cung cấp khác.",
+      "serverDidNotPostProcess": "Máy chủ DanyWhere không trả lời hoặc không làm được. Văn bản được giữ đúng như đã đọc, và không có gì được gửi đến nhà cung cấp khác.",
       "actions": {
         "setUp": "Thiết lập",
         "topUp": "Nạp tiền",

@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, a kijelölt szöveg átdolgozva",
         "show": "Az elküldöttek megjelenítése",
         "hide": "Az elküldöttek elrejtése",
+        "showText": "A szöveg megjelenítése",
+        "hideText": "A szöveg elrejtése",
         "typedInstruction": "Az Ön utasítása:",
         "instruction": "Utasítás: „{{text}}”",
         "sent": "Elküldve:",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "Utófeldolgozás nincs beállítva",
       "rateLimited": "A(z) {{provider}} szolgáltató korlátozza, mennyit lehet percenként küldeni; várjon egy kicsit, és diktáljon újra.",
       "localModelMissing": "Az ezen a számítógépen futó modell nincs letöltve; állítsa be újra az Utófeldolgozás oldalon.",
-      "serverDidNotPostProcess": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni. A szöveg a diktált formában lett beillesztve, és más szolgáltatóhoz nem került semmi.",
+      "serverDidNotPostProcess": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni. A szöveg a diktált formában maradt, és más szolgáltatóhoz nem került semmi.",
       "actions": {
         "setUp": "Beállítás",
         "topUp": "Feltöltés",

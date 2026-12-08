@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, označený text přepracován",
         "show": "Zobrazit, co bylo odesláno",
         "hide": "Skrýt, co bylo odesláno",
+        "showText": "Zobrazit text",
+        "hideText": "Skrýt text",
         "typedInstruction": "Váš pokyn:",
         "instruction": "Pokyn: „{{text}}“",
         "sent": "Odesláno:",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "Následné zpracování není nastavené",
       "rateLimited": "{{provider}}: omezuje, kolik se smí poslat za minutu; chvíli počkejte a diktujte znovu.",
       "localModelMissing": "Model na tomto počítači není stažený; nastavte ho znovu v části Následné zpracování.",
-      "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl. Text byl vložen tak, jak byl nadiktován, a žádnému jinému poskytovateli se nic neposlalo.",
+      "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl. Text zůstal tak, jak byl nadiktován, a žádnému jinému poskytovateli se nic neposlalo.",
       "actions": {
         "setUp": "Nastavit",
         "topUp": "Dobít",

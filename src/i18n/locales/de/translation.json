@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, markierter Text überarbeitet",
         "show": "Zeigen, was gesendet wurde",
         "hide": "Ausblenden, was gesendet wurde",
+        "showText": "Text zeigen",
+        "hideText": "Text ausblenden",
         "typedInstruction": "Deine Anweisung:",
         "instruction": "Anweisung: „{{text}}“",
         "sent": "Gesendet:",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "Nachbearbeitung nicht eingerichtet",
       "rateLimited": "Der Anbieter „{{provider}}“ begrenzt, wie viel pro Minute gehen darf; warte kurz und diktiere noch einmal.",
       "localModelMissing": "Das Modell auf diesem Computer ist nicht heruntergeladen; richte es unter Nachbearbeitung neu ein.",
-      "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht. Der Text wurde eingefügt, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
+      "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht. Der Text blieb, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
       "actions": {
         "setUp": "Einrichten",
         "topUp": "Aufladen",

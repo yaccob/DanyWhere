@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}, texte sélectionné retravaillé",
         "show": "Afficher ce qui a été envoyé",
         "hide": "Masquer ce qui a été envoyé",
+        "showText": "Afficher le texte",
+        "hideText": "Masquer le texte",
         "typedInstruction": "Votre instruction :",
         "instruction": "Instruction : « {{text}} »",
         "sent": "Envoyé :",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "Post-traitement non configuré",
       "rateLimited": "{{provider}} limite ce qui peut être envoyé par minute ; patientez un instant et dictez à nouveau.",
       "localModelMissing": "Le modèle sur cet ordinateur n'est pas téléchargé ; configurez-le à nouveau dans Post-traitement.",
-      "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire. Le texte a été inséré tel qu'il a été dicté, et rien n'est parti vers un autre fournisseur.",
+      "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire. Le texte est resté tel qu'il a été dicté, et rien n'est parti vers un autre fournisseur.",
       "actions": {
         "setUp": "Configurer",
         "topUp": "Recharger",

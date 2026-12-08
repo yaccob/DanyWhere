@@ -1720,6 +1720,8 @@
         "reworkedSelection": "{{step}}，已改寫選取的文字",
         "show": "顯示傳送的內容",
         "hide": "隱藏傳送的內容",
+        "showText": "顯示文字",
+        "hideText": "隱藏文字",
         "typedInstruction": "你的指令：",
         "instruction": "指令：「{{text}}」",
         "sent": "已傳送：",
@@ -2293,7 +2295,7 @@
       "notSetUpTitle": "未設定後處理",
       "rateLimited": "{{provider}} 限制了每分鐘可傳送的量，請稍等一下再聽寫。",
       "localModelMissing": "這台電腦上的模型尚未下載；請在後處理中重新設定。",
-      "serverDidNotPostProcess": "DanyWhere 伺服器沒有回應或無法處理。文字已按聽寫原樣插入，沒有任何內容傳送給其他供應商。",
+      "serverDidNotPostProcess": "DanyWhere 伺服器沒有回應或無法處理。文字保持聽寫時的原樣，沒有任何內容傳送給其他供應商。",
       "actions": {
         "setUp": "設定",
         "topUp": "儲值",
