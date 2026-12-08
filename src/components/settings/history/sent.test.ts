@@ -16,6 +16,7 @@ import type {
 } from "@/bindings";
 import {
   contextUsersOf,
+  keyWentToServer,
   postProcessState,
   runsOnThisComputer,
   sentItems,
@@ -891,6 +892,328 @@ check(
       { kind: "dictation" },
       { kind: "typedInstruction" },
     ]);
+  },
+);
+
+// ---- the profile's API key at a DanyWhere server ---------------------------------
+// DanyWhere (user, 2026-12-08, "79" and "84: a"): a request the server
+// handed on carried the profile's API key for the provider to the server
+// (`JobModel::Forwarded`); the line "Sent" says so. A model of the server's
+// own is asked without a key. Where the server got a request and didn't get
+// it done, the step doesn't keep what kind of job the server got, one for a
+// model of its own or one to hand on with the key: nothing is said there.
+
+/** The server of the one request of a dictation post-processed by `made`. */
+const serverOf = (made: VersionStep) =>
+  sentSummary(entry(1880, { versions: [transcription, version(made)] }), [])
+    .requests[0].server;
+
+check(
+  "the profile's API key went to the server with a request it handed on",
+  () => {
+    assert.equal(
+      keyWentToServer(serverOf(recorded({ server: SERVER_RAN }))),
+      true,
+    );
+    // Whatever the server is called.
+    assert.equal(
+      keyWentToServer(
+        serverOf(recorded({ server: { part: "ran", sent: true } })),
+      ),
+      true,
+    );
+  },
+);
+
+check("a model of the server's own was asked without a key", () => {
+  assert.equal(keyWentToServer(serverOf(byServerModel())), false);
+});
+
+check("without a server no key went to one", () => {
+  for (const server of [undefined, null]) {
+    assert.equal(keyWentToServer(serverOf(recorded({ server }))), false);
+  }
+  // Nor where the server that was to run it never got the request.
+  for (const server of [
+    { part: "unreachable" },
+    { name: "trooper-frankfurt", part: "not_offered" },
+    { name: "trooper-frankfurt", part: "failed", sent: false },
+  ] as Server[]) {
+    assert.equal(
+      keyWentToServer(serverOf(recorded({ server }))),
+      false,
+      server.part,
+    );
+  }
+  // A step from before providers were recorded.
+  assert.equal(
+    keyWentToServer(serverOf(step("ai", { prompt_name: "Grammar" }))),
+    false,
+  );
+});
+
+check(
+  "where the server got it and didn't get it done, the step doesn't say whether a key went: not said",
+  () => {
+    for (const part of ["failed", "unreachable", "not_offered"] as const) {
+      const server = serverOf(
+        recorded({ server: { name: "trooper-frankfurt", part, sent: true } }),
+      );
+      assert.equal(server?.role, "provider_instead", part);
+      assert.equal(keyWentToServer(server), false, part);
+    }
+  },
+);
+
+// ---- as context of later dictations a DanyWhere server had to do with -----------
+// DanyWhere (user, 2026-12-08, "79"): a later dictation that took the entry
+// as context sent it wherever its own request went: to the DanyWhere server
+// alone where a model of the server's own post-processed, to the server and
+// through it to the provider, or to the server and then, from this computer,
+// to the provider where the server didn't get it done. Until now the line
+// named no destination for the first, and only the provider for the others.
+
+const SERVER_FAILED: Server = {
+  name: "trooper-frankfurt",
+  part: "failed",
+  sent: true,
+};
+
+/** What the summary says of where the entry went as context. */
+const contextSends = (summary: ReturnType<typeof sentSummary>) =>
+  summary.asContext.map((group) => [
+    group.provider,
+    group.local,
+    group.server,
+    group.timestamps,
+  ]);
+
+check(
+  "as context of a dictation a model of the server's own post-processed: to the server, to no provider",
+  () => {
+    const summary = sentSummary(entry(1855), [
+      later(1860, [1855], [byServerModel()]),
+    ]);
+    assert.deepEqual(contextSends(summary), [
+      [
+        null,
+        false,
+        { name: "trooper-frankfurt", role: "own_model" },
+        [1_795_301_860],
+      ],
+    ]);
+    assert.equal(summary.leftComputer, true);
+    assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
+    assert.deepEqual(summary.destinations, []);
+    assert.equal(wentOutAsContext(summary), true);
+  },
+);
+
+check(
+  "as context of a dictation the server handed on: to the server and the provider",
+  () => {
+    const summary = sentSummary(entry(1855), [
+      later(1860, [1855], [recorded({ server: SERVER_RAN })]),
+    ]);
+    assert.deepEqual(contextSends(summary), [
+      [
+        "anthropic",
+        false,
+        { name: "trooper-frankfurt", role: "forwarded" },
+        [1_795_301_860],
+      ],
+    ]);
+    assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
+    assert.deepEqual(summary.destinations, ["anthropic"]);
+  },
+);
+
+check(
+  "as context of a dictation the server got and didn't get done: to it and, from here, to the provider",
+  () => {
+    for (const part of ["failed", "unreachable", "not_offered"] as const) {
+      const summary = sentSummary(entry(1855), [
+        later(
+          1860,
+          [1855],
+          [
+            recorded({
+              server: { name: "trooper-frankfurt", part, sent: true },
+            }),
+          ],
+        ),
+      ]);
+      assert.deepEqual(
+        contextSends(summary),
+        [
+          [
+            "anthropic",
+            false,
+            { name: "trooper-frankfurt", role: "provider_instead" },
+            [1_795_301_860],
+          ],
+        ],
+        part,
+      );
+      assert.deepEqual(summary.servers, ["trooper-frankfurt"], part);
+      assert.deepEqual(summary.destinations, ["anthropic"], part);
+    }
+  },
+);
+
+check(
+  "the server got the context, a model on this computer post-processed then: it left this computer",
+  () => {
+    const summary = sentSummary(entry(1855), [
+      later(
+        1860,
+        [1855],
+        [
+          recorded({
+            provider: "local",
+            model: "gemma-4-12b",
+            server: SERVER_FAILED,
+          }),
+        ],
+      ),
+    ]);
+    assert.deepEqual(contextSends(summary), [
+      [
+        "local",
+        true,
+        { name: "trooper-frankfurt", role: "provider_instead" },
+        [1_795_301_860],
+      ],
+    ]);
+    assert.equal(summary.leftComputer, true);
+    assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
+    assert.deepEqual(summary.destinations, []);
+  },
+);
+
+check(
+  "as context of a dictation whose server never got it: as without a server",
+  () => {
+    for (const server of [
+      { part: "unreachable" },
+      { name: "trooper-frankfurt", part: "not_offered" },
+      { name: "trooper-frankfurt", part: "failed", sent: false },
+    ] as Server[]) {
+      const summary = sentSummary(entry(1855), [
+        later(1860, [1855], [recorded({ server })]),
+      ]);
+      assert.deepEqual(
+        contextSends(summary),
+        [["anthropic", false, null, [1_795_301_860]]],
+        server.part,
+      );
+      assert.deepEqual(summary.servers, [], server.part);
+      // With a model on this computer, it stayed here.
+      const local = sentSummary(entry(1855), [
+        later(
+          1860,
+          [1855],
+          [recorded({ provider: "local", model: "gemma-4-12b", server })],
+        ),
+      ]);
+      assert.equal(local.leftComputer, false, server.part);
+    }
+  },
+);
+
+check("as context of a dictation made without a server: as it was", () => {
+  for (const server of [undefined, null]) {
+    const summary = sentSummary(entry(1855), [
+      later(1860, [1855], [recorded({ server })]),
+    ]);
+    assert.deepEqual(contextSends(summary), [
+      ["anthropic", false, null, [1_795_301_860]],
+    ]);
+    assert.deepEqual(summary.servers, []);
+  }
+  // A later dictation from before providers were recorded, and one without
+  // an AI step.
+  const old = sentSummary(entry(1855), [
+    later(1859, [1855], [step("ai", { prompt_name: "Grammar" })]),
+    later(1860, [1855], []),
+  ]);
+  assert.deepEqual(contextSends(old), [
+    [null, false, null, [1_795_301_859, 1_795_301_860]],
+  ]);
+});
+
+check(
+  "later dictations that went the same way are one group, another way another",
+  () => {
+    const summary = sentSummary(entry(1855), [
+      later(1859, [1855], [recorded()]),
+      later(1860, [1855], [recorded({ server: SERVER_RAN })]),
+      later(1861, [1855], [recorded({ server: SERVER_RAN })]),
+      later(1862, [1855], [recorded({ server: SERVER_FAILED })]),
+      later(
+        1863,
+        [1855],
+        [recorded({ server: { name: "wohnzimmer", part: "ran", sent: true } })],
+      ),
+      later(1864, [1855], [byServerModel()]),
+      later(1865, [1855], [recorded()]),
+    ]);
+    assert.deepEqual(contextSends(summary), [
+      ["anthropic", false, null, [1_795_301_859, 1_795_301_865]],
+      [
+        "anthropic",
+        false,
+        { name: "trooper-frankfurt", role: "forwarded" },
+        [1_795_301_860, 1_795_301_861],
+      ],
+      [
+        "anthropic",
+        false,
+        { name: "trooper-frankfurt", role: "provider_instead" },
+        [1_795_301_862],
+      ],
+      [
+        "anthropic",
+        false,
+        { name: "wohnzimmer", role: "forwarded" },
+        [1_795_301_863],
+      ],
+      [
+        null,
+        false,
+        { name: "trooper-frankfurt", role: "own_model" },
+        [1_795_301_864],
+      ],
+    ]);
+    // Each server once, first use first; the provider once.
+    assert.deepEqual(summary.servers, ["trooper-frankfurt", "wohnzimmer"]);
+    assert.deepEqual(summary.destinations, ["anthropic"]);
+  },
+);
+
+check("a server whose name isn't known got the context all the same", () => {
+  const summary = sentSummary(entry(1855), [
+    later(
+      1860,
+      [1855],
+      [byServerModel({ server: { part: "ran", sent: true } })],
+    ),
+  ]);
+  assert.deepEqual(contextSends(summary), [
+    [null, false, { name: null, role: "own_model" }, [1_795_301_860]],
+  ]);
+  assert.deepEqual(summary.servers, [null]);
+  assert.equal(summary.leftComputer, true);
+});
+
+check(
+  "the server that got the entry's own request and the context is one server",
+  () => {
+    const summary = sentSummary(
+      entry(1855, { versions: [transcription, version(byServerModel())] }),
+      [later(1860, [1855], [byServerModel()])],
+    );
+    assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
   },
 );
 

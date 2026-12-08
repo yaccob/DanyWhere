@@ -602,9 +602,14 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     expect(text).toContain(
       "Sent to the DanyWhere server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt",
     );
-    // One row says both.
+    // One row says both, and no row of the provider's own follows it (the
+    // row under it is the profile's API key's, see below).
     expect(text).not.toContain("Sent to Anthropic");
-    expect(document.querySelectorAll("li").length).toBe(1);
+    expect(
+      Array.from(document.querySelectorAll("li")).filter((row) =>
+        visibleText(row).startsWith("Sent to"),
+      ).length,
+    ).toBe(1);
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
@@ -717,6 +722,8 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     );
     expect(rows).toEqual([
       "Version 2: Sent to the DanyWhere server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt",
+      // The profile's API key went along (see the tests below).
+      "Version 2: The profile's API key for Anthropic went to the server with it.",
       "Version 3: Sent to the DanyWhere server trooper-frankfurt: dictation and prompt",
       "Version 3: Sent to Anthropic (claude-fable-5-2): dictation and prompt",
     ]);
@@ -773,6 +780,425 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     line(byProvider(RAN));
     expect(visibleText(document.body)).toContain(
       "Gesendet an den DanyWhere Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});
+
+// DanyWhere (user, 2026-12-08, "79 Alle drei jetzt beheben."): three gaps in
+// what History says left this computer once a DanyWhere server
+// post-processes. What the tests below share:
+
+type ServerOfStep = NonNullable<VersionStep["server"]>;
+const SERVER_RAN: ServerOfStep = {
+  name: "trooper-frankfurt",
+  part: "ran",
+  sent: true,
+};
+const SERVER_FAILED: ServerOfStep = {
+  name: "trooper-frankfurt",
+  part: "failed",
+  sent: true,
+};
+/** The server was to run it and never got the request. */
+const NEVER_GOT_IT: ServerOfStep[] = [
+  { part: "unreachable" },
+  { name: "trooper-frankfurt", part: "not_offered" },
+  { name: "trooper-frankfurt", part: "failed", sent: false },
+];
+const NO_INSTRUCTION = { spoken_instruction: false, instruction: null };
+const STORED = { system: FRAME, user: MESSAGE, context_entry_ids: [] };
+
+/** A post-processing by a model of the server's own: no provider. */
+const ownModelStep = (
+  fields: Partial<VersionStep> = {},
+): Partial<VersionStep> => ({
+  ...NO_INSTRUCTION,
+  provider: null,
+  model: "gemma-4-12b",
+  request: STORED,
+  server: SERVER_RAN,
+  ...fields,
+});
+
+/** One by the profile's provider, with what `server` had to do with it. */
+const providerStep = (
+  server: ServerOfStep | null | undefined,
+  fields: Partial<VersionStep> = {},
+): Partial<VersionStep> => ({
+  ...NO_INSTRUCTION,
+  request: STORED,
+  server,
+  ...fields,
+});
+
+/** A dictation with one post-processed version per step of `steps`. */
+const dictation = (id: number, ...steps: Partial<VersionStep>[]) =>
+  entry(id, {
+    versions: [transcription, ...steps.map((fields) => processed(fields))],
+  });
+
+/** The rows of the line "Sent", as they read. */
+const rowTexts = () =>
+  Array.from(document.querySelectorAll("li")).map((row) =>
+    visibleText(row).trim(),
+  );
+
+/** Whether the page shows `text` anywhere. */
+const shows = (text: string): boolean =>
+  visibleText(document.body).includes(text);
+
+// Gap 1 (the user's "84: a": a sentence of its own under the row): a
+// request the server handed on carried the profile's API key for the
+// provider to the server. Only there is it certain: a model of the server's
+// own is asked without a key, and a step the server didn't get done doesn't
+// keep what kind of job the server got.
+describe("the profile's API key at a DanyWhere server", () => {
+  const KEY = "The profile's API key for Anthropic went to the server with it.";
+  const VIA =
+    "Sent to the DanyWhere server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt";
+  const TO_PROVIDER =
+    "Sent to Anthropic (claude-fable-5-2): dictation and prompt";
+
+  test("handed on: a row of its own under it says the key went to the server", () => {
+    line(dictation(1880, providerStep(SERVER_RAN)));
+    expect(rowTexts()).toEqual([VIA, KEY]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("handed on by a server whose name isn't known: the same sentence", () => {
+    line(dictation(1881, providerStep({ part: "ran", sent: true })));
+    expect(rowTexts()).toEqual([
+      "Sent to the DanyWhere server and through it to Anthropic (claude-fable-5-2): dictation and prompt",
+      KEY,
+    ]);
+  });
+
+  test("names the provider the key is for, without its model", () => {
+    line(
+      dictation(
+        1882,
+        providerStep(SERVER_RAN, {
+          provider: "openrouter",
+          model: "baidu/ernie-5.5-flash",
+        }),
+      ),
+    );
+    expect(rowTexts()[1]).toBe(
+      "The profile's API key for OpenRouter went to the server with it.",
+    );
+  });
+
+  test("not for a model of the server's own: it is asked without a key", async () => {
+    answerLocalModels([localModel()]);
+    line(dictation(1883, ownModelStep()));
+    await settle();
+    expect(rowTexts()).toEqual([
+      "Sent to the DanyWhere server trooper-frankfurt (Gemma 4 12B): dictation and prompt",
+    ]);
+    expect(shows("API key")).toBe(false);
+  });
+
+  test("not without a server", () => {
+    for (const server of [undefined, null]) {
+      const { unmount } = line(dictation(1884, providerStep(server)));
+      expect(rowTexts()).toEqual([TO_PROVIDER]);
+      expect(shows("API key")).toBe(false);
+      unmount();
+    }
+  });
+
+  test("not where the server didn't get it done: the step doesn't say what job it got", () => {
+    for (const server of [
+      SERVER_FAILED,
+      { name: "trooper-frankfurt", part: "unreachable", sent: true },
+    ] as ServerOfStep[]) {
+      const { unmount } = line(dictation(1885, providerStep(server)));
+      expect(rowTexts()).toEqual([
+        "Sent to the DanyWhere server trooper-frankfurt: dictation and prompt",
+        TO_PROVIDER,
+      ]);
+      expect(shows("API key")).toBe(false);
+      unmount();
+    }
+  });
+
+  test("not where the server never got the request", () => {
+    for (const server of NEVER_GOT_IT) {
+      const { unmount } = line(dictation(1886, providerStep(server)));
+      expect(rowTexts()).toEqual([TO_PROVIDER]);
+      expect(shows("API key")).toBe(false);
+      unmount();
+    }
+  });
+
+  test("German", async () => {
+    await switchTestLanguage("de");
+    line(dictation(1887, providerStep(SERVER_RAN)));
+    expect(rowTexts()).toEqual([
+      "Gesendet an den DanyWhere Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
+      "Der API-Schlüssel des Profils für Anthropic ging mit an den Server.",
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});
+
+// Gap 2: a later dictation that took the entry as context sent it wherever
+// its own request went. Until now the row named no destination where a
+// model of the server's own post-processed, and only the provider where the
+// server handed the request on or didn't get it done.
+describe("sent as context of later dictations a DanyWhere server had to do with", () => {
+  /** A later dictation that took entry 1855 as context, post-processed as
+   * `fields` say. */
+  const laterWith = (
+    id: number,
+    minutes: number,
+    fields: Partial<VersionStep>,
+  ) => ({
+    id,
+    timestamp: AT + minutes * 60,
+    versions: [transcription, processed({ ...fields, request: null })],
+    window_context: context({
+      context_requested: true,
+      context_entry_ids: [1855],
+    }),
+  });
+  const at = (minutes = 0, language = "en") =>
+    timeOfDay(AT + minutes * 60, language);
+  const TO_SERVER = `Sent as context of ${at()} to the DanyWhere server trooper-frankfurt`;
+  const TO_PROVIDER = `Sent as context of ${at()} to Anthropic`;
+
+  test("a model of the server's own: to the server, and to no provider", () => {
+    line(entry(1855), [laterWith(1856, 0, ownModelStep())]);
+    expect(rowTexts()).toEqual([TO_SERVER]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("a model of a server whose name isn't known", () => {
+    line(entry(1855), [
+      laterWith(1856, 0, ownModelStep({ server: { part: "ran", sent: true } })),
+    ]);
+    expect(rowTexts()).toEqual([
+      `Sent as context of ${at()} to the DanyWhere server`,
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("handed on: to the server and through it to the provider", () => {
+    line(entry(1855), [laterWith(1856, 0, providerStep(SERVER_RAN))]);
+    expect(rowTexts()).toEqual([`${TO_SERVER} and through it to Anthropic`]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("handed on by a server whose name isn't known", () => {
+    line(entry(1855), [
+      laterWith(1856, 0, providerStep({ part: "ran", sent: true })),
+    ]);
+    expect(rowTexts()).toEqual([
+      `Sent as context of ${at()} to the DanyWhere server and through it to Anthropic`,
+    ]);
+  });
+
+  test("the server got it and didn't get it done: to it, then to the provider", () => {
+    for (const server of [
+      SERVER_FAILED,
+      { name: "trooper-frankfurt", part: "unreachable", sent: true },
+    ] as ServerOfStep[]) {
+      const { unmount } = line(entry(1855), [
+        laterWith(1856, 0, providerStep(server)),
+      ]);
+      expect(rowTexts()).toEqual([TO_SERVER, TO_PROVIDER]);
+      unmount();
+    }
+  });
+
+  test("the server got it, a model on this computer post-processed then: it left this computer", () => {
+    line(entry(1855), [
+      laterWith(
+        1856,
+        0,
+        providerStep(SERVER_FAILED, { provider: "local", model: null }),
+      ),
+    ]);
+    expect(rowTexts()).toEqual([
+      TO_SERVER,
+      `Given as context of ${at()} to DanyWhere (local), stayed on this computer`,
+    ]);
+    // The upload sign, not the laptop: the server got it.
+    expect(document.querySelector("svg[class*='cloud-upload']") !== null).toBe(
+      true,
+    );
+  });
+
+  test("the server never got it: to the provider alone, as without a server", () => {
+    for (const server of [...NEVER_GOT_IT, undefined, null]) {
+      const { unmount } = line(entry(1855), [
+        laterWith(1856, 0, providerStep(server)),
+      ]);
+      expect(rowTexts()).toEqual([TO_PROVIDER]);
+      unmount();
+    }
+  });
+
+  test("the dictations that went the same way share a row, another way has its own", () => {
+    line(entry(1855), [
+      laterWith(1856, -2, providerStep(SERVER_RAN)),
+      laterWith(1857, 0, providerStep(SERVER_RAN)),
+      laterWith(1858, 3, providerStep(undefined)),
+    ]);
+    expect(rowTexts()).toEqual([
+      `Sent as context of ${at(-2)} and ${at()} to the DanyWhere server trooper-frankfurt and through it to Anthropic`,
+      `Sent as context of ${at(3)} to Anthropic`,
+    ]);
+  });
+
+  test("German", async () => {
+    await switchTestLanguage("de");
+    const { unmount } = line(entry(1855), [laterWith(1856, 0, ownModelStep())]);
+    const time = at(0, "de");
+    expect(rowTexts()).toEqual([
+      `Gesendet als Kontext von ${time} an den DanyWhere Server trooper-frankfurt`,
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+    unmount();
+    line(entry(1855), [laterWith(1856, 0, providerStep(SERVER_RAN))]);
+    expect(rowTexts()).toEqual([
+      `Gesendet als Kontext von ${time} an den DanyWhere Server trooper-frankfurt und über ihn an Anthropic`,
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});
+
+// Gap 3 (the user's "85: a": a note over the request shown, nothing changed
+// in what is stored): where the server got a request and didn't get it
+// done, only the request this computer then sent to the provider is kept.
+// "Show what was sent" says so over that request.
+describe("Show what was sent, where a DanyWhere server got it first", () => {
+  const FIRST = "got the same contents first";
+  const NOTE =
+    "The DanyWhere server trooper-frankfurt got the same contents first and didn't post-process them. What it got wasn't kept; this is the request to Anthropic.";
+
+  test("the server didn't get it done: a note over the request to the provider", async () => {
+    line(dictation(1890, providerStep(SERVER_FAILED)));
+    // Nothing of it before the request is shown.
+    expect(shows(FIRST)).toBe(false);
+    await press(toggle() as HTMLElement);
+    const text = visibleText(document.body);
+    expect(text).toContain(NOTE);
+    // Under the request's heading, over the request.
+    const heading = `Version 2 · ${timeOfDay(AT, "en")} · Anthropic · claude-fable-5-2`;
+    expect(text.indexOf(heading) < text.indexOf(NOTE)).toBe(true);
+    expect(text.indexOf(NOTE) < text.indexOf("System message")).toBe(true);
+    // What is stored shows as it is.
+    const shown = blocks().map((block) => block.textContent);
+    expect(shown.length).toBe(2);
+    expect(shown[0] === FRAME).toBe(true);
+    expect(shown[1] === MESSAGE).toBe(true);
+    expect(rawTextIn(document.body)).toEqual([]);
+    // And goes with it.
+    await press(toggle() as HTMLElement);
+    expect(shows(FIRST)).toBe(false);
+  });
+
+  test("also where the session ended after the request had gone out", async () => {
+    line(
+      dictation(
+        1891,
+        providerStep({
+          name: "trooper-frankfurt",
+          part: "unreachable",
+          sent: true,
+        }),
+      ),
+    );
+    await press(toggle() as HTMLElement);
+    expect(shows(NOTE)).toBe(true);
+  });
+
+  test("a server whose name isn't known is the DanyWhere server", async () => {
+    line(dictation(1892, providerStep({ part: "failed", sent: true })));
+    await press(toggle() as HTMLElement);
+    expect(visibleText(document.body)).toContain(
+      "The DanyWhere server got the same contents first and didn't post-process them. What it got wasn't kept; this is the request to Anthropic.",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("names the provider this computer asked then, a model on it too", async () => {
+    line(
+      dictation(
+        1893,
+        providerStep(SERVER_FAILED, { provider: "local", model: null }),
+      ),
+    );
+    await press(toggle() as HTMLElement);
+    expect(visibleText(document.body)).toContain(
+      "What it got wasn't kept; this is the request to DanyWhere (local).",
+    );
+  });
+
+  test("not where a model of the server's own post-processed", async () => {
+    answerLocalModels([localModel()]);
+    line(dictation(1894, ownModelStep()));
+    await settle();
+    await press(toggle() as HTMLElement);
+    expect(blocks().length).toBe(2);
+    expect(shows(FIRST)).toBe(false);
+  });
+
+  test("not where the server handed the request on", async () => {
+    line(dictation(1895, providerStep(SERVER_RAN)));
+    await press(toggle() as HTMLElement);
+    expect(blocks().length).toBe(2);
+    expect(shows(FIRST)).toBe(false);
+  });
+
+  test("not without a server", async () => {
+    line(dictation(1896, providerStep(undefined)));
+    await press(toggle() as HTMLElement);
+    expect(blocks().length).toBe(2);
+    expect(shows(FIRST)).toBe(false);
+  });
+
+  test("not where the request never reached the server", async () => {
+    for (const server of NEVER_GOT_IT) {
+      const { unmount } = line(dictation(1897, providerStep(server)));
+      await press(toggle() as HTMLElement);
+      expect(blocks().length).toBe(2);
+      expect(shows(FIRST)).toBe(false);
+      unmount();
+    }
+  });
+
+  test("several requests: only over the one the server got first", async () => {
+    line(
+      dictation(
+        1898,
+        providerStep(SERVER_RAN),
+        providerStep(SERVER_FAILED),
+        providerStep(undefined),
+      ),
+    );
+    await press(toggle() as HTMLElement);
+    const sections = Array.from(document.querySelectorAll("section")).map(
+      (section) => visibleText(section),
+    );
+    expect(sections.map((text) => text.includes(FIRST))).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(sections[1]).toContain(NOTE);
+  });
+
+  test("German", async () => {
+    await switchTestLanguage("de");
+    line(dictation(1899, providerStep(SERVER_FAILED)));
+    await press(
+      screen.getByRole("button", { name: "Zeigen, was gesendet wurde" }),
+    );
+    expect(visibleText(document.body)).toContain(
+      "Der DanyWhere Server trooper-frankfurt bekam zuerst dieselben Inhalte und hat sie nicht nachbearbeitet. Was er bekam, wurde nicht aufbewahrt; dies ist die Anfrage an Anthropic.",
     );
     expect(rawTextIn(document.body)).toEqual([]);
   });

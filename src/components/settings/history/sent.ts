@@ -11,6 +11,10 @@
 // this computer for it, whoever post-processed then: a model of the
 // server's own, the profile's provider the server asked, or the profile's
 // provider asked from this computer where the server didn't get it done.
+// The same holds for an entry a later dictation took as context: it went
+// where that dictation's request went (user, 2026-12-08, "79"). And a
+// request the server handed on carried the profile's API key to the server
+// (`keyWentToServer`).
 import type { HistoryEntry, SentRequest, VersionStep } from "@/bindings";
 import { providerName, type Translate } from "@/lib/displayNames";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "@/lib/providerLocation";
@@ -108,13 +112,17 @@ export interface SentRequestOfStep {
   atSeconds: number | null;
 }
 
-/** The later dictations that took the entry as context and sent it to the
- * same provider. */
+/** The later dictations that took the entry as context and sent it the same
+ * way: to the same provider, and by way of the same DanyWhere server or of
+ * none. */
 export interface ContextSend {
   /** null: not known (no AI step, or one from before providers were
    * recorded). */
   provider: string | null;
   local: boolean;
+  /** DanyWhere: the DanyWhere server their requests reached, and the entry
+   * with them; null where none was to run them, or never got them. */
+  server: RequestServer | null;
   /** When the later dictations were made, in seconds, oldest first. */
   timestamps: number[];
 }
@@ -135,13 +143,15 @@ export interface SentSummary {
    * A server counts as outside this computer wherever it runs: the app
    * can't tell, and it is the safer thing to say. */
   recordings: RecordingSend[];
-  /** The DanyWhere servers the recordings and the requests went to, each
-   * once, the recordings' first, then first use first; null for one whose
-   * name isn't known. */
+  /** The DanyWhere servers the recordings and the requests went to, and the
+   * entry as context of later dictations, each once, the recordings' first,
+   * then the requests', then first use first; null for one whose name isn't
+   * known. */
   servers: (string | null)[];
   /** Every AI step of every version, in version order. */
   requests: SentRequestOfStep[];
-  /** By provider, the group with the oldest dictation first. */
+  /** By the way it went (provider and DanyWhere server), the group with
+   * the oldest dictation first. */
   asContext: ContextSend[];
   /** When it last went out as context (seconds), for an entry none of
    * whose later dictations is loaded; null otherwise. */
@@ -177,6 +187,18 @@ const serverOfRequest = (step: VersionStep): RequestServer | null => {
   if (role === "provider_instead" && step.server?.sent !== true) return null;
   return { name: serverName(step.server), role };
 };
+
+/** DanyWhere (user, 2026-12-08, "84: a"): whether the profile's API key for
+ * the request's provider went to the DanyWhere server `server` with the
+ * request. It did where the server handed the request on: that job carries
+ * the key (`JobModel::Forwarded`). A model of the server's own is asked
+ * without one. Where the server got the request and didn't get it done
+ * ("provider_instead"), the step doesn't keep what kind of job the server
+ * got, one for a model of its own or one to hand on with the key: false
+ * there, though a key may have gone, and the line "Sent" says nothing of
+ * one. */
+export const keyWentToServer = (server: RequestServer | null): boolean =>
+  server?.role === "forwarded";
 
 const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
   entry.versions.flatMap((version) =>
@@ -249,18 +271,23 @@ export const sentSummary = (
     }
   });
 
-  const groups = new Map<string | null, ContextSend>();
+  // DanyWhere: as context the entry went where the later dictation's own
+  // request went, a DanyWhere server included (user, 2026-12-08, "79").
+  const groups = new Map<string, ContextSend>();
   const users = [...contextUsers].sort((a, b) => a.timestamp - b.timestamp);
   for (const user of users) {
     const step = stepThatTook(user, entry.id);
     const provider = filled(step?.provider);
-    const group = groups.get(provider) ?? {
+    const server = step ? serverOfRequest(step) : null;
+    const way = JSON.stringify([provider, server]);
+    const group = groups.get(way) ?? {
       provider,
       local: runsOnThisComputer(provider),
+      server,
       timestamps: [],
     };
     group.timestamps.push(user.timestamp);
-    groups.set(provider, group);
+    groups.set(way, group);
   }
   const asContext = [...groups.values()];
 
@@ -283,6 +310,9 @@ export const sentSummary = (
     ...requests.flatMap((request) =>
       request.server === null ? [] : [request.server.name],
     ),
+    ...asContext.flatMap((group) =>
+      group.server === null ? [] : [group.server.name],
+    ),
   ]) {
     if (!servers.includes(server)) servers.push(server);
   }
@@ -296,7 +326,7 @@ export const sentSummary = (
     leftComputer:
       recordings.length > 0 ||
       requests.some((r) => !r.local || r.server !== null) ||
-      asContext.some((g) => !g.local) ||
+      asContext.some((g) => !g.local || g.server !== null) ||
       contextFallbackAt !== null,
     destinations,
   };
