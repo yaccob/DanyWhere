@@ -7,12 +7,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, Once, PoisonError};
 use std::time::Duration;
 
-use danywhere_core::post_process_job::{Job, JobModel};
+use danywhere_core::dictation_context::WordReplacement;
+use danywhere_core::post_process_job::{
+    Job, JobContext, JobDone, JobFailure, JobMisheard, JobModel, JobPrompt, JobRequest,
+    JobSelection,
+};
+use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::recognition::testing::RecordingRuns;
 use danywhere_core::recognition::{RunEngine, RunError, RunRequest, RunText};
 use danywhere_core::server_protocol::{
-    audio_message, AudioHead, AudioKind, ClientMessage as App, ErrorCode, OfferedModel, OpId,
-    PostProcessOffer, Refusal, ServerMessage as Server, UpdateKind, PROTOCOL,
+    audio_message, AudioHead, AudioKind, ClientMessage as App, ErrorCode, OfferedLlm, OfferedModel,
+    OpId, PostProcessOffer, Refusal, ServerMessage as Server, UpdateKind, PROTOCOL,
 };
 use danywhere_core::settings::Secret;
 use danywhere_core::speech_engine::testing::RecordingEngine;
@@ -22,6 +27,12 @@ use danywhere_core::speech_engine::{
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
 
 use crate::engines::{LiveRefused, RunDone, RunOutcome, RunRefused};
+use crate::post_process::{
+    JobEvent, JobEvents, JobFailed, NoPostProcessing, PostProcessing, TakenJob,
+};
+
+/// The tests of a post-processing, on the fake further down.
+mod post_process;
 
 /// The model that shows words while a recording runs.
 const LIVE: &str = "nemotron-3.5-asr-streaming-0.6b";
@@ -214,7 +225,20 @@ struct Rig {
 }
 
 impl Rig {
+    /// A session on a server that post-processes nothing.
     fn on(engines: Arc<TestEngines>, limits: Limits, label: &str) -> Self {
+        Self::build(engines, Arc::new(NoPostProcessing), limits, 0, label)
+    }
+
+    /// A session on `engines` and on `post_processing`, which takes a
+    /// post-processing's message of `request_bytes` at most (0: any).
+    fn build(
+        engines: Arc<TestEngines>,
+        post_processing: Arc<dyn PostProcessing>,
+        limits: Limits,
+        request_bytes: u32,
+        label: &str,
+    ) -> Self {
         let (sender, received) = unbounded_channel();
         let now = Instant::now();
         let config = SessionConfig {
@@ -222,15 +246,37 @@ impl Rig {
             version: "0.0.0".to_string(),
             limits,
             max_operations: 4,
+            post_process_request_bytes: request_bytes,
             label: label.to_string(),
         };
-        let session = Session::new(engines.clone(), config, Outbox::new(sender), now);
+        let session = Session::new(
+            engines.clone(),
+            post_processing,
+            config,
+            Outbox::new(sender),
+            now,
+        );
         Self {
             session,
             engines,
             received,
             now,
         }
+    }
+
+    /// A session on a server that post-processes, its `hello` taken
+    /// already, and the server's post-processing.
+    fn post_processing(request_bytes: u32, label: &str) -> (Self, Arc<TestPostProcessing>) {
+        let fake = TestPostProcessing::new();
+        let mut rig = Self::build(
+            TestEngines::with_places(1),
+            fake.clone(),
+            limits(),
+            request_bytes,
+            label,
+        );
+        rig.got();
+        (rig, fake)
     }
 
     /// A session on one live place, its `hello` taken already.
@@ -430,6 +476,176 @@ fn a_server_that_post_processes_nothing_answers_every_job_with_why_not() {
             Server::Pong { id: 9 },
         ]
     );
+}
+
+/// The model of its own the fake server post-processes with
+/// ([`own_model`]).
+const LLM: &str = "gemma-4-12b";
+/// The provider the fake server hands jobs on to ([`forwarded_model`]).
+const PROVIDER: &str = "anthropic";
+
+/// A job or a warm-up as the server's post-processing was handed it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Handed {
+    warm: bool,
+    model: JobModel,
+    job: Job,
+}
+
+/// The server's post-processing as a fake: it takes what its offer names,
+/// keeps each job's sink for the test to say what becomes of the job, and
+/// notes what was cancelled. No thread: a test tells a job what a thread of
+/// the queue would.
+#[derive(Default)]
+struct TestPostProcessing {
+    /// What the next job is refused with though the offer names its model:
+    /// a queue that is full.
+    refuse_next: Mutex<Option<ErrorCode>>,
+    /// What the next job is told while it is handed in.
+    tell_next: Mutex<Option<JobEvent>>,
+    handed: Mutex<Vec<(Handed, JobEvents)>>,
+    /// The jobs that were cancelled, each by its place among the handed
+    /// ones, in the order of the cancels.
+    cancelled: Arc<Mutex<Vec<usize>>>,
+}
+
+impl TestPostProcessing {
+    fn new() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+
+    /// The next job is refused with `code`.
+    fn refuse_next(&self, code: ErrorCode) {
+        *self.refuse_next.lock().unwrap() = Some(code);
+    }
+
+    /// The next job is told `event` while it is handed in.
+    fn tell_next(&self, event: JobEvent) {
+        *self.tell_next.lock().unwrap() = Some(event);
+    }
+
+    /// What was handed in, in order.
+    fn handed(&self) -> Vec<Handed> {
+        let handed = self.handed.lock().unwrap();
+        handed.iter().map(|(job, _)| job.clone()).collect()
+    }
+
+    /// Tells the job handed in as number `index` what becomes of it.
+    fn tell(&self, index: usize, event: JobEvent) {
+        let mut handed = self.handed.lock().unwrap();
+        (handed[index].1)(event);
+    }
+
+    fn cancelled(&self) -> Vec<usize> {
+        self.cancelled.lock().unwrap().clone()
+    }
+
+    fn take(
+        &self,
+        warm: bool,
+        model: &JobModel,
+        job: Job,
+        mut events: JobEvents,
+    ) -> Result<TakenJob, ErrorCode> {
+        if !self.offer().takes(model) {
+            return Err(match model {
+                JobModel::Own { .. } => ErrorCode::UnknownModel,
+                JobModel::Forwarded { .. } => ErrorCode::NotForwarded,
+            });
+        }
+        if let Some(code) = self.refuse_next.lock().unwrap().take() {
+            return Err(code);
+        }
+        if let Some(event) = self.tell_next.lock().unwrap().take() {
+            events(event);
+        }
+        let mut handed = self.handed.lock().unwrap();
+        let index = handed.len();
+        let job = Handed {
+            warm,
+            model: model.clone(),
+            job,
+        };
+        handed.push((job, events));
+        let cancelled = Arc::clone(&self.cancelled);
+        Ok(TakenJob::new(move || cancelled.lock().unwrap().push(index)))
+    }
+}
+
+impl PostProcessing for TestPostProcessing {
+    fn offer(&self) -> PostProcessOffer {
+        PostProcessOffer {
+            models: vec![OfferedLlm {
+                id: LLM.to_string(),
+            }],
+            forwards: vec![PROVIDER.to_string()],
+            queue: 8,
+            request_bytes: 262_144,
+        }
+    }
+
+    fn run(&self, model: &JobModel, job: Job, events: JobEvents) -> Result<TakenJob, ErrorCode> {
+        self.take(false, model, job, events)
+    }
+
+    fn warm(&self, model: &JobModel, job: Job, events: JobEvents) -> Result<TakenJob, ErrorCode> {
+        self.take(true, model, job, events)
+    }
+}
+
+fn post_process(id: OpId, model: JobModel, text: &str) -> App {
+    App::PostProcess {
+        id,
+        model,
+        requires: Vec::new(),
+        job: job(text),
+    }
+}
+
+fn warm_up(id: OpId, model: JobModel) -> App {
+    App::PostProcessWarm {
+        id,
+        model,
+        requires: Vec::new(),
+        job: job(""),
+    }
+}
+
+/// What a job that went well gives.
+fn result(text: &str) -> JobDone {
+    JobDone {
+        text: text.to_string(),
+        request: JobRequest {
+            system: Some("Correct the punctuation.".to_string()),
+            user: "<transcript>…</transcript>".to_string(),
+        },
+        prompt: "Correct the punctuation.".to_string(),
+        effort_refused: false,
+        waited_ms: 1200,
+        ms: 3400,
+    }
+}
+
+fn post_processed(id: OpId, text: &str) -> Server {
+    Server::PostProcessDone {
+        id,
+        result: result(text),
+    }
+}
+
+/// The last event of a job that gave nothing.
+fn failed(code: ErrorCode, reason: Option<JobFailure>, status: Option<u16>) -> JobEvent {
+    JobEvent::Failed(JobFailed {
+        code,
+        reason,
+        status,
+        waited_ms: 0,
+        ms: 12,
+    })
+}
+
+fn none_cancelled() -> Vec<usize> {
+    Vec::new()
 }
 
 #[test]
@@ -1154,7 +1370,51 @@ fn no_line_of_the_log_holds_what_was_said() {
     capture_the_log();
     const SPOKEN: &str = "Zitronenfalter";
     const WRITTEN: &str = "Quittengelee";
-    let mut rig = Rig::on(TestEngines::with_places(1), limits(), "logtest");
+    // A word of its own in each thing a post-processing carries.
+    const IN_TEXT: &str = "Stachelbeere";
+    const IN_INSTRUCTION: &str = "Holunderblüte";
+    const IN_PROMPT_NAME: &str = "Mirabelle";
+    const IN_PROMPT: &str = "Sanddorn";
+    const IN_TERM: &str = "Hagebutte";
+    const IN_HEARD: &str = "Schlehdorn";
+    const IN_EARLIER: &str = "Preiselbeere";
+    const IN_REPLACED: &str = "Brombeergeist";
+    const IN_SELECTION: &str = "Johannisbeere";
+    const IN_KEY: &str = "sk-Vogelbeere";
+    const IN_PROVIDERS_MODEL: &str = "Moltebeere";
+    const IN_UNKNOWN_MODEL: &str = "Heidelbeere";
+    const IN_UNKNOWN_PROVIDER: &str = "Maulbeere";
+    const IN_REQUIRES: &str = "Kornelkirsche";
+    const IN_RESULT: &str = "Felsenbirne";
+    const IN_REQUEST: &str = "Mispel";
+    let in_a_job = [
+        IN_TEXT,
+        IN_INSTRUCTION,
+        IN_PROMPT_NAME,
+        IN_PROMPT,
+        IN_TERM,
+        IN_HEARD,
+        IN_EARLIER,
+        IN_REPLACED,
+        IN_SELECTION,
+    ];
+    let beside_a_job = [
+        IN_KEY,
+        IN_PROVIDERS_MODEL,
+        IN_UNKNOWN_MODEL,
+        IN_UNKNOWN_PROVIDER,
+        IN_REQUIRES,
+        IN_RESULT,
+        IN_REQUEST,
+    ];
+    let fake = TestPostProcessing::new();
+    let mut rig = Rig::build(
+        TestEngines::with_places(1),
+        fake.clone(),
+        limits(),
+        0,
+        "logtest",
+    );
     rig.engines.runs.answer_run(Ok(RunText {
         text: format!("Das {WRITTEN} steht im Keller."),
         language: Some("de".to_string()),
@@ -1177,20 +1437,188 @@ fn no_line_of_the_log_holds_what_was_said() {
     let now = rig.now;
     rig.session
         .on_text(&format!(r#"{{"type":"dictate","text":"{SPOKEN}"}}"#), now);
+
+    // A post-processing with a word of its own in everything it carries.
+    let marked = Job {
+        text: format!("die {IN_TEXT} ist reif"),
+        instruction: Some(format!("schreib es der {IN_INSTRUCTION}")),
+        prompts: vec![JobPrompt {
+            name: IN_PROMPT_NAME.to_string(),
+            text: format!("Write like {IN_PROMPT}."),
+        }],
+        known_terms: vec![IN_TERM.to_string()],
+        misheard: vec![JobMisheard {
+            heard: IN_HEARD.to_string(),
+            term: IN_TERM.to_string(),
+        }],
+        context: Some(JobContext {
+            earlier: vec![format!("Gestern gab es {IN_EARLIER}.")],
+            word_replacements: vec![WordReplacement {
+                original: IN_REPLACED.to_string(),
+                replacement: IN_TERM.to_string(),
+            }],
+            selection: Some(JobSelection {
+                text: format!("der Satz mit {IN_SELECTION}"),
+                used: SelectionUse::Context,
+            }),
+        }),
+        effort: Some("low".to_string()),
+        time_limit_ms: 60_000,
+    };
+    let with = |id: OpId, model: JobModel, requires: &[&str]| App::PostProcess {
+        id,
+        model,
+        requires: requires.iter().map(|name| name.to_string()).collect(),
+        job: marked.clone(),
+    };
+    // One handed on with its key: it waits, and is done.
+    let keyed = JobModel::Forwarded {
+        provider: PROVIDER.to_string(),
+        model: IN_PROVIDERS_MODEL.to_string(),
+        api_key: Secret::new(IN_KEY),
+    };
+    let handed_on = with(4, keyed.clone(), &[]);
+    let bytes = handed_on.to_json().len();
+    rig.say(handed_on);
+    fake.tell(0, JobEvent::Queued(1));
+    fake.tell(
+        0,
+        JobEvent::Done(JobDone {
+            text: format!("Die {IN_RESULT} ist reif."),
+            request: JobRequest {
+                system: Some(format!("Write like {IN_PROMPT}.")),
+                user: format!("<transcript>die {IN_REQUEST}</transcript>"),
+            },
+            prompt: format!("Write like {IN_PROMPT}."),
+            effort_refused: false,
+            waited_ms: 1200,
+            ms: 3400,
+        }),
+    );
+    // One for a model of the server's own, which fails.
+    rig.say(with(5, own_model(), &[]));
+    fake.tell(
+        1,
+        failed(
+            ErrorCode::PostProcessFailed,
+            Some(JobFailure::Status),
+            Some(503),
+        ),
+    );
+    // A warm-up.
+    rig.say(App::PostProcessWarm {
+        id: 6,
+        model: own_model(),
+        requires: Vec::new(),
+        job: Job {
+            text: String::new(),
+            ..marked.clone()
+        },
+    });
+    fake.tell(2, JobEvent::Warmed { ms: 340 });
+    // Four that are refused: a model and a provider only the app names,
+    // something a later build would know, and a queue that is full.
+    let unknown = JobModel::Own {
+        id: IN_UNKNOWN_MODEL.to_string(),
+    };
+    let elsewhere = JobModel::Forwarded {
+        provider: IN_UNKNOWN_PROVIDER.to_string(),
+        model: IN_PROVIDERS_MODEL.to_string(),
+        api_key: Secret::new(IN_KEY),
+    };
+    rig.say(with(7, unknown, &[]));
+    rig.say(with(7, elsewhere, &[]));
+    rig.say(with(7, own_model(), &[IN_REQUIRES]));
+    fake.refuse_next(ErrorCode::QueueFull);
+    rig.say(with(7, own_model(), &[]));
+    // And one that is cancelled.
+    rig.say(with(8, own_model(), &[]));
+    rig.say(App::Cancel { id: 8 });
     rig.session.close();
 
     // The session did carry the words …
     let sent = format!("{:?}", rig.got());
     assert!(sent.contains(SPOKEN) && sent.contains(WRITTEN), "{sent}");
+    assert!(
+        sent.contains(IN_RESULT) && sent.contains(IN_REQUEST) && sent.contains(IN_PROMPT),
+        "{sent}"
+    );
+    // … and those of a post-processing to the queue, with its key …
+    let handed = fake.handed();
+    assert_eq!(handed.len(), 4);
+    assert_eq!(handed[0].model, keyed);
+    let job_handed = format!("{:?}", handed[0].job);
+    for word in in_a_job {
+        assert!(job_handed.contains(word), "{word} is not in {job_handed}");
+    }
     // … and wrote about itself …
     let lines = LINES.lock().unwrap_or_else(PoisonError::into_inner).clone();
     let own = lines.iter().filter(|line| line.contains("logtest")).count();
     assert!(own >= 5, "only {own} lines of this session: {lines:?}");
-    // … but no line holds them.
+    // … with a line for each post-processing that says who asked, of which
+    // model, how much, how long it waited and ran, and how it ended …
+    let about = |what: &str| -> Vec<&String> {
+        let lines = lines.iter();
+        lines
+            .filter(|line| line.starts_with("logtest: ") && line.contains(what))
+            .collect()
+    };
+    let says = |what: &str, parts: &[&str]| {
+        let found = about(what);
+        assert_eq!(found.len(), 1, "lines of {what}: {found:?}");
+        for part in parts {
+            assert!(found[0].contains(part), "{part} is not in: {}", found[0]);
+        }
+    };
+    let size = format!("{bytes} bytes");
+    says(
+        "post-processing 4:",
+        &[
+            "handed on to anthropic",
+            size.as_str(),
+            "waited 1200 ms",
+            "ran 3400 ms",
+            "(done)",
+        ],
+    );
+    says(
+        "post-processing 5:",
+        &[
+            "own model gemma-4-12b",
+            "waited 0 ms",
+            "ran 12 ms",
+            "(PostProcessFailed: Status 503)",
+        ],
+    );
+    says(
+        "warm-up 6:",
+        &["own model gemma-4-12b", "ran 340 ms", "(warmed)"],
+    );
+    let refusals = about("post-processing 7:");
+    let codes = [
+        "UnknownModel",
+        "NotForwarded",
+        "UnmetRequirement",
+        "QueueFull",
+    ];
+    assert_eq!(refusals.len(), codes.len(), "{refusals:?}");
+    for (line, code) in refusals.iter().zip(codes) {
+        assert!(
+            line.contains(&format!("(refused: {code})")),
+            "{code} is not in: {line}"
+        );
+    }
+    // … but no line holds any of them.
     for line in &lines {
         assert!(
             !line.contains(SPOKEN) && !line.contains(WRITTEN),
             "a line of the log holds what was said: {line}"
         );
+        for word in in_a_job.iter().chain(&beside_a_job) {
+            assert!(
+                !line.contains(word),
+                "a line of the log holds {word}, which a post-processing carried: {line}"
+            );
+        }
     }
 }

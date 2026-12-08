@@ -498,6 +498,10 @@ mod tests {
     use std::sync::mpsc::{self, TryRecvError};
 
     use danywhere_core::post_process_job::{JobFailure, JobPrompt, JobRequest};
+    use danywhere_core::server_protocol::{ClientMessage, Limits, ServerMessage};
+
+    use crate::pool::Pool;
+    use crate::session::{Outbox, Session, SessionConfig};
 
     const GEMMA: &str = "gemma-4-12b";
     const OTHER: &str = "qwen-3.5-9b";
@@ -1417,5 +1421,93 @@ mod tests {
                 ..PostProcessOffer::default()
             }
         );
+    }
+
+    #[test]
+    fn a_session_is_told_its_jobs_places_and_gets_their_texts_through_the_queue() {
+        let (model, begun, answer) = fake();
+        let queue = Arc::new(queue_of(&model, 0));
+        let (sender, mut sent) = tokio::sync::mpsc::unbounded_channel();
+        let now = Instant::now();
+        let mut session = Session::new(
+            Arc::new(Pool::new(Vec::new(), Vec::new())),
+            queue.clone(),
+            SessionConfig {
+                server: "testserver".to_string(),
+                version: "0.0.0".to_string(),
+                limits: Limits::default(),
+                max_operations: 4,
+                post_process_request_bytes: 0,
+                label: "queue".to_string(),
+            },
+            Outbox::new(sender),
+            now,
+        );
+        let mut say = |id: u32, text: &str| {
+            let message = ClientMessage::PostProcess {
+                id,
+                model: own(GEMMA),
+                requires: Vec::new(),
+                job: job(text),
+            };
+            session.on_text(&message.to_json(), now);
+        };
+        say(1, "eins");
+        assert_eq!(begins(&begun), runs("eins"));
+        say(2, "zwei");
+        say(3, "drei");
+        // The second is cancelled while it waits: the third moves up, and
+        // the model never sees the second.
+        session.on_text(&ClientMessage::Cancel { id: 2 }.to_json(), now);
+        answer.send(Reply::Done("Eins.")).expect("the model waits");
+        assert_eq!(begins(&begun), runs("drei"));
+        answer.send(Reply::Done("Drei.")).expect("the model waits");
+
+        // Six messages: the last one comes from the model's thread.
+        let mut said = Vec::new();
+        let waiting = Instant::now();
+        while said.len() < 6 && waiting.elapsed() < WAIT {
+            match sent.try_recv() {
+                // The times in a result are the clock's.
+                Ok(ServerMessage::PostProcessDone { id, result }) => {
+                    said.push(ServerMessage::PostProcessDone {
+                        id,
+                        result: JobDone {
+                            waited_ms: 0,
+                            ms: 0,
+                            ..result
+                        },
+                    });
+                }
+                Ok(message) => said.push(message),
+                Err(_) => thread::sleep(Duration::from_millis(2)),
+            }
+        }
+        let text_of = |id, text| ServerMessage::PostProcessDone {
+            id,
+            result: JobDone {
+                waited_ms: 0,
+                ms: 0,
+                ..done(text)
+            },
+        };
+        assert!(
+            matches!(
+                said.first(),
+                Some(ServerMessage::Hello { post_process, .. }) if *post_process == queue.offer()
+            ),
+            "{said:?}"
+        );
+        assert_eq!(
+            said[1..],
+            [
+                ServerMessage::PostProcessQueued { id: 2, position: 1 },
+                ServerMessage::PostProcessQueued { id: 3, position: 2 },
+                ServerMessage::PostProcessQueued { id: 3, position: 1 },
+                text_of(1, "Eins."),
+                text_of(3, "Drei."),
+            ]
+        );
+        assert_eq!(model.stopped(), vec![false, false]);
     }
 }

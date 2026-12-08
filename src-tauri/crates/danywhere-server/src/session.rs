@@ -1,10 +1,11 @@
 //! DanyWhere Server: one session as logic without a network.
 //!
 //! A session takes the app's messages ([`Session::on_text`],
-//! [`Session::on_binary`]), asks the engines ([`Engines`]) and answers
-//! through its [`Outbox`]; the engines' threads answer through it too. It
-//! has no clock of its own: whoever drives it says what time it is, so that
-//! its limits are tested without waiting.
+//! [`Session::on_binary`]), asks the engines ([`Engines`]) and the server's
+//! post-processing ([`PostProcessing`]) and answers through its [`Outbox`];
+//! their threads answer through it too. It has no clock of its own: whoever
+//! drives it says what time it is, so that its limits are tested without
+//! waiting.
 //!
 //! What it keeps to:
 //!
@@ -15,30 +16,40 @@
 //!   the text; a cut ([`ClientMessage::StreamCut`]) hands the piece over,
 //!   and what came after the cut's end stays for the next piece. Nothing is
 //!   kept longer than a piece may be.
+//! - **A post-processing is an operation like a run:** its job goes to the
+//!   server's post-processing, which says how many are before it, and then
+//!   its text or why there is none. A job that needs something of a later
+//!   build, a message too large, a model the server doesn't hold and a
+//!   queue that is full are answered with their code, and are no operation.
 //! - **A cancel stops no engine.** The stream shows nothing more at once; a
 //!   piece or a run under way is finished and its text dropped, since the
-//!   engines are shared with other sessions.
+//!   engines are shared with other sessions. A post-processing is cancelled
+//!   where it is: one that waits leaves its queue, and one under way is
+//!   told to stop.
 //! - **A session that ends leaves nothing open:** its live streams end and
-//!   their places are free.
+//!   their places are free, and its post-processings are cancelled.
 //! - **The log never says what was said:** a line names the session, the
-//!   operation, the model, how much audio and how long it took.
+//!   operation, the model, how much audio and how long it took; of a
+//!   post-processing the bytes of its message, how long it waited and ran,
+//!   and how it ended.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use danywhere_core::post_process_job::JobModel;
+use danywhere_core::post_process_job::{Job, JobModel};
 use danywhere_core::recognition::{RunError, RunRequest};
 use danywhere_core::server_protocol::{
     samples_from_pcm16, unmet, AudioHead, AudioKind, ClientMessage, ErrorCode, Limits,
-    OfferedModel, OpId, PostProcessOffer, Refusal, ServerMessage, PROTOCOL, SAMPLE_RATE,
+    OfferedModel, OpId, Refusal, ServerMessage, PROTOCOL, SAMPLE_RATE,
 };
 use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink, StreamUpdate};
 use log::info;
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::engines::{Engines, LiveRefused, RunDone, RunOutcome, RunRefused};
+use crate::post_process::{JobEvent, JobEvents, JobFailed, PostProcessing, TakenJob};
 
 /// Where a session's messages go: to the task that writes them to the
 /// connection. Threads of the engines write here too.
@@ -62,6 +73,9 @@ pub struct SessionConfig {
     pub limits: Limits,
     /// How many operations a session may have open at once.
     pub max_operations: usize,
+    /// The largest message of a post-processing or its warm-up, in bytes of
+    /// its text; 0: of any size.
+    pub post_process_request_bytes: u32,
     /// Who the session is, for the log: the access key's name and the
     /// session's number.
     pub label: String,
@@ -302,9 +316,111 @@ struct RunOp {
     awaits_audio: bool,
 }
 
+/// How the log names the model of a post-processing: its kind, and its id
+/// where the server offers it. An id that only the app chose (a model or a
+/// provider the server doesn't know, a provider's model) stays out of the
+/// log, and a key always.
+fn model_in_log(model: &JobModel, offered: bool) -> String {
+    match (model, offered) {
+        (JobModel::Own { id }, true) => format!("own model {id}"),
+        (JobModel::Own { .. }, false) => "an own model the server doesn't offer".to_string(),
+        (JobModel::Forwarded { provider, .. }, true) => format!("handed on to {provider}"),
+        (JobModel::Forwarded { .. }, false) => {
+            "a provider the server doesn't hand on to".to_string()
+        }
+    }
+}
+
+/// What the log says of a post-processing or its warm-up: who asked, of
+/// which model, and how much. Nothing of its content is in it.
+struct JobLine {
+    label: String,
+    /// `post-processing` or `warm-up`.
+    what: &'static str,
+    id: OpId,
+    /// The model, as [`model_in_log`] names it.
+    model: String,
+    /// The bytes of its message.
+    bytes: usize,
+}
+
+impl JobLine {
+    /// The job's one line: how long it waited and ran, and how it ended.
+    fn log(&self, waited_ms: u64, ms: u64, ended: &str) {
+        info!(
+            "{}: {} {}: {}, {} bytes, waited {waited_ms} ms, ran {ms} ms ({ended})",
+            self.label, self.what, self.id, self.model, self.bytes
+        );
+    }
+}
+
+/// How a job that gave nothing ended, for the log: its codes, never a text.
+fn failure_in_log(failed: &JobFailed) -> String {
+    let code = failed.code;
+    match (failed.reason, failed.status) {
+        (Some(reason), Some(status)) => format!("{code:?}: {reason:?} {status}"),
+        (Some(reason), None) => format!("{code:?}: {reason:?}"),
+        (None, _) => format!("{code:?}"),
+    }
+}
+
+/// What a post-processing or its warm-up shares with the queue's threads.
+struct PostProcessShared {
+    line: JobLine,
+    out: Outbox,
+    state: Mutex<RunState>,
+}
+
+impl PostProcessShared {
+    /// What the queue says of the job goes on to the app, unless the job
+    /// was dropped or has had its last word.
+    fn told(&self, event: JobEvent) {
+        let mut state = lock(&self.state);
+        if state.dropped || state.answered {
+            return;
+        }
+        let id = self.line.id;
+        let last = match event {
+            JobEvent::Queued(position) => {
+                return self
+                    .out
+                    .send(ServerMessage::PostProcessQueued { id, position });
+            }
+            JobEvent::Done(result) => {
+                self.line.log(result.waited_ms, result.ms, "done");
+                ServerMessage::PostProcessDone { id, result }
+            }
+            JobEvent::Warmed { ms } => {
+                self.line.log(0, ms, "warmed");
+                ServerMessage::PostProcessWarmed { id, ms }
+            }
+            JobEvent::Failed(failed) => {
+                self.line
+                    .log(failed.waited_ms, failed.ms, &failure_in_log(&failed));
+                ServerMessage::PostProcessFailed {
+                    id,
+                    code: failed.code,
+                    reason: failed.reason,
+                    status: failed.status,
+                }
+            }
+        };
+        state.answered = true;
+        self.out.send(last);
+    }
+}
+
+/// A post-processing or its warm-up: a job with the queue.
+struct PostProcessOp {
+    shared: Arc<PostProcessShared>,
+    /// What cancels the job in the queue.
+    taken: TakenJob,
+}
+
 enum Operation {
     Stream(StreamOp),
     Run(RunOp),
+    PostProcess(PostProcessOp),
 }
 
 impl Operation {
@@ -314,15 +430,29 @@ impl Operation {
         match self {
             Self::Stream(stream) => lock(&stream.shared.pieces).over,
             Self::Run(run) => lock(&run.shared.state).answered,
+            Self::PostProcess(job) => lock(&job.shared.state).answered,
         }
     }
 
     /// From now on nothing is said of the operation: what the engines still
-    /// run of it is finished and goes nowhere.
+    /// run of it is finished and goes nowhere, and a post-processing is
+    /// cancelled in its queue.
     fn drop_it(&self) {
         match self {
             Self::Stream(stream) => lock(&stream.shared.pieces).dropped = true,
             Self::Run(run) => lock(&run.shared.state).dropped = true,
+            Self::PostProcess(job) => {
+                let mut state = lock(&job.shared.state);
+                state.dropped = true;
+                let under_way = !state.answered;
+                // The job's lock is let go before the queue is asked: the
+                // queue's threads take it while they say something of a job.
+                drop(state);
+                // A job that has had its last word is with no queue.
+                if under_way {
+                    job.taken.cancel();
+                }
+            }
         }
     }
 }
@@ -359,6 +489,7 @@ fn run_piece(
 /// One session: what the app does over one connection.
 pub struct Session {
     engines: Arc<dyn Engines>,
+    post_processing: Arc<dyn PostProcessing>,
     config: SessionConfig,
     out: Outbox,
     /// The operations that are open, by the number the app gave them.
@@ -370,10 +501,11 @@ pub struct Session {
 }
 
 impl Session {
-    /// A session on `engines` that answers through `out`, begun at `now`.
-    /// It says `hello` at once.
+    /// A session on `engines` and on `post_processing` that answers through
+    /// `out`, begun at `now`. It says `hello` at once.
     pub fn new(
         engines: Arc<dyn Engines>,
+        post_processing: Arc<dyn PostProcessing>,
         config: SessionConfig,
         out: Outbox,
         now: Instant,
@@ -384,11 +516,12 @@ impl Session {
             version: config.version.clone(),
             models: engines.offer(),
             limits: config.limits,
-            post_process: PostProcessOffer::default(),
+            post_process: post_processing.offer(),
         });
         info!("{}: session begins", config.label);
         Self {
             engines,
+            post_processing,
             config,
             out,
             operations: HashMap::new(),
@@ -421,42 +554,83 @@ impl Session {
                 model,
                 language,
             }) => self.begin_run(id, model, language),
-            Ok(
-                ClientMessage::PostProcess {
-                    id,
-                    model,
-                    requires,
-                    ..
-                }
-                | ClientMessage::PostProcessWarm {
-                    id,
-                    model,
-                    requires,
-                    ..
-                },
-            ) => self.refuse_post_process(id, &model, &requires),
+            Ok(ClientMessage::PostProcess {
+                id,
+                model,
+                requires,
+                job,
+            }) => self.post_process(id, &model, &requires, job, text.len(), false),
+            Ok(ClientMessage::PostProcessWarm {
+                id,
+                model,
+                requires,
+                job,
+            }) => self.post_process(id, &model, &requires, job, text.len(), true),
             Ok(ClientMessage::Cancel { id }) => self.cancel(id),
         }
     }
 
-    /// Answers a post-processing or its warm-up: this server holds no model
-    /// that post-processes and hands no job on, so each gets why not, and
-    /// none becomes an operation.
-    fn refuse_post_process(&mut self, id: OpId, model: &JobModel, requires: &[String]) {
-        let code = if unmet(requires).is_some() {
-            ErrorCode::UnmetRequirement
-        } else {
-            match model {
-                JobModel::Own { .. } => ErrorCode::UnknownModel,
-                JobModel::Forwarded { .. } => ErrorCode::NotForwarded,
-            }
-        };
-        info!(
-            "{}: post-processing {id} refused ({code:?})",
-            self.config.label
-        );
-        self.out.send(ServerMessage::PostProcessFailed {
+    /// Takes a post-processing, or with `warm` its warm-up, whose message
+    /// had `bytes`: hands its job to the server's post-processing, which
+    /// says what becomes of it. What isn't taken is answered with why not,
+    /// in this order: something the job needs of a later build, its size,
+    /// its number (an error of the session, as for a run), and what the
+    /// post-processing itself refuses (its model, a queue that is full).
+    fn post_process(
+        &mut self,
+        id: OpId,
+        model: &JobModel,
+        requires: &[String],
+        job: Job,
+        bytes: usize,
+        warm: bool,
+    ) {
+        let line = JobLine {
+            label: self.config.label.clone(),
+            what: if warm { "warm-up" } else { "post-processing" },
             id,
+            model: model_in_log(model, self.post_processing.offer().takes(model)),
+            bytes,
+        };
+        let limit = usize::try_from(self.config.post_process_request_bytes).unwrap_or(usize::MAX);
+        if unmet(requires).is_some() {
+            return self.refuse_post_process(&line, ErrorCode::UnmetRequirement);
+        }
+        if limit > 0 && bytes > limit {
+            return self.refuse_post_process(&line, ErrorCode::RequestTooLarge);
+        }
+        if !self.admits(id) {
+            return;
+        }
+        let shared = Arc::new(PostProcessShared {
+            line,
+            out: self.out.clone(),
+            state: Mutex::default(),
+        });
+        let told = Arc::clone(&shared);
+        let events: JobEvents = Box::new(move |event| told.told(event));
+        let taken = if warm {
+            self.post_processing.warm(model, job, events)
+        } else {
+            self.post_processing.run(model, job, events)
+        };
+        match taken {
+            // An operation from here until its last word or its cancel,
+            // though it may have had its last word already.
+            Ok(taken) => {
+                let job = PostProcessOp { shared, taken };
+                self.operations.insert(id, Operation::PostProcess(job));
+            }
+            Err(code) => self.refuse_post_process(&shared.line, code),
+        }
+    }
+
+    /// Answers a post-processing or a warm-up that wasn't taken with why
+    /// not; it is no operation.
+    fn refuse_post_process(&self, line: &JobLine, code: ErrorCode) {
+        line.log(0, 0, &format!("refused: {code:?}"));
+        self.out.send(ServerMessage::PostProcessFailed {
+            id: line.id,
             code,
             reason: None,
             status: None,
