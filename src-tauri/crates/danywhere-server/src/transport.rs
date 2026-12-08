@@ -444,6 +444,7 @@ mod tests {
                     },
                 ],
                 limits: limits(),
+                post_process: danywhere_core::server_protocol::PostProcessOffer::default(),
             }
         );
 

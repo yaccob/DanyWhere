@@ -28,10 +28,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use danywhere_core::post_process_job::JobModel;
 use danywhere_core::recognition::{RunError, RunRequest};
 use danywhere_core::server_protocol::{
-    samples_from_pcm16, AudioHead, AudioKind, ClientMessage, ErrorCode, Limits, OfferedModel, OpId,
-    Refusal, ServerMessage, PROTOCOL, SAMPLE_RATE,
+    samples_from_pcm16, unmet, AudioHead, AudioKind, ClientMessage, ErrorCode, Limits,
+    OfferedModel, OpId, PostProcessOffer, Refusal, ServerMessage, PROTOCOL, SAMPLE_RATE,
 };
 use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink, StreamUpdate};
 use log::info;
@@ -383,6 +384,7 @@ impl Session {
             version: config.version.clone(),
             models: engines.offer(),
             limits: config.limits,
+            post_process: PostProcessOffer::default(),
         });
         info!("{}: session begins", config.label);
         Self {
@@ -419,8 +421,46 @@ impl Session {
                 model,
                 language,
             }) => self.begin_run(id, model, language),
+            Ok(
+                ClientMessage::PostProcess {
+                    id,
+                    model,
+                    requires,
+                    ..
+                }
+                | ClientMessage::PostProcessWarm {
+                    id,
+                    model,
+                    requires,
+                    ..
+                },
+            ) => self.refuse_post_process(id, &model, &requires),
             Ok(ClientMessage::Cancel { id }) => self.cancel(id),
         }
+    }
+
+    /// Answers a post-processing or its warm-up: this server holds no model
+    /// that post-processes and hands no job on, so each gets why not, and
+    /// none becomes an operation.
+    fn refuse_post_process(&mut self, id: OpId, model: &JobModel, requires: &[String]) {
+        let code = if unmet(requires).is_some() {
+            ErrorCode::UnmetRequirement
+        } else {
+            match model {
+                JobModel::Own { .. } => ErrorCode::UnknownModel,
+                JobModel::Forwarded { .. } => ErrorCode::NotForwarded,
+            }
+        };
+        info!(
+            "{}: post-processing {id} refused ({code:?})",
+            self.config.label
+        );
+        self.out.send(ServerMessage::PostProcessFailed {
+            id,
+            code,
+            reason: None,
+            status: None,
+        });
     }
 
     /// Takes one binary message of the app, at `now`.
@@ -813,12 +853,14 @@ mod tests {
     use std::sync::{Mutex, Once, PoisonError};
     use std::time::Duration;
 
+    use danywhere_core::post_process_job::{Job, JobModel};
     use danywhere_core::recognition::testing::RecordingRuns;
     use danywhere_core::recognition::{RunEngine, RunError, RunRequest, RunText};
     use danywhere_core::server_protocol::{
         audio_message, AudioHead, AudioKind, ClientMessage as App, ErrorCode, OfferedModel, OpId,
-        Refusal, ServerMessage as Server, UpdateKind, PROTOCOL,
+        PostProcessOffer, Refusal, ServerMessage as Server, UpdateKind, PROTOCOL,
     };
+    use danywhere_core::settings::Secret;
     use danywhere_core::speech_engine::testing::RecordingEngine;
     use danywhere_core::speech_engine::{
         SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate,
@@ -1145,7 +1187,94 @@ mod tests {
                 version: "0.0.0".to_string(),
                 models: offer,
                 limits: limits(),
+                post_process: PostProcessOffer::default(),
             }]
+        );
+    }
+
+    fn job(text: &str) -> Job {
+        Job {
+            text: text.to_string(),
+            ..Job::default()
+        }
+    }
+
+    fn own_model() -> JobModel {
+        JobModel::Own {
+            id: "gemma-4-12b".to_string(),
+        }
+    }
+
+    fn forwarded_model() -> JobModel {
+        JobModel::Forwarded {
+            provider: "anthropic".to_string(),
+            model: "claude-haiku-5-5".to_string(),
+            api_key: Secret::new("sk-ant-secret"),
+        }
+    }
+
+    fn not_post_processed(id: OpId, code: ErrorCode) -> Server {
+        Server::PostProcessFailed {
+            id,
+            code,
+            reason: None,
+            status: None,
+        }
+    }
+
+    #[test]
+    fn a_server_that_post_processes_nothing_answers_every_job_with_why_not() {
+        let mut rig = Rig::new();
+        rig.say(App::PostProcess {
+            id: 1,
+            model: own_model(),
+            requires: Vec::new(),
+            job: job("heute ist ein schöner tag"),
+        });
+        rig.say(App::PostProcess {
+            id: 2,
+            model: forwarded_model(),
+            requires: Vec::new(),
+            job: job("heute ist ein schöner tag"),
+        });
+        rig.say(App::PostProcessWarm {
+            id: 3,
+            model: own_model(),
+            requires: Vec::new(),
+            job: job(""),
+        });
+        // What the job needs of a later build comes before its model.
+        rig.say(App::PostProcess {
+            id: 4,
+            model: own_model(),
+            requires: vec!["selection_ranges".to_string()],
+            job: job("heute ist ein schöner tag"),
+        });
+        assert_eq!(
+            rig.got(),
+            vec![
+                not_post_processed(1, ErrorCode::UnknownModel),
+                not_post_processed(2, ErrorCode::NotForwarded),
+                not_post_processed(3, ErrorCode::UnknownModel),
+                not_post_processed(4, ErrorCode::UnmetRequirement),
+            ]
+        );
+        // None of them became an operation: the numbers are free, and the
+        // session goes on.
+        rig.say(App::PostProcess {
+            id: 1,
+            model: own_model(),
+            requires: Vec::new(),
+            job: job("noch einmal"),
+        });
+        rig.say(App::Cancel { id: 2 });
+        rig.say(App::Ping { id: 9 });
+        assert_eq!(
+            rig.got(),
+            vec![
+                not_post_processed(1, ErrorCode::UnknownModel),
+                Server::Pong { id: 9 },
+            ]
         );
     }
 
@@ -1766,7 +1895,7 @@ mod tests {
         let bad = |code| Server::Error { code, id: None };
         rig.session.on_text("not json", now);
         rig.session
-            .on_text(r#"{"type":"post_process","id":1,"job":{}}"#, now);
+            .on_text(r#"{"type":"translate","id":1,"job":{}}"#, now);
         // Less than a head, and a kind of audio nobody knows.
         rig.session.on_binary(&[1, 2, 3], now);
         rig.session.on_binary(&[9, 1, 0, 0, 0, 0, 0], now);

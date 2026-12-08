@@ -16,11 +16,19 @@
 //! [`ErrorCode::UnknownMessage`]. An error is a code, never a text: nothing
 //! of a dictation's content belongs in one.
 //!
-//! The app numbers its operations (`id`); a number names one stream or one
-//! run for the life of the session.
+//! The app numbers its operations (`id`); a number names one stream, one
+//! run or one post-processing while it is under way.
+//!
+//! A post-processing is a whole step too: the app sends a job of resolved
+//! values (`post_process_job`) and the model it is for, and the server
+//! answers with the checked text and the request it sent, or with why not.
+//! What a job needs of a later build it names under `requires`
+//! ([`unmet`]): a server that doesn't know one of them refuses the job
+//! rather than leave something out.
 
 use serde::{Deserialize, Serialize};
 
+use crate::post_process_job::{Job, JobDone, JobFailure, JobModel};
 use crate::speech_engine::StreamUpdate;
 
 /// The first version of the protocol, as the WebSocket's subprotocol.
@@ -107,9 +115,40 @@ pub enum ErrorCode {
     Idle,
     /// The model's engine failed, ended or took too long.
     EngineFailed,
+    /// As many post-processings wait for the model as the server lets wait.
+    QueueFull,
+    /// The job requires something this server doesn't know ([`unmet`]).
+    UnmetRequirement,
+    /// The server hands no job on to this provider: it forwards none at
+    /// all, or doesn't know the provider.
+    NotForwarded,
+    /// A post-processing's message is larger than the server's limit.
+    RequestTooLarge,
+    /// The post-processing ran and failed; the answer's `reason` says why.
+    PostProcessFailed,
     /// A code this build doesn't know.
     #[serde(other)]
     Unknown,
+}
+
+/// What a job may require of a server of this build, by name. Nothing yet:
+/// everything a job of the first version carries, every server of it
+/// knows. A value added later gets a name here, and a job that carries it
+/// names it under `requires`.
+pub const REQUIREMENTS: [&str; 0] = [];
+
+/// The first of `requires` this build doesn't meet; `None`: it meets them
+/// all, and may run the job.
+pub fn unmet(requires: &[String]) -> Option<&str> {
+    unmet_among(requires, &REQUIREMENTS)
+}
+
+/// [`unmet`] for a build that knows `known`.
+fn unmet_among<'a>(requires: &'a [String], known: &[&str]) -> Option<&'a str> {
+    requires
+        .iter()
+        .map(String::as_str)
+        .find(|name| !known.contains(name))
 }
 
 /// Why a stream gets no live preview.
@@ -166,6 +205,46 @@ pub struct Limits {
     pub sessions_per_key: u32,
 }
 
+/// A model of the server's own that post-processes, by its id.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OfferedLlm {
+    pub id: String,
+}
+
+/// What the server offers for post-processing; empty: nothing.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PostProcessOffer {
+    /// Its own models ([`JobModel::Own`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub models: Vec<OfferedLlm>,
+    /// The providers it hands a job on to with the key that comes along
+    /// ([`JobModel::Forwarded`]), by their ids; empty: it forwards none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub forwards: Vec<String>,
+    /// How many jobs may wait for one model; 0 where it sets no limit.
+    #[serde(default)]
+    pub queue: u32,
+    /// The largest message of a post-processing, in bytes; 0 where it sets
+    /// no limit.
+    #[serde(default)]
+    pub request_bytes: u32,
+}
+
+impl PostProcessOffer {
+    /// The server post-processes nothing.
+    pub fn is_empty(&self) -> bool {
+        self.models.is_empty() && self.forwards.is_empty()
+    }
+
+    /// The server runs a job for `model`.
+    pub fn takes(&self, model: &JobModel) -> bool {
+        match model {
+            JobModel::Own { id } => self.models.iter().any(|offered| &offered.id == id),
+            JobModel::Forwarded { provider, .. } => self.forwards.contains(provider),
+        }
+    }
+}
+
 /// What the app sends.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
@@ -211,8 +290,36 @@ pub enum ClientMessage {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         language: Option<String>,
     },
+    /// Post-processes one dictation: `job` with `model`. The server answers
+    /// [`ServerMessage::PostProcessQueued`] while it waits for the model,
+    /// then [`ServerMessage::PostProcessDone`] or
+    /// [`ServerMessage::PostProcessFailed`]. `requires`: what of a later
+    /// build the job needs ([`unmet`]).
+    #[serde(rename = "post_process")]
+    PostProcess {
+        id: OpId,
+        model: JobModel,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        requires: Vec<String>,
+        job: Job,
+    },
+    /// Lets `model` read ahead what a job will begin with, before its
+    /// dictation has ended: `job` as it will come, with no text yet. The
+    /// server answers [`ServerMessage::PostProcessWarmed`] or
+    /// [`ServerMessage::PostProcessFailed`]; a warm-up never waits for a
+    /// model that is busy.
+    #[serde(rename = "post_process.warm")]
+    PostProcessWarm {
+        id: OpId,
+        model: JobModel,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        requires: Vec<String>,
+        job: Job,
+    },
     /// Drops the operation: a stream shows nothing more, and a piece or a
-    /// run under way is finished by the server and its text dropped.
+    /// run under way is finished by the server and its text dropped. A
+    /// post-processing that waits leaves its queue; one under way is ended
+    /// where its model lets it, and its text dropped.
     #[serde(rename = "cancel")]
     Cancel { id: OpId },
     /// A sign of life; the server answers [`ServerMessage::Pong`] at once.
@@ -237,6 +344,10 @@ pub enum ServerMessage {
         models: Vec<OfferedModel>,
         #[serde(default)]
         limits: Limits,
+        /// What it post-processes with; a server that does none says
+        /// nothing here.
+        #[serde(default, skip_serializing_if = "PostProcessOffer::is_empty")]
+        post_process: PostProcessOffer,
     },
     /// The stream takes audio; `preview`: its words show.
     #[serde(rename = "stream.begun")]
@@ -300,6 +411,34 @@ pub enum ServerMessage {
     /// A run got no text.
     #[serde(rename = "run.failed")]
     RunFailed { id: OpId, code: ErrorCode },
+    /// The post-processing waits for its model: `position` jobs are before
+    /// it. Sent when it joins the queue, and again whenever its position
+    /// changes; none is sent for a job that runs at once.
+    #[serde(rename = "post_process.queued")]
+    PostProcessQueued { id: OpId, position: u32 },
+    /// The post-processing's text and what produced it.
+    #[serde(rename = "post_process.done")]
+    PostProcessDone { id: OpId, result: JobDone },
+    /// The post-processing gave no text. `code` says whether the server
+    /// took the job at all; with [`ErrorCode::PostProcessFailed`] it ran,
+    /// and `reason` is why it failed, `status` the provider's status where
+    /// the reason is one.
+    #[serde(rename = "post_process.failed")]
+    PostProcessFailed {
+        id: OpId,
+        code: ErrorCode,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reason: Option<JobFailure>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        status: Option<u16>,
+    },
+    /// The model has read a warm-up's job.
+    #[serde(rename = "post_process.warmed")]
+    PostProcessWarmed {
+        id: OpId,
+        #[serde(default)]
+        ms: u64,
+    },
     /// The answer to [`ClientMessage::Ping`].
     #[serde(rename = "pong")]
     Pong { id: OpId },
@@ -315,11 +454,13 @@ pub enum ServerMessage {
 
 impl ClientMessage {
     /// The `type` of every message the app sends.
-    pub const TYPES: [&'static str; 6] = [
+    pub const TYPES: [&'static str; 8] = [
         "stream.begin",
         "stream.cut",
         "stream.end",
         "run",
+        "post_process",
+        "post_process.warm",
         "cancel",
         "ping",
     ];
@@ -340,7 +481,7 @@ impl ClientMessage {
 
 impl ServerMessage {
     /// The `type` of every message the server sends.
-    pub const TYPES: [&'static str; 11] = [
+    pub const TYPES: [&'static str; 15] = [
         "hello",
         "stream.begun",
         "stream.refused",
@@ -350,6 +491,10 @@ impl ServerMessage {
         "stream.ended",
         "run.done",
         "run.failed",
+        "post_process.queued",
+        "post_process.done",
+        "post_process.failed",
+        "post_process.warmed",
         "pong",
         "error",
     ];
@@ -569,9 +714,86 @@ mod tests {
                 model: "parakeet-ultra".to_string(),
                 language: None,
             },
+            ClientMessage::PostProcess {
+                id: 5,
+                model: own_model(),
+                requires: Vec::new(),
+                job: job(),
+            },
+            ClientMessage::PostProcess {
+                id: 6,
+                model: forwarded_model(),
+                requires: vec!["selection_ranges".to_string()],
+                job: Job {
+                    text: "nur der Text".to_string(),
+                    ..Job::default()
+                },
+            },
+            ClientMessage::PostProcessWarm {
+                id: 7,
+                model: own_model(),
+                requires: Vec::new(),
+                job: Job {
+                    text: String::new(),
+                    ..job()
+                },
+            },
             ClientMessage::Cancel { id: 1 },
             ClientMessage::Ping { id: 77 },
         ]
+    }
+
+    fn own_model() -> JobModel {
+        JobModel::Own {
+            id: "gemma-4-12b".to_string(),
+        }
+    }
+
+    fn forwarded_model() -> JobModel {
+        JobModel::Forwarded {
+            provider: "anthropic".to_string(),
+            model: "claude-haiku-5-5".to_string(),
+            api_key: crate::settings::Secret::new("sk-ant-secret"),
+        }
+    }
+
+    fn job() -> Job {
+        Job {
+            text: "heute ist ein schöner tag".to_string(),
+            instruction: Some("mach daraus eine Liste".to_string()),
+            prompts: vec![crate::post_process_job::JobPrompt {
+                name: "Clean Up".to_string(),
+                text: "Correct the punctuation.".to_string(),
+            }],
+            known_terms: vec!["DanyWhere".to_string()],
+            time_limit_ms: 60_000,
+            ..Job::default()
+        }
+    }
+
+    fn done() -> JobDone {
+        JobDone {
+            text: "Heute ist ein schöner Tag.".to_string(),
+            request: crate::post_process_job::JobRequest {
+                system: Some("Correct the punctuation.".to_string()),
+                user: "<transcript>heute ist ein schöner tag</transcript>".to_string(),
+            },
+            prompt: "Correct the punctuation.".to_string(),
+            effort_refused: false,
+            waited_ms: 1200,
+            ms: 3400,
+        }
+    }
+
+    fn offer() -> PostProcessOffer {
+        PostProcessOffer {
+            models: vec![OfferedLlm {
+                id: "gemma-4-12b".to_string(),
+            }],
+            forwards: vec!["anthropic".to_string(), "openai".to_string()],
+            queue: 8,
+            request_bytes: 262_144,
+        }
     }
 
     fn server_samples() -> Vec<ServerMessage> {
@@ -598,6 +820,15 @@ mod tests {
                     idle_seconds: 60,
                     sessions_per_key: 2,
                 },
+                post_process: PostProcessOffer::default(),
+            },
+            ServerMessage::Hello {
+                protocol: PROTOCOL,
+                server: "trooper-frankfurt".to_string(),
+                version: "0.9.6".to_string(),
+                models: Vec::new(),
+                limits: Limits::default(),
+                post_process: offer(),
             },
             ServerMessage::StreamBegun {
                 id: 1,
@@ -652,6 +883,24 @@ mod tests {
                 id: 3,
                 code: ErrorCode::PieceTooLong,
             },
+            ServerMessage::PostProcessQueued { id: 5, position: 2 },
+            ServerMessage::PostProcessDone {
+                id: 5,
+                result: done(),
+            },
+            ServerMessage::PostProcessFailed {
+                id: 6,
+                code: ErrorCode::NotForwarded,
+                reason: None,
+                status: None,
+            },
+            ServerMessage::PostProcessFailed {
+                id: 5,
+                code: ErrorCode::PostProcessFailed,
+                reason: Some(JobFailure::Status),
+                status: Some(503),
+            },
+            ServerMessage::PostProcessWarmed { id: 7, ms: 800 },
             ServerMessage::Pong { id: 77 },
             ServerMessage::Error {
                 code: ErrorCode::UnknownModel,
@@ -780,6 +1029,7 @@ mod tests {
                     stream_seconds: 600,
                     ..Limits::default()
                 },
+                post_process: PostProcessOffer::default(),
             })
         );
     }
@@ -787,11 +1037,11 @@ mod tests {
     #[test]
     fn a_message_of_an_unknown_type_is_an_error_with_its_code() {
         assert_eq!(
-            ClientMessage::parse(r#"{"type":"post_process","id":1,"job":{}}"#),
+            ClientMessage::parse(r#"{"type":"translate","id":1,"job":{}}"#),
             Err(ErrorCode::UnknownMessage)
         );
         assert_eq!(
-            ServerMessage::parse(r#"{"type":"post_process.queued","id":1,"position":2}"#),
+            ServerMessage::parse(r#"{"type":"translate.queued","id":1,"position":2}"#),
             Err(ErrorCode::UnknownMessage)
         );
         // The other side's messages are unknown ones too.
@@ -865,6 +1115,11 @@ mod tests {
         assert_eq!(named(ErrorCode::TooManySessions), "too_many_sessions");
         assert_eq!(named(ErrorCode::Idle), "idle");
         assert_eq!(named(ErrorCode::EngineFailed), "engine_failed");
+        assert_eq!(named(ErrorCode::QueueFull), "queue_full");
+        assert_eq!(named(ErrorCode::UnmetRequirement), "unmet_requirement");
+        assert_eq!(named(ErrorCode::NotForwarded), "not_forwarded");
+        assert_eq!(named(ErrorCode::RequestTooLarge), "request_too_large");
+        assert_eq!(named(ErrorCode::PostProcessFailed), "post_process_failed");
         assert_eq!(
             serde_json::to_value(Refusal::LiveBusy).unwrap(),
             "live_busy"
@@ -873,6 +1128,216 @@ mod tests {
             serde_json::to_value(Refusal::LiveUnavailable).unwrap(),
             "live_unavailable"
         );
+    }
+
+    #[test]
+    fn a_post_processing_is_named_as_the_design_names_it() {
+        let as_value = |json: String| serde_json::from_str::<serde_json::Value>(&json).ok();
+        let asked = ClientMessage::PostProcess {
+            id: 5,
+            model: own_model(),
+            requires: Vec::new(),
+            job: Job {
+                text: "nur der Text".to_string(),
+                ..Job::default()
+            },
+        };
+        assert_eq!(
+            as_value(asked.to_json()),
+            Some(serde_json::json!({
+                "type": "post_process", "id": 5,
+                "model": {"kind": "own", "id": "gemma-4-12b"},
+                "job": {"text": "nur der Text"}
+            }))
+        );
+        let warm = ClientMessage::PostProcessWarm {
+            id: 7,
+            model: own_model(),
+            requires: vec!["selection_ranges".to_string()],
+            job: Job::default(),
+        };
+        assert_eq!(
+            as_value(warm.to_json()),
+            Some(serde_json::json!({
+                "type": "post_process.warm", "id": 7,
+                "model": {"kind": "own", "id": "gemma-4-12b"},
+                "requires": ["selection_ranges"],
+                "job": {"text": ""}
+            }))
+        );
+        assert_eq!(
+            as_value(ServerMessage::PostProcessQueued { id: 5, position: 2 }.to_json()),
+            Some(serde_json::json!({"type": "post_process.queued", "id": 5, "position": 2}))
+        );
+        let answered = ServerMessage::PostProcessDone {
+            id: 5,
+            result: JobDone {
+                text: "Nur der Text.".to_string(),
+                request: crate::post_process_job::JobRequest {
+                    system: None,
+                    user: "eine Nachricht".to_string(),
+                },
+                prompt: "Correct the punctuation.".to_string(),
+                ..JobDone::default()
+            },
+        };
+        assert_eq!(
+            as_value(answered.to_json()),
+            Some(serde_json::json!({
+                "type": "post_process.done", "id": 5,
+                "result": {
+                    "text": "Nur der Text.",
+                    "request": {"user": "eine Nachricht"},
+                    "prompt": "Correct the punctuation."
+                }
+            }))
+        );
+        let refused = ServerMessage::PostProcessFailed {
+            id: 6,
+            code: ErrorCode::QueueFull,
+            reason: None,
+            status: None,
+        };
+        assert_eq!(
+            as_value(refused.to_json()),
+            Some(serde_json::json!({"type": "post_process.failed", "id": 6, "code": "queue_full"}))
+        );
+        let failed = ServerMessage::PostProcessFailed {
+            id: 5,
+            code: ErrorCode::PostProcessFailed,
+            reason: Some(JobFailure::Status),
+            status: Some(503),
+        };
+        assert_eq!(
+            as_value(failed.to_json()),
+            Some(serde_json::json!({
+                "type": "post_process.failed", "id": 5, "code": "post_process_failed",
+                "reason": "status", "status": 503
+            }))
+        );
+    }
+
+    #[test]
+    fn a_post_processing_without_its_model_or_its_job_is_a_bad_message() {
+        for text in [
+            r#"{"type":"post_process","id":1,"job":{"text":"t"}}"#,
+            r#"{"type":"post_process","id":1,"model":{"kind":"own","id":"m"}}"#,
+            r#"{"type":"post_process","id":1,"model":{"kind":"own","id":"m"},"job":{}}"#,
+            // A kind of model a later build added.
+            r#"{"type":"post_process","id":1,"model":{"kind":"pooled","id":"m"},"job":{"text":"t"}}"#,
+            r#"{"type":"post_process.warm","id":1,"model":"m","job":{"text":""}}"#,
+        ] {
+            assert_eq!(
+                ClientMessage::parse(text),
+                Err(ErrorCode::BadMessage),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_server_that_post_processes_nothing_says_nothing_of_it() {
+        let hello = ServerMessage::Hello {
+            protocol: PROTOCOL,
+            server: "wohnzimmer".to_string(),
+            version: "0.9.5".to_string(),
+            models: Vec::new(),
+            limits: Limits::default(),
+            post_process: PostProcessOffer::default(),
+        };
+        let json = hello.to_json();
+        assert!(!json.contains("post_process"), "{json}");
+        // And an older server's hello reads as one that post-processes
+        // nothing.
+        assert_eq!(
+            ServerMessage::parse(
+                r#"{"type":"hello","protocol":1,"server":"wohnzimmer","version":"0.9.5"}"#
+            ),
+            Ok(hello)
+        );
+        let with_offer = ServerMessage::Hello {
+            protocol: PROTOCOL,
+            server: "trooper-frankfurt".to_string(),
+            version: "0.9.6".to_string(),
+            models: Vec::new(),
+            limits: Limits::default(),
+            post_process: offer(),
+        };
+        let value: serde_json::Value =
+            serde_json::from_str(&with_offer.to_json()).expect("a JSON object");
+        assert_eq!(
+            value["post_process"],
+            serde_json::json!({
+                "models": [{"id": "gemma-4-12b"}],
+                "forwards": ["anthropic", "openai"],
+                "queue": 8,
+                "request_bytes": 262_144
+            })
+        );
+    }
+
+    #[test]
+    fn the_offer_says_which_models_a_job_may_name() {
+        let offer = offer();
+        assert!(!offer.is_empty());
+        assert!(offer.takes(&own_model()));
+        assert!(offer.takes(&forwarded_model()));
+        assert!(!offer.takes(&JobModel::Own {
+            id: "gemma-4-e4b".to_string()
+        }));
+        // A provider's id is no model of the server's own, nor the other
+        // way round.
+        assert!(!offer.takes(&JobModel::Own {
+            id: "anthropic".to_string()
+        }));
+        assert!(!offer.takes(&JobModel::Forwarded {
+            provider: "gemma-4-12b".to_string(),
+            model: "x".to_string(),
+            api_key: crate::settings::Secret::new("k"),
+        }));
+        assert!(!offer.takes(&JobModel::Forwarded {
+            provider: "custom".to_string(),
+            model: "x".to_string(),
+            api_key: crate::settings::Secret::new("k"),
+        }));
+        let nothing = PostProcessOffer::default();
+        assert!(nothing.is_empty());
+        assert!(!nothing.takes(&own_model()));
+        assert!(!nothing.takes(&forwarded_model()));
+        // Limits alone are no offer.
+        assert!(PostProcessOffer {
+            queue: 8,
+            request_bytes: 1,
+            ..PostProcessOffer::default()
+        }
+        .is_empty());
+    }
+
+    #[test]
+    fn a_job_that_requires_what_a_build_does_not_know_is_unmet() {
+        let requires =
+            |names: &[&str]| -> Vec<String> { names.iter().map(|name| name.to_string()).collect() };
+        // This build knows no requirement yet: a job that names none may
+        // run, one that names any may not.
+        assert_eq!(unmet(&[]), None);
+        assert_eq!(
+            unmet(&requires(&["selection_ranges"])),
+            Some("selection_ranges")
+        );
+        // A build that knows some meets those and no others; the first one
+        // it lacks is named.
+        let known = ["selection_ranges", "images"];
+        assert_eq!(unmet_among(&requires(&["images"]), &known), None);
+        assert_eq!(
+            unmet_among(&requires(&["images", "selection_ranges"]), &known),
+            None
+        );
+        assert_eq!(
+            unmet_among(&requires(&["images", "tools", "voices"]), &known),
+            Some("tools")
+        );
+        // A name is met as it is written, nothing else.
+        assert_eq!(unmet_among(&requires(&["Images"]), &known), Some("Images"));
     }
 
     #[test]

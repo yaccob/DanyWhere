@@ -220,6 +220,7 @@ impl Arrivals {
             version: "0.0.0".to_string(),
             models,
             limits: Limits::default(),
+            post_process: danywhere_core::server_protocol::PostProcessOffer::default(),
         });
         guest
     }
