@@ -838,6 +838,15 @@
         "noHelper": "この DanyWhere のビルドには、文字起こし用の Sharplight ヘルパーが含まれていません。",
         "failing": "ここでは Sharplight の失敗が続いています。DanyWhere を再起動するまで、transcribe.cpp が文字起こしを行います。"
       },
+      "speechWorker": {
+        "title": "モデル用の Rust プログラム",
+        "description": "試験的な機能です。Sharplight が実行するモデルを、通常の Sharplight ヘルパーの代わりに Rust で書かれたプログラムが保持します。次回 DanyWhere を起動したときから有効になります。",
+        "worker": "Rust プログラムが Sharplight のモデルを保持しています。",
+        "workerAtNextStart": "次回 DanyWhere を起動すると、Rust プログラムに切り替わります。",
+        "helperAtNextStart": "Rust プログラムはまだ動作しています。次回 DanyWhere を起動すると、通常の Sharplight ヘルパーに戻ります。",
+        "notThisComputer": "このコンピューターでは利用できません。",
+        "notInThisBuild": "この DanyWhere のビルドには Rust プログラムが含まれていません。"
+      },
       "danywhereServer": {
         "title": "DanyWhere サーバー",
         "description": "このコンピューターの代わりに DanyWhere サーバーが文字起こしを行い、音声入力中の言葉を表示します。使われるのはサーバーが提供する音声モデルです。サーバーが応答しない場合は、これまでどおりこのコンピューターが処理し、通知でお知らせします。サーバーを使わない場合は、アドレスを空のままにしてください。",

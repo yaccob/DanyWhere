@@ -838,6 +838,15 @@
         "noHelper": "此版本的 DanyWhere 不包含用於轉錄的 Sharplight 輔助程式。",
         "failing": "Sharplight 在這裡反覆失敗。重新啟動 DanyWhere 之前，由 transcribe.cpp 轉錄。"
       },
+      "speechWorker": {
+        "title": "用於模型的 Rust 程式",
+        "description": "試驗功能：由以 Rust 撰寫的程式取代平常的 Sharplight 輔助程式，持續載入 Sharplight 執行的模型。下次啟動 DanyWhere 時生效。",
+        "worker": "Rust 程式正持續載入 Sharplight 的模型。",
+        "workerAtNextStart": "下次啟動 DanyWhere 時由 Rust 程式接手。",
+        "helperAtNextStart": "Rust 程式仍在執行。下次啟動 DanyWhere 時，改回由平常的 Sharplight 輔助程式接手。",
+        "notThisComputer": "這台電腦無法使用。",
+        "notInThisBuild": "此版本的 DanyWhere 不包含 Rust 程式。"
+      },
       "danywhereServer": {
         "title": "DanyWhere 伺服器",
         "description": "由 DanyWhere 伺服器取代這台電腦轉錄，並在您聽寫時顯示文字，使用的是伺服器提供的語音模型。伺服器沒有回應時，仍由這台電腦照常處理，並有通知提示。位址留空即不使用伺服器。",

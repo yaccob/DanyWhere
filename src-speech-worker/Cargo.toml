@@ -1,0 +1,25 @@
+# danywhere-speech-worker: a speech model in a process of its own, on Sharplight's C API through Sharplight's Rust
+# bindings. It speaks the protocol of the helper danywhere-live-host (src-live-host/Program.cs), so whatever starts
+# that helper can start this program in its place. A trial: the app starts it only where its setting
+# speech_worker_in_rust asks for it, and no package holds it.
+[package]
+name = "danywhere-speech-worker"
+version = "0.1.0"
+description = "DanyWhere: a speech model in a process of its own, on Sharplight's C API"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+serde_json = "1"
+# The bindings and the native library they load are a pair of one commit, which sharplight.lock names. Cargo wants the
+# commit here as well; build.rs refuses to build when the two differ.
+sharplight = { git = "https://github.com/infernitytech/sharplight", rev = "5e7ffe7e893a267d43a4b453835f209f56ee5393" }
+
+# A workspace of its own: the app's workspace (src-tauri) and its Cargo.lock don't know this crate, so a build
+# without the worker fetches and compiles nothing of it.
+[workspace]
+
+[profile.release]
+lto = "thin"
+strip = true

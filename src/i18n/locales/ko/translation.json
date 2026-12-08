@@ -838,6 +838,15 @@
         "noHelper": "이 DanyWhere 빌드에는 음성 인식용 Sharplight 도우미 프로그램이 없습니다.",
         "failing": "여기서는 Sharplight가 계속 실패합니다. DanyWhere를 다시 시작할 때까지 transcribe.cpp가 음성 인식을 수행합니다."
       },
+      "speechWorker": {
+        "title": "모델용 Rust 프로그램",
+        "description": "시험 기능입니다. Sharplight가 실행하는 모델을 기존 Sharplight 도우미 프로그램 대신 Rust로 작성된 프로그램이 불러와 유지합니다. 다음에 DanyWhere를 시작할 때부터 적용됩니다.",
+        "worker": "Rust 프로그램이 Sharplight의 모델을 불러와 유지하고 있습니다.",
+        "workerAtNextStart": "다음에 DanyWhere를 시작하면 Rust 프로그램이 넘겨받습니다.",
+        "helperAtNextStart": "Rust 프로그램이 아직 실행 중입니다. 다음에 DanyWhere를 시작하면 기존 Sharplight 도우미 프로그램이 다시 넘겨받습니다.",
+        "notThisComputer": "이 컴퓨터에서는 사용할 수 없습니다.",
+        "notInThisBuild": "이 DanyWhere 빌드에는 Rust 프로그램이 없습니다."
+      },
       "danywhereServer": {
         "title": "DanyWhere 서버",
         "description": "이 컴퓨터 대신 DanyWhere 서버가 음성 인식을 수행하고, 받아쓰는 동안 말한 내용을 표시합니다. 서버가 제공하는 음성 모델을 사용합니다. 서버가 응답하지 않으면 이전처럼 이 컴퓨터가 처리하고, 알림으로 알려 줍니다. 서버를 사용하지 않으려면 주소를 비워 두세요.",

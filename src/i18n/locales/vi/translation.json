@@ -838,6 +838,15 @@
         "noHelper": "Bản dựng DanyWhere này không có chương trình trợ giúp Sharplight cho việc chuyển đổi giọng nói.",
         "failing": "Sharplight liên tục gặp lỗi ở đây. Cho đến khi DanyWhere khởi động lại, transcribe.cpp sẽ chuyển đổi giọng nói."
       },
+      "speechWorker": {
+        "title": "Chương trình Rust cho các mô hình",
+        "description": "Thử nghiệm: một chương trình viết bằng Rust giữ các mô hình mà Sharplight chạy, thay cho chương trình trợ giúp Sharplight thông thường. Có hiệu lực từ lần khởi động DanyWhere tiếp theo.",
+        "worker": "Chương trình Rust đang giữ các mô hình của Sharplight.",
+        "workerAtNextStart": "Chương trình Rust sẽ tiếp quản ở lần khởi động DanyWhere tiếp theo.",
+        "helperAtNextStart": "Chương trình Rust vẫn đang chạy. Ở lần khởi động DanyWhere tiếp theo, chương trình trợ giúp Sharplight thông thường sẽ tiếp quản trở lại.",
+        "notThisComputer": "Không thể thực hiện trên máy tính này.",
+        "notInThisBuild": "Bản dựng DanyWhere này không có chương trình Rust."
+      },
       "danywhereServer": {
         "title": "Máy chủ DanyWhere",
         "description": "Một máy chủ DanyWhere chuyển đổi giọng nói thay cho máy tính này và hiển thị lời bạn nói trong khi bạn đọc, bằng các mô hình giọng nói mà nó cung cấp. Khi máy chủ không trả lời, máy tính này sẽ làm như trước và một thông báo sẽ cho biết điều đó. Để trống địa chỉ nếu không muốn dùng máy chủ.",

@@ -838,6 +838,15 @@
         "noHelper": "גרסה זו של DanyWhere אינה כוללת תוכנית עזר של Sharplight לתמלול.",
         "failing": "Sharplight נכשל כאן שוב ושוב. עד להפעלה מחדש של DanyWhere, transcribe.cpp מתמלל."
       },
+      "speechWorker": {
+        "title": "תוכנית Rust למודלים",
+        "description": "ניסוי: תוכנית הכתובה ב-Rust מחזיקה את המודלים ש-Sharplight מריץ טעונים, במקום תוכנית העזר הרגילה של Sharplight. נכנס לתוקף בהפעלה הבאה של DanyWhere.",
+        "worker": "תוכנית ה-Rust מחזיקה את המודלים של Sharplight טעונים.",
+        "workerAtNextStart": "תוכנית ה-Rust תיכנס לפעולה בהפעלה הבאה של DanyWhere.",
+        "helperAtNextStart": "תוכנית ה-Rust עדיין פועלת. בהפעלה הבאה של DanyWhere תחזור לפעול תוכנית העזר הרגילה של Sharplight.",
+        "notThisComputer": "לא אפשרי במחשב הזה.",
+        "notInThisBuild": "גרסה זו של DanyWhere אינה כוללת תוכנית Rust."
+      },
       "danywhereServer": {
         "title": "שרת DanyWhere",
         "description": "שרת DanyWhere מתמלל במקום המחשב הזה ומציג את המילים בזמן ההכתבה, באמצעות מודלי הדיבור שהוא מציע. אם הוא לא עונה, המחשב הזה עושה זאת כמו עד כה, והודעה מציינת זאת. כדי לא להשתמש בשרת, יש להשאיר את הכתובת ריקה.",

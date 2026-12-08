@@ -838,6 +838,15 @@
         "noHelper": "Ta različica programa DanyWhere nima pomožnega programa Sharplight za prepisovanje.",
         "failing": "Sharplight tukaj vedno znova odpove. Do ponovnega zagona programa DanyWhere prepisuje transcribe.cpp."
       },
+      "speechWorker": {
+        "title": "Program v Rustu za modele",
+        "description": "Poskus: program, napisan v Rustu, ima namesto običajnega pomožnega programa Sharplight naložene modele, ki jih poganja Sharplight. Velja od naslednjega zagona programa DanyWhere.",
+        "worker": "Program v Rustu ima naložene modele Sharplight.",
+        "workerAtNextStart": "Program v Rustu jih prevzame ob naslednjem zagonu programa DanyWhere.",
+        "helperAtNextStart": "Program v Rustu še teče. Ob naslednjem zagonu programa DanyWhere jih znova prevzame običajni pomožni program Sharplight.",
+        "notThisComputer": "Na tem računalniku ni mogoče.",
+        "notInThisBuild": "Ta različica programa DanyWhere nima programa v Rustu."
+      },
       "danywhereServer": {
         "title": "Strežnik DanyWhere",
         "description": "Strežnik DanyWhere prepisuje namesto tega računalnika in prikazuje besede, medtem ko narekujete, z modeli za govor, ki jih ponuja. Če ne odgovori, to kot doslej opravi ta računalnik, obvestilo pa na to opozori. Če ne želite uporabljati strežnika, pustite naslov prazen.",

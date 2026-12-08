@@ -838,6 +838,15 @@
         "noHelper": "Dieser Build von DanyWhere hat keinen Sharplight-Helfer für die Transkription.",
         "failing": "Sharplight scheitert hier wiederholt. Bis zum Neustart von DanyWhere transkribiert transcribe.cpp."
       },
+      "speechWorker": {
+        "title": "Rust-Worker für Sprachmodelle",
+        "description": "Ein Versuch: Ein in Rust geschriebener Worker hält die Sprachmodelle, die Sharplight ausführt, statt des üblichen Sharplight-Helfers. Wirkt ab dem nächsten Start von DanyWhere.",
+        "worker": "Der Rust-Worker hält die Sprachmodelle von Sharplight.",
+        "workerAtNextStart": "Der Rust-Worker übernimmt ab dem nächsten Start von DanyWhere.",
+        "helperAtNextStart": "Der Rust-Worker läuft noch. Ab dem nächsten Start von DanyWhere übernimmt wieder der übliche Sharplight-Helfer.",
+        "notThisComputer": "Auf diesem Computer nicht möglich.",
+        "notInThisBuild": "Dieser Build von DanyWhere hat keinen Rust-Worker."
+      },
       "danywhereServer": {
         "title": "DanyWhere Server",
         "description": "Ein DanyWhere Server transkribiert statt dieses Computers und zeigt die Worte, während du diktierst, mit den Sprachmodellen, die er anbietet. Antwortet er nicht, macht es dieser Computer wie bisher, und ein Hinweis sagt es. Lass die Adresse leer, um keinen Server zu verwenden.",

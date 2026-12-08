@@ -1027,6 +1027,28 @@ async changeRecognitionThroughSharplightSetting(enabled: boolean) : Promise<Resu
 }
 },
 /**
+ * DanyWhere: switches the speech worker in Rust on or off
+ * (`danywhere_core::speech_program`). Nothing changes until the app starts
+ * again: the program that holds the speech models is chosen once, at
+ * startup.
+ */
+async changeSpeechWorkerInRustSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_speech_worker_in_rust_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: what the row of that setting says: which program holds the
+ * speech models since the app started, against what the setting asks for
+ * now. Nothing while the app hasn't looked for the programs yet.
+ */
+async getSpeechWorkerRow() : Promise<WorkerRow> {
+    return await TAURI_INVOKE("get_speech_worker_row");
+},
+/**
  * DanyWhere: what the row of that setting says: about the loaded model, or
  * the selected one while none is loaded, why Sharplight wouldn't take it
  * (`None` when it would), and which engine holds a model now.
@@ -2315,6 +2337,14 @@ transcribe_gpu_device?: string | null;
  * fails. Off, as it comes: every model runs in the worker.
  */
 recognition_through_sharplight?: boolean; 
+/**
+ * DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API
+ * holds the speech models instead of the helper `danywhere-live-host`
+ * where this build has one (`speech_program`), from the app's next
+ * start. A trial. Off, as it comes: the helper holds them, and nothing
+ * changes.
+ */
+speech_worker_in_rust?: boolean; 
 /**
  * DanyWhere: the address of the DanyWhere server that recognizes speech
  * instead of this computer where it offers the models (`speech_server`):
@@ -4733,6 +4763,39 @@ export type WordList = { id: string; name: string; words?: string[] }
  * `apply_custom_words_with_replacements`).
  */
 export type WordReplacement = { original: string; replacement: string }
+/**
+ * What the row of the setting `speech_worker_in_rust` says. The setting
+ * applies from the app's next start, so the row tells what is set from what
+ * runs.
+ */
+export type WorkerRow = 
+/**
+ * Nothing beyond its description: the helper holds the speech models,
+ * the setting is off, and a worker is there to switch to.
+ */
+"nothing" | 
+/**
+ * This computer runs neither program. The switch can't go on.
+ */
+"not_this_computer" | 
+/**
+ * This build has no worker. The switch can't go on.
+ */
+"not_in_this_build" | 
+/**
+ * The worker holds the speech models.
+ */
+"worker" | 
+/**
+ * The setting is on and the helper still holds them: the worker does
+ * from the app's next start.
+ */
+"worker_at_next_start" | 
+/**
+ * The setting is off and the worker still holds them: the helper does
+ * from the app's next start.
+ */
+"helper_at_next_start"
 
 /** tauri-specta globals **/
 

@@ -838,6 +838,15 @@
         "noHelper": "DanyWhere'in bu derlemesinde transkripsiyon için Sharplight yardımcı programı yok.",
         "failing": "Sharplight burada tekrar tekrar başarısız oluyor. DanyWhere yeniden başlatılana kadar transkripsiyonu transcribe.cpp yapar."
       },
+      "speechWorker": {
+        "title": "Modeller için Rust Programı",
+        "description": "Deneme: Sharplight'ın çalıştırdığı modelleri, alışılmış Sharplight yardımcı programı yerine Rust ile yazılmış bir program yüklü tutar. DanyWhere'in bir sonraki başlatılışından itibaren geçerlidir.",
+        "worker": "Rust programı, Sharplight'ın modellerini yüklü tutuyor.",
+        "workerAtNextStart": "DanyWhere bir sonraki başlatılışında modelleri Rust programı devralır.",
+        "helperAtNextStart": "Rust programı hâlâ çalışıyor. DanyWhere bir sonraki başlatılışında modelleri yeniden alışılmış Sharplight yardımcı programı devralır.",
+        "notThisComputer": "Bu bilgisayarda mümkün değil.",
+        "notInThisBuild": "DanyWhere'in bu derlemesinde Rust programı yok."
+      },
       "danywhereServer": {
         "title": "DanyWhere Sunucusu",
         "description": "Bir DanyWhere sunucusu, bu bilgisayarın yerine transkripsiyon yapar ve siz dikte ederken sözleri gösterir; bunu sunduğu konuşma modelleriyle yapar. Yanıt vermediğinde bu işi eskisi gibi bu bilgisayar yapar ve bir bildirim bunu haber verir. Sunucu kullanmamak için adresi boş bırakın.",

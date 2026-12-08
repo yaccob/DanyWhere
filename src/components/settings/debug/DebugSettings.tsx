@@ -18,6 +18,7 @@ import type { OnboardingStep } from "../../onboarding/onboardingStore";
 // implementation and the update checks to the application settings.
 import { AccelerationSelector } from "../AccelerationSelector";
 import { RecognitionThroughSharplight } from "../RecognitionThroughSharplight";
+import { SpeechWorkerInRust } from "../SpeechWorkerInRust";
 import { DanyWhereServer } from "../DanyWhereServer";
 import { LazyStreamClose } from "../LazyStreamClose";
 import { VadBackendSelector } from "../VadBackendSelector";
@@ -86,6 +87,7 @@ export const DebugSettings: React.FC<DebugSettingsProps> = ({
           descriptionMode="tooltip"
           grouped={true}
         />
+        <SpeechWorkerInRust descriptionMode="tooltip" grouped={true} />
         <DanyWhereServer descriptionMode="tooltip" grouped={true} />
         <LazyStreamClose descriptionMode="tooltip" grouped={true} />
         <VadBackendSelector descriptionMode="tooltip" grouped={true} />

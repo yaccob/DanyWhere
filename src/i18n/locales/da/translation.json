@@ -838,6 +838,15 @@
         "noHelper": "Denne version af DanyWhere har ikke noget Sharplight-hjælpeprogram til transskription.",
         "failing": "Sharplight bliver ved med at fejle her. Indtil DanyWhere genstartes, transskriberer transcribe.cpp."
       },
+      "speechWorker": {
+        "title": "Rust-program til modellerne",
+        "description": "Et forsøg: Et program skrevet i Rust holder de modeller, som Sharplight kører, indlæst i stedet for det sædvanlige Sharplight-hjælpeprogram. Gælder fra næste gang DanyWhere starter.",
+        "worker": "Rust-programmet holder Sharplights modeller indlæst.",
+        "workerAtNextStart": "Rust-programmet tager over, næste gang DanyWhere starter.",
+        "helperAtNextStart": "Rust-programmet kører stadig. Næste gang DanyWhere starter, tager det sædvanlige Sharplight-hjælpeprogram over igen.",
+        "notThisComputer": "Ikke muligt på denne computer.",
+        "notInThisBuild": "Denne version af DanyWhere har ikke noget Rust-program."
+      },
       "danywhereServer": {
         "title": "DanyWhere-server",
         "description": "En DanyWhere-server transskriberer i stedet for denne computer og viser ordene, mens du dikterer, med de talemodeller, den tilbyder. Svarer den ikke, gør denne computer det som hidtil, og en meddelelse siger det. Lad adressen stå tom for ikke at bruge nogen server.",

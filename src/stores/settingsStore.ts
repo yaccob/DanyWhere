@@ -294,6 +294,10 @@ const settingUpdaters: {
   // the speech models the backend's table names (the Debug page's row).
   recognition_through_sharplight: (value) =>
     commands.changeRecognitionThroughSharplightSetting(value as boolean),
+  // DanyWhere: the worker in Rust instead of the helper for Sharplight's
+  // speech models, from the app's next start (the Debug page's row).
+  speech_worker_in_rust: (value) =>
+    commands.changeSpeechWorkerInRustSetting(value as boolean),
   // DanyWhere: the DanyWhere server that transcribes instead of this
   // computer, and the app's access key for it; empty: no server (the Debug
   // page's row).
