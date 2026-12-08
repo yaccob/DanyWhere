@@ -175,11 +175,14 @@ jobs:
         run: |
           bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libopenblas-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev xdg-utils
 
+      # Ubuntu 22.04, x64 and ARM64: the runners that build the AppImage, which
+      # carries this release's WebKitGTK and GTK. xdg-utils because the step
+      # for ARM64 above names it, and that runner built the AppImage until now.
       - name: install dependencies (ubuntu 22.04)
-        if: contains(inputs.platform, 'ubuntu-22.04') && !contains(inputs.platform, 'arm')
+        if: contains(inputs.platform, 'ubuntu-22.04')
         timeout-minutes: 15
         run: |
-          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libopenblas-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev
+          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libopenblas-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev xdg-utils
 
       - name: Verify gtk-layer-shell runtime dependency (Ubuntu)
         if: contains(inputs.platform, 'ubuntu')
@@ -223,12 +226,18 @@ jobs:
           sudo apt install vulkan-sdk -y
           sudo apt-get install -y mesa-vulkan-drivers
 
+      # The SDK for ARM64 is built per Ubuntu release (jakoch/vulkan-sdk-arm),
+      # and the version here must stay one that has a build for 22.04 while a
+      # job runs there (1.4.357.1 is the last). The action's cache key names
+      # the version and the architecture, not the release (getCacheKeys in its
+      # src/main.ts), so a job on 22.04 would be handed the SDK a job on 24.04
+      # saved: only 24.04 uses the cache.
       - name: Prepare Vulkan SDK for Ubuntu ARM64
         if: contains(inputs.platform, 'ubuntu') && contains(inputs.platform, 'arm')
         uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1
         with:
           vulkan_version: 1.4.335.0
-          cache: true
+          cache: ${{ !contains(inputs.platform, 'ubuntu-22.04') }}
 
       - name: Install Vulkan runtime libraries (Ubuntu ARM64)
         if: contains(inputs.platform, 'ubuntu') && contains(inputs.platform, 'arm')
