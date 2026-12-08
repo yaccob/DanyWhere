@@ -1067,6 +1067,24 @@ describe("where a dictation was computed", () => {
     );
   });
 
+  // Seen in WebKit (2026-12-08): without it the app's name and the text of a
+  // row without a sign begin further left than in the rows around it.
+  test("a row without a sign keeps the sign's place beside rows that have one", async () => {
+    await showHistory(COMPUTED);
+    const kept = (id: number) =>
+      toggleOf(id).querySelector("[data-compute-place-none]");
+    expect(kept(18)).not.toBeNull();
+    expect(kept(22)).not.toBeNull();
+    expect(kept(21)).toBeNull();
+    expect(kept(20)).toBeNull();
+  });
+
+  test("a History without a dictation made with a server set is as it was", async () => {
+    await showHistory();
+    expect(document.querySelector("[data-compute-place]")).toBeNull();
+    expect(document.querySelector("[data-compute-place-none]")).toBeNull();
+  });
+
   test("nothing shows a key or an id", async () => {
     await showHistory(COMPUTED);
     expect(rawTextIn()).toEqual([]);

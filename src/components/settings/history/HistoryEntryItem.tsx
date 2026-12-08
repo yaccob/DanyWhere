@@ -294,6 +294,9 @@ export interface HistoryEntryItemProps {
   // DanyWhere (V2): the later entries loaded that took this one as context
   // (`contextUsersOf`).
   contextUsers?: readonly HistoryEntry[];
+  // DanyWhere: some entry of the list has the sign of where it was computed
+  // (`computePlace`); a row without one keeps the sign's place then.
+  placeColumn?: boolean;
   cancelTranscription: (id: number) => Promise<void>;
   // DanyWhere: the entry's versions (`history_versions`).
   saveVersion: (
@@ -337,6 +340,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   promptMenuUsable,
   providers,
   contextUsers = NO_CONTEXT_USERS,
+  placeColumn = false,
   cancelTranscription,
   saveVersion,
   moveVersion,
@@ -702,6 +706,16 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 <Laptop width={BADGE_ICON} height={BADGE_ICON} />
               )}
             </span>
+          )}
+          {/* A row without the sign keeps its place beside rows that have
+              one, so that the columns after it stay aligned. */}
+          {place === null && placeColumn && (
+            <span
+              aria-hidden="true"
+              data-compute-place-none
+              className="shrink-0"
+              style={{ width: BADGE_ICON }}
+            />
           )}
           <span
             className={`flex shrink-0 items-center gap-1 min-w-0 text-ink-2 ${
