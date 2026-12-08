@@ -118,6 +118,69 @@ pub struct VersionStep {
     /// recorded. Left out of the column when `None`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub request: Option<SentRequest>,
+    /// DanyWhere: what a DanyWhere server had to do with the step, kept for
+    /// every step made while a server was set: whether it computed the step,
+    /// and why this computer did where it didn't. `None` for a step made
+    /// without a server set, or before it was recorded. Left out of the
+    /// column when `None`, so stacks stored without it read the same.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub server: Option<StepServer>,
+}
+
+/// DanyWhere: what a DanyWhere server had to do with a step
+/// ([`VersionStep::server`]).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct StepServer {
+    /// The server's name as its operator set it, as the app knew it then;
+    /// `None` when no session had told it yet. Left out of the column when
+    /// `None`.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub name: Option<String>,
+    /// Whether the server computed the step, or why this computer did.
+    pub part: ServerPart,
+    /// Whether what the step was made from reached the server (a
+    /// recording's audio, a request): always when it computed the step, and
+    /// also when it got it and this computer computed the step all the
+    /// same. Left out of the column when false.
+    // `default` last, as for `VersionStep::spoken_instruction`.
+    #[serde(skip_serializing_if = "is_false", default)]
+    pub sent: bool,
+}
+
+/// DanyWhere: a DanyWhere server's part in a step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ServerPart {
+    /// The server computed the step.
+    Ran,
+    /// This computer did: there was no session with the server.
+    Unreachable,
+    /// This computer did: the server took it and didn't get it done.
+    Failed,
+    /// This computer did: the server is there and doesn't offer the model.
+    NotOffered,
+    /// This computer did, and the server wasn't asked: the step is this
+    /// computer's by what it runs with (a model file of the user's, a
+    /// compute device named for it).
+    NotAsked,
+}
+
+impl StepServer {
+    /// The server `name` computed the step.
+    pub fn ran(name: Option<String>) -> Self {
+        Self {
+            name,
+            part: ServerPart::Ran,
+            sent: true,
+        }
+    }
+
+    /// This computer computed the step although the server `name` was set,
+    /// for the reason `part` gives; `sent`: the server got what the step was
+    /// made from all the same.
+    pub fn here(name: Option<String>, part: ServerPart, sent: bool) -> Self {
+        Self { name, part, sent }
+    }
 }
 
 /// DanyWhere: the request an AI step sent, as it went out (user, 2026-12-06).
@@ -249,6 +312,7 @@ impl VersionStep {
             instruction: None,
             selection: None,
             request: None,
+            server: None,
         }
     }
 
@@ -898,6 +962,7 @@ pub mod tests {
             instruction: None,
             selection: None,
             request: None,
+            server: None,
         }
     }
 
@@ -1179,6 +1244,7 @@ pub mod tests {
                     instruction: None,
                     selection: None,
                     request: None,
+                    server: None,
                 },
             ),
         ])
@@ -1663,6 +1729,77 @@ pub mod tests {
         assert_eq!(read[0].steps[0].prompt_name.as_deref(), Some("E-Mail"));
         assert!(read[0].steps[0].prompts.is_empty());
         assert_eq!(read[0].steps[0].profile, None);
+    }
+
+    // DanyWhere: what a DanyWhere server had to do with a step
+    // (`speech_server`).
+    #[test]
+    fn a_step_a_server_computed_keeps_the_server_in_the_column() {
+        let mut ran = step(Transcription, 5);
+        ran.server = Some(StepServer::ran(Some("trooper-frankfurt".into())));
+        let json = stored_json(&[HistoryVersion::made_of("raw", ran.clone())]).unwrap();
+        assert!(
+            json.contains(r#""server":{"name":"trooper-frankfurt","part":"ran","sent":true}"#),
+            "{json}"
+        );
+        assert_eq!(stored("raw", &json).versions()[0].steps, vec![ran]);
+    }
+
+    #[test]
+    fn a_step_this_computer_computed_with_a_server_set_keeps_why() {
+        for (part, code) in [
+            (ServerPart::Unreachable, "unreachable"),
+            (ServerPart::Failed, "failed"),
+            (ServerPart::NotOffered, "not_offered"),
+            (ServerPart::NotAsked, "not_asked"),
+        ] {
+            // A name not known and nothing sent are left out.
+            let mut here = step(Transcription, 5);
+            here.server = Some(StepServer::here(None, part, false));
+            let json = stored_json(&[HistoryVersion::made_of("raw", here.clone())]).unwrap();
+            assert!(
+                json.contains(&format!(r#""server":{{"part":"{code}"}}"#)),
+                "{json}"
+            );
+            assert_eq!(stored("raw", &json).versions()[0].steps, vec![here]);
+        }
+        // The server got the audio and this computer wrote the text.
+        let mut sent = step(Transcription, 5);
+        sent.server = Some(StepServer::here(
+            Some("trooper-frankfurt".into()),
+            ServerPart::Failed,
+            true,
+        ));
+        let json = stored_json(&[HistoryVersion::made_of("raw", sent.clone())]).unwrap();
+        assert!(
+            json.contains(r#""server":{"name":"trooper-frankfurt","part":"failed","sent":true}"#),
+            "{json}"
+        );
+        assert_eq!(stored("raw", &json).versions()[0].steps, vec![sent]);
+    }
+
+    #[test]
+    fn a_step_made_without_a_server_set_reads_and_writes_as_before() {
+        let plain = stored_json(&[HistoryVersion::made_of("raw", step(Transcription, 5))]).unwrap();
+        assert!(!plain.contains("server"), "{plain}");
+        let old = r#"{"stack":[{"text":"raw","steps":[{"by":"transcription","at":5,"prompt_name":null}]}]}"#;
+        let read = stored("raw", old).versions();
+        assert_eq!(read[0].steps[0].server, None);
+        assert_eq!(read[0].steps, vec![step(Transcription, 5)]);
+    }
+
+    #[test]
+    fn a_server_that_computed_a_step_got_what_the_step_was_made_from() {
+        let ran = StepServer::ran(Some("trooper-frankfurt".into()));
+        assert_eq!((ran.part, ran.sent), (ServerPart::Ran, true));
+        assert_eq!(ran.name.as_deref(), Some("trooper-frankfurt"));
+        // This computer's step says itself whether the server got anything.
+        let here = StepServer::here(None, ServerPart::Unreachable, false);
+        assert_eq!(
+            (here.part, here.sent, here.name),
+            (ServerPart::Unreachable, false, None)
+        );
+        assert!(StepServer::here(None, ServerPart::Failed, true).sent);
     }
 
     // DanyWhere: the selected text an AI step ran with (`selected_text`).
