@@ -38,6 +38,61 @@ pub const SAMPLE_RATE: u32 = 16_000;
 /// The number of an operation (a stream or a run), given by the app.
 pub type OpId = u32;
 
+/// The most terms of a word list a run or a stream carries
+/// ([`fit_vocabulary`]).
+pub const MAX_VOCABULARY_TERMS: usize = 512;
+
+/// The most bytes (UTF-8) the terms of a word list a run or a stream carries
+/// have together ([`fit_vocabulary`]).
+pub const MAX_VOCABULARY_BYTES: usize = 8 * 1024;
+
+/// What a run, or every piece of a stream, asks for beside its language.
+/// In the message these are fields of the run or the stream itself, each
+/// left out when it asks for nothing: a message without wishes is the one a
+/// server from before them was sent.
+///
+/// The app asks only for what the server's offer says of the model
+/// ([`OfferedModel::vocabulary`], [`OfferedModel::translate`]), and a server
+/// passes on only what the model's engine takes.
+///
+/// It never prints its terms: a word list is as private as what was said,
+/// and a line of a log that shows a message shows how many terms it has.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RunWishes {
+    /// The word lists' terms, the most important first, for a model that
+    /// takes them when it decodes (Whisper, as its prompt); within the
+    /// limits of [`fit_vocabulary`].
+    #[serde(skip)]
+    pub vocabulary: Vec<String>,
+    /// Translate the speech into English instead of transcribing it.
+    #[serde(skip)]
+    pub translate: bool,
+    /// Decode again what looks failed (repetitive or unlikely text), as
+    /// whisper.cpp does out of the box.
+    #[serde(skip)]
+    pub retry: bool,
+}
+
+/// A word list as a run or a stream carries it: the terms of `terms` in
+/// their order, each without the blanks around it and none that is empty,
+/// as long as they are [`MAX_VOCABULARY_TERMS`] at most and have
+/// [`MAX_VOCABULARY_BYTES`] at most together. The first term beyond either
+/// limit ends the list; no later, shorter one takes its place.
+///
+/// So a list that is too long keeps its beginning and loses its end, as it
+/// does in the engines (transcribe.cpp and the helper keep as many terms
+/// from the front as fit the model's prompt): a model gets the same terms
+/// through a server as on the app's own computer, and never others. The
+/// limits are far beyond what a prompt holds (Whisper keeps 223 tokens of
+/// one, which spell less than half of the bytes and hold less than half of
+/// the terms), so they take nothing an engine would keep.
+///
+/// The app fits a list before it sends it, so that a server sees no more of
+/// it than a model can use; the server fits what it is sent again.
+pub fn fit_vocabulary<S: AsRef<str>>(terms: &[S]) -> Vec<String> {
+    terms.iter().map(|term| term.as_ref().to_string()).collect()
+}
+
 /// The newest version both sides speak: the first of [`SUBPROTOCOLS`] that
 /// `offered` (what the app named in its request) holds; `None` when they
 /// share none, and no session is made.
@@ -146,6 +201,18 @@ pub struct OfferedModel {
     /// `text_model`, a run's `model`).
     #[serde(default)]
     pub whole: bool,
+    /// The model's engine passes a run's word lists and its wish for a
+    /// second try on to the model ([`RunWishes::vocabulary`],
+    /// [`RunWishes::retry`]). Whether the model takes word lists when it
+    /// decodes is the app's to know. A server from before this field says
+    /// nothing of it, which reads as no: the app then asks for neither, and
+    /// sends the run it always sent.
+    #[serde(skip)]
+    pub vocabulary: bool,
+    /// The model translates into English, and its engine passes a run's
+    /// wish for it on ([`RunWishes::translate`]); left out, it reads as no.
+    #[serde(skip)]
+    pub translate: bool,
 }
 
 /// The server's limits, for the app to keep within; 0 where it sets none.
@@ -186,6 +253,10 @@ pub enum ClientMessage {
         /// find it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         language: Option<String>,
+        /// What every piece asks of the `text_model` beside its language
+        /// (`vocabulary`, `translate`, `retry`).
+        #[serde(flatten)]
+        wishes: RunWishes,
     },
     /// A cut: the stream's audio from the last cut (or its beginning) to
     /// sample `end`, counted from the stream's beginning, is piece `piece`
@@ -210,6 +281,10 @@ pub enum ClientMessage {
         model: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         language: Option<String>,
+        /// What the run asks for beside its language (`vocabulary`,
+        /// `translate`, `retry`).
+        #[serde(flatten)]
+        wishes: RunWishes,
     },
     /// Drops the operation: a stream shows nothing more, and a piece or a
     /// run under way is finished by the server and its text dropped.
@@ -542,12 +617,14 @@ mod tests {
                 preview_model: Some("nemotron-3.5-asr-streaming-0.6b".to_string()),
                 text_model: Some("parakeet-ultra".to_string()),
                 language: Some("de".to_string()),
+                wishes: RunWishes::default(),
             },
             ClientMessage::StreamBegin {
                 id: 2,
                 preview_model: None,
                 text_model: Some("parakeet-ultra".to_string()),
                 language: None,
+                wishes: RunWishes::default(),
             },
             ClientMessage::StreamCut {
                 id: 1,
@@ -563,11 +640,13 @@ mod tests {
                 id: 3,
                 model: "parakeet-ultra".to_string(),
                 language: Some("en".to_string()),
+                wishes: RunWishes::default(),
             },
             ClientMessage::Run {
                 id: 4,
                 model: "parakeet-ultra".to_string(),
                 language: None,
+                wishes: RunWishes::default(),
             },
             ClientMessage::Cancel { id: 1 },
             ClientMessage::Ping { id: 77 },
@@ -585,11 +664,13 @@ mod tests {
                         id: "nemotron-3.5-asr-streaming-0.6b".to_string(),
                         live: true,
                         whole: false,
+                        ..OfferedModel::default()
                     },
                     OfferedModel {
                         id: "parakeet-ultra".to_string(),
                         live: false,
                         whole: true,
+                        ..OfferedModel::default()
                     },
                 ],
                 limits: Limits {
@@ -736,6 +817,7 @@ mod tests {
             preview_model: None,
             text_model: Some("parakeet-ultra".to_string()),
             language: None,
+            wishes: RunWishes::default(),
         }
         .to_json();
         assert!(json.contains("text_model"), "{json}");
@@ -775,6 +857,7 @@ mod tests {
                     id: "m".to_string(),
                     live: true,
                     whole: false,
+                    ..OfferedModel::default()
                 }],
                 limits: Limits {
                     stream_seconds: 600,
@@ -1013,5 +1096,410 @@ mod tests {
         );
         assert_eq!(choose_subprotocol(["danywhere.v2", "chat"]), None);
         assert_eq!(choose_subprotocol([]), None);
+    }
+
+    /// The terms of a word list.
+    fn words() -> Vec<String> {
+        vec!["Okonkwo".to_string(), "Brehmer, Aylin".to_string()]
+    }
+
+    fn value(json: &str) -> serde_json::Value {
+        serde_json::from_str(json).expect("a JSON object")
+    }
+
+    #[test]
+    fn a_run_and_a_stream_carry_their_wishes_over_the_wire() {
+        let wishes = RunWishes {
+            vocabulary: words(),
+            translate: true,
+            retry: true,
+        };
+        let run = ClientMessage::Run {
+            id: 3,
+            model: "whisper-small".to_string(),
+            language: Some("de".to_string()),
+            wishes: wishes.clone(),
+        };
+        // Fields of the run itself; the terms as a list, in their order.
+        assert_eq!(
+            value(&run.to_json()),
+            serde_json::json!({
+                "type": "run", "id": 3, "model": "whisper-small", "language": "de",
+                "vocabulary": ["Okonkwo", "Brehmer, Aylin"], "translate": true, "retry": true
+            })
+        );
+        assert_eq!(ClientMessage::parse(&run.to_json()), Ok(run));
+
+        let begin = ClientMessage::StreamBegin {
+            id: 4,
+            preview_model: None,
+            text_model: Some("whisper-small".to_string()),
+            language: None,
+            wishes,
+        };
+        assert_eq!(
+            value(&begin.to_json()),
+            serde_json::json!({
+                "type": "stream.begin", "id": 4, "text_model": "whisper-small",
+                "vocabulary": ["Okonkwo", "Brehmer, Aylin"], "translate": true, "retry": true
+            })
+        );
+        assert_eq!(ClientMessage::parse(&begin.to_json()), Ok(begin));
+    }
+
+    #[test]
+    fn a_wish_that_asks_for_nothing_is_left_out() {
+        let words_only = ClientMessage::Run {
+            id: 5,
+            model: "whisper-large-v3-turbo".to_string(),
+            language: None,
+            wishes: RunWishes {
+                vocabulary: words(),
+                ..RunWishes::default()
+            },
+        };
+        assert_eq!(
+            value(&words_only.to_json()),
+            serde_json::json!({
+                "type": "run", "id": 5, "model": "whisper-large-v3-turbo",
+                "vocabulary": ["Okonkwo", "Brehmer, Aylin"]
+            })
+        );
+        let trying_again = ClientMessage::Run {
+            id: 6,
+            model: "whisper-large-v3-turbo".to_string(),
+            language: Some("en".to_string()),
+            wishes: RunWishes {
+                retry: true,
+                ..RunWishes::default()
+            },
+        };
+        assert_eq!(
+            value(&trying_again.to_json()),
+            serde_json::json!({
+                "type": "run", "id": 6, "model": "whisper-large-v3-turbo", "language": "en",
+                "retry": true
+            })
+        );
+    }
+
+    #[test]
+    fn a_message_without_wishes_is_written_as_it_always_was() {
+        // Character for character what a server from before the wishes was
+        // sent.
+        let run = ClientMessage::Run {
+            id: 7,
+            model: "parakeet-ultra".to_string(),
+            language: Some("de".to_string()),
+            wishes: RunWishes::default(),
+        };
+        assert_eq!(
+            run.to_json(),
+            r#"{"type":"run","id":7,"model":"parakeet-ultra","language":"de"}"#
+        );
+        let begin = ClientMessage::StreamBegin {
+            id: 1,
+            preview_model: Some("nemotron-3.5-asr-streaming-0.6b".to_string()),
+            text_model: None,
+            language: Some("de".to_string()),
+            wishes: RunWishes::default(),
+        };
+        assert_eq!(
+            begin.to_json(),
+            r#"{"type":"stream.begin","id":1,"preview_model":"nemotron-3.5-asr-streaming-0.6b","language":"de"}"#
+        );
+        // And a model whose engine passes nothing on is offered as it
+        // always was.
+        let offered = OfferedModel {
+            id: "parakeet-ultra".to_string(),
+            live: false,
+            whole: true,
+            ..OfferedModel::default()
+        };
+        assert_eq!(
+            serde_json::to_string(&offered).ok().as_deref(),
+            Some(r#"{"id":"parakeet-ultra","live":false,"whole":true}"#)
+        );
+    }
+
+    #[test]
+    fn the_messages_from_before_the_wishes_are_read() {
+        assert_eq!(
+            ClientMessage::parse(
+                r#"{"type":"run","id":7,"model":"parakeet-ultra","language":"de"}"#
+            ),
+            Ok(ClientMessage::Run {
+                id: 7,
+                model: "parakeet-ultra".to_string(),
+                language: Some("de".to_string()),
+                wishes: RunWishes::default(),
+            })
+        );
+        // An offer from before the fields says of no model that its engine
+        // passes word lists on.
+        let hello = ServerMessage::parse(
+            r#"{"type":"hello","protocol":1,"server":"s","version":"v",
+                "models":[{"id":"whisper-small","whole":true}]}"#,
+        );
+        let Ok(ServerMessage::Hello { models, .. }) = hello else {
+            panic!("{hello:?}");
+        };
+        assert_eq!(
+            models,
+            vec![OfferedModel {
+                id: "whisper-small".to_string(),
+                live: false,
+                whole: true,
+                vocabulary: false,
+                translate: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn an_offer_says_what_a_models_engine_passes_on() {
+        let hello = ServerMessage::Hello {
+            protocol: PROTOCOL,
+            server: "s".to_string(),
+            version: "v".to_string(),
+            models: vec![
+                OfferedModel {
+                    id: "whisper-small".to_string(),
+                    live: false,
+                    whole: true,
+                    vocabulary: true,
+                    translate: true,
+                },
+                // Whisper large-v3-turbo doesn't translate.
+                OfferedModel {
+                    id: "whisper-large-v3-turbo".to_string(),
+                    live: false,
+                    whole: true,
+                    vocabulary: true,
+                    translate: false,
+                },
+            ],
+            limits: Limits::default(),
+        };
+        assert_eq!(
+            value(&hello.to_json())["models"],
+            serde_json::json!([
+                {"id": "whisper-small", "live": false, "whole": true,
+                 "vocabulary": true, "translate": true},
+                {"id": "whisper-large-v3-turbo", "live": false, "whole": true,
+                 "vocabulary": true}
+            ])
+        );
+        assert_eq!(ServerMessage::parse(&hello.to_json()), Ok(hello));
+    }
+
+    #[test]
+    fn the_wishes_never_print_a_term() {
+        let wishes = RunWishes {
+            vocabulary: words(),
+            translate: false,
+            retry: true,
+        };
+        let run = ClientMessage::Run {
+            id: 3,
+            model: "whisper-small".to_string(),
+            language: None,
+            wishes: wishes.clone(),
+        };
+        let printed = format!("{wishes:?} {run:?}");
+        assert!(
+            !printed.contains("Okonkwo") && !printed.contains("Aylin"),
+            "{printed}"
+        );
+        // How many there are may be said.
+        assert!(printed.contains("2 terms"), "{printed}");
+    }
+
+    #[test]
+    fn a_word_list_that_is_too_long_keeps_its_beginning() {
+        // More terms than a list may have: the first ones stay, in their
+        // order.
+        let many: Vec<String> = (0..MAX_VOCABULARY_TERMS + 40)
+            .map(|n| format!("t{n}"))
+            .collect();
+        assert_eq!(fit_vocabulary(&many), many[..MAX_VOCABULARY_TERMS]);
+        // More bytes than a list may have: a hundred terms of a hundred
+        // bytes each.
+        let long: Vec<String> = (0..100).map(|n| format!("{n:0>100}")).collect();
+        assert_eq!(fit_vocabulary(&long), long[..MAX_VOCABULARY_BYTES / 100]);
+        // Bytes, not characters: an "ä" is two.
+        let umlauts: Vec<String> = (0..100).map(|_| "ä".repeat(50)).collect();
+        assert_eq!(fit_vocabulary(&umlauts).len(), MAX_VOCABULARY_BYTES / 100);
+    }
+
+    #[test]
+    fn the_first_term_beyond_a_limit_ends_the_list() {
+        // What is left would take the third term, but not the second: the
+        // list ends there, and no later, shorter term takes its place.
+        let terms = vec!["a".repeat(8000), "b".repeat(300), "c".to_string()];
+        assert_eq!(fit_vocabulary(&terms), terms[..1]);
+        // A term of exactly the limit fits; one byte more, and not even the
+        // first does.
+        assert_eq!(fit_vocabulary(&["x".repeat(MAX_VOCABULARY_BYTES)]).len(), 1);
+        assert!(fit_vocabulary(&["x".repeat(MAX_VOCABULARY_BYTES + 1)]).is_empty());
+    }
+
+    #[test]
+    fn empty_terms_are_left_out_and_blanks_around_a_term_are_dropped() {
+        assert_eq!(
+            fit_vocabulary(&["", " Mayr ", "   ", "Aylin\n"]),
+            ["Mayr", "Aylin"]
+        );
+        // What is left out doesn't count as a term.
+        let mut terms = vec![String::new(); MAX_VOCABULARY_TERMS + 100];
+        terms.push(" Mayr".to_string());
+        assert_eq!(fit_vocabulary(&terms), ["Mayr"]);
+        // A list within the limits stays as it is.
+        assert_eq!(fit_vocabulary(&words()), words());
+        assert!(fit_vocabulary::<String>(&[]).is_empty());
+    }
+
+    /// The tokens Whisper keeps of a prompt: half of its decoder's 448, less
+    /// the token that opens the prompt.
+    const WHISPER_PROMPT_TOKENS: usize = 223;
+
+    /// What a tokenizer says of a text: how many tokens it is.
+    type Tokens<'a> = &'a dyn Fn(&str) -> usize;
+
+    /// What an engine keeps of a word list: as many terms from its front as
+    /// fit `budget` tokens, joined with ", " after a blank; the first that
+    /// doesn't fit ends the list (transcribe.cpp's `fit_terms_and_context`,
+    /// the helper's `VocabularyPrompt.Fit`).
+    fn engine_keeps(terms: &[String], budget: usize, tokens: Tokens) -> Vec<String> {
+        let mut kept = Vec::new();
+        let mut prompt = String::new();
+        let with_text = terms
+            .iter()
+            .map(|term| term.trim())
+            .filter(|term| !term.is_empty());
+        for term in with_text {
+            let longer = if prompt.is_empty() {
+                format!(" {term}")
+            } else {
+                format!("{prompt}, {term}")
+            };
+            if tokens(&longer) > budget {
+                break;
+            }
+            prompt = longer;
+            kept.push(term.to_string());
+        }
+        kept
+    }
+
+    /// A tokenizer whose every token spells `bytes` bytes: as few tokens as
+    /// that makes of a text.
+    fn tokens_of(bytes: usize) -> impl Fn(&str) -> usize {
+        move |text: &str| text.len().div_ceil(bytes)
+    }
+
+    /// A tokenizer like Whisper's in the two ways that count here: no token
+    /// spells more than `bytes` bytes, and no token ends more than one term
+    /// (none holds ", " twice). Otherwise as few tokens as that makes of a
+    /// text. Whisper's longest token spells 33 bytes (sidecar note
+    /// `qa/2026-12-08_0123_auftrag-wortliste-ueber-den-server.md`).
+    fn like_whispers(bytes: usize) -> impl Fn(&str) -> usize {
+        move |text: &str| text.len().div_ceil(bytes).max(text.matches(", ").count())
+    }
+
+    /// Word lists of every kind, most of them far longer than a prompt.
+    fn lists() -> Vec<Vec<String>> {
+        vec![
+            words(),
+            Vec::new(),
+            // Names, as a user's list has them.
+            (0..3000).map(|n| format!("Name{n}")).collect(),
+            // As many terms in as few bytes as can be.
+            (0..5000u32)
+                .map(|n| char::from(b'a' + (n % 26) as u8).to_string())
+                .collect(),
+            // The longest words the settings take (50 characters), of three
+            // bytes each.
+            (0..400).map(|n| format!("{n:あ>50}")).collect(),
+            // Blanks around the terms, and terms of blanks alone.
+            (0..2000)
+                .map(|n| {
+                    if n % 3 == 0 {
+                        "  ".to_string()
+                    } else {
+                        format!(" t{n} ")
+                    }
+                })
+                .collect(),
+            // A term no limit takes, between two that fit.
+            vec!["Mayr".to_string(), "x".repeat(20_000), "Aylin".to_string()],
+            vec!["x".repeat(8000), "y".repeat(8000)],
+        ]
+    }
+
+    #[test]
+    fn through_the_protocol_a_model_never_gets_other_terms() {
+        // Whatever a tokenizer makes of a text, even with tokens no
+        // vocabulary has: what the engine keeps of the fitted list is a
+        // beginning of what it keeps of the list itself. Never other terms,
+        // never another order; at most fewer at the end.
+        for list in lists() {
+            let fitted = fit_vocabulary(&list);
+            for bytes in [1, 2, 4, 33, 36, 100, 1000, 100_000] {
+                let plain = tokens_of(bytes);
+                let whispers = like_whispers(bytes);
+                let tokenizers: [Tokens; 2] = [&plain, &whispers];
+                for tokens in tokenizers {
+                    let here = engine_keeps(&list, WHISPER_PROMPT_TOKENS, tokens);
+                    let through = engine_keeps(&fitted, WHISPER_PROMPT_TOKENS, tokens);
+                    assert!(
+                        here.starts_with(&through),
+                        "a list of {} terms, tokens of {bytes} bytes: {} terms here, {} \
+                         through the protocol",
+                        list.len(),
+                        here.len(),
+                        through.len()
+                    );
+                }
+            }
+        }
+    }
+
+    /// What 223 tokens like Whisper's spell and hold at most stays within
+    /// the limits, with room: tokens of 36 bytes, where its longest has 33.
+    const _: () = assert!(
+        WHISPER_PROMPT_TOKENS * 36 <= MAX_VOCABULARY_BYTES
+            && WHISPER_PROMPT_TOKENS < MAX_VOCABULARY_TERMS
+    );
+
+    #[test]
+    fn the_limits_take_nothing_whispers_prompt_would_keep() {
+        // With tokens as long as Whisper's, and longer, the model gets
+        // exactly the terms it gets on the app's own computer.
+        for list in lists() {
+            let fitted = fit_vocabulary(&list);
+            for bytes in [1, 2, 4, 33, 36] {
+                let tokens = like_whispers(bytes);
+                assert_eq!(
+                    engine_keeps(&fitted, WHISPER_PROMPT_TOKENS, &tokens),
+                    engine_keeps(&list, WHISPER_PROMPT_TOKENS, &tokens),
+                    "a list of {} terms, tokens of {bytes} bytes",
+                    list.len()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn fitting_twice_is_fitting_once() {
+        // The app fits a list before it sends it, and the server fits what
+        // it is sent again.
+        for list in lists() {
+            let once = fit_vocabulary(&list);
+            assert!(once.len() <= MAX_VOCABULARY_TERMS, "{} terms", once.len());
+            let bytes: usize = once.iter().map(String::len).sum();
+            assert!(bytes <= MAX_VOCABULARY_BYTES, "{bytes} bytes");
+            assert_eq!(fit_vocabulary(&once), once);
+        }
     }
 }

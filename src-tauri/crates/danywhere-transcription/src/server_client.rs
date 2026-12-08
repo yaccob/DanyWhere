@@ -469,6 +469,7 @@ mod tests {
             preview_model,
             text_model,
             language,
+            ..
         }) = guest.next().await
         else {
             panic!("the stream begins first");
@@ -886,11 +887,13 @@ mod tests {
             id: "both".to_string(),
             live: true,
             whole: true,
+            ..OfferedModel::default()
         });
         models.push(OfferedModel {
             id: "neither".to_string(),
             live: false,
             whole: false,
+            ..OfferedModel::default()
         });
         let connected = LinkState::Connected(Hello {
             server: "wohnzimmer".to_string(),

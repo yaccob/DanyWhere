@@ -128,7 +128,7 @@ impl ServerRuns {
         &self,
         model: &str,
         pcm: &[f32],
-        language: Option<&str>,
+        request: &RunRequest,
         limit: Duration,
         mut cancels: watch::Receiver<u64>,
     ) -> Result<RunText, RunError> {
@@ -164,7 +164,7 @@ impl ServerRuns {
             let _ = client.0.commands.send(Command::Run {
                 id,
                 model: model.to_string(),
-                language: language.map(str::to_string),
+                language: request.language.clone(),
                 audio: audio_message(head, pcm),
                 reply,
             });
@@ -269,12 +269,9 @@ impl RunEngine for ServerRuns {
         let cancels = self.cancels();
         let runs = self.clone();
         let pcm = pcm.to_vec();
-        let language = request.language.clone();
-        self.wait_for(async move {
-            runs.run_with(&model, &pcm, language.as_deref(), limit, cancels)
-                .await
-        })
-        .unwrap_or_else(|| Err(failed("the run's task ended without an answer")))
+        let request = request.clone();
+        self.wait_for(async move { runs.run_with(&model, &pcm, &request, limit, cancels).await })
+            .unwrap_or_else(|| Err(failed("the run's task ended without an answer")))
     }
 
     fn cancel(&self) {
@@ -293,13 +290,14 @@ impl RunEngine for ServerRuns {
 #[cfg(test)]
 mod tests {
     use super::super::fake::{
-        client, connected, offer, target, until, Guest, MemoryDial, Said, PREVIEW, TEXT,
+        client, connected, offer, target, until, Arrivals, Guest, MemoryDial, Said, PREVIEW, TEXT,
     };
     use super::*;
     use std::path::PathBuf;
 
     use danywhere_core::server_protocol::{
-        AudioHead, AudioKind, ClientMessage, ErrorCode, OpId, ServerMessage,
+        AudioHead, AudioKind, ClientMessage, ErrorCode, OfferedModel, OpId, RunWishes,
+        ServerMessage, MAX_VOCABULARY_TERMS,
     };
     use danywhere_core::speech_engine::{SpeechEngine, StreamRequest};
     use tokio::task::JoinHandle;
@@ -318,9 +316,17 @@ mod tests {
         let runs = runs.clone();
         let cancels = runs.cancels();
         tokio::spawn(async move {
-            runs.run_with(TEXT, &vec![0.25; SAMPLES], Some("de"), limit, cancels)
+            runs.run_with(TEXT, &vec![0.25; SAMPLES], &german(), limit, cancels)
                 .await
         })
+    }
+
+    /// A German run that asks for nothing else.
+    fn german() -> RunRequest {
+        RunRequest {
+            language: Some("de".to_string()),
+            ..Default::default()
+        }
     }
 
     /// The run's request as `guest` gets it: its number.
@@ -329,6 +335,7 @@ mod tests {
             id,
             model,
             language,
+            ..
         }) = guest.next().await
         else {
             panic!("a run is asked for first");
@@ -723,5 +730,175 @@ mod tests {
         };
         guest.say(done(id, "Heute ist Montag."));
         assert_eq!(run.await.unwrap(), text("Heute ist Montag."));
+    }
+
+    /// A model that decodes with a prompt.
+    const SMALL: &str = "whisper-small";
+    /// The catalog's file of [`SMALL`], somewhere on this computer.
+    const SMALL_FILE: &str = "/models/whisper-small-Q8_0.gguf";
+
+    /// [`SMALL`] as a server offers it; `vocabulary` and `translate` are
+    /// what its engine says it passes on.
+    fn whisper(vocabulary: bool, translate: bool) -> OfferedModel {
+        OfferedModel {
+            id: SMALL.to_string(),
+            live: false,
+            whole: true,
+            vocabulary,
+            translate,
+        }
+    }
+
+    /// A client with a session open to a server that offers `models`.
+    async fn connected_to(models: Vec<OfferedModel>) -> (ServerClient, Arrivals, Guest) {
+        let (client, _dial, mut arrivals) = client();
+        client.set_target(target("ws://server.test:8443"));
+        let guest = arrivals.accept(models).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        (client, arrivals, guest)
+    }
+
+    /// The terms of a word list.
+    fn words() -> Vec<String> {
+        vec!["Okonkwo".to_string(), "Brehmer".to_string()]
+    }
+
+    /// A German run that asks for everything a run can ask for.
+    fn everything() -> RunRequest {
+        RunRequest {
+            language: Some("de".to_string()),
+            vocabulary: words(),
+            translate: true,
+            retry_failed: true,
+        }
+    }
+
+    /// Runs a second of audio with [`SMALL`] and `request` on `client`'s
+    /// server, which answers it; the message the server got for the run.
+    async fn sent(client: &ServerClient, guest: &mut Guest, request: RunRequest) -> ClientMessage {
+        let runs = client.runs();
+        let cancels = runs.cancels();
+        let run = tokio::spawn(async move {
+            runs.run_with(SMALL, &vec![0.25; SAMPLES], &request, LIMIT, cancels)
+                .await
+        });
+        let Said::Text(message) = guest.next().await else {
+            panic!("a run is asked for first");
+        };
+        let id = match &message {
+            ClientMessage::Run { id, .. } => *id,
+            other => panic!("no run: {other:?}"),
+        };
+        let head = AudioHead {
+            kind: AudioKind::Run,
+            id,
+        };
+        assert_eq!(guest.next().await, Said::Audio(head, SAMPLES));
+        guest.say(done(id, "Herr Okonkwo kommt."));
+        assert_eq!(run.await.unwrap(), text("Herr Okonkwo kommt."));
+        message
+    }
+
+    /// What the run [`sent`] asked for beside its language.
+    async fn wishes_sent(
+        client: &ServerClient,
+        guest: &mut Guest,
+        request: RunRequest,
+    ) -> RunWishes {
+        match sent(client, guest, request).await {
+            ClientMessage::Run { wishes, .. } => wishes,
+            other => panic!("no run: {other:?}"),
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn loading_says_what_the_servers_offer_says_of_the_model() {
+        // The server's engine passes word lists on, and the model
+        // translates.
+        let (client, _arrivals, _guest) = connected_to(vec![whisper(true, true)]).await;
+        let loaded = client
+            .runs()
+            .load(&load_request(SMALL_FILE), LIMIT)
+            .expect("offered");
+        assert_eq!((loaded.takes_vocabulary, loaded.translates), (true, true));
+        // A server from before the wishes says nothing of them.
+        let (client, _arrivals, _guest) = connected_to(vec![whisper(false, false)]).await;
+        let loaded = client
+            .runs()
+            .load(&load_request(SMALL_FILE), LIMIT)
+            .expect("offered");
+        assert_eq!((loaded.takes_vocabulary, loaded.translates), (false, false));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_carries_its_wishes_to_a_server_that_passes_them_on() {
+        let (client, _arrivals, mut guest) = connected_to(vec![whisper(true, true)]).await;
+        let message = sent(&client, &mut guest, everything()).await;
+        let ClientMessage::Run {
+            model,
+            language,
+            wishes,
+            ..
+        } = message
+        else {
+            panic!("no run");
+        };
+        assert_eq!(model, SMALL);
+        assert_eq!(language.as_deref(), Some("de"));
+        assert_eq!(
+            wishes,
+            RunWishes {
+                vocabulary: words(),
+                translate: true,
+                retry: true,
+            }
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_server_is_asked_only_for_what_its_offer_says() {
+        // Its model doesn't translate: the word lists and the second try
+        // go, the wish to translate stays here.
+        let (client, _arrivals, mut guest) = connected_to(vec![whisper(true, false)]).await;
+        assert_eq!(
+            wishes_sent(&client, &mut guest, everything()).await,
+            RunWishes {
+                vocabulary: words(),
+                translate: false,
+                retry: true,
+            }
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_server_from_before_the_wishes_is_sent_the_run_it_always_was() {
+        let (client, _arrivals, mut guest) = connected_to(vec![whisper(false, false)]).await;
+        let message = sent(&client, &mut guest, everything()).await;
+        let ClientMessage::Run { id, .. } = &message else {
+            panic!("no run");
+        };
+        // Character for character.
+        assert_eq!(
+            message.to_json(),
+            format!(r#"{{"type":"run","id":{id},"model":"whisper-small","language":"de"}}"#)
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_word_list_is_fitted_before_it_is_sent() {
+        // A server sees no more of a list than a model can use.
+        let (client, _arrivals, mut guest) = connected_to(vec![whisper(true, false)]).await;
+        let many: Vec<String> = (0..MAX_VOCABULARY_TERMS + 40)
+            .map(|n| format!("t{n}"))
+            .collect();
+        let request = RunRequest {
+            vocabulary: many.clone(),
+            ..RunRequest::default()
+        };
+        let wishes = wishes_sent(&client, &mut guest, request).await;
+        assert_eq!(wishes.vocabulary, many[..MAX_VOCABULARY_TERMS]);
     }
 }

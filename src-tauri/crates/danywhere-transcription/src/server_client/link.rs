@@ -25,7 +25,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use danywhere_core::server_protocol::{port_update, ClientMessage, ErrorCode, OpId, ServerMessage};
+use danywhere_core::server_protocol::{
+    port_update, ClientMessage, ErrorCode, OpId, RunWishes, ServerMessage,
+};
 use danywhere_core::speech_engine::StreamSink;
 use futures_util::{SinkExt, StreamExt};
 use log::{info, warn};
@@ -349,9 +351,10 @@ async fn session(
                         id,
                         preview_model: Some(model),
                         // The app writes the text with runs of its own
-                        // pieces for now.
+                        // pieces for now, and each run carries its wishes.
                         text_model: None,
                         language,
+                        wishes: RunWishes::default(),
                     });
                     streams.insert(id, updates);
                 }
@@ -366,7 +369,12 @@ async fn session(
                     }
                 }
                 Some(Command::Run { id, model, language, audio, reply }) => {
-                    say(ClientMessage::Run { id, model, language });
+                    say(ClientMessage::Run {
+                        id,
+                        model,
+                        language,
+                        wishes: RunWishes::default(),
+                    });
                     let _ = out.send(Message::binary(audio));
                     runs.insert(id, reply);
                 }

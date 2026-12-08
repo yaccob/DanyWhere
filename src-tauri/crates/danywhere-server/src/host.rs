@@ -131,12 +131,14 @@ mod tests {
                 OfferedModel {
                     id: "nemotron-3.5-asr-streaming-0.6b".to_string(),
                     live: true,
-                    whole: false
+                    whole: false,
+                    ..OfferedModel::default()
                 },
                 OfferedModel {
                     id: "parakeet-ultra".to_string(),
                     live: false,
-                    whole: true
+                    whole: true,
+                    ..OfferedModel::default()
                 },
             ]
         );

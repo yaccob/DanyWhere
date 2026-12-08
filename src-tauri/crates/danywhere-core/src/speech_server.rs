@@ -264,6 +264,7 @@ pub mod testing {
             id: id.to_string(),
             live,
             whole,
+            ..OfferedModel::default()
         }
     }
 }

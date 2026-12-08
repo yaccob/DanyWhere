@@ -1780,22 +1780,73 @@ mod tests {
         assert_eq!(test.dictate(2).unwrap(), "Herr Okonkwo kommt morgen.");
     }
 
+    /// A server that holds the catalog's model `catalog`, whose id in the
+    /// app begins with `prefix`, for the user's `settings`; `says`: what its
+    /// engine said of a run's wishes when it loaded the model, or nothing
+    /// (a server from before the wishes).
+    fn held_by_a_server(
+        prefix: &str,
+        catalog: &str,
+        settings: AppSettings,
+        says: Option<Loaded>,
+    ) -> WithServer {
+        let with = with_server_and(settings);
+        with.link.connected(vec![offered(catalog, false, true)]);
+        if let Some(loaded) = says {
+            with.remote.answer_load(Ok(loaded));
+        }
+        with.test.manager.load_model(&id(prefix)).unwrap();
+        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+        with
+    }
+
     #[test]
-    fn a_server_gets_no_word_lists_whatever_it_says() {
-        // The protocol with a server gives a run its language and nothing
-        // else.
+    fn whisper_on_a_server_takes_the_word_lists_and_its_runs_carry_them() {
+        // As on this computer: the word lists as the model's prompt, and a
+        // second try at what looks failed.
+        let with = held_by_a_server(
+            TURBO,
+            "whisper-large-v3-turbo",
+            settings_with_words(TURBO),
+            Some(loaded_by_todays_helper(false)),
+        );
+        let info = with.test.manager.loaded_info().unwrap();
+        assert!(info.supports_vocabulary, "the word lists go along");
+        assert!(!info.capabilities.supports_translate);
+
+        with.test.dictate(2).unwrap();
+        assert_eq!(
+            with.remote.runs(),
+            vec![(
+                2 * SECOND,
+                RunRequest {
+                    language: Some("de".to_string()),
+                    vocabulary: words(),
+                    translate: false,
+                    retry_failed: true,
+                }
+            )]
+        );
+        // This computer ran nothing.
+        assert!(
+            with.test.worker.runs().is_empty(),
+            "{:?}",
+            with.test.worker.runs()
+        );
+    }
+
+    #[test]
+    fn a_server_that_says_nothing_of_word_lists_gets_none() {
+        // A server from before the wishes: it would drop the words without
+        // a word, so they stay here, where the correction after decoding
+        // still uses them, and its runs are the ones it always got.
         let mut settings = settings_with_words(SMALL);
         settings.translate_to_english = true;
-        let with = with_server_and(settings);
-        with.link
-            .connected(vec![offered("whisper-small", false, true)]);
-        with.remote.answer_load(Ok(loaded_by_todays_helper(true)));
-        with.test.manager.load_model(&id(SMALL)).unwrap();
-        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
-
+        let with = held_by_a_server(SMALL, "whisper-small", settings, None);
         let info = with.test.manager.loaded_info().unwrap();
         assert!(!info.supports_vocabulary);
         assert!(!info.capabilities.supports_translate);
+
         with.test.dictate(2).unwrap();
         assert_eq!(
             with.remote.runs(),
@@ -1807,6 +1858,93 @@ mod tests {
                 }
             )]
         );
+    }
+
+    #[test]
+    fn whisper_translates_on_a_server_only_where_the_app_and_the_server_both_say_so() {
+        // The user asked for English. Whether a run is asked to translate,
+        // for a model and a server that says the model translates or
+        // doesn't.
+        let asked = |prefix: &str, catalog: &str, server_says: bool| {
+            let mut settings = settings_with_words(prefix);
+            settings.translate_to_english = true;
+            let with = held_by_a_server(
+                prefix,
+                catalog,
+                settings,
+                Some(loaded_by_todays_helper(server_says)),
+            );
+            let reads_as = with
+                .test
+                .manager
+                .loaded_info()
+                .unwrap()
+                .capabilities
+                .supports_translate;
+            with.test.dictate(2).unwrap();
+            let runs = with.remote.runs();
+            assert_eq!(runs.len(), 1);
+            (reads_as, runs[0].1.translate)
+        };
+
+        // Whisper small translates, by the app's list of models and by the
+        // server.
+        assert_eq!(asked(SMALL, "whisper-small", true), (true, true));
+        // A server whose engine doesn't pass the wish on isn't asked.
+        assert_eq!(asked(SMALL, "whisper-small", false), (false, false));
+        // Whisper large-v3-turbo doesn't translate, by the app's list: the
+        // wish stays here even if a server wrongly says the model does.
+        assert_eq!(asked(TURBO, "whisper-large-v3-turbo", true), (false, false));
+    }
+
+    #[test]
+    fn parakeet_on_a_server_gets_no_word_lists_whatever_the_server_says() {
+        // Parakeet takes no prompt and doesn't translate, here or there:
+        // its runs stay what they were.
+        let mut settings = settings_with_words(ULTRA);
+        settings.translate_to_english = true;
+        let with = held_by_a_server(
+            ULTRA,
+            "parakeet-ultra",
+            settings,
+            Some(loaded_by_todays_helper(true)),
+        );
+        let info = with.test.manager.loaded_info().unwrap();
+        assert!(!info.supports_vocabulary);
+        assert!(!info.capabilities.supports_translate);
+
+        with.test.dictate(2).unwrap();
+        assert_eq!(
+            with.remote.runs(),
+            vec![(
+                2 * SECOND,
+                RunRequest {
+                    language: Some("de".to_string()),
+                    ..Default::default()
+                }
+            )]
+        );
+    }
+
+    #[test]
+    fn word_lists_a_server_reads_back_instead_of_speech_are_dropped() {
+        let with = held_by_a_server(
+            TURBO,
+            "whisper-large-v3-turbo",
+            settings_with_words(TURBO),
+            Some(loaded_by_todays_helper(false)),
+        );
+        with.remote.answer_run(Ok(RunText {
+            text: " Okonkwo, Brehmer".to_string(),
+            language: None,
+        }));
+        assert_eq!(with.test.dictate(2).unwrap(), "");
+        // Speech with one of the words in it stays.
+        with.remote.answer_run(Ok(RunText {
+            text: "Herr Okonkwo kommt morgen.".to_string(),
+            language: None,
+        }));
+        assert_eq!(with.test.dictate(2).unwrap(), "Herr Okonkwo kommt morgen.");
     }
 
     #[test]

@@ -383,11 +383,13 @@ pub fn offer() -> Vec<OfferedModel> {
             id: PREVIEW.to_string(),
             live: true,
             whole: false,
+            ..OfferedModel::default()
         },
         OfferedModel {
             id: TEXT.to_string(),
             live: false,
             whole: true,
+            ..OfferedModel::default()
         },
     ]
 }

@@ -209,6 +209,7 @@ impl Engines for Pool {
                 id: live.id.clone(),
                 live: true,
                 whole: false,
+                ..OfferedModel::default()
             })
             .collect();
         for queue in &self.text {
@@ -218,6 +219,7 @@ impl Engines for Pool {
                     id: queue.id.clone(),
                     live: false,
                     whole: true,
+                    ..OfferedModel::default()
                 }),
             }
         }
@@ -329,7 +331,7 @@ mod tests {
     use danywhere_core::recognition::testing::RecordingRuns;
     use danywhere_core::recognition::{LoadRequest, Loaded, RunError, RunText};
     use danywhere_core::server_protocol::{
-        audio_message, AudioHead, AudioKind, ClientMessage, Limits, ServerMessage,
+        audio_message, AudioHead, AudioKind, ClientMessage, Limits, RunWishes, ServerMessage,
     };
     use danywhere_core::speech_engine::testing::RecordingEngine;
     use danywhere_core::speech_engine::StreamUpdate;
@@ -473,17 +475,20 @@ mod tests {
                 OfferedModel {
                     id: LIVE.to_string(),
                     live: true,
-                    whole: false
+                    whole: false,
+                    ..OfferedModel::default()
                 },
                 OfferedModel {
                     id: TEXT.to_string(),
                     live: false,
-                    whole: true
+                    whole: true,
+                    ..OfferedModel::default()
                 },
                 OfferedModel {
                     id: OTHER.to_string(),
                     live: false,
-                    whole: true
+                    whole: true,
+                    ..OfferedModel::default()
                 },
             ]
         );
@@ -505,7 +510,8 @@ mod tests {
             vec![OfferedModel {
                 id: TEXT.to_string(),
                 live: true,
-                whole: true
+                whole: true,
+                ..OfferedModel::default()
             }]
         );
     }
@@ -799,6 +805,7 @@ mod tests {
                 preview_model: Some(LIVE.to_string()),
                 text_model: Some(TEXT.to_string()),
                 language: None,
+                wishes: RunWishes::default(),
             },
         );
         let audio = audio_message(
@@ -857,6 +864,118 @@ mod tests {
                 ]
             ),
             "{said:?}"
+        );
+    }
+
+    const SMALL: &str = "whisper-small";
+    const TURBO: &str = "whisper-large-v3-turbo";
+
+    /// The terms of a word list.
+    fn words() -> Vec<String> {
+        vec!["Okonkwo".to_string(), "Brehmer".to_string()]
+    }
+
+    /// What an engine answers a load with when it passes a run's word lists
+    /// on, and its wish to translate where the model does.
+    fn passes_on(translates: bool) -> Loaded {
+        Loaded {
+            provider: "fake".to_string(),
+            device: "a test".to_string(),
+            takes_vocabulary: true,
+            translates,
+        }
+    }
+
+    /// Everything a run can ask for.
+    fn everything() -> RunRequest {
+        RunRequest {
+            language: Some("de".to_string()),
+            vocabulary: words(),
+            translate: true,
+            retry_failed: true,
+        }
+    }
+
+    /// A pool of three models that write text, loaded: Whisper small, whose
+    /// engine passes everything on; Whisper large-v3-turbo, which doesn't
+    /// translate; and a model in an engine from before the wishes, which
+    /// says nothing of them. With each model's engine.
+    fn three_engines() -> (Pool, RecordingRuns, RecordingRuns, RecordingRuns) {
+        let small = RecordingRuns::default();
+        small.answer_load(Ok(passes_on(true)));
+        let turbo = RecordingRuns::default();
+        turbo.answer_load(Ok(passes_on(false)));
+        let older = RecordingRuns::default();
+        let pool = Pool::new(
+            Vec::new(),
+            vec![
+                text_model(SMALL, Arc::new(small.clone())),
+                text_model(TURBO, Arc::new(turbo.clone())),
+                text_model(TEXT, Arc::new(older.clone())),
+            ],
+        );
+        (pool, small, turbo, older)
+    }
+
+    #[test]
+    fn the_offer_says_what_each_models_engine_said_when_it_loaded() {
+        let (pool, ..) = three_engines();
+        // Before a model is loaded nothing is promised of it.
+        assert!(pool
+            .offer()
+            .iter()
+            .all(|offered| !offered.vocabulary && !offered.translate));
+        pool.load(WAIT).expect("every model loads");
+        let said: Vec<(String, bool, bool)> = pool
+            .offer()
+            .into_iter()
+            .map(|offered| (offered.id, offered.vocabulary, offered.translate))
+            .collect();
+        assert_eq!(
+            said,
+            vec![
+                (SMALL.to_string(), true, true),
+                (TURBO.to_string(), true, false),
+                (TEXT.to_string(), false, false),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_run_reaches_an_engine_with_what_the_engine_takes_and_nothing_else() {
+        let (pool, small, turbo, older) = three_engines();
+        pool.load(WAIT).expect("every model loads");
+        let results = Results::new();
+        for (tag, model) in [SMALL, TURBO, TEXT].into_iter().enumerate() {
+            assert_eq!(
+                pool.run(model, vec![0.0; 320], everything(), results.done(tag)),
+                Ok(())
+            );
+            assert_eq!(results.next_tag(), Some(tag));
+        }
+        // An engine that passes everything on gets everything.
+        assert_eq!(small.runs(), vec![(320, everything())]);
+        // One whose model doesn't translate isn't asked to.
+        assert_eq!(
+            turbo.runs(),
+            vec![(
+                320,
+                RunRequest {
+                    translate: false,
+                    ..everything()
+                }
+            )]
+        );
+        // One that says nothing of word lists gets the run it always got.
+        assert_eq!(
+            older.runs(),
+            vec![(
+                320,
+                RunRequest {
+                    language: Some("de".to_string()),
+                    ..RunRequest::default()
+                }
+            )]
         );
     }
 }

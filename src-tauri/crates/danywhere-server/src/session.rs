@@ -411,6 +411,7 @@ impl Session {
                 preview_model,
                 text_model,
                 language,
+                ..
             }) => self.begin_stream(id, preview_model, text_model, language),
             Ok(ClientMessage::StreamCut { id, piece, end }) => self.cut(id, piece, end),
             Ok(ClientMessage::StreamEnd { id, piece }) => self.end_stream(id, piece),
@@ -418,6 +419,7 @@ impl Session {
                 id,
                 model,
                 language,
+                ..
             }) => self.begin_run(id, model, language),
             Ok(ClientMessage::Cancel { id }) => self.cancel(id),
         }
@@ -817,7 +819,7 @@ mod tests {
     use danywhere_core::recognition::{RunEngine, RunError, RunRequest, RunText};
     use danywhere_core::server_protocol::{
         audio_message, AudioHead, AudioKind, ClientMessage as App, ErrorCode, OfferedModel, OpId,
-        Refusal, ServerMessage as Server, UpdateKind, PROTOCOL,
+        Refusal, RunWishes, ServerMessage as Server, UpdateKind, MAX_VOCABULARY_TERMS, PROTOCOL,
     };
     use danywhere_core::speech_engine::testing::RecordingEngine;
     use danywhere_core::speech_engine::{
@@ -899,11 +901,13 @@ mod tests {
                     id: LIVE.to_string(),
                     live: true,
                     whole: false,
+                    ..OfferedModel::default()
                 },
                 OfferedModel {
                     id: TEXT.to_string(),
                     live: false,
                     whole: true,
+                    ..OfferedModel::default()
                 },
             ]
         }
@@ -1080,6 +1084,7 @@ mod tests {
             preview_model: preview.then(|| LIVE.to_string()),
             text_model: text.then(|| TEXT.to_string()),
             language: Some("de".to_string()),
+            wishes: RunWishes::default(),
         }
     }
 
@@ -1100,6 +1105,7 @@ mod tests {
             id,
             model: TEXT.to_string(),
             language: None,
+            wishes: RunWishes::default(),
         }
     }
 
@@ -1157,17 +1163,20 @@ mod tests {
             preview_model: Some("whisper-small".to_string()),
             text_model: Some(TEXT.to_string()),
             language: None,
+            wishes: RunWishes::default(),
         });
         rig.say(App::StreamBegin {
             id: 2,
             preview_model: Some(LIVE.to_string()),
             text_model: Some("canary-1b-v2".to_string()),
             language: None,
+            wishes: RunWishes::default(),
         });
         rig.say(App::Run {
             id: 3,
             model: "whisper-large-v3-turbo".to_string(),
             language: None,
+            wishes: RunWishes::default(),
         });
         rig.audio(AudioKind::Run, 3, SECOND);
         assert_eq!(
@@ -1193,23 +1202,27 @@ mod tests {
             preview_model: Some(TEXT.to_string()),
             text_model: None,
             language: None,
+            wishes: RunWishes::default(),
         });
         rig.say(App::StreamBegin {
             id: 2,
             preview_model: None,
             text_model: Some(LIVE.to_string()),
             language: None,
+            wishes: RunWishes::default(),
         });
         rig.say(App::Run {
             id: 3,
             model: LIVE.to_string(),
             language: None,
+            wishes: RunWishes::default(),
         });
         rig.say(App::StreamBegin {
             id: 4,
             preview_model: None,
             text_model: None,
             language: None,
+            wishes: RunWishes::default(),
         });
         assert_eq!(
             rig.got(),
@@ -1908,6 +1921,178 @@ mod tests {
             assert!(
                 !line.contains(SPOKEN) && !line.contains(WRITTEN),
                 "a line of the log holds what was said: {line}"
+            );
+        }
+    }
+
+    /// The terms of a word list.
+    fn words() -> Vec<String> {
+        vec!["Okonkwo".to_string(), "Brehmer".to_string()]
+    }
+
+    /// Everything a run can ask for beside its language.
+    fn wishes() -> RunWishes {
+        RunWishes {
+            vocabulary: words(),
+            translate: true,
+            retry: true,
+        }
+    }
+
+    /// What the engine is asked for a German run with [`wishes`].
+    fn german_with_wishes() -> RunRequest {
+        RunRequest {
+            language: Some("de".to_string()),
+            vocabulary: words(),
+            translate: true,
+            retry_failed: true,
+        }
+    }
+
+    #[test]
+    fn a_runs_wishes_reach_the_engine() {
+        let mut rig = Rig::new();
+        rig.say(App::Run {
+            id: 1,
+            model: TEXT.to_string(),
+            language: Some("de".to_string()),
+            wishes: wishes(),
+        });
+        rig.audio(AudioKind::Run, 1, SECOND);
+        assert_eq!(rig.got(), vec![run_done(1)]);
+        // A run that asks for nothing is run as it always was.
+        rig.say(run(2));
+        rig.audio(AudioKind::Run, 2, SECOND);
+        assert_eq!(rig.got(), vec![run_done(2)]);
+        assert_eq!(
+            rig.engines.runs.runs(),
+            vec![
+                (SECOND, german_with_wishes()),
+                (SECOND, RunRequest::default())
+            ]
+        );
+    }
+
+    #[test]
+    fn every_piece_of_a_stream_carries_the_streams_wishes() {
+        let mut rig = Rig::new();
+        rig.say(App::StreamBegin {
+            id: 1,
+            preview_model: None,
+            text_model: Some(TEXT.to_string()),
+            language: Some("de".to_string()),
+            wishes: wishes(),
+        });
+        rig.audio(AudioKind::Stream, 1, 3 * SECOND);
+        rig.say(cut(1, 0, 2 * SECOND));
+        // What is left at the end is a piece like any other.
+        rig.say(end(1));
+        assert_eq!(
+            rig.got(),
+            vec![
+                begun(1, false),
+                piece_done(1, 0),
+                piece_done(1, 1),
+                Server::StreamEnded { id: 1 }
+            ]
+        );
+        assert_eq!(
+            rig.engines.runs.runs(),
+            vec![
+                (2 * SECOND, german_with_wishes()),
+                (SECOND, german_with_wishes())
+            ]
+        );
+    }
+
+    #[test]
+    fn a_word_list_beyond_the_limits_loses_its_end_and_the_run_goes_on() {
+        // The app fits its list before it sends it; the server fits what
+        // any client sends once more, and refuses nothing for it.
+        let many: Vec<String> = (0..MAX_VOCABULARY_TERMS + 40)
+            .map(|n| format!("t{n}"))
+            .collect();
+        let mut rig = Rig::new();
+        rig.say(App::Run {
+            id: 1,
+            model: TEXT.to_string(),
+            language: None,
+            wishes: RunWishes {
+                vocabulary: many.clone(),
+                ..RunWishes::default()
+            },
+        });
+        rig.audio(AudioKind::Run, 1, SECOND);
+        assert_eq!(rig.got(), vec![run_done(1)]);
+        let runs = rig.engines.runs.runs();
+        assert_eq!(runs.len(), 1);
+        assert_eq!(runs[0].1.vocabulary, many[..MAX_VOCABULARY_TERMS]);
+    }
+
+    #[test]
+    fn no_line_of_the_log_holds_a_term_of_a_word_list() {
+        capture_the_log();
+        const FIRST: &str = "Zwetschgenroester";
+        const LATER: &str = "Marillenknoedel";
+        let listed = RunWishes {
+            vocabulary: vec![FIRST.to_string(), LATER.to_string()],
+            translate: false,
+            retry: true,
+        };
+        let mut rig = Rig::on(TestEngines::with_places(1), limits(), "wordlog");
+        // A run the engine fails, with its terms in what the engine says of
+        // it; a stream; and a run whose list is beyond the limits.
+        rig.engines
+            .runs
+            .answer_run(Err(RunError::Failed(format!("no prompt of {FIRST}"))));
+        rig.say(App::Run {
+            id: 1,
+            model: TEXT.to_string(),
+            language: None,
+            wishes: listed.clone(),
+        });
+        rig.audio(AudioKind::Run, 1, SECOND);
+        rig.say(App::StreamBegin {
+            id: 2,
+            preview_model: None,
+            text_model: Some(TEXT.to_string()),
+            language: None,
+            wishes: listed,
+        });
+        rig.audio(AudioKind::Stream, 2, SECOND);
+        rig.say(end(2));
+        let mut long = vec![FIRST.to_string()];
+        long.extend((0..MAX_VOCABULARY_TERMS + 5).map(|n| format!("{LATER}{n}")));
+        rig.say(App::Run {
+            id: 3,
+            model: TEXT.to_string(),
+            language: None,
+            wishes: RunWishes {
+                vocabulary: long,
+                ..RunWishes::default()
+            },
+        });
+        rig.audio(AudioKind::Run, 3, SECOND);
+        rig.session.close();
+
+        // The engines did get the terms …
+        let asked = format!("{:?}", rig.engines.runs.runs());
+        assert!(asked.contains(FIRST) && asked.contains(LATER), "{asked}");
+        // … and the session wrote that a list came, and how long it was …
+        let lines = LINES.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let own: Vec<&String> = lines
+            .iter()
+            .filter(|line| line.contains("wordlog"))
+            .collect();
+        assert!(
+            own.iter().any(|line| line.contains("2 terms")),
+            "no line of this session names a list of 2 terms: {own:?}"
+        );
+        // … but no line holds one of them.
+        for line in &lines {
+            assert!(
+                !line.contains(FIRST) && !line.contains(LATER),
+                "a line of the log holds a term of a word list: {line}"
             );
         }
     }

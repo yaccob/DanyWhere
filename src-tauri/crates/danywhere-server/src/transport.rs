@@ -254,7 +254,7 @@ mod tests {
     use danywhere_core::recognition::RunEngine;
     use danywhere_core::server_protocol::{
         audio_message, AudioHead, AudioKind, ClientMessage, ErrorCode, OfferedModel, Refused,
-        ServerMessage, UpdateKind, PROTOCOL, REFUSED_HEADER,
+        RunWishes, ServerMessage, UpdateKind, PROTOCOL, REFUSED_HEADER,
     };
     use danywhere_core::speech_engine::testing::RecordingEngine;
     use danywhere_core::speech_engine::{SpeechEngine, StreamRequest, StreamUpdate};
@@ -435,12 +435,14 @@ mod tests {
                     OfferedModel {
                         id: LIVE.to_string(),
                         live: true,
-                        whole: false
+                        whole: false,
+                        ..OfferedModel::default()
                     },
                     OfferedModel {
                         id: TEXT.to_string(),
                         live: false,
-                        whole: true
+                        whole: true,
+                        ..OfferedModel::default()
                     },
                 ],
                 limits: limits(),
@@ -454,6 +456,7 @@ mod tests {
                 preview_model: Some(LIVE.to_string()),
                 text_model: Some(TEXT.to_string()),
                 language: Some("de".to_string()),
+                wishes: RunWishes::default(),
             },
         )
         .await;
@@ -522,6 +525,7 @@ mod tests {
                 id: 2,
                 model: TEXT.to_string(),
                 language: None,
+                wishes: RunWishes::default(),
             },
         )
         .await;
@@ -629,6 +633,7 @@ mod tests {
                 preview_model: Some(LIVE.to_string()),
                 text_model: None,
                 language: None,
+                wishes: RunWishes::default(),
             },
         )
         .await;
@@ -649,6 +654,7 @@ mod tests {
                 preview_model: Some(LIVE.to_string()),
                 text_model: None,
                 language: None,
+                wishes: RunWishes::default(),
             },
         )
         .await;
@@ -703,6 +709,7 @@ mod tests {
                 preview_model: Some(LIVE.to_string()),
                 text_model: None,
                 language: None,
+                wishes: RunWishes::default(),
             },
         )
         .await;
@@ -725,6 +732,7 @@ mod tests {
                 preview_model: Some(LIVE.to_string()),
                 text_model: None,
                 language: None,
+                wishes: RunWishes::default(),
             },
         )
         .await;
@@ -772,12 +780,14 @@ mod tests {
         assert!(offer.contains(&OfferedModel {
             id: LIVE.to_string(),
             live: true,
-            whole: false
+            whole: false,
+            ..OfferedModel::default()
         }));
         assert!(offer.contains(&OfferedModel {
             id: TEXT.to_string(),
             live: false,
-            whole: true
+            whole: true,
+            ..OfferedModel::default()
         }));
 
         let got = Arc::new(std::sync::Mutex::new(Vec::new()));
