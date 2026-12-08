@@ -1273,7 +1273,9 @@ jobs:
       # tells a user, in a container of each distribution README.md names for
       # it, on an image with nothing added: does the package manager take it
       # with what it says it depends on, does any of its files lack a library
-      # afterwards, do the program and its helpers start? With the speech
+      # afterwards, do the program and its helpers start? The AppImage is
+      # unpacked and started in all of these images, with the libraries of
+      # a desktop that no AppImage brings. With the speech
       # check on, the installed app also recognizes the recording there,
       # which is the rpm's only such check. The script takes its values from
       # the environment and holds no expression (see the Windows audit).
@@ -1291,18 +1293,27 @@ jobs:
           # support today; a new one goes here when it comes out.
           DEB_IMAGES: "debian:12 debian:13 ubuntu:22.04 ubuntu:24.04 ubuntu:26.04"
           RPM_IMAGES: "fedora:44 fedora:45 opensuse/leap:16.0 opensuse/tumbleweed"
-          # Where a package is known to fail, as "<architecture>:<image>=<word>".
-          # The image runs all the same: failing there keeps the step green
-          # ("FAILED as known"), passing there fails it, so that an entry goes
-          # when its finding does. glibc: the ARM64 deb is built on Ubuntu 24.04
-          # and needs glibc 2.39. libvulkan: the deb does not declare libvulkan1.
-          # libssl: Fedora 45 has no libssl.so.3, and the rpm does not ask for it.
+          # The AppImage is for "any distribution": all of them.
+          APPIMAGE_IMAGES: "debian:12 debian:13 ubuntu:22.04 ubuntu:24.04 ubuntu:26.04 fedora:44 fedora:45 opensuse/leap:16.0 opensuse/tumbleweed"
+          # Where a package is known to fail, as
+          # "<architecture>:<kind>:<image>=<word>"; the script takes the entries
+          # of its runner and its package. The image runs all the same: failing
+          # there keeps the step green ("FAILED as known"), passing there fails
+          # it, so that an entry goes when its finding does. glibc: what is built
+          # on Ubuntu 24.04 needs glibc 2.38 or 2.39, which Debian 12 and Ubuntu
+          # 22.04 lack: the ARM64 deb and both AppImages. libvulkan: the deb does
+          # not declare libvulkan1. libssl: Fedora 45 has no libssl.so.3, and the
+          # rpm does not ask for it.
           KNOWN_FINDINGS: >-
-            aarch64:debian:12=glibc
-            aarch64:ubuntu:22.04=glibc
-            x86_64:ubuntu:22.04=libvulkan
-            x86_64:fedora:45=libssl
-            aarch64:fedora:45=libssl
+            aarch64:deb:debian:12=glibc
+            aarch64:deb:ubuntu:22.04=glibc
+            x86_64:deb:ubuntu:22.04=libvulkan
+            x86_64:rpm:fedora:45=libssl
+            aarch64:rpm:fedora:45=libssl
+            x86_64:appimage:debian:12=glibc
+            x86_64:appimage:ubuntu:22.04=glibc
+            aarch64:appimage:debian:12=glibc
+            aarch64:appimage:ubuntu:22.04=glibc
         run: |
           set -euo pipefail
           bundle="src-tauri/target/${PROFILE}/bundle"
@@ -1317,21 +1328,12 @@ jobs:
           # Every package in every image of its list; a failure is noted and
           # fails the step at its end.
           failed=0
-          arch="$(uname -m)"
           install_check() {
-            local package="$1" entry image known=()
+            local package="$1"
             shift
-            # The known findings of this runner's architecture, for the images
-            # this package is installed in.
-            for entry in $KNOWN_FINDINGS; do
-              [ "${entry%%:*}" = "$arch" ] || continue
-              entry="${entry#*:}"
-              for image in "$@"; do
-                if [ "${entry%%=*}" = "$image" ]; then known+=(--known "$entry"); fi
-              done
-            done
             bash scripts/ci/linux-install-check.sh --package "$package" --commit "$commit" \
-              --identifier "$identifier" --binary "$BIN" --lib-dir "$LIBDIR" "${speech[@]}" "${known[@]}" "$@" || failed=1
+              --identifier "$identifier" --binary "$BIN" --lib-dir "$LIBDIR" "${speech[@]}" \
+              --known-findings "$KNOWN_FINDINGS" "$@" || failed=1
           }
           for package in "$bundle"/deb/*.deb; do
             [ -e "$package" ] || continue
@@ -1342,6 +1344,11 @@ jobs:
             [ -e "$package" ] || continue
             # shellcheck disable=SC2086 # a list of image names
             install_check "$package" $RPM_IMAGES
+          done
+          for package in "$bundle"/appimage/*.AppImage; do
+            [ -e "$package" ] || continue
+            # shellcheck disable=SC2086 # a list of image names
+            install_check "$package" $APPIMAGE_IMAGES
           done
           exit "$failed"
 

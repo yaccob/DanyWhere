@@ -62,6 +62,7 @@ type Outside = {
   failing?: string[];
   args?: string[];
   packageName?: string | null;
+  env?: Record<string, string>;
 };
 
 function outside(setup: Outside = {}): Result & { dir: string } {
@@ -97,6 +98,7 @@ function outside(setup: Outside = {}): Result & { dir: string } {
         CONTAINER_RUNTIME: join(dir, "fake-docker"),
         FAKE_CALLS: join(dir, "calls"),
         FAKE_FAILING: (setup.failing ?? []).join(" "),
+        ...(setup.env ?? {}),
       },
     },
   );
@@ -121,6 +123,7 @@ type Inside = {
   /** A stand-in script that fails: the helper smokes and the app's check. */
   failingScript?: string;
   args?: string[];
+  env?: Record<string, string>;
 };
 
 function inside(setup: Inside = {}): Result & { root: string } {
@@ -168,13 +171,13 @@ function inside(setup: Inside = {}): Result & { root: string } {
 
   // The distribution.
   const install =
-    'case " $* " in *" install "*"/package/"*) exit "$FAKE_INSTALL_EXIT" ;; esac';
+    'case " $* " in *" install "*"/package/"*) exit "$FAKE_INSTALL_EXIT" ;; *" libasound2t64 "*) [ -z "$FAKE_NO_T64" ] || exit 100 ;; esac';
   for (const manager of setup.managers ?? ["apt-get"]) {
     program(join(bin, manager), install);
   }
   program(
     join(bin, "ldd"),
-    `echo "	libc.so.6 => /lib/libc.so.6 (0x0000)"\ncase "$1" in *"/\${FAKE_MISSING%%:*}") echo "	\${FAKE_MISSING#*:} => not found" ;; esac`,
+    `echo "	libc.so.6 => /lib/libc.so.6 (0x0000)"\ncase "$1" in *"/\${FAKE_MISSING%%:*}") echo "	\${FAKE_MISSING#*:} => not found" ;; esac\nif [ -n "$FAKE_NEWER" ]; then echo "$1: /lib/libc.so.6: version 'GLIBC_2.39' not found (required by $1)"; fi`,
   );
   program(
     join(bin, "Xvfb"),
@@ -184,6 +187,39 @@ function inside(setup: Inside = {}): Result & { root: string } {
   symlinkSync(PYTHON, join(bin, "python3"));
 
   const name = setup.packageName ?? "DanyWhere_0.9.5_amd64.deb";
+  if (name.endsWith(".AppImage")) {
+    // Unpacks into the folder it is called in, as an AppImage does, and
+    // answers like the program otherwise; without FUSE it only starts when
+    // it is told to unpack itself.
+    mkdirSync(join(root, "package"), { recursive: true });
+    program(
+      join(root, "package", name),
+      `case "$1" in
+  --appimage-extract)
+    [ "$FAKE_INSTALL_EXIT" = 0 ] || exit "$FAKE_INSTALL_EXIT"
+    mkdir -p squashfs-root/usr/bin squashfs-root/usr/lib/DanyWhere
+    cp "$0" squashfs-root/AppRun
+    cp "$0" squashfs-root/usr/bin/danywhere
+    : > squashfs-root/usr/lib/libggml-vulkan.so
+    : > squashfs-root/usr/lib/DanyWhere/libtranscribe.so.1
+    if [ -n "$FAKE_HELPERS" ]; then
+      for helper in danywhere-llm-host danywhere-live-host; do
+        mkdir -p "squashfs-root/usr/lib/DanyWhere/$helper"
+        cp "$0" "squashfs-root/usr/lib/DanyWhere/$helper/$helper"
+      done
+    fi
+    ;;
+  --version)
+    [ "$APPIMAGE_EXTRACT_AND_RUN" = 1 ] || { echo "fuse: device not found"; exit 1; }
+    echo "danywhere 0.9.5 (commit $FAKE_NAMED_COMMIT)"
+    ;;
+  --list-devices)
+    echo "transcribe-cpp compute devices:"
+    exit "$FAKE_DEVICES_EXIT"
+    ;;
+esac`,
+    );
+  }
   const done = spawnSync(
     "bash",
     [
@@ -211,6 +247,11 @@ function inside(setup: Inside = {}): Result & { root: string } {
         FAKE_INSTALL_EXIT: String(setup.installExit ?? 0),
         FAKE_NAMED_COMMIT: setup.namedCommit ?? COMMIT,
         FAKE_DEVICES_EXIT: String(setup.devicesExit ?? 0),
+        FAKE_HELPERS: setup.helpers ? "1" : "",
+        FAKE_NO_T64: "",
+        FAKE_NEWER: "",
+        APPIMAGE_EXTRACT_AND_RUN: "",
+        ...(setup.env ?? {}),
       },
     },
   );
@@ -318,7 +359,7 @@ test("outside: bad input ends with 2 and starts no container", () => {
   for (const setup of [
     { images: [] },
     { packageName: null },
-    { packageName: "DanyWhere.AppImage" },
+    { packageName: "DanyWhere.tar.gz" },
   ]) {
     const run = outside(setup);
     assert.equal(run.code, 2, run.out);
@@ -508,6 +549,194 @@ test("inside: with a speech folder, the installed app recognizes the recording",
     1,
   );
   assert.equal(position(inside().calls, "app-transcribe-check.py"), -1);
+});
+
+const APPIMAGE = "DanyWhere_0.9.5_amd64.AppImage";
+
+test("outside: an AppImage is a package too", () => {
+  const run = outside({ packageName: APPIMAGE });
+  assert.equal(run.code, 0, run.out);
+  assert.equal(run.calls.length, 2, run.out);
+  assert.ok(
+    run.calls[0].includes(` --package /package/${APPIMAGE} `),
+    run.calls[0],
+  );
+  assert.ok(run.out.includes(`Installation check of ${APPIMAGE}:`), run.out);
+});
+
+test("outside: of a workflow's list of known findings, those of this architecture and this kind of package count", () => {
+  const list = [
+    "x86_64:deb:debian:12=glibc",
+    "aarch64:deb:debian:13=arm",
+    "x86_64:rpm:debian:13=rpm",
+    "x86_64:appimage:debian:13=appimage",
+    "x86_64:deb:ubuntu:22.04=libvulkan",
+  ].join(" ");
+  const args = ["--known-findings", list];
+  const env = { INSTALL_CHECK_ARCH: "x86_64" };
+  const run = outside({ failing: ["debian:12"], args, env });
+  assert.equal(run.code, 0, run.out);
+  assert.match(run.out, /debian:12: FAILED as known \(glibc\)/);
+  assert.match(run.out, /debian:13: passed in \d+ s$/m);
+  // The same list on the other architecture: its entry counts, no other.
+  const arm = outside({
+    failing: ["debian:12"],
+    args,
+    env: { INSTALL_CHECK_ARCH: "aarch64" },
+  });
+  assert.equal(arm.code, 1, arm.out);
+  assert.match(arm.out, /debian:12: FAILED after/);
+  assert.match(arm.out, /debian:13: passed.*known finding \(arm\) is gone/);
+  // And for an AppImage in the same images, only an AppImage's entries.
+  const appimage = outside({
+    packageName: APPIMAGE,
+    failing: ["debian:13"],
+    args,
+    env,
+  });
+  assert.equal(appimage.code, 0, appimage.out);
+  assert.match(appimage.out, /debian:13: FAILED as known \(appimage\)/);
+  assert.match(appimage.out, /debian:12: passed in \d+ s$/m);
+});
+
+test("outside: a malformed entry in the list of known findings is bad input", () => {
+  for (const list of [
+    "debian:12=glibc",
+    "x86_64:tarball:debian:12=glibc",
+    "x86_64:deb:debian:12",
+  ]) {
+    const run = outside({ args: ["--known-findings", list] });
+    assert.equal(run.code, 2, `${list}: ${run.out}`);
+    assert.match(run.out, /--known-findings wants/, list);
+    assert.equal(run.calls.length, 0, list);
+  }
+});
+
+test("inside: an AppImage is unpacked, not installed, gets a desktop's libraries, and the check passes", () => {
+  const run = inside({ packageName: APPIMAGE });
+  assert.equal(run.code, 0, run.out);
+  const calls = run.calls.join("\n");
+  assert.ok(run.calls.includes(`${APPIMAGE} --appimage-extract`), calls);
+  assert.ok(!run.calls.some((call) => call.includes("/package/")), calls);
+  // The desktop's libraries come before ldd looks.
+  const libraries = run.calls.findIndex(
+    (call) =>
+      call.startsWith("apt-get install") &&
+      call.includes(" libegl1 ") &&
+      call.includes(" libvulkan1 "),
+  );
+  assert.ok(libraries >= 0 && libraries < position(run.calls, "ldd "), calls);
+  // ldd looks at the unpacked program and its libraries.
+  const unpacked = join(run.root, "tmp/install-check-appimage/squashfs-root");
+  assert.ok(run.calls.includes(`ldd ${unpacked}/usr/bin/danywhere`), calls);
+  assert.ok(run.calls.includes(`ldd ${unpacked}/usr/lib/libggml-vulkan.so`));
+  assert.ok(
+    run.calls.includes(`ldd ${unpacked}/usr/lib/DanyWhere/libtranscribe.so.1`),
+  );
+  // The program starts as the AppImage itself, told to unpack itself.
+  assert.ok(run.calls.includes(`${APPIMAGE} --version`), calls);
+  assert.ok(run.calls.includes(`${APPIMAGE} --list-devices`), calls);
+  assert.match(run.out, /unpacked/);
+  assert.match(run.out, /debian:13: passed/);
+});
+
+test("inside: for an AppImage the desktop's libraries come by their own names where there is no apt", () => {
+  for (const manager of ["dnf", "zypper"]) {
+    const run = inside({ packageName: APPIMAGE, managers: [manager] });
+    assert.equal(run.code, 0, run.out);
+    const libraries = run.calls.find(
+      (call) =>
+        call.startsWith(`${manager} `) &&
+        call.includes(" libasound.so.2()(64bit) "),
+    );
+    assert.ok(libraries, run.calls.join("\n"));
+    assert.ok(libraries.includes(" libvulkan.so.1()(64bit)"), libraries);
+  }
+});
+
+test("inside: where apt has no libasound2t64, the AppImage's desktop gets libasound2", () => {
+  const run = inside({ packageName: APPIMAGE, env: { FAKE_NO_T64: "1" } });
+  assert.equal(run.code, 0, run.out);
+  const installs = run.calls.filter(
+    (call) => call.startsWith("apt-get install") && call.includes(" libegl1 "),
+  );
+  assert.equal(installs.length, 2, run.calls.join("\n"));
+  assert.ok(installs[0].endsWith(" libasound2t64"), installs[0]);
+  assert.ok(installs[1].endsWith(" libasound2"), installs[1]);
+});
+
+test("inside: an AppImage that can't be unpacked fails, and nothing is checked after it", () => {
+  const run = inside({ packageName: APPIMAGE, installExit: 1 });
+  assert.equal(run.code, 1, run.out);
+  assert.match(run.out, /PROBLEM: .*could not be unpacked/);
+  assert.equal(position(run.calls, "ldd "), -1);
+  assert.equal(position(run.calls, "apt-get"), -1);
+});
+
+test("inside: an AppImage that needs a newer C library fails with one problem that counts its files", () => {
+  const run = inside({ packageName: APPIMAGE, env: { FAKE_NEWER: "1" } });
+  assert.equal(run.code, 1, run.out);
+  const problems = run.out
+    .split("\n")
+    .filter((line) => line.startsWith("PROBLEM: "));
+  assert.equal(problems.length, 1, run.out);
+  assert.match(
+    problems[0],
+    /^PROBLEM: 3 file\(s\) of the AppImage need a newer C library than this system's; the first: .*GLIBC_2\.39/,
+  );
+});
+
+test("inside: a library the AppImage finds neither in itself nor on a desktop fails and is named", () => {
+  const run = inside({
+    packageName: APPIMAGE,
+    missing: "libggml-vulkan.so:libfoo.so.9",
+  });
+  assert.equal(run.code, 1, run.out);
+  assert.match(
+    run.out,
+    /PROBLEM: \S+\/squashfs-root\/usr\/lib\/libggml-vulkan\.so needs libraries that neither the AppImage nor a desktop brings: libfoo\.so\.9/,
+  );
+});
+
+test("inside: an AppImage's helpers get their smoke tests, and the AppImage recognizes the recording", () => {
+  const args = [
+    "--speech",
+    "/speech",
+    "--expect",
+    SPOKEN,
+    "--reports",
+    "/reports",
+  ];
+  const run = inside({ packageName: APPIMAGE, helpers: true, args });
+  assert.equal(run.code, 0, run.out);
+  const calls = run.calls.join("\n");
+  const work = join(run.root, "tmp/install-check-appimage");
+  const lib = join(work, "squashfs-root/usr/lib/DanyWhere");
+  assert.ok(
+    run.calls.includes(
+      `llm-host-recommend-smoke.sh ${lib}/danywhere-llm-host/danywhere-llm-host debian:13`,
+    ),
+    calls,
+  );
+  assert.ok(
+    run.calls.includes(
+      `live-host-info-smoke.sh ${lib}/danywhere-live-host debian:13`,
+    ),
+    calls,
+  );
+  const call = run.calls.find((line) =>
+    line.startsWith("app-transcribe-check.py"),
+  );
+  assert.ok(call, calls);
+  assert.ok(call.includes(` --app ${join(work, APPIMAGE)} `), call);
+  assert.ok(
+    call.includes(" --label debian:13, the app out of the appimage"),
+    call,
+  );
+  assert.ok(
+    call.includes(" --report /reports/debian-13-appimage-app.json"),
+    call,
+  );
 });
 
 let failed = 0;

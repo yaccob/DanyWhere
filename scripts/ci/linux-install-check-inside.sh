@@ -2,7 +2,7 @@
 # What scripts/ci/linux-install-check.sh runs inside the container of one distribution, as root, on an image with
 # nothing added:
 #
-#   linux-install-check-inside.sh --package <.deb or .rpm> --commit <commit> --identifier <the app's> --image <name>
+#   linux-install-check-inside.sh --package <.deb, .rpm or .AppImage> --commit <commit> --identifier <the app's> --image <name>
 #                                 [--binary danywhere] [--lib-dir DanyWhere]
 #                                 [--speech <folder> --expect "<the words spoken>"] [--reports <folder>]
 #
@@ -15,6 +15,13 @@
 #   4. Each Sharplight helper the package brings gets the smoke test of the package audit.
 #   5. With --speech, the installed app recognizes the recording with each of its engines
 #      (scripts/ci/app-transcribe-check.py).
+#
+# An AppImage goes the same way, with two differences. Nothing installs it: it is copied, made executable and unpacked
+# (a container has no FUSE), and it starts as the file itself, told to unpack itself (APPIMAGE_EXTRACT_AND_RUN). And
+# it declares no dependencies: before ldd looks, the check installs the libraries of a desktop that an AppImage takes
+# from the system (DESKTOP_LIBRARIES below), and ldd looks with the AppImage's own libraries on the path. A library
+# that is still not found is one that neither the AppImage nor a desktop brings; the files that ask for a newer C
+# library than the system's are counted in one problem.
 #
 # Every step after the installation runs, whatever the one before it found. Exit code 0 when nothing was wrong; 1
 # otherwise; 2 on bad input. INSTALL_CHECK_ROOT, for this script's test alone, is a folder that stands for /.
@@ -91,8 +98,19 @@ case "$package" in
       manager=zypper
     fi
     ;;
+  *.AppImage)
+    kind=appimage
+    # Nothing installs an AppImage; the package manager is for what the check adds.
+    if has apt-get; then
+      manager=apt-get
+    elif has dnf; then
+      manager=dnf
+    elif has zypper; then
+      manager=zypper
+    fi
+    ;;
   *)
-    echo "error: --package must be a .deb or an .rpm: $package" >&2
+    echo "error: --package must be a .deb, an .rpm or an .AppImage: $package" >&2
     exit 2
     ;;
 esac
@@ -120,29 +138,102 @@ install_tools() {
   esac
 }
 
-if ! install_package; then
-  problem "$(basename "$package") could not be installed with $manager"
-  finish
-fi
-echo "$(basename "$package") installed with $manager"
+# What an AppImage takes from the system: the libraries of a desktop, which no AppImage brings. The list is what
+# DanyWhere's AppImage was seen to take in the bare images of nine distributions; a library beyond it shows in step 2.
+DESKTOP_LIBRARIES="libEGL.so.1 libGL.so.1 libX11-xcb.so.1 libX11.so.6 libasound.so.2 libdrm.so.2 libexpat.so.1
+  libfontconfig.so.1 libfreetype.so.6 libfribidi.so.0 libgbm.so.1 libharfbuzz.so.0 libvulkan.so.1
+  libwayland-client.so.0 libxcb.so.1 libcom_err.so.2 libgpg-error.so.0"
+# The same for apt, which takes no library's name; the package of libasound comes apart (below).
+DESKTOP_DEBS="libegl1 libgl1 libx11-xcb1 libx11-6 libdrm2 libexpat1 libfontconfig1 libfreetype6 libfribidi0 libgbm1
+  libharfbuzz0b libvulkan1 libwayland-client0 libxcb1 libcom-err2 libgpg-error0"
+desktop_libraries() {
+  local name capabilities=()
+  for name in $DESKTOP_LIBRARIES; do
+    capabilities+=("$name()(64bit)")
+  done
+  case "$manager" in
+    apt-get)
+      apt-get update || return 1
+      # libasound2 is called libasound2t64 since Debian 13 and Ubuntu 24.04; Ubuntu has two packages that provide
+      # the old name there, and apt takes neither.
+      # shellcheck disable=SC2086 # a list of package names
+      DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $DESKTOP_DEBS libasound2t64 ||
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $DESKTOP_DEBS libasound2
+      ;;
+    dnf) dnf install -y --setopt=install_weak_deps=False "${capabilities[@]}" ;;
+    zypper) zypper --non-interactive install --no-recommends "${capabilities[@]}" ;;
+  esac
+}
+# Nothing installs an AppImage. A container has no FUSE, so the copy is unpacked for ldd and the helpers, and the
+# program starts as the file itself, told to unpack itself.
+unpack_appimage() {
+  work="$root/tmp/install-check-appimage"
+  rm -rf "$work"
+  mkdir -p "$work" && cp "$root$package" "$work/" && chmod +x "$work/$(basename "$package")" &&
+    (cd "$work" && "./$(basename "$package")" --appimage-extract > /dev/null)
+}
 
-# 2. The libraries, while the system holds nothing but the package and what it asked for.
-program="$root/usr/bin/$binary"
-lib="$root/usr/lib/$lib_dir"
+library_path=""
+lacking="the package doesn't bring"
+if [ "$kind" = appimage ]; then
+  if ! unpack_appimage; then
+    problem "$(basename "$package") could not be unpacked"
+    finish
+  fi
+  echo "$(basename "$package") unpacked: an AppImage is not installed"
+  export APPIMAGE_EXTRACT_AND_RUN=1
+  appdir="$work/squashfs-root"
+  program="$work/$(basename "$package")"
+  lib="$appdir/usr/lib/$lib_dir"
+  files=("$appdir/usr/bin/$binary" "$appdir"/usr/lib/*.so*)
+  library_path="$appdir/usr/lib"
+  lacking="that neither the AppImage nor a desktop brings"
+  if ! desktop_libraries; then
+    problem "the libraries of a desktop could not be installed with $manager"
+  fi
+else
+  if ! install_package; then
+    problem "$(basename "$package") could not be installed with $manager"
+    finish
+  fi
+  echo "$(basename "$package") installed with $manager"
+  program="$root/usr/bin/$binary"
+  lib="$root/usr/lib/$lib_dir"
+  files=("$program")
+fi
+
+# 2. The libraries, while the system holds nothing but the package and what it asked for (for an AppImage: nothing
+# but a desktop's libraries, and with the AppImage's own on the path).
 if [ ! -x "$program" ]; then
   problem "$program is missing or not executable"
 fi
 looked_at=0
-for file in "$program" "$lib"/*.so* \
+newer=0
+first_newer=""
+for file in "${files[@]}" "$lib"/*.so* \
   "$lib/danywhere-llm-host/danywhere-llm-host" "$lib"/danywhere-llm-host/*.so* \
   "$lib/danywhere-live-host/danywhere-live-host" "$lib"/danywhere-live-host/*.so*; do
   [ -f "$file" ] || continue
   looked_at=$((looked_at + 1))
-  missing=$(ldd "$file" 2>&1 | grep "not found" | sed 's/^[[:space:]]*//; s/ => not found.*//' | tr '\n' ' ')
+  found=$(LD_LIBRARY_PATH=$library_path ldd "$file" 2>&1)
+  if [ "$kind" = appimage ]; then
+    # The loader's own words for a C library that is too old: one problem for all files, below.
+    if printf '%s\n' "$found" | grep -q ': version .GLIBC_'; then
+      newer=$((newer + 1))
+      if [ -z "$first_newer" ]; then
+        first_newer=$(printf '%s\n' "$found" | grep ': version .GLIBC_' | head -1 | sed 's/^[[:space:]]*//')
+      fi
+    fi
+    found=$(printf '%s\n' "$found" | grep -v 'version .GLIBC_')
+  fi
+  missing=$(printf '%s\n' "$found" | grep "not found" | sed 's/^[[:space:]]*//; s/ => not found.*//' | tr '\n' ' ')
   if [ -n "$missing" ]; then
-    problem "$file needs libraries the package doesn't bring: $missing"
+    problem "$file needs libraries $lacking: $missing"
   fi
 done
+if [ "$newer" -gt 0 ]; then
+  problem "$newer file(s) of the AppImage need a newer C library than this system's; the first: $first_newer"
+fi
 echo "ldd looked at $looked_at files of the package"
 
 # 3. The program starts. GTK wants a display even to say its version.
