@@ -412,7 +412,7 @@ export const PostProcessingSettings: React.FC = () => {
   const { t } = useTranslation();
   // DanyWhere (strand E2): a deviating profile's prompts under the
   // defaults, as the names of its active ones (P7.2).
-  const { getSetting, setPostProcessProvider } = useSettings();
+  const { settings, getSetting, setPostProcessProvider } = useSettings();
   const library = getSetting("post_process_prompts") ?? [];
   const promptSummary = (values: Record<string, unknown>) => {
     const order = Array.isArray(values.post_process_prompt_order)
@@ -440,13 +440,21 @@ export const PostProcessingSettings: React.FC = () => {
   // what follows "When" is dimmed but can still be changed.
   const never = getSetting("post_process_mode") === "never";
 
+  // DanyWhere (user, 2026-12-08, "108: a"): while a model of a DanyWhere
+  // server's own post-processes (`serverModelInUse`), the info behind
+  // "When" names the server that post-processes where it named the provider
+  // a dictation goes to, as the sentence under the buttons does
+  // (`PostProcessModeSetting`).
+  const whenInfo =
+    serverModelInUse(settings) === null
+      ? t("settings.postProcessing.mode.description")
+      : t("settings.postProcessing.mode.serverDescription");
+
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup
         title={t("settings.postProcessing.sections.when")}
-        titleAction={
-          <InfoTooltip text={t("settings.postProcessing.mode.description")} />
-        }
+        titleAction={<InfoTooltip text={whenInfo} />}
       >
         <ScopedSetting field="post_process_mode">
           <PostProcessModeSetting />

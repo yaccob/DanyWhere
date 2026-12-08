@@ -1277,6 +1277,7 @@
       "mode": {
         "title": "Son İşlem",
         "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "serverDescription": "DanyWhere sunucusunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
         "options": {
           "never": "Asla",
           "withInstructionKey": "İstek üzerine",
@@ -1486,10 +1487,10 @@
         },
         "server": {
           "connectedTitle": "DanyWhere sunucusunda: {{model}}",
-          "connectedBody": "Sunucu, tüm profillerin diktelerine bu modelle son işlem yapar.",
+          "connectedBody": "Bir dikteye son işlem yapıldığında bunu sunucu bu modelle yapar, her profilde.",
           "noProvider": "Kendi sağlayıcın ayarlanmadı.",
           "providerStepsIn": "{{provider}}: sunucu son işlem yapmazsa devreye girer.",
-          "providerNotAsked": "{{provider}}: sunucu son işlem yaptığı sürece dikteler için kullanılmaz."
+          "providerNotAsked": "{{provider}}: sunucu son işlem yaptığı sürece diktelerin son işlemi için kullanılmaz."
         },
         "signIn": {
           "waiting": "Tarayıcı bekleniyor …",

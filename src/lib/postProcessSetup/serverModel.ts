@@ -41,7 +41,8 @@ export const serverModelInUse = (
 
 /** What a provider that is set up is for while a model of the server's own
  * post-processes: it steps in when the server doesn't post-process, or it
- * isn't asked for dictations at all. */
+ * isn't asked to post-process dictations at all (the LLM check of the word
+ * lists goes on asking it). */
 export type ProviderBesideServer = "steps_in" | "not_asked";
 
 /** What a ready provider is for with `settings`, by the application's

@@ -1277,6 +1277,7 @@
       "mode": {
         "title": "Naverwerking",
         "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "serverDescription": "Wanneer de DanyWhere-server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
         "options": {
           "never": "Nooit",
           "withInstructionKey": "Op verzoek",
@@ -1486,10 +1487,10 @@
         },
         "server": {
           "connectedTitle": "Op de DanyWhere-server: {{model}}",
-          "connectedBody": "De server naverwerkt de dictaten van alle profielen met dit model.",
+          "connectedBody": "Als een dictaat wordt naverwerkt, doet de server dat met dit model, in elk profiel.",
           "noProvider": "Er is geen eigen provider ingesteld.",
           "providerStepsIn": "{{provider}} springt in als de server niet naverwerkt.",
-          "providerNotAsked": "{{provider}} wordt niet gevraagd voor dictaten zolang de server naverwerkt."
+          "providerNotAsked": "{{provider}} wordt niet gevraagd voor de naverwerking van dictaten zolang de server naverwerkt."
         },
         "signIn": {
           "waiting": "Wachten op de browser …",

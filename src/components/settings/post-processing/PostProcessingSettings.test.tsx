@@ -212,7 +212,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
   };
   const ON_SERVER = "On the DanyWhere server: Gemma 4 12B";
   const EVERY_PROFILE =
-    "The server post-processes the dictations of every profile with this model.";
+    "When a dictation is post-processed, the server does it with this model, in every profile.";
   const PROVIDER_ROW = "Anthropic · claude-haiku-5-5";
   /** A provider with its model and key: post-processing can run with it. */
   const READY = {
@@ -259,7 +259,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
     expect(text).toContain(
       "Anthropic steps in when the server doesn't post-process.",
     );
-    expect(text).not.toContain("isn't asked for dictations");
+    expect(text).not.toContain("isn't asked to post-process");
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -272,7 +272,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
       await profilePage({ ...SERVER_MODEL, ...fallback });
       const text = visibleText();
       expect(text).toContain(
-        "Anthropic isn't asked for dictations while the server post-processes.",
+        "Anthropic isn't asked to post-process dictations while the server post-processes.",
       );
       expect(text).not.toContain("steps in when the server");
       expect(rawTextIn()).toEqual([]);
@@ -287,7 +287,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
     expect(text).toContain(ON_SERVER);
     expect(text).toContain(PROVIDER_ROW);
     expect(text).not.toContain("steps in when the server");
-    expect(text).not.toContain("isn't asked for dictations");
+    expect(text).not.toContain("isn't asked to post-process");
   });
 
   test("the profile's own provider is the one named", async () => {
@@ -340,7 +340,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
       expect(text).not.toContain("On the DanyWhere server");
       expect(text).not.toContain(EVERY_PROFILE);
       expect(text).not.toContain("steps in when the server");
-      expect(text).not.toContain("isn't asked for dictations");
+      expect(text).not.toContain("isn't asked to post-process");
       cleanup();
     }
   });

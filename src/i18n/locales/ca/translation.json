@@ -1277,6 +1277,7 @@
       "mode": {
         "title": "Postprocessament",
         "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
+        "serverDescription": "Quan el servidor DanyWhere postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "A petició",
@@ -1486,10 +1487,10 @@
         },
         "server": {
           "connectedTitle": "Al servidor DanyWhere: {{model}}",
-          "connectedBody": "El servidor postprocessa els dictats de tots els perfils amb aquest model.",
+          "connectedBody": "Quan un dictat es postprocessa, ho fa el servidor amb aquest model, a cada perfil.",
           "noProvider": "No hi ha cap proveïdor propi configurat.",
           "providerStepsIn": "{{provider}} entra en joc quan el servidor no postprocessa.",
-          "providerNotAsked": "No es consulta {{provider}} per als dictats mentre el servidor postprocessa."
+          "providerNotAsked": "No es consulta {{provider}} per postprocessar dictats mentre el servidor postprocessa."
         },
         "signIn": {
           "waiting": "S'està esperant el navegador …",

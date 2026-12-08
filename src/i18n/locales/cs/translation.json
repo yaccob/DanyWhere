@@ -1277,6 +1277,7 @@
       "mode": {
         "title": "Následné zpracování",
         "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
+        "serverDescription": "Kdy server DanyWhere diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
         "options": {
           "never": "Nikdy",
           "withInstructionKey": "Na požádání",
@@ -1486,10 +1487,10 @@
         },
         "server": {
           "connectedTitle": "Na serveru DanyWhere: {{model}}",
-          "connectedBody": "Server následně zpracovává diktáty všech profilů pomocí tohoto modelu.",
+          "connectedBody": "Když se diktát následně zpracovává, dělá to server pomocí tohoto modelu, v každém profilu.",
           "noProvider": "Vlastní poskytovatel není nastavený.",
           "providerStepsIn": "{{provider}}: zaskočí, když server následně nezpracuje.",
-          "providerNotAsked": "{{provider}}: pro diktáty se nepoužívá, dokud následně zpracovává server."
+          "providerNotAsked": "{{provider}}: pro následné zpracování diktátů se nepoužívá, dokud následně zpracovává server."
         },
         "signIn": {
           "waiting": "Čekám na prohlížeč …",

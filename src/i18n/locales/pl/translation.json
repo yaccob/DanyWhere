@@ -1277,6 +1277,7 @@
       "mode": {
         "title": "Postprocess",
         "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo które kończy się skrótem kończącym lub przytrzymywanym z zaznaczonym „Przetwórz”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
+        "serverDescription": "Kiedy serwer DanyWhere wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo które kończy się skrótem kończącym lub przytrzymywanym z zaznaczonym „Przetwórz”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "options": {
           "never": "Nigdy",
           "withInstructionKey": "Na żądanie",
@@ -1486,10 +1487,10 @@
         },
         "server": {
           "connectedTitle": "Na serwerze DanyWhere: {{model}}",
-          "connectedBody": "Serwer wykonuje postproces dyktowań wszystkich profili za pomocą tego modelu.",
+          "connectedBody": "Gdy dyktowanie przechodzi postproces, wykonuje go serwer za pomocą tego modelu, w każdym profilu.",
           "noProvider": "Nie skonfigurowano własnego dostawcy.",
           "providerStepsIn": "{{provider}}: wkracza, gdy serwer nie wykona postprocesu.",
-          "providerNotAsked": "{{provider}}: nie jest używany do dyktowań, dopóki postproces wykonuje serwer."
+          "providerNotAsked": "{{provider}}: nie jest używany do postprocesu dyktowań, dopóki postproces wykonuje serwer."
         },
         "signIn": {
           "waiting": "Czekam na przeglądarkę …",

@@ -1277,6 +1277,7 @@
       "mode": {
         "title": "Nachbearbeitung",
         "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "serverDescription": "Wann der DanyWhere Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
         "options": {
           "never": "Nie",
           "withInstructionKey": "Auf Wunsch",
@@ -1486,10 +1487,10 @@
         },
         "server": {
           "connectedTitle": "Auf dem DanyWhere Server: {{model}}",
-          "connectedBody": "Der Server bearbeitet die Diktate aller Profile mit diesem Modell nach.",
+          "connectedBody": "Wird ein Diktat nachbearbeitet, macht das der Server mit diesem Modell, in jedem Profil.",
           "noProvider": "Ein eigener Anbieter ist nicht eingerichtet.",
           "providerStepsIn": "{{provider}} springt ein, wenn der Server nicht nachbearbeitet.",
-          "providerNotAsked": "{{provider}} wird für Diktate nicht gefragt, solange der Server nachbearbeitet."
+          "providerNotAsked": "{{provider}} wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet."
         },
         "signIn": {
           "waiting": "Warte auf den Browser …",

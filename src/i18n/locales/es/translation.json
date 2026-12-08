@@ -1277,6 +1277,7 @@
       "mode": {
         "title": "Post procesamiento",
         "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o que termina con un atajo de fin o de mantener que tiene marcado «Posprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
+        "serverDescription": "Cuándo el servidor DanyWhere hace el post proceso de un dictado. Nunca: ningún dictado; los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o que termina con un atajo de fin o de mantener que tiene marcado «Posprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "A petición",
@@ -1486,10 +1487,10 @@
         },
         "server": {
           "connectedTitle": "En el servidor DanyWhere: {{model}}",
-          "connectedBody": "El servidor hace el post proceso de los dictados de todos los perfiles con este modelo.",
+          "connectedBody": "Cuando se hace el post proceso de un dictado, lo hace el servidor con este modelo, en cada perfil.",
           "noProvider": "No hay ningún proveedor propio configurado.",
           "providerStepsIn": "{{provider}} interviene cuando el servidor no hace el post proceso.",
-          "providerNotAsked": "No se consulta a {{provider}} para los dictados mientras el servidor hace el post proceso."
+          "providerNotAsked": "No se consulta a {{provider}} para el post proceso de los dictados mientras lo hace el servidor."
         },
         "signIn": {
           "waiting": "Esperando al navegador …",

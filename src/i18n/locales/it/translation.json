@@ -1277,6 +1277,7 @@
       "mode": {
         "title": "Post-Elaborazione",
         "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "serverDescription": "Quando il server DanyWhere post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "Su richiesta",
@@ -1486,10 +1487,10 @@
         },
         "server": {
           "connectedTitle": "Sul server DanyWhere: {{model}}",
-          "connectedBody": "Il server post-elabora le dettature di tutti i profili con questo modello.",
+          "connectedBody": "Quando una dettatura viene post-elaborata, lo fa il server con questo modello, in ogni profilo.",
           "noProvider": "Nessun provider personale è configurato.",
           "providerStepsIn": "{{provider}} subentra quando il server non post-elabora.",
-          "providerNotAsked": "{{provider}} non viene interpellato per le dettature finché il server post-elabora."
+          "providerNotAsked": "{{provider}} non viene interpellato per post-elaborare le dettature finché il server post-elabora."
         },
         "signIn": {
           "waiting": "In attesa del browser …",
