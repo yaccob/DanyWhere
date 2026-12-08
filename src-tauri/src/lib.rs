@@ -497,7 +497,12 @@ pub fn run(cli_args: CliArgs) {
     // The system's locale and languages, the platform, the on-device
     // post-processing offered here and the app's version, for the settings'
     // defaults and migrations, before anything reads the settings.
-    danywhere_core::settings::set_system_facts(settings_store::system_facts_here());
+    // DanyWhere: Linux hands them over at the start of `setup` instead. One
+    // of them, whether the overlay shows through the compositor's layer
+    // shell, is GTK's to say, and GTK runs only then; nothing reads the
+    // settings before `setup`.
+    #[cfg(not(target_os = "linux"))]
+    danywhere_core::settings::set_system_facts(settings_store::system_facts_here(false));
     // Whether a model of DanyWhere's own is on this computer, for the
     // post-processing's readiness (the core names no engine; strand W4c).
     danywhere_core::post_process_setup::set_local_model_check(app_setup_probe::local_model_check());
@@ -522,6 +527,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_spoken_languages_setting,
             commands::app_settings::change_overlay_position_setting,
             commands::app_settings::change_overlay_style_setting,
+            commands::app_settings::overlay_is_ordinary_window,
             commands::app_settings::change_debug_mode_setting,
             commands::transcription_settings::change_extra_recording_buffer_setting,
             commands::transcription_settings::change_language_detection_setting,
@@ -890,6 +896,18 @@ pub fn run(cli_args: CliArgs) {
         .manage(danywhere_core::app_profiles::CurrentDictation::default())
         .manage(danywhere_core::dictation_state::DictationState::default())
         .setup(move |app| {
+            // DanyWhere, Linux: the system's facts for the settings' defaults
+            // (see the start of `run`), first of all here, where GTK can say
+            // whether the overlay shows through the layer shell. A one-shot
+            // run from the command line makes no overlay and doesn't ask.
+            #[cfg(target_os = "linux")]
+            {
+                let layer_shell = !headless_mode && overlay::layer_shell_found();
+                danywhere_core::settings::set_system_facts(settings_store::system_facts_here(
+                    layer_shell,
+                ));
+                log::info!("Overlay: layer shell found: {layer_shell}");
+            }
             log::info!("DanyWhere {}", *build_info::VERSION_WITH_COMMIT);
             #[cfg(target_os = "windows")]
             log::info!(

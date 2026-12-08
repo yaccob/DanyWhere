@@ -6,7 +6,12 @@ import { Tag } from "@/components/shared/Tag";
 import { formatModelSize } from "@/lib/utils/format";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { PickRole } from "@/lib/models/catalog";
-import { CAPABILITIES, CAPABILITY_KEYS, type Capability } from "./capabilities";
+import {
+  CAPABILITIES,
+  CAPABILITY_KEYS,
+  capabilityLine,
+  type Capability,
+} from "./capabilities";
 import { Values, rowGrid, type VtName } from "./columns";
 import { useModelTable, type TableModel } from "./context";
 
@@ -65,7 +70,8 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
   vt,
 }) => {
   const { t } = useTranslation();
-  const { grading, actions, highlighted } = useModelTable();
+  const { grading, actions, highlighted, previewLacksOverlay } =
+    useModelTable();
   const debug = useSettingsStore((s) => s.settings?.debug_mode ?? false);
   const role = grading.roleOf(entry.model);
   const dim = grading.missing(entry.model).length > 0 && !tail && !onDisk;
@@ -79,7 +85,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
       <Tooltip
         key={key}
         title={t(`modelTable.tags.${key}`)}
-        text={t(`modelTable.tags.${key}Title`)}
+        text={capabilityLine(key, t, previewLacksOverlay)}
       >
         <span className="grid size-[18px] place-items-center hover:text-text">
           <Icon

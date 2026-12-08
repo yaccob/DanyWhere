@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Xem trước trực tiếp",
       "previewTitle": "Hiển thị lời bạn nói trong lớp phủ Trực tiếp khi bạn nói, rồi gõ ra khi bạn dừng",
+      "previewTitleNoOverlay": "Hiển thị lời bạn nói trong lớp phủ Trực tiếp khi bạn nói, rồi gõ ra khi bạn dừng. Ở đây lớp phủ không được đặt là 'Trực tiếp': {{page}} › {{group}} › {{setting}}.",
       "translate": "Dịch",
       "translateTitle": "Có thể chuyển lời bạn nói thành văn bản tiếng Anh. Bật trong cài đặt",
       "wordLists": "Danh sách từ",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Mô hình",
       "changeLanguages": "Đổi ngôn ngữ",
+      "livePreviewOverlay": {
+        "text": "{{model}} hiển thị lời bạn nói khi bạn nói, nhưng chỉ trong lớp phủ Trực tiếp. Ở đây lớp phủ được đặt là '{{style}}'.",
+        "open": "Mở cài đặt lớp phủ"
+      },
       "sections": {
         "yours": "Trên máy tính này",
         "fits": "Cho các ngôn ngữ của bạn",
@@ -882,7 +887,8 @@
       "overlay": {
         "style": {
           "title": "Lớp phủ",
-          "description": "Chọn lớp phủ khi ghi âm: 'Không có' sẽ ẩn nó, 'Tối giản' hiển thị một chỉ báo nhỏ gọn, 'Trực tiếp' hiển thị bản chép lời theo thời gian thực khi bạn nói (với mô hình có nhãn 'Xem trước trực tiếp', hoặc với mọi mô hình khi bật 'Xem trước trực tiếp với mọi mô hình'). Trên Linux, khuyến nghị chọn 'Không có'.",
+          "description": "Chọn lớp phủ khi ghi âm: 'Không có' sẽ ẩn nó, 'Tối giản' hiển thị một chỉ báo nhỏ gọn, 'Trực tiếp' hiển thị bản chép lời theo thời gian thực khi bạn nói (với mô hình có nhãn 'Xem trước trực tiếp', hoặc với mọi mô hình khi bật 'Xem trước trực tiếp với mọi mô hình').",
+          "ordinaryWindow": "Trên môi trường desktop này, lớp phủ là một cửa sổ thông thường. Trong thử nghiệm của chúng tôi, nó lấy tiêu điểm bàn phím từ cửa sổ văn bản trong lúc ghi âm và trả lại sau đó, và nó xuất hiện ở giữa màn hình.",
           "options": {
             "none": "Không có",
             "minimal": "Tối giản",
@@ -900,7 +906,7 @@
         },
         "position": {
           "title": "Vị trí lớp phủ",
-          "description": "Hiển thị lớp phủ phản hồi trực quan trong quá trình ghi âm và chuyển đổi. Trên Linux, 'Không có' được khuyến nghị.",
+          "description": "Vị trí lớp phủ xuất hiện trên màn hình trong khi ghi âm và chép lời.",
           "options": {
             "bottom": "Dưới",
             "top": "Trên"

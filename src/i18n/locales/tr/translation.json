@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Canlı önizleme",
       "previewTitle": "Siz konuşurken sözcüklerinizi Canlı ekran katmanında gösterir, durduğunuzda yazar",
+      "previewTitleNoOverlay": "Siz konuşurken sözcüklerinizi Canlı ekran katmanında gösterir, durduğunuzda yazar. Burada ekran katmanı 'Canlı' olarak ayarlı değil: {{page}} › {{group}} › {{setting}}.",
       "translate": "Çeviri yapar",
       "translateTitle": "Söylediklerinizi İngilizce metne çevirebilir. Ayarlardan açın",
       "wordLists": "Kelime listeleri",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modeller",
       "changeLanguages": "Dilleri değiştir",
+      "livePreviewOverlay": {
+        "text": "{{model}} siz konuşurken sözcüklerinizi gösterir, ancak yalnızca Canlı ekran katmanında. Burada ekran katmanı '{{style}}' olarak ayarlı.",
+        "open": "Ekran katmanı ayarını aç"
+      },
       "sections": {
         "yours": "Bu bilgisayarda",
         "fits": "Dilleriniz için",
@@ -882,7 +887,8 @@
       "overlay": {
         "style": {
           "title": "Ekran Katmanı",
-          "description": "Kayıt sırasında gösterilecek ekran katmanını seçin: 'Yok' katmanı gizler, 'Sade' küçük bir gösterge gösterir, 'Canlı' siz konuşurken transkripsiyonu gerçek zamanlı gösterir ('Canlı önizleme' işaretli bir modelle veya 'Her modelle canlı önizleme' açıkken herhangi bir modelle). Linux'ta 'Yok' önerilir.",
+          "description": "Kayıt sırasında gösterilecek ekran katmanını seçin: 'Yok' katmanı gizler, 'Sade' küçük bir gösterge gösterir, 'Canlı' siz konuşurken transkripsiyonu gerçek zamanlı gösterir ('Canlı önizleme' işaretli bir modelle veya 'Her modelle canlı önizleme' açıkken herhangi bir modelle).",
+          "ordinaryWindow": "Bu masaüstünde ekran katmanı sıradan bir penceredir. Denememizde, kayıt sürerken klavye odağını metin penceresinden aldı ve sonrasında geri verdi, ekranın ortasında da göründü.",
           "options": {
             "none": "Yok",
             "minimal": "Sade",

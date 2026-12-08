@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dropdown } from "../ui/Dropdown";
 import { SettingContainer } from "../ui/SettingContainer";
 import { useSettings } from "../../hooks/useSettings";
-import type { OverlayPosition, OverlayStyle } from "@/bindings";
+import { useSettingRowOverride } from "./profiles/scope/SettingsScope";
+import { commands, type OverlayPosition, type OverlayStyle } from "@/bindings";
 
 interface ShowOverlayProps {
   descriptionMode?: "inline" | "tooltip";
@@ -16,10 +17,38 @@ interface ShowOverlayProps {
 const selectedStyleOf = (style: unknown): OverlayStyle =>
   (style || "live") as OverlayStyle;
 
+/** DanyWhere: whether the overlay is an ordinary window here (Linux without
+ * the compositor's layer shell), as the backend says once; false until it
+ * answers and when it doesn't. */
+const useOrdinaryWindow = (): boolean => {
+  const [ordinary, setOrdinary] = useState(false);
+  useEffect(() => {
+    let current = true;
+    commands
+      .overlayIsOrdinaryWindow()
+      .then((answer) => {
+        if (current) setOrdinary(answer);
+      })
+      .catch(() => {
+        // Without an answer the row says nothing.
+      });
+    return () => {
+      current = false;
+    };
+  }, []);
+  return ordinary;
+};
+
 export const OverlayStyleSetting: React.FC<ShowOverlayProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
     const { getSetting, updateSetting, isUpdating } = useSettings();
+    // DanyWhere: where the overlay is an ordinary window, its factory value
+    // is off, and whoever switches it on reads first what that means (user,
+    // 2026-12-07). Said once: not again in a deviating profile's copy of the
+    // row under a default.
+    const ordinaryWindow = useOrdinaryWindow();
+    const copy = useSettingRowOverride() !== null;
 
     const styleOptions = [
       {
@@ -39,21 +68,28 @@ export const OverlayStyleSetting: React.FC<ShowOverlayProps> = React.memo(
     const selectedStyle = selectedStyleOf(getSetting("overlay_style"));
 
     return (
-      <SettingContainer
-        title={t("settings.advanced.overlay.style.title")}
-        description={t("settings.advanced.overlay.style.description")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
-      >
-        <Dropdown
-          options={styleOptions}
-          selectedValue={selectedStyle}
-          onSelect={(value) =>
-            updateSetting("overlay_style", value as OverlayStyle)
-          }
-          disabled={isUpdating("overlay_style")}
-        />
-      </SettingContainer>
+      <>
+        <SettingContainer
+          title={t("settings.advanced.overlay.style.title")}
+          description={t("settings.advanced.overlay.style.description")}
+          descriptionMode={descriptionMode}
+          grouped={grouped}
+        >
+          <Dropdown
+            options={styleOptions}
+            selectedValue={selectedStyle}
+            onSelect={(value) =>
+              updateSetting("overlay_style", value as OverlayStyle)
+            }
+            disabled={isUpdating("overlay_style")}
+          />
+        </SettingContainer>
+        {ordinaryWindow && !copy && (
+          <p className="px-4 pb-2 text-xs text-ink-3">
+            {t("settings.advanced.overlay.style.ordinaryWindow")}
+          </p>
+        )}
+      </>
     );
   },
 );

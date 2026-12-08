@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Live-forhåndsvisning",
       "previewTitle": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper",
+      "previewTitleNoOverlay": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper. Overlayet står ikke på »Live« her: {{page}} › {{group}} › {{setting}}.",
       "translate": "Oversætter",
       "translateTitle": "Kan omdanne det, du siger, til engelsk tekst. Slå det til i indstillingerne",
       "wordLists": "Ordlister",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modeller",
       "changeLanguages": "Skift sprog",
+      "livePreviewOverlay": {
+        "text": "{{model}} viser dine ord, mens du taler, men kun i Live-overlayet. Her står overlayet på »{{style}}«.",
+        "open": "Åbn overlay-indstillingen"
+      },
       "sections": {
         "yours": "På denne computer",
         "fits": "Til dine sprog",
@@ -882,7 +887,8 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Vælg optagelses-overlay: Ingen skjuler det, Minimal viser en kompakt pille, Live viser transskription i realtid, mens du taler (med en model mærket Live-forhåndsvisning, eller med enhver model, når 'Live-forhåndsvisning med enhver model' er slået til). På Linux anbefales 'Ingen'.",
+          "description": "Vælg optagelses-overlay: Ingen skjuler det, Minimal viser en kompakt pille, Live viser transskription i realtid, mens du taler (med en model mærket Live-forhåndsvisning, eller med enhver model, når 'Live-forhåndsvisning med enhver model' er slået til).",
+          "ordinaryWindow": "På dette skrivebord er overlayet et almindeligt vindue. I vores test tog det tastaturfokus fra tekstvinduet, mens optagelsen kørte, og gav det tilbage bagefter, og det dukkede op midt på skærmen.",
           "options": {
             "none": "Ingen",
             "minimal": "Minimal",

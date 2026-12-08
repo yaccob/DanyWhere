@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Aperçu en direct",
       "previewTitle": "Affiche vos mots dans l'overlay Live pendant que vous parlez, puis les saisit quand vous vous arrêtez",
+      "previewTitleNoOverlay": "Affiche vos mots dans l'overlay Live pendant que vous parlez, puis les saisit quand vous vous arrêtez. Ici, l'overlay n'est pas réglé sur « Live » : {{page}} › {{group}} › {{setting}}.",
       "translate": "Traduit",
       "translateTitle": "Peut transformer ce que vous dites en texte anglais. À activer dans les paramètres",
       "wordLists": "Listes de mots",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modèles",
       "changeLanguages": "Modifier les langues",
+      "livePreviewOverlay": {
+        "text": "{{model}} affiche vos mots pendant que vous parlez, mais uniquement dans l'overlay Live. Ici, l'overlay est réglé sur « {{style}} ».",
+        "open": "Ouvrir le réglage de l'overlay"
+      },
       "sections": {
         "yours": "Sur cet ordinateur",
         "fits": "Pour vos langues",
@@ -882,7 +887,8 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Choisissez l'overlay d'enregistrement : « Aucune » le masque, « Minimal » affiche une pilule compacte, « Live » affiche la transcription en temps réel pendant que vous parlez (avec un modèle marqué « Aperçu en direct », ou avec n'importe quel modèle si « Aperçu en direct avec n'importe quel modèle vocal » est activé). Sur Linux, « Aucune » est recommandé.",
+          "description": "Choisissez l'overlay d'enregistrement : « Aucune » le masque, « Minimal » affiche une pilule compacte, « Live » affiche la transcription en temps réel pendant que vous parlez (avec un modèle marqué « Aperçu en direct », ou avec n'importe quel modèle si « Aperçu en direct avec n'importe quel modèle vocal » est activé).",
+          "ordinaryWindow": "Sur ce bureau, l'overlay est une fenêtre ordinaire. Lors de notre essai, il a pris le focus clavier à la fenêtre de texte pendant l'enregistrement et le lui a rendu ensuite, et il est apparu au milieu de l'écran.",
           "options": {
             "none": "Aucune",
             "minimal": "Minimal",
@@ -900,7 +906,7 @@
         },
         "position": {
           "title": "Position de la fenêtre d'enregistrement",
-          "description": "Afficher un retour visuel pendant l'enregistrement et la transcription. Sur Linux, 'Aucune' est recommandé.",
+          "description": "Où l'overlay apparaît à l'écran pendant l'enregistrement et la transcription.",
           "options": {
             "bottom": "Bas",
             "top": "Haut"

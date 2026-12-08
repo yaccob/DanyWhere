@@ -35,7 +35,9 @@ If History has the right text but the app receives what you had copied before, t
 
 ## The recording overlay
 
-On Linux the factory **Overlay** is **None**. On some desktops the overlay takes the focus, and the text then goes to the overlay instead of your app. If you switch it on under **Defaults › Advanced › Output › Overlay** and texts stop arriving, set it back to **None**. The sounds of **Defaults › General › Sound › Audio Feedback** still tell you when a recording starts and ends.
+On Linux the factory **Overlay** follows what DanyWhere finds on your desktop when it starts. Where the desktop offers the layer shell, the overlay is **Live**, as on macOS and Windows: in our test it left the keyboard focus with the text window. Where it doesn't, the overlay is an ordinary window, and the factory value is **None**. You can switch it on all the same under **Defaults › Advanced › Output › Overlay**. The setting says there what our test showed: such a window took the keyboard focus from the text window while the recording ran and gave it back afterwards, and it appeared in the middle of the screen. If texts stop arriving, set it back to **None**. The sounds of **Defaults › General › Sound › Audio Feedback** still tell you when a recording starts and ends.
+
+An update changes none of this for you: DanyWhere keeps the overlay an installation has stored, and until this rule came, every installation on Linux stored **None**. Switch to **Live** yourself to watch your words appear with a model marked **Live preview**.
 
 ## Shortcuts
 
