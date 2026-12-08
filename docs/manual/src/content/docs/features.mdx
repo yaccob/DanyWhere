@@ -46,7 +46,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 - **A language model works on your text instead of answering it.** DanyWhere tells the model itself that it gets a transcript to work on, not a question, that the language stays, and that it corrects misheard words where the context makes clear what was said. Your prompt only says what to do with the text. **Effort**, next to the model, sets how much the model thinks.
 - **Several prompts in one go.** The prompts are one library for all profiles. Each profile switches on the ones it uses and puts them in order. They go to the model in one request and apply in turn.
 - **Your word lists as known terms.** Post-processing gets the word lists in effect, so it writes a misheard name as listed, with every speech model.
-- **Earlier dictations as context.** With **Send Context**, an end, hold or instruction shortcut sends your earlier dictations from the same window along, so the model knows what the conversation is about. This works on macOS and Windows, not on Linux, and not in apps whose windows carry only the app's name, such as Signal and WhatsApp.
+- **Earlier dictations as context.** With **Send Context**, an end, hold or instruction shortcut sends your earlier dictations from the same window along, so the model knows what the conversation is about. Under **Earlier Dictations From**, a profile can take **the Same App** instead: then dictations from the app's other windows go along too, and so do those from apps whose windows carry only the app's name, such as Signal and WhatsApp. This works on macOS and Windows, not on Linux.
 - **The selected text as context.** Text you've selected when you start a recording goes along with **Send Context** too: select the message you're answering and dictate the reply. The overlay shows its length, crossed out while it doesn't go along, and the text goes after the selection instead of replacing it. It works on a Mac with Accessibility in apps that share their selection through it (VS Code doesn't yet) and, without Accessibility, in fields you can type into (with the DanyWhere input source added) and in iTerm2; Windows and Linux don't read it yet. Password fields and **Excluded Apps** are never read.
 - **A language model on this computer.** Setup offers the model that fits this computer and does best in the languages you dictate in; today that is Gemma 4 12B or Gemma 4 E4B, on a Mac with Apple silicon as on Windows and Linux. **Download and set up** fetches it once, and DanyWhere runs it itself, so your texts never leave the computer. DanyWhere loads it ahead of time: at its own start in a profile that uses the model, and when you switch to such a profile. It frees the memory after 30 minutes without a request, and **App Settings › Storage** deletes it.
 - **On this computer or in the cloud, and you see which.** Next to the provider, the settings say whether post-processing stays on this computer or goes to the cloud. With a model on this computer, DanyWhere's own or one served by Ollama or LM Studio, DanyWhere loads it as soon as you start speaking, so its cold start doesn't add to the wait.
@@ -59,10 +59,11 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 - **One line per dictation, grouped by day.** Each entry is a line with its time, app, the beginning of its text and icons for what it holds; a click opens it in place. **Detailed** opens them all.
 - **Every edit kept as a version.** Each entry is a stack of versions with its result on top. Post-processing, your own edit and transcribing again add a version on top and delete nothing, and you can move and delete versions.
 - **Edit and post-process later.** Click into the text to edit it. The wand post-processes the version you see, with the profile's prompts or any single prompt, long after the dictation too. In its menu, **With an Instruction …** adds an instruction of your own, typed or dictated, to the profile's prompts. Each entry names the speech model that transcribed it.
-- **How this version was made.** Under a post-processed version, a line names its prompts, the instruction and the selected text it ran with, and the profile, provider and model. **Show what was sent** shows the texts themselves.
+- **How this version was made.** Under a post-processed version, a line names its prompts, the instruction and the selected text it ran with, and the profile. The line below says what left this computer and to which provider and model, and **Show what was sent** opens each request in its parts, or whole, exactly as it went out.
+- **What became of the context.** A post-processed entry says, once you open it, how many earlier dictations went along, from this window or from this app, or why none did.
 - **The selected text stays with its dictation.** When a selection went along as context, the entry keeps it, and the wand and **Re-transcribe** send it along again.
 - **Transcribe a file.** Choose **Transcribe File** in the History, or drop an audio or video file onto DanyWhere's window. Its transcript lands in the History.
-- **Search the whole History,** every version included, with match case, whole words and regular expressions, and filter by app and window title (on macOS and Windows) or by file name. Three filters keep only entries with a kept recording, post-processed ones, or those with an instruction.
+- **Search the whole History,** every version included, with match case, whole words and regular expressions, and filter by app and by window title (on macOS and Windows) or by file name, each in a field of its own. A click on an entry's app or on its window title shows only the dictations from there. Three filters keep only entries with a kept recording, post-processed ones, or those with an instruction.
 - **A long History that stays small.** Recordings are stored compressed, about 12 times smaller than uncompressed audio. A storage limit, 500 MB by default or about 54 hours of dictation, decides how many recordings stay. When old recordings go, their transcripts stay, and a star keeps a recording for good.
 
 [The History](../how-it-works/history/) explains entries, versions and the wand.
@@ -91,6 +92,14 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 - **Filler words out.** **Remove Filler Words**, on in a new installation, takes hesitations such as “uh” and “um” out of the transcript.
 
 [Speech models and word lists](../how-it-works/speech-models-and-word-lists/) explains the models, their languages and the word lists.
+
+## A DanyWhere server
+
+- **Another computer does the heavy work.** Enter the address and the access key of a DanyWhere server under **App Settings › Server**, and it transcribes instead of this computer and shows the words while you dictate, with the speech models it offers. When it doesn't answer, this computer transcribes the same recording, and a notice says so.
+- **Post-processing on the server, if you like.** The server can post-process with a model of its own, or ask the provider set in your profile. Out of the box your provider does it from this computer, as without a server.
+- **You see who did the work.** The page, a line in the tray menu and every History entry say whether the server or this computer transcribed, and what left this computer.
+
+[A DanyWhere server](../how-it-works/danywhere-server/) explains the page and what happens when the server can't.
 
 ## More
 

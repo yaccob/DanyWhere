@@ -24,7 +24,7 @@
 !$noteWords = "Word lists: a model that takes them,\nsuch as Whisper, uses them here"
 !$qPost = "With an instruction or an\nend with “Post-process”, or\n“Post Processing” set to “Always”?"
 !$qContext = "“Send Context”\nfor this end?"
-!$context = "Earlier dictations from the same\nwindow go along as context"
+!$context = "Earlier dictations from the same\nwindow or the same app go\nalong as context"
 !$noteSelection = "On a Mac with Accessibility, also\nthe text selected at the start.\nOnly an instruction spoken: the\nmodel reworks that text instead"
 !$edit = "The post-processing model edits\nthe text: the active prompts in\ntheir order, the spoken instruction\nlast, the word lists as known terms"
 !$noteFailed = "If it fails, or nothing is set up\nyet, the transcript goes on as it\nis, and a notice says why. A failed\nrework of a selection inserts nothing"

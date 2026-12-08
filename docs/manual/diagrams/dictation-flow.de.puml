@@ -24,7 +24,7 @@
 !$noteWords = "Wortlisten: Ein Modell, das sie\nnimmt, wie Whisper, nutzt sie hier"
 !$qPost = "Mit Anweisung oder einer\nTaste mit „Nachbearbeiten“, oder\n„Nachbearbeitung“ auf „Immer“?"
 !$qContext = "„Kontext senden“\nbei diesem Ende?"
-!$context = "Frühere Diktate aus demselben\nFenster gehen als Kontext mit"
+!$context = "Frühere Diktate aus demselben\nFenster oder derselben App\ngehen als Kontext mit"
 !$noteSelection = "Auf einem Mac mit Bedienungs-\nhilfen auch der beim Start\nmarkierte Text. Nur eine Anweisung\ngesprochen: Das Modell überarbeitet\nstattdessen diesen Text"
 !$edit = "Das Modell der Nachbearbeitung\nbearbeitet den Text: die aktiven\nPrompts der Reihe nach, zuletzt die\ngesprochene Anweisung, die Wort-\nlisten als bekannte Begriffe"
 !$noteFailed = "Schlägt das fehl oder ist noch nichts\neingerichtet, geht die Transkription\nunverändert weiter, und eine Meldung\nsagt, warum. Eine fehlgeschlagene\nÜberarbeitung einer Markierung\nfügt nichts ein"
