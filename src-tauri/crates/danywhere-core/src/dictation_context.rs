@@ -11,6 +11,10 @@
 //! often works on several things at once, and a wrong context is worse than
 //! none (decided with the user on 2026-11-12).
 //!
+//! That is the factory choice. A profile may take the same app as the place
+//! instead ([`ContextScope::App`]): every window of the app counts then,
+//! also one without a title of its own.
+//!
 //! The window is captured when a recording ends (`window_capture`) and
 //! stored on the History entry, so re-processing an entry later uses the
 //! entries made before it in the same window. Every entry that went out as
@@ -44,6 +48,22 @@ pub struct DictationContextSettings {
     /// ignoring case.
     #[serde(default = "default_excluded_apps")]
     pub excluded_apps: Vec<String>,
+    /// Which earlier dictations count as made in the same place.
+    #[serde(default)]
+    pub scope: ContextScope,
+}
+
+/// Which earlier dictations count as made in the same place as the current
+/// one.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ContextScope {
+    /// The same window: the same app and the same window title. Without a
+    /// title that tells the window apart there is no context.
+    #[default]
+    Window,
+    /// The same app, whatever its window's title, also without one.
+    App,
 }
 
 fn default_age_limit_minutes() -> u32 {
@@ -91,6 +111,7 @@ impl Default for DictationContextSettings {
             max_entries: default_max_entries(),
             char_budget: default_char_budget(),
             excluded_apps: default_excluded_apps(),
+            scope: ContextScope::default(),
         }
     }
 }
@@ -186,6 +207,16 @@ impl EntryWindowContext {
             title: self.window_title.clone()?,
         })
     }
+
+    /// The app as captured, with its window's title if it had one of its
+    /// own; `None` for an entry without an app.
+    pub fn app(&self) -> Option<CapturedApp> {
+        Some(CapturedApp {
+            app_id: self.window_app_id.clone()?,
+            app_name: self.window_app_name.clone().unwrap_or_default(),
+            title: self.window_title.clone(),
+        })
+    }
 }
 
 /// Which earlier entries a post-processing may take as context.
@@ -193,6 +224,10 @@ impl EntryWindowContext {
 pub struct ContextQuery {
     /// The dictation's window; `None`: no context.
     pub window: Option<CapturedWindow>,
+    /// The app the dictation ended in, with its window's title when it has
+    /// one of its own; `None`: no context. `window` is this app's window
+    /// when it has a title: the constructors set both together.
+    pub app: Option<CapturedApp>,
     /// Only entries made before this one: before this time (Unix seconds),
     /// or at the same second with a smaller id.
     pub before_timestamp: i64,
@@ -247,13 +282,15 @@ impl PromptSelection {
 }
 
 impl ContextQuery {
-    /// For a new dictation, which has no entry yet.
+    /// For a new dictation, which has no entry yet, ended in `app`; `None`:
+    /// no context asked for, or no app captured.
     pub fn for_new_dictation(
-        window: Option<CapturedWindow>,
+        app: Option<CapturedApp>,
         word_replacements: Vec<WordReplacement>,
     ) -> Self {
         Self {
-            window,
+            window: app.as_ref().and_then(CapturedApp::window),
+            app,
             before_timestamp: chrono::Utc::now().timestamp(),
             before_id: i64::MAX,
             word_replacements,
@@ -288,6 +325,7 @@ impl ContextQuery {
     pub fn without_context(self) -> Self {
         Self {
             window: None,
+            app: None,
             selection: None,
             ..self
         }
@@ -302,12 +340,45 @@ impl ContextQuery {
     pub fn for_entry(entry: &HistoryEntry, word_replacements: Vec<WordReplacement>) -> Self {
         Self {
             window: entry.window_context.window(),
+            app: entry.window_context.app(),
             before_timestamp: entry.timestamp,
             before_id: entry.id,
             word_replacements,
             misheard: Vec::new(),
             selection: None,
             dictation_language: entry.language.clone(),
+        }
+    }
+}
+
+/// The place earlier dictations must come from to count as context.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SamePlace {
+    /// The app's window with this title.
+    Window { app_id: String, title: String },
+    /// Any window of the app, also one without a title.
+    App { app_id: String },
+}
+
+impl ContextQuery {
+    /// The place `scope` takes earlier dictations from for this query;
+    /// `None`: no context.
+    pub fn place(&self, scope: ContextScope) -> Option<SamePlace> {
+        match scope {
+            ContextScope::Window => {
+                let window = self.window.as_ref()?;
+                Some(SamePlace::Window {
+                    app_id: window.app_id.clone(),
+                    title: window.title.clone(),
+                })
+            }
+            ContextScope::App => {
+                let app = self.app.as_ref()?;
+                // Without an id one app can't be told from another.
+                (!app.app_id.trim().is_empty()).then(|| SamePlace::App {
+                    app_id: app.app_id.clone(),
+                })
+            }
         }
     }
 }
@@ -569,12 +640,13 @@ impl ContextBlock {
 /// the adapter `managers::history_context` asks the database, the choice
 /// stays here.
 pub trait EarlierDictations {
-    /// Entries from the window of `query` between `since` and the query's
-    /// bound, newest first, with what each "is"
+    /// Entries made in `place` between `since` and the bound of `query`,
+    /// newest first, with what each "is"
     /// (`history_versions::entry_text`); none of an app in `excluded`, also
     /// when it was excluded only later.
-    fn earlier_in_window(
+    fn earlier_in_place(
         &self,
+        place: &SamePlace,
         query: &ContextQuery,
         since: i64,
         excluded: &[String],
@@ -604,10 +676,10 @@ fn earlier_dictations(
     prompt: &str,
     query: &ContextQuery,
 ) -> Option<ContextBlock> {
-    query.window.as_ref()?;
     let ctx = &settings.dictation_context;
+    let place = query.place(ctx.scope)?;
     let since = since_timestamp(query.before_timestamp, ctx.age_limit_minutes);
-    let candidates = match history.earlier_in_window(query, since, &ctx.excluded_apps) {
+    let candidates = match history.earlier_in_place(&place, query, since, &ctx.excluded_apps) {
         Ok(candidates) => candidates,
         Err(e) => {
             log::warn!("Could not read earlier dictations for context: {e}");
@@ -620,13 +692,13 @@ fn earlier_dictations(
         ctx.char_budget as usize,
     );
     if chosen.is_empty() {
-        log::debug!("No earlier dictation from the same window to use as context");
+        log::debug!("No earlier dictation from the same place to use as context");
         return None;
     }
     let entry_ids: Vec<i64> = chosen.iter().map(|(id, _)| *id).collect();
     let texts: Vec<String> = chosen.into_iter().map(|(_, text)| text).collect();
     log::info!(
-        "Post-processing with {} earlier dictation(s) from the same window as context",
+        "Post-processing with {} earlier dictation(s) from the same place as context",
         entry_ids.len()
     );
     let (system, legacy) = blocks_for_prompt(&texts, &query.word_replacements, prompt);
@@ -1085,6 +1157,7 @@ mod tests {
 
     fn query(win: Option<CapturedWindow>, before: i64, before_id: i64) -> ContextQuery {
         ContextQuery {
+            app: win.clone().map(CapturedApp::from),
             window: win,
             before_timestamp: before,
             before_id,
@@ -1103,6 +1176,8 @@ mod tests {
     struct FakeHistory {
         found: anyhow::Result<Vec<(i64, String)>>,
         asked: std::sync::Mutex<Vec<(i64, Vec<String>)>>,
+        /// The places it was asked for, in order.
+        places: std::sync::Mutex<Vec<SamePlace>>,
     }
 
     impl FakeHistory {
@@ -1110,21 +1185,28 @@ mod tests {
             Self {
                 found: Ok(candidates(found)),
                 asked: std::sync::Mutex::new(Vec::new()),
+                places: std::sync::Mutex::new(Vec::new()),
             }
         }
 
         fn asked(&self) -> Vec<(i64, Vec<String>)> {
             self.asked.lock().unwrap().clone()
         }
+
+        fn places(&self) -> Vec<SamePlace> {
+            self.places.lock().unwrap().clone()
+        }
     }
 
     impl EarlierDictations for FakeHistory {
-        fn earlier_in_window(
+        fn earlier_in_place(
             &self,
+            place: &SamePlace,
             _query: &ContextQuery,
             since: i64,
             excluded: &[String],
         ) -> anyhow::Result<Vec<(i64, String)>> {
+            self.places.lock().unwrap().push(place.clone());
             self.asked.lock().unwrap().push((since, excluded.to_vec()));
             match &self.found {
                 Ok(found) => Ok(found.clone()),
@@ -1181,10 +1263,149 @@ mod tests {
         let broken = FakeHistory {
             found: Err(anyhow::anyhow!("the database is locked")),
             asked: std::sync::Mutex::new(Vec::new()),
+            places: std::sync::Mutex::new(Vec::new()),
         };
         assert_eq!(
             context_from(Some(&broken), &settings, "p", &query(win, 10_000, 9)),
             None
+        );
+    }
+
+    // DanyWhere: what counts as the same place is the profile's choice
+    // (`ContextScope`): the same window, as before, or the same app.
+
+    #[test]
+    fn the_scope_decides_what_counts_as_the_same_place() {
+        let mail = SamePlace::Window {
+            app_id: "com.apple.mail".to_string(),
+            title: "Kaffee".to_string(),
+        };
+        let in_mail = query(Some(window("com.apple.mail", "Kaffee")), 10_000, 9);
+        assert_eq!(in_mail.place(ContextScope::Window), Some(mail));
+        assert_eq!(
+            in_mail.place(ContextScope::App),
+            Some(SamePlace::App {
+                app_id: "com.apple.mail".to_string()
+            })
+        );
+        // An app whose window has no title of its own: no window, but an app.
+        let in_signal = ContextQuery::for_new_dictation(Some(signal(None)), Vec::new());
+        assert_eq!(in_signal.place(ContextScope::Window), None);
+        assert_eq!(
+            in_signal.place(ContextScope::App),
+            Some(SamePlace::App {
+                app_id: "org.whispersystems.signal-desktop".to_string()
+            })
+        );
+        // No app, no place.
+        let nowhere = query(None, 10_000, 9);
+        assert_eq!(nowhere.place(ContextScope::Window), None);
+        assert_eq!(nowhere.place(ContextScope::App), None);
+    }
+
+    #[test]
+    fn an_app_without_an_id_is_no_place() {
+        // Without an id one app can't be told from another.
+        let nameless = CapturedApp {
+            app_id: "  ".to_string(),
+            app_name: "?".to_string(),
+            title: None,
+        };
+        let query = ContextQuery::for_new_dictation(Some(nameless), Vec::new());
+        assert_eq!(query.place(ContextScope::App), None);
+    }
+
+    #[test]
+    fn with_the_window_scope_history_is_asked_for_the_window() {
+        let settings = AppSettings::default();
+        let history = FakeHistory::answering(&[(1, "eins")]);
+        let win = Some(window("com.apple.mail", "Kaffee"));
+        context_from(Some(&history), &settings, "p", &query(win, 10_000, 9)).expect("a block");
+        assert_eq!(
+            history.places(),
+            vec![SamePlace::Window {
+                app_id: "com.apple.mail".to_string(),
+                title: "Kaffee".to_string(),
+            }]
+        );
+    }
+
+    #[test]
+    fn with_the_app_scope_history_is_asked_for_the_app_also_without_a_title() {
+        let mut settings = AppSettings::default();
+        settings.dictation_context.scope = ContextScope::App;
+        let history = FakeHistory::answering(&[(2, "zwei"), (1, "eins")]);
+        let in_signal = ContextQuery {
+            before_timestamp: 10_000,
+            before_id: 9,
+            ..ContextQuery::for_new_dictation(Some(signal(None)), Vec::new())
+        };
+        let block = context_from(Some(&history), &settings, "p", &in_signal).expect("a block");
+        assert_eq!(block.entry_ids, vec![1, 2], "oldest first");
+        assert_eq!(
+            history.places(),
+            vec![SamePlace::App {
+                app_id: "org.whispersystems.signal-desktop".to_string()
+            }]
+        );
+        // The same dictation with the factory scope: no title, no context.
+        let untouched = FakeHistory::answering(&[(1, "eins")]);
+        assert_eq!(
+            context_from(Some(&untouched), &AppSettings::default(), "p", &in_signal),
+            None
+        );
+        assert!(untouched.places().is_empty(), "no window, no question");
+    }
+
+    #[test]
+    fn the_factory_scope_is_the_window_and_an_older_store_reads_it() {
+        assert_eq!(
+            DictationContextSettings::default().scope,
+            ContextScope::Window
+        );
+        let stored: DictationContextSettings =
+            serde_json::from_value(serde_json::json!({ "age_limit_minutes": 30 }))
+                .expect("a store from before the scope");
+        assert_eq!(stored.scope, ContextScope::Window);
+        assert_eq!(stored.age_limit_minutes, 30);
+        // The names the frontend sends.
+        for (scope, name) in [(ContextScope::Window, "window"), (ContextScope::App, "app")] {
+            assert_eq!(serde_json::to_value(scope).unwrap(), name);
+            assert_eq!(
+                serde_json::from_value::<ContextScope>(name.into()).unwrap(),
+                scope
+            );
+        }
+    }
+
+    #[test]
+    fn a_query_keeps_the_window_and_the_app_in_step() {
+        // A new dictation in a window with a title: both.
+        let titled = signal(Some("Notiz an mich"));
+        let query = ContextQuery::for_new_dictation(Some(titled.clone()), Vec::new());
+        assert_eq!(query.app, Some(titled.clone()));
+        assert_eq!(query.window, titled.window());
+        // Without a title: the app alone.
+        let query = ContextQuery::for_new_dictation(Some(signal(None)), Vec::new());
+        assert_eq!(query.app, Some(signal(None)));
+        assert_eq!(query.window, None);
+        // Without context: neither.
+        let query = query.without_context();
+        assert_eq!((query.app, query.window), (None, None));
+        // An entry gives what it stored, with and without a title.
+        let mut entry = dictated_with("ja", None);
+        let from_entry = ContextQuery::for_entry(&entry, Vec::new());
+        assert_eq!(from_entry.window, entry.window_context.window());
+        assert_eq!(
+            from_entry.app.map(|app| (app.app_id, app.title)),
+            Some(("com.apple.mail".to_string(), Some("Kaffee".to_string())))
+        );
+        entry.window_context.window_title = None;
+        let from_entry = ContextQuery::for_entry(&entry, Vec::new());
+        assert_eq!(from_entry.window, None);
+        assert_eq!(
+            from_entry.app.map(|app| (app.app_id, app.title)),
+            Some(("com.apple.mail".to_string(), None))
         );
     }
 

@@ -10,46 +10,59 @@ use rusqlite::{params, Connection};
 
 use crate::history::HistoryManager;
 use danywhere_core::dictation_context::{
-    is_excluded_app, CapturedApp, ContextQuery, EarlierDictations, EntryWindowContext,
+    is_excluded_app, CapturedApp, ContextQuery, EarlierDictations, EntryWindowContext, SamePlace,
     WordReplacement,
 };
 use danywhere_core::history_entry::HistoryEntry;
 
-/// Entries from the same window between `since` and the query's bound,
-/// newest first, with what each "is" (`history_versions::entry_text`).
-/// Entries of apps on the exclusion list never count, also when they were
-/// excluded only later.
+/// Entries made in `place` between `since` and the query's bound, newest
+/// first, with what each "is" (`history_versions::entry_text`). Entries of
+/// apps on the exclusion list never count, also when they were excluded only
+/// later.
 pub fn context_candidates(
     conn: &Connection,
+    place: &SamePlace,
     query: &ContextQuery,
     since: i64,
     excluded: &[String],
 ) -> Result<Vec<(i64, String)>> {
-    let Some(window) = &query.window else {
-        return Ok(Vec::new());
+    // Not older than `since` and before the query's bound, newest first.
+    const BOUNDS: &str = "timestamp >= ?1
+                   AND (timestamp < ?2 OR (timestamp = ?2 AND id < ?3))
+                 ORDER BY timestamp DESC, id DESC
+                 LIMIT 100";
+    let columns = HistoryManager::entry_columns();
+    let entries = match place {
+        SamePlace::Window { app_id, title } => entries_of(
+            conn,
+            &format!(
+                "SELECT {} FROM transcription_history
+                 WHERE window_app_id = ?4 AND window_title = ?5
+                   AND {}",
+                columns, BOUNDS
+            ),
+            params![
+                since,
+                query.before_timestamp,
+                query.before_id,
+                app_id,
+                title
+            ],
+        )?,
+        // Every window of the app, also one without a title.
+        SamePlace::App { app_id } => entries_of(
+            conn,
+            &format!(
+                "SELECT {} FROM transcription_history
+                 WHERE window_app_id = ?4
+                   AND {}",
+                columns, BOUNDS
+            ),
+            params![since, query.before_timestamp, query.before_id, app_id],
+        )?,
     };
-    let mut statement = conn.prepare(&format!(
-        "SELECT {} FROM transcription_history
-         WHERE window_app_id = ?1 AND window_title = ?2
-           AND timestamp >= ?3
-           AND (timestamp < ?4 OR (timestamp = ?4 AND id < ?5))
-         ORDER BY timestamp DESC, id DESC
-         LIMIT 100",
-        HistoryManager::entry_columns()
-    ))?;
-    let entries = statement.query_map(
-        params![
-            window.app_id,
-            window.title,
-            since,
-            query.before_timestamp,
-            query.before_id
-        ],
-        HistoryManager::map_entry_row,
-    )?;
     let mut found = Vec::new();
     for entry in entries {
-        let entry = entry?;
         let context = &entry.window_context;
         if is_excluded_app(
             context.window_app_id.as_deref().unwrap_or_default(),
@@ -64,6 +77,19 @@ pub fn context_candidates(
         ));
     }
     Ok(found)
+}
+
+/// The rows `sql` selects with `values`, as entries.
+fn entries_of(
+    conn: &Connection,
+    sql: &str,
+    values: &[&dyn rusqlite::ToSql],
+) -> Result<Vec<HistoryEntry>> {
+    let mut statement = conn.prepare(sql)?;
+    let entries = statement
+        .query_map(values, HistoryManager::map_entry_row)?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(entries)
 }
 
 /// Stores the entry's window, word replacements and context, and marks the
@@ -136,14 +162,15 @@ pub fn window_context_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entr
 }
 
 impl EarlierDictations for HistoryManager {
-    fn earlier_in_window(
+    fn earlier_in_place(
         &self,
+        place: &SamePlace,
         query: &ContextQuery,
         since: i64,
         excluded: &[String],
     ) -> Result<Vec<(i64, String)>> {
         let conn = self.get_connection()?;
-        context_candidates(&conn, query, since, excluded)
+        context_candidates(&conn, place, query, since, excluded)
     }
 }
 
@@ -235,8 +262,34 @@ pub fn history_by_ids(
 mod tests {
     use super::*;
     use danywhere_core::dictation_context::{
-        build_context_block, default_excluded_apps, select_context, since_timestamp, CapturedWindow,
+        build_context_block, default_excluded_apps, select_context, since_timestamp,
+        CapturedWindow, ContextScope,
     };
+
+    /// The candidates of `query` in the place `scope` gives it; none when it
+    /// has no such place.
+    fn candidates_in(
+        conn: &Connection,
+        scope: ContextScope,
+        query: &ContextQuery,
+        since: i64,
+        excluded: &[String],
+    ) -> Result<Vec<(i64, String)>> {
+        match query.place(scope) {
+            Some(place) => context_candidates(conn, &place, query, since, excluded),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// [`candidates_in`] the same window, the factory scope.
+    fn in_window(
+        conn: &Connection,
+        query: &ContextQuery,
+        since: i64,
+        excluded: &[String],
+    ) -> Result<Vec<(i64, String)>> {
+        candidates_in(conn, ContextScope::Window, query, since, excluded)
+    }
 
     fn candidates(texts: &[(i64, &str)]) -> Vec<(i64, String)> {
         texts.iter().map(|(id, t)| (*id, t.to_string())).collect()
@@ -291,6 +344,7 @@ mod tests {
 
     fn query(win: Option<CapturedWindow>, before: i64, before_id: i64) -> ContextQuery {
         ContextQuery {
+            app: win.clone().map(CapturedApp::from),
             window: win,
             before_timestamp: before,
             before_id,
@@ -311,8 +365,7 @@ mod tests {
         let b = insert(&conn, 120, "zwei", Some(&iterm));
         let _ = insert(&conn, 130, "ohne Fenster", None);
 
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
+        let found = in_window(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
         assert_eq!(found, candidates(&[(b, "zwei"), (a, "eins")]));
     }
 
@@ -326,8 +379,7 @@ mod tests {
         let _later = insert(&conn, 700, "später", Some(&iterm));
         let same_second = insert(&conn, 600, "gleiche Sekunde, danach", Some(&iterm));
 
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 600, current), 400, &[]).expect("query");
+        let found = in_window(&conn, &query(Some(iterm), 600, current), 400, &[]).expect("query");
         assert_eq!(found, candidates(&[(fresh, "frisch")]));
         assert!(!found.iter().any(|(id, _)| *id == same_second));
     }
@@ -342,8 +394,7 @@ mod tests {
             params![id],
         )
         .expect("correct");
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
+        let found = in_window(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
         assert_eq!(found, candidates(&[(id, "der Build ist fertig")]));
     }
 
@@ -360,8 +411,7 @@ mod tests {
             ],
         )
         .expect("store versions");
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
+        let found = in_window(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
         assert_eq!(found, candidates(&[(id, "Der Build ist durch.")]));
     }
 
@@ -382,8 +432,7 @@ mod tests {
         )
         .expect("set the instruction");
 
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
+        let found = in_window(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
         assert_eq!(found, candidates(&[(id, "Dzień dobry")]));
         let sent: Vec<String> = found.into_iter().map(|(_, text)| text).collect();
         let block = build_context_block(&sent, &[], false);
@@ -396,7 +445,7 @@ mod tests {
         let conn = database();
         let vault = window("com.1password.1password", "Vault");
         let _ = insert(&conn, 100, "geheim", Some(&vault));
-        let found = context_candidates(
+        let found = in_window(
             &conn,
             &query(Some(vault), 200, i64::MAX),
             0,
@@ -410,7 +459,7 @@ mod tests {
     fn without_a_window_there_are_no_candidates() {
         let conn = database();
         let _ = insert(&conn, 100, "ohne Fenster", None);
-        let found = context_candidates(&conn, &query(None, 200, i64::MAX), 0, &[]).expect("query");
+        let found = in_window(&conn, &query(None, 200, i64::MAX), 0, &[]).expect("query");
         assert!(found.is_empty());
     }
 
@@ -517,7 +566,7 @@ mod tests {
                 )
             })
             .collect();
-        let found = context_candidates(
+        let found = in_window(
             &conn,
             &query(Some(test_window), now, i64::MAX),
             since_timestamp(now, 60),
@@ -587,7 +636,95 @@ mod tests {
             .expect("record");
         // A later dictation in Signal: no window for context, so nothing.
         let later = signal(None).window();
-        let found = context_candidates(&conn, &query(later, 200, i64::MAX), 0, &[]).expect("query");
+        let found = in_window(&conn, &query(later, 200, i64::MAX), 0, &[]).expect("query");
+        assert!(found.is_empty());
+    }
+
+    // DanyWhere: the same app as the place (`ContextScope::App`).
+
+    /// The query of a dictation that ended in `app` before `before`.
+    fn app_query(app: CapturedApp, before: i64, before_id: i64) -> ContextQuery {
+        ContextQuery {
+            before_timestamp: before,
+            before_id,
+            ..ContextQuery::for_new_dictation(Some(app), Vec::new())
+        }
+    }
+
+    #[test]
+    fn with_the_app_scope_candidates_come_from_every_window_of_the_app() {
+        let conn = database();
+        let release = window("com.googlecode.iterm2", "Release");
+        let words = window("com.googlecode.iterm2", "Wortliste");
+        let mail = window("com.apple.mail", "Release");
+        let a = insert(&conn, 100, "eins", Some(&release));
+        let b = insert(&conn, 110, "anderes Fenster", Some(&words));
+        let _ = insert(&conn, 120, "andere App, gleicher Titel", Some(&mail));
+        let _ = insert(&conn, 130, "ohne App", None);
+        let c = insert(&conn, 140, "drei", Some(&release));
+
+        let query = query(Some(release), 200, i64::MAX);
+        let found = candidates_in(&conn, ContextScope::App, &query, 0, &[]).expect("query");
+        assert_eq!(
+            found,
+            candidates(&[(c, "drei"), (b, "anderes Fenster"), (a, "eins")])
+        );
+        // The same query with the factory scope: its own window only.
+        let found = in_window(&conn, &query, 0, &[]).expect("query");
+        assert_eq!(found, candidates(&[(c, "drei"), (a, "eins")]));
+    }
+
+    #[test]
+    fn with_the_app_scope_an_app_without_a_title_gives_candidates() {
+        let conn = database();
+        let earlier = insert(&conn, 100, "eins", None);
+        record_entry_context(&conn, earlier, Some(&signal(None)), &[], None, 1_000)
+            .expect("record");
+        let titled = insert(&conn, 110, "zwei", None);
+        record_entry_context(
+            &conn,
+            titled,
+            Some(&signal(Some("Notiz an mich"))),
+            &[],
+            None,
+            1_000,
+        )
+        .expect("record");
+
+        let later = app_query(signal(None), 200, i64::MAX);
+        let found = candidates_in(&conn, ContextScope::App, &later, 0, &[]).expect("query");
+        assert_eq!(found, candidates(&[(titled, "zwei"), (earlier, "eins")]));
+    }
+
+    #[test]
+    fn the_app_scope_keeps_the_age_limit_and_takes_only_what_came_before() {
+        let conn = database();
+        let release = window("com.googlecode.iterm2", "Release");
+        let words = window("com.googlecode.iterm2", "Wortliste");
+        let _old = insert(&conn, 100, "alt", Some(&words));
+        let fresh = insert(&conn, 500, "frisch", Some(&words));
+        let current = insert(&conn, 600, "jetzt", Some(&release));
+        let _later = insert(&conn, 700, "später", Some(&words));
+        let _same_second = insert(&conn, 600, "gleiche Sekunde, danach", Some(&words));
+
+        let query = query(Some(release), 600, current);
+        let found = candidates_in(&conn, ContextScope::App, &query, 400, &[]).expect("query");
+        assert_eq!(found, candidates(&[(fresh, "frisch")]));
+    }
+
+    #[test]
+    fn the_app_scope_never_takes_an_excluded_app() {
+        let conn = database();
+        let vault = window("com.1password.1password", "Vault");
+        let _ = insert(&conn, 100, "geheim", Some(&vault));
+        let found = candidates_in(
+            &conn,
+            ContextScope::App,
+            &query(Some(vault), 200, i64::MAX),
+            0,
+            &default_excluded_apps(),
+        )
+        .expect("query");
         assert!(found.is_empty());
     }
 

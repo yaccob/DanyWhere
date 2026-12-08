@@ -123,6 +123,7 @@ fn post_processing_differs(
             values.context_age_limit_minutes,
             values.context_max_entries,
             values.context_char_budget,
+            values.context_scope,
         )
     };
     let endpoint = |values: &ProfileValues| {
@@ -1627,6 +1628,45 @@ mod tests {
         );
         assert_eq!(
             redo_ending(|_| {}, |e| e.send_context = !e.send_context, false),
+            RedoFrom::Nothing
+        );
+    }
+
+    // DanyWhere: where earlier dictations come from is part of the context
+    // (`dictation_context::ContextScope`).
+    #[test]
+    fn the_context_scope_counts_while_context_goes_along() {
+        use crate::dictation_context::ContextScope;
+        let settings = settings_with_mail();
+        let made = default_values(&settings);
+        let mut target = made.clone();
+        target.context_scope = ContextScope::App;
+        // With "Send Context" on in both: another place, another context.
+        let mut with_context = end_with(true);
+        with_context.send_context = true;
+        assert_eq!(
+            redo_from_with_instruction(
+                &settings,
+                &made,
+                &target,
+                &with_context,
+                &with_context,
+                true
+            ),
+            RedoFrom::PostProcessing
+        );
+        // Without context the place changes nothing.
+        let mut without_context = end_with(true);
+        without_context.send_context = false;
+        assert_eq!(
+            redo_from_with_instruction(
+                &settings,
+                &made,
+                &target,
+                &without_context,
+                &without_context,
+                true
+            ),
             RedoFrom::Nothing
         );
     }

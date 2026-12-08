@@ -25,7 +25,7 @@ use specta::Type;
 
 use crate::cancellation::complete_unless_cancelled;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
-use crate::dictation_context::{CapturedApp, ContextQuery, PromptSelection, WordReplacement};
+use crate::dictation_context::{ContextQuery, PromptSelection, WordReplacement};
 use crate::dictation_record::DeliveryWay;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::history_entry::{EntrySelection, SpokenInstruction, TranscribedWith};
@@ -641,9 +641,11 @@ async fn finish_transcribed<P: DictationPorts>(
     let context_query = ContextQuery::for_new_dictation(
         // Only "Send Context" sends context; every
         // dictation keeps its window.
-        // Context needs a title that tells the window apart.
+        // What counts as the same place is the profile's choice
+        // (`dictation_context::ContextScope`), so the app goes along with
+        // or without a title.
         if snapshot.with_context {
-            window.as_ref().and_then(CapturedApp::window)
+            window.clone()
         } else {
             None
         },
