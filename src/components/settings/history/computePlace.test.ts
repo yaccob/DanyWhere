@@ -113,11 +113,11 @@ check(
   () => {
     assert.equal(
       placed(t, "تم التفريغ باستخدام Parakeet Ultra", ran),
-      "settings.history.versions.step.onServer(step=تم التفريغ باستخدام Parakeet Ultra,server=⁨trooper-frankfurt⁩)",
+      "settings.history.versions.step.onServer(step=تم التفريغ باستخدام Parakeet Ultra,server=\u2068trooper-frankfurt\u2069)",
     );
     assert.equal(
       placed(t, "תומלל עם Parakeet Ultra", ran),
-      "settings.history.versions.step.onServer(step=תומלל עם Parakeet Ultra,server=⁨trooper-frankfurt⁩)",
+      "settings.history.versions.step.onServer(step=תומלל עם Parakeet Ultra,server=\u2068trooper-frankfurt\u2069)",
     );
     // A name not known stays none.
     assert.equal(
