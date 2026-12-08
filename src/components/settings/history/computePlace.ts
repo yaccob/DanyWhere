@@ -8,6 +8,7 @@
 // Pure logic for the row's sign, the step's line (`stepLine`), the tooltip of
 // the row's time and the page "Server" ("Last dictation").
 import type { HistoryEntry, StepServer, VersionStep } from "@/bindings";
+import { ownRunIn } from "@/lib/bidi";
 import type { Translate } from "@/lib/displayNames";
 
 const STEP = "settings.history.versions.step";
@@ -60,16 +61,6 @@ export const placePhraseKey = (server: StepServer): string => {
   }
 };
 
-/** Hebrew and Arabic letters: text of a language written from right to
- * left. */
-const RIGHT_TO_LEFT = /[֐-ࣿיִ-﷿ﹰ-﻿]/u;
-
-/** `name` as a run with a direction of its own (first strong isolate, pop
- * directional isolate). In a sentence written from right to left, a Latin
- * name otherwise takes the digits after it into its run, and the step's
- * time is drawn before the name ("… on the server 10:31, name"). */
-const isolated = (name: string): string => (name === "" ? name : `⁨${name}⁩`);
-
 /** `made`, a step as it is named ("Transcribed with …"), with where it was
  * computed; `made` itself for a step made without a server set. */
 export const placed = (
@@ -81,7 +72,7 @@ export const placed = (
   const name = serverName(server) ?? "";
   return t(`${STEP}.${placePhraseKey(server)}`, {
     step: made,
-    server: RIGHT_TO_LEFT.test(made) ? isolated(name) : name,
+    server: ownRunIn(made, name),
   });
 };
 
