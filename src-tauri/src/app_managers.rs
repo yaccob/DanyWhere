@@ -332,10 +332,13 @@ pub fn speech_helper(paths: &AppPaths, settings: &dyn SettingsFile) -> SpeechHel
 /// table's models (`danywhere_core::recognition::models_to_prepare`) and
 /// Whisper's (`whisper_to_prepare`).
 fn recognition_to_prepare(computer: Computer) -> Vec<(PreparedModel, Switch)> {
-    danywhere_core::recognition::models_to_prepare(computer)
+    let measured = danywhere_core::recognition::models_to_prepare(computer)
         .into_iter()
-        .map(|model| (model, Switch::Measured))
-        .collect()
+        .map(|model| (model, Switch::Measured));
+    let whisper = danywhere_core::recognition::whisper_to_prepare(computer)
+        .into_iter()
+        .map(|model| (model, Switch::Whisper));
+    measured.chain(whisper).collect()
 }
 
 /// The models of [`recognition_to_prepare`] on `computer`: the name of each

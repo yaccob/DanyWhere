@@ -736,8 +736,11 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         chinese_script: chinese_script_from(facts),
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),
         transcribe_gpu_device: default_transcribe_gpu_device(),
-        recognition_through_sharplight: false,
-        whisper_through_sharplight: false,
+        // DanyWhere: on where Sharplight's recognition has run, both by the
+        // one rule; settings stored without them get the same value
+        // (`migrations`).
+        recognition_through_sharplight: crate::recognition::on_from_the_factory(facts.computer()),
+        whisper_through_sharplight: crate::recognition::on_from_the_factory(facts.computer()),
         speech_worker_in_rust: false,
         server_address: String::new(),
         server_access_key: Secret::default(),

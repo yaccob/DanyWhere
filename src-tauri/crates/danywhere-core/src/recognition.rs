@@ -6,7 +6,10 @@
 //! [`SHARPLIGHT_RECOGNIZES`] says it is at least as good there. Whisper has
 //! a setting of its own, `whisper_through_sharplight`
 //! ([`WHISPER_MODELS`]): Sharplight runs it with the same texts, its word
-//! lists as the prompt included, but more slowly on Apple's M1 to M4.
+//! lists as the prompt included, but more slowly on the M1 Pro it was
+//! measured on. Both settings are on as DanyWhere comes where Sharplight's
+//! recognition has run ([`on_from_the_factory`]); switching one off is the
+//! way back to the worker for as long as transcribe.cpp is in the package.
 //!
 //! This module decides ([`SharplightRecognition::engine_for`]), says why
 //! Sharplight can't take a model now ([`Unavailable`]) and holds the port
@@ -77,8 +80,9 @@ pub struct Row {
 /// Not here, each for its reason: Parakeet Unified (its stream writes the
 /// inserted text, which needs the stream in Sharplight too), Canary
 /// (Sharplight loses words where it joins the pieces of a long recording),
-/// Whisper (slower on Apple's M1 to M4), and everything on Windows and Linux
-/// (slower on the CPU, never measured on a GPU).
+/// Whisper (slower on the M1 Pro it was measured on; it has a setting of its
+/// own, [`WHISPER_MODELS`]), and everything on Windows and Linux (slower on
+/// the CPU, never measured on a GPU).
 pub const SHARPLIGHT_RECOGNIZES: [Row; 1] = [Row {
     model: "parakeet-ultra",
     computer: Computer {
@@ -105,7 +109,7 @@ pub enum Switch {
     /// [`SHARPLIGHT_RECOGNIZES`], measured to be at least as good there.
     Measured,
     /// `whisper_through_sharplight`: [`WHISPER_MODELS`], which Sharplight
-    /// runs with the same texts and, on Apple's M1 to M4, more slowly.
+    /// runs with the same texts and, measured on an M1 Pro, more slowly.
     Whisper,
 }
 
@@ -123,7 +127,7 @@ impl Switches {
     pub fn stored(settings: &crate::settings::AppSettings) -> Self {
         Self {
             measured: settings.recognition_through_sharplight,
-            whisper: false,
+            whisper: settings.whisper_through_sharplight,
         }
     }
 
@@ -149,10 +153,11 @@ impl Switches {
 /// `qa/2026-12-07_2016_auftrag-whisper-ueber-sharplight.md`): the catalog's
 /// two, each by its catalog id.
 ///
-/// Not rows of [`SHARPLIGHT_RECOGNIZES`]: on the GPU of Apple's M1 to M4
-/// Sharplight takes 14 to 22 % longer for them than the worker, and that
-/// table holds only what is at least as good. Who turns this switch on takes
-/// that, to be rid of transcribe.cpp for Whisper too.
+/// Not rows of [`SHARPLIGHT_RECOGNIZES`]: on the GPU of an M1 Pro, the one
+/// computer it was measured on, Sharplight takes 14 to 22 % longer for them
+/// than the worker, and that table holds only what is at least as good. Who
+/// leaves this switch on takes that, to be rid of transcribe.cpp for Whisper
+/// too; who switches it off keeps the other models in Sharplight.
 pub const WHISPER_MODELS: [&str; 2] = ["whisper-large-v3-turbo", "whisper-small"];
 
 /// The one kind of computer [`WHISPER_MODELS`] go to Sharplight on, or
@@ -193,8 +198,7 @@ pub const TRIED_ON: [Computer; 1] = [Computer {
 /// because both are the way back from Sharplight for as long as transcribe.cpp
 /// is in the package, and go with it.
 pub fn on_from_the_factory(computer: Computer) -> bool {
-    let _ = computer;
-    false
+    TRIED_ON.contains(&computer)
 }
 
 /// A model the helper is prepared for ahead of any dictation: a row's, on

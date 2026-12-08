@@ -42,7 +42,7 @@ use danywhere_core::decode_policy::{piece_limits, PieceLimits};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{
-    Engine, LoadRequest, Loaded, RunError, RunRequest, SharplightRecognition, Switches,
+    Engine, LoadRequest, Loaded, RunError, RunRequest, SharplightRecognition, Switch, Switches,
     Unavailable, Wish,
 };
 use danywhere_core::speech_server::ServerRecognition;
@@ -275,7 +275,22 @@ impl TranscriptionManager {
     /// setting `whisper_through_sharplight` on and no other; `None` when it
     /// would. For the line under that setting.
     pub fn whisper_unavailable(&self, model_id: &str) -> Option<Unavailable> {
-        self.sharplight_unavailable(model_id)
+        let Some(recognition) = &self.host.recognition else {
+            return Some(Unavailable::NoHelper);
+        };
+        // A model that isn't downloaded has no file the helper was prepared
+        // for.
+        let path = self
+            .model_manager
+            .get_model_path(model_id)
+            .unwrap_or_default();
+        recognition
+            .ready_on(
+                Switch::Whisper,
+                danywhere_core::catalog::catalog_id(model_id),
+                &path,
+            )
+            .err()
     }
 
     /// How long the pieces of a long recording are for the engine that holds

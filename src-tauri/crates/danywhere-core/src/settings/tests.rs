@@ -1194,7 +1194,11 @@ fn gpu_device_migration_keeps_current_stable_selection() {
         "end_keys": settings.end_keys,
         "start_keys": settings.start_keys,
         "hold_keys": settings.hold_keys,
-        "post_process_mode": settings.post_process_mode
+        "post_process_mode": settings.post_process_mode,
+        // DanyWhere: and the two settings that hand speech models to
+        // Sharplight, which a store without them gets by the computer.
+        "recognition_through_sharplight": settings.recognition_through_sharplight,
+        "whisper_through_sharplight": settings.whisper_through_sharplight
     });
 
     assert!(!apply_settings_migrations(&mut settings, &raw));

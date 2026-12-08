@@ -291,6 +291,25 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
 
+    // DanyWhere: the two settings that hand speech models to Sharplight are
+    // on as they come where its recognition has run
+    // (`recognition::on_from_the_factory`). No release knew either of them
+    // before that, so a store without one never chose: it gets this
+    // computer's factory value, each setting by itself. A stored value is a
+    // choice and stays, off as well as on.
+    let sharplight_from_the_factory = crate::recognition::on_from_the_factory(facts.computer());
+    if settings_value
+        .get("recognition_through_sharplight")
+        .is_none()
+    {
+        settings.recognition_through_sharplight = sharplight_from_the_factory;
+        updated = true;
+    }
+    if settings_value.get("whisper_through_sharplight").is_none() {
+        settings.whisper_through_sharplight = sharplight_from_the_factory;
+        updated = true;
+    }
+
     // DanyWhere: the switch "Post Processing" becomes the mode
     // (`post_process_mode`, 2026-11-26), first in the flat values, which
     // the filling below gives the layers that lack it.
