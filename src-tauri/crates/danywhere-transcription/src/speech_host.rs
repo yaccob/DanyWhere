@@ -46,7 +46,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use danywhere_core::recognition::{LoadRequest, Loaded, RunRequest, RunText};
 use danywhere_core::speech_engine::{
@@ -55,8 +55,6 @@ use danywhere_core::speech_engine::{
 use log::{debug, info, warn};
 
 mod whole;
-
-pub use whole::RELOAD_LIMIT;
 
 /// The rate of the audio the helper is sent: what the recorder hands out.
 const SAMPLE_RATE: f64 = 16_000.0;
@@ -636,10 +634,20 @@ struct Host {
     /// its process gone (a cancel ended it, or it ended by itself) starts
     /// it again with this. `None` until such a model is loaded, and once it
     /// is let go or its load failed.
-    remembered: Option<LoadRequest>,
+    remembered: Option<Remembered>,
     /// The process the run in progress waits for, from the run's call to
     /// its return: what a cancel ends. `None` while no run is in progress.
     run_waits_for: Option<u64>,
+}
+
+/// A load of the model for whole recordings, kept for the run that has to
+/// repeat it.
+#[derive(Clone)]
+struct Remembered {
+    request: LoadRequest,
+    /// How long the load was given. Loading the model again gets the same:
+    /// whoever asked for the load knew how long this model may take.
+    limit: Duration,
 }
 
 /// The speech engine in the helper process `danywhere-live-host`: for

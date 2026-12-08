@@ -13,6 +13,11 @@
 //!   worker with the same audio, and so is every run after it until the model
 //!   is loaded again. Each leaves one line in the log, and no dictation is
 //!   lost.
+//! - **A helper that hangs costs a dictation seconds, not minutes.** The
+//!   rule hands the helper only a model it is prepared for, so that load
+//!   gets a short limit of its own (`PREPARED_LOAD_LIMIT`), and so does the
+//!   model's second load in a run that has to start the helper again. Only a
+//!   load that names its engine (`--engine sharplight`) keeps the worker's.
 //! - **A cancel is no failure.** It ends the helper's process as it ends the
 //!   worker, the run reports that it was cancelled, and nothing runs it again.
 //! - **Whisper keeps what the worker gives it.** Its runs in the helper carry
@@ -57,10 +62,27 @@ use crate::engine_supervisor::{
     Unloading,
 };
 
-/// How long the helper may take to load a model: the worker's own limit for a
-/// load. A first start that compiles its kernels stays far below it, and the
-/// rule admits a model only once that is done ahead of any dictation.
+/// How long a load may take that nothing says the helper is prepared for:
+/// one a run without a window names Sharplight for (`--engine`), which may
+/// be the helper's first with the model, and a DanyWhere server's. The
+/// worker's own limit for a load; a first start that compiles its kernels
+/// stays far below it.
 const LOAD_LIMIT: Duration = Duration::from_secs(180);
+
+/// How long the helper may take to load a model the settings hand it: the
+/// rule admits a model only once the helper is prepared for it, so this load
+/// compiles nothing. A helper that hangs keeps a dictation waiting this long
+/// and no longer before the worker loads the model, and a run that has to
+/// start the helper again gives the model the same (`speech_host::whole`).
+///
+/// Measured on an M1 Pro: a prepared model loads in 0.4 s (Parakeet Ultra)
+/// to 2.8 s (Whisper Large v3 Turbo, the computer busy), one the helper
+/// isn't prepared for in 8 to 10 s. The limit is seven times the longest of
+/// the first and twice the longest of the second, so that a load which has
+/// to compile once more still counts as one that worked. No shorter: two
+/// loads in a row that miss it leave everything to the worker until the app
+/// starts again.
+const PREPARED_LOAD_LIMIT: Duration = Duration::from_secs(20);
 
 /// The longest piece the helper is asked to run: nine minutes of 16 kHz
 /// audio. It ends its process on a frame of ten minutes or more, header
@@ -525,9 +547,15 @@ impl TranscriptionManager {
         pinned: bool,
     ) -> Option<LoadedInfo> {
         let recognition = self.host.recognition.as_ref()?;
-        let wish = match *lock(&self.sharplight.forced) {
-            Some(engine) => Wish::Forced(engine),
-            None => Wish::Settings(Switches::stored(&self.stored_settings())),
+        let (wish, limit) = match *lock(&self.sharplight.forced) {
+            // Nothing says the helper is prepared for a model it is named
+            // for.
+            Some(engine) => (Wish::Forced(engine), LOAD_LIMIT),
+            // The rule hands over only a model the helper is prepared for.
+            None => (
+                Wish::Settings(Switches::stored(&self.stored_settings())),
+                PREPARED_LOAD_LIMIT,
+            ),
         };
         let catalog_id = danywhere_core::catalog::catalog_id(model_id);
         if recognition.engine_for(wish, catalog_id, &spec.path, pinned) != Engine::Sharplight {
@@ -540,7 +568,7 @@ impl TranscriptionManager {
             model: spec.path.clone(),
             cpu_only: spec.backend == Backend::Cpu,
         };
-        match recognition.engine().load(&request, LOAD_LIMIT) {
+        match recognition.engine().load(&request, limit) {
             Ok(loaded) => {
                 let info = sharplight_info(catalog_id, model, &loaded);
                 *lock(&self.sharplight.held) = Some(Held {
@@ -771,6 +799,7 @@ fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded)
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
@@ -791,7 +820,9 @@ mod tests {
 
     use super::super::testing::{manager, manager_with_recognition, manager_with_server, Fakes};
     use super::super::TranscriptionManager;
-    use super::{lock, RecognitionState, WorkerEngine, MAX_RUN_SAMPLES};
+    use super::{
+        lock, RecognitionState, WorkerEngine, LOAD_LIMIT, MAX_RUN_SAMPLES, PREPARED_LOAD_LIMIT,
+    };
     use crate::engine_supervisor::{
         CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading,
     };
@@ -911,18 +942,51 @@ mod tests {
     }
 
     /// The core's recording engine as the helper, with a note of every call
-    /// in the journal it shares with the worker, and something that happens
-    /// in the middle of a run.
+    /// in the journal it shares with the worker, something that happens in
+    /// the middle of a run, and the limit of every load.
     #[derive(Default)]
     struct Helper {
         runs: RecordingRuns,
         journal: Journal,
         during_run: Mutex<Option<Box<dyn FnMut() + Send>>>,
+        /// The limit each load was given, in order.
+        load_limits: Mutex<Vec<Duration>>,
+        /// A test said so: every load hangs.
+        hangs_on_load: AtomicBool,
+        /// How long the loads that hung kept their callers waiting, had the
+        /// time passed: each all of its limit.
+        waited: Mutex<Duration>,
+    }
+
+    impl Helper {
+        /// The limit each load was given, in order.
+        fn load_limits(&self) -> Vec<Duration> {
+            lock(&self.load_limits).clone()
+        }
+
+        /// From now on every load hangs, as a helper that never answers:
+        /// it takes all the time it is given and fails then. No time passes
+        /// in a test; [`Self::waited`] adds it up.
+        fn hang_on_load(&self) {
+            self.hangs_on_load.store(true, Ordering::SeqCst);
+        }
+
+        /// How long the loads that hung kept their callers waiting.
+        fn waited(&self) -> Duration {
+            *lock(&self.waited)
+        }
     }
 
     impl RunEngine for Helper {
         fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String> {
             lock(&self.journal).push("Sharplight loads");
+            lock(&self.load_limits).push(limit);
+            if self.hangs_on_load.load(Ordering::SeqCst) {
+                *lock(&self.waited) += limit;
+                // What the engine says of a load that passed its limit.
+                self.runs
+                    .answer_load(Err("the helper took too long to load the model".to_string()));
+            }
             self.runs.load(request, limit)
         }
 
@@ -1050,7 +1114,7 @@ mod tests {
         let helper = Arc::new(Helper {
             runs: runs.clone(),
             journal: journal.clone(),
-            during_run: Mutex::new(None),
+            ..Default::default()
         });
         let host = FakeHost::default();
         let recognition = Arc::new(SharplightRecognition::new(
@@ -1305,6 +1369,69 @@ mod tests {
         assert_eq!(test.worker.loads(), vec![test.file(ULTRA)]);
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
         assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
+        assert!(test.runs.runs().is_empty(), "{:?}", test.runs.runs());
+    }
+
+    #[test]
+    fn a_load_by_the_settings_gives_the_helper_the_short_limit_and_a_named_one_the_long() {
+        // By the settings: the rule admitted the model, so the helper is
+        // prepared for it and compiles nothing.
+        let test = setup(true);
+        test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
+        assert_eq!(test.helper.load_limits(), vec![PREPARED_LOAD_LIMIT]);
+
+        // Named by a run without a window, for a model the helper was never
+        // prepared for: its first load there compiles.
+        let test = setup(false);
+        test.host.not_prepared();
+        test.manager.force_engine(Some(Engine::Sharplight));
+        test.manager.load_model(&id(CANARY)).unwrap();
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
+        assert_eq!(test.helper.load_limits(), vec![LOAD_LIMIT]);
+
+        // And the short one again, once no engine is named.
+        let test = setup(true);
+        test.manager.force_engine(Some(Engine::Sharplight));
+        test.manager.load_model(&id(ULTRA)).unwrap();
+        test.manager.force_engine(None);
+        test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(
+            test.helper.load_limits(),
+            vec![LOAD_LIMIT, PREPARED_LOAD_LIMIT]
+        );
+    }
+
+    #[test]
+    fn a_load_the_helper_hangs_on_costs_a_dictation_the_short_limit_and_the_worker_writes_it() {
+        let test = setup(true);
+        test.helper.hang_on_load();
+
+        // The dictation's model, loaded as its recording starts: the helper
+        // hangs until its limit, then the worker loads the model.
+        test.manager.load_model(&id(ULTRA)).unwrap();
+        // The same dictation gets its text, from the worker.
+        assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
+
+        assert_eq!(
+            test.helper.waited(),
+            PREPARED_LOAD_LIMIT,
+            "what the dictation waited for the helper"
+        );
+        assert_eq!(
+            test.journal(),
+            vec![
+                "the worker lets go",
+                "Sharplight loads",
+                "the worker loads",
+                "the worker runs"
+            ]
+        );
+        assert_eq!(
+            test.worker.runs(),
+            vec![(2 * SECOND, Some("de".to_string()))]
+        );
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
         assert!(test.runs.runs().is_empty(), "{:?}", test.runs.runs());
     }
 

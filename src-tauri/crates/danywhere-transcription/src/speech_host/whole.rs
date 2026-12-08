@@ -10,6 +10,11 @@
 //! or the limit passes. A process that failed, hung or ended by itself is
 //! ended and counts as one failure, whoever notices it first; a cancel is no
 //! failure, and the next run starts the process again.
+//!
+//! A run that has to start the process again waits for the model as long as
+//! its load was given, and for its text as long as the run is given, one
+//! after the other: a helper that hangs on the model keeps the run no longer
+//! than it would have kept the load.
 
 use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
@@ -18,14 +23,9 @@ use danywhere_core::recognition::{LoadRequest, Loaded, RunError, RunRequest, Run
 use log::{debug, info, warn};
 
 use super::{
-    encode_frame, lock, run_payload, Answers, Heard, Host, HostEngine, Running,
+    encode_frame, lock, run_payload, Answers, Heard, Host, HostEngine, Remembered, Running,
     FAILURES_BEFORE_GIVING_UP, SAMPLE_RATE, TAG_RUN,
 };
-
-/// How much longer a run may take that first has to start the helper and
-/// load the model again (a cancel ended the process, or it ended by
-/// itself): what a load is given.
-pub const RELOAD_LIMIT: Duration = Duration::from_secs(180);
 
 impl Heard {
     /// What ended the process, if anything did. What the engine did itself
@@ -182,7 +182,10 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
             host.remembered = None;
             let (running, _) = self.hold(&mut host, request)?;
             let held = (running.process, Arc::clone(&running.answers));
-            host.remembered = Some(request.clone());
+            host.remembered = Some(Remembered {
+                request: request.clone(),
+                limit,
+            });
             held
         };
         // At once for a process that has loaded the model already.
@@ -198,8 +201,7 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
 
     fn run(&self, pcm: &[f32], request: &RunRequest, limit: Duration) -> Result<RunText, RunError> {
         let began = Instant::now();
-        let mut deadline = began + limit;
-        let (process, answers, frames, run) = {
+        let (process, answers, frames, run, reload) = {
             let mut host = lock(&self.host);
             let Some(load) = host.remembered.clone() else {
                 return Err(RunError::Failed("no model is loaded".to_string()));
@@ -207,25 +209,34 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
             // A process that is gone (a cancel ended it, or it ended by
             // itself) is started again here and loads the model again: the
             // caller only sees a run that takes longer.
-            let (running, fresh) = self.hold(&mut host, &load).map_err(RunError::Failed)?;
+            let (running, fresh) = self
+                .hold(&mut host, &load.request)
+                .map_err(RunError::Failed)?;
             running.runs += 1;
             let asked = (
                 running.process,
                 Arc::clone(&running.answers),
                 running.frames.clone(),
                 running.runs,
+                // What the model's load was given, for loading it again.
+                fresh.then_some(load.limit),
             );
-            if fresh {
-                deadline += RELOAD_LIMIT;
-            }
             // From here to the run's return a cancel has something to end.
             host.run_waits_for = Some(asked.0);
             asked
         };
+        // A process started for this run loads the model first, in the time
+        // its load was given and no more; the run's own time counts from
+        // then. One that runs has loaded it: the wait ends at once.
+        let loaded_by = began + reload.unwrap_or(limit);
         let outcome = answers
-            .wait(deadline, |heard| heard.loaded.clone())
+            .wait(loaded_by, |heard| heard.loaded.clone())
             .map_err(|stopped| (stopped, TO_LOAD))
             .and_then(|_| {
+                let deadline = match reload {
+                    Some(_) => Instant::now() + limit,
+                    None => began + limit,
+                };
                 let frame = encode_frame(TAG_RUN, &run_payload(run, request, pcm));
                 if frames.send(frame).is_err() {
                     // The writer is gone: the helper's input closed under
@@ -371,7 +382,7 @@ mod tests {
             LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText,
         };
         use std::path::PathBuf;
-        use std::sync::Arc;
+        use std::sync::{mpsc, Arc};
         use std::thread;
         use std::time::{Duration, Instant};
         use tempfile::TempDir;
@@ -380,6 +391,12 @@ mod tests {
         const LIMIT: Duration = Duration::from_secs(5);
         /// A limit a test lets pass.
         const SHORT: Duration = Duration::from_millis(300);
+        /// What a load is given whose model a later run has to load again:
+        /// long enough for a script's first lines on a busy computer, short
+        /// enough for a test to let pass.
+        const LOAD_GIVEN: Duration = Duration::from_secs(3);
+        /// A run's own limit that no test waits for.
+        const A_LONG_RUN: Duration = Duration::from_secs(60);
         /// Long enough for a thread that has nothing left to wait for.
         const A_MOMENT: Duration = Duration::from_millis(100);
         /// A recording; a script doesn't look at its samples.
@@ -473,6 +490,37 @@ mod tests {
             let waits = || lock(&engine.host).run_waits_for.is_some();
             assert!(wait_until(waits), "the run waits");
             run
+        }
+
+        /// A run of [`PCM`] with `limit` of its own, in a thread of its
+        /// own: what it gave, or `None` when it still waited after
+        /// [`LIMIT`]. A cancel then ends it, so that no test leaves a
+        /// thread waiting.
+        fn a_run_given(
+            engine: &Arc<HostEngine>,
+            limit: Duration,
+        ) -> Option<Result<RunText, RunError>> {
+            let (done, outcome) = mpsc::channel();
+            let its_engine = Arc::clone(engine);
+            let run = thread::spawn(move || {
+                let _ = done.send(its_engine.run(&PCM, &RunRequest::default(), limit));
+            });
+            let outcome = outcome.recv_timeout(LIMIT).ok();
+            if outcome.is_none() {
+                engine.cancel();
+            }
+            run.join().expect("the run's thread");
+            outcome
+        }
+
+        /// Ends the process of a loaded engine as a cancel does: a run
+        /// waits, the cancel ends it. The model stays the engine's to hold.
+        fn cancel_a_waiting_run(engine: &Arc<HostEngine>) {
+            let waiting = a_waiting_run(engine);
+            engine.cancel();
+            let cancelled = waiting.join().expect("the run's thread");
+            assert_eq!(cancelled, Err(RunError::Cancelled));
+            assert!(!process_runs(engine), "the cancel ended the process");
         }
 
         /// What a run gives that has `text` and no language.
@@ -685,6 +733,64 @@ mod tests {
             // starts the helper again and gets its text.
             assert_eq!(a_run(&engine), text("nach dem Abbruch"));
             assert_eq!(started(&engine), 2);
+        }
+
+        #[test]
+        fn a_run_that_starts_the_helper_again_waits_for_the_model_as_long_as_its_load_was_given() {
+            // The first helper loads and never answers its run. The second
+            // one, which the run after the cancel starts, never loads.
+            let script = format!(
+                "{COUNT_STARTS}\n{HELLO}\n\
+                 if [ \"$n\" = 1 ]; then\n{LOADED}\nfi\n\
+                 {SWALLOW}"
+            );
+            let (_folder, engine) = engine_with(&script);
+            engine
+                .load(&request(), LOAD_GIVEN)
+                .expect("the first helper loads");
+            let engine = Arc::new(engine);
+            cancel_a_waiting_run(&engine);
+
+            // The run's own limit is long. What it waits for the model is
+            // what the load was given, and it says what it waited for.
+            let began = Instant::now();
+            let outcome = a_run_given(&engine, A_LONG_RUN)
+                .expect("the run gives up once the load's limit has passed, not later");
+            let waited = began.elapsed();
+            let reason = why_failed(outcome);
+            assert!(reason.contains("too long to load the model"), "{reason}");
+            assert!(waited >= LOAD_GIVEN && waited < LIMIT, "{waited:?}");
+            assert_eq!(started(&engine), 2);
+            assert!(!process_runs(&engine), "a helper that hangs is ended");
+            thread::sleep(A_MOMENT);
+            assert_eq!(failures(&engine), 1, "the cancel was none, the load is one");
+        }
+
+        #[test]
+        fn a_run_that_starts_the_helper_again_has_its_own_limit_once_the_model_is_loaded() {
+            // The first helper loads and never answers its run. The second
+            // one takes longer to load than a run is given here, and then
+            // answers its run at once.
+            let script = format!(
+                "{COUNT_STARTS}\n{HELLO}\n\
+                 if [ \"$n\" = 1 ]; then\n{LOADED}\n\
+                 else\nsleep 1.5\n{LOADED}\n{}\n{}\nfi\n\
+                 {SWALLOW}",
+                read(load_bytes() + run_bytes(1)),
+                transcript(1, "nach dem Neuladen"),
+            );
+            let (_folder, engine) = engine_with(&script);
+            engine
+                .load(&request(), LOAD_GIVEN)
+                .expect("the first helper loads");
+            let engine = Arc::new(engine);
+            cancel_a_waiting_run(&engine);
+
+            // One second for the run itself: the model's second load takes
+            // more, and takes none of it.
+            let outcome = a_run_given(&engine, Duration::from_secs(1));
+            assert_eq!(outcome, Some(text("nach dem Neuladen")));
+            assert_eq!((started(&engine), failures(&engine)), (2, 0));
         }
 
         #[test]
