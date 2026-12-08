@@ -403,6 +403,64 @@ mod tests {
         assert!(failed(&["--config", "a.toml", "--config", "b.toml"]).contains("--config"));
     }
 
+    /// The program called with `words`, which must end with a failure.
+    fn refused(words: &[&str]) -> Failed {
+        run(&args(words)).expect_err("the program went on to serve")
+    }
+
+    /// From the command line to the refusal, as `main` goes: the program
+    /// called with an address other computers reach ends with exit code 1
+    /// and the reason, before it looks for a helper or a model, which this
+    /// configuration's paths don't lead to. Not the built program started
+    /// from a package: this calls `run`.
+    ///
+    /// Were the rule gone, the calls would get past it and set the process's
+    /// logger on their way to the missing helper; other tests of this crate
+    /// could then fail for that.
+    #[test]
+    fn the_program_refuses_to_listen_beyond_this_computer_before_it_does_anything() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let base = format!(
+            "[[access]]\nname = \"anna\"\nkey_sha256 = \"{}\"\n[helper]\nprogram = \"/h\"\n\
+             [models]\ndir = \"/m\"\n[[speech]]\nmodel = \"parakeet-ultra\"\n",
+            key_sha256(ANNAS_KEY)
+        );
+        let file = dir.path().join("config.toml");
+        std::fs::write(&file, &base).expect("a file");
+        let path = file.to_str().expect("a path in UTF-8");
+
+        // The command line's address.
+        let failed = refused(&["--config", path, "--listen", "0.0.0.0:0"]);
+        assert_eq!(failed.code, 1, "{}", failed.message);
+        assert!(
+            failed.message.contains("allow_unencrypted_network"),
+            "{}",
+            failed.message
+        );
+        // It says which file would have to allow it.
+        assert!(failed.message.contains(path), "{}", failed.message);
+
+        // A name on the command line.
+        let failed = refused(&["--config", path, "--listen", "localhost:0"]);
+        assert_eq!(failed.code, 1, "{}", failed.message);
+        assert!(failed.message.contains("IP address"), "{}", failed.message);
+
+        // The file's own address.
+        let listening = dir.path().join("listening.toml");
+        std::fs::write(
+            &listening,
+            format!("{base}[listen]\naddress = \"0.0.0.0:0\"\n"),
+        )
+        .expect("a file");
+        let failed = refused(&["--config", listening.to_str().expect("a path in UTF-8")]);
+        assert_eq!(failed.code, 1, "{}", failed.message);
+        assert!(
+            failed.message.contains("allow_unencrypted_network"),
+            "{}",
+            failed.message
+        );
+    }
+
     #[test]
     fn a_new_key_is_random_and_its_entry_holds_only_its_checksum() {
         let key = new_key().expect("random bytes");
