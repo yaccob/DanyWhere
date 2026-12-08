@@ -729,6 +729,73 @@ describe("the app and the window title, each on its own", () => {
     expect(lastQuery().same_window).toBeNull();
   });
 
+  // The number beside the app, as the window's chip has one: every
+  // dictation History has of the app, asked for on its own because the
+  // app's dictations come page by page.
+  test("the app's chip says how many dictations the app has", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: true }),
+    );
+    mockCommand("countHistoryEntriesInApp", async () => ok(143));
+    await showHistory();
+    expect(callsOf("countHistoryEntriesInApp")).toEqual([]);
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(callsOf("countHistoryEntriesInApp")).toEqual([["com.apple.mail"]]);
+    expect(visibleText()).toContain("App: Mail (143)");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a new dictation is counted in", async () => {
+    let count = 143;
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: true }),
+    );
+    mockCommand("countHistoryEntriesInApp", async () => ok(count));
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    expect(visibleText()).toContain("App: Mail (143)");
+    count = 144;
+    const E9 = entry(
+      9,
+      localSeconds(0, 0, 20),
+      [transcription("one more for the meeting")],
+      { window_context: windowOf("Mail", "Inbox", "com.apple.mail") },
+    );
+    await act(async () => {
+      emitEvent("historyUpdatePayload", { action: "added", entry: E9 });
+    });
+    await settle();
+    expect(visibleText()).toContain("App: Mail (144)");
+  });
+
+  test("while the number can't be read the chip names the app alone", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7], has_more: false }),
+    );
+    mockCommand("countHistoryEntriesInApp", async () =>
+      err("database is locked"),
+    );
+    await showHistory();
+    await press(linkIn(7, "Mail"));
+    await pause();
+    await settle();
+    const text = visibleText();
+    expect(text).toContain("App: Mail");
+    expect(text).not.toContain("App: Mail (");
+  });
+
+  test("the window's chip asks for no number of an app", async () => {
+    mockCommand("getHistoryEntriesInWindow", async () => ok([E7]));
+    await showHistory();
+    await press(linkIn(7, "Re: Meeting on Thursday"));
+    await settle();
+    expect(callsOf("countHistoryEntriesInApp")).toEqual([]);
+  });
+
   test("the fields narrow an app's dictations further", async () => {
     mockCommand("searchHistoryEntries", async () =>
       ok({ entries: [E7], has_more: false }),

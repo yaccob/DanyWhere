@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "窗口：{{window}}（{{count}}）",
       "appFilter": "应用：{{app}}",
+      "appFilterCount": "应用：{{app}}（{{count}}）",
       "showAll": "显示全部",
       "showWindowEntries": "仅显示此窗口的听写",
       "showAppEntries": "仅显示此应用的听写",

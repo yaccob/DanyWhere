@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Pencere: {{window}} ({{count}})",
       "appFilter": "Uygulama: {{app}}",
+      "appFilterCount": "Uygulama: {{app}} ({{count}})",
       "showAll": "Tümünü göster",
       "showWindowEntries": "Yalnızca bu pencerenin diktelerini göster",
       "showAppEntries": "Yalnızca bu uygulamanın diktelerini göster",

@@ -221,6 +221,18 @@ pub fn entries_in_window(
     Ok(entries)
 }
 
+/// How many entries were dictated in the app `app_id`, whatever their
+/// window, also one without a title of its own: what History's "same app"
+/// filter finds in all (`history_search`, `same_app`).
+pub fn count_in_app(conn: &Connection, app_id: &str) -> Result<u32> {
+    let count = conn.query_row(
+        "SELECT COUNT(*) FROM transcription_history WHERE window_app_id = ?1",
+        params![app_id],
+        |row| row.get(0),
+    )?;
+    Ok(count)
+}
+
 /// The entries with these ids, oldest first; ids that no longer exist are
 /// left out.
 pub fn entries_by_ids(conn: &Connection, ids: &[i64]) -> Result<Vec<HistoryEntry>> {
@@ -247,6 +259,15 @@ pub fn history_in_window(
 ) -> std::result::Result<Vec<HistoryEntry>, String> {
     let conn = history.get_connection().map_err(|e| e.to_string())?;
     entries_in_window(&conn, app_id, title, WINDOW_FILTER_LIMIT).map_err(|e| e.to_string())
+}
+
+/// How many entries History has of one app, whatever their window.
+pub fn history_count_in_app(
+    history: &HistoryManager,
+    app_id: &str,
+) -> std::result::Result<u32, String> {
+    let conn = history.get_connection().map_err(|e| e.to_string())?;
+    count_in_app(&conn, app_id).map_err(|e| e.to_string())
 }
 
 /// The entries `ids` (those still there), oldest first.
@@ -353,6 +374,42 @@ mod tests {
             selection: None,
             dictation_language: None,
         }
+    }
+
+    // DanyWhere: the number beside History's "same app" filter.
+    #[test]
+    fn an_apps_entries_are_counted_whatever_their_window() {
+        let conn = database();
+        let release = window("com.googlecode.iterm2", "Release");
+        let notes = window("com.googlecode.iterm2", "notes — vim");
+        insert(&conn, 100, "eins", Some(&release));
+        insert(&conn, 110, "zwei", Some(&notes));
+        insert(&conn, 120, "drei", Some(&release));
+        insert(
+            &conn,
+            130,
+            "andere App",
+            Some(&window("com.apple.mail", "Inbox")),
+        );
+        insert(&conn, 140, "ohne Fenster", None);
+        // A window without a title of its own counts too.
+        conn.execute(
+            "INSERT INTO transcription_history (
+                file_name, timestamp, saved, title, transcription_text,
+                window_app_id, window_app_name
+            ) VALUES ('a.opus', 150, 0, 't', 'vier', 'com.googlecode.iterm2', 'iTerm2')",
+            [],
+        )
+        .expect("insert entry");
+
+        assert_eq!(
+            count_in_app(&conn, "com.googlecode.iterm2").expect("count"),
+            4
+        );
+        assert_eq!(count_in_app(&conn, "com.apple.mail").expect("count"), 1);
+        // By the id, exactly: no part of it, and no app History doesn't know.
+        assert_eq!(count_in_app(&conn, "com.googlecode").expect("count"), 0);
+        assert_eq!(count_in_app(&conn, "org.example.none").expect("count"), 0);
     }
 
     #[test]

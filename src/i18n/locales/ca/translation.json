@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Finestra: {{window}} ({{count}})",
       "appFilter": "Aplicació: {{app}}",
+      "appFilterCount": "Aplicació: {{app}} ({{count}})",
       "showAll": "Mostra-ho tot",
       "showWindowEntries": "Mostra només els dictats d'aquesta finestra",
       "showAppEntries": "Mostra només els dictats d'aquesta aplicació",

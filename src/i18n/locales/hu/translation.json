@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Ablak: {{window}} ({{count}})",
       "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Összes megjelenítése",
       "showWindowEntries": "Csak ennek az ablaknak a diktálásai",
       "showAppEntries": "Csak ennek az appnak a diktálásai",

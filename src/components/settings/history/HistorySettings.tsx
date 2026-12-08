@@ -222,6 +222,27 @@ export const HistorySettings: React.FC = () => {
   // search of its own: the backend finds the app's entries page by page, as
   // it finds a text's. One filter at a time: a window is one of an app's.
   const [appFilter, setAppFilter] = useState<AppFilter | null>(null);
+  // How many dictations History has of that app, for its chip: asked for on
+  // its own, since the list comes page by page, and again whenever an entry
+  // is added, changed or deleted. Null until it is known.
+  const [appCount, setAppCount] = useState<number | null>(null);
+  const appFilterRef = useRef<AppFilter | null>(null);
+  const countApp = useCallback(async (filter: AppFilter) => {
+    let count: number | null = null;
+    try {
+      const result = await commands.countHistoryEntriesInApp(filter.app_id);
+      if (result.status === "ok") count = result.data;
+    } catch (error) {
+      console.error("Failed to count the app's entries:", error);
+    }
+    // A late answer for an app no longer shown is dropped.
+    if (appFilterRef.current?.app_id === filter.app_id) setAppCount(count);
+  }, []);
+  useEffect(() => {
+    appFilterRef.current = appFilter;
+    setAppCount(null);
+    if (appFilter) void countApp(appFilter);
+  }, [appFilter, countApp]);
 
   const showWindow: ShowWindow = useCallback(
     async (filter, focusId) => {
@@ -539,12 +560,17 @@ export const HistorySettings: React.FC = () => {
       }
       // "deleted" and "toggled" are handled by optimistic updates only,
       // so we intentionally ignore them here to avoid double-mutation.
+      // DanyWhere: the number of the shown app's dictations is counted
+      // again; an entry kept or let go doesn't change it.
+      if (payload.action !== "toggled" && appFilterRef.current) {
+        void countApp(appFilterRef.current);
+      }
     });
 
     return () => {
       unlisten.then((fn) => fn());
     };
-  }, [updateSearch]);
+  }, [updateSearch, countApp]);
 
   const toggleSaved = async (id: number) => {
     // Optimistic update
@@ -804,6 +830,7 @@ export const HistorySettings: React.FC = () => {
         {appFilter && (
           <AppFilterChip
             filter={appFilter}
+            count={appCount}
             onClear={() => setAppFilter(null)}
           />
         )}

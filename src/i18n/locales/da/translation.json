@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Vindue: {{window}} ({{count}})",
       "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Vis alle",
       "showWindowEntries": "Vis kun dikteringer fra dette vindue",
       "showAppEntries": "Vis kun dikteringer fra denne app",

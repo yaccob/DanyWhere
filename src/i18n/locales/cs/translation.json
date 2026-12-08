@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Okno: {{window}} ({{count}})",
       "appFilter": "Aplikace: {{app}}",
+      "appFilterCount": "Aplikace: {{app}} ({{count}})",
       "showAll": "Zobrazit vše",
       "showWindowEntries": "Zobrazit jen diktáty z tohoto okna",
       "showAppEntries": "Zobrazit jen diktáty z této aplikace",

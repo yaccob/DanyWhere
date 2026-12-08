@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Finestra: {{window}} ({{count}})",
       "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Mostra tutto",
       "showWindowEntries": "Mostra solo le dettature di questa finestra",
       "showAppEntries": "Mostra solo le dettature di questa app",

@@ -163,15 +163,37 @@ describe("the window line", () => {
 });
 
 // The chip above the list while it shows one app's dictations: which app,
-// and the way back. It names no number: an app's dictations come page by
-// page, so how many there are isn't known.
+// how many dictations History has of it, and the way back. The app's
+// dictations come page by page, so the number is asked for on its own; until
+// it is known the chip names the app alone.
 describe("the chip of an app's dictations", () => {
-  test("names the app and leads back", async () => {
+  test("names the app with its number of dictations and leads back", async () => {
     let cleared = 0;
-    render(<AppFilterChip filter={ITERM} onClear={() => (cleared += 1)} />);
-    expect(visibleText()).toContain("App: iTerm2");
+    render(
+      <AppFilterChip
+        filter={ITERM}
+        count={143}
+        onClear={() => (cleared += 1)}
+      />,
+    );
+    expect(visibleText()).toContain("App: iTerm2 (143)");
     await press(screen.getByRole("button", { name: "Show all" }));
     expect(cleared).toBe(1);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("names the app alone while the number isn't known", () => {
+    render(<AppFilterChip filter={ITERM} count={null} onClear={() => {}} />);
+    const text = visibleText();
+    expect(text).toContain("App: iTerm2");
+    expect(text).not.toContain("(");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says it in the app's language", async () => {
+    await switchTestLanguage("de");
+    render(<AppFilterChip filter={ITERM} count={143} onClear={() => {}} />);
+    expect(visibleText()).toContain("App: iTerm2 (143)");
     expect(rawTextIn()).toEqual([]);
   });
 });

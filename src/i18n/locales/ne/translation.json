@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "विन्डो: {{window}} ({{count}})",
       "appFilter": "एप: {{app}}",
+      "appFilterCount": "एप: {{app}} ({{count}})",
       "showAll": "सबै देखाउनुहोस्",
       "showWindowEntries": "यो विन्डोका डिक्टेसन मात्र देखाउनुहोस्",
       "showAppEntries": "यो एपका डिक्टेसन मात्र देखाउनुहोस्",

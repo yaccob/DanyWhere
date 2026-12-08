@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Janela: {{window}} ({{count}})",
       "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Mostrar tudo",
       "showWindowEntries": "Mostrar só os ditados desta janela",
       "showAppEntries": "Mostrar só os ditados deste app",

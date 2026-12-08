@@ -305,11 +305,14 @@ export const WindowFilterChip: React.FC<{
 };
 
 /** Above the list while it shows one app's dictations, whatever their
- * window: which app, and the way back. */
+ * window: which app, how many dictations History has of it (`count`, null
+ * while that isn't known: the chip then names the app alone), and the way
+ * back. */
 export const AppFilterChip: React.FC<{
   filter: AppFilter;
+  count: number | null;
   onClear: () => void;
-}> = ({ filter, onClear }) => {
+}> = ({ filter, count, onClear }) => {
   const { t } = useTranslation();
   return (
     <div className="px-4 flex flex-wrap items-center gap-2">
@@ -319,7 +322,12 @@ export const AppFilterChip: React.FC<{
       >
         <AppWindow width={12} height={12} className="shrink-0 mt-0.5" />
         <span className="break-words">
-          {t("settings.history.appFilter", { app: filter.label })}
+          {count === null
+            ? t("settings.history.appFilter", { app: filter.label })
+            : t("settings.history.appFilterCount", {
+                app: filter.label,
+                count,
+              })}
         </span>
       </span>
       <ShowAllButton onClear={onClear} />

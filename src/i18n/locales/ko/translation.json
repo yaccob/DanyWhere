@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "창: {{window}} ({{count}})",
       "appFilter": "앱: {{app}}",
+      "appFilterCount": "앱: {{app}} ({{count}})",
       "showAll": "모두 보기",
       "showWindowEntries": "이 창의 받아쓰기만 보기",
       "showAppEntries": "이 앱의 받아쓰기만 보기",

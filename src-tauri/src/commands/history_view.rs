@@ -104,6 +104,17 @@ pub fn get_history_entries_in_window(
     danywhere_storage::history_context::history_in_window(&history, &app_id, &title)
 }
 
+/// How many entries History has of the app `app_id`, whatever their window:
+/// the number beside History's "same app" filter.
+#[tauri::command]
+#[specta::specta]
+pub fn count_history_entries_in_app(
+    history: State<'_, Arc<HistoryManager>>,
+    app_id: String,
+) -> Result<u32, String> {
+    danywhere_storage::history_context::history_count_in_app(&history, &app_id)
+}
+
 /// The entries that went along as context, for the History to show them.
 #[tauri::command]
 #[specta::specta]

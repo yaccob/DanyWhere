@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Venster: {{window}} ({{count}})",
       "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Alles tonen",
       "showWindowEntries": "Alleen dicteringen uit dit venster tonen",
       "showAppEntries": "Alleen dicteringen uit deze app tonen",

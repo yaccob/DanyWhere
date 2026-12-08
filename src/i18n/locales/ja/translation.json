@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "ウインドウ：{{window}}（{{count}}）",
       "appFilter": "アプリ：{{app}}",
+      "appFilterCount": "アプリ：{{app}}（{{count}}）",
       "showAll": "すべて表示",
       "showWindowEntries": "このウインドウの音声入力だけを表示",
       "showAppEntries": "このアプリの音声入力だけを表示",

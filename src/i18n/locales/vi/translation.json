@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Cửa sổ: {{window}} ({{count}})",
       "appFilter": "Ứng dụng: {{app}}",
+      "appFilterCount": "Ứng dụng: {{app}} ({{count}})",
       "showAll": "Hiện tất cả",
       "showWindowEntries": "Chỉ hiện các lần đọc chính tả từ cửa sổ này",
       "showAppEntries": "Chỉ hiện các lần đọc chính tả từ ứng dụng này",

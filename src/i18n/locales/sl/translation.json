@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Okno: {{window}} ({{count}})",
       "appFilter": "Aplikacija: {{app}}",
+      "appFilterCount": "Aplikacija: {{app}} ({{count}})",
       "showAll": "Pokaži vse",
       "showWindowEntries": "Pokaži samo nareke iz tega okna",
       "showAppEntries": "Pokaži samo nareke iz te aplikacije",

@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Jendela: {{window}} ({{count}})",
       "appFilter": "Aplikasi: {{app}}",
+      "appFilterCount": "Aplikasi: {{app}} ({{count}})",
       "showAll": "Tampilkan semua",
       "showWindowEntries": "Tampilkan hanya dikte dari jendela ini",
       "showAppEntries": "Tampilkan hanya dikte dari aplikasi ini",

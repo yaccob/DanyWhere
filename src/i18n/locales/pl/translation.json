@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Okno: {{window}} ({{count}})",
       "appFilter": "Aplikacja: {{app}}",
+      "appFilterCount": "Aplikacja: {{app}} ({{count}})",
       "showAll": "Pokaż wszystko",
       "showWindowEntries": "Pokaż tylko dyktowania z tego okna",
       "showAppEntries": "Pokaż tylko dyktowania z tej aplikacji",

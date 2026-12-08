@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Окно: {{window}} ({{count}})",
       "appFilter": "Приложение: {{app}}",
+      "appFilterCount": "Приложение: {{app}} ({{count}})",
       "showAll": "Показать все",
       "showWindowEntries": "Показать только диктовки из этого окна",
       "showAppEntries": "Показать только диктовки из этого приложения",

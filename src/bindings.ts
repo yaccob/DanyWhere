@@ -1978,6 +1978,18 @@ async getHistoryEntriesInWindow(appId: string, title: string) : Promise<Result<H
 }
 },
 /**
+ * How many entries History has of the app `app_id`, whatever their window:
+ * the number beside History's "same app" filter.
+ */
+async countHistoryEntriesInApp(appId: string) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_history_entries_in_app", { appId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The entries that went along as context, for the History to show them.
  */
 async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], string>> {

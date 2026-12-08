@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "النافذة: {{window}} ({{count}})",
       "appFilter": "التطبيق: {{app}}",
+      "appFilterCount": "التطبيق: {{app}} ({{count}})",
       "showAll": "عرض الكل",
       "showWindowEntries": "عرض إملاءات هذه النافذة فقط",
       "showAppEntries": "عرض إملاءات هذا التطبيق فقط",

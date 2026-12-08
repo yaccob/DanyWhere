@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "חלון: {{window}} ({{count}})",
       "appFilter": "אפליקציה: {{app}}",
+      "appFilterCount": "אפליקציה: {{app}} ({{count}})",
       "showAll": "הצג הכול",
       "showWindowEntries": "הצג רק הכתבות מהחלון הזה",
       "showAppEntries": "הצג רק הכתבות מהאפליקציה הזו",

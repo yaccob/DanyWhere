@@ -1638,6 +1638,7 @@
       },
       "windowFilter": "Window: {{window}} ({{count}})",
       "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Show all",
       "showWindowEntries": "Show only dictations from this window",
       "showAppEntries": "Show only dictations from this app",
