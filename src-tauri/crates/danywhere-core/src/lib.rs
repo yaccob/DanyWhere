@@ -78,6 +78,7 @@ pub mod post_process_effort;
 pub mod post_process_failure;
 pub mod post_process_job;
 pub mod post_process_mode;
+pub mod post_process_place;
 pub mod post_process_providers;
 pub mod post_process_setup;
 pub mod post_process_stored;

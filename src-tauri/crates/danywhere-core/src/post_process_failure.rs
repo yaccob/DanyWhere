@@ -113,6 +113,11 @@ pub enum FailureReason {
     /// DanyWhere: the local model's file is not on this computer (not yet
     /// downloaded, or deleted in Storage).
     LocalModelMissing,
+    /// DanyWhere: a DanyWhere server was to post-process and didn't: no
+    /// session with it, a model it doesn't offer, a full queue, a job it
+    /// couldn't run (`post_process_place`). Nothing went to another
+    /// provider.
+    ServerDidNotPostProcess,
     /// The raw error, shortened to [`MAX_ERROR_CHARS`].
     Other(String),
     /// No detail: the notice says what it said before this was built.
@@ -410,6 +415,7 @@ impl FailureReason {
             FailureReason::TooLongForLocalModel => "too-long-for-local-model",
             FailureReason::Unavailable => "unavailable",
             FailureReason::LocalModelMissing => "local-model-missing",
+            FailureReason::ServerDidNotPostProcess => "server-did-not-post-process",
             FailureReason::Other(_) => "other",
             FailureReason::Unknown => return None,
         })
@@ -1073,6 +1079,10 @@ mod tests {
             (FailureReason::Truncated, "truncated"),
             (FailureReason::Unavailable, "unavailable"),
             (FailureReason::LocalModelMissing, "local-model-missing"),
+            (
+                FailureReason::ServerDidNotPostProcess,
+                "server-did-not-post-process",
+            ),
         ];
         for (reason, name) in reasons {
             let detail = detail_of(&PostProcessFailure::new(&settings, reason));

@@ -226,6 +226,7 @@ pub enum JobFailure {
     TooLongForLocalModel,
     Unavailable,
     LocalModelMissing,
+    ServerDidNotPostProcess,
     /// An error with a text of its own, which stays where it happened.
     Other,
     /// No detail, or a code this build doesn't know.
@@ -261,6 +262,7 @@ impl JobFailure {
             FailureReason::TooLongForLocalModel => Self::TooLongForLocalModel,
             FailureReason::Unavailable => Self::Unavailable,
             FailureReason::LocalModelMissing => Self::LocalModelMissing,
+            FailureReason::ServerDidNotPostProcess => Self::ServerDidNotPostProcess,
             FailureReason::Status(status) => return (Self::Status, Some(*status)),
             FailureReason::Other(_) => Self::Other,
             FailureReason::Unknown => Self::Unknown,
@@ -296,6 +298,7 @@ impl JobFailure {
             Self::TooLongForLocalModel => FailureReason::TooLongForLocalModel,
             Self::Unavailable => FailureReason::Unavailable,
             Self::LocalModelMissing => FailureReason::LocalModelMissing,
+            Self::ServerDidNotPostProcess => FailureReason::ServerDidNotPostProcess,
             Self::Status => status.map_or(FailureReason::Unknown, FailureReason::Status),
             // An error's own text stayed where it happened.
             Self::Other | Self::Unknown => FailureReason::Unknown,
@@ -547,6 +550,7 @@ mod tests {
             FailureReason::TooLongForLocalModel,
             FailureReason::Unavailable,
             FailureReason::LocalModelMissing,
+            FailureReason::ServerDidNotPostProcess,
             FailureReason::Other("the provider's own words, with a dictation in them".to_string()),
             FailureReason::Unknown,
         ]
@@ -568,7 +572,7 @@ mod tests {
             }
             assert!(codes.insert(code), "{code:?} stands for two reasons");
         }
-        assert_eq!(codes.len(), 27);
+        assert_eq!(codes.len(), 28);
     }
 
     #[test]
@@ -605,6 +609,10 @@ mod tests {
             "too_long_for_local_model"
         );
         assert_eq!(named(JobFailure::LocalModelMissing), "local_model_missing");
+        assert_eq!(
+            named(JobFailure::ServerDidNotPostProcess),
+            "server_did_not_post_process"
+        );
         assert_eq!(named(JobFailure::Other), "other");
         assert_eq!(named(JobFailure::Unknown), "unknown");
     }

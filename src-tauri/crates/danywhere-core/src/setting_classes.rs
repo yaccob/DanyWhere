@@ -88,6 +88,10 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     // this computer (`speech_server`).
     ("server_address", AppPage::Debug),
     ("server_access_key", AppPage::Debug),
+    // DanyWhere: who post-processes when that server is set, and what
+    // follows when it doesn't (`post_process_place`).
+    ("server_post_processing", AppPage::Debug),
+    ("server_post_processing_fallback", AppPage::Debug),
     ("vad_backend", AppPage::Debug),
     ("model_list_timeout_secs", AppPage::Debug),
 ];
