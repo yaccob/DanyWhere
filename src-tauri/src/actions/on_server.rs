@@ -17,6 +17,7 @@ use std::time::Duration;
 use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_core::dictation_context::ContextBlock;
 use danywhere_core::history_versions::{ServerPart, StepServer};
+use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
 use danywhere_core::post_process_job::{
     Job, JobContext, JobDone, JobMisheard, JobModel, JobPrompt,
@@ -98,7 +99,8 @@ impl AtServer {
 /// The job of `dictation` for `model`, from the dictation's `settings`: the
 /// prompts the request carries with their texts, the word lists' terms, the
 /// dictation's possibly misheard words, the context's parts, the effort the
-/// profile asks of a provider's model, and the time it may take.
+/// profile asks of a provider's model, the way its request takes at
+/// OpenRouter where that is the provider, and the time it may take.
 pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dictation<'_>) -> Job {
     let prompts = danywhere_core::prompt_library::requested(settings)
         .iter()
@@ -119,6 +121,16 @@ pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dicta
                 })
         }
     };
+    // DanyWhere (user, 2026-12-08): a job handed on to OpenRouter says the
+    // way its request takes there, by what the profile's sign-in was for
+    // (`openrouter_way`): the server then adds what this computer would,
+    // the data policy with credit or the free models to fall back on, and
+    // a server that doesn't know the way refuses the job. No other job
+    // says one.
+    let openrouter_way = match model {
+        JobModel::Own { .. } => None,
+        JobModel::Forwarded { provider, .. } => OpenRouterWay::for_provider(settings, provider),
+    };
     Job {
         text: dictation.text.to_string(),
         instruction: danywhere_core::prompt_frame::spoken_instruction_text(dictation.instruction)
@@ -128,6 +140,7 @@ pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dicta
         misheard: dictation.misheard.iter().map(JobMisheard::from).collect(),
         context: dictation.context.and_then(JobContext::of),
         effort,
+        openrouter_way,
         time_limit_ms: u64::try_from(dictation.limit.as_millis()).unwrap_or(u64::MAX),
     }
 }

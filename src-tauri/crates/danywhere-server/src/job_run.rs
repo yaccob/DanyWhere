@@ -14,11 +14,13 @@ use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure::{classify_provider_error, FailureReason};
 use danywhere_core::post_process_job::{Job, JobDone, JobFailure, JobRequest};
 use danywhere_core::settings::PostProcessProvider;
 use danywhere_llm::client::{self, ReasoningRequest};
 use danywhere_llm::flow::{self, Answer, AnswerForm, AskError, Outcome};
+use danywhere_llm::openrouter;
 use tokio::runtime::Handle;
 
 use crate::post_process::JobError;
@@ -63,6 +65,12 @@ pub(crate) struct AskedProvider<'a> {
     pub effort: Option<&'a str>,
     /// Without an effort, ask the provider to skip reasoning.
     pub disable_reasoning: bool,
+    /// The way the job's request takes at OpenRouter, where that is the
+    /// provider (`Job::way_at`); `None` for any other, and for a model of
+    /// the server's own. It says what every request of the job carries
+    /// besides: the free models to fall back on, or the data policy with
+    /// credit.
+    pub openrouter_way: Option<&'a OpenRouterWay>,
 }
 
 impl AskedProvider<'_> {
@@ -70,19 +78,37 @@ impl AskedProvider<'_> {
         ReasoningRequest {
             disable_by_default: self.disable_reasoning,
             effort: self.effort.map(str::to_string),
+            // Built here from the way, with the function the app builds
+            // them with: no field of a request comes off the wire.
+            extra_fields: self
+                .openrouter_way
+                .map(OpenRouterWay::request_fields)
+                .unwrap_or_default(),
             answer_limit,
-            ..ReasoningRequest::default()
         }
     }
 
     /// Why a request failed: the reason found in the provider's answer,
-    /// whose words go no further.
-    fn reason(&self, error: &str) -> FailureReason {
-        without_words(classify_provider_error(
-            &self.provider.id,
+    /// whose words go no further. A 429 on OpenRouter's free way may be
+    /// the free models' daily limit: the key info then tells, asked once at
+    /// the provider's own site with the key of the job, as the app asks it
+    /// (`danywhere_llm::openrouter`). What it answered, and why it could
+    /// not be read, stays out of the log: the answer is a provider's, and
+    /// the line would say which way a job took. (Only a connection that
+    /// failed leaves the transport's own line, with the address and no
+    /// key.)
+    async fn reason(&self, error: &str) -> FailureReason {
+        let reason =
+            classify_provider_error(&self.provider.id, error, !self.api_key.trim().is_empty());
+        let refined = openrouter::refine_failure(
+            self.openrouter_way,
+            self.provider,
+            self.api_key,
             error,
-            !self.api_key.trim().is_empty(),
-        ))
+            reason,
+        )
+        .await;
+        without_words(refined.reason)
     }
 }
 
@@ -118,7 +144,7 @@ impl flow::Model for AskedProvider<'_> {
                 effort_ignored: completion.effort_ignored,
                 form: AnswerForm::Json,
             }),
-            Err(error) => Err(AskError::Failed(self.reason(&error))),
+            Err(error) => Err(AskError::Failed(self.reason(&error).await)),
         }
     }
 
@@ -137,7 +163,7 @@ impl flow::Model for AskedProvider<'_> {
                 effort_ignored: completion.effort_ignored,
                 form: AnswerForm::Text,
             }),
-            Err(error) => Err(AskError::Failed(self.reason(&error))),
+            Err(error) => Err(AskError::Failed(self.reason(&error).await)),
         }
     }
 }

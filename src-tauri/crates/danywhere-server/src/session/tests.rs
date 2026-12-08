@@ -1352,6 +1352,7 @@ fn no_line_of_the_log_holds_what_was_said() {
     const IN_EARLIER: &str = "Preiselbeere";
     const IN_REPLACED: &str = "Brombeergeist";
     const IN_SELECTION: &str = "Johannisbeere";
+    const IN_FALLBACK: &str = "Apfelbeere";
     const IN_KEY: &str = "sk-Vogelbeere";
     const IN_PROVIDERS_MODEL: &str = "Moltebeere";
     const IN_UNKNOWN_MODEL: &str = "Heidelbeere";
@@ -1369,6 +1370,7 @@ fn no_line_of_the_log_holds_what_was_said() {
         IN_EARLIER,
         IN_REPLACED,
         IN_SELECTION,
+        IN_FALLBACK,
     ];
     let beside_a_job = [
         IN_KEY,
@@ -1435,6 +1437,11 @@ fn no_line_of_the_log_holds_what_was_said() {
             }),
         }),
         effort: Some("low".to_string()),
+        // The way a job says for OpenRouter is no content of a dictation,
+        // and stays out of the log all the same.
+        openrouter_way: Some(danywhere_core::openrouter_way::OpenRouterWay::Free {
+            models: vec![format!("frei/{IN_FALLBACK}:free")],
+        }),
         time_limit_ms: 60_000,
     };
     let with = |id: OpId, model: JobModel, requires: &[&str]| App::PostProcess {

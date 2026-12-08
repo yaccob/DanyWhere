@@ -8,6 +8,7 @@
 use std::sync::{Mutex, Once, PoisonError};
 
 use danywhere_core::dictation_context::WordReplacement;
+use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_job::{Job, JobContext, JobMisheard, JobPrompt, JobSelection};
 use danywhere_core::prompt_frame::SelectionUse;
 use log::{Level, LevelFilter, Log, Metadata, Record};
@@ -79,9 +80,19 @@ pub(crate) const IN_A_JOB: [&str; 9] = [
 /// The key that comes with a job handed on, with a word of its own.
 pub(crate) const MARKED_KEY: &str = "sk-Wiesenschaumkraut";
 
+/// The word of its own in [`MARKED_FALLBACK`].
+pub(crate) const IN_THE_WAY: &str = "Natternkopf";
+
+/// The free model a marked job falls back on at OpenRouter. It is no
+/// content of a dictation, and no line of the log holds it all the same.
+pub(crate) const MARKED_FALLBACK: &str = "wiese/Natternkopf:free";
+
 /// A job with one of [`IN_A_JOB`] in each thing it carries: its text, its
 /// spoken instruction, a prompt's name and text, a term, a misheard word,
 /// an earlier dictation, what the word list replaced, and the selection.
+/// Handed on to OpenRouter it takes the way to the free models, with
+/// [`MARKED_FALLBACK`] to fall back on; any other runner makes nothing of
+/// that.
 pub(crate) fn marked_job() -> Job {
     let [text, instruction, prompt_name, prompt, term, heard, earlier, replaced, selection] =
         IN_A_JOB;
@@ -118,6 +129,9 @@ pub(crate) fn marked_job() -> Job {
         // An effort makes the client try the request with it first, and
         // log what an endpoint that refuses it answered.
         effort: Some("low".to_string()),
+        openrouter_way: Some(OpenRouterWay::Free {
+            models: vec![MARKED_FALLBACK.to_string()],
+        }),
         time_limit_ms: 30_000,
     }
 }

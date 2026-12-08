@@ -18,6 +18,7 @@ use super::vault::{self, Vault};
 use super::{SignInCode, SignInFlow};
 use danywhere_core::events::SignInFinished;
 use danywhere_core::events::{SignInFailure, SignInProvider};
+use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure::{redact_secrets, FailureReason, PostProcessFailure};
 use danywhere_core::post_process_setup::{
     FailureDto, OpenRouterConnection, SecretText, SetupChoice, CHATGPT_PROVIDER_ID,
@@ -991,28 +992,19 @@ pub fn end_openrouter_sign_in(settings: &mut AppSettings) -> Result<(), String> 
     Ok(())
 }
 
-/// The fields an OpenRouter request gets from the sign-in's connection
-/// (`openrouter::request_extras`): the free models to fall back on, or the
-/// data policy with credit. Signed in for credit, never the free models and
-/// always the policy, also before topping up; signed in for the free
-/// models, always them, also with credit. Nothing for another provider or a
-/// key pasted in by hand.
+/// The fields an OpenRouter request gets from the sign-in's connection: the
+/// free models to fall back on, or the data policy with credit. Signed in
+/// for credit, never the free models and always the policy, also before
+/// topping up; signed in for the free models, always them, also with
+/// credit. Nothing for another provider or a key pasted in by hand.
+///
+/// The way and its fields are the core's (`OpenRouterWay`), so that a
+/// DanyWhere server that hands a dictation on to OpenRouter builds the same
+/// fields from the way that came with the job.
 pub fn openrouter_request_fields(settings: &AppSettings, provider_id: &str) -> Map<String, Value> {
-    match &settings.openrouter_connection {
-        Some(connection) if provider_id == OPENROUTER_PROVIDER_ID => {
-            let free = match connection_intent(connection) {
-                Some(SignInIntent::Credit) => false,
-                Some(SignInIntent::Free) => true,
-                None => connection.free_tier,
-            };
-            if free {
-                openrouter::request_extras(&connection.free_models, true)
-            } else {
-                openrouter::request_extras(&[], false)
-            }
-        }
-        _ => Map::new(),
-    }
+    OpenRouterWay::for_provider(settings, provider_id)
+        .map(|way| way.request_fields())
+        .unwrap_or_default()
 }
 
 fn unix_now() -> i64 {
@@ -1589,10 +1581,8 @@ mod tests {
 
     #[test]
     fn the_copied_error_prefixes_are_the_ones_of_llm_client() {
-        assert_eq!(
-            openrouter::STATUS_ERROR_PREFIX,
-            danywhere_core::post_process_failure::STATUS_ERROR_PREFIX
-        );
+        // OpenRouter's requests (`danywhere_llm::openrouter`) take the
+        // core's prefix itself and keep no copy.
         assert_eq!(
             crate::llm_responses::STATUS_ERROR_PREFIX,
             danywhere_core::post_process_failure::STATUS_ERROR_PREFIX

@@ -15,12 +15,18 @@
 //! around the prompts is not in it either: whoever runs the job builds the
 //! request with its own (`prompt_frame`), and says what it sent
 //! ([`JobDone::request`]).
+//!
+//! One thing only the computer that made a job knows goes with it as a
+//! value: the way a request takes at OpenRouter, by what the key's sign-in
+//! was for ([`Job::openrouter_way`]). Whoever hands the job on builds the
+//! request's fields from it; no field of a request is ever a job's to say.
 
 use serde::{Deserialize, Serialize};
 
 use crate::dictation_context::{
     context_from_parts, ContextBlock, PromptSelection, WordReplacement,
 };
+use crate::openrouter_way::OpenRouterWay;
 use crate::post_process_failure::FailureReason;
 use crate::prompt_frame::SelectionUse;
 use crate::settings::Secret;
@@ -60,10 +66,41 @@ pub struct Job {
     /// The effort asked of the model, as its provider names it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effort: Option<String>,
+    /// The way the job's request takes at OpenRouter, by what is known of
+    /// the key on the computer that made the job (`openrouter_way`): the
+    /// free models with their fallback list, credit, where a request goes
+    /// only to providers that don't collect data, or a key entered by
+    /// hand. Whoever hands the job on to OpenRouter builds the request's
+    /// fields from it. Every job for OpenRouter says it, and no other job
+    /// does; a job that says it requires a server that knows it
+    /// (`server_protocol::required_by`), so that none hands it on without.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub openrouter_way: Option<OpenRouterWay>,
     /// How long the post-processing may take, in milliseconds; 0: whatever
     /// its runner allows.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub time_limit_ms: u64,
+}
+
+impl Job {
+    /// The way this job's request takes when it is handed on to the
+    /// provider `provider_id`: the way the job says for OpenRouter, and
+    /// none for any other provider, whatever the job says.
+    pub fn way_at(&self, provider_id: &str) -> Option<&OpenRouterWay> {
+        self.openrouter_way
+            .as_ref()
+            .filter(|_| provider_id == crate::post_process_setup::OPENROUTER_PROVIDER_ID)
+    }
+
+    /// Whether this job may be handed on to the provider `provider_id` as
+    /// far as its way goes: a job for OpenRouter that says no way may not.
+    /// Whoever made it didn't know that a request to OpenRouter may need
+    /// its data policy, and may have left out a sign-in for credit; handed
+    /// on without, a dictation could reach a provider that keeps it.
+    pub fn says_its_way_to(&self, provider_id: &str) -> bool {
+        provider_id != crate::post_process_setup::OPENROUTER_PROVIDER_ID
+            || self.openrouter_way.is_some()
+    }
 }
 
 /// A prompt of a job, as it was when the job was made.
@@ -364,6 +401,9 @@ mod tests {
                 }),
             }),
             effort: Some("low".to_string()),
+            // Not a job for OpenRouter: it says nothing of a way there, and
+            // is on the wire what it was before a job could.
+            openrouter_way: None,
             time_limit_ms: 60_000,
         }
     }
@@ -373,6 +413,74 @@ mod tests {
         let job = full_job();
         let json = serde_json::to_string(&job).expect("it serializes");
         assert_eq!(serde_json::from_str::<Job>(&json).ok(), Some(job));
+    }
+
+    #[test]
+    fn a_job_for_openrouter_says_the_way_its_request_takes() {
+        let free = OpenRouterWay::Free {
+            models: vec!["a:free".to_string(), "b:free".to_string()],
+        };
+        for (way, named) in [
+            (OpenRouterWay::Credit, json!({"kind": "credit"})),
+            (OpenRouterWay::ByHand, json!({"kind": "by_hand"})),
+            (
+                free,
+                json!({"kind": "free", "models": ["a:free", "b:free"]}),
+            ),
+        ] {
+            let job = Job {
+                text: "nur der Text".to_string(),
+                openrouter_way: Some(way),
+                ..Job::default()
+            };
+            assert_eq!(
+                as_value(&job),
+                json!({"text": "nur der Text", "openrouter_way": named})
+            );
+            let json = serde_json::to_string(&job).expect("it serializes");
+            assert_eq!(serde_json::from_str::<Job>(&json).ok(), Some(job));
+        }
+        // A way of a later build is not read as none: the job is no job of
+        // this build, and nobody runs it without what the way asks for.
+        assert!(serde_json::from_str::<Job>(
+            r#"{"text":"t","openrouter_way":{"kind":"zero_retention"}}"#
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn a_jobs_way_is_for_openrouter_and_for_no_other_provider() {
+        let on_credit = Job {
+            openrouter_way: Some(OpenRouterWay::Credit),
+            ..Job::default()
+        };
+        assert_eq!(on_credit.way_at("openrouter"), Some(&OpenRouterWay::Credit));
+        for other in ["openai", "anthropic", "groq", ""] {
+            assert_eq!(on_credit.way_at(other), None, "{other}");
+        }
+        assert_eq!(Job::default().way_at("openrouter"), None);
+    }
+
+    #[test]
+    fn only_a_job_for_openrouter_has_to_say_its_way() {
+        let silent = Job::default();
+        assert!(!silent.says_its_way_to("openrouter"));
+        for other in ["openai", "anthropic", "groq", ""] {
+            assert!(silent.says_its_way_to(other), "{other}");
+        }
+        // Any way is said, also the one that adds nothing.
+        for way in [
+            OpenRouterWay::ByHand,
+            OpenRouterWay::Credit,
+            OpenRouterWay::Free { models: Vec::new() },
+        ] {
+            let job = Job {
+                openrouter_way: Some(way),
+                ..Job::default()
+            };
+            assert!(job.says_its_way_to("openrouter"));
+            assert!(job.says_its_way_to("openai"));
+        }
     }
 
     #[test]

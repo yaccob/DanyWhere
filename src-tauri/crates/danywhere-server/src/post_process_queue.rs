@@ -399,6 +399,19 @@ impl PostProcessQueue {
         let Some(forwarder) = self.forwarder_to(provider) else {
             return Err(ErrorCode::NotForwarded);
         };
+        // A job for OpenRouter says the way its request takes there (the
+        // data policy with credit, the free models to fall back on). One
+        // that says none comes from an app that didn't know of the way and
+        // may have left out a sign-in for credit: it is not handed on, so
+        // that no dictation reaches a provider its speaker ruled out.
+        if !job.says_its_way_to(provider) {
+            // For whoever runs the server: the provider is one it hands on
+            // to, and the refusal would look like a mistake without this.
+            warn!(
+                "A job for {provider} doesn't say the way its request takes there (an app of an older build?): it is not handed on"
+            );
+            return Err(ErrorCode::NotForwarded);
+        }
         let forwarder = Arc::clone(forwarder);
         let ticket = Ticket::new(events);
         let handed_on = Arc::clone(&ticket);
@@ -497,8 +510,9 @@ mod tests {
     use std::sync::atomic::AtomicUsize;
     use std::sync::mpsc::{self, TryRecvError};
 
+    use danywhere_core::openrouter_way::OpenRouterWay;
     use danywhere_core::post_process_job::{JobFailure, JobPrompt, JobRequest};
-    use danywhere_core::server_protocol::{ClientMessage, Limits, ServerMessage};
+    use danywhere_core::server_protocol::{ClientMessage, Limits, ServerMessage, OPENROUTER_WAY};
 
     use crate::pool::Pool;
     use crate::session::{Outbox, Session, SessionConfig};
@@ -1509,5 +1523,181 @@ mod tests {
             ]
         );
         assert_eq!(model.stopped(), vec![false, false]);
+    }
+
+    /// A job with `text` for OpenRouter that says `way`.
+    fn on(way: OpenRouterWay, text: &str) -> Job {
+        Job {
+            openrouter_way: Some(way),
+            ..job(text)
+        }
+    }
+
+    // A job for OpenRouter has to say the way its request takes there. One
+    // that says none comes from an app that didn't know of the way: it may
+    // have left out a sign-in for credit, whose requests go only to
+    // providers that don't collect data. So it is not handed on at all.
+    #[test]
+    fn a_job_for_openrouter_that_says_no_way_is_not_taken() {
+        let (forwarder, begun, answer) = fake();
+        let queue = PostProcessQueue::new(
+            Vec::new(),
+            forwarding(&forwarder, &["openrouter", "anthropic"]),
+            may_wait(0),
+        );
+        let (events, told) = sink();
+        assert_eq!(
+            queue.run(&at("openrouter"), job("eins"), events).err(),
+            Some(ErrorCode::NotForwarded)
+        );
+        // What was refused is told nothing, and reached nobody.
+        assert_eq!(told.try_recv(), Err(TryRecvError::Disconnected));
+        assert!(begun.recv_timeout(BRIEF).is_err());
+
+        // With its way it is handed on as any job, the way with it: also
+        // the way of a key entered by hand, which adds nothing.
+        for (way, text) in [
+            (OpenRouterWay::Credit, "zwei"),
+            (OpenRouterWay::ByHand, "drei"),
+        ] {
+            let (events, told) = sink();
+            let _taken = queue
+                .run(&at("openrouter"), on(way.clone(), text), events)
+                .expect("the job is taken");
+            assert_eq!(
+                begins(&begun),
+                Some(Call::Forward {
+                    provider: "openrouter".to_string(),
+                    model: "claude-haiku-5-5".to_string(),
+                    key: "sk-ant-secret".to_string(),
+                    job: on(way, text),
+                })
+            );
+            answer
+                .send(Reply::Done("Fertig."))
+                .expect("the forwarder waits");
+            assert_eq!(next(&told), finished("Fertig."));
+        }
+
+        // A job for another provider says no way and is taken as before.
+        let (_four, fourth) = hand_in(&queue, &at("anthropic"), "vier");
+        assert!(matches!(begins(&begun), Some(Call::Forward { .. })));
+        answer
+            .send(Reply::Done("Vier."))
+            .expect("the forwarder waits");
+        assert_eq!(next(&fourth), finished("Vier."));
+    }
+
+    // Old app, new server: the message of an app of a build before the way,
+    // as it is on the wire, and beside it the message of this build.
+    #[test]
+    fn a_session_hands_on_to_openrouter_only_what_says_its_way() {
+        let (forwarder, begun, answer) = fake();
+        let queue = Arc::new(PostProcessQueue::new(
+            Vec::new(),
+            forwarding(&forwarder, &["openrouter", "anthropic"]),
+            may_wait(0),
+        ));
+        let (sender, mut sent) = tokio::sync::mpsc::unbounded_channel();
+        let now = Instant::now();
+        let mut session = Session::new(
+            Arc::new(Pool::new(Vec::new(), Vec::new())),
+            queue,
+            SessionConfig {
+                server: "testserver".to_string(),
+                version: "0.0.0".to_string(),
+                limits: Limits::default(),
+                max_operations: 4,
+                post_process_request_bytes: 0,
+                label: "way".to_string(),
+            },
+            Outbox::new(sender),
+            now,
+        );
+        // An app before the way, with a key for OpenRouter: whether it was
+        // signed in for credit nobody can tell from this.
+        session.on_text(
+            r#"{"type":"post_process","id":1,"model":{"kind":"forwarded","provider":"openrouter","model":"anthropic/claude-haiku-5.5","api_key":"sk-or-secret"},"job":{"text":"eins"}}"#,
+            now,
+        );
+        // The same app, with another provider: as before.
+        session.on_text(
+            r#"{"type":"post_process","id":2,"model":{"kind":"forwarded","provider":"anthropic","model":"claude-haiku-5-5","api_key":"sk-ant-secret"},"job":{"text":"zwei"}}"#,
+            now,
+        );
+        assert_eq!(
+            begins(&begun),
+            Some(Call::Forward {
+                provider: "anthropic".to_string(),
+                model: "claude-haiku-5-5".to_string(),
+                key: "sk-ant-secret".to_string(),
+                job: job("zwei"),
+            })
+        );
+        answer
+            .send(Reply::Done("Zwei."))
+            .expect("the forwarder waits");
+        // An app of this build: the job says its way and requires a server
+        // that knows it, which this one is.
+        let with_way = on(OpenRouterWay::Credit, "drei");
+        let message = ClientMessage::PostProcess {
+            id: 3,
+            model: JobModel::Forwarded {
+                provider: "openrouter".to_string(),
+                model: "anthropic/claude-haiku-5.5".to_string(),
+                api_key: Secret::new("sk-or-secret"),
+            },
+            requires: vec![OPENROUTER_WAY.to_string()],
+            job: with_way.clone(),
+        };
+        session.on_text(&message.to_json(), now);
+        assert_eq!(
+            begins(&begun),
+            Some(Call::Forward {
+                provider: "openrouter".to_string(),
+                model: "anthropic/claude-haiku-5.5".to_string(),
+                key: "sk-or-secret".to_string(),
+                job: with_way,
+            })
+        );
+        answer
+            .send(Reply::Done("Drei."))
+            .expect("the forwarder waits");
+
+        // Four messages: the texts come from the forwarder's threads.
+        let mut said = Vec::new();
+        let waiting = Instant::now();
+        while said.len() < 4 && waiting.elapsed() < WAIT {
+            match sent.try_recv() {
+                Ok(ServerMessage::Hello { .. }) => said.push("hello".to_string()),
+                Ok(ServerMessage::PostProcessDone { id, result }) => {
+                    said.push(format!("{id} done: {}", result.text));
+                }
+                Ok(ServerMessage::PostProcessFailed {
+                    id,
+                    code,
+                    reason,
+                    status,
+                }) => said.push(format!("{id} failed: {code:?} {reason:?} {status:?}")),
+                Ok(other) => said.push(format!("{other:?}")),
+                Err(_) => thread::sleep(Duration::from_millis(2)),
+            }
+        }
+        // The refusal is said at once; the two texts come from two threads,
+        // in whichever order they get there.
+        if let Some(texts) = said.get_mut(2..) {
+            texts.sort();
+        }
+        assert_eq!(
+            said,
+            [
+                "hello",
+                "1 failed: NotForwarded None None",
+                "2 done: Zwei.",
+                "3 done: Drei.",
+            ]
+        );
+        // Only the two that were taken reached the forwarder.
+        assert!(begun.recv_timeout(BRIEF).is_err());
     }
 }

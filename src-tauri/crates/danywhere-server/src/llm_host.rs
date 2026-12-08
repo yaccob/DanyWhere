@@ -200,6 +200,9 @@ impl OwnModel for LlmHost {
             effort: job.effort.as_deref(),
             // As the app asks its local model: only an effort a job names.
             disable_reasoning: false,
+            // A model of the server's own is no request to OpenRouter,
+            // whatever way a job says.
+            openrouter_way: None,
         };
         run_blocking(&self.runtime, job, &asked, self.longest_job, cancelled)
     }
