@@ -1562,34 +1562,15 @@ jobs:
               }
             }
 
-            # danywhere-server.exe sits beside the program, in the resource
-            # dir itself and not in a folder of its own: only there it finds
-            # the app-local VC++ runtime it needs. It starts from the
-            # package and names the app's version; by itself it does
-            # nothing: without arguments it only says how it is called, and
-            # asked to listen without a configuration it refuses (the checks
-            # of scripts/ci/server-smoke.sh). Nothing in the app looks for it.
+            # danywhere-server.exe sits beside the program, not in a folder
+            # of its own: only there it finds the app-local VC++ runtime.
+            # scripts/ci/server-smoke.ps1 starts it from the package.
             if ($env:SERVER -eq "true") {
               $server = Get-ChildItem $Root -Filter "danywhere-server.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-              if (-not $server) {
-                throw "$Label package is missing danywhere-server.exe"
+              if (-not $server -or $server.Directory.FullName -ne $handy.Directory.FullName) {
+                throw "$Label package has no danywhere-server.exe next to ${exe}: $($server.FullName)"
               }
-              if ($server.Directory.FullName -ne $handy.Directory.FullName) {
-                throw "$Label package has $($server.FullName), not danywhere-server.exe next to $exe"
-              }
-              $serverVersion = (& $server.FullName --version | Out-String).Trim()
-              if ($LASTEXITCODE -ne 0 -or $serverVersion -ne "danywhere-server $($env:APP_VERSION)") {
-                throw "$Label danywhere-server.exe --version says '$serverVersion', expected 'danywhere-server $($env:APP_VERSION)'"
-              }
-              $serverUsage = (& $server.FullName | Out-String).Trim()
-              if ($LASTEXITCODE -ne 0 -or -not $serverUsage.StartsWith("usage:")) {
-                throw "$Label danywhere-server.exe without arguments does not say how it is called: $serverUsage"
-              }
-              $serverRefusal = Invoke-Helper -Exe $server.FullName -Arguments @("--listen", "127.0.0.1:0") -StorageDir ([System.IO.Path]::GetTempPath())
-              if ($serverRefusal.Code -ne 2) {
-                throw "$Label danywhere-server.exe --listen without --config ended with $($serverRefusal.Code), expected 2: it must not serve without a configuration"
-              }
-              Write-Host "$Label danywhere-server.exe: $($server.Length) bytes, '$serverVersion'; without arguments it names its usage, without a configuration it does not listen"
+              & (Join-Path $env:GITHUB_WORKSPACE "scripts/ci/server-smoke.ps1") -Program $server.FullName -Label $Label -Version $env:APP_VERSION
             }
           }
 
