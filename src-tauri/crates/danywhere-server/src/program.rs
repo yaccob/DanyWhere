@@ -24,6 +24,7 @@ use tokio::net::TcpListener;
 use crate::access::{key_sha256, Access};
 use crate::config::Config;
 use crate::host::host_pool;
+use crate::post_process::NoPostProcessing;
 use crate::transport::{Server, ServerSetup};
 
 /// How the program is called.
@@ -222,8 +223,15 @@ fn serve(path: &Path, listen: Option<String>) -> Result<(), String> {
         version: env!("CARGO_PKG_VERSION").to_string(),
         limits: config.limits(),
         max_operations: config.limits.operations,
+        post_process_request_bytes: 0,
     };
-    let server = Arc::new(Server::new(Arc::new(pool), access, setup));
+    // No post-processing yet: the configuration names none.
+    let server = Arc::new(Server::new(
+        Arc::new(pool),
+        Arc::new(NoPostProcessing),
+        access,
+        setup,
+    ));
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
