@@ -256,7 +256,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
         ),
       );
       expect(visibleText(document.body).trim()).toBe(
-        `Post-processed with “Grammar + Formal” by the profile's provider, ${why} · Profile “Arbeit”`,
+        `Post-processed with “Grammar + Formal” by the provider set in the profile, ${why} · Profile “Arbeit”`,
       );
       expect(rawTextIn(document.body)).toEqual([]);
       cleanup();
@@ -302,7 +302,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
       ),
     );
     expect(visibleText(document.body).trim()).toBe(
-      "Nachbearbeitet mit „Grammar + Formal“ vom Anbieter des Profils, weil der Server es nicht konnte · Profil „Arbeit“",
+      "Nachbearbeitet mit „Grammar + Formal“ von dem im Profil eingestellten Anbieter, weil der Server es nicht konnte · Profil „Arbeit“",
     );
     expect(rawTextIn(document.body)).toEqual([]);
   });

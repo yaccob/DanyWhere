@@ -201,15 +201,15 @@ check(
       );
     assert.equal(
       said("unreachable"),
-      "Post-processed with “Grammar” by the profile's provider, because the server didn't answer, 10:31 AM",
+      "Post-processed with “Grammar” by the provider set in the profile, because the server didn't answer, 10:31 AM",
     );
     assert.equal(
       said("failed"),
-      "Post-processed with “Grammar” by the profile's provider, because the server couldn't do it, 10:31 AM",
+      "Post-processed with “Grammar” by the provider set in the profile, because the server couldn't do it, 10:31 AM",
     );
     assert.equal(
       said("not_offered"),
-      "Post-processed with “Grammar” by the profile's provider, because the server doesn't offer the chosen post-processing, 10:31 AM",
+      "Post-processed with “Grammar” by the provider set in the profile, because the server doesn't offer the chosen post-processing, 10:31 AM",
     );
   },
 );
@@ -239,7 +239,7 @@ check(
         }),
         1,
       ),
-      "Post-processed with “Grammar” + your instruction by the profile's provider, because the server didn't answer, 10:31 AM",
+      "Post-processed with “Grammar” + your instruction by the provider set in the profile, because the server didn't answer, 10:31 AM",
     );
   },
 );
@@ -272,15 +272,15 @@ check("in German", () => {
   );
   assert.equal(
     line(de, "10:31", polished({ part: "unreachable" }, "anthropic"), 1),
-    "Nachbearbeitet mit „Grammar“ vom Anbieter des Profils, weil der Server nicht antwortete, 10:31",
+    "Nachbearbeitet mit „Grammar“ von dem im Profil eingestellten Anbieter, weil der Server nicht antwortete, 10:31",
   );
   assert.equal(
     line(de, "10:31", polished({ part: "failed", sent: true }, "anthropic"), 1),
-    "Nachbearbeitet mit „Grammar“ vom Anbieter des Profils, weil der Server es nicht konnte, 10:31",
+    "Nachbearbeitet mit „Grammar“ von dem im Profil eingestellten Anbieter, weil der Server es nicht konnte, 10:31",
   );
   assert.equal(
     line(de, "10:31", polished({ part: "not_offered" }, "anthropic"), 1),
-    "Nachbearbeitet mit „Grammar“ vom Anbieter des Profils, weil der Server die gewählte Nachbearbeitung nicht anbietet, 10:31",
+    "Nachbearbeitet mit „Grammar“ von dem im Profil eingestellten Anbieter, weil der Server die gewählte Nachbearbeitung nicht anbietet, 10:31",
   );
 });
 

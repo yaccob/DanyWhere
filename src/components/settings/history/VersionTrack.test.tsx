@@ -453,7 +453,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
         polished({ name: "trooper-frankfurt", part }, "anthropic"),
       );
       expect(madeBy()[1]).toBe(
-        `Post-processed with “Grammar” by the profile's provider, ${why}`,
+        `Post-processed with “Grammar” by the provider set in the profile, ${why}`,
       );
       expect(rawTextIn()).toEqual([]);
       unmount();
@@ -521,7 +521,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     unmount();
     trackOf(polished({ part: "unreachable" }, "anthropic"));
     expect(madeBy()[1]).toBe(
-      "Nachbearbeitet mit „Grammar“ vom Anbieter des Profils, weil der Server nicht antwortete",
+      "Nachbearbeitet mit „Grammar“ von dem im Profil eingestellten Anbieter, weil der Server nicht antwortete",
     );
     expect(rawTextIn()).toEqual([]);
   });
