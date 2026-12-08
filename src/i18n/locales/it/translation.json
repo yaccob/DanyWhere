@@ -1285,6 +1285,11 @@
           "never": "Nulla va a un provider e le scorciatoie di istruzione non sono occupate.",
           "withInstructionKey": "Una dettatura va al provider quando vi premi una scorciatoia di istruzione o la termini con una scorciatoia che ha «Post-elabora» spuntato.",
           "always": "Ogni dettatura va al provider; una scorciatoia di istruzione aggiunge un'istruzione."
+        },
+        "serverHints": {
+          "never": "Il server DanyWhere non post-elabora alcuna dettatura e le scorciatoie di istruzione non sono occupate.",
+          "withInstructionKey": "Il server DanyWhere post-elabora una dettatura quando vi premi una scorciatoia di istruzione o la termini con una scorciatoia che ha «Post-elabora» spuntato.",
+          "always": "Il server DanyWhere post-elabora ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione."
         }
       },
       "setup": {
@@ -1481,7 +1486,9 @@
         "server": {
           "connectedTitle": "Sul server DanyWhere: {{model}}",
           "connectedBody": "Il server post-elabora le dettature di tutti i profili con questo modello.",
-          "noProvider": "Nessun provider personale è configurato."
+          "noProvider": "Nessun provider personale è configurato.",
+          "providerStepsIn": "{{provider}} subentra quando il server non post-elabora.",
+          "providerNotAsked": "{{provider}} non viene interpellato per le dettature finché il server post-elabora."
         },
         "signIn": {
           "waiting": "In attesa del browser …",

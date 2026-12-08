@@ -1285,6 +1285,11 @@
           "never": "No se envía nada a ningún proveedor y los atajos de instrucción no se ocupan.",
           "withInstructionKey": "Un dictado va al proveedor cuando pulsas en él un atajo de instrucción o lo terminas con un atajo que tiene marcado «Posprocesar».",
           "always": "Cada dictado va al proveedor; un atajo de instrucción añade una instrucción."
+        },
+        "serverHints": {
+          "never": "El servidor DanyWhere no hace el post proceso de ningún dictado y los atajos de instrucción no se ocupan.",
+          "withInstructionKey": "El servidor DanyWhere hace el post proceso de un dictado cuando pulsas en él un atajo de instrucción o lo terminas con un atajo que tiene marcado «Posprocesar».",
+          "always": "El servidor DanyWhere hace el post proceso de cada dictado; un atajo de instrucción añade una instrucción."
         }
       },
       "setup": {
@@ -1481,7 +1486,9 @@
         "server": {
           "connectedTitle": "En el servidor DanyWhere: {{model}}",
           "connectedBody": "El servidor hace el post proceso de los dictados de todos los perfiles con este modelo.",
-          "noProvider": "No hay ningún proveedor propio configurado."
+          "noProvider": "No hay ningún proveedor propio configurado.",
+          "providerStepsIn": "{{provider}} interviene cuando el servidor no hace el post proceso.",
+          "providerNotAsked": "No se consulta a {{provider}} para los dictados mientras el servidor hace el post proceso."
         },
         "signIn": {
           "waiting": "Esperando al navegador …",

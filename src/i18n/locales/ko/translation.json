@@ -1285,6 +1285,11 @@
           "never": "제공자에게 아무것도 보내지 않으며 지시 단축키도 사용되지 않습니다.",
           "withInstructionKey": "받아쓰기 중에 지시 단축키를 누르거나 '후처리'가 선택된 단축키로 끝내면 제공자에게 보냅니다.",
           "always": "모든 받아쓰기를 제공자에게 보냅니다. 지시 단축키를 누르면 지시가 추가됩니다."
+        },
+        "serverHints": {
+          "never": "DanyWhere 서버가 어떤 받아쓰기도 후처리하지 않으며 지시 단축키도 사용되지 않습니다.",
+          "withInstructionKey": "받아쓰기 중에 지시 단축키를 누르거나 '후처리'가 선택된 단축키로 끝내면 DanyWhere 서버가 후처리합니다.",
+          "always": "DanyWhere 서버가 모든 받아쓰기를 후처리합니다. 지시 단축키를 누르면 지시가 추가됩니다."
         }
       },
       "setup": {
@@ -1481,7 +1486,9 @@
         "server": {
           "connectedTitle": "DanyWhere 서버에서: {{model}}",
           "connectedBody": "서버가 모든 프로필의 받아쓰기를 이 모델로 후처리합니다.",
-          "noProvider": "직접 설정한 제공자가 없습니다."
+          "noProvider": "직접 설정한 제공자가 없습니다.",
+          "providerStepsIn": "{{provider}}: 서버가 후처리하지 못하면 대신 처리합니다.",
+          "providerNotAsked": "{{provider}}: 서버가 후처리하는 동안에는 받아쓰기에 사용되지 않습니다."
         },
         "signIn": {
           "waiting": "브라우저를 기다리는 중 …",

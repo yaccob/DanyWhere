@@ -1285,6 +1285,11 @@
           "never": "Không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm.",
           "withInstructionKey": "Bản đọc chính tả được gửi đến nhà cung cấp khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc kết thúc bằng một phím tắt có chọn “Xử lý sau”.",
           "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp; phím tắt hướng dẫn thêm một hướng dẫn."
+        },
+        "serverHints": {
+          "never": "Máy chủ DanyWhere không xử lý sau bản đọc chính tả nào và các phím tắt hướng dẫn không được chiếm.",
+          "withInstructionKey": "Máy chủ DanyWhere xử lý sau bản đọc chính tả khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc kết thúc bằng một phím tắt có chọn “Xử lý sau”.",
+          "always": "Máy chủ DanyWhere xử lý sau mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn."
         }
       },
       "setup": {
@@ -1481,7 +1486,9 @@
         "server": {
           "connectedTitle": "Trên máy chủ DanyWhere: {{model}}",
           "connectedBody": "Máy chủ xử lý sau các bản đọc chính tả của mọi hồ sơ bằng mô hình này.",
-          "noProvider": "Chưa thiết lập nhà cung cấp riêng nào."
+          "noProvider": "Chưa thiết lập nhà cung cấp riêng nào.",
+          "providerStepsIn": "{{provider}} sẽ thay thế khi máy chủ không xử lý sau.",
+          "providerNotAsked": "{{provider}} không được dùng cho các bản đọc chính tả chừng nào máy chủ còn xử lý sau."
         },
         "signIn": {
           "waiting": "Đang chờ trình duyệt …",

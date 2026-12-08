@@ -6,8 +6,14 @@
 // it follows the defaults, the prompts as rows, and the context's numbers
 // in one row with the exceptions folded away.
 import { describe, expect, test } from "bun:test";
-import { act, fireEvent, screen, within } from "@testing-library/react";
-import type { LLMPrompt, PromptOrderEntry } from "@/bindings";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
+import type { AppSettings, LLMPrompt, PromptOrderEntry } from "@/bindings";
 import { PostProcessingSettings } from "./PostProcessingSettings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
@@ -183,6 +189,171 @@ describe("With What on a profile's page", () => {
     );
     expect(providerToggle().getAttribute("aria-expanded")).toBe("true");
     expect(visibleText()).toContain("API Key");
+  });
+});
+
+// DanyWhere (user, 2026-12-08, "93: a" and "92: a"): while a model of a
+// DanyWhere server's own post-processes (`serverModelInUse`), a profile's
+// page names the server above its provider, with the card the defaults'
+// page shows, and says what the profile's provider is for then where it is
+// ready: it steps in when the server doesn't post-process, or it isn't
+// asked for dictations. Without such a model the page is as it was.
+describe("With What on a profile's page, with a model of the DanyWhere server's own", () => {
+  const SERVER = {
+    server_address: "wss://server.example:8443",
+    server_enabled: true,
+  };
+  const SERVER_MODEL = {
+    ...SERVER,
+    server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
+  };
+  const WAY_BACK = {
+    server_post_processing_fallback: "profile_provider" as const,
+  };
+  const ON_SERVER = "On the DanyWhere server: Gemma 4 12B";
+  const EVERY_PROFILE =
+    "The server post-processes the dictations of every profile with this model.";
+  const PROVIDER_ROW = "Anthropic · claude-haiku-5-5";
+  /** A provider with its model and key: post-processing can run with it. */
+  const READY = {
+    post_process_provider_id: "anthropic",
+    post_process_models: { anthropic: "claude-haiku-5-5" },
+    post_process_api_keys: { anthropic: "sk-ant-test" },
+  };
+  /** The same without its key: not ready. */
+  const WITHOUT_KEY = { ...READY, post_process_api_keys: {} };
+
+  /** The page of the profile Work, which follows the defaults' provider. */
+  const profilePage = async (
+    app: Partial<AppSettings>,
+    defaults: SettingsSpec["defaults"] = READY,
+  ) => {
+    answerStatus(notReady());
+    // The app knows the model the server names by its id.
+    answerLocalModels([localModel()]);
+    return renderWith(
+      { defaults, profiles: [{ id: WORK, name: "Work" }], app },
+      { kind: "profile", id: WORK },
+    );
+  };
+
+  test("names the server above the profile's provider", async () => {
+    await profilePage(SERVER_MODEL);
+
+    const text = visibleText();
+    expect(text).toContain(ON_SERVER);
+    expect(text).toContain(EVERY_PROFILE);
+    // The profile's provider row stays, below it.
+    expect(text).toContain(PROVIDER_ROW);
+    expect(text.indexOf(ON_SERVER)).toBeLessThan(text.indexOf(PROVIDER_ROW));
+    // No setup on a profile's page, as before.
+    expect(text).not.toContain("Improve Your Texts");
+    expect(text).not.toContain("No provider of your own is set up.");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a ready provider that is the way back steps in", async () => {
+    await profilePage({ ...SERVER_MODEL, ...WAY_BACK });
+
+    const text = visibleText();
+    expect(text).toContain(
+      "Anthropic steps in when the server doesn't post-process.",
+    );
+    expect(text).not.toContain("isn't asked for dictations");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a ready provider without the way back isn't asked", async () => {
+    const stored: Partial<AppSettings>[] = [
+      {},
+      { server_post_processing_fallback: "keep_text" },
+    ];
+    for (const fallback of stored) {
+      await profilePage({ ...SERVER_MODEL, ...fallback });
+      const text = visibleText();
+      expect(text).toContain(
+        "Anthropic isn't asked for dictations while the server post-processes.",
+      );
+      expect(text).not.toContain("steps in when the server");
+      expect(rawTextIn()).toEqual([]);
+      cleanup();
+    }
+  });
+
+  test("a provider that isn't ready gets neither sentence", async () => {
+    await profilePage({ ...SERVER_MODEL, ...WAY_BACK }, WITHOUT_KEY);
+
+    const text = visibleText();
+    expect(text).toContain(ON_SERVER);
+    expect(text).toContain(PROVIDER_ROW);
+    expect(text).not.toContain("steps in when the server");
+    expect(text).not.toContain("isn't asked for dictations");
+  });
+
+  test("the profile's own provider is the one named", async () => {
+    answerStatus(notReady());
+    answerLocalModels([localModel()]);
+    await renderWith(
+      {
+        defaults: READY,
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: [
+              "post_process_provider_id",
+              "post_process_models",
+              "post_process_api_keys",
+            ],
+            values: {
+              post_process_provider_id: "groq",
+              post_process_models: { groq: "llama-4-70b" },
+              post_process_api_keys: { groq: "gsk-test" },
+            },
+          },
+        ],
+        app: { ...SERVER_MODEL, ...WAY_BACK },
+      },
+      { kind: "profile", id: WORK },
+    );
+
+    const text = visibleText();
+    expect(text).toContain(
+      "Groq steps in when the server doesn't post-process.",
+    );
+    expect(text).not.toContain("Anthropic steps in");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without a model of the server's in use the page is as before", async () => {
+    const others: Partial<AppSettings>[] = [
+      {},
+      { ...SERVER, server_post_processing: { kind: "off" } },
+      { ...SERVER, server_post_processing: { kind: "forward" } },
+      { ...SERVER_MODEL, server_enabled: false },
+      { ...SERVER_MODEL, server_address: "" },
+    ];
+    for (const app of others) {
+      await profilePage({ ...app, ...WAY_BACK });
+      const text = visibleText();
+      expect(text).toContain(PROVIDER_ROW);
+      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain(EVERY_PROFILE);
+      expect(text).not.toContain("steps in when the server");
+      expect(text).not.toContain("isn't asked for dictations");
+      cleanup();
+    }
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await profilePage({ ...SERVER_MODEL, ...WAY_BACK });
+    const text = visibleText();
+    expect(text).toContain("Auf dem DanyWhere Server: Gemma 4 12B");
+    expect(text).toContain(
+      "Anthropic springt ein, wenn der Server nicht nachbearbeitet.",
+    );
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

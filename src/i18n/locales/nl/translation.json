@@ -1285,6 +1285,11 @@
           "never": "Er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet.",
           "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
           "always": "Elk dictaat gaat naar de aanbieder; een instructiesneltoets voegt een instructie toe."
+        },
+        "serverHints": {
+          "never": "De DanyWhere-server naverwerkt geen enkel dictaat en instructiesneltoetsen zijn niet bezet.",
+          "withInstructionKey": "De DanyWhere-server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
+          "always": "De DanyWhere-server naverwerkt elk dictaat; een instructiesneltoets voegt een instructie toe."
         }
       },
       "setup": {
@@ -1481,7 +1486,9 @@
         "server": {
           "connectedTitle": "Op de DanyWhere-server: {{model}}",
           "connectedBody": "De server naverwerkt de dictaten van alle profielen met dit model.",
-          "noProvider": "Er is geen eigen provider ingesteld."
+          "noProvider": "Er is geen eigen provider ingesteld.",
+          "providerStepsIn": "{{provider}} springt in als de server niet naverwerkt.",
+          "providerNotAsked": "{{provider}} wordt niet gevraagd voor dictaten zolang de server naverwerkt."
         },
         "signIn": {
           "waiting": "Wachten op de browser …",

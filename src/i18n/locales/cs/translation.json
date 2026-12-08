@@ -1285,6 +1285,11 @@
           "never": "Nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené.",
           "withInstructionKey": "Diktát jde k poskytovateli, když v něm stisknete zkratku pro pokyn nebo ho ukončíte zkratkou se zaškrtnutým „Dodatečně zpracovat“.",
           "always": "Každý diktát jde k poskytovateli; zkratka pro pokyn přidá pokyn."
+        },
+        "serverHints": {
+          "never": "Server DanyWhere následně nezpracovává žádný diktát a zkratky pro pokyn nejsou obsazené.",
+          "withInstructionKey": "Server DanyWhere diktát následně zpracuje, když v něm stisknete zkratku pro pokyn nebo ho ukončíte zkratkou se zaškrtnutým „Dodatečně zpracovat“.",
+          "always": "Server DanyWhere následně zpracuje každý diktát; zkratka pro pokyn přidá pokyn."
         }
       },
       "setup": {
@@ -1481,7 +1486,9 @@
         "server": {
           "connectedTitle": "Na serveru DanyWhere: {{model}}",
           "connectedBody": "Server následně zpracovává diktáty všech profilů pomocí tohoto modelu.",
-          "noProvider": "Vlastní poskytovatel není nastavený."
+          "noProvider": "Vlastní poskytovatel není nastavený.",
+          "providerStepsIn": "{{provider}}: zaskočí, když server následně nezpracuje.",
+          "providerNotAsked": "{{provider}}: pro diktáty se nepoužívá, dokud následně zpracovává server."
         },
         "signIn": {
           "waiting": "Čekám na prohlížeč …",
