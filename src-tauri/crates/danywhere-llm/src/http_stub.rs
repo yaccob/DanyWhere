@@ -120,6 +120,8 @@ struct Shared {
     health_paths: Mutex<Vec<String>>,
     replies: Mutex<VecDeque<Reply>>,
     asked: Mutex<Vec<Asked>>,
+    /// The requests whose asker went away before their answer.
+    abandoned: AtomicUsize,
 }
 
 /// What stubs answer and what they were asked. Several stubs may share one:
@@ -148,6 +150,13 @@ impl Exchange {
     /// The health paths asked so far, in their order.
     pub fn health_paths(&self) -> Vec<String> {
         lock(&self.0.health_paths).clone()
+    }
+
+    /// How many requests were let go by whoever asked them, while the stub
+    /// took its time over the answer ([`Reply::after`]): the connection was
+    /// closed before the answer was due.
+    pub fn abandoned(&self) -> usize {
+        self.0.abandoned.load(Ordering::SeqCst)
     }
 }
 
@@ -286,13 +295,23 @@ fn serve(stream: TcpStream, exchange: &Exchange, stopped: &AtomicBool) -> io::Re
             .pop_front()
             .unwrap_or_else(|| Reply::status(500, "the test scripted no answer for this request"))
     };
-    // An answer that takes its time is given up when the stub goes.
-    let began = Instant::now();
-    while began.elapsed() < reply.after {
-        if stopped.load(Ordering::SeqCst) {
-            return Ok(());
+    // An answer that takes its time is given up when the stub goes, and
+    // when whoever asked has gone: nobody waits for it any more.
+    if !reply.after.is_zero() {
+        stream.set_nonblocking(true)?;
+        let began = Instant::now();
+        while began.elapsed() < reply.after {
+            if stopped.load(Ordering::SeqCst) {
+                return Ok(());
+            }
+            // Nothing more to read and no error: the other end has closed.
+            if matches!(stream.peek(&mut [0u8; 1]), Ok(0)) {
+                exchange.0.abandoned.fetch_add(1, Ordering::SeqCst);
+                return Ok(());
+            }
+            thread::sleep(POLL);
         }
-        thread::sleep(POLL);
+        stream.set_nonblocking(false)?;
     }
     let mut stream = stream;
     write!(
@@ -403,5 +422,32 @@ mod tests {
         let again = HttpStub::on(port, Exchange::default()).expect("the port is free");
         assert_eq!(again.port(), port);
         assert_eq!(again.base_url(), format!("http://127.0.0.1:{port}/v1"));
+    }
+
+    #[test]
+    fn a_stub_notes_an_asker_that_went_away_before_its_answer() {
+        let stub = HttpStub::start();
+        stub.exchange()
+            .reply(Reply::completion("spät").after(Duration::from_secs(60)));
+        stub.exchange().reply(Reply::completion("gleich"));
+        let mut waiting = TcpStream::connect(("127.0.0.1", stub.port())).expect("it listens");
+        waiting
+            .write_all(post("/v1/chat/completions", "{}").as_bytes())
+            .expect("it takes it");
+        let began = Instant::now();
+        while stub.exchange().asked().is_empty() {
+            assert!(began.elapsed() < READ_LIMIT, "the request never arrived");
+            thread::sleep(POLL);
+        }
+        assert_eq!(stub.exchange().abandoned(), 0);
+        drop(waiting);
+        while stub.exchange().abandoned() == 0 {
+            assert!(began.elapsed() < READ_LIMIT, "the stub never noticed");
+            thread::sleep(POLL);
+        }
+        // An answer that is given at once is no request anyone let go.
+        let second = ask(&stub, &post("/v1/chat/completions", "{}"));
+        assert!(second.contains("gleich"), "{second}");
+        assert_eq!(stub.exchange().abandoned(), 1);
     }
 }

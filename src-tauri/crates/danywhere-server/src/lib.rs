@@ -19,6 +19,9 @@
 //!   to a provider.
 //! - [`post_process_queue`]: the post-processing the server holds: a queue
 //!   per model of its own, and a thread per job handed on.
+//! - [`llm_host`]: a model of the server's own that post-processes, in a
+//!   process of the helper `danywhere-llm-host`; [`job_run`]: one job
+//!   against whoever holds its model, on the program's runtime.
 //! - [`access`]: who may open a session, and how many at once.
 //! - [`transport`]: a session over a connection (a WebSocket over any
 //!   stream of bytes).
@@ -32,6 +35,8 @@ pub mod access;
 pub mod config;
 pub mod engines;
 pub mod host;
+pub mod job_run;
+pub mod llm_host;
 pub mod pool;
 pub mod post_process;
 pub mod post_process_queue;

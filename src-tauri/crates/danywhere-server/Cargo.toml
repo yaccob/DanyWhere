@@ -25,6 +25,9 @@ log = { workspace = true }
 # The configuration file.
 serde = { workspace = true }
 toml = { workspace = true }
+# The schema of an answer, as the flow of `danywhere-llm` hands it to
+# whoever asks a model (`job_run`).
+serde_json = { workspace = true }
 # The access keys: their checksums, and a new key's random bytes.
 sha2 = "0.10"
 getrandom = { workspace = true }
@@ -42,6 +45,8 @@ chrono = "0.4"
 
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+# The stand-ins for the helper `danywhere-llm-host` and for a provider.
+danywhere-llm = { path = "../danywhere-llm", features = ["test-support"] }
 tempfile = { workspace = true }
 # A paused clock for the session's limits over a connection.
 tokio = { workspace = true, features = ["test-util"] }
