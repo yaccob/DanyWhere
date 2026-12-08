@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# The desktop check for Linux: installs a DanyWhere rpm into an image with a compositor that needs no screen, lets the
-# installed app take one dictation per variant of the overlay and says for each whether it showed its words.
+# The desktop check for Linux: puts a DanyWhere package into an image with a compositor that needs no screen, lets the
+# app take one dictation per variant of the overlay and says for each whether it showed its words.
 #
-#   desktop-check-linux.sh --package <rpm> --speech <folder> --expect "<the spoken sentence>" --out <folder>
+#   desktop-check-linux.sh --package <rpm or AppImage> --speech <folder> --expect "<the spoken sentence>" --out <folder>
 #       [--label <text>] [--commit <commit the package was built from>] [--variants "layer window x11"]
 #       [--base <image>]
 #
+#   --package   an .rpm, which the image installs, or an .AppImage, which it unpacks
+#               (scripts/ci/desktop-check-linux-install.sh)
 #   --speech    the folder scripts/ci/live-host-speech-fetch.sh filled: the preview's model and jfk.wav
 #   --out       gets a folder per variant: the app's log, the events, History, the logs of the compositor and the
 #               sound server, and frames/ with the pictures of the screen that differ, as PNG
@@ -26,7 +28,7 @@
 set -u
 
 usage() {
-  echo "usage: $0 --package <rpm> --speech <folder> --expect <sentence> --out <folder> [--label <text>] [--commit <commit>] [--variants \"layer window x11\"] [--base <image>]" >&2
+  echo "usage: $0 --package <rpm or AppImage> --speech <folder> --expect <sentence> --out <folder> [--label <text>] [--commit <commit>] [--variants \"layer window x11\"] [--base <image>]" >&2
   exit 2
 }
 
@@ -55,6 +57,13 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$package" ] && [ -n "$speech" ] && [ -n "$expect" ] && [ -n "$out" ] || usage
 [ -f "$package" ] || { echo "no package at $package" >&2; exit 2; }
+case "$package" in
+  *.rpm | *.AppImage) ;;
+  *)
+    echo "--package must be an .rpm or an .AppImage: $package" >&2
+    exit 2
+    ;;
+esac
 model=$(find "$speech" -maxdepth 1 -name '*.gguf' 2> /dev/null | head -1)
 [ -n "$model" ] && [ -f "$speech/jfk.wav" ] || { echo "$speech holds no model (*.gguf) or no jfk.wav" >&2; exit 2; }
 
@@ -74,7 +83,8 @@ if command -v timeout > /dev/null 2>&1; then limit=(timeout -k 30 900); fi
 
 context=$(mktemp -d)
 trap 'rm -rf "$context"' EXIT
-cp "$package" "$context/"
+# The package and the script that puts it into the image.
+cp "$package" "$here/desktop-check-linux-install.sh" "$context/"
 build=(docker build --file "$here/desktop-check-linux.Containerfile" --tag "$image")
 [ -n "$base" ] && build+=(--build-arg "BASE=$base")
 echo "::group::Image with $(basename "$package")"

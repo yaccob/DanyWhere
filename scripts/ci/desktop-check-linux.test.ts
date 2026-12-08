@@ -10,6 +10,9 @@
 //     script's verdict.
 //   - scripts/ci/desktop-check-linux.sh, which builds the image and runs the
 //     variants, against a stand-in for docker.
+//   - scripts/ci/desktop-check-linux-install.sh, which puts the package into
+//     the image, an rpm or an AppImage, against stand-ins for dnf, rpm and
+//     an AppImage.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -28,6 +31,11 @@ import { join, resolve } from "node:path";
 const INSIDE = resolve(import.meta.dir, "desktop-check-linux-inside.sh");
 const OUTSIDE = resolve(import.meta.dir, "desktop-check-linux.sh");
 const VERDICT = resolve(import.meta.dir, "desktop-check-verdict.py");
+const INSTALL = resolve(import.meta.dir, "desktop-check-linux-install.sh");
+const CONTAINERFILE = resolve(
+  import.meta.dir,
+  "desktop-check-linux.Containerfile",
+);
 const SPOKEN =
   "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.";
 const MODEL_FILE = "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf";
@@ -398,7 +406,8 @@ test("the app dies in the dictation: the run ends, and the verdict says so", () 
 
 // --- the image and the variants, from outside ------------------------------
 
-/** The stand-in for docker: notes every call. A run writes what a dictation
+/** The stand-in for docker: notes every call, and what a build's context
+ * holds. A run writes what a dictation
  * leaves by calling the inside script's stand-in, or fails as FAKE_DOCKER
  * says: "build" (the image doesn't build) or "<variant>:setup" (that
  * variant's container ends with 1). */
@@ -406,6 +415,8 @@ const FAKE_DOCKER = `#!/bin/sh
 echo "docker $*" >> "$FAKE_STATE/docker-calls"
 case "$1" in
   build)
+    for last in "$@"; do :; done
+    ls "$last" > "$FAKE_STATE/context"
     [ "$FAKE_DOCKER" = build ] && { echo "the image does not build" >&2; exit 1; }
     exit 0 ;;
   run)
@@ -434,12 +445,14 @@ type Outside = {
   output: string;
   docker: string[];
   verdicts: string[];
+  context: string[];
   dir: string;
 };
 
 function outside(
   faults: Record<string, string> = {},
   args: string[] = [],
+  packageName = "DanyWhere-0.9.5-1.x86_64.rpm",
 ): Outside {
   const dir = sandbox();
   const bin = join(dir, "bin");
@@ -450,16 +463,13 @@ function outside(
   program(bin, "fake-verdict", FAKE_VERDICT);
   writeFileSync(join(dir, "speech", MODEL_FILE), "a model");
   writeFileSync(join(dir, "speech", "jfk.wav"), "a recording");
-  writeFileSync(
-    join(dir, "packages", "DanyWhere-0.9.5-1.x86_64.rpm"),
-    "a package",
-  );
+  writeFileSync(join(dir, "packages", packageName), "a package");
   const result = spawnSync(
     "bash",
     [
       OUTSIDE,
       "--package",
-      join(dir, "packages", "DanyWhere-0.9.5-1.x86_64.rpm"),
+      join(dir, "packages", packageName),
       "--speech",
       join(dir, "speech"),
       "--expect",
@@ -491,6 +501,7 @@ function outside(
     output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
     docker: lines("docker-calls"),
     verdicts: lines("verdict-calls"),
+    context: lines("context").sort(),
     dir,
   };
 }
@@ -589,6 +600,257 @@ test("wrong use from outside", () => {
     { encoding: "utf8" },
   );
   assert.equal(noPackage.status, 2, `${noPackage.stdout}${noPackage.stderr}`);
+});
+
+test("an AppImage goes into the image's context with the script that puts it there", () => {
+  const run = outside({}, [], "DanyWhere_0.9.5_amd64.AppImage");
+  assert.equal(run.code, 0, run.output);
+  assert.deepEqual(run.context, [
+    "DanyWhere_0.9.5_amd64.AppImage",
+    "desktop-check-linux-install.sh",
+  ]);
+  assert.equal(
+    run.docker.filter((call) => call.startsWith("docker run ")).length,
+    3,
+  );
+  assert.match(
+    run.output,
+    /Desktop check of DanyWhere_0\.9\.5_amd64\.AppImage/,
+  );
+});
+
+test("an rpm goes into the context the same way", () => {
+  const run = outside();
+  assert.equal(run.code, 0, run.output);
+  assert.deepEqual(run.context, [
+    "DanyWhere-0.9.5-1.x86_64.rpm",
+    "desktop-check-linux-install.sh",
+  ]);
+});
+
+test("a package that is neither an rpm nor an AppImage is wrong use", () => {
+  const run = outside({}, [], "DanyWhere_0.9.5_amd64.deb");
+  assert.equal(run.code, 2, run.output);
+  assert.equal(run.docker.length, 0, run.docker.join("\n"));
+});
+
+test("the Containerfile leaves the package to the install script", () => {
+  const text = readFileSync(CONTAINERFILE, "utf8");
+  assert.match(text, /^RUN bash \/package\/desktop-check-linux-install\.sh /m);
+  assert.doesNotMatch(text, /\*\.rpm/);
+});
+
+// --- the package in the image ----------------------------------------------
+
+/** The stand-in for an AppImage: unpacks itself as an AppImage's runtime
+ * does, into squashfs-root in the folder it is called from, with an AppRun
+ * that says who it runs as. `FAKE_APPIMAGE=broken` does not unpack. */
+const FAKE_APPIMAGE = `#!/bin/sh
+[ "$1" = "--appimage-extract" ] || exit 9
+[ "$FAKE_APPIMAGE" = broken ] && exit 1
+mkdir -p squashfs-root
+cat > squashfs-root/AppRun << 'RUN'
+#!/bin/sh
+{
+  echo "pid $$"
+  echo "args $*"
+  echo "appimage $APPIMAGE"
+  echo "appdir $APPDIR"
+} > "$FAKE_STATE/apprun"
+RUN
+chmod +x squashfs-root/AppRun
+`;
+
+/** The stand-in for dnf: notes its call. An rpm it installs leaves the
+ * program, as the package does. `FAKE_DNF` names what goes wrong: "fails",
+ * or "no-program" (the rpm installs and brings no program). */
+const FAKE_DNF = `#!/bin/sh
+echo "dnf $*" >> "$FAKE_STATE/dnf-calls"
+[ "$FAKE_DNF" = fails ] && exit 1
+case "$*" in
+  *.rpm)
+    [ "$FAKE_DNF" = no-program ] && exit 0
+    mkdir -p "$DESKTOP_CHECK_ROOT/usr/bin"
+    echo '#!/bin/sh' > "$DESKTOP_CHECK_ROOT/usr/bin/danywhere"
+    chmod +x "$DESKTOP_CHECK_ROOT/usr/bin/danywhere" ;;
+esac
+exit 0
+`;
+
+/** The stand-in for rpm: notes its call; `FAKE_RPM=missing` knows no package. */
+const FAKE_RPM = `#!/bin/sh
+echo "rpm $*" >> "$FAKE_STATE/rpm-calls"
+[ "$FAKE_RPM" = missing ] && exit 1
+exit 0
+`;
+
+type Installed = {
+  code: number | null;
+  output: string;
+  root: string;
+  state: string;
+  dnf: string[];
+  rpm: string[];
+};
+
+/** Runs the install script over a folder with these packages, as the image's
+ * build does, with a folder in the place of the image's root. */
+function install(
+  packages: string[],
+  faults: Record<string, string> = {},
+): Installed {
+  const dir = sandbox();
+  const bin = join(dir, "bin");
+  const state = join(dir, "state");
+  const root = join(dir, "root");
+  const folder = join(dir, "package");
+  for (const made of [bin, state, root, folder]) mkdirSync(made);
+  program(bin, "dnf", FAKE_DNF);
+  program(bin, "rpm", FAKE_RPM);
+  for (const name of packages) {
+    if (name.endsWith(".AppImage")) {
+      // As a downloaded artifact has it: not executable.
+      writeFileSync(join(folder, name), FAKE_APPIMAGE);
+    } else {
+      writeFileSync(join(folder, name), "a package");
+    }
+  }
+  // What the build's context holds beside the package.
+  writeFileSync(join(folder, "desktop-check-linux-install.sh"), "the script");
+  const result = spawnSync("bash", [INSTALL, folder], {
+    encoding: "utf8",
+    timeout: 60_000,
+    env: {
+      ...process.env,
+      ...faults,
+      PATH: `${bin}:${process.env.PATH}`,
+      FAKE_STATE: state,
+      DESKTOP_CHECK_ROOT: root,
+    },
+  });
+  const lines = (name: string) =>
+    existsSync(join(state, name))
+      ? readFileSync(join(state, name), "utf8").split("\n").filter(Boolean)
+      : [];
+  return {
+    code: result.status,
+    output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
+    root,
+    state,
+    dnf: lines("dnf-calls"),
+    rpm: lines("rpm-calls"),
+  };
+}
+
+const RPM = "DanyWhere-0.9.5-1.x86_64.rpm";
+const APPIMAGE = "DanyWhere_0.9.5_amd64.AppImage";
+
+test("an rpm is installed with dnf, as README.md tells a user", () => {
+  const run = install([RPM]);
+  assert.equal(run.code, 0, run.output);
+  assert.equal(run.dnf.length, 1, run.dnf.join("\n"));
+  assert.match(
+    run.dnf[0],
+    /^dnf -y install \S*\/DanyWhere-0\.9\.5-1\.x86_64\.rpm$/,
+  );
+  assert.deepEqual(run.rpm, ["rpm -q dany-where"]);
+  assert.ok(existsSync(join(run.root, "usr/bin/danywhere")));
+});
+
+test("an rpm that is not installed, or that brings no program, fails", () => {
+  const refused = install([RPM], { FAKE_DNF: "fails" });
+  assert.equal(refused.code, 1, refused.output);
+  assert.match(
+    refused.output,
+    /DanyWhere-0\.9\.5-1\.x86_64\.rpm could not be installed/,
+  );
+  const unknown = install([RPM], { FAKE_RPM: "missing" });
+  assert.equal(unknown.code, 1, unknown.output);
+  assert.match(unknown.output, /dany-where/);
+  const empty = install([RPM], { FAKE_DNF: "no-program" });
+  assert.equal(empty.code, 1, empty.output);
+  assert.match(empty.output, /no program/);
+});
+
+test("an AppImage is unpacked, not installed, beside a desktop's libraries and nothing the rpm would pull in", () => {
+  const run = install([APPIMAGE]);
+  assert.equal(run.code, 0, run.output);
+  assert.equal(run.dnf.length, 1, run.dnf.join("\n"));
+  for (const library of [
+    "libwayland-client.so.0()(64bit)",
+    "libEGL.so.1()(64bit)",
+    "libasound.so.2()(64bit)",
+  ]) {
+    assert.ok(run.dnf[0].includes(library), `${library} in: ${run.dnf[0]}`);
+  }
+  assert.match(run.dnf[0], /install_weak_deps=False/);
+  assert.doesNotMatch(run.dnf[0], /AppImage|webkit|layer-shell|openblas/i);
+  assert.deepEqual(run.rpm, [], "nothing asks rpm for a package");
+  assert.ok(
+    existsSync(join(run.root, "opt/danywhere-appimage/squashfs-root/AppRun")),
+  );
+});
+
+test("the launcher of an AppImage becomes its AppRun, with what an AppImage's runtime sets", () => {
+  const run = install([APPIMAGE]);
+  assert.equal(run.code, 0, run.output);
+  // A shell that notes its process and becomes the launcher: what the check
+  // signals later is this process.
+  const started = spawnSync(
+    "sh",
+    [
+      "-c",
+      'echo $$ > "$FAKE_STATE/launcher-pid"; exec "$0" "$@"',
+      join(run.root, "usr/bin/danywhere"),
+      "--start-hidden",
+      "--debug",
+    ],
+    { encoding: "utf8", env: { ...process.env, FAKE_STATE: run.state } },
+  );
+  assert.equal(started.status, 0, `${started.stdout}${started.stderr}`);
+  const said = new Map(
+    readFileSync(join(run.state, "apprun"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line): [string, string] => {
+        const at = line.indexOf(" ");
+        return [line.slice(0, at), line.slice(at + 1)];
+      }),
+  );
+  assert.equal(said.get("args"), "--start-hidden --debug");
+  assert.equal(
+    said.get("pid"),
+    readFileSync(join(run.state, "launcher-pid"), "utf8").trim(),
+    "the AppRun runs in the launcher's process",
+  );
+  const home = join(run.root, "opt/danywhere-appimage");
+  assert.equal(said.get("appdir"), join(home, "squashfs-root"));
+  assert.equal(said.get("appimage"), join(home, APPIMAGE));
+  assert.ok(existsSync(join(home, APPIMAGE)));
+});
+
+test("an AppImage that does not unpack, or whose libraries can't be installed, fails", () => {
+  const broken = install([APPIMAGE], { FAKE_APPIMAGE: "broken" });
+  assert.equal(broken.code, 1, broken.output);
+  assert.match(
+    broken.output,
+    /DanyWhere_0\.9\.5_amd64\.AppImage could not be unpacked/,
+  );
+  assert.ok(!existsSync(join(broken.root, "usr/bin/danywhere")));
+  const bare = install([APPIMAGE], { FAKE_DNF: "fails" });
+  assert.equal(bare.code, 1, bare.output);
+  assert.match(bare.output, /libraries of a desktop/);
+  assert.ok(!existsSync(join(bare.root, "usr/bin/danywhere")));
+});
+
+test("the folder must hold exactly one rpm or AppImage", () => {
+  for (const packages of [[], [RPM, APPIMAGE], ["DanyWhere_0.9.5_amd64.deb"]]) {
+    const run = install(packages);
+    assert.equal(run.code, 2, `${packages.join(" ")}: ${run.output}`);
+    assert.equal(run.dnf.length, 0, run.dnf.join("\n"));
+  }
+  const none = spawnSync("bash", [INSTALL], { encoding: "utf8" });
+  assert.equal(none.status, 2);
 });
 
 let failed = 0;

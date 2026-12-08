@@ -5,8 +5,9 @@ name: "Desktop check"
 # in a container, with the live preview's words on the overlay.
 #
 # It builds nothing. It takes the Linux packages an earlier run kept (a Build
-# Test keeps them for 30 days) and checks those. Started by hand only; it
-# knows no secret, and its token only reads. Its logs and pictures are public.
+# Test keeps them for 30 days) and checks the rpm, the AppImage or both.
+# Started by hand only; it knows no secret, and its token only reads. Its logs
+# and pictures are public.
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +15,15 @@ on:
         description: "The id of the run that kept the packages (a Build Test of the commit to check)"
         required: true
         type: string
+      package-kinds:
+        description: "Which package to check: the rpm, the AppImage, or one after the other"
+        required: false
+        default: "rpm"
+        type: choice
+        options:
+          - "rpm"
+          - "appimage"
+          - "rpm appimage"
       asset-prefix:
         description: "What that run's package artifacts begin with"
         required: false
@@ -38,10 +48,10 @@ jobs:
         include:
           - arch: "x64"
             runner: "ubuntu-24.04"
-            packages: "ubuntu-24.04-x86_64-unknown-linux-gnu"
+            target: "x86_64-unknown-linux-gnu"
           - arch: "ARM64"
             runner: "ubuntu-24.04-arm"
-            packages: "ubuntu-24.04-arm-aarch64-unknown-linux-gnu"
+            target: "aarch64-unknown-linux-gnu"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -52,10 +62,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGES_RUN: ${{ inputs.packages-run }}
-          PACKAGES: ${{ inputs.asset-prefix }}-${{ matrix.packages }}
+          # Every Linux runner's packages for this architecture: the rpm and
+          # the AppImage are not built on the same runner.
+          PACKAGES: ${{ inputs.asset-prefix }}-*-${{ matrix.target }}
         run: |
           set -euo pipefail
-          gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --name "$PACKAGES" --dir "$RUNNER_TEMP/packages"
+          gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --pattern "$PACKAGES" --dir "$RUNNER_TEMP/packages"
           find "$RUNNER_TEMP/packages" -type f -exec ls -l {} +
           # The commit the packages were built from: the run's own.
           commit="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGES_RUN" --jq .head_sha)"
@@ -68,20 +80,39 @@ jobs:
       - name: One dictation per way of the overlay, under sway without a screen
         env:
           LABEL: sway on Fedora, ${{ matrix.arch }}
+          KINDS: ${{ inputs.package-kinds }}
         run: |
           set -euo pipefail
-          rpm="$(find "$RUNNER_TEMP/packages" -type f -name '*.rpm' | head -1)"
-          if [ -z "$rpm" ]; then
-            echo "ERROR: the kept packages hold no rpm" >&2
+          if [ -z "$KINDS" ]; then
+            echo "ERROR: no kind of package to check" >&2
             exit 1
           fi
-          bash scripts/ci/desktop-check-linux.sh \
-            --package "$rpm" \
-            --speech "$RUNNER_TEMP/live-host-speech" \
-            --expect "$SPEECH_EXPECT" \
-            --commit "$PACKAGES_COMMIT" \
-            --label "$LABEL" \
-            --out "$GITHUB_WORKSPACE/desktop-check"
+          failed=0
+          for kind in $KINDS; do
+            case "$kind" in
+              rpm) files='*.rpm' ;;
+              appimage) files='*.AppImage' ;;
+              *)
+                echo "ERROR: package-kinds knows rpm and appimage, not $kind" >&2
+                exit 1
+                ;;
+            esac
+            mapfile -t found < <(find "$RUNNER_TEMP/packages" -type f -name "$files" | sort)
+            if [ "${#found[@]}" -ne 1 ]; then
+              echo "ERROR: the kept packages must hold exactly one $files, and hold ${#found[@]}" >&2
+              failed=1
+              continue
+            fi
+            # A kind that fails does not keep the other from running.
+            bash scripts/ci/desktop-check-linux.sh \
+              --package "${found[0]}" \
+              --speech "$RUNNER_TEMP/live-host-speech" \
+              --expect "$SPEECH_EXPECT" \
+              --commit "$PACKAGES_COMMIT" \
+              --label "$LABEL, $kind" \
+              --out "$GITHUB_WORKSPACE/desktop-check/$kind" || failed=1
+          done
+          exit "$failed"
 
       # Also after a failed check: the logs and pictures say why.
       - name: Keep the logs and the pictures

@@ -1,6 +1,7 @@
 # The image of the desktop check for Linux (scripts/ci/desktop-check-linux.sh): a distribution with a compositor that
-# needs no screen, a sound server and the DanyWhere package under test, installed the way README.md tells a user.
-# The build's context is a folder that holds the package and nothing else.
+# needs no screen, a sound server and the DanyWhere package under test: an rpm, installed the way README.md tells a
+# user, or an AppImage, unpacked. The build's context is a folder that holds the package and
+# scripts/ci/desktop-check-linux-install.sh, which puts it into the image, and nothing else.
 #
 # What the tools are for:
 #   sway, Xwayland        the compositor (headless backend, software rendering) and X11 for the x11 variant
@@ -24,5 +25,5 @@ RUN dnf -y install --setopt=install_weak_deps=False pulseaudio pulseaudio-utils 
     || dnf -y install --setopt=install_weak_deps=False pipewire pipewire-pulseaudio wireplumber pulseaudio-utils; \
     dnf clean all
 
-COPY *.rpm /package/
-RUN dnf -y install /package/*.rpm && dnf clean all && rpm -q dany-where && ls -l /usr/bin/danywhere
+COPY . /package/
+RUN bash /package/desktop-check-linux-install.sh /package && dnf clean all
