@@ -331,6 +331,24 @@ check("German: a server that didn't post-process", () =>
     "BASE Der DanyWhere Server hat nicht geantwortet oder konnte es nicht. Der Text wurde eingefügt, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
   ),
 );
+check("every locale says so of the server, by DanyWhere's name", () => {
+  const missing: string[] = [];
+  for (const code of locales) {
+    const text = withPostProcessFailureReason(
+      tFor(code),
+      "BASE",
+      SERVER_DID_NOT,
+    );
+    if (
+      text === "BASE" ||
+      text.includes("postProcessFailure.") ||
+      !text.includes("DanyWhere")
+    ) {
+      missing.push(`${code}: ${text}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
 
 // ---- reworking a selected text (user, 2026-11-30) ---------------------------
 // With only an instruction, the selection is the text worked on; when that

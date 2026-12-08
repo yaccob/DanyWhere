@@ -872,6 +872,30 @@
         "invalidAddress": "Esto no es una dirección. Tiene la forma ws://server:8443 o wss://server.",
         "notAServer": "Algo responde en esta dirección, pero no es un servidor DanyWhere."
       },
+      "serverPostProcessing": {
+        "title": "Post proceso en el servidor",
+        "description": "Quién hace el post proceso de un dictado mientras hay un servidor DanyWhere configurado. De fábrica lo hace el proveedor de cada perfil, desde este equipo.",
+        "who": {
+          "label": "Post proceso a cargo de",
+          "off": "El proveedor del perfil, desde este equipo",
+          "model": "{{model}} en el servidor",
+          "modelNotOffered": "{{model}} en el servidor (ahora no se ofrece)",
+          "forward": "El proveedor del perfil, a través del servidor",
+          "forwardNotOffered": "El proveedor del perfil, a través del servidor (ahora no se ofrece)"
+        },
+        "modelNote": "El dictado va al servidor; ningún otro proveedor lo recibe.",
+        "forwardNote": "El dictado y la clave API del perfil van al servidor, que pregunta al proveedor.",
+        "fallback": {
+          "label": "Si el servidor no hace el post proceso",
+          "keepText": "Insertar el texto tal como se dictó",
+          "profileProvider": "Usar el proveedor del perfil, con una advertencia"
+        },
+        "noServer": "No hay ningún servidor DanyWhere configurado.",
+        "noSession": "Ahora mismo no hay sesión con el servidor.",
+        "offersModels": "El servidor hace el post proceso con: {{models}}.",
+        "offersForwards": "El servidor reenvía a: {{providers}}.",
+        "offersNothing": "El servidor no ofrece post proceso."
+      },
       "startHidden": {
         "label": "Iniciar oculto",
         "description": "Lanzar en la bandeja del sistema sin abrir la ventana."
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "Post proceso no configurado",
       "rateLimited": "{{provider}} limita cuánto se puede enviar por minuto; espera un momento y vuelve a dictar.",
       "localModelMissing": "El modelo de este ordenador no está descargado; vuelve a configurarlo en Post proceso.",
+      "serverDidNotPostProcess": "El servidor DanyWhere no respondió o no pudo hacerlo. El texto se insertó tal como se dictó y no se envió nada a ningún otro proveedor.",
       "actions": {
         "setUp": "Configurar",
         "topUp": "Recargar",
@@ -2163,6 +2188,8 @@
     "outdatedPromptsAlone": "Mientras un prompt con ${output} está activo, se ejecuta solo y los demás prompts activos del perfil quedan fuera.",
     "postProcessEffortRefusedTitle": "Esfuerzo rechazado",
     "postProcessEffortRefused": "{{model}} rechazó el esfuerzo elegido, así que el texto llegó con el valor predeterminado del modelo. Elige otro esfuerzo, o «Predeterminado del modelo», junto al modelo de post proceso.",
+    "serverDidNotPostProcessTitle": "Sin post proceso del servidor",
+    "serverDidNotPostProcess": "El servidor DanyWhere no respondió o no pudo hacerlo, así que el proveedor del perfil hizo el post proceso desde este ordenador.",
     "fileTranscriptionFailedTitle": "Error al transcribir el archivo",
     "transcriptionFailedTitle": "Error de transcripción",
     "transcriptCutShortTitle": "El texto puede estar incompleto",

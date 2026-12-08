@@ -872,6 +872,30 @@
         "invalidAddress": "Ceci n'est pas une adresse. Elle ressemble à ws://server:8443 ou wss://server.",
         "notAServer": "Quelque chose répond à cette adresse, mais ce n'est pas un serveur DanyWhere."
       },
+      "serverPostProcessing": {
+        "title": "Post-traitement sur le serveur",
+        "description": "Qui post-traite une dictée tant qu'un serveur DanyWhere est configuré. Par défaut, le fournisseur de chaque profil s'en charge, depuis cet ordinateur.",
+        "who": {
+          "label": "Post-traitement par",
+          "off": "Le fournisseur du profil, depuis cet ordinateur",
+          "model": "{{model}} sur le serveur",
+          "modelNotOffered": "{{model}} sur le serveur (pas proposé pour l'instant)",
+          "forward": "Le fournisseur du profil, via le serveur",
+          "forwardNotOffered": "Le fournisseur du profil, via le serveur (pas proposé pour l'instant)"
+        },
+        "modelNote": "La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit.",
+        "forwardNote": "La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur.",
+        "fallback": {
+          "label": "Si le serveur ne post-traite pas",
+          "keepText": "Insérer le texte tel qu'il a été dicté",
+          "profileProvider": "Utiliser le fournisseur du profil, avec un avertissement"
+        },
+        "noServer": "Aucun serveur DanyWhere n'est configuré.",
+        "noSession": "Aucune session avec le serveur pour l'instant.",
+        "offersModels": "Le serveur post-traite avec : {{models}}.",
+        "offersForwards": "Le serveur transmet à : {{providers}}.",
+        "offersNothing": "Le serveur ne propose aucun post-traitement."
+      },
       "startHidden": {
         "label": "Démarrer masqué",
         "description": "Lancer dans la barre système sans ouvrir la fenêtre."
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "Post-traitement non configuré",
       "rateLimited": "{{provider}} limite ce qui peut être envoyé par minute ; patientez un instant et dictez à nouveau.",
       "localModelMissing": "Le modèle sur cet ordinateur n'est pas téléchargé ; configurez-le à nouveau dans Post-traitement.",
+      "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire. Le texte a été inséré tel qu'il a été dicté, et rien n'est parti vers un autre fournisseur.",
       "actions": {
         "setUp": "Configurer",
         "topUp": "Recharger",
@@ -2163,6 +2188,8 @@
     "outdatedPromptsAlone": "Tant qu'un prompt avec ${output} est actif, il s'exécute seul et les autres prompts actifs du profil sont laissés de côté.",
     "postProcessEffortRefusedTitle": "Effort refusé",
     "postProcessEffortRefused": "{{model}} a refusé l'effort choisi, le texte est donc arrivé avec le réglage par défaut du modèle. Choisissez un autre effort, ou « Par défaut du modèle », à côté du modèle de post-traitement.",
+    "serverDidNotPostProcessTitle": "Le serveur n'a pas post-traité",
+    "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur du profil qui a post-traité depuis cet ordinateur.",
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",
     "transcriptionFailedTitle": "Échec de la transcription",
     "transcriptCutShortTitle": "Texte peut-être incomplet",

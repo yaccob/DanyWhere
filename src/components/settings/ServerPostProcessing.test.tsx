@@ -606,6 +606,19 @@ describe("Post-Processing on the Server: what the row says", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("where a sentence ends with an ideographic full stop, the next one follows without a space", async () => {
+    await switchTestLanguage("zh");
+    backend(connected([GEMMA], ["openai"]));
+    await renderRow(MODEL);
+    expect(chosen("后处理方").textContent).toContain(
+      `服务器上的 ${GEMMA_NAME}`,
+    );
+    expect(theLine("在服务器上后处理")).toBe(
+      `服务器用以下模型后处理：${GEMMA_NAME}。服务器可转交给：OpenAI。听写内容会发送到服务器；其他提供商不会收到。`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
   test("is a row right after “DanyWhere Server”, its description behind the info button", async () => {
     backend(state("off"));
     // What the page's other rows ask the backend for.

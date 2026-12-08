@@ -872,6 +872,30 @@
         "invalidAddress": "Bu bir adres değil. Adres ws://server:8443 veya wss://server biçimindedir.",
         "notAServer": "Bu adreste bir şey yanıt veriyor, ancak bu bir DanyWhere sunucusu değil."
       },
+      "serverPostProcessing": {
+        "title": "Sunucuda Son İşlem",
+        "description": "Bir DanyWhere sunucusu ayarlıyken bir dikteye son işlemi kimin yapacağını belirler. Varsayılan olarak bunu her profilin sağlayıcısı, bu bilgisayardan yapar.",
+        "who": {
+          "label": "Son işlemi yapan",
+          "off": "Profilin sağlayıcısı, bu bilgisayardan",
+          "model": "Sunucudaki {{model}}",
+          "modelNotOffered": "Sunucudaki {{model}} (şu anda sunulmuyor)",
+          "forward": "Profilin sağlayıcısı, sunucu üzerinden",
+          "forwardNotOffered": "Profilin sağlayıcısı, sunucu üzerinden (şu anda sunulmuyor)"
+        },
+        "modelNote": "Dikte sunucuya gider; başka hiçbir sağlayıcı onu almaz.",
+        "forwardNote": "Dikte ve profilin API anahtarı sunucuya gider; sağlayıcıya sunucu sorar.",
+        "fallback": {
+          "label": "Sunucu son işlem yapmazsa",
+          "keepText": "Metni dikte edildiği gibi ekle",
+          "profileProvider": "Profilin sağlayıcısını kullan, bir uyarıyla"
+        },
+        "noServer": "Ayarlı bir DanyWhere sunucusu yok.",
+        "noSession": "Şu anda sunucuyla oturum yok.",
+        "offersModels": "Sunucu şu modellerle son işlem yapar: {{models}}.",
+        "offersForwards": "Sunucu şu sağlayıcılara iletir: {{providers}}.",
+        "offersNothing": "Sunucu son işlem sunmuyor."
+      },
       "startHidden": {
         "label": "Gizli Başlat",
         "description": "Pencereyi açmadan sistem tepsisinde başlatır."
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "Son işlem ayarlanmadı",
       "rateLimited": "{{provider}}: dakikada gönderilebilecek miktarı sınırlıyor; biraz bekleyip yeniden dikte edin.",
       "localModelMissing": "Bu bilgisayardaki model indirilmemiş; Son İşlem altında yeniden ayarlayın.",
+      "serverDidNotPostProcess": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı. Metin dikte edildiği gibi eklendi ve başka bir sağlayıcıya hiçbir şey gönderilmedi.",
       "actions": {
         "setUp": "Ayarla",
         "topUp": "Kredi yükle",
@@ -2163,6 +2188,8 @@
     "outdatedPromptsAlone": "${output} içeren bir prompt etkin olduğu sürece tek başına çalışır ve profilin diğer etkin promptları dışarıda kalır.",
     "postProcessEffortRefusedTitle": "Düşünme düzeyi reddedildi",
     "postProcessEffortRefused": "{{model}} seçilen düşünme düzeyini reddetti, bu yüzden metin modelin varsayılanıyla geldi. Son işlem modelinin yanında başka bir düzey veya “Model varsayılanı” seçin.",
+    "serverDidNotPostProcessTitle": "Sunucu son işlem yapmadı",
+    "serverDidNotPostProcess": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı, bu yüzden son işlemi profilin sağlayıcısı bu bilgisayardan yaptı.",
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
     "transcriptionFailedTitle": "Transkripsiyon başarısız oldu",
     "transcriptCutShortTitle": "Metin eksik olabilir",

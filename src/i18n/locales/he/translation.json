@@ -872,6 +872,30 @@
         "invalidAddress": "זו אינה כתובת. כתובת נראית כך: ws://server:8443 או wss://server.",
         "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת DanyWhere."
       },
+      "serverPostProcessing": {
+        "title": "עיבוד משלים בשרת",
+        "description": "מי מבצע את העיבוד המשלים של הכתבה כל עוד מוגדר שרת DanyWhere. כברירת מחדל עושה זאת הספק של כל פרופיל, מהמחשב הזה.",
+        "who": {
+          "label": "העיבוד המשלים מתבצע על ידי",
+          "off": "הספק של הפרופיל, מהמחשב הזה",
+          "model": "{{model}} בשרת",
+          "modelNotOffered": "{{model}} בשרת (לא מוצע כרגע)",
+          "forward": "הספק של הפרופיל, דרך השרת",
+          "forwardNotOffered": "הספק של הפרופיל, דרך השרת (לא מוצע כרגע)"
+        },
+        "modelNote": "ההכתבה נשלחת לשרת; אף ספק אחר לא מקבל אותה.",
+        "forwardNote": "ההכתבה ומפתח ה-API של הפרופיל נשלחים לשרת, והוא פונה לספק.",
+        "fallback": {
+          "label": "אם השרת לא מבצע עיבוד משלים",
+          "keepText": "להוסיף את הטקסט כפי שהוכתב",
+          "profileProvider": "להשתמש בספק של הפרופיל, עם אזהרה"
+        },
+        "noServer": "לא מוגדר שרת DanyWhere.",
+        "noSession": "כרגע אין סשן עם השרת.",
+        "offersModels": "השרת מבצע עיבוד משלים באמצעות: {{models}}.",
+        "offersForwards": "השרת מעביר הלאה אל: {{providers}}.",
+        "offersNothing": "השרת לא מציע עיבוד משלים."
+      },
       "startHidden": {
         "label": "התחל מוסתר",
         "description": "הפעל לתוך מגש המערכת בלי לפתוח את החלון."
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "עיבוד משלים לא הוגדר",
       "rateLimited": "{{provider}}: יש מגבלה על כמה אפשר לשלוח בדקה; כדאי לחכות רגע ולהכתיב שוב.",
       "localModelMissing": "המודל במחשב הזה לא הורד; יש להגדיר אותו מחדש תחת עיבוד משלים.",
+      "serverDidNotPostProcess": "שרת DanyWhere לא ענה או לא הצליח בכך. הטקסט נוסף כפי שהוכתב, ודבר לא נשלח לספק אחר.",
       "actions": {
         "setUp": "הגדרה",
         "topUp": "טעינת יתרה",
@@ -2163,6 +2188,8 @@
     "outdatedPromptsAlone": "כל עוד פרומפט עם ${output} פעיל, הוא פועל לבד, ושאר הפרומפטים הפעילים של הפרופיל לא נכללים.",
     "postProcessEffortRefusedTitle": "המאמץ נדחה",
     "postProcessEffortRefused": "{{model}} דחה את המאמץ שנבחר, ולכן הטקסט הגיע בברירת המחדל של המודל. בחר מאמץ אחר, או „ברירת המחדל של המודל”, ליד מודל העיבוד המשלים.",
+    "serverDidNotPostProcessTitle": "השרת לא ביצע עיבוד משלים",
+    "serverDidNotPostProcess": "שרת DanyWhere לא ענה או לא הצליח בכך, ולכן הספק של הפרופיל ביצע את העיבוד המשלים מהמחשב הזה.",
     "fileTranscriptionFailedTitle": "תמלול הקובץ נכשל",
     "transcriptionFailedTitle": "התמלול נכשל",
     "transcriptCutShortTitle": "ייתכן שהטקסט חלקי",
