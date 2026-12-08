@@ -51,7 +51,8 @@
         "depends": [
           "libgtk-layer-shell0",
           "libopenblas0",
-          "libssl3t64 | libssl3"
+          "libssl3t64 | libssl3",
+          "libvulkan1"
         ],
         "files": {
           "/usr/lib/DanyWhere": "transcribe-libs"
