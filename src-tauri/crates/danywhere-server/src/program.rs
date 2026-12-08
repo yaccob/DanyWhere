@@ -194,15 +194,9 @@ pub fn run(args: &[String]) -> Result<(), Failed> {
 fn serve(path: &Path, listen: Option<String>) -> Result<(), String> {
     let text = std::fs::read_to_string(path)
         .map_err(|error| format!("can't read {}: {error}", path.display()))?;
-    let mut config =
-        Config::parse(&text).map_err(|reason| format!("{}: {reason}", path.display()))?;
-    if listen.is_some() {
-        config.listen.address = listen;
-        // An address on the command line needs an access key too.
-        config
-            .check()
-            .map_err(|reason| format!("{}: {reason}", path.display()))?;
-    }
+    let config = Config::parse(&text)
+        .and_then(|config| config.with_listen(listen))
+        .map_err(|reason| format!("{}: {reason}", path.display()))?;
     let Some(address) = config.listen.address.clone() else {
         return Err(
             "no address to listen on: name one with --listen, or as address under [listen]"
