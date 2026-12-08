@@ -678,6 +678,7 @@ check(
     assert.deepEqual(request.server, {
       name: "trooper-frankfurt",
       role: "own_model",
+      withKey: false,
     });
     assert.equal(request.provider, null);
     assert.equal(request.model, "gemma-4-12b");
@@ -707,6 +708,7 @@ check(
     assert.deepEqual(request.server, {
       name: "trooper-frankfurt",
       role: "forwarded",
+      withKey: false,
     });
     assert.equal(request.provider, "anthropic");
     assert.equal(summary.leftComputer, true);
@@ -734,7 +736,11 @@ check(
       );
       assert.deepEqual(
         summary.requests[0].server,
-        { name: "trooper-frankfurt", role: "provider_instead" },
+        {
+          name: "trooper-frankfurt",
+          role: "provider_instead",
+          withKey: false,
+        },
         part,
       );
       assert.deepEqual(summary.servers, ["trooper-frankfurt"], part);
@@ -843,6 +849,7 @@ check("a server whose name isn't known got the request all the same", () => {
   assert.deepEqual(summary.requests[0].server, {
     name: null,
     role: "own_model",
+    withKey: false,
   });
   assert.deepEqual(summary.servers, [null]);
   assert.equal(summary.leftComputer, true);
@@ -900,8 +907,10 @@ check(
 // handed on carried the profile's API key for the provider to the server
 // (`JobModel::Forwarded`); the line "Sent" says so. A model of the server's
 // own is asked without a key. Where the server got a request and didn't get
-// it done, the step doesn't keep what kind of job the server got, one for a
-// model of its own or one to hand on with the key: nothing is said there.
+// it done, a step says since the user's "102: a" (2026-12-08) whether the
+// job the server got was one to hand on with the key
+// (`StepServer.with_key`). A step from before that was kept doesn't say
+// what kind of job the server got, and nothing is said there.
 
 /** The server of the one request of a dictation post-processed by `made`. */
 const serverOf = (made: VersionStep) =>
@@ -953,15 +962,120 @@ check("without a server no key went to one", () => {
 });
 
 check(
-  "where the server got it and didn't get it done, the step doesn't say whether a key went: not said",
+  "where the server got it and didn't get it done and the step says nothing of a key: not said",
   () => {
-    for (const part of ["failed", "unreachable", "not_offered"] as const) {
-      const server = serverOf(
-        recorded({ server: { name: "trooper-frankfurt", part, sent: true } }),
-      );
-      assert.equal(server?.role, "provider_instead", part);
-      assert.equal(keyWentToServer(server), false, part);
+    // A step from before the key was kept, and one whose server got a job
+    // for a model of its own.
+    for (const said of [undefined, false]) {
+      for (const part of ["failed", "unreachable", "not_offered"] as const) {
+        const server = serverOf(
+          recorded({
+            server: {
+              name: "trooper-frankfurt",
+              part,
+              sent: true,
+              with_key: said,
+            },
+          }),
+        );
+        assert.equal(server?.role, "provider_instead", part);
+        assert.equal(keyWentToServer(server), false, part);
+      }
     }
+  },
+);
+
+// DanyWhere (user, 2026-12-08, "102: a"): a step keeps whether the job the
+// server got carried the profile's API key (`StepServer.with_key`), so the
+// key is named on the way back too: the server got a job to hand on and
+// didn't get it done, and this computer asked the provider then.
+
+check("the summary carries what the step says of the key", () => {
+  assert.deepEqual(
+    serverOf(recorded({ server: { ...SERVER_RAN, with_key: true } })),
+    { name: "trooper-frankfurt", role: "forwarded", withKey: true },
+  );
+  for (const said of [undefined, false]) {
+    assert.deepEqual(
+      serverOf(recorded({ server: { ...SERVER_RAN, with_key: said } })),
+      { name: "trooper-frankfurt", role: "forwarded", withKey: false },
+    );
+  }
+});
+
+check(
+  "the way back: the server got a job to hand on, and the key with it",
+  () => {
+    for (const part of ["failed", "unreachable"] as const) {
+      const server = serverOf(
+        recorded({
+          server: {
+            name: "trooper-frankfurt",
+            part,
+            sent: true,
+            with_key: true,
+          },
+        }),
+      );
+      assert.deepEqual(
+        server,
+        { name: "trooper-frankfurt", role: "provider_instead", withKey: true },
+        part,
+      );
+      assert.equal(keyWentToServer(server), true, part);
+    }
+    // Whatever the server is called.
+    assert.equal(
+      keyWentToServer(
+        serverOf(
+          recorded({ server: { part: "failed", sent: true, with_key: true } }),
+        ),
+      ),
+      true,
+    );
+  },
+);
+
+check(
+  "a request that never reached the server took no key to it, whatever the step says",
+  () => {
+    for (const server of [
+      { part: "unreachable", with_key: true },
+      { name: "trooper-frankfurt", part: "not_offered", with_key: true },
+      {
+        name: "trooper-frankfurt",
+        part: "failed",
+        sent: false,
+        with_key: true,
+      },
+    ] as Server[]) {
+      const reached = serverOf(recorded({ server }));
+      assert.equal(reached, null, server.part);
+      assert.equal(keyWentToServer(reached), false, server.part);
+    }
+  },
+);
+
+check("handed on: the key went, with the step saying so and without", () => {
+  for (const said of [true, false, undefined]) {
+    assert.equal(
+      keyWentToServer(
+        serverOf(recorded({ server: { ...SERVER_RAN, with_key: said } })),
+      ),
+      true,
+      String(said),
+    );
+  }
+});
+
+check(
+  "a model of the server's own was asked without a key, whatever the step says",
+  () => {
+    const server = serverOf(
+      byServerModel({ server: { ...SERVER_RAN, with_key: true } }),
+    );
+    assert.equal(server?.role, "own_model");
+    assert.equal(keyWentToServer(server), false);
   },
 );
 
@@ -1188,6 +1302,44 @@ check(
     // Each server once, first use first; the provider once.
     assert.deepEqual(summary.servers, ["trooper-frankfurt", "wohnzimmer"]);
     assert.deepEqual(summary.destinations, ["anthropic"]);
+  },
+);
+
+check(
+  "what a later dictation's step says of its key is no part of the way the entry went",
+  () => {
+    // DanyWhere (user, 2026-12-08, "102: a"): the key is said of that
+    // dictation's own request, in its own entry. Here the dictations whose
+    // server got a job with the key and without it share one group, and the
+    // group names the server alone.
+    const summary = sentSummary(entry(1855), [
+      later(1860, [1855], [recorded({ server: SERVER_FAILED })]),
+      later(
+        1861,
+        [1855],
+        [recorded({ server: { ...SERVER_FAILED, with_key: true } })],
+      ),
+      later(1862, [1855], [recorded({ server: SERVER_RAN })]),
+      later(
+        1863,
+        [1855],
+        [recorded({ server: { ...SERVER_RAN, with_key: true } })],
+      ),
+    ]);
+    assert.deepEqual(contextSends(summary), [
+      [
+        "anthropic",
+        false,
+        { name: "trooper-frankfurt", role: "provider_instead" },
+        [1_795_301_860, 1_795_301_861],
+      ],
+      [
+        "anthropic",
+        false,
+        { name: "trooper-frankfurt", role: "forwarded" },
+        [1_795_301_862, 1_795_301_863],
+      ],
+    ]);
   },
 );
 

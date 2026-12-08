@@ -850,9 +850,10 @@ const shows = (text: string): boolean =>
 
 // Gap 1 (the user's "84: a": a sentence of its own under the row): a
 // request the server handed on carried the profile's API key for the
-// provider to the server. Only there is it certain: a model of the server's
-// own is asked without a key, and a step the server didn't get done doesn't
-// keep what kind of job the server got.
+// provider to the server. A model of the server's own is asked without a
+// key. A step the server got and didn't get done says what kind of job the
+// server got only since that is kept (the tests on the way back below); one
+// from before says nothing of a key.
 describe("the profile's API key at a DanyWhere server", () => {
   const KEY = "The profile's API key for Anthropic went to the server with it.";
   const VIA =
@@ -908,10 +909,13 @@ describe("the profile's API key at a DanyWhere server", () => {
     }
   });
 
-  test("not where the server didn't get it done: the step doesn't say what job it got", () => {
+  test("not where the server didn't get it done and the step says nothing of a key", () => {
+    // A step from before the key was kept, and one whose server got a job
+    // for a model of its own.
     for (const server of [
       SERVER_FAILED,
       { name: "trooper-frankfurt", part: "unreachable", sent: true },
+      { ...SERVER_FAILED, with_key: false },
     ] as ServerOfStep[]) {
       const { unmount } = line(dictation(1885, providerStep(server)));
       expect(rowTexts()).toEqual([
@@ -938,6 +942,193 @@ describe("the profile's API key at a DanyWhere server", () => {
     expect(rowTexts()).toEqual([
       "Gesendet an den DanyWhere Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
       "Der API-Schlüssel des Profils für Anthropic ging mit an den Server.",
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});
+
+// DanyWhere (user, 2026-12-08, "102: a"): a step keeps whether the job the
+// server got carried the profile's API key (`StepServer.with_key`). So the
+// key's row stands on the way back too, where the server got a job to hand
+// on and didn't get it done: directly under the server's row, before the
+// row of the provider this computer asked then. An entry from before that
+// was kept stays without the row.
+describe("the profile's API key on the way back", () => {
+  const WITH_KEY: ServerOfStep = { ...SERVER_FAILED, with_key: true };
+  const TO_SERVER =
+    "Sent to the DanyWhere server trooper-frankfurt: dictation and prompt";
+  const KEY = "The profile's API key for Anthropic went to the server with it.";
+  const TO_PROVIDER =
+    "Sent to Anthropic (claude-fable-5-2): dictation and prompt";
+  const VIA =
+    "Sent to the DanyWhere server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt";
+
+  test("the server got a job to hand on and didn't get it done: the key's row under the server's, before the provider's", () => {
+    for (const server of [
+      WITH_KEY,
+      {
+        name: "trooper-frankfurt",
+        part: "unreachable",
+        sent: true,
+        with_key: true,
+      },
+    ] as ServerOfStep[]) {
+      const { unmount } = line(dictation(1900, providerStep(server)));
+      expect(rowTexts()).toEqual([TO_SERVER, KEY, TO_PROVIDER]);
+      expect(rawTextIn(document.body)).toEqual([]);
+      unmount();
+    }
+  });
+
+  test("by a server whose name isn't known", () => {
+    line(
+      dictation(
+        1901,
+        providerStep({ part: "failed", sent: true, with_key: true }),
+      ),
+    );
+    expect(rowTexts()).toEqual([
+      "Sent to the DanyWhere server: dictation and prompt",
+      KEY,
+      TO_PROVIDER,
+    ]);
+  });
+
+  test("names the provider of the step, the one the key is for", () => {
+    line(
+      dictation(
+        1902,
+        providerStep(WITH_KEY, {
+          provider: "openrouter",
+          model: "baidu/ernie-5.5-flash",
+        }),
+      ),
+    );
+    expect(rowTexts()).toEqual([
+      TO_SERVER,
+      "The profile's API key for OpenRouter went to the server with it.",
+      "Sent to OpenRouter (baidu/ernie-5.5-flash): dictation and prompt",
+    ]);
+  });
+
+  test("not where the request never reached the server, whatever the step says", () => {
+    for (const server of [
+      { part: "unreachable", with_key: true },
+      { name: "trooper-frankfurt", part: "not_offered", with_key: true },
+      {
+        name: "trooper-frankfurt",
+        part: "failed",
+        sent: false,
+        with_key: true,
+      },
+    ] as ServerOfStep[]) {
+      const { unmount } = line(dictation(1903, providerStep(server)));
+      expect(rowTexts()).toEqual([TO_PROVIDER]);
+      expect(shows("API key")).toBe(false);
+      unmount();
+    }
+  });
+
+  test("handed on: one row of the key, with the step saying so as without", () => {
+    for (const server of [
+      SERVER_RAN,
+      { ...SERVER_RAN, with_key: true },
+      { ...SERVER_RAN, with_key: false },
+    ] as ServerOfStep[]) {
+      const { unmount } = line(dictation(1904, providerStep(server)));
+      expect(rowTexts()).toEqual([VIA, KEY]);
+      unmount();
+    }
+  });
+
+  test("never for a model of the server's own, whatever the step says", async () => {
+    answerLocalModels([localModel()]);
+    line(
+      dictation(
+        1905,
+        ownModelStep({ server: { ...SERVER_RAN, with_key: true } }),
+      ),
+    );
+    await settle();
+    expect(rowTexts()).toEqual([
+      "Sent to the DanyWhere server trooper-frankfurt (Gemma 4 12B): dictation and prompt",
+    ]);
+    expect(shows("API key")).toBe(false);
+  });
+
+  test("several requests: the row stands with the request whose server got the key", () => {
+    line(
+      dictation(
+        1906,
+        providerStep(SERVER_FAILED),
+        providerStep(WITH_KEY),
+        providerStep(undefined),
+        providerStep(SERVER_RAN),
+      ),
+    );
+    expect(rowTexts()).toEqual([
+      // An entry from before the key was kept, or a job for a model of the
+      // server's own: no row.
+      `Version 2: ${TO_SERVER}`,
+      `Version 2: ${TO_PROVIDER}`,
+      `Version 3: ${TO_SERVER}`,
+      `Version 3: ${KEY}`,
+      `Version 3: ${TO_PROVIDER}`,
+      `Version 4: ${TO_PROVIDER}`,
+      `Version 5: ${VIA}`,
+      `Version 5: ${KEY}`,
+    ]);
+  });
+
+  test("the note over the request shown stays as it is", async () => {
+    line(dictation(1907, providerStep(WITH_KEY)));
+    await press(toggle() as HTMLElement);
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      "The DanyWhere server trooper-frankfurt got the same contents first and didn't post-process them. What it got wasn't kept; this is the request to Anthropic.",
+    );
+    // The key is named once, in the row above; the request shows as stored.
+    expect(text.split(KEY).length - 1).toBe(1);
+    const shown = blocks().map((block) => block.textContent);
+    expect(shown.length).toBe(2);
+    expect(shown[0] === FRAME).toBe(true);
+    expect(shown[1] === MESSAGE).toBe(true);
+  });
+
+  test("as context of a later dictation nothing is said of that dictation's key", () => {
+    const laterWith = (
+      id: number,
+      minutes: number,
+      fields: Partial<VersionStep>,
+    ) => ({
+      id,
+      timestamp: AT + minutes * 60,
+      versions: [transcription, processed({ ...fields, request: null })],
+      window_context: context({
+        context_requested: true,
+        context_entry_ids: [1855],
+      }),
+    });
+    const at = (minutes: number) => timeOfDay(AT + minutes * 60, "en");
+    line(entry(1855), [
+      laterWith(1856, -2, providerStep(SERVER_FAILED)),
+      laterWith(1857, 0, providerStep(WITH_KEY)),
+    ]);
+    // With the key and without it, the dictations went the same way.
+    expect(rowTexts()).toEqual([
+      `Sent as context of ${at(-2)} and ${at(0)} to the DanyWhere server trooper-frankfurt`,
+      `Sent as context of ${at(-2)} and ${at(0)} to Anthropic`,
+    ]);
+    expect(shows("API key")).toBe(false);
+  });
+
+  test("German", async () => {
+    await switchTestLanguage("de");
+    line(dictation(1908, providerStep(WITH_KEY)));
+    expect(rowTexts()).toEqual([
+      "Gesendet an den DanyWhere Server trooper-frankfurt: Diktat und Prompt",
+      "Der API-Schlüssel des Profils für Anthropic ging mit an den Server.",
+      "Gesendet an Anthropic (claude-fable-5-2): Diktat und Prompt",
     ]);
     expect(rawTextIn(document.body)).toEqual([]);
   });
