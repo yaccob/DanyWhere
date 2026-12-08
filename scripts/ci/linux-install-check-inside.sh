@@ -147,10 +147,12 @@ echo "ldd looked at $looked_at files of the package"
 
 # 3. The program starts. GTK wants a display even to say its version.
 case "$manager" in
-  apt-get) tools="xvfb python3 gawk" ;;
-  *) tools="xorg-x11-server-Xvfb python3 gawk" ;;
+  apt-get) tools="xvfb python3 gawk diffutils findutils" ;;
+  *) tools="xorg-x11-server-Xvfb python3 gawk diffutils findutils" ;;
 esac
-# awk is for the helpers' smoke tests: openSUSE Tumbleweed's image has none.
+# awk, cmp and find are for the helpers' smoke tests: openSUSE Tumbleweed's image has no awk, and without cmp or find
+# (Fedora 45, openSUSE Leap 16.0) those tests said that two copies of one library differ and that the helper's folder
+# holds 0 bytes.
 # shellcheck disable=SC2086 # a few package names
 if ! install_tools $tools; then
   problem "the check's own tools ($tools) could not be installed"

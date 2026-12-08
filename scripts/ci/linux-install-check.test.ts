@@ -326,7 +326,9 @@ test("inside: the check brings what the helpers' smoke tests use and a bare imag
   // openSUSE Tumbleweed's image has no awk, which live-host-info-smoke.sh
   // reads the pinned commit with.
   assert.ok(
-    inside().calls.includes("apt-get install -y xvfb python3 gawk"),
+    inside().calls.includes(
+      "apt-get install -y xvfb python3 gawk diffutils findutils",
+    ),
     "apt",
   );
   const rpm = inside({
@@ -335,7 +337,7 @@ test("inside: the check brings what the helpers' smoke tests use and a bare imag
   });
   assert.ok(
     rpm.calls.includes(
-      "zypper --non-interactive install xorg-x11-server-Xvfb python3 gawk",
+      "zypper --non-interactive install xorg-x11-server-Xvfb python3 gawk diffutils findutils",
     ),
     rpm.calls.join("\n"),
   );
