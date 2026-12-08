@@ -116,7 +116,7 @@ impl Asked {
 #[derive(Default)]
 struct Shared {
     /// A health path answers 503 this many times more, then 200.
-    health_refusals: AtomicUsize,
+    health_refusals: Mutex<usize>,
     health_paths: Mutex<Vec<String>>,
     replies: Mutex<VecDeque<Reply>>,
     asked: Mutex<Vec<Asked>>,
@@ -144,7 +144,7 @@ impl Exchange {
     /// Has a health path (`GET /health/…`) answer 503 `times` more, as a
     /// helper that still loads its model does.
     pub fn refuse_health(&self, times: usize) {
-        self.0.health_refusals.store(times, Ordering::SeqCst);
+        *lock(&self.0.health_refusals) = times;
     }
 
     /// The health paths asked so far, in their order.
@@ -273,12 +273,15 @@ fn serve(stream: TcpStream, exchange: &Exchange, stopped: &AtomicBool) -> io::Re
 
     let reply = if method == "GET" && path.starts_with("/health") {
         lock(&exchange.0.health_paths).push(path);
-        let refusals = &exchange.0.health_refusals;
-        let refused = refusals
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
-                left.checked_sub(1)
-            })
-            .is_ok();
+        // One refusal less, if any is left. (Under a lock and not with the
+        // atomic's own update: that method has another name from one Rust
+        // to the next, and the older name warns on the newer.)
+        let refused = {
+            let mut left = lock(&exchange.0.health_refusals);
+            let any = *left > 0;
+            *left = left.saturating_sub(1);
+            any
+        };
         if refused {
             Reply::status(503, "")
         } else {
