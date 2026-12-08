@@ -18,7 +18,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::dictation_context::WordReplacement;
+use crate::dictation_context::{
+    context_from_parts, ContextBlock, PromptSelection, WordReplacement,
+};
 use crate::post_process_failure::FailureReason;
 use crate::prompt_frame::SelectionUse;
 use crate::settings::Secret;
@@ -92,6 +94,48 @@ pub struct JobContext {
     /// The text selected when the dictation started, if it goes along.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selection: Option<JobSelection>,
+}
+
+impl JobContext {
+    /// The parts of `block`, as a job carries them: its earlier dictations,
+    /// what the word list replaced, and its selection. `None` for a block
+    /// that carries no part.
+    pub fn of(block: &ContextBlock) -> Option<Self> {
+        let selection = block
+            .selected_text
+            .as_ref()
+            .zip(block.selection)
+            .map(|(text, used)| JobSelection {
+                text: text.clone(),
+                used,
+            });
+        if block.earlier.is_empty() && selection.is_none() {
+            return None;
+        }
+        Some(Self {
+            earlier: block.earlier.clone(),
+            word_replacements: block.word_replacements.clone(),
+            selection,
+        })
+    }
+
+    /// The block of these parts for `prompt`, as whoever runs the job
+    /// builds it with its own frame (`dictation_context::context_from_parts`);
+    /// `None` without a part.
+    pub fn block(&self, prompt: &str) -> Option<ContextBlock> {
+        let selection = self.selection.as_ref().map(|selection| PromptSelection {
+            text: selection.text.clone(),
+            used: selection.used,
+            // Whether it was cut is the log's to know where it was read.
+            truncated: false,
+        });
+        context_from_parts(
+            &self.earlier,
+            &self.word_replacements,
+            selection.as_ref(),
+            prompt,
+        )
+    }
 }
 
 /// A selection as a job carries it.
@@ -571,6 +615,75 @@ mod tests {
             serde_json::from_str::<JobFailure>(r#""from_a_later_build""#).ok(),
             Some(JobFailure::Unknown)
         );
+    }
+
+    #[test]
+    fn a_jobs_context_is_its_blocks_parts_and_gives_the_block_again() {
+        use crate::dictation_context::{context_from_parts, PromptSelection};
+        let earlier = vec!["Gestern war es kalt.".to_string(), "Und nass.".to_string()];
+        let replaced = vec![WordReplacement {
+            original: "scharplight".to_string(),
+            replacement: "Sharplight".to_string(),
+        }];
+        let selection = PromptSelection {
+            text: "der markierte Satz".to_string(),
+            used: SelectionUse::Context,
+            truncated: false,
+        };
+        for prompt in ["Clean it up.", "Clean this up: ${output}"] {
+            for selection in [None, Some(&selection)] {
+                let block =
+                    context_from_parts(&earlier, &replaced, selection, prompt).expect("a block");
+                let context = JobContext::of(&block).expect("its parts");
+                assert_eq!(
+                    context,
+                    JobContext {
+                        earlier: earlier.clone(),
+                        word_replacements: replaced.clone(),
+                        selection: selection.map(|_| JobSelection {
+                            text: "der markierte Satz".to_string(),
+                            used: SelectionUse::Context,
+                        }),
+                    }
+                );
+                assert_eq!(context.block(prompt), Some(block), "{prompt}");
+            }
+        }
+        // A selection to rework, with nothing else.
+        let rework = PromptSelection {
+            used: SelectionUse::Rework,
+            ..selection
+        };
+        let block = context_from_parts(&[], &[], Some(&rework), "Clean it up.").expect("a block");
+        let context = JobContext::of(&block).expect("its parts");
+        assert_eq!(
+            context,
+            JobContext {
+                selection: Some(JobSelection {
+                    text: "der markierte Satz".to_string(),
+                    used: SelectionUse::Rework,
+                }),
+                ..JobContext::default()
+            }
+        );
+        assert_eq!(context.block("Clean it up."), Some(block));
+    }
+
+    #[test]
+    fn a_block_without_parts_is_no_context_of_a_job() {
+        // A block made by hand, as tests make them: a text and nothing it
+        // was built from.
+        let block = ContextBlock {
+            system: "EARLIER".to_string(),
+            legacy: "EARLIER".to_string(),
+            entry_ids: vec![7],
+            selection: None,
+            selected_text: None,
+            earlier: Vec::new(),
+            word_replacements: Vec::new(),
+        };
+        assert_eq!(JobContext::of(&block), None);
+        assert_eq!(JobContext::default().block("Clean it up."), None);
     }
 
     #[test]

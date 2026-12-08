@@ -1502,6 +1502,8 @@ version = "0.9.5"
 dependencies = [
  "danywhere-core",
  "log",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

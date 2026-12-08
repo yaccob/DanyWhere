@@ -550,6 +550,14 @@ pub struct ContextBlock {
     /// message, before the transcript (`prompt_frame::tagged_selection`);
     /// `system` and `legacy` end with its explanation.
     pub selected_text: Option<String>,
+    /// DanyWhere: the earlier dictations in it as texts, in the block's
+    /// order: with [`ContextBlock::word_replacements`] the parts the block
+    /// was built from, for whoever builds it again somewhere else
+    /// ([`context_from_parts`], `post_process_job`). Empty without any.
+    pub earlier: Vec<String>,
+    /// DanyWhere: what the word list replaced in the dictation, as the
+    /// block's hint has it; empty without earlier dictations.
+    pub word_replacements: Vec<WordReplacement>,
 }
 
 impl ContextBlock {
@@ -629,14 +637,46 @@ fn earlier_dictations(
         "Post-processing with {} earlier dictation(s) from the same window as context",
         entry_ids.len()
     );
-    let (system, legacy) = blocks_for_prompt(&texts, &query.word_replacements, prompt);
+    let mut block = earlier_block(&texts, &query.word_replacements, prompt)?;
+    block.entry_ids = entry_ids;
+    Some(block)
+}
+
+/// The block of the earlier dictations `texts` for `prompt`, without the
+/// ids of their entries; `None` without a text.
+fn earlier_block(
+    texts: &[String],
+    replacements: &[WordReplacement],
+    prompt: &str,
+) -> Option<ContextBlock> {
+    if texts.is_empty() {
+        return None;
+    }
+    let (system, legacy) = blocks_for_prompt(texts, replacements, prompt);
     Some(ContextBlock {
         system,
         legacy,
-        entry_ids,
+        entry_ids: Vec::new(),
         selection: None,
         selected_text: None,
+        earlier: texts.to_vec(),
+        word_replacements: replacements.to_vec(),
     })
+}
+
+/// DanyWhere: the block for `prompt` of parts that came from somewhere else
+/// (a job's context, `post_process_job`): the `earlier` dictations as
+/// texts, what the word list replaced, and the `selection`. It is the block
+/// [`context_from`] builds for the same parts, without the ids of its
+/// entries, which mean something only where they were read. `None` without
+/// a part.
+pub fn context_from_parts(
+    earlier: &[String],
+    replacements: &[WordReplacement],
+    selection: Option<&PromptSelection>,
+    prompt: &str,
+) -> Option<ContextBlock> {
+    with_selection_of(|| earlier_block(earlier, replacements, prompt), selection)
 }
 
 /// DanyWhere: the context block of `query`: the earlier dictations
@@ -651,7 +691,15 @@ fn with_selection(
     earlier: impl FnOnce() -> Option<ContextBlock>,
     query: &ContextQuery,
 ) -> Option<ContextBlock> {
-    let Some(selection) = &query.selection else {
+    with_selection_of(earlier, query.selection.as_ref())
+}
+
+/// [`with_selection`] for `selection`, wherever it comes from.
+fn with_selection_of(
+    earlier: impl FnOnce() -> Option<ContextBlock>,
+    selection: Option<&PromptSelection>,
+) -> Option<ContextBlock> {
+    let Some(selection) = selection else {
         return earlier();
     };
     let earlier = if selection.used == crate::prompt_frame::SelectionUse::Rework {
@@ -660,13 +708,21 @@ fn with_selection(
         earlier()
     };
     let explanation = crate::prompt_frame::selected_text_block(selection.used);
-    let (system, legacy, entry_ids) = match earlier {
+    let (system, legacy, entry_ids, earlier, word_replacements) = match earlier {
         Some(block) => (
             format!("{}\n\n{explanation}", block.system.trim_end()),
             format!("{}\n\n{explanation}", block.legacy.trim_end()),
             block.entry_ids,
+            block.earlier,
+            block.word_replacements,
         ),
-        None => (explanation.to_string(), explanation.to_string(), Vec::new()),
+        None => (
+            explanation.to_string(),
+            explanation.to_string(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+        ),
     };
     log::info!(
         "Post-processing with the selected text ({} characters{}) as {:?}",
@@ -680,6 +736,8 @@ fn with_selection(
         entry_ids,
         selection: Some(selection.used),
         selected_text: Some(selection.text.clone()),
+        earlier,
+        word_replacements,
     })
 }
 
@@ -1313,7 +1371,136 @@ mod tests {
             entry_ids: vec![7, 8],
             selection: None,
             selected_text: None,
+            earlier: Vec::new(),
+            word_replacements: Vec::new(),
         }
+    }
+
+    // DanyWhere: a block carries its parts, and the same block comes of
+    // them again wherever a job takes them (`post_process_job`).
+
+    fn replaced(original: &str, replacement: &str) -> WordReplacement {
+        WordReplacement {
+            original: original.to_string(),
+            replacement: replacement.to_string(),
+        }
+    }
+
+    /// The query of a dictation in a mail window, with what the word list
+    /// replaced in it.
+    fn mail_query() -> ContextQuery {
+        ContextQuery {
+            word_replacements: vec![replaced("scharplight", "Sharplight")],
+            ..query(Some(window("com.apple.mail", "Kaffee")), 10_000, 9)
+        }
+    }
+
+    /// The block [`context_from`] builds for `query` and `prompt` when
+    /// History has three earlier dictations.
+    fn block_from_history(query: &ContextQuery, prompt: &str) -> ContextBlock {
+        let history = FakeHistory::answering(&[(3, "drei"), (2, "zwei"), (1, "eins")]);
+        context_from(Some(&history), &AppSettings::default(), prompt, query).expect("a block")
+    }
+
+    /// `block` built again from the parts it carries, for `prompt`.
+    fn rebuilt(block: &ContextBlock, prompt: &str) -> Option<ContextBlock> {
+        let selection = block
+            .selected_text
+            .as_ref()
+            .zip(block.selection)
+            .map(|(text, used)| PromptSelection {
+                text: text.clone(),
+                used,
+                truncated: false,
+            });
+        context_from_parts(
+            &block.earlier,
+            &block.word_replacements,
+            selection.as_ref(),
+            prompt,
+        )
+    }
+
+    #[test]
+    fn a_block_carries_the_parts_it_was_built_from() {
+        let block = block_from_history(&mail_query(), "Clean it up.");
+        assert_eq!(block.earlier, ["eins", "zwei", "drei"], "oldest first");
+        assert_eq!(
+            block.word_replacements,
+            vec![replaced("scharplight", "Sharplight")]
+        );
+        // With a selection as context the earlier dictations stay its
+        // parts; a rework asks for none.
+        let with_context = ContextQuery {
+            selection: selecting(None, crate::prompt_frame::SelectionUse::Context).selection,
+            ..mail_query()
+        };
+        let block = block_from_history(&with_context, "Clean it up.");
+        assert_eq!(block.earlier, ["eins", "zwei", "drei"]);
+        assert_eq!(
+            block.word_replacements,
+            vec![replaced("scharplight", "Sharplight")]
+        );
+        let rework = ContextQuery {
+            selection: selecting(None, crate::prompt_frame::SelectionUse::Rework).selection,
+            ..mail_query()
+        };
+        let block = block_from_history(&rework, "Clean it up.");
+        assert!(block.earlier.is_empty());
+        assert!(block.word_replacements.is_empty());
+    }
+
+    #[test]
+    fn the_same_block_comes_of_its_parts_again_without_its_entries() {
+        let context = ContextQuery {
+            selection: selecting(None, crate::prompt_frame::SelectionUse::Context).selection,
+            ..mail_query()
+        };
+        let rework = ContextQuery {
+            selection: selecting(None, crate::prompt_frame::SelectionUse::Rework).selection,
+            ..mail_query()
+        };
+        let selection_alone = selecting(None, crate::prompt_frame::SelectionUse::Context);
+        for prompt in [
+            // The frame, a prompt with the placeholder, and one with the
+            // placeholder inside its own tags: each has its own block.
+            "Clean it up.",
+            "Clean this up: ${output}",
+            "Clean up what is in <transcript>${output}</transcript>.",
+        ] {
+            for query in [&mail_query(), &context, &rework] {
+                let block = block_from_history(query, prompt);
+                let again = rebuilt(&block, prompt).expect("a block of its parts");
+                assert_eq!(
+                    again,
+                    ContextBlock {
+                        entry_ids: Vec::new(),
+                        ..block
+                    },
+                    "{prompt}"
+                );
+            }
+            // A selection without History, too.
+            let block = context_from(None, &AppSettings::default(), prompt, &selection_alone)
+                .expect("a block");
+            assert_eq!(rebuilt(&block, prompt), Some(block), "{prompt}");
+        }
+    }
+
+    #[test]
+    fn no_parts_are_no_block() {
+        assert_eq!(context_from_parts(&[], &[], None, "Clean it up."), None);
+        // What the word list replaced is a hint in the earlier dictations'
+        // block, and nothing without them.
+        assert_eq!(
+            context_from_parts(
+                &[],
+                &[replaced("scharplight", "Sharplight")],
+                None,
+                "Clean it up."
+            ),
+            None
+        );
     }
 
     fn selecting(

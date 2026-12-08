@@ -21,6 +21,10 @@ test-support = []
 [dependencies]
 danywhere-core = { path = "../danywhere-core" }
 log = { workspace = true }
+# The schema of an answer, and reading an answer after it.
+serde_json = { workspace = true }
 
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+# A model that takes its time over an answer, for the time limit.
+tokio = { workspace = true, features = ["time"] }

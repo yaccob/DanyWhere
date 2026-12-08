@@ -1490,6 +1490,8 @@ mod tests {
             entry_ids: vec![1],
             selection: None,
             selected_text: None,
+            earlier: Vec::new(),
+            word_replacements: Vec::new(),
         }
     }
 
@@ -2761,6 +2763,8 @@ mod tests {
             entry_ids: Vec::new(),
             selection: Some(used),
             selected_text: Some(text.to_string()),
+            earlier: Vec::new(),
+            word_replacements: Vec::new(),
         }
     }
 
@@ -3848,6 +3852,8 @@ mod tests {
                     entry_ids: Vec::new(),
                     selection: None,
                     selected_text: None,
+                    earlier: Vec::new(),
+                    word_replacements: Vec::new(),
                 }
             });
             let instruction = case["instruction"].as_str();
