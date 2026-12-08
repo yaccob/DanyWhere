@@ -87,14 +87,17 @@ jobs:
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
+      # Through scripts/ci/apt-install.sh, which stops a download that crawls
+      # and tries once more without the runner's first mirror (see build.yml);
+      # the step's own time limit is the backstop.
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
+        timeout-minutes: 15
         run: |
-          sudo apt-get update
           # libvulkan-dev + glslc + spirv-headers let transcribe-cpp-sys build
           # ggml's Vulkan backend (the Linux `vulkan` feature). Mirrors the apt
           # set transcribe.cpp's native-ci uses to build -DTRANSCRIBE_VULKAN=ON.
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libssl-dev libgtk-layer-shell-dev \
+          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libssl-dev libgtk-layer-shell-dev \
             libvulkan-dev glslc spirv-headers
 
       # The Windows x64 build has the `vulkan` feature too (src-tauri/Cargo.toml),
