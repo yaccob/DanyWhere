@@ -1479,6 +1479,11 @@
             "suggestedFor": "Predlagano za ta računalnik; jeziki nareka: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Na strežniku DanyWhere: {{model}}",
+          "connectedBody": "Strežnik nareke vseh profilov naknadno obdeluje s tem modelom.",
+          "noProvider": "Lasten ponudnik ni nastavljen."
+        },
         "signIn": {
           "waiting": "Čakanje na brskalnik …",
           "title": "Prijava pri ponudniku {{provider}}",

@@ -648,6 +648,83 @@ describe("names for screen readers", () => {
   });
 });
 
+// DanyWhere (user, 2026-12-08): with a DanyWhere server in use and a model
+// of its own chosen, the server post-processes for every profile, also for
+// one without a provider, and a job from History goes to it too. The wand
+// isn't locked for a missing provider then (`postProcessEntry.ts`).
+describe("the wand with a model of the DanyWhere server's own", () => {
+  const NOT_SET_UP =
+    "Choose a provider, a model and a prompt under Post Process first";
+  const GRAMMAR = {
+    id: "prompt_1795300000001",
+    name: "Grammar",
+    prompt: "Fix the grammar",
+  };
+  const SERVER = {
+    server_address: "wss://server.example:8443",
+    server_enabled: true,
+  };
+  /** History with an active prompt, no provider that can post-process, and
+   * these settings of the server's. */
+  const showWithoutProvider = async (server: Partial<AppSettings>) => {
+    answerHistory([E7]);
+    return renderPage(<HistorySettings />, {
+      settings: settingsWith({
+        defaults: {
+          post_process_prompt_order: [{ id: GRAMMAR.id, active: true }],
+        },
+        app: { post_process_prompts: [GRAMMAR], ...server },
+      }),
+    });
+  };
+  /** The names of the entry's buttons: never an element in an `expect`,
+   * whose failure would print the whole DOM. */
+  const buttonNames = () =>
+    within(entryElement(7))
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? "");
+  const wand = (name: string) =>
+    within(entryElement(7)).getByRole("button", { name });
+
+  test("post-processes without a provider", async () => {
+    await showWithoutProvider({
+      ...SERVER,
+      server_post_processing: { kind: "model", id: "gemma-4-12b" },
+    });
+    expect(buttonNames()).not.toContain(NOT_SET_UP);
+    expect(buttonNames()).toContain("Post-Process Further");
+    const further = wand("Post-Process Further");
+    expect(further.getAttribute("aria-disabled")).toBeNull();
+    await press(further);
+    const calls = callsOf("reprocessHistoryEntry");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].slice(0, 2)).toEqual([7, "post_process"]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without one in use it says what is missing, as before", async () => {
+    const others: Partial<AppSettings>[] = [
+      {},
+      { ...SERVER, server_post_processing: { kind: "forward" } },
+      {
+        ...SERVER,
+        server_enabled: false,
+        server_post_processing: { kind: "model", id: "gemma-4-12b" },
+      },
+    ];
+    for (const server of others) {
+      await showWithoutProvider(server);
+      expect(buttonNames()).toContain(NOT_SET_UP);
+      expect(buttonNames()).not.toContain("Post-Process Further");
+      const locked = wand(NOT_SET_UP);
+      expect(locked.getAttribute("aria-disabled")).toBe("true");
+      await press(locked);
+      expect(callsOf("reprocessHistoryEntry")).toEqual([]);
+      cleanup();
+    }
+  });
+});
+
 // DanyWhere (review of 2026-12-05, finding 24): an entry whose recording
 // couldn't be saved says so, not that the storage limit removed it.
 describe("an entry without its recording", () => {

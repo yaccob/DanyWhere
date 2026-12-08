@@ -219,6 +219,92 @@ check("another provider without a model id is still not set up", () => {
   assert.equal(canRunChosenPrompt(settings), false);
 });
 
+// DanyWhere: with a DanyWhere server in use and a model of its own chosen
+// (`serverModelInUse`), the server post-processes the dictations of every
+// profile, also of one without a provider, and a job from History goes to
+// it as a dictation's does (the backend's
+// `process_transcription_output_with`). So the wand isn't locked for a
+// missing provider then (user, 2026-12-08); the mode and the active prompt
+// count as before.
+const SERVER = {
+  server_address: "wss://server.example:8443",
+  server_enabled: true,
+};
+const SERVER_MODEL = {
+  ...SERVER,
+  server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
+};
+/** The settings without a provider that can post-process. */
+const WITHOUT_PROVIDER = [
+  { ...ready, post_process_provider_id: "gone" },
+  { ...ready, post_process_models: {} },
+  { ...ready, post_process_models: { anthropic: " " } },
+];
+check("with a model of the server's, the wand needs no provider", () => {
+  for (const settings of WITHOUT_PROVIDER) {
+    const name = JSON.stringify([
+      settings.post_process_provider_id,
+      settings.post_process_models,
+    ]);
+    assert.equal(
+      postProcessAvailability({ ...settings, ...SERVER_MODEL }),
+      "ready",
+      name,
+    );
+    assert.equal(canRunChosenPrompt({ ...settings, ...SERVER_MODEL }), true);
+    assert.equal(
+      retranscribeMode(
+        true,
+        postProcessAvailability({ ...settings, ...SERVER_MODEL }),
+      ),
+      "transcribe_and_post_process",
+      name,
+    );
+  }
+});
+check("with a model of the server's, never still turns it off", () => {
+  const settings = {
+    ...WITHOUT_PROVIDER[0],
+    ...SERVER_MODEL,
+    post_process_mode: "never" as const,
+  };
+  assert.equal(postProcessAvailability(settings), "off");
+  assert.equal(canRunChosenPrompt(settings), false);
+});
+check("with a model of the server's, the wand still needs a prompt", () => {
+  const settings = {
+    ...WITHOUT_PROVIDER[0],
+    ...SERVER_MODEL,
+    post_process_prompt_order: [],
+  };
+  assert.equal(postProcessAvailability(settings), "not_set_up");
+  // A prompt chosen by name, or an instruction of one's own, runs.
+  assert.equal(canRunChosenPrompt(settings), true);
+});
+check("without a model of the server's in use the wand is as before", () => {
+  const others = [
+    {},
+    { ...SERVER, server_post_processing: { kind: "off" as const } },
+    { ...SERVER, server_post_processing: { kind: "forward" as const } },
+    { ...SERVER_MODEL, server_address: "" },
+    { ...SERVER_MODEL, server_address: "   " },
+    { ...SERVER_MODEL, server_enabled: false },
+  ];
+  for (const server of others) {
+    const name = JSON.stringify(server);
+    for (const settings of WITHOUT_PROVIDER) {
+      assert.equal(
+        postProcessAvailability({ ...settings, ...server }),
+        "not_set_up",
+        name,
+      );
+      assert.equal(canRunChosenPrompt({ ...settings, ...server }), false, name);
+    }
+    assert.equal(postProcessAvailability({ ...ready, ...server }), "ready");
+    assert.equal(canRunChosenPrompt({ ...ready, ...server }), true, name);
+  }
+});
+
 if (failures > 0) {
   console.error(`postProcessEntry: ${failures} check(s) failed`);
   process.exit(1);

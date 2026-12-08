@@ -1479,6 +1479,11 @@
             "suggestedFor": "Navrženo pro tento počítač; jazyky diktování: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Na serveru DanyWhere: {{model}}",
+          "connectedBody": "Server následně zpracovává diktáty všech profilů pomocí tohoto modelu.",
+          "noProvider": "Vlastní poskytovatel není nastavený."
+        },
         "signIn": {
           "waiting": "Čekám na prohlížeč …",
           "title": "Přihlášení k {{provider}}",

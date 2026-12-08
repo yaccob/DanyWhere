@@ -1479,6 +1479,11 @@
             "suggestedFor": "Foreslået til denne computer og til diktering på {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "På DanyWhere-serveren: {{model}}",
+          "connectedBody": "Serveren efterbehandler alle profilers dikteringer med denne model.",
+          "noProvider": "Der er ikke sat en egen udbyder op."
+        },
         "signIn": {
           "waiting": "Venter på browseren …",
           "title": "Login hos {{provider}}",

@@ -1479,6 +1479,11 @@
             "suggestedFor": "Bu bilgisayar ve şu dikte dilleri için önerilir: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "DanyWhere sunucusunda: {{model}}",
+          "connectedBody": "Sunucu, tüm profillerin diktelerine bu modelle son işlem yapar.",
+          "noProvider": "Kendi sağlayıcın ayarlanmadı."
+        },
         "signIn": {
           "waiting": "Tarayıcı bekleniyor …",
           "title": "{{provider}} oturumu",

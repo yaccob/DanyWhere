@@ -1479,6 +1479,11 @@
             "suggestedFor": "Disarankan untuk komputer ini dan dikte dalam bahasa {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Di server DanyWhere: {{model}}",
+          "connectedBody": "Server melakukan pascaproses dikte semua profil dengan model ini.",
+          "noProvider": "Belum ada penyedia sendiri yang disiapkan."
+        },
         "signIn": {
           "waiting": "Menunggu browser …",
           "title": "Masuk ke {{provider}}",

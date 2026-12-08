@@ -6,6 +6,10 @@ import type {
 import { hasActivePrompt } from "@/lib/promptLibrary";
 import { postProcessingOn } from "@/lib/endKeys";
 import { lacksModel } from "@/lib/postProcessSetup/readiness";
+import {
+  serverModelInUse,
+  type ServerModelSettings,
+} from "@/lib/postProcessSetup/serverModel";
 
 export type { ReprocessMode };
 
@@ -18,6 +22,7 @@ type ProviderSettings = Pick<
 >;
 
 type PostProcessSettings = ProviderSettings &
+  ServerModelSettings &
   Pick<
     AppSettings,
     "post_process_mode" | "post_process_prompts" | "post_process_prompt_order"
@@ -40,11 +45,23 @@ export const chosenProviderWithModel = (
     : provider;
 };
 
+/** DanyWhere (user, 2026-12-08): whether someone can post-process with
+ * `settings`: the chosen provider with a model, or a model of a DanyWhere
+ * server's own, which post-processes without any provider
+ * (`serverModelInUse`); a job from History goes to the server as a
+ * dictation's does (the backend's `process_transcription_output_with`). */
+const hasPostProcessor = (
+  settings: Partial<PostProcessSettings> | null | undefined,
+): boolean =>
+  chosenProviderWithModel(settings) !== null ||
+  serverModelInUse(settings) !== null;
+
 /**
  * Mirrors what the backend checks before it calls the provider: a mode
  * other than "never" (DanyWhere, qa 2026-11-26_1810, "Schnittstelle Phase
  * 2"; the wand needs no instruction shortcut), and a provider with a model
- * and (DanyWhere, the prompt library) at least one active prompt.
+ * (or a model of a DanyWhere server's own, `hasPostProcessor`) and
+ * (DanyWhere, the prompt library) at least one active prompt.
  */
 export const postProcessAvailability = (
   settings: Partial<PostProcessSettings> | null | undefined,
@@ -54,7 +71,7 @@ export const postProcessAvailability = (
     settings.post_process_prompts,
     settings.post_process_prompt_order,
   );
-  return chosenProviderWithModel(settings) && prompt ? "ready" : "not_set_up";
+  return hasPostProcessor(settings) && prompt ? "ready" : "not_set_up";
 };
 
 /** The tooltip of "Re-transcribe": what a click does. Handy post-processes
@@ -82,10 +99,11 @@ export const retranscribeMode = (
 
 /** DanyWhere (H6, strand E2): whether a prompt chosen by name in the
  * wand's menu can run: post-processing other than "never" and a provider
- * with a model; whether a prompt is active doesn't matter there. */
+ * with a model (or a model of a DanyWhere server's own,
+ * `hasPostProcessor`); whether a prompt is active doesn't matter there. */
 export const canRunChosenPrompt = (
   settings: Partial<PostProcessSettings> | null | undefined,
 ): boolean => {
   if (!settings || !postProcessingOn(settings)) return false;
-  return chosenProviderWithModel(settings) !== null;
+  return hasPostProcessor(settings);
 };

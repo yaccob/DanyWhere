@@ -1479,6 +1479,11 @@
             "suggestedFor": "Ehhez a számítógéphez javasolt; a diktálás nyelve: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "A DanyWhere szerveren: {{model}}",
+          "connectedBody": "A szerver minden profil diktálásain ezzel a modellel végez utófeldolgozást.",
+          "noProvider": "Nincs beállítva saját szolgáltató."
+        },
         "signIn": {
           "waiting": "Várakozás a böngészőre …",
           "title": "Bejelentkezés: {{provider}}",

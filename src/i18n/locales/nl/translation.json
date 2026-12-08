@@ -1479,6 +1479,11 @@
             "suggestedFor": "Voorgesteld voor deze computer en voor dicteren in het {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Op de DanyWhere-server: {{model}}",
+          "connectedBody": "De server naverwerkt de dictaten van alle profielen met dit model.",
+          "noProvider": "Er is geen eigen provider ingesteld."
+        },
         "signIn": {
           "waiting": "Wachten op de browser …",
           "title": "Aanmelden bij {{provider}}",

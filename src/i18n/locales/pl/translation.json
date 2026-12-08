@@ -1479,6 +1479,11 @@
             "suggestedFor": "Proponowany dla tego komputera; języki dyktowania: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Na serwerze DanyWhere: {{model}}",
+          "connectedBody": "Serwer wykonuje postproces dyktowań wszystkich profili za pomocą tego modelu.",
+          "noProvider": "Nie skonfigurowano własnego dostawcy."
+        },
         "signIn": {
           "waiting": "Czekam na przeglądarkę …",
           "title": "Logowanie do {{provider}}",

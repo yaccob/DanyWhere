@@ -1479,6 +1479,11 @@
             "suggestedFor": "Suggerito per questo computer e per dettare in {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Sul server DanyWhere: {{model}}",
+          "connectedBody": "Il server post-elabora le dettature di tutti i profili con questo modello.",
+          "noProvider": "Nessun provider personale è configurato."
+        },
         "signIn": {
           "waiting": "In attesa del browser …",
           "title": "Accesso a {{provider}}",

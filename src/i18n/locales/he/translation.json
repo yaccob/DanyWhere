@@ -1479,6 +1479,11 @@
             "suggestedFor": "מוצע למחשב הזה ולשפת ההכתבה: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "בשרת DanyWhere: {{model}}",
+          "connectedBody": "השרת מבצע עיבוד משלים להכתבות של כל הפרופילים באמצעות המודל הזה.",
+          "noProvider": "לא הוגדר ספק משלך."
+        },
         "signIn": {
           "waiting": "ממתין לדפדפן …",
           "title": "התחברות ל-{{provider}}",

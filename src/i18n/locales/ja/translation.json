@@ -1479,6 +1479,11 @@
             "suggestedFor": "このコンピュータと{{languages}}での音声入力向けのおすすめです。"
           }
         },
+        "server": {
+          "connectedTitle": "DanyWhere サーバー上で：{{model}}",
+          "connectedBody": "サーバーは、すべてのプロファイルの音声入力をこのモデルで後処理します。",
+          "noProvider": "自分用のプロバイダーは設定されていません。"
+        },
         "signIn": {
           "waiting": "ブラウザを待っています …",
           "title": "{{provider}} へのログイン",

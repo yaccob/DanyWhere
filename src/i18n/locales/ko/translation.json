@@ -1479,6 +1479,11 @@
             "suggestedFor": "이 컴퓨터와 {{languages}} 받아쓰기에 맞춰 추천합니다."
           }
         },
+        "server": {
+          "connectedTitle": "DanyWhere 서버에서: {{model}}",
+          "connectedBody": "서버가 모든 프로필의 받아쓰기를 이 모델로 후처리합니다.",
+          "noProvider": "직접 설정한 제공자가 없습니다."
+        },
         "signIn": {
           "waiting": "브라우저를 기다리는 중 …",
           "title": "{{provider}} 로그인",

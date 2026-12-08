@@ -22,8 +22,10 @@ import {
   signInIntentOf,
   usePostProcessSetupStore,
 } from "@/stores/postProcessSetupStore";
+import { serverModelInUse } from "@/lib/postProcessSetup/serverModel";
 import { CardLine } from "./SetupCard";
 import { ConnectedCard } from "./ConnectedCard";
+import { ServerModelCard } from "./ServerModelCard";
 import { SetupQuestions } from "./SetupQuestions";
 import { PendingSignIn, SetupSuggestion, signInOfWay } from "./SetupSuggestion";
 
@@ -56,6 +58,8 @@ let settingsPagesShown = 0;
  * (sidecar qa 2026-11-26_1840 and 2026-11-26_2250, 4.5). Until a way works,
  * the questions come one after the other with the suggestion under them;
  * once one works, the card "Connected"; "Later" puts it off to one line.
+ * While a model of a DanyWhere server's own post-processes, a card above
+ * all of it says so, and the questions wait behind "Set up".
  */
 export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
   place,
@@ -130,6 +134,18 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
   const signingIn = signInActive(store.signIn);
   const showCard = ready && !store.editing && !signingIn;
   const putOff = !onboarding && store.skipped && !store.editing && !signingIn;
+  // DanyWhere (user, 2026-12-08): a model of a DanyWhere server's own
+  // post-processes for every profile, with or without a provider, so
+  // post-processing is set up as soon as one is chosen, and its card says
+  // who does it. A provider of one's own stays the way back the user may
+  // allow: a ready one keeps its card below, and without one a button
+  // opens the questions, which don't stand there by themselves any more.
+  const serverModel = serverModelInUse(settings);
+  const serverCard = serverModel !== null && (
+    <ServerModelCard modelId={serverModel} />
+  );
+  const serverAlone =
+    serverModel !== null && !ready && !store.editing && !signingIn;
 
   // DanyWhere (sidecar qa 2026-12-02_2350, V4): on the settings page the
   // card is folded to one line. It comes open when the questions were on
@@ -161,7 +177,8 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
 
   if (showCard && status) {
     return (
-      <div className="px-4 py-3">
+      <div className={serverCard ? "space-y-3 px-4 py-3" : "px-4 py-3"}>
+        {serverCard}
         <ConnectedCard
           status={status}
           providerLabel={labelOf(status.provider_id ?? "")}
@@ -198,7 +215,8 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
           {t(`${KEY}.keepCurrent`)}
         </Button>
       ) : (
-        !putOff && (
+        !putOff &&
+        !serverAlone && (
           <Button
             variant="ghost"
             size="sm"
@@ -210,6 +228,29 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
       )}
     </div>
   );
+
+  if (serverAlone) {
+    return (
+      <div className="space-y-3 px-4 py-3">
+        {serverCard}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardLine>{t(`${KEY}.server.noProvider`)}</CardLine>
+            {/* Offered, not asked for: post-processing is set up. (In
+                onboarding, secondary's grey fill reads as disabled.) */}
+            <Button
+              variant={onboarding ? "outline" : "secondary"}
+              size="sm"
+              onClick={store.openQuestions}
+            >
+              {t(`${KEY}.setUp`)}
+            </Button>
+          </div>
+          {knowMyWay}
+        </div>
+      </div>
+    );
+  }
 
   if (putOff) {
     return (
@@ -234,6 +275,7 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
       : null;
   return (
     <div className="space-y-4 px-4 py-3 text-start">
+      {serverCard}
       {/* Not a CardLine: its m-0 would cancel the gap of space-y-4 below
           it (Tailwind 4 puts space-y in :where()). */}
       {!onboarding && (

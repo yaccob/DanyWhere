@@ -1479,6 +1479,11 @@
             "suggestedFor": "Suggerit per a aquest ordinador i per dictar en {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Al servidor DanyWhere: {{model}}",
+          "connectedBody": "El servidor postprocessa els dictats de tots els perfils amb aquest model.",
+          "noProvider": "No hi ha cap proveïdor propi configurat."
+        },
         "signIn": {
           "waiting": "S'està esperant el navegador …",
           "title": "Inici de sessió a {{provider}}",

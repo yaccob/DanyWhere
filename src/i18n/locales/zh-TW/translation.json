@@ -1479,6 +1479,11 @@
             "suggestedFor": "針對這台電腦和{{languages}}聽寫推薦。"
           }
         },
+        "server": {
+          "connectedTitle": "在 DanyWhere 伺服器上：{{model}}",
+          "connectedBody": "伺服器用此模型對所有設定檔的聽寫進行後處理。",
+          "noProvider": "尚未設定自己的供應商。"
+        },
         "signIn": {
           "waiting": "正在等待瀏覽器 …",
           "title": "登入 {{provider}}",

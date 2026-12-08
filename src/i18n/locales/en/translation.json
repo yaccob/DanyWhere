@@ -1479,6 +1479,11 @@
             "suggestedFor": "Suggested for this computer and for dictating in {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "On the DanyWhere server: {{model}}",
+          "connectedBody": "The server post-processes the dictations of every profile with this model.",
+          "noProvider": "No provider of your own is set up."
+        },
         "signIn": {
           "waiting": "Waiting for the browser …",
           "title": "Sign-in with {{provider}}",

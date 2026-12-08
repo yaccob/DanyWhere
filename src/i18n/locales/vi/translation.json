@@ -1479,6 +1479,11 @@
             "suggestedFor": "Được đề xuất cho máy tính này và cho việc đọc chính tả bằng {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Trên máy chủ DanyWhere: {{model}}",
+          "connectedBody": "Máy chủ xử lý sau các bản đọc chính tả của mọi hồ sơ bằng mô hình này.",
+          "noProvider": "Chưa thiết lập nhà cung cấp riêng nào."
+        },
         "signIn": {
           "waiting": "Đang chờ trình duyệt …",
           "title": "Đăng nhập {{provider}}",

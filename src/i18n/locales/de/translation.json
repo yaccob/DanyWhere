@@ -1479,6 +1479,11 @@
             "suggestedFor": "Für diesen Computer und Diktate auf {{languages}} vorgeschlagen."
           }
         },
+        "server": {
+          "connectedTitle": "Auf dem DanyWhere Server: {{model}}",
+          "connectedBody": "Der Server bearbeitet die Diktate aller Profile mit diesem Modell nach.",
+          "noProvider": "Ein eigener Anbieter ist nicht eingerichtet."
+        },
         "signIn": {
           "waiting": "Warte auf den Browser …",
           "title": "Anmeldung bei {{provider}}",
