@@ -1,0 +1,289 @@
+//! DanyWhere: a dictation's post-processing through a DanyWhere server
+//! (`danywhere_core::post_process_place`).
+//!
+//! [`attempt`] asks the core's rule where the dictation is post-processed
+//! and, where that is the server, hands it the job ([`job_of`]) and waits
+//! for the answer. What the caller does with an [`Attempt`] that the server
+//! didn't run is the user's setting ([`falls_back`]): as it comes the text
+//! goes out as it was dictated, and nothing goes to another provider.
+
+use std::sync::Mutex;
+use std::time::Duration;
+
+use danywhere_audio::audio_toolkit::WordListMatch;
+use danywhere_core::dictation_context::ContextBlock;
+use danywhere_core::history_versions::{ServerPart, StepServer};
+use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
+use danywhere_core::post_process_job::{
+    Job, JobContext, JobDone, JobMisheard, JobModel, JobPrompt,
+};
+use danywhere_core::post_process_place::{
+    place_for, NotOnServer, Place, ServerFallback, ServerJobError, ServerPostProcess,
+};
+use danywhere_core::settings::AppSettings;
+
+/// One dictation's post-processing, as the values either way works on.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Dictation<'a> {
+    /// The dictation's text.
+    pub text: &'a str,
+    /// What the speaker said with the instruction key.
+    pub instruction: Option<&'a str>,
+    /// What goes along as context.
+    pub context: Option<&'a ContextBlock>,
+    /// The dictation's words that resemble a word list's term.
+    pub misheard: &'a [WordListMatch],
+    /// How long the post-processing may take.
+    pub limit: Duration,
+}
+
+/// A post-processing a DanyWhere server ran.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ServerRun {
+    /// The server, for History's step.
+    pub server: StepServer,
+    /// The provider the server handed the job on to; `None` for a model of
+    /// its own.
+    pub provider: Option<String>,
+    /// The model that computed: the id of the server's own model, or the
+    /// provider's model.
+    pub model: String,
+    /// What the server gave back.
+    pub done: JobDone,
+}
+
+/// What became of a dictation's post-processing at a DanyWhere server.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Attempt {
+    /// It is post-processed on this computer's way, as without a server.
+    Here,
+    /// The server ran it.
+    Ran(Box<ServerRun>),
+    /// It ran on the server and failed there, or ran out of its time: a
+    /// failed post-processing, wherever it ran.
+    Failed(PostProcessFailure),
+    /// The server was to run it and didn't. `StepServer` says why, and
+    /// whether the request had reached the server by then.
+    NotRun(StepServer),
+}
+
+/// Where a post-processing stands while its caller waits: the server's
+/// model it is with, if it is with the server. Whoever stops waiting reads
+/// it to say what ran out of time.
+#[derive(Debug, Default)]
+pub(super) struct AtServer(Mutex<Option<JobModel>>);
+
+impl AtServer {
+    /// The model the server runs the dictation with right now.
+    pub fn model(&self) -> Option<JobModel> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    fn set(&self, model: Option<JobModel>) {
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = model;
+    }
+}
+
+/// The job of `dictation` for `model`, from the dictation's `settings`: the
+/// prompts the request carries with their texts, the word lists' terms, the
+/// dictation's possibly misheard words, the context's parts, the effort the
+/// profile asks of a provider's model, and the time it may take.
+pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dictation<'_>) -> Job {
+    let prompts = danywhere_core::prompt_library::requested(settings)
+        .iter()
+        .map(|prompt| JobPrompt {
+            name: prompt.name.clone(),
+            text: prompt.prompt.clone(),
+        })
+        .collect();
+    // An effort is asked of a provider's model; a model of the server's own
+    // is asked for none.
+    let effort = match model {
+        JobModel::Own { .. } => None,
+        JobModel::Forwarded { model, .. } => {
+            settings
+                .active_post_process_provider()
+                .and_then(|provider| {
+                    danywhere_core::post_process_effort::for_request(settings, provider, model)
+                })
+        }
+    };
+    Job {
+        text: dictation.text.to_string(),
+        instruction: danywhere_core::prompt_frame::spoken_instruction_text(dictation.instruction)
+            .map(str::to_string),
+        prompts,
+        known_terms: danywhere_core::word_lists::merged_vocabulary(settings),
+        misheard: dictation.misheard.iter().map(JobMisheard::from).collect(),
+        context: dictation.context.and_then(JobContext::of),
+        effort,
+        time_limit_ms: u64::try_from(dictation.limit.as_millis()).unwrap_or(u64::MAX),
+    }
+}
+
+/// Whether the profile's provider post-processes from this computer when
+/// the server was to and didn't: only with the user's setting, and only
+/// where that provider is set up; otherwise the text goes out as dictated.
+pub(super) fn falls_back(settings: &AppSettings) -> bool {
+    settings.server_post_processing_fallback == ServerFallback::ProfileProvider
+        && danywhere_core::post_process_setup::missing_reason(settings).is_none()
+}
+
+/// What the log says of `model`: its kind and its id, never a key.
+fn named(model: &JobModel) -> String {
+    match model {
+        JobModel::Own { id } => format!("the server's own model {id}"),
+        JobModel::Forwarded {
+            provider, model, ..
+        } => format!("the provider {provider} with the model {model}, handed on"),
+    }
+}
+
+/// Post-processes `dictation` at `server` if the settings and the server's
+/// offer say so (`post_process_place::place_for`). While the server runs
+/// it, `at_server` names the model.
+pub(super) async fn attempt(
+    server: Option<&dyn ServerPostProcess>,
+    settings: &AppSettings,
+    dictation: &Dictation<'_>,
+    at_server: &AtServer,
+) -> Attempt {
+    let offer = server.and_then(ServerPostProcess::offer);
+    let name = offer.as_ref().map(|offer| offer.server.clone());
+    let model = match place_for(settings, offer.as_ref().map(|offer| &offer.post_process)) {
+        Place::Here => return Attempt::Here,
+        Place::NoServer(why) => {
+            let part = match why {
+                NotOnServer::NoSession => ServerPart::Unreachable,
+                NotOnServer::NotOffered | NotOnServer::NotForwarded => ServerPart::NotOffered,
+            };
+            return Attempt::NotRun(StepServer {
+                name,
+                part,
+                sent: false,
+            });
+        }
+        Place::Server(model) => model,
+    };
+    // The rule names the server only with its offer, and an offer comes of
+    // a server.
+    let Some(server) = server else {
+        return Attempt::Here;
+    };
+    let job = job_of(settings, &model, dictation);
+    // Without a prompt and without an instruction there is nothing to ask
+    // for: nobody is asked, as from this computer.
+    let instructions = danywhere_core::prompt_library::request_instructions(
+        &danywhere_core::prompt_library::requested(settings),
+    );
+    if instructions.trim().is_empty() && job.instruction.is_none() {
+        return Attempt::Failed(PostProcessFailure::on_server(
+            settings,
+            &model,
+            FailureReason::NoPrompt,
+            dictation.limit,
+        ));
+    }
+    log::info!("Post-processing at the DanyWhere server: {}", named(&model));
+    at_server.set(Some(model.clone()));
+    let answer = server.run(model.clone(), job, dictation.limit).await;
+    at_server.set(None);
+    let on_server = |reason| {
+        Attempt::Failed(PostProcessFailure::on_server(
+            settings,
+            &model,
+            reason,
+            dictation.limit,
+        ))
+    };
+    match answer {
+        Ok(done) => {
+            let (provider, model) = match &model {
+                JobModel::Own { id } => (None, id.clone()),
+                JobModel::Forwarded {
+                    provider, model, ..
+                } => (Some(provider.clone()), model.clone()),
+            };
+            Attempt::Ran(Box::new(ServerRun {
+                server: StepServer {
+                    name,
+                    part: ServerPart::Ran,
+                    sent: true,
+                },
+                provider,
+                model,
+                done,
+            }))
+        }
+        // It ran and failed, or ran out of the dictation's time: a failed
+        // post-processing, as it would be from this computer.
+        Err(ServerJobError::Failed(reason)) => on_server(reason),
+        Err(ServerJobError::TimedOut) => on_server(FailureReason::Timeout),
+        // The server's own doing: the setting says what follows.
+        Err(ServerJobError::Refused(code)) => {
+            log::warn!("The DanyWhere server didn't take the post-processing ({code:?})");
+            Attempt::NotRun(StepServer {
+                name,
+                part: ServerPart::Failed,
+                sent: true,
+            })
+        }
+        Err(ServerJobError::Lost) => Attempt::NotRun(StepServer {
+            name,
+            part: ServerPart::Unreachable,
+            sent: true,
+        }),
+    }
+}
+
+/// Where the model of a dictation that begins now reads ahead what its
+/// post-processing will start with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum WarmUp {
+    /// On this computer's way, as without a server (`model_warmup`).
+    Here,
+    /// The server sees to it: its own model reads ahead, and a provider's
+    /// model, which the server would only hand the job on to, needs none.
+    AtServer,
+    /// Nowhere: the server was to post-process and can't right now, and
+    /// nothing goes to another provider.
+    Nowhere,
+}
+
+/// Has the server's own model read ahead what the post-processing of a
+/// dictation with `settings` will begin with, if the settings and the
+/// server's offer say that the server post-processes it
+/// (`post_process_place::place_for`), and says where the warm-up is.
+/// Nobody waits for it. Nothing is sent for a provider's model: its key
+/// stays here until there is a dictation to post-process.
+pub(crate) fn warm_up(server: Option<&dyn ServerPostProcess>, settings: &AppSettings) -> WarmUp {
+    let offer = server.and_then(ServerPostProcess::offer);
+    match place_for(settings, offer.as_ref().map(|offer| &offer.post_process)) {
+        Place::Here => WarmUp::Here,
+        Place::NoServer(_) if falls_back(settings) => WarmUp::Here,
+        Place::NoServer(_) => WarmUp::Nowhere,
+        Place::Server(JobModel::Forwarded { .. }) => WarmUp::AtServer,
+        Place::Server(model) => {
+            if let Some(server) = server {
+                // What a dictation's job will begin with, and no text yet.
+                let ahead = Dictation {
+                    text: "",
+                    instruction: None,
+                    context: None,
+                    misheard: &[],
+                    limit: Duration::ZERO,
+                };
+                let job = job_of(settings, &model, &ahead);
+                log::info!("Warming up at the DanyWhere server: {}", named(&model));
+                server.warm(model, job);
+            }
+            WarmUp::AtServer
+        }
+    }
+}

@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use danywhere_core::server_protocol::{
-    AudioHead, ClientMessage, Limits, OfferedModel, Refused, ServerMessage, PROTOCOL,
-    REFUSED_HEADER, SUBPROTOCOL_V1,
+    AudioHead, ClientMessage, Limits, OfferedLlm, OfferedModel, PostProcessOffer, Refused,
+    ServerMessage, PROTOCOL, REFUSED_HEADER, SUBPROTOCOL_V1,
 };
 use futures_util::{SinkExt, StreamExt};
 use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream, ReadHalf, WriteHalf};
@@ -174,6 +174,9 @@ impl Dial for MemoryDial {
 pub struct Arrivals(UnboundedReceiver<DuplexStream>);
 
 /// What the app said to a guest, its signs of life left out.
+// A message with a post-processing's job is far larger than the rest; a
+// test's handful of them needs no box.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, PartialEq)]
 pub enum Said {
     Text(ClientMessage),
@@ -185,6 +188,8 @@ pub enum Said {
 
 enum Tell {
     Say(ServerMessage),
+    /// A text message as it is, as a server of another build words it.
+    Text(String),
     /// Answers no sign of life any more.
     Mute,
     Close,
@@ -211,8 +216,20 @@ impl Arrivals {
             .expect("the dial is there")
     }
 
-    /// Lets the next connection in and says `hello` with `models`.
+    /// Lets the next connection in and says `hello` with `models`, as a
+    /// server that post-processes nothing.
     pub async fn accept(&mut self, models: Vec<OfferedModel>) -> Guest {
+        self.accept_offering(models, PostProcessOffer::default())
+            .await
+    }
+
+    /// Lets the next connection in and says `hello` with `models` and what
+    /// the server post-processes with.
+    pub async fn accept_offering(
+        &mut self,
+        models: Vec<OfferedModel>,
+        post_process: PostProcessOffer,
+    ) -> Guest {
         let mut guest = self.accept_silent().await;
         guest.say(ServerMessage::Hello {
             protocol: PROTOCOL,
@@ -220,6 +237,7 @@ impl Arrivals {
             version: "0.0.0".to_string(),
             models,
             limits: Limits::default(),
+            post_process,
         });
         guest
     }
@@ -322,6 +340,11 @@ async fn serve(
                         break;
                     }
                 }
+                Some(Tell::Text(text)) => {
+                    if socket.send(Message::text(text)).await.is_err() {
+                        break;
+                    }
+                }
                 Some(Tell::Mute) => muted = true,
                 Some(Tell::Close) | None => {
                     let _ = socket.close(None).await;
@@ -336,6 +359,12 @@ async fn serve(
 impl Guest {
     pub fn say(&mut self, message: ServerMessage) {
         let _ = self.tell.send(Tell::Say(message));
+    }
+
+    /// Says `text` as it is: a message as a server of another build words
+    /// it.
+    pub fn say_text(&mut self, text: &str) {
+        let _ = self.tell.send(Tell::Text(text.to_string()));
     }
 
     /// From now on the guest reads and answers nothing: a server that hangs.
@@ -392,6 +421,22 @@ pub fn offer() -> Vec<OfferedModel> {
     ]
 }
 
+/// The model of its own the test server post-processes with.
+pub const LLM: &str = "gemma-4-12b";
+
+/// What the test server post-processes with, where it does: a model of its
+/// own, and two providers it hands a job on to.
+pub fn llm_offer() -> PostProcessOffer {
+    PostProcessOffer {
+        models: vec![OfferedLlm {
+            id: LLM.to_string(),
+        }],
+        forwards: vec!["anthropic".to_string(), "openai".to_string()],
+        queue: 8,
+        request_bytes: 262_144,
+    }
+}
+
 /// A server at `address`, with a key.
 pub fn target(address: &str) -> Option<Target> {
     Some(Target {
@@ -408,11 +453,20 @@ pub fn client() -> (ServerClient, Arc<MemoryDial>, Arrivals) {
     (client, dial, arrivals)
 }
 
-/// A client with a session open to a server that offers [`offer`].
+/// A client with a session open to a server that offers [`offer`] and
+/// post-processes nothing.
 pub async fn connected() -> (ServerClient, Arc<MemoryDial>, Arrivals, Guest) {
+    connected_offering(PostProcessOffer::default()).await
+}
+
+/// A client with a session open to a server that offers [`offer`] and
+/// post-processes with `post_process`.
+pub async fn connected_offering(
+    post_process: PostProcessOffer,
+) -> (ServerClient, Arc<MemoryDial>, Arrivals, Guest) {
     let (client, dial, mut arrivals) = client();
     client.set_target(target("ws://server.test:8443"));
-    let guest = arrivals.accept(offer()).await;
+    let guest = arrivals.accept_offering(offer(), post_process).await;
     until("the session", || {
         matches!(client.state(), LinkState::Connected(_))
     })

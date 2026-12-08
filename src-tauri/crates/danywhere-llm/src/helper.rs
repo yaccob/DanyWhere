@@ -1,0 +1,712 @@
+//! The helper process that holds a post-processing model: the Sharplight
+//! helper `danywhere-llm-host` (`src-llm-host/`), which speaks OpenAI's API
+//! on `127.0.0.1`.
+//!
+//! What it takes to start one and to know that it is ready: its command
+//! line ([`arguments`]) and its variables ([`environment`]), a free port and
+//! a key of its own for each start, the wait until it answers its health
+//! path ([`start`]), and the process behind a trait ([`Launcher`],
+//! [`Process`]), so that tests start a stand-in. The helper ends by itself
+//! when its standard input closes, so it never outlives the program that
+//! started it.
+//!
+//! Who holds the helper, and for how long, is the caller's: the app keeps
+//! one for the local model and stops it for another model or a preparation
+//! (its `local_llm::server`), the program `danywhere-server` keeps one per
+//! model it offers for as long as it runs.
+
+use std::ffi::OsString;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// The Sharplight helper's file name (`.exe` on Windows).
+pub const SHARPLIGHT_HOST: &str = "danywhere-llm-host";
+
+/// The path that answers 200 once the model is loaded: the helper loads the
+/// model before it listens, so its `/health/live` answering means ready.
+/// (Since Sharplight 0.5 `/health/ready` answers 200 only while the model is
+/// resident, so after the helper's idle unload it says 503 although the next
+/// request loads the model again.)
+pub const HEALTH_PATH: &str = "/health/live";
+
+/// Context for frame, prompts, context block, dictation and answer: the
+/// user's own prompt is about 1300 tokens, a full context block about 1300.
+/// The number lives in the core, which sizes the answer by it
+/// (`llm_timeouts::local_answer_limit`).
+pub const CONTEXT_TOKENS: u32 = danywhere_core::llm_timeouts::LOCAL_CONTEXT_TOKENS;
+
+/// The app's helper unloads the model after this long without a request
+/// ([`arguments`]).
+pub const IDLE_UNLOAD: Duration = Duration::from_secs(30 * 60);
+
+/// Sharplight's slots: one for each of the two prompts warmed up ahead
+/// (the app's `local_llm::prewarm`), so that both keep their cached start. (Since
+/// Sharplight #714/#745 one slot reuses the cached start too; with
+/// DanyWhere's requests one slot was no faster and used no less memory,
+/// sidecar note `2026-12-02_1105_sharplight-neuerungen-umfang`.) The
+/// preparation compiles for this many, so the server must use as many.
+pub const SHARPLIGHT_SLOTS: u32 = 2;
+
+/// The variable that gives the Sharplight helper its storage. Without it,
+/// Sharplight follows the `storage.json` of an installed Sharplight Studio.
+pub const SHARPLIGHT_HOME_VAR: &str = "SHARPLIGHT_HOME";
+
+/// How to start one server.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LaunchSpec {
+    pub binary: PathBuf,
+    pub model: PathBuf,
+    pub port: u16,
+    pub api_key: String,
+}
+
+/// Where a running server answers.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Endpoint {
+    /// `http://127.0.0.1:<port>/v1`, as a provider's base URL.
+    pub base_url: String,
+    pub api_key: String,
+}
+
+impl std::fmt::Debug for Endpoint {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Endpoint")
+            .field("base_url", &self.base_url)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The helper's arguments for `spec` (its contract, sidecar note
+/// `2026-12-01_0914_sharplight-einbinden`): only this computer can reach it,
+/// with a key; the context, two slots, the KV cache in 8 bits; it unloads
+/// the model after [`IDLE_UNLOAD`] and ends when its standard input closes.
+/// It limits an answer to 2048 tokens by itself: a local model can run away
+/// and write until the request times out.
+pub fn arguments(spec: &LaunchSpec) -> Vec<String> {
+    arguments_unloading_after(spec, Some(IDLE_UNLOAD))
+}
+
+/// [`arguments`] for a helper that unloads the model after `idle` without a
+/// request and loads it again with the next one; `None`: it keeps the model
+/// for as long as it runs (`--idle-timeout 0`, which the helper reads as
+/// "never": `src-llm-host/HostArguments.cs`, `Engine.cs`). A program that
+/// serves others keeps its model: nobody there should wait for a load.
+pub fn arguments_unloading_after(spec: &LaunchSpec, idle: Option<Duration>) -> Vec<String> {
+    let mut args = Vec::new();
+    for (flag, value) in [
+        ("--model", spec.model.to_string_lossy().into_owned()),
+        ("--listen", format!("http://127.0.0.1:{}", spec.port)),
+        ("--api-key", spec.api_key.clone()),
+    ] {
+        args.push(flag.to_string());
+        args.push(value);
+    }
+    args.extend(load_options());
+    args.push("--idle-timeout".to_string());
+    // The helper takes whole seconds, and 0 means never: a time below a
+    // second is one second, not "never".
+    args.push(idle.map_or(0, |idle| idle.as_secs().max(1)).to_string());
+    args.push("--exit-on-stdin-eof".to_string());
+    args
+}
+
+/// How the helper loads the model: the context, two slots, the KV cache in
+/// 8 bits. The server and the preparation (the app's `local_llm::prepare`)
+/// load alike, and a preparation's marker records them.
+pub fn load_options() -> Vec<String> {
+    let mut args = Vec::new();
+    for (flag, value) in [
+        ("--ctx", CONTEXT_TOKENS.to_string()),
+        ("--slots", SHARPLIGHT_SLOTS.to_string()),
+        ("--kv-tokens", CONTEXT_TOKENS.to_string()),
+        ("--kv-type", "q8_0".to_string()),
+    ] {
+        args.push(flag.to_string());
+        args.push(value);
+    }
+    args
+}
+
+/// The variable that makes macOS's allocator give freed memory back to the
+/// system at once. Without it, macOS 27's allocator keeps what Slang and
+/// the Metal compiler freed after loading a model, about 550 MiB, until
+/// memory runs short (Sharplight #809, its `docs/c-api.md`, "Native heap
+/// (macOS)"); a running process can't change that any more.
+pub const MALLOC_SPACE_EFFICIENT_VAR: &str = "MallocSpaceEfficient";
+
+/// The variables the helper is started with on `os` (as in
+/// `std::env::consts::OS`): its own storage `sharplight_home`
+/// ([`SHARPLIGHT_HOME_VAR`]), and on macOS [`MALLOC_SPACE_EFFICIENT_VAR`].
+pub fn environment_on(os: &str, sharplight_home: &Path) -> Vec<(&'static str, OsString)> {
+    let mut variables = vec![(SHARPLIGHT_HOME_VAR, sharplight_home.as_os_str().to_owned())];
+    if os == "macos" {
+        variables.push((MALLOC_SPACE_EFFICIENT_VAR, OsString::from("1")));
+    }
+    variables
+}
+
+/// [`environment_on`] this computer's system.
+pub fn environment(sharplight_home: &Path) -> Vec<(&'static str, OsString)> {
+    environment_on(std::env::consts::OS, sharplight_home)
+}
+
+/// Gives `command`, a start of the helper, its variables ([`environment`])
+/// and creates its storage `sharplight_home`.
+pub fn apply_environment(
+    command: &mut std::process::Command,
+    sharplight_home: &Path,
+) -> io::Result<()> {
+    for (name, value) in environment(sharplight_home) {
+        command.env(name, value);
+    }
+    std::fs::create_dir_all(sharplight_home)
+}
+
+/// A port on `127.0.0.1` that is free now.
+fn free_port() -> io::Result<u16> {
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0))?;
+    Ok(listener.local_addr()?.port())
+}
+
+/// A new key for one start: 32 random bytes as hex.
+fn new_api_key() -> Result<String, String> {
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes).map_err(|error| format!("No random key: {error}"))?;
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+/// How often the health path is asked while the model loads.
+const HEALTH_POLL: Duration = Duration::from_millis(200);
+
+/// Waits until the server at `port` answers [`HEALTH_PATH`] with 200.
+/// Fails when `process` ends or `timeout` passes.
+async fn wait_healthy(
+    port: u16,
+    process: &mut dyn Process,
+    timeout: Duration,
+) -> Result<(), String> {
+    let url = format!("http://127.0.0.1:{port}{HEALTH_PATH}");
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(2))
+        .build()
+        .map_err(|error| error.to_string())?;
+    let started = std::time::Instant::now();
+    loop {
+        if !process.is_running() {
+            return Err("The local model's server ended while it was loading".to_string());
+        }
+        if let Ok(response) = client.get(&url).send().await {
+            if response.status().is_success() {
+                return Ok(());
+            }
+        }
+        if started.elapsed() >= timeout {
+            return Err(format!(
+                "The local model's server did not answer within {} s",
+                timeout.as_secs()
+            ));
+        }
+        tokio::time::sleep(HEALTH_POLL).await;
+    }
+}
+
+/// A started server process.
+pub trait Process: Send {
+    /// Whether it still runs.
+    fn is_running(&mut self) -> bool;
+    /// Ends it and waits for it.
+    fn stop(&mut self);
+}
+
+/// Starts server processes; tests start a stand-in.
+pub trait Launcher: Send + Sync {
+    fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>>;
+}
+
+/// Starts the real helper, its output into `<log_dir>/danywhere-llm-host.log`
+/// (the last start only).
+pub struct ProcessLauncher {
+    pub log_dir: PathBuf,
+    /// Sharplight's own storage ([`SHARPLIGHT_HOME_VAR`]).
+    pub sharplight_home: PathBuf,
+}
+
+impl ProcessLauncher {
+    /// The helper's log.
+    pub fn log_file(&self) -> PathBuf {
+        self.log_dir.join(format!("{SHARPLIGHT_HOST}.log"))
+    }
+
+    /// Holds the helper's process id while it runs, so a DanyWhere that
+    /// crashed can end it at the next start ([`end_stale`]).
+    pub fn pid_file(&self) -> PathBuf {
+        self.log_dir.join(format!("{SHARPLIGHT_HOST}.pid"))
+    }
+}
+
+impl Launcher for ProcessLauncher {
+    fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
+        std::fs::create_dir_all(&self.log_dir)?;
+        let log = std::fs::File::create(self.log_file())?;
+        let mut command = std::process::Command::new(&spec.binary);
+        command
+            .args(arguments(spec))
+            .stdout(log.try_clone()?)
+            .stderr(log);
+        apply_environment(&mut command, &self.sharplight_home)?;
+        // The helper ends when its input closes: the pipe stays open as
+        // long as the child is held, and closes with DanyWhere.
+        command.stdin(std::process::Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // No console window for a helper of a windowed app.
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
+        let child = command.spawn()?;
+        let pid_file = self.pid_file();
+        let _ = std::fs::write(&pid_file, child.id().to_string());
+        Ok(Box::new(ChildProcess { child, pid_file }))
+    }
+}
+
+struct ChildProcess {
+    child: std::process::Child,
+    pid_file: PathBuf,
+}
+
+impl Process for ChildProcess {
+    fn is_running(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    fn stop(&mut self) {
+        if self.is_running() {
+            let _ = self.child.kill();
+        }
+        let _ = self.child.wait();
+        let _ = std::fs::remove_file(&self.pid_file);
+    }
+}
+
+impl Drop for ChildProcess {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// Whether `name`, a process's name as `ps -o comm=` gives it, is the
+/// helper: macOS gives the executable's path, Linux its file name cut to
+/// 15 bytes. Only [`end_stale`] on Unix asks; its tests run everywhere.
+#[cfg(any(unix, test))]
+pub fn is_helper_process(name: &str) -> bool {
+    /// Linux's limit on a process's name (`TASK_COMM_LEN` - 1).
+    const LINUX_NAME_BYTES: usize = 15;
+    let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    let file = file.strip_suffix(".exe").unwrap_or(file);
+    file == SHARPLIGHT_HOST
+        // A cut name is a bare one: Linux gives no path.
+        || (name == file
+            && file.len() == LINUX_NAME_BYTES
+            && SHARPLIGHT_HOST.len() > LINUX_NAME_BYTES
+            && SHARPLIGHT_HOST.starts_with(file))
+}
+
+/// Ends a helper that a DanyWhere before this one started and left running
+/// (it was killed before the helper saw its input close): the process in
+/// `pid_file`, if it is still the helper ([`is_helper_process`]).
+pub fn end_stale(pid_file: &Path) {
+    let Ok(text) = std::fs::read_to_string(pid_file) else {
+        return;
+    };
+    let _ = std::fs::remove_file(pid_file);
+    let Ok(pid) = text.trim().parse::<u32>() else {
+        return;
+    };
+    #[cfg(unix)]
+    {
+        let name = std::process::Command::new("ps")
+            .args(["-p", &pid.to_string(), "-o", "comm="])
+            .output()
+            .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+            .unwrap_or_default();
+        if is_helper_process(&name) {
+            log::info!("Ending the local model's server {pid} left from before");
+            // SAFETY: kill(2) with a process id read from our own file; it
+            // only sends a signal.
+            unsafe {
+                libc::kill(pid as libc::pid_t, libc::SIGTERM);
+            }
+        }
+    }
+    // Elsewhere (Windows) the helper ends with its input.
+    #[cfg(not(unix))]
+    let _ = pid;
+}
+
+/// A helper that was started and has answered its health path.
+pub struct Started {
+    pub process: Box<dyn Process>,
+    /// Where it answers, with the key of this start.
+    pub endpoint: Endpoint,
+}
+
+/// Starts the helper `binary` with `model`, on a free port and with a new
+/// key, and waits until it answers its health path; stops it when it
+/// doesn't within `health_timeout`, or ends before.
+pub async fn start(
+    launcher: &dyn Launcher,
+    binary: &Path,
+    model: &Path,
+    health_timeout: Duration,
+) -> Result<Started, String> {
+    let spec = LaunchSpec {
+        binary: binary.to_path_buf(),
+        model: model.to_path_buf(),
+        port: free_port().map_err(|error| format!("No free port: {error}"))?,
+        api_key: new_api_key()?,
+    };
+    log::info!(
+        "Starting the local model's server on port {} with {}",
+        spec.port,
+        model.display()
+    );
+    let started = std::time::Instant::now();
+    let mut process = launcher
+        .launch(&spec)
+        .map_err(|error| format!("The local model's server did not start: {error}"))?;
+    if let Err(error) = wait_healthy(spec.port, process.as_mut(), health_timeout).await {
+        process.stop();
+        return Err(error);
+    }
+    log::info!(
+        "The local model's server is ready after {:?}",
+        started.elapsed()
+    );
+    Ok(Started {
+        process,
+        endpoint: Endpoint {
+            base_url: format!("http://127.0.0.1:{}/v1", spec.port),
+            api_key: spec.api_key,
+        },
+    })
+}
+
+/// A stand-in for the helper (`helper/testing.rs`).
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing;
+
+#[cfg(test)]
+mod tests {
+    use super::testing::{Behaviour, FakeLauncher};
+    use super::*;
+    use std::sync::atomic::Ordering;
+
+    const HOST: &str =
+        "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host/danywhere-llm-host";
+
+    fn spec() -> LaunchSpec {
+        LaunchSpec {
+            binary: PathBuf::from(HOST),
+            model: PathBuf::from("/Users/a/Library/Application Support/x/models/llm/m.gguf"),
+            port: 54321,
+            api_key: "k3y".to_string(),
+        }
+    }
+
+    fn value_after<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
+        args.iter()
+            .position(|arg| arg == flag)
+            .and_then(|at| args.get(at + 1))
+            .map(String::as_str)
+    }
+
+    #[test]
+    fn the_server_listens_only_on_this_computer_with_a_key() {
+        let args = arguments(&spec());
+        assert_eq!(
+            value_after(&args, "--listen"),
+            Some("http://127.0.0.1:54321")
+        );
+        assert_eq!(value_after(&args, "--api-key"), Some("k3y"));
+        assert!(!args.iter().any(|arg| arg.contains("0.0.0.0")));
+    }
+
+    #[test]
+    fn the_server_runs_the_model_as_the_helper_s_contract_says() {
+        let args = arguments(&spec());
+        assert_eq!(
+            value_after(&args, "--model"),
+            Some("/Users/a/Library/Application Support/x/models/llm/m.gguf")
+        );
+        assert_eq!(value_after(&args, "--ctx"), Some("8192"));
+        assert_eq!(value_after(&args, "--slots"), Some("2"));
+        assert_eq!(value_after(&args, "--kv-tokens"), Some("8192"));
+        assert_eq!(value_after(&args, "--kv-type"), Some("q8_0"));
+        assert_eq!(value_after(&args, "--idle-timeout"), Some("1800"));
+        assert_eq!(args.last().map(String::as_str), Some("--exit-on-stdin-eof"));
+    }
+
+    /// The helper's own tests (`src-llm-host-tests/ContractTests.cs`) check
+    /// that it accepts exactly these arguments, read from the same file.
+    #[test]
+    fn the_server_s_arguments_are_the_helper_s_contract() {
+        let contract: Vec<&str> =
+            include_str!("../../../../src-llm-host-tests/Contract/serve.args.txt")
+                .lines()
+                .collect();
+        assert_eq!(arguments(&spec()), contract);
+    }
+
+    #[test]
+    fn the_helper_gets_storage_of_its_own() {
+        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
+        for os in ["macos", "windows", "linux"] {
+            assert!(
+                environment_on(os, home)
+                    .contains(&("SHARPLIGHT_HOME", home.as_os_str().to_owned())),
+                "{os}"
+            );
+        }
+    }
+
+    // Sharplight #809: under macOS 27 the allocator keeps about 550 MiB
+    // that Slang and the Metal compiler freed after a preparation, unless
+    // the process starts with this variable.
+    #[test]
+    fn on_a_mac_the_helper_gives_freed_memory_back_at_once() {
+        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
+        assert!(environment_on("macos", home).contains(&("MallocSpaceEfficient", "1".into())));
+    }
+
+    #[test]
+    fn elsewhere_the_helper_starts_with_its_storage_only() {
+        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
+        for os in ["windows", "linux"] {
+            assert_eq!(
+                environment_on(os, home),
+                vec![("SHARPLIGHT_HOME", home.as_os_str().to_owned())],
+                "{os}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_start_of_the_helper_gets_every_variable_and_its_storage() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("sharplight");
+        let mut command = std::process::Command::new("true");
+        apply_environment(&mut command, &home).unwrap();
+        assert!(home.is_dir());
+        let set: Vec<(OsString, OsString)> = command
+            .get_envs()
+            .map(|(name, value)| (name.to_owned(), value.unwrap_or_default().to_owned()))
+            .collect();
+        let wanted: Vec<(OsString, OsString)> = environment(&home)
+            .into_iter()
+            .map(|(name, value)| (OsString::from(name), value))
+            .collect();
+        assert_eq!(set.len(), wanted.len());
+        for pair in wanted {
+            assert!(set.contains(&pair), "{pair:?}");
+        }
+    }
+
+    #[test]
+    fn a_stale_helper_is_recognised() {
+        for name in [
+            "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host/danywhere-llm-host",
+            "danywhere-llm-host",
+            "C:\\Program Files\\DanyWhere\\danywhere-llm-host\\danywhere-llm-host.exe",
+            // Linux cuts a process's name to 15 bytes.
+            "danywhere-llm-h",
+        ] {
+            assert!(is_helper_process(name), "{name}");
+        }
+        for name in [
+            "",
+            "bash",
+            "/Applications/DanyWhere.app/Contents/MacOS/danywhere",
+            "danywhere",
+            "/usr/bin/danywhere-llm-h",
+            "danywhere-llm-host-other",
+        ] {
+            assert!(!is_helper_process(name), "{name}");
+        }
+    }
+
+    // Phase 1 of removing llama-server (user, 2026-12-01 evening).
+    #[test]
+    fn a_llama_server_is_no_server_of_danywhere_s() {
+        for name in [
+            "llama-server",
+            "/Applications/DanyWhere.app/Contents/Helpers/llama-server",
+        ] {
+            assert!(!is_helper_process(name), "{name}");
+        }
+    }
+
+    /// A stand-in helper that writes its storage and arguments next to the
+    /// storage and then reads its input until it closes.
+    #[cfg(unix)]
+    fn reading_helper(dir: &Path) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.join("danywhere-llm-host");
+        std::fs::write(
+            &path,
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$SHARPLIGHT_HOME\" \"$@\" > \"$SHARPLIGHT_HOME/../seen\"\n\
+             cat > /dev/null\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    #[cfg(unix)]
+    fn wait_until(mut done: impl FnMut() -> bool) -> bool {
+        let started = std::time::Instant::now();
+        while started.elapsed() < Duration::from_secs(5) {
+            if done() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        false
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_helper_keeps_its_input_open_and_gets_its_storage() {
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        assert_eq!(
+            launcher.log_file(),
+            dir.path().join("logs/danywhere-llm-host.log")
+        );
+        assert_eq!(
+            launcher.pid_file(),
+            dir.path().join("logs/danywhere-llm-host.pid")
+        );
+        let spec = LaunchSpec {
+            binary: reading_helper(dir.path()),
+            ..spec()
+        };
+        let mut process = launcher.launch(&spec).unwrap();
+        let seen = dir.path().join("seen");
+        assert!(wait_until(|| seen.exists()), "the helper ran");
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(process.is_running(), "its input is still open");
+        let lines = std::fs::read_to_string(&seen).unwrap();
+        let lines: Vec<&str> = lines.lines().collect();
+        assert_eq!(lines[0], dir.path().join("sharplight").to_string_lossy());
+        assert!(lines.contains(&"--exit-on-stdin-eof"), "{lines:?}");
+        assert!(launcher.pid_file().exists());
+        assert!(launcher.log_file().exists());
+        process.stop();
+        assert!(!process.is_running());
+        assert!(!launcher.pid_file().exists());
+    }
+
+    // New with the move: a program that serves others (`danywhere-server`)
+    // keeps its model for as long as it runs.
+    #[test]
+    fn a_helper_that_is_told_no_time_never_unloads_its_model() {
+        let kept = arguments_unloading_after(&spec(), None);
+        assert_eq!(value_after(&kept, "--idle-timeout"), Some("0"));
+        // Nothing else differs from the app's arguments.
+        let unloading = arguments(&spec());
+        let without_time = |args: &[String]| -> Vec<String> {
+            let at = args.iter().position(|arg| arg == "--idle-timeout").unwrap();
+            let mut args = args.to_vec();
+            args.remove(at + 1);
+            args
+        };
+        assert_eq!(without_time(&kept), without_time(&unloading));
+        assert_eq!(
+            arguments_unloading_after(&spec(), Some(IDLE_UNLOAD)),
+            unloading
+        );
+    }
+
+    #[test]
+    fn a_time_to_unload_goes_out_in_whole_seconds_and_never_as_never() {
+        let after = |idle: Duration| {
+            let args = arguments_unloading_after(&spec(), Some(idle));
+            value_after(&args, "--idle-timeout").map(str::to_string)
+        };
+        assert_eq!(after(Duration::from_secs(90)).as_deref(), Some("90"));
+        // 0 would mean "never" to the helper.
+        assert_eq!(after(Duration::from_millis(200)).as_deref(), Some("1"));
+        assert_eq!(after(Duration::ZERO).as_deref(), Some("1"));
+    }
+
+    #[tokio::test]
+    async fn a_started_helper_answers_where_its_launch_was_told_once_it_has_loaded() {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(2));
+        let started = start(
+            &launcher,
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        )
+        .await
+        .expect("it loads");
+        let spec = launcher.specs()[0].clone();
+        assert_eq!(spec.binary, PathBuf::from(HOST));
+        assert_eq!(spec.model, PathBuf::from("/m/a.gguf"));
+        assert_eq!(
+            started.endpoint.base_url,
+            format!("http://127.0.0.1:{}/v1", spec.port)
+        );
+        assert_eq!(started.endpoint.api_key, spec.api_key);
+        assert!(started.endpoint.api_key.len() >= 32);
+        // Asked until it answered 200, on the path that means ready.
+        let asked = launcher.health_paths();
+        assert_eq!(asked.len(), 3, "{asked:?}");
+        assert!(asked.iter().all(|path| path == HEALTH_PATH), "{asked:?}");
+        // The key of a start is in no text made of its endpoint.
+        assert!(!format!("{:?}", started.endpoint).contains(&spec.api_key));
+    }
+
+    #[tokio::test]
+    async fn a_helper_that_ends_while_it_loads_is_an_error() {
+        let launcher = FakeLauncher::new(Behaviour::Exits);
+        let error = start(
+            &launcher,
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        )
+        .await
+        .err()
+        .expect("it ended");
+        assert!(error.contains("ended"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_helper_that_never_answers_is_stopped_after_its_time() {
+        let launcher = FakeLauncher::new(Behaviour::Hangs);
+        let error = start(
+            &launcher,
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(600),
+        )
+        .await
+        .err()
+        .expect("it never answered");
+        assert!(error.contains("did not answer"), "{error}");
+        assert_eq!(launcher.launches(), 1);
+        assert!(
+            !launcher.alive()[0].load(Ordering::SeqCst),
+            "the helper was stopped"
+        );
+    }
+}

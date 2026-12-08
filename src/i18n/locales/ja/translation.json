@@ -897,6 +897,30 @@
         "invalidAddress": "これはアドレスではありません。アドレスは ws://server:8443 や wss://server のような形式です。",
         "notAServer": "このアドレスで何かが応答していますが、DanyWhere サーバーではありません。"
       },
+      "serverPostProcessing": {
+        "title": "サーバーでの後処理",
+        "description": "DanyWhere サーバーが設定されている間、音声入力の後処理をどこが行うかを決めます。初期設定では、各プロファイルのプロバイダーがこのコンピューターから行います。",
+        "who": {
+          "label": "後処理の担当",
+          "off": "プロファイルのプロバイダー（このコンピューターから）",
+          "model": "サーバー上の {{model}}",
+          "modelNotOffered": "サーバー上の {{model}}（現在は提供されていません）",
+          "forward": "プロファイルのプロバイダー（サーバー経由）",
+          "forwardNotOffered": "プロファイルのプロバイダー（サーバー経由、現在は提供されていません）"
+        },
+        "modelNote": "音声入力はサーバーに送られます。ほかのプロバイダーには送られません。",
+        "forwardNote": "音声入力とプロファイルの API キーがサーバーに送られ、サーバーがプロバイダーに問い合わせます。",
+        "fallback": {
+          "label": "サーバーが後処理しなかった場合",
+          "keepText": "音声入力のままのテキストを挿入する",
+          "profileProvider": "警告を表示して、プロファイルのプロバイダーを使う"
+        },
+        "noServer": "DanyWhere サーバーが設定されていません。",
+        "noSession": "現在、サーバーとのセッションがありません。",
+        "offersModels": "サーバーは次のモデルで後処理を行います: {{models}}。",
+        "offersForwards": "サーバーは次のプロバイダーに取り次ぎます: {{providers}}。",
+        "offersNothing": "サーバーは後処理を提供していません。"
+      },
       "startHidden": {
         "label": "非表示で起動",
         "description": "ウィンドウを開かずにシステムトレイに起動。"
@@ -2179,6 +2203,7 @@
       "notSetUpTitle": "後処理が未設定です",
       "rateLimited": "{{provider}} は 1 分あたりに送れる量を制限しています。少し待ってから、もう一度音声入力してください。",
       "localModelMissing": "このコンピュータ上のモデルがダウンロードされていません。後処理でもう一度設定してください。",
+      "serverDidNotPostProcess": "DanyWhere サーバーが応答しなかったか処理できませんでした。テキストは音声入力のまま挿入され、ほかのプロバイダーには何も送られていません。",
       "actions": {
         "setUp": "設定する",
         "topUp": "チャージ",
@@ -2200,6 +2225,8 @@
     "outdatedPromptsAlone": "${output} を含むプロンプトが有効な間は、そのプロンプトが単独で実行され、プロファイルのほかの有効なプロンプトは使われません。",
     "postProcessEffortRefusedTitle": "思考レベルが拒否されました",
     "postProcessEffortRefused": "{{model}} が選択した思考レベルを拒否したため、テキストはモデルの既定で届きました。後処理モデルの横で別のレベルか「モデルの既定」を選んでください。",
+    "serverDidNotPostProcessTitle": "サーバーが後処理しませんでした",
+    "serverDidNotPostProcess": "DanyWhere サーバーが応答しなかったか処理できなかったため、代わりにプロファイルのプロバイダーがこのコンピュータから後処理を行いました。",
     "fileTranscriptionFailedTitle": "ファイルの文字起こしに失敗しました",
     "transcriptionFailedTitle": "文字起こしに失敗しました",
     "transcriptCutShortTitle": "テキストが不完全かもしれません",

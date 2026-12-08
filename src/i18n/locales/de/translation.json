@@ -897,6 +897,30 @@
         "invalidAddress": "Das ist keine Adresse. Sie sieht aus wie ws://server:8443 oder wss://server.",
         "notAServer": "Unter dieser Adresse antwortet etwas, aber kein DanyWhere Server."
       },
+      "serverPostProcessing": {
+        "title": "Nachbearbeitung auf dem Server",
+        "description": "Wer ein Diktat nachbearbeitet, solange ein DanyWhere Server eingetragen ist. Ab Werk macht das der Anbieter des Profils, von diesem Computer aus.",
+        "who": {
+          "label": "Nachbearbeitet von",
+          "off": "Anbieter des Profils, von diesem Computer",
+          "model": "{{model}} auf dem Server",
+          "modelNotOffered": "{{model}} auf dem Server (gerade nicht im Angebot)",
+          "forward": "Anbieter des Profils, über den Server",
+          "forwardNotOffered": "Anbieter des Profils, über den Server (gerade nicht im Angebot)"
+        },
+        "modelNote": "Das Diktat geht an den Server; kein anderer Anbieter bekommt es.",
+        "forwardNote": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
+        "fallback": {
+          "label": "Wenn der Server nicht nachbearbeitet",
+          "keepText": "Text einfügen, wie er diktiert wurde",
+          "profileProvider": "Anbieter des Profils verwenden, mit Warnung"
+        },
+        "noServer": "Es ist kein DanyWhere Server eingetragen.",
+        "noSession": "Gerade besteht keine Sitzung mit dem Server.",
+        "offersModels": "Der Server bearbeitet nach mit: {{models}}.",
+        "offersForwards": "Der Server reicht weiter an: {{providers}}.",
+        "offersNothing": "Der Server bietet keine Nachbearbeitung an."
+      },
       "startHidden": {
         "label": "Versteckt starten",
         "description": "In den Systembereich starten, ohne das Fenster zu öffnen."
@@ -2179,6 +2203,7 @@
       "notSetUpTitle": "Nachbearbeitung nicht eingerichtet",
       "rateLimited": "Der Anbieter „{{provider}}“ begrenzt, wie viel pro Minute gehen darf; warte kurz und diktiere noch einmal.",
       "localModelMissing": "Das Modell auf diesem Computer ist nicht heruntergeladen; richte es unter Nachbearbeitung neu ein.",
+      "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht. Der Text wurde eingefügt, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
       "actions": {
         "setUp": "Einrichten",
         "topUp": "Aufladen",
@@ -2200,6 +2225,8 @@
     "outdatedPromptsAlone": "Solange ein Prompt mit ${output} aktiv ist, läuft er allein, und die anderen aktiven Prompts des Profils bleiben unberücksichtigt.",
     "postProcessEffortRefusedTitle": "Denkaufwand abgelehnt",
     "postProcessEffortRefused": "{{model}} hat den gewählten Denkaufwand abgelehnt, darum kam der Text mit dem Standard des Modells. Wähle neben dem Modell der Nachbearbeitung einen anderen Denkaufwand oder „Standard des Modells“.",
+    "serverDidNotPostProcessTitle": "Server hat nicht nachbearbeitet",
+    "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat der Anbieter des Profils von diesem Computer aus nachbearbeitet.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
     "transcriptCutShortTitle": "Text womöglich unvollständig",

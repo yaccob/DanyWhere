@@ -195,6 +195,7 @@ impl RedoPorts for FakeRedo {
             post_process_details: Default::default(),
             post_process_failure: failure,
             post_process_effort_refused_by: None,
+            post_process_server_fallback: false,
             context_entry_ids: Vec::new(),
             selection_sent: None,
         }

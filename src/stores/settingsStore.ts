@@ -313,6 +313,13 @@ const settingUpdaters: {
     commands.changeServerAddressSetting((value as string | undefined) ?? ""),
   server_access_key: (value) =>
     commands.changeServerAccessKeySetting((value as string | undefined) ?? ""),
+  // DanyWhere: who post-processes while that server is set, and what
+  // follows when the server was to and didn't (the row "Post-Processing on
+  // the Server").
+  server_post_processing: (value) =>
+    commands.changeServerPostProcessingSetting(value ?? { kind: "off" }),
+  server_post_processing_fallback: (value) =>
+    commands.changeServerPostProcessingFallbackSetting(value ?? "keep_text"),
   extra_recording_buffer_ms: (value) =>
     commands.changeExtraRecordingBufferSetting(value as number),
   language_detection: (value) =>

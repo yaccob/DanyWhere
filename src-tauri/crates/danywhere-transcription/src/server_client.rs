@@ -16,6 +16,11 @@
 //!   of a long one goes to the server and its text comes back. A run whose
 //!   connection is lost is sent again once in a new session, and gives up
 //!   three seconds after the loss: then this computer runs the same audio.
+//! - [`ServerClient`] itself is the core's `ServerPostProcess`
+//!   (`post_process`): a post-processing's job goes to the server once and
+//!   its answer comes back. A job without a session, or whose session ends
+//!   first, is lost and never sent again: it would run, and with a provider
+//!   behind the server cost, twice.
 //!
 //! Without a server set nothing here dials, and every engine says that it
 //! has nothing: the app is what it was.
@@ -32,6 +37,7 @@
 #[cfg(test)]
 mod fake;
 mod link;
+mod post_process;
 mod runs;
 pub mod wire;
 
@@ -41,7 +47,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use danywhere_core::server_protocol::{
-    audio_message, AudioHead, AudioKind, Limits, OfferedModel, OpId, Refused,
+    audio_message, AudioHead, AudioKind, Limits, OfferedModel, OpId, PostProcessOffer, Refused,
 };
 use danywhere_core::speech_engine::{
     Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink,
@@ -71,6 +77,9 @@ pub struct Hello {
     pub version: String,
     pub models: Vec<OfferedModel>,
     pub limits: Limits,
+    /// What it post-processes with; empty for a server that does none, and
+    /// for one of a build before the post-processing.
+    pub post_process: PostProcessOffer,
 }
 
 /// Where the link to the server stands.
@@ -123,6 +132,12 @@ pub struct ServerState {
     pub live_models: Vec<String>,
     /// The models the server writes text with, by their ids in the catalog.
     pub text_models: Vec<String>,
+    /// The server's own models that post-process, by their ids in its
+    /// offer; empty without a session.
+    pub post_process_models: Vec<String>,
+    /// The providers the server hands a post-processing on to, by their
+    /// ids; empty without a session.
+    pub post_process_forwards: Vec<String>,
 }
 
 impl ServerState {
@@ -159,6 +174,14 @@ impl ServerState {
             version: hello.map(|hello| hello.version.clone()),
             live_models: models(|model| model.live),
             text_models: models(|model| model.whole),
+            post_process_models: hello
+                .into_iter()
+                .flat_map(|hello| hello.post_process.models.iter())
+                .map(|model| model.id.clone())
+                .collect(),
+            post_process_forwards: hello
+                .map(|hello| hello.post_process.forwards.clone())
+                .unwrap_or_default(),
         }
     }
 }
@@ -427,7 +450,9 @@ mod tests {
     use std::sync::Mutex;
     use std::time::Duration;
 
-    use danywhere_core::server_protocol::{ClientMessage, Refused, ServerMessage, UpdateKind};
+    use danywhere_core::server_protocol::{
+        ClientMessage, OfferedLlm, Refused, ServerMessage, UpdateKind,
+    };
     use danywhere_core::speech_engine::StreamUpdate;
     use tokio::time::Instant;
 
@@ -880,6 +905,8 @@ mod tests {
             version: None,
             live_models: Vec::new(),
             text_models: Vec::new(),
+            post_process_models: Vec::new(),
+            post_process_forwards: Vec::new(),
         };
         assert_eq!(ServerState::of(&LinkState::Off), nothing(ServerStatus::Off));
         assert_eq!(
@@ -922,20 +949,52 @@ mod tests {
             live: false,
             whole: false,
         });
-        let connected = LinkState::Connected(Hello {
+        let hello = Hello {
             server: "wohnzimmer".to_string(),
             version: "0.9.5".to_string(),
             models,
             limits: Limits::default(),
+            post_process: PostProcessOffer::default(),
+        };
+        let speech_only = ServerState {
+            status: ServerStatus::Connected,
+            server: Some("wohnzimmer".to_string()),
+            version: Some("0.9.5".to_string()),
+            live_models: vec![PREVIEW.to_string(), "both".to_string()],
+            text_models: vec![TEXT.to_string(), "both".to_string()],
+            post_process_models: Vec::new(),
+            post_process_forwards: Vec::new(),
+        };
+        assert_eq!(
+            ServerState::of(&LinkState::Connected(hello.clone())),
+            speech_only
+        );
+
+        // A server that post-processes too: its own models and the
+        // providers it hands a job on to, in the order of its offer.
+        let post_process = PostProcessOffer {
+            models: vec![
+                OfferedLlm {
+                    id: "gemma-4-12b".to_string(),
+                },
+                OfferedLlm {
+                    id: "ministral-3-3b".to_string(),
+                },
+            ],
+            forwards: vec!["openai".to_string(), "anthropic".to_string()],
+            queue: 8,
+            request_bytes: 262_144,
+        };
+        let connected = LinkState::Connected(Hello {
+            post_process,
+            ..hello
         });
         assert_eq!(
             ServerState::of(&connected),
             ServerState {
-                status: ServerStatus::Connected,
-                server: Some("wohnzimmer".to_string()),
-                version: Some("0.9.5".to_string()),
-                live_models: vec![PREVIEW.to_string(), "both".to_string()],
-                text_models: vec![TEXT.to_string(), "both".to_string()],
+                post_process_models: vec!["gemma-4-12b".to_string(), "ministral-3-3b".to_string()],
+                post_process_forwards: vec!["openai".to_string(), "anthropic".to_string()],
+                ..speech_only
             }
         );
     }
@@ -948,6 +1007,8 @@ mod tests {
             version: None,
             live_models: Vec::new(),
             text_models: vec![TEXT.to_string()],
+            post_process_models: vec!["gemma-4-12b".to_string()],
+            post_process_forwards: Vec::new(),
         };
         assert_eq!(
             serde_json::to_value(state).unwrap(),
@@ -957,6 +1018,8 @@ mod tests {
                 "version": null,
                 "live_models": [],
                 "text_models": [TEXT],
+                "post_process_models": ["gemma-4-12b"],
+                "post_process_forwards": [],
             })
         );
         let named = |status: ServerStatus| serde_json::to_value(status).unwrap();
@@ -975,6 +1038,9 @@ mod tests {
         assert_eq!(state.server.as_deref(), Some("testserver"));
         assert_eq!(state.live_models, vec![PREVIEW.to_string()]);
         assert_eq!(state.text_models, vec![TEXT.to_string()]);
+        // This server post-processes nothing.
+        assert_eq!(state.post_process_models, Vec::<String>::new());
+        assert_eq!(state.post_process_forwards, Vec::<String>::new());
     }
 
     #[tokio::test(start_paused = true)]

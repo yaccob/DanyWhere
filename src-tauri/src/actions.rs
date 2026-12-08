@@ -5,10 +5,10 @@ use crate::shortcut;
 use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
-// DanyWhere: the answer's schema lives with the rest of what tells the model
-// how to answer, so the warm-up (`model_warmup`) needn't reach up to here.
-use danywhere_core::prompt_frame::{transcription_output_schema, TRANSCRIPTION_FIELD};
 use danywhere_core::settings::{AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
+// DanyWhere: a post-processing's flow, and what it asks of whoever holds
+// the model ([`ProfileModel`] for a profile's provider).
+use danywhere_llm::flow::{Answer, AnswerForm, AskError};
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, warn};
 use once_cell::sync::Lazy;
@@ -60,144 +60,26 @@ pub trait ShortcutAction: Send + Sync {
 // shortcuts (`start_keys`) start through the transcription coordinator and
 // `dictation_start`, and end through [`stop_transcription`].
 
-/// Strip invisible Unicode characters that some LLMs may insert
-fn strip_invisible_chars(s: &str) -> String {
-    s.replace(['\u{200B}', '\u{200C}', '\u{200D}', '\u{FEFF}'], "")
-}
-
-// Strips a leading `<think>...</think>` block of an answer; with the other
-// checks of an answer in the core (`reply_check`).
-use danywhere_core::reply_check::strip_think_block;
+// DanyWhere: what builds a request and reads its answer moved to
+// `danywhere_llm::flow`, where the program danywhere-server finds it too.
+// The names stay, for the code and the tests here.
+use danywhere_llm::flow::is_blank_transcription;
+#[cfg(test)]
+use danywhere_llm::flow::{
+    answer_limit, ends_without_fallback, non_blank_post_processed_text, single_message_request,
+    strip_invisible_chars, structured_request,
+};
 
 // DanyWhere: the request a post-processing sent, for History's AI step.
 use danywhere_core::history_versions::SentRequest;
 
-/// Build a system prompt from the user's prompt template.
-/// Removes `${output}` placeholder since the transcription is sent as the user message.
-fn build_system_prompt(prompt_template: &str) -> String {
-    prompt_template.replace("${output}", "").trim().to_string()
-}
-
-/// DanyWhere: the system prompt and the user's message for a provider with
-/// structured output. A prompt with `${output}` goes as before; any other
-/// gets the fixed frame, and the transcript comes in tags (`prompt_frame`).
-/// A spoken instruction ends the system prompt, after the context. Neither
-/// the transcript nor the context can fake a spoken instruction. The
-/// selected text, if one goes along (`selected_text`), opens the user's
-/// message in its tags, before the transcript; a rework gets the rework's
-/// frame (`prompt_frame::frame_text`). `framing` carries the spoken
-/// instruction as `prompt_frame::instruction_framing` chose.
-fn structured_request(
-    prompt: &str,
-    context: Option<&str>,
-    spoken_instruction: Option<&str>,
-    selection: Option<danywhere_core::prompt_frame::RequestSelection<'_>>,
-    transcription: &str,
-    framing: danywhere_core::prompt_frame::InstructionFraming,
-) -> (String, String) {
-    use danywhere_core::prompt_frame;
-    if prompt_frame::uses_output_placeholder(prompt) {
-        let context = context.map(prompt_frame::defuse_spoken_instruction);
-        return (
-            prompt_frame::with_spoken_instruction(
-                &build_system_prompt(&danywhere_core::dictation_context::prompt_with_context(
-                    prompt,
-                    context.as_deref(),
-                )),
-                spoken_instruction,
-            ),
-            transcript_with_selection(selection, transcription),
-        );
-    }
-    prompt_frame::framed_request(
-        prompt,
-        context,
-        spoken_instruction,
-        selection,
-        transcription,
-        framing,
-    )
-}
-
-/// DanyWhere: for a prompt with `${output}`, the transcript as material,
-/// after the selected text in its tags when one goes along.
-fn transcript_with_selection(
-    selection: Option<danywhere_core::prompt_frame::RequestSelection<'_>>,
-    transcription: &str,
-) -> String {
-    use danywhere_core::prompt_frame;
-    let transcription = prompt_frame::defuse_material(transcription);
-    match selection {
-        Some(selection) => format!(
-            "{}\n\n{transcription}",
-            prompt_frame::tagged_selection(selection.text)
-        ),
-        None => transcription,
-    }
-}
-
-/// DanyWhere: the one message for a provider without structured output. A
-/// prompt with `${output}` gets the transcript in its place, as before; any
-/// other gets the frame, and the transcript in tags at the end. The context
-/// block goes after the filled-in prompt, so a context text can never be
-/// taken for the placeholder. A spoken instruction is the last of the
-/// instructions: after the context, before the transcript in tags, or at
-/// the end of a prompt with `${output}`. Neither the transcript nor the
-/// context can fake a spoken instruction. The selected text, if one goes
-/// along, comes in its tags right before the transcript, also in place of
-/// `${output}`; a rework gets the rework's frame. `framing` as in
-/// [`structured_request`].
-fn single_message_request(
-    prompt: &str,
-    context: Option<&str>,
-    spoken_instruction: Option<&str>,
-    selection: Option<danywhere_core::prompt_frame::RequestSelection<'_>>,
-    transcription: &str,
-    framing: danywhere_core::prompt_frame::InstructionFraming,
-) -> String {
-    use danywhere_core::prompt_frame;
-    if prompt_frame::uses_output_placeholder(prompt) {
-        let context = context.map(prompt_frame::defuse_spoken_instruction);
-        return prompt_frame::with_spoken_instruction(
-            &danywhere_core::dictation_context::prompt_with_context(
-                &prompt.replace(
-                    prompt_frame::OUTPUT_PLACEHOLDER,
-                    &transcript_with_selection(selection, transcription),
-                ),
-                context.as_deref(),
-            ),
-            spoken_instruction,
-        );
-    }
-    prompt_frame::framed_message_as(
-        prompt,
-        context,
-        spoken_instruction,
-        selection,
-        transcription,
-        framing,
-    )
-}
-
-/// Returns `true` when a transcription has no meaningful content to
-/// post-process (empty or whitespace-only). Used to skip the post-processing
-/// LLM call when nothing was actually transcribed, which would otherwise make
-/// the model reply with an error message such as "you need to provide the
-/// transcription".
-fn is_blank_transcription(transcription: &str) -> bool {
-    transcription.trim().is_empty()
-}
-
-fn non_blank_post_processed_text(text: String) -> Option<String> {
-    if is_blank_transcription(&text) {
-        warn!(
-            "Post-processing returned an empty response. Falling back to original transcription."
-        );
-        None
-    } else {
-        Some(text)
-    }
-}
+// DanyWhere: a DanyWhere server may post-process a dictation instead of the
+// profile's provider (`post_process_place`); `on_server` hands it the job.
+mod on_server;
+// For the warm-up at a dictation's start (`model_warmup`).
+use danywhere_core::history_versions::StepServer;
+use danywhere_core::post_process_place::ServerPostProcess;
+pub(crate) use on_server::{warm_up as warm_up_at_server, WarmUp};
 
 /// What became of a transcription's post-processing.
 #[derive(Debug, PartialEq, Eq)]
@@ -220,6 +102,17 @@ enum PostProcessOutcome {
 struct PostProcessReport {
     outcome: PostProcessOutcome,
     effort_refused_by: Option<String>,
+    /// DanyWhere: the DanyWhere server that ran it, and what computed
+    /// there (`on_server`); `None`: this computer asked the profile's
+    /// provider.
+    server: Option<Box<on_server::ServerRun>>,
+    /// DanyWhere: a DanyWhere server was to run it and didn't, and the
+    /// profile's provider did from this computer, as the user's setting
+    /// allows: what History's step says of the server.
+    server_fallback: Option<StepServer>,
+    /// DanyWhere: nothing of the dictation left this computer: the server
+    /// was to run it, got nothing, and no other provider was asked.
+    nothing_left: bool,
 }
 
 impl From<PostProcessOutcome> for PostProcessReport {
@@ -227,6 +120,9 @@ impl From<PostProcessOutcome> for PostProcessReport {
         Self {
             outcome,
             effort_refused_by: None,
+            server: None,
+            server_fallback: None,
+            nothing_left: false,
         }
     }
 }
@@ -236,6 +132,7 @@ impl From<PostProcessOutcome> for PostProcessReport {
 /// failure, so the original transcription goes out. Starting the local
 /// model's server doesn't count (user, 2026-12-01, option a): the limit
 /// counts once it is ready (`llm_timeouts::within_limit_once_ready`).
+#[cfg(test)]
 async fn post_process_within_time_limit(
     settings: &AppSettings,
     transcription: &str,
@@ -243,16 +140,42 @@ async fn post_process_within_time_limit(
     context: Option<&danywhere_core::dictation_context::ContextBlock>,
     misheard: &[WordListMatch],
 ) -> PostProcessReport {
+    post_process_within_time_limit_through(
+        None,
+        settings,
+        transcription,
+        spoken_instruction,
+        context,
+        misheard,
+    )
+    .await
+}
+
+/// DanyWhere: [`post_process_within_time_limit`] with the DanyWhere server
+/// that may post-process instead (`server`; `None`: none). The server's
+/// attempt and the way back to the profile's provider share the one limit,
+/// so a server that fails fast leaves time for the way back. A timeout
+/// names what it was with: the server's model, or the profile's provider.
+async fn post_process_within_time_limit_through(
+    server: Option<&dyn ServerPostProcess>,
+    settings: &AppSettings,
+    transcription: &str,
+    spoken_instruction: Option<&str>,
+    context: Option<&danywhere_core::dictation_context::ContextBlock>,
+    misheard: &[WordListMatch],
+) -> PostProcessReport {
     let limit = time_limit(settings, transcription, spoken_instruction, context);
+    let dictation = on_server::Dictation {
+        text: transcription,
+        instruction: spoken_instruction,
+        context,
+        misheard,
+        limit,
+    };
+    let at_server = on_server::AtServer::default();
     match danywhere_core::llm_timeouts::within_limit_once_ready(
         limit,
-        post_process_transcription(
-            settings,
-            transcription,
-            spoken_instruction,
-            context,
-            misheard,
-        ),
+        post_process_dictation_through(server, settings, &dictation, &at_server),
     )
     .await
     {
@@ -262,7 +185,13 @@ async fn post_process_within_time_limit(
                 "Post-processing timed out after {:?}; pasting the original transcription",
                 limit
             );
-            PostProcessOutcome::Failed(PostProcessFailure::timed_out(settings, limit)).into()
+            let failure = match at_server.model() {
+                Some(model) => {
+                    PostProcessFailure::on_server(settings, &model, FailureReason::Timeout, limit)
+                }
+                None => PostProcessFailure::timed_out(settings, limit),
+            };
+            PostProcessOutcome::Failed(failure).into()
         }
     }
 }
@@ -286,44 +215,6 @@ fn time_limit(
     )
 }
 
-/// DanyWhere: the longest answer this dictation's post-processing asks
-/// for: the model on this computer's grows with the dictation (user,
-/// 2026-12-05 16:32, option a; `llm_timeouts::local_answer_limit`); other
-/// providers name none.
-fn answer_limit(
-    provider_id: &str,
-    transcription: &str,
-    spoken_instruction: Option<&str>,
-    context: Option<&danywhere_core::dictation_context::ContextBlock>,
-) -> Option<u64> {
-    (provider_id == danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID).then(|| {
-        danywhere_core::llm_timeouts::local_answer_limit(
-            danywhere_core::llm_timeouts::RequestSize::of_dictation(
-                transcription,
-                spoken_instruction,
-                context,
-            ),
-        )
-    })
-}
-
-/// DanyWhere: the request a post-processing sends, for History's AI step
-/// (user, 2026-12-06): `system` and `user` as they go to the provider, and
-/// the earlier entries of `context` they carry.
-fn sent_request(
-    system: Option<&str>,
-    user: &str,
-    context: Option<&danywhere_core::dictation_context::ContextBlock>,
-) -> SentRequest {
-    SentRequest {
-        system: system.map(str::to_string),
-        user: user.to_string(),
-        context_entry_ids: context
-            .map(|block| block.entry_ids.clone())
-            .unwrap_or_default(),
-    }
-}
-
 /// DanyWhere: a post-processing with `settings` that failed for `reason`
 /// (`post_process_failure`).
 fn failed(settings: &AppSettings, reason: FailureReason) -> PostProcessOutcome {
@@ -336,6 +227,7 @@ fn failed(settings: &AppSettings, reason: FailureReason) -> PostProcessOutcome {
 /// are the dictation's possibly misheard words, a hint with the known terms
 /// (`word_list_check`). `spoken_instruction`: what the speaker said with
 /// the instruction key, for this one dictation (`prompt_frame`).
+#[cfg(test)]
 async fn post_process_transcription(
     settings: &AppSettings,
     transcription: &str,
@@ -343,64 +235,324 @@ async fn post_process_transcription(
     context: Option<&danywhere_core::dictation_context::ContextBlock>,
     misheard: &[WordListMatch],
 ) -> PostProcessReport {
-    let mut effort_refused = false;
-    let outcome = post_process_outcome(
-        settings,
-        transcription,
-        spoken_instruction,
+    let dictation = on_server::Dictation {
+        text: transcription,
+        instruction: spoken_instruction,
         context,
         misheard,
-        &mut effort_refused,
-    )
-    .await;
-    let model = settings
-        .active_post_process_provider()
-        .and_then(|provider| settings.post_process_models.get(&provider.id))
-        .cloned()
-        .unwrap_or_default();
+        limit: time_limit(settings, transcription, spoken_instruction, context),
+    };
+    post_process_dictation_through(None, settings, &dictation, &on_server::AtServer::default())
+        .await
+}
+
+/// DanyWhere: what [`post_process_outcome`] says beyond its outcome.
+#[derive(Default)]
+struct Beyond {
+    /// The reply came without the profile's effort.
+    effort_refused: bool,
+    /// The server that ran it.
+    server: Option<Box<on_server::ServerRun>>,
+    /// The server that was to run it and didn't, when the profile's
+    /// provider was asked instead.
+    server_fallback: Option<StepServer>,
+    /// Nothing of the dictation left this computer.
+    nothing_left: bool,
+}
+
+/// DanyWhere: [`post_process_transcription`] of `dictation`, with the
+/// DanyWhere server that may post-process instead (`server`; `None`:
+/// none); while the server runs it, `at_server` names the model.
+async fn post_process_dictation_through(
+    server: Option<&dyn ServerPostProcess>,
+    settings: &AppSettings,
+    dictation: &on_server::Dictation<'_>,
+    at_server: &on_server::AtServer,
+) -> PostProcessReport {
+    let mut beyond = Beyond::default();
+    let outcome = post_process_outcome(server, settings, dictation, at_server, &mut beyond).await;
+    let done = matches!(outcome, PostProcessOutcome::Done { .. });
+    // The model that was asked: the server's, where it ran it.
+    let model = match &beyond.server {
+        Some(run) => run.model.clone(),
+        None => settings
+            .active_post_process_provider()
+            .and_then(|provider| settings.post_process_models.get(&provider.id))
+            .cloned()
+            .unwrap_or_default(),
+    };
     PostProcessReport {
-        effort_refused_by: (effort_refused && matches!(outcome, PostProcessOutcome::Done { .. }))
-            .then_some(model),
+        effort_refused_by: (beyond.effort_refused && done).then_some(model),
         outcome,
+        server: beyond.server,
+        // Only a text that came says the way back was gone.
+        server_fallback: beyond.server_fallback.filter(|_| done),
+        nothing_left: beyond.nothing_left,
     }
 }
 
-/// DanyWhere: the reasons of a failed structured request that a second
-/// request without the schema would meet as well (lead, 2026-11-26): a
-/// limit, an ended sign-in, a plan that may not be used, a dictation too
-/// long for the model on this computer (2026-12-06).
-fn ends_without_fallback(reason: &FailureReason) -> bool {
-    matches!(
-        reason,
-        FailureReason::TooLongForLocalModel
-            | FailureReason::PlanLimit
-            | FailureReason::FreeBusy
-            | FailureReason::FreeDailyLimit
-            | FailureReason::NoCredit
-            | FailureReason::KeyLimit
-            | FailureReason::RateLimited
-            | FailureReason::SignInExpired
-            | FailureReason::PlanNotEligible
-    )
+/// DanyWhere: the profile's provider and model as the flow asks them
+/// (`danywhere_llm::flow::Model`): through `llm_client`, with the profile's
+/// effort and what OpenRouter's sign-in adds, or Apple Intelligence through
+/// its own API. Why a request failed is found here, where the provider's
+/// words are known: the flow is told the reason alone.
+struct ProfileModel<'a> {
+    settings: &'a AppSettings,
+    provider: &'a danywhere_core::settings::PostProcessProvider,
+    model: &'a str,
+    api_key: String,
+    /// The effort chosen for the profile, if any (`post_process_effort`).
+    effort: Option<String>,
+    /// What OpenRouter's sign-in says the request needs.
+    extra_fields: serde_json::Map<String, serde_json::Value>,
 }
 
-/// Handy's post-processing. DanyWhere: sets `effort_refused` when the reply
-/// came without the profile's effort (`llm_client::Completion`).
+impl<'a> ProfileModel<'a> {
+    fn new(
+        settings: &'a AppSettings,
+        provider: &'a danywhere_core::settings::PostProcessProvider,
+        model: &'a str,
+    ) -> Self {
+        let api_key = settings
+            .post_process_api_keys
+            .get(&provider.id)
+            .cloned()
+            .unwrap_or_default();
+        let effort = danywhere_core::post_process_effort::for_request(settings, provider, model);
+        if let Some(effort) = &effort {
+            log::info!("Post-processing with effort '{effort}'");
+        }
+        Self {
+            settings,
+            provider,
+            model,
+            api_key,
+            effort,
+            // DanyWhere: what OpenRouter's sign-in says the request needs.
+            extra_fields: crate::post_process_signin::commands::openrouter_request_fields(
+                settings,
+                &provider.id,
+            ),
+        }
+    }
+
+    /// What a request says about reasoning, with the longest answer the
+    /// flow names for it.
+    fn reasoning(&self, answer_limit: Option<u64>) -> crate::llm_client::ReasoningRequest {
+        // Ask these providers to skip reasoning/thinking — post-processing rarely
+        // benefits from it and it adds seconds of latency. llm_client picks the
+        // field the endpoint understands and retries without it if rejected.
+        // DanyWhere: an effort chosen for the profile wins over this.
+        crate::llm_client::ReasoningRequest {
+            disable_by_default: matches!(self.provider.id.as_str(), "custom" | "openrouter"),
+            effort: self.effort.clone(),
+            extra_fields: self.extra_fields.clone(),
+            answer_limit,
+        }
+    }
+
+    /// DanyWhere: why a request failed, for the notice
+    /// (`post_process_failure`): tells a missing key from a refused one,
+    /// and a 429 on OpenRouter's free tier may be the day's limit
+    /// (`openrouter_tier::refine_failure`).
+    async fn reason(&self, error: &str) -> FailureReason {
+        let reason = danywhere_core::post_process_failure::classify_provider_error(
+            &self.provider.id,
+            error,
+            !self.api_key.trim().is_empty(),
+        );
+        crate::post_process_signin::openrouter_tier::refine_failure(
+            self.settings,
+            self.provider,
+            error,
+            reason,
+        )
+        .await
+    }
+
+    /// Handle Apple Intelligence separately since it uses native Swift APIs
+    fn ask_apple_intelligence(&self, system: &str, user: &str) -> Result<Answer, AskError> {
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        {
+            if !apple_intelligence::check_apple_intelligence_availability() {
+                debug!("Apple Intelligence selected but not currently available on this device");
+                return Err(AskError::Final(FailureReason::Unavailable));
+            }
+
+            let token_limit = self.model.trim().parse::<i32>().unwrap_or(0);
+            match apple_intelligence::process_text_with_system_prompt(system, user, token_limit) {
+                Ok(result) if result.trim().is_empty() => {
+                    debug!("Apple Intelligence returned an empty response");
+                    Err(AskError::Final(FailureReason::EmptyReply))
+                }
+                Ok(result) => Ok(Answer {
+                    content: Some(result),
+                    effort_ignored: false,
+                    form: AnswerForm::Text,
+                }),
+                Err(err) => {
+                    error!("Apple Intelligence post-processing failed: {}", err);
+                    Err(AskError::Final(FailureReason::other(&err.to_string())))
+                }
+            }
+        }
+
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        {
+            let _ = (system, user);
+            debug!("Apple Intelligence provider selected on unsupported platform");
+            Err(AskError::Final(FailureReason::Unavailable))
+        }
+    }
+}
+
+impl danywhere_llm::flow::Model for ProfileModel<'_> {
+    fn provider_id(&self) -> &str {
+        &self.provider.id
+    }
+
+    fn structured(&self) -> bool {
+        self.provider.supports_structured_output
+    }
+
+    async fn ask_structured(
+        &self,
+        system: String,
+        user: String,
+        schema: serde_json::Value,
+        answer_limit: Option<u64>,
+    ) -> Result<Answer, AskError> {
+        if self.provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
+            return self.ask_apple_intelligence(&system, &user);
+        }
+        match crate::llm_client::send_chat_completion_with_schema(
+            self.provider,
+            self.api_key.clone(),
+            self.model,
+            user,
+            Some(system),
+            Some(schema),
+            &self.reasoning(answer_limit),
+        )
+        .await
+        {
+            Ok(completion) => Ok(Answer {
+                content: completion.content,
+                effort_ignored: completion.effort_ignored,
+                form: AnswerForm::Json,
+            }),
+            Err(e) => {
+                let reason = self.reason(&e).await;
+                // DanyWhere: without the account's id (`redact_secrets`).
+                warn!(
+                    "Structured output failed for provider '{}' ({:?}): {}",
+                    self.provider.id,
+                    reason,
+                    danywhere_core::post_process_failure::redact_secrets(&e)
+                );
+                Err(AskError::Failed(reason))
+            }
+        }
+    }
+
+    async fn ask(&self, message: String, answer_limit: Option<u64>) -> Result<Answer, AskError> {
+        match crate::llm_client::send_chat_completion(
+            self.provider,
+            self.api_key.clone(),
+            self.model,
+            message,
+            &self.reasoning(answer_limit),
+        )
+        .await
+        {
+            Ok(completion) => Ok(Answer {
+                content: completion.content,
+                effort_ignored: completion.effort_ignored,
+                form: AnswerForm::Text,
+            }),
+            Err(e) => {
+                error!(
+                    "LLM post-processing failed for provider '{}': {}. Falling back to original transcription.",
+                    self.provider.id,
+                    danywhere_core::post_process_failure::redact_secrets(&e)
+                );
+                Err(AskError::Failed(self.reason(&e).await))
+            }
+        }
+    }
+}
+
+/// Handy's post-processing. DanyWhere: tells `beyond` when the reply came
+/// without the profile's effort (`llm_client::Completion`). The request
+/// itself, with the schema and then as one message, is the flow's
+/// (`danywhere_llm::flow::ask`), which the program danywhere-server runs
+/// the same way. What needs the settings stays here: whether
+/// post-processing is set up, the profile's prompts and word lists, and
+/// who is asked ([`ProfileModel`]).
+///
+/// DanyWhere: with a DanyWhere server (`server`) the dictation may be
+/// post-processed there instead (`on_server::attempt`); `beyond` then names
+/// the server. A server that was to and didn't leaves the text as it was
+/// dictated, unless the user's setting sends it to the profile's provider
+/// (`on_server::falls_back`).
 async fn post_process_outcome(
+    server: Option<&dyn ServerPostProcess>,
     settings: &AppSettings,
-    transcription: &str,
-    spoken_instruction: Option<&str>,
-    context: Option<&danywhere_core::dictation_context::ContextBlock>,
-    misheard: &[WordListMatch],
-    effort_refused: &mut bool,
+    dictation: &on_server::Dictation<'_>,
+    at_server: &on_server::AtServer,
+    beyond: &mut Beyond,
 ) -> PostProcessOutcome {
+    let on_server::Dictation {
+        text: transcription,
+        instruction: spoken_instruction,
+        context,
+        misheard,
+        ..
+    } = *dictation;
     // DanyWhere: with a spoken instruction an empty dictation still has
     // work to do: the instruction alone (F5 i).
-    let spoken_instruction =
-        danywhere_core::prompt_frame::spoken_instruction_text(spoken_instruction);
-    if is_blank_transcription(transcription) && spoken_instruction.is_none() {
+    let has_instruction =
+        danywhere_core::prompt_frame::spoken_instruction_text(spoken_instruction).is_some();
+    if is_blank_transcription(transcription) && !has_instruction {
         debug!("Post-processing skipped because the transcription is empty");
         return PostProcessOutcome::Skipped;
+    }
+
+    match on_server::attempt(server, settings, dictation, at_server).await {
+        on_server::Attempt::Here => {}
+        on_server::Attempt::Ran(run) => {
+            beyond.effort_refused = run.done.effort_refused;
+            let outcome = PostProcessOutcome::Done {
+                text: run.done.text.clone(),
+                // The request as the server sent it, with the earlier
+                // entries this computer's block carried.
+                request: SentRequest {
+                    system: run.done.request.system.clone(),
+                    user: run.done.request.user.clone(),
+                    context_entry_ids: context
+                        .map(|block| block.entry_ids.clone())
+                        .unwrap_or_default(),
+                },
+            };
+            beyond.server = Some(run);
+            return outcome;
+        }
+        on_server::Attempt::Failed(failure) => return PostProcessOutcome::Failed(failure),
+        on_server::Attempt::NotRun(not_run) => {
+            if !on_server::falls_back(settings) {
+                warn!(
+                    "The DanyWhere server didn't post-process ({:?}); the text goes out as dictated",
+                    not_run.part
+                );
+                beyond.nothing_left = !not_run.sent;
+                return PostProcessOutcome::Failed(PostProcessFailure::server_did_not());
+            }
+            warn!(
+                "The DanyWhere server didn't post-process ({:?}); the profile's provider does, as the settings allow",
+                not_run.part
+            );
+            beyond.server_fallback = Some(not_run);
+        }
     }
 
     // DanyWhere: a provider, its model and its access, a key or the sign-in
@@ -439,71 +591,34 @@ async fn post_process_outcome(
 
     // DanyWhere: the profile's active prompts from the shared library, all
     // in one request (`prompt_library`), instead of Handy's selected prompt.
-    // DanyWhere: without one a spoken instruction works alone, from the
-    // fixed frame and its block (F4 i, F5 i; review of 2026-11-26, finding 2).
+    // Without one a spoken instruction works alone; without either the flow
+    // asks nobody (`FailureReason::NoPrompt`).
     let prompts = danywhere_core::prompt_library::requested(settings);
-    if prompts.is_empty() && spoken_instruction.is_none() {
-        debug!("Post-processing skipped because no prompt with a text is active");
-        return failed(settings, FailureReason::NoPrompt);
+    if !prompts.is_empty() || has_instruction {
+        log::info!(
+            "{}",
+            danywhere_core::prompt_library::request_log_line(&prompts)
+        );
     }
-    let prompt = danywhere_core::prompt_library::request_instructions(&prompts);
-    let prompt = danywhere_core::prompt_frame::with_known_terms(&prompt, settings, misheard);
-    log::info!(
-        "{}",
-        danywhere_core::prompt_library::request_log_line(&prompts)
-    );
-    if spoken_instruction.is_some() {
-        log::info!("Post-processing with a spoken instruction");
-    }
-
+    let instructions = danywhere_core::prompt_library::request_instructions(&prompts);
+    // DanyWhere: the word lists in effect go along as known terms, with the
+    // dictation's possibly misheard words (`prompt_frame`).
+    let known_terms = danywhere_core::word_lists::merged_vocabulary(settings);
+    let request = danywhere_llm::flow::Request {
+        text: transcription,
+        instruction: spoken_instruction,
+        instructions: &instructions,
+        known_terms: &known_terms,
+        misheard,
+        context,
+        // The limit is the caller's (`post_process_within_time_limit`).
+        time_limit: None,
+    };
     debug!(
         "Starting LLM post-processing with provider '{}' (model: {})",
         provider.id, model
     );
-    // DanyWhere: the selected text that goes along, if any (`selected_text`).
-    let selection =
-        context.and_then(danywhere_core::dictation_context::ContextBlock::request_selection);
-    // DanyWhere: how the spoken instruction goes (vid on the local models).
-    let framing = danywhere_core::prompt_frame::instruction_framing(
-        &provider.id,
-        &prompt,
-        spoken_instruction,
-        selection,
-        transcription,
-    );
-    if framing == danywhere_core::prompt_frame::InstructionFraming::CommandAndLabel {
-        log::info!("Post-processing with the spoken instruction repeated after the transcript");
-    }
-    // DanyWhere: which way the prompt goes (`prompt_frame`).
-    if danywhere_core::prompt_frame::uses_output_placeholder(&prompt) {
-        log::info!("Post-processing without the fixed frame: the prompt has ${{output}}");
-    } else {
-        log::info!("Post-processing with the fixed frame");
-    }
-
-    let api_key = settings
-        .post_process_api_keys
-        .get(&provider.id)
-        .cloned()
-        .unwrap_or_default();
-
-    // Ask these providers to skip reasoning/thinking — post-processing rarely
-    // benefits from it and it adds seconds of latency. llm_client picks the
-    // field the endpoint understands and retries without it if rejected.
-    // DanyWhere: an effort chosen for the profile wins over this.
-    let reasoning = crate::llm_client::ReasoningRequest {
-        disable_by_default: matches!(provider.id.as_str(), "custom" | "openrouter"),
-        effort: danywhere_core::post_process_effort::for_request(settings, &provider, &model),
-        // DanyWhere: what OpenRouter's sign-in says the request needs.
-        extra_fields: crate::post_process_signin::commands::openrouter_request_fields(
-            settings,
-            &provider.id,
-        ),
-        answer_limit: answer_limit(&provider.id, transcription, spoken_instruction, context),
-    };
-    if let Some(effort) = &reasoning.effort {
-        log::info!("Post-processing with effort '{effort}'");
-    }
+    let asked = ProfileModel::new(settings, &provider, &model);
 
     // DanyWhere: once this request is over, however it ends, OpenRouter's
     // tier is asked again in the background when the key is on the free
@@ -511,228 +626,16 @@ async fn post_process_outcome(
     let _tier_check =
         crate::post_process_signin::openrouter_tier::AfterRequest::new(settings, &provider.id);
 
-    if provider.supports_structured_output {
-        debug!("Using structured outputs for provider '{}'", provider.id);
-
-        // DanyWhere: the frame, the context block and the spoken
-        // instruction (`prompt_frame`, `dictation_context`).
-        let (system_prompt, user_content) = structured_request(
-            &prompt,
-            context.map(|c| c.system.as_str()),
-            spoken_instruction,
-            selection,
-            transcription,
-            framing,
-        );
-        // DanyWhere: the request as it goes out, for History.
-        let sent = sent_request(Some(&system_prompt), &user_content, context);
-
-        // Handle Apple Intelligence separately since it uses native Swift APIs
-        if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
-            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-            {
-                if !apple_intelligence::check_apple_intelligence_availability() {
-                    debug!(
-                        "Apple Intelligence selected but not currently available on this device"
-                    );
-                    return failed(settings, FailureReason::Unavailable);
-                }
-
-                let token_limit = model.trim().parse::<i32>().unwrap_or(0);
-                return match apple_intelligence::process_text_with_system_prompt(
-                    &system_prompt,
-                    &user_content,
-                    token_limit,
-                ) {
-                    Ok(result) => {
-                        if result.trim().is_empty() {
-                            debug!("Apple Intelligence returned an empty response");
-                            failed(settings, FailureReason::EmptyReply)
-                        } else {
-                            let result = strip_invisible_chars(&result);
-                            debug!(
-                                "Apple Intelligence post-processing succeeded. Output length: {} chars",
-                                result.len()
-                            );
-                            PostProcessOutcome::Done {
-                                text: result,
-                                request: sent,
-                            }
-                        }
-                    }
-                    Err(err) => {
-                        error!("Apple Intelligence post-processing failed: {}", err);
-                        failed(settings, FailureReason::other(&err.to_string()))
-                    }
-                };
-            }
-
-            #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-            {
-                debug!("Apple Intelligence provider selected on unsupported platform");
-                return failed(settings, FailureReason::Unavailable);
-            }
-        }
-
-        let json_schema = transcription_output_schema();
-
-        match crate::llm_client::send_chat_completion_with_schema(
-            &provider,
-            api_key.clone(),
-            &model,
-            user_content,
-            Some(system_prompt),
-            Some(json_schema),
-            &reasoning,
-        )
-        .await
-        {
-            Ok(crate::llm_client::Completion {
-                content: Some(content),
-                effort_ignored,
-            }) => {
-                *effort_refused = effort_ignored;
-                // Parse the JSON response to extract the transcription field
-                let content = strip_think_block(&content);
-                match serde_json::from_str::<serde_json::Value>(content) {
-                    Ok(json) => {
-                        if let Some(transcription_value) =
-                            json.get(TRANSCRIPTION_FIELD).and_then(|t| t.as_str())
-                        {
-                            let result = strip_invisible_chars(transcription_value);
-                            debug!(
-                                "Structured output post-processing succeeded for provider '{}'. Output length: {} chars",
-                                provider.id,
-                                result.len()
-                            );
-                            return PostProcessOutcome::Done {
-                                text: result,
-                                request: sent,
-                            };
-                        } else {
-                            error!("Structured output response missing 'transcription' field");
-                            return PostProcessOutcome::Done {
-                                text: strip_invisible_chars(content),
-                                request: sent,
-                            };
-                        }
-                    }
-                    Err(e) => {
-                        error!(
-                            "Failed to parse structured output JSON: {}. Returning raw content.",
-                            e
-                        );
-                        return PostProcessOutcome::Done {
-                            text: strip_invisible_chars(content),
-                            request: sent,
-                        };
-                    }
-                }
-            }
-            Ok(crate::llm_client::Completion { content: None, .. }) => {
-                error!("LLM API response has no content");
-                return failed(settings, FailureReason::EmptyReply);
-            }
-            Err(e) => {
-                // DanyWhere (lead, 2026-11-26): a limit, an ended sign-in
-                // or a plan that may not be used fails the request without
-                // the schema too; only a schema not taken is worth one.
-                let reason = danywhere_core::post_process_failure::classify_provider_error(
-                    &provider.id,
-                    &e,
-                    !api_key.trim().is_empty(),
-                );
-                // DanyWhere: a 429 on OpenRouter's free tier may be the
-                // day's limit (`openrouter_tier::refine_failure`).
-                let reason = crate::post_process_signin::openrouter_tier::refine_failure(
-                    settings, &provider, &e, reason,
-                )
-                .await;
-                if ends_without_fallback(&reason) {
-                    warn!(
-                        "Structured output failed for provider '{}' ({:?}): {}. Not asking again without it.",
-                        provider.id,
-                        reason,
-                        danywhere_core::post_process_failure::redact_secrets(&e)
-                    );
-                    return failed(settings, reason);
-                }
-                // DanyWhere: without the account's id (`redact_secrets`).
-                warn!(
-                    "Structured output failed for provider '{}': {}. Falling back to legacy mode.",
-                    provider.id,
-                    danywhere_core::post_process_failure::redact_secrets(&e)
-                );
-                // Fall through to legacy mode below
-            }
-        }
-    }
-
-    // Legacy mode: Replace ${output} variable in the prompt with the actual text
-    // DanyWhere: or the frame, see `single_message_request`.
-    let processed_prompt = single_message_request(
-        &prompt,
-        context.map(|c| c.legacy.as_str()),
-        spoken_instruction,
-        selection,
-        transcription,
-        framing,
-    );
-    debug!("Processed prompt length: {} chars", processed_prompt.len());
-    // DanyWhere: the one message, for History; not the structured request
-    // that failed before it.
-    let sent = sent_request(None, &processed_prompt, context);
-
-    // DanyWhere: tells a missing key from a refused one in the notice.
-    let api_key_set = !api_key.trim().is_empty();
-    match crate::llm_client::send_chat_completion(
-        &provider,
-        api_key,
-        &model,
-        processed_prompt,
-        &reasoning,
-    )
-    .await
-    {
-        Ok(crate::llm_client::Completion {
-            content: Some(content),
-            effort_ignored,
-        }) => {
-            *effort_refused = effort_ignored;
-            let content = strip_invisible_chars(strip_think_block(&content));
-            debug!(
-                "LLM post-processing succeeded for provider '{}'. Output length: {} chars",
-                provider.id,
-                content.len()
-            );
+    match danywhere_llm::flow::ask(&request, &asked).await {
+        Ok(Some(answered)) => {
+            beyond.effort_refused = answered.effort_refused;
             PostProcessOutcome::Done {
-                text: content,
-                request: sent,
+                text: answered.text,
+                request: answered.request,
             }
         }
-        Ok(crate::llm_client::Completion { content: None, .. }) => {
-            error!("LLM API response has no content");
-            failed(settings, FailureReason::EmptyReply)
-        }
-        Err(e) => {
-            error!(
-                "LLM post-processing failed for provider '{}': {}. Falling back to original transcription.",
-                provider.id,
-                danywhere_core::post_process_failure::redact_secrets(&e)
-            );
-            // DanyWhere: the notice names why (`post_process_failure`), a
-            // 429 on OpenRouter's free tier after asking its key info.
-            let reason = danywhere_core::post_process_failure::classify_provider_error(
-                &provider.id,
-                &e,
-                api_key_set,
-            );
-            let reason = crate::post_process_signin::openrouter_tier::refine_failure(
-                settings, &provider, &e, reason,
-            )
-            .await;
-            failed(settings, reason)
-        }
+        Ok(None) => PostProcessOutcome::Skipped,
+        Err(reason) => failed(settings, reason),
     }
 }
 
@@ -770,7 +673,14 @@ pub(crate) async fn process_transcription_output_with(
             ids,
         );
     }
-    process_transcription_with_settings(
+    // DanyWhere: the app's session with a DanyWhere server, which may
+    // post-process instead of the profile's provider; a run without a
+    // window has none.
+    let server = app.try_state::<danywhere_transcription::server_client::ServerClient>();
+    process_transcription_through(
+        server
+            .as_ref()
+            .map(|client| client.inner() as &dyn ServerPostProcess),
         &settings,
         transcription,
         spoken_instruction,
@@ -814,7 +724,42 @@ pub(crate) async fn process_transcription_output_with(
 /// speech is post-processed too (F5 i: the instruction alone), and History's
 /// `post_process_prompt` carries the instruction's block after the prompts.
 /// The context is built for the prompts alone.
+///
+/// DanyWhere: no DanyWhere server is asked on this way, whatever the
+/// settings say ([`process_transcription_through`] takes one): the setup's
+/// sample tries the provider that is being set up (`app_setup_probe`).
 pub(crate) async fn process_transcription_with_settings(
+    settings: &AppSettings,
+    transcription: &str,
+    spoken_instruction: Option<&str>,
+    post_process: bool,
+    misheard: &[WordListMatch],
+    dictation_language: Option<&str>,
+    context_for: impl FnOnce(&str) -> Option<danywhere_core::dictation_context::ContextBlock>,
+) -> ProcessedTranscription {
+    process_transcription_through(
+        None,
+        settings,
+        transcription,
+        spoken_instruction,
+        post_process,
+        misheard,
+        dictation_language,
+        context_for,
+    )
+    .await
+}
+
+/// DanyWhere: [`process_transcription_with_settings`] with the DanyWhere
+/// server that may post-process instead of the profile's provider
+/// (`server`, the session's client; `None`: none), by the application's
+/// setting `server_post_processing` (`post_process_place`). History's step
+/// then names the server and what computed there.
+// One more argument than Clippy likes: the server joins the seven the
+// function had, each a value of its own.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn process_transcription_through(
+    server: Option<&dyn ServerPostProcess>,
     settings: &AppSettings,
     transcription: &str,
     spoken_instruction: Option<&str>,
@@ -843,6 +788,7 @@ pub(crate) async fn process_transcription_with_settings(
     let mut post_process_details = danywhere_core::history_versions::AiStepDetails::default();
     let mut post_process_failure: Option<PostProcessFailure> = None;
     let mut post_process_effort_refused_by: Option<String> = None;
+    let mut post_process_server_fallback = false;
     let mut context_entry_ids: Vec<i64> = Vec::new();
     let mut selection_sent: Option<danywhere_core::prompt_frame::SelectionUse> = None;
 
@@ -868,8 +814,11 @@ pub(crate) async fn process_transcription_with_settings(
         };
         // DanyWhere: nor before post-processing is set up, when nothing is
         // sent (`post_process_setup`).
+        // DanyWhere: a model of a DanyWhere server's own needs no provider
+        // set up here (`post_process_place::needs_no_provider`).
         let set_up = danywhere_core::post_process_setup::post_process_ready(settings)
-            == danywhere_core::post_process_setup::Readiness::Ready;
+            == danywhere_core::post_process_setup::Readiness::Ready
+            || danywhere_core::post_process_place::needs_no_provider(settings);
         let context_block =
             if !set_up || (is_blank_transcription(&final_text) && spoken_instruction.is_none()) {
                 None
@@ -890,7 +839,8 @@ pub(crate) async fn process_transcription_with_settings(
             &final_text,
         );
         // A reply that's blank once cleaned is no better than none.
-        let report = post_process_within_time_limit(
+        let report = post_process_within_time_limit_through(
+            server,
             settings,
             &final_text,
             spoken_instruction,
@@ -898,6 +848,10 @@ pub(crate) async fn process_transcription_with_settings(
             misheard,
         )
         .await;
+        // DanyWhere: where it ran, if a DanyWhere server had a part in it.
+        let server_run = report.server;
+        let server_fallback = report.server_fallback;
+        let nothing_left = report.nothing_left;
         // DanyWhere: nor is one that is no text at all (`reply_check`),
         // judged by what it was given, the selection included.
         let material = danywhere_core::reply_check::Material {
@@ -907,28 +861,24 @@ pub(crate) async fn process_transcription_with_settings(
                 .as_ref()
                 .and_then(|block| block.selected_text.as_deref()),
         };
+        // The checks of the answer are the flow's too (`flow::checked`).
         let outcome = match report.outcome {
-            PostProcessOutcome::Done { text, request } => match non_blank_post_processed_text(text)
-            {
-                None => failed(settings, FailureReason::EmptyReply),
-                Some(text) => match danywhere_core::reply_check::check(&text, &material) {
+            PostProcessOutcome::Done { text, request } => {
+                match danywhere_llm::flow::checked(text, &material) {
                     Ok(text) => PostProcessOutcome::Done { text, request },
-                    Err(why) => {
-                        warn!(
-                            "Post-processing answered with no text ({why:?}); keeping the transcript."
-                        );
-                        failed(settings, FailureReason::ImplausibleReply)
-                    }
-                },
-            },
+                    Err(reason) => failed(settings, reason),
+                }
+            }
             outcome => outcome,
         };
         if matches!(outcome, PostProcessOutcome::Done { .. }) {
             post_process_effort_refused_by = report.effort_refused_by;
         }
         // The request was made, so the context left the computer.
-        // DanyWhere: the selection with it (`selected_text`).
-        if outcome != PostProcessOutcome::Skipped {
+        // DanyWhere: the selection with it (`selected_text`). Not when a
+        // DanyWhere server was to run it, got nothing, and nobody else was
+        // asked.
+        if outcome != PostProcessOutcome::Skipped && !nothing_left {
             if let Some(block) = &context_block {
                 context_entry_ids = block.entry_ids.clone();
                 selection_sent = block.selection;
@@ -946,28 +896,45 @@ pub(crate) async fn process_transcription_with_settings(
                 // DanyWhere: what the request carried, the spoken
                 // instruction's block included, and the names of all its
                 // prompts for History's step.
-                post_process_prompt =
-                    Some(danywhere_core::prompt_frame::with_spoken_instruction_as(
+                // DanyWhere: a DanyWhere server that ran it framed the
+                // instruction itself, for its own model.
+                post_process_prompt = Some(match &server_run {
+                    Some(run) => run.done.prompt.clone(),
+                    None => danywhere_core::prompt_frame::with_spoken_instruction_as(
                         &instructions,
                         spoken_instruction,
                         framing,
-                    ));
+                    ),
+                });
                 post_process_prompt_name = prompt_names;
-                // DanyWhere: and what else made it (user, 2026-11-29).
+                // DanyWhere: and what else made it (user, 2026-11-29): the
+                // profile's provider and model, or what computed at the
+                // DanyWhere server that ran it.
                 let provider = settings.active_post_process_provider();
+                let (provider, model, step_server) = match server_run {
+                    Some(run) => (run.provider, Some(run.model), Some(run.server)),
+                    None => (
+                        provider.map(|provider| provider.id.clone()),
+                        provider
+                            .and_then(|provider| settings.post_process_models.get(&provider.id))
+                            .filter(|model| !model.trim().is_empty())
+                            .cloned(),
+                        // The server that was to run it and didn't.
+                        server_fallback.clone(),
+                    ),
+                };
+                post_process_server_fallback = server_fallback.is_some();
                 post_process_details = danywhere_core::history_versions::AiStepDetails {
                     prompts: step_prompts,
                     profile: None,
-                    provider: provider.map(|provider| provider.id.clone()),
-                    model: provider
-                        .and_then(|provider| settings.post_process_models.get(&provider.id))
-                        .filter(|model| !model.trim().is_empty())
-                        .cloned(),
+                    provider,
+                    model,
                     instruction: spoken_instruction.map(str::to_string),
                     selection: selection_sent,
                     // DanyWhere: and the request word for word (user,
                     // 2026-12-06).
                     request: Some(request),
+                    server: step_server,
                 };
             }
         }
@@ -981,6 +948,7 @@ pub(crate) async fn process_transcription_with_settings(
         post_process_details,
         post_process_failure,
         post_process_effort_refused_by,
+        post_process_server_fallback,
         context_entry_ids,
         selection_sent,
     }
@@ -1272,6 +1240,10 @@ mod tests {
     use std::thread;
     use std::time::Duration;
 
+    // DanyWhere: a post-processing through a DanyWhere server, in a file of
+    // its own (`actions/tests/through_server.rs`).
+    mod through_server;
+
     impl PostProcessOutcome {
         /// The text of a post-processing that was done; `None` for any
         /// other outcome.
@@ -1490,6 +1462,8 @@ mod tests {
             entry_ids: vec![1],
             selection: None,
             selected_text: None,
+            earlier: Vec::new(),
+            word_replacements: Vec::new(),
         }
     }
 
@@ -2761,6 +2735,8 @@ mod tests {
             entry_ids: Vec::new(),
             selection: Some(used),
             selected_text: Some(text.to_string()),
+            earlier: Vec::new(),
+            word_replacements: Vec::new(),
         }
     }
 
@@ -3848,6 +3824,8 @@ mod tests {
                     entry_ids: Vec::new(),
                     selection: None,
                     selected_text: None,
+                    earlier: Vec::new(),
+                    word_replacements: Vec::new(),
                 }
             });
             let instruction = case["instruction"].as_str();

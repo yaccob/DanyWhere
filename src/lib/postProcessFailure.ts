@@ -120,6 +120,12 @@ const reasonSentence = (t: Translate, failure: Failure): string | null => {
       return t(`${KEY}.localModelMissing`);
     case "rate-limited":
       return withProvider("rateLimited");
+    // DanyWhere: a DanyWhere server was to post-process and didn't, and the
+    // settings keep the text as dictated then. No provider was asked, so
+    // the detail names none
+    // (src-tauri/crates/danywhere-core/src/post_process_place.rs).
+    case "server-did-not-post-process":
+      return t(`${KEY}.serverDidNotPostProcess`);
     case "other": {
       const error = text(failure.error);
       return error === null ? null : t(`${KEY}.other`, { error });

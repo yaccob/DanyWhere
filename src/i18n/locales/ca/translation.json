@@ -897,6 +897,30 @@
         "invalidAddress": "Això no és una adreça. Té l'aspecte de ws://server:8443 o wss://server.",
         "notAServer": "En aquesta adreça hi respon alguna cosa, però no és cap servidor DanyWhere."
       },
+      "serverPostProcessing": {
+        "title": "Postprocessament al servidor",
+        "description": "Qui postprocessa un dictat mentre hi ha un servidor DanyWhere configurat. De fàbrica ho fa el proveïdor de cada perfil, des d'aquest ordinador.",
+        "who": {
+          "label": "Postprocessat per",
+          "off": "El proveïdor del perfil, des d'aquest ordinador",
+          "model": "{{model}} al servidor",
+          "modelNotOffered": "{{model}} al servidor (ara no s'ofereix)",
+          "forward": "El proveïdor del perfil, a través del servidor",
+          "forwardNotOffered": "El proveïdor del perfil, a través del servidor (ara no s'ofereix)"
+        },
+        "modelNote": "El dictat va al servidor; cap altre proveïdor no el rep.",
+        "forwardNote": "El dictat i la clau de l'API del perfil van al servidor, que pregunta al proveïdor.",
+        "fallback": {
+          "label": "Si el servidor no postprocessa",
+          "keepText": "Inserir el text tal com s'ha dictat",
+          "profileProvider": "Fer servir el proveïdor del perfil, amb un avís"
+        },
+        "noServer": "No hi ha cap servidor DanyWhere configurat.",
+        "noSession": "Ara mateix no hi ha cap sessió amb el servidor.",
+        "offersModels": "El servidor postprocessa amb: {{models}}.",
+        "offersForwards": "El servidor reenvia a: {{providers}}.",
+        "offersNothing": "El servidor no ofereix postprocessament."
+      },
       "startHidden": {
         "label": "Inicia ocult",
         "description": "Inicia a la safata del sistema sense obrir la finestra."
@@ -2179,6 +2203,7 @@
       "notSetUpTitle": "Postprocessament no configurat",
       "rateLimited": "{{provider}} limita quant es pot enviar per minut; espereu una mica i torneu a dictar.",
       "localModelMissing": "El model d'aquest ordinador no està baixat; torneu-lo a configurar a Postprocessament.",
+      "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho. El text s'ha inserit tal com s'ha dictat i no s'ha enviat res a cap altre proveïdor.",
       "actions": {
         "setUp": "Configura",
         "topUp": "Recarrega",
@@ -2200,6 +2225,8 @@
     "outdatedPromptsAlone": "Mentre una indicació amb ${output} és activa, s'executa sola i les altres indicacions actives del perfil queden fora.",
     "postProcessEffortRefusedTitle": "Esforç rebutjat",
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
+    "serverDidNotPostProcessTitle": "El servidor no ha postprocessat",
+    "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor del perfil des d'aquest ordinador.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
     "transcriptionFailedTitle": "La transcripció ha fallat",
     "transcriptCutShortTitle": "El text pot estar incomplet",

@@ -99,6 +99,9 @@ const state = (
   version: null,
   live_models: [],
   text_models: [],
+  // What the server post-processes with is the Debug page's row.
+  post_process_models: [],
+  post_process_forwards: [],
   ...session,
 });
 

@@ -897,6 +897,30 @@
         "invalidAddress": "Dette er ikke en adresse. Den ser ud som ws://server:8443 eller wss://server.",
         "notAServer": "Noget svarer på denne adresse, men det er ikke en DanyWhere-server."
       },
+      "serverPostProcessing": {
+        "title": "Efterbehandling på serveren",
+        "description": "Hvem der efterbehandler en diktering, mens en DanyWhere-server er angivet. Fra start gør hver profils udbyder det, fra denne computer.",
+        "who": {
+          "label": "Efterbehandles af",
+          "off": "Profilens udbyder, fra denne computer",
+          "model": "{{model}} på serveren",
+          "modelNotOffered": "{{model}} på serveren (tilbydes ikke lige nu)",
+          "forward": "Profilens udbyder, via serveren",
+          "forwardNotOffered": "Profilens udbyder, via serveren (tilbydes ikke lige nu)"
+        },
+        "modelNote": "Dikteringen går til serveren; ingen anden udbyder får den.",
+        "forwardNote": "Dikteringen og profilens API-nøgle går til serveren, som spørger udbyderen.",
+        "fallback": {
+          "label": "Hvis serveren ikke efterbehandler",
+          "keepText": "Indsæt teksten, som den blev dikteret",
+          "profileProvider": "Brug profilens udbyder, med en advarsel"
+        },
+        "noServer": "Der er ikke angivet nogen DanyWhere-server.",
+        "noSession": "Der er ingen session med serveren lige nu.",
+        "offersModels": "Serveren efterbehandler med: {{models}}.",
+        "offersForwards": "Serveren sender videre til: {{providers}}.",
+        "offersNothing": "Serveren tilbyder ingen efterbehandling."
+      },
       "startHidden": {
         "label": "Start skjult",
         "description": "Vis på meddelelsesområdet uden at åbne vinduet."
@@ -2179,6 +2203,7 @@
       "notSetUpTitle": "Efterbehandling ikke sat op",
       "rateLimited": "{{provider}} begrænser, hvor meget der må sendes pr. minut; vent lidt, og dikter igen.",
       "localModelMissing": "Modellen på denne computer er ikke downloadet; sæt den op igen under Efterbehandling.",
+      "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke. Teksten blev indsat, som den blev dikteret, og intet gik til en anden udbyder.",
       "actions": {
         "setUp": "Sæt op",
         "topUp": "Fyld op",
@@ -2200,6 +2225,8 @@
     "outdatedPromptsAlone": "Mens en prompt med ${output} er aktiv, kører den alene, og profilens andre aktive prompts udelades.",
     "postProcessEffortRefusedTitle": "Indsats afvist",
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
+    "serverDidNotPostProcessTitle": "Serveren efterbehandlede ikke",
+    "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke, så profilens udbyder efterbehandlede fra denne computer i stedet.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
     "transcriptionFailedTitle": "Transskription mislykkedes",
     "transcriptCutShortTitle": "Teksten er måske ufuldstændig",

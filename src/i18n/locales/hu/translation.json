@@ -897,6 +897,30 @@
         "invalidAddress": "Ez nem cím. Egy cím így néz ki: ws://server:8443 vagy wss://server.",
         "notAServer": "Ezen a címen válaszol valami, de az nem DanyWhere szerver."
       },
+      "serverPostProcessing": {
+        "title": "Utófeldolgozás a szerveren",
+        "description": "Ki végzi a diktálás utófeldolgozását, amíg be van állítva DanyWhere szerver. Alapértelmezés szerint az egyes profilok szolgáltatója végzi, erről a számítógépről.",
+        "who": {
+          "label": "Az utófeldolgozást végzi",
+          "off": "A profil szolgáltatója, erről a számítógépről",
+          "model": "{{model}} a szerveren",
+          "modelNotOffered": "{{model}} a szerveren (most nem érhető el)",
+          "forward": "A profil szolgáltatója, a szerveren keresztül",
+          "forwardNotOffered": "A profil szolgáltatója, a szerveren keresztül (most nem érhető el)"
+        },
+        "modelNote": "A diktálás a szerverhez kerül; más szolgáltató nem kapja meg.",
+        "forwardNote": "A diktálás és a profil API-kulcsa a szerverhez kerül, amely a szolgáltatóhoz fordul.",
+        "fallback": {
+          "label": "Ha a szerver nem végzi el az utófeldolgozást",
+          "keepText": "A szöveg beillesztése a diktált formában",
+          "profileProvider": "A profil szolgáltatójának használata, figyelmeztetéssel"
+        },
+        "noServer": "Nincs beállítva DanyWhere szerver.",
+        "noSession": "Jelenleg nincs munkamenet a szerverrel.",
+        "offersModels": "A szerver ezekkel végez utófeldolgozást: {{models}}.",
+        "offersForwards": "A szerver ezekhez továbbít: {{providers}}.",
+        "offersNothing": "A szerver nem kínál utófeldolgozást."
+      },
       "startHidden": {
         "label": "Indítás rejtve",
         "description": "Indítás a rendszertálcára, az ablak megnyitása nélkül."
@@ -2179,6 +2203,7 @@
       "notSetUpTitle": "Utófeldolgozás nincs beállítva",
       "rateLimited": "A(z) {{provider}} szolgáltató korlátozza, mennyit lehet percenként küldeni; várjon egy kicsit, és diktáljon újra.",
       "localModelMissing": "Az ezen a számítógépen futó modell nincs letöltve; állítsa be újra az Utófeldolgozás oldalon.",
+      "serverDidNotPostProcess": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni. A szöveg a diktált formában lett beillesztve, és más szolgáltatóhoz nem került semmi.",
       "actions": {
         "setUp": "Beállítás",
         "topUp": "Feltöltés",
@@ -2200,6 +2225,8 @@
     "outdatedPromptsAlone": "Amíg egy ${output} jelölőt tartalmazó prompt aktív, egyedül fut, a profil többi aktív promptja pedig kimarad.",
     "postProcessEffortRefusedTitle": "Gondolkodási szint elutasítva",
     "postProcessEffortRefused": "A(z) {{model}} modell elutasította a választott gondolkodási szintet, ezért a szöveg a modell alapértelmezett szintjével készült. Válasszon másik szintet vagy a „Modell alapértelmezése” lehetőséget az utófeldolgozási modell mellett.",
+    "serverDidNotPostProcessTitle": "Utófeldolgozás a szerver nélkül",
+    "serverDidNotPostProcess": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette a profil szolgáltatója végezte el az utófeldolgozást erről a számítógépről.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
     "transcriptionFailedTitle": "Az átírás sikertelen",
     "transcriptCutShortTitle": "A szöveg hiányos lehet",

@@ -763,6 +763,8 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         server_address: String::new(),
         server_access_key: Secret::default(),
         server_enabled: default_server_enabled(),
+        server_post_processing: crate::post_process_place::ServerPostProcessing::Off,
+        server_post_processing_fallback: crate::post_process_place::ServerFallback::KeepText,
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),
         vad_backend: VadBackend::default(),

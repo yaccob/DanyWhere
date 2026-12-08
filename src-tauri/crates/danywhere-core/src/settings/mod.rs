@@ -304,6 +304,20 @@ pub struct AppSettings {
     /// stay stored and this computer transcribes, as without a server.
     #[serde(default = "default_server_enabled")]
     pub server_enabled: bool,
+    /// DanyWhere: who post-processes when that server is set
+    /// (`post_process_place`): each profile's provider from this computer,
+    /// a model of the server's own, or each profile's provider asked by the
+    /// server with the profile's key. Off, as it comes: from this computer,
+    /// and nothing changes.
+    #[serde(default)]
+    pub server_post_processing: crate::post_process_place::ServerPostProcessing,
+    /// DanyWhere: what follows when the server was to post-process a
+    /// dictation and didn't (`post_process_place`, user, 2026-12-08). As it
+    /// comes, the dictation's text goes out as dictated, with a notice;
+    /// switched on, the profile's provider takes over from this computer,
+    /// with a warning.
+    #[serde(default)]
+    pub server_post_processing_fallback: crate::post_process_place::ServerFallback,
     #[serde(default)]
     pub extra_recording_buffer_ms: u64,
     #[serde(default = "default_vad_enabled")]

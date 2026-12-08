@@ -13,6 +13,7 @@ import type { Translate } from "./displayNames";
 import {
   dictationFailureExplanation,
   isPostProcessFailureDetail,
+  postProcessFailureAction,
   postProcessFailureTitle,
   withPostProcessFailureReason,
 } from "./postProcessFailure";
@@ -300,6 +301,54 @@ check("German: an answer that is no text", () =>
     "BASE Das Modell gab keinen brauchbaren Text zurück.",
   ),
 );
+
+// ---- a DanyWhere server that didn't post-process ----------------------------
+// The server was to post-process and didn't, and the settings keep the text
+// as dictated then (`server_post_processing_fallback`). No provider was
+// asked, so the backend's detail is the reason alone
+// (src-tauri/crates/danywhere-core/src/post_process_failure.rs).
+const SERVER_DID_NOT = detail({ reason: "server-did-not-post-process" });
+check(
+  "a server that didn't post-process, with no provider and no model",
+  () => {
+    assert.equal(
+      withPostProcessFailureReason(en, "BASE", SERVER_DID_NOT),
+      "BASE The DanyWhere server didn't answer or couldn't do it. The text was inserted as dictated, and nothing went to another provider.",
+    );
+    // A reason, so the detail isn't shown as it is.
+    assert.equal(isPostProcessFailureDetail(SERVER_DID_NOT), true);
+    // It keeps the notice's own title and offers no next step.
+    assert.equal(postProcessFailureTitle(SERVER_DID_NOT), null);
+    assert.equal(
+      postProcessFailureAction(SERVER_DID_NOT, () => ({})),
+      null,
+    );
+  },
+);
+check("German: a server that didn't post-process", () =>
+  assert.equal(
+    withPostProcessFailureReason(de, "BASE", SERVER_DID_NOT),
+    "BASE Der DanyWhere Server hat nicht geantwortet oder konnte es nicht. Der Text wurde eingefügt, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
+  ),
+);
+check("every locale says so of the server, by DanyWhere's name", () => {
+  const missing: string[] = [];
+  for (const code of locales) {
+    const text = withPostProcessFailureReason(
+      tFor(code),
+      "BASE",
+      SERVER_DID_NOT,
+    );
+    if (
+      text === "BASE" ||
+      text.includes("postProcessFailure.") ||
+      !text.includes("DanyWhere")
+    ) {
+      missing.push(`${code}: ${text}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
 
 // ---- reworking a selected text (user, 2026-11-30) ---------------------------
 // With only an instruction, the selection is the text worked on; when that

@@ -420,6 +420,41 @@ pub fn get_server_state(app: AppHandle) -> ServerState {
     }
 }
 
+/// DanyWhere: who post-processes while a DanyWhere server is set
+/// (`danywhere_core::post_process_place`), the application's: each
+/// profile's provider from this computer, as it comes; a model of the
+/// server's own, for every profile; or each profile's provider, asked by
+/// the server with the profile's key. It applies to the next dictation.
+#[tauri::command]
+#[specta::specta]
+pub fn change_server_post_processing_setting(
+    app: AppHandle,
+    value: danywhere_core::post_process_place::ServerPostProcessing,
+) -> Result<(), String> {
+    let value = value.cleaned();
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.server_post_processing = value.clone();
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// DanyWhere: what follows a server that was to post-process a dictation
+/// and didn't, the application's: the text as it was dictated, as it comes,
+/// or the profile's provider from this computer, with a warning.
+#[tauri::command]
+#[specta::specta]
+pub fn change_server_post_processing_fallback_setting(
+    app: AppHandle,
+    value: danywhere_core::post_process_place::ServerFallback,
+) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.server_post_processing_fallback = value;
+        Ok(())
+    })?;
+    Ok(())
+}
+
 /// Return which accelerators and GPU devices are available for this build.
 ///
 /// First-call cost is dominated by enumerating GPU devices through the

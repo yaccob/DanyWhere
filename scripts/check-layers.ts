@@ -15,7 +15,8 @@
 //   - every crate under crates/: no other workspace crate except
 //     danywhere-core, and danywhere-audio and danywhere-storage for
 //     danywhere-transcription; danywhere-server, the program beside the
-//     app, may name danywhere-transcription and with it those two.
+//     app, may name danywhere-transcription and with it those two, and
+//     danywhere-llm, which itself names the core only.
 //   - no `AppHandle` in the code under crates/ (comments don't count).
 //
 // Run with:
@@ -32,11 +33,13 @@ export const CORE = "danywhere-core";
 export const ALLOWED_ADAPTER_EDGES: Record<string, string[]> = {
   "danywhere-transcription": ["danywhere-audio", "danywhere-storage"],
   // The server holds its models in the transcription's helper process, and
-  // gets the transcription's own two edges with it.
+  // gets the transcription's own two edges with it. It post-processes with
+  // danywhere-llm, as the app does.
   "danywhere-server": [
     "danywhere-transcription",
     "danywhere-audio",
     "danywhere-storage",
+    "danywhere-llm",
   ],
 };
 

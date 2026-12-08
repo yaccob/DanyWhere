@@ -148,6 +148,12 @@ pub enum NoticeCode {
     /// transcribed (`speech_server`). It ends when the server next takes a
     /// model.
     ServerDidNotTranscribe,
+    /// DanyWhere: the DanyWhere server was to post-process a dictation and
+    /// didn't, and the profile's provider did it from this computer, as the
+    /// setting `server_post_processing_fallback` allows
+    /// (`post_process_place`): the text came, but the dictation went to
+    /// another provider than the one the user set up.
+    ServerDidNotPostProcess,
 }
 
 impl NoticeCode {
@@ -188,7 +194,10 @@ impl NoticeCode {
             | Self::HistoryNotSaved
             | Self::RecordingNotSaved
             // The text came, from this computer instead of the server.
-            | Self::ServerDidNotTranscribe => NoticeLevel::Warning,
+            | Self::ServerDidNotTranscribe
+            // The text came, post-processed by the profile's provider
+            // instead of the server.
+            | Self::ServerDidNotPostProcess => NoticeLevel::Warning,
         }
     }
 
@@ -228,6 +237,7 @@ impl NoticeCode {
             Self::HistoryNotSaved => &strings.history_not_saved_title,
             Self::RecordingNotSaved => &strings.recording_not_saved_title,
             Self::ServerDidNotTranscribe => &strings.server_did_not_transcribe_title,
+            Self::ServerDidNotPostProcess => &strings.server_did_not_post_process_title,
         }
     }
 }

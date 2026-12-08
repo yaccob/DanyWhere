@@ -20,6 +20,7 @@ import { AccelerationSelector } from "../AccelerationSelector";
 import { RecognitionThroughSharplight } from "../RecognitionThroughSharplight";
 import { SpeechWorkerInRust } from "../SpeechWorkerInRust";
 import { WhisperThroughSharplight } from "../WhisperThroughSharplight";
+import { ServerPostProcessing } from "../ServerPostProcessing";
 import { LazyStreamClose } from "../LazyStreamClose";
 import { VadBackendSelector } from "../VadBackendSelector";
 // DanyWhere: an application setting, formerly next to the post-processing's
@@ -89,6 +90,7 @@ export const DebugSettings: React.FC<DebugSettingsProps> = ({
         />
         <WhisperThroughSharplight descriptionMode="tooltip" grouped={true} />
         <SpeechWorkerInRust descriptionMode="tooltip" grouped={true} />
+        <ServerPostProcessing descriptionMode="tooltip" grouped={true} />
         <LazyStreamClose descriptionMode="tooltip" grouped={true} />
         <VadBackendSelector descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>

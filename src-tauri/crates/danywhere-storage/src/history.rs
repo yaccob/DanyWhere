@@ -2735,6 +2735,7 @@ mod tests {
                 user: "Bereinige das Diktat.\n\n<transcript>\nrohe Worte\n</transcript>".into(),
                 context_entry_ids: vec![5],
             }),
+            server: None,
         };
 
         let saved = open

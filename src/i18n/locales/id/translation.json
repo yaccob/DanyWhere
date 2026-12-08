@@ -897,6 +897,30 @@
         "invalidAddress": "Ini bukan alamat. Bentuknya seperti ws://server:8443 atau wss://server.",
         "notAServer": "Ada yang menjawab di alamat ini, tetapi bukan server DanyWhere."
       },
+      "serverPostProcessing": {
+        "title": "Pascaproses di Server",
+        "description": "Siapa yang melakukan pascaproses dikte selama sebuah server DanyWhere diatur. Secara bawaan, penyedia tiap profil yang melakukannya, dari komputer ini.",
+        "who": {
+          "label": "Pascaproses oleh",
+          "off": "Penyedia profil, dari komputer ini",
+          "model": "{{model}} di server",
+          "modelNotOffered": "{{model}} di server (saat ini tidak ditawarkan)",
+          "forward": "Penyedia profil, melalui server",
+          "forwardNotOffered": "Penyedia profil, melalui server (saat ini tidak ditawarkan)"
+        },
+        "modelNote": "Dikte dikirim ke server; tidak ada penyedia lain yang menerimanya.",
+        "forwardNote": "Dikte dan kunci API profil dikirim ke server, yang lalu menanyakan penyedia.",
+        "fallback": {
+          "label": "Jika server tidak melakukan pascaproses",
+          "keepText": "Sisipkan teks seperti yang didiktekan",
+          "profileProvider": "Gunakan penyedia profil, disertai peringatan"
+        },
+        "noServer": "Tidak ada server DanyWhere yang diatur.",
+        "noSession": "Saat ini tidak ada sesi dengan server.",
+        "offersModels": "Server melakukan pascaproses dengan: {{models}}.",
+        "offersForwards": "Server meneruskan ke: {{providers}}.",
+        "offersNothing": "Server tidak menawarkan pascaproses."
+      },
       "startHidden": {
         "label": "Mulai dalam Keadaan Tersembunyi",
         "description": "Jalankan ke baki sistem tanpa membuka jendela."
@@ -2179,6 +2203,7 @@
       "notSetUpTitle": "Pascaproses Belum Disiapkan",
       "rateLimited": "{{provider}} membatasi jumlah yang boleh dikirim per menit; tunggu sebentar lalu dikte lagi.",
       "localModelMissing": "Model di komputer ini belum diunduh; siapkan lagi di Pascaproses.",
+      "serverDidNotPostProcess": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya. Teks disisipkan seperti yang didiktekan, dan tidak ada yang dikirim ke penyedia lain.",
       "actions": {
         "setUp": "Siapkan",
         "topUp": "Isi ulang",
@@ -2200,6 +2225,8 @@
     "outdatedPromptsAlone": "Selama prompt dengan ${output} aktif, ia berjalan sendiri, dan prompt aktif lainnya di profil tidak diikutkan.",
     "postProcessEffortRefusedTitle": "Upaya Ditolak",
     "postProcessEffortRefused": "{{model}} menolak upaya yang dipilih, jadi teks datang dengan bawaan model. Pilih upaya lain, atau “Bawaan model”, di samping model pascaproses.",
+    "serverDidNotPostProcessTitle": "Tanpa Pascaproses dari Server",
+    "serverDidNotPostProcess": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya, jadi penyedia profil yang melakukan pascaproses dari komputer ini.",
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",
     "transcriptionFailedTitle": "Transkripsi Gagal",
     "transcriptCutShortTitle": "Teks mungkin tidak lengkap",

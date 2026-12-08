@@ -267,6 +267,10 @@ pub struct AiStepDetails {
     pub instruction: Option<String>,
     pub selection: Option<crate::prompt_frame::SelectionUse>,
     pub request: Option<SentRequest>,
+    /// What a DanyWhere server had to do with it (`post_process_place`):
+    /// it ran the step, or it was to and this computer did. `None`: no
+    /// server was to run it.
+    pub server: Option<StepServer>,
 }
 
 impl AiStepDetails {
@@ -377,6 +381,7 @@ impl VersionStep {
         self.instruction = details.instruction.clone();
         self.selection = details.selection;
         self.request = details.request.clone();
+        self.server = details.server.clone();
     }
 }
 
@@ -1890,6 +1895,7 @@ pub mod tests {
                 user: "<transcript>\nraw\n</transcript>".into(),
                 context_entry_ids: vec![3, 7],
             }),
+            server: None,
         }
     }
 
@@ -2002,6 +2008,51 @@ pub mod tests {
             (ServerPart::Unreachable, false, None)
         );
         assert!(StepServer::here(None, ServerPart::Failed, true).sent);
+    }
+
+    // DanyWhere: what a DanyWhere server had to do with an AI step
+    // (`post_process_place`).
+    #[test]
+    fn an_ai_step_says_what_a_server_had_to_do_with_it() {
+        // The server ran it: a model of its own has no provider.
+        let ran_there = StepServer::ran(Some("trooper-frankfurt".into()));
+        let mut ran = step(Ai, 5);
+        ran.describe(&AiStepDetails {
+            provider: None,
+            model: Some("gemma-4-12b".into()),
+            server: Some(ran_there.clone()),
+            ..details()
+        });
+        assert_eq!(ran.server, Some(ran_there));
+        assert_eq!(ran.provider, None);
+        assert_eq!(ran.model.as_deref(), Some("gemma-4-12b"));
+        let json = stored_json(&[
+            HistoryVersion::transcription(""),
+            HistoryVersion::made_of("Polite.", ran.clone()),
+        ])
+        .unwrap();
+        assert!(
+            json.contains(r#""server":{"name":"trooper-frankfurt","part":"ran","sent":true}"#),
+            "{json}"
+        );
+        assert_eq!(stored("", &json).versions()[1].steps, vec![ran]);
+
+        // The server was to and didn't; the profile's provider did.
+        let not_there = StepServer::here(None, ServerPart::Unreachable, false);
+        let mut here = step(Ai, 5);
+        here.describe(&AiStepDetails {
+            server: Some(not_there.clone()),
+            ..details()
+        });
+        assert_eq!(here.server, Some(not_there));
+        assert_eq!(here.provider.as_deref(), Some("anthropic"));
+
+        // A step no server was to run has no such key.
+        let mut plain = step(Ai, 5);
+        plain.describe(&details());
+        assert_eq!(plain.server, None);
+        let json = stored_json(&[HistoryVersion::made_of("Clean.", plain)]).unwrap();
+        assert!(!json.contains("\"server\""), "{json}");
     }
 
     // DanyWhere: the selected text an AI step ran with (`selected_text`).

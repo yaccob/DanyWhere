@@ -25,6 +25,12 @@ pub struct ProcessedTranscription {
     /// DanyWhere: the model that refused the profile's effort, so the text
     /// came at its default (`post_process_effort`).
     pub post_process_effort_refused_by: Option<String>,
+    /// DanyWhere: a DanyWhere server was to post-process and didn't, and
+    /// the profile's provider did it from this computer instead, as the
+    /// setting `server_post_processing_fallback` allows
+    /// (`post_process_place`): the text came, but not from where the user
+    /// set it up.
+    pub post_process_server_fallback: bool,
     /// DanyWhere: the earlier entries sent along as context
     /// (`dictation_context`).
     pub context_entry_ids: Vec<i64>,

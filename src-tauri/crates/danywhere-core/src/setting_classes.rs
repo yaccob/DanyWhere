@@ -92,6 +92,10 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("whisper_through_sharplight", AppPage::Debug),
     // DanyWhere: which program holds the speech models (`speech_program`).
     ("speech_worker_in_rust", AppPage::Debug),
+    // DanyWhere: who post-processes when a DanyWhere server is in use, and
+    // what follows when it doesn't (`post_process_place`).
+    ("server_post_processing", AppPage::Debug),
+    ("server_post_processing_fallback", AppPage::Debug),
     ("vad_backend", AppPage::Debug),
     ("model_list_timeout_secs", AppPage::Debug),
 ];
