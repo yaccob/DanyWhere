@@ -599,6 +599,21 @@ fn text_of(content: &str) -> String {
     }
 }
 
+/// The prompts of `job` as the instructions a request of the same prompts
+/// carries (`prompt_library::request_instructions`).
+fn instructions_of(job: &Job) -> String {
+    let prompts: Vec<LLMPrompt> = job
+        .prompts
+        .iter()
+        .map(|prompt| LLMPrompt {
+            id: String::new(),
+            name: prompt.name.clone(),
+            prompt: prompt.text.clone(),
+        })
+        .collect();
+    prompt_library::request_instructions(&prompts.iter().collect::<Vec<_>>())
+}
+
 /// What a job resolves to before it runs: the values of [`Request`] that
 /// the job carries in another form.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -613,17 +628,7 @@ impl JobValues {
     /// the same prompts carries, and its context as the block of its parts
     /// for them.
     pub fn of(job: &Job) -> Self {
-        let prompts: Vec<LLMPrompt> = job
-            .prompts
-            .iter()
-            .map(|prompt| LLMPrompt {
-                id: String::new(),
-                name: prompt.name.clone(),
-                prompt: prompt.text.clone(),
-            })
-            .collect();
-        let instructions =
-            prompt_library::request_instructions(&prompts.iter().collect::<Vec<_>>());
+        let instructions = instructions_of(job);
         let context = job
             .context
             .as_ref()
@@ -653,6 +658,33 @@ impl JobValues {
 pub async fn run_job<M: Model>(job: &Job, model: &M) -> Outcome {
     let values = JobValues::of(job);
     run(&values.request(job), model).await
+}
+
+/// What a model can read ahead of `job`, before its dictation has ended:
+/// the fixed start of the system message that [`run_job`] sends for it to a
+/// model that takes a schema. That is the frame and the job's prompts with
+/// its word lists' terms; the context, the spoken instruction and the
+/// dictation's possibly misheard words all come after it, so whatever the
+/// job carries of them is left out. A model that keeps what it has read
+/// (the helper `danywhere-llm-host`) reads this while the user still speaks,
+/// and only the rest once the recording has ended.
+///
+/// `None` for a job without a prompt, and for a prompt with `${output}`,
+/// which goes without the frame: nothing of such a request is fixed before
+/// its dictation.
+///
+/// Two requests begin otherwise than this, and are read from where they
+/// differ: one with misheard words, which go into the block of the terms
+/// before it closes, and a rework of the selected text, whose frame differs
+/// in one sentence (`prompt_frame::frame_text`). The app's own warm-up
+/// (`model_warmup::warmup_system`) has the same two.
+pub fn warm_up_system(job: &Job) -> Option<String> {
+    let instructions = instructions_of(job);
+    if instructions.trim().is_empty() || prompt_frame::uses_output_placeholder(&instructions) {
+        return None;
+    }
+    let with_terms = prompt_frame::append_known_terms(&instructions, &job.known_terms, &[]);
+    Some(prompt_frame::framed_instructions(&with_terms, None, None))
 }
 
 #[cfg(test)]
@@ -1362,5 +1394,144 @@ mod tests {
             block_on(run_job(&job, &model)),
             Outcome::Failed(FailureReason::NoPrompt)
         );
+    }
+
+    /// The system message `job` is asked with, by a model of `provider`
+    /// that takes a schema.
+    fn system_of(job: &Job, provider: &'static str) -> String {
+        let model = Scripted::new(provider, true, vec![json(WRITTEN)]);
+        done(block_on(run_job(job, &model)));
+        structured(&model.asked(), 0).0
+    }
+
+    /// `job` as its warm-up carries it: the recording still runs, so there
+    /// is no text yet, and with it none of what belongs to one dictation.
+    fn before_its_dictation(job: &Job) -> Job {
+        Job {
+            text: String::new(),
+            instruction: None,
+            misheard: Vec::new(),
+            context: None,
+            ..job.clone()
+        }
+    }
+
+    // A helper keeps what it has read only as far as the next request
+    // begins with the same words: a start that differs by one character
+    // reads the whole prompt again after the recording.
+    #[test]
+    fn the_warm_up_is_word_for_word_what_the_job_s_system_message_begins_with() {
+        // Two prompts and a term; after the recording a text, a context
+        // and a spoken instruction besides.
+        let asked = Job {
+            misheard: Vec::new(),
+            ..job()
+        };
+        let start = warm_up_system(&before_its_dictation(&asked)).expect("a start to read");
+        for provider in [LOCAL_MODEL_PROVIDER_ID, "openai"] {
+            let system = system_of(&asked, provider);
+            assert!(
+                system.starts_with(&start),
+                "{provider}: the request doesn't begin with the warm-up:\n{start}\n---\n{system}"
+            );
+            assert!(system.len() > start.len(), "{provider}: {system}");
+        }
+        // The frame, both prompts by their names and the term are in it …
+        for part in [
+            prompt_frame::FRAME_TEXT,
+            CLEAN,
+            "Write formally.",
+            "name=\"Formal\"",
+            "DanyWhere",
+        ] {
+            assert!(start.contains(part), "{part} is missing in: {start}");
+        }
+        // … and nothing of the one dictation, whatever the job carries.
+        assert_eq!(warm_up_system(&asked).as_deref(), Some(start.as_str()));
+        for part in [
+            SPOKEN,
+            "mach es förmlich",
+            "Gestern war es kalt.",
+            "dany wer",
+        ] {
+            assert!(!start.contains(part), "{part} is in: {start}");
+        }
+    }
+
+    #[test]
+    fn the_warm_up_of_one_prompt_without_terms_is_the_start_too() {
+        let asked = Job {
+            prompts: vec![JobPrompt {
+                name: "Clean Up".to_string(),
+                text: CLEAN.to_string(),
+            }],
+            known_terms: Vec::new(),
+            ..job()
+        };
+        let start = warm_up_system(&before_its_dictation(&asked)).expect("a start to read");
+        assert_eq!(
+            start,
+            prompt_frame::framed_instructions(CLEAN, None, None),
+            "the frame and the one prompt, nothing else"
+        );
+        // Without terms the misheard words go nowhere, so they change nothing.
+        assert!(!asked.misheard.is_empty());
+        for provider in [LOCAL_MODEL_PROVIDER_ID, "openai"] {
+            let system = system_of(&asked, provider);
+            assert!(system.starts_with(&start), "{provider}: {system}");
+        }
+    }
+
+    // The misheard words of a dictation are known only after it: they go
+    // into the block of the terms, before its end. The request then follows
+    // the warm-up up to the last term, and the model reads on from there.
+    #[test]
+    fn the_misheard_words_of_a_dictation_come_where_the_warm_up_s_terms_end() {
+        let asked = job();
+        assert!(!asked.misheard.is_empty() && !asked.known_terms.is_empty());
+        let start = warm_up_system(&before_its_dictation(&asked)).expect("a start to read");
+        let up_to_the_terms = start
+            .strip_suffix("</known_terms>")
+            .expect("the start ends with the terms");
+        let system = system_of(&asked, LOCAL_MODEL_PROVIDER_ID);
+        assert!(system.starts_with(up_to_the_terms), "{system}");
+        assert!(!system.starts_with(&start), "{system}");
+        assert!(
+            up_to_the_terms.ends_with("DanyWhere\n"),
+            "{up_to_the_terms}"
+        );
+    }
+
+    #[test]
+    fn a_job_without_a_prompt_has_nothing_to_read_ahead() {
+        let job = Job {
+            prompts: Vec::new(),
+            ..job()
+        };
+        assert_eq!(warm_up_system(&job), None);
+        // Nor has one whose prompts are blank.
+        let job = Job {
+            prompts: vec![JobPrompt {
+                name: "Empty".to_string(),
+                text: "  \n".to_string(),
+            }],
+            ..job
+        };
+        assert_eq!(warm_up_system(&job), None);
+        assert_eq!(warm_up_system(&Job::default()), None);
+    }
+
+    // Such a prompt goes without the frame, and its text stands where the
+    // placeholder is: nothing of it is fixed before the dictation.
+    #[test]
+    fn a_prompt_with_the_placeholder_has_nothing_to_read_ahead() {
+        let job = Job {
+            prompts: vec![JobPrompt {
+                name: "Own".to_string(),
+                text: "Clean this up: ${output}".to_string(),
+            }],
+            ..job()
+        };
+        assert_eq!(warm_up_system(&job), None);
     }
 }
