@@ -72,6 +72,14 @@ on:
         required: false
         type: boolean
         default: false
+      # Each deb and rpm is also installed in containers of fresh
+      # distributions, with their own package managers, and the installed
+      # program started there (scripts/ci/linux-install-check.sh). It pulls an
+      # image and a desktop's libraries per distribution, so only on request.
+      linux-install-check:
+        required: false
+        type: boolean
+        default: false
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -1241,6 +1249,62 @@ jobs:
             echo "ERROR: the speech check of danywhere-live-host or of the app failed for at least one package (see above)" >&2
             exit 1
           fi
+
+      # On request (the input linux-install-check): the audit above unpacks
+      # the packages on the runner that built them, where every library is
+      # there already. Here each deb and rpm is installed the way README.md
+      # tells a user, in a container of each distribution README.md names for
+      # it, on an image with nothing added: does the package manager take it
+      # with what it says it depends on, does any of its files lack a library
+      # afterwards, do the program and its helpers start? With the speech
+      # check on, the installed app also recognizes the recording there,
+      # which is the rpm's only such check. The script takes its values from
+      # the environment and holds no expression (see the Windows audit).
+      - name: Install the Linux packages in fresh distributions
+        if: inputs.linux-install-check && contains(inputs.platform, 'ubuntu')
+        shell: bash
+        env:
+          BIN: ${{ inputs.binary-name }}
+          LIBDIR: ${{ inputs.linux-lib-dir }}
+          PROFILE: ${{ steps.build-profile.outputs.profile }}
+          SPEECH: ${{ inputs.live-host-speech-check && steps.live-host.outputs.rid != '' }}
+          SPEECH_EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+          # README.md: the deb is for "Debian, Ubuntu 22.04 or later", the rpm
+          # for "Fedora, openSUSE". These are the releases their makers
+          # support today; a new one goes here when it comes out.
+          DEB_IMAGES: "debian:12 debian:13 ubuntu:22.04 ubuntu:24.04 ubuntu:26.04"
+          RPM_IMAGES: "fedora:44 fedora:45 opensuse/leap:16.0 opensuse/tumbleweed"
+        run: |
+          set -euo pipefail
+          bundle="src-tauri/target/${PROFILE}/bundle"
+          commit="$(git rev-parse HEAD)"
+          identifier="$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | cut -d'"' -f4)"
+          speech=()
+          if [ "$SPEECH" = true ]; then
+            speech=(--speech "${RUNNER_TEMP}/live-host-speech" --expect "$SPEECH_EXPECT"
+              --reports "${GITHUB_WORKSPACE}/live-host-speech-report")
+          fi
+
+          # Every package in every image of its list; a failure is noted and
+          # fails the step at its end.
+          failed=0
+          install_check() {
+            local package="$1"
+            shift
+            bash scripts/ci/linux-install-check.sh --package "$package" --commit "$commit" \
+              --identifier "$identifier" --binary "$BIN" --lib-dir "$LIBDIR" "${speech[@]}" "$@" || failed=1
+          }
+          for package in "$bundle"/deb/*.deb; do
+            [ -e "$package" ] || continue
+            # shellcheck disable=SC2086 # a list of image names
+            install_check "$package" $DEB_IMAGES
+          done
+          for package in "$bundle"/rpm/*.rpm; do
+            [ -e "$package" ] || continue
+            # shellcheck disable=SC2086 # a list of image names
+            install_check "$package" $RPM_IMAGES
+          done
+          exit "$failed"
 
       - name: Upload artifacts (Linux)
         if: inputs.upload-artifacts && contains(inputs.platform, 'ubuntu')
