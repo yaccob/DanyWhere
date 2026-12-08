@@ -24,6 +24,7 @@ use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::server_protocol::{ErrorCode, OfferedLlm, PostProcessOffer};
 use danywhere_core::settings::{AppSettings, Secret};
 
+use super::super::on_server::{warm_up, WarmUp};
 use super::{
     marker_block, post_process_settings, serve_once, settings_with_effort, POLISHED, SAID,
 };
@@ -74,10 +75,11 @@ fn done(text: &str) -> JobDone {
     }
 }
 
-/// Settings that post-process against `url` from this computer, with the
-/// application's setting `setting` for the server.
+/// Settings that post-process against `url` from this computer, with a
+/// DanyWhere server set and the application's setting `setting` for it.
 fn settings_at(url: &str, setting: ServerPostProcessing) -> AppSettings {
     let mut settings = post_process_settings(url);
+    settings.server_address = "wss://server.example:8443".to_string();
     settings.server_post_processing = setting;
     settings
 }
@@ -287,6 +289,7 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
 fn the_profiles_provider_is_handed_on_with_its_model_its_key_and_its_effort() {
     let (url, provider) = Untouched::new();
     let mut settings = settings_with_effort(&url, "low");
+    settings.server_address = "wss://server.example:8443".to_string();
     settings.server_post_processing = ServerPostProcessing::Forward;
     let effort = danywhere_core::post_process_effort::for_request(
         &settings,
@@ -630,4 +633,113 @@ fn a_server_that_runs_out_of_the_dictation_s_time_is_given_up_and_named() {
         "gave up after {elapsed:?}"
     );
     provider.check();
+}
+
+#[test]
+fn without_a_server_set_the_profile_s_provider_post_processes_as_ever() {
+    // The setting is left from a server that was set once; a client still
+    // has a session that is about to end.
+    for setting in [model_setting(), ServerPostProcessing::Forward] {
+        let url = serve_once(POLISHED);
+        let mut settings = settings_at(&url, setting);
+        settings.server_address = String::new();
+        let server = connected();
+        let processed = process(&server, &settings, "hello", None, None);
+        assert_eq!(processed.final_text, "polished");
+        assert_eq!(processed.post_process_failure, None);
+        assert!(server.ran().is_empty());
+        assert_eq!(processed.post_process_details.server, None);
+        assert!(!processed.post_process_server_fallback);
+    }
+}
+
+// ---- The warm-up at a dictation's start (`model_warmup::start_through`) --
+
+#[test]
+fn a_dictation_that_begins_lets_the_servers_own_model_read_ahead() {
+    let (url, provider) = Untouched::new();
+    let mut settings = settings_at(&url, model_setting());
+    settings.custom_words = vec!["BeThLi".to_string()];
+    let server = connected();
+    assert_eq!(warm_up(Some(&server), &settings), WarmUp::AtServer);
+
+    let warmed = server.warmed();
+    assert_eq!(warmed.len(), 1);
+    let (model, job) = &warmed[0];
+    assert_eq!(model, &own());
+    // What a dictation's job will begin with, and no text yet.
+    let prompts: Vec<JobPrompt> = danywhere_core::prompt_library::requested(&settings)
+        .iter()
+        .map(|prompt| JobPrompt {
+            name: prompt.name.clone(),
+            text: prompt.prompt.clone(),
+        })
+        .collect();
+    assert!(!prompts.is_empty());
+    assert_eq!(
+        job,
+        &Job {
+            prompts,
+            known_terms: danywhere_core::word_lists::merged_vocabulary(&settings),
+            ..Job::default()
+        }
+    );
+    assert!(job.known_terms.contains(&"BeThLi".to_string()));
+    // No job ran, and nothing was loaded for the profile's provider.
+    assert!(server.ran().is_empty());
+    provider.check();
+}
+
+#[test]
+fn a_provider_s_model_reads_nothing_ahead_and_its_key_stays_here() {
+    let (url, provider) = Untouched::new();
+    let settings = settings_at(&url, ServerPostProcessing::Forward);
+    let server = connected();
+    // The server will hand the dictation on: nothing to load here, and
+    // nothing to send before there is a dictation.
+    assert_eq!(warm_up(Some(&server), &settings), WarmUp::AtServer);
+    assert!(server.warmed().is_empty());
+    assert!(server.ran().is_empty());
+    provider.check();
+}
+
+#[test]
+fn where_the_server_does_not_post_process_the_warm_up_follows_the_way_back() {
+    let url = "http://127.0.0.1:1";
+    // As it comes, and without a server set: this computer's warm-up.
+    let off = settings_at(url, ServerPostProcessing::Off);
+    let server = connected();
+    assert_eq!(warm_up(Some(&server), &off), WarmUp::Here);
+    let mut unset = settings_at(url, model_setting());
+    unset.server_address = String::new();
+    assert_eq!(warm_up(Some(&server), &unset), WarmUp::Here);
+    assert!(server.warmed().is_empty());
+
+    // The server was to and can't: nothing warms up, since nothing will go
+    // to another provider; with the way back on, this computer's does.
+    let mut settings = settings_at(url, model_setting());
+    for case in not_run_cases() {
+        // A job would be refused or lost only once it is handed over.
+        if case.handed > 0 {
+            continue;
+        }
+        settings.server_post_processing_fallback = ServerFallback::KeepText;
+        assert_eq!(
+            warm_up(Some(&case.server), &settings),
+            WarmUp::Nowhere,
+            "{}",
+            case.name
+        );
+        settings.server_post_processing_fallback = ServerFallback::ProfileProvider;
+        assert_eq!(
+            warm_up(Some(&case.server), &settings),
+            WarmUp::Here,
+            "{}",
+            case.name
+        );
+        assert!(case.server.warmed().is_empty(), "{}", case.name);
+    }
+    // Without a client at all, as in a run without a window.
+    settings.server_post_processing_fallback = ServerFallback::KeepText;
+    assert_eq!(warm_up(None, &settings), WarmUp::Nowhere);
 }

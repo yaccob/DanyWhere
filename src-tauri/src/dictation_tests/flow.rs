@@ -855,7 +855,7 @@ fn a_cut_short_transcript_comes_first_among_a_pasted_dictations_notices() {
     let cut = Notice::new(NoticeCode::TranscriptCutShort, NoticeSource::Dictation)
         .with_detail("limit".to_string());
     assert_eq!(
-        pasted_dictation_notice(None, None, Some(CutShort::Limit)),
+        pasted_dictation_notice(None, false, None, Some(CutShort::Limit)),
         Some(cut.clone())
     );
     let failure = PostProcessFailure::new(
@@ -865,6 +865,7 @@ fn a_cut_short_transcript_comes_first_among_a_pasted_dictations_notices() {
     assert_eq!(
         pasted_dictation_notice(
             Some(&failure),
+            true,
             Some("claude-sonnet-4-6"),
             Some(CutShort::Limit)
         ),
@@ -2342,9 +2343,9 @@ fn never_post_processing_no_shortcut_post_processes() {
 
 #[test]
 fn a_refused_effort_is_a_warning_unless_post_processing_failed() {
-    assert_eq!(pasted_dictation_notice(None, None, None), None);
+    assert_eq!(pasted_dictation_notice(None, false, None, None), None);
     assert_eq!(
-        pasted_dictation_notice(None, Some("claude-sonnet-4-6"), None),
+        pasted_dictation_notice(None, false, Some("claude-sonnet-4-6"), None),
         Some(
             Notice::new(
                 NoticeCode::PostProcessEffortRefused,
@@ -2359,8 +2360,163 @@ fn a_refused_effort_is_a_warning_unless_post_processing_failed() {
         FailureReason::Unreachable,
     );
     assert_eq!(
-        pasted_dictation_notice(Some(&failure), Some("claude-sonnet-4-6"), None),
+        pasted_dictation_notice(Some(&failure), false, Some("claude-sonnet-4-6"), None),
         Some(post_process_failed("unreachable"))
+    );
+}
+
+// ---- A DanyWhere server that post-processes (`post_process_place`) -----
+
+/// A server's own model the tests' server offers.
+const SERVER_MODEL: &str = "gemma-4-12b";
+
+/// Settings that post-process against `url` from this computer, with a
+/// DanyWhere server set whose model [`SERVER_MODEL`] is to post-process.
+fn server_model_settings(url: &str) -> AppSettings {
+    let mut settings = post_process_settings(url);
+    settings.server_address = "wss://server.example:8443".to_string();
+    settings.server_post_processing =
+        danywhere_core::post_process_place::ServerPostProcessing::Model {
+            id: SERVER_MODEL.to_string(),
+        };
+    settings
+}
+
+/// A DanyWhere server with an open session that offers [`SERVER_MODEL`].
+fn server_with_a_session() -> danywhere_core::post_process_place::testing::FakeServer {
+    let server = danywhere_core::post_process_place::testing::FakeServer::default();
+    server.connected(
+        "trooper-frankfurt",
+        danywhere_core::server_protocol::PostProcessOffer {
+            models: vec![danywhere_core::server_protocol::OfferedLlm {
+                id: SERVER_MODEL.to_string(),
+            }],
+            ..Default::default()
+        },
+    );
+    server
+}
+
+#[test]
+fn a_server_that_did_not_post_process_is_said_after_a_failure_and_before_a_refused_effort() {
+    let fell_back = notice(NoticeCode::ServerDidNotPostProcess);
+    assert_eq!(
+        pasted_dictation_notice(None, true, None, None),
+        Some(fell_back.clone())
+    );
+    // The dictation went to another provider: that weighs more than the
+    // effort that provider refused.
+    assert_eq!(
+        pasted_dictation_notice(None, true, Some("claude-sonnet-4-6"), None),
+        Some(fell_back)
+    );
+    // A post-processing that failed all the same says why.
+    let failure = PostProcessFailure::new(
+        &post_process_settings(&no_server()),
+        FailureReason::Unreachable,
+    );
+    assert_eq!(
+        pasted_dictation_notice(Some(&failure), true, None, None),
+        Some(post_process_failed("unreachable"))
+    );
+}
+
+#[test]
+fn a_dictation_the_server_post_processed_pastes_the_server_s_text_without_a_notice() {
+    // The profile's provider is never asked.
+    let settings = server_model_settings(&no_server());
+    let snapshot = snapshot_of(settings, None, post_processing());
+    let values = snapshot.values.clone();
+    let append_text = snapshot.end.append_text.clone();
+    let server = server_with_a_session();
+    server.answers(Ok(danywhere_core::post_process_job::JobDone {
+        text: "Server text.".to_string(),
+        ..Default::default()
+    }));
+    let ports = FakePorts::new(Script {
+        server: Some(server.clone()),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+
+    let events = ports.take_events();
+    assert_eq!(
+        after(&events, &Event::SpawnPaste),
+        [
+            Access::With.delivered("Server text.", &values, &append_text),
+            typed_end(Access::With),
+        ]
+        .concat()
+    );
+    assert_eq!(server.ran().len(), 1);
+}
+
+#[test]
+fn a_server_that_did_not_post_process_leaves_the_dictated_text_and_says_so() {
+    // As it comes: no session, so nothing is post-processed, and nothing
+    // goes to the profile's provider.
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let settings = server_model_settings(&url);
+    let snapshot = snapshot_of(settings, None, post_processing());
+    let values = snapshot.values.clone();
+    let append_text = snapshot.end.append_text.clone();
+    let ports = FakePorts::new(Script {
+        server: Some(danywhere_core::post_process_place::testing::FakeServer::default()),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+
+    let events = ports.take_events();
+    assert_eq!(
+        after(&events, &Event::SpawnPaste),
+        vec![
+            Event::RedoLookedAt(1),
+            paste("hello", &values, &append_text),
+            Event::ClearNotice,
+            Event::SoundAfterDictation(pasted_end()),
+            // Why, without a provider: none was asked.
+            Event::Raise(notice(NoticeCode::PostProcessFailed).with_detail(
+                serde_json::json!({"reason": "server-did-not-post-process"}).to_string()
+            )),
+            Event::Tray(TrayIconState::Idle),
+            Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
+            Event::Finished,
+        ]
+    );
+    assert!(
+        requests.try_recv().is_err(),
+        "a request went to the provider"
+    );
+}
+
+#[test]
+fn with_the_way_back_on_the_provider_s_text_is_pasted_with_a_warning() {
+    let (url, _requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let mut settings = server_model_settings(&url);
+    settings.server_post_processing_fallback =
+        danywhere_core::post_process_place::ServerFallback::ProfileProvider;
+    let snapshot = snapshot_of(settings, None, post_processing());
+    let values = snapshot.values.clone();
+    let append_text = snapshot.end.append_text.clone();
+    let ports = FakePorts::new(Script {
+        server: Some(danywhere_core::post_process_place::testing::FakeServer::default()),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+
+    let events = ports.take_events();
+    assert_eq!(
+        after(&events, &Event::SpawnPaste),
+        vec![
+            Event::RedoLookedAt(1),
+            paste("polished", &values, &append_text),
+            Event::ClearNotice,
+            Event::SoundAfterDictation(pasted_end()),
+            Event::Raise(notice(NoticeCode::ServerDidNotPostProcess)),
+            Event::Tray(TrayIconState::Idle),
+            Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
+            Event::Finished,
+        ]
     );
 }
 

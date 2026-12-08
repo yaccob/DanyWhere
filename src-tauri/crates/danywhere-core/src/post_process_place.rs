@@ -52,6 +52,20 @@ pub enum ServerPostProcessing {
     Forward,
 }
 
+impl ServerPostProcessing {
+    /// The setting as it is stored: a model's id without the spaces around
+    /// it, and a model without an id is no model: as it comes.
+    pub fn cleaned(self) -> Self {
+        match self {
+            Self::Model { id } => match id.trim() {
+                "" => Self::Off,
+                id => Self::Model { id: id.to_string() },
+            },
+            other => other,
+        }
+    }
+}
+
 /// What follows when the server was to post-process a dictation and didn't
 /// (the application's setting `server_post_processing_fallback`).
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default, Type)]
@@ -150,7 +164,11 @@ fn on_server(wanted: JobModel, not_taken: NotOnServer, offer: Option<&PostProces
 /// post-processing of a profile that has no provider set up as well.
 /// Handing on needs all three, and a profile that lacks one is
 /// post-processed on this computer's way, which says what is missing.
+/// Without a server set, every dictation is post-processed here.
 pub fn place_for(settings: &AppSettings, offer: Option<&PostProcessOffer>) -> Place {
+    if !server_set(settings) {
+        return Place::Here;
+    }
     match &settings.server_post_processing {
         ServerPostProcessing::Off => Place::Here,
         ServerPostProcessing::Model { id } => on_server(
@@ -189,10 +207,19 @@ pub fn place_for(settings: &AppSettings, offer: Option<&PostProcessOffer>) -> Pl
 /// server's own. Such a dictation has work for a post-processing, and a
 /// context to build, also where its profile has no provider set up.
 pub fn needs_no_provider(settings: &AppSettings) -> bool {
-    matches!(
-        settings.server_post_processing,
-        ServerPostProcessing::Model { .. }
-    )
+    server_set(settings)
+        && matches!(
+            settings.server_post_processing,
+            ServerPostProcessing::Model { .. }
+        )
+}
+
+/// Whether a DanyWhere server is set at all (`server_address`). Without
+/// one the setting `server_post_processing`, left from a server that was
+/// set once, changes nothing: every dictation is post-processed as without
+/// a server, and none fails for a server that isn't there.
+fn server_set(settings: &AppSettings) -> bool {
+    !settings.server_address.trim().is_empty()
 }
 
 /// What a server offers for post-processing while a session with it is
@@ -454,6 +481,61 @@ mod tests {
         ServerPostProcessing::Model { id: id.to_string() }
     }
 
+    /// The factory's settings with a DanyWhere server's address entered.
+    fn with_a_server_set() -> AppSettings {
+        let mut settings = get_default_settings();
+        settings.server_address = "wss://server.example:8443".to_string();
+        settings
+    }
+
+    #[test]
+    fn without_a_server_set_the_setting_changes_nothing() {
+        // The setting is left from a server that was set once: no server,
+        // so every dictation is post-processed as without one, and none
+        // fails for a server that isn't there.
+        let offer = offer();
+        for setting in [own("gemma-4-12b"), ServerPostProcessing::Forward] {
+            let mut settings = dictation(setting, "anthropic", "claude", "sk-key");
+            for address in ["", "   "] {
+                settings.server_address = address.to_string();
+                assert_eq!(place_for(&settings, None), Place::Here, "{address:?}");
+                // Nor with an offer left from a session that is about to end.
+                assert_eq!(
+                    place_for(&settings, Some(&offer)),
+                    Place::Here,
+                    "{address:?}"
+                );
+                assert!(!needs_no_provider(&settings), "{address:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_setting_is_stored_without_the_spaces_around_its_model_and_never_without_one() {
+        assert_eq!(
+            ServerPostProcessing::Model {
+                id: "  gemma-4-12b ".to_string()
+            }
+            .cleaned(),
+            own("gemma-4-12b")
+        );
+        // No model named: as it comes.
+        for id in ["", "   "] {
+            assert_eq!(
+                ServerPostProcessing::Model { id: id.to_string() }.cleaned(),
+                ServerPostProcessing::Off
+            );
+        }
+        assert_eq!(
+            ServerPostProcessing::Off.cleaned(),
+            ServerPostProcessing::Off
+        );
+        assert_eq!(
+            ServerPostProcessing::Forward.cleaned(),
+            ServerPostProcessing::Forward
+        );
+    }
+
     /// A dictation's settings: its profile asks the provider `id` for
     /// `model` with `api_key`, and the application's setting is `setting`.
     fn dictation(
@@ -462,7 +544,7 @@ mod tests {
         model: &str,
         api_key: &str,
     ) -> AppSettings {
-        let mut settings = get_default_settings();
+        let mut settings = with_a_server_set();
         if settings.post_process_provider(id).is_none() {
             settings.post_process_providers.push(provider(id));
         }
@@ -537,7 +619,7 @@ mod tests {
     fn the_servers_own_model_takes_a_profile_that_has_no_provider_set_up() {
         let offer = offer();
         // A new installation: a provider without a model and without a key.
-        let mut fresh = get_default_settings();
+        let mut fresh = with_a_server_set();
         fresh.server_post_processing = own("gemma-4-12b");
         assert_eq!(
             place_for(&fresh, Some(&offer)),
@@ -557,7 +639,7 @@ mod tests {
 
     #[test]
     fn only_a_model_of_the_servers_own_needs_no_provider() {
-        let mut settings = get_default_settings();
+        let mut settings = with_a_server_set();
         assert!(!needs_no_provider(&settings));
         settings.server_post_processing = ServerPostProcessing::Forward;
         assert!(!needs_no_provider(&settings));

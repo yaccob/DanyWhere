@@ -838,6 +838,7 @@ async fn finish_transcribed<P: DictationPorts>(
             unnamed_recording,
             post_process_failure: processed.post_process_failure.clone(),
             effort_refused_by: processed.post_process_effort_refused_by.clone(),
+            server_fell_back: processed.post_process_server_fallback,
             cut_short,
             recording_fault,
             sample_count,
@@ -1207,8 +1208,14 @@ fn redo_for_app_in_front<P: DictationPorts>(
 /// post-processing, else a refused effort (the text came, but at the
 /// model's default). The failure's notice names its reason
 /// (`post_process_failure`), the cut its own (`CutShort::code`).
+///
+/// DanyWhere: between the failure and the refused effort comes a DanyWhere
+/// server that was to post-process and didn't (`server_fell_back`): the
+/// text came, but from the profile's provider, to which the dictation went
+/// instead (`post_process_place`).
 pub fn pasted_dictation_notice(
     post_process_failure: Option<&PostProcessFailure>,
+    server_fell_back: bool,
     effort_refused_by: Option<&str>,
     cut_short: Option<CutShort>,
 ) -> Option<Notice> {
@@ -1220,6 +1227,12 @@ pub fn pasted_dictation_notice(
     }
     if let Some(failure) = post_process_failure {
         return Some(failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation));
+    }
+    if server_fell_back {
+        return Some(Notice::new(
+            NoticeCode::ServerDidNotPostProcess,
+            NoticeSource::Dictation,
+        ));
     }
     effort_refused_by.map(|model| {
         Notice::new(
@@ -1481,6 +1494,9 @@ struct Delivery {
     /// Why its post-processing failed, if it did.
     post_process_failure: Option<PostProcessFailure>,
     effort_refused_by: Option<String>,
+    /// DanyWhere: a DanyWhere server was to post-process it and didn't, and
+    /// the profile's provider did instead (`post_process_place`).
+    server_fell_back: bool,
     /// DanyWhere: the speech model stopped before the end of the recording.
     cut_short: Option<CutShort>,
     /// DanyWhere: how its recording broke off before the user ended it.
@@ -1508,6 +1524,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         unnamed_recording,
         post_process_failure,
         effort_refused_by,
+        server_fell_back,
         cut_short,
         recording_fault,
         sample_count,
@@ -1549,6 +1566,10 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // for it from the first step that differs,
     // and its "Append" text applies
     // (`profile_redo`).
+    // DanyWhere: a text redone for the application in front is the redo's:
+    // what the dictation's own post-processing said of the server is gone
+    // with its text.
+    let mut server_fell_back = server_fell_back;
     let (final_text, dictation_values, append_text, post_process_failure, effort_refused_by) =
         match redo_for_app_in_front(
             ports,
@@ -1563,13 +1584,16 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             },
         ) {
             Some(insert) => match insert.text {
-                Some(text) => (
-                    crate::runtime::block_on(ports.apply_hook(text)),
-                    Some(insert.values),
-                    insert.end.append_text,
-                    insert.post_process_failure,
-                    None,
-                ),
+                Some(text) => {
+                    server_fell_back = false;
+                    (
+                        crate::runtime::block_on(ports.apply_hook(text)),
+                        Some(insert.values),
+                        insert.end.append_text,
+                        insert.post_process_failure,
+                        None,
+                    )
+                }
                 None => (
                     final_text,
                     Some(insert.values),
@@ -1672,6 +1696,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             }
             let notice = pasted_dictation_notice(
                 post_process_failure.as_ref(),
+                server_fell_back,
                 effort_refused_by.as_deref(),
                 cut_short,
             );

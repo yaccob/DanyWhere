@@ -241,3 +241,49 @@ pub(super) async fn attempt(
         }),
     }
 }
+
+/// Where the model of a dictation that begins now reads ahead what its
+/// post-processing will start with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum WarmUp {
+    /// On this computer's way, as without a server (`model_warmup`).
+    Here,
+    /// The server sees to it: its own model reads ahead, and a provider's
+    /// model, which the server would only hand the job on to, needs none.
+    AtServer,
+    /// Nowhere: the server was to post-process and can't right now, and
+    /// nothing goes to another provider.
+    Nowhere,
+}
+
+/// Has the server's own model read ahead what the post-processing of a
+/// dictation with `settings` will begin with, if the settings and the
+/// server's offer say that the server post-processes it
+/// (`post_process_place::place_for`), and says where the warm-up is.
+/// Nobody waits for it. Nothing is sent for a provider's model: its key
+/// stays here until there is a dictation to post-process.
+pub(crate) fn warm_up(server: Option<&dyn ServerPostProcess>, settings: &AppSettings) -> WarmUp {
+    let offer = server.and_then(ServerPostProcess::offer);
+    match place_for(settings, offer.as_ref().map(|offer| &offer.post_process)) {
+        Place::Here => WarmUp::Here,
+        Place::NoServer(_) if falls_back(settings) => WarmUp::Here,
+        Place::NoServer(_) => WarmUp::Nowhere,
+        Place::Server(JobModel::Forwarded { .. }) => WarmUp::AtServer,
+        Place::Server(model) => {
+            if let Some(server) = server {
+                // What a dictation's job will begin with, and no text yet.
+                let ahead = Dictation {
+                    text: "",
+                    instruction: None,
+                    context: None,
+                    misheard: &[],
+                    limit: Duration::ZERO,
+                };
+                let job = job_of(settings, &model, &ahead);
+                log::info!("Warming up at the DanyWhere server: {}", named(&model));
+                server.warm(model, job);
+            }
+            WarmUp::AtServer
+        }
+    }
+}

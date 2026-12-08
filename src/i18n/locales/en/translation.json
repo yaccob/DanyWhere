@@ -2163,6 +2163,8 @@
     "outdatedPromptsAlone": "While a prompt with ${output} is active, it runs alone, and the profile's other active prompts are left out.",
     "postProcessEffortRefusedTitle": "Effort Not Accepted",
     "postProcessEffortRefused": "{{model}} refused the chosen effort, so the text came at the model's default. Choose another effort, or Model Default, next to the post-processing model.",
+    "serverDidNotPostProcessTitle": "Server Didn't Post-Process",
+    "serverDidNotPostProcess": "The DanyWhere server didn't answer or couldn't do it, so the profile's provider post-processed from this computer instead.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
     "transcriptionFailedTitle": "Transcription Failed",
     "transcriptCutShortTitle": "Text May Be Incomplete",

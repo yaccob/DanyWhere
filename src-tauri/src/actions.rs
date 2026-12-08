@@ -76,8 +76,10 @@ use danywhere_core::history_versions::SentRequest;
 // DanyWhere: a DanyWhere server may post-process a dictation instead of the
 // profile's provider (`post_process_place`); `on_server` hands it the job.
 mod on_server;
+// For the warm-up at a dictation's start (`model_warmup`).
 use danywhere_core::history_versions::StepServer;
 use danywhere_core::post_process_place::ServerPostProcess;
+pub(crate) use on_server::{warm_up as warm_up_at_server, WarmUp};
 
 /// What became of a transcription's post-processing.
 #[derive(Debug, PartialEq, Eq)]
@@ -671,10 +673,14 @@ pub(crate) async fn process_transcription_output_with(
             ids,
         );
     }
+    // DanyWhere: the app's session with a DanyWhere server, which may
+    // post-process instead of the profile's provider; a run without a
+    // window has none.
+    let server = app.try_state::<danywhere_transcription::server_client::ServerClient>();
     process_transcription_through(
-        // The app's session with a DanyWhere server is handed in once its
-        // client post-processes (`server_client`).
-        None,
+        server
+            .as_ref()
+            .map(|client| client.inner() as &dyn ServerPostProcess),
         &settings,
         transcription,
         spoken_instruction,

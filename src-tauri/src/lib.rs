@@ -634,6 +634,8 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_server_address_setting,
             commands::transcription_settings::change_server_access_key_setting,
             commands::transcription_settings::get_server_state,
+            commands::transcription_settings::change_server_post_processing_setting,
+            commands::transcription_settings::change_server_post_processing_fallback_setting,
             commands::transcription_settings::change_vad_backend_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
             commands::transcription_settings::change_word_list_llm_check_setting,
