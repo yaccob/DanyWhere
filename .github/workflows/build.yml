@@ -1291,6 +1291,18 @@ jobs:
           # support today; a new one goes here when it comes out.
           DEB_IMAGES: "debian:12 debian:13 ubuntu:22.04 ubuntu:24.04 ubuntu:26.04"
           RPM_IMAGES: "fedora:44 fedora:45 opensuse/leap:16.0 opensuse/tumbleweed"
+          # Where a package is known to fail, as "<architecture>:<image>=<word>".
+          # The image runs all the same: failing there keeps the step green
+          # ("FAILED as known"), passing there fails it, so that an entry goes
+          # when its finding does. glibc: the ARM64 deb is built on Ubuntu 24.04
+          # and needs glibc 2.39. libvulkan: the deb does not declare libvulkan1.
+          # libssl: Fedora 45 has no libssl.so.3, and the rpm does not ask for it.
+          KNOWN_FINDINGS: >-
+            aarch64:debian:12=glibc
+            aarch64:ubuntu:22.04=glibc
+            x86_64:ubuntu:22.04=libvulkan
+            x86_64:fedora:45=libssl
+            aarch64:fedora:45=libssl
         run: |
           set -euo pipefail
           bundle="src-tauri/target/${PROFILE}/bundle"
@@ -1305,11 +1317,21 @@ jobs:
           # Every package in every image of its list; a failure is noted and
           # fails the step at its end.
           failed=0
+          arch="$(uname -m)"
           install_check() {
-            local package="$1"
+            local package="$1" entry image known=()
             shift
+            # The known findings of this runner's architecture, for the images
+            # this package is installed in.
+            for entry in $KNOWN_FINDINGS; do
+              [ "${entry%%:*}" = "$arch" ] || continue
+              entry="${entry#*:}"
+              for image in "$@"; do
+                if [ "${entry%%=*}" = "$image" ]; then known+=(--known "$entry"); fi
+              done
+            done
             bash scripts/ci/linux-install-check.sh --package "$package" --commit "$commit" \
-              --identifier "$identifier" --binary "$BIN" --lib-dir "$LIBDIR" "${speech[@]}" "$@" || failed=1
+              --identifier "$identifier" --binary "$BIN" --lib-dir "$LIBDIR" "${speech[@]}" "${known[@]}" "$@" || failed=1
           }
           for package in "$bundle"/deb/*.deb; do
             [ -e "$package" ] || continue

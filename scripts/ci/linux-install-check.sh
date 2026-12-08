@@ -7,7 +7,7 @@
 #   linux-install-check.sh --package <.deb or .rpm> --commit <the commit it was built from> --identifier <the app's>
 #                          [--binary danywhere] [--lib-dir DanyWhere]
 #                          [--speech <folder with the model and the recording> --expect "<the words spoken>"]
-#                          [--reports <folder>] <image>…
+#                          [--reports <folder>] [--known <image>=<word>]… <image>…
 #
 # For each image it starts one container (docker, or the program CONTAINER_RUNTIME names) from the distribution's own
 # image, with nothing added, and runs scripts/ci/linux-install-check-inside.sh in it, which says what is checked. The
@@ -17,6 +17,11 @@
 #
 # Every image runs, whatever the one before it did. Exit code 0 when the check passed in every image; 1 otherwise;
 # 2 on bad input.
+#
+# --known names an image in which this package is known to fail, with a word for why (debian:12=glibc). That image
+# runs like the others. When it fails, the list says "FAILED as known (<word>)" and the check stays green: the
+# finding is decided on elsewhere and must not hide a new one. When it passes, the check fails and says that the
+# known finding is gone, so that the list never outlives its findings. An image that is not checked can not be known.
 set -uo pipefail
 
 # How long one container may take: the distribution's packages, and with --speech a model on the CPU.
@@ -36,10 +41,11 @@ lib_dir=DanyWhere
 speech=""
 expect=""
 reports=""
+known=()
 images=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --package | --commit | --identifier | --binary | --lib-dir | --speech | --expect | --reports)
+    --package | --commit | --identifier | --binary | --lib-dir | --speech | --expect | --reports | --known)
       [ $# -ge 2 ] || usage
       case "$1" in
         --package) package=$2 ;;
@@ -50,6 +56,7 @@ while [ $# -gt 0 ]; do
         --speech) speech=$2 ;;
         --expect) expect=$2 ;;
         --reports) reports=$2 ;;
+        --known) known+=("$2") ;;
       esac
       shift 2
       ;;
@@ -75,6 +82,27 @@ esac
 if [ -n "$speech" ] && [ ! -d "$speech" ]; then
   bad_input "--speech: no such folder: $speech"
 fi
+# The word a known finding gives for an image; fails when the image has none.
+known_for() {
+  local entry
+  for entry in ${known[@]+"${known[@]}"}; do
+    if [ "${entry%%=*}" = "$1" ]; then
+      echo "${entry#*=}"
+      return 0
+    fi
+  done
+  return 1
+}
+for entry in ${known[@]+"${known[@]}"}; do
+  case "$entry" in
+    ?*=?*) ;;
+    *) bad_input "--known wants <image>=<word>: $entry" ;;
+  esac
+  case " ${images[*]} " in
+    *" ${entry%%=*} "*) ;;
+    *) bad_input "--known names an image that is not checked: ${entry%%=*}" ;;
+  esac
+done
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 package_dir=$(cd "$(dirname "$package")" && pwd)
@@ -113,7 +141,14 @@ for image in "${images[@]}"; do
   fi
   started=$SECONDS
   if limited "$runtime" "${arguments[@]}"; then
-    results+=("$image: passed in $((SECONDS - started)) s")
+    if word=$(known_for "$image"); then
+      results+=("$image: passed in $((SECONDS - started)) s, and the known finding ($word) is gone: take it off the list")
+      failed=1
+    else
+      results+=("$image: passed in $((SECONDS - started)) s")
+    fi
+  elif word=$(known_for "$image"); then
+    results+=("$image: FAILED as known ($word) after $((SECONDS - started)) s")
   else
     results+=("$image: FAILED after $((SECONDS - started)) s")
     failed=1

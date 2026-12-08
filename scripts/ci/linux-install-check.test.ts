@@ -268,6 +268,52 @@ test("outside: with a speech folder, the container gets it and a folder for the 
   );
 });
 
+test("outside: an image that fails as its known finding says leaves the check green", () => {
+  const run = outside({
+    failing: ["debian:12"],
+    args: ["--known", "debian:12=glibc"],
+  });
+  assert.equal(run.code, 0, run.out);
+  assert.equal(run.calls.length, 2);
+  assert.match(run.out, /debian:12: FAILED as known \(glibc\)/);
+  assert.match(run.out, /debian:13: passed/);
+});
+
+test("outside: a known finding excuses its own image only", () => {
+  const run = outside({
+    failing: ["debian:12", "debian:13"],
+    args: ["--known", "debian:12=glibc"],
+  });
+  assert.equal(run.code, 1, run.out);
+  assert.match(run.out, /debian:12: FAILED as known \(glibc\)/);
+  assert.match(run.out, /debian:13: FAILED after/);
+});
+
+test("outside: a known finding that is gone fails the check, so that the list is kept", () => {
+  const run = outside({ args: ["--known", "debian:12=glibc"] });
+  assert.equal(run.code, 1, run.out);
+  assert.match(
+    run.out,
+    /debian:12: passed.*known finding \(glibc\) is gone: take it off the list/,
+  );
+  assert.match(run.out, /debian:13: passed in/);
+});
+
+test("outside: several known findings; one for an image that is not checked is bad input", () => {
+  const both = outside({
+    failing: ["debian:12", "debian:13"],
+    args: ["--known", "debian:12=glibc", "--known", "debian:13=libssl"],
+  });
+  assert.equal(both.code, 0, both.out);
+  assert.match(both.out, /debian:12: FAILED as known \(glibc\)/);
+  assert.match(both.out, /debian:13: FAILED as known \(libssl\)/);
+  for (const known of ["fedora:45=libssl", "debian:12", "=glibc"]) {
+    const run = outside({ args: ["--known", known] });
+    assert.equal(run.code, 2, `--known ${known}: ${run.out}`);
+    assert.equal(run.calls.length, 0);
+  }
+});
+
 test("outside: bad input ends with 2 and starts no container", () => {
   for (const setup of [
     { images: [] },
