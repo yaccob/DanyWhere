@@ -30,6 +30,14 @@ check("an older store gets the defaults", () => {
   });
 });
 
+// DanyWhere: the place earlier dictations come from; a store from before it
+// reads the same window, as the backend does (`ContextScope::default`).
+check("an older store takes earlier dictations from the same window", () => {
+  assert.equal(DEFAULT_CONTEXT_SETTINGS.scope, "window");
+  assert.equal(filled({ age_limit_minutes: 30 }).scope, "window");
+  assert.equal(filled({ scope: "app" }).scope, "app");
+});
+
 check("a limit must be a whole number in range", () => {
   assert.equal(parseLimit("90", LIMITS.age_limit_minutes), 90);
   assert.equal(parseLimit(" 5 ", LIMITS.max_entries), 5);

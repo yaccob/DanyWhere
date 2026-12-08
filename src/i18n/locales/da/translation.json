@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Kontekst fra tidligere dikteringer",
-        "privacy": "Tidligere dikteringer fra samme vindue sendes til udbyderen af efterbehandlingen sammen med den aktuelle, også dem, der aldrig er blevet efterbehandlet. Historikken markerer hver post, der er sendt på den måde.",
+        "privacy": "Tidligere dikteringer fra samme vindue sendes til udbyderen af efterbehandlingen sammen med den aktuelle, også dem, der aldrig er blevet efterbehandlet. Er ”samme app” valgt, sendes også dikteringer fra appens andre vinduer med. Historikken markerer hver post, der er sendt på den måde.",
+        "scope": {
+          "title": "Tidligere dikteringer fra",
+          "description": "Hvilke tidligere dikteringer der tæller som kontekst: dem fra samme vindue, genkendt på app og vinduestitel, eller dem fra alle vinduer i samme app.",
+          "options": {
+            "window": "samme vindue",
+            "app": "samme app"
+          },
+          "appHint": "Så sendes også dikteringer fra andre vinduer i denne app med, for eksempel fra en anden fane, en anden chat eller et andet dokument."
+        },
         "ageLimit": "Aldersgrænse",
         "ageLimitDescription": "Kun dikteringer, der højst er så mange minutter ældre end den aktuelle ({{min}}–{{max}}).",
         "minutes": "min",

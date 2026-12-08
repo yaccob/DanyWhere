@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Context uit eerdere dicteringen",
-        "privacy": "Eerdere dicteringen uit hetzelfde venster gaan samen met de huidige naar de aanbieder van de naverwerking, ook dicteringen die nooit zijn naverwerkt. De geschiedenis markeert elk item dat zo is verstuurd.",
+        "privacy": "Eerdere dicteringen uit hetzelfde venster gaan samen met de huidige naar de aanbieder van de naverwerking, ook dicteringen die nooit zijn naverwerkt. Is ‘dezelfde app’ gekozen, dan gaan ook dicteringen uit de andere vensters van de app mee. De geschiedenis markeert elk item dat zo is verstuurd.",
+        "scope": {
+          "title": "Eerdere dicteringen uit",
+          "description": "Welke eerdere dicteringen als context tellen: die uit hetzelfde venster, herkend aan app en venstertitel, of die uit alle vensters van dezelfde app.",
+          "options": {
+            "window": "hetzelfde venster",
+            "app": "dezelfde app"
+          },
+          "appHint": "Dan gaan ook dicteringen uit andere vensters van deze app mee, bijvoorbeeld uit een ander tabblad, een andere chat of een ander document."
+        },
         "ageLimit": "Maximale leeftijd",
         "ageLimitDescription": "Alleen dicteringen die hoogstens zoveel minuten ouder zijn dan de huidige ({{min}}–{{max}}).",
         "minutes": "min",

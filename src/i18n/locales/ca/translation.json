@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Context de dictats anteriors",
-        "privacy": "Els dictats anteriors de la mateixa finestra van al proveïdor del postprocessament juntament amb l'actual, també els que mai no s'han postprocessat. L'historial marca cada entrada que ha sortit així.",
+        "privacy": "Els dictats anteriors de la mateixa finestra van al proveïdor del postprocessament juntament amb l'actual, també els que mai no s'han postprocessat. Si es tria «la mateixa app», també hi van dictats de les altres finestres de l'app. L'historial marca cada entrada que ha sortit així.",
+        "scope": {
+          "title": "Dictats anteriors de",
+          "description": "Quins dictats anteriors compten com a context: els de la mateixa finestra, reconeguda per l'app i el títol, o els de totes les finestres de la mateixa app.",
+          "options": {
+            "window": "la mateixa finestra",
+            "app": "la mateixa app"
+          },
+          "appHint": "Llavors també hi van dictats d'altres finestres d'aquesta app, per exemple d'una altra pestanya, xat o document."
+        },
         "ageLimit": "Antiguitat màxima",
         "ageLimitDescription": "Només dictats com a màxim aquests minuts més antics que l'actual ({{min}}–{{max}}).",
         "minutes": "min",

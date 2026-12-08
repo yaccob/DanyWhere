@@ -14,6 +14,7 @@ export const DEFAULT_CONTEXT_SETTINGS: ContextSettings = {
   max_entries: 5,
   char_budget: 4000,
   excluded_apps: [],
+  scope: "window",
 };
 
 /** Limits the backend accepts (`dictation_context.rs`). */

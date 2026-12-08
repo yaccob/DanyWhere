@@ -2,17 +2,22 @@
 // (`dictation_context.rs`, `window_capture.rs`). Since sidecar qa
 // 2026-12-02_2350 (V4): the three limits in one row, the privacy note behind
 // the section title's "i" (on the Post Process page), the excluded apps and
-// the window titles folded under "Exceptions and Window Titles".
+// the window titles folded under "Exceptions and Window Titles". Since
+// sidecar qa 2026-12-08_1554 (part A): where the earlier dictations come
+// from, the same window or the same app, as the section's first row.
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TriangleAlert } from "lucide-react";
 import {
   commands,
   type AutomationApp,
   type AutomationStatus,
+  type ContextScope,
   type WindowTitleAccess,
 } from "@/bindings";
 import { SettingContainer, Textarea } from "@/components/ui";
 import { Button } from "../../ui/Button";
+import { Dropdown } from "../../ui/Dropdown";
 import { Input } from "../../ui/Input";
 import { useSettings } from "../../../hooks/useSettings";
 // DanyWhere: each row with its own profile wrapper (qa 2026-11-22_1603).
@@ -262,12 +267,78 @@ const ExcludedApps: React.FC = () => {
   );
 };
 
+/** Where earlier dictations come from (`ContextScope`): the same window,
+ * told by its app and its title, or the same app with all its windows. With
+ * the same app chosen, a line under the row says what goes along then: the
+ * case the same window keeps out. Where this computer captures no window at
+ * all (`supported` false: Linux for now), neither choice gives context, so
+ * the row is greyed out and says why. */
+const PlaceOfEarlierDictations: React.FC<{
+  access: WindowTitleAccess | null;
+}> = ({ access }) => {
+  const { t } = useTranslation();
+  const { settings, save, disabled } = useContextSettings();
+  const unsupported = access !== null && !access.supported;
+  const options: { value: ContextScope; label: string }[] = [
+    {
+      value: "window",
+      label: t("settings.postProcessing.context.scope.options.window"),
+    },
+    {
+      value: "app",
+      label: t("settings.postProcessing.context.scope.options.app"),
+    },
+  ];
+
+  return (
+    <>
+      <SettingContainer
+        title={t("settings.postProcessing.context.scope.title")}
+        description={t("settings.postProcessing.context.scope.description")}
+        descriptionMode="tooltip"
+        grouped={true}
+        disabled={unsupported}
+      >
+        <Dropdown
+          options={options}
+          selectedValue={settings.scope}
+          onSelect={(value) => {
+            if (value !== settings.scope) {
+              save({ ...settings, scope: value as ContextScope });
+            }
+          }}
+          disabled={disabled || unsupported}
+        />
+      </SettingContainer>
+      {unsupported ? (
+        <p className="px-4 pb-2 text-xs text-ink-3">
+          {t("settings.postProcessing.context.windowTitlesUnsupported")}
+        </p>
+      ) : (
+        settings.scope === "app" && (
+          <p
+            data-context-app-hint
+            className="flex items-start gap-1.5 px-4 pb-2 text-xs text-ink-3"
+          >
+            <TriangleAlert
+              className="mt-px size-3.5 shrink-0 text-warning"
+              aria-hidden="true"
+            />
+            <span>{t("settings.postProcessing.context.scope.appHint")}</span>
+          </p>
+        )
+      )}
+    </>
+  );
+};
+
 /** The profile values under "Exceptions and Window Titles". */
 const EXCEPTION_FIELDS = ["context_excluded_apps"] as const;
 
-/** The limits, the exclusion list and the window titles. Each of the four
- * profile values has its own wrapper; the window titles (what this computer
- * allows) are no profile value. The three limits share one row; the
+/** The place of earlier dictations, the limits, the exclusion list and the
+ * window titles. Each of the five profile values has its own wrapper; the
+ * window titles (what this computer allows) are no profile value. The place
+ * comes first, in a row of its own. The three limits share one row; the
  * exceptions are folded and open by themselves when an app waits for
  * "Allow …" or the page's profile has excluded apps of its own. */
 export const DictationContextSettings: React.FC = () => {
@@ -281,6 +352,9 @@ export const DictationContextSettings: React.FC = () => {
 
   return (
     <>
+      <ScopedSetting field="context_scope">
+        <PlaceOfEarlierDictations access={access} />
+      </ScopedSetting>
       {/* In a third of the row, the wrappers' lines under each field (all
           profiles follow, + Profile; a deviating profile's value) wrap:
           their growing text takes the cell's width but for the chain icon

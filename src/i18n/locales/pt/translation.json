@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Contexto de ditados anteriores",
-        "privacy": "Os ditados anteriores da mesma janela vão para o provedor de pós-processamento junto com o atual, incluindo os que nunca foram pós-processados. O histórico marca cada entrada que saiu assim.",
+        "privacy": "Os ditados anteriores da mesma janela vão para o provedor de pós-processamento junto com o atual, incluindo os que nunca foram pós-processados. Com “Mesmo app” escolhido, também vão ditados das outras janelas do app. O histórico marca cada entrada que saiu assim.",
+        "scope": {
+          "title": "Origem dos ditados anteriores",
+          "description": "Quais ditados anteriores contam como contexto: os da mesma janela, reconhecida pelo app e pelo título, ou os de todas as janelas do mesmo app.",
+          "options": {
+            "window": "Mesma janela",
+            "app": "Mesmo app"
+          },
+          "appHint": "Então também vão ditados de outras janelas deste app, por exemplo de outra aba, conversa ou documento."
+        },
         "ageLimit": "Idade máxima",
         "ageLimitDescription": "Apenas ditados no máximo esta quantidade de minutos mais antigos que o atual ({{min}}–{{max}}).",
         "minutes": "min",

@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Kontextus a korábbi diktálásokból",
-        "privacy": "Az ugyanabból az ablakból származó korábbi diktálások a jelenlegivel együtt az utófeldolgozás szolgáltatójához kerülnek, azok is, amelyeken soha nem futott utófeldolgozás. Az Előzmények oldalon minden így kiküldött bejegyzés meg van jelölve.",
+        "privacy": "Az ugyanabból az ablakból származó korábbi diktálások a jelenlegivel együtt az utófeldolgozás szolgáltatójához kerülnek, azok is, amelyeken soha nem futott utófeldolgozás. Ha „Ugyanaz az app” van kiválasztva, az app többi ablakából származó diktálások is odakerülnek. Az Előzmények oldalon minden így kiküldött bejegyzés meg van jelölve.",
+        "scope": {
+          "title": "Korábbi diktálások forrása",
+          "description": "Mely korábbi diktálások számítanak kontextusnak: az ugyanabból az ablakból származók, amelyet az app és az ablakcím azonosít, vagy az ugyanazon app összes ablakából származók.",
+          "options": {
+            "window": "Ugyanaz az ablak",
+            "app": "Ugyanaz az app"
+          },
+          "appHint": "Ilyenkor az app más ablakaiból származó diktálások is mennek, például egy másik lapról, csevegésből vagy dokumentumból."
+        },
         "ageLimit": "Korhatár",
         "ageLimitDescription": "Csak azok a diktálások, amelyek legfeljebb ennyi perccel régebbiek a jelenleginél ({{min}}–{{max}}).",
         "minutes": "perc",

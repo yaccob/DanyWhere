@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Context from Earlier Dictations",
-        "privacy": "Earlier dictations from the same window go to the post-processing provider along with the current one, including dictations that were never post-processed. The History marks every entry that went out this way.",
+        "privacy": "Earlier dictations from the same window go to the post-processing provider along with the current one, including dictations that were never post-processed. With “the Same App” chosen, so do dictations from the app's other windows. The History marks every entry that went out this way.",
+        "scope": {
+          "title": "Earlier Dictations From",
+          "description": "Which earlier dictations count as context: those from the same window, told by its app and its window title, or those from every window of the same app.",
+          "options": {
+            "window": "the Same Window",
+            "app": "the Same App"
+          },
+          "appHint": "Then dictations from other windows of this app go along too, for example from another tab, chat or document."
+        },
         "ageLimit": "Age Limit",
         "ageLimitDescription": "Only dictations at most this many minutes older than the current one ({{min}}–{{max}}).",
         "minutes": "min",

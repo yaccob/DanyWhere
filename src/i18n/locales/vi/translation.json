@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Ngữ cảnh từ các lần đọc chính tả trước",
-        "privacy": "Các lần đọc chính tả trước trong cùng cửa sổ được gửi đến nhà cung cấp hậu xử lý cùng với lần hiện tại, kể cả những lần chưa từng được hậu xử lý. Lịch sử đánh dấu mọi mục đã được gửi đi như vậy.",
+        "privacy": "Các lần đọc chính tả trước trong cùng cửa sổ được gửi đến nhà cung cấp hậu xử lý cùng với lần hiện tại, kể cả những lần chưa từng được hậu xử lý. Khi chọn “cùng ứng dụng”, các lần đọc chính tả từ những cửa sổ khác của ứng dụng cũng được gửi. Lịch sử đánh dấu mọi mục đã được gửi đi như vậy.",
+        "scope": {
+          "title": "Các lần đọc chính tả trước từ",
+          "description": "Những lần đọc chính tả trước nào được tính là ngữ cảnh: những lần trong cùng cửa sổ, nhận biết qua ứng dụng và tiêu đề cửa sổ, hoặc những lần trong mọi cửa sổ của cùng ứng dụng.",
+          "options": {
+            "window": "cùng cửa sổ",
+            "app": "cùng ứng dụng"
+          },
+          "appHint": "Khi đó các lần đọc chính tả từ cửa sổ khác của ứng dụng này cũng được gửi kèm, ví dụ từ một thẻ, cuộc trò chuyện hoặc tài liệu khác."
+        },
         "ageLimit": "Giới hạn thời gian",
         "ageLimitDescription": "Chỉ các lần đọc chính tả cũ hơn lần hiện tại tối đa bấy nhiêu phút ({{min}}–{{max}}).",
         "minutes": "phút",

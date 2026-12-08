@@ -451,8 +451,10 @@ describe("Prompts as rows", () => {
 // the exceptions and window titles folded away unless they need something.
 describe("Context", () => {
   const CONTEXT = "Context from Earlier Dictations";
+  // It names both places earlier dictations can come from (sidecar qa
+  // 2026-12-08_1554, part A).
   const PRIVACY =
-    "Earlier dictations from the same window go to the post-processing provider along with the current one, including dictations that were never post-processed. The History marks every entry that went out this way.";
+    "Earlier dictations from the same window go to the post-processing provider along with the current one, including dictations that were never post-processed. With “the Same App” chosen, so do dictations from the app's other windows. The History marks every entry that went out this way.";
   // Its name ends with the excluded apps, when there are any.
   const exceptions = () =>
     screen.getByRole("button", { name: /^Exceptions and Window Titles/ });
@@ -531,6 +533,128 @@ describe("Context", () => {
       { kind: "profile", id: WORK },
     );
     expect(exceptions().getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+// Where earlier dictations come from (sidecar qa 2026-12-08_1554, part A;
+// the user's "86: a"): the same window, as before, or the same app with all
+// its windows. A value of the profile like the section's other four; the
+// same window out of the box.
+describe("Context: where earlier dictations come from", () => {
+  const ROW = "Earlier Dictations From";
+  const WINDOW = "the Same Window";
+  const APP = "the Same App";
+  const HINT =
+    "Then dictations from other windows of this app go along too, for example from another tab, chat or document.";
+  const NO_TITLES =
+    "DanyWhere can't tell window titles on this system yet, so there is no context here.";
+  const work: SettingsSpec = { profiles: [{ id: WORK, name: "Work" }] };
+  const inWork: Scope = { kind: "profile", id: WORK };
+
+  /** The writes of the place, as `set_profile_value` got them. */
+  const placeWrites = () =>
+    callsOf("setProfileValue").filter(([, field]) => field === "context_scope");
+  /** How often `text` shows on the page. */
+  const shown = (text: string) => visibleText().split(text).length - 1;
+
+  test("the section's first row, the same window out of the box", async () => {
+    answerStatus(notReady());
+    await renderWith();
+    const text = visibleText();
+    const row = text.indexOf(ROW);
+    expect(row).toBeGreaterThan(
+      text.indexOf("Context from Earlier Dictations"),
+    );
+    expect(row).toBeLessThan(text.indexOf("Age Limit"));
+    expect(button(WINDOW)).not.toBeNull();
+    expect(button(APP)).toBeNull();
+    expect(shown(HINT)).toBe(0);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the same app is chosen for the defaults, and says what goes along", async () => {
+    answerStatus(notReady());
+    await renderWith();
+    await press(button(WINDOW)!);
+    await press(button(APP)!);
+    expect(placeWrites()).toEqual([[DEFAULTS_SCOPE, "context_scope", "app"]]);
+    expect(button(APP)).not.toBeNull();
+    expect(shown(HINT)).toBe(1);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a profile takes the same app as a value of its own", async () => {
+    answerStatus(notReady());
+    await renderWith(work, inWork);
+    expect(shown(HINT)).toBe(0);
+    await press(button(WINDOW)!);
+    await press(button(APP)!);
+    expect(placeWrites()).toEqual([[inWork, "context_scope", "app"]]);
+    const text = visibleText();
+    expect(shown(HINT)).toBe(1);
+    expect(text).toContain(`Default: ${WINDOW}`);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("under the defaults, a profile with the same app shows its own choice", async () => {
+    answerStatus(notReady());
+    await renderWith({
+      profiles: [
+        {
+          id: WORK,
+          name: "Work",
+          own: ["context_scope"],
+          values: { context_scope: "app" },
+        },
+      ],
+    });
+    expect(button(WINDOW)).not.toBeNull();
+    expect(button(APP)).not.toBeNull();
+    expect(shown(HINT)).toBe(1);
+    expect(placeWrites()).toEqual([]);
+  });
+
+  test("greyed out with the reason where no window is captured", async () => {
+    answerStatus(notReady());
+    mockCommand("getWindowTitleAccess", async () => ({
+      supported: false,
+      accessibility: false,
+      apps: [],
+    }));
+    await renderWith();
+    const choice = button(WINDOW)!;
+    expect(choice.hasAttribute("disabled")).toBe(true);
+    expect(shown(NO_TITLES)).toBe(1);
+    await press(choice);
+    expect(button(APP)).toBeNull();
+    expect(placeWrites()).toEqual([]);
+  });
+
+  test("where windows are captured the choice is free and gives no reason", async () => {
+    answerStatus(notReady());
+    mockCommand("getWindowTitleAccess", async () => ({
+      supported: true,
+      accessibility: true,
+      apps: [],
+    }));
+    await renderWith();
+    expect(button(WINDOW)!.hasAttribute("disabled")).toBe(false);
+    expect(shown(NO_TITLES)).toBe(0);
+  });
+
+  test("in German", async () => {
+    answerStatus(notReady());
+    await switchTestLanguage("de");
+    await renderWith({ defaults: { context_scope: "app" } });
+    const text = visibleText();
+    expect(text).toContain("Frühere Diktate aus");
+    expect(button("derselben App")).not.toBeNull();
+    expect(text).toContain(
+      "Dann gehen auch Diktate aus anderen Fenstern dieser App mit, etwa aus einem anderen Tab, Chat oder Dokument.",
+    );
+    await press(button("derselben App")!);
+    expect(button("demselben Fenster")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

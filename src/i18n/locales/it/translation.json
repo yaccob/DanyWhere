@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Contesto dalle dettature precedenti",
-        "privacy": "Le dettature precedenti della stessa finestra vanno al fornitore della post-elaborazione insieme a quella attuale, anche quelle mai post-elaborate. La cronologia segna ogni voce uscita in questo modo.",
+        "privacy": "Le dettature precedenti della stessa finestra vanno al fornitore della post-elaborazione insieme a quella attuale, anche quelle mai post-elaborate. Se è scelto «Stessa app», vanno anche dettature delle altre finestre dell'app. La cronologia segna ogni voce uscita in questo modo.",
+        "scope": {
+          "title": "Origine delle dettature precedenti",
+          "description": "Quali dettature precedenti contano come contesto: quelle della stessa finestra, riconosciuta dall'app e dal titolo, o quelle di tutte le finestre della stessa app.",
+          "options": {
+            "window": "Stessa finestra",
+            "app": "Stessa app"
+          },
+          "appHint": "Allora vanno anche dettature di altre finestre di questa app, per esempio di un'altra scheda, chat o documento."
+        },
         "ageLimit": "Età massima",
         "ageLimitDescription": "Solo dettature al massimo di questi minuti più vecchie di quella attuale ({{min}}–{{max}}).",
         "minutes": "min",

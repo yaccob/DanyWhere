@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Kontekst z wcześniejszych dyktowań",
-        "privacy": "Wcześniejsze dyktowania z tego samego okna trafiają do dostawcy postprocesu razem z bieżącym, także te, które nigdy nie przeszły postprocesu. Historia oznacza każdy wpis wysłany w ten sposób.",
+        "privacy": "Wcześniejsze dyktowania z tego samego okna trafiają do dostawcy postprocesu razem z bieżącym, także te, które nigdy nie przeszły postprocesu. Gdy wybrano „tej samej aplikacji”, trafiają tam też dyktowania z pozostałych okien aplikacji. Historia oznacza każdy wpis wysłany w ten sposób.",
+        "scope": {
+          "title": "Wcześniejsze dyktowania z",
+          "description": "Które wcześniejsze dyktowania liczą się jako kontekst: te z tego samego okna, rozpoznanego po aplikacji i tytule okna, czy te ze wszystkich okien tej samej aplikacji.",
+          "options": {
+            "window": "tego samego okna",
+            "app": "tej samej aplikacji"
+          },
+          "appHint": "Wtedy trafiają tam też dyktowania z innych okien tej aplikacji, na przykład z innej karty, czatu lub dokumentu."
+        },
         "ageLimit": "Limit wieku",
         "ageLimitDescription": "Tylko dyktowania najwyżej o tyle minut starsze od bieżącego ({{min}}–{{max}}).",
         "minutes": "min",

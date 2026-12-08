@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Kontekst iz prejšnjih narekov",
-        "privacy": "Prejšnji nareki iz istega okna gredo k ponudniku naknadne obdelave skupaj s trenutnim, tudi nareki, ki nikoli niso bili naknadno obdelani. Zgodovina označi vsak vnos, ki je bil poslan na ta način.",
+        "privacy": "Prejšnji nareki iz istega okna gredo k ponudniku naknadne obdelave skupaj s trenutnim, tudi nareki, ki nikoli niso bili naknadno obdelani. Če je izbrano »iste aplikacije«, gredo zraven tudi nareki iz drugih oken aplikacije. Zgodovina označi vsak vnos, ki je bil poslan na ta način.",
+        "scope": {
+          "title": "Prejšnji nareki iz",
+          "description": "Kateri prejšnji nareki štejejo kot kontekst: tisti iz istega okna, prepoznanega po aplikaciji in naslovu okna, ali tisti iz vseh oken iste aplikacije.",
+          "options": {
+            "window": "istega okna",
+            "app": "iste aplikacije"
+          },
+          "appHint": "Takrat gredo zraven tudi nareki iz drugih oken te aplikacije, na primer iz drugega zavihka, klepeta ali dokumenta."
+        },
         "ageLimit": "Največja starost",
         "ageLimitDescription": "Samo nareki, ki so največ toliko minut starejši od trenutnega ({{min}}–{{max}}).",
         "minutes": "min",

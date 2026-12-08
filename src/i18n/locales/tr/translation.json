@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Önceki dikteler bağlam olarak",
-        "privacy": "Aynı penceredeki önceki dikteler, şimdiki dikteyle birlikte son işlem sağlayıcısına gider; hiç son işlemden geçmemiş olanlar da dahil. Geçmiş, bu şekilde giden her kaydı işaretler.",
+        "privacy": "Aynı penceredeki önceki dikteler, şimdiki dikteyle birlikte son işlem sağlayıcısına gider; hiç son işlemden geçmemiş olanlar da dahil. “Aynı uygulama” seçiliyse uygulamanın diğer pencerelerindeki dikteler de gider. Geçmiş, bu şekilde giden her kaydı işaretler.",
+        "scope": {
+          "title": "Önceki diktelerin kaynağı",
+          "description": "Hangi önceki diktelerin bağlam sayılacağı: uygulaması ve pencere başlığıyla tanınan aynı penceredekiler ya da aynı uygulamanın tüm pencerelerindekiler.",
+          "options": {
+            "window": "Aynı pencere",
+            "app": "Aynı uygulama"
+          },
+          "appHint": "O zaman bu uygulamanın başka pencerelerindeki dikteler de gider; örneğin başka bir sekme, sohbet veya belgedekiler."
+        },
         "ageLimit": "Yaş sınırı",
         "ageLimitDescription": "Yalnızca şimdikinden en fazla bu kadar dakika eski dikteler ({{min}}–{{max}}).",
         "minutes": "dk",

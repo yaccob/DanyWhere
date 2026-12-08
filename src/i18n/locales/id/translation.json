@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Konteks dari dikte sebelumnya",
-        "privacy": "Dikte sebelumnya dari jendela yang sama dikirim ke penyedia pascaproses bersama dikte saat ini, termasuk yang belum pernah dipascaproses. Riwayat menandai setiap entri yang terkirim dengan cara ini.",
+        "privacy": "Dikte sebelumnya dari jendela yang sama dikirim ke penyedia pascaproses bersama dikte saat ini, termasuk yang belum pernah dipascaproses. Jika “aplikasi yang sama” dipilih, dikte dari jendela lain aplikasi itu juga dikirim. Riwayat menandai setiap entri yang terkirim dengan cara ini.",
+        "scope": {
+          "title": "Dikte sebelumnya dari",
+          "description": "Dikte sebelumnya mana yang dihitung sebagai konteks: yang dari jendela yang sama, dikenali dari aplikasi dan judul jendelanya, atau yang dari semua jendela aplikasi yang sama.",
+          "options": {
+            "window": "jendela yang sama",
+            "app": "aplikasi yang sama"
+          },
+          "appHint": "Maka dikte dari jendela lain aplikasi ini juga ikut terkirim, misalnya dari tab, obrolan, atau dokumen lain."
+        },
         "ageLimit": "Batas usia",
         "ageLimitDescription": "Hanya dikte yang paling lama sekian menit lebih tua dari dikte saat ini ({{min}}–{{max}}).",
         "minutes": "mnt",

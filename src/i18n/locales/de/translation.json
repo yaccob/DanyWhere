@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Kontext aus früheren Diktaten",
-        "privacy": "Frühere Diktate aus demselben Fenster gehen zusammen mit dem aktuellen an den Anbieter der Nachbearbeitung, auch solche, die nie nachbearbeitet wurden. Der Verlauf markiert jeden Eintrag, der so hinausging.",
+        "privacy": "Frühere Diktate aus demselben Fenster gehen zusammen mit dem aktuellen an den Anbieter der Nachbearbeitung, auch solche, die nie nachbearbeitet wurden. Ist „derselben App“ gewählt, gehen auch Diktate aus anderen Fenstern der App mit. Der Verlauf markiert jeden Eintrag, der so hinausging.",
+        "scope": {
+          "title": "Frühere Diktate aus",
+          "description": "Welche früheren Diktate als Kontext zählen: die aus demselben Fenster, erkannt an App und Fenstertitel, oder die aus allen Fenstern derselben App.",
+          "options": {
+            "window": "demselben Fenster",
+            "app": "derselben App"
+          },
+          "appHint": "Dann gehen auch Diktate aus anderen Fenstern dieser App mit, etwa aus einem anderen Tab, Chat oder Dokument."
+        },
         "ageLimit": "Altersgrenze",
         "ageLimitDescription": "Nur Diktate, die höchstens so viele Minuten älter sind als das aktuelle ({{min}}–{{max}}).",
         "minutes": "Min.",

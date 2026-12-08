@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Contexte des dictées précédentes",
-        "privacy": "Les dictées précédentes de la même fenêtre sont envoyées au fournisseur du post-traitement avec la dictée actuelle, y compris celles qui n'ont jamais été post-traitées. L'historique marque chaque entrée envoyée ainsi.",
+        "privacy": "Les dictées précédentes de la même fenêtre sont envoyées au fournisseur du post-traitement avec la dictée actuelle, y compris celles qui n'ont jamais été post-traitées. Si « la même app » est choisie, des dictées des autres fenêtres de l'app le sont aussi. L'historique marque chaque entrée envoyée ainsi.",
+        "scope": {
+          "title": "Dictées précédentes de",
+          "description": "Quelles dictées précédentes comptent comme contexte : celles de la même fenêtre, reconnue à son app et à son titre, ou celles de toutes les fenêtres de la même app.",
+          "options": {
+            "window": "la même fenêtre",
+            "app": "la même app"
+          },
+          "appHint": "Des dictées d'autres fenêtres de cette app sont alors envoyées aussi, par exemple d'un autre onglet, d'une autre conversation ou d'un autre document."
+        },
         "ageLimit": "Âge maximal",
         "ageLimitDescription": "Uniquement les dictées d'au plus ce nombre de minutes plus anciennes que la dictée actuelle ({{min}}–{{max}}).",
         "minutes": "min",

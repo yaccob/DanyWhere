@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Contexto de dictados anteriores",
-        "privacy": "Los dictados anteriores de la misma ventana se envían al proveedor del post procesamiento junto con el actual, incluidos los que nunca se post procesaron. El historial marca cada entrada que salió así.",
+        "privacy": "Los dictados anteriores de la misma ventana se envían al proveedor del post procesamiento junto con el actual, incluidos los que nunca se post procesaron. Si se elige «la misma app», también se envían dictados de las demás ventanas de la app. El historial marca cada entrada que salió así.",
+        "scope": {
+          "title": "Dictados anteriores de",
+          "description": "Qué dictados anteriores cuentan como contexto: los de la misma ventana, reconocida por su app y su título, o los de todas las ventanas de la misma app.",
+          "options": {
+            "window": "la misma ventana",
+            "app": "la misma app"
+          },
+          "appHint": "Entonces también se envían dictados de otras ventanas de esta app, por ejemplo de otra pestaña, chat o documento."
+        },
         "ageLimit": "Antigüedad máxima",
         "ageLimitDescription": "Solo dictados como máximo esta cantidad de minutos más antiguos que el actual ({{min}}–{{max}}).",
         "minutes": "min",

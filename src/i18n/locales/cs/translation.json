@@ -1249,7 +1249,16 @@
       },
       "context": {
         "title": "Kontext z dřívějších diktátů",
-        "privacy": "Dřívější diktáty ze stejného okna jdou poskytovateli následného zpracování spolu s aktuálním, i ty, které nikdy nebyly následně zpracovány. Historie označí každý záznam, který takto odešel.",
+        "privacy": "Dřívější diktáty ze stejného okna jdou poskytovateli následného zpracování spolu s aktuálním, i ty, které nikdy nebyly následně zpracovány. Je-li zvoleno „stejné aplikace“, jdou s nimi i diktáty z ostatních oken aplikace. Historie označí každý záznam, který takto odešel.",
+        "scope": {
+          "title": "Dřívější diktáty ze",
+          "description": "Které dřívější diktáty se počítají jako kontext: ty ze stejného okna, rozpoznaného podle aplikace a názvu okna, nebo ty ze všech oken stejné aplikace.",
+          "options": {
+            "window": "stejného okna",
+            "app": "stejné aplikace"
+          },
+          "appHint": "Pak jdou s sebou i diktáty z jiných oken této aplikace, například z jiné karty, chatu nebo dokumentu."
+        },
         "ageLimit": "Věková hranice",
         "ageLimitDescription": "Jen diktáty nejvýše o tolik minut starší než aktuální ({{min}}–{{max}}).",
         "minutes": "min",
