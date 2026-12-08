@@ -42,6 +42,8 @@ type Scenario =
   | "slow-first-mirror" // the lists and the download stand while SLOW is in the list
   | "slow-download" // the lists arrive, the download stands while SLOW is in the list
   | "always-stall" // the lists never arrive, whatever the mirror
+  | "fetch-fails" // the download ends at once with apt's error, every time
+  | "fetch-fails-once" // the same, but only the first download
   | "install-fails"; // everything is downloaded, then dpkg fails
 
 type Sandbox = { dir: string; mirrors: string; log: string };
@@ -101,6 +103,15 @@ case "$FAKE_APT_SCENARIO" in
     if [ "$slow_listed" = yes ] && [ "$fetches" = yes ]; then stall; fi ;;
   always-stall)
     if [ "$phase" = update ] || [ "$fetches" = yes ]; then stall; fi ;;
+  fetch-fails|fetch-fails-once)
+    if [ "$fetches" = yes ]; then
+      if [ "$FAKE_APT_SCENARIO" = fetch-fails ] || [ ! -f "$FAKE_APT_LOG.failed-once" ]; then
+        : > "$FAKE_APT_LOG.failed-once"
+        echo "E: Failed to fetch http://ports.example/pool/main/p/patchelf_1_arm64.deb  404  Not Found" >&2
+        echo "E: Some files failed to download" >&2
+        exit 100
+      fi
+    fi ;;
   install-fails)
     if [ "$phase" = install ]; then echo "E: Sub-process /usr/bin/dpkg returned an error code (1)" >&2; exit 100; fi ;;
 esac
@@ -336,6 +347,49 @@ test("no mirror list: a second attempt, and no mirror list appears", async () =>
   assert.notEqual(outcome.code, 0);
   assert.deepEqual(phases(outcome), ["update", "update"]);
   assert.equal(outcome.mirrorsAfter, null);
+});
+
+// On 2026-12-08 a runner's package lists named five packages that its archive
+// answered with 404. That is no slow mirror: no mirror is to be left out, and
+// the log must not send the reader after another mirror.
+test("the download fails at once: a second attempt with the mirror list untouched", async () => {
+  const box = sandbox(THREE_MIRRORS);
+  const outcome = await run(box, "fetch-fails", ["patchelf"]);
+  returned(outcome);
+  assert.notEqual(outcome.code, 0);
+  assert.deepEqual(phases(outcome), [
+    "update",
+    "download",
+    "update",
+    "download",
+  ]);
+  assert.deepEqual(mirrorsSeen(outcome), [SLOW, SLOW, SLOW, SLOW]);
+  assert.equal(outcome.mirrorsAfter, THREE_MIRRORS);
+});
+
+test("the download fails at once: the log blames no mirror", async () => {
+  const box = sandbox(THREE_MIRRORS);
+  const outcome = await run(box, "fetch-fails", ["patchelf"]);
+  returned(outcome);
+  assert.doesNotMatch(outcome.output, /without the mirror/);
+  assert.doesNotMatch(outcome.output, /another mirror/);
+  assert.match(outcome.output, /404 {2}Not Found/);
+  assert.match(outcome.output, /exit code 100/);
+});
+
+test("the download fails once and then works: installed, the mirror list untouched", async () => {
+  const box = sandbox(THREE_MIRRORS);
+  const outcome = await run(box, "fetch-fails-once", ["patchelf"]);
+  returned(outcome);
+  assert.equal(outcome.code, 0);
+  assert.deepEqual(phases(outcome), [
+    "update",
+    "download",
+    "update",
+    "download",
+    "install",
+  ]);
+  assert.equal(outcome.mirrorsAfter, THREE_MIRRORS);
 });
 
 test("the installation itself fails: its exit code, and no second attempt", async () => {

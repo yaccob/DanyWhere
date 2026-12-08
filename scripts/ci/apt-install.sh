@@ -4,21 +4,27 @@
 #
 #   apt-install.sh <package>[=<version>] ...
 #
-# Why: a runner gets the Ubuntu mirror of its region as the first entry of /etc/apt/apt-mirrors.txt. On 2026-12-08 the
-# mirrors of two regions crawled: the download of the build's packages, half a minute as a rule, stood for 30 and 43
-# minutes until someone cancelled the run, and took over five minutes in a job that passed. A step has no time limit of
-# its own, and apt's time limit per connection did not always strike.
+# Why: the x64 runners read their mirrors from /etc/apt/apt-mirrors.txt, one per line with a priority, the mirror of
+# the runner's region or cloud first. On 2026-12-08 such first mirrors crawled: the download of the build's packages,
+# half a minute as a rule, stood for 30 and 43 minutes until someone cancelled the run, and took two to five minutes
+# in jobs that passed. A step has no time limit of its own, and apt's time limit per connection did not always strike.
 #
 # What it does:
 #   1. Fetches the package lists and the packages (apt-get update, then apt-get install --download-only), both together
 #      under one time limit by the clock. Stopping apt there is safe: nothing is installed yet, and what was downloaded
 #      stays in apt's cache.
-#   2. When that fails or the time is up, tries once more, leaving out the mirror with the first priority if the mirror
-#      list has more than one: the same mirror would crawl again. The list stays that way for the job's later steps.
+#   2. Tries once more when that did not work.
+#      - The time was up: without the mirror of the first priority, if the mirror list has more than one. The same
+#        mirror would crawl again. The list stays that way for the job's later steps.
+#      - apt-get failed by itself, such as a package its archive answers with 404: with the mirror list untouched. That
+#        is no slow mirror, and leaving one out would only take a working mirror away.
 #   3. Installs from apt's cache (apt-get install), without a time limit: it needs no network, and stopping dpkg half
 #      way would leave packages half installed. Its exit code is the script's.
-# When the second attempt fails too, the step fails and says so: a job started again usually gets another runner and
-# with it another mirror.
+# When the second attempt fails too, the step fails and says which of the two it was: after a time limit a job started
+# again usually gets another runner and with it another mirror; after an error of apt-get its messages say what to do.
+#
+# The ARM runners fetch from ports.ubuntu.com and not through the mirror list, so on them there is no mirror to leave
+# out: the time limit and the second attempt are all this does there.
 #
 # Environment, for trials and for the tests (scripts/ci/apt-install.test.ts):
 #   APT_INSTALL_ATTEMPT_SECONDS  the time limit of one attempt's fetching, default 180
@@ -34,9 +40,14 @@ limit=${APT_INSTALL_ATTEMPT_SECONDS:-180}
 mirror_list=${APT_INSTALL_MIRROR_LIST:-/etc/apt/apt-mirrors.txt}
 
 # The package lists and the packages, both under the one time limit. timeout ends the whole group it started, apt-get
-# included, and exits with 124 when the time was up.
+# included, and exits with 124 when the time was up (137 when it had to kill what did not end).
 fetch() {
   sudo timeout -k 10 "$limit" sh -c 'apt-get update && apt-get install -y --download-only "$@"' apt-install "$@"
+}
+
+# Whether an exit code of fetch means that the time was up.
+timed_out() {
+  [ "$1" -eq 124 ] || [ "$1" -eq 137 ]
 }
 
 # The mirror apt asks first: the entry with the lowest "priority:<n>", or the first entry when none names a priority.
@@ -83,29 +94,31 @@ status=0
 fetch "$@" || status=$?
 
 if [ "$status" -ne 0 ]; then
-  if [ "$status" -eq 124 ]; then
+  if timed_out "$status"; then
     echo "apt-install: attempt 1 was stopped after ${limit} s"
+    show_mirror_list "as it was"
+    slow=$(first_mirror)
+    if [ -n "$slow" ] && [ "$(mirror_count)" -gt 1 ]; then
+      leave_out "$slow"
+      echo "apt-install: attempt 2 of 2, without the mirror $slow"
+      show_mirror_list "for attempt 2"
+    else
+      echo "apt-install: attempt 2 of 2, with the same mirrors: there is no other one to turn to"
+    fi
   else
-    echo "apt-install: attempt 1 failed with exit code $status"
-  fi
-  show_mirror_list "as it was"
-  slow=$(first_mirror)
-  if [ -n "$slow" ] && [ "$(mirror_count)" -gt 1 ]; then
-    leave_out "$slow"
-    echo "apt-install: attempt 2 of 2, without the mirror $slow"
-    show_mirror_list "for attempt 2"
-  else
-    echo "apt-install: attempt 2 of 2, with the same mirrors: there is no other one to turn to"
+    echo "apt-install: attempt 1 failed with exit code $status: apt-get gave up by itself, its messages are above"
+    echo "apt-install: attempt 2 of 2, with the mirror list untouched"
   fi
   status=0
   fetch "$@" || status=$?
   if [ "$status" -ne 0 ]; then
-    if [ "$status" -eq 124 ]; then
+    if timed_out "$status"; then
       echo "apt-install: attempt 2 was stopped after ${limit} s too" >&2
+      echo "apt-install: the packages could not be fetched in time. Start the job again: a new runner usually gets another mirror." >&2
     else
       echo "apt-install: attempt 2 failed too, with exit code $status" >&2
+      echo "apt-install: apt-get could not fetch the packages; its messages above say why. Starting the job again helps only once the archive answers differently." >&2
     fi
-    echo "apt-install: the packages could not be fetched. Start the job again: a new runner usually gets another mirror." >&2
     exit 1
   fi
 fi
