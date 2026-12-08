@@ -4,7 +4,7 @@
 use super::*;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, Once, PoisonError};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use danywhere_core::dictation_context::WordReplacement;
@@ -1335,39 +1335,11 @@ fn a_cut_or_an_end_for_no_open_stream_is_an_error_with_its_code() {
     );
 }
 
-static LINES: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
-/// Keeps every line of the log, of every test of this crate.
-struct Capture;
-
-impl log::Log for Capture {
-    fn enabled(&self, _: &log::Metadata) -> bool {
-        true
-    }
-
-    fn log(&self, record: &log::Record) {
-        LINES
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(record.args().to_string());
-    }
-
-    fn flush(&self) {}
-}
-
-static CAPTURE: Capture = Capture;
-
-fn capture_the_log() {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        log::set_logger(&CAPTURE).expect("no other logger in this crate's tests");
-        log::set_max_level(log::LevelFilter::Trace);
-    });
-}
-
+// The log is kept by `log_capture`, which the tests of the runners share: a
+// process has one logger.
 #[test]
 fn no_line_of_the_log_holds_what_was_said() {
-    capture_the_log();
+    crate::log_capture::capture_the_log();
     const SPOKEN: &str = "Zitronenfalter";
     const WRITTEN: &str = "Quittengelee";
     // A word of its own in each thing a post-processing carries.
@@ -1552,7 +1524,7 @@ fn no_line_of_the_log_holds_what_was_said() {
         assert!(job_handed.contains(word), "{word} is not in {job_handed}");
     }
     // … and wrote about itself …
-    let lines = LINES.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    let lines = crate::log_capture::lines();
     let own = lines.iter().filter(|line| line.contains("logtest")).count();
     assert!(own >= 5, "only {own} lines of this session: {lines:?}");
     // … with a line for each post-processing that says who asked, of which

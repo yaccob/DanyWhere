@@ -1501,10 +1501,13 @@ name = "danywhere-llm"
 version = "0.9.5"
 dependencies = [
  "danywhere-core",
+ "getrandom 0.3.4",
+ "libc",
  "log",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
 ]
 
@@ -1548,6 +1551,7 @@ dependencies = [
  "getrandom 0.3.4",
  "log",
  "serde",
+ "serde_json",
  "sha2 0.10.9",
  "tempfile",
  "tokio",
