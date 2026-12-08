@@ -1,0 +1,592 @@
+//! DanyWhere: one post-processing as a job of resolved values.
+//!
+//! What it takes to post-process one dictation, with nothing of the settings
+//! model in it: the text, the spoken instruction, the prompts as they go
+//! out, the word lists' terms, the earlier dictations and the selection as
+//! texts, and how long it may take. Whoever resolves a profile builds a
+//! [`Job`]; whoever holds a model runs it: this computer, or a DanyWhere
+//! server, which gets it over the wire (`server_protocol`). So the types
+//! here are the wire's, and they follow its rule: fields are only added, a
+//! reader skips the ones it doesn't know, and a code it doesn't know reads
+//! as unknown.
+//!
+//! No profile, no id of a prompt and no id of a History entry is in a job:
+//! they mean something on the computer that made it only. The fixed frame
+//! around the prompts is not in it either: whoever runs the job builds the
+//! request with its own (`prompt_frame`), and says what it sent
+//! ([`JobDone::request`]).
+
+use serde::{Deserialize, Serialize};
+
+use crate::dictation_context::WordReplacement;
+use crate::post_process_failure::FailureReason;
+use crate::prompt_frame::SelectionUse;
+use crate::settings::Secret;
+use crate::transcript_text::WordListMatch;
+
+/// For `skip_serializing_if`: a count or a time that is none.
+fn is_zero(value: &u64) -> bool {
+    *value == 0
+}
+
+/// For `skip_serializing_if`: a flag that isn't set.
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+/// One post-processing, as values.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Job {
+    /// The dictation's text.
+    pub text: String,
+    /// What the speaker said with the instruction key, for this dictation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instruction: Option<String>,
+    /// The prompts the request carries, in their order, each with its text
+    /// as it goes out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prompts: Vec<JobPrompt>,
+    /// The word lists' terms in effect, written as they should appear.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub known_terms: Vec<String>,
+    /// The dictation's words that resemble one of the terms.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub misheard: Vec<JobMisheard>,
+    /// What goes along as context.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<JobContext>,
+    /// The effort asked of the model, as its provider names it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effort: Option<String>,
+    /// How long the post-processing may take, in milliseconds; 0: whatever
+    /// its runner allows.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub time_limit_ms: u64,
+}
+
+/// A prompt of a job, as it was when the job was made.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobPrompt {
+    pub name: String,
+    pub text: String,
+}
+
+/// A word of the dictation that resembles a word list's term: `heard` as
+/// the transcription has it, `term` as the list writes it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobMisheard {
+    pub heard: String,
+    pub term: String,
+}
+
+/// The context of a job, as texts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobContext {
+    /// Earlier dictations from the same window, in the order their block
+    /// lists them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub earlier: Vec<String>,
+    /// What the word list replaced in the dictation, for the block's hint.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub word_replacements: Vec<WordReplacement>,
+    /// The text selected when the dictation started, if it goes along.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<JobSelection>,
+}
+
+/// A selection as a job carries it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobSelection {
+    pub text: String,
+    /// Context for the dictation, or the text a spoken instruction reworks.
+    pub used: SelectionUse,
+}
+
+/// The model a job is for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum JobModel {
+    /// One of the runner's own models, by its id in its offer.
+    Own { id: String },
+    /// A provider's model, reached with the key that comes along. The
+    /// provider is named by its id; where it is reached is the runner's to
+    /// know, never the job's to say.
+    Forwarded {
+        provider: String,
+        model: String,
+        api_key: Secret,
+    },
+}
+
+/// The request a job sent, as it went out.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobRequest {
+    /// The system message; `None` when everything went in one message.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system: Option<String>,
+    /// The user's message, or the one message.
+    pub user: String,
+}
+
+/// What a job that ran well gives back.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobDone {
+    /// The post-processed text, checked: not blank, and a text.
+    pub text: String,
+    /// The request that produced it.
+    pub request: JobRequest,
+    /// The instructions the request carried, the spoken instruction's block
+    /// included, for History's step.
+    pub prompt: String,
+    /// The model refused the effort asked for and answered at its default.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub effort_refused: bool,
+    /// How long the job waited for its turn, in milliseconds.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub waited_ms: u64,
+    /// How long it ran, in milliseconds.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ms: u64,
+}
+
+/// Why a job's post-processing failed, as a code: a
+/// [`FailureReason`] without anything of the dictation or of a provider's
+/// answer in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum JobFailure {
+    NotSetUp,
+    NoProvider,
+    NoModel,
+    NoPrompt,
+    NoApiKey,
+    NoSignIn,
+    KeyRefused,
+    NoCredit,
+    FreeDailyLimit,
+    KeyLimit,
+    FreeBusy,
+    PlanLimit,
+    PlanNotEligible,
+    SignInExpired,
+    RateLimited,
+    ModelNotFound,
+    Unreachable,
+    Timeout,
+    /// The provider answered with a status that says nothing more; the
+    /// status goes beside the code.
+    Status,
+    EmptyReply,
+    Truncated,
+    ImplausibleReply,
+    TooLongForLocalModel,
+    Unavailable,
+    LocalModelMissing,
+    /// An error with a text of its own, which stays where it happened.
+    Other,
+    /// No detail, or a code this build doesn't know.
+    #[serde(other)]
+    Unknown,
+}
+
+impl JobFailure {
+    /// The code of `reason`, and the status for [`JobFailure::Status`].
+    pub fn of(reason: &FailureReason) -> (Self, Option<u16>) {
+        let code = match reason {
+            FailureReason::NotSetUp => Self::NotSetUp,
+            FailureReason::NoProvider => Self::NoProvider,
+            FailureReason::NoModel => Self::NoModel,
+            FailureReason::NoPrompt => Self::NoPrompt,
+            FailureReason::NoApiKey => Self::NoApiKey,
+            FailureReason::NoSignIn => Self::NoSignIn,
+            FailureReason::KeyRefused => Self::KeyRefused,
+            FailureReason::NoCredit => Self::NoCredit,
+            FailureReason::FreeDailyLimit => Self::FreeDailyLimit,
+            FailureReason::KeyLimit => Self::KeyLimit,
+            FailureReason::FreeBusy => Self::FreeBusy,
+            FailureReason::PlanLimit => Self::PlanLimit,
+            FailureReason::PlanNotEligible => Self::PlanNotEligible,
+            FailureReason::SignInExpired => Self::SignInExpired,
+            FailureReason::RateLimited => Self::RateLimited,
+            FailureReason::ModelNotFound => Self::ModelNotFound,
+            FailureReason::Unreachable => Self::Unreachable,
+            FailureReason::Timeout => Self::Timeout,
+            FailureReason::EmptyReply => Self::EmptyReply,
+            FailureReason::Truncated => Self::Truncated,
+            FailureReason::ImplausibleReply => Self::ImplausibleReply,
+            FailureReason::TooLongForLocalModel => Self::TooLongForLocalModel,
+            FailureReason::Unavailable => Self::Unavailable,
+            FailureReason::LocalModelMissing => Self::LocalModelMissing,
+            FailureReason::Status(status) => return (Self::Status, Some(*status)),
+            FailureReason::Other(_) => Self::Other,
+            FailureReason::Unknown => Self::Unknown,
+        };
+        (code, None)
+    }
+
+    /// The reason this code stands for; `status` for
+    /// [`JobFailure::Status`].
+    pub fn reason(self, status: Option<u16>) -> FailureReason {
+        match self {
+            Self::NotSetUp => FailureReason::NotSetUp,
+            Self::NoProvider => FailureReason::NoProvider,
+            Self::NoModel => FailureReason::NoModel,
+            Self::NoPrompt => FailureReason::NoPrompt,
+            Self::NoApiKey => FailureReason::NoApiKey,
+            Self::NoSignIn => FailureReason::NoSignIn,
+            Self::KeyRefused => FailureReason::KeyRefused,
+            Self::NoCredit => FailureReason::NoCredit,
+            Self::FreeDailyLimit => FailureReason::FreeDailyLimit,
+            Self::KeyLimit => FailureReason::KeyLimit,
+            Self::FreeBusy => FailureReason::FreeBusy,
+            Self::PlanLimit => FailureReason::PlanLimit,
+            Self::PlanNotEligible => FailureReason::PlanNotEligible,
+            Self::SignInExpired => FailureReason::SignInExpired,
+            Self::RateLimited => FailureReason::RateLimited,
+            Self::ModelNotFound => FailureReason::ModelNotFound,
+            Self::Unreachable => FailureReason::Unreachable,
+            Self::Timeout => FailureReason::Timeout,
+            Self::EmptyReply => FailureReason::EmptyReply,
+            Self::Truncated => FailureReason::Truncated,
+            Self::ImplausibleReply => FailureReason::ImplausibleReply,
+            Self::TooLongForLocalModel => FailureReason::TooLongForLocalModel,
+            Self::Unavailable => FailureReason::Unavailable,
+            Self::LocalModelMissing => FailureReason::LocalModelMissing,
+            Self::Status => status.map_or(FailureReason::Unknown, FailureReason::Status),
+            // An error's own text stayed where it happened.
+            Self::Other | Self::Unknown => FailureReason::Unknown,
+        }
+    }
+}
+
+impl From<&WordListMatch> for JobMisheard {
+    fn from(candidate: &WordListMatch) -> Self {
+        Self {
+            heard: candidate.heard.clone(),
+            term: candidate.term.clone(),
+        }
+    }
+}
+
+impl From<&JobMisheard> for WordListMatch {
+    fn from(candidate: &JobMisheard) -> Self {
+        Self {
+            heard: candidate.heard.clone(),
+            term: candidate.term.clone(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn as_value<T: Serialize>(value: &T) -> serde_json::Value {
+        serde_json::to_value(value).expect("it serializes")
+    }
+
+    fn full_job() -> Job {
+        Job {
+            text: "heute ist ein schöner tag".to_string(),
+            instruction: Some("mach daraus eine Liste".to_string()),
+            prompts: vec![
+                JobPrompt {
+                    name: "Clean Up".to_string(),
+                    text: "Correct the punctuation.".to_string(),
+                },
+                JobPrompt {
+                    name: "Formal".to_string(),
+                    text: "Write formally.".to_string(),
+                },
+            ],
+            known_terms: vec!["DanyWhere".to_string(), "Sharplight".to_string()],
+            misheard: vec![JobMisheard {
+                heard: "dany wer".to_string(),
+                term: "DanyWhere".to_string(),
+            }],
+            context: Some(JobContext {
+                earlier: vec!["Gestern war es kalt.".to_string()],
+                word_replacements: vec![WordReplacement {
+                    original: "scharplight".to_string(),
+                    replacement: "Sharplight".to_string(),
+                }],
+                selection: Some(JobSelection {
+                    text: "der markierte Satz".to_string(),
+                    used: SelectionUse::Context,
+                }),
+            }),
+            effort: Some("low".to_string()),
+            time_limit_ms: 60_000,
+        }
+    }
+
+    #[test]
+    fn a_job_survives_the_wire() {
+        let job = full_job();
+        let json = serde_json::to_string(&job).expect("it serializes");
+        assert_eq!(serde_json::from_str::<Job>(&json).ok(), Some(job));
+    }
+
+    #[test]
+    fn a_job_names_its_fields_as_the_wire_names_them() {
+        assert_eq!(
+            as_value(&full_job()),
+            json!({
+                "text": "heute ist ein schöner tag",
+                "instruction": "mach daraus eine Liste",
+                "prompts": [
+                    {"name": "Clean Up", "text": "Correct the punctuation."},
+                    {"name": "Formal", "text": "Write formally."}
+                ],
+                "known_terms": ["DanyWhere", "Sharplight"],
+                "misheard": [{"heard": "dany wer", "term": "DanyWhere"}],
+                "context": {
+                    "earlier": ["Gestern war es kalt."],
+                    "word_replacements": [
+                        {"original": "scharplight", "replacement": "Sharplight"}
+                    ],
+                    "selection": {"text": "der markierte Satz", "used": "context"}
+                },
+                "effort": "low",
+                "time_limit_ms": 60_000
+            })
+        );
+    }
+
+    #[test]
+    fn what_a_job_has_not_is_left_out() {
+        let job = Job {
+            text: "nur der Text".to_string(),
+            ..Job::default()
+        };
+        assert_eq!(as_value(&job), json!({"text": "nur der Text"}));
+        let context = JobContext {
+            earlier: vec!["früher".to_string()],
+            ..JobContext::default()
+        };
+        assert_eq!(as_value(&context), json!({"earlier": ["früher"]}));
+        let done = JobDone {
+            text: "Nur der Text.".to_string(),
+            request: JobRequest {
+                system: None,
+                user: "eine Nachricht".to_string(),
+            },
+            prompt: "Correct the punctuation.".to_string(),
+            ..JobDone::default()
+        };
+        assert_eq!(
+            as_value(&done),
+            json!({
+                "text": "Nur der Text.",
+                "request": {"user": "eine Nachricht"},
+                "prompt": "Correct the punctuation."
+            })
+        );
+    }
+
+    #[test]
+    fn a_job_with_only_its_text_reads() {
+        assert_eq!(
+            serde_json::from_str::<Job>(r#"{"text":"nur der Text"}"#).ok(),
+            Some(Job {
+                text: "nur der Text".to_string(),
+                ..Job::default()
+            })
+        );
+        assert_eq!(
+            serde_json::from_str::<JobContext>("{}").ok(),
+            Some(JobContext::default())
+        );
+        assert_eq!(
+            serde_json::from_str::<JobDone>(r#"{"text":"t","request":{"user":"u"},"prompt":"p"}"#)
+                .ok(),
+            Some(JobDone {
+                text: "t".to_string(),
+                request: JobRequest {
+                    system: None,
+                    user: "u".to_string()
+                },
+                prompt: "p".to_string(),
+                ..JobDone::default()
+            })
+        );
+    }
+
+    #[test]
+    fn a_job_without_its_text_is_none() {
+        assert!(serde_json::from_str::<Job>(r#"{"instruction":"mach was"}"#).is_err());
+    }
+
+    #[test]
+    fn fields_a_reader_does_not_know_are_skipped() {
+        assert_eq!(
+            serde_json::from_str::<Job>(
+                r#"{"text":"t","later":{"a":[1,2]},"prompts":[{"name":"n","text":"p","id":7}]}"#
+            )
+            .ok(),
+            Some(Job {
+                text: "t".to_string(),
+                prompts: vec![JobPrompt {
+                    name: "n".to_string(),
+                    text: "p".to_string()
+                }],
+                ..Job::default()
+            })
+        );
+    }
+
+    #[test]
+    fn a_model_is_the_runners_own_or_a_providers() {
+        let own = JobModel::Own {
+            id: "gemma-4-12b".to_string(),
+        };
+        assert_eq!(as_value(&own), json!({"kind": "own", "id": "gemma-4-12b"}));
+        let forwarded = JobModel::Forwarded {
+            provider: "anthropic".to_string(),
+            model: "claude-haiku-5-5".to_string(),
+            api_key: Secret::new("sk-ant-secret"),
+        };
+        assert_eq!(
+            as_value(&forwarded),
+            json!({
+                "kind": "forwarded", "provider": "anthropic", "model": "claude-haiku-5-5",
+                "api_key": "sk-ant-secret"
+            })
+        );
+        for model in [own, forwarded] {
+            let json = serde_json::to_string(&model).expect("it serializes");
+            assert_eq!(serde_json::from_str::<JobModel>(&json).ok(), Some(model));
+        }
+        // A kind of a later build is no model of this one.
+        assert!(serde_json::from_str::<JobModel>(r#"{"kind":"pooled","id":"x"}"#).is_err());
+    }
+
+    #[test]
+    fn a_forwarded_models_key_never_shows_when_it_is_printed() {
+        let forwarded = JobModel::Forwarded {
+            provider: "anthropic".to_string(),
+            model: "claude-haiku-5-5".to_string(),
+            api_key: Secret::new("sk-ant-secret"),
+        };
+        let printed = format!("{forwarded:?}");
+        assert!(!printed.contains("sk-ant-secret"), "{printed}");
+        assert!(printed.contains("anthropic"), "{printed}");
+    }
+
+    /// Every reason there is, with a status and a text of its own where it
+    /// carries one.
+    fn every_reason() -> Vec<FailureReason> {
+        vec![
+            FailureReason::NotSetUp,
+            FailureReason::NoProvider,
+            FailureReason::NoModel,
+            FailureReason::NoPrompt,
+            FailureReason::NoApiKey,
+            FailureReason::NoSignIn,
+            FailureReason::KeyRefused,
+            FailureReason::NoCredit,
+            FailureReason::FreeDailyLimit,
+            FailureReason::KeyLimit,
+            FailureReason::FreeBusy,
+            FailureReason::PlanLimit,
+            FailureReason::PlanNotEligible,
+            FailureReason::SignInExpired,
+            FailureReason::RateLimited,
+            FailureReason::ModelNotFound,
+            FailureReason::Unreachable,
+            FailureReason::Timeout,
+            FailureReason::Status(503),
+            FailureReason::EmptyReply,
+            FailureReason::Truncated,
+            FailureReason::ImplausibleReply,
+            FailureReason::TooLongForLocalModel,
+            FailureReason::Unavailable,
+            FailureReason::LocalModelMissing,
+            FailureReason::Other("the provider's own words, with a dictation in them".to_string()),
+            FailureReason::Unknown,
+        ]
+    }
+
+    #[test]
+    fn every_reason_has_its_code_and_comes_back_from_it() {
+        let mut codes = std::collections::HashSet::new();
+        for reason in every_reason() {
+            let (code, status) = JobFailure::of(&reason);
+            let back = code.reason(status);
+            match &reason {
+                // An error's own text stays where it happened.
+                FailureReason::Other(_) => {
+                    assert_eq!(code, JobFailure::Other);
+                    assert_eq!(back, FailureReason::Unknown);
+                }
+                _ => assert_eq!(back, reason, "{code:?}"),
+            }
+            assert!(codes.insert(code), "{code:?} stands for two reasons");
+        }
+        assert_eq!(codes.len(), 27);
+    }
+
+    #[test]
+    fn only_a_status_carries_a_number() {
+        for reason in every_reason() {
+            let (code, status) = JobFailure::of(&reason);
+            assert_eq!(status.is_some(), code == JobFailure::Status, "{code:?}");
+        }
+        assert_eq!(
+            JobFailure::of(&FailureReason::Status(503)),
+            (JobFailure::Status, Some(503))
+        );
+        // A status without its number says nothing.
+        assert_eq!(JobFailure::Status.reason(None), FailureReason::Unknown);
+        assert_eq!(
+            JobFailure::Timeout.reason(Some(503)),
+            FailureReason::Timeout
+        );
+    }
+
+    #[test]
+    fn the_codes_are_named_in_snake_case() {
+        let named = |code: JobFailure| as_value(&code);
+        assert_eq!(named(JobFailure::NotSetUp), "not_set_up");
+        assert_eq!(named(JobFailure::NoApiKey), "no_api_key");
+        assert_eq!(named(JobFailure::KeyRefused), "key_refused");
+        assert_eq!(named(JobFailure::FreeDailyLimit), "free_daily_limit");
+        assert_eq!(named(JobFailure::PlanNotEligible), "plan_not_eligible");
+        assert_eq!(named(JobFailure::ModelNotFound), "model_not_found");
+        assert_eq!(named(JobFailure::Status), "status");
+        assert_eq!(named(JobFailure::ImplausibleReply), "implausible_reply");
+        assert_eq!(
+            named(JobFailure::TooLongForLocalModel),
+            "too_long_for_local_model"
+        );
+        assert_eq!(named(JobFailure::LocalModelMissing), "local_model_missing");
+        assert_eq!(named(JobFailure::Other), "other");
+        assert_eq!(named(JobFailure::Unknown), "unknown");
+    }
+
+    #[test]
+    fn a_code_a_reader_does_not_know_reads_as_unknown() {
+        assert_eq!(
+            serde_json::from_str::<JobFailure>(r#""from_a_later_build""#).ok(),
+            Some(JobFailure::Unknown)
+        );
+    }
+
+    #[test]
+    fn a_misheard_word_goes_to_the_job_and_back() {
+        let candidate = WordListMatch {
+            heard: "dany wer".to_string(),
+            term: "DanyWhere".to_string(),
+        };
+        let carried = JobMisheard::from(&candidate);
+        assert_eq!(
+            carried,
+            JobMisheard {
+                heard: "dany wer".to_string(),
+                term: "DanyWhere".to_string()
+            }
+        );
+        assert_eq!(WordListMatch::from(&carried), candidate);
+    }
+}
