@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Live preview",
       "previewTitle": "Shows your words in the Live overlay while you talk, then types them when you stop",
+      "previewTitleNoOverlay": "Shows your words in the Live overlay while you talk, then types them when you stop. The overlay isn't set to Live here: {{page}} › {{group}} › {{setting}}.",
       "translate": "Translates",
       "translateTitle": "Can turn what you say into English text. Turn it on in settings",
       "wordLists": "Word lists",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Models",
       "changeLanguages": "Change languages",
+      "livePreviewOverlay": {
+        "text": "{{model}} shows your words while you talk, but only in the Live overlay. Here the overlay is set to {{style}}.",
+        "open": "Open Overlay Setting"
+      },
       "sections": {
         "yours": "On this computer",
         "fits": "For your languages",
@@ -875,7 +880,8 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Choose the recording overlay: None hides it, Minimal shows a compact pill, Live shows transcription in real time as you speak (with a speech model marked Live preview, or with any model once “Live Preview with Any Speech Model” is on). On Linux 'None' is recommended.",
+          "description": "Choose the recording overlay: None hides it, Minimal shows a compact pill, Live shows transcription in real time as you speak (with a speech model marked Live preview, or with any model once “Live Preview with Any Speech Model” is on).",
+          "ordinaryWindow": "On this desktop the overlay is an ordinary window. In our test it took the keyboard focus from the text window while the recording ran and gave it back afterwards, and it appeared in the middle of the screen.",
           "options": {
             "none": "None",
             "minimal": "Minimal",

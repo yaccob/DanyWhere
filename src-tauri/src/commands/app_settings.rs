@@ -62,6 +62,18 @@ pub fn change_overlay_style_setting(app: AppHandle, style: String) -> Result<(),
     Ok(())
 }
 
+/// DanyWhere: whether the recording overlay is an ordinary window here
+/// (Linux without the compositor's layer shell), where it can take the
+/// keyboard focus while it shows; the overlay's setting then says so.
+#[tauri::command]
+#[specta::specta]
+pub fn overlay_is_ordinary_window() -> bool {
+    danywhere_core::overlay_look::is_ordinary_window(
+        danywhere_core::settings::system_platform(),
+        crate::overlay::layer_shell_active(),
+    )
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn change_debug_mode_setting(app: AppHandle, enabled: bool) -> Result<(), String> {

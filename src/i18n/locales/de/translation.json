@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Live-Vorschau",
       "previewTitle": "Zeigt deine Worte im Live-Overlay, während du sprichst, und tippt sie, sobald du aufhörst",
+      "previewTitleNoOverlay": "Zeigt deine Worte im Live-Overlay, während du sprichst, und tippt sie, sobald du aufhörst. Das Overlay steht hier nicht auf Live: {{page}} › {{group}} › {{setting}}.",
       "translate": "Übersetzt",
       "translateTitle": "Kann das Gesagte in englischen Text umwandeln. In den Einstellungen aktivieren",
       "wordLists": "Wortlisten",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modelle",
       "changeLanguages": "Sprachen ändern",
+      "livePreviewOverlay": {
+        "text": "{{model}} zeigt deine Worte während des Sprechens, aber nur im Live-Overlay. Hier steht das Overlay auf „{{style}}“.",
+        "open": "Overlay-Einstellung öffnen"
+      },
       "sections": {
         "yours": "Auf diesem Computer",
         "fits": "Für deine Sprachen",
@@ -875,7 +880,8 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Wähle das Aufnahme-Overlay: „Keine“ blendet es aus, „Minimal“ zeigt ein kompaktes Element, „Live“ zeigt die Transkription in Echtzeit während des Sprechens an (mit einem Sprachmodell, das mit „Live-Vorschau“ markiert ist, oder mit jedem Modell, sobald „Live-Vorschau mit jedem Sprachmodell“ eingeschaltet ist). Unter Linux wird „Keine“ empfohlen.",
+          "description": "Wähle das Aufnahme-Overlay: „Keine“ blendet es aus, „Minimal“ zeigt ein kompaktes Element, „Live“ zeigt die Transkription in Echtzeit während des Sprechens an (mit einem Sprachmodell, das mit „Live-Vorschau“ markiert ist, oder mit jedem Modell, sobald „Live-Vorschau mit jedem Sprachmodell“ eingeschaltet ist).",
+          "ordinaryWindow": "Auf diesem Desktop ist das Overlay ein gewöhnliches Fenster. In unserem Versuch nahm es dem Textfenster während der Aufnahme den Tastaturfokus und gab ihn danach zurück, und es erschien in der Bildschirmmitte.",
           "options": {
             "none": "Keine",
             "minimal": "Minimal",
@@ -893,7 +899,7 @@
         },
         "position": {
           "title": "Overlay-Position",
-          "description": "Visuelles Feedback-Overlay während Aufnahme und Transkription anzeigen. Unter Linux wird 'Keine' empfohlen.",
+          "description": "Wo das Overlay während Aufnahme und Transkription auf dem Bildschirm erscheint.",
           "options": {
             "bottom": "Unten",
             "top": "Oben"

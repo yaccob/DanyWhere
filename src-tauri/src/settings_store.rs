@@ -177,12 +177,16 @@ pub fn update_settings(
 }
 
 /// What the settings' defaults take from this system and this build: its
-/// locale and preferred languages (read from the OS) and [`build_facts`].
-/// Handed to the settings once at the start ([`settings::set_system_facts`]).
-pub fn system_facts_here() -> SystemFacts {
+/// locale and preferred languages (read from the OS), whether the recording
+/// overlay shows through the compositor's layer shell (`overlay_layer_shell`,
+/// which only Linux can find, `overlay::layer_shell_found`) and
+/// [`build_facts`]. Handed to the settings once at the start
+/// ([`settings::set_system_facts`]).
+pub fn system_facts_here(overlay_layer_shell: bool) -> SystemFacts {
     SystemFacts {
         locale: tauri_plugin_os::locale(),
         languages: danywhere_platform::system_languages::system_languages().to_vec(),
+        overlay_layer_shell,
         ..build_facts()
     }
 }

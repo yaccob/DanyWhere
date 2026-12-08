@@ -713,6 +713,101 @@ fn default_overlay_style_is_live_when_overlay_defaults_on() {
     }
 }
 
+/// Linux where the app found the compositor's layer shell at its start, or
+/// didn't.
+fn linux_facts(layer_shell: bool) -> SystemFacts {
+    SystemFacts {
+        overlay_layer_shell: layer_shell,
+        ..facts_on(KeyPlatform::Linux)
+    }
+}
+
+/// DanyWhere: on Linux the factory overlay follows what the app found at its
+/// start (user, 2026-12-07). Through the layer shell the overlay leaves the
+/// keyboard focus where it is, so it is on; as an ordinary window it stays
+/// off, as it was on every Linux before.
+#[test]
+fn the_factory_overlay_on_linux_follows_the_layer_shell() {
+    assert_eq!(
+        get_default_settings_for(&linux_facts(true)).overlay_style,
+        OverlayStyle::Live,
+        "with the layer shell"
+    );
+    assert_eq!(
+        get_default_settings_for(&linux_facts(false)).overlay_style,
+        OverlayStyle::None,
+        "without the layer shell"
+    );
+    assert_eq!(
+        get_default_settings_for(&facts_on(KeyPlatform::Linux)).overlay_style,
+        OverlayStyle::None,
+        "nothing found counts as no layer shell"
+    );
+}
+
+#[test]
+fn the_layer_shell_changes_no_factory_overlay_on_macos_and_windows() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+        for layer_shell in [false, true] {
+            let facts = SystemFacts {
+                overlay_layer_shell: layer_shell,
+                ..facts_on(platform)
+            };
+            assert_eq!(
+                get_default_settings_for(&facts).overlay_style,
+                OverlayStyle::Live,
+                "{platform:?}, layer shell {layer_shell}"
+            );
+        }
+    }
+}
+
+/// A new installation reads no file: what it writes, the defaults' layer
+/// included, has the factory overlay of its system.
+#[test]
+fn a_new_installation_on_linux_starts_with_the_overlay_its_layer_shell_allows() {
+    for (layer_shell, overlay) in [(true, OverlayStyle::Live), (false, OverlayStyle::None)] {
+        let (settings, changed) = loaded_with(&linux_facts(layer_shell), None);
+        assert!(changed, "written back, layer shell {layer_shell}");
+        assert_eq!(settings.overlay_style, overlay, "layer shell {layer_shell}");
+        assert_eq!(
+            crate::profiles::default_values(&settings).overlay_style,
+            overlay,
+            "the defaults, layer shell {layer_shell}"
+        );
+    }
+}
+
+/// A stored overlay stays, whatever the app finds later: an installation
+/// that has "none" in its file keeps it where the layer shell is found (it
+/// can't be told from a choice), and an overlay switched on without the
+/// layer shell stays on.
+#[test]
+fn a_stored_overlay_stays_whatever_the_layer_shell() {
+    for (chosen, found) in [
+        (OverlayStyle::None, true),
+        (OverlayStyle::Minimal, true),
+        (OverlayStyle::Live, false),
+        (OverlayStyle::Minimal, false),
+    ] {
+        let at = format!("{chosen:?} stored, layer shell {found}");
+        // The file as the installation wrote it where the opposite held,
+        // with the overlay stored as a change of the setting stores it.
+        let (mut written, _) = loaded_with(&linux_facts(!found), None);
+        written.overlay_style = chosen;
+        let _ = crate::profile_layers::route_flat(&mut written);
+        let stored = serde_json::to_value(&written).unwrap();
+
+        let (read, _) = loaded_with(&linux_facts(found), Some(stored));
+        assert_eq!(read.overlay_style, chosen, "{at}");
+        assert_eq!(
+            crate::profiles::default_values(&read).overlay_style,
+            chosen,
+            "the defaults, {at}"
+        );
+    }
+}
+
 #[test]
 fn overlay_migration_keeps_disabled_overlay_off() {
     let mut settings = get_default_settings();

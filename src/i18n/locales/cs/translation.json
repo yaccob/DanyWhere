@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Živý náhled",
       "previewTitle": "Zobrazuje vaše slova v překryvu Živě, zatímco mluvíte, a po skončení je napíše",
+      "previewTitleNoOverlay": "Zobrazuje vaše slova v překryvu Živě, zatímco mluvíte, a po skončení je napíše. Překryv zde není nastaven na „Živě“: {{page}} › {{group}} › {{setting}}.",
       "translate": "Překládá",
       "translateTitle": "Umí změnit to, co řeknete, na anglický text. Zapnete to v nastavení",
       "wordLists": "Seznamy slov",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modely",
       "changeLanguages": "Změnit jazyky",
+      "livePreviewOverlay": {
+        "text": "{{model}} zobrazuje vaše slova, zatímco mluvíte, ale jen v překryvu Živě. Zde je překryv nastaven na „{{style}}“.",
+        "open": "Otevřít nastavení překryvu"
+      },
       "sections": {
         "yours": "V tomto počítači",
         "fits": "Pro vaše jazyky",
@@ -875,7 +880,8 @@
       "overlay": {
         "style": {
           "title": "Překryv",
-          "description": "Vyberte překryv při nahrávání: „Žádné“ jej skryje, „Minimální“ zobrazí kompaktní indikátor, „Živě“ zobrazuje přepis v reálném čase, když mluvíte (s modelem označeným „Živý náhled“, nebo s jakýmkoli modelem, je-li zapnuto „Živý náhled s jakýmkoli modelem“). Na Linuxu se doporučuje „Žádné“.",
+          "description": "Vyberte překryv při nahrávání: „Žádné“ jej skryje, „Minimální“ zobrazí kompaktní indikátor, „Živě“ zobrazuje přepis v reálném čase, když mluvíte (s modelem označeným „Živý náhled“, nebo s jakýmkoli modelem, je-li zapnuto „Živý náhled s jakýmkoli modelem“).",
+          "ordinaryWindow": "V tomto desktopovém prostředí je překryv obyčejné okno. V našem pokusu vzal oknu s textem po dobu nahrávání fokus klávesnice a potom mu ho vrátil a zobrazil se uprostřed obrazovky.",
           "options": {
             "none": "Žádné",
             "minimal": "Minimální",
@@ -893,7 +899,7 @@
         },
         "position": {
           "title": "Pozice překryvu",
-          "description": "Zobrazovat vizuální překryv během nahrávání a přepisu. Na Linuxu je doporučeno 'Žádné'.",
+          "description": "Kde se překryv zobrazuje na obrazovce během nahrávání a přepisu.",
           "options": {
             "bottom": "Dole",
             "top": "Nahoře"

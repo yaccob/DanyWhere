@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Prévia ao vivo",
       "previewTitle": "Mostra suas palavras na sobreposição Ao vivo enquanto você fala e as digita quando você para",
+      "previewTitleNoOverlay": "Mostra suas palavras na sobreposição Ao vivo enquanto você fala e as digita quando você para. Aqui a sobreposição não está em 'Ao vivo': {{page}} › {{group}} › {{setting}}.",
       "translate": "Traduz",
       "translateTitle": "Pode transformar o que você diz em texto em inglês. Ative nos ajustes",
       "wordLists": "Listas de palavras",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modelos",
       "changeLanguages": "Alterar idiomas",
+      "livePreviewOverlay": {
+        "text": "{{model}} mostra suas palavras enquanto você fala, mas só na sobreposição Ao vivo. Aqui a sobreposição está em '{{style}}'.",
+        "open": "Abrir ajuste da sobreposição"
+      },
       "sections": {
         "yours": "Neste computador",
         "fits": "Para os seus idiomas",
@@ -875,7 +880,8 @@
       "overlay": {
         "style": {
           "title": "Sobreposição",
-          "description": "Escolha a sobreposição de gravação: 'Nenhum' a oculta, 'Minimalista' mostra um indicador compacto, 'Ao vivo' mostra a transcrição em tempo real enquanto você fala (com um modelo marcado com 'Prévia ao vivo', ou com qualquer modelo quando 'Prévia ao vivo com qualquer modelo' estiver ativada). No Linux, recomenda-se 'Nenhum'.",
+          "description": "Escolha a sobreposição de gravação: 'Nenhum' a oculta, 'Minimalista' mostra um indicador compacto, 'Ao vivo' mostra a transcrição em tempo real enquanto você fala (com um modelo marcado com 'Prévia ao vivo', ou com qualquer modelo quando 'Prévia ao vivo com qualquer modelo' estiver ativada).",
+          "ordinaryWindow": "Nesta área de trabalho, a sobreposição é uma janela comum. Em nosso teste, ela tirou o foco do teclado da janela de texto enquanto a gravação estava em andamento e o devolveu depois, e apareceu no meio da tela.",
           "options": {
             "none": "Nenhum",
             "minimal": "Minimalista",
@@ -893,7 +899,7 @@
         },
         "position": {
           "title": "Posição da Sobreposição",
-          "description": "Exibir sobreposição de feedback visual durante gravação e transcrição. No Linux, 'Nenhum' é recomendado.",
+          "description": "Onde a sobreposição aparece na tela durante a gravação e a transcrição.",
           "options": {
             "bottom": "Inferior",
             "top": "Superior"

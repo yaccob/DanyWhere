@@ -13,7 +13,20 @@
 
 use std::sync::Mutex;
 
+use crate::append_text::KeyPlatform;
 use crate::settings::{AppSettings, OverlayPosition, OverlayStyle};
+
+/// DanyWhere: whether the overlay is an ordinary window on `platform`: on
+/// Linux where it doesn't show through the compositor's layer shell
+/// (`layer_shell`). Tried under sway (2026-12-07), an ordinary window took
+/// the keyboard focus from a text window while the recording ran, gave it
+/// back afterwards, and sat in the middle of the screen; through the layer
+/// shell the focus stayed with the text window. macOS's panel and Windows'
+/// window never activate. Where this holds, the factory overlay is off
+/// (`settings::defaults`) and the setting says what switching it on means.
+pub fn is_ordinary_window(platform: KeyPlatform, layer_shell: bool) -> bool {
+    platform == KeyPlatform::Linux && !layer_shell
+}
 
 /// DanyWhere: the text selected when the dictation in progress started
 /// (`selected_text`), as the overlay shows it next to its speech bubble.
@@ -110,6 +123,20 @@ mod tests {
 
     fn look(position: OverlayPosition, style: OverlayStyle) -> OverlayLook {
         OverlayLook { position, style }
+    }
+
+    #[test]
+    fn the_overlay_is_an_ordinary_window_only_on_linux_without_the_layer_shell() {
+        assert!(is_ordinary_window(KeyPlatform::Linux, false));
+        assert!(!is_ordinary_window(KeyPlatform::Linux, true));
+        for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+            for layer_shell in [false, true] {
+                assert!(
+                    !is_ordinary_window(platform, layer_shell),
+                    "{platform:?}, layer shell {layer_shell}"
+                );
+            }
+        }
     }
 
     #[test]

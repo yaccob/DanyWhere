@@ -39,7 +39,7 @@ DanyWhere picks up speech models in transcribe.cpp's formats (`.bin` or `.gguf`)
 Try these in order. Quit DanyWhere completely, its tray icon included, before trying a setting.
 
 1. **Install or reinstall `gtk-layer-shell`**, which DanyWhere uses for its recording overlay: `libgtk-layer-shell0` on Debian and Ubuntu, `gtk-layer-shell` on Fedora and Arch Linux. A broken copy, for example after a partial upgrade, can crash DanyWhere before its window shows.
-2. **Start without the layer shell:** `DANYWHERE_NO_GTK_LAYER_SHELL=1 danywhere`. The overlay then is an ordinary window kept on top. This was reported to help on KDE Plasma with Wayland.
+2. **Start without the layer shell:** `DANYWHERE_NO_GTK_LAYER_SHELL=1 danywhere`. The overlay then is an ordinary window kept on top. This was reported to help on KDE Plasma with Wayland. A new installation started this way has **Overlay** set to **None** out of the box, as on any desktop without the layer shell; an installation that exists keeps the overlay it has stored.
 3. **Choose the WebKit renderer yourself.** DanyWhere picks one from the WebKitGTK version it runs with: from 2.54 on it sets `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1`, before that `WEBKIT_DISABLE_DMABUF_RENDERER=1`. A value you set yourself wins:
 
    ```bash

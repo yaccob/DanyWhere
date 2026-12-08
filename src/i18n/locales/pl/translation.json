@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Podgląd na żywo",
       "previewTitle": "Pokazuje Twoje słowa w nakładce Na żywo podczas mówienia, a po zakończeniu wpisuje je",
+      "previewTitleNoOverlay": "Pokazuje Twoje słowa w nakładce Na żywo podczas mówienia, a po zakończeniu wpisuje je. Nakładka nie jest tu ustawiona na „Na żywo”: {{page}} › {{group}} › {{setting}}.",
       "translate": "Tłumaczy",
       "translateTitle": "Potrafi zamienić to, co mówisz, na tekst angielski. Włącz to w ustawieniach",
       "wordLists": "Listy słów",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modele",
       "changeLanguages": "Zmień języki",
+      "livePreviewOverlay": {
+        "text": "{{model}} pokazuje Twoje słowa podczas mówienia, ale tylko w nakładce Na żywo. Tutaj nakładka jest ustawiona na „{{style}}”.",
+        "open": "Otwórz ustawienie nakładki"
+      },
       "sections": {
         "yours": "Na tym komputerze",
         "fits": "Dla Twoich języków",
@@ -875,7 +880,8 @@
       "overlay": {
         "style": {
           "title": "Nakładka",
-          "description": "Wybierz nakładkę nagrywania: „Brak“ ją ukrywa, „Minimalna“ pokazuje kompaktowy wskaźnik, „Na żywo“ wyświetla transkrypcję w czasie rzeczywistym podczas mówienia (z modelem oznaczonym „Podgląd na żywo“ albo z dowolnym modelem, gdy włączono „Podgląd na żywo z dowolnym modelem“). W systemie Linux zalecana jest opcja „Brak“.",
+          "description": "Wybierz nakładkę nagrywania: „Brak“ ją ukrywa, „Minimalna“ pokazuje kompaktowy wskaźnik, „Na żywo“ wyświetla transkrypcję w czasie rzeczywistym podczas mówienia (z modelem oznaczonym „Podgląd na żywo“ albo z dowolnym modelem, gdy włączono „Podgląd na żywo z dowolnym modelem“).",
+          "ordinaryWindow": "W tym środowisku graficznym nakładka jest zwykłym oknem. W naszej próbie zabrała oknu z tekstem fokus klawiatury na czas nagrywania i potem go oddała, a pojawiła się na środku ekranu.",
           "options": {
             "none": "Brak",
             "minimal": "Minimalna",
@@ -893,7 +899,7 @@
         },
         "position": {
           "title": "Pozycja nakładki",
-          "description": "Wyświetlaj wizualną nakładkę podczas nagrywania i transkrypcji. Na Linuxie zalecane 'Brak'.",
+          "description": "Miejsce na ekranie, w którym nakładka pojawia się podczas nagrywania i transkrypcji.",
           "options": {
             "bottom": "Dół",
             "top": "Góra"

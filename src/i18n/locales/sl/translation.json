@@ -271,6 +271,7 @@
     "tags": {
       "preview": "Predogled v živo",
       "previewTitle": "Med govorjenjem prikazuje vaše besede v prekrivnem prikazu »V živo«, ko nehate govoriti, pa jih natipka",
+      "previewTitleNoOverlay": "Med govorjenjem prikazuje vaše besede v prekrivnem prikazu »V živo«, ko nehate govoriti, pa jih natipka. Prekrivni prikaz tukaj ni nastavljen na »V živo«: {{page}} › {{group}} › {{setting}}.",
       "translate": "Prevaja",
       "translateTitle": "Izgovorjeno lahko pretvori v angleško besedilo. Vklopite v nastavitvah",
       "wordLists": "Seznami besed",
@@ -711,6 +712,10 @@
     "models": {
       "title": "Modeli",
       "changeLanguages": "Spremeni jezike",
+      "livePreviewOverlay": {
+        "text": "{{model}} med govorjenjem prikazuje vaše besede, vendar samo v prekrivnem prikazu »V živo«. Tukaj je prekrivni prikaz nastavljen na »{{style}}«.",
+        "open": "Odpri nastavitev prekrivnega prikaza"
+      },
       "sections": {
         "yours": "Na tem računalniku",
         "fits": "Za vaše jezike",
@@ -875,7 +880,8 @@
       "overlay": {
         "style": {
           "title": "Prekrivni prikaz",
-          "description": "Izberite prekrivni prikaz med snemanjem: »Brez« ga skrije, »Minimalno« pokaže kompaktno ploščico, »V živo« pa sproti prikazuje prepis, medtem ko govorite (z modelom z oznako »Predogled v živo« ali s katerim koli modelom, ko je vklopljen »Predogled v živo s katerim koli modelom«). V Linuxu priporočamo »Brez«.",
+          "description": "Izberite prekrivni prikaz med snemanjem: »Brez« ga skrije, »Minimalno« pokaže kompaktno ploščico, »V živo« pa sproti prikazuje prepis, medtem ko govorite (z modelom z oznako »Predogled v živo« ali s katerim koli modelom, ko je vklopljen »Predogled v živo s katerim koli modelom«).",
+          "ordinaryWindow": "Na tem namizju je prekrivni prikaz navadno okno. V našem preizkusu je med snemanjem oknu z besedilom vzel fokus tipkovnice in mu ga nato vrnil, pokazal pa se je na sredini zaslona.",
           "options": {
             "none": "Brez",
             "minimal": "Minimalno",
