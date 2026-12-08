@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper met Sharplight",
-        "description": "Sharplight zet een opname om in tekst in plaats van transcribe.cpp, ook voor de modellen Whisper Large v3 Turbo en Whisper Small, inclusief de eigen woordenlijst. Op Macs met een Apple-chip, waar het is geprobeerd, staat dit standaard aan; gemeten op een M1 Pro duurt het daar iets langer dan met transcribe.cpp. Op Windows en Linux nog niet geprobeerd; daar staat het standaard uit. Waar Sharplight het niet kan, doet transcribe.cpp het zoals voorheen.",
+        "description": "Sharplight zet een opname om in tekst in plaats van transcribe.cpp, ook voor de modellen Whisper Large v3 Turbo en Whisper Small, inclusief de eigen woordenlijst. Standaard uit: geprobeerd op Macs met een Apple-chip liet het een deel van de tekst van een lang dictaat weg. Op Windows en Linux nog niet geprobeerd. Waar Sharplight het niet kan, doet transcribe.cpp het zoals voorheen.",
         "otherModel": "Alleen voor Whisper Large v3 Turbo en Whisper Small: voor het model {{model}} verandert deze schakelaar niets.",
         "untried": "Op Windows en Linux nog niet geprobeerd."
       },

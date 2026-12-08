@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Sharplight ile Whisper",
-        "description": "Sharplight, bir kaydı Whisper Large v3 Turbo ve Whisper Small modelleri için de transcribe.cpp yerine metne dönüştürür; özel kelimeler de kullanılır. Denendiği Apple çipli Mac'lerde varsayılan olarak açıktır; bir M1 Pro'da yapılan ölçüme göre orada transcribe.cpp'ye göre biraz daha uzun sürer. Windows ve Linux'ta henüz denenmedi; orada varsayılan olarak kapalıdır. Sharplight'ın yapamadığı yerde bunu eskisi gibi transcribe.cpp yapar.",
+        "description": "Sharplight, bir kaydı Whisper Large v3 Turbo ve Whisper Small modelleri için de transcribe.cpp yerine metne dönüştürür; özel kelimeler de kullanılır. Varsayılan olarak kapalıdır: Apple çipli Mac'lerde denendiğinde uzun bir dikteden metnin bir bölümünü atladı. Windows ve Linux'ta henüz denenmedi. Sharplight'ın yapamadığı yerde bunu eskisi gibi transcribe.cpp yapar.",
         "otherModel": "Yalnızca Whisper Large v3 Turbo ve Whisper Small için: bu anahtar {{model}} modeli için hiçbir şeyi değiştirmez.",
         "untried": "Windows ve Linux'ta henüz denenmedi."
       },

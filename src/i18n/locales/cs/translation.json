@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper přes Sharplight",
-        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp i u modelů Whisper Large v3 Turbo a Whisper Small, včetně vlastních slov. Na Macích s čipem Apple, kde je to vyzkoušeno, je to ve výchozím stavu zapnuté; podle měření na M1 Pro to tam trvá o něco déle než s transcribe.cpp. Na Windows a Linuxu to zatím vyzkoušeno nebylo a ve výchozím stavu je to vypnuté. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
+        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp i u modelů Whisper Large v3 Turbo a Whisper Small, včetně vlastních slov. Ve výchozím stavu vypnuto: při zkoušce na Macích s čipem Apple vynechal část textu dlouhého diktátu. Na Windows a Linuxu zatím nevyzkoušeno. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
         "otherModel": "Jen pro Whisper Large v3 Turbo a Whisper Small: pro model {{model}} tento přepínač nic nemění.",
         "untried": "Na Windows a Linuxu zatím nevyzkoušeno."
       },

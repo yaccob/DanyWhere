@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper mit Sharplight",
-        "description": "Sharplight macht auch bei den Sprachmodellen Whisper Large v3 Turbo und Whisper Small statt transcribe.cpp aus einer Aufnahme Text, samt den benutzerdefinierten Wörtern. Auf Macs mit Apple-Chip, wo es ausprobiert ist, ist das ab Werk eingeschaltet; gemessen auf einem M1 Pro dauert es dort etwas länger als mit transcribe.cpp. Unter Windows und Linux ist es noch nicht ausprobiert und ab Werk aus. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
+        "description": "Sharplight macht auch bei den Sprachmodellen Whisper Large v3 Turbo und Whisper Small statt transcribe.cpp aus einer Aufnahme Text, samt den benutzerdefinierten Wörtern. Ab Werk aus: Auf Macs mit Apple-Chip ausprobiert, hat es bei einem langen Diktat einen Teil des Textes ausgelassen. Unter Windows und Linux noch nicht ausprobiert. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
         "otherModel": "Nur für Whisper Large v3 Turbo und Whisper Small: Für das Sprachmodell {{model}} ändert dieser Schalter nichts.",
         "untried": "Unter Windows und Linux noch nicht ausprobiert."
       },

@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper באמצעות Sharplight",
-        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp גם במודלים Whisper Large v3 Turbo ו-Whisper Small, כולל המילים המותאמות אישית. במחשבי Mac עם שבב של Apple, שם זה נוסה, זה מופעל כברירת מחדל; במדידה על M1 Pro זה אורך שם מעט יותר מאשר עם transcribe.cpp. ב-Windows וב-Linux זה עדיין לא נוסה, ושם זה כבוי כברירת מחדל. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
+        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp גם במודלים Whisper Large v3 Turbo ו-Whisper Small, כולל המילים המותאמות אישית. כבוי כברירת מחדל: בניסוי במחשבי Mac עם שבב של Apple הוא השמיט חלק מהטקסט של הכתבה ארוכה. ב-Windows וב-Linux עדיין לא נוסה. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
         "otherModel": "רק עבור Whisper Large v3 Turbo ו-Whisper Small: המתג הזה אינו משנה דבר עבור המודל {{model}}.",
         "untried": "ב-Windows וב-Linux עדיין לא נוסה."
       },

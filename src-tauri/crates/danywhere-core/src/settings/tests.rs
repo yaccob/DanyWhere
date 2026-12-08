@@ -1569,16 +1569,26 @@ const SHARPLIGHT_TRIED: [(&str, &str, bool); 6] = [
     ("linux", "aarch64", false),
 ];
 
-/// The two settings that hand speech models to Sharplight, as stored.
+/// The two settings that hand speech models to Sharplight, as stored: the
+/// one of the table's models, then Whisper's.
 const SHARPLIGHT_SETTINGS: [&str; 2] = [
     "recognition_through_sharplight",
     "whisper_through_sharplight",
 ];
 
+/// What the setting `key` is as DanyWhere comes on a computer where
+/// Sharplight's recognition has run (`tried`) or hasn't: the one of the
+/// table's models is on where it has run, Whisper's is off everywhere
+/// (`recognition::on_from_the_factory`).
+fn sharplight_from_the_factory(key: &str, tried: bool) -> bool {
+    key == SHARPLIGHT_SETTINGS[0] && tried
+}
+
 #[test]
-fn sharplight_recognizes_as_the_settings_come_only_where_it_has_run() {
-    // DanyWhere: `recognition::on_from_the_factory`, one rule for the
-    // setting of the table's models and for Whisper's.
+fn of_sharplights_settings_only_the_tables_is_on_as_it_comes_and_only_where_it_has_run() {
+    // DanyWhere: `recognition::on_from_the_factory`. Whisper's setting is
+    // off on every computer: through Sharplight, Whisper Large v3 Turbo
+    // left out a passage of a two-minute recording.
     for (os, arch, tried) in SHARPLIGHT_TRIED {
         let facts = facts_at(os, arch);
         let settings = get_default_settings_for(&facts);
@@ -1586,21 +1596,21 @@ fn sharplight_recognizes_as_the_settings_come_only_where_it_has_run() {
             settings.recognition_through_sharplight, tried,
             "{os} {arch}"
         );
-        assert_eq!(settings.whisper_through_sharplight, tried, "{os} {arch}");
+        assert!(!settings.whisper_through_sharplight, "{os} {arch}");
 
         // A new installation is what the defaults are.
         let (new, _) = loaded_with(&facts, None);
         assert_eq!(new.recognition_through_sharplight, tried, "{os} {arch}");
-        assert_eq!(new.whisper_through_sharplight, tried, "{os} {arch}");
+        assert!(!new.whisper_through_sharplight, "{os} {arch}");
     }
 }
 
 #[test]
 fn settings_stored_without_a_sharplight_setting_get_this_computers_factory_value() {
-    // No release knew these settings before they were on where Sharplight
-    // has run: a store without a key never chose, and gets the factory
-    // value. Each key by itself: the one that is stored says the opposite
-    // here, and stays.
+    // No release knew these settings before their factory values followed
+    // the computer: a store without a key never chose, and gets the
+    // factory value. Each key by itself: the one that is stored says the
+    // opposite of its factory value here, and stays.
     for (os, arch, tried) in SHARPLIGHT_TRIED {
         let facts = facts_at(os, arch);
         for missing in [
@@ -1611,7 +1621,10 @@ fn settings_stored_without_a_sharplight_setting_get_this_computers_factory_value
             let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
             let fields = stored.as_object_mut().unwrap();
             for key in SHARPLIGHT_SETTINGS {
-                fields.insert(key.to_string(), serde_json::Value::Bool(!tried));
+                fields.insert(
+                    key.to_string(),
+                    serde_json::Value::Bool(!sharplight_from_the_factory(key, tried)),
+                );
             }
             for key in missing {
                 assert!(fields.remove(*key).is_some());
@@ -1619,10 +1632,11 @@ fn settings_stored_without_a_sharplight_setting_get_this_computers_factory_value
 
             let (settings, changed) = loaded_with(&facts, Some(stored));
             let expected = |key: &str| {
+                let factory = sharplight_from_the_factory(key, tried);
                 if missing.contains(&key) {
-                    tried
+                    factory
                 } else {
-                    !tried
+                    !factory
                 }
             };
             assert_eq!(

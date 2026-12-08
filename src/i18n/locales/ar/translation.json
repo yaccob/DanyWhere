@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper عبر Sharplight",
-        "description": "يحوّل Sharplight التسجيل إلى نص بدلًا من transcribe.cpp مع النموذجين Whisper Large v3 Turbo و Whisper Small أيضًا، بما في ذلك الكلمات المخصصة. وهو مفعّل افتراضيًا على أجهزة Mac بشرائح Apple، حيث جُرّب؛ وبالقياس على M1 Pro يستغرق هناك وقتًا أطول قليلًا من transcribe.cpp. لم يُجرَّب بعد على Windows و Linux، وهو هناك معطّل افتراضيًا. وحيث لا يستطيع Sharplight ذلك، يتولاه transcribe.cpp كما في السابق.",
+        "description": "يحوّل Sharplight التسجيل إلى نص بدلًا من transcribe.cpp مع النموذجين Whisper Large v3 Turbo و Whisper Small أيضًا، بما في ذلك الكلمات المخصصة. معطّل افتراضيًا: عند تجربته على أجهزة Mac بشرائح Apple أسقط جزءًا من نص إملاء طويل. لم يُجرَّب بعد على Windows و Linux. وحيث لا يستطيع Sharplight ذلك، يتولاه transcribe.cpp كما في السابق.",
         "otherModel": "للنموذجين Whisper Large v3 Turbo و Whisper Small فقط: لا يغيّر هذا المفتاح شيئًا للنموذج {{model}}.",
         "untried": "لم يُجرَّب بعد على Windows و Linux."
       },

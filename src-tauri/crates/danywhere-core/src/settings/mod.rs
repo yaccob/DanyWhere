@@ -276,11 +276,11 @@ pub struct AppSettings {
     pub recognition_through_sharplight: bool,
     /// DanyWhere: the helper on Sharplight recognizes a recording's speech
     /// with Whisper too (`recognition::WHISPER_MODELS`), its word lists
-    /// included. A switch of its own: Sharplight was measured to be slower
-    /// with Whisper on an M1 Pro, which someone may want to take back
-    /// without giving up the other models. On as it comes where
-    /// Sharplight's recognition has run and off elsewhere, as the setting
-    /// above.
+    /// included. A switch of its own, off as it comes on every computer
+    /// (`recognition::on_from_the_factory`): tried on Macs with Apple
+    /// silicon, Whisper Large v3 Turbo left out part of a long dictation
+    /// through Sharplight, and it was measured to be slower on an M1 Pro. A
+    /// store without it gets that value too.
     #[serde(default)]
     pub whisper_through_sharplight: bool,
     /// DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API

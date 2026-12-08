@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper через Sharplight",
-        "description": "Sharplight преобразует запись в текст вместо transcribe.cpp также для моделей Whisper Large v3 Turbo и Whisper Small, включая пользовательский словарь. На Mac с чипом Apple, где это опробовано, это включено по умолчанию; по измерениям на M1 Pro там это занимает немного больше времени, чем с transcribe.cpp. В Windows и Linux это пока не опробовано и по умолчанию выключено. Там, где Sharplight не может, это как и раньше делает transcribe.cpp.",
+        "description": "Sharplight преобразует запись в текст вместо transcribe.cpp также для моделей Whisper Large v3 Turbo и Whisper Small, включая пользовательский словарь. По умолчанию выключено: при проверке на Mac с чипом Apple была пропущена часть текста длинной диктовки. В Windows и Linux пока не опробовано. Там, где Sharplight не может, это как и раньше делает transcribe.cpp.",
         "otherModel": "Только для Whisper Large v3 Turbo и Whisper Small: для модели {{model}} этот переключатель ничего не меняет.",
         "untried": "В Windows и Linux пока не опробовано."
       },

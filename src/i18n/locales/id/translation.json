@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper dengan Sharplight",
-        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp juga untuk model Whisper Large v3 Turbo dan Whisper Small, termasuk kata khusus. Di Mac dengan chip Apple, tempat fitur ini sudah dicoba, fitur ini aktif secara bawaan; diukur di M1 Pro, prosesnya di sana sedikit lebih lama daripada transcribe.cpp. Belum dicoba di Windows dan Linux; di sana fitur ini nonaktif secara bawaan. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
+        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp juga untuk model Whisper Large v3 Turbo dan Whisper Small, termasuk kata khusus. Nonaktif secara bawaan: saat dicoba di Mac dengan chip Apple, sebagian teks dari dikte yang panjang terlewat. Belum dicoba di Windows dan Linux. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
         "otherModel": "Hanya untuk Whisper Large v3 Turbo dan Whisper Small: sakelar ini tidak mengubah apa pun untuk model {{model}}.",
         "untried": "Belum dicoba di Windows dan Linux."
       },

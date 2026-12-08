@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Sharplight za Whisper",
-        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo tudi pri modelih Whisper Large v3 Turbo in Whisper Small, skupaj z lastnimi besedami. Na računalnikih Mac s čipom Apple, kjer je to preizkušeno, je privzeto vklopljeno; po meritvi na M1 Pro tam traja nekoliko dlje kot s transcribe.cpp. V sistemih Windows in Linux še ni preizkušeno in je tam privzeto izklopljeno. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
+        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo tudi pri modelih Whisper Large v3 Turbo in Whisper Small, skupaj z lastnimi besedami. Privzeto izklopljeno: pri preizkusu na računalnikih Mac s čipom Apple je izpustil del besedila dolgega narekovanja. V sistemih Windows in Linux še ni preizkušeno. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
         "otherModel": "Samo za Whisper Large v3 Turbo in Whisper Small: za model {{model}} to stikalo ne spremeni ničesar.",
         "untried": "V sistemih Windows in Linux še ni preizkušeno."
       },

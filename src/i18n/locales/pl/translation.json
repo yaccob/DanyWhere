@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper przez Sharplight",
-        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp także dla modeli Whisper Large v3 Turbo i Whisper Small, razem z własnymi słowami. Na Macach z czipem Apple, gdzie to wypróbowano, jest to domyślnie włączone; według pomiaru na M1 Pro trwa to tam nieco dłużej niż z transcribe.cpp. W systemach Windows i Linux jeszcze tego nie wypróbowano i jest to tam domyślnie wyłączone. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
+        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp także dla modeli Whisper Large v3 Turbo i Whisper Small, razem z własnymi słowami. Domyślnie wyłączone: podczas prób na Macach z czipem Apple pominął część tekstu długiego dyktowania. W systemach Windows i Linux jeszcze nie wypróbowano. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
         "otherModel": "Tylko dla Whisper Large v3 Turbo i Whisper Small: dla modelu {{model}} ten przełącznik niczego nie zmienia.",
         "untried": "W systemach Windows i Linux jeszcze nie wypróbowano."
       },

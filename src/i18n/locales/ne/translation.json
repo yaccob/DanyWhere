@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Sharplight बाट Whisper",
-        "description": "transcribe.cpp को सट्टा Sharplight ले मोडेल Whisper Large v3 Turbo र Whisper Small का लागि पनि रेकर्डिङलाई पाठमा बदल्छ, कस्टम शब्दहरूसहित। Apple चिप भएका Mac मा, जहाँ यो प्रयोग गरेर हेरिएको छ, यो पूर्वनिर्धारित रूपमा खुला हुन्छ; M1 Pro मा नाप्दा त्यहाँ transcribe.cpp भन्दा अलि बढी समय लाग्छ। Windows र Linux मा अझै प्रयोग गरेर हेरिएको छैन, र त्यहाँ यो पूर्वनिर्धारित रूपमा बन्द हुन्छ। Sharplight ले नसकेको ठाउँमा transcribe.cpp ले पहिले जस्तै गर्छ।",
+        "description": "transcribe.cpp को सट्टा Sharplight ले मोडेल Whisper Large v3 Turbo र Whisper Small का लागि पनि रेकर्डिङलाई पाठमा बदल्छ, कस्टम शब्दहरूसहित। पूर्वनिर्धारित रूपमा बन्द: Apple चिप भएका Mac मा प्रयोग गरेर हेर्दा यसले लामो डिक्टेसनको पाठको एक भाग छुटायो। Windows र Linux मा अझै प्रयोग गरेर हेरिएको छैन। Sharplight ले नसकेको ठाउँमा transcribe.cpp ले पहिले जस्तै गर्छ।",
         "otherModel": "Whisper Large v3 Turbo र Whisper Small का लागि मात्र: मोडेल {{model}} का लागि यो स्विचले केही परिवर्तन गर्दैन।",
         "untried": "Windows र Linux मा अझै प्रयोग गरेर हेरिएको छैन।"
       },

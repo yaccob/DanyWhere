@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Sharplight で Whisper",
-        "description": "モデル Whisper Large v3 Turbo と Whisper Small でも、transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。カスタム単語も使われます。試用済みの Apple チップ搭載の Mac では、初期設定でオンになっています。M1 Pro での計測では、そこでは transcribe.cpp より少し時間がかかります。Windows と Linux ではまだ試しておらず、初期設定ではオフです。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
+        "description": "モデル Whisper Large v3 Turbo と Whisper Small でも、transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。カスタム単語も使われます。初期設定ではオフです。Apple チップ搭載の Mac で試したところ、長い音声入力の文章の一部が抜け落ちました。Windows と Linux ではまだ試していません。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
         "otherModel": "Whisper Large v3 Turbo と Whisper Small 専用です。モデル {{model}} については、このスイッチは何も変えません。",
         "untried": "Windows と Linux ではまだ試していません。"
       },

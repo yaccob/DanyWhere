@@ -23,8 +23,8 @@ pub struct SystemFacts {
     /// ([`KeyPlatform::current`]).
     pub platform: Option<KeyPlatform>,
     /// DanyWhere: the system and processor it runs on, for the settings that
-    /// hand speech models to Sharplight: they are on as they come only
-    /// where that has run (`recognition::on_from_the_factory`). `None`: this
+    /// hand speech models to Sharplight: what they are as they come follows
+    /// the computer (`recognition::on_from_the_factory`). `None`: this
     /// build's ([`crate::recognition::Computer::this`]).
     pub computer: Option<crate::recognition::Computer>,
     /// Whether Apple Intelligence is offered for post-processing (Macs with

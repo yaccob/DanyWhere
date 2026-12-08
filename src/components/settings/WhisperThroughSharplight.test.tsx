@@ -2,12 +2,13 @@
 // settings of the Debug page, right after "Transcribe with Sharplight"
 // (sidecar qa/2026-12-08_0135_auftrag-whisper-ueber-sharplight-abschluss.md).
 // With it Sharplight turns a recording into text for the two Whisper models
-// too. It is on as DanyWhere comes where Sharplight's recognition has run,
-// and a way back for as long as transcribe.cpp is in the package: so the row
-// says, whatever else it says, that the switch goes away, and where nobody
-// has tried it yet, that too. The row's other lines are those of "Transcribe
-// with Sharplight"; which of them holds is said for this switch by the
-// backend (`whisper_unavailable`), apart from the other switch's.
+// too. It is off as DanyWhere comes, on every computer: tried on Macs with
+// Apple silicon, it left out part of a long dictation, which its description
+// says. The switch goes away with transcribe.cpp like the other one, so the
+// row says that too, whatever else it says, and where nobody has tried it
+// yet, that as well. The row's other lines are those of "Transcribe with
+// Sharplight"; which of them holds is said for this switch by the backend
+// (`whisper_unavailable`), apart from the other switch's.
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { Engine, RecognitionState, Unavailable } from "@/bindings";
@@ -22,7 +23,7 @@ import { rawTextIn, visibleText } from "@/test/visible";
 
 const TITLE = "Whisper with Sharplight";
 const ABOUT =
-  "Sharplight turns a recording into text instead of transcribe.cpp for the speech models Whisper Large v3 Turbo and Whisper Small too, custom words included. On out of the box on Macs with Apple silicon, where it has been tried; measured on an M1 Pro, it takes a little longer there than transcribe.cpp. Not yet tried on Windows and Linux, where it is off out of the box. Where Sharplight can't, transcribe.cpp does it as before.";
+  "Sharplight turns a recording into text instead of transcribe.cpp for the speech models Whisper Large v3 Turbo and Whisper Small too, custom words included. Off out of the box: tried on Macs with Apple silicon, it has left out part of a long dictation. Not yet tried on Windows and Linux. Where Sharplight can't, transcribe.cpp does it as before.";
 const WAY_BACK =
   "This switch is a way back for now: it goes away once DanyWhere no longer ships transcribe.cpp.";
 const UNTRIED = "Not yet tried on Windows and Linux.";

@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Sharplight से Whisper",
-        "description": "transcribe.cpp की जगह Sharplight मॉडल Whisper Large v3 Turbo और Whisper Small के लिए भी रिकॉर्डिंग को टेक्स्ट में बदलता है, कस्टम शब्दों के साथ. Apple चिप वाले Mac पर, जहाँ इसे आज़माया गया है, यह डिफ़ॉल्ट रूप से चालू है; M1 Pro पर मापने पर यह वहाँ transcribe.cpp से थोड़ा ज़्यादा समय लेता है. Windows और Linux पर इसे अभी आज़माया नहीं गया है, और वहाँ यह डिफ़ॉल्ट रूप से बंद है. जहाँ Sharplight नहीं कर पाता, वहाँ transcribe.cpp पहले की तरह करता है.",
+        "description": "transcribe.cpp की जगह Sharplight मॉडल Whisper Large v3 Turbo और Whisper Small के लिए भी रिकॉर्डिंग को टेक्स्ट में बदलता है, कस्टम शब्दों के साथ. डिफ़ॉल्ट रूप से बंद: Apple चिप वाले Mac पर आज़माने पर इसने एक लंबे डिक्टेशन के टेक्स्ट का एक हिस्सा छोड़ दिया. Windows और Linux पर अभी आज़माया नहीं गया है. जहाँ Sharplight नहीं कर पाता, वहाँ transcribe.cpp पहले की तरह करता है.",
         "otherModel": "केवल Whisper Large v3 Turbo और Whisper Small के लिए: मॉडल {{model}} के लिए यह स्विच कुछ नहीं बदलता.",
         "untried": "Windows और Linux पर अभी आज़माया नहीं गया है."
       },

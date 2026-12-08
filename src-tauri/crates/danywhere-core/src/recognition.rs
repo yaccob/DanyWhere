@@ -7,9 +7,11 @@
 //! a setting of its own, `whisper_through_sharplight`
 //! ([`WHISPER_MODELS`]): Sharplight runs it with the same texts, its word
 //! lists as the prompt included, but more slowly on the M1 Pro it was
-//! measured on. Both settings are on as DanyWhere comes where Sharplight's
-//! recognition has run ([`on_from_the_factory`]); switching one off is the
-//! way back to the worker for as long as transcribe.cpp is in the package.
+//! measured on, and Whisper Large v3 Turbo left out part of a long
+//! recording there. The first setting is on as DanyWhere comes where
+//! Sharplight's recognition has run, Whisper's is off everywhere
+//! ([`on_from_the_factory`]); both go when transcribe.cpp leaves the
+//! package.
 //!
 //! This module decides ([`SharplightRecognition::engine_for`]), says why
 //! Sharplight can't take a model now ([`Unavailable`]) and holds the port
@@ -156,8 +158,9 @@ impl Switches {
 /// Not rows of [`SHARPLIGHT_RECOGNIZES`]: on the GPU of an M1 Pro, the one
 /// computer it was measured on, Sharplight takes 14 to 22 % longer for them
 /// than the worker, and that table holds only what is at least as good. Who
-/// leaves this switch on takes that, to be rid of transcribe.cpp for Whisper
-/// too; who switches it off keeps the other models in Sharplight.
+/// switches this on takes that, to be rid of transcribe.cpp for Whisper too,
+/// and with Whisper Large v3 Turbo the risk that a long dictation loses a
+/// passage ([`on_from_the_factory`]).
 pub const WHISPER_MODELS: [&str; 2] = ["whisper-large-v3-turbo", "whisper-small"];
 
 /// The one kind of computer [`WHISPER_MODELS`] go to Sharplight on, or
@@ -183,22 +186,38 @@ pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch>
 }
 
 /// The kinds of computer Sharplight's recognition of whole recordings has
-/// run on, as a dictation in the app: there both settings are on as
-/// DanyWhere comes ([`on_from_the_factory`]). A new entry needs its run on a
-/// real computer of that kind; until then the settings stay off there and
-/// can be switched on.
+/// run on, as a dictation in the app. A new entry needs its run on a real
+/// computer of that kind; until then both settings stay off there as
+/// DanyWhere comes ([`on_from_the_factory`]) and can be switched on, and
+/// their rows say that nobody has tried it there.
 pub const TRIED_ON: [Computer; 1] = [Computer {
     os: "macos",
     arch: "aarch64",
 }];
 
-/// Whether the settings `recognition_through_sharplight` and
-/// `whisper_through_sharplight` are on as DanyWhere comes on `computer`: only
-/// where Sharplight's recognition has run ([`TRIED_ON`]). One rule for both,
-/// because both are the way back from Sharplight for as long as transcribe.cpp
-/// is in the package, and go with it.
-pub fn on_from_the_factory(computer: Computer) -> bool {
+/// Whether Sharplight's recognition has run on `computer` ([`TRIED_ON`]).
+pub fn tried_on(computer: Computer) -> bool {
     TRIED_ON.contains(&computer)
+}
+
+/// Whether the setting `switch` is on as DanyWhere comes on `computer`.
+///
+/// - `recognition_through_sharplight`: where Sharplight's recognition has
+///   run ([`TRIED_ON`]). Its table holds what is at least as good there, and
+///   Parakeet Ultra kept every word of a two-minute recording.
+/// - `whisper_through_sharplight`: nowhere, not where it was tried either.
+///   Through Sharplight, Whisper Large v3 Turbo left out a passage of 42
+///   words of that recording: of a piece DanyWhere had cut at a pause it
+///   wrote the end alone (sidecar note
+///   `qa/2026-12-08_0135_auftrag-whisper-ueber-sharplight-abschluss.md`,
+///   run 10). It comes on once a long dictation keeps all its words.
+///
+/// Whoever switches one off or on has chosen; the settings keep that.
+pub fn on_from_the_factory(switch: Switch, computer: Computer) -> bool {
+    match switch {
+        Switch::Measured => tried_on(computer),
+        Switch::Whisper => false,
+    }
 }
 
 /// A model the helper is prepared for ahead of any dictation: a row's, on
@@ -411,7 +430,7 @@ impl SharplightRecognition {
     /// settings are off as they come, and who switches one on is the first
     /// to try.
     pub fn tried_here(&self) -> bool {
-        on_from_the_factory(self.host.computer())
+        tried_on(self.host.computer())
     }
 
     /// Whether Sharplight takes the model at `model`, the catalog's
@@ -1089,7 +1108,7 @@ mod tests {
     }
 
     #[test]
-    fn both_settings_are_on_as_they_come_only_where_sharplight_has_run() {
+    fn the_tables_setting_is_on_as_it_comes_where_sharplight_has_run_and_whispers_nowhere() {
         // A new entry needs its run on a real computer of that kind: this
         // test is the place that asks for it.
         assert_eq!(
@@ -1100,9 +1119,20 @@ mod tests {
             }]
         );
         for (os, arch) in COMPUTERS {
+            let computer = Computer { os, arch };
+            let tried = (os, arch) == ("macos", "aarch64");
+            assert_eq!(tried_on(computer), tried, "{os} {arch}");
             assert_eq!(
-                on_from_the_factory(Computer { os, arch }),
-                (os, arch) == ("macos", "aarch64"),
+                on_from_the_factory(Switch::Measured, computer),
+                tried,
+                "{os} {arch}"
+            );
+            // Not where it was tried either: there Whisper Large v3 Turbo
+            // left out a passage of a two-minute recording through
+            // Sharplight. Whisper's setting comes on only once a long
+            // dictation keeps all its words.
+            assert!(
+                !on_from_the_factory(Switch::Whisper, computer),
                 "{os} {arch}"
             );
         }

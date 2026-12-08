@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Sharplight로 Whisper",
-        "description": "Whisper Large v3 Turbo 및 Whisper Small 모델에서도 transcribe.cpp 대신 Sharplight가 녹음을 텍스트로 변환하며, 사용자 정의 단어도 함께 적용됩니다. 시험을 마친 Apple 칩 탑재 Mac에서는 기본으로 켜져 있습니다. M1 Pro에서 측정한 결과, 그곳에서는 transcribe.cpp보다 조금 더 오래 걸립니다. Windows와 Linux에서는 아직 시험하지 않았으며, 기본으로 꺼져 있습니다. Sharplight가 처리할 수 없는 경우에는 이전처럼 transcribe.cpp가 처리합니다.",
+        "description": "Whisper Large v3 Turbo 및 Whisper Small 모델에서도 transcribe.cpp 대신 Sharplight가 녹음을 텍스트로 변환하며, 사용자 정의 단어도 함께 적용됩니다. 기본으로 꺼져 있습니다. Apple 칩이 탑재된 Mac에서 시험했을 때 긴 받아쓰기의 텍스트 일부가 빠졌습니다. Windows와 Linux에서는 아직 시험하지 않았습니다. Sharplight가 처리할 수 없는 경우에는 이전처럼 transcribe.cpp가 처리합니다.",
         "otherModel": "Whisper Large v3 Turbo와 Whisper Small 전용입니다. {{model}} 모델에는 이 스위치가 아무것도 바꾸지 않습니다.",
         "untried": "Windows와 Linux에서는 아직 시험하지 않았습니다."
       },

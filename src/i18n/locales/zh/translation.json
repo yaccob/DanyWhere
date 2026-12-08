@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "使用 Sharplight 运行 Whisper",
-        "description": "对于模型 Whisper Large v3 Turbo 和 Whisper Small，也由 Sharplight 代替 transcribe.cpp 将录音转换为文字，并使用自定义词汇。在已试用过的搭载 Apple 芯片的 Mac 上，默认开启；在 M1 Pro 上测得，在那里比 transcribe.cpp 稍慢。尚未在 Windows 和 Linux 上试用，在那里默认关闭。Sharplight 无法处理时，仍由 transcribe.cpp 照常处理。",
+        "description": "对于模型 Whisper Large v3 Turbo 和 Whisper Small，也由 Sharplight 代替 transcribe.cpp 将录音转换为文字，并使用自定义词汇。默认关闭：在搭载 Apple 芯片的 Mac 上试用时，它漏掉了一段长听写中的部分文字。尚未在 Windows 和 Linux 上试用。Sharplight 无法处理时，仍由 transcribe.cpp 照常处理。",
         "otherModel": "仅适用于 Whisper Large v3 Turbo 和 Whisper Small：此开关不会改变模型 {{model}} 的任何行为。",
         "untried": "尚未在 Windows 和 Linux 上试用。"
       },

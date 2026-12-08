@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper with Sharplight",
-        "description": "Sharplight turns a recording into text instead of transcribe.cpp for the speech models Whisper Large v3 Turbo and Whisper Small too, custom words included. On out of the box on Macs with Apple silicon, where it has been tried; measured on an M1 Pro, it takes a little longer there than transcribe.cpp. Not yet tried on Windows and Linux, where it is off out of the box. Where Sharplight can't, transcribe.cpp does it as before.",
+        "description": "Sharplight turns a recording into text instead of transcribe.cpp for the speech models Whisper Large v3 Turbo and Whisper Small too, custom words included. Off out of the box: tried on Macs with Apple silicon, it has left out part of a long dictation. Not yet tried on Windows and Linux. Where Sharplight can't, transcribe.cpp does it as before.",
         "otherModel": "Only for Whisper Large v3 Turbo and Whisper Small: this switch changes nothing for the speech model {{model}}.",
         "untried": "Not yet tried on Windows and Linux."
       },

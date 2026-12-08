@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper med Sharplight",
-        "description": "Sharplight laver en optagelse om til tekst i stedet for transcribe.cpp også for modellerne Whisper Large v3 Turbo og Whisper Small, med de brugerdefinerede ord. På Mac med Apple-chip, hvor det er afprøvet, er det slået til fra start; målt på en M1 Pro tager det dér lidt længere tid end med transcribe.cpp. Endnu ikke afprøvet på Windows og Linux, hvor det er slået fra fra start. Hvor Sharplight ikke kan, gør transcribe.cpp det som hidtil.",
+        "description": "Sharplight laver en optagelse om til tekst i stedet for transcribe.cpp også for modellerne Whisper Large v3 Turbo og Whisper Small, med de brugerdefinerede ord. Slået fra fra start: afprøvet på Mac med Apple-chip har det udeladt en del af teksten i en lang diktering. Endnu ikke afprøvet på Windows og Linux. Hvor Sharplight ikke kan, gør transcribe.cpp det som hidtil.",
         "otherModel": "Kun for Whisper Large v3 Turbo og Whisper Small: for modellen {{model}} ændrer denne kontakt ingenting.",
         "untried": "Endnu ikke afprøvet på Windows og Linux."
       },

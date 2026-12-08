@@ -841,7 +841,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper avec Sharplight",
-        "description": "Sharplight transforme un enregistrement en texte à la place de transcribe.cpp aussi pour les modèles vocaux Whisper Large v3 Turbo et Whisper Small, mots personnalisés compris. Sur les Mac à puce Apple, où il a été essayé, il est activé par défaut ; mesuré sur un M1 Pro, il y prend un peu plus de temps que transcribe.cpp. Pas encore essayé sous Windows et Linux, où il est désactivé par défaut. Là où Sharplight ne le peut pas, transcribe.cpp s'en charge comme avant.",
+        "description": "Sharplight transforme un enregistrement en texte à la place de transcribe.cpp aussi pour les modèles vocaux Whisper Large v3 Turbo et Whisper Small, mots personnalisés compris. Désactivé par défaut : essayé sur des Mac à puce Apple, il a omis une partie du texte d'une longue dictée. Pas encore essayé sous Windows et Linux. Là où Sharplight ne le peut pas, transcribe.cpp s'en charge comme avant.",
         "otherModel": "Seulement pour Whisper Large v3 Turbo et Whisper Small : ce réglage ne change rien pour le modèle vocal {{model}}.",
         "untried": "Pas encore essayé sous Windows et Linux."
       },
