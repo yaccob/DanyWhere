@@ -508,7 +508,7 @@ impl Drop for PostProcessQueue {
 mod tests {
     use super::*;
     use std::sync::atomic::AtomicUsize;
-    use std::sync::mpsc::{self, TryRecvError};
+    use std::sync::mpsc::{self, RecvTimeoutError, TryRecvError};
 
     use danywhere_core::openrouter_way::OpenRouterWay;
     use danywhere_core::post_process_job::{JobFailure, JobPrompt, JobRequest};
@@ -719,6 +719,34 @@ mod tests {
         (events, told)
     }
 
+    /// A sink the test holds back: whoever lets go of it waits there until
+    /// the test says so, as a busy computer keeps a thread waiting. The
+    /// sink, what it is told, and what lets it go.
+    fn held_sink() -> (JobEvents, mpsc::Receiver<JobEvent>, mpsc::Sender<()>) {
+        /// Its sender goes only after the wait in `drop`.
+        struct Held {
+            sender: mpsc::Sender<JobEvent>,
+            let_go: mpsc::Receiver<()>,
+        }
+        impl Drop for Held {
+            fn drop(&mut self) {
+                let _ = self.let_go.recv_timeout(WAIT);
+            }
+        }
+        let (sender, told) = mpsc::channel();
+        let (let_go, held) = mpsc::channel();
+        let held = Held {
+            sender,
+            let_go: held,
+        };
+        let events: JobEvents = Box::new(move |event| {
+            // The whole of it, so that it goes when the sink does.
+            let held = &held;
+            let _ = held.sender.send(event);
+        });
+        (events, told, let_go)
+    }
+
     /// Hands a job with `text` in for `model`: what cancels it, and what it
     /// is told.
     fn hand_in(
@@ -756,6 +784,15 @@ mod tests {
             }),
             queued @ JobEvent::Queued(_) => queued,
         })
+    }
+
+    /// Waits until a job that has had its last event has lost its sink, and
+    /// nothing more was said to it. That takes a moment: what tells the
+    /// last event lets go of the sink after it, on a thread of the queue.
+    /// Only a sink that is dropped before a call returns (a job refused or
+    /// cancelled) is gone at once.
+    fn gone(told: &mpsc::Receiver<JobEvent>) {
+        assert_eq!(told.recv_timeout(WAIT), Err(RecvTimeoutError::Disconnected));
     }
 
     /// The last event of a job that gave `text`, as [`next`] reads it.
@@ -1100,7 +1137,7 @@ mod tests {
         assert_eq!(begins(&begun), runs("drei"));
         answer.send(Reply::Done("Drei.")).expect("the model waits");
         assert_eq!(next(&third), finished("Drei."));
-        assert_eq!(third.try_recv(), Err(TryRecvError::Disconnected));
+        gone(&third);
     }
 
     #[test]
@@ -1129,6 +1166,39 @@ mod tests {
         assert_eq!(next(&third), finished("Drei."));
     }
 
+    // What tells a job its last event lets go of the job's sink after it,
+    // on a thread of the queue. Whoever has just heard the last event may
+    // find the sink still there, so a test that looks for the sink's end
+    // waits for it ([`gone`]): one that expected it at once failed whenever
+    // its computer kept the queue's thread waiting in between.
+    #[test]
+    fn a_jobs_sink_is_let_go_after_its_last_event_not_with_it() {
+        let (model, begun, answer) = fake();
+        let (forwarder, forwarded, forward) = fake();
+        let queue = PostProcessQueue::new(
+            vec![llm(GEMMA, &model)],
+            forwarding(&forwarder, &["anthropic"]),
+            may_wait(0),
+        );
+        // A model of the server's own, then a provider.
+        for (model, begun, answer) in [
+            (own(GEMMA), &begun, &answer),
+            (at("anthropic"), &forwarded, &forward),
+        ] {
+            let (events, told, let_go) = held_sink();
+            let _taken = queue
+                .run(&model, job("eins"), events)
+                .expect("the job is taken");
+            assert!(begins(begun).is_some());
+            answer.send(Reply::Done("Eins.")).expect("the call waits");
+            assert_eq!(next(&told), finished("Eins."));
+            // The job has had its last event, and its sink is still there.
+            assert_eq!(told.try_recv(), Err(TryRecvError::Empty));
+            let_go.send(()).expect("the sink waits to be let go");
+            gone(&told);
+        }
+    }
+
     #[test]
     fn a_job_for_a_provider_is_handed_on_with_its_model_and_its_key() {
         let (model, model_begun, _model_answer) = fake();
@@ -1155,7 +1225,7 @@ mod tests {
             .send(Reply::Done("Eins."))
             .expect("the forwarder waits");
         assert_eq!(next(&first), finished("Eins."));
-        assert_eq!(first.try_recv(), Err(TryRecvError::Disconnected));
+        gone(&first);
         // None of it went to a model of the server's own.
         assert!(model_begun.try_recv().is_err());
 
