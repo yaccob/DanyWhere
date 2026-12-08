@@ -73,6 +73,9 @@ danywhere-storage = { path = "crates/danywhere-storage" }
 # transcription jobs (strand A3). Every transcribe-cpp entry below stays:
 # the build script needs them (DEP_TRANSCRIBE_CPP_*, the Linux rpath).
 danywhere-transcription = { path = "crates/danywhere-transcription" }
+# A post-processing as a job of resolved values, and how it runs against a
+# model; the program danywhere-server runs it the same way.
+danywhere-llm = { path = "crates/danywhere-llm" }
 once_cell = { workspace = true }
 # Held at 2.12: Tauri 2.13 moves to gtk 0.19, and no release of
 # gtk-layer-shell (the Linux overlay, below) builds on gtk 0.19 yet.

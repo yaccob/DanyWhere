@@ -1,0 +1,26 @@
+[package]
+name = "danywhere-llm"
+version = "0.9.5"
+description = "DanyWhere's post-processing with a language model: a job of resolved values, run against whoever holds the model"
+authors = ["yaccob"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+# An adapter crate: core < adapters < app. It depends on the core only (the
+# job's types, the fixed frame, the checks of an answer), never on tauri, on
+# the platform adapter or on another adapter. The app uses it, and so does
+# the program danywhere-server, which has no Tauri.
+
+[features]
+# Makes this crate's fakes and test helpers (`#[cfg(any(test, feature =
+# "test-support"))]`) visible to the tests of other crates. Only
+# dev-dependencies turn it on.
+test-support = []
+
+[dependencies]
+danywhere-core = { path = "../danywhere-core" }
+log = { workspace = true }
+
+[dev-dependencies]
+danywhere-core = { path = "../danywhere-core", features = ["test-support"] }

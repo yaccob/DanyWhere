@@ -18,6 +18,9 @@ publish = false
 danywhere-core = { path = "../danywhere-core" }
 # The helper process `danywhere-live-host` as the engines the server holds.
 danywhere-transcription = { path = "../danywhere-transcription" }
+# A post-processing as a job, run against a model the server holds or a
+# provider it hands the job on to.
+danywhere-llm = { path = "../danywhere-llm" }
 log = { workspace = true }
 # The configuration file.
 serde = { workspace = true }
