@@ -872,6 +872,30 @@
         "invalidAddress": "Det här är ingen adress. Den ser ut som ws://server:8443 eller wss://server.",
         "notAServer": "Något svarar på den här adressen, men det är ingen DanyWhere-server."
       },
+      "serverPostProcessing": {
+        "title": "Efterbearbetning på servern",
+        "description": "Vem som efterbearbetar en diktering medan en DanyWhere-server är angiven. Från start gör varje profils leverantör det, från den här datorn.",
+        "who": {
+          "label": "Efterbearbetas av",
+          "off": "Profilens leverantör, från den här datorn",
+          "model": "{{model}} på servern",
+          "modelNotOffered": "{{model}} på servern (erbjuds inte just nu)",
+          "forward": "Profilens leverantör, via servern",
+          "forwardNotOffered": "Profilens leverantör, via servern (erbjuds inte just nu)"
+        },
+        "modelNote": "Dikteringen går till servern; ingen annan leverantör får den.",
+        "forwardNote": "Dikteringen och profilens API-nyckel går till servern, som frågar leverantören.",
+        "fallback": {
+          "label": "Om servern inte efterbearbetar",
+          "keepText": "Infoga texten som den dikterades",
+          "profileProvider": "Använd profilens leverantör, med en varning"
+        },
+        "noServer": "Ingen DanyWhere-server är angiven.",
+        "noSession": "Ingen session med servern just nu.",
+        "offersModels": "Servern efterbearbetar med: {{models}}.",
+        "offersForwards": "Servern skickar vidare till: {{providers}}.",
+        "offersNothing": "Servern erbjuder ingen efterbearbetning."
+      },
       "startHidden": {
         "label": "Starta dold",
         "description": "Starta i systemfältet utan att öppna fönstret."
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "Efterbearbetning inte inställd",
       "rateLimited": "{{provider}} begränsar hur mycket som får skickas per minut; vänta en stund och diktera igen.",
       "localModelMissing": "Modellen på den här datorn är inte nedladdad; ställ in den igen under Efterbearbetning.",
+      "serverDidNotPostProcess": "DanyWhere-servern svarade inte eller kunde inte. Texten infogades som den dikterades, och inget gick till någon annan leverantör.",
       "actions": {
         "setUp": "Ställ in",
         "topUp": "Fyll på",
@@ -2163,6 +2188,8 @@
     "outdatedPromptsAlone": "Så länge en prompt med ${output} är aktiv körs den ensam, och profilens andra aktiva prompter utelämnas.",
     "postProcessEffortRefusedTitle": "Ansträngning avvisad",
     "postProcessEffortRefused": "{{model}} avvisade den valda ansträngningen, så texten kom med modellens standard. Välj en annan ansträngning, eller ”Modellens standard”, bredvid modellen för efterbearbetning.",
+    "serverDidNotPostProcessTitle": "Servern efterbearbetade inte",
+    "serverDidNotPostProcess": "DanyWhere-servern svarade inte eller kunde inte, så profilens leverantör efterbearbetade från den här datorn i stället.",
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",
     "transcriptionFailedTitle": "Transkriptionen misslyckades",
     "transcriptCutShortTitle": "Texten kan vara ofullständig",

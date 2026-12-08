@@ -137,6 +137,14 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.serverDidNotTranscribeTitle",
     explanation: (t) => t("errors.serverDidNotTranscribe"),
   },
+  // DanyWhere: that server was to post-process the dictation and didn't,
+  // and the profile's provider did from this computer, as the setting
+  // `server_post_processing_fallback` allows
+  // (src-tauri/crates/danywhere-core/src/post_process_place.rs).
+  ServerDidNotPostProcess: {
+    title: "errors.serverDidNotPostProcessTitle",
+    explanation: (t) => t("errors.serverDidNotPostProcess"),
+  },
   // DanyWhere: the detail is the app that missed the dictation shortcut.
   AppMissedShortcut: {
     title: "errors.appMissedShortcutTitle",

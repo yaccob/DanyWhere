@@ -76,6 +76,9 @@ const state = (
   version: null,
   live_models: [],
   text_models: [],
+  // What the server post-processes with is the next row's.
+  post_process_models: [],
+  post_process_forwards: [],
   ...session,
 });
 

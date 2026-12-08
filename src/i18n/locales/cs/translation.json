@@ -872,6 +872,30 @@
         "invalidAddress": "Toto není adresa. Adresa vypadá jako ws://server:8443 nebo wss://server.",
         "notAServer": "Na této adrese něco odpovídá, ale není to server DanyWhere."
       },
+      "serverPostProcessing": {
+        "title": "Následné zpracování na serveru",
+        "description": "Kdo následně zpracuje diktát, dokud je nastaven server DanyWhere. Ve výchozím stavu to dělá poskytovatel každého profilu, z tohoto počítače.",
+        "who": {
+          "label": "Následně zpracovává",
+          "off": "Poskytovatel profilu, z tohoto počítače",
+          "model": "{{model}} na serveru",
+          "modelNotOffered": "{{model}} na serveru (teď není v nabídce)",
+          "forward": "Poskytovatel profilu, přes server",
+          "forwardNotOffered": "Poskytovatel profilu, přes server (teď není v nabídce)"
+        },
+        "modelNote": "Diktát jde na server; žádný jiný poskytovatel ho nedostane.",
+        "forwardNote": "Diktát a API klíč profilu jdou na server, který se zeptá poskytovatele.",
+        "fallback": {
+          "label": "Když server následně nezpracuje",
+          "keepText": "Vložit text tak, jak byl nadiktován",
+          "profileProvider": "Použít poskytovatele profilu, s upozorněním"
+        },
+        "noServer": "Není nastaven žádný server DanyWhere.",
+        "noSession": "Se serverem teď není žádná relace.",
+        "offersModels": "Server následně zpracovává pomocí: {{models}}.",
+        "offersForwards": "Server předává poskytovatelům: {{providers}}.",
+        "offersNothing": "Server nenabízí žádné následné zpracování."
+      },
       "startHidden": {
         "label": "Spouštět skrytě",
         "description": "Spustit do systémové lišty bez otevření okna."
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "Následné zpracování není nastavené",
       "rateLimited": "{{provider}}: omezuje, kolik se smí poslat za minutu; chvíli počkejte a diktujte znovu.",
       "localModelMissing": "Model na tomto počítači není stažený; nastavte ho znovu v části Následné zpracování.",
+      "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl. Text byl vložen tak, jak byl nadiktován, a žádnému jinému poskytovateli se nic neposlalo.",
       "actions": {
         "setUp": "Nastavit",
         "topUp": "Dobít",
@@ -2163,6 +2188,8 @@
     "outdatedPromptsAlone": "Dokud je aktivní prompt s ${output}, běží sám a ostatní aktivní prompty profilu se vynechají.",
     "postProcessEffortRefusedTitle": "Úsilí odmítnuto",
     "postProcessEffortRefused": "{{model}} odmítl zvolené úsilí, proto text přišel s výchozím nastavením modelu. Zvolte jiné úsilí nebo „Výchozí modelu“ vedle modelu následného zpracování.",
+    "serverDidNotPostProcessTitle": "Server následně nezpracoval",
+    "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl, proto následné zpracování provedl poskytovatel profilu z tohoto počítače.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
     "transcriptionFailedTitle": "Přepis selhal",
     "transcriptCutShortTitle": "Text může být neúplný",

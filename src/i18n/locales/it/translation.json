@@ -872,6 +872,30 @@
         "invalidAddress": "Questo non è un indirizzo. Ha la forma ws://server:8443 oppure wss://server.",
         "notAServer": "A questo indirizzo risponde qualcosa, ma non è un server DanyWhere."
       },
+      "serverPostProcessing": {
+        "title": "Post-elaborazione sul server",
+        "description": "Chi post-elabora una dettatura finché è impostato un server DanyWhere. Per impostazione predefinita lo fa il provider di ogni profilo, da questo computer.",
+        "who": {
+          "label": "Post-elaborazione a cura di",
+          "off": "Il provider del profilo, da questo computer",
+          "model": "{{model}} sul server",
+          "modelNotOffered": "{{model}} sul server (al momento non offerto)",
+          "forward": "Il provider del profilo, tramite il server",
+          "forwardNotOffered": "Il provider del profilo, tramite il server (al momento non offerto)"
+        },
+        "modelNote": "La dettatura va al server; nessun altro provider la riceve.",
+        "forwardNote": "La dettatura e la chiave API del profilo vanno al server, che interroga il provider.",
+        "fallback": {
+          "label": "Se il server non post-elabora",
+          "keepText": "Inserisci il testo così come è stato dettato",
+          "profileProvider": "Usa il provider del profilo, con un avviso"
+        },
+        "noServer": "Non è impostato alcun server DanyWhere.",
+        "noSession": "Al momento non c'è alcuna sessione con il server.",
+        "offersModels": "Il server post-elabora con: {{models}}.",
+        "offersForwards": "Il server inoltra a: {{providers}}.",
+        "offersNothing": "Il server non offre alcuna post-elaborazione."
+      },
       "startHidden": {
         "label": "Avvia in Background",
         "description": "Avvia l'applicazione in background senza aprire la finestra."
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "Post-elaborazione non configurata",
       "rateLimited": "{{provider}} limita quanto si può inviare al minuto; aspetta un momento e detta di nuovo.",
       "localModelMissing": "Il modello su questo computer non è scaricato; configuralo di nuovo in Post-Elaborazione.",
+      "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito. Il testo è stato inserito così come è stato dettato e nulla è andato a un altro provider.",
       "actions": {
         "setUp": "Configura",
         "topUp": "Ricarica",
@@ -2163,6 +2188,8 @@
     "outdatedPromptsAlone": "Finché è attivo un prompt con ${output}, viene eseguito da solo e gli altri prompt attivi del profilo restano esclusi.",
     "postProcessEffortRefusedTitle": "Sforzo rifiutato",
     "postProcessEffortRefused": "{{model}} ha rifiutato lo sforzo scelto, quindi il testo è arrivato con l'impostazione predefinita del modello. Scegli un altro sforzo, o «Predefinito del modello», accanto al modello di post-elaborazione.",
+    "serverDidNotPostProcessTitle": "Il server non ha post-elaborato",
+    "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider del profilo da questo computer.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita",
     "transcriptCutShortTitle": "Testo forse incompleto",

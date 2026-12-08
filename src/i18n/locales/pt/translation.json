@@ -872,6 +872,30 @@
         "invalidAddress": "Isto não é um endereço. Ele tem a forma ws://server:8443 ou wss://server.",
         "notAServer": "Algo responde neste endereço, mas não é um servidor DanyWhere."
       },
+      "serverPostProcessing": {
+        "title": "Pós-processamento no servidor",
+        "description": "Quem pós-processa um ditado enquanto um servidor DanyWhere está configurado. Por padrão, o provedor de cada perfil faz isso, a partir deste computador.",
+        "who": {
+          "label": "Pós-processado por",
+          "off": "O provedor do perfil, a partir deste computador",
+          "model": "{{model}} no servidor",
+          "modelNotOffered": "{{model}} no servidor (não oferecido no momento)",
+          "forward": "O provedor do perfil, por meio do servidor",
+          "forwardNotOffered": "O provedor do perfil, por meio do servidor (não oferecido no momento)"
+        },
+        "modelNote": "O ditado vai para o servidor; nenhum outro provedor o recebe.",
+        "forwardNote": "O ditado e a chave da API do perfil vão para o servidor, que consulta o provedor.",
+        "fallback": {
+          "label": "Se o servidor não pós-processar",
+          "keepText": "Inserir o texto como foi ditado",
+          "profileProvider": "Usar o provedor do perfil, com um aviso"
+        },
+        "noServer": "Nenhum servidor DanyWhere está configurado.",
+        "noSession": "No momento não há sessão com o servidor.",
+        "offersModels": "O servidor pós-processa com: {{models}}.",
+        "offersForwards": "O servidor repassa para: {{providers}}.",
+        "offersNothing": "O servidor não oferece pós-processamento."
+      },
       "startHidden": {
         "label": "Iniciar Oculto",
         "description": "Iniciar na bandeja do sistema sem abrir a janela."
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "Pós-processamento não configurado",
       "rateLimited": "{{provider}} limita quanto pode ser enviado por minuto; aguarde um pouco e dite de novo.",
       "localModelMissing": "O modelo deste computador não está baixado; configure-o de novo em Pós-Processamento.",
+      "serverDidNotPostProcess": "O servidor DanyWhere não respondeu ou não conseguiu. O texto foi inserido como foi ditado, e nada foi enviado a outro provedor.",
       "actions": {
         "setUp": "Configurar",
         "topUp": "Recarregar",
@@ -2163,6 +2188,8 @@
     "outdatedPromptsAlone": "Enquanto um prompt com ${output} estiver ativo, ele é executado sozinho, e os outros prompts ativos do perfil ficam de fora.",
     "postProcessEffortRefusedTitle": "Esforço recusado",
     "postProcessEffortRefused": "{{model}} recusou o esforço escolhido, por isso o texto chegou com o padrão do modelo. Escolha outro esforço, ou “Padrão do modelo”, ao lado do modelo de pós-processamento.",
+    "serverDidNotPostProcessTitle": "O servidor não pós-processou",
+    "serverDidNotPostProcess": "O servidor DanyWhere não respondeu ou não conseguiu, então o provedor do perfil pós-processou a partir deste computador.",
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",
     "transcriptionFailedTitle": "Falha na transcrição",
     "transcriptCutShortTitle": "O texto pode estar incompleto",

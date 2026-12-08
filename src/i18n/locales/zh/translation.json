@@ -872,6 +872,30 @@
         "invalidAddress": "这不是地址。地址的格式类似 ws://server:8443 或 wss://server。",
         "notAServer": "这个地址有程序响应，但它不是 DanyWhere 服务器。"
       },
+      "serverPostProcessing": {
+        "title": "在服务器上后处理",
+        "description": "设置了 DanyWhere 服务器时，由谁对听写进行后处理。默认由各配置文件的提供商从这台电脑处理。",
+        "who": {
+          "label": "后处理方",
+          "off": "配置文件的提供商，从这台电脑",
+          "model": "服务器上的 {{model}}",
+          "modelNotOffered": "服务器上的 {{model}}（目前未提供）",
+          "forward": "配置文件的提供商，经由服务器",
+          "forwardNotOffered": "配置文件的提供商，经由服务器（目前未提供）"
+        },
+        "modelNote": "听写内容会发送到服务器；其他提供商不会收到。",
+        "forwardNote": "听写内容和配置文件的 API 密钥会发送到服务器，由服务器向提供商请求。",
+        "fallback": {
+          "label": "服务器未进行后处理时",
+          "keepText": "按听写原样插入文本",
+          "profileProvider": "改用配置文件的提供商，并显示警告"
+        },
+        "noServer": "尚未设置 DanyWhere 服务器。",
+        "noSession": "目前没有与服务器的会话。",
+        "offersModels": "服务器用以下模型后处理：{{models}}。",
+        "offersForwards": "服务器可转交给：{{providers}}。",
+        "offersNothing": "服务器没有提供后处理。"
+      },
       "startHidden": {
         "label": "隐藏启动",
         "description": "启动到系统托盘而不打开窗口。"
@@ -2142,6 +2166,7 @@
       "notSetUpTitle": "未设置后处理",
       "rateLimited": "{{provider}} 限制了每分钟可发送的量，请稍等片刻再听写。",
       "localModelMissing": "此电脑上的模型尚未下载；请在后处理中重新设置。",
+      "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理。文本已按听写原样插入，没有任何内容发送给其他提供商。",
       "actions": {
         "setUp": "设置",
         "topUp": "充值",
@@ -2163,6 +2188,8 @@
     "outdatedPromptsAlone": "当包含 ${output} 的提示词处于启用状态时，它会单独运行，配置文件中其他已启用的提示词不会被使用。",
     "postProcessEffortRefusedTitle": "思考程度被拒绝",
     "postProcessEffortRefused": "{{model}} 拒绝了所选的思考程度，因此文本以模型默认值返回。请在后处理模型旁边选择其他程度或“模型默认”。",
+    "serverDidNotPostProcessTitle": "服务器未后处理",
+    "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理，因此改由配置文件的提供商从此电脑进行后处理。",
     "fileTranscriptionFailedTitle": "文件转录失败",
     "transcriptionFailedTitle": "转录失败",
     "transcriptCutShortTitle": "文本可能不完整",
