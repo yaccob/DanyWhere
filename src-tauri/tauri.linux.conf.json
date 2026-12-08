@@ -3,7 +3,8 @@
     "resources": {
       "resources": "resources",
       "llm-host": "danywhere-llm-host",
-      "live-host": "danywhere-live-host"
+      "live-host": "danywhere-live-host",
+      "server": "."
     }
   }
 }

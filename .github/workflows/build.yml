@@ -321,6 +321,27 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "danywhere-live-host: ${rid:-none for $TARGET}${rid:+ (Sharplight $version, commit $commit)}"
 
+      # danywhere-server, the DanyWhere Server's program
+      # (src-tauri/crates/danywhere-server; a checkout without it or without
+      # the script that builds it builds as before). Every package carries it
+      # but the Intel Mac's, which has no Sharplight helper and so no model a
+      # server could hold. It only lies there: nothing in the app starts it
+      # or names it, and by itself it opens no port.
+      - name: Determine the danywhere-server build
+        id: server
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          built=false
+          if [ -f src-tauri/crates/danywhere-server/Cargo.toml ] && [ -f scripts/ci/build-server.sh ] &&
+            [ "$TARGET" != x86_64-apple-darwin ]; then
+            built=true
+          fi
+          echo "built=$built" >> "$GITHUB_OUTPUT"
+          echo "danywhere-server for $TARGET: $built"
+
       - name: Set up .NET for danywhere-llm-host
         if: steps.llm-host.outputs.rid != ''
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
@@ -436,6 +457,39 @@ jobs:
           config="$RUNNER_TEMP/llm-host.macos.conf.json"
           printf '{"bundle":{"macOS":{"files":{"Resources/danywhere-llm-host":"%s"}}}}\n' "$out" > "$config"
           echo "LLM_HOST_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
+
+      # macOS: danywhere-server as the one file
+      # Contents/Resources/danywhere-server, through a --config of its own
+      # (Tauri merges them, key by key). Signed like the helpers and for the
+      # same reason, after "verify certificate": under the identifier
+      # <app id>.server, with the Developer ID, the hardened runtime and a
+      # timestamp when this build signs, else ad hoc; no entitlements. The
+      # script starts the signed program once.
+      - name: Build and sign danywhere-server (macOS)
+        if: steps.server.outputs.built == 'true' && runner.os == 'macOS'
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+          PROFILE: ${{ steps.build-profile.outputs.profile }}
+          SIGN: ${{ inputs.sign-binaries }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/danywhere-server"
+          app_id=$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | head -n 1 | cut -d'"' -f4)
+          export SIGN_IDENTIFIER="$app_id.server"
+          if [ "$SIGN" = true ]; then
+            if [ -z "${CERT_ID:-}" ]; then
+              echo "A build that signs, but \"verify certificate\" set no CERT_ID" >&2
+              exit 1
+            fi
+            export SIGN_IDENTITY="$CERT_ID" SIGN_HARDENED=1
+          else
+            export SIGN_IDENTITY=-
+          fi
+          bash scripts/ci/build-server.sh "$TARGET" "$out"
+          config="$RUNNER_TEMP/server.macos.conf.json"
+          printf '{"bundle":{"macOS":{"files":{"Resources/danywhere-server":"%s"}}}}\n' "$out/danywhere-server" > "$config"
+          echo "SERVER_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
 
       # macOS: into Contents/Resources/danywhere-live-host/, a folder of its
       # own beside danywhere-llm-host's, through a --config of its own (Tauri
@@ -652,6 +706,36 @@ jobs:
           Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
           Write-Host "CMAKE_PREFIX_PATH=$combined"
 
+      # Windows and Linux: danywhere-server into src-tauri/server/, whose one
+      # file tauri.windows.conf.json and tauri.linux.conf.json put into the
+      # resource folder itself: beside the app's program on Windows, where
+      # the runtime libraries it needs lie, and as
+      # /usr/lib/<lib dir>/danywhere-server on Linux. After the steps above
+      # that set the compilers for Windows on ARM, and before the Linux
+      # pre-build below, so that cargo sees the staged folder. Built into a
+      # target directory of its own (scripts/ci/build-server.sh says why);
+      # the script starts the program once.
+      #
+      # MSYS2_ENV_CONV_EXCL keeps Git Bash, which starts cargo here, from
+      # rewriting CL=/EHsc (set for Windows on ARM above) as if it were a
+      # POSIX path. In the Build Test of 2026-12-08 (run 48085154917) clang-cl
+      # refused the first C file on Windows on ARM, "cannot specify '/Fo…'
+      # when compiling multiple source files", though its command line named
+      # one source. The next run (48094941080) printed on both Windows
+      # runners what a Windows program started from Git Bash gets for a
+      # variable holding /EHsc: "C:/Program Files/Git/EHsc" without this
+      # variable, "/EHsc" with it. With it, CL reached this build as /EHsc
+      # and that error was gone. The app's own build is started by Node and
+      # passes without it.
+      - name: Build danywhere-server (Windows, Linux)
+        if: steps.server.outputs.built == 'true' && runner.os != 'macOS'
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+          PROFILE: ${{ steps.build-profile.outputs.profile }}
+          MSYS2_ENV_CONV_EXCL: CL
+        run: bash scripts/ci/build-server.sh "$TARGET" "$GITHUB_WORKSPACE/src-tauri/server"
+
       # transcribe-cpp ships as a shared libtranscribe + loadable ggml backend
       # modules on Linux (the `dynamic-backends` posture). They are produced by
       # transcribe-cpp-sys's CMake install during the cargo build, but nothing
@@ -767,7 +851,7 @@ jobs:
         # job's last step, "Upload to the release", once every check below
         # has passed (review finding 16).
         with:
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }} ${{ env.SERVER_TAURI_ARGS }}
 
       # Ad hoc signed (signingIdentity "-" in tauri.conf.json), not notarized,
       # no updater artifacts; never uploads to a release.
@@ -777,7 +861,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }} ${{ env.SERVER_TAURI_ARGS }}
 
       # Tauri has Apple notarize the app and staples it, and it signs the disk
       # image, but nobody notarizes the image: Gatekeeper checks a downloaded
@@ -866,10 +950,15 @@ jobs:
           PROFILE: ${{ steps.build-profile.outputs.profile }}
           LLM_HOST: ${{ steps.llm-host.outputs.rid != '' }}
           LIVE_HOST: ${{ steps.live-host.outputs.rid != '' }}
+          SERVER: ${{ steps.server.outputs.built == 'true' }}
           INPUT_METHOD: ${{ steps.input-method.outputs.built == 'true' }}
           SIGN: ${{ inputs.sign-binaries }}
         run: |
           set -euo pipefail
+          # What each package weighs, for comparing builds.
+          for dmg in "src-tauri/target/$TARGET/$PROFILE/bundle/dmg"/*.dmg; do
+            [ ! -f "$dmg" ] || echo "package size: $(basename "$dmg") $(stat -f %z "$dmg") bytes"
+          done
           app=$(find "src-tauri/target/$TARGET/$PROFILE/bundle/macos" -maxdepth 1 -name '*.app' -print -quit)
           if [ -z "$app" ]; then
             echo "ERROR: no app bundle in src-tauri/target/$TARGET/$PROFILE/bundle/macos" >&2
@@ -908,6 +997,8 @@ jobs:
           LIBDIR: ${{ inputs.linux-lib-dir }}
           LLM_HOST: ${{ steps.llm-host.outputs.rid != '' }}
           LIVE_HOST: ${{ steps.live-host.outputs.rid != '' }}
+          SERVER: ${{ steps.server.outputs.built == 'true' }}
+          APP_VERSION: ${{ steps.get-version.outputs.version }}
           LIVE_HOST_SPEECH: ${{ inputs.live-host-speech-check }}
           SPEECH_PLATFORM: ${{ inputs.platform }}
           SPEECH_EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
@@ -1031,6 +1122,15 @@ jobs:
               touch "${speech}/failed"
           }
 
+          # danywhere-server lies in the resource folder itself
+          # (/usr/lib/<LIBDIR>/danywhere-server), may be run and starts from
+          # the package: it names the app's version, and by itself it does
+          # nothing (scripts/ci/server-smoke.sh). Nothing in the app looks
+          # for it.
+          server_smoke() {
+            bash "${GITHUB_WORKSPACE}/scripts/ci/server-smoke.sh" "$1" "$2" "$APP_VERSION"
+          }
+
           # What each package weighs, for comparing builds.
           package_size() {
             echo "package size: $(basename "$1") $(stat -c %s "$1") bytes"
@@ -1069,6 +1169,10 @@ jobs:
                 require_pattern "$listing" "usr/lib/${LIBDIR}/danywhere-live-host/danywhere-live-host\$" "danywhere-live-host"
                 live_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-live-host" "deb"
               fi
+              if [ "$SERVER" = true ]; then
+                require_pattern "$listing" "usr/lib/${LIBDIR}/danywhere-server\$" "danywhere-server"
+                server_smoke "$root/usr/lib/${LIBDIR}/danywhere-server" "deb"
+              fi
               rm -rf "$root" "$listing"
             done
           fi
@@ -1092,7 +1196,7 @@ jobs:
                 grep -E 'usr/lib/[^/]+\.so' "$listing" >&2
                 exit 1
               fi
-              if [ "$LLM_HOST" = true ] || [ "$LIVE_HOST" = true ]; then
+              if [ "$LLM_HOST" = true ] || [ "$LIVE_HOST" = true ] || [ "$SERVER" = true ]; then
                 root="$(mktemp -d)"
                 # rpm2cpio of rpm 4.18 (Ubuntu 24.04) writes the whole archive
                 # and then exits 1 without a message, which pipefail turned into
@@ -1108,6 +1212,10 @@ jobs:
                 if [ "$LIVE_HOST" = true ]; then
                   require_pattern "$listing" "/usr/lib/${LIBDIR}/danywhere-live-host/danywhere-live-host\$" "danywhere-live-host"
                   live_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-live-host" "rpm"
+                fi
+                if [ "$SERVER" = true ]; then
+                  require_pattern "$listing" "/usr/lib/${LIBDIR}/danywhere-server\$" "danywhere-server"
+                  server_smoke "$root/usr/lib/${LIBDIR}/danywhere-server" "rpm"
                 fi
                 rm -rf "$root"
               fi
@@ -1182,6 +1290,12 @@ jobs:
                 if [ "$LIVE_HOST" = true ]; then
                   live_host_smoke "$(pwd)/squashfs-root/usr/lib/${LIBDIR}/danywhere-live-host" "AppImage"
                 fi
+                # Inside the image the program is reached only once the image
+                # is unpacked or mounted; started from there it finds the
+                # image's libraries one folder up.
+                if [ "$SERVER" = true ]; then
+                  server_smoke "$(pwd)/squashfs-root/usr/lib/${LIBDIR}/danywhere-server" "AppImage"
+                fi
               )
               rm -rf "$workdir"
             done
@@ -1211,6 +1325,8 @@ jobs:
           BIN: ${{ inputs.binary-name }}
           LLM_HOST: ${{ steps.llm-host.outputs.rid != '' }}
           LIVE_HOST: ${{ steps.live-host.outputs.rid != '' }}
+          SERVER: ${{ steps.server.outputs.built == 'true' }}
+          APP_VERSION: ${{ steps.get-version.outputs.version }}
           LIVE_HOST_COMMIT: ${{ steps.live-host.outputs.commit }}
           LIVE_HOST_SPEECH: ${{ inputs.live-host-speech-check }}
           SPEECH_PLATFORM: ${{ inputs.platform }}
@@ -1535,6 +1651,17 @@ jobs:
                 Test-LiveHostSpeech -Exe $liveHost.FullName -Label $Label
               }
             }
+
+            # danywhere-server.exe sits beside the program, not in a folder
+            # of its own: only there it finds the app-local VC++ runtime.
+            # scripts/ci/server-smoke.ps1 starts it from the package.
+            if ($env:SERVER -eq "true") {
+              $server = Get-ChildItem $Root -Filter "danywhere-server.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if (-not $server -or $server.Directory.FullName -ne $handy.Directory.FullName) {
+                throw "$Label package has no danywhere-server.exe next to ${exe}: $($server.FullName)"
+              }
+              & (Join-Path $env:GITHUB_WORKSPACE "scripts/ci/server-smoke.ps1") -Program $server.FullName -Label $Label -Version $env:APP_VERSION
+            }
           }
 
           $nsisPackages = Get-ChildItem (Join-Path $bundleBase "nsis") -Filter "*.exe" -ErrorAction SilentlyContinue
@@ -1639,4 +1766,4 @@ jobs:
           releaseName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}
           releaseId: ${{ inputs.release-id }}
           assetNamePattern: ${{ runner.os == 'macOS' && '[name]_[version]_[arch][ext]' || steps.patch-release-name.outputs.platform }}
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }} ${{ env.SERVER_TAURI_ARGS }}

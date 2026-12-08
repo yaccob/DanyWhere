@@ -4,7 +4,8 @@
       "resources": "resources",
       "transcribe-libs": ".",
       "llm-host": "danywhere-llm-host",
-      "live-host": "danywhere-live-host"
+      "live-host": "danywhere-live-host",
+      "server": "."
     }
   }
 }

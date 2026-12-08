@@ -61,9 +61,19 @@
 //! that listens needs an access key, on `127.0.0.1` too: whatever can reach
 //! the address could use it otherwise.
 //!
+//! The server does not encrypt. So it listens on this computer alone
+//! (`127.0.0.1`, `[::1]`) unless `[listen]` says
+//! `allow_unencrypted_network = true`, which is for a network that encrypts
+//! by itself, such as a VPN: on any other, audio, text and access keys would
+//! cross it as they are. The address is told to be this computer's by being
+//! one, not by its name: `localhost` is not taken for it. The rule holds for
+//! the command line's `--listen` as for the file's address. It says nothing
+//! of what passes a port of this computer on to others, a tunnel or a proxy.
+//!
 //! A Windows path goes into single quotes (`dir = 'C:\models'`): between
 //! double quotes TOML reads its backslashes as escapes.
 
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
 use danywhere_core::server_protocol::Limits;
@@ -117,10 +127,47 @@ pub struct Config {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Listen {
-    /// The address and port (`0.0.0.0:8443`); the command line's `--listen`
+    /// The address and port (`127.0.0.1:8443`); the command line's `--listen`
     /// goes before it.
     #[serde(default)]
     pub address: Option<String>,
+    /// Whether the server may listen where other computers reach it,
+    /// although it does not encrypt: for a network that encrypts by itself.
+    #[serde(default)]
+    pub allow_unencrypted_network: bool,
+}
+
+impl Listen {
+    /// Why the server may not listen on `address` as this says; `None` when
+    /// it may. Without the allowance only an address that is this computer's
+    /// passes: an IP address of the loopback range with a port. A name does
+    /// not, whatever it is called, since it may lead anywhere; nor does
+    /// anything else that is no IP address with a port, which gets words of
+    /// its own, so that a slip of the pen is not answered with the way to
+    /// lift the rule.
+    ///
+    /// What passes here is what the listener binds: both read the text as a
+    /// socket address first.
+    fn refusal(&self, address: &str) -> Option<String> {
+        if self.allow_unencrypted_network {
+            return None;
+        }
+        const ALLOWANCE: &str = "in a network that encrypts by itself (a VPN), set \
+                                 allow_unencrypted_network = true under [listen]";
+        match address.parse::<SocketAddr>() {
+            Ok(socket) if socket.ip().is_loopback() => None,
+            Ok(socket) => Some(format!(
+                "{address} can be reached from other computers, and this server does not \
+                 encrypt: audio, text and access keys would cross the network as they are. \
+                 Listen on this computer alone (127.0.0.1:{}), or, {ALLOWANCE}",
+                socket.port()
+            )),
+            Err(_) => Some(format!(
+                "{address} is not an IP address with a port, so nothing says that only this \
+                 computer reaches it. Name it as one (127.0.0.1:8443), or, {ALLOWANCE}"
+            )),
+        }
+    }
 }
 
 /// One person's access.
@@ -325,6 +372,18 @@ impl Config {
         Ok(config)
     }
 
+    /// This configuration listening on `address`, the command line's
+    /// `--listen`, instead of the file's, and checked again with it; without
+    /// one, as the file has it.
+    pub fn with_listen(mut self, address: Option<String>) -> Result<Self, String> {
+        if address.is_some() {
+            self.listen.address = address;
+            // An address on the command line is held to what the file's is.
+            self.check()?;
+        }
+        Ok(self)
+    }
+
     /// Whether the server can start with this configuration; `Err` says what
     /// stands against it.
     pub fn check(&self) -> Result<(), String> {
@@ -334,6 +393,14 @@ impl Config {
                  (danywhere-server access new <name>)"
                     .to_string(),
             );
+        }
+        if let Some(refusal) = self
+            .listen
+            .address
+            .as_deref()
+            .and_then(|address| self.listen.refusal(address))
+        {
+            return Err(refusal);
         }
         let mut names: Vec<&str> = Vec::new();
         for entry in &self.access {
@@ -612,6 +679,157 @@ mod tests {
         assert!(parsed("", &format!("{ONE_MODEL}\n{listening}\n{}", access("anna"))).is_ok());
         // Without an address nothing can reach it over a network.
         assert!(parsed("", ONE_MODEL).is_ok());
+    }
+
+    /// A configuration that listens on `address` and has an access key;
+    /// `allowed` adds `allow_unencrypted_network = true`.
+    fn listening_on(address: &str, allowed: bool) -> Result<Config, String> {
+        let allowance = if allowed {
+            "allow_unencrypted_network = true\n"
+        } else {
+            ""
+        };
+        parsed(
+            "",
+            &format!(
+                "{ONE_MODEL}\n[listen]\naddress = \"{address}\"\n{allowance}\n{}",
+                access("anna")
+            ),
+        )
+    }
+
+    /// Every interface, in both families; an address of a local network;
+    /// and one of the range Tailscale hands out.
+    const BEYOND_THIS_COMPUTER: [&str; 4] = [
+        "0.0.0.0:8443",
+        "[::]:8443",
+        "192.168.1.5:8443",
+        "100.101.102.103:8443",
+    ];
+
+    #[test]
+    fn a_server_listens_beyond_this_computer_only_when_told_to() {
+        for address in BEYOND_THIS_COMPUTER {
+            let failed = match listening_on(address, false) {
+                Ok(_) => {
+                    panic!("{address}: it listens where others reach it, and nothing allowed it")
+                }
+                Err(failed) => failed,
+            };
+            assert!(
+                failed.contains("allow_unencrypted_network"),
+                "{address}: {failed}"
+            );
+            let config = listening_on(address, true)
+                .unwrap_or_else(|failed| panic!("{address}, allowed: {failed}"));
+            assert_eq!(config.listen.address.as_deref(), Some(address));
+            assert!(config.listen.allow_unencrypted_network);
+        }
+    }
+
+    #[test]
+    fn a_server_on_this_computer_listens_as_before() {
+        // The whole of 127.0.0.0/8 is this computer, and so is ::1.
+        for address in ["127.0.0.1:8443", "127.5.6.7:8443", "[::1]:8443"] {
+            let config =
+                listening_on(address, false).unwrap_or_else(|failed| panic!("{address}: {failed}"));
+            assert_eq!(config.listen.address.as_deref(), Some(address));
+            assert!(!config.listen.allow_unencrypted_network);
+        }
+        // Allowed and not needed: no error either.
+        assert!(listening_on("127.0.0.1:8443", true).is_ok());
+        // A file of before has no such key and reads as it did.
+        assert!(
+            !parsed("", ONE_MODEL)
+                .expect("valid")
+                .listen
+                .allow_unencrypted_network
+        );
+    }
+
+    #[test]
+    fn an_address_that_is_no_ip_address_is_not_taken_for_this_computer() {
+        // A name may lead anywhere, whatever it is called; and an IPv4
+        // address written as an IPv6 one is not what `::1` is. Strict on
+        // purpose: whoever means this computer writes 127.0.0.1.
+        for address in ["localhost:8443", "[::ffff:127.0.0.1]:8443"] {
+            assert!(
+                listening_on(address, false).is_err(),
+                "{address}: taken for this computer"
+            );
+            assert!(
+                listening_on(address, true).is_ok(),
+                "{address}: refused although allowed"
+            );
+        }
+        let failed = listening_on("localhost:8443", false).expect_err("a name");
+        assert!(failed.contains("IP address"), "{failed}");
+        // A slip of the pen is told what an address looks like, not that
+        // the network is the trouble: whoever only left out the port must
+        // not be led to lift the rule for good.
+        let failed = listening_on("127.0.0.1", false).expect_err("no port");
+        assert!(failed.contains("IP address"), "{failed}");
+        assert!(!failed.contains("can be reached"), "{failed}");
+    }
+
+    #[test]
+    fn the_refusal_says_what_would_cross_the_network() {
+        let failed = listening_on("0.0.0.0:8443", false).expect_err("every interface");
+        assert!(failed.contains("0.0.0.0:8443"), "{failed}");
+        assert!(failed.contains("encrypt"), "{failed}");
+        // The way that needs no allowance comes first, in both refusals.
+        for address in ["0.0.0.0:8443", "localhost:8443"] {
+            let failed = listening_on(address, false).expect_err("refused");
+            let safe = failed.find("127.0.0.1");
+            let allowance = failed.find("allow_unencrypted_network");
+            assert!(
+                safe.is_some() && allowance.is_some() && safe < allowance,
+                "{address}: {failed}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_command_line_s_address_is_held_to_the_same_rule() {
+        let on_this_computer = listening_on("127.0.0.1:8443", false).expect("valid");
+        for address in BEYOND_THIS_COMPUTER {
+            let failed = match on_this_computer
+                .clone()
+                .with_listen(Some(address.to_string()))
+            {
+                Ok(_) => panic!("{address}: --listen went past the rule"),
+                Err(failed) => failed,
+            };
+            assert!(
+                failed.contains("allow_unencrypted_network"),
+                "{address}: {failed}"
+            );
+        }
+        // What the file allows, it allows for the command line's address.
+        let allowed = listening_on("127.0.0.1:8443", true).expect("valid");
+        let config = allowed
+            .with_listen(Some("0.0.0.0:9000".to_string()))
+            .expect("allowed");
+        assert_eq!(config.listen.address.as_deref(), Some("0.0.0.0:9000"));
+    }
+
+    #[test]
+    fn the_command_line_s_address_goes_before_the_file_s() {
+        let from_the_file = listening_on("127.0.0.1:8443", false).expect("valid");
+        let config = from_the_file
+            .clone()
+            .with_listen(Some("127.0.0.1:9000".to_string()))
+            .expect("on this computer");
+        assert_eq!(config.listen.address.as_deref(), Some("127.0.0.1:9000"));
+        // Without one, as the file has it.
+        let config = from_the_file.with_listen(None).expect("unchanged");
+        assert_eq!(config.listen.address.as_deref(), Some("127.0.0.1:8443"));
+        // An address on the command line needs an access key too.
+        let without_a_key = parsed("", ONE_MODEL).expect("valid: it listens nowhere");
+        let failed = without_a_key
+            .with_listen(Some("127.0.0.1:9000".to_string()))
+            .expect_err("it listens without a key");
+        assert!(failed.contains("access"), "{failed}");
     }
 
     #[test]
