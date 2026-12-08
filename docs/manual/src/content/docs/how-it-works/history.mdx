@@ -11,18 +11,18 @@ Every dictation lands in the **History**, even when inserting it went wrong. The
 
 Open **History** in the sidebar. The entries are grouped by day, under **Today**, **Yesterday** and the dates before, the newest at the top. A day's heading stays in view while you scroll and, once the whole day is loaded, says how many entries it has.
 
-Each entry is one line: the time, the app, the beginning of the text, and small icons for what it holds: ✨ for a post-processed text, a microphone for a spoken instruction, a paper clip for context, and the star for a recording kept for good. Play and copy are always at the end of the line; point at it for the star, the wand, **Re-transcribe** and the bin. A click on the line opens the entry in place, and a click on its first line closes it again. The newest entry is open, and several can be open at once. The two buttons next to the title **History** switch between **Compact: one line per entry** and **Detailed: every entry open**; DanyWhere remembers the choice.
+Each entry is one line: the time, the app, the beginning of the text, and small icons for what it holds: ✨ for a post-processed text, a microphone for a spoken instruction, a paper clip for context, a cloud when something of it left this computer, and the star for a recording kept for good. Play and copy are always at the end of the line; point at it for the star, the wand, **Re-transcribe** and the bin. A click on the line opens the entry in place, and a click on its first line closes it again. The newest entry is open, and several can be open at once. The two buttons next to the title **History** switch between **Compact: one line per entry** and **Detailed: every entry open**; DanyWhere remembers the choice.
 
 An open entry shows:
 
 - **The time.** Point at it to see the date and the speech model: **Transcribed with …**.
-- **The app and the window** you dictated into, such as Mail and your email's subject. A click on this line shows only the dictations from that window; **Show all** brings back the rest.
+- **The app and the window** you dictated into, such as Mail and your email's subject, with a dash between them. Each is a link of its own: a click on the app shows only the dictations from that app, a click on the title only those from that window. Above the list, **App: …** or **Window: …** then names what you see and counts its dictations, and **Show all** brings back the rest.
 - **The text** and **the recording,** with a play button and the recording's length; while it plays, a slider shows where it is.
 - **Spoken instruction:** with its own audio, if you used an instruction shortcut ([The spoken instruction](../spoken-instruction/)).
 - **Selected text in …** if your selection went along as context, with **Sent on …** or **Not sent yet**.
-- **Earlier dictations as context:** if earlier dictations from the same window went along; a click lists them. **Sent as context** marks an entry that went along with a later one.
+- **Context:** says how many earlier dictations went along and from where: **2 earlier dictations from this window (since …)**, or **from this app** where the profile takes the whole app. A click lists them, and a click on one shows it in the History, so you can correct it. Where none went along, the line says why, for example **none. “Send Context” was off for this dictation.** An entry from before DanyWhere kept this shows **Earlier dictations as context:** with their number, and only where some went along.
 
-Apps and windows are known on a Mac and on Windows, not yet on Linux. Apps whose windows carry only their name, such as Signal and WhatsApp, show just the app, and that line can't be clicked. Apps under **Excluded Apps**, in **Defaults › Post Process › Context from Earlier Dictations › Exceptions and Window Titles**, out of the box the common password managers, show none. On a Mac without Accessibility, only the apps you allow under **Window Titles** there give their window's title.
+Apps and windows are known on a Mac and on Windows, not yet on Linux. Apps whose windows carry only their name, such as Signal and WhatsApp, show just the app, which you can click like any other. Apps under **Excluded Apps**, in **Defaults › Post Process › Context from Earlier Dictations › Exceptions and Window Titles**, out of the box the common password managers, show none. On a Mac without Accessibility, only the apps you allow under **Window Titles** there give their window's title.
 
 ## Versions, one on top of the other
 
@@ -50,7 +50,9 @@ Say a colleague needs your German reply in English: choose **With an Instruction
 
 ## How a version was made
 
-Under a post-processed version, a line with a wand names its prompts, the instruction, the selected text if it went along, the profile, the provider and the model, for example **Post-processed with “Email” + spoken instruction · Profile “Work” · OpenRouter**, then the model. **Show what was sent** opens each prompt's text as it went out, and the instruction. For a version from before DanyWhere kept these details, it says **Only the prompt's name was kept for this version.**
+Under a post-processed version, a line with a wand names its prompts, the instruction, the selected text if it went along, and the profile, for example **Post-processed with “Email” + spoken instruction · Profile “Work”**. The line below it says what left this computer and where it went: **Sent to …** with the provider and its model, then what went along, such as the dictation, the prompts, the known terms from your word lists and the earlier dictations. An entry that went along with a later dictation says so there too: **Sent as context of …**. Where nothing went out, it reads **Sent: nothing. Everything stayed on this computer.**
+
+**Show what was sent** opens each request in its parts: **Opening block**, **Your instructions**, **Known terms**, **Context**, **Selected text**, **Spoken instruction** and **Dictation**, as far as the request had them. Beside each part's name stands what it holds, such as its length in characters or the number of earlier dictations, and a click shows its text as it went out. Tick **Everything in one field, exactly as sent** to read the request whole. For a version from before DanyWhere kept these details, it says **Only the prompt's name was kept for this version.**
 
 ## Transcribe again
 
@@ -62,9 +64,9 @@ The round arrow, **Re-transcribe**, runs the speech model selected now over the 
 
 ## Search
 
-**Search History** above the list searches every version of every entry and the spoken instructions. Its buttons narrow it down: **Match case**, **Match whole words only** and **Regular expressions (both fields)**. The second field, **App, window title or file**, keeps the entries from matching apps and windows or files with a matching name. Matches are highlighted: a closed line shows the text around the first match, and an open entry shows the version that matches.
+**Search History** above the list searches every version of every entry and the spoken instructions. Its buttons narrow it down: **Match case**, **Match whole words only** and **Regular expressions (all three fields)**. Two more fields look at where an entry comes from: **App** keeps the entries dictated in a matching app, and **Window title or file** those from a window with a matching title or from a file with a matching name. Matches are highlighted: a closed line shows the text around the first match, and an open entry shows the version that matches.
 
-Three buttons next to that field keep only some entries: the star, **Only entries whose recording is kept**; ✨, **Only post-processed entries**, whose result was made by post-processing; and **Only entries with an instruction**, spoken or typed. They work alone or together with the search. While a search or a filter is on, a day's heading counts its matches, and the top match is open.
+Three buttons next to these fields keep only some entries: the star, **Only entries whose recording is kept**; ✨, **Only post-processed entries**, whose result was made by post-processing; and **Only entries with an instruction**, spoken or typed. They work alone or together with the search. While a search or a filter is on, a day's heading counts its matches, and the top match is open.
 
 ## Storage and the star
 
