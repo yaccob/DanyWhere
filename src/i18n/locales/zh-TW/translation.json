@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "在伺服器上後處理",
-        "description": "設定了 DanyWhere 伺服器時，由誰對聽寫進行後處理。預設由各設定檔中設定的供應商從這台電腦處理。",
+        "description": "使用 DanyWhere 伺服器時，由誰對聽寫進行後處理。預設由各設定檔中設定的供應商從這台電腦處理。",
         "who": {
           "label": "後處理方",
           "off": "設定檔中設定的供應商，從這台電腦",
@@ -915,6 +915,7 @@
           "keepText": "按聽寫原樣插入文字",
           "profileProvider": "改用設定檔中設定的供應商，並顯示警告"
         },
+        "noServer": "尚未設定 DanyWhere 伺服器。",
         "noSession": "目前沒有與伺服器的工作階段。",
         "offersModels": "伺服器用以下模型後處理：{{models}}。",
         "offersForwards": "伺服器可轉交給：{{providers}}。",

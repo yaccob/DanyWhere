@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Následné zpracování na serveru",
-        "description": "Kdo následně zpracuje diktát, dokud je nastaven server DanyWhere. Ve výchozím stavu to dělá poskytovatel nastavený v každém profilu, z tohoto počítače.",
+        "description": "Kdo následně zpracuje diktát, když se používá server DanyWhere. Ve výchozím stavu to dělá poskytovatel nastavený v každém profilu, z tohoto počítače.",
         "who": {
           "label": "Následně zpracovává",
           "off": "Poskytovatel nastavený v profilu, z tohoto počítače",
@@ -915,6 +915,7 @@
           "keepText": "Vložit text tak, jak byl nadiktován",
           "profileProvider": "Použít poskytovatele nastaveného v profilu, s upozorněním"
         },
+        "noServer": "Není nastaven žádný server DanyWhere.",
         "noSession": "Se serverem teď není žádná relace.",
         "offersModels": "Server následně zpracovává pomocí: {{models}}.",
         "offersForwards": "Server předává poskytovatelům: {{providers}}.",

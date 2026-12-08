@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Post-elaborazione sul server",
-        "description": "Chi post-elabora una dettatura finché è impostato un server DanyWhere. Per impostazione predefinita lo fa il provider impostato in ogni profilo, da questo computer.",
+        "description": "Chi post-elabora una dettatura quando si usa un server DanyWhere. Per impostazione predefinita lo fa il provider impostato in ogni profilo, da questo computer.",
         "who": {
           "label": "Post-elaborazione a cura di",
           "off": "Il provider impostato nel profilo, da questo computer",
@@ -915,6 +915,7 @@
           "keepText": "Inserisci il testo così come è stato dettato",
           "profileProvider": "Usa il provider impostato nel profilo, con un avviso"
         },
+        "noServer": "Non è impostato alcun server DanyWhere.",
         "noSession": "Al momento non c'è alcuna sessione con il server.",
         "offersModels": "Il server post-elabora con: {{models}}.",
         "offersForwards": "Il server inoltra a: {{providers}}.",

@@ -817,8 +817,8 @@ describe("the page Server in the settings window", () => {
     expect(screen.queryByLabelText("Access Key")).toBeNull();
     // The post-processing on the server went to the page Server too.
     expect(page).not.toContain(POST_PROCESSING);
-    expect(screen.queryByRole("group", { name: WHO })).toBeNull();
-    expect(screen.queryByRole("group", { name: FALLBACK })).toBeNull();
+    expect(screen.queryAllByRole("group", { name: WHO }).length).toBe(0);
+    expect(screen.queryAllByRole("group", { name: FALLBACK }).length).toBe(0);
     // So nothing there asks where the link stands, nor who transcribes.
     expect(asked()).toBe(0);
     expect(askedModels()).toBe(0);
@@ -829,9 +829,11 @@ describe("the page Server in the settings window", () => {
 // `server_post_processing` and `server_post_processing_fallback`), a row of
 // the Debug page until 2026-12-08. The user's decisions: a group of its own
 // after "What It Offers" and before "Your Speech Models" ("72: a"); without
-// a server in use it stays, its two choices locked, what is stored readable,
-// and without its sentence "No DanyWhere server is set." ("73: a"). What the
-// group itself says and sends: ../ServerPostProcessing.test.tsx.
+// a server in use it stays, its two choices locked, what is stored readable
+// ("73: a"); and its sentence "No DanyWhere server is set." stands only
+// while no address is stored, where the page says nothing else of a server
+// ("100: a"). What the group itself says and sends:
+// ../ServerPostProcessing.test.tsx.
 describe("Post-Processing on the Server, on the page Server", () => {
   const NO_SERVER = "No DanyWhere server is set.";
   const HERE = "The provider set in the profile, from this computer";
@@ -936,16 +938,22 @@ describe("Post-Processing on the Server, on the page Server", () => {
     expect(groupLine()).toBe(NO_SESSION);
     unreachable.unmount();
 
-    // Switched off: no offer and no models, and the group still.
+    // Switched off: no offer and no models, and the group still. The page
+    // says "off" above it, the group nothing.
     await backend(state("off"));
     const off = await renderServer({ ...SET, server_enabled: false });
     expect(groups()).toEqual([TITLE, POST_PROCESSING]);
+    expect(stateText()).toBe(OFF);
+    expect(groupLine()).toBeNull();
     off.unmount();
 
-    // No server set at all.
+    // No server set at all: the page says nothing of a link, the group
+    // that none is set.
     await backend(state("off"));
     await renderServer();
     expect(groups()).toEqual([TITLE, POST_PROCESSING]);
+    expect(stateText()).toBeNull();
+    expect(groupLine()).toBe(NO_SERVER);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -1065,8 +1073,9 @@ describe("Post-Processing on the Server, on the page Server", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("without an address likewise, whatever the switch says", async () => {
+  test("without an address it is locked likewise and says that no server is set, whatever the switch says", async () => {
     noDictation();
+    // The switch on, as it comes.
     await backend(state("off"));
     const on = await renderServer({
       server_post_processing: { kind: "forward" },
@@ -1077,20 +1086,30 @@ describe("Post-Processing on the Server, on the page Server", () => {
     expect(picked(WHO).textContent).not.toContain("not offered");
     expect(picked(FALLBACK).disabled).toBe(true);
     expect(picked(FALLBACK).textContent).toContain(KEEP_TEXT);
-    expect(stateLine()).toBeNull();
-    expect(groupLine()).toBeNull();
-    expect(visibleText()).not.toContain(NO_SERVER);
+    // The page says nothing of a link here, so the sentence stands alone.
+    expect(stateText()).toBeNull();
+    expect(groupLine()).toBe(NO_SERVER);
     expect(rawTextIn()).toEqual([]);
     on.unmount();
 
-    // As it comes: nothing stored, and what holds is readable.
+    // The switch off: nothing stored, and what holds is readable.
     await backend(state("off"));
-    await renderServer({ server_enabled: false });
+    const off = await renderServer({ server_enabled: false });
+    expect(theSwitch().checked).toBe(false);
     expect(picked(WHO).disabled).toBe(true);
     expect(picked(WHO).textContent).toContain(HERE);
     expect(picked(FALLBACK).disabled).toBe(true);
     expect(picked(FALLBACK).textContent).toContain(KEEP_TEXT);
-    expect(visibleText()).not.toContain(NO_SERVER);
+    expect(stateText()).toBeNull();
+    expect(groupLine()).toBe(NO_SERVER);
+    off.unmount();
+
+    // An address of blanks alone is none.
+    await backend(state("off"));
+    await renderServer({ server_address: "   " });
+    expect(picked(WHO).disabled).toBe(true);
+    expect(groupLine()).toBe(NO_SERVER);
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("switching the server off locks the choices at once, and on again opens them", async () => {
@@ -1127,25 +1146,36 @@ describe("Post-Processing on the Server, on the page Server", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("emptying the address locks them too", async () => {
+  test("emptying the address locks them too, and the sentence comes and goes with the stored address", async () => {
     noDictation();
     const app = await backend(postProcessing([GEMMA]));
-    mockCommand("changeServerAddressSetting", async () => {
-      app.says(state("off"));
+    mockCommand("changeServerAddressSetting", async (address) => {
+      app.says(address === "" ? state("off") : postProcessing([GEMMA]));
       return ok(null);
     });
     await renderServer(SET);
     expect(picked(WHO).disabled).toBe(false);
+    expect(groupLine()).toBe(offersModels(GEMMA_NAME));
 
     await type(addressField(), "  ");
     // Typed, not stored yet: the server is still in use.
     expect(picked(WHO).disabled).toBe(false);
+    expect(visibleText()).not.toContain(NO_SERVER);
     await leave(addressField());
     expect(addressWrites()).toEqual([""]);
     expect(picked(WHO).disabled).toBe(true);
     expect(picked(FALLBACK).disabled).toBe(true);
-    expect(groupLine()).toBeNull();
+    expect(groupLine()).toBe(NO_SERVER);
+
+    // An address again: open, and the sentence is gone.
+    await type(addressField(), ADDRESS);
+    expect(groupLine()).toBe(NO_SERVER);
+    await leave(addressField());
+    expect(addressWrites()).toEqual(["", ADDRESS]);
+    expect(picked(WHO).disabled).toBe(false);
+    expect(groupLine()).toBe(offersModels(GEMMA_NAME));
     expect(visibleText()).not.toContain(NO_SERVER);
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("in German", async () => {
@@ -1165,7 +1195,7 @@ describe("Post-Processing on the Server, on the page Server", () => {
     unmount();
 
     await backend(state("off"));
-    await renderServer({
+    const off = await renderServer({
       ...SET,
       server_enabled: false,
       server_post_processing: { kind: "model", id: GEMMA },
@@ -1188,6 +1218,19 @@ describe("Post-Processing on the Server, on the page Server", () => {
     expect(visibleText()).not.toContain(
       "Es ist kein DanyWhere Server eingetragen.",
     );
+    expect(rawTextIn()).toEqual([]);
+    off.unmount();
+
+    // No address stored: the sentence, right above the two choices.
+    await backend(state("off"));
+    await renderServer({
+      server_post_processing: { kind: "model", id: GEMMA },
+    });
+    expect(
+      screen.getByRole("group", { name: "Nachbearbeitet von" }).parentElement
+        ?.previousElementSibling?.textContent ?? null,
+    ).toBe("Es ist kein DanyWhere Server eingetragen.");
+    expect(stateText()).toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
 });

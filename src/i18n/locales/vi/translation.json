@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Xử lý sau trên máy chủ",
-        "description": "Ai xử lý sau một bản đọc chính tả khi đã thiết lập một máy chủ DanyWhere. Mặc định, nhà cung cấp được đặt trong từng hồ sơ làm việc đó, từ máy tính này.",
+        "description": "Ai xử lý sau một bản đọc chính tả khi dùng một máy chủ DanyWhere. Mặc định, nhà cung cấp được đặt trong từng hồ sơ làm việc đó, từ máy tính này.",
         "who": {
           "label": "Xử lý sau bởi",
           "off": "Nhà cung cấp được đặt trong hồ sơ, từ máy tính này",
@@ -915,6 +915,7 @@
           "keepText": "Chèn văn bản đúng như đã đọc",
           "profileProvider": "Dùng nhà cung cấp được đặt trong hồ sơ, kèm cảnh báo"
         },
+        "noServer": "Chưa thiết lập máy chủ DanyWhere nào.",
         "noSession": "Hiện không có phiên nào với máy chủ.",
         "offersModels": "Máy chủ xử lý sau bằng: {{models}}.",
         "offersForwards": "Máy chủ chuyển tiếp đến: {{providers}}.",

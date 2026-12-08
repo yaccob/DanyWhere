@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Postproces na serwerze",
-        "description": "Kto wykonuje postproces dyktowania, gdy ustawiony jest serwer DanyWhere. Domyślnie robi to dostawca ustawiony w każdym profilu, z tego komputera.",
+        "description": "Kto wykonuje postproces dyktowania, gdy używany jest serwer DanyWhere. Domyślnie robi to dostawca ustawiony w każdym profilu, z tego komputera.",
         "who": {
           "label": "Postproces wykonuje",
           "off": "Dostawca ustawiony w profilu, z tego komputera",
@@ -915,6 +915,7 @@
           "keepText": "Wstaw tekst tak, jak został podyktowany",
           "profileProvider": "Użyj dostawcy ustawionego w profilu, z ostrzeżeniem"
         },
+        "noServer": "Nie ustawiono serwera DanyWhere.",
         "noSession": "Teraz nie ma sesji z serwerem.",
         "offersModels": "Serwer wykonuje postproces za pomocą: {{models}}.",
         "offersForwards": "Serwer przekazuje dalej do: {{providers}}.",

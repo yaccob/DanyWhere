@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Post-Processing on the Server",
-        "description": "Who post-processes a dictation while a DanyWhere server is set. As it comes, the provider set in each profile does, from this computer.",
+        "description": "Who post-processes a dictation when a DanyWhere server is in use. As it comes, the provider set in each profile does, from this computer.",
         "who": {
           "label": "Post-processed by",
           "off": "The provider set in the profile, from this computer",
@@ -915,6 +915,7 @@
           "keepText": "Insert the text as dictated",
           "profileProvider": "Use the provider set in the profile, with a warning"
         },
+        "noServer": "No DanyWhere server is set.",
         "noSession": "No session with the server right now.",
         "offersModels": "The server post-processes with: {{models}}.",
         "offersForwards": "The server hands on to: {{providers}}.",

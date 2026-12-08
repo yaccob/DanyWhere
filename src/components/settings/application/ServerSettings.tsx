@@ -28,7 +28,7 @@ import {
 import { timeOfDay } from "../history/historyDays";
 import { stepLine } from "../history/stepLine";
 import { modelName } from "../history/versions";
-import { ServerPostProcessing } from "../ServerPostProcessing";
+import { ServerPostProcessing, type ServerUse } from "../ServerPostProcessing";
 import { Alert } from "../../ui/Alert";
 import { Input } from "../../ui/Input";
 import { SettingsGroup } from "../../ui/SettingsGroup";
@@ -363,9 +363,11 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
 
   const enabled = getSetting("server_enabled") ?? true;
   const address = (getSetting("server_address") ?? "").trim();
-  // The core's rule (`speech_server::server_in_use`): an address, and the
-  // switch on. Read from the settings, so it holds the moment they change.
-  const inUse = enabled && address !== "";
+  // The core's rule (`speech_server::server_in_use`): a server is in use
+  // with an address and the switch on. Read from the settings, so it holds
+  // the moment they change.
+  const server: ServerUse =
+    address === "" ? "none" : enabled ? "in_use" : "off";
 
   useEffect(() => {
     let current = true;
@@ -506,8 +508,10 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
       )}
 
       {/* Always there, unlike the offer above it: without a server in use
-          it shows what is stored, locked. */}
-      <ServerPostProcessing state={state} inUse={inUse} onStored={askAgain} />
+          it shows what is stored, locked, and without an address it says
+          that no server is set, since the state line above says nothing
+          then. */}
+      <ServerPostProcessing state={state} server={server} onStored={askAgain} />
 
       {models.length > 0 && (
         <ListGroup title={t(`${TEXTS}.modelsTitle`)}>

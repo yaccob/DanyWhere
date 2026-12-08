@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Efterbehandling på serveren",
-        "description": "Hvem der efterbehandler en diktering, mens en DanyWhere-server er angivet. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
+        "description": "Hvem der efterbehandler en diktering, når en DanyWhere-server er i brug. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
         "who": {
           "label": "Efterbehandles af",
           "off": "Den udbyder, der er indstillet i profilen, fra denne computer",
@@ -915,6 +915,7 @@
           "keepText": "Indsæt teksten, som den blev dikteret",
           "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
         },
+        "noServer": "Der er ikke angivet nogen DanyWhere-server.",
         "noSession": "Der er ingen session med serveren lige nu.",
         "offersModels": "Serveren efterbehandler med: {{models}}.",
         "offersForwards": "Serveren sender videre til: {{providers}}.",

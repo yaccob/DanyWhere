@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Naknadna obdelava na strežniku",
-        "description": "Kdo naknadno obdela narek, dokler je nastavljen strežnik DanyWhere. Privzeto to opravi v posameznem profilu nastavljeni ponudnik, iz tega računalnika.",
+        "description": "Kdo naknadno obdela narek, kadar se uporablja strežnik DanyWhere. Privzeto to opravi v posameznem profilu nastavljeni ponudnik, iz tega računalnika.",
         "who": {
           "label": "Naknadno obdela",
           "off": "V profilu nastavljeni ponudnik, iz tega računalnika",
@@ -915,6 +915,7 @@
           "keepText": "Vstavi besedilo, kot je bilo narekovano",
           "profileProvider": "Uporabi v profilu nastavljenega ponudnika, z opozorilom"
         },
+        "noServer": "Nastavljen ni noben strežnik DanyWhere.",
         "noSession": "Trenutno ni seje s strežnikom.",
         "offersModels": "Strežnik naknadno obdeluje z modeli: {{models}}.",
         "offersForwards": "Strežnik posreduje naprej ponudnikom: {{providers}}.",

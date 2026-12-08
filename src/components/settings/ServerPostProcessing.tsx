@@ -14,13 +14,19 @@ import { InfoTooltip } from "../ui/InfoTooltip";
 import { SettingsGroup } from "../ui/SettingsGroup";
 import { useSettings } from "../../hooks/useSettings";
 
+/** What the settings say of a server
+ * (`danywhere_core::speech_server::server_in_use`): one is in use (an
+ * address is stored and the switch "Use Server" is on), one is stored and
+ * switched off, or none is stored (no address, whatever the switch says). */
+export type ServerUse = "in_use" | "off" | "none";
+
 interface ServerPostProcessingProps {
   /** What the backend said of the link to the server when the page asked
    * last; null before its first answer and without one. */
   state: ServerState | null;
-  /** Whether the settings want a server used: an address is stored and the
-   * switch "Use Server" is on (`danywhere_core::speech_server::server_in_use`). */
-  inUse: boolean;
+  /** What the settings say of a server, which holds the moment they
+   * change. */
+  server: ServerUse;
   /** A choice was stored: the page asks the backend at once what holds
    * now, instead of at its next turn. */
   onStored: () => void;
@@ -123,14 +129,17 @@ const lineFor = (
  * stays chosen whatever the server offers: a choice the server doesn't
  * offer right now says so in its name and never changes by itself.
  *
- * Without a server in use (`inUse`: no address, or the switch "Use Server"
+ * Without a server in use (`server`: no address, or the switch "Use Server"
  * off) the group stays, both choices locked, and what is stored reads as it
- * is stored: no server is asked, so nothing says what one offers. The group
- * has no sentence for that state; the page says where the link stands right
- * above it. */
+ * is stored: no server is asked, so nothing says what one offers. While no
+ * address is stored the group says that no server is set, whatever the
+ * switch says: the page says nothing of a link then. With an address stored
+ * and the switch off it says nothing: a server is set, and the page says
+ * right above that it is off (the user's decisions of 2026-12-08). */
 export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
-  React.memo(({ state, inUse, onStored }) => {
+  React.memo(({ state, server, onStored }) => {
     const { t } = useTranslation();
+    const inUse = server === "in_use";
     const whoId = useId();
     const fallbackId = useId();
     const { getSetting, updateSetting, isUpdating } = useSettings();
@@ -220,9 +229,14 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
       [t],
     );
 
-    const line = known
-      ? lineFor(known, setting, fallback, nameOfModel, nameOfProvider, t)
-      : null;
+    // Without an address no server is set, and the page says nothing else
+    // of one: the group says it, where the server's offer stands otherwise.
+    const line =
+      server === "none"
+        ? t(`${TEXTS}.noServer`)
+        : known
+          ? lineFor(known, setting, fallback, nameOfModel, nameOfProvider, t)
+          : null;
     // Without a server in use neither choice decides anything.
     const locked = !inUse;
     // The way back is the server's: without one that post-processes there

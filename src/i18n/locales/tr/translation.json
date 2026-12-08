@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Sunucuda Son İşlem",
-        "description": "Bir DanyWhere sunucusu ayarlıyken bir dikteye son işlemi kimin yapacağını belirler. Varsayılan olarak bunu her profilde ayarlanan sağlayıcı, bu bilgisayardan yapar.",
+        "description": "Bir DanyWhere sunucusu kullanıldığında bir dikteye son işlemi kimin yapacağını belirler. Varsayılan olarak bunu her profilde ayarlanan sağlayıcı, bu bilgisayardan yapar.",
         "who": {
           "label": "Son işlemi yapan",
           "off": "Profilde ayarlanan sağlayıcı, bu bilgisayardan",
@@ -915,6 +915,7 @@
           "keepText": "Metni dikte edildiği gibi ekle",
           "profileProvider": "Profilde ayarlanan sağlayıcıyı kullan, bir uyarıyla"
         },
+        "noServer": "Ayarlı bir DanyWhere sunucusu yok.",
         "noSession": "Şu anda sunucuyla oturum yok.",
         "offersModels": "Sunucu şu modellerle son işlem yapar: {{models}}.",
         "offersForwards": "Sunucu şu sağlayıcılara iletir: {{providers}}.",

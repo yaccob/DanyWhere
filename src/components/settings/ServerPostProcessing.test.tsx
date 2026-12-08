@@ -13,7 +13,9 @@
 // group what it said, so the group asks nothing itself, and has the page ask
 // at once when it stored a choice. What is stored stays chosen whatever the
 // server offers. Without a server in use the group stays, its choices
-// locked, and what is stored stays readable.
+// locked, and what is stored stays readable; while no address is stored at
+// all, it says that no server is set (the user's answers of 2026-12-08 to
+// the points the group's move left with him).
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import i18n from "i18next";
@@ -25,7 +27,7 @@ import type {
   ServerStatus,
 } from "@/bindings";
 import { ServerSettings } from "./application/ServerSettings";
-import { ServerPostProcessing } from "./ServerPostProcessing";
+import { ServerPostProcessing, type ServerUse } from "./ServerPostProcessing";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
@@ -41,8 +43,13 @@ import { rawTextIn, visibleText } from "@/test/visible";
 // the profile" in these texts, in German "Im Profil eingestellter Anbieter"
 // (user, 2026-12-08), no longer "the profile's provider".
 const TITLE = "Post-Processing on the Server";
+// Its first sentence said "while a DanyWhere server is set" until
+// 2026-12-08. With the switch "Use Server" off a server is set and not in
+// use, so it names the condition now, in the user's words.
 const ABOUT =
-  "Who post-processes a dictation while a DanyWhere server is set. As it comes, the provider set in each profile does, from this computer.";
+  "Who post-processes a dictation when a DanyWhere server is in use. As it comes, the provider set in each profile does, from this computer.";
+const ABOUT_DE =
+  "Wer ein Diktat nachbearbeitet, wenn ein DanyWhere Server verwendet wird. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.";
 
 const WHO = "Post-processed by";
 const HERE = "The provider set in the profile, from this computer";
@@ -57,10 +64,12 @@ const FALLBACK = "If the server doesn't post-process";
 const KEEP_TEXT = "Insert the text as dictated";
 const PROFILE_PROVIDER = "Use the provider set in the profile, with a warning";
 
-// The group's own sentence for "no server", which it said until it moved to
-// the page Server: there the state stands right above it, and with the
-// switch "Use Server" off the sentence would be wrong.
+// The group's own sentence for "no server". It says it only while no
+// address is stored: there it is true, and the page says nothing else of a
+// server. With an address stored and the switch "Use Server" off it would be
+// wrong, and the page says "Off. This computer transcribes." right above.
 const NO_SERVER = "No DanyWhere server is set.";
+const NO_SERVER_DE = "Es ist kein DanyWhere Server eingetragen.";
 const NO_SERVER_KEY = "settings.advanced.serverPostProcessing.noServer";
 const NO_SESSION = "No session with the server right now.";
 const OFFERS_NOTHING = "The server offers no post-processing.";
@@ -128,27 +137,27 @@ const MODEL: Stored = { server_post_processing: { kind: "model", id: GEMMA } };
 /**
  * The group alone, as the page Server shows it: handed `shown`, what the
  * backend said of the link when the page asked (null without an answer),
- * and whether the settings want a server used (`inUse`), with the
- * application's settings `app`. The app knows two models of its own by
- * name.
+ * and what the settings say of a server (`server`: one in use, one stored
+ * and switched off, or none stored), with the application's settings `app`.
+ * The app knows two models of its own by name.
  */
 const renderGroup = async (
   shown: ServerState | null,
   app: Stored = {},
-  inUse = true,
+  server: ServerUse = "in_use",
 ) => {
   answerLocalModels([localModel(), e4bModel()]);
   let saves = 0;
-  const group = (now: ServerState | null, use: boolean) => (
+  const group = (now: ServerState | null, use: ServerUse) => (
     <ServerPostProcessing
       state={now}
-      inUse={use}
+      server={use}
       onStored={() => {
         saves += 1;
       }}
     />
   );
-  const page = await renderPage(group(shown, inUse), {
+  const page = await renderPage(group(shown, server), {
     settings: settingsWith({
       defaults: { post_process_providers: PROVIDERS },
       app,
@@ -159,7 +168,7 @@ const renderGroup = async (
     /** How often the group had the page ask again where the link stands. */
     stored: () => saves,
     /** The page's next answer reaches the group. */
-    hands: async (next: ServerState | null, use = inUse) => {
+    hands: async (next: ServerState | null, use = server) => {
       await act(async () => {
         page.rerender(group(next, use));
       });
@@ -527,6 +536,24 @@ describe("Post-Processing on the Server: what the group says", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("its description names the condition, a server in use, in the user's English and German words", async () => {
+    const key = "settings.advanced.serverPostProcessing.description";
+    expect(i18n.t(key)).toBe(ABOUT);
+    await switchTestLanguage("de");
+    expect(i18n.t(key)).toBe(ABOUT_DE);
+
+    // And that is what the info button shows.
+    await renderGroup(connected([GEMMA]));
+    const info = screen.getByRole("button", {
+      name: i18n.t("common.moreInformation"),
+    });
+    await act(async () => {
+      fireEvent.pointerDown(info);
+    });
+    expect(screen.getByRole("tooltip").textContent).toContain(ABOUT_DE);
+    expect(rawTextIn()).toEqual([]);
+  });
+
   test("in German", async () => {
     await switchTestLanguage("de");
     const title = "Nachbearbeitung auf dem Server";
@@ -583,11 +610,12 @@ describe("Post-Processing on the Server: what the group says", () => {
     expect(rawTextIn()).toEqual([]);
     nothing.unmount();
 
-    // Without a server in use: locked, readable, and no sentence of its own.
-    await renderGroup(
+    // A server stored and switched off: locked, readable, and no sentence
+    // of its own.
+    const off = await renderGroup(
       state("off"),
       { server_post_processing: { kind: "forward" } },
-      false,
+      "off",
     );
     expect(screen.getByRole("heading", { name: title })).toBeTruthy();
     expect(chosen(who).disabled).toBe(true);
@@ -597,10 +625,23 @@ describe("Post-Processing on the Server: what the group says", () => {
     expect(chosen(who).textContent).not.toContain("gerade nicht im Angebot");
     expect(chosen(fallback).disabled).toBe(true);
     expect(theLine(who)).toBeNull();
-    expect(visibleText()).not.toContain(
-      "Es ist kein DanyWhere Server eingetragen.",
+    expect(visibleText()).not.toContain(NO_SERVER_DE);
+    expect(rawTextIn()).toEqual([]);
+    off.unmount();
+
+    // No address stored: locked likewise, and it says that no server is set.
+    await renderGroup(
+      state("off"),
+      { server_post_processing: { kind: "forward" } },
+      "none",
     );
-    expect(i18n.exists(NO_SERVER_KEY)).toBe(false);
+    expect(chosen(who).disabled).toBe(true);
+    expect(chosen(who).textContent).toContain(
+      "Im Profil eingestellter Anbieter, über den Server",
+    );
+    expect(chosen(who).textContent).not.toContain("gerade nicht im Angebot");
+    expect(chosen(fallback).disabled).toBe(true);
+    expect(theLine(who)).toBe(NO_SERVER_DE);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -620,21 +661,24 @@ describe("Post-Processing on the Server: what the group says", () => {
   });
 });
 
-// The user's decision "73: a" (2026-12-08): with the switch "Use Server" off
-// or no address set, no server is in use (`speech_server::server_in_use`).
-// The group stays on the page, both choices are locked, what is stored stays
-// readable, and its sentence "No DanyWhere server is set." is gone: the
-// page says where the link stands right above it.
+// The user's decisions "73: a" and "100: a" (2026-12-08): with the switch
+// "Use Server" off or no address stored, no server is in use
+// (`speech_server::server_in_use`). The group stays on the page, both
+// choices are locked, and what is stored stays readable. Its sentence "No
+// DanyWhere server is set." stands only while no address is stored, whatever
+// the switch says: there it is true, and the page says nothing else of a
+// server. With an address stored and the switch off it doesn't: the page
+// says "Off. This computer transcribes." right above.
 describe("Post-Processing on the Server: without a server in use", () => {
-  test("as it comes, both choices are locked and read what holds, and the group says nothing", async () => {
-    await renderGroup(state("off"), {}, false);
+  test("with no address stored, both choices are locked and read what holds, and the group says that no server is set", async () => {
+    await renderGroup(state("off"), {}, "none");
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
     expect(chosen(WHO).disabled).toBe(true);
     expect(chosen(WHO).textContent).toContain(HERE);
     expect(chosen(FALLBACK).disabled).toBe(true);
     expect(chosen(FALLBACK).textContent).toContain(KEEP_TEXT);
-    expect(theLine()).toBeNull();
-    expect(visibleText()).not.toContain(NO_SERVER);
+    // Where the line on the server's offer stands otherwise.
+    expect(theLine()).toBe(NO_SERVER);
     // A locked choice doesn't open.
     await press(chosen(WHO));
     expect(offered(WHO)).toEqual([]);
@@ -645,40 +689,66 @@ describe("Post-Processing on the Server: without a server in use", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("what was chosen for a server stays chosen and readable, as it is stored", async () => {
-    const model = await renderGroup(
-      state("off"),
-      { ...MODEL, server_post_processing_fallback: "profile_provider" },
-      false,
-    );
+  test("with a server stored and switched off, both choices are locked likewise, and the group says nothing", async () => {
+    await renderGroup(state("off"), {}, "off");
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
     expect(chosen(WHO).disabled).toBe(true);
-    expect(chosen(WHO).textContent).toContain(onServer(GEMMA_NAME));
-    // No server is asked, so nothing says what one offers.
-    expect(chosen(WHO).textContent).not.toContain("not offered");
+    expect(chosen(WHO).textContent).toContain(HERE);
     expect(chosen(FALLBACK).disabled).toBe(true);
-    expect(chosen(FALLBACK).textContent).toContain(PROFILE_PROVIDER);
+    expect(chosen(FALLBACK).textContent).toContain(KEEP_TEXT);
+    // A server is set, so the sentence would be wrong.
     expect(theLine()).toBeNull();
     expect(visibleText()).not.toContain(NO_SERVER);
-    expect(visibleText()).not.toContain(GEMMA);
+    await press(chosen(WHO));
+    expect(offered(WHO)).toEqual([]);
+    await press(chosen(FALLBACK));
+    expect(offered(FALLBACK)).toEqual([]);
     expect(whoWrites()).toEqual([]);
     expect(fallbackWrites()).toEqual([]);
     expect(rawTextIn()).toEqual([]);
-    model.unmount();
-
-    await renderGroup(
-      state("off"),
-      { server_post_processing: { kind: "forward" } },
-      false,
-    );
-    expect(chosen(WHO).disabled).toBe(true);
-    expect(chosen(WHO).textContent).toContain(FORWARD);
-    expect(chosen(WHO).textContent).not.toContain("not offered");
-    expect(chosen(FALLBACK).disabled).toBe(true);
-    expect(theLine()).toBeNull();
-    expect(whoWrites()).toEqual([]);
   });
 
-  test("the lock follows the settings at once, whatever the backend said last", async () => {
+  test("what was chosen for a server stays chosen and readable, as it is stored", async () => {
+    const cases: [ServerUse, string | null][] = [
+      ["off", null],
+      ["none", NO_SERVER],
+    ];
+    for (const [server, line] of cases) {
+      const model = await renderGroup(
+        state("off"),
+        { ...MODEL, server_post_processing_fallback: "profile_provider" },
+        server,
+      );
+      expect(chosen(WHO).disabled).toBe(true);
+      expect(chosen(WHO).textContent).toContain(onServer(GEMMA_NAME));
+      // No server is asked, so nothing says what one offers.
+      expect(chosen(WHO).textContent).not.toContain("not offered");
+      expect(chosen(FALLBACK).disabled).toBe(true);
+      expect(chosen(FALLBACK).textContent).toContain(PROFILE_PROVIDER);
+      // Nothing of what would go where, either.
+      expect(theLine()).toBe(line);
+      expect(visibleText()).not.toContain(GEMMA);
+      expect(whoWrites()).toEqual([]);
+      expect(fallbackWrites()).toEqual([]);
+      expect(rawTextIn()).toEqual([]);
+      model.unmount();
+
+      const forward = await renderGroup(
+        state("off"),
+        { server_post_processing: { kind: "forward" } },
+        server,
+      );
+      expect(chosen(WHO).disabled).toBe(true);
+      expect(chosen(WHO).textContent).toContain(FORWARD);
+      expect(chosen(WHO).textContent).not.toContain("not offered");
+      expect(chosen(FALLBACK).disabled).toBe(true);
+      expect(theLine()).toBe(line);
+      expect(whoWrites()).toEqual([]);
+      forward.unmount();
+    }
+  });
+
+  test("the lock and the sentence follow the settings at once, whatever the backend said last", async () => {
     // The switch went off a moment ago; the last answer still names a
     // session.
     const group = await renderGroup(connected([GEMMA], ["openai"]), MODEL);
@@ -687,14 +757,21 @@ describe("Post-Processing on the Server: without a server in use", () => {
       `${offersModels(GEMMA_NAME)} ${offersForwards("OpenAI")} ${MODEL_NOTE}`,
     );
 
-    await group.hands(connected([GEMMA], ["openai"]), false);
+    await group.hands(connected([GEMMA], ["openai"]), "off");
     expect(chosen(WHO).disabled).toBe(true);
     expect(chosen(FALLBACK).disabled).toBe(true);
     expect(chosen(WHO).textContent).toContain(onServer(GEMMA_NAME));
     expect(theLine()).toBeNull();
 
-    // On again: unlocked, and it says what the server offers.
-    await group.hands(connected([GEMMA], ["openai"]), true);
+    // The address emptied: the sentence, and nothing of the last answer.
+    await group.hands(connected([GEMMA], ["openai"]), "none");
+    expect(chosen(WHO).disabled).toBe(true);
+    expect(chosen(FALLBACK).disabled).toBe(true);
+    expect(chosen(WHO).textContent).toContain(onServer(GEMMA_NAME));
+    expect(theLine()).toBe(NO_SERVER);
+
+    // In use again: unlocked, and it says what the server offers.
+    await group.hands(connected([GEMMA], ["openai"]), "in_use");
     expect(chosen(WHO).disabled).toBe(false);
     expect(chosen(FALLBACK).disabled).toBe(false);
     expect(theLine()).toBe(
@@ -704,7 +781,7 @@ describe("Post-Processing on the Server: without a server in use", () => {
   });
 
   test("a server just switched on, of which the backend still says “off”, is in use: the choices are open, and nothing is known of an offer", async () => {
-    await renderGroup(state("off"), MODEL, true);
+    await renderGroup(state("off"), MODEL, "in_use");
     expect(chosen(WHO).disabled).toBe(false);
     expect(chosen(FALLBACK).disabled).toBe(false);
     expect(chosen(WHO).textContent).toContain(onServer(GEMMA_NAME));
@@ -713,13 +790,35 @@ describe("Post-Processing on the Server: without a server in use", () => {
     expect(visibleText()).not.toContain(NO_SERVER);
   });
 
-  test("the sentence “No DanyWhere server is set.” is no text of the app any more", async () => {
-    expect(i18n.exists(NO_SERVER_KEY)).toBe(false);
+  test("with a server in use the group never says that none is set, whatever the backend says of the link", async () => {
+    const said: (ServerState | null)[] = [
+      connected([GEMMA], ["openai"]),
+      connected([]),
+      state("connecting"),
+      state("unreachable"),
+      state("unknown_key"),
+      state("invalid_address"),
+      state("off"),
+      null,
+    ];
+    for (const shown of said) {
+      const { unmount } = await renderGroup(shown, MODEL, "in_use");
+      expect(chosen(WHO).disabled).toBe(false);
+      expect(visibleText()).not.toContain(NO_SERVER);
+      unmount();
+    }
+  });
+
+  test("the sentence “No DanyWhere server is set.” is a text of the app again, as it read before", async () => {
+    expect(i18n.exists(NO_SERVER_KEY)).toBe(true);
+    expect(i18n.t(NO_SERVER_KEY)).toBe(NO_SERVER);
     // The group's other texts stay under the key they had.
     expect(i18n.t("settings.advanced.serverPostProcessing.title")).toBe(TITLE);
     expect(i18n.t("settings.advanced.serverPostProcessing.noSession")).toBe(
       NO_SESSION,
     );
+    await switchTestLanguage("de");
+    expect(i18n.t(NO_SERVER_KEY)).toBe(NO_SERVER_DE);
   });
 });
 

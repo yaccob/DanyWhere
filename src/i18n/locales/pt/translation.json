@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Pós-processamento no servidor",
-        "description": "Quem pós-processa um ditado enquanto um servidor DanyWhere está configurado. Por padrão, o provedor configurado em cada perfil faz isso, a partir deste computador.",
+        "description": "Quem pós-processa um ditado quando um servidor DanyWhere está em uso. Por padrão, o provedor configurado em cada perfil faz isso, a partir deste computador.",
         "who": {
           "label": "Pós-processado por",
           "off": "O provedor configurado no perfil, a partir deste computador",
@@ -915,6 +915,7 @@
           "keepText": "Inserir o texto como foi ditado",
           "profileProvider": "Usar o provedor configurado no perfil, com um aviso"
         },
+        "noServer": "Nenhum servidor DanyWhere está configurado.",
         "noSession": "No momento não há sessão com o servidor.",
         "offersModels": "O servidor pós-processa com: {{models}}.",
         "offersForwards": "O servidor repassa para: {{providers}}.",

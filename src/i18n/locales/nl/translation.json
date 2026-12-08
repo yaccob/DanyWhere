@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Naverwerking op de server",
-        "description": "Wie een dictaat naverwerkt zolang er een DanyWhere-server is ingesteld. Standaard doet de in elk profiel ingestelde provider dat, vanaf deze computer.",
+        "description": "Wie een dictaat naverwerkt wanneer er een DanyWhere-server wordt gebruikt. Standaard doet de in elk profiel ingestelde provider dat, vanaf deze computer.",
         "who": {
           "label": "Naverwerkt door",
           "off": "De in het profiel ingestelde provider, vanaf deze computer",
@@ -915,6 +915,7 @@
           "keepText": "Tekst invoegen zoals die is gedicteerd",
           "profileProvider": "De in het profiel ingestelde provider gebruiken, met een waarschuwing"
         },
+        "noServer": "Er is geen DanyWhere-server ingesteld.",
         "noSession": "Er is nu geen sessie met de server.",
         "offersModels": "De server naverwerkt met: {{models}}.",
         "offersForwards": "De server geeft door aan: {{providers}}.",

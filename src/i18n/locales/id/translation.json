@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Pascaproses di Server",
-        "description": "Siapa yang melakukan pascaproses dikte selama sebuah server DanyWhere diatur. Secara bawaan, penyedia yang diatur di tiap profil yang melakukannya, dari komputer ini.",
+        "description": "Siapa yang melakukan pascaproses dikte saat sebuah server DanyWhere digunakan. Secara bawaan, penyedia yang diatur di tiap profil yang melakukannya, dari komputer ini.",
         "who": {
           "label": "Pascaproses oleh",
           "off": "Penyedia yang diatur di profil, dari komputer ini",
@@ -915,6 +915,7 @@
           "keepText": "Sisipkan teks seperti yang didiktekan",
           "profileProvider": "Gunakan penyedia yang diatur di profil, disertai peringatan"
         },
+        "noServer": "Tidak ada server DanyWhere yang diatur.",
         "noSession": "Saat ini tidak ada sesi dengan server.",
         "offersModels": "Server melakukan pascaproses dengan: {{models}}.",
         "offersForwards": "Server meneruskan ke: {{providers}}.",

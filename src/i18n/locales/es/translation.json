@@ -899,7 +899,7 @@
       },
       "serverPostProcessing": {
         "title": "Post proceso en el servidor",
-        "description": "Quién hace el post proceso de un dictado mientras hay un servidor DanyWhere configurado. De fábrica lo hace el proveedor configurado en cada perfil, desde este equipo.",
+        "description": "Quién hace el post proceso de un dictado cuando se usa un servidor DanyWhere. De fábrica lo hace el proveedor configurado en cada perfil, desde este equipo.",
         "who": {
           "label": "Post proceso a cargo de",
           "off": "El proveedor configurado en el perfil, desde este equipo",
@@ -915,6 +915,7 @@
           "keepText": "Insertar el texto tal como se dictó",
           "profileProvider": "Usar el proveedor configurado en el perfil, con una advertencia"
         },
+        "noServer": "No hay ningún servidor DanyWhere configurado.",
         "noSession": "Ahora mismo no hay sesión con el servidor.",
         "offersModels": "El servidor hace el post proceso con: {{models}}.",
         "offersForwards": "El servidor reenvía a: {{providers}}.",
