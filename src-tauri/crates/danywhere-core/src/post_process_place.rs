@@ -1,7 +1,8 @@
 //! DanyWhere: where a dictation is post-processed.
 //!
 //! As it comes, each profile's provider is asked from this computer. With a
-//! DanyWhere server set (`speech_server`), the application's setting
+//! DanyWhere server in use (`speech_server::server_in_use`: its address is
+//! entered and the switch "Use Server" is on), the application's setting
 //! `server_post_processing` can hand the post-processing to it instead:
 //! with a model of the server's own, or with the profile's provider, which
 //! the server then asks with the profile's key. [`place`] decides for one
@@ -164,7 +165,8 @@ fn on_server(wanted: JobModel, not_taken: NotOnServer, offer: Option<&PostProces
 /// post-processing of a profile that has no provider set up as well.
 /// Handing on needs all three, and a profile that lacks one is
 /// post-processed on this computer's way, which says what is missing.
-/// Without a server set, every dictation is post-processed here.
+/// Without a server in use (none entered, or the switch "Use Server" off),
+/// every dictation is post-processed here.
 pub fn place_for(settings: &AppSettings, offer: Option<&PostProcessOffer>) -> Place {
     if !server_set(settings) {
         return Place::Here;
@@ -214,12 +216,14 @@ pub fn needs_no_provider(settings: &AppSettings) -> bool {
         )
 }
 
-/// Whether a DanyWhere server is set at all (`server_address`). Without
-/// one the setting `server_post_processing`, left from a server that was
-/// set once, changes nothing: every dictation is post-processed as without
-/// a server, and none fails for a server that isn't there.
+/// Whether a DanyWhere server is in use at all, as the recognition asks it
+/// (`speech_server::server_in_use`: an address is entered and the switch
+/// "Use Server" is on). Without one the setting `server_post_processing`,
+/// left from a server that was set once or is switched off now, changes
+/// nothing: every dictation is post-processed as without a server, and
+/// none fails for a server that isn't there or isn't to be used.
 fn server_set(settings: &AppSettings) -> bool {
-    !settings.server_address.trim().is_empty()
+    crate::speech_server::server_in_use(settings).is_some()
 }
 
 /// What a server offers for post-processing while a session with it is
@@ -507,6 +511,41 @@ mod tests {
                 );
                 assert!(!needs_no_provider(&settings), "{address:?}");
             }
+        }
+    }
+
+    // The switch "Use Server" of the page Server
+    // (`speech_server::server_in_use`).
+    #[test]
+    fn with_the_server_switched_off_the_setting_changes_nothing() {
+        // The address, the key and the setting stay stored; no server is
+        // in use, so every dictation is post-processed as without one, and
+        // none fails for a server the user switched off.
+        let offer = offer();
+        for setting in [own("gemma-4-12b"), ServerPostProcessing::Forward] {
+            let mut settings = dictation(setting.clone(), "anthropic", "claude", "sk-key");
+            settings.server_enabled = false;
+            // The link has no target then, so no session is open.
+            assert_eq!(place_for(&settings, None), Place::Here, "{setting:?}");
+            // Nor with an offer left from a session that is about to end.
+            assert_eq!(
+                place_for(&settings, Some(&offer)),
+                Place::Here,
+                "{setting:?}"
+            );
+            assert!(!needs_no_provider(&settings), "{setting:?}");
+
+            // Switched on again, the setting counts as it did.
+            settings.server_enabled = true;
+            assert!(
+                matches!(place_for(&settings, Some(&offer)), Place::Server(_)),
+                "{setting:?}"
+            );
+            assert_eq!(
+                place_for(&settings, None),
+                Place::NoServer(NotOnServer::NoSession),
+                "{setting:?}"
+            );
         }
     }
 

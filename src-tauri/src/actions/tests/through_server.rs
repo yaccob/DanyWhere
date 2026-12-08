@@ -653,7 +653,49 @@ fn without_a_server_set_the_profile_s_provider_post_processes_as_ever() {
     }
 }
 
+#[test]
+fn with_the_server_switched_off_the_profile_s_provider_post_processes_as_ever() {
+    // The switch "Use Server" of the page Server is off: the address, the
+    // key and the setting stay stored, and the link has no session.
+    for setting in [model_setting(), ServerPostProcessing::Forward] {
+        let url = serve_once(POLISHED);
+        let mut settings = settings_at(&url, setting);
+        settings.server_enabled = false;
+        let server = FakeServer::default();
+        let processed = process(&server, &settings, "hello", None, None);
+        assert_eq!(processed.final_text, "polished");
+        assert_eq!(processed.post_process_failure, None);
+        assert!(server.ran().is_empty());
+        // History says nothing of a server that wasn't in use.
+        assert_eq!(processed.post_process_details.server, None);
+        assert!(!processed.post_process_server_fallback);
+    }
+    // Nor does a session that is about to end get the dictation.
+    let url = serve_once(POLISHED);
+    let mut settings = settings_at(&url, model_setting());
+    settings.server_enabled = false;
+    let server = connected();
+    let processed = process(&server, &settings, "hello", None, None);
+    assert_eq!(processed.final_text, "polished");
+    assert!(server.ran().is_empty());
+}
+
 // ---- The warm-up at a dictation's start (`model_warmup::start_through`) --
+
+#[test]
+fn with_the_server_switched_off_this_computer_warms_up() {
+    let url = "http://127.0.0.1:1";
+    let mut settings = settings_at(url, model_setting());
+    settings.server_enabled = false;
+    // No session, as the link has no target; and a session about to end.
+    assert_eq!(
+        warm_up(Some(&FakeServer::default()), &settings),
+        WarmUp::Here
+    );
+    let server = connected();
+    assert_eq!(warm_up(Some(&server), &settings), WarmUp::Here);
+    assert!(server.warmed().is_empty());
+}
 
 #[test]
 fn a_dictation_that_begins_lets_the_servers_own_model_read_ahead() {
