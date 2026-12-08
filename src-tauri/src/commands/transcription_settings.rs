@@ -10,7 +10,7 @@ use crate::tray;
 use danywhere_core::events::CoreEvent;
 use danywhere_core::settings;
 use danywhere_core::settings::{ChineseScript, LanguageDetectionMode, VadBackend};
-use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState, Target};
+use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState};
 
 #[tauri::command]
 #[specta::specta]
@@ -341,18 +341,15 @@ pub fn get_speech_worker_row(app: AppHandle) -> danywhere_core::speech_program::
 fn apply_server_settings(app: &AppHandle) {
     let stored = crate::settings_store::get_settings(app);
     if let Some(server) = app.try_state::<ServerClient>() {
-        server.set_target(Target::from_settings(
-            &stored.server_address,
-            stored.server_access_key.expose(),
-        ));
+        server.set_target(crate::app_managers::server_target(&stored));
     }
     app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
         .reload_model_on_next_use();
 }
 
 /// DanyWhere: the address of the DanyWhere server the app holds a session
-/// with (`danywhere_core::speech_server`), the application's, on the Debug
-/// page; empty, as it comes: none, and nothing changes. The link dials the
+/// with (`danywhere_core::speech_server`), the application's, on the page
+/// Server; empty, as it comes: none, and nothing changes. The link dials the
 /// new address at once, and the model in use is loaded again at its next
 /// use, by whoever holds it then.
 #[tauri::command]
@@ -379,8 +376,40 @@ pub fn change_server_access_key_setting(app: AppHandle, key: String) -> Result<(
     Ok(())
 }
 
-/// DanyWhere: what the row of those settings says: where the link to the
-/// server stands and what the server offers.
+/// DanyWhere: whether the app uses the server its settings name
+/// (`server_enabled`, the switch "Use Server" of the page Server). Off, the
+/// link has no server to dial although the address and the access key stay
+/// stored, and this computer transcribes; the model in use is loaded again
+/// at its next use, by whoever holds it then.
+#[tauri::command]
+#[specta::specta]
+pub fn change_server_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.server_enabled = enabled;
+        Ok(())
+    })?;
+    apply_server_settings(&app);
+    Ok(())
+}
+
+/// DanyWhere: the speech models the defaults and the profiles chose, each
+/// with who transcribes with it now (`danywhere_core::speech_server`), for
+/// the page Server. Empty while no server is in use.
+#[tauri::command]
+#[specta::specta]
+pub fn get_server_models(app: AppHandle) -> Vec<danywhere_core::speech_server::ServerModel> {
+    match app.try_state::<ServerClient>() {
+        Some(server) => danywhere_core::speech_server::chosen_models(
+            &crate::settings_store::get_settings(&app),
+            server.inner(),
+        ),
+        // A run without a window has no link.
+        None => Vec::new(),
+    }
+}
+
+/// DanyWhere: what the page Server says of the link: where it stands and
+/// what the server offers.
 #[tauri::command]
 #[specta::specta]
 pub fn get_server_state(app: AppHandle) -> ServerState {

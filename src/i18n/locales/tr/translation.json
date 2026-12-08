@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Ek Liste Yok",
     "profile": "Profil",
     "defaultSettings": "Temel ayarlar",
-    "profileAutoByApp": "Profili uygulamaya göre seç"
+    "profileAutoByApp": "Profili uygulamaya göre seç",
+    "serverTranscribes": "{{server}} Sunucusu Transkripsiyon Yapıyor",
+    "serverDoesNotOffer": "Sunucu {{model}} Modelini Sunmuyor: Transkripsiyonu Bu Bilgisayar Yapıyor",
+    "serverNotConnected": "⚠ Sunucu Bağlı Değil: Transkripsiyonu Bu Bilgisayar Yapıyor"
   },
   "sidebar": {
     "general": "Genel",
@@ -32,6 +35,7 @@
       "application": "Uygulama Ayarları"
     },
     "inUse": "Kullanımda",
+    "server": "Sunucu",
     "updates": "Güncellemeler",
     "storage": "Depolama",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere Sunucusu",
-        "description": "Bir DanyWhere sunucusu, bu bilgisayarın yerine transkripsiyon yapar ve siz dikte ederken sözleri gösterir; bunu sunduğu konuşma modelleriyle yapar. Yanıt vermediğinde bu işi eskisi gibi bu bilgisayar yapar ve bir bildirim bunu haber verir. Sunucu kullanmamak için adresi boş bırakın.",
+        "about": "Bir DanyWhere sunucusu, bu bilgisayarın yerine transkripsiyon yapar ve siz dikte ederken sözleri gösterir; bunu sunduğu konuşma modelleriyle yapar. Yanıt vermediğinde bu işi eskisi gibi bu bilgisayar yapar ve bir bildirim bunu haber verir.",
+        "whereFrom": "DanyWhere sunucusu işleten birinden bir adres ve bir erişim anahtarı almanız gerekir.",
+        "use": {
+          "label": "Sunucuyu Kullan",
+          "description": "Kapalıyken transkripsiyonu bu bilgisayar yapar. Adres ve erişim anahtarı kayıtlı kalır."
+        },
         "address": "Adres",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Erişim Anahtarı",
+        "showAccessKey": "Erişim Anahtarını Göster",
+        "hideAccessKey": "Erişim Anahtarını Gizle",
+        "off": "Kapalı. Transkripsiyonu bu bilgisayar yapar.",
+        "unencrypted": "Bu bağlantı şifreli değil: ses ve erişim anahtarı ağ üzerinden açık olarak iletilir. wss:// veya bir VPN kullanın.",
+        "offersTitle": "Sunucunun Sundukları",
+        "notThroughServer": "Kelime listeleri ve “{{translate}}” henüz sunucu üzerinden çalışmıyor.",
+        "modelsTitle": "Konuşma Modelleriniz",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): transkripsiyonu sunucu yapar.",
+          "noSession": "{{model}} ({{chosenBy}}): sunucuyla bağlantı olmadığı için transkripsiyonu bu bilgisayar yapar.",
+          "notOffered": "{{model}} ({{chosenBy}}): sunucu bu modeli sunmadığı için transkripsiyonu bu bilgisayar yapar.",
+          "notAsked": "{{model}} ({{chosenBy}}): hiçbir sunucunun tanımadığı, size ait bir model dosyası olduğu için transkripsiyonu bu bilgisayar yapar.",
+          "profile": "“{{name}}” profili"
+        },
+        "lastTitle": "Son Dikte",
+        "lastNoServer": "Bunda sunucu kullanılmadı.",
         "connecting": "Bağlanılıyor …",
         "connected": "Bağlandı: {{server}} (sürüm {{version}}).",
         "offersPreview": "Siz dikte ederken sözleri gösterir.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere bu diktenin ses kaydını saklayamadı, bu yüzden geçmişteki girdisinin kaydı yok; çalınamaz ve yeniden transkribe edilemez. Ayrıntılar: {{reason}}",
     "serverDidNotTranscribeTitle": "Sunucu transkripsiyon yapmadı",
     "serverDidNotTranscribe": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı, bu yüzden transkripsiyonu bu bilgisayar yaptı.",
+    "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
     "postProcessFailure": {
       "noProvider": "Son işlem için bir sağlayıcı seçilmedi.",
       "noModel": "{{provider}}: model seçilmedi.",

@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "No Additional List",
     "profile": "Profile",
     "defaultSettings": "Defaults",
-    "profileAutoByApp": "Choose Profile by Application"
+    "profileAutoByApp": "Choose Profile by Application",
+    "serverTranscribes": "Server {{server}} transcribes",
+    "serverDoesNotOffer": "Server doesn't offer {{model}}: this computer transcribes",
+    "serverNotConnected": "⚠ Server not connected: this computer transcribes"
   },
   "sidebar": {
     "general": "General",
@@ -32,6 +35,7 @@
       "application": "App Settings"
     },
     "inUse": "In Use",
+    "server": "Server",
     "updates": "Updates",
     "storage": "Storage",
     "profile": "Profile"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere Server",
-        "description": "A DanyWhere server transcribes instead of this computer and shows the words while you dictate, with the speech models it offers. When it doesn't answer, this computer does it as before, and a notice says so. Leave the address empty to use no server.",
+        "about": "A DanyWhere server transcribes instead of this computer and shows the words while you dictate, with the speech models it offers. When it doesn't answer, this computer does it as before, and a notice says so.",
+        "whereFrom": "You need an address and an access key from someone who runs a DanyWhere server.",
+        "use": {
+          "label": "Use Server",
+          "description": "Off, this computer transcribes. The address and the access key stay stored."
+        },
         "address": "Address",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Access Key",
+        "showAccessKey": "Show Access Key",
+        "hideAccessKey": "Hide Access Key",
+        "off": "Off. This computer transcribes.",
+        "unencrypted": "This connection isn't encrypted: the audio and the access key cross the network in the open. Use wss:// or a VPN.",
+        "offersTitle": "What It Offers",
+        "notThroughServer": "Word lists and “{{translate}}” don't go along through the server yet.",
+        "modelsTitle": "Your Speech Models",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): the server transcribes.",
+          "noSession": "{{model}} ({{chosenBy}}): this computer transcribes, because there is no connection to the server.",
+          "notOffered": "{{model}} ({{chosenBy}}): this computer transcribes, because the server doesn't offer this model.",
+          "notAsked": "{{model}} ({{chosenBy}}): this computer transcribes, because it is a model file of your own, which no server knows.",
+          "profile": "profile “{{name}}”"
+        },
+        "lastTitle": "Last Dictation",
+        "lastNoServer": "No server was in use for it.",
         "connecting": "Connecting…",
         "connected": "Connected to {{server}} (version {{version}}).",
         "offersPreview": "It shows the words while you dictate.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere couldn't save this dictation's recording, so its History entry has none and can't be played or transcribed again. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server Didn't Transcribe",
     "serverDidNotTranscribe": "The DanyWhere server didn't answer or couldn't do it, so this computer transcribed instead.",
+    "serverDidNotTranscribeOpen": "Open Server Settings",
     "postProcessFailure": {
       "noProvider": "No provider is selected for post-processing.",
       "noModel": "No model is selected for {{provider}}.",

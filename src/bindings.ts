@@ -1076,8 +1076,8 @@ async getRecognitionState() : Promise<RecognitionState> {
 },
 /**
  * DanyWhere: the address of the DanyWhere server the app holds a session
- * with (`danywhere_core::speech_server`), the application's, on the Debug
- * page; empty, as it comes: none, and nothing changes. The link dials the
+ * with (`danywhere_core::speech_server`), the application's, on the page
+ * Server; empty, as it comes: none, and nothing changes. The link dials the
  * new address at once, and the model in use is loaded again at its next
  * use, by whoever holds it then.
  */
@@ -1102,8 +1102,31 @@ async changeServerAccessKeySetting(key: string) : Promise<Result<null, string>> 
 }
 },
 /**
- * DanyWhere: what the row of those settings says: where the link to the
- * server stands and what the server offers.
+ * DanyWhere: whether the app uses the server its settings name
+ * (`server_enabled`, the switch "Use Server" of the page Server). Off, the
+ * link has no server to dial although the address and the access key stay
+ * stored, and this computer transcribes; the model in use is loaded again
+ * at its next use, by whoever holds it then.
+ */
+async changeServerEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_enabled_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: the speech models the defaults and the profiles chose, each
+ * with who transcribes with it now (`danywhere_core::speech_server`), for
+ * the page Server. Empty while no server is in use.
+ */
+async getServerModels() : Promise<ServerModel[]> {
+    return await TAURI_INVOKE("get_server_models");
+},
+/**
+ * DanyWhere: what the page Server says of the link: where it stands and
+ * what the server offers.
  */
 async getServerState() : Promise<ServerState> {
     return await TAURI_INVOKE("get_server_state");
@@ -2149,6 +2172,7 @@ localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingStateEvent: RecordingStateEvent,
+showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
@@ -2160,6 +2184,7 @@ localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingStateEvent: "recording-state-event",
+showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
 transcriptionCompleteEvent: "transcription-complete-event",
@@ -2387,7 +2412,13 @@ server_address?: string;
 /**
  * DanyWhere: the app's access key for that server (`speech_server`).
  */
-server_access_key?: Secret; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+server_access_key?: Secret;
+/**
+ * DanyWhere: whether the app uses that server (the switch "Use Server" of
+ * the page Server). On, as it comes; off, the address and the access key
+ * stay stored and this computer transcribes, as without a server.
+ */
+server_enabled?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean;
 /**
  * Experimental detector implementation. Silero remains the stable default.
  */
@@ -4292,9 +4323,49 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * A speech model the settings chose while a DanyWhere server is in use: who
+ * chose it, and who transcribes with it now.
+ */
+export type ServerModel = {
+/**
+ * The model, by the id the app knows it under.
+ */
+model: string;
+/**
+ * The defaults chose it.
+ */
+defaults: boolean;
+/**
+ * The profiles that chose it as a value of their own, by their ids, in
+ * the settings' order.
+ */
+profiles: string[]; place: ServerModelPlace }
+/**
+ * Who transcribes with a speech model now, while a DanyWhere server is in
+ * use.
+ */
+export type ServerModelPlace =
+/**
+ * The server: a session is open, and it offers the model.
+ */
+"server" |
+/**
+ * This computer: no session with the server is open.
+ */
+"no_session" |
+/**
+ * This computer: the server is there and doesn't offer the model.
+ */
+"not_offered" |
+/**
+ * This computer: the server isn't asked, since the model is no model of
+ * the catalog (a file of the user's).
+ */
+"not_asked"
+/**
  * What the settings say of the DanyWhere server.
  */
-export type ServerState = { status: ServerStatus; 
+export type ServerState = { status: ServerStatus;
 /**
  * The server's name, as its operator set it; `None` without a session.
  */
@@ -4352,6 +4423,15 @@ export type ServerStatus =
  * Something answers at the address that is no DanyWhere server.
  */
 "not_a_server"
+/**
+ * A page of the settings window that something outside the window asks it
+ * to show.
+ */
+export type SettingsPage =
+/**
+ * Application settings › Server (`speech_server`).
+ */
+"server"
 /**
  * The answers so far, in the names of `questions.ts` (snake_case there too).
  */
@@ -4429,6 +4509,12 @@ export type SetupWay =
  */
 { kind: "local_model"; model: string }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
+/**
+ * DanyWhere: the settings window is to show `page`, as a click on the
+ * tray's line about the DanyWhere server asks for; the window listens and
+ * goes there (`src/stores/navigationRequestStore.ts`).
+ */
+export type ShowSettingsPage = { page: SettingsPage }
 /**
  * Why a sign-in failed, as [`PostProcessSignInFinished`] tells the
  * frontend: a code, never the error's text (review of 2026-11-27, N5; the

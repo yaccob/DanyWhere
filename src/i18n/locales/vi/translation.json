@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Không có danh sách bổ sung",
     "profile": "Hồ sơ",
     "defaultSettings": "Cài đặt cơ bản",
-    "profileAutoByApp": "Chọn hồ sơ theo ứng dụng"
+    "profileAutoByApp": "Chọn hồ sơ theo ứng dụng",
+    "serverTranscribes": "Máy chủ {{server}} chuyển đổi giọng nói",
+    "serverDoesNotOffer": "Máy chủ không cung cấp mô hình {{model}}: máy tính này chuyển đổi giọng nói",
+    "serverNotConnected": "⚠ Máy chủ chưa kết nối: máy tính này chuyển đổi giọng nói"
   },
   "sidebar": {
     "general": "Chung",
@@ -32,6 +35,7 @@
       "application": "Cài đặt ứng dụng"
     },
     "inUse": "Đang dùng",
+    "server": "Máy chủ",
     "updates": "Cập nhật",
     "storage": "Lưu trữ",
     "profile": "Hồ sơ"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Máy chủ DanyWhere",
-        "description": "Một máy chủ DanyWhere chuyển đổi giọng nói thay cho máy tính này và hiển thị lời bạn nói trong khi bạn đọc, bằng các mô hình giọng nói mà nó cung cấp. Khi máy chủ không trả lời, máy tính này sẽ làm như trước và một thông báo sẽ cho biết điều đó. Để trống địa chỉ nếu không muốn dùng máy chủ.",
+        "about": "Một máy chủ DanyWhere chuyển đổi giọng nói thay cho máy tính này và hiển thị lời bạn nói trong khi bạn đọc, bằng các mô hình giọng nói mà nó cung cấp. Khi máy chủ không trả lời, máy tính này sẽ làm như trước và một thông báo sẽ cho biết điều đó.",
+        "whereFrom": "Bạn cần địa chỉ và khóa truy cập từ người đang vận hành một máy chủ DanyWhere.",
+        "use": {
+          "label": "Dùng máy chủ",
+          "description": "Khi tắt, máy tính này chuyển đổi giọng nói. Địa chỉ và khóa truy cập vẫn được lưu."
+        },
         "address": "Địa chỉ",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Khóa truy cập",
+        "showAccessKey": "Hiện khóa truy cập",
+        "hideAccessKey": "Ẩn khóa truy cập",
+        "off": "Đang tắt. Máy tính này chuyển đổi giọng nói.",
+        "unencrypted": "Kết nối này không được mã hóa: âm thanh và khóa truy cập đi qua mạng mà không được bảo vệ. Hãy dùng wss:// hoặc VPN.",
+        "offersTitle": "Những gì máy chủ cung cấp",
+        "notThroughServer": "Danh sách từ và “{{translate}}” chưa hoạt động qua máy chủ.",
+        "modelsTitle": "Mô hình giọng nói của bạn",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): máy chủ chuyển đổi giọng nói.",
+          "noSession": "{{model}} ({{chosenBy}}): máy tính này chuyển đổi giọng nói, vì không có kết nối với máy chủ.",
+          "notOffered": "{{model}} ({{chosenBy}}): máy tính này chuyển đổi giọng nói, vì máy chủ không cung cấp mô hình này.",
+          "notAsked": "{{model}} ({{chosenBy}}): máy tính này chuyển đổi giọng nói, vì đây là tệp mô hình của riêng bạn mà không máy chủ nào biết.",
+          "profile": "hồ sơ “{{name}}”"
+        },
+        "lastTitle": "Lần đọc chính tả gần nhất",
+        "lastNoServer": "Lần này không dùng máy chủ nào.",
         "connecting": "Đang kết nối …",
         "connected": "Đã kết nối với {{server}} (phiên bản {{version}}).",
         "offersPreview": "Máy chủ hiển thị lời bạn nói trong khi bạn đọc.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere không lưu được bản ghi âm của lần đọc chính tả này, nên mục của nó trong lịch sử không có bản ghi âm và không thể phát hay phiên âm lại. Chi tiết: {{reason}}",
     "serverDidNotTranscribeTitle": "Máy chủ không phiên âm",
     "serverDidNotTranscribe": "Máy chủ DanyWhere không trả lời hoặc không làm được, nên máy tính này đã phiên âm thay.",
+    "serverDidNotTranscribeOpen": "Mở cài đặt máy chủ",
     "postProcessFailure": {
       "noProvider": "Chưa chọn nhà cung cấp cho xử lý sau.",
       "noModel": "Chưa chọn mô hình cho {{provider}}.",

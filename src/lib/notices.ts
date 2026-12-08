@@ -7,9 +7,10 @@ import {
   postProcessFailureAction,
   postProcessFailureTitle,
   withPostProcessFailureReason,
-  type FailureAction,
 } from "./postProcessFailure";
 import { providerPages } from "./postProcessSetup/guides";
+import { SERVER_PAGE } from "./navigation";
+import type { NoticeAction } from "./noticeActions";
 
 interface NoticeDisplay {
   title: string;
@@ -20,8 +21,9 @@ interface NoticeDisplay {
   // The explanation already names the detail, so it isn't shown again.
   // DanyWhere: or, as a function, for the details it says so of.
   detailInExplanation?: boolean | ((detail?: string | null) => boolean);
-  // DanyWhere: the next step the notice offers for its detail, as a button.
-  action?: (detail?: string | null) => FailureAction | null;
+  // DanyWhere: the next step the notice offers for its detail, as a button
+  // (lib/noticeActions.ts).
+  action?: (detail?: string | null) => NoticeAction | null;
 }
 
 // DanyWhere: a failed post-processing's next step (qa 2026-11-26_2250, 4.5).
@@ -132,10 +134,16 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   },
   // DanyWhere: the DanyWhere server set in the settings didn't answer or
   // couldn't run the recording, and this computer transcribed instead
-  // (src-tauri/crates/danywhere-core/src/speech_server.rs).
+  // (src-tauri/crates/danywhere-core/src/speech_server.rs). Its button
+  // opens the page Server, where the reason and the settings are.
   ServerDidNotTranscribe: {
     title: "errors.serverDidNotTranscribeTitle",
     explanation: (t) => t("errors.serverDidNotTranscribe"),
+    action: () => ({
+      kind: "open_page",
+      label: "errors.serverDidNotTranscribeOpen",
+      location: SERVER_PAGE,
+    }),
   },
   // DanyWhere: the detail is the app that missed the dictation shortcut.
   AppMissedShortcut: {

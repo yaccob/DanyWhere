@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "추가 목록 없음",
     "profile": "프로필",
     "defaultSettings": "기본 설정",
-    "profileAutoByApp": "앱에 따라 프로필 선택"
+    "profileAutoByApp": "앱에 따라 프로필 선택",
+    "serverTranscribes": "{{server}} 서버가 음성 인식을 수행함",
+    "serverDoesNotOffer": "서버가 {{model}} 모델을 제공하지 않음: 이 컴퓨터가 음성 인식을 수행함",
+    "serverNotConnected": "⚠ 서버에 연결되지 않음: 이 컴퓨터가 음성 인식을 수행함"
   },
   "sidebar": {
     "general": "일반",
@@ -32,6 +35,7 @@
       "application": "애플리케이션 설정"
     },
     "inUse": "사용 중",
+    "server": "서버",
     "updates": "업데이트",
     "storage": "저장 공간",
     "profile": "프로필"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere 서버",
-        "description": "이 컴퓨터 대신 DanyWhere 서버가 음성 인식을 수행하고, 받아쓰는 동안 말한 내용을 표시합니다. 서버가 제공하는 음성 모델을 사용합니다. 서버가 응답하지 않으면 이전처럼 이 컴퓨터가 처리하고, 알림으로 알려 줍니다. 서버를 사용하지 않으려면 주소를 비워 두세요.",
+        "about": "이 컴퓨터 대신 DanyWhere 서버가 음성 인식을 수행하고, 받아쓰는 동안 말한 내용을 표시합니다. 서버가 제공하는 음성 모델을 사용합니다. 서버가 응답하지 않으면 이전처럼 이 컴퓨터가 처리하고, 알림으로 알려 줍니다.",
+        "whereFrom": "DanyWhere 서버를 운영하는 사람에게서 주소와 액세스 키를 받아야 합니다.",
+        "use": {
+          "label": "서버 사용",
+          "description": "끄면 이 컴퓨터가 음성 인식을 수행합니다. 주소와 액세스 키는 저장된 채로 유지됩니다."
+        },
         "address": "주소",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "액세스 키",
+        "showAccessKey": "액세스 키 보기",
+        "hideAccessKey": "액세스 키 숨기기",
+        "off": "꺼져 있습니다. 이 컴퓨터가 음성 인식을 수행합니다.",
+        "unencrypted": "이 연결은 암호화되지 않았습니다. 오디오와 액세스 키가 보호되지 않은 채 네트워크를 지나갑니다. wss:// 또는 VPN을 사용하세요.",
+        "offersTitle": "서버가 제공하는 것",
+        "notThroughServer": "단어 목록과 ‘{{translate}}’은(는) 아직 서버를 통해서는 작동하지 않습니다.",
+        "modelsTitle": "내 음성 모델",
+        "models": {
+          "server": "{{model}}({{chosenBy}}): 서버가 음성 인식을 수행합니다.",
+          "noSession": "{{model}}({{chosenBy}}): 서버에 연결되어 있지 않아 이 컴퓨터가 음성 인식을 수행합니다.",
+          "notOffered": "{{model}}({{chosenBy}}): 서버가 이 모델을 제공하지 않아 이 컴퓨터가 음성 인식을 수행합니다.",
+          "notAsked": "{{model}}({{chosenBy}}): 어떤 서버도 알지 못하는 사용자 자체 모델 파일이어서 이 컴퓨터가 음성 인식을 수행합니다.",
+          "profile": "프로필 ‘{{name}}’"
+        },
+        "lastTitle": "마지막 받아쓰기",
+        "lastNoServer": "이때는 서버를 사용하지 않았습니다.",
         "connecting": "연결 중 …",
         "connected": "{{server}}에 연결됨(버전 {{version}}).",
         "offersPreview": "받아쓰는 동안 말한 내용을 표시합니다.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere가 이 받아쓰기의 녹음을 저장하지 못했습니다. 그래서 히스토리 항목에 녹음이 없으며 재생하거나 다시 받아쓸 수 없습니다. 자세한 내용: {{reason}}",
     "serverDidNotTranscribeTitle": "서버가 음성 인식하지 못함",
     "serverDidNotTranscribe": "DanyWhere 서버가 응답하지 않았거나 처리하지 못해 이 컴퓨터가 대신 음성 인식을 수행했습니다.",
+    "serverDidNotTranscribeOpen": "서버 설정 열기",
     "postProcessFailure": {
       "noProvider": "후처리 제공자가 선택되지 않았습니다.",
       "noModel": "{{provider}}: 선택된 모델이 없습니다.",

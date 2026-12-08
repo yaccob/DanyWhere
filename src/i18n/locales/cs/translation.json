@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Žádný doplňkový seznam",
     "profile": "Profil",
     "defaultSettings": "Základní nastavení",
-    "profileAutoByApp": "Vybírat profil podle aplikace"
+    "profileAutoByApp": "Vybírat profil podle aplikace",
+    "serverTranscribes": "Server {{server}} přepisuje",
+    "serverDoesNotOffer": "Server nenabízí model {{model}}: přepisuje tento počítač",
+    "serverNotConnected": "⚠ Server není připojen: přepisuje tento počítač"
   },
   "sidebar": {
     "general": "Obecné",
@@ -32,6 +35,7 @@
       "application": "Nastavení aplikace"
     },
     "inUse": "Používá se",
+    "server": "Server",
     "updates": "Aktualizace",
     "storage": "Úložiště",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Server DanyWhere",
-        "description": "Server DanyWhere přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní. Chcete-li žádný server nepoužívat, nechte adresu prázdnou.",
+        "about": "Server DanyWhere přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní.",
+        "whereFrom": "Potřebujete adresu a přístupový klíč od někoho, kdo provozuje server DanyWhere.",
+        "use": {
+          "label": "Používat server",
+          "description": "Když je vypnuto, přepisuje tento počítač. Adresa a přístupový klíč zůstávají uložené."
+        },
         "address": "Adresa",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Přístupový klíč",
+        "showAccessKey": "Zobrazit přístupový klíč",
+        "hideAccessKey": "Skrýt přístupový klíč",
+        "off": "Vypnuto. Přepisuje tento počítač.",
+        "unencrypted": "Toto připojení není šifrované: zvuk a přístupový klíč jdou po síti nechráněné. Použijte wss:// nebo VPN.",
+        "offersTitle": "Co nabízí",
+        "notThroughServer": "Seznamy slov a „{{translate}}“ zatím přes server nefungují.",
+        "modelsTitle": "Vaše modely řeči",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): přepisuje server.",
+          "noSession": "{{model}} ({{chosenBy}}): přepisuje tento počítač, protože není připojení k serveru.",
+          "notOffered": "{{model}} ({{chosenBy}}): přepisuje tento počítač, protože server tento model nenabízí.",
+          "notAsked": "{{model}} ({{chosenBy}}): přepisuje tento počítač, protože je to váš vlastní soubor modelu, který žádný server nezná.",
+          "profile": "profil „{{name}}“"
+        },
+        "lastTitle": "Poslední diktát",
+        "lastNoServer": "Nebyl při něm použit žádný server.",
         "connecting": "Připojování …",
         "connected": "Připojeno: {{server}} (verze {{version}}).",
         "offersPreview": "Zobrazuje slova už během diktování.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere nemohl uložit nahrávku tohoto diktátu, proto jeho záznam v historii žádnou nemá a nelze ho přehrát ani znovu přepsat. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Server nahrávku nepřepsal",
     "serverDidNotTranscribe": "Server DanyWhere neodpověděl nebo to nezvládl, proto nahrávku přepsal tento počítač.",
+    "serverDidNotTranscribeOpen": "Otevřít nastavení serveru",
     "postProcessFailure": {
       "noProvider": "Pro následné zpracování není vybrán žádný poskytovatel.",
       "noModel": "{{provider}}: není vybrán žádný model.",

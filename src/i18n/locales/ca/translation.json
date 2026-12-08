@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Cap llista addicional",
     "profile": "Perfil",
     "defaultSettings": "Configuració bàsica",
-    "profileAutoByApp": "Tria el perfil segons l'aplicació"
+    "profileAutoByApp": "Tria el perfil segons l'aplicació",
+    "serverTranscribes": "El servidor {{server}} transcriu",
+    "serverDoesNotOffer": "El servidor no ofereix {{model}}: transcriu aquest ordinador",
+    "serverNotConnected": "⚠ Servidor no connectat: transcriu aquest ordinador"
   },
   "sidebar": {
     "general": "General",
@@ -32,6 +35,7 @@
       "application": "Configuració de l'aplicació"
     },
     "inUse": "En ús",
+    "server": "Servidor",
     "updates": "Actualitzacions",
     "storage": "Emmagatzematge",
     "profile": "Perfil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Servidor DanyWhere",
-        "description": "Un servidor DanyWhere transcriu en lloc d'aquest ordinador i mostra les paraules mentre dicteu, amb els models de veu que ofereix. Si no respon, ho fa aquest ordinador com fins ara, i un avís ho indica. Deixeu l'adreça buida per no fer servir cap servidor.",
+        "about": "Un servidor DanyWhere transcriu en lloc d'aquest ordinador i mostra les paraules mentre dicteu, amb els models de veu que ofereix. Si no respon, ho fa aquest ordinador com fins ara, i un avís ho indica.",
+        "whereFrom": "Necessiteu una adreça i una clau d'accés d'algú que gestioni un servidor DanyWhere.",
+        "use": {
+          "label": "Fes servir el servidor",
+          "description": "Si està desactivat, transcriu aquest ordinador. L'adreça i la clau d'accés es mantenen desades."
+        },
         "address": "Adreça",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Clau d'accés",
+        "showAccessKey": "Mostra la clau d'accés",
+        "hideAccessKey": "Amaga la clau d'accés",
+        "off": "Desactivat. Transcriu aquest ordinador.",
+        "unencrypted": "Aquesta connexió no està xifrada: l'àudio i la clau d'accés travessen la xarxa sense protecció. Feu servir wss:// o una VPN.",
+        "offersTitle": "Què ofereix",
+        "notThroughServer": "Les llistes de paraules i «{{translate}}» encara no funcionen a través del servidor.",
+        "modelsTitle": "Els vostres models de veu",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): transcriu el servidor.",
+          "noSession": "{{model}} ({{chosenBy}}): transcriu aquest ordinador, perquè no hi ha connexió amb el servidor.",
+          "notOffered": "{{model}} ({{chosenBy}}): transcriu aquest ordinador, perquè el servidor no ofereix aquest model.",
+          "notAsked": "{{model}} ({{chosenBy}}): transcriu aquest ordinador, perquè és un fitxer de model propi, que cap servidor no coneix.",
+          "profile": "perfil «{{name}}»"
+        },
+        "lastTitle": "Últim dictat",
+        "lastNoServer": "No s'hi ha fet servir cap servidor.",
         "connecting": "S'està connectant …",
         "connected": "Connectat a {{server}} (versió {{version}}).",
         "offersPreview": "Mostra les paraules mentre dicteu.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere no ha pogut desar l'enregistrament d'aquest dictat, així que la seva entrada a l'historial no en té i no es pot reproduir ni tornar a transcriure. Detalls: {{reason}}",
     "serverDidNotTranscribeTitle": "El servidor no ha transcrit",
     "serverDidNotTranscribe": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha transcrit aquest ordinador.",
+    "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
     "postProcessFailure": {
       "noProvider": "No hi ha cap proveïdor seleccionat per al postprocessament.",
       "noModel": "No hi ha cap model seleccionat per a {{provider}}.",

@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "追加のリストなし",
     "profile": "プロファイル",
     "defaultSettings": "基本設定",
-    "profileAutoByApp": "アプリごとにプロファイルを選択"
+    "profileAutoByApp": "アプリごとにプロファイルを選択",
+    "serverTranscribes": "サーバー {{server}} が文字起こしを行います",
+    "serverDoesNotOffer": "サーバーが {{model}} を提供していないため、このコンピューターが文字起こしを行います",
+    "serverNotConnected": "⚠ サーバー未接続のため、このコンピューターが文字起こしを行います"
   },
   "sidebar": {
     "general": "一般",
@@ -32,6 +35,7 @@
       "application": "アプリケーション設定"
     },
     "inUse": "使用中",
+    "server": "サーバー",
     "updates": "アップデート",
     "storage": "ストレージ",
     "profile": "プロファイル"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere サーバー",
-        "description": "このコンピューターの代わりに DanyWhere サーバーが文字起こしを行い、音声入力中の言葉を表示します。使われるのはサーバーが提供する音声モデルです。サーバーが応答しない場合は、これまでどおりこのコンピューターが処理し、通知でお知らせします。サーバーを使わない場合は、アドレスを空のままにしてください。",
+        "about": "このコンピューターの代わりに DanyWhere サーバーが文字起こしを行い、音声入力中の言葉を表示します。使われるのはサーバーが提供する音声モデルです。サーバーが応答しない場合は、これまでどおりこのコンピューターが処理し、通知でお知らせします。",
+        "whereFrom": "DanyWhere サーバーを運用している人から、アドレスとアクセスキーをもらう必要があります。",
+        "use": {
+          "label": "サーバーを使用",
+          "description": "オフの場合は、このコンピューターが文字起こしを行います。アドレスとアクセスキーは保存されたままです。"
+        },
         "address": "アドレス",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "アクセスキー",
+        "showAccessKey": "アクセスキーを表示",
+        "hideAccessKey": "アクセスキーを隠す",
+        "off": "オフです。このコンピューターが文字起こしを行います。",
+        "unencrypted": "この接続は暗号化されていません。音声とアクセスキーが保護されないままネットワークを流れます。wss:// または VPN を使用してください。",
+        "offersTitle": "サーバーが提供するもの",
+        "notThroughServer": "単語リストと「{{translate}}」は、サーバー経由ではまだ使えません。",
+        "modelsTitle": "お使いの音声モデル",
+        "models": {
+          "server": "{{model}}（{{chosenBy}}）: サーバーが文字起こしを行います。",
+          "noSession": "{{model}}（{{chosenBy}}）: サーバーに接続していないため、このコンピューターが文字起こしを行います。",
+          "notOffered": "{{model}}（{{chosenBy}}）: サーバーがこのモデルを提供していないため、このコンピューターが文字起こしを行います。",
+          "notAsked": "{{model}}（{{chosenBy}}）: どのサーバーも認識しない独自のモデルファイルのため、このコンピューターが文字起こしを行います。",
+          "profile": "プロファイル「{{name}}」"
+        },
+        "lastTitle": "最後の音声入力",
+        "lastNoServer": "このときサーバーは使われませんでした。",
         "connecting": "接続中 …",
         "connected": "{{server}} に接続済み（バージョン {{version}}）。",
         "offersPreview": "音声入力中の言葉を表示します。",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere はこの音声入力の録音を保存できませんでした。そのため履歴の項目には録音がなく、再生も文字起こしのやり直しもできません。詳細: {{reason}}",
     "serverDidNotTranscribeTitle": "サーバーが文字起こししませんでした",
     "serverDidNotTranscribe": "DanyWhere サーバーが応答しなかったか処理できなかったため、代わりにこのコンピュータが文字起こしを行いました。",
+    "serverDidNotTranscribeOpen": "サーバー設定を開く",
     "postProcessFailure": {
       "noProvider": "後処理のプロバイダーが選択されていません。",
       "noModel": "{{provider}} のモデルが選択されていません。",

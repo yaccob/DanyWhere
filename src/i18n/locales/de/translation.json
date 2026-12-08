@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Keine zusätzliche Liste",
     "profile": "Profil",
     "defaultSettings": "Grundeinstellungen",
-    "profileAutoByApp": "Profil nach Anwendung wählen"
+    "profileAutoByApp": "Profil nach Anwendung wählen",
+    "serverTranscribes": "Server {{server}} transkribiert",
+    "serverDoesNotOffer": "Server bietet {{model}} nicht an: Dieser Computer transkribiert",
+    "serverNotConnected": "⚠ Server nicht verbunden: Dieser Computer transkribiert"
   },
   "sidebar": {
     "general": "Allgemein",
@@ -32,6 +35,7 @@
       "application": "App-Einstellungen"
     },
     "inUse": "In Verwendung",
+    "server": "Server",
     "updates": "Updates",
     "storage": "Speicher",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere Server",
-        "description": "Ein DanyWhere Server transkribiert statt dieses Computers und zeigt die Worte, während du diktierst, mit den Sprachmodellen, die er anbietet. Antwortet er nicht, macht es dieser Computer wie bisher, und ein Hinweis sagt es. Lass die Adresse leer, um keinen Server zu verwenden.",
+        "about": "Ein DanyWhere Server transkribiert statt dieses Computers und zeigt die Worte, während du diktierst, mit den Sprachmodellen, die er anbietet. Antwortet er nicht, macht es dieser Computer wie bisher, und ein Hinweis sagt es.",
+        "whereFrom": "Du brauchst Adresse und Zugangsschlüssel von jemandem, der einen DanyWhere Server betreibt.",
+        "use": {
+          "label": "Server verwenden",
+          "description": "Aus: Dieser Computer transkribiert. Adresse und Zugangsschlüssel bleiben gespeichert."
+        },
         "address": "Adresse",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Zugangsschlüssel",
+        "showAccessKey": "Zugangsschlüssel anzeigen",
+        "hideAccessKey": "Zugangsschlüssel verbergen",
+        "off": "Aus. Dieser Computer transkribiert.",
+        "unencrypted": "Diese Verbindung ist nicht verschlüsselt: Ton und Zugangsschlüssel gehen offen über das Netz. Nimm wss:// oder ein VPN.",
+        "offersTitle": "Was er anbietet",
+        "notThroughServer": "Wortlisten und „{{translate}}“ gehen über den Server noch nicht mit.",
+        "modelsTitle": "Deine Sprachmodelle",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): Der Server transkribiert.",
+          "noSession": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil keine Verbindung zum Server besteht.",
+          "notOffered": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil der Server dieses Modell nicht anbietet.",
+          "notAsked": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil es eine eigene Modelldatei ist, die kein Server kennt.",
+          "profile": "Profil „{{name}}“"
+        },
+        "lastTitle": "Letztes Diktat",
+        "lastNoServer": "Dabei war kein Server in Verwendung.",
         "connecting": "Verbindung wird aufgebaut …",
         "connected": "Verbunden mit {{server}} (Version {{version}}).",
         "offersPreview": "Er zeigt die Worte, während du diktierst.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere konnte die Aufnahme dieses Diktats nicht speichern, darum hat sein Eintrag im Verlauf keine und lässt sich weder abspielen noch neu transkribieren. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server hat nicht transkribiert",
     "serverDidNotTranscribe": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat dieser Computer transkribiert.",
+    "serverDidNotTranscribeOpen": "Server-Einstellungen öffnen",
     "postProcessFailure": {
       "noProvider": "Für die Nachbearbeitung ist kein Anbieter ausgewählt.",
       "noModel": "Beim Anbieter „{{provider}}“ ist kein Modell ausgewählt.",

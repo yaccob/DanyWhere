@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Ingen extra lista",
     "profile": "Profil",
     "defaultSettings": "Grundinställningar",
-    "profileAutoByApp": "Välj profil efter app"
+    "profileAutoByApp": "Välj profil efter app",
+    "serverTranscribes": "Servern {{server}} transkriberar",
+    "serverDoesNotOffer": "Servern erbjuder inte {{model}}: den här datorn transkriberar",
+    "serverNotConnected": "⚠ Servern är inte ansluten: den här datorn transkriberar"
   },
   "sidebar": {
     "general": "Allmänt",
@@ -32,6 +35,7 @@
       "application": "Programinställningar"
     },
     "inUse": "Används",
+    "server": "Server",
     "updates": "Uppdateringar",
     "storage": "Lagring",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere-server",
-        "description": "En DanyWhere-server transkriberar i stället för den här datorn och visar orden medan du dikterar, med de talmodeller som den erbjuder. Om den inte svarar gör den här datorn det som tidigare, och ett meddelande säger det. Lämna adressen tom för att inte använda någon server.",
+        "about": "En DanyWhere-server transkriberar i stället för den här datorn och visar orden medan du dikterar, med de talmodeller som den erbjuder. Om den inte svarar gör den här datorn det som tidigare, och ett meddelande säger det.",
+        "whereFrom": "Du behöver en adress och en åtkomstnyckel från någon som driver en DanyWhere-server.",
+        "use": {
+          "label": "Använd server",
+          "description": "När den är av transkriberar den här datorn. Adressen och åtkomstnyckeln förblir sparade."
+        },
         "address": "Adress",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Åtkomstnyckel",
+        "showAccessKey": "Visa åtkomstnyckel",
+        "hideAccessKey": "Dölj åtkomstnyckel",
+        "off": "Av. Den här datorn transkriberar.",
+        "unencrypted": "Den här anslutningen är inte krypterad: ljudet och åtkomstnyckeln går oskyddade över nätverket. Använd wss:// eller ett VPN.",
+        "offersTitle": "Vad den erbjuder",
+        "notThroughServer": "Ordlistor och ”{{translate}}” fungerar ännu inte via servern.",
+        "modelsTitle": "Dina talmodeller",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): servern transkriberar.",
+          "noSession": "{{model}} ({{chosenBy}}): den här datorn transkriberar, eftersom det inte finns någon anslutning till servern.",
+          "notOffered": "{{model}} ({{chosenBy}}): den här datorn transkriberar, eftersom servern inte erbjuder den här modellen.",
+          "notAsked": "{{model}} ({{chosenBy}}): den här datorn transkriberar, eftersom det är en egen modellfil som ingen server känner till.",
+          "profile": "profil ”{{name}}”"
+        },
+        "lastTitle": "Senaste dikteringen",
+        "lastNoServer": "Ingen server användes för den.",
         "connecting": "Ansluter …",
         "connected": "Ansluten till {{server}} (version {{version}}).",
         "offersPreview": "Den visar orden medan du dikterar.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere kunde inte spara inspelningen av den här dikteringen, så dess post i historiken saknar inspelning och kan inte spelas upp eller transkriberas igen. Detaljer: {{reason}}",
     "serverDidNotTranscribeTitle": "Servern transkriberade inte",
     "serverDidNotTranscribe": "DanyWhere-servern svarade inte eller kunde inte, så den här datorn transkriberade i stället.",
+    "serverDidNotTranscribeOpen": "Öppna serverinställningar",
     "postProcessFailure": {
       "noProvider": "Ingen leverantör är vald för efterbearbetningen.",
       "noModel": "Ingen modell är vald för {{provider}}.",

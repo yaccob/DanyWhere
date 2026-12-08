@@ -299,6 +299,11 @@ pub struct AppSettings {
     /// DanyWhere: the app's access key for that server (`speech_server`).
     #[serde(default)]
     pub server_access_key: Secret,
+    /// DanyWhere: whether the app uses that server (the switch "Use Server" of
+    /// the page Server). On, as it comes; off, the address and the access key
+    /// stay stored and this computer transcribes, as without a server.
+    #[serde(default = "default_server_enabled")]
+    pub server_enabled: bool,
     #[serde(default)]
     pub extra_recording_buffer_ms: u64,
     #[serde(default = "default_vad_enabled")]

@@ -88,6 +88,19 @@ pub enum CoreEvent {
     /// A sign-in for post-processing ended
     /// (`post-process-sign-in-finished`).
     SignInFinished(SignInFinished),
+    /// The settings window is to show one of its pages
+    /// (`show-settings-page`): what a click on the tray's line about the
+    /// DanyWhere server asks for.
+    ShowSettingsPage(SettingsPage),
+}
+
+/// A page of the settings window that something outside the window asks it
+/// to show.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SettingsPage {
+    /// Application settings › Server (`speech_server`).
+    Server,
 }
 
 /// A change of the speech model's state.

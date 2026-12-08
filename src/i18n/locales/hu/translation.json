@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Nincs további lista",
     "profile": "Profil",
     "defaultSettings": "Alapbeállítások",
-    "profileAutoByApp": "Profilválasztás alkalmazás szerint"
+    "profileAutoByApp": "Profilválasztás alkalmazás szerint",
+    "serverTranscribes": "A(z) {{server}} szerver ír át",
+    "serverDoesNotOffer": "A szerver nem kínálja a(z) {{model}} modellt: ez a számítógép ír át",
+    "serverNotConnected": "⚠ A szerver nincs csatlakoztatva: ez a számítógép ír át"
   },
   "sidebar": {
     "general": "Általános",
@@ -32,6 +35,7 @@
       "application": "Programbeállítások"
     },
     "inUse": "Használatban",
+    "server": "Szerver",
     "updates": "Frissítések",
     "storage": "Tárhely",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere szerver",
-        "description": "Egy DanyWhere szerver ír át e számítógép helyett, és diktálás közben megjeleníti a szavakat, az általa kínált beszédmodellekkel. Ha nem válaszol, továbbra is ez a számítógép végzi, és erről értesítés tájékoztat. Ha nem szeretne szervert használni, hagyja üresen a címet.",
+        "about": "Egy DanyWhere szerver ír át e számítógép helyett, és diktálás közben megjeleníti a szavakat, az általa kínált beszédmodellekkel. Ha nem válaszol, továbbra is ez a számítógép végzi, és erről értesítés tájékoztat.",
+        "whereFrom": "Címre és hozzáférési kulcsra van szüksége valakitől, aki DanyWhere szervert üzemeltet.",
+        "use": {
+          "label": "Szerver használata",
+          "description": "Kikapcsolva ez a számítógép ír át. A cím és a hozzáférési kulcs mentve marad."
+        },
         "address": "Cím",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Hozzáférési kulcs",
+        "showAccessKey": "Hozzáférési kulcs megjelenítése",
+        "hideAccessKey": "Hozzáférési kulcs elrejtése",
+        "off": "Kikapcsolva. Ez a számítógép ír át.",
+        "unencrypted": "Ez a kapcsolat nincs titkosítva: a hang és a hozzáférési kulcs védelem nélkül halad át a hálózaton. Használjon wss:// címet vagy VPN-t.",
+        "offersTitle": "Amit kínál",
+        "notThroughServer": "A szólisták és a(z) „{{translate}}” beállítás a szerveren keresztül még nem működik.",
+        "modelsTitle": "Az Ön beszédmodelljei",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): a szerver ír át.",
+          "noSession": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert nincs kapcsolat a szerverrel.",
+          "notOffered": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert a szerver nem kínálja ezt a modellt.",
+          "notAsked": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert ez egy saját modellfájl, amelyet egyetlen szerver sem ismer.",
+          "profile": "„{{name}}” profil"
+        },
+        "lastTitle": "Utolsó diktálás",
+        "lastNoServer": "Ennél nem volt használatban szerver.",
         "connecting": "Csatlakozás …",
         "connected": "Csatlakoztatva: {{server}} (verzió: {{version}}).",
         "offersPreview": "Diktálás közben megjeleníti a szavakat.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "A DanyWhere nem tudta menteni ennek a diktálásnak a felvételét, ezért az előzményekben lévő bejegyzéséhez nem tartozik felvétel, és nem játszható le, sem nem írható át újra. Részletek: {{reason}}",
     "serverDidNotTranscribeTitle": "A szerver nem írt át",
     "serverDidNotTranscribe": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette ez a számítógép írt át.",
+    "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
     "postProcessFailure": {
       "noProvider": "Nincs kiválasztva szolgáltató az utófeldolgozáshoz.",
       "noModel": "Nincs kiválasztott modell a(z) {{provider}} szolgáltatónál.",

@@ -33,7 +33,7 @@ use danywhere_core::surface::Surface;
 use danywhere_core::test_audio::TestAudio;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
-use danywhere_transcription::server_client::{ServerClient, TcpDial};
+use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
 use danywhere_transcription::speech_host::HostEngine;
 use danywhere_transcription::speech_prepare::{Background, HelperJob, Item, Place, Timing};
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
@@ -617,6 +617,15 @@ pub fn live_preview(
 /// It dials nothing until the settings name a server.
 pub fn server_client() -> ServerClient {
     ServerClient::start(Arc::new(TcpDial))
+}
+
+/// The server that link is to hold a session with, as `settings` have it
+/// now: the one the core says is in use
+/// (`danywhere_core::speech_server::server_in_use`), none while no address
+/// is set or the switch "Use Server" is off.
+pub fn server_target(settings: &AppSettings) -> Option<Target> {
+    danywhere_core::speech_server::server_in_use(settings)
+        .and_then(|(address, key)| Target::from_settings(address, key))
 }
 
 /// A DanyWhere server's recognition of whole recordings

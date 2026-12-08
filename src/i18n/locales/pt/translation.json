@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Sem Lista Adicional",
     "profile": "Perfil",
     "defaultSettings": "Configurações básicas",
-    "profileAutoByApp": "Escolher perfil por aplicativo"
+    "profileAutoByApp": "Escolher perfil por aplicativo",
+    "serverTranscribes": "O servidor {{server}} transcreve",
+    "serverDoesNotOffer": "O servidor não oferece {{model}}: este computador transcreve",
+    "serverNotConnected": "⚠ Servidor não conectado: este computador transcreve"
   },
   "sidebar": {
     "general": "Geral",
@@ -32,6 +35,7 @@
       "application": "Configurações do aplicativo"
     },
     "inUse": "Em uso",
+    "server": "Servidor",
     "updates": "Atualizações",
     "storage": "Armazenamento",
     "profile": "Perfil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Servidor DanyWhere",
-        "description": "Um servidor DanyWhere transcreve no lugar deste computador e mostra as palavras enquanto você dita, com os modelos de fala que ele oferece. Quando ele não responde, este computador faz isso como antes, e um aviso informa. Deixe o endereço vazio para não usar nenhum servidor.",
+        "about": "Um servidor DanyWhere transcreve no lugar deste computador e mostra as palavras enquanto você dita, com os modelos de fala que ele oferece. Quando ele não responde, este computador faz isso como antes, e um aviso informa.",
+        "whereFrom": "Você precisa de um endereço e de uma chave de acesso de alguém que mantenha um servidor DanyWhere.",
+        "use": {
+          "label": "Usar servidor",
+          "description": "Quando desativado, este computador transcreve. O endereço e a chave de acesso continuam salvos."
+        },
         "address": "Endereço",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Chave de acesso",
+        "showAccessKey": "Mostrar chave de acesso",
+        "hideAccessKey": "Ocultar chave de acesso",
+        "off": "Desativado. Este computador transcreve.",
+        "unencrypted": "Esta conexão não é criptografada: o áudio e a chave de acesso passam pela rede sem proteção. Use wss:// ou uma VPN.",
+        "offersTitle": "O que ele oferece",
+        "notThroughServer": "As listas de palavras e “{{translate}}” ainda não funcionam pelo servidor.",
+        "modelsTitle": "Seus modelos de fala",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): o servidor transcreve.",
+          "noSession": "{{model}} ({{chosenBy}}): este computador transcreve, porque não há conexão com o servidor.",
+          "notOffered": "{{model}} ({{chosenBy}}): este computador transcreve, porque o servidor não oferece este modelo.",
+          "notAsked": "{{model}} ({{chosenBy}}): este computador transcreve, porque é um arquivo de modelo seu, que nenhum servidor conhece.",
+          "profile": "perfil “{{name}}”"
+        },
+        "lastTitle": "Último ditado",
+        "lastNoServer": "Nenhum servidor foi usado nele.",
         "connecting": "Conectando …",
         "connected": "Conectado a {{server}} (versão {{version}}).",
         "offersPreview": "Ele mostra as palavras enquanto você dita.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "O DanyWhere não conseguiu salvar a gravação deste ditado, então a entrada dele no histórico não tem gravação e não pode ser reproduzida nem transcrita de novo. Detalhes: {{reason}}",
     "serverDidNotTranscribeTitle": "O servidor não transcreveu",
     "serverDidNotTranscribe": "O servidor DanyWhere não respondeu ou não conseguiu, então este computador transcreveu.",
+    "serverDidNotTranscribeOpen": "Abrir configurações do servidor",
     "postProcessFailure": {
       "noProvider": "Nenhum provedor está selecionado para o pós-processamento.",
       "noModel": "Nenhum modelo está selecionado para {{provider}}.",

@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "無附加清單",
     "profile": "設定檔",
     "defaultSettings": "基本設定",
-    "profileAutoByApp": "依應用程式選擇設定檔"
+    "profileAutoByApp": "依應用程式選擇設定檔",
+    "serverTranscribes": "由伺服器 {{server}} 轉錄",
+    "serverDoesNotOffer": "伺服器不提供 {{model}}：由這台電腦轉錄",
+    "serverNotConnected": "⚠ 伺服器未連線：由這台電腦轉錄"
   },
   "sidebar": {
     "general": "一般",
@@ -32,6 +35,7 @@
       "application": "應用程式設定"
     },
     "inUse": "使用中",
+    "server": "伺服器",
     "updates": "更新",
     "storage": "儲存空間",
     "profile": "設定檔"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere 伺服器",
-        "description": "由 DanyWhere 伺服器取代這台電腦轉錄，並在您聽寫時顯示文字，使用的是伺服器提供的語音模型。伺服器沒有回應時，仍由這台電腦照常處理，並有通知提示。位址留空即不使用伺服器。",
+        "about": "由 DanyWhere 伺服器取代這台電腦轉錄，並在您聽寫時顯示文字，使用的是伺服器提供的語音模型。伺服器沒有回應時，仍由這台電腦照常處理，並有通知提示。",
+        "whereFrom": "您需要從架設 DanyWhere 伺服器的人那裡取得位址和存取金鑰。",
+        "use": {
+          "label": "使用伺服器",
+          "description": "關閉時由這台電腦轉錄。位址和存取金鑰仍會保留。"
+        },
         "address": "位址",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "存取金鑰",
+        "showAccessKey": "顯示存取金鑰",
+        "hideAccessKey": "隱藏存取金鑰",
+        "off": "已關閉。由這台電腦轉錄。",
+        "unencrypted": "此連線未加密：音訊和存取金鑰會以明文經過網路。請使用 wss:// 或 VPN。",
+        "offersTitle": "它提供的內容",
+        "notThroughServer": "詞彙清單和「{{translate}}」暫時還不能透過伺服器使用。",
+        "modelsTitle": "您的語音模型",
+        "models": {
+          "server": "{{model}}（{{chosenBy}}）：由伺服器轉錄。",
+          "noSession": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為沒有與伺服器的連線。",
+          "notOffered": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為伺服器不提供這個模型。",
+          "notAsked": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為這是您自己的模型檔案，沒有伺服器認得它。",
+          "profile": "設定檔「{{name}}」"
+        },
+        "lastTitle": "上次聽寫",
+        "lastNoServer": "這次聽寫沒有使用伺服器。",
         "connecting": "正在連線 …",
         "connected": "已連線到 {{server}}（版本 {{version}}）。",
         "offersPreview": "它會在您聽寫時顯示文字。",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere 無法儲存這次聽寫的錄音，因此它在歷史紀錄中的項目沒有錄音，無法播放或重新轉錄。詳細資訊：{{reason}}",
     "serverDidNotTranscribeTitle": "伺服器未轉錄",
     "serverDidNotTranscribe": "DanyWhere 伺服器沒有回應或無法處理，因此改由這台電腦轉錄。",
+    "serverDidNotTranscribeOpen": "開啟伺服器設定",
     "postProcessFailure": {
       "noProvider": "未選擇後處理供應商。",
       "noModel": "未替 {{provider}} 選擇模型。",

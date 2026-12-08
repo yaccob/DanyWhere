@@ -271,6 +271,15 @@ impl ServerClient {
         danywhere_core::runtime::spawn(each_session(self.0.status.clone(), told));
     }
 
+    /// Calls `told` each time the link's state changes from now on (a server
+    /// is set or taken away, a session opens or is lost, the reason there is
+    /// none changes), on the app's runtime, for as long as the link runs:
+    /// for what shows the state without asking again and again, as the
+    /// tray's menu does.
+    pub fn when_state_changes(&self, told: impl Fn() + Send + 'static) {
+        danywhere_core::runtime::spawn(each_state(self.0.status.clone(), told));
+    }
+
     /// Whether the link keeps failing to open a session.
     pub fn failing(&self) -> bool {
         self.0.status.borrow().failures >= FAILING_AFTER
@@ -287,6 +296,20 @@ impl ServerClient {
 
     fn next_id(&self) -> OpId {
         self.0.next_id.fetch_add(1, Ordering::Relaxed)
+    }
+}
+
+/// Calls `told` each time `status` says that the link's state is another
+/// one, until the link's task ends. An attempt that fails as the one before
+/// it did changes no state, and tells nothing.
+async fn each_state(mut status: watch::Receiver<Status>, told: impl Fn()) {
+    let mut seen = status.borrow_and_update().state.clone();
+    while status.changed().await.is_ok() {
+        let now = status.borrow_and_update().state.clone();
+        if now != seen {
+            seen = now;
+            told();
+        }
     }
 }
 
@@ -972,6 +995,61 @@ mod tests {
         assert_eq!(*opened.lock().unwrap(), 1);
         let _again = arrivals.accept(offer()).await;
         until("the second session", || *opened.lock().unwrap() == 2).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn whoever_asked_is_told_each_time_the_links_state_changes() {
+        let (client, _dial, mut arrivals) = client();
+        let changes = Arc::new(Mutex::new(0));
+        let told = {
+            let changes = Arc::clone(&changes);
+            move || *changes.lock().unwrap() += 1
+        };
+        let count = || *changes.lock().unwrap();
+        tokio::spawn(each_state(client.0.status.clone(), told));
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert_eq!(count(), 0, "no server is set, and nothing changed");
+
+        // A server is set, and a session opens.
+        client.set_target(target("ws://server.test:8443"));
+        let mut guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        until("told of the session", || count() >= 1).await;
+        // Signs of life change no state.
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        let open = count();
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        assert_eq!(count(), open, "a session that stays open tells nothing");
+
+        // The session is lost.
+        guest.close();
+        until("the loss", || {
+            !matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        until("told of the loss", || count() > open).await;
+
+        // It opens again.
+        let lost = count();
+        let _again = arrivals.accept(offer()).await;
+        until("the second session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        until("told of the second session", || count() > lost).await;
+
+        // No server any more.
+        let again = count();
+        client.set_target(None);
+        until("the link is off", || client.state() == LinkState::Off).await;
+        until("told that it is off", || count() > again).await;
+        // Off stays off, and tells nothing more.
+        let off = count();
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        assert_eq!(count(), off);
     }
 
     #[tokio::test(start_paused = true)]

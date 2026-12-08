@@ -2,7 +2,8 @@
 // settings page, e.g. by a notice's action ("Set up" opens the setup of
 // post-processing). The app shows it and takes the request back.
 import { create } from "zustand";
-import type { NavLocation } from "@/lib/navigation";
+import { events, type SettingsPage } from "@/bindings";
+import { SERVER_PAGE, type NavLocation } from "@/lib/navigation";
 
 interface NavigationRequest {
   /** The place asked for, until the app shows it. */
@@ -21,3 +22,18 @@ export const useNavigationRequest = create<NavigationRequest>()((set) => ({
 /** Asks the settings window to show `location`. */
 export const openLocation = (location: NavLocation) =>
   useNavigationRequest.getState().open(location);
+
+/** The place of each page the backend may ask for (`SettingsPage`). */
+const PAGE_LOCATIONS: Record<SettingsPage, NavLocation> = {
+  server: SERVER_PAGE,
+};
+
+/** DanyWhere: listens for the pages the backend asks the window to show
+ * (the tray's line about the DanyWhere server asks for the page Server) and
+ * asks for each; what it returns ends the listening. */
+export const listenForPageRequests = (): Promise<() => void> =>
+  events.showSettingsPage.listen(({ payload }) => {
+    const location = PAGE_LOCATIONS[payload.page];
+    // A page this window doesn't know (a newer backend) changes nothing.
+    if (location) openLocation(location);
+  });

@@ -23,9 +23,12 @@ export type DefaultsPage = (typeof DEFAULTS_PAGES)[number];
 export const PROFILE_PAGES = ["profile", ...DEFAULTS_PAGES] as const;
 export type ProfilePage = (typeof PROFILE_PAGES)[number];
 
-/** The pages of the settings that hold for the application, not a dictation. */
+/** The pages of the settings that hold for the application, not a dictation.
+ * DanyWhere: Server right after General: the DanyWhere server that
+ * transcribes instead of this computer (sidecar qa 2026-12-08_1220). */
 export const APPLICATION_PAGES = [
   "general",
+  "server",
   "updates",
   "storage",
   "accessibility",
@@ -58,6 +61,13 @@ export type NavLocation =
 export const START_LOCATION: NavLocation = {
   kind: "defaults",
   page: "general",
+};
+
+/** DanyWhere: the page of the DanyWhere server, which a notice's button and
+ * the tray's line about the server open. */
+export const SERVER_PAGE: NavLocation = {
+  kind: "application",
+  page: "server",
 };
 
 /** The part of the settings the tree depends on. */
@@ -176,6 +186,7 @@ const PAGE_LABELS: Record<
   postprocessing: "sidebar.postProcessing",
   advanced: "sidebar.advanced",
   profile: "sidebar.profile",
+  server: "sidebar.server",
   updates: "sidebar.updates",
   storage: "sidebar.storage",
   // The page is named after the macOS permission it is about.

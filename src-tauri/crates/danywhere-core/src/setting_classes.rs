@@ -47,6 +47,9 @@ pub enum SettingClass {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppPage {
     General,
+    /// DanyWhere: the DanyWhere server that recognizes speech instead of
+    /// this computer (`speech_server`).
+    Server,
     Updates,
     Storage,
     Accessibility,
@@ -60,6 +63,11 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("show_tray_icon", AppPage::General),
     ("app_language", AppPage::General),
     ("theme", AppPage::General),
+    // DanyWhere: the DanyWhere server that recognizes speech instead of
+    // this computer (`speech_server`); on the Debug page until 0.9.5.
+    ("server_enabled", AppPage::Server),
+    ("server_address", AppPage::Server),
+    ("server_access_key", AppPage::Server),
     ("update_checks_enabled", AppPage::Updates),
     ("show_whats_new_on_update", AppPage::Updates),
     ("recording_storage_limit", AppPage::Storage),
@@ -84,10 +92,6 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("whisper_through_sharplight", AppPage::Debug),
     // DanyWhere: which program holds the speech models (`speech_program`).
     ("speech_worker_in_rust", AppPage::Debug),
-    // DanyWhere: the DanyWhere server that recognizes speech instead of
-    // this computer (`speech_server`).
-    ("server_address", AppPage::Debug),
-    ("server_access_key", AppPage::Debug),
     ("vad_backend", AppPage::Debug),
     ("model_list_timeout_secs", AppPage::Debug),
 ];
@@ -329,6 +333,14 @@ mod tests {
             classes_of("debug_mode", &values),
             vec![SettingClass::App(AppPage::Debug)]
         );
+        // DanyWhere: the server's three settings are the page Server's.
+        for field in ["server_enabled", "server_address", "server_access_key"] {
+            assert_eq!(
+                classes_of(field, &values),
+                vec![SettingClass::App(AppPage::Server)],
+                "{field}"
+            );
+        }
         assert!(classes_of("not_a_setting", &values).is_empty());
         let mut twice = values.clone();
         twice.push("debug_mode".to_string());

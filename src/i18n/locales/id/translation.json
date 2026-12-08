@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Tanpa Daftar Tambahan",
     "profile": "Profil",
     "defaultSettings": "Pengaturan dasar",
-    "profileAutoByApp": "Pilih profil menurut aplikasi"
+    "profileAutoByApp": "Pilih profil menurut aplikasi",
+    "serverTranscribes": "Server {{server}} Mentranskripsi",
+    "serverDoesNotOffer": "Server Tidak Menawarkan {{model}}: Komputer Ini Mentranskripsi",
+    "serverNotConnected": "⚠ Server Tidak Terhubung: Komputer Ini Mentranskripsi"
   },
   "sidebar": {
     "general": "Umum",
@@ -32,6 +35,7 @@
       "application": "Pengaturan Aplikasi"
     },
     "inUse": "Sedang Digunakan",
+    "server": "Server",
     "updates": "Pembaruan",
     "storage": "Penyimpanan",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Server DanyWhere",
-        "description": "Sebuah server DanyWhere mentranskripsi sebagai pengganti komputer ini dan menampilkan kata-kata saat Anda mendikte, dengan model ucapan yang ditawarkannya. Jika server tidak menjawab, komputer ini melakukannya seperti sebelumnya, dan sebuah pemberitahuan mengabarkannya. Kosongkan alamat agar tidak memakai server.",
+        "about": "Sebuah server DanyWhere mentranskripsi sebagai pengganti komputer ini dan menampilkan kata-kata saat Anda mendikte, dengan model ucapan yang ditawarkannya. Jika server tidak menjawab, komputer ini melakukannya seperti sebelumnya, dan sebuah pemberitahuan mengabarkannya.",
+        "whereFrom": "Anda memerlukan alamat dan kunci akses dari seseorang yang menjalankan server DanyWhere.",
+        "use": {
+          "label": "Gunakan Server",
+          "description": "Jika nonaktif, komputer ini yang mentranskripsi. Alamat dan kunci akses tetap tersimpan."
+        },
         "address": "Alamat",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Kunci Akses",
+        "showAccessKey": "Tampilkan Kunci Akses",
+        "hideAccessKey": "Sembunyikan Kunci Akses",
+        "off": "Nonaktif. Komputer ini yang mentranskripsi.",
+        "unencrypted": "Koneksi ini tidak dienkripsi: audio dan kunci akses melintasi jaringan tanpa perlindungan. Gunakan wss:// atau VPN.",
+        "offersTitle": "Yang Ditawarkan Server",
+        "notThroughServer": "Daftar kata dan “{{translate}}” belum berfungsi melalui server.",
+        "modelsTitle": "Model Ucapan Anda",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): server yang mentranskripsi.",
+          "noSession": "{{model}} ({{chosenBy}}): komputer ini yang mentranskripsi, karena tidak ada koneksi ke server.",
+          "notOffered": "{{model}} ({{chosenBy}}): komputer ini yang mentranskripsi, karena server tidak menawarkan model ini.",
+          "notAsked": "{{model}} ({{chosenBy}}): komputer ini yang mentranskripsi, karena ini file model milik Anda sendiri, yang tidak dikenal server mana pun.",
+          "profile": "profil “{{name}}”"
+        },
+        "lastTitle": "Dikte Terakhir",
+        "lastNoServer": "Tidak ada server yang digunakan untuk dikte ini.",
         "connecting": "Menghubungkan …",
         "connected": "Terhubung ke {{server}} (versi {{version}}).",
         "offersPreview": "Server menampilkan kata-kata saat Anda mendikte.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere tidak dapat menyimpan rekaman dikte ini, jadi entrinya di riwayat tidak punya rekaman dan tidak dapat diputar atau ditranskripsi ulang. Detail: {{reason}}",
     "serverDidNotTranscribeTitle": "Server Tidak Mentranskripsi",
     "serverDidNotTranscribe": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya, jadi komputer ini yang mentranskripsi.",
+    "serverDidNotTranscribeOpen": "Buka Pengaturan Server",
     "postProcessFailure": {
       "noProvider": "Tidak ada penyedia yang dipilih untuk pascaproses.",
       "noModel": "Tidak ada model yang dipilih untuk {{provider}}.",

@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Brez dodatnega seznama",
     "profile": "Profil",
     "defaultSettings": "Osnovne nastavitve",
-    "profileAutoByApp": "Izbira profila po aplikaciji"
+    "profileAutoByApp": "Izbira profila po aplikaciji",
+    "serverTranscribes": "Strežnik {{server}} prepisuje",
+    "serverDoesNotOffer": "Strežnik ne ponuja modela {{model}}: prepisuje ta računalnik",
+    "serverNotConnected": "⚠ Strežnik ni povezan: prepisuje ta računalnik"
   },
   "sidebar": {
     "general": "Splošno",
@@ -32,6 +35,7 @@
       "application": "Nastavitve aplikacije"
     },
     "inUse": "V uporabi",
+    "server": "Strežnik",
     "updates": "Posodobitve",
     "storage": "Shramba",
     "profile": "Profil"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "Strežnik DanyWhere",
-        "description": "Strežnik DanyWhere prepisuje namesto tega računalnika in prikazuje besede, medtem ko narekujete, z modeli za govor, ki jih ponuja. Če ne odgovori, to kot doslej opravi ta računalnik, obvestilo pa na to opozori. Če ne želite uporabljati strežnika, pustite naslov prazen.",
+        "about": "Strežnik DanyWhere prepisuje namesto tega računalnika in prikazuje besede, medtem ko narekujete, z modeli za govor, ki jih ponuja. Če ne odgovori, to kot doslej opravi ta računalnik, obvestilo pa na to opozori.",
+        "whereFrom": "Potrebujete naslov in ključ za dostop od nekoga, ki upravlja strežnik DanyWhere.",
+        "use": {
+          "label": "Uporabi strežnik",
+          "description": "Ko je izklopljeno, prepisuje ta računalnik. Naslov in ključ za dostop ostaneta shranjena."
+        },
         "address": "Naslov",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Ključ za dostop",
+        "showAccessKey": "Prikaži ključ za dostop",
+        "hideAccessKey": "Skrij ključ za dostop",
+        "off": "Izklopljeno. Prepisuje ta računalnik.",
+        "unencrypted": "Ta povezava ni šifrirana: zvok in ključ za dostop potujeta po omrežju nezaščitena. Uporabite wss:// ali VPN.",
+        "offersTitle": "Kaj ponuja",
+        "notThroughServer": "Seznami besed in »{{translate}}« prek strežnika še ne delujejo.",
+        "modelsTitle": "Vaši modeli za govor",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): prepisuje strežnik.",
+          "noSession": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker ni povezave s strežnikom.",
+          "notOffered": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker strežnik tega modela ne ponuja.",
+          "notAsked": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker je to vaša lastna datoteka modela, ki je ne pozna noben strežnik.",
+          "profile": "profil »{{name}}«"
+        },
+        "lastTitle": "Zadnji narek",
+        "lastNoServer": "Pri njem ni bil uporabljen noben strežnik.",
         "connecting": "Povezovanje …",
         "connected": "Povezano s strežnikom {{server}} (različica {{version}}).",
         "offersPreview": "Prikazuje besede, medtem ko narekujete.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere ni mogel shraniti posnetka tega nareka, zato njegov vnos v zgodovini nima posnetka in ga ni mogoče predvajati ali znova prepisati. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Strežnik ni prepisal",
     "serverDidNotTranscribe": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel, zato je prepisal ta računalnik.",
+    "serverDidNotTranscribeOpen": "Odpri nastavitve strežnika",
     "postProcessFailure": {
       "noProvider": "Za naknadno obdelavo ni izbran noben ponudnik.",
       "noModel": "Za ponudnika {{provider}} ni izbran noben model.",

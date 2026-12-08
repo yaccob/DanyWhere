@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Geen extra lijst",
     "profile": "Profiel",
     "defaultSettings": "Basisinstellingen",
-    "profileAutoByApp": "Profiel kiezen per app"
+    "profileAutoByApp": "Profiel kiezen per app",
+    "serverTranscribes": "Server {{server}} transcribeert",
+    "serverDoesNotOffer": "Server biedt {{model}} niet aan: deze computer transcribeert",
+    "serverNotConnected": "⚠ Server niet verbonden: deze computer transcribeert"
   },
   "sidebar": {
     "general": "Algemeen",
@@ -32,6 +35,7 @@
       "application": "Applicatie-instellingen"
     },
     "inUse": "In gebruik",
+    "server": "Server",
     "updates": "Updates",
     "storage": "Opslag",
     "profile": "Profiel"
@@ -856,10 +860,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere-server",
-        "description": "Een DanyWhere-server transcribeert in plaats van deze computer en toont de woorden terwijl je dicteert, met de spraakmodellen die hij aanbiedt. Antwoordt hij niet, dan doet deze computer het zoals voorheen, en een melding zegt dat. Laat het adres leeg om geen server te gebruiken.",
+        "about": "Een DanyWhere-server transcribeert in plaats van deze computer en toont de woorden terwijl je dicteert, met de spraakmodellen die hij aanbiedt. Antwoordt hij niet, dan doet deze computer het zoals voorheen, en een melding zegt dat.",
+        "whereFrom": "Je hebt een adres en een toegangssleutel nodig van iemand die een DanyWhere-server beheert.",
+        "use": {
+          "label": "Server gebruiken",
+          "description": "Uit: deze computer transcribeert. Het adres en de toegangssleutel blijven opgeslagen."
+        },
         "address": "Adres",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Toegangssleutel",
+        "showAccessKey": "Toegangssleutel tonen",
+        "hideAccessKey": "Toegangssleutel verbergen",
+        "off": "Uit. Deze computer transcribeert.",
+        "unencrypted": "Deze verbinding is niet versleuteld: het geluid en de toegangssleutel gaan onbeveiligd over het netwerk. Gebruik wss:// of een VPN.",
+        "offersTitle": "Wat hij aanbiedt",
+        "notThroughServer": "Woordenlijsten en „{{translate}}” gaan nog niet mee via de server.",
+        "modelsTitle": "Jouw spraakmodellen",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): de server transcribeert.",
+          "noSession": "{{model}} ({{chosenBy}}): deze computer transcribeert, omdat er geen verbinding met de server is.",
+          "notOffered": "{{model}} ({{chosenBy}}): deze computer transcribeert, omdat de server dit model niet aanbiedt.",
+          "notAsked": "{{model}} ({{chosenBy}}): deze computer transcribeert, omdat het een eigen modelbestand is dat geen enkele server kent.",
+          "profile": "profiel „{{name}}”"
+        },
+        "lastTitle": "Laatste dictaat",
+        "lastNoServer": "Daarbij was geen server in gebruik.",
         "connecting": "Bezig met verbinden …",
         "connected": "Verbonden met {{server}} (versie {{version}}).",
         "offersPreview": "Hij toont de woorden terwijl je dicteert.",
@@ -2114,6 +2139,7 @@
     "recordingNotSaved": "DanyWhere kon de opname van dit dictaat niet bewaren, dus het item in de geschiedenis heeft er geen en kan niet worden afgespeeld of opnieuw getranscribeerd. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server transcribeerde niet",
     "serverDidNotTranscribe": "De DanyWhere-server antwoordde niet of kon het niet, dus heeft deze computer getranscribeerd.",
+    "serverDidNotTranscribeOpen": "Serverinstellingen openen",
     "postProcessFailure": {
       "noProvider": "Er is geen provider gekozen voor de naverwerking.",
       "noModel": "Er is geen model gekozen voor {{provider}}.",
