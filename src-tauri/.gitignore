@@ -21,3 +21,9 @@
 # The same for the live preview's helper (scripts/ci/build-live-host.sh in the
 # CI), bundled as <resources>/danywhere-live-host/.
 /live-host/
+
+# The program danywhere-server built for Windows and Linux packages
+# (scripts/ci/build-server.sh in the CI); build.rs creates the folder empty,
+# and tauri.windows.conf.json / tauri.linux.conf.json put its one file into
+# the resource folder itself, as <resources>/danywhere-server.
+/server/

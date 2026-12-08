@@ -8,6 +8,7 @@
 #
 #   LLM_HOST=true|false    whether the build put danywhere-llm-host into the app
 #   LIVE_HOST=true|false   the same for danywhere-live-host
+#   SERVER=true|false      the same for the program danywhere-server (audit_server below)
 #
 # Both helpers get into the app as folders through bundle.macOS.files, each from a --config of its own, and Tauri
 # does not sign what comes in that way. So for each helper the build put in:
@@ -86,8 +87,46 @@ audit_helper() {
   echo "$name: Contents/Resources/$name/, $count Mach-O files, each signed $how"
 }
 
+# The program danywhere-server (src-tauri/crates/danywhere-server) comes in through a --config of its own too, as the
+# one file Contents/Resources/danywhere-server, and Tauri does not sign it either. So, in a build that put it in: the
+# file is a Mach-O program that may be run, with a valid signature of its own (from the identity, with the hardened
+# runtime and a secure timestamp, when the build signs; else ad hoc), the identifier <app id>.server and no
+# entitlements. A build that made none (an Intel Mac's) must not hold it.
+#
+# audit_server <true|false: the build put it in>
+audit_server() {
+  local built=$1
+  local exe="$resources/danywhere-server"
+  if [ "$built" != true ]; then
+    [ ! -e "$exe" ] || fail "danywhere-server is in the app, but this build made none: $exe"
+    echo "danywhere-server: not in this build, and not in the app"
+    return 0
+  fi
+  [ -f "$exe" ] || fail "danywhere-server is missing in the app: no file $exe"
+  [ -x "$exe" ] || fail "$exe may not be run"
+  file -b "$exe" | grep '^Mach-O' > /dev/null || fail "$exe is no Mach-O program"
+  codesign --verify --strict "$exe" || fail "$exe: invalid signature"
+  local details how="ad hoc"
+  details=$(codesign -dvv "$exe" 2>&1)
+  if [ -n "$identity" ]; then
+    echo "$details" | grep -F "Authority=$identity" > /dev/null || fail "$exe is not signed with $identity"
+    echo "$details" | grep 'flags=.*runtime' > /dev/null || fail "$exe lacks the hardened runtime"
+    echo "$details" | grep '^Timestamp=' > /dev/null || fail "$exe has no secure timestamp"
+    how="by $identity, hardened, with a timestamp"
+  else
+    echo "$details" | grep '^Signature=adhoc$' > /dev/null ||
+      fail "$exe is not signed ad hoc, as a build without an identity signs"
+  fi
+  echo "$details" | grep "^Identifier=$app_id.server\$" > /dev/null || fail "$exe: its identifier is not $app_id.server"
+  if codesign -d --entitlements - --xml "$exe" 2> /dev/null | grep '<key>' > /dev/null; then
+    fail "$exe has entitlements it does not need"
+  fi
+  echo "danywhere-server: Contents/Resources/danywhere-server, signed $how"
+}
+
 audit_helper danywhere-llm-host llm-host "${LLM_HOST:-false}"
 audit_helper danywhere-live-host live-host "${LIVE_HOST:-false}"
+audit_server "${SERVER:-false}"
 
 # The helpers are sealed into the app's signature as resources: it must hold with them inside.
 codesign --verify --deep --strict "$app" || fail "$app: its signature does not hold"
@@ -99,4 +138,9 @@ if [ "${LLM_HOST:-false}" = true ]; then
 fi
 if [ "${LIVE_HOST:-false}" = true ]; then
   bash "$here/live-host-info-smoke.sh" "$resources/danywhere-live-host" "app"
+fi
+# The server starts from the bundle and names the app's version; it serves nothing by itself (server-smoke.sh).
+if [ "${SERVER:-false}" = true ]; then
+  app_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
+  bash "$here/server-smoke.sh" "$resources/danywhere-server" "app" "$app_version"
 fi
