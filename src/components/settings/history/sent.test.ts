@@ -648,5 +648,251 @@ check("every transcription a server got counts, and each server once", () => {
   assert.deepEqual(summary.destinations, ["anthropic"]);
 });
 
+// ---- a post-processing a DanyWhere server had to do with ------------------------
+// DanyWhere (user, 2026-12-08, "63: a"): a post-processing's request that
+// reached a DanyWhere server left this computer for it, whoever
+// post-processed then: a model of the server's own (the step has no
+// provider, and no provider got anything), the profile's provider asked by
+// the server, or, where the server didn't get it done, the profile's
+// provider asked from this computer.
+
+/** A post-processing by a model of the server's own: no provider. */
+const byServerModel = (fields: Partial<VersionStep> = {}): VersionStep =>
+  recorded({
+    provider: null,
+    model: "gemma-4-12b",
+    server: SERVER_RAN,
+    ...fields,
+  });
+
+check(
+  "a request a model of the server's own ran went to the server alone",
+  () => {
+    const summary = sentSummary(
+      entry(1870, { versions: [transcription, version(byServerModel())] }),
+      [],
+    );
+    assert.equal(summary.requests.length, 1);
+    const [request] = summary.requests;
+    assert.deepEqual(request.server, {
+      name: "trooper-frankfurt",
+      role: "own_model",
+    });
+    assert.equal(request.provider, null);
+    assert.equal(request.model, "gemma-4-12b");
+    assert.equal(request.local, false);
+    assert.deepEqual(request.items, [
+      { kind: "dictation" },
+      { kind: "prompts", count: 1 },
+    ]);
+    assert.equal(summary.leftComputer, true);
+    assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
+    // No provider got anything.
+    assert.deepEqual(summary.destinations, []);
+    assert.deepEqual(summary.recordings, []);
+  },
+);
+
+check(
+  "a request the server handed on went to the server and the provider",
+  () => {
+    const summary = sentSummary(
+      entry(1871, {
+        versions: [transcription, version(recorded({ server: SERVER_RAN }))],
+      }),
+      [],
+    );
+    const [request] = summary.requests;
+    assert.deepEqual(request.server, {
+      name: "trooper-frankfurt",
+      role: "forwarded",
+    });
+    assert.equal(request.provider, "anthropic");
+    assert.equal(summary.leftComputer, true);
+    assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
+    assert.deepEqual(summary.destinations, ["anthropic"]);
+  },
+);
+
+check(
+  "a request the server got and didn't get done went to it and, from here, to the provider",
+  () => {
+    for (const part of ["failed", "not_offered", "unreachable"] as const) {
+      const summary = sentSummary(
+        entry(1872, {
+          versions: [
+            transcription,
+            version(
+              recorded({
+                server: { name: "trooper-frankfurt", part, sent: true },
+              }),
+            ),
+          ],
+        }),
+        [],
+      );
+      assert.deepEqual(
+        summary.requests[0].server,
+        { name: "trooper-frankfurt", role: "provider_instead" },
+        part,
+      );
+      assert.deepEqual(summary.servers, ["trooper-frankfurt"], part);
+      assert.deepEqual(summary.destinations, ["anthropic"], part);
+      assert.equal(summary.leftComputer, true, part);
+    }
+  },
+);
+
+check(
+  "a request the server got left this computer, also when a model on this computer post-processed then",
+  () => {
+    const summary = sentSummary(
+      entry(1873, {
+        versions: [
+          transcription,
+          version(
+            recorded({
+              provider: "local",
+              model: "gemma-4-12b",
+              server: { name: "trooper-frankfurt", part: "failed", sent: true },
+            }),
+          ),
+        ],
+      }),
+      [],
+    );
+    assert.equal(summary.requests[0].local, true);
+    assert.equal(summary.leftComputer, true);
+    assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
+    assert.deepEqual(summary.destinations, []);
+  },
+);
+
+check("a request the server never got went to the provider alone", () => {
+  for (const server of [
+    { part: "unreachable" },
+    { name: "trooper-frankfurt", part: "not_offered" },
+    { name: "trooper-frankfurt", part: "failed", sent: false },
+  ] as Server[]) {
+    const summary = sentSummary(
+      entry(1874, {
+        versions: [transcription, version(recorded({ server }))],
+      }),
+      [],
+    );
+    assert.equal(summary.requests[0].server, null, server.part);
+    assert.deepEqual(summary.servers, [], server.part);
+    assert.deepEqual(summary.destinations, ["anthropic"], server.part);
+    // With a model on this computer, nothing left it.
+    const local = sentSummary(
+      entry(1875, {
+        versions: [
+          transcription,
+          version(
+            recorded({ provider: "local", model: "gemma-4-12b", server }),
+          ),
+        ],
+      }),
+      [],
+    );
+    assert.equal(local.leftComputer, false, server.part);
+    assert.deepEqual(local.servers, [], server.part);
+  }
+});
+
+check("a request no server was to run is as it was", () => {
+  for (const server of [undefined, null]) {
+    const summary = sentSummary(
+      entry(1876, {
+        versions: [transcription, version(recorded({ server }))],
+      }),
+      [],
+    );
+    assert.equal(summary.requests[0].server, null);
+    assert.deepEqual(summary.servers, []);
+    assert.deepEqual(summary.destinations, ["anthropic"]);
+    assert.equal(summary.leftComputer, true);
+  }
+  // A step from before providers were recorded still counts as gone out,
+  // to a provider not known.
+  const old = sentSummary(
+    entry(1700, {
+      versions: [
+        transcription,
+        version(step("ai", { prompt_name: "Grammar" })),
+      ],
+    }),
+    [],
+  );
+  assert.equal(old.requests[0].server, null);
+  assert.equal(old.requests[0].provider, null);
+  assert.deepEqual(old.servers, []);
+});
+
+check("a server whose name isn't known got the request all the same", () => {
+  const summary = sentSummary(
+    entry(1877, {
+      versions: [
+        transcription,
+        version(byServerModel({ server: { part: "ran", sent: true } })),
+      ],
+    }),
+    [],
+  );
+  assert.deepEqual(summary.requests[0].server, {
+    name: null,
+    role: "own_model",
+  });
+  assert.deepEqual(summary.servers, [null]);
+  assert.equal(summary.leftComputer, true);
+});
+
+check("the server that got the recording and the request is one server", () => {
+  const summary = sentSummary(
+    entry(1878, {
+      versions: [heardWith(SERVER_RAN), version(byServerModel())],
+    }),
+    [],
+  );
+  assert.equal(summary.recordings.length, 1);
+  assert.equal(summary.requests.length, 1);
+  assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
+  // Another server's request is another server.
+  const two = sentSummary(
+    entry(1879, {
+      versions: [
+        heardWith(SERVER_RAN),
+        version(
+          byServerModel({
+            server: { name: "wohnzimmer", part: "ran", sent: true },
+          }),
+        ),
+      ],
+    }),
+    [],
+  );
+  assert.deepEqual(two.servers, ["trooper-frankfurt", "wohnzimmer"]);
+});
+
+check(
+  "a step a server ran is a recorded one: its prompts count as recorded",
+  () => {
+    // Without prompts it ran with an instruction alone; the name it keeps
+    // is no prompt from before they were recorded.
+    const items = sentItems(
+      step("ai", {
+        prompt_name: "Grammar",
+        instruction: "kürzer",
+        server: SERVER_RAN,
+      }),
+      { spoken_instruction: null },
+    );
+    assert.deepEqual(items, [
+      { kind: "dictation" },
+      { kind: "typedInstruction" },
+    ]);
+  },
+);
+
 console.log(`${checks - failures} of ${checks} checks passed`);
 if (failures > 0) process.exit(1);

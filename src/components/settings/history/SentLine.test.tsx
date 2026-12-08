@@ -504,3 +504,276 @@ describe("a recording a DanyWhere server got", () => {
     expect(rawTextIn(document.body)).toEqual([]);
   });
 });
+
+// DanyWhere (user, 2026-12-08, "63: a"): a post-processing a DanyWhere
+// server had to do with. What reached the server stands as sent to it, with
+// what went along: to the server alone where a model of its own
+// post-processed (no provider got anything), to the server and through it
+// to the profile's provider where it handed the request on, and to the
+// server and then to the provider where the server didn't get it done.
+describe("a post-processing a DanyWhere server had to do with", () => {
+  type Server = NonNullable<VersionStep["server"]>;
+  const RAN: Server = { name: "trooper-frankfurt", part: "ran", sent: true };
+  const PLAIN = { spoken_instruction: false, instruction: null };
+  const REQUEST = { system: FRAME, user: MESSAGE, context_entry_ids: [] };
+
+  /** A dictation post-processed by a model of the server's own. */
+  const byServerModel = (fields: Partial<VersionStep> = {}) =>
+    entry(1870, {
+      versions: [
+        transcription,
+        processed({
+          ...PLAIN,
+          provider: null,
+          model: "gemma-4-12b",
+          request: REQUEST,
+          server: RAN,
+          ...fields,
+        }),
+      ],
+    });
+
+  /** One the profile's provider post-processed, with what `server` had to
+   * do with it. */
+  const byProvider = (server: Server, fields: Partial<VersionStep> = {}) =>
+    entry(1871, {
+      versions: [
+        transcription,
+        processed({ ...PLAIN, request: REQUEST, server, ...fields }),
+      ],
+    });
+
+  test("a model of the server's own: sent to the server, to no provider", async () => {
+    answerLocalModels([localModel()]);
+    line(byServerModel());
+    await settle();
+    const text = visibleText(document.body);
+    // The model by the name the app has for it, as the settings show it.
+    expect(text).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt (Gemma 4 12B): dictation and prompt",
+    );
+    expect(text).not.toContain("gemma-4-12b");
+    expect(text).not.toContain("post-processing provider");
+    expect(text).not.toContain("Sent: nothing");
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("a model the app has no name for goes by the server's id", async () => {
+    answerLocalModels([localModel()]);
+    line(byServerModel({ model: "ministral-3-3b" }));
+    await settle();
+    expect(visibleText(document.body)).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt (ministral-3-3b): dictation and prompt",
+    );
+  });
+
+  test("names what went along, as for a provider", async () => {
+    answerLocalModels([localModel()]);
+    line(
+      byServerModel({
+        prompts: [
+          { name: "Grammar", text: "Fix the grammar." },
+          { name: "Formal", text: "Make it formal." },
+        ],
+        instruction: "kürzer",
+        selection: "context",
+        request: { system: FRAME, user: MESSAGE, context_entry_ids: [1851] },
+      }),
+    );
+    await settle();
+    expect(visibleText(document.body)).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt (Gemma 4 12B): dictation, 2 prompts, your instruction, selected text, and 1 earlier dictation",
+    );
+  });
+
+  test("a server whose name isn't known is the DanyWhere server", () => {
+    line(byServerModel({ server: { part: "ran", sent: true } }));
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      "Sent to the DanyWhere server: dictation and prompt",
+    );
+    expect(text).not.toContain("post-processing provider");
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("handed on: sent to the server and through it to the provider", () => {
+    line(byProvider(RAN));
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt",
+    );
+    // One row says both.
+    expect(text).not.toContain("Sent to Anthropic");
+    expect(document.querySelectorAll("li").length).toBe(1);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("handed on by a server whose name isn't known", () => {
+    line(byProvider({ part: "ran", sent: true }));
+    expect(visibleText(document.body)).toContain(
+      "Sent to the DanyWhere server and through it to Anthropic (claude-fable-5-2): dictation and prompt",
+    );
+  });
+
+  test("the server got it and didn't get it done: sent to it, then to the provider", () => {
+    line(byProvider({ name: "trooper-frankfurt", part: "failed", sent: true }));
+    const rows = Array.from(document.querySelectorAll("li")).map((row) =>
+      visibleText(row).trim(),
+    );
+    expect(rows).toEqual([
+      "Sent to the DanyWhere server trooper-frankfurt: dictation and prompt",
+      "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("the server never got it: sent to the provider alone", () => {
+    for (const server of [
+      { part: "unreachable" },
+      { name: "trooper-frankfurt", part: "not_offered" },
+    ] as Server[]) {
+      const { unmount } = line(byProvider(server));
+      const rows = Array.from(document.querySelectorAll("li")).map((row) =>
+        visibleText(row).trim(),
+      );
+      expect(rows).toEqual([
+        "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+      ]);
+      unmount();
+    }
+  });
+
+  test("the server got it, a model on this computer post-processed then", async () => {
+    answerLocalModels([localModel()]);
+    line(
+      byProvider(
+        { name: "trooper-frankfurt", part: "failed", sent: true },
+        { provider: "local", model: "gemma-4-12b" },
+      ),
+    );
+    await settle();
+    const rows = Array.from(document.querySelectorAll("li")).map((row) =>
+      visibleText(row).trim(),
+    );
+    expect(rows).toEqual([
+      "Sent to the DanyWhere server trooper-frankfurt: dictation and prompt",
+      "To the local model Gemma 4 12B, stayed on this computer: dictation and prompt",
+    ]);
+    // The upload sign, not the laptop: the server got it.
+    expect(document.querySelector("svg[class*='cloud-upload']")).not.toBeNull();
+  });
+
+  test("stands beside the recording the server got", async () => {
+    answerLocalModels([localModel()]);
+    const heard: HistoryVersion = {
+      text: "also die mail kannst du abschicken",
+      steps: [
+        step("transcription", {
+          at: AT * 1000,
+          model: "parakeet-ultra",
+          server: RAN,
+        }),
+      ],
+    };
+    const polished: HistoryVersion = {
+      text: "Du kannst die E-Mail abschicken.",
+      steps: [
+        aiStep({
+          ...PLAIN,
+          provider: null,
+          model: "gemma-4-12b",
+          request: REQUEST,
+          server: RAN,
+        }),
+      ],
+    };
+    line(entry(1872, { versions: [heard, polished] }));
+    await settle();
+    const rows = Array.from(document.querySelectorAll("li")).map((row) =>
+      visibleText(row).trim(),
+    );
+    expect(rows).toEqual([
+      "Sent to the DanyWhere server trooper-frankfurt: recording",
+      "Sent to the DanyWhere server trooper-frankfurt (Gemma 4 12B): dictation and prompt",
+    ]);
+  });
+
+  test("several requests, each row with its version", () => {
+    line(
+      entry(1873, {
+        versions: [
+          transcription,
+          processed({ ...PLAIN, request: REQUEST, server: RAN }),
+          processed({
+            ...PLAIN,
+            request: REQUEST,
+            server: { name: "trooper-frankfurt", part: "failed", sent: true },
+          }),
+        ],
+      }),
+    );
+    const rows = Array.from(document.querySelectorAll("li")).map((row) =>
+      visibleText(row).trim(),
+    );
+    expect(rows).toEqual([
+      "Version 2: Sent to the DanyWhere server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Version 3: Sent to the DanyWhere server trooper-frankfurt: dictation and prompt",
+      "Version 3: Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+    ]);
+  });
+
+  test("Show what was sent names the server and its model over the request", async () => {
+    answerLocalModels([localModel()]);
+    line(byServerModel());
+    await settle();
+    await press(toggle() as HTMLElement);
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      `Version 2 · ${timeOfDay(AT, "en")} · trooper-frankfurt · Gemma 4 12B`,
+    );
+    const shown = blocks().map((block) => block.textContent);
+    expect(shown.length).toBe(2);
+    expect(shown[0] === FRAME).toBe(true);
+    expect(shown[1] === MESSAGE).toBe(true);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("Show what was sent names the server before the provider it asked", async () => {
+    line(byProvider(RAN));
+    await press(toggle() as HTMLElement);
+    expect(visibleText(document.body)).toContain(
+      `Version 2 · ${timeOfDay(AT, "en")} · trooper-frankfurt · Anthropic · claude-fable-5-2`,
+    );
+  });
+
+  test("a post-processing no server was to run reads as before", () => {
+    line(
+      entry(1874, {
+        versions: [transcription, processed({ ...PLAIN, request: REQUEST })],
+      }),
+    );
+    const rows = Array.from(document.querySelectorAll("li")).map((row) =>
+      visibleText(row).trim(),
+    );
+    expect(rows).toEqual([
+      "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+    ]);
+  });
+
+  test("German", async () => {
+    await switchTestLanguage("de");
+    answerLocalModels([localModel()]);
+    const { unmount } = line(byServerModel());
+    await settle();
+    expect(visibleText(document.body)).toContain(
+      "Gesendet an den DanyWhere Server trooper-frankfurt (Gemma 4 12B): Diktat und Prompt",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+    unmount();
+    line(byProvider(RAN));
+    expect(visibleText(document.body)).toContain(
+      "Gesendet an den DanyWhere Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});

@@ -8,7 +8,7 @@ import type { HistoryEntry } from "@/bindings";
 import { ownRunIn } from "@/lib/bidi";
 import type { Translate } from "@/lib/displayNames";
 import { formatDateTime } from "@/utils/dateFormat";
-import { placed } from "./computePlace";
+import { placedStep } from "./computePlace";
 import { timeOfDay } from "./historyDays";
 import { instructionOf, selectionPhraseKey } from "./madeWith";
 import {
@@ -43,17 +43,10 @@ export const stepLine = (
   const step = entry.versions[index]?.steps[stepIndex];
   if (!step) return "";
   const { key, prompt, model } = describeStep(step);
-  // DanyWhere: a transcription made while a DanyWhere server was set says
-  // where it was computed ("… on the server …", "… on this computer,
-  // because …"); any other step is named as before.
-  const made = placed(
-    t,
-    t(`${KEYS}.step.${key}`, {
-      prompt,
-      model: model === null ? null : speechModel(model),
-    }),
-    step.by === "transcription" ? step.server : null,
-  );
+  const made = t(`${KEYS}.step.${key}`, {
+    prompt,
+    model: model === null ? null : speechModel(model),
+  });
   // DanyWhere: "… + spoken instruction" (F6), "… + your instruction" for
   // one typed in History; then the selected text it ran with.
   const instruction = step.by === "ai" ? instructionOf(step, entry) : null;
@@ -64,9 +57,17 @@ export const stepLine = (
       : made;
   const selectionKey =
     step.by === "ai" ? selectionPhraseKey(step.selection) : null;
-  const name = selectionKey
+  const ranWith = selectionKey
     ? t(selectionKey, { step: instructed })
     : instructed;
+  // DanyWhere: a transcription made while a DanyWhere server was set says
+  // where it was computed ("… on the server …", "… on this computer,
+  // because …"), and a post-processing what the server had to do with it
+  // ("… on the server …", "… through the server …", "… by the profile's
+  // provider, because …"; user, 2026-12-08, "63: a"). It comes last, after
+  // what the step ran with: its reason ends the sentence. Any other step is
+  // named as before.
+  const name = placedStep(t, ranWith, step);
   const seconds = stepSeconds(entry, index, stepIndex);
   // DanyWhere: in a sentence written from right to left the time is a run
   // of its own; after a Latin name (the model's, a prompt's) it was drawn

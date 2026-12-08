@@ -7,10 +7,14 @@
 // Later dictations that took the entry as context sent it too, each to its
 // own provider. A step or a later dictation whose provider isn't known
 // counts as gone out: it is the safer thing to say on a company Mac.
+// A request that reached a DanyWhere server (user, 2026-12-08, "63: a") left
+// this computer for it, whoever post-processed then: a model of the
+// server's own, the profile's provider the server asked, or the profile's
+// provider asked from this computer where the server didn't get it done.
 import type { HistoryEntry, SentRequest, VersionStep } from "@/bindings";
 import { providerName, type Translate } from "@/lib/displayNames";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "@/lib/providerLocation";
-import { serverName } from "./computePlace";
+import { serverName, serverRole, type ServerRole } from "./computePlace";
 import { instructionOf } from "./madeWith";
 
 /** DanyWhere's own model on this computer, as the settings name it. */
@@ -34,12 +38,14 @@ export type SentItem =
   | { kind: "earlierDictations"; count: number };
 
 /** Whether the step was recorded with what it ran with (since 2026-11-29):
- * its profile, provider or request. A recorded step without prompts ran
- * with an instruction alone. */
+ * its profile, provider or request, or a DanyWhere server's part in it
+ * (a step a model of the server's own ran names no provider). A recorded
+ * step without prompts ran with an instruction alone. */
 const recorded = (step: VersionStep): boolean =>
   (step.profile ?? null) !== null ||
   (step.provider ?? null) !== null ||
-  (step.request ?? null) !== null;
+  (step.request ?? null) !== null ||
+  (step.server ?? null) !== null;
 
 /** What AI step `step` sent: the dictation (not when an instruction alone
  * reworked the selected text, `selection_use`), its prompts (one by name
@@ -69,15 +75,31 @@ export const sentItems = (
   return items;
 };
 
+/** DanyWhere: the DanyWhere server an AI step's request reached. */
+export interface RequestServer {
+  /** The server's name; null where it isn't known. */
+  name: string | null;
+  /** What the server did with the request: a model of its own
+   * post-processed, and no provider got anything ("own_model"); it asked
+   * the request's provider ("forwarded"); or it didn't get it done, and
+   * this computer asked the request's provider then ("provider_instead"). */
+  role: ServerRole;
+}
+
 /** One request an AI step of the entry sent. */
 export interface SentRequestOfStep {
   /** The version it made, its index in the stack. */
   version: number;
   step: VersionStep;
+  /** null for a step from before providers were recorded, and for one a
+   * model of a DanyWhere server's own ran (`server`). */
   provider: string | null;
   model: string | null;
   /** The provider runs on this computer. */
   local: boolean;
+  /** DanyWhere: the DanyWhere server the request reached; null where none
+   * was to run it, or the one that was to never got it. */
+  server: RequestServer | null;
   items: SentItem[];
   /** As it went out, word for word; null for a step from before that was
    * recorded (2026-12-06). */
@@ -113,8 +135,9 @@ export interface SentSummary {
    * A server counts as outside this computer wherever it runs: the app
    * can't tell, and it is the safer thing to say. */
   recordings: RecordingSend[];
-  /** The DanyWhere servers the recordings went to, each once, first use
-   * first; null for one whose name isn't known. */
+  /** The DanyWhere servers the recordings and the requests went to, each
+   * once, the recordings' first, then first use first; null for one whose
+   * name isn't known. */
   servers: (string | null)[];
   /** Every AI step of every version, in version order. */
   requests: SentRequestOfStep[];
@@ -143,6 +166,17 @@ export type ContextUser = Pick<
 
 const filled = (text: string | null | undefined): string | null =>
   text?.trim() ? text : null;
+
+/** The DanyWhere server the request of AI step `step` reached: the one that
+ * ran it or handed it on, or the one that got it and didn't get it done
+ * (`VersionStep.server.sent`); null for a step no server was to run, and
+ * for one whose server never got the request. */
+const serverOfRequest = (step: VersionStep): RequestServer | null => {
+  const role = serverRole(step);
+  if (role === null) return null;
+  if (role === "provider_instead" && step.server?.sent !== true) return null;
+  return { name: serverName(step.server), role };
+};
 
 const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
   entry.versions.flatMap((version) =>
@@ -207,6 +241,7 @@ export const sentSummary = (
         provider,
         model: filled(step.model),
         local: runsOnThisComputer(provider),
+        server: serverOfRequest(step),
         items: sentItems(step, entry),
         request: step.request ?? null,
         atSeconds: step.at === null ? null : Math.floor(step.at / 1000),
@@ -243,7 +278,12 @@ export const sentSummary = (
   }
 
   const servers: (string | null)[] = [];
-  for (const { server } of recordings) {
+  for (const server of [
+    ...recordings.map((recording) => recording.server),
+    ...requests.flatMap((request) =>
+      request.server === null ? [] : [request.server.name],
+    ),
+  ]) {
     if (!servers.includes(server)) servers.push(server);
   }
 
@@ -255,7 +295,7 @@ export const sentSummary = (
     contextFallbackAt,
     leftComputer:
       recordings.length > 0 ||
-      requests.some((r) => !r.local) ||
+      requests.some((r) => !r.local || r.server !== null) ||
       asContext.some((g) => !g.local) ||
       contextFallbackAt !== null,
     destinations,

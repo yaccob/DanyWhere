@@ -8,6 +8,7 @@
 import assert from "node:assert/strict";
 import type { HistoryVersion, VersionStep } from "@/bindings";
 import ar from "@/i18n/locales/ar/translation.json";
+import de from "@/i18n/locales/de/translation.json";
 import en from "@/i18n/locales/en/translation.json";
 import he from "@/i18n/locales/he/translation.json";
 import type { Translate } from "@/lib/displayNames";
@@ -131,6 +132,171 @@ check("a step without a time gets no run", () => {
   );
   assert.equal(line(ar, "09:40 ص", edited, 1), "عدّلتها بنفسك");
 });
+
+// ---- a post-processing a DanyWhere server had to do with ------------------------
+// DanyWhere (user, 2026-12-08, "63: a"): the step of a post-processing says
+// what a DanyWhere server had to do with it, in the form a transcription
+// says where it was computed.
+
+type Server = NonNullable<VersionStep["server"]>;
+const RAN: Server = { name: "trooper-frankfurt", part: "ran", sent: true };
+
+/** A dictation and its post-processing with "Grammar": by a model of the
+ * server's own (no provider), or by `provider`. */
+const polished = (
+  server: Server | undefined,
+  provider: string | null = null,
+  more: Partial<VersionStep> = {},
+) =>
+  entry(
+    step("transcription", { model: "parakeet-ultra" }),
+    step("ai", {
+      prompt_name: "Grammar",
+      provider,
+      model: provider === null ? "gemma-4-12b" : "claude-fable-5-2",
+      server,
+      ...more,
+    }),
+  );
+
+check("a post-processing by the server's own model says the server", () => {
+  assert.equal(
+    line(en, "10:31 AM", polished(RAN), 1),
+    "Post-processed with “Grammar” on the server trooper-frankfurt, 10:31 AM",
+  );
+  assert.equal(
+    line(en, "10:31 AM", polished({ part: "ran", sent: true }), 1),
+    "Post-processed with “Grammar” on the server, 10:31 AM",
+  );
+});
+
+check(
+  "one the server handed on to the profile's provider went through it",
+  () => {
+    assert.equal(
+      line(en, "10:31 AM", polished(RAN, "anthropic"), 1),
+      "Post-processed with “Grammar” through the server trooper-frankfurt, 10:31 AM",
+    );
+    assert.equal(
+      line(
+        en,
+        "10:31 AM",
+        polished({ part: "ran", sent: true }, "anthropic"),
+        1,
+      ),
+      "Post-processed with “Grammar” through the server, 10:31 AM",
+    );
+  },
+);
+
+check(
+  "one the server was to run and didn't names the profile's provider and why",
+  () => {
+    const said = (part: Server["part"]) =>
+      line(
+        en,
+        "10:31 AM",
+        polished({ name: "trooper-frankfurt", part }, "anthropic"),
+        1,
+      );
+    assert.equal(
+      said("unreachable"),
+      "Post-processed with “Grammar” by the profile's provider, because the server didn't answer, 10:31 AM",
+    );
+    assert.equal(
+      said("failed"),
+      "Post-processed with “Grammar” by the profile's provider, because the server couldn't do it, 10:31 AM",
+    );
+    assert.equal(
+      said("not_offered"),
+      "Post-processed with “Grammar” by the profile's provider, because the server doesn't offer the chosen post-processing, 10:31 AM",
+    );
+  },
+);
+
+check(
+  "the server comes after the instruction and the selected text, before the time",
+  () => {
+    assert.equal(
+      line(
+        en,
+        "10:31 AM",
+        polished(RAN, null, {
+          spoken_instruction: true,
+          instruction: "auf Englisch",
+          selection: "context",
+        }),
+        1,
+      ),
+      "Post-processed with “Grammar” + spoken instruction + selected text on the server trooper-frankfurt, 10:31 AM",
+    );
+    assert.equal(
+      line(
+        en,
+        "10:31 AM",
+        polished({ part: "unreachable" }, "anthropic", {
+          instruction: "kürzer",
+        }),
+        1,
+      ),
+      "Post-processed with “Grammar” + your instruction by the profile's provider, because the server didn't answer, 10:31 AM",
+    );
+  },
+);
+
+check("a post-processing no server was to run is named as before", () => {
+  assert.equal(
+    line(en, "10:31 AM", polished(undefined, "anthropic"), 1),
+    "Post-processed with “Grammar”, 10:31 AM",
+  );
+  // A server that wasn't asked had nothing to do with it.
+  assert.equal(
+    line(
+      en,
+      "10:31 AM",
+      polished({ name: "trooper-frankfurt", part: "not_asked" }, "local"),
+      1,
+    ),
+    "Post-processed with “Grammar”, 10:31 AM",
+  );
+});
+
+check("in German", () => {
+  assert.equal(
+    line(de, "10:31", polished(RAN), 1),
+    "Nachbearbeitet mit „Grammar“ auf dem Server trooper-frankfurt, 10:31",
+  );
+  assert.equal(
+    line(de, "10:31", polished(RAN, "anthropic"), 1),
+    "Nachbearbeitet mit „Grammar“ über den Server trooper-frankfurt, 10:31",
+  );
+  assert.equal(
+    line(de, "10:31", polished({ part: "unreachable" }, "anthropic"), 1),
+    "Nachbearbeitet mit „Grammar“ vom Anbieter des Profils, weil der Server nicht antwortete, 10:31",
+  );
+  assert.equal(
+    line(de, "10:31", polished({ part: "failed", sent: true }, "anthropic"), 1),
+    "Nachbearbeitet mit „Grammar“ vom Anbieter des Profils, weil der Server es nicht konnte, 10:31",
+  );
+  assert.equal(
+    line(de, "10:31", polished({ part: "not_offered" }, "anthropic"), 1),
+    "Nachbearbeitet mit „Grammar“ vom Anbieter des Profils, weil der Server die gewählte Nachbearbeitung nicht anbietet, 10:31",
+  );
+});
+
+check(
+  "in Arabic the server's name of a post-processing and the time are runs of their own",
+  () => {
+    assert.equal(
+      line(ar, "09:40 ص", polished(RAN), 1),
+      `تمت المعالجة اللاحقة باستخدام «Grammar» على الخادم ${ownRun("trooper-frankfurt")}، ${ownRun("09:40 ص")}`,
+    );
+    assert.equal(
+      line(ar, "09:40 ص", polished(RAN, "anthropic"), 1),
+      `تمت المعالجة اللاحقة باستخدام «Grammar» عبر الخادم ${ownRun("trooper-frankfurt")}، ${ownRun("09:40 ص")}`,
+    );
+  },
+);
 
 if (failures > 0) {
   console.error(`stepLine: ${failures} of ${checks} check(s) failed`);

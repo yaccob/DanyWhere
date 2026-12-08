@@ -10,7 +10,9 @@ import {
   computePlace,
   placePhraseKey,
   placed,
+  placedStep,
   serverName,
+  serverRole,
   transcriptIndex,
   transcriptStep,
 } from "./computePlace";
@@ -137,6 +139,155 @@ check("a transcription made without a server set is named as before", () => {
     "Transcribed with Whisper",
   );
 });
+
+// ---- a post-processing ------------------------------------------------------------
+// DanyWhere (user, 2026-12-08, "63: a"): the step of a post-processing says
+// what a DanyWhere server had to do with it, in the form a transcription
+// says where it was computed. A model of the server's own ran it (the step
+// has no provider); the server asked the profile's provider for it (the
+// step names that provider); or the server was to and didn't, and the
+// profile's provider post-processed from this computer.
+
+const STEP = "settings.history.versions.step";
+
+/** The step of a post-processing: by the server's own model without a
+ * provider, else by `provider`. */
+const polished = (
+  server: StepServer | null | undefined,
+  provider: string | null = null,
+): VersionStep =>
+  step("ai", {
+    prompt_name: "Grammar",
+    provider,
+    model: provider === null ? "gemma-4-12b" : "claude-fable-5-2",
+    server,
+  });
+
+check("a model of the server's own post-processed on the server", () => {
+  assert.equal(serverRole(polished(ran)), "own_model");
+  assert.equal(
+    placedStep(t, "Post-processed with “Grammar”", polished(ran)),
+    `${STEP}.onServer(step=Post-processed with “Grammar”,server=trooper-frankfurt)`,
+  );
+  // A provider's id of blanks is none.
+  assert.equal(serverRole(polished(ran, "  ")), "own_model");
+});
+
+check("a provider the server asked post-processed through the server", () => {
+  assert.equal(serverRole(polished(ran, "anthropic")), "forwarded");
+  assert.equal(
+    placedStep(t, "Post-processed with “Grammar”", polished(ran, "anthropic")),
+    `${STEP}.viaServer(step=Post-processed with “Grammar”,server=trooper-frankfurt)`,
+  );
+});
+
+check("a server that post-processed without a known name is unnamed", () => {
+  const unnamed: StepServer = { part: "ran", sent: true };
+  assert.equal(
+    placedStep(t, "Post-processed", polished(unnamed)),
+    `${STEP}.onServerUnnamed(step=Post-processed,server=)`,
+  );
+  assert.equal(
+    placedStep(t, "Post-processed", polished(unnamed, "anthropic")),
+    `${STEP}.viaServerUnnamed(step=Post-processed,server=)`,
+  );
+});
+
+check(
+  "the profile's provider post-processed where the server was to and didn't",
+  () => {
+    for (const [part, phrase] of [
+      ["unreachable", "providerUnreachable"],
+      ["failed", "providerFailed"],
+      ["not_offered", "providerNotOffered"],
+    ] as const) {
+      const made = polished(here(part, part === "failed"), "anthropic");
+      assert.equal(serverRole(made), "provider_instead", part);
+      assert.equal(
+        placedStep(t, "Post-processed with “Grammar”", made),
+        `${STEP}.${phrase}(step=Post-processed with “Grammar”,server=trooper-frankfurt)`,
+        part,
+      );
+    }
+  },
+);
+
+check(
+  "a post-processing never says this computer computed it for the server",
+  () => {
+    // The profile's provider may be anywhere: only the line "Sent" says
+    // whether the text stayed on this computer.
+    for (const part of ["unreachable", "failed", "not_offered"] as const) {
+      const said = placedStep(t, "made", polished(here(part), "anthropic"));
+      assert.equal(/\.here[A-Z]/u.test(said), false, said);
+    }
+  },
+);
+
+check("a post-processing no server was to run is named as before", () => {
+  for (const server of [undefined, null]) {
+    assert.equal(serverRole(polished(server, "anthropic")), null);
+    assert.equal(
+      placedStep(
+        t,
+        "Post-processed with “Grammar”",
+        polished(server, "anthropic"),
+      ),
+      "Post-processed with “Grammar”",
+    );
+  }
+  // A server that wasn't asked had nothing to do with it.
+  assert.equal(serverRole(polished(here("not_asked"), "local")), null);
+  assert.equal(
+    placedStep(t, "Post-processed", polished(here("not_asked"), "local")),
+    "Post-processed",
+  );
+});
+
+check(
+  "a transcription is placed as it was, an edit of the user's never",
+  () => {
+    const heard = step("transcription", {
+      model: "parakeet-ultra",
+      server: ran,
+    });
+    assert.equal(serverRole(heard), null);
+    assert.equal(
+      placedStep(t, "Transcribed with Parakeet Ultra", heard),
+      placed(t, "Transcribed with Parakeet Ultra", ran),
+    );
+    assert.equal(
+      placedStep(
+        t,
+        "Transcribed",
+        step("transcription", { server: here("not_offered") }),
+      ),
+      `${STEP}.hereNotOffered(step=Transcribed,server=trooper-frankfurt)`,
+    );
+    assert.equal(
+      placedStep(t, "Transcribed", step("transcription")),
+      "Transcribed",
+    );
+    assert.equal(
+      placedStep(t, "Edited by you", step("user", { server: ran })),
+      "Edited by you",
+    );
+  },
+);
+
+check(
+  "in a language written from right to left the server's name of a post-processing is a run of its own",
+  () => {
+    assert.equal(
+      placedStep(
+        t,
+        "تمت المعالجة اللاحقة باستخدام «Grammar»",
+        polished(ran, "anthropic"),
+      ),
+      `${STEP}.viaServer(step=تمت المعالجة اللاحقة باستخدام «Grammar»,server=\u2068trooper-frankfurt\u2069)`,
+    );
+  },
+);
 
 // ---- the entry's transcript ------------------------------------------------------
 

@@ -6,11 +6,13 @@
 // there: a version post-processing didn't make says so, and so does a
 // dictation whose post-processing was asked for and gave nothing. The
 // provider, the model and what was sent are the line "Sent"'s
-// (`SentLine`).
+// (`SentLine`). What a DanyWhere server had to do with the post-processing
+// stands here (user, 2026-12-08, "63: a").
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Ban, CircleAlert, WandSparkles } from "lucide-react";
 import { profileDisplayName } from "@/lib/utils/profiles";
+import { placedStep } from "./computePlace";
 import { describeStep } from "./versions";
 import type { HistoryEntry } from "@/bindings";
 import { madeWithOf, selectionPhraseKey, type MadeWithEntry } from "./madeWith";
@@ -87,8 +89,13 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({ entry, shown }) => {
   const withSelection = selectionKey
     ? t(selectionKey, { step: withInstruction })
     : withInstruction;
+  // DanyWhere (user, 2026-12-08, "63: a"): what a DanyWhere server had to
+  // do with it, in the words of the version's step (`stepLine`): "… on the
+  // server …", "… through the server …", or why the profile's provider did
+  // it instead. A step no server was to run reads as before.
+  const withServer = placedStep(t, withSelection, made.step);
   const parts = [
-    withSelection,
+    withServer,
     ...(made.profile
       ? [
           t(`${KEYS}.profile`, {

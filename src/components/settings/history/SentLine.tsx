@@ -5,7 +5,11 @@
 // 2026-12-08); each AI step's request, to which provider
 // and model, with what went along; the later dictations that took the entry
 // as context, when and to whom; or nothing. A provider on this computer
-// keeps it here, and the line says so. "Show what was sent" shows each
+// keeps it here, and the line says so. A request that reached a DanyWhere
+// server (user, 2026-12-08, "63: a") stands as sent to it: to the server
+// alone where a model of its own post-processed, to the server and through
+// it to the provider it asked, or to the server and then, in a row of its
+// own, to the provider this computer asked. "Show what was sent" shows each
 // request exactly as it went out, the fixed frame and every tag included
 // (user: "genau das, was gesendet wurde"); a request from before that was
 // recorded shows what is known, as the line "Post-processed with …" did
@@ -20,6 +24,7 @@ import {
   TextCursorInput,
 } from "lucide-react";
 import type { HistoryEntry } from "@/bindings";
+import { ownRunIn } from "@/lib/bidi";
 import { localModelName } from "@/lib/postProcessSetup/localModels";
 import { useLocalModelList } from "@/stores/localModelStore";
 import { instructionOf, type MadeWithEntry } from "./madeWith";
@@ -98,11 +103,17 @@ export const SentLine: React.FC<SentLineProps> = ({
     () => sentSummary(entry, contextUsers),
     [entry, contextUsers],
   );
-  // A model on this computer by its name, as its menu shows it.
+  // DanyWhere: a model of the app's catalog goes by its name, as its menu
+  // shows it: the one on this computer, and a model of a DanyWhere server's
+  // own, which the server names by an id (the rule of the settings' row
+  // "Post-Processing on the Server": the app has a name for those it could
+  // run itself; any other goes by the server's id).
+  const namedByCatalog = (request: SentRequestOfStep): boolean =>
+    request.provider === LOCAL_PROVIDER_ID ||
+    request.server?.role === "own_model";
   const localModels = useLocalModelList(
     summary.requests.some(
-      (request) =>
-        request.provider === LOCAL_PROVIDER_ID && request.model !== null,
+      (request) => namedByCatalog(request) && request.model !== null,
     ),
   );
 
@@ -110,7 +121,7 @@ export const SentLine: React.FC<SentLineProps> = ({
   const modelLabel = (request: SentRequestOfStep): string | null =>
     request.model === null
       ? null
-      : request.provider === LOCAL_PROVIDER_ID
+      : namedByCatalog(request)
         ? localModelName(localModels, request.model)
         : request.model;
 
@@ -131,31 +142,88 @@ export const SentLine: React.FC<SentLineProps> = ({
     }
   };
 
-  const requestLine = (request: SentRequestOfStep): string => {
-    const items = phraseList(language, request.items.map(itemText));
-    const model = modelLabel(request);
-    let line: string;
+  /** A provider outside this computer with its model, as a row names it. */
+  const providerWithModel = (id: string, model: string | null): string => {
+    const provider = providerLabel(id);
+    return model ? t(`${KEYS}.providerModel`, { provider, model }) : provider;
+  };
+
+  /** What went to the DanyWhere server `name`, as a row says it. `label`
+   * is what the row calls the server: its name, with a model of its own
+   * where one post-processed. In a sentence written from right to left it
+   * is a run of its own, as the server's name in a step's sentence. */
+  const toServer = (
+    name: string | null,
+    label: string | null,
+    items: string,
+  ): string =>
+    name === null || label === null
+      ? t(`${KEYS}.toServerUnnamed`, { items })
+      : t(`${KEYS}.toServer`, { server: ownRunIn(items, label), items });
+
+  /** The request as it went to its provider from this computer. */
+  const toProvider = (
+    request: SentRequestOfStep,
+    items: string,
+    model: string | null,
+  ): string => {
     if (request.local && request.provider === LOCAL_PROVIDER_ID && model) {
-      line = t(`${KEYS}.toLocalModel`, { model, items });
-    } else if (request.local && request.provider !== null) {
-      line = t(`${KEYS}.toLocalProvider`, {
+      return t(`${KEYS}.toLocalModel`, { model, items });
+    }
+    if (request.local && request.provider !== null) {
+      return t(`${KEYS}.toLocalProvider`, {
         provider: providerLabel(request.provider),
         items,
       });
-    } else if (request.provider === null) {
-      line = t(`${KEYS}.toUnknown`, { items });
-    } else {
-      const provider = providerLabel(request.provider);
-      line = t(`${KEYS}.to`, {
-        provider: model
-          ? t(`${KEYS}.providerModel`, { provider, model })
-          : provider,
+    }
+    if (request.provider === null) return t(`${KEYS}.toUnknown`, { items });
+    return t(`${KEYS}.to`, {
+      provider: providerWithModel(request.provider, model),
+      items,
+    });
+  };
+
+  // DanyWhere: one row per place the request went to from this computer.
+  // A request a DanyWhere server got names the server first: alone where a
+  // model of its own post-processed (no provider got anything), with the
+  // provider it handed the request on to, or before the row of the provider
+  // this computer asked when the server didn't get it done.
+  const requestLines = (request: SentRequestOfStep): string[] => {
+    const items = phraseList(language, request.items.map(itemText));
+    const model = modelLabel(request);
+    const server = request.server;
+    let lines: string[];
+    if (server?.role === "own_model") {
+      const label =
+        server.name !== null && model
+          ? t(`${KEYS}.providerModel`, { provider: server.name, model })
+          : server.name;
+      lines = [toServer(server.name, label, items)];
+    } else if (server?.role === "forwarded" && request.provider !== null) {
+      const provider = ownRunIn(
         items,
-      });
+        providerWithModel(request.provider, model),
+      );
+      lines = [
+        server.name === null
+          ? t(`${KEYS}.viaServerUnnamed`, { provider, items })
+          : t(`${KEYS}.viaServer`, {
+              server: ownRunIn(items, server.name),
+              provider,
+              items,
+            }),
+      ];
+    } else {
+      lines = [
+        ...(server ? [toServer(server.name, server.name, items)] : []),
+        toProvider(request, items, model),
+      ];
     }
     return summary.requests.length > 1
-      ? t(`${KEYS}.forVersion`, { number: request.version + 1, sent: line })
-      : line;
+      ? lines.map((line) =>
+          t(`${KEYS}.forVersion`, { number: request.version + 1, sent: line }),
+        )
+      : lines;
   };
 
   const contextLine = (group: ContextSend): string => {
@@ -187,7 +255,7 @@ export const SentLine: React.FC<SentLineProps> = ({
 
   const rows = [
     ...summary.recordings.map(recordingLine),
-    ...summary.requests.map(requestLine),
+    ...summary.requests.flatMap(requestLines),
     ...summary.asContext.map(contextLine),
     ...(summary.contextFallbackAt === null
       ? []
@@ -240,15 +308,24 @@ export const SentLine: React.FC<SentLineProps> = ({
   };
 
   // Its time on the entry's day, else its date, as the lines above.
-  const heading = (request: SentRequestOfStep): string =>
-    [
+  // DanyWhere: the request a DanyWhere server ran or handed on names the
+  // server by its name, before the provider it asked. One the server
+  // didn't get done is the request this computer sent to the provider.
+  const heading = (request: SentRequestOfStep): string => {
+    const ranBy =
+      request.server && request.server.role !== "provider_instead"
+        ? request.server.name
+        : null;
+    return [
       t(`${KEYS}.version`, { number: request.version + 1 }),
       ...(request.atSeconds === null
         ? []
         : [timeOnEntryDay(entry, language)(request.atSeconds)]),
+      ...(ranBy === null ? [] : [ranBy]),
       ...(request.provider === null ? [] : [providerLabel(request.provider)]),
       ...(modelLabel(request) === null ? [] : [modelLabel(request) as string]),
     ].join(" · ");
+  };
 
   return (
     <div

@@ -1107,3 +1107,171 @@ describe("where a dictation was computed", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+// ---- a post-processing a DanyWhere server had to do with -----------------------
+// DanyWhere (user, 2026-12-08, "63: a"): the step of a post-processing says
+// what a DanyWhere server had to do with it. The sign after a row's time
+// stays the transcription's; the cloud at the row's end names the server
+// the request went to, and the open entry says it in its lines.
+
+const TROOPER: NonNullable<VersionStep["server"]> = {
+  name: "trooper-frankfurt",
+  part: "ran",
+  sent: true,
+};
+
+/** A dictation this computer transcribed without a server's part, and its
+ * post-processing with what `rest` says of it. */
+const polishedBy = (id: number, minute: number, rest: Partial<VersionStep>) =>
+  entry(
+    id,
+    localSeconds(0, 11, minute),
+    [
+      heard("du kannst die mail abschicken"),
+      {
+        text: "Du kannst die E-Mail abschicken.",
+        steps: [
+          step("ai", {
+            prompt_name: "Grammar",
+            prompts: [{ name: "Grammar", text: "Fix the grammar." }],
+            profile: { id: "profile_1795300000001", name: "Arbeit" },
+            request: {
+              system: "You clean up dictations.",
+              user: "<transcript>\ndu kannst die mail abschicken\n</transcript>",
+              context_entry_ids: [],
+            },
+            ...rest,
+          }),
+        ],
+      },
+    ],
+    { post_process_requested: true, transcription_model: "parakeet-ultra" },
+  );
+
+const OWN_MODEL = polishedBy(31, 31, {
+  model: "gemma-4-12b",
+  server: TROOPER,
+});
+const HANDED_ON = polishedBy(32, 24, {
+  provider: "anthropic",
+  model: "claude-fable-5-2",
+  server: TROOPER,
+});
+const SERVER_FAILED = polishedBy(33, 11, {
+  provider: "anthropic",
+  model: "claude-fable-5-2",
+  server: { name: "trooper-frankfurt", part: "failed", sent: true },
+});
+const SERVER_AWAY = polishedBy(34, 5, {
+  provider: "anthropic",
+  model: "claude-fable-5-2",
+  server: { part: "unreachable" },
+});
+// The newest entry is open; the four of interest are single lines.
+const POLISHED = [
+  computed(35, 59, "Das neueste Diktat."),
+  OWN_MODEL,
+  HANDED_ON,
+  SERVER_FAILED,
+  SERVER_AWAY,
+];
+
+/** The tooltip of the cloud at the end of row `id`; null without one. */
+const leftFor = (id: number) =>
+  toggleOf(id)
+    .querySelector<HTMLElement>('[title^="Left this computer"]')
+    ?.getAttribute("title") ?? null;
+
+describe("a post-processing a DanyWhere server had to do with", () => {
+  test("the cloud names the server a model of whose own post-processed", async () => {
+    await showWithProviders(POLISHED);
+    expect(isOpen(31)).toBe(false);
+    expect(leftFor(31)).toBe(
+      "Left this computer: to the DanyWhere server trooper-frankfurt",
+    );
+    expect(
+      within(toggleOf(31)).getByRole("img", {
+        name: "Left this computer: to the DanyWhere server trooper-frankfurt",
+      }),
+    ).toBeTruthy();
+  });
+
+  test("the cloud names the server and the provider it handed on to", async () => {
+    await showWithProviders(POLISHED);
+    expect(leftFor(32)).toBe(
+      "Left this computer: to the DanyWhere server trooper-frankfurt\nLeft this computer: to Anthropic",
+    );
+  });
+
+  test("the cloud names a server that got the request and didn't get it done", async () => {
+    await showWithProviders(POLISHED);
+    expect(leftFor(33)).toBe(
+      "Left this computer: to the DanyWhere server trooper-frankfurt\nLeft this computer: to Anthropic",
+    );
+    // A server that never got it is none of the places it went to.
+    expect(leftFor(34)).toBe("Left this computer: to Anthropic");
+  });
+
+  test("the sign after the time stays the transcription's", async () => {
+    await showWithProviders(POLISHED);
+    // This computer transcribed these without a server's part: no sign,
+    // whoever post-processed.
+    for (const id of [31, 32, 33, 34]) expect(placeSign(id)).toBeNull();
+    expect(document.querySelector("[data-compute-place]")).toBeNull();
+    // The time's tooltip names the transcription, as before.
+    expect(toggleOf(31).querySelector("time")?.getAttribute("title")).toBe(
+      `${formatDateTime(String(OWN_MODEL.timestamp), "en")}\nTranscribed with parakeet-ultra`,
+    );
+  });
+
+  test("the open entry says it in its lines", async () => {
+    await showWithProviders(POLISHED);
+    await press(toggleOf(31));
+    const own = visibleText(entryElement(31));
+    expect(own).toContain(
+      "Post-processed with “Grammar” on the server trooper-frankfurt · Profile “Arbeit”",
+    );
+    // The server's model by the name the app's catalog has for its id.
+    expect(own).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt (Gemma 4 12B): dictation and prompt",
+    );
+    expect(own).not.toContain("gemma-4-12b");
+    expect(own).not.toContain("post-processing provider");
+    await press(toggleOf(33));
+    const failed = visibleText(entryElement(33));
+    expect(failed).toContain(
+      "Post-processed with “Grammar” by the profile's provider, because the server couldn't do it · Profile “Arbeit”",
+    );
+    expect(failed).toContain(
+      "Sent to the DanyWhere server trooper-frankfurt: dictation and prompt",
+    );
+    expect(failed).toContain(
+      "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+    );
+  });
+
+  test("nothing shows a key or an id", async () => {
+    await showWithProviders(POLISHED);
+    await press(toggleOf(32));
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    await showWithProviders(POLISHED);
+    expect(
+      within(toggleOf(31)).getByRole("img", {
+        name: "Hat diesen Computer verlassen: an den DanyWhere Server trooper-frankfurt",
+      }),
+    ).toBeTruthy();
+    await press(toggleOf(32));
+    const text = visibleText(entryElement(32));
+    expect(text).toContain(
+      "Nachbearbeitet mit „Grammar“ über den Server trooper-frankfurt · Profil „Arbeit“",
+    );
+    expect(text).toContain(
+      "Gesendet an den DanyWhere Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
