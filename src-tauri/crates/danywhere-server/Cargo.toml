@@ -43,6 +43,16 @@ futures-util = { version = "0.3", default-features = false, features = ["sink"] 
 # The log's timestamps.
 chrono = "0.4"
 
+# Windows on ARM: libopus as plain C, as the app builds it and for the app's
+# reason (src-tauri/Cargo.toml: its ARM CPU probe, celt/arm/armcpu.c, calls
+# MSVC's __emit, which clang-cl lacks). The server uses no Opus itself; the
+# library comes in through the storage and the audio adapter. The app's
+# entry reaches only a build that builds the app, and the program is built
+# alone (scripts/ci/build-server.sh): without this, that build stopped at
+# armcpu.c (Build Test of 2026-12-08, run 48094941080).
+[target.'cfg(all(windows, target_arch = "aarch64"))'.dependencies]
+opusic-sys = { version = "0.7", features = ["no-simd"] }
+
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
 # The stand-ins for the helper `danywhere-llm-host` and for a provider.
