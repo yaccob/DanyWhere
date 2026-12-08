@@ -2293,7 +2293,7 @@
       "notSetUpTitle": "後処理が未設定です",
       "rateLimited": "{{provider}} は 1 分あたりに送れる量を制限しています。少し待ってから、もう一度音声入力してください。",
       "localModelMissing": "このコンピュータ上のモデルがダウンロードされていません。後処理でもう一度設定してください。",
-      "serverDidNotPostProcess": "DanyWhere サーバーが応答しなかったか処理できませんでした。テキストは音声入力のまま挿入され、ほかのプロバイダーには何も送られていません。",
+      "serverDidNotPostProcess": "DanyWhere サーバーが応答しなかったか処理できませんでした。テキストは音声入力のまま残り、ほかのプロバイダーには何も送られていません。",
       "actions": {
         "setUp": "設定する",
         "topUp": "チャージ",

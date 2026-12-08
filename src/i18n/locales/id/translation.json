@@ -2293,7 +2293,7 @@
       "notSetUpTitle": "Pascaproses Belum Disiapkan",
       "rateLimited": "{{provider}} membatasi jumlah yang boleh dikirim per menit; tunggu sebentar lalu dikte lagi.",
       "localModelMissing": "Model di komputer ini belum diunduh; siapkan lagi di Pascaproses.",
-      "serverDidNotPostProcess": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya. Teks disisipkan seperti yang didiktekan, dan tidak ada yang dikirim ke penyedia lain.",
+      "serverDidNotPostProcess": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya. Teks tetap seperti yang didiktekan, dan tidak ada yang dikirim ke penyedia lain.",
       "actions": {
         "setUp": "Siapkan",
         "topUp": "Isi ulang",

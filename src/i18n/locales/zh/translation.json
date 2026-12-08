@@ -2293,7 +2293,7 @@
       "notSetUpTitle": "未设置后处理",
       "rateLimited": "{{provider}} 限制了每分钟可发送的量，请稍等片刻再听写。",
       "localModelMissing": "此电脑上的模型尚未下载；请在后处理中重新设置。",
-      "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理。文本已按听写原样插入，没有任何内容发送给其他提供商。",
+      "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理。文本保持听写时的原样，没有任何内容发送给其他提供商。",
       "actions": {
         "setUp": "设置",
         "topUp": "充值",

@@ -2293,7 +2293,7 @@
       "notSetUpTitle": "Postproces nieskonfigurowany",
       "rateLimited": "{{provider}}: obowiązuje limit tego, ile można wysłać na minutę; odczekaj chwilę i podyktuj ponownie.",
       "localModelMissing": "Model na tym komputerze nie jest pobrany; skonfiguruj go ponownie w sekcji Postproces.",
-      "serverDidNotPostProcess": "Serwer DanyWhere nie odpowiedział albo nie dał rady. Tekst został wstawiony tak, jak został podyktowany, i nic nie trafiło do innego dostawcy.",
+      "serverDidNotPostProcess": "Serwer DanyWhere nie odpowiedział albo nie dał rady. Tekst pozostał taki, jak został podyktowany, i nic nie trafiło do innego dostawcy.",
       "actions": {
         "setUp": "Skonfiguruj",
         "topUp": "Doładuj",

@@ -313,7 +313,7 @@ check(
   () => {
     assert.equal(
       withPostProcessFailureReason(en, "BASE", SERVER_DID_NOT),
-      "BASE The DanyWhere server didn't answer or couldn't do it. The text was inserted as dictated, and nothing went to another provider.",
+      "BASE The DanyWhere server didn't answer or couldn't do it. The text stayed as dictated, and nothing went to another provider.",
     );
     // A reason, so the detail isn't shown as it is.
     assert.equal(isPostProcessFailureDetail(SERVER_DID_NOT), true);
@@ -328,7 +328,7 @@ check(
 check("German: a server that didn't post-process", () =>
   assert.equal(
     withPostProcessFailureReason(de, "BASE", SERVER_DID_NOT),
-    "BASE Der DanyWhere Server hat nicht geantwortet oder konnte es nicht. Der Text wurde eingefügt, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
+    "BASE Der DanyWhere Server hat nicht geantwortet oder konnte es nicht. Der Text blieb, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
   ),
 );
 check("every locale says so of the server, by DanyWhere's name", () => {

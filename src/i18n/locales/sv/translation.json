@@ -2293,7 +2293,7 @@
       "notSetUpTitle": "Efterbearbetning inte inställd",
       "rateLimited": "{{provider}} begränsar hur mycket som får skickas per minut; vänta en stund och diktera igen.",
       "localModelMissing": "Modellen på den här datorn är inte nedladdad; ställ in den igen under Efterbearbetning.",
-      "serverDidNotPostProcess": "DanyWhere-servern svarade inte eller kunde inte. Texten infogades som den dikterades, och inget gick till någon annan leverantör.",
+      "serverDidNotPostProcess": "DanyWhere-servern svarade inte eller kunde inte. Texten förblev som den dikterades, och inget gick till någon annan leverantör.",
       "actions": {
         "setUp": "Ställ in",
         "topUp": "Fyll på",

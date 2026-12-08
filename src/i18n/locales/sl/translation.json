@@ -2293,7 +2293,7 @@
       "notSetUpTitle": "Naknadna obdelava ni nastavljena",
       "rateLimited": "Ponudnik {{provider}} omejuje, koliko se sme poslati na minuto; malo počakajte in znova narekujte.",
       "localModelMissing": "Model v tem računalniku ni prenesen; znova ga nastavite pod Naknadna obdelava.",
-      "serverDidNotPostProcess": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel. Besedilo je bilo vstavljeno, kot je bilo narekovano, in nič ni šlo k drugemu ponudniku.",
+      "serverDidNotPostProcess": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel. Besedilo je ostalo, kot je bilo narekovano, in nič ni šlo k drugemu ponudniku.",
       "actions": {
         "setUp": "Nastavi",
         "topUp": "Napolni",

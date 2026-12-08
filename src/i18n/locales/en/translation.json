@@ -2293,7 +2293,7 @@
       "notSetUpTitle": "Post-Processing Not Set Up",
       "rateLimited": "{{provider}} limits how much may be sent per minute; wait a moment and dictate again.",
       "localModelMissing": "The model on this computer isn't downloaded; set it up again under Post Process.",
-      "serverDidNotPostProcess": "The DanyWhere server didn't answer or couldn't do it. The text was inserted as dictated, and nothing went to another provider.",
+      "serverDidNotPostProcess": "The DanyWhere server didn't answer or couldn't do it. The text stayed as dictated, and nothing went to another provider.",
       "actions": {
         "setUp": "Set up",
         "topUp": "Top up",

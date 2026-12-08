@@ -2293,7 +2293,7 @@
       "notSetUpTitle": "Post proceso no configurado",
       "rateLimited": "{{provider}} limita cuánto se puede enviar por minuto; espera un momento y vuelve a dictar.",
       "localModelMissing": "El modelo de este ordenador no está descargado; vuelve a configurarlo en Post proceso.",
-      "serverDidNotPostProcess": "El servidor DanyWhere no respondió o no pudo hacerlo. El texto se insertó tal como se dictó y no se envió nada a ningún otro proveedor.",
+      "serverDidNotPostProcess": "El servidor DanyWhere no respondió o no pudo hacerlo. El texto quedó tal como se dictó y no se envió nada a ningún otro proveedor.",
       "actions": {
         "setUp": "Configurar",
         "topUp": "Recargar",

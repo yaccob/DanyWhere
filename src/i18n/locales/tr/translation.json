@@ -2293,7 +2293,7 @@
       "notSetUpTitle": "Son işlem ayarlanmadı",
       "rateLimited": "{{provider}}: dakikada gönderilebilecek miktarı sınırlıyor; biraz bekleyip yeniden dikte edin.",
       "localModelMissing": "Bu bilgisayardaki model indirilmemiş; Son İşlem altında yeniden ayarlayın.",
-      "serverDidNotPostProcess": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı. Metin dikte edildiği gibi eklendi ve başka bir sağlayıcıya hiçbir şey gönderilmedi.",
+      "serverDidNotPostProcess": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı. Metin dikte edildiği gibi kaldı ve başka bir sağlayıcıya hiçbir şey gönderilmedi.",
       "actions": {
         "setUp": "Ayarla",
         "topUp": "Kredi yükle",
