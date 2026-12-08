@@ -30,7 +30,7 @@
 !$qPost = "With an instruction or an\nend with “Post-process”, or\n“Post Processing” set to “Always”?"
 !$post = "Post-processed with the profile's\nactive prompts and the spoken\ninstruction, if there is one"
 !$qContext = "“Send Context” on\nfor this end?"
-!$context = "Earlier dictations from the\nsame window go along, and on\na Mac with Accessibility the\ntext selected at the start"
+!$context = "Earlier dictations from the\nsame window or the same app\ngo along, and on a Mac with\nAccessibility the text\nselected at the start"
 !$notPost = "Not post-processed,\nno context"
 !$append = "“Append”: its text is added, then\nits key press, which is sent only\nwhen DanyWhere inserts the text\nitself (on a Mac, with Accessibility)"
 !include style.iuml

@@ -30,7 +30,7 @@
 !$qPost = "Mit Anweisung oder einer\nTaste mit „Nachbearbeiten“, oder\n„Nachbearbeitung“ auf „Immer“?"
 !$post = "Nachbearbeitet mit den aktiven\nPrompts des Profils und der\ngesprochenen Anweisung, falls es\neine gibt"
 !$qContext = "„Kontext senden“\nbei diesem Ende?"
-!$context = "Frühere Diktate aus demselben\nFenster gehen als Kontext mit,\nauf einem Mac mit Bedienungs-\nhilfen auch der beim Start\nmarkierte Text"
+!$context = "Frühere Diktate aus demselben\nFenster oder derselben App\ngehen als Kontext mit, auf\neinem Mac mit Bedienungs-\nhilfen auch der beim Start\nmarkierte Text"
 !$notPost = "Nicht nachbearbeitet,\nkein Kontext"
 !$append = "„Anhängen“: Sein Text kommt dazu,\ndann sein Tastendruck, der nur\ngesendet wird, wenn DanyWhere den\nText selbst einfügt (auf dem Mac\nmit Bedienungshilfen)"
 !include style.iuml

@@ -31,7 +31,7 @@
 !$qPost = "Avec instruction ou un\nraccourci « Post-traiter », ou\n« Post-traitement »\nsur « Toujours » ?"
 !$post = "Post-traité avec les prompts\nactifs du profil et l'instruction\norale, s'il y en a une"
 !$qContext = "« Envoyer le contexte »\npour cette fin ?"
-!$context = "Les dictées précédentes de la\nmême fenêtre vont comme contexte\net, sur un Mac avec Accessibilité,\nle texte sélectionné au début"
+!$context = "Les dictées précédentes de la\nmême fenêtre ou de la même app\nvont comme contexte et, sur un\nMac avec Accessibilité, le texte\nsélectionné au début"
 !$notPost = "Pas de post-traitement,\npas de contexte"
 !$append = "« Ajouter à la fin » : son texte est\najouté, puis sa touche, envoyée\nseulement quand DanyWhere insère\nle texte lui-même (sur un Mac,\navec Accessibilité)"
 !include style.iuml

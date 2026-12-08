@@ -24,7 +24,7 @@
 !$noteWords = "Listas de palabras: un modelo que las\nadmite, como Whisper, las usa aquí"
 !$qPost = "¿Con instrucción o un\natajo con «Posprocesar», o\n«Post procesamiento»\nen «Siempre»?"
 !$qContext = "¿«Enviar contexto»\nen este final?"
-!$context = "Los dictados anteriores de la\nmisma ventana se envían\ncomo contexto"
+!$context = "Los dictados anteriores de la\nmisma ventana o de la misma\napp se envían como contexto"
 !$noteSelection = "En un Mac con Accesibilidad,\ntambién el texto seleccionado al\nempezar. Si solo se dijo una\ninstrucción, el modelo reelabora\nese texto en su lugar"
 !$edit = "El modelo del post procesamiento\nedita el texto: los prompts activos\nen su orden, al final la instrucción\nhablada, las listas de palabras\ncomo términos conocidos"
 !$noteFailed = "Si falla, o aún no hay nada\nconfigurado, la transcripción sigue\ntal cual, y un aviso dice por qué.\nUna reelaboración fallida de una\nselección no inserta nada"
