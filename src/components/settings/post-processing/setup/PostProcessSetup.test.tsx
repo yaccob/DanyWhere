@@ -29,6 +29,7 @@ import {
   notReady,
   openedUrls,
   ready,
+  readyLocal,
   setupSettings,
   signInStarts,
 } from "@/test/postProcessSetupFixtures";
@@ -1331,6 +1332,145 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(document.body.textContent).not.toContain(
       String.fromCodePoint(0x2068),
     );
+  });
+
+  // DanyWhere (user, 2026-12-08, "92: a"): under the server's card, the
+  // provider's card says what the provider is for then, by the setting
+  // `server_post_processing_fallback`: it steps in when the server doesn't
+  // post-process, or it isn't asked for dictations. What the card offers
+  // otherwise (the sample, Disconnect) stays.
+  const WAY_BACK = {
+    server_post_processing_fallback: "profile_provider" as const,
+  };
+  const STEPS_IN = "OpenRouter steps in when the server doesn't post-process.";
+  const NOT_ASKED =
+    "OpenRouter isn't asked for dictations while the server post-processes.";
+  const ANSWERS: SetupAnswers = {
+    texts_may_go: "free_services",
+    subscription: "none",
+  };
+  /** How often `part` stands in what the page shows. */
+  const times = (part: string) => visibleText().split(part).length - 1;
+
+  test("a ready provider that is the way back: its card says that it steps in", async () => {
+    await renderWithServer(
+      { ...SERVER_MODEL, ...WAY_BACK },
+      ready(),
+      {},
+      ANSWERS,
+    );
+
+    // Folded to one line, as the page shows it.
+    const text = visibleText();
+    expect(times(STEPS_IN)).toBe(1);
+    expect(text).not.toContain(NOT_ASKED);
+    expect(text.indexOf(ON_SERVER)).toBeLessThan(
+      text.indexOf("Connected to OpenRouter"),
+    );
+    expect(text.indexOf("Connected to OpenRouter")).toBeLessThan(
+      text.indexOf(STEPS_IN),
+    );
+    // Open as well, and what the card offers stays.
+    await openCard();
+    expect(times(STEPS_IN)).toBe(1);
+    expect(has("Try it")).toBe(true);
+    expect(has("Disconnect")).toBe(true);
+    expect(has("Answer the questions again")).toBe(true);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a ready provider without the way back: its card says that it isn't asked", async () => {
+    const stored: Partial<AppSettings>[] = [
+      // As it comes: the text as dictated.
+      {},
+      { server_post_processing_fallback: "keep_text" },
+    ];
+    for (const fallback of stored) {
+      await renderWithServer(
+        { ...SERVER_MODEL, ...fallback },
+        ready(),
+        {},
+        ANSWERS,
+      );
+      expect(times(NOT_ASKED)).toBe(1);
+      expect(visibleText()).not.toContain(STEPS_IN);
+      await openCard();
+      expect(times(NOT_ASKED)).toBe(1);
+      expect(has("Try it")).toBe(true);
+      expect(has("Disconnect")).toBe(true);
+      expect(rawTextIn()).toEqual([]);
+      cleanup();
+      await settle();
+    }
+  });
+
+  test("the model on this computer is named as its card names it", async () => {
+    await renderWithServer(
+      {
+        ...SERVER,
+        server_post_processing: { kind: "model", id: "ministral-3-14b" },
+        ...WAY_BACK,
+      },
+      readyLocal(),
+    );
+
+    const text = visibleText();
+    expect(text).toContain("On the DanyWhere server: ministral-3-14b");
+    expect(text).toContain("On this computer: Gemma 4 12B");
+    expect(text).toContain(
+      "Gemma 4 12B steps in when the server doesn't post-process.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without a provider of one's own: no provider's card, and neither sentence", async () => {
+    await renderWithServer({ ...SERVER_MODEL, ...WAY_BACK });
+
+    const text = visibleText();
+    expect(text).toContain(ON_SERVER);
+    expect(text).toContain(NO_PROVIDER);
+    expect(text).not.toContain("steps in when the server");
+    expect(text).not.toContain("isn't asked for dictations");
+    expect(has("Try it")).toBe(false);
+  });
+
+  test("without a model of the server's in use, the provider's card says neither", async () => {
+    for (const app of NO_SERVER_MODEL) {
+      await renderWithServer({ ...app, ...WAY_BACK }, ready(), {}, ANSWERS);
+      expect(visibleText()).toContain("Connected to OpenRouter");
+      expect(visibleText()).not.toContain("steps in when the server");
+      expect(visibleText()).not.toContain("isn't asked for dictations");
+      await openCard();
+      expect(visibleText()).not.toContain("steps in when the server");
+      expect(visibleText()).not.toContain("isn't asked for dictations");
+      cleanup();
+      await settle();
+    }
+  });
+
+  test("the provider's two sentences in German", async () => {
+    await switchTestLanguage("de");
+    await renderWithServer({ ...SERVER_MODEL, ...WAY_BACK }, ready());
+    expect(visibleText()).toContain(
+      "OpenRouter springt ein, wenn der Server nicht nachbearbeitet.",
+    );
+    expect(rawTextIn()).toEqual([]);
+    cleanup();
+    await settle();
+
+    await renderWithServer(SERVER_MODEL, ready());
+    expect(visibleText()).toContain(
+      "OpenRouter wird für Diktate nicht gefragt, solange der Server nachbearbeitet.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in Hebrew the provider's name is a run of its own in its sentence", async () => {
+    const run = `${String.fromCodePoint(0x2068)}OpenRouter${String.fromCodePoint(0x2069)}`;
+    await switchTestLanguage("he");
+    await renderWithServer({ ...SERVER_MODEL, ...WAY_BACK }, ready());
+    expect(document.body.textContent).toContain(run);
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

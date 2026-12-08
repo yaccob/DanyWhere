@@ -38,3 +38,28 @@ export const serverModelInUse = (
   const setting = settings?.server_post_processing;
   return inUse && setting?.kind === "model" ? setting.id : null;
 };
+
+/** What a provider that is set up is for while a model of the server's own
+ * post-processes: it steps in when the server doesn't post-process, or it
+ * isn't asked for dictations at all. */
+export type ProviderBesideServer = "steps_in" | "not_asked";
+
+/** What a ready provider is for with `settings`, by the application's
+ * setting `server_post_processing_fallback` (the core's `ServerFallback`,
+ * and `falls_back` in src-tauri/src/actions/on_server.rs): with the
+ * provider as the way back it steps in, with the text as dictated (as it
+ * comes) it isn't asked. `null` while no model of the server's own
+ * post-processes: then the provider does what it always did. Whether the
+ * provider is ready is the caller's to know. */
+export const providerBesideServer = (
+  settings:
+    | (ServerModelSettings &
+        Partial<Pick<AppSettings, "server_post_processing_fallback">>)
+    | null
+    | undefined,
+): ProviderBesideServer | null => {
+  if (serverModelInUse(settings) === null) return null;
+  return settings?.server_post_processing_fallback === "profile_provider"
+    ? "steps_in"
+    : "not_asked";
+};

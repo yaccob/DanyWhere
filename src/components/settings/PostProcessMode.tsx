@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { PostProcessMode } from "@/bindings";
+import { serverModelInUse } from "@/lib/postProcessSetup/serverModel";
 import { useSettings } from "../../hooks/useSettings";
 import { useSettingRowOverride } from "./profiles/scope/SettingsScope";
 
@@ -25,12 +26,18 @@ const MODES: ReadonlyArray<[PostProcessMode, string]> = [
  * top of the Post Process page: three buttons instead of a drop-down, with
  * one sentence on the chosen one; the section's title carries the whole
  * description. A deviating profile's row under the defaults shows the
- * profile's name and its buttons, as `SettingContainer` does.
+ * profile's name and its buttons, as `SettingContainer` does. While a
+ * model of a DanyWhere server's own post-processes (`serverModelInUse`),
+ * the sentence says that the server does it (`mode.serverHints`).
  */
 export const PostProcessModeSetting: React.FC = React.memo(() => {
   const { t } = useTranslation();
-  const { getSetting, updateSetting, isUpdating } = useSettings();
+  const { settings, getSetting, updateSetting, isUpdating } = useSettings();
   const override = useSettingRowOverride();
+  // DanyWhere (user, 2026-12-08, "93: a"): while a model of a DanyWhere
+  // server's own post-processes, the sentence names the server where it
+  // names the provider otherwise.
+  const hints = serverModelInUse(settings) === null ? "hints" : "serverHints";
   const stored = getSetting("post_process_mode");
   const mode: PostProcessMode = MODES.some(([value]) => value === stored)
     ? (stored as PostProcessMode)
@@ -80,7 +87,7 @@ export const PostProcessModeSetting: React.FC = React.memo(() => {
     <div className="space-y-2 px-4 py-3">
       {buttons}
       <p className="m-0 text-xs text-pretty text-ink-3">
-        {t(`settings.postProcessing.mode.hints.${hintKey}`)}
+        {t(`settings.postProcessing.mode.${hints}.${hintKey}`)}
       </p>
     </div>
   );

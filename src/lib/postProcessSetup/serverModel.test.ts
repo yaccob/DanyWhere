@@ -8,7 +8,7 @@
 // Run with `bun src/lib/postProcessSetup/serverModel.test.ts`.
 import assert from "node:assert/strict";
 import type { ServerPostProcessing } from "@/bindings";
-import { serverModelInUse } from "./serverModel";
+import { providerBesideServer, serverModelInUse } from "./serverModel";
 
 let checks = 0;
 const failures: string[] = [];
@@ -124,6 +124,55 @@ check("no settings, no model", () => {
   assert.equal(serverModelInUse(null), null);
   assert.equal(serverModelInUse(undefined), null);
   assert.equal(serverModelInUse({}), null);
+});
+
+// What a ready provider is for while a model of the server's own
+// post-processes (user, 2026-12-08, "92: a"), by the application's setting
+// `server_post_processing_fallback` (the core's `ServerFallback`).
+check("the provider as the way back steps in", () => {
+  assert.equal(
+    providerBesideServer({
+      ...withAServerSet(GEMMA),
+      server_post_processing_fallback: "profile_provider",
+    }),
+    "steps_in",
+  );
+});
+check("with the text as dictated as the way back, it isn't asked", () => {
+  assert.equal(
+    providerBesideServer({
+      ...withAServerSet(GEMMA),
+      server_post_processing_fallback: "keep_text",
+    }),
+    "not_asked",
+  );
+  // As it comes: the text as dictated.
+  assert.equal(providerBesideServer(withAServerSet(GEMMA)), "not_asked");
+});
+check("without a model of the server's in use the provider has no role", () => {
+  const others = [
+    {},
+    withAServerSet(),
+    withAServerSet(OFF),
+    withAServerSet(FORWARD),
+    { ...withAServerSet(GEMMA), server_enabled: false },
+    { ...withAServerSet(GEMMA), server_address: "" },
+    { ...withAServerSet(GEMMA), server_address: "   " },
+  ];
+  for (const server of others) {
+    for (const fallback of ["profile_provider", "keep_text"] as const) {
+      assert.equal(
+        providerBesideServer({
+          ...server,
+          server_post_processing_fallback: fallback,
+        }),
+        null,
+        `${JSON.stringify(server)} ${fallback}`,
+      );
+    }
+  }
+  assert.equal(providerBesideServer(null), null);
+  assert.equal(providerBesideServer(undefined), null);
 });
 
 if (failures.length) {

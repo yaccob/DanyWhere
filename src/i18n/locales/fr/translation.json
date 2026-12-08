@@ -1286,6 +1286,11 @@
           "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
           "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
           "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
+        },
+        "serverHints": {
+          "never": "Le serveur DanyWhere ne post-traite aucune dictée, et les raccourcis d'instruction ne sont pas pris.",
+          "withInstructionKey": "Le serveur DanyWhere post-traite une dictée quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
+          "always": "Le serveur DanyWhere post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "Sur le serveur DanyWhere : {{model}}",
           "connectedBody": "Le serveur post-traite les dictées de tous les profils avec ce modèle.",
-          "noProvider": "Aucun fournisseur personnel n'est configuré."
+          "noProvider": "Aucun fournisseur personnel n'est configuré.",
+          "providerStepsIn": "{{provider}} prend le relais quand le serveur ne post-traite pas.",
+          "providerNotAsked": "{{provider}} n'est pas sollicité pour les dictées tant que le serveur post-traite."
         },
         "signIn": {
           "waiting": "En attente du navigateur …",

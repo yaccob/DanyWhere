@@ -1286,6 +1286,11 @@
           "never": "Inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna.",
           "withInstructionKey": "En diktering går till leverantören när du trycker på ett instruktionskortkommando i den eller avslutar den med ett kortkommando där ”Efterbearbeta” är markerat.",
           "always": "Varje diktering går till leverantören; ett instruktionskortkommando lägger till en instruktion."
+        },
+        "serverHints": {
+          "never": "DanyWhere-servern efterbearbetar ingen diktering, och instruktionskortkommandon är inte upptagna.",
+          "withInstructionKey": "DanyWhere-servern efterbearbetar en diktering när du trycker på ett instruktionskortkommando i den eller avslutar den med ett kortkommando där ”Efterbearbeta” är markerat.",
+          "always": "DanyWhere-servern efterbearbetar varje diktering; ett instruktionskortkommando lägger till en instruktion."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "På DanyWhere-servern: {{model}}",
           "connectedBody": "Servern efterbearbetar alla profilers dikteringar med den här modellen.",
-          "noProvider": "Ingen egen leverantör är inställd."
+          "noProvider": "Ingen egen leverantör är inställd.",
+          "providerStepsIn": "{{provider}} tar över när servern inte efterbearbetar.",
+          "providerNotAsked": "{{provider}} tillfrågas inte för dikteringar så länge servern efterbearbetar."
         },
         "signIn": {
           "waiting": "Väntar på webbläsaren …",

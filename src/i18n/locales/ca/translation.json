@@ -1286,6 +1286,11 @@
           "never": "No s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen.",
           "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
           "always": "Cada dictat va al proveïdor; una drecera d'instrucció hi afegeix una instrucció."
+        },
+        "serverHints": {
+          "never": "El servidor DanyWhere no postprocessa cap dictat i les dreceres d'instrucció no s'ocupen.",
+          "withInstructionKey": "El servidor DanyWhere postprocessa un dictat quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
+          "always": "El servidor DanyWhere postprocessa cada dictat; una drecera d'instrucció hi afegeix una instrucció."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "Al servidor DanyWhere: {{model}}",
           "connectedBody": "El servidor postprocessa els dictats de tots els perfils amb aquest model.",
-          "noProvider": "No hi ha cap proveïdor propi configurat."
+          "noProvider": "No hi ha cap proveïdor propi configurat.",
+          "providerStepsIn": "{{provider}} entra en joc quan el servidor no postprocessa.",
+          "providerNotAsked": "No es consulta {{provider}} per als dictats mentre el servidor postprocessa."
         },
         "signIn": {
           "waiting": "S'està esperant el navegador …",

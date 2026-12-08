@@ -1286,6 +1286,11 @@
           "never": "不向任何供應商傳送內容，且指令快捷鍵不佔用。",
           "withInstructionKey": "在聽寫中按下指令快捷鍵，或以勾選了「後處理」的快捷鍵結束聽寫時，聽寫會傳送給供應商。",
           "always": "每次聽寫都會傳送給供應商；指令快捷鍵會加入一條指令。"
+        },
+        "serverHints": {
+          "never": "DanyWhere 伺服器不對任何聽寫進行後處理，且指令快捷鍵不佔用。",
+          "withInstructionKey": "在聽寫中按下指令快捷鍵，或以勾選了「後處理」的快捷鍵結束聽寫時，DanyWhere 伺服器會對聽寫進行後處理。",
+          "always": "DanyWhere 伺服器會對每次聽寫進行後處理；指令快捷鍵會加入一條指令。"
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "在 DanyWhere 伺服器上：{{model}}",
           "connectedBody": "伺服器用此模型對所有設定檔的聽寫進行後處理。",
-          "noProvider": "尚未設定自己的供應商。"
+          "noProvider": "尚未設定自己的供應商。",
+          "providerStepsIn": "伺服器未進行後處理時，由 {{provider}} 接手。",
+          "providerNotAsked": "只要伺服器在進行後處理，聽寫就不會交給 {{provider}}。"
         },
         "signIn": {
           "waiting": "正在等待瀏覽器 …",

@@ -1286,6 +1286,11 @@
           "never": "Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt.",
           "withInstructionKey": "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
           "always": "Jedes Diktat geht an den Anbieter; eine Anweisungstaste fügt eine Anweisung hinzu."
+        },
+        "serverHints": {
+          "never": "Der DanyWhere Server bearbeitet kein Diktat nach, Anweisungstasten sind nicht belegt.",
+          "withInstructionKey": "Der DanyWhere Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
+          "always": "Der DanyWhere Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "Auf dem DanyWhere Server: {{model}}",
           "connectedBody": "Der Server bearbeitet die Diktate aller Profile mit diesem Modell nach.",
-          "noProvider": "Ein eigener Anbieter ist nicht eingerichtet."
+          "noProvider": "Ein eigener Anbieter ist nicht eingerichtet.",
+          "providerStepsIn": "{{provider}} springt ein, wenn der Server nicht nachbearbeitet.",
+          "providerNotAsked": "{{provider}} wird für Diktate nicht gefragt, solange der Server nachbearbeitet."
         },
         "signIn": {
           "waiting": "Warte auf den Browser …",

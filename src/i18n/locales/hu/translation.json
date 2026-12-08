@@ -1286,6 +1286,11 @@
           "never": "Semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva.",
           "withInstructionKey": "Egy diktálás akkor kerül a szolgáltatóhoz, ha közben megnyom egy utasításbillentyűt, vagy olyan billentyűvel fejezi be, amelynél be van jelölve az „Utófeldolgozás”.",
           "always": "Minden diktálás a szolgáltatóhoz kerül; az utasításbillentyű utasítást ad hozzá."
+        },
+        "serverHints": {
+          "never": "A DanyWhere szerver egyetlen diktáláson sem végez utófeldolgozást, és az utasításbillentyűk nincsenek lefoglalva.",
+          "withInstructionKey": "A DanyWhere szerver akkor végez utófeldolgozást egy diktáláson, ha közben megnyom egy utasításbillentyűt, vagy olyan billentyűvel fejezi be, amelynél be van jelölve az „Utófeldolgozás”.",
+          "always": "A DanyWhere szerver minden diktáláson utófeldolgozást végez; az utasításbillentyű utasítást ad hozzá."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "A DanyWhere szerveren: {{model}}",
           "connectedBody": "A szerver minden profil diktálásain ezzel a modellel végez utófeldolgozást.",
-          "noProvider": "Nincs beállítva saját szolgáltató."
+          "noProvider": "Nincs beállítva saját szolgáltató.",
+          "providerStepsIn": "{{provider}}: akkor lép be, ha a szerver nem végzi el az utófeldolgozást.",
+          "providerNotAsked": "{{provider}}: diktálásokhoz nem kap kérést, amíg a szerver végzi az utófeldolgozást."
         },
         "signIn": {
           "waiting": "Várakozás a böngészőre …",

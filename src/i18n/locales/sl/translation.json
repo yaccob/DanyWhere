@@ -1286,6 +1286,11 @@
           "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
           "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
           "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
+        },
+        "serverHints": {
+          "never": "Strežnik DanyWhere ne obdela naknadno nobenega nareka, bližnjice za navodila niso dejavne.",
+          "withInstructionKey": "Strežnik DanyWhere narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
+          "always": "Strežnik DanyWhere naknadno obdela vsak narek; bližnjica za navodilo doda navodilo."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "Na strežniku DanyWhere: {{model}}",
           "connectedBody": "Strežnik nareke vseh profilov naknadno obdeluje s tem modelom.",
-          "noProvider": "Lasten ponudnik ni nastavljen."
+          "noProvider": "Lasten ponudnik ni nastavljen.",
+          "providerStepsIn": "{{provider}}: vskoči, če strežnik ne obdela naknadno.",
+          "providerNotAsked": "{{provider}}: za nareke se ne uporablja, dokler naknadno obdeluje strežnik."
         },
         "signIn": {
           "waiting": "Čakanje na brskalnik …",

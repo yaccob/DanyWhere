@@ -22,7 +22,10 @@ import {
   signInIntentOf,
   usePostProcessSetupStore,
 } from "@/stores/postProcessSetupStore";
-import { serverModelInUse } from "@/lib/postProcessSetup/serverModel";
+import {
+  providerBesideServer,
+  serverModelInUse,
+} from "@/lib/postProcessSetup/serverModel";
 import { CardLine } from "./SetupCard";
 import { ConnectedCard } from "./ConnectedCard";
 import { ServerModelCard } from "./ServerModelCard";
@@ -138,8 +141,9 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
   // post-processes for every profile, with or without a provider, so
   // post-processing is set up as soon as one is chosen, and its card says
   // who does it. A provider of one's own stays the way back the user may
-  // allow: a ready one keeps its card below, and without one a button
-  // opens the questions, which don't stand there by themselves any more.
+  // allow: a ready one keeps its card below, which then says what the
+  // provider is for, and without one a button opens the questions, which
+  // don't stand there by themselves any more.
   const serverModel = serverModelInUse(settings);
   const serverCard = serverModel !== null && (
     <ServerModelCard modelId={serverModel} />
@@ -194,6 +198,9 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
               ? undefined
               : { open: cardShownOpen, onToggle: toggleCard, onOpen: openCard }
           }
+          // Under the server's card: what this provider is for then (user,
+          // 2026-12-08, "92: a").
+          besideServer={providerBesideServer(settings)}
         />
       </div>
     );

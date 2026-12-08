@@ -1286,6 +1286,11 @@
           "never": "Nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte.",
           "withInstructionKey": "Dyktowanie trafia do dostawcy, gdy naciśniesz w nim skrót instrukcji albo zakończysz je skrótem z zaznaczonym „Przetwórz”.",
           "always": "Każde dyktowanie trafia do dostawcy; skrót instrukcji dodaje instrukcję."
+        },
+        "serverHints": {
+          "never": "Serwer DanyWhere nie wykonuje postprocesu żadnego dyktowania, a skróty instrukcji nie są zajęte.",
+          "withInstructionKey": "Serwer DanyWhere wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo zakończysz je skrótem z zaznaczonym „Przetwórz”.",
+          "always": "Serwer DanyWhere wykonuje postproces każdego dyktowania; skrót instrukcji dodaje instrukcję."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "Na serwerze DanyWhere: {{model}}",
           "connectedBody": "Serwer wykonuje postproces dyktowań wszystkich profili za pomocą tego modelu.",
-          "noProvider": "Nie skonfigurowano własnego dostawcy."
+          "noProvider": "Nie skonfigurowano własnego dostawcy.",
+          "providerStepsIn": "{{provider}}: wkracza, gdy serwer nie wykona postprocesu.",
+          "providerNotAsked": "{{provider}}: nie jest używany do dyktowań, dopóki postproces wykonuje serwer."
         },
         "signIn": {
           "waiting": "Czekam na przeglądarkę …",

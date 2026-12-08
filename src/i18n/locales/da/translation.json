@@ -1286,6 +1286,11 @@
           "never": "Intet sendes til en udbyder, og instruktionsgenveje er ikke optaget.",
           "withInstructionKey": "En diktering sendes til udbyderen, når du trykker på en instruktionsgenvej i den eller afslutter den med en genvej, hvor »Efterbehandl« er markeret.",
           "always": "Hver diktering sendes til udbyderen; en instruktionsgenvej tilføjer en instruktion."
+        },
+        "serverHints": {
+          "never": "DanyWhere-serveren efterbehandler ingen diktering, og instruktionsgenveje er ikke optaget.",
+          "withInstructionKey": "DanyWhere-serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller afslutter den med en genvej, hvor »Efterbehandl« er markeret.",
+          "always": "DanyWhere-serveren efterbehandler hver diktering; en instruktionsgenvej tilføjer en instruktion."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "På DanyWhere-serveren: {{model}}",
           "connectedBody": "Serveren efterbehandler alle profilers dikteringer med denne model.",
-          "noProvider": "Der er ikke sat en egen udbyder op."
+          "noProvider": "Der er ikke sat en egen udbyder op.",
+          "providerStepsIn": "{{provider}} træder til, når serveren ikke efterbehandler.",
+          "providerNotAsked": "{{provider}} bliver ikke spurgt om dikteringer, så længe serveren efterbehandler."
         },
         "signIn": {
           "waiting": "Venter på browseren …",

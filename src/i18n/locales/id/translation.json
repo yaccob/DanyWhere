@@ -1286,6 +1286,11 @@
           "never": "Tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai.",
           "withInstructionKey": "Dikte dikirim ke penyedia jika Anda menekan pintasan instruksi di dalamnya, atau mengakhirinya dengan pintasan yang mencentang \"Pascaproses\".",
           "always": "Setiap dikte dikirim ke penyedia; pintasan instruksi menambahkan instruksi."
+        },
+        "serverHints": {
+          "never": "Server DanyWhere tidak melakukan pascaproses pada dikte mana pun, dan pintasan instruksi tidak dipakai.",
+          "withInstructionKey": "Server DanyWhere melakukan pascaproses pada dikte jika Anda menekan pintasan instruksi di dalamnya, atau mengakhirinya dengan pintasan yang mencentang \"Pascaproses\".",
+          "always": "Server DanyWhere melakukan pascaproses pada setiap dikte; pintasan instruksi menambahkan instruksi."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "Di server DanyWhere: {{model}}",
           "connectedBody": "Server melakukan pascaproses dikte semua profil dengan model ini.",
-          "noProvider": "Belum ada penyedia sendiri yang disiapkan."
+          "noProvider": "Belum ada penyedia sendiri yang disiapkan.",
+          "providerStepsIn": "{{provider}} mengambil alih jika server tidak melakukan pascaproses.",
+          "providerNotAsked": "{{provider}} tidak dipakai untuk dikte selama server melakukan pascaproses."
         },
         "signIn": {
           "waiting": "Menunggu browser …",

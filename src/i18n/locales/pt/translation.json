@@ -1286,6 +1286,11 @@
           "never": "Nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados.",
           "withInstructionKey": "Um ditado vai para o provedor quando você pressiona nele um atalho de instrução ou o termina com um atalho que tem “Pós-processar” marcado.",
           "always": "Cada ditado vai para o provedor; um atalho de instrução acrescenta uma instrução."
+        },
+        "serverHints": {
+          "never": "O servidor DanyWhere não pós-processa nenhum ditado, e os atalhos de instrução não ficam ocupados.",
+          "withInstructionKey": "O servidor DanyWhere pós-processa um ditado quando você pressiona nele um atalho de instrução ou o termina com um atalho que tem “Pós-processar” marcado.",
+          "always": "O servidor DanyWhere pós-processa cada ditado; um atalho de instrução acrescenta uma instrução."
         }
       },
       "setup": {
@@ -1482,7 +1487,9 @@
         "server": {
           "connectedTitle": "No servidor DanyWhere: {{model}}",
           "connectedBody": "O servidor pós-processa os ditados de todos os perfis com este modelo.",
-          "noProvider": "Nenhum provedor próprio está configurado."
+          "noProvider": "Nenhum provedor próprio está configurado.",
+          "providerStepsIn": "{{provider}} assume quando o servidor não pós-processa.",
+          "providerNotAsked": "{{provider}} não é consultado para ditados enquanto o servidor pós-processa."
         },
         "signIn": {
           "waiting": "Aguardando o navegador …",
