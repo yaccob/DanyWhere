@@ -2,12 +2,14 @@ name: "Desktop check"
 
 # The installed app with a window, which the package check of the Build Test
 # can't show: under Linux, one dictation under a compositor without a screen,
-# in a container, with the live preview's words on the overlay.
+# in a container, with the live preview's words on the overlay; under Windows,
+# the package installed the ordinary way on the runner's own desktop and the
+# app started as a user starts it, with a picture of its window.
 #
-# It builds nothing. It takes the Linux packages an earlier run kept (a Build
-# Test keeps them for 30 days) and checks the rpm, the AppImage or both.
-# Started by hand only; it knows no secret, and its token only reads. Its logs
-# and pictures are public.
+# It builds nothing. It takes the packages an earlier run kept (a Build Test
+# keeps them for 30 days): under Linux the rpm, the AppImage or both, under
+# Windows the NSIS installer or the MSI. Started by hand only; it knows no
+# secret, and its token only reads. Its logs and pictures are public.
 on:
   workflow_dispatch:
     inputs:
@@ -15,8 +17,17 @@ on:
         description: "The id of the run that kept the packages (a Build Test of the commit to check)"
         required: true
         type: string
+      systems:
+        description: "Which systems to check"
+        required: false
+        default: "linux windows"
+        type: choice
+        options:
+          - "linux windows"
+          - "linux"
+          - "windows"
       package-kinds:
-        description: "Which package to check: the rpm, the AppImage, or one after the other"
+        description: "Linux: which package to check, the rpm, the AppImage, or one after the other"
         required: false
         default: "rpm"
         type: choice
@@ -24,6 +35,14 @@ on:
           - "rpm"
           - "appimage"
           - "rpm appimage"
+      windows-package-kind:
+        description: "Windows: which package to install, the NSIS installer or the MSI"
+        required: false
+        default: "nsis"
+        type: choice
+        options:
+          - "nsis"
+          - "msi"
       asset-prefix:
         description: "What that run's package artifacts begin with"
         required: false
@@ -42,6 +61,7 @@ env:
 jobs:
   linux:
     name: "Linux, sway on Fedora (${{ matrix.arch }})"
+    if: contains(inputs.systems, 'linux')
     strategy:
       fail-fast: false
       matrix:
@@ -121,6 +141,77 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: desktop-check-linux-${{ matrix.arch }}
+          path: desktop-check
+          if-no-files-found: warn
+          retention-days: 30
+
+  windows:
+    name: "Windows (${{ matrix.arch }})"
+    if: contains(inputs.systems, 'windows')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: "x64"
+            runner: "windows-latest"
+            target: "x86_64-pc-windows-msvc"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Download the kept packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_RUN: ${{ inputs.packages-run }}
+          PACKAGES: ${{ inputs.asset-prefix }}-${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --name "$PACKAGES" --dir "$RUNNER_TEMP/packages"
+          find "$RUNNER_TEMP/packages" -type f -exec ls -l {} +
+          # The commit the packages were built from: the run's own.
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGES_RUN" --jq .head_sha)"
+          echo "PACKAGES_COMMIT=$commit" >> "$GITHUB_ENV"
+          echo "packages of run $PACKAGES_RUN, built from $commit"
+
+      - name: The installed app with its window, on the runner's desktop
+        env:
+          LABEL: Windows, ${{ matrix.arch }}
+          KIND: ${{ inputs.windows-package-kind }}
+        run: |
+          set -euo pipefail
+          case "$KIND" in
+            nsis) files='*-setup.exe' ;;
+            msi) files='*.msi' ;;
+            *)
+              echo "ERROR: windows-package-kind knows nsis and msi, not '$KIND'" >&2
+              exit 1
+              ;;
+          esac
+          mapfile -t found < <(find "$RUNNER_TEMP/packages" -type f -name "$files" | sort)
+          if [ "${#found[@]}" -ne 1 ]; then
+            echo "ERROR: the kept packages must hold exactly one $files, and hold ${#found[@]}" >&2
+            exit 1
+          fi
+          out="$GITHUB_WORKSPACE/desktop-check/$KIND"
+          failed=0
+          # The flow judges nothing; the verdict reads what it left, also of a
+          # flow that broke.
+          python scripts/ci/desktop-check-windows.py --package "${found[0]}" --out "$out" || failed=1
+          python scripts/ci/desktop-check-windows-verdict.py "$out" \
+            --commit "$PACKAGES_COMMIT" --label "$LABEL, $KIND" || failed=1
+          exit "$failed"
+
+      # Also after a failed check: the logs and pictures say why.
+      - name: Keep the logs and the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-check-windows-${{ matrix.arch }}
           path: desktop-check
           if-no-files-found: warn
           retention-days: 30
