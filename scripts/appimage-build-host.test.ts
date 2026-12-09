@@ -7,7 +7,9 @@
 // start under Debian 12 and Ubuntu 22.04 (DanyWhere 0.9.5). So every workflow
 // builds it on Ubuntu 22.04 (glibc 2.35), the oldest release that has
 // WebKitGTK 4.1. A matrix row that moves the AppImage to a newer runner fails
-// here.
+// here. So does a list of the AppImage's libraries
+// (licenses/appimage-libraries.json) that is pinned to other rows than the
+// ones that build the release's AppImage.
 //
 // GitHub retires its Ubuntu 22.04 runners on 2027-04-17
 // (actions/runner-images issue 14254). Whoever moves the AppImage then needs
@@ -194,6 +196,75 @@ const workflowWith = (...rows: [platform: string, args: string][]): string =>
       targets,
       ["aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"],
       `.github/workflows/${name} builds the AppImage for: ${targets.join(", ") || "nothing"}`,
+    );
+  }
+}
+
+// the list of the AppImage's libraries
+{
+  // licenses/appimage-libraries.json names the Ubuntu packages the AppImage
+  // carries, so it holds only for the runners the AppImage was built on. Its
+  // `pinnedBy` says which they are, and `check:licenses` fails when a pinned
+  // text is gone. A pin on a runner is worth that only on the workflow that
+  // builds the release, and only when its text also says that the row builds
+  // the AppImage: until 0.9.5 two pins named rows of Handy's disabled
+  // release.yml, and one of them went on holding after its runner had stopped
+  // building the AppImage.
+  const RELEASE = ".github/workflows/release-danywhere.yml";
+  const LIST = "licenses/appimage-libraries.json";
+  const root = resolve(import.meta.dir, "..");
+  const list = JSON.parse(readFileSync(join(root, LIST), "utf8")) as {
+    distribution: string;
+    pinnedBy: { file: string; contains?: string }[];
+  };
+  const building = linuxRows(readFileSync(join(root, RELEASE), "utf8")).filter(
+    buildsAppImage,
+  );
+
+  /** The pins that name a runner: where, which, and whether the pinned text
+   * also holds the `--bundles` that make the row build the AppImage. */
+  const runnerPins = list.pinnedBy.flatMap((pin) => {
+    const text = pin.contains ?? "";
+    const platform = /platform: "([^"]+)"/.exec(text);
+    if (!platform) return [];
+    return [
+      {
+        file: pin.file,
+        platform: platform[1],
+        appimage: /--bundles[ =][\w,]*\bappimage\b/.test(text),
+      },
+    ];
+  });
+
+  assert.deepEqual(
+    runnerPins
+      .filter((pin) => pin.file !== RELEASE)
+      .map(
+        (pin) =>
+          `${LIST} pins \`${pin.platform}\` in ${pin.file}, which doesn't build the release`,
+      ),
+    [],
+  );
+  assert.deepEqual(
+    runnerPins
+      .filter((pin) => !pin.appimage)
+      .map(
+        (pin) =>
+          `${LIST} pins \`${pin.platform}\` without the \`--bundles\` that make it build the AppImage`,
+      ),
+    [],
+  );
+  assert.deepEqual(
+    runnerPins.map((pin) => pin.platform).sort(),
+    building.map((row) => row.platform).sort(),
+    `${LIST} pins other runners than the ones that build the release's AppImage`,
+  );
+  for (const row of building) {
+    const release = /^ubuntu-(\d+\.\d+)/.exec(row.platform)?.[1];
+    assert.ok(
+      release !== undefined &&
+        list.distribution.startsWith(`Ubuntu ${release} `),
+      `${LIST} says its packages are those of ${list.distribution}, and \`${row.platform}\` builds the AppImage for ${row.target}`,
     );
   }
 }

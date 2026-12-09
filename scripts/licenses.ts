@@ -33,8 +33,9 @@
  *   each Ubuntu package with the files of it that linuxdeploy bundles, plus
  *   the AppImage runtime and linuxdeploy's own files), with the packages'
  *   copyright files and the texts they cite in licenses/appimage/. That file
- *   comes from a release's AppImages (see its `$comment`); `--check` checks
- *   its `pinnedBy` and that the notices hold all of it.
+ *   comes from a build's AppImages (see its `$comment`; `build` names the
+ *   workflow run when no release published them); `--check` checks its
+ *   `pinnedBy` and that the notices hold all of it.
  */
 import { createHash } from "node:crypto";
 import {
@@ -117,8 +118,18 @@ interface AppImageComponent extends Component {
   files: string[];
 }
 
+/** The workflow run that built the AppImages the list was made from, when
+ * no release published them. */
+interface AppImageBuild {
+  workflow: string;
+  run: number;
+  commit: string;
+}
+
 interface AppImageData {
+  /** The version the AppImages carry. */
   release: string;
+  build?: AppImageBuild;
   appimages: Record<string, string>;
   distribution: string;
   pinnedBy: Pin[];
@@ -662,6 +673,22 @@ function wrapList(lead: string, items: string[], width = 76): string[] {
   return lines;
 }
 
+/** `text` in lines of at most `width` characters, broken at its spaces. */
+function wrapWords(text: string, width = 76): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 /** "amd64, arm64: a, b" when both hold the same files, else one list each. */
 function appImageFileLines(files: Record<string, string[]>): string[] {
   const archs = Object.keys(files).sort();
@@ -721,13 +748,15 @@ function appImageEntries(data: AppImageData): Entry[] {
  * with where their source code is. */
 function appImageIntro(data: AppImageData): string[] {
   const archs = Object.keys(data.appimages).sort().join(" and ");
+  // A release's AppImages, or the ones a workflow run built: the list may be
+  // made before the release whose AppImages it describes.
+  const madeFrom = data.build
+    ? `AppImages that a test build of DanyWhere ${data.release} produced (run ${data.build.run} of the workflow "${data.build.workflow}" in DanyWhere's repository on GitHub, at commit ${data.build.commit.slice(0, 8)})`
+    : `the AppImages of DanyWhere ${data.release}`;
   return [
-    `Only the Linux AppImage (${archs}) carries these. linuxdeploy copied them`,
-    `from the build machine, ${data.distribution}, into the AppImage, with`,
-    "what they need to run; the macOS, Windows, deb and rpm packages use the",
-    "system's own libraries instead. This list was made from the AppImages of",
-    `DanyWhere ${data.release}; a later AppImage may hold newer Ubuntu updates of the`,
-    "same packages until the list is made again.",
+    ...wrapWords(
+      `Only the Linux AppImage (${archs}) carries these. linuxdeploy copied them from the build machine, ${data.distribution}, into the AppImage, with what they need to run; the macOS, Windows, deb and rpm packages use the system's own libraries instead. This list was made from ${madeFrom}; a later AppImage may hold newer Ubuntu updates of the same packages until the list is made again.`,
+    ),
     "",
     "Each entry names an Ubuntu package with its version, its files in the",
     "AppImage and the licenses its copyright file names, the one for all files",
