@@ -227,14 +227,21 @@ jobs:
           - platform: "windows-11-arm"
             args: "--target aarch64-pc-windows-msvc"
             target: "aarch64-pc-windows-msvc"
-          - platform: "ubuntu-22.04" # .deb on 22.04, so it runs on older distributions
-            args: "--bundles deb"
+          # .deb and AppImage on 22.04, so they run on older distributions.
+          # The AppImage for both architectures: it carries the libraries of
+          # the system it is built on and starts only where the C library is
+          # at least that system's (scripts/appimage-build-host.test.ts).
+          - platform: "ubuntu-22.04"
+            args: "--bundles deb,appimage"
             target: "x86_64-unknown-linux-gnu"
           - platform: "ubuntu-24.04"
-            args: "--bundles appimage,rpm"
+            args: "--bundles rpm"
             target: "x86_64-unknown-linux-gnu"
+          - platform: "ubuntu-22.04-arm"
+            args: "--bundles appimage"
+            target: "aarch64-unknown-linux-gnu"
           - platform: "ubuntu-24.04-arm"
-            args: "--bundles appimage,deb,rpm"
+            args: "--bundles deb,rpm"
             target: "aarch64-unknown-linux-gnu"
     uses: ./.github/workflows/build.yml
     with:

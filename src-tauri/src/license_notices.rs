@@ -479,20 +479,32 @@ mod tests {
         );
     }
 
-    /// The LGPL and GPL ask where the libraries' source code is.
+    /// The LGPL and GPL ask where the libraries' source code is. The notices
+    /// also say which AppImages the list was made from: where no release
+    /// published them (`build` in the data file), the workflow run that built
+    /// them and its commit.
     #[test]
     fn the_notices_say_where_the_appimage_libraries_source_code_is() {
         let notices = notices_text();
-        let distribution = text_of(&appimage()["distribution"]).to_string();
-        for needle in [
-            "LINUX APPIMAGE: BUNDLED SYSTEM LIBRARIES",
-            distribution.as_str(),
-            "https://launchpad.net/ubuntu/+source/",
-            "apt-get source",
-            "--appimage-extract",
-        ] {
+        let data = appimage();
+        let distribution = text_of(&data["distribution"]).to_string();
+        let mut needles = vec![
+            "LINUX APPIMAGE: BUNDLED SYSTEM LIBRARIES".to_string(),
+            distribution,
+            "https://launchpad.net/ubuntu/+source/".to_string(),
+            "apt-get source".to_string(),
+            "--appimage-extract".to_string(),
+        ];
+        if let Some(build) = data["build"].as_object() {
+            let run = build["run"].as_u64().expect("build.run, a number");
+            let commit = text_of(&build["commit"]);
+            assert!(commit.len() >= 8, "build.commit is no commit: {commit:?}");
+            needles.push(run.to_string());
+            needles.push(commit[..8].to_string());
+        }
+        for needle in &needles {
             assert!(
-                !needle.is_empty() && notices.contains(needle),
+                !needle.is_empty() && notices.contains(needle.as_str()),
                 "the notices don't say {needle:?} (run `bun scripts/licenses.ts`)"
             );
         }
@@ -526,10 +538,13 @@ mod tests {
         );
     }
 
-    /// The data file was written for the build the CI does now: its runners,
-    /// the media framework, the pinned WebKitGTK, the excluded libraries.
-    /// When one of these changes, the AppImage bundles other libraries, and
-    /// the data file has to be written again from a new AppImage.
+    /// The data file was written for the build the CI does now: the runners
+    /// that build the release's AppImage, the media framework, the packages
+    /// installed on those runners, the excluded libraries. When one of these
+    /// changes, the AppImage bundles other libraries, and the data file has
+    /// to be written again from a new AppImage.
+    /// `scripts/appimage-build-host.test.ts` checks that the pinned runners
+    /// are the ones that build it.
     #[test]
     fn the_appimage_list_still_fits_the_build() {
         let mut problems = Vec::new();

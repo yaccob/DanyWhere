@@ -61,8 +61,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The runners build.yml builds the packages on: the deb for x64 on Ubuntu 22.04, the AppImage and the rpm
-          # for x64 on 24.04.
+          # The runners build.yml builds the packages on: the deb and the AppImage for x64 on Ubuntu 22.04, the rpm
+          # for x64 on 24.04, the deb and the rpm for ARM64 on 24.04. The AppImage for ARM64 is built on
+          # ubuntu-22.04-arm, which has no row here yet.
           - rid: linux-x64
             runner: ubuntu-22.04
             providers: auto,cpu,vulkan
