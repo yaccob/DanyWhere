@@ -155,6 +155,11 @@ jobs:
           - arch: "x64"
             runner: "windows-latest"
             target: "x86_64-pc-windows-msvc"
+            # The smallest speech model the app offers (Moonshine Tiny,
+            # English, 35 MB), at the catalog's pinned revision: downloaded
+            # on the runner and selected before the second start, so that
+            # the key press shows how far a recording gets.
+            model-url: "https://huggingface.co/handy-computer/moonshine-tiny-gguf/resolve/f5c11906eba3f44cf305eed30feb9cbfb0b4b9d0/moonshine-tiny-Q8_0.gguf"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     defaults:
@@ -182,6 +187,7 @@ jobs:
         env:
           LABEL: Windows, ${{ matrix.arch }}
           KIND: ${{ inputs.windows-package-kind }}
+          MODEL_URL: ${{ matrix.model-url }}
         run: |
           set -euo pipefail
           case "$KIND" in
@@ -201,7 +207,8 @@ jobs:
           failed=0
           # The flow judges nothing; the verdict reads what it left, also of a
           # flow that broke.
-          python scripts/ci/desktop-check-windows.py --package "${found[0]}" --out "$out" || failed=1
+          python scripts/ci/desktop-check-windows.py --package "${found[0]}" --out "$out" \
+            --model-url "$MODEL_URL" || failed=1
           python scripts/ci/desktop-check-windows-verdict.py "$out" \
             --commit "$PACKAGES_COMMIT" --label "$LABEL, $KIND" || failed=1
           exit "$failed"

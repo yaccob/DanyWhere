@@ -18,7 +18,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 const SCRIPT = resolve(import.meta.dir, "desktop-check-windows.py");
 const VERDICT = resolve(import.meta.dir, "desktop-check-windows-verdict.py");
@@ -94,6 +94,13 @@ class Desktop:
 
     def run(self, command, limit):
         self.calls.append({"run": command, "limit": limit})
+        if "--list-models" in command:
+            listed = [{"id": "handy-computer/whisper-tiny.en-gguf/whisper-tiny.en-Q8_0.gguf",
+                       "filename": "whisper-tiny.en-Q8_0.gguf", "is_downloaded": False}]
+            if scenario.get("model") != "unlisted":
+                listed.append({"id": "handy-computer/moonshine-tiny-gguf/moonshine-tiny-Q8_0.gguf",
+                               "filename": "moonshine-tiny-Q8_0.gguf", "is_downloaded": True})
+            return 0, json.dumps(listed, indent=2)
         if "--version" in command:
             if scenario.get("version") is None:
                 self.clock.sleep(limit)
@@ -154,6 +161,14 @@ class Desktop:
         events = 2 * len(keys.split("+"))
         return "%d of %d key events taken" % (events, events)
 
+    def download(self, url, target, limit):
+        self.calls.append({"download": url, "to": target, "limit": limit})
+        if scenario.get("model") == "fails":
+            return "HTTP Error 404: Not Found"
+        with open(target, "wb") as written:
+            written.write(b"GGUF")
+        return None
+
     def alive(self, app):
         dies = self.of_start("dies_after")
         return not self.ended and (dies is None or self.clock.seconds - self.started_at < dies)
@@ -208,7 +223,10 @@ class Desktop:
 
 clock = Clock()
 desktop = Desktop(clock)
-code = flow.run_case(desktop, clock, package, out, flow.Limits())
+code = flow.run_case(
+    desktop, clock, package, out, flow.Limits(),
+    **({"model_url": scenario["model_url"]} if "model_url" in scenario else {}),
+)
 print("CALLS " + json.dumps(desktop.calls))
 print("CLOCK %.1f" % clock.seconds)
 sys.exit(code)
@@ -226,6 +244,10 @@ type Scenario = {
   settings?: "fresh" | "none" | "broken" | "odd";
   second_window_after?: number | null;
   second_dies_after?: number | null;
+  /** The address of a speech model to download before the second start. */
+  model_url?: string;
+  /** How the download and the app's list of models go: as expected, refused, or without the model. */
+  model?: "fails" | "unlisted";
 };
 
 type Call = {
@@ -234,6 +256,8 @@ type Call = {
   start?: string;
   end?: number;
   screen?: number;
+  download?: string;
+  to?: string;
 };
 
 type Outcome = {
@@ -705,6 +729,94 @@ test("an app that dies at its second start is not waited for to the limit", () =
   );
   assert.ok(outcome.clock < 38 + 30 + 30, `the flow took ${outcome.clock} s`);
   assert.deepEqual(failedChecks(outcome), ["shortcuts", "keys"]);
+});
+
+const MODEL_URL =
+  "https://huggingface.co/handy-computer/moonshine-tiny-gguf/resolve/f5c11906eba3f44cf305eed30feb9cbfb0b4b9d0/moonshine-tiny-Q8_0.gguf";
+const MODEL_ID = "handy-computer/moonshine-tiny-gguf/moonshine-tiny-Q8_0.gguf";
+
+function storedSettings(outcome: Outcome): Record<string, unknown> {
+  const path = join(dirname(outcome.dir), "settings_store.json");
+  return JSON.parse(readFileSync(path, "utf8")).settings;
+}
+
+test("a model's address: downloaded beside the settings, found in the app's list and selected before the second start", () => {
+  const outcome = flowOf({ model_url: MODEL_URL });
+  assert.equal(outcome.code, 0, outcome.out);
+  const download = outcome.calls.find((call) => call.download);
+  assert.equal(download?.download, MODEL_URL);
+  assert.equal(
+    download?.to,
+    join(dirname(outcome.dir), "models", "moonshine-tiny-Q8_0.gguf"),
+  );
+  assert.ok(
+    outcome.events.includes(
+      "model downloaded: moonshine-tiny-Q8_0.gguf, 4 bytes",
+    ),
+    outcome.out,
+  );
+  assert.ok(
+    outcome.events.includes(
+      `model listed by the app: ${MODEL_ID}, downloaded: True`,
+    ),
+    outcome.out,
+  );
+  assert.ok(
+    outcome.events.includes(`model selected: ${MODEL_ID}`),
+    outcome.out,
+  );
+  const settings = storedSettings(outcome);
+  assert.equal(settings.selected_model, MODEL_ID);
+  assert.equal(settings.onboarding_completed, true);
+  assert.ok(existsSync(join(outcome.dir, "models.json")));
+  const listed = outcome.calls.findIndex((call) =>
+    call.run?.includes("--list-models"),
+  );
+  const starts = outcome.calls
+    .map((call, index) => (call.start ? index : -1))
+    .filter((index) => index >= 0);
+  assert.ok(
+    starts[0] < listed && listed < starts[1],
+    JSON.stringify(outcome.calls),
+  );
+});
+
+test("a model the app does not list is not selected, and the second start goes on", () => {
+  const outcome = flowOf({ model_url: MODEL_URL, model: "unlisted" });
+  assert.equal(outcome.code, 0, outcome.out);
+  assert.ok(
+    outcome.events.includes(
+      "model not listed by the app: moonshine-tiny-Q8_0.gguf",
+    ),
+    outcome.out,
+  );
+  assert.equal(storedSettings(outcome).selected_model, "");
+  assert.ok(
+    outcome.events.some((line) => line.startsWith("app started again")),
+  );
+});
+
+test("a failed download selects nothing, and the second start goes on", () => {
+  const outcome = flowOf({ model_url: MODEL_URL, model: "fails" });
+  assert.equal(outcome.code, 0, outcome.out);
+  assert.ok(
+    outcome.events.includes("model download failed: HTTP Error 404: Not Found"),
+    outcome.out,
+  );
+  assert.ok(!outcome.calls.some((call) => call.run?.includes("--list-models")));
+  assert.equal(storedSettings(outcome).selected_model, "");
+  assert.ok(
+    outcome.events.some((line) => line.startsWith("app started again")),
+  );
+});
+
+test("without a model's address nothing is downloaded and nothing selected", () => {
+  const outcome = flowOf();
+  assert.equal(outcome.code, 0, outcome.out);
+  assert.ok(!outcome.calls.some((call) => call.download));
+  assert.ok(!outcome.calls.some((call) => call.run?.includes("--list-models")));
+  assert.ok(!outcome.events.some((line) => line.startsWith("model ")));
+  assert.equal(storedSettings(outcome).selected_model, "");
 });
 
 test("wrong use", () => {

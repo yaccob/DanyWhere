@@ -64,6 +64,8 @@ class Limits:
     # The second start's key press: the wait after the start shortcut before its picture, and the wait after Escape.
     after_press = 3
     after_cancel = 2
+    # The download of a speech model, when the case is given one.
+    download = 300
 
 
 class Clock:
@@ -160,8 +162,26 @@ def shown(window):
     return bool(window.get("visible")) and not window.get("cloaked") and not window.get("minimized")
 
 
-def run_case(desktop, clock, package, out, limits):
-    """The flow against a desktop and a clock, which a test replaces."""
+def select_model(path, model):
+    """Selects a speech model in the app's settings file, as the app's list of models does when one is clicked.
+    Returns why not when the file is not what the app writes."""
+    try:
+        with open(path, encoding="utf-8") as source:
+            stored = json.load(source)
+    except (OSError, ValueError):
+        return "the settings file can't be read"
+    settings = stored.get("settings") if isinstance(stored, dict) else None
+    if not isinstance(settings, dict):
+        return "the settings file holds no settings"
+    settings["selected_model"] = model
+    with open(path, "w", encoding="utf-8", newline="\n") as target:
+        json.dump(stored, target)
+    return None
+
+
+def run_case(desktop, clock, package, out, limits, model_url=None):
+    """The flow against a desktop and a clock, which a test replaces. With `model_url`, the speech model at that
+    address is downloaded beside the app's settings and selected before the second start."""
     shots = os.path.join(out, "shots")
     os.makedirs(shots, exist_ok=True)
     events = open(os.path.join(out, "events.log"), "a", encoding="utf-8", newline="\n")
@@ -217,6 +237,40 @@ def run_case(desktop, clock, package, out, limits):
             )
         return windows
 
+    def place_model(program, settings):
+        """Downloads the model into the app's models folder, finds it in the app's own list and selects it there."""
+        name = model_url.split("?")[0].rsplit("/", 1)[-1]
+        models = os.path.join(os.path.dirname(settings), "models")
+        os.makedirs(models, exist_ok=True)
+        target = os.path.join(models, name)
+        failed = desktop.download(model_url, target, limits.download)
+        if failed:
+            note(f"model download failed: {failed}")
+            return
+        note(f"model downloaded: {name}, {os.path.getsize(target)} bytes")
+        _, printed = desktop.run([program, "--list-models", "--json"], limits.version)
+        with open(os.path.join(out, "models.json"), "w", encoding="utf-8", newline="\n") as kept:
+            kept.write(printed or "")
+        try:
+            listed = json.loads(printed or "")
+        except ValueError:
+            listed = []
+        found = next(
+            (
+                entry
+                for entry in (listed if isinstance(listed, list) else [])
+                if isinstance(entry, dict)
+                and (entry.get("filename") == name or str(entry.get("id", "")).endswith("/" + name))
+            ),
+            None,
+        )
+        if found is None:
+            note(f"model not listed by the app: {name}")
+            return
+        note(f"model listed by the app: {found.get('id')}, downloaded: {found.get('is_downloaded')}")
+        refused = select_model(settings, found.get("id"))
+        note(f"model selected: {found.get('id')}" if not refused else f"model not selected: {refused}")
+
     try:
         note("installer started")
         code, _ = desktop.run(install_command(kind_of(package), package, out), limits.install)
@@ -267,6 +321,8 @@ def run_case(desktop, clock, package, out, limits):
             note(f"second start left out: {refused}")
             return 0
         note("setup marked as finished")
+        if model_url:
+            place_model(program, settings)
         second = os.path.join(out, SECOND)
         os.makedirs(second, exist_ok=True)
         sizes = {path: os.path.getsize(path) for path in desktop.log_files()}
@@ -502,6 +558,21 @@ class WindowsDesktop:
             time.sleep(0.05)
         return f"{taken} of {len(events)} key events taken"
 
+    def download(self, url, target, limit):
+        """Downloads a file; why not, or None."""
+        import urllib.request
+
+        try:
+            with urllib.request.urlopen(url, timeout=limit) as answer, open(target, "wb") as written:
+                while True:
+                    piece = answer.read(1 << 20)
+                    if not piece:
+                        break
+                    written.write(piece)
+        except Exception as error:  # every way a download fails is a finding, not a crash
+            return str(error)
+        return None
+
     def alive(self, app):
         return app.process.poll() is None
 
@@ -682,6 +753,7 @@ def main():
     parser = argparse.ArgumentParser(description="Installs the app on a Windows desktop, starts it and keeps what showed.")
     parser.add_argument("--package", required=True, help="the NSIS installer (.exe) or the MSI")
     parser.add_argument("--out", required=True, help="the folder for what the case leaves")
+    parser.add_argument("--model-url", default="", help="a speech model to download and select before the second start")
     args = parser.parse_args()
     if not os.path.isfile(args.package):
         print(f"{args.package} is no file", file=sys.stderr)
@@ -692,7 +764,14 @@ def main():
     if sys.platform != "win32":
         print("desktop-check-windows.py only runs on Windows", file=sys.stderr)
         return 2
-    return run_case(WindowsDesktop(), Clock(), os.path.abspath(args.package), os.path.abspath(args.out), Limits())
+    return run_case(
+        WindowsDesktop(),
+        Clock(),
+        os.path.abspath(args.package),
+        os.path.abspath(args.out),
+        Limits(),
+        model_url=args.model_url or None,
+    )
 
 
 if __name__ == "__main__":
