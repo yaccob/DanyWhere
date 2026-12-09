@@ -179,6 +179,21 @@ def select_model(path, model):
     return None
 
 
+def listed_models(printed):
+    """The list `--list-models --json` printed. The app's log goes to the same output, before and after it (run
+    48234454211), so the list is read from the first line that opens it."""
+    lines = (printed or "").splitlines()
+    for index, line in enumerate(lines):
+        if line.strip() in ("[", "[]"):
+            try:
+                found, _ = json.JSONDecoder().raw_decode("\n".join(lines[index:]))
+            except ValueError:
+                continue
+            if isinstance(found, list):
+                return found
+    return []
+
+
 def run_case(desktop, clock, package, out, limits, model_url=None):
     """The flow against a desktop and a clock, which a test replaces. With `model_url`, the speech model at that
     address is downloaded beside the app's settings and selected before the second start."""
@@ -251,14 +266,10 @@ def run_case(desktop, clock, package, out, limits, model_url=None):
         _, printed = desktop.run([program, "--list-models", "--json"], limits.version)
         with open(os.path.join(out, "models.json"), "w", encoding="utf-8", newline="\n") as kept:
             kept.write(printed or "")
-        try:
-            listed = json.loads(printed or "")
-        except ValueError:
-            listed = []
         found = next(
             (
                 entry
-                for entry in (listed if isinstance(listed, list) else [])
+                for entry in listed_models(printed)
                 if isinstance(entry, dict)
                 and (entry.get("filename") == name or str(entry.get("id", "")).endswith("/" + name))
             ),
