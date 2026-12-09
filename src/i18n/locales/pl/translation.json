@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "Na serwerze DanyWhere: {{model}}",
           "connectedBody": "Gdy dyktowanie przechodzi postproces, wykonuje go serwer za pomocą tego modelu, w każdym profilu.",
-          "noProvider": "Nie skonfigurowano własnego dostawcy.",
+          "noProvider": "Poza serwerem nie skonfigurowano żadnego dostawcy.",
           "providerStepsIn": "{{provider}}: wkracza, gdy serwer nie wykona postprocesu.",
           "providerNotAsked": "{{provider}}: nie jest używany do postprocesu dyktowań, dopóki postproces wykonuje serwer."
         },

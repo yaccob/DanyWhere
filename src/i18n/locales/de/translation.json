@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "Auf dem DanyWhere Server: {{model}}",
           "connectedBody": "Wird ein Diktat nachbearbeitet, macht das der Server mit diesem Modell, in jedem Profil.",
-          "noProvider": "Ein eigener Anbieter ist nicht eingerichtet.",
+          "noProvider": "Neben dem Server ist kein Anbieter eingerichtet.",
           "providerStepsIn": "{{provider}} springt ein, wenn der Server nicht nachbearbeitet.",
           "providerNotAsked": "{{provider}} wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet."
         },

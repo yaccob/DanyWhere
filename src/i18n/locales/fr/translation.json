@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "Sur le serveur DanyWhere : {{model}}",
           "connectedBody": "Quand une dictée est post-traitée, le serveur s'en charge avec ce modèle, dans chaque profil.",
-          "noProvider": "Aucun fournisseur personnel n'est configuré.",
+          "noProvider": "Aucun fournisseur n'est configuré en plus du serveur.",
           "providerStepsIn": "{{provider}} prend le relais quand le serveur ne post-traite pas.",
           "providerNotAsked": "{{provider}} n'est pas sollicité pour post-traiter les dictées tant que le serveur post-traite."
         },

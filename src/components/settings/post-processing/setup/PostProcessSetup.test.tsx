@@ -1128,7 +1128,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
   // post-processed, not that every dictation is.
   const EVERY_PROFILE =
     "When a dictation is post-processed, the server does it with this model, in every profile.";
-  const NO_PROVIDER = "No provider of your own is set up.";
+  const NO_PROVIDER = "No provider is set up besides the server.";
   const NOT_SET_UP = "Post-processing isn't set up yet.";
 
   /** The page of the defaults with these settings of the server's. */
@@ -1357,7 +1357,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(text).toContain(
       "Wird ein Diktat nachbearbeitet, macht das der Server mit diesem Modell, in jedem Profil.",
     );
-    expect(text).toContain("Ein eigener Anbieter ist nicht eingerichtet.");
+    expect(text).toContain("Neben dem Server ist kein Anbieter eingerichtet.");
     expect(text).not.toContain(
       "Die Nachbearbeitung ist noch nicht eingerichtet.",
     );

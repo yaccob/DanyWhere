@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "בשרת DanyWhere: {{model}}",
           "connectedBody": "כשהכתבה עוברת עיבוד משלים, השרת מבצע אותו באמצעות המודל הזה, בכל פרופיל.",
-          "noProvider": "לא הוגדר ספק משלך.",
+          "noProvider": "לא הוגדר ספק מלבד השרת.",
           "providerStepsIn": "{{provider}}: נכנס לפעולה אם השרת לא מבצע עיבוד משלים.",
           "providerNotAsked": "{{provider}}: לא נעשה בו שימוש לעיבוד משלים של הכתבות כל עוד השרת מבצע עיבוד משלים."
         },

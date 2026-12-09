@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "DanyWhere sunucusunda: {{model}}",
           "connectedBody": "Bir dikteye son işlem yapıldığında bunu sunucu bu modelle yapar, her profilde.",
-          "noProvider": "Kendi sağlayıcın ayarlanmadı.",
+          "noProvider": "Sunucu dışında ayarlanmış bir sağlayıcı yok.",
           "providerStepsIn": "{{provider}}: sunucu son işlem yapmazsa devreye girer.",
           "providerNotAsked": "{{provider}}: sunucu son işlem yaptığı sürece diktelerin son işlemi için kullanılmaz."
         },

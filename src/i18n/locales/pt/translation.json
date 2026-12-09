@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "No servidor DanyWhere: {{model}}",
           "connectedBody": "Quando um ditado é pós-processado, o servidor faz isso com este modelo, em cada perfil.",
-          "noProvider": "Nenhum provedor próprio está configurado.",
+          "noProvider": "Além do servidor, nenhum provedor está configurado.",
           "providerStepsIn": "{{provider}} assume quando o servidor não pós-processa.",
           "providerNotAsked": "{{provider}} não é consultado para pós-processar ditados enquanto o servidor pós-processa."
         },

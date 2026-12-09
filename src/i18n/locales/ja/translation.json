@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "DanyWhere サーバー上で：{{model}}",
           "connectedBody": "音声入力を後処理するときは、どのプロファイルでも、サーバーがこのモデルで行います。",
-          "noProvider": "自分用のプロバイダーは設定されていません。",
+          "noProvider": "サーバー以外にプロバイダーは設定されていません。",
           "providerStepsIn": "サーバーが後処理しなかった場合は、{{provider}} が代わりに後処理します。",
           "providerNotAsked": "サーバーが後処理している間、{{provider}} は音声入力の後処理に使われません。"
         },

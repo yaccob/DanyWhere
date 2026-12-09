@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "On the DanyWhere server: {{model}}",
           "connectedBody": "When a dictation is post-processed, the server does it with this model, in every profile.",
-          "noProvider": "No provider of your own is set up.",
+          "noProvider": "No provider is set up besides the server.",
           "providerStepsIn": "{{provider}} steps in when the server doesn't post-process.",
           "providerNotAsked": "{{provider}} isn't asked to post-process dictations while the server post-processes."
         },

@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "På DanyWhere-servern: {{model}}",
           "connectedBody": "När en diktering efterbearbetas gör servern det med den här modellen, i varje profil.",
-          "noProvider": "Ingen egen leverantör är inställd.",
+          "noProvider": "Ingen leverantör är inställd utöver servern.",
           "providerStepsIn": "{{provider}} tar över när servern inte efterbearbetar.",
           "providerNotAsked": "{{provider}} tillfrågas inte för efterbearbetning av dikteringar så länge servern efterbearbetar."
         },

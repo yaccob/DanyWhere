@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "Sul server DanyWhere: {{model}}",
           "connectedBody": "Quando una dettatura viene post-elaborata, lo fa il server con questo modello, in ogni profilo.",
-          "noProvider": "Nessun provider personale è configurato.",
+          "noProvider": "Oltre al server non è configurato nessun provider.",
           "providerStepsIn": "{{provider}} subentra quando il server non post-elabora.",
           "providerNotAsked": "{{provider}} non viene interpellato per post-elaborare le dettature finché il server post-elabora."
         },

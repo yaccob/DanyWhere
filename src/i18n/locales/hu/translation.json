@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "A DanyWhere szerveren: {{model}}",
           "connectedBody": "Ha egy diktálás utófeldolgozásra kerül, azt a szerver végzi ezzel a modellel, minden profilban.",
-          "noProvider": "Nincs beállítva saját szolgáltató.",
+          "noProvider": "A szerveren kívül nincs beállítva szolgáltató.",
           "providerStepsIn": "{{provider}}: akkor lép be, ha a szerver nem végzi el az utófeldolgozást.",
           "providerNotAsked": "{{provider}}: diktálások utófeldolgozására nem kap kérést, amíg a szerver végzi az utófeldolgozást."
         },

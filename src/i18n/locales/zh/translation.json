@@ -1498,7 +1498,7 @@
         "server": {
           "connectedTitle": "在 DanyWhere 服务器上：{{model}}",
           "connectedBody": "对听写进行后处理时，由服务器用此模型处理，所有配置文件都是如此。",
-          "noProvider": "尚未设置自己的提供商。",
+          "noProvider": "除服务器外，尚未设置任何提供商。",
           "providerStepsIn": "服务器未进行后处理时，由 {{provider}} 接手。",
           "providerNotAsked": "只要服务器在进行后处理，听写就不会交给 {{provider}} 进行后处理。"
         },
