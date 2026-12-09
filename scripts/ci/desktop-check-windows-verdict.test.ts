@@ -78,7 +78,82 @@ type Run = {
    * or the desktop as before the start. */
   drawn?: "page" | "blank" | "nothing";
   without?: "events" | "version" | "log" | "windows" | "picture" | "before";
+  /** The second start, after the setup was marked as finished: what the app's
+   * log of that start says, or that the flow left the start out. */
+  second?:
+    | "registers"
+    | "left out"
+    | "no log"
+    | "onboarding"
+    | "microphone"
+    | "silent"
+    | "fails one"
+    | "falls back"
+    | "input fails"
+    | "unfinished"
+    | "names none"
+    | "dies";
 };
+
+const AT = "[2026-12-09][04:01:00]";
+const REGISTERING = `${AT}[danywhere_core::shortcut_startup][INFO] Registering the shortcuts at the start: the setup is complete and the permissions are there`;
+const REGISTERED = [
+  `${AT}[danywhere_app_lib::shortcut::handy_keys][DEBUG] Registered handy-keys shortcut: paste_last -> Hotkey { modifiers: CTRL | SHIFT, key: Some(V) }`,
+  `${AT}[danywhere_app_lib::shortcut::handy_keys][DEBUG] Registered handy-keys shortcut: transcribe -> Hotkey { modifiers: CTRL, key: Some(Space) }`,
+  `${AT}[danywhere_app_lib::shortcut::handy_keys][DEBUG] Registered handy-keys shortcut: start_1795300000001 -> Hotkey { modifiers: CTRL | SHIFT, key: Some(Space) } (tap-through, hold time 300ms)`,
+];
+const INITIALIZED = [
+  `${AT}[danywhere_app_lib::shortcut::handy_keys][INFO] handy-keys shortcuts initialized`,
+  `${AT}[danywhere_app_lib::shortcut::lifecycle][INFO] Shortcuts initialized successfully`,
+];
+
+/** What the app's log holds of its second start. */
+function secondLog(second: NonNullable<Run["second"]>): string[] {
+  const start = [
+    `${AT}[danywhere_app_lib][INFO] DanyWhere 0.9.5 (commit ${COMMIT})`,
+    `${AT}[danywhere_app_lib::tray][DEBUG] tray apply: icon=resources/tray_idle_dark.png menu=rebuilt busy=false took=1.2ms`,
+  ];
+  const not = (why: string) =>
+    `${AT}[danywhere_core::shortcut_startup][INFO] Not registering the shortcuts at the start: ${why}; the main window's page registers them`;
+  switch (second) {
+    case "onboarding":
+      return [...start, not("onboarding isn't finished")];
+    case "microphone":
+      return [...start, not("the microphone isn't allowed")];
+    case "silent":
+      return start;
+    case "fails one":
+      return [
+        ...start,
+        REGISTERING,
+        REGISTERED[1],
+        `${AT}[danywhere_app_lib::shortcut::lifecycle][ERROR] Failed to register handy-keys shortcut paste_last during init: Failed to register hotkey: the combination is taken`,
+        ...INITIALIZED,
+      ];
+    case "falls back":
+      return [
+        ...start,
+        REGISTERING,
+        `${AT}[danywhere_app_lib::shortcut::lifecycle][ERROR] Failed to initialize handy-keys shortcuts: no keyboard hook`,
+        `${AT}[danywhere_app_lib::shortcut::lifecycle][WARN] Falling back to Tauri global shortcut implementation and saving fallback to settings`,
+        INITIALIZED[1],
+      ];
+    case "input fails":
+      return [
+        ...start,
+        REGISTERING,
+        `${AT}[danywhere_core::shortcut_startup][WARN] Preparing the simulated key presses at the start failed: no input`,
+        ...REGISTERED,
+        ...INITIALIZED,
+      ];
+    case "unfinished":
+      return [...start, REGISTERING, ...REGISTERED];
+    case "names none":
+      return [...start, REGISTERING, ...INITIALIZED];
+    default:
+      return [...start, REGISTERING, ...REGISTERED, ...INITIALIZED];
+  }
+}
 
 const sandboxes: string[] = [];
 
@@ -168,6 +243,7 @@ function folderOf(run: Run = {}): string {
     run.versionCommit === undefined ? COMMIT : run.versionCommit;
   const logCommit = run.logCommit === undefined ? COMMIT : run.logCommit;
   const windows = run.windows ?? [APP_WINDOW, TASKBAR];
+  const second = run.second ?? "registers";
 
   const events = [
     `${stamp(1)} installer started`,
@@ -178,7 +254,26 @@ function folderOf(run: Run = {}): string {
     `${stamp(41)} app started: pid 4242`,
     `${stamp(44)} window seen`,
     `${stamp(57)} app alive at the end: ${run.alive === false ? "no" : "yes"}`,
+    `${stamp(57.5)} app log: danywhere.log`,
+    `${stamp(58)} app ended`,
+    ...(second === "left out"
+      ? [`${stamp(58.1)} second start left out: the app left no settings file`]
+      : [
+          `${stamp(58.1)} setup marked as finished`,
+          `${stamp(58.2)} app started again: pid 4343`,
+          `${stamp(59)} second start: window seen`,
+          `${stamp(69)} app alive at the end of the second start: ${second === "dies" ? "no" : "yes"}`,
+          `${stamp(69.2)} app log of the second start: danywhere.log`,
+          `${stamp(69.5)} app ended again`,
+        ]),
   ];
+  if (second !== "left out" && second !== "no log") {
+    mkdirSync(join(dir, "second-start"));
+    writeFileSync(
+      join(dir, "second-start", "danywhere.log"),
+      secondLog(second).join("\n") + "\n",
+    );
+  }
   if (run.without !== "events") {
     writeFileSync(join(dir, "events.log"), events.join("\n") + "\n");
   }
@@ -260,7 +355,7 @@ function failing(run: Run, ...checks: string[]): Verdict {
   const verdict = verdictOf(folderOf(run));
   assert.equal(verdict.code, 1, verdict.out);
   assert.doesNotMatch(verdict.out, /Traceback/, verdict.out);
-  for (const name of ["install", "app", "window", "screen"]) {
+  for (const name of ["install", "app", "window", "screen", "shortcuts"]) {
     const line = verdict.lines.get(name) ?? "";
     assert.equal(
       line.startsWith("FAILED: "),
@@ -270,7 +365,7 @@ function failing(run: Run, ...checks: string[]): Verdict {
   }
   assert.match(
     verdict.out,
-    new RegExp(`case: VERDICT FAILED: ${checks.length} of 4 checks`),
+    new RegExp(`case: VERDICT FAILED: ${checks.length} of 5 checks`),
   );
   return verdict;
 }
@@ -297,6 +392,108 @@ test("an installed app with its window passes, and says what it found", () => {
   assert.match(
     verdict.lines.get("screen") ?? "",
     /^passed: window-3_12040ms\.png shows \d+ colours inside the window, \d+% of it other than before the start$/,
+  );
+  assert.equal(
+    verdict.lines.get("shortcuts"),
+    "passed: the app registered 3 at its second start, by its log: paste_last, transcribe, start_1795300000001; no line of a failure; alive at the end",
+  );
+});
+
+test("the verdict says which key each registered shortcut has, as the log names it", () => {
+  const verdict = verdictOf(folderOf());
+  assert.match(
+    verdict.out,
+    /^case: shortcut: paste_last -> Hotkey \{ modifiers: CTRL \| SHIFT, key: Some\(V\) \}$/m,
+  );
+  assert.match(
+    verdict.out,
+    /^case: shortcut: start_1795300000001 -> Hotkey \{ modifiers: CTRL \| SHIFT, key: Some\(Space\) \} \(tap-through, hold time 300ms\)$/m,
+  );
+  assert.equal(verdict.out.match(/^case: shortcut: /gm)?.length, 3);
+});
+
+test("a second start the flow left out fails the shortcuts, with the flow's reason", () => {
+  const verdict = failing({ second: "left out" }, "shortcuts");
+  assert.match(
+    verdict.lines.get("shortcuts") ?? "",
+    /^FAILED: the app was not started a second time: the app left no settings file$/,
+  );
+});
+
+test("a second start without a log fails the shortcuts", () => {
+  const verdict = failing({ second: "no log" }, "shortcuts");
+  assert.match(
+    verdict.lines.get("shortcuts") ?? "",
+    /^FAILED: the folder has no second-start\/danywhere\.log/,
+  );
+});
+
+test("an app that leaves the shortcuts to its page fails, with the app's reason", () => {
+  for (const [second, why] of [
+    ["onboarding", "onboarding isn't finished"],
+    ["microphone", "the microphone isn't allowed"],
+  ] as const) {
+    const verdict = failing({ second }, "shortcuts");
+    assert.equal(
+      verdict.lines.get("shortcuts"),
+      `FAILED: the app did not register its shortcuts at the second start: ${why}`,
+    );
+  }
+});
+
+test("a log that says nothing about the shortcuts fails", () => {
+  const verdict = failing({ second: "silent" }, "shortcuts");
+  assert.match(
+    verdict.lines.get("shortcuts") ?? "",
+    /^FAILED: the log of the second start says nothing about the shortcuts$/,
+  );
+});
+
+test("a shortcut the app could not register fails, and the line is named", () => {
+  const verdict = failing({ second: "fails one" }, "shortcuts");
+  assert.match(
+    verdict.lines.get("shortcuts") ?? "",
+    /^FAILED: the log of the second start has 1 line of a failure: Failed to register handy-keys shortcut paste_last during init: Failed to register hotkey: the combination is taken$/,
+  );
+});
+
+test("a fall back to the other way of registering fails", () => {
+  const verdict = failing({ second: "falls back" }, "shortcuts");
+  assert.match(
+    verdict.lines.get("shortcuts") ?? "",
+    /^FAILED: the log of the second start has 2 lines of a failure: Failed to initialize handy-keys shortcuts: no keyboard hook$/,
+  );
+});
+
+test("key presses the app could not prepare fail the shortcuts", () => {
+  const verdict = failing({ second: "input fails" }, "shortcuts");
+  assert.match(
+    verdict.lines.get("shortcuts") ?? "",
+    /has 1 line of a failure: Preparing the simulated key presses at the start failed: no input$/,
+  );
+});
+
+test("a registration the log does not see end fails", () => {
+  const verdict = failing({ second: "unfinished" }, "shortcuts");
+  assert.match(
+    verdict.lines.get("shortcuts") ?? "",
+    /^FAILED: the app began to register its shortcuts, and its log does not say that it ended$/,
+  );
+});
+
+test("a registration that names no shortcut fails", () => {
+  const verdict = failing({ second: "names none" }, "shortcuts");
+  assert.match(
+    verdict.lines.get("shortcuts") ?? "",
+    /^FAILED: the app says that it registered its shortcuts, and its log names none$/,
+  );
+});
+
+test("an app that did not live to the end of its second start fails the shortcuts", () => {
+  const verdict = failing({ second: "dies" }, "shortcuts");
+  assert.match(
+    verdict.lines.get("shortcuts") ?? "",
+    /^FAILED: the app registered 3 at its second start and was not alive at the end of it$/,
   );
 });
 
@@ -497,7 +694,7 @@ test("a missing picture fails the screen", () => {
 });
 
 test("a folder without the events fails what needs them, without a traceback", () => {
-  failing({ without: "events" }, "install", "app");
+  failing({ without: "events" }, "install", "app", "shortcuts");
 });
 
 test("a folder without the log or --version's output fails the app", () => {

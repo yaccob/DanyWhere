@@ -16,8 +16,12 @@ way, without a question, and the installed app was started as a user starts it.
                     whether it is the app's, visible, cloaked, minimized and in front; "taken" names the picture
     shots/before.png        the screen before the app started
     shots/<taken>           the screen with the app's window
+    second-start/danywhere.log   what the app's second start added to its log: after the first start the script
+                    marked the setup as finished in the app's settings, as of a person who went through it, and
+                    started the app again; events.log has "app started again: pid <n>" and "app alive at the end
+                    of the second start: yes|no" then, or "second start left out: <why>"
 
-Four checks, one line each, "<label>: <check>: passed|FAILED: <what was found>":
+Five checks, one line each, "<label>: <check>: passed|FAILED: <what was found>":
 
     install   the installer ended with 0 and left the program where an ordinary installation puts it
     app       --version and the log name the version and the commit (the one of --commit), and the app lived to
@@ -26,12 +30,18 @@ Four checks, one line each, "<label>: <check>: passed|FAILED: <what was found>":
               screen
     screen    the picture shows something drawn inside that window, other than the screen before the start, and no
               other window lay over it
+    shortcuts the app's log of its second start says that it registered its shortcuts by itself, names at least
+              one of them and has no line of a failure, and the app lived to the end of that start; a line
+              "<label>: shortcut: <id> -> <keys>" follows for each, as the log names it
+
+What the shortcuts check is and is not: it reads what the app says of itself. No key is pressed, so nothing here
+shows that Windows hands a combination to the app.
 
 What the screen check is and is not: it counts colours inside the window and compares that part with the picture
 before the start. It shows that the app drew something there and that nothing else lay over it, by the order of the
 windows. It reads no text: what the window says is for a person to look at in the picture.
 
-Exit code 0 when all four passed, 1 when one failed, 2 on wrong use. Needs only Python's standard library.
+Exit code 0 when all five passed, 1 when one failed, 2 on wrong use. Needs only Python's standard library.
 """
 
 import argparse
@@ -56,6 +66,21 @@ LARGEST_COVER = 0.1
 LOG_LINE = re.compile(r"^\[(\d{4}-\d{2}-\d{2})\]\[(\d{2}:\d{2}:\d{2})\](.*)$")
 EVENT_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))? (.+)$")
 NAMED = re.compile(r"(\S+) \(commit ([0-9a-f]+)\)")
+
+# What the app's log says of its shortcuts at a start (src-tauri/crates/danywhere-core/src/shortcut_startup.rs,
+# src-tauri/src/shortcut/lifecycle.rs and handy_keys.rs).
+REGISTERING = "Registering the shortcuts at the start: "
+NOT_REGISTERING = re.compile(r"^Not registering the shortcuts at the start: (.*?)(?:; the main window's page.*)?$")
+SHORTCUTS_DONE = "Shortcuts initialized successfully"
+REGISTERED = re.compile(r"^Registered handy-keys shortcut: (\S+) -> (.+)$")
+SHORTCUT_FAILURES = (
+    "Registering the shortcuts at the start failed",
+    "Preparing the simulated key presses at the start failed",
+    "Failed to register handy-keys shortcut",
+    "Failed to initialize handy-keys shortcuts",
+    "Falling back to Tauri global shortcut implementation",
+    "Failed to register shortcut",
+)
 
 
 class Failed(Exception):
@@ -316,6 +341,49 @@ def check_screen(folder):
     )
 
 
+def check_shortcuts(folder, events, registered):
+    """The shortcuts the app registered at its second start, by its log of that start; `registered` takes each of
+    them as the log names it, "<id> -> <keys>"."""
+    events = need_events(events)
+    again, _ = event(events, "app started again:")
+    if again is None:
+        _, why = event(events, "second start left out:")
+        raise Failed(f"the app was not started a second time: {why or 'events.log does not say why'}")
+    log = read_text(folder, os.path.join("second-start", "danywhere.log"))
+    if log is None:
+        raise Failed("the folder has no second-start/danywhere.log: the app's second start wrote nothing to its log")
+    said = [line.group(3) for line in map(LOG_LINE.match, log.splitlines()) if line]
+    # Each line is "[<module>][<level>] <what it says>"; the level is not asked for, the words are.
+    said = [text.split("] ", 1)[-1] for text in said]
+
+    for text in said:
+        left = NOT_REGISTERING.match(text)
+        if left:
+            raise Failed(f"the app did not register its shortcuts at the second start: {left.group(1)}")
+    if not any(text.startswith(REGISTERING) for text in said):
+        raise Failed("the log of the second start says nothing about the shortcuts")
+    failures = [text for text in said if any(sign in text for sign in SHORTCUT_FAILURES)]
+    if failures:
+        count = f"{len(failures)} line{'s' if len(failures) != 1 else ''}"
+        raise Failed(f"the log of the second start has {count} of a failure: {failures[0][:200]}")
+    if SHORTCUTS_DONE not in said:
+        raise Failed("the app began to register its shortcuts, and its log does not say that it ended")
+    for text in said:
+        one = REGISTERED.match(text)
+        if one:
+            registered.append((one.group(1), one.group(2)))
+    if not registered:
+        raise Failed("the app says that it registered its shortcuts, and its log names none")
+    _, alive = event(events, "app alive at the end of the second start:")
+    if alive != "yes":
+        raise Failed(f"the app registered {len(registered)} at its second start and was not alive at the end of it")
+    names = ", ".join(name for name, _ in registered)
+    return (
+        f"the app registered {len(registered)} at its second start, by its log: {names}; "
+        "no line of a failure; alive at the end"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description="Says whether the installed app showed its window on a Windows desktop.")
     parser.add_argument("folder")
@@ -333,11 +401,16 @@ def main():
         ("app", lambda: check_app(args.folder, events, args.commit)),
         ("window", lambda: check_window(args.folder)),
         ("screen", lambda: check_screen(args.folder)),
+        ("shortcuts", lambda: check_shortcuts(args.folder, events, registered)),
     ]
+    registered = []
     failed = 0
     for name, check in checks:
         try:
             print(f"{label}: {name}: passed: {check()}")
+            if name == "shortcuts":
+                for shortcut, keys in registered:
+                    print(f"{label}: shortcut: {shortcut} -> {keys}")
         except Failed as finding:
             failed += 1
             print(f"{label}: {name}: FAILED: {finding}")

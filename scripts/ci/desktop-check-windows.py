@@ -8,6 +8,12 @@ installer with /S and nothing else, the MSI with msiexec /i /qn), into the place
 installed program says its version; then it is started without an argument, as from the Start menu, and the script
 waits for its window and takes pictures of the screen.
 
+Then a second start, as of a person who went through the setup: the app registers its shortcuts by itself only
+after that. With the app ended, the script marks the setup as finished in the app's settings file, starts the app
+again and keeps what that start left in second-start/: what it added to the app's log, one picture of the screen
+(window_<ms>ms.png), the windows (windows.json), the app's output and settings-shortcuts.json, which holds what the
+settings say of the shortcuts and nothing else of them.
+
 It judges nothing. What it leaves in the folder is for scripts/ci/desktop-check-windows-verdict.py, which says what
 each file is. Beside those: app-output.txt (what the app wrote to its standard output), data-files.txt (the files the
 app left in its folders), msi-install.log (an MSI's own log), and installer.png instead of the other pictures when
@@ -34,6 +40,8 @@ import zlib
 PRODUCT = "DanyWhere"
 PROGRAM_NAME = "danywhere.exe"
 IDENTIFIER = "com.yaccob.danywhere"
+# The folder for what the second start leaves.
+SECOND = "second-start"
 
 
 class Limits:
@@ -47,6 +55,8 @@ class Limits:
     poll = 0.5
     # After the window was seen: the waits before each picture. The page inside is drawn later than the frame.
     pictures = (3, 5, 7)
+    # The second start's one picture, so long after its window (or after the wait for one).
+    second_picture = 10
 
 
 class Clock:
@@ -97,13 +107,56 @@ def write_png(path, width, height, rgb):
         target.write(chunk(b"IEND", b""))
 
 
+def finish_setup(path):
+    """Marks the setup as finished in the app's settings file, which is what the last page of the app's setup does,
+    and switches off what would draw or sound by itself during a check: the look for an update and the feedback
+    sounds. Returns why not when the file is not what the app writes, and leaves it as it is then."""
+    try:
+        with open(path, encoding="utf-8") as source:
+            stored = json.load(source)
+    except (OSError, ValueError):
+        return "the settings file can't be read"
+    settings = stored.get("settings") if isinstance(stored, dict) else None
+    if not isinstance(settings, dict):
+        return "the settings file holds no settings"
+    settings["onboarding_completed"] = True
+    settings["update_checks_enabled"] = False
+    settings["audio_feedback"] = False
+    with open(path, "w", encoding="utf-8", newline="\n") as target:
+        json.dump(stored, target)
+    return None
+
+
+def shortcut_settings(path):
+    """What the settings say of the shortcuts, and nothing else of them: the file also holds what a user typed in,
+    and a run's folder is public. None when the file can't be read."""
+    try:
+        with open(path, encoding="utf-8") as source:
+            settings = json.load(source)["settings"]
+        bindings = settings.get("bindings")
+        return {
+            "onboarding_completed": settings.get("onboarding_completed"),
+            "keyboard_implementation": settings.get("keyboard_implementation"),
+            "bindings": {
+                name: binding.get("current_binding")
+                for name, binding in (bindings.items() if isinstance(bindings, dict) else ())
+                if isinstance(binding, dict)
+            },
+            "start_keys": settings.get("start_keys"),
+            "hold_keys": settings.get("hold_keys"),
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def shown(window):
     return bool(window.get("visible")) and not window.get("cloaked") and not window.get("minimized")
 
 
 def run_case(desktop, clock, package, out, limits):
     """The flow against a desktop and a clock, which a test replaces."""
-    os.makedirs(os.path.join(out, "shots"), exist_ok=True)
+    shots = os.path.join(out, "shots")
+    os.makedirs(shots, exist_ok=True)
     events = open(os.path.join(out, "events.log"), "a", encoding="utf-8", newline="\n")
 
     def note(text):
@@ -113,12 +166,29 @@ def run_case(desktop, clock, package, out, limits):
         events.flush()
         print(line, flush=True)
 
-    def picture(name):
+    def picture(folder, name):
         width, height, rgb = desktop.screen()
-        write_png(os.path.join(out, "shots", name), width, height, rgb)
+        write_png(os.path.join(folder, name), width, height, rgb)
         return width, height
 
-    def keep_desktop(app, program, taken, size):
+    def wait_for_window(app, program, started, start):
+        """Waits for a window of the app a person sees; `start` begins what the events say of it."""
+        while True:
+            for window in desktop.windows():
+                path = window.get("path") or ""
+                mine = window.get("pid") == app.pid or path.lower() == program.lower()
+                if mine and shown(window) and window.get("title") and window["right"] > window["left"]:
+                    note(f"{start}window seen")
+                    return True
+            if not desktop.alive(app):
+                note(f"{start}app ended before a window")
+                return False
+            if clock.monotonic() - started >= limits.window:
+                note(f"{start}no window within {limits.window} s")
+                return False
+            clock.sleep(limits.poll)
+
+    def keep_desktop(folder, app, program, taken, size):
         """The windows on the desktop, from the front to the back, and which of them are the app's."""
         windows = []
         for window in desktop.windows():
@@ -127,7 +197,7 @@ def run_case(desktop, clock, package, out, limits):
                 window.get("pid") == app.pid or (bool(program) and path.lower() == program.lower())
             )
             windows.append(dict(window, program=base_name(path), app=mine))
-        with open(os.path.join(out, "windows.json"), "w", encoding="utf-8", newline="\n") as target:
+        with open(os.path.join(folder, "windows.json"), "w", encoding="utf-8", newline="\n") as target:
             json.dump(
                 {
                     "screen": {"width": size[0], "height": size[1]},
@@ -148,7 +218,7 @@ def run_case(desktop, clock, package, out, limits):
         note(f"installed program: {program or 'none'}")
         if code != 0 or not program:
             # What the screen shows then says why: a dialog that waits, an error box.
-            keep_desktop(None, program, "installer.png", picture("installer.png"))
+            keep_desktop(out, None, program, "installer.png", picture(shots, "installer.png"))
             return 0
 
         code, printed = desktop.run([program, "--version"], limits.version)
@@ -156,35 +226,19 @@ def run_case(desktop, clock, package, out, limits):
             target.write(printed)
         note(f"version printed: exit {code}" if code is not None else f"version printed: none within {limits.version} s")
 
-        picture("before.png")
+        picture(shots, "before.png")
         started = clock.monotonic()
         app = desktop.start(program, os.path.join(out, "app-output.txt"))
         note(f"app started: pid {app.pid}")
-        seen = False
-        while True:
-            for window in desktop.windows():
-                path = window.get("path") or ""
-                mine = window.get("pid") == app.pid or path.lower() == program.lower()
-                if mine and shown(window) and window.get("title") and window["right"] > window["left"]:
-                    seen = True
-            if seen:
-                note("window seen")
-                break
-            if not desktop.alive(app):
-                note("app ended before a window")
-                break
-            if clock.monotonic() - started >= limits.window:
-                note(f"no window within {limits.window} s")
-                break
-            clock.sleep(limits.poll)
+        seen = wait_for_window(app, program, started, "")
 
         # Without a window one picture still says what the desktop showed instead.
         taken, size = "", (0, 0)
         for number, wait in enumerate(limits.pictures if seen else (0,), 1):
             clock.sleep(wait)
             taken = f"window-{number}_{int((clock.monotonic() - started) * 1000)}ms.png"
-            size = picture(taken)
-        keep_desktop(app, program, taken, size)
+            size = picture(shots, taken)
+        keep_desktop(out, app, program, taken, size)
         note(f"app alive at the end: {'yes' if desktop.alive(app) else 'no'}")
 
         kept = []
@@ -197,6 +251,45 @@ def run_case(desktop, clock, package, out, limits):
 
         desktop.end(app)
         note("app ended")
+
+        # The second start, as of a person who went through the setup: only then the app registers its shortcuts
+        # by itself. Everything of it goes into a folder of its own.
+        settings = desktop.settings_file()
+        refused = finish_setup(settings) if settings else "the app left no settings file"
+        if refused:
+            note(f"second start left out: {refused}")
+            return 0
+        note("setup marked as finished")
+        second = os.path.join(out, SECOND)
+        os.makedirs(second, exist_ok=True)
+        sizes = {path: os.path.getsize(path) for path in desktop.log_files()}
+        started = clock.monotonic()
+        app = desktop.start(program, os.path.join(second, "app-output.txt"))
+        note(f"app started again: pid {app.pid}")
+        wait_for_window(app, program, started, "second start: ")
+        clock.sleep(limits.second_picture)
+        taken = f"window_{int((clock.monotonic() - started) * 1000)}ms.png"
+        keep_desktop(second, app, program, taken, picture(second, taken))
+        note(f"app alive at the end of the second start: {'yes' if desktop.alive(app) else 'no'}")
+
+        kept = []
+        for path in desktop.log_files():
+            # Only what this start added: the log's first part is the first start's, kept above.
+            before = sizes.get(path, 0)
+            with open(path, "rb") as source:
+                source.seek(before if before <= os.path.getsize(path) else 0)
+                added = source.read()
+            with open(os.path.join(second, base_name(path)), "wb") as target:
+                target.write(added)
+            kept.append(base_name(path))
+        note(f"app log of the second start: {', '.join(kept) if kept else 'none found'}")
+        about = shortcut_settings(settings)
+        if about is not None:
+            with open(os.path.join(second, "settings-shortcuts.json"), "w", encoding="utf-8", newline="\n") as target:
+                json.dump(about, target, indent=2)
+
+        desktop.end(app)
+        note("app ended again")
         return 0
     finally:
         events.close()
@@ -481,6 +574,13 @@ class WindowsDesktop:
         rgb[1::3] = raw[1::4]
         rgb[2::3] = raw[0::4]
         return width, height, bytes(rgb)
+
+    def settings_file(self):
+        """The app's settings file, where Tauri keeps an app's data; None when the app left none."""
+        if not os.environ.get("APPDATA"):
+            return None
+        path = os.path.join(os.environ["APPDATA"], IDENTIFIER, "settings_store.json")
+        return path if os.path.isfile(path) else None
 
     def data_folders(self):
         return [

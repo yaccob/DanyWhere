@@ -37,6 +37,24 @@ spec.loader.exec_module(flow)
 scenario = json.load(open(sys.argv[2]))
 package, out, work = sys.argv[3], sys.argv[4], sys.argv[5]
 WIDTH, HEIGHT = 640, 400
+AT = "[2026-12-09][04:01:00]"
+FRESH = {
+    "settings": {
+        "onboarding_completed": False,
+        "update_checks_enabled": True,
+        "audio_feedback": True,
+        "selected_model": "",
+        "keyboard_implementation": "handy_keys",
+        "bindings": {
+            "transcribe": {"id": "transcribe", "name": "Transcribe", "current_binding": "ctrl+space"},
+            "cancel": {"id": "cancel", "name": "Cancel", "current_binding": "escape"},
+        },
+        "start_keys": [{"id": "start_1795300000001", "binding": "ctrl+shift+space"}],
+        "hold_keys": [],
+        "post_process_api_keys": {"anthropic": "sk-secret-of-the-test"},
+    },
+    "other": {"kept": True},
+}
 
 
 class Clock:
@@ -54,7 +72,8 @@ class Clock:
 
 
 class App:
-    pid = 4242
+    def __init__(self, pid):
+        self.pid = pid
 
 
 class Desktop:
@@ -65,6 +84,13 @@ class Desktop:
         self.installing = False
         self.started_at = None
         self.ended = False
+        self.starts = 0
+        self.log_path = os.path.join(work, "danywhere.log")
+        self.settings_path = os.path.join(work, "settings_store.json")
+
+    def of_start(self, name, default=None):
+        """What the scenario says of this start; "second_<name>" of the second one."""
+        return scenario.get(("second_" if self.starts > 1 else "") + name, default)
 
     def run(self, command, limit):
         self.calls.append({"run": command, "limit": limit})
@@ -87,13 +113,36 @@ class Desktop:
 
     def start(self, program, output):
         self.calls.append({"start": program})
+        self.starts += 1
         self.started_at = self.clock.seconds
+        self.ended = False
         with open(output, "w") as target:
             target.write("")
-        return App()
+        kind = scenario.get("settings", "fresh")
+        if self.starts == 1 and kind != "none":
+            with open(self.settings_path, "w") as target:
+                target.write({"broken": "{ no json", "odd": json.dumps({"other": 1})}.get(kind, json.dumps(FRESH)))
+        if scenario.get("log", True):
+            finished = False
+            try:
+                finished = json.load(open(self.settings_path))["settings"]["onboarding_completed"]
+            except (OSError, ValueError, KeyError):
+                pass
+            lines = ["%s[danywhere_app_lib][INFO] DanyWhere 0.9.5 (commit %s)" % (AT, scenario["commit"])]
+            if finished:
+                lines += [
+                    AT + "[danywhere_core::shortcut_startup][INFO] Registering the shortcuts at the start: the setup is complete and the permissions are there",
+                    AT + "[danywhere_app_lib::shortcut::handy_keys][DEBUG] Registered handy-keys shortcut: transcribe -> Hotkey { modifiers: CTRL, key: Some(Space) }",
+                    AT + "[danywhere_app_lib::shortcut::lifecycle][INFO] Shortcuts initialized successfully",
+                ]
+            else:
+                lines.append(AT + "[danywhere_core::shortcut_startup][INFO] Not registering the shortcuts at the start: onboarding isn't finished; the main window's page registers them")
+            with open(self.log_path, "a") as target:
+                target.write("\n".join(lines) + "\n")
+        return App(4242 if self.starts == 1 else 4343)
 
     def alive(self, app):
-        dies = scenario.get("dies_after")
+        dies = self.of_start("dies_after")
         return not self.ended and (dies is None or self.clock.seconds - self.started_at < dies)
 
     def end(self, app):
@@ -101,7 +150,7 @@ class Desktop:
         self.ended = True
 
     def window_up(self):
-        after = scenario.get("window_after", 3.0)
+        after = self.of_start("window_after", 3.0)
         return self.started_at is not None and after is not None and self.alive(None) and (
             self.clock.seconds - self.started_at >= after
         )
@@ -113,7 +162,7 @@ class Desktop:
                               visible=True, cloaked=False, minimized=False, foreground=True,
                               left=120, top=80, right=520, bottom=300, inside=None))
         if self.window_up():
-            found.append(dict(handle=1, pid=4242, path=scenario["program"], title="DanyWhere",
+            found.append(dict(handle=1, pid=4242 if self.starts == 1 else 4343, path=scenario["program"], title="DanyWhere",
                               visible=True, cloaked=False, minimized=False, foreground=True,
                               left=100, top=60, right=500, bottom=320,
                               inside=dict(left=104, top=84, right=496, bottom=316)))
@@ -135,12 +184,10 @@ class Desktop:
         return WIDTH, HEIGHT, b"".join(rows)
 
     def log_files(self):
-        if self.started_at is None or not scenario.get("log", True):
-            return []
-        path = os.path.join(work, "danywhere.log")
-        with open(path, "w") as target:
-            target.write("[2026-12-09][04:00:41][danywhere_app_lib][INFO] DanyWhere 0.9.5 (commit %s)\n" % scenario["commit"])
-        return [path]
+        return [self.log_path] if os.path.isfile(self.log_path) else []
+
+    def settings_file(self):
+        return self.settings_path if os.path.isfile(self.settings_path) else None
 
     def data_files(self):
         return ["C:\\Users\\runneradmin\\AppData\\Local\\com.yaccob.danywhere\\logs\\danywhere.log 97"]
@@ -162,6 +209,10 @@ type Scenario = {
   window_after?: number | null;
   dies_after?: number | null;
   log?: boolean;
+  /** The settings file the app's first start leaves. */
+  settings?: "fresh" | "none" | "broken" | "odd";
+  second_window_after?: number | null;
+  second_dies_after?: number | null;
 };
 
 type Call = {
@@ -266,6 +317,12 @@ test("an installation that shows its window leaves what the verdict passes", () 
     "app alive at the end: yes",
     "app log: danywhere.log",
     "app ended",
+    "setup marked as finished",
+    "app started again: pid 4343",
+    "second start: window seen",
+    "app alive at the end of the second start: yes",
+    "app log of the second start: danywhere.log",
+    "app ended again",
   ]);
 });
 
@@ -294,8 +351,13 @@ test("an MSI is installed with msiexec, without a question and with a log", () =
 test("the app is started as a user starts it, and ended at the end", () => {
   const outcome = flowOf();
   const starts = outcome.calls.filter((call) => call.start);
-  assert.deepEqual(starts, [{ start: PROGRAM }]);
-  assert.deepEqual(outcome.calls.at(-1), { end: 4242 });
+  assert.deepEqual(starts, [{ start: PROGRAM }, { start: PROGRAM }]);
+  const ends = outcome.calls.filter((call) => call.end);
+  assert.deepEqual(ends, [{ end: 4242 }, { end: 4343 }]);
+  assert.deepEqual(outcome.calls.at(-1), { end: 4343 });
+  // The first start is over before the second begins.
+  const order = outcome.calls.filter((call) => call.start || call.end);
+  assert.deepEqual(order[1], { end: 4242 });
 });
 
 test("the screen is kept before the start and three times with the window", () => {
@@ -355,6 +417,7 @@ test("an installer that fails starts no app, and the screen is kept", () => {
     "app",
     "window",
     "screen",
+    "shortcuts",
   ]);
 });
 
@@ -374,6 +437,7 @@ test("an installer that does not end is given up, and what hangs is kept", () =>
     "app",
     "window",
     "screen",
+    "shortcuts",
   ]);
 });
 
@@ -390,7 +454,7 @@ test("an app without a window is waited for, photographed and ended", () => {
   assert.equal(outcome.code, 0, outcome.out);
   assert.ok(!outcome.events.includes("window seen"));
   assert.ok(outcome.events.includes("no window within 90 s"), outcome.out);
-  assert.deepEqual(outcome.calls.at(-1), { end: 4242 });
+  assert.ok(outcome.calls.some((call) => call.end === 4242));
   assert.deepEqual(failedChecks(outcome), ["window", "screen"]);
   assert.equal(shots(outcome).length, 2, shots(outcome).join(" "));
 });
@@ -408,7 +472,7 @@ test("a --version that does not answer is given up, and the app still starts", (
   const outcome = flowOf({ version: null });
   assert.equal(outcome.code, 0, outcome.out);
   assert.match(outcome.events[3], /^version printed: none within \d+ s$/);
-  assert.equal(outcome.calls.filter((call) => call.start).length, 1);
+  assert.equal(outcome.calls.filter((call) => call.start).length, 2);
   assert.deepEqual(failedChecks(outcome), ["app"]);
 });
 
@@ -417,7 +481,174 @@ test("an app that wrote no log leaves none, and the events say so", () => {
   assert.equal(outcome.code, 0, outcome.out);
   assert.ok(outcome.events.includes("app log: none found"), outcome.out);
   assert.ok(!existsSync(join(outcome.dir, "danywhere.log")));
-  assert.deepEqual(failedChecks(outcome), ["app"]);
+  assert.ok(
+    outcome.events.includes("app log of the second start: none found"),
+    outcome.out,
+  );
+  assert.deepEqual(failedChecks(outcome), ["app", "shortcuts"]);
+});
+
+/** The app's settings file as the flow left it. */
+function settingsOf(outcome: Outcome): string {
+  return readFileSync(join(outcome.dir, "..", "settings_store.json"), "utf8");
+}
+
+test("the setup is marked as finished in the settings, and the rest of them stays", () => {
+  const outcome = flowOf();
+  const stored = JSON.parse(settingsOf(outcome));
+  assert.equal(stored.settings.onboarding_completed, true);
+  // What would draw or sound by itself in a check is switched off.
+  assert.equal(stored.settings.update_checks_enabled, false);
+  assert.equal(stored.settings.audio_feedback, false);
+  assert.equal(stored.settings.selected_model, "");
+  assert.equal(
+    stored.settings.bindings.transcribe.current_binding,
+    "ctrl+space",
+  );
+  assert.equal(
+    stored.settings.post_process_api_keys.anthropic,
+    "sk-secret-of-the-test",
+  );
+  assert.deepEqual(stored.other, { kept: true });
+  assert.equal(Object.keys(stored.settings).length, 9);
+});
+
+test("what the second start added to the log is kept apart", () => {
+  const outcome = flowOf();
+  const first = readFileSync(join(outcome.dir, "danywhere.log"), "utf8");
+  const second = readFileSync(
+    join(outcome.dir, "second-start", "danywhere.log"),
+    "utf8",
+  );
+  assert.match(first, /Not registering the shortcuts at the start/);
+  assert.doesNotMatch(
+    first,
+    /Registering the shortcuts at the start: the setup/,
+  );
+  assert.match(
+    second,
+    /^\[2026-12-09\]\[04:01:00\]\[danywhere_app_lib\]\[INFO\] DanyWhere 0\.9\.5/,
+  );
+  assert.match(second, /Registering the shortcuts at the start: the setup/);
+  assert.doesNotMatch(second, /Not registering/);
+  assert.equal(second.split("\n").filter((line) => line !== "").length, 4);
+});
+
+test("the second start leaves its picture, its windows and its output in a folder of its own", () => {
+  const outcome = flowOf();
+  const names = readdirSync(join(outcome.dir, "second-start")).sort();
+  assert.equal(names.length, 5, names.join(" "));
+  assert.deepEqual(
+    names.filter((name) => !name.endsWith(".png")),
+    [
+      "app-output.txt",
+      "danywhere.log",
+      "settings-shortcuts.json",
+      "windows.json",
+    ],
+  );
+  const picture = names.find((name) => name.endsWith(".png")) ?? "";
+  assert.match(picture, /^window_\d+ms\.png$/);
+  const desktop = JSON.parse(
+    readFileSync(join(outcome.dir, "second-start", "windows.json"), "utf8"),
+  );
+  assert.equal(desktop.taken, picture);
+  assert.equal(desktop.app.pid, 4343);
+  assert.equal(desktop.windows[0].app, true);
+  // The first start's files stay as they were.
+  assert.equal(shots(outcome).length, 4, shots(outcome).join(" "));
+  const first = JSON.parse(
+    readFileSync(join(outcome.dir, "windows.json"), "utf8"),
+  );
+  assert.equal(first.app.pid, 4242);
+  // The page is given time to draw before the one picture.
+  const screens = outcome.calls.filter((call) => call.screen !== undefined);
+  const again = outcome.calls.findLastIndex((call) => call.start);
+  assert.equal(screens.length, 5);
+  assert.ok(outcome.calls.indexOf(screens[4]) > again);
+});
+
+test("of the settings only what they say of the shortcuts is kept", () => {
+  const outcome = flowOf();
+  const kept = JSON.parse(
+    readFileSync(
+      join(outcome.dir, "second-start", "settings-shortcuts.json"),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(kept, {
+    onboarding_completed: true,
+    keyboard_implementation: "handy_keys",
+    bindings: { transcribe: "ctrl+space", cancel: "escape" },
+    start_keys: [{ id: "start_1795300000001", binding: "ctrl+shift+space" }],
+    hold_keys: [],
+  });
+  // Nothing else of the settings reaches the folder a run keeps.
+  const all = spawnSync("grep", ["-rl", "sk-secret-of-the-test", outcome.dir], {
+    encoding: "utf8",
+  });
+  assert.equal(all.stdout, "", all.stdout);
+});
+
+test("an app that left no settings is not started again, and the events say why", () => {
+  const outcome = flowOf({ settings: "none" });
+  assert.equal(outcome.code, 0, outcome.out);
+  assert.equal(
+    outcome.events.at(-1),
+    "second start left out: the app left no settings file",
+  );
+  assert.equal(outcome.calls.filter((call) => call.start).length, 1);
+  assert.ok(!existsSync(join(outcome.dir, "second-start")));
+  assert.deepEqual(failedChecks(outcome), ["shortcuts"]);
+});
+
+test("settings the flow can't read or does not know are left as they are", () => {
+  const broken = flowOf({ settings: "broken" });
+  assert.equal(broken.code, 0, broken.out);
+  assert.equal(
+    broken.events.at(-1),
+    "second start left out: the settings file can't be read",
+  );
+  assert.equal(settingsOf(broken), "{ no json");
+  const odd = flowOf({ settings: "odd" });
+  assert.equal(
+    odd.events.at(-1),
+    "second start left out: the settings file holds no settings",
+  );
+  assert.equal(settingsOf(odd), '{"other": 1}');
+  assert.equal(odd.calls.filter((call) => call.start).length, 1);
+});
+
+test("a second start without a window is waited for, photographed and ended", () => {
+  const outcome = flowOf({ second_window_after: null });
+  assert.equal(outcome.code, 0, outcome.out);
+  assert.ok(
+    outcome.events.includes("second start: no window within 90 s"),
+    outcome.out,
+  );
+  assert.ok(!outcome.events.includes("second start: window seen"));
+  assert.equal(outcome.events.at(-1), "app ended again");
+  assert.deepEqual(outcome.calls.at(-1), { end: 4343 });
+  assert.equal(
+    readdirSync(join(outcome.dir, "second-start")).filter((name) =>
+      name.endsWith(".png"),
+    ).length,
+    1,
+  );
+});
+
+test("an app that dies at its second start is not waited for to the limit", () => {
+  const outcome = flowOf({ second_window_after: null, second_dies_after: 2 });
+  assert.equal(outcome.code, 0, outcome.out);
+  assert.ok(
+    outcome.events.includes("second start: app ended before a window"),
+    outcome.out,
+  );
+  assert.ok(
+    outcome.events.includes("app alive at the end of the second start: no"),
+  );
+  assert.ok(outcome.clock < 38 + 30 + 30, `the flow took ${outcome.clock} s`);
+  assert.deepEqual(failedChecks(outcome), ["shortcuts"]);
 });
 
 test("wrong use", () => {
