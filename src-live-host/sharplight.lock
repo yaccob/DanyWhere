@@ -1,21 +1,22 @@
-# The Sharplight state danywhere-live-host is built against while no version on nuget.org has it (a trial; read by
-# scripts/ci/sharplight-feed.sh). One commit, two ways to its packages:
+# The Sharplight state danywhere-live-host is built against (a trial; read by scripts/ci/sharplight-feed.sh). One
+# commit, two ways to its packages:
 #
-#   prebuilt  Sharplight's own prerelease packages of that commit: an artifact of its workflow run, checked against
-#             the checksums below. The artifact expires (2027-03-06 for this one) and needs a signed-in download.
+#   prebuilt  Sharplight's own prerelease packages of that commit, each checked against the checksums below. They are
+#             on nuget.org: the line "nuget" names its package folder, and the download needs no sign-in. (Without that
+#             line they come from an artifact of Sharplight's workflow run, named by "run", "artifact" and
+#             "artifact-sha256", which expires and needs a signed-in download.)
 #   pack      packed here from the commit, under a version of its own so that nothing takes it for Sharplight's.
 #
-# Lines: "<key> <value>", and "package <sha256> <id>" for each package the helper needs.
-commit e0e522e3a3e44d022024a51cf5113009add53436
-version 0.6.0-alpha.1283
-packed-version 0.6.0-danywhere.1283
+# Lines: "<key> <value>", and "package <sha256> <id>" for each package the helper needs. The checksums are those of
+# the .nupkg files as nuget.org served them on 2026-12-09, twice with the same bytes.
+commit c998d4575deef39405eca4b8745444f414c2c007
+version 0.6.0-alpha.1579
+packed-version 0.6.0-danywhere.1579
 repository infernitytech/sharplight
-run 47686695578
-artifact 16002924101
-artifact-sha256 aba9516d68a6ecdc7960c9c6e73fb778a194ef01099e41fee1696c2d5d19d6d8
-package 0a7fb7aa911e249c04cb9d5c1a2ebaa3eea9ce3ec8296d8b587907a065259dd4 Sharplight.Core
-package 9bff3549d165ec710fbb96e2abc01cdaa87b170db8ba8abba4d6f27cb034f63d Sharplight.Shaders
-package 83c04714839b8ac91471f428d868fca0400dbc1ab6b6a54ed2b85ff00d3c5050 Sharplight.Cpu
-package 2a9fba4dc644a8d2f955ed968c31e8511e33e5a1176ab1e380a8966186f89b52 Sharplight.Import.Gguf
-package 9e8dfb0ede5864f25214217a9aca8f7ac1cc580e2b9cac8750fc6e6a0e21056c Sharplight.Metal
-package f98f87f81f14bb2832048b770efcb6290502e1cc824f9131bbfe487b6070f2bf Sharplight.Vulkan
+nuget https://api.nuget.org/v3-flatcontainer
+package 2a5ecfa5e0c2f76f28e93870f285510d155ed4b45c1dc0605038290946f47553 Sharplight.Core
+package ab383d9e687c3766dbb4559b49c6bc82390f21d83a163ed9e15737f988a7dc89 Sharplight.Shaders
+package 85e14f76fa6cd31ba885810c116e776ecad967dbe52f0294d24cf2be90e8b7dd Sharplight.Cpu
+package 6d698e06289ffa5c40444e40f86d755b00880210ace5dfa006308de1874504db Sharplight.Import.Gguf
+package 489c8f2473201a2667d651ca01c2f1aa901b20483698906c73b8abaa732bee96 Sharplight.Metal
+package 259ecb8f7ad35c7582c9a51eb58f5f9030a61ae660eeaca22d0ae17c4feb7a37 Sharplight.Vulkan
