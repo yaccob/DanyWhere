@@ -947,12 +947,13 @@
         },
         "livePreview": {
           "title": "Predogled v živo s katerim koli modelom",
-          "description": "Prikazuje vaše besede v prekrivnem prikazu »V živo«, medtem ko govorite, ne glede na izbrani model. Drugi model, Nemotron Streaming 3.5, posluša samo za predogled; vstavljeno besedilo še naprej prihaja iz vašega modela. Za narekovanje v nemščini in angleščini. Med narekovanjem porabi približno 1 GB pomnilnika.",
+          "description": "Prikazuje vaše besede v prekrivnem prikazu »V živo«, medtem ko govorite, ne glede na izbrani model. Drugi model, Nemotron Streaming 3.5, posluša samo za predogled; vstavljeno besedilo še naprej prihaja iz vašega modela. Za narekovanje v katerem koli od 28 jezikov, ki jih pozna Nemotron Streaming 3.5. Med narekovanjem porabi približno 1 GB pomnilnika.",
           "needsModel": "Potreben je model Nemotron Streaming 3.5. Prenos tukaj ne spremeni vašega modela.",
           "download": "Prenesi ({{size}})",
           "preparing": "DanyWhere pripravlja predogled za ta računalnik. Do takrat prekrivni prikaz ne kaže besed.",
           "unavailable": "Na tem računalniku ni mogoče.",
-          "otherLanguage": "Za tukaj izbrani jezik še ne: zaenkrat samo nemščina in angleščina."
+          "otherLanguage": "Ne za tukaj izbrani jezik: Nemotron Streaming 3.5 ga ne pozna.",
+          "otherLanguageAuto": "Nemotron Streaming 3.5 ne pozna nobenega od jezikov, ki jih govorite."
         },
         "position": {
           "title": "Položaj prekrivnega prikaza",

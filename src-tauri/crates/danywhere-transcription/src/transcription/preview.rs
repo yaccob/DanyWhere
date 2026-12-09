@@ -177,7 +177,8 @@ mod tests {
     }
 
     #[test]
-    fn with_the_setting_a_dictation_in_a_language_of_the_previews_model_with_the_live_overlay_is_previewed() {
+    fn with_the_setting_a_dictation_in_a_language_of_the_previews_model_with_the_live_overlay_is_previewed(
+    ) {
         let data = tempfile::tempdir().unwrap();
         let preview = RecordingPreview::default();
         let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview)));

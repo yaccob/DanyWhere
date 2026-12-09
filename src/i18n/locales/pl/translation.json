@@ -947,12 +947,13 @@
         },
         "livePreview": {
           "title": "Podgląd na żywo z dowolnym modelem",
-          "description": "Pokazuje Twoje słowa w nakładce „Na żywo“ już podczas mówienia, niezależnie od wybranego modelu. Drugi model, Nemotron Streaming 3.5, słucha tylko na potrzeby podglądu; wstawiany tekst nadal pochodzi z Twojego modelu. Do dyktowania po niemiecku i angielsku. Podczas dyktowania używa około 1 GB pamięci.",
+          "description": "Pokazuje Twoje słowa w nakładce „Na żywo“ już podczas mówienia, niezależnie od wybranego modelu. Drugi model, Nemotron Streaming 3.5, słucha tylko na potrzeby podglądu; wstawiany tekst nadal pochodzi z Twojego modelu. Do dyktowania w dowolnym z 28 języków, które zna Nemotron Streaming 3.5. Podczas dyktowania używa około 1 GB pamięci.",
           "needsModel": "Wymaga modelu Nemotron Streaming 3.5. Pobranie go tutaj nie zmienia Twojego modelu.",
           "download": "Pobierz ({{size}})",
           "preparing": "DanyWhere przygotowuje podgląd dla tego komputera. Do tego czasu nakładka nie pokazuje słów.",
           "unavailable": "Niemożliwe na tym komputerze.",
-          "otherLanguage": "Jeszcze nie dla wybranego tutaj języka: na razie tylko niemiecki i angielski."
+          "otherLanguage": "Nie dla wybranego tutaj języka: Nemotron Streaming 3.5 go nie zna.",
+          "otherLanguageAuto": "Nemotron Streaming 3.5 nie zna żadnego z języków, którymi mówisz."
         },
         "position": {
           "title": "Pozycja nakładki",

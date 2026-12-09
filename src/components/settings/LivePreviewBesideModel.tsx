@@ -29,10 +29,18 @@ const REASON_TEXT: Record<PreviewUnavailable, string> = {
   not_this_computer: "settings.advanced.overlay.livePreview.unavailable",
   no_helper: "settings.advanced.overlay.livePreview.unavailable",
   failing: "settings.advanced.overlay.livePreview.unavailable",
+  // Under Automatic the row says the languages spoken instead
+  // (OTHER_LANGUAGE_AUTOMATIC).
   other_language: "settings.advanced.overlay.livePreview.otherLanguage",
   no_model: "settings.advanced.overlay.livePreview.needsModel",
   not_prepared: "settings.advanced.overlay.livePreview.preparing",
 };
+
+/** Why the preview shows no words under Automatic, in a language it doesn't
+ * know: the chosen language is Automatic, so the reason is the languages the
+ * profile speaks, none of which the preview's model knows. */
+const OTHER_LANGUAGE_AUTOMATIC =
+  "settings.advanced.overlay.livePreview.otherLanguageAuto";
 
 /** The reasons nothing on this page changes: the switch then can't go on. */
 const NOT_HERE: PreviewUnavailable[] = [
@@ -145,9 +153,11 @@ export const LivePreviewBesideModel: React.FC<LivePreviewBesideModelProps> =
 
       const description = !loading
         ? t(
-            reason
-              ? REASON_TEXT[reason]
-              : "settings.advanced.overlay.livePreview.description",
+            reason === "other_language" && language === "auto"
+              ? OTHER_LANGUAGE_AUTOMATIC
+              : reason
+                ? REASON_TEXT[reason]
+                : "settings.advanced.overlay.livePreview.description",
           )
         : download === "checking"
           ? t("onboarding.download.checking")

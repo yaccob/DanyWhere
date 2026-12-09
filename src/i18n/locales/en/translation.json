@@ -947,12 +947,13 @@
         },
         "livePreview": {
           "title": "Live Preview with Any Speech Model",
-          "description": "Shows your words in the Live overlay while you talk, whatever speech model you chose. A second model, Nemotron Streaming 3.5, listens along for the preview only; the inserted text still comes from your speech model. For dictations in German and English. Uses about 1 GB of memory while you dictate.",
+          "description": "Shows your words in the Live overlay while you talk, whatever speech model you chose. A second model, Nemotron Streaming 3.5, listens along for the preview only; the inserted text still comes from your speech model. For dictations in any of the 28 languages Nemotron Streaming 3.5 knows. Uses about 1 GB of memory while you dictate.",
           "needsModel": "Needs the speech model Nemotron Streaming 3.5. Downloading it here doesn't change your speech model.",
           "download": "Download ({{size}})",
           "preparing": "DanyWhere is preparing the preview for this computer. Until it is done, the overlay shows no words.",
           "unavailable": "Not possible on this computer.",
-          "otherLanguage": "Not yet for the language chosen here: German and English only so far."
+          "otherLanguage": "Not for the language chosen here: Nemotron Streaming 3.5 doesn't know it.",
+          "otherLanguageAuto": "None of the languages you speak is one Nemotron Streaming 3.5 knows."
         },
         "position": {
           "title": "Overlay Position",

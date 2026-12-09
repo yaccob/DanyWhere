@@ -36,14 +36,16 @@ const WORK = "profile_1795300000001";
 
 const TITLE = "Live Preview with Any Speech Model";
 const ABOUT =
-  "Shows your words in the Live overlay while you talk, whatever speech model you chose. A second model, Nemotron Streaming 3.5, listens along for the preview only; the inserted text still comes from your speech model. For dictations in German and English. Uses about 1 GB of memory while you dictate.";
+  "Shows your words in the Live overlay while you talk, whatever speech model you chose. A second model, Nemotron Streaming 3.5, listens along for the preview only; the inserted text still comes from your speech model. For dictations in any of the 28 languages Nemotron Streaming 3.5 knows. Uses about 1 GB of memory while you dictate.";
 const NEEDS_MODEL =
   "Needs the speech model Nemotron Streaming 3.5. Downloading it here doesn't change your speech model.";
 const PREPARING =
   "DanyWhere is preparing the preview for this computer. Until it is done, the overlay shows no words.";
 const NOT_HERE = "Not possible on this computer.";
 const OTHER_LANGUAGE =
-  "Not yet for the language chosen here: German and English only so far.";
+  "Not for the language chosen here: Nemotron Streaming 3.5 doesn't know it.";
+const OTHER_LANGUAGE_AUTO =
+  "None of the languages you speak is one Nemotron Streaming 3.5 knows.";
 const DOWNLOAD = "Download (716 MB)";
 const STOP = "Stop downloading Nemotron Streaming 3.5";
 /** What every progress line of the model's download ends with. */
@@ -257,10 +259,22 @@ describe("the preview beside any speech model, on Advanced", () => {
     expect(asked).toBe(afterwards);
   });
 
-  test("says that the page's language gets no preview yet", async () => {
+  test("says that the page's language gets no preview", async () => {
     unavailable("other_language");
-    await renderAdvanced({ defaults: { selected_language: "es" } });
+    await renderAdvanced({ defaults: { selected_language: "sl" } });
     expect(visibleText()).toContain(OTHER_LANGUAGE);
+    expect(theSwitch().disabled).toBe(false);
+  });
+
+  test("under Automatic, says that none of the languages spoken gets a preview", async () => {
+    // Not "the language chosen here": Automatic is chosen, and the reason
+    // is the languages the profile speaks.
+    unavailable("other_language");
+    await renderAdvanced({
+      defaults: { selected_language: "auto", spoken_languages: ["sl"] },
+    });
+    expect(visibleText()).toContain(OTHER_LANGUAGE_AUTO);
+    expect(visibleText()).not.toContain(OTHER_LANGUAGE);
     expect(theSwitch().disabled).toBe(false);
   });
 
@@ -290,7 +304,13 @@ describe("the preview beside any speech model, on Advanced", () => {
   test("shows no reason while the preview can run", async () => {
     unavailable(null);
     await renderAdvanced({ defaults: { live_preview_beside_model: true } });
-    for (const reason of [NEEDS_MODEL, PREPARING, NOT_HERE, OTHER_LANGUAGE]) {
+    for (const reason of [
+      NEEDS_MODEL,
+      PREPARING,
+      NOT_HERE,
+      OTHER_LANGUAGE,
+      OTHER_LANGUAGE_AUTO,
+    ]) {
       expect(visibleText().includes(reason)).toBe(false);
     }
   });
@@ -298,10 +318,10 @@ describe("the preview beside any speech model, on Advanced", () => {
   test("reads in German", async () => {
     await switchTestLanguage("de");
     unavailable("other_language");
-    await renderAdvanced();
+    await renderAdvanced({ defaults: { selected_language: "sl" } });
     expect(visibleText()).toContain("Live-Vorschau mit jedem Sprachmodell");
     expect(visibleText()).toContain(
-      "Für die hier gewählte Sprache noch nicht: bisher nur Deutsch und Englisch.",
+      "Nicht für die hier gewählte Sprache: Nemotron Streaming 3.5 kennt sie nicht.",
     );
     expect(rawTextIn()).toEqual([]);
   });

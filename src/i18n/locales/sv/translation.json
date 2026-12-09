@@ -947,12 +947,13 @@
         },
         "livePreview": {
           "title": "Liveförhandsvisning med valfri modell",
-          "description": "Visar dina ord i överlägget ”Live” medan du talar, oavsett vilken modell du har valt. En andra modell, Nemotron Streaming 3.5, lyssnar bara med för förhandsvisningen; den infogade texten kommer fortfarande från din modell. För diktering på tyska och engelska. Använder cirka 1 GB minne medan du dikterar.",
+          "description": "Visar dina ord i överlägget ”Live” medan du talar, oavsett vilken modell du har valt. En andra modell, Nemotron Streaming 3.5, lyssnar bara med för förhandsvisningen; den infogade texten kommer fortfarande från din modell. För diktering på vilket som helst av de 28 språk som Nemotron Streaming 3.5 kan. Använder cirka 1 GB minne medan du dikterar.",
           "needsModel": "Kräver modellen Nemotron Streaming 3.5. Att hämta den här ändrar inte din modell.",
           "download": "Ladda ner ({{size}})",
           "preparing": "DanyWhere förbereder förhandsvisningen för den här datorn. Tills dess visar överlägget inga ord.",
           "unavailable": "Inte möjligt på den här datorn.",
-          "otherLanguage": "Ännu inte för språket som är valt här: hittills bara tyska och engelska."
+          "otherLanguage": "Inte för språket som är valt här: Nemotron Streaming 3.5 kan det inte.",
+          "otherLanguageAuto": "Nemotron Streaming 3.5 kan inget av de språk du talar."
         },
         "position": {
           "title": "Överlagringsposition",

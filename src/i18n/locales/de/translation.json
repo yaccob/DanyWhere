@@ -947,12 +947,13 @@
         },
         "livePreview": {
           "title": "Live-Vorschau mit jedem Sprachmodell",
-          "description": "Zeigt deine Worte im Overlay „Live“ schon beim Sprechen, egal welches Sprachmodell du gewählt hast. Ein zweites Modell, Nemotron Streaming 3.5, hört nur für die Vorschau mit; der eingefügte Text kommt weiter von deinem Sprachmodell. Für Diktate auf Deutsch und Englisch. Braucht beim Diktieren etwa 1 GB Arbeitsspeicher.",
+          "description": "Zeigt deine Worte im Overlay „Live“ schon beim Sprechen, egal welches Sprachmodell du gewählt hast. Ein zweites Modell, Nemotron Streaming 3.5, hört nur für die Vorschau mit; der eingefügte Text kommt weiter von deinem Sprachmodell. Für Diktate in allen 28 Sprachen, die Nemotron Streaming 3.5 kennt. Braucht beim Diktieren etwa 1 GB Arbeitsspeicher.",
           "needsModel": "Braucht das Sprachmodell Nemotron Streaming 3.5. Das Herunterladen hier ändert dein Sprachmodell nicht.",
           "download": "Herunterladen ({{size}})",
           "preparing": "DanyWhere bereitet die Vorschau für diesen Computer vor. Bis dahin zeigt das Overlay keine Worte.",
           "unavailable": "Auf diesem Computer nicht möglich.",
-          "otherLanguage": "Für die hier gewählte Sprache noch nicht: bisher nur Deutsch und Englisch."
+          "otherLanguage": "Nicht für die hier gewählte Sprache: Nemotron Streaming 3.5 kennt sie nicht.",
+          "otherLanguageAuto": "Nemotron Streaming 3.5 kennt keine der Sprachen, die du sprichst."
         },
         "position": {
           "title": "Overlay-Position",
