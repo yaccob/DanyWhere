@@ -3,9 +3,12 @@
 # names, while no version on nuget.org has that state. scripts/ci/build-live-host.sh builds the helper against the feed.
 #
 #   scripts/ci/sharplight-feed.sh prebuilt <feed dir>
-#       Sharplight's own prerelease packages: downloads the artifact of its workflow run (GH_TOKEN: GitHub refuses the
-#       download without a sign-in; a workflow run's own token is enough), checks the archive and each package against
-#       the lock file's checksums. What .github/workflows/build.yml calls for the Windows and Linux packages.
+#       Sharplight's own prerelease packages, each checked against the lock file's checksum. Where they come from is
+#       the lock file's to say. With a line "nuget <package folder>": from that folder, laid out as nuget.org's
+#       (https://api.nuget.org/v3-flatcontainer), without a sign-in; a package with another checksum does not stay in
+#       the feed. Without that line: the artifact of Sharplight's workflow run (GH_TOKEN: GitHub refuses the download
+#       without a sign-in; a workflow run's own token is enough), whose archive is checked too. What
+#       .github/workflows/build.yml calls for the Windows and Linux packages.
 #   scripts/ci/sharplight-feed.sh pack <feed dir> <sharplight checkout>
 #       Packs the six projects from a checkout of the pinned commit (full history: Sharplight's versioning counts commits).
 #       No workflow calls it; it is the way left once the artifact has expired. Packed on Linux, the assemblies are the
@@ -17,13 +20,14 @@
 #
 # Prints the version the feed holds as its last line. With REPORT set, appends what it did to that file: seconds,
 # checksums and sizes of the packages, and the checksum of each package's assembly, which is what stays comparable
-# between systems (a .nupkg is a zip with timestamps).
+# between systems (a .nupkg is a zip with timestamps). SHARPLIGHT_LOCK names another lock file than the repository's,
+# for the tests (scripts/ci/sharplight-feed.test.ts).
 set -euo pipefail
 
 way=${1:?prebuilt, pack or check}
 feed=${2:?feed directory}
 src=${3:-}
-lock="$(cd "$(dirname "$0")/../.." && pwd)/src-live-host/sharplight.lock"
+lock=${SHARPLIGHT_LOCK:-"$(cd "$(dirname "$0")/../.." && pwd)/src-live-host/sharplight.lock"}
 report=${REPORT:-/dev/null}
 
 field() { awk -v key="$1" '$1 == key { print $2 }' "$lock"; }
@@ -35,6 +39,11 @@ sha256() { sha256_stdin < "$1"; }
 size() { wc -c < "$1" | tr -d ' '; }
 
 commit=$(field commit)
+# A package line without its checksum would name no package to awk, and the package would be left out in silence.
+if awk '$1 == "package" && (NF != 3 || length($2) != 64 || $2 !~ /^[0-9a-f]+$/) { bad = 1 } END { exit !bad }' "$lock"; then
+  echo "$lock: a package line is not \"package <sha256> <id>\"" >&2
+  exit 1
+fi
 packages=$(awk '$1 == "package" { print $3 }' "$lock")
 
 if [ "$way" = check ]; then
@@ -64,32 +73,55 @@ started=$SECONDS
 case "$way" in
   prebuilt)
     version=$(field version)
-    work=$(mktemp -d)
-    archive="$work/packages.zip"
-    url="https://api.github.com/repos/$(field repository)/actions/artifacts/$(field artifact)/zip"
-    echo "downloading $url"
-    curl --fail --silent --show-error --location --retry 3 \
-      -H "Authorization: Bearer ${GH_TOKEN:?GH_TOKEN: GitHub refuses the artifact without a sign-in}" \
-      -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" \
-      -o "$archive" "$url"
-    downloaded=$((SECONDS - started))
-    got=$(sha256 "$archive")
-    if [ "$got" != "$(field artifact-sha256)" ]; then
-      echo "the artifact's checksum is $got, the lock file says $(field artifact-sha256)" >&2
-      exit 1
-    fi
-    echo "prebuilt: archive $(size "$archive") bytes in $downloaded s, checksum as pinned" | tee -a "$report"
-    for id in $packages; do
-      file="$id.$version.nupkg"
-      unzip -q -o -j "$archive" "$file" -d "$feed"
-      got=$(sha256 "$feed/$file")
-      want=$(awk -v id="$id" '$1 == "package" && $3 == id { print $2 }' "$lock")
-      if [ "$got" != "$want" ]; then
-        echo "$file: checksum $got, the lock file says $want" >&2
+    nuget=$(field nuget)
+    if [ -n "$nuget" ]; then
+      # The package folder names everything in lower case; the feed keeps Sharplight's own spelling, as the artifact does.
+      lower_version=$(printf '%s' "$version" | tr '[:upper:]' '[:lower:]')
+      count=0
+      for id in $packages; do
+        lower=$(printf '%s' "$id" | tr '[:upper:]' '[:lower:]')
+        file="$id.$version.nupkg"
+        url="$nuget/$lower/$lower_version/$lower.$lower_version.nupkg"
+        echo "downloading $url"
+        curl --fail --silent --show-error --location --retry 3 -o "$feed/$file" "$url"
+        got=$(sha256 "$feed/$file")
+        want=$(awk -v id="$id" '$1 == "package" && $3 == id { print $2 }' "$lock")
+        if [ "$got" != "$want" ]; then
+          rm -f "$feed/$file"
+          echo "$file: checksum $got, the lock file says $want" >&2
+          exit 1
+        fi
+        count=$((count + 1))
+      done
+      echo "prebuilt: $count packages from $nuget in $((SECONDS - started)) s, each with the pinned checksum" | tee -a "$report"
+    else
+      work=$(mktemp -d)
+      archive="$work/packages.zip"
+      url="https://api.github.com/repos/$(field repository)/actions/artifacts/$(field artifact)/zip"
+      echo "downloading $url"
+      curl --fail --silent --show-error --location --retry 3 \
+        -H "Authorization: Bearer ${GH_TOKEN:?GH_TOKEN: GitHub refuses the artifact without a sign-in}" \
+        -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" \
+        -o "$archive" "$url"
+      downloaded=$((SECONDS - started))
+      got=$(sha256 "$archive")
+      if [ "$got" != "$(field artifact-sha256)" ]; then
+        echo "the artifact's checksum is $got, the lock file says $(field artifact-sha256)" >&2
         exit 1
       fi
-    done
-    rm -rf "$work"
+      echo "prebuilt: archive $(size "$archive") bytes in $downloaded s, checksum as pinned" | tee -a "$report"
+      for id in $packages; do
+        file="$id.$version.nupkg"
+        unzip -q -o -j "$archive" "$file" -d "$feed"
+        got=$(sha256 "$feed/$file")
+        want=$(awk -v id="$id" '$1 == "package" && $3 == id { print $2 }' "$lock")
+        if [ "$got" != "$want" ]; then
+          echo "$file: checksum $got, the lock file says $want" >&2
+          exit 1
+        fi
+      done
+      rm -rf "$work"
+    fi
     ;;
   pack)
     version=$(field packed-version)
