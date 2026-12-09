@@ -18,6 +18,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use once_cell::sync::Lazy;
+
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -37,10 +39,15 @@ pub const PREVIEW_MODEL_ID: &str =
     "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf";
 
 /// The languages the preview's model shows words for beside another model:
-/// the two it was measured in (sidecar note
-/// `qa/2026-12-07_0015_auftrag-live-vorschau-ueber-sharplight-einbauen.md`).
-/// A dictation in another language shows what it showed before the setting.
-pub const PREVIEW_LANGUAGES: [&str; 2] = ["de", "en"];
+/// every language the catalog lists for it, as language identities (`es`
+/// for `es-ES` and `es-US`). A dictation in another language shows what it
+/// showed before the setting. Measured as a preview were German and English
+/// only; for whole recordings through Sharplight, Spanish, French,
+/// Portuguese and Russian came out with 3.5 to 7.4 % of the words wrong
+/// (sidecar note `qa/2026-12-04_1835_auftrag-spracherkennung-nachmessen.md`),
+/// and the inserted text comes from the dictation's model in any case.
+pub static PREVIEW_LANGUAGES: Lazy<Vec<String>> =
+    Lazy::new(|| crate::catalog::model_languages(PREVIEW_MODEL_ID));
 
 /// The setting for a dictation whose language DanyWhere detects.
 const AUTOMATIC: &str = "auto";
@@ -97,25 +104,24 @@ pub fn preview_source(
 ///
 /// With `auto` the preview's model detects the language, which it does as
 /// well as with the language named (measured for German and English). It
-/// would detect any of its languages, though, so it runs only when every
-/// language the profile names is one it shows words for; a profile that
-/// names none has not said what it dictates in.
+/// runs when one of the languages the profile names is one it shows words
+/// for, whatever else the profile names; a profile that names none has not
+/// said what it dictates in.
 pub fn preview_language(
     selected_language: &str,
     spoken_languages: &[String],
 ) -> Option<Option<&'static str>> {
     if selected_language.trim().eq_ignore_ascii_case(AUTOMATIC) {
-        let all_shown = !spoken_languages.is_empty()
-            && spoken_languages
-                .iter()
-                .all(|language| shown_language(language).is_some());
-        return all_shown.then_some(None);
+        let one_shown = spoken_languages
+            .iter()
+            .any(|language| shown_language(language).is_some());
+        return one_shown.then_some(None);
     }
     shown_language(selected_language).map(Some)
 }
 
 /// The language of [`PREVIEW_LANGUAGES`] that `code` names (`de`, `de-DE`,
-/// `en_US`); only the primary language as a whole counts.
+/// `en_US`, `no` for `nb`); only the primary language as a whole counts.
 fn shown_language(code: &str) -> Option<&'static str> {
     let primary = code
         .split(['-', '_'])
@@ -123,10 +129,14 @@ fn shown_language(code: &str) -> Option<&'static str> {
         .unwrap_or_default()
         .trim()
         .to_ascii_lowercase();
+    if primary.is_empty() {
+        return None;
+    }
+    let identity = crate::catalog::language_identity(&primary);
     PREVIEW_LANGUAGES
         .iter()
-        .copied()
-        .find(|language| *language == primary.as_str())
+        .find(|language| **language == identity)
+        .map(String::as_str)
 }
 
 /// Why the preview's model can't show a dictation's words now. The settings
@@ -655,10 +665,44 @@ mod tests {
     }
 
     #[test]
+    fn the_previews_languages_are_the_ones_the_catalog_lists_for_its_model() {
+        // Nemotron Streaming 3.5: 28 languages, some in two variants
+        // (`es-US`, `es-ES`), each once.
+        assert_eq!(PREVIEW_LANGUAGES.len(), 28, "{:?}", &PREVIEW_LANGUAGES[..]);
+        for language in ["de", "en", "es", "fr", "it", "pt", "nb", "zh", "et"] {
+            assert!(
+                PREVIEW_LANGUAGES.iter().any(|shown| *shown == language),
+                "{language}"
+            );
+        }
+        assert!(!PREVIEW_LANGUAGES.iter().any(|shown| *shown == "sl"));
+    }
+
+    #[test]
+    fn a_dictation_in_any_of_its_languages_is_previewed_in_that_language() {
+        for (language, told) in [
+            ("es", "es"),
+            ("es-ES", "es"),
+            ("es_MX", "es"),
+            ("fr-FR", "fr"),
+            ("no", "nb"),
+            ("zh-Hans", "zh"),
+        ] {
+            assert_eq!(
+                beside_model(language),
+                PreviewSource::BesideModel {
+                    language: Some(told)
+                },
+                "{language}"
+            );
+        }
+    }
+
+    #[test]
     fn another_language_or_none_shows_what_it_showed_before() {
         // "den" and "eng" are no German or English codes: only the primary
-        // language as a whole counts.
-        for language in ["", "fr", "fr-FR", "zh-Hans", "den", "eng"] {
+        // language as a whole counts. Slovenian is none of the model's.
+        for language in ["", "sl", "sl-SI", "den", "eng"] {
             assert_eq!(beside_model(language), PreviewSource::None, "{language:?}");
         }
     }
@@ -685,10 +729,35 @@ mod tests {
     }
 
     #[test]
+    fn an_automatic_dictation_is_previewed_when_its_profile_speaks_one_of_its_languages() {
+        // A profile that also names a language the model doesn't know still
+        // gets the preview: the inserted text comes from the dictation's
+        // model in any case.
+        for languages in [
+            &["de", "en", "es"][..],
+            &["fr"],
+            &["de", "fr"],
+            &["sl", "de"],
+        ] {
+            assert_eq!(
+                preview_source(
+                    true,
+                    OverlayStyle::Live,
+                    false,
+                    "auto",
+                    &spoken(languages),
+                    true
+                ),
+                PreviewSource::BesideModel { language: None },
+                "{languages:?}"
+            );
+        }
+    }
+
+    #[test]
     fn an_automatic_dictation_in_other_languages_or_unknown_ones_shows_what_it_showed_before() {
-        // The preview's model would show French words too, which no one
-        // measured; a profile without languages has not said what it speaks.
-        for languages in [&[][..], &["fr"], &["de", "fr"], &["de", "en", "pl"]] {
+        // A profile without languages has not said what it speaks.
+        for languages in [&[][..], &["sl"], &["sl", "xx"]] {
             assert_eq!(
                 preview_source(
                     true,
@@ -1051,12 +1120,12 @@ mod tests {
 
     #[test]
     fn a_language_the_preview_shows_no_words_for_is_said_so() {
-        // Else someone who dictates in Spanish switches it on and nothing
+        // Else someone who dictates in Slovenian switches it on and nothing
         // happens, without a word.
         for (selected, languages) in [
-            ("es", &[][..]),
-            ("fr-FR", &["de"]),
-            ("auto", &["de", "es"]),
+            ("sl", &[][..]),
+            ("sl-SI", &["de"]),
+            ("auto", &["sl"]),
             ("auto", &[]),
         ] {
             assert_eq!(
@@ -1071,16 +1140,21 @@ mod tests {
     fn a_dictation_that_gets_its_preview_has_nothing_to_say() {
         assert_eq!(why_no_preview("de", &[], Ok(())), None);
         assert_eq!(why_no_preview("auto", &spoken(&["de", "en"]), Ok(())), None);
+        assert_eq!(why_no_preview("es", &[], Ok(())), None);
+        assert_eq!(
+            why_no_preview("auto", &spoken(&["de", "en", "es"]), Ok(())),
+            None
+        );
     }
 
     #[test]
     fn the_computer_and_the_build_come_before_the_language_and_the_language_before_the_rest() {
-        let spanish = |ready| why_no_preview("es", &[], ready);
+        let slovenian = |ready| why_no_preview("sl", &[], ready);
         for first in [
             PreviewUnavailable::NotThisComputer,
             PreviewUnavailable::NoHelper,
         ] {
-            assert_eq!(spanish(Err(first)), Some(first));
+            assert_eq!(slovenian(Err(first)), Some(first));
         }
         // No one should download the model, or wait for its preparation,
         // for a language it shows no words for.
@@ -1090,7 +1164,7 @@ mod tests {
             PreviewUnavailable::Failing,
         ] {
             assert_eq!(
-                spanish(Err(later)),
+                slovenian(Err(later)),
                 Some(PreviewUnavailable::OtherLanguage),
                 "{later:?}"
             );
