@@ -78,11 +78,19 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
   const settingsLoaded = useSettingsStore((s) => s.settings !== null);
   const store = usePostProcessSetupStore();
   const { hydrate, listen, loadStatus } = store;
+  const stored = useSettingsStore((s) => s.settings);
 
   useEffect(() => {
     void listen();
+  }, [listen]);
+
+  // The status is asked again whenever the settings change, as the card
+  // Instruction Shortcuts asks it: a provider chosen or completed under "All
+  // providers …" while the page is open shows at once, instead of the page
+  // keeping what it read when it appeared (sidecar qa 2026-12-09_1342, 1 a).
+  useEffect(() => {
     void loadStatus();
-  }, [listen, loadStatus]);
+  }, [loadStatus, stored]);
 
   useEffect(() => {
     if (settingsLoaded) hydrate(kept ?? {});
