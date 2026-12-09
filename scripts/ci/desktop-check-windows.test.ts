@@ -141,6 +141,19 @@ class Desktop:
                 target.write("\n".join(lines) + "\n")
         return App(4242 if self.starts == 1 else 4343)
 
+    def press(self, keys):
+        self.calls.append({"press": keys})
+        # The app hears its start shortcut, as its log of the second start in run 48222021858 would say it.
+        if keys == "ctrl+space" and os.path.isfile(self.log_path):
+            with open(self.log_path, "a") as target:
+                for state in ("Pressed", "Released"):
+                    target.write(
+                        AT + "[danywhere_app_lib::shortcut::handy_keys][DEBUG] handy-keys event: "
+                        "binding=start_key:start, hotkey=ctrl+space, state=%s\n" % state
+                    )
+        events = 2 * len(keys.split("+"))
+        return "%d of %d key events taken" % (events, events)
+
     def alive(self, app):
         dies = self.of_start("dies_after")
         return not self.ended and (dies is None or self.clock.seconds - self.started_at < dies)
@@ -320,6 +333,8 @@ test("an installation that shows its window leaves what the verdict passes", () 
     "setup marked as finished",
     "app started again: pid 4343",
     "second start: window seen",
+    "pressed ctrl+space: 4 of 4 key events taken",
+    "pressed escape: 2 of 2 key events taken",
     "app alive at the end of the second start: yes",
     "app log of the second start: danywhere.log",
     "app ended again",
@@ -418,6 +433,7 @@ test("an installer that fails starts no app, and the screen is kept", () => {
     "window",
     "screen",
     "shortcuts",
+    "keys",
   ]);
 });
 
@@ -438,6 +454,7 @@ test("an installer that does not end is given up, and what hangs is kept", () =>
     "window",
     "screen",
     "shortcuts",
+    "keys",
   ]);
 });
 
@@ -485,7 +502,7 @@ test("an app that wrote no log leaves none, and the events say so", () => {
     outcome.events.includes("app log of the second start: none found"),
     outcome.out,
   );
-  assert.deepEqual(failedChecks(outcome), ["app", "shortcuts"]);
+  assert.deepEqual(failedChecks(outcome), ["app", "shortcuts", "keys"]);
 });
 
 /** The app's settings file as the flow left it. */
@@ -531,18 +548,21 @@ test("what the second start added to the log is kept apart", () => {
   );
   assert.match(second, /Registering the shortcuts at the start: the setup/);
   assert.doesNotMatch(second, /Not registering/);
-  assert.equal(second.split("\n").filter((line) => line !== "").length, 4);
+  // Four lines of the start, two of the key press it heard.
+  assert.equal(second.split("\n").filter((line) => line !== "").length, 6);
+  assert.match(second, /handy-keys event: binding=start_key:start/);
 });
 
 test("the second start leaves its picture, its windows and its output in a folder of its own", () => {
   const outcome = flowOf();
   const names = readdirSync(join(outcome.dir, "second-start")).sort();
-  assert.equal(names.length, 5, names.join(" "));
+  assert.equal(names.length, 6, names.join(" "));
   assert.deepEqual(
     names.filter((name) => !name.endsWith(".png")),
     [
       "app-output.txt",
       "danywhere.log",
+      "press",
       "settings-shortcuts.json",
       "windows.json",
     ],
@@ -564,8 +584,44 @@ test("the second start leaves its picture, its windows and its output in a folde
   // The page is given time to draw before the one picture.
   const screens = outcome.calls.filter((call) => call.screen !== undefined);
   const again = outcome.calls.findLastIndex((call) => call.start);
-  assert.equal(screens.length, 5);
+  // Five pictures of the starts and one after the key press.
+  assert.equal(screens.length, 6);
   assert.ok(outcome.calls.indexOf(screens[4]) > again);
+});
+
+test("the start shortcut is pressed after the second start's picture, then Escape, with a picture between", () => {
+  const outcome = flowOf();
+  assert.equal(outcome.code, 0, outcome.out);
+  const presses = outcome.calls
+    .filter((call) => call.press)
+    .map((call) => call.press);
+  assert.deepEqual(presses, ["ctrl+space", "escape"]);
+  assert.ok(
+    outcome.events.includes("pressed ctrl+space: 4 of 4 key events taken"),
+    outcome.out,
+  );
+  assert.ok(
+    outcome.events.includes("pressed escape: 2 of 2 key events taken"),
+    outcome.out,
+  );
+  const ends = outcome.calls
+    .map((call, index) => (call.end !== undefined ? index : -1))
+    .filter((index) => index >= 0);
+  const first = outcome.calls.findIndex((call) => call.press);
+  assert.ok(ends[0] < first && first < ends[1], JSON.stringify(outcome.calls));
+  assert.ok(
+    existsSync(join(outcome.dir, "second-start", "press", "windows.json")),
+  );
+});
+
+test("an app that is gone at its second start is pressed no key", () => {
+  const outcome = flowOf({ second_dies_after: 1 });
+  assert.equal(outcome.code, 0, outcome.out);
+  assert.ok(!outcome.calls.some((call) => call.press));
+  assert.ok(
+    outcome.events.includes("no key pressed: the app is gone"),
+    outcome.out,
+  );
 });
 
 test("of the settings only what they say of the shortcuts is kept", () => {
@@ -599,7 +655,7 @@ test("an app that left no settings is not started again, and the events say why"
   );
   assert.equal(outcome.calls.filter((call) => call.start).length, 1);
   assert.ok(!existsSync(join(outcome.dir, "second-start")));
-  assert.deepEqual(failedChecks(outcome), ["shortcuts"]);
+  assert.deepEqual(failedChecks(outcome), ["shortcuts", "keys"]);
 });
 
 test("settings the flow can't read or does not know are left as they are", () => {
@@ -648,7 +704,7 @@ test("an app that dies at its second start is not waited for to the limit", () =
     outcome.events.includes("app alive at the end of the second start: no"),
   );
   assert.ok(outcome.clock < 38 + 30 + 30, `the flow took ${outcome.clock} s`);
-  assert.deepEqual(failedChecks(outcome), ["shortcuts"]);
+  assert.deepEqual(failedChecks(outcome), ["shortcuts", "keys"]);
 });
 
 test("wrong use", () => {

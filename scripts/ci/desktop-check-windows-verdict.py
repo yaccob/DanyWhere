@@ -73,6 +73,9 @@ REGISTERING = "Registering the shortcuts at the start: "
 NOT_REGISTERING = re.compile(r"^Not registering the shortcuts at the start: (.*?)(?:; the main window's page.*)?$")
 SHORTCUTS_DONE = "Shortcuts initialized successfully"
 REGISTERED = re.compile(r"^Registered handy-keys shortcut: (\S+) -> (.+)$")
+# The flow's key press, by its events, and each key the app's keyboard hook passed on, by the app's log.
+PRESSED = re.compile(r"^pressed (\S+): (\d+) of (\d+) key events taken$")
+KEY_EVENT = re.compile(r"^handy-keys event: binding=(.+?), hotkey=(.+?), state=(\S+)$")
 SHORTCUT_FAILURES = (
     "Registering the shortcuts at the start failed",
     "Preparing the simulated key presses at the start failed",
@@ -384,6 +387,31 @@ def check_shortcuts(folder, events, registered):
     )
 
 
+def check_keys(folder, events, heard):
+    """Whether the flow's key press at the second start reached the app: Windows took every event of the first press,
+    and the app's log of that start names a key event. `heard` takes each key event as the log names it, as (binding,
+    keys, state). What the app did with it (a recording, the overlay) is not judged here: the pictures show it."""
+    events = need_events(events)
+    presses = [found for found in (PRESSED.match(text) for _, text in events) if found]
+    if not presses:
+        raise Failed("the flow pressed no key at the second start")
+    keys, taken, sent = presses[0].group(1), int(presses[0].group(2)), int(presses[0].group(3))
+    took = f"Windows took {taken} of {sent} key events of {keys}"
+    if taken != sent:
+        raise Failed(f"{took}: the press did not reach the desktop whole")
+    log = read_text(folder, os.path.join("second-start", "danywhere.log"))
+    if log is None:
+        raise Failed(f"{took}, and the folder has no second-start/danywhere.log")
+    for line in map(LOG_LINE.match, log.splitlines()):
+        found = line and KEY_EVENT.match(line.group(3).split("] ", 1)[-1])
+        if found:
+            heard.append(found.groups())
+    if not heard:
+        raise Failed(f"{took}, and the app's log of the second start names no key event")
+    names = ", ".join(f"{binding} {state}" for binding, _, state in heard)
+    return f"{took}, and the app's log names {len(heard)}: {names}"
+
+
 def main():
     parser = argparse.ArgumentParser(description="Says whether the installed app showed its window on a Windows desktop.")
     parser.add_argument("folder")
@@ -402,8 +430,10 @@ def main():
         ("window", lambda: check_window(args.folder)),
         ("screen", lambda: check_screen(args.folder)),
         ("shortcuts", lambda: check_shortcuts(args.folder, events, registered)),
+        ("keys", lambda: check_keys(args.folder, events, heard)),
     ]
     registered = []
+    heard = []
     failed = 0
     for name, check in checks:
         try:
@@ -411,6 +441,9 @@ def main():
             if name == "shortcuts":
                 for shortcut, keys in registered:
                     print(f"{label}: shortcut: {shortcut} -> {keys}")
+            if name == "keys":
+                for binding, keys, state in heard:
+                    print(f"{label}: key: {binding} ({keys}) {state}")
         except Failed as finding:
             failed += 1
             print(f"{label}: {name}: FAILED: {finding}")

@@ -93,6 +93,10 @@ type Run = {
     | "unfinished"
     | "names none"
     | "dies";
+  /** The flow's key press at the second start: Windows took it and the app
+   * heard it, the app heard nothing, Windows took none of it, or the flow
+   * pressed no key. */
+  keys?: "heard" | "unheard" | "refused" | "not pressed";
 };
 
 const AT = "[2026-12-09][04:01:00]";
@@ -107,8 +111,16 @@ const INITIALIZED = [
   `${AT}[danywhere_app_lib::shortcut::lifecycle][INFO] Shortcuts initialized successfully`,
 ];
 
+const HEARD = [
+  `${AT}[danywhere_app_lib::shortcut::handy_keys][DEBUG] handy-keys event: binding=start_key:start, hotkey=ctrl+space, state=Pressed`,
+  `${AT}[danywhere_app_lib::shortcut::handy_keys][DEBUG] handy-keys event: binding=start_key:start, hotkey=ctrl+space, state=Released`,
+];
+
 /** What the app's log holds of its second start. */
-function secondLog(second: NonNullable<Run["second"]>): string[] {
+function secondLog(
+  second: NonNullable<Run["second"]>,
+  keys: Run["keys"],
+): string[] {
   const start = [
     `${AT}[danywhere_app_lib][INFO] DanyWhere 0.9.5 (commit ${COMMIT})`,
     `${AT}[danywhere_app_lib::tray][DEBUG] tray apply: icon=resources/tray_idle_dark.png menu=rebuilt busy=false took=1.2ms`,
@@ -151,7 +163,13 @@ function secondLog(second: NonNullable<Run["second"]>): string[] {
     case "names none":
       return [...start, REGISTERING, ...INITIALIZED];
     default:
-      return [...start, REGISTERING, ...REGISTERED, ...INITIALIZED];
+      return [
+        ...start,
+        REGISTERING,
+        ...REGISTERED,
+        ...INITIALIZED,
+        ...(keys === undefined || keys === "heard" ? HEARD : []),
+      ];
   }
 }
 
@@ -262,6 +280,12 @@ function folderOf(run: Run = {}): string {
           `${stamp(58.1)} setup marked as finished`,
           `${stamp(58.2)} app started again: pid 4343`,
           `${stamp(59)} second start: window seen`,
+          ...(run.keys === "not pressed"
+            ? []
+            : [
+                `${stamp(66)} pressed ctrl+space: ${run.keys === "refused" ? 0 : 4} of 4 key events taken`,
+                `${stamp(68)} pressed escape: 2 of 2 key events taken`,
+              ]),
           `${stamp(69)} app alive at the end of the second start: ${second === "dies" ? "no" : "yes"}`,
           `${stamp(69.2)} app log of the second start: danywhere.log`,
           `${stamp(69.5)} app ended again`,
@@ -271,7 +295,7 @@ function folderOf(run: Run = {}): string {
     mkdirSync(join(dir, "second-start"));
     writeFileSync(
       join(dir, "second-start", "danywhere.log"),
-      secondLog(second).join("\n") + "\n",
+      secondLog(second, run.keys).join("\n") + "\n",
     );
   }
   if (run.without !== "events") {
@@ -355,7 +379,14 @@ function failing(run: Run, ...checks: string[]): Verdict {
   const verdict = verdictOf(folderOf(run));
   assert.equal(verdict.code, 1, verdict.out);
   assert.doesNotMatch(verdict.out, /Traceback/, verdict.out);
-  for (const name of ["install", "app", "window", "screen", "shortcuts"]) {
+  for (const name of [
+    "install",
+    "app",
+    "window",
+    "screen",
+    "shortcuts",
+    "keys",
+  ]) {
     const line = verdict.lines.get(name) ?? "";
     assert.equal(
       line.startsWith("FAILED: "),
@@ -365,7 +396,7 @@ function failing(run: Run, ...checks: string[]): Verdict {
   }
   assert.match(
     verdict.out,
-    new RegExp(`case: VERDICT FAILED: ${checks.length} of 5 checks`),
+    new RegExp(`case: VERDICT FAILED: ${checks.length} of 6 checks`),
   );
   return verdict;
 }
@@ -413,7 +444,7 @@ test("the verdict says which key each registered shortcut has, as the log names 
 });
 
 test("a second start the flow left out fails the shortcuts, with the flow's reason", () => {
-  const verdict = failing({ second: "left out" }, "shortcuts");
+  const verdict = failing({ second: "left out" }, "shortcuts", "keys");
   assert.match(
     verdict.lines.get("shortcuts") ?? "",
     /^FAILED: the app was not started a second time: the app left no settings file$/,
@@ -421,7 +452,7 @@ test("a second start the flow left out fails the shortcuts, with the flow's reas
 });
 
 test("a second start without a log fails the shortcuts", () => {
-  const verdict = failing({ second: "no log" }, "shortcuts");
+  const verdict = failing({ second: "no log" }, "shortcuts", "keys");
   assert.match(
     verdict.lines.get("shortcuts") ?? "",
     /^FAILED: the folder has no second-start\/danywhere\.log/,
@@ -433,7 +464,7 @@ test("an app that leaves the shortcuts to its page fails, with the app's reason"
     ["onboarding", "onboarding isn't finished"],
     ["microphone", "the microphone isn't allowed"],
   ] as const) {
-    const verdict = failing({ second }, "shortcuts");
+    const verdict = failing({ second }, "shortcuts", "keys");
     assert.equal(
       verdict.lines.get("shortcuts"),
       `FAILED: the app did not register its shortcuts at the second start: ${why}`,
@@ -442,7 +473,7 @@ test("an app that leaves the shortcuts to its page fails, with the app's reason"
 });
 
 test("a log that says nothing about the shortcuts fails", () => {
-  const verdict = failing({ second: "silent" }, "shortcuts");
+  const verdict = failing({ second: "silent" }, "shortcuts", "keys");
   assert.match(
     verdict.lines.get("shortcuts") ?? "",
     /^FAILED: the log of the second start says nothing about the shortcuts$/,
@@ -450,7 +481,7 @@ test("a log that says nothing about the shortcuts fails", () => {
 });
 
 test("a shortcut the app could not register fails, and the line is named", () => {
-  const verdict = failing({ second: "fails one" }, "shortcuts");
+  const verdict = failing({ second: "fails one" }, "shortcuts", "keys");
   assert.match(
     verdict.lines.get("shortcuts") ?? "",
     /^FAILED: the log of the second start has 1 line of a failure: Failed to register handy-keys shortcut paste_last during init: Failed to register hotkey: the combination is taken$/,
@@ -458,7 +489,7 @@ test("a shortcut the app could not register fails, and the line is named", () =>
 });
 
 test("a fall back to the other way of registering fails", () => {
-  const verdict = failing({ second: "falls back" }, "shortcuts");
+  const verdict = failing({ second: "falls back" }, "shortcuts", "keys");
   assert.match(
     verdict.lines.get("shortcuts") ?? "",
     /^FAILED: the log of the second start has 2 lines of a failure: Failed to initialize handy-keys shortcuts: no keyboard hook$/,
@@ -466,7 +497,7 @@ test("a fall back to the other way of registering fails", () => {
 });
 
 test("key presses the app could not prepare fail the shortcuts", () => {
-  const verdict = failing({ second: "input fails" }, "shortcuts");
+  const verdict = failing({ second: "input fails" }, "shortcuts", "keys");
   assert.match(
     verdict.lines.get("shortcuts") ?? "",
     /has 1 line of a failure: Preparing the simulated key presses at the start failed: no input$/,
@@ -474,7 +505,7 @@ test("key presses the app could not prepare fail the shortcuts", () => {
 });
 
 test("a registration the log does not see end fails", () => {
-  const verdict = failing({ second: "unfinished" }, "shortcuts");
+  const verdict = failing({ second: "unfinished" }, "shortcuts", "keys");
   assert.match(
     verdict.lines.get("shortcuts") ?? "",
     /^FAILED: the app began to register its shortcuts, and its log does not say that it ended$/,
@@ -482,7 +513,7 @@ test("a registration the log does not see end fails", () => {
 });
 
 test("a registration that names no shortcut fails", () => {
-  const verdict = failing({ second: "names none" }, "shortcuts");
+  const verdict = failing({ second: "names none" }, "shortcuts", "keys");
   assert.match(
     verdict.lines.get("shortcuts") ?? "",
     /^FAILED: the app says that it registered its shortcuts, and its log names none$/,
@@ -694,7 +725,7 @@ test("a missing picture fails the screen", () => {
 });
 
 test("a folder without the events fails what needs them, without a traceback", () => {
-  failing({ without: "events" }, "install", "app", "shortcuts");
+  failing({ without: "events" }, "install", "app", "shortcuts", "keys");
 });
 
 test("a folder without the log or --version's output fails the app", () => {
@@ -704,6 +735,43 @@ test("a folder without the log or --version's output fails the app", () => {
 
 test("a folder without the windows fails window and screen", () => {
   failing({ without: "windows" }, "window", "screen");
+});
+
+test("a key press that reached the app passes, with each key event its log names", () => {
+  const verdict = verdictOf(folderOf());
+  assert.equal(verdict.code, 0, verdict.out);
+  assert.equal(
+    verdict.lines.get("keys"),
+    "passed: Windows took 4 of 4 key events of ctrl+space, and the app's log names 2: start_key:start Pressed, start_key:start Released",
+  );
+  assert.match(
+    verdict.out,
+    /^case: key: start_key:start \(ctrl\+space\) Released$/m,
+  );
+});
+
+test("a key press the app's log does not name fails", () => {
+  const verdict = failing({ keys: "unheard" }, "keys");
+  assert.equal(
+    verdict.lines.get("keys"),
+    "FAILED: Windows took 4 of 4 key events of ctrl+space, and the app's log of the second start names no key event",
+  );
+});
+
+test("a key press Windows did not take fails, and says so", () => {
+  const verdict = failing({ keys: "refused" }, "keys");
+  assert.match(
+    verdict.lines.get("keys") ?? "",
+    /^FAILED: Windows took 0 of 4 key events of ctrl\+space: /,
+  );
+});
+
+test("a second start at which the flow pressed no key fails the keys", () => {
+  const verdict = failing({ keys: "not pressed" }, "keys");
+  assert.equal(
+    verdict.lines.get("keys"),
+    "FAILED: the flow pressed no key at the second start",
+  );
 });
 
 test("a picture that is no PNG fails the screen, without a traceback", () => {

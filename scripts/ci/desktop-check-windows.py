@@ -42,6 +42,10 @@ PROGRAM_NAME = "danywhere.exe"
 IDENTIFIER = "com.yaccob.danywhere"
 # The folder for what the second start leaves.
 SECOND = "second-start"
+# The keys the second start presses: the start shortcut as the settings have it from the factory under Windows (run
+# 48222021858 read it there), and Escape, which ends a recording the press began.
+START_KEYS = "ctrl+space"
+CANCEL_KEYS = "escape"
 
 
 class Limits:
@@ -57,6 +61,9 @@ class Limits:
     pictures = (3, 5, 7)
     # The second start's one picture, so long after its window (or after the wait for one).
     second_picture = 10
+    # The second start's key press: the wait after the start shortcut before its picture, and the wait after Escape.
+    after_press = 3
+    after_cancel = 2
 
 
 class Clock:
@@ -270,6 +277,20 @@ def run_case(desktop, clock, package, out, limits):
         clock.sleep(limits.second_picture)
         taken = f"window_{int((clock.monotonic() - started) * 1000)}ms.png"
         keep_desktop(second, app, program, taken, picture(second, taken))
+
+        # A key press as a person's, through the desktop's input: the start shortcut, a picture, then Escape. Whether
+        # the app heard it is in its log, for the verdict to read; what it did then is on the picture.
+        if desktop.alive(app):
+            pressed = os.path.join(second, "press")
+            os.makedirs(pressed, exist_ok=True)
+            note(f"pressed {START_KEYS}: {desktop.press(START_KEYS)}")
+            clock.sleep(limits.after_press)
+            taken = f"after-press_{int((clock.monotonic() - started) * 1000)}ms.png"
+            keep_desktop(pressed, app, program, taken, picture(pressed, taken))
+            note(f"pressed {CANCEL_KEYS}: {desktop.press(CANCEL_KEYS)}")
+            clock.sleep(limits.after_cancel)
+        else:
+            note("no key pressed: the app is gone")
         note(f"app alive at the end of the second start: {'yes' if desktop.alive(app) else 'no'}")
 
         kept = []
@@ -436,6 +457,50 @@ class WindowsDesktop:
             creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
         )
         return StartedApp(process, target)
+
+    # The virtual keys of the names the flow presses.
+    KEYS = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "space": 0x20, "escape": 0x1B}
+
+    def press(self, keys):
+        """Presses the keys together and lets them go again, through the desktop's input as a keyboard does, so that
+        a keyboard hook sees them like any other press. Says how many of the events Windows took."""
+        ctypes, wintypes = self.ctypes, self.wintypes
+
+        class KEYBDINPUT(ctypes.Structure):
+            _fields_ = [
+                ("wVk", wintypes.WORD),
+                ("wScan", wintypes.WORD),
+                ("dwFlags", wintypes.DWORD),
+                ("time", wintypes.DWORD),
+                ("dwExtraInfo", ctypes.c_size_t),
+            ]
+
+        # The largest member of the union: it gives INPUT the size SendInput checks.
+        class MOUSEINPUT(ctypes.Structure):
+            _fields_ = [
+                ("dx", wintypes.LONG),
+                ("dy", wintypes.LONG),
+                ("mouseData", wintypes.DWORD),
+                ("dwFlags", wintypes.DWORD),
+                ("time", wintypes.DWORD),
+                ("dwExtraInfo", ctypes.c_size_t),
+            ]
+
+        class EITHER(ctypes.Union):
+            _fields_ = [("ki", KEYBDINPUT), ("mi", MOUSEINPUT)]
+
+        class INPUT(ctypes.Structure):
+            _fields_ = [("type", wintypes.DWORD), ("u", EITHER)]
+
+        codes = [self.KEYS[name] for name in keys.split("+")]
+        key_up = 0x0002
+        events = [(code, 0) for code in codes] + [(code, key_up) for code in reversed(codes)]
+        taken = 0
+        for code, flags in events:
+            one = INPUT(type=1, u=EITHER(ki=KEYBDINPUT(wVk=code, wScan=0, dwFlags=flags, time=0, dwExtraInfo=0)))
+            taken += self.user32.SendInput(1, ctypes.byref(one), ctypes.sizeof(INPUT))
+            time.sleep(0.05)
+        return f"{taken} of {len(events)} key events taken"
 
     def alive(self, app):
         return app.process.poll() is None
