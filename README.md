@@ -26,13 +26,13 @@ Everything DanyWhere can do is listed in the manual under [What DanyWhere can do
 
 DanyWhere has its own app name, settings, process name (`danywhere`) and update channel, so it can be installed next to Handy; give the two apps different shortcuts.
 
-The download links below are for DanyWhere 0.9.5; all releases are on this repository's [releases](https://github.com/yaccob/DanyWhere/releases) page. DanyWhere checks the releases for updates on every platform; updates are signed with DanyWhere's own key.
+The download links below are for DanyWhere 0.9.6; all releases are on this repository's [releases](https://github.com/yaccob/DanyWhere/releases) page. DanyWhere checks the releases for updates on every platform; updates are signed with DanyWhere's own key.
 
 ### macOS
 
 You need a Mac with macOS 11 (Big Sur) or later, with Apple silicon or an Intel processor. On Intel Macs, transcription runs on the processor, so older or dual-core Macs work best with the smaller models.
 
-1. Download [DanyWhere_0.9.5_aarch64.dmg](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_aarch64.dmg) (Apple silicon) or [DanyWhere_0.9.5_x64.dmg](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_x64.dmg) (Intel). Both are signed with an Apple Developer ID and notarized by Apple.
+1. Download [DanyWhere_0.9.6_aarch64.dmg](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_aarch64.dmg) (Apple silicon) or [DanyWhere_0.9.6_x64.dmg](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_x64.dmg) (Intel). Both are signed with an Apple Developer ID and notarized by Apple.
 2. Open the DMG and drag DanyWhere into Applications.
 
    Or install it with [Homebrew](https://brew.sh) instead of steps 1 and 2: `brew install --cask yaccob/tap/danywhere`
@@ -44,7 +44,7 @@ You need a Mac with macOS 11 (Big Sur) or later, with Apple silicon or an Intel 
 
 You need Windows 10 or 11 on an x64 or ARM64 PC. On x64, transcription can use the graphics card (Vulkan); on ARM64, it runs on the processor.
 
-1. Download the installer: [DanyWhere_0.9.5_x64-setup.exe](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_x64-setup.exe) for x64, [DanyWhere_0.9.5_arm64-setup.exe](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_arm64-setup.exe) for ARM64. For deployment with tools that need an MSI, use [DanyWhere_0.9.5_x64_en-US.msi](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_x64_en-US.msi) or [DanyWhere_0.9.5_arm64_en-US.msi](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_arm64_en-US.msi) instead.
+1. Download the installer: [DanyWhere_0.9.6_x64-setup.exe](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_x64-setup.exe) for x64, [DanyWhere_0.9.6_arm64-setup.exe](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_arm64-setup.exe) for ARM64. For deployment with tools that need an MSI, use [DanyWhere_0.9.6_x64_en-US.msi](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_x64_en-US.msi) or [DanyWhere_0.9.6_arm64_en-US.msi](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_arm64_en-US.msi) instead.
 2. Run the installer. DanyWhere is not signed with a Windows code-signing certificate yet, so Windows SmartScreen warns "Windows protected your PC": click **More info**, then **Run anyway**. On Windows 11 with Smart App Control switched on (Windows Security → App & browser control), Windows blocks unsigned apps without offering this choice.
 
    The installer asks for a normal or a portable installation. A portable installation keeps settings, models and history in a `Data` folder next to `danywhere.exe`.
@@ -58,26 +58,26 @@ DanyWhere comes for x64 and ARM64 as a `.deb`, an `.rpm` and an AppImage:
 
 | Package                                                                              | x64                                                                                                                                     | ARM64                                                                                                                                       |
 | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| deb (x64: Debian 12, Ubuntu 22.04 or later; ARM64: Debian 13, Ubuntu 24.04 or later) | [DanyWhere_0.9.5_amd64.deb](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_amd64.deb)           | [DanyWhere_0.9.5_arm64.deb](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_arm64.deb)               |
-| rpm (Fedora, openSUSE)                                                               | [DanyWhere-0.9.5-1.x86_64.rpm](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere-0.9.5-1.x86_64.rpm)     | [DanyWhere-0.9.5-1.aarch64.rpm](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere-0.9.5-1.aarch64.rpm)       |
-| AppImage (Debian 12, Ubuntu 22.04, Fedora 44, openSUSE Leap 16.0 or later)           | [DanyWhere_0.9.5_amd64.AppImage](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_amd64.AppImage) | [DanyWhere_0.9.5_aarch64.AppImage](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.5/DanyWhere_0.9.5_aarch64.AppImage) |
+| deb (x64: Debian 12, Ubuntu 22.04 or later; ARM64: Debian 13, Ubuntu 24.04 or later) | [DanyWhere_0.9.6_amd64.deb](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_amd64.deb)           | [DanyWhere_0.9.6_arm64.deb](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_arm64.deb)               |
+| rpm (Fedora, openSUSE)                                                               | [DanyWhere-0.9.6-1.x86_64.rpm](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere-0.9.6-1.x86_64.rpm)     | [DanyWhere-0.9.6-1.aarch64.rpm](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere-0.9.6-1.aarch64.rpm)       |
+| AppImage (Debian 12, Ubuntu 22.04, Fedora 44, openSUSE Leap 16.0 or later)           | [DanyWhere_0.9.6_amd64.AppImage](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_amd64.AppImage) | [DanyWhere_0.9.6_aarch64.AppImage](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.6/DanyWhere_0.9.6_aarch64.AppImage) |
 
 1. Download the package for your distribution and processor, and install it (commands for x64):
 
    ```bash
    # deb: apt installs the dependencies too (dpkg -i does not)
-   sudo apt install ./DanyWhere_0.9.5_amd64.deb
+   sudo apt install ./DanyWhere_0.9.6_amd64.deb
    # rpm (openSUSE: sudo zypper install …)
-   sudo dnf install ./DanyWhere-0.9.5-1.x86_64.rpm
+   sudo dnf install ./DanyWhere-0.9.6-1.x86_64.rpm
    # AppImage
-   chmod +x DanyWhere_0.9.5_amd64.AppImage && ./DanyWhere_0.9.5_amd64.AppImage
+   chmod +x DanyWhere_0.9.6_amd64.AppImage && ./DanyWhere_0.9.6_amd64.AppImage
    ```
 
 2. Install the tool DanyWhere pastes with: `xdotool` on X11, `wtype` or `dotool` on Wayland. Without one, pasting may not work, especially on Wayland. The manual's chapter [Setting up DanyWhere on Linux](https://yaccob.github.io/DanyWhere/troubleshooting/linux/) says which tool fits your desktop and how to set up shortcuts on Wayland.
 3. Start DanyWhere and follow the setup: pick a model and allow microphone access.
 4. Start a dictation with Ctrl+Alt+Space, held while you speak or tapped to start and to stop. Once a post-processing provider is set up (Settings → Post Process), press Ctrl+Alt+Shift+Space during a recording to have the transcript post-processed, and say what should happen to it before you end. On Wayland, global shortcuts usually have to be set up in the desktop environment: bind them to `danywhere --toggle-transcription` and `danywhere --toggle-post-process` (see [Command line](#command-line)).
 
-On a Wayland desktop the AppImage runs as a Wayland app, like the deb and rpm, so its window follows your display scaling. If it misbehaves there, start it with `DANYWHERE_GDK_BACKEND=x11 ./DanyWhere_0.9.5_amd64.AppImage` to run it through Xwayland instead (up to 0.6.2 the variable is `HANDY_GDK_BACKEND`).
+On a Wayland desktop the AppImage runs as a Wayland app, like the deb and rpm, so its window follows your display scaling. If it misbehaves there, start it with `DANYWHERE_GDK_BACKEND=x11 ./DanyWhere_0.9.6_amd64.AppImage` to run it through Xwayland instead (up to 0.6.2 the variable is `HANDY_GDK_BACKEND`).
 
 ## Command line
 
