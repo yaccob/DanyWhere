@@ -158,6 +158,12 @@ export const PROFILE_FIELDS = {
     label: `${FIELDS}.activePrompts`,
     large: true,
   },
+  // Where earlier dictations come from; its choices' labels follow the
+  // generic rule ("…context.scope.options.window").
+  context_scope: {
+    page: "postprocessing",
+    label: "settings.postProcessing.context.scope.title",
+  },
   context_age_limit_minutes: {
     page: "postprocessing",
     label: "settings.postProcessing.context.ageLimit",

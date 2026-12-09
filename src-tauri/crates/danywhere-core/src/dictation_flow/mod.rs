@@ -25,7 +25,7 @@ use specta::Type;
 
 use crate::cancellation::complete_unless_cancelled;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
-use crate::dictation_context::{CapturedApp, ContextQuery, PromptSelection, WordReplacement};
+use crate::dictation_context::{ContextQuery, PromptSelection, WordReplacement};
 use crate::dictation_record::DeliveryWay;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::history_entry::{EntrySelection, SpokenInstruction, TranscribedWith};
@@ -535,6 +535,7 @@ async fn finish_transcribed<P: DictationPorts>(
                 model_id,
                 takes_vocabulary,
                 cut_short,
+                server,
             },
         instruction,
         input_silent,
@@ -613,8 +614,10 @@ async fn finish_transcribed<P: DictationPorts>(
         });
     }
     // DanyWhere: the window this dictation started
-    // in, and what the word list replaced in it.
-    let window = ports.take_window();
+    // in, and what the word list replaced in it. Its capture also says
+    // when the app is one the settings exclude from context.
+    let captured = ports.take_window();
+    let window = captured.app().cloned();
     // DanyWhere: the text selected when it started (`selected_text`), only
     // with "Send Context"; taken either way, so a read still under way
     // sends no ⌘C any more. Reworked when only an instruction was spoken.
@@ -638,25 +641,28 @@ async fn finish_transcribed<P: DictationPorts>(
     let instruction_alone_without_selection = prompt_selection.is_none()
         && transcription.trim().is_empty()
         && crate::prompt_frame::spoken_instruction_text(spoken_instruction).is_some();
-    let context_query = ContextQuery::for_new_dictation(
-        // Only "Send Context" sends context; every
-        // dictation keeps its window.
-        // Context needs a title that tells the window apart.
-        if snapshot.with_context {
-            window.as_ref().and_then(CapturedApp::window)
-        } else {
-            None
-        },
-        word_replacements.clone(),
-    )
-    .with_misheard(candidates)
-    .with_selection(prompt_selection.clone())
-    // DanyWhere: the language the speech recognition named for it.
-    .with_dictation_language(
-        language
-            .as_ref()
-            .and_then(|decision| decision.language.clone()),
-    );
+    // Only "Send Context" sends context; every
+    // dictation keeps its window.
+    // What counts as the same place is the profile's choice
+    // (`dictation_context::ContextScope`), so the app goes along with
+    // or without a title.
+    // DanyWhere: the query also says why it names no app (not asked for,
+    // excluded, none captured), which History keeps as the reason why no
+    // earlier dictation went along (`EntryContextOutcome`).
+    let asked_for = if snapshot.with_context {
+        ContextQuery::for_capture(&captured, word_replacements.clone())
+    } else {
+        ContextQuery::for_new_dictation(None, word_replacements.clone()).without_context()
+    };
+    let context_query = asked_for
+        .with_misheard(candidates)
+        .with_selection(prompt_selection.clone())
+        // DanyWhere: the language the speech recognition named for it.
+        .with_dictation_language(
+            language
+                .as_ref()
+                .and_then(|decision| decision.language.clone()),
+        );
     // DanyWhere: with the snapshot's settings; a
     // change made meanwhile applies from the next
     // dictation on.
@@ -715,6 +721,9 @@ async fn finish_transcribed<P: DictationPorts>(
             TranscribedWith {
                 language,
                 model: model_id,
+                // DanyWhere: and what a DanyWhere server had to do with
+                // the transcript, for the entry's transcription step.
+                server,
             },
             instruction,
             // DanyWhere (V6): its profile, its end, and why its
@@ -740,6 +749,17 @@ async fn finish_transcribed<P: DictationPorts>(
                         .then_some(processed.context_entry_ids.as_slice()),
                 ) {
                     warn!("Failed to store the dictation's window: {}", err);
+                }
+                // DanyWhere: and what became of its context, whether or not
+                // it asked for any: how many earlier dictations went along
+                // and from where, or why none did.
+                if let Err(err) =
+                    ports.record_context_outcome(entry.id, processed.context_outcome.as_ref())
+                {
+                    warn!(
+                        "Failed to store what became of the dictation's context: {}",
+                        err
+                    );
                 }
                 // DanyWhere: and the selection that went along, or was to.
                 if let Some(selection) = &selection {
@@ -838,6 +858,7 @@ async fn finish_transcribed<P: DictationPorts>(
             unnamed_recording,
             post_process_failure: processed.post_process_failure.clone(),
             effort_refused_by: processed.post_process_effort_refused_by.clone(),
+            server_fell_back: processed.post_process_server_fallback,
             cut_short,
             recording_fault,
             sample_count,
@@ -1062,6 +1083,7 @@ async fn finish_with_instruction<P: DictationPorts>(
                 model_id: None,
                 takes_vocabulary: false,
                 cut_short: None,
+                server: None,
             })
         } else {
             ports.transcribe(dictated.samples.clone(), &snapshot.settings, true)
@@ -1207,8 +1229,14 @@ fn redo_for_app_in_front<P: DictationPorts>(
 /// post-processing, else a refused effort (the text came, but at the
 /// model's default). The failure's notice names its reason
 /// (`post_process_failure`), the cut its own (`CutShort::code`).
+///
+/// DanyWhere: between the failure and the refused effort comes a DanyWhere
+/// server that was to post-process and didn't (`server_fell_back`): the
+/// text came, but from the profile's provider, to which the dictation went
+/// instead (`post_process_place`).
 pub fn pasted_dictation_notice(
     post_process_failure: Option<&PostProcessFailure>,
+    server_fell_back: bool,
     effort_refused_by: Option<&str>,
     cut_short: Option<CutShort>,
 ) -> Option<Notice> {
@@ -1220,6 +1248,12 @@ pub fn pasted_dictation_notice(
     }
     if let Some(failure) = post_process_failure {
         return Some(failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation));
+    }
+    if server_fell_back {
+        return Some(Notice::new(
+            NoticeCode::ServerDidNotPostProcess,
+            NoticeSource::Dictation,
+        ));
     }
     effort_refused_by.map(|model| {
         Notice::new(
@@ -1481,6 +1515,9 @@ struct Delivery {
     /// Why its post-processing failed, if it did.
     post_process_failure: Option<PostProcessFailure>,
     effort_refused_by: Option<String>,
+    /// DanyWhere: a DanyWhere server was to post-process it and didn't, and
+    /// the profile's provider did instead (`post_process_place`).
+    server_fell_back: bool,
     /// DanyWhere: the speech model stopped before the end of the recording.
     cut_short: Option<CutShort>,
     /// DanyWhere: how its recording broke off before the user ended it.
@@ -1508,6 +1545,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         unnamed_recording,
         post_process_failure,
         effort_refused_by,
+        server_fell_back,
         cut_short,
         recording_fault,
         sample_count,
@@ -1549,6 +1587,10 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // for it from the first step that differs,
     // and its "Append" text applies
     // (`profile_redo`).
+    // DanyWhere: a text redone for the application in front is the redo's:
+    // what the dictation's own post-processing said of the server is gone
+    // with its text.
+    let mut server_fell_back = server_fell_back;
     let (final_text, dictation_values, append_text, post_process_failure, effort_refused_by) =
         match redo_for_app_in_front(
             ports,
@@ -1563,13 +1605,16 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             },
         ) {
             Some(insert) => match insert.text {
-                Some(text) => (
-                    crate::runtime::block_on(ports.apply_hook(text)),
-                    Some(insert.values),
-                    insert.end.append_text,
-                    insert.post_process_failure,
-                    None,
-                ),
+                Some(text) => {
+                    server_fell_back = false;
+                    (
+                        crate::runtime::block_on(ports.apply_hook(text)),
+                        Some(insert.values),
+                        insert.end.append_text,
+                        insert.post_process_failure,
+                        None,
+                    )
+                }
                 None => (
                     final_text,
                     Some(insert.values),
@@ -1672,6 +1717,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             }
             let notice = pasted_dictation_notice(
                 post_process_failure.as_ref(),
+                server_fell_back,
                 effort_refused_by.as_deref(),
                 cut_short,
             );

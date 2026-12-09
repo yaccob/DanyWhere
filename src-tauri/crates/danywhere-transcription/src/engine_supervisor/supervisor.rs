@@ -183,6 +183,11 @@ pub struct Decoded {
     /// `Some`: the model stopped early, and `transcript` is what it decoded
     /// up to there.
     pub cut_short: Option<CutShort>,
+    /// DanyWhere: what a DanyWhere server had to do with this run
+    /// (`transcription::recognition`): it ran it, or why this computer did;
+    /// `None` without a server set. The worker itself knows of no server
+    /// and says `None`.
+    pub server: Option<danywhere_core::history_versions::StepServer>,
 }
 
 pub struct Finalized {
@@ -968,6 +973,7 @@ impl Owner {
                     return Ok(Decoded {
                         transcript,
                         cut_short: None,
+                        server: None,
                     });
                 }
                 Ok(Response::CutShort { transcript, cut }) => {
@@ -980,6 +986,7 @@ impl Owner {
                     return Ok(Decoded {
                         transcript,
                         cut_short: Some(cut),
+                        server: None,
                     });
                 }
                 Ok(other) => return Err(unexpected(&other).into()),

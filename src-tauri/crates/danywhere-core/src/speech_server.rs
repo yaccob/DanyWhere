@@ -1,7 +1,9 @@
 //! DanyWhere: a DanyWhere server as the app uses it. With a server's address
-//! in the settings (`server_address`, the Debug page; empty as it comes) the
-//! app holds a session with it ([`crate::server_protocol`]) and lets it do
-//! what it offers: show a recording's words, and write its text.
+//! in the settings (`server_address`, the page Server of the application
+//! settings; empty as it comes) and the switch `server_enabled` on, as it
+//! comes ([`server_in_use`]), the app holds a session with it
+//! ([`crate::server_protocol`]) and lets it do what it offers: show a
+//! recording's words, and write its text.
 //!
 //! This module holds what is decided about that:
 //!
@@ -33,6 +35,11 @@ pub trait ServerLink: Send + Sync {
     /// refused the app, or the connection is gone. Cheap: every dictation's
     /// start asks.
     fn offer(&self) -> Option<Vec<OfferedModel>>;
+
+    /// The server's name, as its operator set it, while a session with it
+    /// is open; `None` while none is. History keeps it with what the server
+    /// computed.
+    fn name(&self) -> Option<String>;
 }
 
 /// The preview's model as a server offers it: by its id in the catalog.
@@ -93,6 +100,12 @@ impl ServerRecognition {
         self.link.offer().is_some()
     }
 
+    /// The server's name while a session with it is open
+    /// ([`ServerLink::name`]).
+    pub fn name(&self) -> Option<String> {
+        self.link.name()
+    }
+
     /// Whether the server takes the catalog's model `catalog_id` now: a
     /// session is open and it offers the model for whole recordings. A model
     /// that isn't the catalog's (`None`) is no server's. Cheap, and it
@@ -100,6 +113,127 @@ impl ServerRecognition {
     pub fn takes(&self, catalog_id: Option<&str>) -> bool {
         catalog_id.is_some_and(|model| offers_whole(self.link.as_ref(), model))
     }
+}
+
+/// The server the settings want used: its address and the app's access key,
+/// without the spaces around them. `None` while there is none: no address is
+/// set, or the switch "Use Server" (`server_enabled`, the page Server) is
+/// off, which keeps the address and the key stored for the next time.
+pub fn server_in_use(settings: &crate::settings::AppSettings) -> Option<(&str, &str)> {
+    let address = settings.server_address.trim();
+    (settings.server_enabled && !address.is_empty())
+        .then(|| (address, settings.server_access_key.expose().trim()))
+}
+
+/// Who transcribes with a speech model now, while a DanyWhere server is in
+/// use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ServerModelPlace {
+    /// The server: a session is open, and it offers the model.
+    Server,
+    /// This computer: no session with the server is open.
+    NoSession,
+    /// This computer: the server is there and doesn't offer the model.
+    NotOffered,
+    /// This computer: the server isn't asked, since the model is no model of
+    /// the catalog (a file of the user's).
+    NotAsked,
+}
+
+/// Who transcribes with the model the app knows as `model_id` at its next
+/// use, as far as the link tells now: what the transcription decides when
+/// it loads the model (`danywhere_transcription::transcription`), said
+/// beforehand for the page Server and the tray. `None` while no server is in
+/// use: nothing is to be said then. Cheap, and it starts nothing.
+pub fn place_of(link: &dyn ServerLink, model_id: &str) -> Option<ServerModelPlace> {
+    if !link.wanted() {
+        return None;
+    }
+    // A file of the user's is no model a server knows: the transcription
+    // asks by the catalog's id, with or without a session.
+    let Some(catalog_id) = crate::catalog::catalog_id(model_id) else {
+        return Some(ServerModelPlace::NotAsked);
+    };
+    Some(match link.offer() {
+        None => ServerModelPlace::NoSession,
+        Some(offer) => {
+            if offer
+                .iter()
+                .any(|offered| offered.id == catalog_id && offered.whole)
+            {
+                ServerModelPlace::Server
+            } else {
+                ServerModelPlace::NotOffered
+            }
+        }
+    })
+}
+
+/// A speech model the settings chose while a DanyWhere server is in use: who
+/// chose it, and who transcribes with it now.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+pub struct ServerModel {
+    /// The model, by the id the app knows it under.
+    pub model: String,
+    /// The defaults chose it.
+    pub defaults: bool,
+    /// The profiles that chose it as a value of their own, by their ids, in
+    /// the settings' order.
+    pub profiles: Vec<String>,
+    pub place: ServerModelPlace,
+}
+
+/// The speech models the defaults and the profiles chose, each once, with
+/// who transcribes with it now ([`place_of`]): the defaults' model first,
+/// then the others in the profiles' order. A profile that follows the
+/// defaults' model is not named: it is the defaults'. Empty while no server
+/// is in use.
+pub fn chosen_models(
+    settings: &crate::settings::AppSettings,
+    link: &dyn ServerLink,
+) -> Vec<ServerModel> {
+    let mut chosen: Vec<ServerModel> = Vec::new();
+    // Notes that the defaults (`profile`: `None`) or a profile chose `model`.
+    let mut note = |model: &str, profile: Option<&str>| {
+        // Nothing chosen yet (before the first model was ever picked).
+        if model.is_empty() {
+            return;
+        }
+        let Some(place) = place_of(link, model) else {
+            return;
+        };
+        let at = match chosen.iter().position(|known| known.model == model) {
+            Some(at) => at,
+            None => {
+                chosen.push(ServerModel {
+                    model: model.to_string(),
+                    defaults: false,
+                    profiles: Vec::new(),
+                    place,
+                });
+                chosen.len() - 1
+            }
+        };
+        match profile {
+            None => chosen[at].defaults = true,
+            Some(id) => chosen[at].profiles.push(id.to_string()),
+        }
+    };
+    use crate::profiles::{values_of, DEFAULT_PROFILE_ID};
+    // What is in use is read with its latest values (`values_of`).
+    if let Some(defaults) = values_of(settings, DEFAULT_PROFILE_ID) {
+        note(&defaults.selected_model, None);
+    }
+    for profile in &settings.profiles {
+        if profile.id == DEFAULT_PROFILE_ID || !profile.own.contains("selected_model") {
+            continue;
+        }
+        if let Some(values) = values_of(settings, &profile.id) {
+            note(&values.selected_model, Some(&profile.id));
+        }
+    }
+    chosen
 }
 
 /// A recording's preview from a server where it offers the preview's model,
@@ -179,6 +313,10 @@ impl PreviewStream for ServerPreviewStream {
     fn feed(&mut self, pcm: &[f32]) {
         self.0.feed(pcm);
     }
+
+    fn through_server(&self) -> bool {
+        true
+    }
 }
 
 /// Begins a recording's preview in `server`: its updates reach `text` as
@@ -241,6 +379,13 @@ pub mod testing {
         pub fn gone(&self) {
             self.0.lock().unwrap_or_else(PoisonError::into_inner).offer = None;
         }
+
+        /// No server is set (any more), and no session is open.
+        pub fn off(&self) {
+            let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            known.wanted = false;
+            known.offer = None;
+        }
     }
 
     impl ServerLink for FakeLink {
@@ -255,7 +400,14 @@ pub mod testing {
                 .offer
                 .clone()
         }
+
+        fn name(&self) -> Option<String> {
+            self.offer().map(|_| SERVER_NAME.to_string())
+        }
     }
+
+    /// What a [`FakeLink`]'s server calls itself while a session is open.
+    pub const SERVER_NAME: &str = "trooper-frankfurt";
 
     /// A model of a server's offer that shows words (`live`) or writes text
     /// (`whole`).
@@ -373,6 +525,241 @@ mod tests {
         // Asking loads and runs nothing.
         assert!(runs.loads().is_empty());
         assert!(runs.runs().is_empty());
+    }
+
+    /// The id the app knows the catalog's model `catalog_id` under.
+    fn app_id(catalog_id: &str) -> &'static str {
+        crate::catalog::app_model_id(catalog_id).expect("a model of the catalog")
+    }
+
+    /// A file the user put into the models folder.
+    const OWN_FILE: &str = "my-finetune.gguf";
+
+    fn settings_with_server(address: &str, key: &str) -> crate::settings::AppSettings {
+        let mut settings = crate::settings::get_default_settings();
+        settings.server_address = address.to_string();
+        settings.server_access_key = crate::settings::Secret::new(key);
+        settings
+    }
+
+    #[test]
+    fn the_settings_want_a_server_used_while_it_has_an_address_and_the_switch_is_on() {
+        // As the settings come: the switch is on, and no address is set.
+        let fresh = crate::settings::get_default_settings();
+        assert!(fresh.server_enabled);
+        assert_eq!(server_in_use(&fresh), None);
+
+        let mut settings = settings_with_server(" wss://studio.example:8443 ", " annas-key\n");
+        assert_eq!(
+            server_in_use(&settings),
+            Some(("wss://studio.example:8443", "annas-key"))
+        );
+        // Switched off: no server is in use, and what was typed stays.
+        settings.server_enabled = false;
+        assert_eq!(server_in_use(&settings), None);
+        assert_eq!(settings.server_address, " wss://studio.example:8443 ");
+        assert_eq!(settings.server_access_key.expose(), " annas-key\n");
+        // Switched on again, it is the same server.
+        settings.server_enabled = true;
+        assert_eq!(
+            server_in_use(&settings),
+            Some(("wss://studio.example:8443", "annas-key"))
+        );
+        // An address of spaces is none, whatever the switch says.
+        let blank = settings_with_server("   ", "annas-key");
+        assert_eq!(server_in_use(&blank), None);
+        // A server without a key is still a server to dial: it says itself
+        // whether it lets the app in.
+        let keyless = settings_with_server("studio.example:8443", "");
+        assert_eq!(server_in_use(&keyless), Some(("studio.example:8443", "")));
+    }
+
+    #[test]
+    fn without_a_server_in_use_nothing_is_said_of_any_model() {
+        let link = FakeLink::default();
+        assert_eq!(place_of(&link, app_id(TEXT)), None);
+        assert_eq!(place_of(&link, OWN_FILE), None);
+        assert_eq!(
+            chosen_models(&crate::settings::get_default_settings(), &link),
+            Vec::new()
+        );
+    }
+
+    #[test]
+    fn who_transcribes_with_a_model_follows_the_session_and_the_servers_offer() {
+        let link = FakeLink::default();
+        // A server is set, and no session is open (yet, or any more).
+        link.set();
+        assert_eq!(
+            place_of(&link, app_id(TEXT)),
+            Some(ServerModelPlace::NoSession)
+        );
+        // A session: the server writes text with one model and only shows
+        // words with another.
+        link.connected(vec![
+            offered(PREVIEW, true, false),
+            offered(TEXT, false, true),
+        ]);
+        assert_eq!(
+            place_of(&link, app_id(TEXT)),
+            Some(ServerModelPlace::Server)
+        );
+        assert_eq!(
+            place_of(&link, app_id(PREVIEW)),
+            Some(ServerModelPlace::NotOffered),
+            "it only shows words with it"
+        );
+        assert_eq!(
+            place_of(&link, app_id("whisper-large-v3-turbo")),
+            Some(ServerModelPlace::NotOffered)
+        );
+        // The session lost, every model of the catalog is this computer's
+        // for the server's sake.
+        link.gone();
+        assert_eq!(
+            place_of(&link, app_id(TEXT)),
+            Some(ServerModelPlace::NoSession)
+        );
+    }
+
+    #[test]
+    fn a_model_file_of_the_users_is_never_a_servers_whatever_the_session() {
+        let link = FakeLink::default();
+        link.set();
+        assert_eq!(place_of(&link, OWN_FILE), Some(ServerModelPlace::NotAsked));
+        // Not even a server that offers a model of that very name is asked:
+        // the transcription asks by the catalog's id, which a file of the
+        // user's doesn't have.
+        link.connected(vec![offered(OWN_FILE, false, true)]);
+        assert_eq!(place_of(&link, OWN_FILE), Some(ServerModelPlace::NotAsked));
+        link.gone();
+        assert_eq!(place_of(&link, OWN_FILE), Some(ServerModelPlace::NotAsked));
+    }
+
+    #[test]
+    fn the_chosen_models_are_the_defaults_and_each_profiles_own_one_each_once() {
+        let mut settings = crate::settings::get_default_settings();
+        settings.selected_model = app_id(TEXT).to_string();
+        crate::profiles::ensure_profiles(&mut settings);
+        // "work" follows the defaults' model, "mail" and "notes" chose the
+        // same other one, "lab" a file of the user's, and "again" chose the
+        // defaults' model as a value of its own.
+        let turbo = app_id("whisper-large-v3-turbo");
+        let follows = crate::profiles::profile_for_test(&settings, "work", "Work", |_| {});
+        let mail = crate::profiles::profile_for_test(&settings, "mail", "Mail", |values| {
+            values.selected_model = turbo.to_string();
+        });
+        let notes = crate::profiles::profile_for_test(&settings, "notes", "Notes", |values| {
+            values.selected_model = turbo.to_string();
+        });
+        let lab = crate::profiles::profile_for_test(&settings, "lab", "Lab", |values| {
+            values.selected_model = OWN_FILE.to_string();
+        });
+        let mut again = crate::profiles::profile_for_test(&settings, "again", "Again", |_| {});
+        again.own.insert("selected_model".to_string());
+        settings.profiles.extend([follows, mail, notes, lab, again]);
+
+        let link = FakeLink::default();
+        link.connected(vec![
+            offered(PREVIEW, true, false),
+            offered(TEXT, false, true),
+        ]);
+        let model = |model: &str, defaults: bool, profiles: &[&str], place| ServerModel {
+            model: model.to_string(),
+            defaults,
+            profiles: profiles.iter().map(|id| id.to_string()).collect(),
+            place,
+        };
+        assert_eq!(
+            chosen_models(&settings, &link),
+            vec![
+                model(app_id(TEXT), true, &["again"], ServerModelPlace::Server),
+                model(
+                    turbo,
+                    false,
+                    &["mail", "notes"],
+                    ServerModelPlace::NotOffered
+                ),
+                model(OWN_FILE, false, &["lab"], ServerModelPlace::NotAsked),
+            ]
+        );
+        // The session lost: the same models, each with what holds now.
+        link.gone();
+        assert_eq!(
+            chosen_models(&settings, &link),
+            vec![
+                model(app_id(TEXT), true, &["again"], ServerModelPlace::NoSession),
+                model(
+                    turbo,
+                    false,
+                    &["mail", "notes"],
+                    ServerModelPlace::NoSession
+                ),
+                model(OWN_FILE, false, &["lab"], ServerModelPlace::NotAsked),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_profile_in_use_is_read_with_its_latest_model_and_no_model_is_no_row() {
+        // The flat fields hold the latest values of what is in use.
+        let mut settings = crate::settings::get_default_settings();
+        settings.selected_model = app_id(TEXT).to_string();
+        crate::profiles::ensure_profiles(&mut settings);
+        let mut mail = crate::profiles::profile_for_test(&settings, "mail", "Mail", |values| {
+            values.selected_model = OWN_FILE.to_string();
+        });
+        settings.default_values = Some(crate::profiles::default_values(&settings));
+        settings.active_profile_id = "mail".to_string();
+        settings.selected_model = app_id("whisper-large-v3-turbo").to_string();
+        mail.values.selected_model = OWN_FILE.to_string();
+        settings.profiles.push(mail);
+
+        let link = FakeLink::default();
+        link.connected(vec![offered(TEXT, false, true)]);
+        let chosen = chosen_models(&settings, &link);
+        assert_eq!(chosen.len(), 2, "{chosen:?}");
+        assert_eq!(chosen[0].model, app_id(TEXT));
+        assert!(chosen[0].defaults);
+        assert_eq!(chosen[0].place, ServerModelPlace::Server);
+        assert_eq!(chosen[1].model, app_id("whisper-large-v3-turbo"));
+        assert_eq!(chosen[1].profiles, vec!["mail".to_string()]);
+        assert_eq!(chosen[1].place, ServerModelPlace::NotOffered);
+
+        // Defaults without a model (before one was ever chosen) are no row.
+        let mut none = crate::settings::get_default_settings();
+        none.selected_model = String::new();
+        crate::profiles::ensure_profiles(&mut none);
+        assert_eq!(chosen_models(&none, &link), Vec::new());
+    }
+
+    #[test]
+    fn the_frontend_reads_a_models_place_in_snake_case() {
+        let row = ServerModel {
+            model: OWN_FILE.to_string(),
+            defaults: true,
+            profiles: vec!["mail".to_string()],
+            place: ServerModelPlace::NotOffered,
+        };
+        assert_eq!(
+            serde_json::to_value(&row).unwrap(),
+            serde_json::json!({
+                "model": OWN_FILE,
+                "defaults": true,
+                "profiles": ["mail"],
+                "place": "not_offered",
+            })
+        );
+        let places = [
+            ServerModelPlace::Server,
+            ServerModelPlace::NoSession,
+            ServerModelPlace::NotOffered,
+            ServerModelPlace::NotAsked,
+        ];
+        assert_eq!(
+            serde_json::to_value(places).unwrap(),
+            serde_json::json!(["server", "no_session", "not_offered", "not_asked"])
+        );
     }
 
     #[test]
@@ -512,5 +899,42 @@ mod tests {
         // The server holds its models itself.
         assert_eq!(rig.server.rewarms(), 0);
         assert_eq!(rig.server.unloads(), 0);
+    }
+
+    // DanyWhere: History says whether a DanyWhere server got a recording
+    // (`history_versions::VersionStep::server`).
+    #[test]
+    fn a_preview_in_the_server_says_that_the_recording_goes_there_and_this_computers_does_not() {
+        let rig = rig();
+        let (sink, _shown) = kept();
+        let own = rig
+            .preview
+            .begin(Some("de"), sink)
+            .expect("the own preview");
+        assert!(!own.through_server());
+        drop(own);
+
+        rig.link.connected(vec![offered(PREVIEW, true, false)]);
+        let (sink, _shown) = kept();
+        let stream = rig.preview.begin(Some("de"), sink).expect("the server's");
+        assert!(stream.through_server());
+    }
+
+    #[test]
+    fn a_servers_recognition_names_the_server_while_a_session_is_open() {
+        let link = FakeLink::default();
+        let runs = crate::recognition::testing::RecordingRuns::default();
+        let recognition = ServerRecognition::new(Arc::new(runs), Arc::new(link.clone()));
+        assert_eq!(recognition.name(), None);
+        link.set();
+        assert_eq!(recognition.name(), None);
+        link.connected(vec![offered(TEXT, false, true)]);
+        assert_eq!(recognition.name().as_deref(), Some(testing::SERVER_NAME));
+        link.gone();
+        assert_eq!(recognition.name(), None);
+        link.connected(Vec::new());
+        link.off();
+        assert!(!recognition.wanted());
+        assert_eq!(recognition.name(), None);
     }
 }

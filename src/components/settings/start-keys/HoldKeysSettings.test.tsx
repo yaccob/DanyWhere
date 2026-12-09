@@ -309,7 +309,7 @@ describe("Hold Shortcuts: values", () => {
     expect(box().disabled).toBe(false);
     // Its tooltip says when it counts.
     expect(box().closest("label")?.getAttribute("title")).toBe(
-      "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window or the same app and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
     );
 
     await press(box());

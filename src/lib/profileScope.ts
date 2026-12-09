@@ -282,6 +282,7 @@ const CONTEXT_PARTS: Record<string, string> = {
   context_max_entries: "max_entries",
   context_char_budget: "char_budget",
   context_excluded_apps: "excluded_apps",
+  context_scope: "scope",
 };
 
 /** The settings as a page in a scope reads them: the flat fields replaced

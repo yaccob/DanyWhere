@@ -21,13 +21,17 @@
 //! answer doesn't name that limit (OpenRouter's "Rate limit exceeded", a busy
 //! free model) asks the key info once, within [`DAILY_LIMIT_TIMEOUT`]; no
 //! free request left today makes it `free-daily-limit` ([`refine_failure`];
-//! strand L: `free_requests_remaining == 0` is the safe sign).
+//! strand L: `free_requests_remaining == 0` is the safe sign). The asking
+//! itself is `danywhere_llm::openrouter`'s, which a DanyWhere server uses
+//! for a job it hands on to OpenRouter as well; here it gets the way of the
+//! settings' sign-in, and its outcome goes to the app's log.
 //!
 //! Every request takes OpenRouter's site as a parameter, so tests point it
 //! at a fake server.
 
 use super::commands::{self, OpenRouterState};
 use super::openrouter::{self, KeyInfo};
+use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure;
 use danywhere_core::post_process_failure::FailureReason;
 use danywhere_core::post_process_setup::{with_defaults, OPENROUTER_PROVIDER_ID};
@@ -45,9 +49,11 @@ pub const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
 pub const REQUEST_CHECK_GAP: Duration = Duration::from_secs(60);
 /// The time limit of a check's request.
 pub const CHECK_TIMEOUT: Duration = Duration::from_secs(5);
-/// The time limit of the key info after a 429; the dictation's failure waits
-/// for it.
-pub const DAILY_LIMIT_TIMEOUT: Duration = Duration::from_secs(3);
+// The time limit of the key info after a 429 (the dictation's failure waits
+// for it), and OpenRouter's site for a provider's `base_url`
+// ("https://openrouter.ai/api/v1" gives "https://openrouter.ai";
+// `openrouter::DEFAULT_BASE` for any other).
+pub use danywhere_llm::openrouter::{site_of, DAILY_LIMIT_TIMEOUT};
 
 /// When checks are due.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -194,23 +200,6 @@ pub fn wants_check(settings: &AppSettings, provider_id: &str) -> bool {
         && !openrouter_key(settings).is_empty()
 }
 
-/// Whether a request with `settings` to `provider_id` goes to OpenRouter's
-/// free models (`commands::openrouter_request_fields`): a connected key on
-/// the free tier, or signed in for the free models (also with credit);
-/// never when signed in for credit (review of 2026-11-27, H1 and M1).
-pub fn uses_free_models(settings: &AppSettings, provider_id: &str) -> bool {
-    provider_id == OPENROUTER_PROVIDER_ID
-        && settings
-            .openrouter_connection
-            .as_ref()
-            .is_some_and(|connection| match commands::connection_intent(connection) {
-                Some(commands::SignInIntent::Credit) => false,
-                Some(commands::SignInIntent::Free) => true,
-                None => connection.free_tier,
-            })
-        && !openrouter_key(settings).is_empty()
-}
-
 /// The OpenRouter key in `settings`.
 fn openrouter_key(settings: &AppSettings) -> String {
     settings
@@ -218,20 +207,6 @@ fn openrouter_key(settings: &AppSettings) -> String {
         .get(OPENROUTER_PROVIDER_ID)
         .map(|key| key.trim().to_string())
         .unwrap_or_default()
-}
-
-/// OpenRouter's site for a provider's `base_url` ("https://openrouter.ai/api/v1"
-/// gives "https://openrouter.ai"); [`openrouter::DEFAULT_BASE`] for any
-/// other.
-pub fn site_of(base_url: &str) -> String {
-    match base_url
-        .trim()
-        .trim_end_matches('/')
-        .strip_suffix("/api/v1")
-    {
-        Some(site) if !site.is_empty() => site.to_string(),
-        _ => openrouter::DEFAULT_BASE.to_string(),
-    }
 }
 
 /// The client of these requests: no redirects (they carry the key) and
@@ -289,7 +264,12 @@ pub fn apply_paid_tier(
 
 /// The reason of a failed request with `settings` to `provider_id`, after
 /// asking the key info at `site` within `timeout` when it may be the free
-/// models' daily limit (`post_process_failure::may_be_free_daily_limit`).
+/// models' daily limit: only a request that goes to OpenRouter's free
+/// models asks (`OpenRouterWay`: a connected key on the free tier, or
+/// signed in for the free models, also with credit; never when signed in
+/// for credit, and never a key entered by hand; review of 2026-11-27, H1
+/// and M1), and only for a 429 whose answer doesn't name its limit
+/// (`danywhere_llm::openrouter::may_be_daily_limit`).
 pub async fn refine_failure_at(
     settings: &AppSettings,
     provider_id: &str,
@@ -298,39 +278,27 @@ pub async fn refine_failure_at(
     site: &str,
     timeout: Duration,
 ) -> FailureReason {
-    if !uses_free_models(settings, provider_id)
-        || !post_process_failure::may_be_free_daily_limit(error, &reason)
-    {
-        return reason;
+    let way = OpenRouterWay::for_provider(settings, provider_id);
+    let refined = danywhere_llm::openrouter::refine_failure_at(
+        way.as_ref(),
+        &openrouter_key(settings),
+        error,
+        reason.clone(),
+        site,
+        timeout,
+    )
+    .await;
+    if let Some(unread) = &refined.unread {
+        log::warn!(
+            "Cannot read OpenRouter's free requests left: {}",
+            post_process_failure::redact_secrets(unread)
+        );
+    } else if refined.reason != reason {
+        log::info!(
+            "OpenRouter: no free request is left today, so the 429 ({reason:?}) is the free models' daily limit"
+        );
     }
-    let client = match tier_client(timeout) {
-        Ok(client) => client,
-        Err(error) => {
-            log::warn!("Cannot ask OpenRouter for the free requests left: {error}");
-            return reason;
-        }
-    };
-    match openrouter::key_info(&client, site, &openrouter_key(settings)).await {
-        Ok(info) => {
-            let refined = post_process_failure::with_free_requests_left(
-                reason.clone(),
-                info.free_requests_remaining,
-            );
-            if refined != reason {
-                log::info!(
-                    "OpenRouter: no free request is left today, so the 429 ({reason:?}) is the free models' daily limit"
-                );
-            }
-            refined
-        }
-        Err(error) => {
-            log::warn!(
-                "Cannot read OpenRouter's free requests left: {}",
-                post_process_failure::redact_secrets(&error)
-            );
-            reason
-        }
-    }
+    refined.reason
 }
 
 /// [`refine_failure_at`] at `provider`'s site within

@@ -143,6 +143,9 @@ impl<'a> LiveSession<'a> {
                         // A stream that stops early fails its finalize, and
                         // the recording is transcribed in batch.
                         cut_short: None,
+                        // DanyWhere: the worker's own stream; who says why
+                        // this computer wrote it is `complete_with`.
+                        server: None,
                     }))
             }
             LiveDecoder::Chunked(chunks) => finish_chunks(*chunks, recorded_samples),
@@ -178,6 +181,7 @@ fn finish_chunks(
                 text,
                 model_detected_language,
                 cut_short,
+                server,
             } = join_chunks(transcripts);
             Ok(Some(RunOutcome {
                 setup,
@@ -185,6 +189,7 @@ fn finish_chunks(
                 model_detected_language,
                 model_id,
                 cut_short,
+                server,
             }))
         }
         Err(EngineError::Cancelled) => Err(EngineError::Cancelled),

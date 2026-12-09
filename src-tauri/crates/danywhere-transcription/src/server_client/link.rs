@@ -7,14 +7,22 @@
 //! watching the clock.
 //!
 //! **Whether the server is still there.** The task sends a sign of life every
-//! five seconds, and twice a second while a stream runs. A sign of life that
-//! is two seconds old without any sign of the server since (`wire::Activity`)
-//! means the connection is dead, though nothing closed it: a network that
-//! dropped closes nothing.
+//! five seconds, and twice a second while a stream runs or an answer is
+//! waited for. A sign of life that is two seconds old without any sign of
+//! the server since (`wire::Activity`) means the connection is dead, though
+//! nothing closed it: a network that dropped closes nothing.
 //!
 //! **Runs** of whole recordings wait for their answer in whoever asked
 //! (`runs`); a session that ends first drops their replies, and the one who
 //! waits sees that.
+//!
+//! **Post-processings** wait for their answer in whoever asked too
+//! (`post_process`), and count as busy like a run: a model may take ten
+//! seconds without the server saying anything, and a connection that died
+//! meanwhile must not take longer to see. Their messages come ready-made
+//! from whoever asked and are sent once: a session that ends first drops
+//! their replies, and no later session gets them. A warm-up is sent and
+//! forgotten, and counts for nothing.
 //!
 //! **After a session is lost** the task dials again at once, then further and
 //! further apart, for as long as the server is set. An address that is none
@@ -25,6 +33,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use danywhere_core::post_process_place::ServerJobError;
 use danywhere_core::server_protocol::{port_update, ClientMessage, ErrorCode, OpId, ServerMessage};
 use danywhere_core::speech_engine::StreamSink;
 use futures_util::{SinkExt, StreamExt};
@@ -34,6 +43,7 @@ use tokio::sync::{oneshot, watch};
 use tokio::time::{Instant, MissedTickBehavior};
 use tokio_tungstenite::tungstenite::Message;
 
+use super::post_process::{JobAnswer, Pending};
 use super::wire::{self, Activity, Dial, Down, Socket, Target};
 use super::{Hello, LinkState, Status};
 
@@ -43,8 +53,8 @@ pub(super) const CONNECT_LIMIT: Duration = Duration::from_secs(3);
 /// How old a sign of life may get without any sign of the server.
 pub(super) const DEAD_AFTER: Duration = Duration::from_secs(2);
 
-/// How often a sign of life goes while a stream or a run is open: often enough to see a
-/// dead connection two seconds after it died.
+/// How often a sign of life goes while a stream, a run or a post-processing
+/// is open: often enough to see a dead connection two seconds after it died.
 const PING_ACTIVE: Duration = Duration::from_millis(500);
 
 /// How often a sign of life goes otherwise: it keeps the session open (the
@@ -82,7 +92,8 @@ pub(super) enum Command {
     End { id: OpId },
     /// Runs a whole recording with the server's model `model`: `audio` is
     /// its binary message. `reply` gets the answer, or is dropped when the
-    /// session ends first or none is open.
+    /// session that took the run ends first. With no session open it gets
+    /// [`RunReply::NotSent`]: whoever asked saw one open a moment ago.
     Run {
         id: OpId,
         model: String,
@@ -92,6 +103,23 @@ pub(super) enum Command {
     },
     /// Whoever asked for the run `id` waits no longer: the server drops it.
     Cancel { id: OpId },
+    /// Post-processes a dictation on the server: `message` is the job's
+    /// text message (`post_process`), made by whoever asks. `reply` gets
+    /// the answer, or is dropped when the session that took the job ends
+    /// first. With no session open it gets a job lost unsent
+    /// (`ServerJobError::Lost`). It is sent in the session that is open
+    /// and in no other.
+    PostProcess {
+        id: OpId,
+        message: String,
+        reply: oneshot::Sender<JobAnswer>,
+    },
+    /// Whoever asked for the post-processing `id` waits no longer: the
+    /// server drops it.
+    DropPostProcess { id: OpId },
+    /// Lets a model of the server read ahead: `message` is the warm-up's
+    /// text message (`post_process.warm`). Nobody waits for its answer.
+    Warm { id: OpId, message: String },
     /// Someone waits for a session: dial now, whatever the wait.
     Hurry,
 }
@@ -105,6 +133,9 @@ pub(super) enum RunReply {
     },
     /// The server ran nothing, or its engine failed.
     Failed(ErrorCode),
+    /// No session was open when the link took the run: its audio never
+    /// left this computer.
+    NotSent,
 }
 
 /// How a session ended.
@@ -147,7 +178,7 @@ pub(super) async fn run(
                 None => return,
                 Some(Command::Target(new)) => target = new,
                 // Without a session nothing begins, and nothing is carried.
-                Some(_) => {}
+                Some(other) => without_a_session(other),
             }
             continue;
         };
@@ -171,7 +202,7 @@ pub(super) async fn run(
                                 break None;
                             }
                         }
-                        Some(_) => {}
+                        Some(other) => without_a_session(other),
                     },
                 }
             }
@@ -191,6 +222,14 @@ pub(super) async fn run(
                     current.address,
                     hello.models.len()
                 );
+                if !hello.post_process.is_empty() {
+                    info!(
+                        "DanyWhere server '{}' post-processes with {} models of its own and hands on to {} providers",
+                        hello.server,
+                        hello.post_process.models.len(),
+                        hello.post_process.forwards.len()
+                    );
+                }
                 sessions.fetch_add(1, Ordering::Relaxed);
                 publish(LinkState::Connected(hello), 0);
                 match session(socket, activity, &mut commands, &current).await {
@@ -245,12 +284,29 @@ pub(super) async fn run(
                             }
                             // A run waits for a session.
                             Some(Command::Hurry) => break,
-                            Some(_) => {}
+                            Some(other) => without_a_session(other),
                         },
                     }
                 }
             }
         }
+    }
+}
+
+/// Takes a command while no session is open: nothing is sent. A run or a
+/// job is told so. Whoever handed it over saw a session open a moment ago,
+/// and a reply that is only dropped reads there as one whose session ended
+/// with the audio or the job on its way.
+fn without_a_session(command: Command) {
+    match command {
+        Command::Run { reply, .. } => {
+            let _ = reply.send(RunReply::NotSent);
+        }
+        Command::PostProcess { reply, .. } => {
+            let _ = reply.send(Err(ServerJobError::Lost { sent: false }));
+        }
+        // Nobody waits for an answer to any other.
+        _ => {}
     }
 }
 
@@ -263,11 +319,14 @@ async fn connect(dial: &dyn Dial, target: &Target) -> Result<(Socket, Arc<Activi
             match socket.next().await {
                 Some(Ok(Message::Text(text))) => {
                     return match ServerMessage::parse(text.as_str()) {
+                        // A server of a build before the post-processing
+                        // names none, and reads as one that does none.
                         Ok(ServerMessage::Hello {
                             server,
                             version,
                             models,
                             limits,
+                            post_process,
                             ..
                         }) => Ok((
                             socket,
@@ -277,6 +336,7 @@ async fn connect(dial: &dyn Dial, target: &Target) -> Result<(Socket, Arc<Activi
                                 version,
                                 models,
                                 limits,
+                                post_process,
                             },
                         )),
                         _ => Err(Down::NotAServer),
@@ -320,6 +380,8 @@ async fn session(
     let mut streams: HashMap<OpId, StreamSink> = HashMap::new();
     // The runs under way, and who waits for each.
     let mut runs: HashMap<OpId, oneshot::Sender<RunReply>> = HashMap::new();
+    // The post-processings and warm-ups the server hasn't answered.
+    let mut pending = Pending::default();
     let mut clock = tokio::time::interval(CHECK);
     clock.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut last_ping = Instant::now();
@@ -331,7 +393,7 @@ async fn session(
         tokio::select! {
             message = incoming.next() => match message {
                 Some(Ok(Message::Text(text))) => {
-                    on_message(text.as_str(), &mut streams, &mut runs);
+                    on_message(text.as_str(), &mut streams, &mut runs, &mut pending);
                 }
                 Some(Ok(Message::Close(_)) | Err(_)) | None => break Ended::Lost(Down::Unreachable),
                 // The library answers a ping itself; nothing else is ours.
@@ -375,6 +437,21 @@ async fn session(
                         say(ClientMessage::Cancel { id });
                     }
                 }
+                Some(Command::PostProcess { id, message, reply }) => {
+                    let _ = out.send(Message::text(message));
+                    pending.sent(id, reply);
+                }
+                Some(Command::DropPostProcess { id }) => {
+                    // Only a job this session still waits for: one that is
+                    // answered, or was another session's, is none here.
+                    if pending.dropped(id) {
+                        say(ClientMessage::Cancel { id });
+                    }
+                }
+                Some(Command::Warm { id, message }) => {
+                    let _ = out.send(Message::text(message));
+                    pending.warming(id);
+                }
                 // A session is open.
                 Some(Command::Hurry) => {}
             },
@@ -383,7 +460,9 @@ async fn session(
                 if unanswered.is_some_and(|since| activity.last_sign() >= since) {
                     unanswered = None;
                 }
-                let idle = streams.is_empty() && runs.is_empty();
+                // A job that waits for its answer is as busy as a run; a
+                // warm-up is not.
+                let idle = streams.is_empty() && runs.is_empty() && !pending.waiting();
                 let every = if idle { PING_IDLE } else { PING_ACTIVE };
                 if now.duration_since(last_ping) >= every {
                     pings = pings.wrapping_add(1);
@@ -398,9 +477,11 @@ async fn session(
         }
     };
     // The streams' sinks go with the session: nothing more shows. So do the
-    // runs' replies: whoever waits sees that the session is gone.
+    // runs' replies and the post-processings': whoever waits sees that the
+    // session is gone.
     drop(streams);
     drop(runs);
+    drop(pending);
     drop(out);
     match ended {
         // A connection that is gone takes no goodbye.
@@ -422,6 +503,7 @@ fn on_message(
     text: &str,
     streams: &mut HashMap<OpId, StreamSink>,
     runs: &mut HashMap<OpId, oneshot::Sender<RunReply>>,
+    pending: &mut Pending,
 ) {
     match ServerMessage::parse(text) {
         Ok(ServerMessage::StreamUpdate { id, kind, text, .. }) => {
@@ -449,6 +531,15 @@ fn on_message(
                 let _ = reply.send(RunReply::Failed(code));
             }
         }
+        Ok(ServerMessage::PostProcessQueued { id, position }) => pending.queued(id, position),
+        Ok(ServerMessage::PostProcessDone { id, result }) => pending.done(id, result),
+        Ok(ServerMessage::PostProcessFailed {
+            id,
+            code,
+            reason,
+            status,
+        }) => pending.failed(id, code, reason, status),
+        Ok(ServerMessage::PostProcessWarmed { id, ms }) => pending.warmed(id, ms),
         Ok(ServerMessage::Error { code, id: Some(id) }) => {
             if streams.remove(&id).is_some() {
                 info!("The DanyWhere server ended a recording's stream ({code:?})");
@@ -456,6 +547,7 @@ fn on_message(
             if let Some(reply) = runs.remove(&id) {
                 let _ = reply.send(RunReply::Failed(code));
             }
+            pending.refused(id, code);
         }
         Ok(ServerMessage::Error { code, id: None }) => {
             info!("The DanyWhere server refused a message ({code:?})");

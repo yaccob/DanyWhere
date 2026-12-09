@@ -120,6 +120,12 @@ const reasonSentence = (t: Translate, failure: Failure): string | null => {
       return t(`${KEY}.localModelMissing`);
     case "rate-limited":
       return withProvider("rateLimited");
+    // DanyWhere: a DanyWhere server was to post-process and didn't, and the
+    // settings keep the text as dictated then. No provider was asked, so
+    // the detail names none
+    // (src-tauri/crates/danywhere-core/src/post_process_place.rs).
+    case "server-did-not-post-process":
+      return t(`${KEY}.serverDidNotPostProcess`);
     case "other": {
       const error = text(failure.error);
       return error === null ? null : t(`${KEY}.other`, { error });
@@ -154,7 +160,9 @@ export const postProcessFailureReason = (
 const reworks = (failure: Failure | null) => failure?.rework === true;
 
 /** The explanation of a dictation's failed post-processing, with its
- * reason: the transcript was pasted as is, or, for a dictation that
+ * reason: the transcript is unchanged (it doesn't say where the text went:
+ * with pasting off, or without Accessibility, it isn't pasted), or, for a
+ * dictation that
  * reworked a selected text, the selection stayed as it was. */
 export const dictationFailureExplanation = (
   t: Translate,

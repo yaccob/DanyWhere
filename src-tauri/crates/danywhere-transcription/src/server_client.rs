@@ -16,6 +16,11 @@
 //!   of a long one goes to the server and its text comes back. A run whose
 //!   connection is lost is sent again once in a new session, and gives up
 //!   three seconds after the loss: then this computer runs the same audio.
+//! - [`ServerClient`] itself is the core's `ServerPostProcess`
+//!   (`post_process`): a post-processing's job goes to the server once and
+//!   its answer comes back. A job without a session, or whose session ends
+//!   first, is lost and never sent again: it would run, and with a provider
+//!   behind the server cost, twice.
 //!
 //! Without a server set nothing here dials, and every engine says that it
 //! has nothing: the app is what it was.
@@ -32,6 +37,7 @@
 #[cfg(test)]
 mod fake;
 mod link;
+mod post_process;
 mod runs;
 pub mod wire;
 
@@ -41,7 +47,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use danywhere_core::server_protocol::{
-    audio_message, AudioHead, AudioKind, Limits, OfferedModel, OpId, Refused,
+    audio_message, AudioHead, AudioKind, Limits, OfferedModel, OpId, PostProcessOffer, Refused,
 };
 use danywhere_core::speech_engine::{
     Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink,
@@ -71,6 +77,9 @@ pub struct Hello {
     pub version: String,
     pub models: Vec<OfferedModel>,
     pub limits: Limits,
+    /// What it post-processes with; empty for a server that does none, and
+    /// for one of a build before the post-processing.
+    pub post_process: PostProcessOffer,
 }
 
 /// Where the link to the server stands.
@@ -123,6 +132,12 @@ pub struct ServerState {
     pub live_models: Vec<String>,
     /// The models the server writes text with, by their ids in the catalog.
     pub text_models: Vec<String>,
+    /// The server's own models that post-process, by their ids in its
+    /// offer; empty without a session.
+    pub post_process_models: Vec<String>,
+    /// The providers the server hands a post-processing on to, by their
+    /// ids; empty without a session.
+    pub post_process_forwards: Vec<String>,
 }
 
 impl ServerState {
@@ -159,6 +174,14 @@ impl ServerState {
             version: hello.map(|hello| hello.version.clone()),
             live_models: models(|model| model.live),
             text_models: models(|model| model.whole),
+            post_process_models: hello
+                .into_iter()
+                .flat_map(|hello| hello.post_process.models.iter())
+                .map(|model| model.id.clone())
+                .collect(),
+            post_process_forwards: hello
+                .map(|hello| hello.post_process.forwards.clone())
+                .unwrap_or_default(),
         }
     }
 }
@@ -271,6 +294,15 @@ impl ServerClient {
         danywhere_core::runtime::spawn(each_session(self.0.status.clone(), told));
     }
 
+    /// Calls `told` each time the link's state changes from now on (a server
+    /// is set or taken away, a session opens or is lost, the reason there is
+    /// none changes), on the app's runtime, for as long as the link runs:
+    /// for what shows the state without asking again and again, as the
+    /// tray's menu does.
+    pub fn when_state_changes(&self, told: impl Fn() + Send + 'static) {
+        danywhere_core::runtime::spawn(each_state(self.0.status.clone(), told));
+    }
+
     /// Whether the link keeps failing to open a session.
     pub fn failing(&self) -> bool {
         self.0.status.borrow().failures >= FAILING_AFTER
@@ -287,6 +319,20 @@ impl ServerClient {
 
     fn next_id(&self) -> OpId {
         self.0.next_id.fetch_add(1, Ordering::Relaxed)
+    }
+}
+
+/// Calls `told` each time `status` says that the link's state is another
+/// one, until the link's task ends. An attempt that fails as the one before
+/// it did changes no state, and tells nothing.
+async fn each_state(mut status: watch::Receiver<Status>, told: impl Fn()) {
+    let mut seen = status.borrow_and_update().state.clone();
+    while status.changed().await.is_ok() {
+        let now = status.borrow_and_update().state.clone();
+        if now != seen {
+            seen = now;
+            told();
+        }
     }
 }
 
@@ -311,6 +357,13 @@ impl ServerLink for ServerClient {
     fn offer(&self) -> Option<Vec<OfferedModel>> {
         match &self.0.status.borrow().state {
             LinkState::Connected(hello) => Some(hello.models.clone()),
+            _ => None,
+        }
+    }
+
+    fn name(&self) -> Option<String> {
+        match &self.0.status.borrow().state {
+            LinkState::Connected(hello) => Some(hello.server.clone()),
             _ => None,
         }
     }
@@ -397,7 +450,9 @@ mod tests {
     use std::sync::Mutex;
     use std::time::Duration;
 
-    use danywhere_core::server_protocol::{ClientMessage, Refused, ServerMessage, UpdateKind};
+    use danywhere_core::server_protocol::{
+        ClientMessage, OfferedLlm, Refused, ServerMessage, UpdateKind,
+    };
     use danywhere_core::speech_engine::StreamUpdate;
     use tokio::time::Instant;
 
@@ -850,6 +905,8 @@ mod tests {
             version: None,
             live_models: Vec::new(),
             text_models: Vec::new(),
+            post_process_models: Vec::new(),
+            post_process_forwards: Vec::new(),
         };
         assert_eq!(ServerState::of(&LinkState::Off), nothing(ServerStatus::Off));
         assert_eq!(
@@ -892,20 +949,52 @@ mod tests {
             live: false,
             whole: false,
         });
-        let connected = LinkState::Connected(Hello {
+        let hello = Hello {
             server: "wohnzimmer".to_string(),
             version: "0.9.5".to_string(),
             models,
             limits: Limits::default(),
+            post_process: PostProcessOffer::default(),
+        };
+        let speech_only = ServerState {
+            status: ServerStatus::Connected,
+            server: Some("wohnzimmer".to_string()),
+            version: Some("0.9.5".to_string()),
+            live_models: vec![PREVIEW.to_string(), "both".to_string()],
+            text_models: vec![TEXT.to_string(), "both".to_string()],
+            post_process_models: Vec::new(),
+            post_process_forwards: Vec::new(),
+        };
+        assert_eq!(
+            ServerState::of(&LinkState::Connected(hello.clone())),
+            speech_only
+        );
+
+        // A server that post-processes too: its own models and the
+        // providers it hands a job on to, in the order of its offer.
+        let post_process = PostProcessOffer {
+            models: vec![
+                OfferedLlm {
+                    id: "gemma-4-12b".to_string(),
+                },
+                OfferedLlm {
+                    id: "ministral-3-3b".to_string(),
+                },
+            ],
+            forwards: vec!["openai".to_string(), "anthropic".to_string()],
+            queue: 8,
+            request_bytes: 262_144,
+        };
+        let connected = LinkState::Connected(Hello {
+            post_process,
+            ..hello
         });
         assert_eq!(
             ServerState::of(&connected),
             ServerState {
-                status: ServerStatus::Connected,
-                server: Some("wohnzimmer".to_string()),
-                version: Some("0.9.5".to_string()),
-                live_models: vec![PREVIEW.to_string(), "both".to_string()],
-                text_models: vec![TEXT.to_string(), "both".to_string()],
+                post_process_models: vec!["gemma-4-12b".to_string(), "ministral-3-3b".to_string()],
+                post_process_forwards: vec!["openai".to_string(), "anthropic".to_string()],
+                ..speech_only
             }
         );
     }
@@ -918,6 +1007,8 @@ mod tests {
             version: None,
             live_models: Vec::new(),
             text_models: vec![TEXT.to_string()],
+            post_process_models: vec!["gemma-4-12b".to_string()],
+            post_process_forwards: Vec::new(),
         };
         assert_eq!(
             serde_json::to_value(state).unwrap(),
@@ -927,6 +1018,8 @@ mod tests {
                 "version": null,
                 "live_models": [],
                 "text_models": [TEXT],
+                "post_process_models": ["gemma-4-12b"],
+                "post_process_forwards": [],
             })
         );
         let named = |status: ServerStatus| serde_json::to_value(status).unwrap();
@@ -945,6 +1038,9 @@ mod tests {
         assert_eq!(state.server.as_deref(), Some("testserver"));
         assert_eq!(state.live_models, vec![PREVIEW.to_string()]);
         assert_eq!(state.text_models, vec![TEXT.to_string()]);
+        // This server post-processes nothing.
+        assert_eq!(state.post_process_models, Vec::<String>::new());
+        assert_eq!(state.post_process_forwards, Vec::<String>::new());
     }
 
     #[tokio::test(start_paused = true)]
@@ -972,6 +1068,61 @@ mod tests {
         assert_eq!(*opened.lock().unwrap(), 1);
         let _again = arrivals.accept(offer()).await;
         until("the second session", || *opened.lock().unwrap() == 2).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn whoever_asked_is_told_each_time_the_links_state_changes() {
+        let (client, _dial, mut arrivals) = client();
+        let changes = Arc::new(Mutex::new(0));
+        let told = {
+            let changes = Arc::clone(&changes);
+            move || *changes.lock().unwrap() += 1
+        };
+        let count = || *changes.lock().unwrap();
+        tokio::spawn(each_state(client.0.status.clone(), told));
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert_eq!(count(), 0, "no server is set, and nothing changed");
+
+        // A server is set, and a session opens.
+        client.set_target(target("ws://server.test:8443"));
+        let mut guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        until("told of the session", || count() >= 1).await;
+        // Signs of life change no state.
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        let open = count();
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        assert_eq!(count(), open, "a session that stays open tells nothing");
+
+        // The session is lost.
+        guest.close();
+        until("the loss", || {
+            !matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        until("told of the loss", || count() > open).await;
+
+        // It opens again.
+        let lost = count();
+        let _again = arrivals.accept(offer()).await;
+        until("the second session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        until("told of the second session", || count() > lost).await;
+
+        // No server any more.
+        let again = count();
+        client.set_target(None);
+        until("the link is off", || client.state() == LinkState::Off).await;
+        until("told that it is off", || count() > again).await;
+        // Off stays off, and tells nothing more.
+        let off = count();
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        assert_eq!(count(), off);
     }
 
     #[tokio::test(start_paused = true)]
@@ -1004,5 +1155,23 @@ mod tests {
         tokio::time::sleep(Duration::from_secs(120)).await;
         assert_eq!(dial.dials(), 1);
         assert_eq!(client.offer(), None);
+    }
+
+    // DanyWhere: History keeps the server's name with what it computed.
+    #[tokio::test(start_paused = true)]
+    async fn the_link_names_its_server_while_a_session_is_open_and_not_otherwise() {
+        let (client, _dial, mut arrivals) = client();
+        assert_eq!(client.name(), None);
+        client.set_target(target("ws://server.test:8443"));
+        assert_eq!(client.name(), None);
+        let _guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        assert_eq!(client.name().as_deref(), Some("testserver"));
+        client.set_target(None);
+        until("the link is off", || client.state() == LinkState::Off).await;
+        assert_eq!(client.name(), None);
     }
 }

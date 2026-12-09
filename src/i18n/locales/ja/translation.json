@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "追加のリストなし",
     "profile": "プロファイル",
     "defaultSettings": "基本設定",
-    "profileAutoByApp": "アプリごとにプロファイルを選択"
+    "profileAutoByApp": "アプリごとにプロファイルを選択",
+    "serverTranscribes": "サーバー {{server}} が文字起こしを行います",
+    "serverDoesNotOffer": "サーバーが {{model}} を提供していないため、このコンピューターが文字起こしを行います",
+    "serverNotConnected": "⚠ サーバー未接続のため、このコンピューターが文字起こしを行います"
   },
   "sidebar": {
     "general": "一般",
@@ -32,6 +35,7 @@
       "application": "アプリケーション設定"
     },
     "inUse": "使用中",
+    "server": "サーバー",
     "updates": "アップデート",
     "storage": "ストレージ",
     "profile": "プロファイル"
@@ -41,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "開始・終了ショートカット",
       "defaultsAndProfiles": "基本設定とプロファイル",
-      "postProcessingSetup": "後処理の設定"
+      "postProcessingSetup": "後処理の設定",
+      "danywhereServer": "DanyWhere サーバー"
     },
     "unavailable": "このビルドの DanyWhere にはマニュアルが含まれていません。"
   },
@@ -579,9 +584,9 @@
       "postProcessAlways": "ここでは後処理が「常に」になっているため、すべての音声入力が後処理されます。",
       "sendContext": "コンテキストを送信",
       "contextShort": "コンテキスト",
-      "sendContextHint": "同じウィンドウの以前の音声入力と、開始時に選択していたテキストがコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
-      "sendContextHintWithoutAccessibility": "同じウィンドウの以前の音声入力がコンテキストとして送られます。アクセシビリティがない場合、DanyWhere は入力できるフィールド（入力ソース「DanyWhere」を追加した場合）と iTerm2 から選択したテキストを読み取ります。音声入力が後処理されるときだけ有効です。",
-      "sendContextHintWithoutSelection": "同じウィンドウの以前の音声入力がコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
+      "sendContextHint": "同じウィンドウまたは同じアプリの以前の音声入力と、開始時に選択していたテキストがコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
+      "sendContextHintWithoutAccessibility": "同じウィンドウまたは同じアプリの以前の音声入力がコンテキストとして送られます。アクセシビリティがない場合、DanyWhere は入力できるフィールド（入力ソース「DanyWhere」を追加した場合）と iTerm2 から選択したテキストを読み取ります。音声入力が後処理されるときだけ有効です。",
+      "sendContextHintWithoutSelection": "同じウィンドウまたは同じアプリの以前の音声入力がコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
       "add": "終了ショートカットを追加",
       "addPressKeys": "新しい終了ショートカットのキーの組み合わせを押してください",
       "delete": "{{name}} を削除",
@@ -856,10 +861,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere サーバー",
-        "description": "このコンピューターの代わりに DanyWhere サーバーが文字起こしを行い、音声入力中の言葉を表示します。使われるのはサーバーが提供する音声モデルです。サーバーが応答しない場合は、これまでどおりこのコンピューターが処理し、通知でお知らせします。サーバーを使わない場合は、アドレスを空のままにしてください。",
+        "about": "このコンピューターの代わりに DanyWhere サーバーが文字起こしを行い、音声入力中の言葉を表示します。使われるのはサーバーが提供する音声モデルです。サーバーが応答しない場合は、これまでどおりこのコンピューターが処理し、通知でお知らせします。",
+        "whereFrom": "DanyWhere サーバーを運用している人から、アドレスとアクセスキーをもらう必要があります。",
+        "use": {
+          "label": "サーバーを使用",
+          "description": "オフの場合は、このコンピューターが文字起こしを行います。アドレスとアクセスキーは保存されたままです。"
+        },
         "address": "アドレス",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "アクセスキー",
+        "showAccessKey": "アクセスキーを表示",
+        "hideAccessKey": "アクセスキーを隠す",
+        "off": "オフです。このコンピューターが文字起こしを行います。",
+        "unencrypted": "この接続は暗号化されていません。音声とアクセスキーが保護されないままネットワークを流れます。wss:// または VPN を使用してください。",
+        "offersTitle": "サーバーが提供するもの",
+        "notThroughServer": "単語リストと「{{translate}}」は、サーバー経由ではまだ使えません。",
+        "modelsTitle": "お使いの音声モデル",
+        "models": {
+          "server": "{{model}}（{{chosenBy}}）: サーバーが文字起こしを行います。",
+          "noSession": "{{model}}（{{chosenBy}}）: サーバーに接続していないため、このコンピューターが文字起こしを行います。",
+          "notOffered": "{{model}}（{{chosenBy}}）: サーバーがこのモデルを提供していないため、このコンピューターが文字起こしを行います。",
+          "notAsked": "{{model}}（{{chosenBy}}）: どのサーバーも認識しない独自のモデルファイルのため、このコンピューターが文字起こしを行います。",
+          "profile": "プロファイル「{{name}}」"
+        },
+        "lastTitle": "最後の音声入力",
+        "lastNoServer": "このときサーバーは使われませんでした。",
         "connecting": "接続中 …",
         "connected": "{{server}} に接続済み（バージョン {{version}}）。",
         "offersPreview": "音声入力中の言葉を表示します。",
@@ -871,6 +897,30 @@
         "otherVersion": "サーバーのバージョンがこの DanyWhere と異なります。",
         "invalidAddress": "これはアドレスではありません。アドレスは ws://server:8443 や wss://server のような形式です。",
         "notAServer": "このアドレスで何かが応答していますが、DanyWhere サーバーではありません。"
+      },
+      "serverPostProcessing": {
+        "title": "サーバーでの後処理",
+        "description": "DanyWhere サーバーを使用するとき、音声入力の後処理をどこが行うかを決めます。初期設定では、各プロファイルで設定されたプロバイダーがこのコンピューターから行います。",
+        "who": {
+          "label": "後処理の担当",
+          "off": "プロファイルで設定されたプロバイダー（このコンピューターから）",
+          "model": "サーバー上の {{model}}",
+          "modelNotOffered": "サーバー上の {{model}}（現在は提供されていません）",
+          "forward": "プロファイルで設定されたプロバイダー（サーバー経由）",
+          "forwardNotOffered": "プロファイルで設定されたプロバイダー（サーバー経由、現在は提供されていません）"
+        },
+        "modelNote": "音声入力はサーバーに送られます。ほかのプロバイダーには送られません。",
+        "forwardNote": "音声入力とプロファイルの API キーがサーバーに送られ、サーバーがプロバイダーに問い合わせます。",
+        "fallback": {
+          "label": "サーバーが後処理しなかった場合",
+          "keepText": "音声入力のままのテキストを挿入する",
+          "profileProvider": "警告を表示して、プロファイルで設定されたプロバイダーを使う"
+        },
+        "noServer": "DanyWhere サーバーが設定されていません。",
+        "noSession": "現在、サーバーとのセッションがありません。",
+        "offersModels": "サーバーは次のモデルで後処理を行います: {{models}}。",
+        "offersForwards": "サーバーは次のプロバイダーに取り次ぎます: {{providers}}。",
+        "offersNothing": "サーバーは後処理を提供していません。"
       },
       "startHidden": {
         "label": "非表示で起動",
@@ -1200,7 +1250,16 @@
       },
       "context": {
         "title": "以前の音声入力からのコンテキスト",
-        "privacy": "同じウインドウの以前の音声入力は、現在のものと一緒に後処理のプロバイダーに送られます。後処理されたことのないものも含みます。こうして送られた項目は履歴に印が付きます。",
+        "privacy": "同じウインドウの以前の音声入力は、現在のものと一緒に後処理のプロバイダーに送られます。後処理されたことのないものも含みます。「同じアプリ」を選ぶと、そのアプリのほかのウインドウでの音声入力も送られます。こうして送られた項目は履歴に印が付きます。",
+        "scope": {
+          "title": "以前の音声入力の範囲",
+          "description": "どの以前の音声入力をコンテキストとして扱うか：アプリとウインドウのタイトルで見分けた同じウインドウのもの、または同じアプリのすべてのウインドウのもの。",
+          "options": {
+            "window": "同じウインドウ",
+            "app": "同じアプリ"
+          },
+          "appHint": "この場合、このアプリのほかのウインドウ（別のタブ、チャット、書類など）での音声入力も一緒に送られます。"
+        },
         "ageLimit": "経過時間の上限",
         "ageLimitDescription": "現在のものより最大でこの分数だけ古い音声入力のみ（{{min}}〜{{max}}）。",
         "minutes": "分",
@@ -1228,6 +1287,7 @@
       "mode": {
         "title": "後処理",
         "description": "音声入力を後処理のプロバイダーに送るタイミング。しない：プロバイダーには何も送られず、指示ショートカットも割り当てられません。指定したとき：指示ショートカットが押された音声入力、または「後処理」をオンにした終了ショートカットや長押しショートカットで終了した音声入力。常に：すべての音声入力。指示ショートカットを押すと指示が加わります。",
+        "serverDescription": "DanyWhere サーバーが音声入力を後処理するタイミング。しない：どの音声入力も後処理されず、指示ショートカットも割り当てられません。指定したとき：指示ショートカットが押された音声入力、または「後処理」をオンにした終了ショートカットや長押しショートカットで終了した音声入力。常に：すべての音声入力。指示ショートカットを押すと指示が加わります。",
         "options": {
           "never": "しない",
           "withInstructionKey": "指定したとき",
@@ -1237,6 +1297,11 @@
           "never": "プロバイダーには何も送られず、指示ショートカットも割り当てられません。",
           "withInstructionKey": "音声入力中に指示ショートカットを押すか、「後処理」をオンにしたショートカットで終了すると、プロバイダーに送られます。",
           "always": "すべての音声入力がプロバイダーに送られます。指示ショートカットを押すと指示が加わります。"
+        },
+        "serverHints": {
+          "never": "DanyWhere サーバーはどの音声入力も後処理せず、指示ショートカットも割り当てられません。",
+          "withInstructionKey": "音声入力中に指示ショートカットを押すか、「後処理」をオンにしたショートカットで終了すると、DanyWhere サーバーが後処理します。",
+          "always": "DanyWhere サーバーがすべての音声入力を後処理します。指示ショートカットを押すと指示が加わります。"
         }
       },
       "setup": {
@@ -1430,6 +1495,13 @@
             "suggestedFor": "このコンピュータと{{languages}}での音声入力向けのおすすめです。"
           }
         },
+        "server": {
+          "connectedTitle": "DanyWhere サーバー上で：{{model}}",
+          "connectedBody": "音声入力を後処理するときは、どのプロファイルでも、サーバーがこのモデルで行います。",
+          "noProvider": "自分用のプロバイダーは設定されていません。",
+          "providerStepsIn": "サーバーが後処理しなかった場合は、{{provider}} が代わりに後処理します。",
+          "providerNotAsked": "サーバーが後処理している間、{{provider}} は音声入力の後処理に使われません。"
+        },
         "signIn": {
           "waiting": "ブラウザを待っています …",
           "title": "{{provider}} へのログイン",
@@ -1566,14 +1638,19 @@
         "cut": "長すぎるため、先頭部分だけを保存して送信します。"
       },
       "windowFilter": "ウインドウ：{{window}}（{{count}}）",
+      "appFilter": "アプリ：{{app}}",
+      "appFilterCount": "アプリ：{{app}}（{{count}}）",
       "showAll": "すべて表示",
       "showWindowEntries": "このウインドウの音声入力だけを表示",
+      "showAppEntries": "このアプリの音声入力だけを表示",
       "search": {
         "text": "履歴を検索",
         "textTooltip": "文字起こし、後処理後のテキスト、修正内容を検索します",
-        "window": "アプリ、ウインドウのタイトル、またはファイル",
-        "windowTooltip": "アプリ、ウインドウのタイトル、エントリーの下に表示される行、または文字起こししたファイルの名前に一致します",
-        "regex": "正規表現（両方の欄）",
+        "app": "アプリ",
+        "appTooltip": "エントリーが音声入力されたアプリに一致します",
+        "title": "ウインドウのタイトルまたはファイル",
+        "titleTooltip": "ウインドウのタイトル、または文字起こししたファイルの名前に一致します",
+        "regex": "正規表現（3つの欄すべて）",
         "caseSensitive": "大文字と小文字を区別",
         "wholeWord": "単語単位で検索",
         "filters": "絞り込み",
@@ -1615,6 +1692,17 @@
         "step": {
           "transcription": "文字起こし",
           "transcriptionModel": "{{model}}で文字起こし",
+          "onServer": "サーバー {{server}} が{{step}}",
+          "onServerUnnamed": "サーバーが{{step}}",
+          "hereUnreachable": "サーバーが応答しなかったため、このコンピュータが{{step}}",
+          "hereFailed": "サーバーが処理できなかったため、このコンピュータが{{step}}",
+          "hereNotOffered": "サーバーがこのモデルを提供していないため、このコンピュータが{{step}}",
+          "hereNotAsked": "サーバーには依頼せず、このコンピュータが{{step}}",
+          "viaServer": "サーバー {{server}} 経由で{{step}}",
+          "viaServerUnnamed": "サーバー経由で{{step}}",
+          "providerUnreachable": "サーバーが応答しなかったため、プロファイルで設定されたプロバイダーが{{step}}",
+          "providerFailed": "サーバーが処理できなかったため、プロファイルで設定されたプロバイダーが{{step}}",
+          "providerNotOffered": "選択された後処理をサーバーが提供していないため、プロファイルで設定されたプロバイダーが{{step}}",
           "ai": "後処理",
           "aiPrompt": "「{{prompt}}」で後処理",
           "user": "自分で編集",
@@ -1633,6 +1721,8 @@
         "reworkedSelection": "{{step}}、選択したテキストを書き直し",
         "show": "送信した内容を表示",
         "hide": "送信した内容を隠す",
+        "showText": "テキストを表示",
+        "hideText": "テキストを隠す",
         "typedInstruction": "入力した指示：",
         "instruction": "指示：「{{text}}」",
         "sent": "送信内容：",
@@ -1644,6 +1734,33 @@
         "endedWithNamed": "「{{name}}」({{keys}})で終了",
         "noResultBecause": "後処理を要求しましたが、結果はありません：{{reason}}"
       },
+      "context": {
+        "label": "コンテキスト：",
+        "fromWindow_zero": "このウインドウの以前の音声入力 {{count}} 件",
+        "fromWindow_one": "このウインドウの以前の音声入力 {{count}} 件",
+        "fromWindow_two": "このウインドウの以前の音声入力 {{count}} 件",
+        "fromWindow_few": "このウインドウの以前の音声入力 {{count}} 件",
+        "fromWindow_many": "このウインドウの以前の音声入力 {{count}} 件",
+        "fromWindow_other": "このウインドウの以前の音声入力 {{count}} 件",
+        "fromApp_zero": "このアプリの以前の音声入力 {{count}} 件",
+        "fromApp_one": "このアプリの以前の音声入力 {{count}} 件",
+        "fromApp_two": "このアプリの以前の音声入力 {{count}} 件",
+        "fromApp_few": "このアプリの以前の音声入力 {{count}} 件",
+        "fromApp_many": "このアプリの以前の音声入力 {{count}} 件",
+        "fromApp_other": "このアプリの以前の音声入力 {{count}} 件",
+        "since": "（{{time}} 以降）",
+        "none": "なし。",
+        "notAsked": "この音声入力では「コンテキストを送信」がオフでした。",
+        "appExcluded": "このアプリはコンテキストから除外されています。",
+        "noApp": "最前面のアプリが記録されませんでした。",
+        "noAppLinux": "Linux では、DanyWhere はまだウインドウを記録しません。",
+        "noTitle": "このウインドウには固有のタイトルがありませんでした。",
+        "noneEarlierWindow": "このウインドウからの音声入力はまだありませんでした。このタイトルはこれまで出てきていません。",
+        "noneEarlierApp": "このアプリからの音声入力はまだありませんでした。",
+        "tooOldWindow": "このウインドウの最後の音声入力からの経過時間：{{age}}。経過時間の上限は {{limit}} でした。",
+        "tooOldApp": "このアプリの最後の音声入力からの経過時間：{{age}}。経過時間の上限は {{limit}} でした。",
+        "rework": "音声指示が選択したテキストを書き直しました。その場合、以前の音声入力は一緒に送信されません。"
+      },
       "sent": {
         "label": "このコンピュータから送られたもの",
         "nothing": "送信：なし。すべてこのコンピュータ上に残りました。",
@@ -1652,21 +1769,35 @@
         "providerModel": "{{provider}}（{{model}}）",
         "toLocalModel": "ローカルモデル {{model}} へ（このコンピュータ上に残りました）：{{items}}",
         "toLocalProvider": "{{provider}} へ（このコンピュータ上に残りました）：{{items}}",
+        "toServer": "DanyWhere サーバー {{server}} に送信：{{items}}",
+        "toServerUnnamed": "DanyWhere サーバーに送信：{{items}}",
+        "viaServer": "DanyWhere サーバー {{server}} に送信し、そこから {{provider}} に送信：{{items}}",
+        "viaServerUnnamed": "DanyWhere サーバーに送信し、そこから {{provider}} に送信：{{items}}",
+        "keyToServer": "プロファイルの API キー（{{provider}} 用）も一緒にサーバーに送られました。",
         "forVersion": "バージョン {{number}}：{{sent}}",
         "asContext": "コンテキストとして {{provider}} に送信（{{times}}）",
         "asContextLocal": "コンテキストとして {{provider}} に渡しました（{{times}}、このコンピュータ上に残りました）",
         "asContextUnknown": "コンテキストとして送信（{{times}}）",
+        "asContextToServer": "コンテキストとして DanyWhere サーバー {{server}} に送信（{{times}}）",
+        "asContextToServerUnnamed": "コンテキストとして DanyWhere サーバーに送信（{{times}}）",
+        "asContextViaServer": "コンテキストとして DanyWhere サーバー {{server}} に送信し、そこから {{provider}} に送信（{{times}}）",
+        "asContextViaServerUnnamed": "コンテキストとして DanyWhere サーバーに送信し、そこから {{provider}} に送信（{{times}}）",
         "asContextAt": "コンテキストとして送信、{{date}}",
         "version": "バージョン {{number}}",
         "system": "システムメッセージ",
         "user": "メッセージ",
         "whole": "リクエスト",
         "notRecorded": "当時、このリクエストの枠組みとタグはまだ記録されていませんでした。わかっている内容：",
+        "serverFirst": "DanyWhere サーバー {{server}} が先に同じ内容を受け取りましたが、後処理しませんでした。サーバーが受け取った内容は残っていません。これは {{provider}} へのリクエストです。",
+        "serverFirstUnnamed": "DanyWhere サーバーが先に同じ内容を受け取りましたが、後処理しませんでした。サーバーが受け取った内容は残っていません。これは {{provider}} へのリクエストです。",
         "left": "このコンピュータから送信されました",
         "leftTo": "このコンピュータから送信されました：{{providers}} へ",
+        "leftToServer": "このコンピュータから送信されました：DanyWhere サーバー {{server}} へ",
+        "leftToServerUnnamed": "このコンピュータから送信されました：DanyWhere サーバーへ",
         "deleteKeepsText": "後の音声入力のコンテキストとして送信済み：そのテキストは、それらの保存されたリクエストに残ります。",
         "item": {
           "dictation": "音声入力",
+          "recording": "録音",
           "spokenInstruction": "音声指示",
           "typedInstruction": "入力した指示",
           "selection": "選択したテキスト",
@@ -1676,12 +1807,34 @@
           "prompts_few": "プロンプト {{count}} 件",
           "prompts_many": "プロンプト {{count}} 件",
           "prompts_other": "プロンプト {{count}} 件",
+          "knownTerms_zero": "既知の用語 {{count}} 件",
+          "knownTerms_one": "既知の用語 {{count}} 件",
+          "knownTerms_two": "既知の用語 {{count}} 件",
+          "knownTerms_few": "既知の用語 {{count}} 件",
+          "knownTerms_many": "既知の用語 {{count}} 件",
+          "knownTerms_other": "既知の用語 {{count}} 件",
           "earlierDictations_zero": "以前の音声入力 {{count}} 件",
           "earlierDictations_one": "以前の音声入力 {{count}} 件",
           "earlierDictations_two": "以前の音声入力 {{count}} 件",
           "earlierDictations_few": "以前の音声入力 {{count}} 件",
           "earlierDictations_many": "以前の音声入力 {{count}} 件",
           "earlierDictations_other": "以前の音声入力 {{count}} 件"
+        },
+        "sections": {
+          "opening": "冒頭ブロック",
+          "instructions": "あなたの指示",
+          "knownTerms": "既知の用語",
+          "context": "コンテキスト",
+          "selection": "選択したテキスト",
+          "spokenInstruction": "音声指示",
+          "dictation": "音声入力",
+          "characters_zero": "{{count}} 文字",
+          "characters_one": "{{count}} 文字",
+          "characters_two": "{{count}} 文字",
+          "characters_few": "{{count}} 文字",
+          "characters_many": "{{count}} 文字",
+          "characters_other": "{{count}} 文字",
+          "oneField": "すべてを 1 つのフィールドに、送信されたとおりに表示"
         }
       },
       "inserted": {
@@ -2076,8 +2229,8 @@
     "pasteFailed": "アクティブなアプリにテキストを貼り付けられませんでした。",
     "pasteBlockedElevatedTitle": "管理者アプリに貼り付けできません",
     "pasteBlockedElevated": "アクティブなアプリが管理者として実行されているため、DanyWhere は貼り付けできません。文字起こしは履歴からコピーできます。",
-    "postProcessFailedTitle": "後処理なしで貼り付けました",
-    "postProcessFailed": "後処理が完了しなかったため、文字起こしをそのまま貼り付けました。",
+    "postProcessFailedTitle": "後処理なし",
+    "postProcessFailed": "後処理が完了しなかったため、文字起こしはそのままです。",
     "selectionReworkFailed": {
       "title": "選択したテキストは未変更",
       "explanation": "後処理が完了しなかったため、選択したテキストはそのままです。"
@@ -2114,6 +2267,7 @@
     "recordingNotSaved": "DanyWhere はこの音声入力の録音を保存できませんでした。そのため履歴の項目には録音がなく、再生も文字起こしのやり直しもできません。詳細: {{reason}}",
     "serverDidNotTranscribeTitle": "サーバーが文字起こししませんでした",
     "serverDidNotTranscribe": "DanyWhere サーバーが応答しなかったか処理できなかったため、代わりにこのコンピュータが文字起こしを行いました。",
+    "serverDidNotTranscribeOpen": "サーバー設定を開く",
     "postProcessFailure": {
       "noProvider": "後処理のプロバイダーが選択されていません。",
       "noModel": "{{provider}} のモデルが選択されていません。",
@@ -2142,6 +2296,7 @@
       "notSetUpTitle": "後処理が未設定です",
       "rateLimited": "{{provider}} は 1 分あたりに送れる量を制限しています。少し待ってから、もう一度音声入力してください。",
       "localModelMissing": "このコンピュータ上のモデルがダウンロードされていません。後処理でもう一度設定してください。",
+      "serverDidNotPostProcess": "DanyWhere サーバーが応答しなかったか処理できませんでした。テキストは音声入力のまま残り、ほかのプロバイダーには何も送られていません。",
       "actions": {
         "setUp": "設定する",
         "topUp": "チャージ",
@@ -2163,6 +2318,8 @@
     "outdatedPromptsAlone": "${output} を含むプロンプトが有効な間は、そのプロンプトが単独で実行され、プロファイルのほかの有効なプロンプトは使われません。",
     "postProcessEffortRefusedTitle": "思考レベルが拒否されました",
     "postProcessEffortRefused": "{{model}} が選択した思考レベルを拒否したため、テキストはモデルの既定で届きました。後処理モデルの横で別のレベルか「モデルの既定」を選んでください。",
+    "serverDidNotPostProcessTitle": "サーバーが後処理しませんでした",
+    "serverDidNotPostProcess": "DanyWhere サーバーが応答しなかったか処理できなかったため、代わりにプロファイルで設定されたプロバイダーがこのコンピュータから後処理を行いました。",
     "fileTranscriptionFailedTitle": "ファイルの文字起こしに失敗しました",
     "transcriptionFailedTitle": "文字起こしに失敗しました",
     "transcriptCutShortTitle": "テキストが不完全かもしれません",

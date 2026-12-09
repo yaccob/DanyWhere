@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "추가 목록 없음",
     "profile": "프로필",
     "defaultSettings": "기본 설정",
-    "profileAutoByApp": "앱에 따라 프로필 선택"
+    "profileAutoByApp": "앱에 따라 프로필 선택",
+    "serverTranscribes": "{{server}} 서버가 음성 인식을 수행함",
+    "serverDoesNotOffer": "서버가 {{model}} 모델을 제공하지 않음: 이 컴퓨터가 음성 인식을 수행함",
+    "serverNotConnected": "⚠ 서버에 연결되지 않음: 이 컴퓨터가 음성 인식을 수행함"
   },
   "sidebar": {
     "general": "일반",
@@ -32,6 +35,7 @@
       "application": "애플리케이션 설정"
     },
     "inUse": "사용 중",
+    "server": "서버",
     "updates": "업데이트",
     "storage": "저장 공간",
     "profile": "프로필"
@@ -41,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "시작 및 종료 단축키",
       "defaultsAndProfiles": "기본 설정 및 프로필",
-      "postProcessingSetup": "후처리 설정하기"
+      "postProcessingSetup": "후처리 설정하기",
+      "danywhereServer": "DanyWhere 서버"
     },
     "unavailable": "이 DanyWhere 빌드에는 설명서가 포함되어 있지 않습니다."
   },
@@ -579,9 +584,9 @@
       "postProcessAlways": "여기서는 후처리가 '항상'으로 설정되어 있어 모든 받아쓰기가 후처리됩니다.",
       "sendContext": "컨텍스트 보내기",
       "contextShort": "컨텍스트",
-      "sendContextHint": "같은 창의 이전 받아쓰기와 시작할 때 선택한 텍스트가 컨텍스트로 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
-      "sendContextHintWithoutAccessibility": "같은 창의 이전 받아쓰기가 컨텍스트로 함께 보내집니다. 손쉬운 사용 권한이 없으면 DanyWhere는 입력할 수 있는 필드(DanyWhere 입력 소스를 추가한 경우)와 iTerm2에서 선택한 텍스트를 읽습니다. 받아쓰기가 후처리될 때만 적용됩니다.",
-      "sendContextHintWithoutSelection": "같은 창의 이전 받아쓰기가 컨텍스트로 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
+      "sendContextHint": "같은 창 또는 같은 앱의 이전 받아쓰기와 시작할 때 선택한 텍스트가 컨텍스트로 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
+      "sendContextHintWithoutAccessibility": "같은 창 또는 같은 앱의 이전 받아쓰기가 컨텍스트로 함께 보내집니다. 손쉬운 사용 권한이 없으면 DanyWhere는 입력할 수 있는 필드(DanyWhere 입력 소스를 추가한 경우)와 iTerm2에서 선택한 텍스트를 읽습니다. 받아쓰기가 후처리될 때만 적용됩니다.",
+      "sendContextHintWithoutSelection": "같은 창 또는 같은 앱의 이전 받아쓰기가 컨텍스트로 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
       "add": "종료 단축키 추가",
       "addPressKeys": "새 종료 단축키의 키 조합을 누르세요",
       "delete": "{{name}} 삭제",
@@ -856,10 +861,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere 서버",
-        "description": "이 컴퓨터 대신 DanyWhere 서버가 음성 인식을 수행하고, 받아쓰는 동안 말한 내용을 표시합니다. 서버가 제공하는 음성 모델을 사용합니다. 서버가 응답하지 않으면 이전처럼 이 컴퓨터가 처리하고, 알림으로 알려 줍니다. 서버를 사용하지 않으려면 주소를 비워 두세요.",
+        "about": "이 컴퓨터 대신 DanyWhere 서버가 음성 인식을 수행하고, 받아쓰는 동안 말한 내용을 표시합니다. 서버가 제공하는 음성 모델을 사용합니다. 서버가 응답하지 않으면 이전처럼 이 컴퓨터가 처리하고, 알림으로 알려 줍니다.",
+        "whereFrom": "DanyWhere 서버를 운영하는 사람에게서 주소와 액세스 키를 받아야 합니다.",
+        "use": {
+          "label": "서버 사용",
+          "description": "끄면 이 컴퓨터가 음성 인식을 수행합니다. 주소와 액세스 키는 저장된 채로 유지됩니다."
+        },
         "address": "주소",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "액세스 키",
+        "showAccessKey": "액세스 키 보기",
+        "hideAccessKey": "액세스 키 숨기기",
+        "off": "꺼져 있습니다. 이 컴퓨터가 음성 인식을 수행합니다.",
+        "unencrypted": "이 연결은 암호화되지 않았습니다. 오디오와 액세스 키가 보호되지 않은 채 네트워크를 지나갑니다. wss:// 또는 VPN을 사용하세요.",
+        "offersTitle": "서버가 제공하는 것",
+        "notThroughServer": "단어 목록과 ‘{{translate}}’은(는) 아직 서버를 통해서는 작동하지 않습니다.",
+        "modelsTitle": "내 음성 모델",
+        "models": {
+          "server": "{{model}}({{chosenBy}}): 서버가 음성 인식을 수행합니다.",
+          "noSession": "{{model}}({{chosenBy}}): 서버에 연결되어 있지 않아 이 컴퓨터가 음성 인식을 수행합니다.",
+          "notOffered": "{{model}}({{chosenBy}}): 서버가 이 모델을 제공하지 않아 이 컴퓨터가 음성 인식을 수행합니다.",
+          "notAsked": "{{model}}({{chosenBy}}): 어떤 서버도 알지 못하는 사용자 자체 모델 파일이어서 이 컴퓨터가 음성 인식을 수행합니다.",
+          "profile": "프로필 ‘{{name}}’"
+        },
+        "lastTitle": "마지막 받아쓰기",
+        "lastNoServer": "이때는 서버를 사용하지 않았습니다.",
         "connecting": "연결 중 …",
         "connected": "{{server}}에 연결됨(버전 {{version}}).",
         "offersPreview": "받아쓰는 동안 말한 내용을 표시합니다.",
@@ -871,6 +897,30 @@
         "otherVersion": "서버가 이 DanyWhere와 다른 버전을 사용합니다.",
         "invalidAddress": "주소가 아닙니다. 주소는 ws://server:8443 또는 wss://server 형식입니다.",
         "notAServer": "이 주소에서 무언가 응답하지만 DanyWhere 서버가 아닙니다."
+      },
+      "serverPostProcessing": {
+        "title": "서버에서 후처리",
+        "description": "DanyWhere 서버를 사용할 때 받아쓰기를 누가 후처리할지 정합니다. 기본으로는 각 프로필에 설정된 제공자가 이 컴퓨터에서 후처리합니다.",
+        "who": {
+          "label": "후처리 담당",
+          "off": "프로필에 설정된 제공자, 이 컴퓨터에서",
+          "model": "서버의 {{model}}",
+          "modelNotOffered": "서버의 {{model}}(지금은 제공되지 않음)",
+          "forward": "프로필에 설정된 제공자, 서버를 거쳐",
+          "forwardNotOffered": "프로필에 설정된 제공자, 서버를 거쳐(지금은 제공되지 않음)"
+        },
+        "modelNote": "받아쓰기는 서버로 전송되며, 다른 제공자에게는 전달되지 않습니다.",
+        "forwardNote": "받아쓰기와 프로필의 API 키가 서버로 전송되고, 서버가 제공자에게 요청합니다.",
+        "fallback": {
+          "label": "서버가 후처리하지 못하면",
+          "keepText": "받아쓴 그대로 텍스트 삽입",
+          "profileProvider": "경고와 함께 프로필에 설정된 제공자 사용"
+        },
+        "noServer": "설정된 DanyWhere 서버가 없습니다.",
+        "noSession": "지금은 서버와의 세션이 없습니다.",
+        "offersModels": "서버가 다음 모델로 후처리합니다: {{models}}.",
+        "offersForwards": "서버가 다음 제공자에게 전달합니다: {{providers}}.",
+        "offersNothing": "서버가 후처리를 제공하지 않습니다."
       },
       "startHidden": {
         "label": "숨김으로 시작",
@@ -1200,7 +1250,16 @@
       },
       "context": {
         "title": "이전 받아쓰기의 컨텍스트",
-        "privacy": "같은 창의 이전 받아쓰기는 현재 받아쓰기와 함께 후처리 제공업체로 전송되며, 후처리된 적 없는 것도 포함됩니다. 이렇게 전송된 항목은 히스토리에 표시됩니다.",
+        "privacy": "같은 창의 이전 받아쓰기는 현재 받아쓰기와 함께 후처리 제공업체로 전송되며, 후처리된 적 없는 것도 포함됩니다. “같은 앱”을 선택하면 그 앱의 다른 창의 받아쓰기도 전송됩니다. 이렇게 전송된 항목은 히스토리에 표시됩니다.",
+        "scope": {
+          "title": "이전 받아쓰기 범위",
+          "description": "어떤 이전 받아쓰기를 컨텍스트로 볼지 정합니다. 앱과 창 제목으로 구분한 같은 창의 것, 또는 같은 앱의 모든 창의 것입니다.",
+          "options": {
+            "window": "같은 창",
+            "app": "같은 앱"
+          },
+          "appHint": "이 경우 이 앱의 다른 창, 예를 들어 다른 탭, 채팅 또는 문서의 받아쓰기도 함께 전송됩니다."
+        },
         "ageLimit": "경과 시간 제한",
         "ageLimitDescription": "현재 받아쓰기보다 최대 이만큼의 분만큼 오래된 받아쓰기만 ({{min}}–{{max}}).",
         "minutes": "분",
@@ -1228,6 +1287,7 @@
       "mode": {
         "title": "후처리",
         "description": "받아쓰기를 후처리 제공자에게 보내는 시점. 안 함: 제공자에게 아무것도 보내지 않으며 지시 단축키도 사용되지 않습니다. 요청 시: 지시 단축키를 누른 받아쓰기, 또는 '후처리'가 선택된 종료 단축키나 길게 누르기 단축키로 끝난 받아쓰기. 항상: 모든 받아쓰기. 지시 단축키를 누르면 지시가 추가됩니다.",
+        "serverDescription": "DanyWhere 서버가 받아쓰기를 후처리하는 시점. 안 함: 어떤 받아쓰기도 후처리하지 않으며 지시 단축키도 사용되지 않습니다. 요청 시: 지시 단축키를 누른 받아쓰기, 또는 '후처리'가 선택된 종료 단축키나 길게 누르기 단축키로 끝난 받아쓰기. 항상: 모든 받아쓰기. 지시 단축키를 누르면 지시가 추가됩니다.",
         "options": {
           "never": "안 함",
           "withInstructionKey": "요청 시",
@@ -1237,6 +1297,11 @@
           "never": "제공자에게 아무것도 보내지 않으며 지시 단축키도 사용되지 않습니다.",
           "withInstructionKey": "받아쓰기 중에 지시 단축키를 누르거나 '후처리'가 선택된 단축키로 끝내면 제공자에게 보냅니다.",
           "always": "모든 받아쓰기를 제공자에게 보냅니다. 지시 단축키를 누르면 지시가 추가됩니다."
+        },
+        "serverHints": {
+          "never": "DanyWhere 서버가 어떤 받아쓰기도 후처리하지 않으며 지시 단축키도 사용되지 않습니다.",
+          "withInstructionKey": "받아쓰기 중에 지시 단축키를 누르거나 '후처리'가 선택된 단축키로 끝내면 DanyWhere 서버가 후처리합니다.",
+          "always": "DanyWhere 서버가 모든 받아쓰기를 후처리합니다. 지시 단축키를 누르면 지시가 추가됩니다."
         }
       },
       "setup": {
@@ -1430,6 +1495,13 @@
             "suggestedFor": "이 컴퓨터와 {{languages}} 받아쓰기에 맞춰 추천합니다."
           }
         },
+        "server": {
+          "connectedTitle": "DanyWhere 서버에서: {{model}}",
+          "connectedBody": "받아쓰기를 후처리할 때는 모든 프로필에서 서버가 이 모델로 처리합니다.",
+          "noProvider": "직접 설정한 제공자가 없습니다.",
+          "providerStepsIn": "{{provider}}: 서버가 후처리하지 못하면 대신 처리합니다.",
+          "providerNotAsked": "{{provider}}: 서버가 후처리하는 동안에는 받아쓰기 후처리에 사용되지 않습니다."
+        },
         "signIn": {
           "waiting": "브라우저를 기다리는 중 …",
           "title": "{{provider}} 로그인",
@@ -1566,14 +1638,19 @@
         "cut": "너무 깁니다: 앞부분만 저장하고 보냅니다."
       },
       "windowFilter": "창: {{window}} ({{count}})",
+      "appFilter": "앱: {{app}}",
+      "appFilterCount": "앱: {{app}} ({{count}})",
       "showAll": "모두 보기",
       "showWindowEntries": "이 창의 받아쓰기만 보기",
+      "showAppEntries": "이 앱의 받아쓰기만 보기",
       "search": {
         "text": "히스토리 검색",
         "textTooltip": "전사 내용, 후처리된 텍스트와 수정 내용에서 검색합니다",
-        "window": "앱, 창 제목 또는 파일",
-        "windowTooltip": "앱, 창 제목, 항목 아래에 표시되는 줄 또는 받아쓰기한 파일의 이름과 일치합니다",
-        "regex": "정규식 (두 입력란 모두)",
+        "app": "앱",
+        "appTooltip": "항목을 받아쓴 앱과 일치합니다",
+        "title": "창 제목 또는 파일",
+        "titleTooltip": "창 제목 또는 받아쓰기한 파일의 이름과 일치합니다",
+        "regex": "정규식 (세 입력란 모두)",
         "caseSensitive": "대/소문자 구분",
         "wholeWord": "단어 단위로만",
         "filters": "필터",
@@ -1615,6 +1692,17 @@
         "step": {
           "transcription": "전사됨",
           "transcriptionModel": "{{model}}(으)로 전사됨",
+          "onServer": "{{server}} 서버에서 {{step}}",
+          "onServerUnnamed": "서버에서 {{step}}",
+          "hereUnreachable": "서버가 응답하지 않아 이 컴퓨터에서 {{step}}",
+          "hereFailed": "서버가 처리하지 못해 이 컴퓨터에서 {{step}}",
+          "hereNotOffered": "서버가 이 모델을 제공하지 않아 이 컴퓨터에서 {{step}}",
+          "hereNotAsked": "서버에 요청하지 않고 이 컴퓨터에서 {{step}}",
+          "viaServer": "{{server}} 서버를 거쳐 {{step}}",
+          "viaServerUnnamed": "서버를 거쳐 {{step}}",
+          "providerUnreachable": "서버가 응답하지 않아 프로필에 설정된 제공자를 통해 {{step}}",
+          "providerFailed": "서버가 처리하지 못해 프로필에 설정된 제공자를 통해 {{step}}",
+          "providerNotOffered": "선택된 후처리를 서버가 제공하지 않아 프로필에 설정된 제공자를 통해 {{step}}",
           "ai": "후처리됨",
           "aiPrompt": "'{{prompt}}'(으)로 후처리됨",
           "user": "직접 수정함",
@@ -1633,6 +1721,8 @@
         "reworkedSelection": "{{step}}, 선택한 텍스트 다시 작성",
         "show": "보낸 내용 보기",
         "hide": "보낸 내용 숨기기",
+        "showText": "텍스트 보기",
+        "hideText": "텍스트 숨기기",
         "typedInstruction": "입력한 지시:",
         "instruction": "지시: '{{text}}'",
         "sent": "보낸 내용:",
@@ -1644,6 +1734,33 @@
         "endedWithNamed": "“{{name}}”({{keys}})(으)로 종료",
         "noResultBecause": "후처리를 요청했지만 결과가 없습니다: {{reason}}"
       },
+      "context": {
+        "label": "컨텍스트:",
+        "fromWindow_zero": "이 창의 이전 받아쓰기 {{count}}개",
+        "fromWindow_one": "이 창의 이전 받아쓰기 {{count}}개",
+        "fromWindow_two": "이 창의 이전 받아쓰기 {{count}}개",
+        "fromWindow_few": "이 창의 이전 받아쓰기 {{count}}개",
+        "fromWindow_many": "이 창의 이전 받아쓰기 {{count}}개",
+        "fromWindow_other": "이 창의 이전 받아쓰기 {{count}}개",
+        "fromApp_zero": "이 앱의 이전 받아쓰기 {{count}}개",
+        "fromApp_one": "이 앱의 이전 받아쓰기 {{count}}개",
+        "fromApp_two": "이 앱의 이전 받아쓰기 {{count}}개",
+        "fromApp_few": "이 앱의 이전 받아쓰기 {{count}}개",
+        "fromApp_many": "이 앱의 이전 받아쓰기 {{count}}개",
+        "fromApp_other": "이 앱의 이전 받아쓰기 {{count}}개",
+        "since": "({{time}}부터)",
+        "none": "없음.",
+        "notAsked": "이 받아쓰기에서는 '컨텍스트 보내기'가 꺼져 있었습니다.",
+        "appExcluded": "이 앱은 컨텍스트에서 제외되어 있습니다.",
+        "noApp": "맨 앞의 앱이 기록되지 않았습니다.",
+        "noAppLinux": "Linux에서는 DanyWhere가 아직 창을 기록하지 않습니다.",
+        "noTitle": "이 창에는 고유한 제목이 없었습니다.",
+        "noneEarlierWindow": "이 창에서 한 받아쓰기가 아직 없었습니다. 이 제목은 이전에 나온 적이 없습니다.",
+        "noneEarlierApp": "이 앱에서 한 받아쓰기가 아직 없었습니다.",
+        "tooOldWindow": "이 창의 마지막 받아쓰기 후 경과 시간: {{age}}. 경과 시간 제한은 {{limit}}이었습니다.",
+        "tooOldApp": "이 앱의 마지막 받아쓰기 후 경과 시간: {{age}}. 경과 시간 제한은 {{limit}}이었습니다.",
+        "rework": "음성 지시가 선택한 텍스트를 다시 작성했습니다. 이 경우 이전 받아쓰기는 함께 보내지 않습니다."
+      },
       "sent": {
         "label": "이 컴퓨터를 떠난 내용",
         "nothing": "보낸 내용: 없음. 모두 이 컴퓨터에 남았습니다.",
@@ -1652,21 +1769,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "로컬 모델 {{model}}에 보냄, 이 컴퓨터에 남음: {{items}}",
         "toLocalProvider": "{{provider}}에 보냄, 이 컴퓨터에 남음: {{items}}",
+        "toServer": "DanyWhere 서버 {{server}}에 보냄: {{items}}",
+        "toServerUnnamed": "DanyWhere 서버에 보냄: {{items}}",
+        "viaServer": "DanyWhere 서버 {{server}}에 보내고, 서버를 거쳐 {{provider}}에 보냄: {{items}}",
+        "viaServerUnnamed": "DanyWhere 서버에 보내고, 서버를 거쳐 {{provider}}에 보냄: {{items}}",
+        "keyToServer": "프로필의 API 키({{provider}}용)도 함께 서버로 전송되었습니다.",
         "forVersion": "버전 {{number}}: {{sent}}",
         "asContext": "컨텍스트로 {{provider}}에 전송됨 ({{times}})",
         "asContextLocal": "컨텍스트로 {{provider}}에 전달됨 ({{times}}), 이 컴퓨터에 남음",
         "asContextUnknown": "컨텍스트로 전송됨 ({{times}})",
+        "asContextToServer": "컨텍스트로 DanyWhere 서버 {{server}}에 전송됨 ({{times}})",
+        "asContextToServerUnnamed": "컨텍스트로 DanyWhere 서버에 전송됨 ({{times}})",
+        "asContextViaServer": "컨텍스트로 DanyWhere 서버 {{server}}에 전송되고, 서버를 거쳐 {{provider}}에 전송됨 ({{times}})",
+        "asContextViaServerUnnamed": "컨텍스트로 DanyWhere 서버에 전송되고, 서버를 거쳐 {{provider}}에 전송됨 ({{times}})",
         "asContextAt": "컨텍스트로 전송됨, {{date}}",
         "version": "버전 {{number}}",
         "system": "시스템 메시지",
         "user": "메시지",
         "whole": "요청",
         "notRecorded": "당시에는 이 요청의 틀과 태그가 아직 기록되지 않았습니다. 알려진 내용:",
+        "serverFirst": "먼저 DanyWhere 서버 {{server}}에 같은 내용이 전달되었지만 서버가 후처리하지 않았습니다. 서버가 받은 내용은 남아 있지 않습니다. 이것은 {{provider}}에 보낸 요청입니다.",
+        "serverFirstUnnamed": "먼저 DanyWhere 서버에 같은 내용이 전달되었지만 서버가 후처리하지 않았습니다. 서버가 받은 내용은 남아 있지 않습니다. 이것은 {{provider}}에 보낸 요청입니다.",
         "left": "이 컴퓨터를 떠남",
         "leftTo": "이 컴퓨터를 떠남: {{providers}}에 보냄",
+        "leftToServer": "이 컴퓨터를 떠남: DanyWhere 서버 {{server}}에 보냄",
+        "leftToServerUnnamed": "이 컴퓨터를 떠남: DanyWhere 서버에 보냄",
         "deleteKeepsText": "이후 받아쓰기의 컨텍스트로 전송됨: 이 텍스트는 해당 받아쓰기의 저장된 요청에 남습니다.",
         "item": {
           "dictation": "받아쓰기",
+          "recording": "녹음",
           "spokenInstruction": "음성 지시",
           "typedInstruction": "입력한 지시",
           "selection": "선택한 텍스트",
@@ -1676,12 +1807,34 @@
           "prompts_few": "프롬프트 {{count}}개",
           "prompts_many": "프롬프트 {{count}}개",
           "prompts_other": "프롬프트 {{count}}개",
+          "knownTerms_zero": "알려진 용어 {{count}}개",
+          "knownTerms_one": "알려진 용어 {{count}}개",
+          "knownTerms_two": "알려진 용어 {{count}}개",
+          "knownTerms_few": "알려진 용어 {{count}}개",
+          "knownTerms_many": "알려진 용어 {{count}}개",
+          "knownTerms_other": "알려진 용어 {{count}}개",
           "earlierDictations_zero": "이전 받아쓰기 {{count}}개",
           "earlierDictations_one": "이전 받아쓰기 {{count}}개",
           "earlierDictations_two": "이전 받아쓰기 {{count}}개",
           "earlierDictations_few": "이전 받아쓰기 {{count}}개",
           "earlierDictations_many": "이전 받아쓰기 {{count}}개",
           "earlierDictations_other": "이전 받아쓰기 {{count}}개"
+        },
+        "sections": {
+          "opening": "시작 블록",
+          "instructions": "내 지시사항",
+          "knownTerms": "알려진 용어",
+          "context": "컨텍스트",
+          "selection": "선택한 텍스트",
+          "spokenInstruction": "음성 지시",
+          "dictation": "받아쓰기",
+          "characters_zero": "{{count}}자",
+          "characters_one": "{{count}}자",
+          "characters_two": "{{count}}자",
+          "characters_few": "{{count}}자",
+          "characters_many": "{{count}}자",
+          "characters_other": "{{count}}자",
+          "oneField": "모두 한 필드에, 보낸 그대로"
         }
       },
       "inserted": {
@@ -2076,8 +2229,8 @@
     "pasteFailed": "활성 애플리케이션에 텍스트를 붙여넣을 수 없습니다.",
     "pasteBlockedElevatedTitle": "관리자 앱에는 붙여넣을 수 없음",
     "pasteBlockedElevated": "활성 애플리케이션이 관리자 권한으로 실행 중이어서 DanyWhere가 붙여넣을 수 없습니다. 히스토리에서 받아쓰기 결과를 복사할 수 있습니다.",
-    "postProcessFailedTitle": "후처리 없이 붙여넣음",
-    "postProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 붙여넣었습니다.",
+    "postProcessFailedTitle": "후처리 없음",
+    "postProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과가 그대로입니다.",
     "selectionReworkFailed": {
       "title": "선택한 텍스트 변경 안 됨",
       "explanation": "후처리가 완료되지 않아 선택한 텍스트가 그대로 유지됩니다."
@@ -2114,6 +2267,7 @@
     "recordingNotSaved": "DanyWhere가 이 받아쓰기의 녹음을 저장하지 못했습니다. 그래서 히스토리 항목에 녹음이 없으며 재생하거나 다시 받아쓸 수 없습니다. 자세한 내용: {{reason}}",
     "serverDidNotTranscribeTitle": "서버가 음성 인식하지 못함",
     "serverDidNotTranscribe": "DanyWhere 서버가 응답하지 않았거나 처리하지 못해 이 컴퓨터가 대신 음성 인식을 수행했습니다.",
+    "serverDidNotTranscribeOpen": "서버 설정 열기",
     "postProcessFailure": {
       "noProvider": "후처리 제공자가 선택되지 않았습니다.",
       "noModel": "{{provider}}: 선택된 모델이 없습니다.",
@@ -2142,6 +2296,7 @@
       "notSetUpTitle": "후처리 설정 안 됨",
       "rateLimited": "{{provider}}: 1분당 보낼 수 있는 양이 제한되어 있습니다. 잠시 기다린 후 다시 받아쓰기하세요.",
       "localModelMissing": "이 컴퓨터의 모델이 다운로드되어 있지 않습니다. 후처리에서 다시 설정하세요.",
+      "serverDidNotPostProcess": "DanyWhere 서버가 응답하지 않았거나 처리하지 못했습니다. 텍스트는 받아쓴 그대로 남았고, 다른 제공자에게는 아무것도 전송되지 않았습니다.",
       "actions": {
         "setUp": "설정하기",
         "topUp": "충전",
@@ -2163,6 +2318,8 @@
     "outdatedPromptsAlone": "${output}이 들어 있는 프롬프트가 활성 상태인 동안에는 그 프롬프트만 실행되고, 프로필의 다른 활성 프롬프트는 제외됩니다.",
     "postProcessEffortRefusedTitle": "사고 수준 거부됨",
     "postProcessEffortRefused": "{{model}}이(가) 선택한 사고 수준을 거부해 텍스트가 모델 기본값으로 왔습니다. 후처리 모델 옆에서 다른 수준이나 “모델 기본값”을 선택하세요.",
+    "serverDidNotPostProcessTitle": "서버가 후처리하지 못함",
+    "serverDidNotPostProcess": "DanyWhere 서버가 응답하지 않았거나 처리하지 못해 프로필에 설정된 제공자가 이 컴퓨터에서 대신 후처리했습니다.",
     "fileTranscriptionFailedTitle": "파일 음성 인식 실패",
     "transcriptionFailedTitle": "음성 인식 실패",
     "transcriptCutShortTitle": "텍스트가 불완전할 수 있음",

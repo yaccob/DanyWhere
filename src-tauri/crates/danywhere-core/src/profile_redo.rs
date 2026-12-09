@@ -40,7 +40,7 @@ use std::sync::Mutex;
 
 use log::{info, warn};
 
-use crate::dictation_context::{ContextQuery, WordReplacement};
+use crate::dictation_context::{ContextQuery, EntryContextOutcome, WordReplacement};
 use crate::end_keys::EndKey;
 use crate::history_entry::{HistoryEntry, TranscribedWith};
 use crate::history_versions::{HistoryVersion, PostProcessTarget, PostProcessed, VersionAuthor};
@@ -123,6 +123,7 @@ fn post_processing_differs(
             values.context_age_limit_minutes,
             values.context_max_entries,
             values.context_char_budget,
+            values.context_scope,
         )
     };
     let endpoint = |values: &ProfileValues| {
@@ -443,6 +444,15 @@ pub trait RedoPorts {
         word_replacements: &[WordReplacement],
         context_entry_ids: Option<&[i64]>,
     ) -> anyhow::Result<()>;
+    /// DanyWhere: stores what became of the entry's context in this
+    /// post-processing: how many earlier dictations went along and from
+    /// where, or why none did; `None`: no context was looked for
+    /// (`HistoryManager::record_context_outcome`).
+    fn record_context_outcome(
+        &self,
+        entry_id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> anyhow::Result<()>;
     /// Marks the entry's selection as sent
     /// (`HistoryManager::mark_selection_sent`).
     fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()>;
@@ -737,6 +747,11 @@ fn post_process_again(
             warn!("Failed to store the entry's context: {e}");
         }
     }
+    // DanyWhere: what became of its context, with or without context asked
+    // for: History says why none went along, too.
+    if let Err(e) = ports.record_context_outcome(entry.id, processed.context_outcome.as_ref()) {
+        warn!("Failed to store what became of the entry's context: {e}");
+    }
     if processed.selection_sent.is_some() {
         if let Err(e) = ports.mark_selection_sent(entry.id) {
             warn!("Failed to mark the entry's selection as sent: {e}");
@@ -798,6 +813,7 @@ fn transcribe_again(
         TranscribedWith {
             language: transcription.language,
             model: transcription.model_id,
+            server: transcription.server,
         },
         post_process,
     )?;
@@ -807,6 +823,11 @@ fn transcribe_again(
         with_context.then_some(processed.context_entry_ids.as_slice()),
     ) {
         warn!("Failed to store the entry's context: {e}");
+    }
+    // DanyWhere: and what became of its context in this post-processing;
+    // none was looked for when it didn't post-process.
+    if let Err(e) = ports.record_context_outcome(entry.id, processed.context_outcome.as_ref()) {
+        warn!("Failed to store what became of the entry's context: {e}");
     }
     if processed.selection_sent.is_some() {
         if let Err(e) = ports.mark_selection_sent(entry.id) {
@@ -1151,6 +1172,95 @@ mod tests {
         let insert = for_insert(&ports, &e, &settings, &|_| {});
         assert!(insert.is_some());
         assert_eq!(ports.languages_sent(), [Some("es".to_string())]);
+    }
+
+    /// DanyWhere: a dictation transcribed again for the other profile keeps
+    /// what a DanyWhere server had to do with the new transcription
+    /// (`history_versions::VersionStep::server`).
+    #[test]
+    fn a_redo_that_transcribes_again_keeps_what_the_server_had_to_do_with_it() {
+        use crate::history_versions::{ServerPart, StepServer};
+        use testing::FakeRedo;
+        let settings = choosing_mail(|mail| {
+            mail.selected_model = "whisper".to_string();
+        });
+        let e = entry(vec![
+            transcription("hallo"),
+            test_version("Hallo.", VersionAuthor::Ai),
+        ]);
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let part = StepServer::here(
+            Some("trooper-frankfurt".to_string()),
+            ServerPart::NotOffered,
+            false,
+        );
+        let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.heard_by = Some(part.clone());
+        assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+        assert_eq!(ports.servers_kept(), [Some(part)]);
+    }
+
+    /// DanyWhere: what became of the context from earlier dictations goes
+    /// with the entry at every post-processing a redo runs, whether or not
+    /// the target's end sends context (History says why none went along).
+    #[test]
+    fn a_redo_stores_what_became_of_the_context() {
+        use crate::dictation_context::ContextScope;
+        use testing::{FakeRedo, RedoCall};
+        let e = entry(vec![
+            transcription("hallo"),
+            test_version("Hallo.", VersionAuthor::Ai),
+        ]);
+        // Whether a post-processing ran among the requests since.
+        let post_processed = |ports: &FakeRedo| {
+            ports.take().iter().any(|call| match call {
+                RedoCall::PostProcess { post_process, .. } => *post_process,
+                _ => false,
+            })
+        };
+
+        // Post-processed again for the other profile, whose end sends no
+        // context.
+        let settings = choosing_mail(formal);
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        assert!(!made.end.send_context);
+        let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.context_outcome = Some(EntryContextOutcome::NotAsked);
+        assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+        assert!(post_processed(&ports));
+        assert_eq!(
+            ports.outcomes_kept(),
+            [(e.id, Some(EntryContextOutcome::NotAsked))]
+        );
+
+        // Transcribed again for it, and post-processed.
+        let sent = EntryContextOutcome::Sent {
+            scope: ContextScope::Window,
+            count: 2,
+            oldest_at: Some(100),
+        };
+        let settings = choosing_mail(|mail| {
+            mail.selected_model = "whisper".to_string();
+        });
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.context_outcome = Some(sent.clone());
+        assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+        assert!(post_processed(&ports));
+        assert_eq!(ports.outcomes_kept(), [(e.id, Some(sent))]);
+
+        // Transcribed again without post-processing: no context was looked
+        // for, and an outcome the entry had goes.
+        let settings = choosing_mail(|mail| {
+            mail.selected_model = "whisper".to_string();
+            mail.post_process_mode = crate::settings::PostProcessMode::Never;
+        });
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.context_outcome = Some(EntryContextOutcome::NotAsked);
+        assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+        assert!(!post_processed(&ports));
+        assert_eq!(ports.outcomes_kept(), [(e.id, None)]);
     }
 
     #[test]
@@ -1631,6 +1741,45 @@ mod tests {
         );
     }
 
+    // DanyWhere: where earlier dictations come from is part of the context
+    // (`dictation_context::ContextScope`).
+    #[test]
+    fn the_context_scope_counts_while_context_goes_along() {
+        use crate::dictation_context::ContextScope;
+        let settings = settings_with_mail();
+        let made = default_values(&settings);
+        let mut target = made.clone();
+        target.context_scope = ContextScope::App;
+        // With "Send Context" on in both: another place, another context.
+        let mut with_context = end_with(true);
+        with_context.send_context = true;
+        assert_eq!(
+            redo_from_with_instruction(
+                &settings,
+                &made,
+                &target,
+                &with_context,
+                &with_context,
+                true
+            ),
+            RedoFrom::PostProcessing
+        );
+        // Without context the place changes nothing.
+        let mut without_context = end_with(true);
+        without_context.send_context = false;
+        assert_eq!(
+            redo_from_with_instruction(
+                &settings,
+                &made,
+                &target,
+                &without_context,
+                &without_context,
+                true
+            ),
+            RedoFrom::Nothing
+        );
+    }
+
     #[test]
     fn the_target_takes_its_end_shortcut_of_the_same_id_or_keeps_the_one_ended_with() {
         let settings = settings_with_mail();
@@ -1771,6 +1920,7 @@ mod tests {
                 instruction: None,
                 selection: None,
                 request: None,
+                server: None,
             },
             crate::history_versions::VersionStep {
                 by: VersionAuthor::User,
@@ -1784,6 +1934,7 @@ mod tests {
                 instruction: None,
                 selection: None,
                 request: None,
+                server: None,
             },
         ];
         assert!(!redoable(&[edited]));

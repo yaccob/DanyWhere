@@ -1,0 +1,169 @@
+// DanyWhere (user, 2026-12-08, "88": variant 1 of the sidecar's
+// qa/2026-12-08_1554_auftrag-kontext-und-bekannte-begriffe.md): one request
+// under "Show what was sent" (`SentLine`). It lists the request's parts
+// (`requestSections`), each a row that opens to show its piece of the
+// request: the opening block, the user's instructions, the known terms, the
+// context, the selected text, the spoken instruction, the dictation, with
+// what each holds beside its name. All rows start closed. A switch under
+// them shows the request in one field per message instead, exactly as it
+// went out (user, 2026-12-06: "genau das, was gesendet wurde"). A request
+// whose structure isn't recognised shows that way alone, as every request
+// did before.
+import React, { useId, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import type { SentRequest, VersionStep } from "@/bindings";
+import {
+  characters,
+  knownTermsCount,
+  requestSections,
+  withoutGap,
+  type RequestSection,
+} from "./requestSections";
+import { phraseList } from "./sent";
+
+const KEYS = "settings.history.sent";
+const SECTIONS = `${KEYS}.sections`;
+
+/** A piece of a request as it went out, word for word: its whitespace and
+ * tags kept. */
+const Block: React.FC<{ text: string }> = ({ text }) => (
+  <pre
+    dir="auto"
+    className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-wash px-2 py-1 font-mono text-[11px] leading-snug text-ink-2"
+  >
+    {text}
+  </pre>
+);
+
+/** A whole message as it went out, under its name. */
+const Verbatim: React.FC<{ label: string; text: string }> = ({
+  label,
+  text,
+}) => (
+  <div className="flex flex-col gap-0.5">
+    <span className="font-medium text-ink-2">{label}</span>
+    <Block text={text} />
+  </div>
+);
+
+/** One part of a request: its name and, beside it, what it holds; a click
+ * shows its text, a piece per message the part stands in. */
+const SectionRow: React.FC<{
+  name: string;
+  detail: string;
+  parts: readonly string[];
+}> = ({ name, detail, parts }) => {
+  const [open, setOpen] = useState(false);
+  const textId = useId();
+  return (
+    <li className="flex flex-col gap-0.5">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={open ? textId : undefined}
+        className="flex items-center gap-1 self-start text-start hover:text-logo-primary cursor-pointer"
+      >
+        {open ? (
+          <ChevronDown width={12} height={12} aria-hidden="true" />
+        ) : (
+          <ChevronRight
+            width={12}
+            height={12}
+            aria-hidden="true"
+            className="rtl:rotate-180"
+          />
+        )}
+        <span className="font-medium text-ink-2">{name}</span>
+        <span className="ms-1.5">{detail}</span>
+      </button>
+      {open && (
+        <div id={textId} className="flex flex-col gap-1">
+          {parts.map((part, index) => (
+            <Block key={index} text={withoutGap(part)} />
+          ))}
+        </div>
+      )}
+    </li>
+  );
+};
+
+export interface SentRequestViewProps {
+  /** The request as it was recorded. */
+  request: SentRequest;
+  /** The step that sent it, for the names of its prompts. */
+  step: VersionStep;
+}
+
+export const SentRequestView: React.FC<SentRequestViewProps> = ({
+  request,
+  step,
+}) => {
+  const { t, i18n } = useTranslation();
+  const [oneField, setOneField] = useState(false);
+  const sections = useMemo(() => requestSections(request), [request]);
+
+  // The request as it went out: a message without a system message is the
+  // whole request.
+  const userLabel = request.system !== null ? "user" : "whole";
+  const messages = (
+    <>
+      {request.system !== null && (
+        <Verbatim label={t(`${KEYS}.system`)} text={request.system} />
+      )}
+      <Verbatim label={t(`${KEYS}.${userLabel}`)} text={request.user} />
+    </>
+  );
+  if (sections === null) return messages;
+
+  /** What stands beside a part's name: what it holds, counted, then its
+   * characters. The known terms say how many they are. */
+  const detailOf = ({ kind, parts }: RequestSection): string => {
+    const size = t(`${SECTIONS}.characters`, { count: characters(parts) });
+    const held: string[] = [];
+    if (kind === "instructions") {
+      const names = (step.prompts ?? []).map((prompt) => prompt.name);
+      if (names.length > 0) held.push(phraseList(i18n.language, names));
+    }
+    if (kind === "context") {
+      const earlier = request.context_entry_ids?.length ?? 0;
+      if (earlier > 0) {
+        held.push(t(`${KEYS}.item.earlierDictations`, { count: earlier }));
+      }
+    }
+    if (kind === "knownTerms") {
+      const terms = knownTermsCount(request);
+      if (terms > 0) return t(`${KEYS}.item.knownTerms`, { count: terms });
+    }
+    return [...held, size].join(" · ");
+  };
+
+  return (
+    <>
+      {oneField ? (
+        messages
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {sections.map((section, index) => (
+            <SectionRow
+              key={index}
+              name={t(`${SECTIONS}.${section.kind}`)}
+              detail={detailOf(section)}
+              parts={section.parts}
+            />
+          ))}
+        </ul>
+      )}
+      <label className="flex items-center gap-2 self-start cursor-pointer">
+        <input
+          type="checkbox"
+          className="accent-logo-primary"
+          checked={oneField}
+          onChange={(event) => setOneField(event.target.checked)}
+        />
+        {t(`${SECTIONS}.oneField`)}
+      </label>
+    </>
+  );
+};

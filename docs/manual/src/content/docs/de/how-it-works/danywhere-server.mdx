@@ -1,0 +1,95 @@
+---
+title: "Ein DanyWhere Server"
+description: "Lass einen DanyWhere Server statt dieses Computers transkribieren und nachbearbeiten, und sieh bei jedem Schritt, wer die Arbeit gemacht hat."
+sidebar:
+  order: 8
+---
+
+import Screenshot from '@components/Screenshot.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+Aus Sprache Text zu machen ist schwere Arbeit für einen Computer, und ein kleiner oder älterer braucht dafür seine Zeit. Ein DanyWhere Server nimmt ihm diese Arbeit ab: Dein Computer nimmt auf, der Server schickt den Text zurück und zeigt die Worte, während du sprichst. Deine Tastenkombinationen, dein Mikrofon und das Overlay bleiben, wo sie sind, und der Text kommt wie immer dort an, wo du diktierst. Dieses Kapitel zeigt, wie du einen Server einträgst, was geschieht, wenn er nicht antwortet, und wo DanyWhere dir sagt, wer die Arbeit gemacht hat.
+
+## Was du brauchst
+
+Du brauchst Adresse und Zugangsschlüssel von jemandem, der einen DanyWhere Server betreibt. Beides kommt auf eine Seite der Einstellungen, und sonst ändert sich nichts: Deine Profile, deine Sprachmodelle und deine Prompts bleiben deine.
+
+Auch deine Sprachmodelle bleiben auf diesem Computer. Der Server transkribiert mit dem Modell, das du gewählt hast, wenn er es anbietet, und dieser Computer springt mit demselben Modell ein, wenn der Server es nicht kann. Ein Sprachmodell muss also hier heruntergeladen sein, bevor du damit diktierst, mit Server wie ohne.
+
+## Den Server eintragen
+
+<Steps>
+
+1. Öffne **App-Einstellungen › Server**.
+
+2. Tipp die **Adresse** ein, die wie `ws://server:8443` oder `wss://server` aussieht, und den **Zugangsschlüssel**. Beide werden gespeichert, wenn du das Feld verlässt oder Enter drückst.
+
+3. Lass **Server verwenden** an.
+
+</Steps>
+
+Die Seite sagt **Verbindung wird aufgebaut …** und dann **Verbunden mit …**, mit Name und Version des Servers. Stimmt etwas nicht, sagt sie, was: **Der Server antwortet nicht. DanyWhere versucht es weiter; bis dahin transkribiert dieser Computer.**, oder **Der Server kennt diesen Zugangsschlüssel nicht.** Der Zugangsschlüssel steht als Punkte da, bis du auf das Auge daneben klickst.
+
+Willst du eine Weile ohne den Server diktieren, schalte **Server verwenden** aus. Dann transkribiert dieser Computer, und Adresse und Zugangsschlüssel bleiben gespeichert.
+
+:::caution
+Eine Adresse, die mit `ws://` beginnt, ist nicht verschlüsselt: Ton und Zugangsschlüssel gehen offen über das Netz. Nimm `wss://` oder ein VPN. Die Seite warnt dich, wenn du so eine Adresse für einen anderen Computer einträgst.
+:::
+
+<Screenshot
+  name="danywhere-server"
+  alt="Die Gruppe DanyWhere Server unter App-Einstellungen › Server. Unter dem Titel sagen zwei Sätze, was ein DanyWhere Server tut und dass du Adresse und Zugangsschlüssel von jemandem brauchst, der einen betreibt. Der Schalter Server verwenden ist an. Im Feld Adresse steht wss://dictation.example.org, im Feld Zugangsschlüssel stehen Punkte, daneben das Auge. Darunter ein grüner Punkt und die Zeile Verbunden mit office (Version 0.9.6)."
+  caption="Ein Server, der antwortet: der Schalter, die Adresse, der Zugangsschlüssel als Punkte und die Zeile, die sagt, mit wem du verbunden bist."
+/>
+
+## Was die Seite dir sagt
+
+Unter der Adresse beantwortet die Seite, was du sonst erraten müsstest.
+
+- **Was er anbietet** sagt, ob der Server die Worte zeigt, während du diktierst, und mit welchen Sprachmodellen er transkribiert.
+- **Deine Sprachmodelle** führt jedes Sprachmodell auf, das du gewählt hast, in den Grundeinstellungen und in jedem Profil, und sagt, wer damit transkribiert. Angenommen, deine Grundeinstellungen nehmen Parakeet Ultra und dein Profil für das Terminal Whisper Small. Ein Server, der nur Parakeet Ultra anbietet, transkribiert dann alles außer dem, was du ins Terminal diktierst, und die Seite sagt das in zwei Zeilen.
+- **Letztes Diktat** sagt, wo dein letztes Diktat gerechnet wurde.
+
+:::caution
+Über den Server geht noch nicht alles. Wortlisten und **Ins Englische übersetzen** gehen nicht mit: Ein Diktat, das der Server transkribiert, kommt ohne sie aus. Und Whisper Large v3 Turbo kann dort aus einem langen Diktat eine Passage auslassen. Nimm für lange Diktate ein anderes Sprachmodell.
+:::
+
+## Wenn der Server es nicht kann
+
+Ein Server kann unerreichbar sein, ausgelastet, oder er hat das Sprachmodell nicht, das du gewählt hast. In jedem dieser Fälle transkribiert dieser Computer dieselbe Aufnahme, so wie er es tat, bevor du einen Server eingetragen hast. Nichts geht verloren; der Text kommt vielleicht etwas später.
+
+Hat der Server nicht geantwortet oder eine Aufnahme nicht geschafft, sagt es der Hinweis **Server hat nicht transkribiert**, und **Server-Einstellungen öffnen** führt dich zur Seite. Ein Sprachmodell, das der Server nicht anbietet, transkribiert dieser Computer ohne Hinweis, denn das ist kein Fehler: **Deine Sprachmodelle** hat es dir schon gesagt.
+
+Solange ein Server verwendet wird, hat auch das Tray-Menü eine Zeile für ihn: **Server … transkribiert**, **Server bietet … nicht an: Dieser Computer transkribiert** oder **⚠ Server nicht verbunden: Dieser Computer transkribiert**. Ein Klick darauf öffnet die Seite.
+
+## Nachbearbeitung auf dem Server
+
+Ein Server kann auch nachbearbeiten. Die Gruppe **Nachbearbeitung auf dem Server**, auf derselben Seite, entscheidet, wer ein Diktat nachbearbeitet, wenn ein DanyWhere Server verwendet wird, und sagt, was der Server anbietet.
+
+**Nachbearbeitet von** hat bis zu drei Möglichkeiten:
+
+| Auswahl | Wer nachbearbeitet | Was diesen Computer verlässt |
+|---|---|---|
+| **Im Profil eingestellter Anbieter, von diesem Computer** | Dein eigener Anbieter, wie ohne Server. Das ist die Werkseinstellung. | Das Diktat geht an deinen Anbieter. |
+| Ein KI-Modell des Servers, als **… auf dem Server** | Der Server, mit diesem Modell, in jedem Profil. | Das Diktat geht an den Server; kein anderer Anbieter bekommt es. |
+| **Im Profil eingestellter Anbieter, über den Server** | Dein eigener Anbieter, den der Server fragt. | Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt. |
+
+Mit einem Modell auf dem Server gilt die Nachbearbeitung als eingerichtet, auch ohne eigenen Anbieter. Die Seite **Nachbearbeitung** sagt dann **Auf dem DanyWhere Server: …** und wozu dein eigener Anbieter noch dient: Er springt ein, wenn der Server nicht nachbearbeitet, oder er wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet.
+
+Welche Diktate nachbearbeitet werden, ändert sich nicht: Das entscheidet weiter **Nachbearbeitung** unter **Grundeinstellungen › Nachbearbeitung › Wann**. Der Hinweis dort nennt den Server, etwa **Der DanyWhere Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu.**
+
+**Wenn der Server nicht nachbearbeitet** legt fest, was geschieht, wenn der Server es nicht kann: **Text einfügen, wie er diktiert wurde**, oder **Im Profil eingestellten Anbieter verwenden, mit Warnung**. Eine neue Installation fügt den Text ein, wie er diktiert wurde. In beiden Fällen sagt es dir ein Hinweis.
+
+Solange kein Server verwendet wird, bleibt die Gruppe sichtbar, und ihre Auswahl ist gesperrt. Ohne Adresse sagt sie **Es ist kein DanyWhere Server eingetragen.**
+
+## Wer die Arbeit gemacht hat
+
+Der **Verlauf** sagt für jedes Diktat, das mit einem Server entstand, wo sein Text gerechnet wurde. Gleich nach der Uhrzeit eines Eintrags steht ein kleines Zeichen: eine Wolke für den Server, ein Laptop für diesen Computer, in der Warnfarbe, wenn der Server nicht antwortete oder es nicht konnte. Zeig mit der Maus darauf, und du liest den Satz: **Transkribiert mit Parakeet Ultra auf dem Server …**, oder **… auf diesem Computer, weil der Server nicht antwortete**, es nicht konnte oder das Modell nicht anbietet. Die Zeile unter einer nachbearbeiteten Fassung sagt es genauso.
+
+Ein aufgeklappter Eintrag sagt auch, was diesen Computer verlassen hat, etwa **Gesendet an den DanyWhere Server …: Aufnahme**. Hat der Server deinen Anbieter gefragt, nennt der Eintrag beide und sagt, dass der API-Schlüssel des Profils mit an den Server ging. Hat der Server nicht nachbearbeitet und dein Anbieter ist eingesprungen, sagt der Eintrag auch das: Der Server bekam zuerst dieselben Inhalte, und was er bekam, wurde nicht aufbewahrt.
+
+Eine Lücke bleibt. Eine Nachbearbeitung, die gescheitert ist, hinterlässt im Verlauf keinen Schritt: Der Eintrag sagt, warum sie scheiterte, aber nicht, wer gefragt wurde, und die Anfrage hält er nicht fest.
+
+## Wie es weitergeht
+
+[Verlauf](../history/) zeigt, was ein Eintrag sonst noch festhält und wie du ein Diktat noch einmal nachbearbeiten lässt.

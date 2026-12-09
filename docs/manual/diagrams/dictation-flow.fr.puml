@@ -25,7 +25,7 @@
 !$noteWords = "Listes de mots : un modèle qui\nles prend, comme Whisper, les\nutilise ici"
 !$qPost = "Avec instruction ou un\nraccourci « Post-traiter », ou\n« Post-traitement »\nsur « Toujours » ?"
 !$qContext = "« Envoyer le contexte »\npour cette fin ?"
-!$context = "Les dictées précédentes de la\nmême fenêtre sont envoyées\ncomme contexte"
+!$context = "Les dictées précédentes de la\nmême fenêtre ou de la même app\nsont envoyées comme contexte"
 !$noteSelection = "Sur un Mac avec Accessibilité,\naussi le texte sélectionné au\ndébut. Seule une instruction dite :\nle modèle retravaille plutôt\nce texte"
 !$edit = "Le modèle de post-traitement\nretravaille le texte : les prompts\nactifs dans leur ordre, puis\nl'instruction orale, les listes\nde mots comme termes connus"
 !$noteFailed = "En cas d'échec, ou si rien n'est\nencore configuré, la transcription\ncontinue telle quelle, et une\nnotification dit pourquoi. Un\nretravail de sélection qui échoue\nn'insère rien"

@@ -234,6 +234,63 @@ describe("an entry with one version", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // DanyWhere (user, 2026-12-08: "es gibt nichts, woran ich es erkennen
+  // könnte"): a transcription made while a DanyWhere server was set says
+  // where it was computed, and why on this computer.
+  const heard = (server: NonNullable<VersionStep["server"]>) =>
+    single([
+      step("transcription", {
+        at: AT * 1000,
+        model: "parakeet-ultra",
+        server,
+      }),
+    ]);
+
+  test("says that the server computed its transcription", () => {
+    heard({ name: "trooper-frankfurt", part: "ran", sent: true });
+    expect(visibleText().trim()).toBe(
+      `1 version: Transcribed with parakeet-ultra on the server trooper-frankfurt, ${timeOfDay(AT, "en")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says why this computer computed it although a server was set", () => {
+    const time = timeOfDay(AT, "en");
+    for (const [part, why] of [
+      ["unreachable", "on this computer, because the server didn't answer"],
+      ["failed", "on this computer, because the server couldn't do it"],
+      [
+        "not_offered",
+        "on this computer, because the server doesn't offer this model",
+      ],
+      ["not_asked", "on this computer; the server wasn't asked"],
+    ] as const) {
+      const { unmount } = heard({ name: "trooper-frankfurt", part });
+      expect(visibleText().trim()).toBe(
+        `1 version: Transcribed with parakeet-ultra ${why}, ${time}`,
+      );
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+  });
+
+  test("a server whose name isn't known is the server", () => {
+    heard({ part: "ran", sent: true });
+    expect(visibleText().trim()).toBe(
+      `1 version: Transcribed with parakeet-ultra on the server, ${timeOfDay(AT, "en")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says it in the app's language", async () => {
+    await switchTestLanguage("de");
+    heard({ name: "trooper-frankfurt", part: "unreachable" });
+    expect(visibleText().trim()).toBe(
+      `1 Fassung: Transkribiert mit parakeet-ultra auf diesem Computer, weil der Server nicht antwortete, ${timeOfDay(AT, "de")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
   // The lines under it start with a 12px icon and 6px of space; this one
   // does too, so their texts align (Dev check, 2026-12-06).
   test("starts with an icon, as the lines under it do", () => {
@@ -308,5 +365,164 @@ describe("the summary of several versions", () => {
     expect(summary).toBeTruthy();
     expect((summary as Element).className).toContain("gap-1.5");
     expect((summary as Element).className).not.toContain("gap-1 ");
+  });
+});
+
+// DanyWhere (user, 2026-12-08, "63: a"): the step of a post-processing says
+// what a DanyWhere server had to do with it, in the form a transcription
+// says where it was computed: in the chips' tooltips and names, and in the
+// line of an entry with one version.
+describe("a post-processing a DanyWhere server had to do with", () => {
+  type Server = NonNullable<VersionStep["server"]>;
+  const AT = Math.floor(new Date(2026, 11, 8, 10, 31).getTime() / 1000);
+  const RAN: Server = { name: "trooper-frankfurt", part: "ran", sent: true };
+
+  /** A dictation and its post-processing: by a model of the server's own
+   * (no provider), or by `provider`. */
+  const polished = (
+    server: Server | undefined,
+    provider: string | null = null,
+    more: Partial<VersionStep> = {},
+  ): Pick<HistoryEntry, "versions" | "timestamp"> => ({
+    timestamp: AT,
+    versions: [
+      { text: "raw", steps: [step("transcription", { at: AT * 1000 })] },
+      {
+        text: "Clean.",
+        steps: [
+          step("ai", {
+            prompt_name: "Grammar",
+            provider,
+            model: provider === null ? "gemma-4-12b" : "claude-fable-5-2",
+            server,
+            ...more,
+          }),
+        ],
+      },
+    ],
+  });
+  const trackOf = (value: Pick<HistoryEntry, "versions" | "timestamp">) =>
+    render(
+      <VersionTrack
+        entry={value}
+        shown={0}
+        matching={[]}
+        onShow={() => {}}
+        onMove={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+  const names = () =>
+    Array.from(document.querySelectorAll("button[aria-pressed]")).map((chip) =>
+      chip.getAttribute("aria-label"),
+    );
+
+  test("the chip says that a model of the server's own post-processed", () => {
+    trackOf(polished(RAN));
+    expect(madeBy()[1]).toBe(
+      "Post-processed with “Grammar” on the server trooper-frankfurt",
+    );
+    expect(names()[1]).toBe(
+      "Post-processed with “Grammar” on the server trooper-frankfurt",
+    );
+    // The transcription's chip stays as it was.
+    expect(madeBy()[0]).toBe(
+      `Transcribed, ${formatDateTime(String(AT), "en")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("that the server handed it on to the profile's provider", () => {
+    trackOf(polished(RAN, "anthropic"));
+    expect(madeBy()[1]).toBe(
+      "Post-processed with “Grammar” through the server trooper-frankfurt",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("and why the profile's provider post-processed although the server was to", () => {
+    for (const [part, why] of [
+      ["unreachable", "because the server didn't answer"],
+      ["failed", "because the server couldn't do it"],
+      [
+        "not_offered",
+        "because the server doesn't offer the chosen post-processing",
+      ],
+    ] as const) {
+      const { unmount } = trackOf(
+        polished({ name: "trooper-frankfurt", part }, "anthropic"),
+      );
+      expect(madeBy()[1]).toBe(
+        `Post-processed with “Grammar” by the provider set in the profile, ${why}`,
+      );
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+  });
+
+  test("after the instruction, before the time", () => {
+    trackOf(
+      polished(RAN, null, {
+        at: (AT + 4) * 1000,
+        spoken_instruction: true,
+        instruction: "auf Englisch",
+      }),
+    );
+    expect(madeBy()[1]).toBe(
+      `Post-processed with “Grammar” + spoken instruction on the server trooper-frankfurt, ${formatDateTime(String(AT + 4), "en")}`,
+    );
+  });
+
+  test("an entry with one version says it in its line", () => {
+    render(
+      <VersionTrack
+        entry={{
+          timestamp: AT,
+          versions: [
+            {
+              text: "Clean.",
+              steps: [
+                step("transcription", { at: AT * 1000 }),
+                step("ai", {
+                  at: (AT + 4) * 1000,
+                  prompt_name: "Grammar",
+                  model: "gemma-4-12b",
+                  server: RAN,
+                }),
+              ],
+            },
+          ],
+        }}
+        shown={0}
+        matching={[]}
+        onShow={() => {}}
+        onMove={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+    const time = timeOfDay(AT, "en");
+    expect(visibleText().trim()).toBe(
+      `1 version: Transcribed, ${time} · Post-processed with “Grammar” on the server trooper-frankfurt, ${timeOfDay(AT + 4, "en")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a post-processing no server was to run is named as before", () => {
+    trackOf(polished(undefined, "anthropic"));
+    expect(madeBy()[1]).toBe("Post-processed with “Grammar”");
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    const { unmount } = trackOf(polished(RAN));
+    expect(madeBy()[1]).toBe(
+      "Nachbearbeitet mit „Grammar“ auf dem Server trooper-frankfurt",
+    );
+    unmount();
+    trackOf(polished({ part: "unreachable" }, "anthropic"));
+    expect(madeBy()[1]).toBe(
+      "Nachbearbeitet mit „Grammar“ von dem im Profil eingestellten Anbieter, weil der Server nicht antwortete",
+    );
+    expect(rawTextIn()).toEqual([]);
   });
 });

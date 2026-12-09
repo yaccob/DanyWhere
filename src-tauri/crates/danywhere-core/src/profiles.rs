@@ -178,6 +178,8 @@ pub struct ProfileValues {
     /// With the live overlay, the preview's model shows the words beside a
     /// model that doesn't stream (`live_preview`).
     pub live_preview_beside_model: bool,
+    /// `dictation_context.scope`
+    pub context_scope: crate::dictation_context::ContextScope,
 }
 
 impl Default for ProfileValues {
@@ -243,6 +245,7 @@ impl ProfileValues {
             instruction_keys: settings.instruction_keys.clone(),
             word_list_llm_check: settings.word_list_llm_check,
             live_preview_beside_model: settings.live_preview_beside_model,
+            context_scope: settings.dictation_context.scope,
         }
     }
 
@@ -301,6 +304,7 @@ impl ProfileValues {
         settings.word_list_llm_check = self.word_list_llm_check;
         settings.instruction_keys = self.instruction_keys.clone();
         settings.live_preview_beside_model = self.live_preview_beside_model;
+        settings.dictation_context.scope = self.context_scope;
     }
 }
 
@@ -1056,6 +1060,7 @@ mod tests {
                 ..Default::default()
             }],
             live_preview_beside_model: true,
+            context_scope: crate::dictation_context::ContextScope::App,
         }
     }
 

@@ -33,22 +33,27 @@ import {
 // DanyWhere: the window a dictation was made in, and its context.
 import {
   inWindow,
+  type AppFilter,
   type WindowFilter,
 } from "../dictation-context/dictationContext";
 import {
+  AppFilterChip,
   WindowFilterChip,
+  type ShowApp,
   type ShowWindow,
 } from "../dictation-context/EntryContext";
 // DanyWhere: searching History.
 import {
   EMPTY_SEARCH,
   SEARCH_DELAY_MS,
+  appMatcher,
   invalidField,
   isSearchActive,
   mergeSearchUpdate,
   searchQuery,
   textMatcher,
-  windowMatcher,
+  titleMatcher,
+  type PatternField,
   type SearchFields,
 } from "./historySearch";
 import { HistorySearchBar } from "./HistorySearchBar";
@@ -75,6 +80,7 @@ import {
   type HistoryView,
 } from "./historyRow";
 import { HistoryViewSwitch } from "./HistoryViewSwitch";
+import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
 
 const PAGE_SIZE = 30;
@@ -211,6 +217,32 @@ export const HistorySettings: React.FC = () => {
   useEffect(() => {
     windowFilterRef.current = windowFilter;
   }, [windowFilter]);
+  // DanyWhere: the History of one app, whatever its window (what "the same
+  // app" chooses context by; sidecar qa 2026-12-08_1554, part D). It is a
+  // search of its own: the backend finds the app's entries page by page, as
+  // it finds a text's. One filter at a time: a window is one of an app's.
+  const [appFilter, setAppFilter] = useState<AppFilter | null>(null);
+  // How many dictations History has of that app, for its chip: asked for on
+  // its own, since the list comes page by page, and again whenever an entry
+  // is added, changed or deleted. Null until it is known.
+  const [appCount, setAppCount] = useState<number | null>(null);
+  const appFilterRef = useRef<AppFilter | null>(null);
+  const countApp = useCallback(async (filter: AppFilter) => {
+    let count: number | null = null;
+    try {
+      const result = await commands.countHistoryEntriesInApp(filter.app_id);
+      if (result.status === "ok") count = result.data;
+    } catch (error) {
+      console.error("Failed to count the app's entries:", error);
+    }
+    // A late answer for an app no longer shown is dropped.
+    if (appFilterRef.current?.app_id === filter.app_id) setAppCount(count);
+  }, []);
+  useEffect(() => {
+    appFilterRef.current = appFilter;
+    setAppCount(null);
+    if (appFilter) void countApp(appFilter);
+  }, [appFilter, countApp]);
 
   const showWindow: ShowWindow = useCallback(
     async (filter, focusId) => {
@@ -225,6 +257,7 @@ export const HistorySettings: React.FC = () => {
         setWindowEntries([]);
       }
       setWindowFilter(filter);
+      setAppFilter(null);
       setScrollToId(focusId ?? null);
       // DanyWhere: a jump to one entry ends the search, which might hide it,
       // and opens the entry to correct it there (V5).
@@ -236,6 +269,12 @@ export const HistorySettings: React.FC = () => {
     },
     [setOpen],
   );
+
+  const showApp: ShowApp = useCallback((filter) => {
+    setAppFilter(filter);
+    setWindowFilter(null);
+    setWindowEntries([]);
+  }, []);
 
   useEffect(() => {
     if (scrollToId === null) return;
@@ -254,20 +293,24 @@ export const HistorySettings: React.FC = () => {
   const [searchEntries, setSearchEntries] = useState<HistoryEntry[]>([]);
   const [searchHasMore, setSearchHasMore] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [searchInvalid, setSearchInvalid] = useState<"text" | "window" | null>(
-    null,
-  );
-  const searchActive = isSearchActive(search);
+  const [searchInvalid, setSearchInvalid] = useState<PatternField | null>(null);
+  // An app's dictations are searched for like a text, also with every
+  // field empty.
+  const searchActive = isSearchActive(search) || appFilter !== null;
   const query = useMemo(
-    () => (searchActive ? searchQuery(search, windowFilter) : null),
-    [searchActive, search, windowFilter],
+    () => (searchActive ? searchQuery(search, windowFilter, appFilter) : null),
+    [searchActive, search, windowFilter, appFilter],
   );
   const matcher = useMemo(
     () => (searchActive ? textMatcher(search) : null),
     [searchActive, search],
   );
-  const windowHighlight = useMemo(
-    () => (searchActive ? windowMatcher(search) : null),
+  const appHighlight = useMemo(
+    () => (searchActive ? appMatcher(search) : null),
+    [searchActive, search],
+  );
+  const titleHighlight = useMemo(
+    () => (searchActive ? titleMatcher(search) : null),
     [searchActive, search],
   );
   const queryRef = useRef<HistorySearchQuery | null>(null);
@@ -517,12 +560,17 @@ export const HistorySettings: React.FC = () => {
       }
       // "deleted" and "toggled" are handled by optimistic updates only,
       // so we intentionally ignore them here to avoid double-mutation.
+      // DanyWhere: the number of the shown app's dictations is counted
+      // again; an entry kept or let go doesn't change it.
+      if (payload.action !== "toggled" && appFilterRef.current) {
+        void countApp(appFilterRef.current);
+      }
     });
 
     return () => {
       unlisten.then((fn) => fn());
     };
-  }, [updateSearch]);
+  }, [updateSearch, countApp]);
 
   const toggleSaved = async (id: number) => {
     // Optimistic update
@@ -608,6 +656,13 @@ export const HistorySettings: React.FC = () => {
     : windowFilter
       ? windowEntries
       : entries;
+  // DanyWhere: some entry shown has the sign of where it was computed
+  // (`computePlace`); the rows without one then keep its place, so that
+  // their app names and texts begin where the others' do. A History without
+  // a dictation made with a DanyWhere server set has no such place.
+  const placeColumn = shownEntries.some(
+    (shown) => computePlace(transcriptStep(shown)?.step.server) !== null,
+  );
   // DanyWhere (V5): whether a next page may add to the last day shown; one
   // window's entries are loaded whole.
   const moreToCome = query ? searchHasMore : windowFilter ? false : hasMore;
@@ -650,8 +705,10 @@ export const HistorySettings: React.FC = () => {
         onToggle={() => setOpen(entry.id, !expanded)}
         onOpen={() => setOpen(entry.id, true)}
         onShowWindow={showWindow}
+        onShowApp={showApp}
         highlight={matcher}
-        windowHighlight={windowHighlight}
+        appHighlight={appHighlight}
+        titleHighlight={titleHighlight}
         job={jobs[entry.id]}
         onToggleSaved={() => toggleSaved(entry.id)}
         onCopyText={(text) => copyToClipboard(text)}
@@ -662,6 +719,7 @@ export const HistorySettings: React.FC = () => {
         promptItems={promptItems}
         promptMenuUsable={promptMenuUsable}
         providers={providers}
+        placeColumn={placeColumn}
         contextUsers={contextUsers.get(entry.id)}
         cancelTranscription={commands.cancelHistoryEntryTranscription}
         saveVersion={commands.saveHistoryVersion}
@@ -767,6 +825,13 @@ export const HistorySettings: React.FC = () => {
               setWindowFilter(null);
               setWindowEntries([]);
             }}
+          />
+        )}
+        {appFilter && (
+          <AppFilterChip
+            filter={appFilter}
+            count={appCount}
+            onClear={() => setAppFilter(null)}
           />
         )}
         <div className="bg-background border border-line rounded-lg overflow-visible">

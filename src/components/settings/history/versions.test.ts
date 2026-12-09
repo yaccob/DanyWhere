@@ -156,8 +156,10 @@ check("the matches follow case and whole words as the search does", () => {
 
 check("without a search the entry shows its top", () => {
   assert.equal(shownVersion(threeLayers, null, null), 2);
-  // A search of the window alone has no text to match.
-  assert.equal(shownVersion(threeLayers, search({ window: "mail" }), null), 2);
+  // A search of the app or of the window's title alone has no text to
+  // match.
+  assert.equal(shownVersion(threeLayers, search({ app: "mail" }), null), 2);
+  assert.equal(shownVersion(threeLayers, search({ title: "inbox" }), null), 2);
 });
 
 check("without a search the entry shows the version the user chose", () => {

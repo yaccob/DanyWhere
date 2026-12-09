@@ -168,6 +168,7 @@ export const defaultValues = (): Values => ({
   context_max_entries: 3,
   context_char_budget: 4000,
   context_excluded_apps: [],
+  context_scope: "window",
 });
 
 export interface ProfileSpec {

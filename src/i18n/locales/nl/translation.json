@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Geen extra lijst",
     "profile": "Profiel",
     "defaultSettings": "Basisinstellingen",
-    "profileAutoByApp": "Profiel kiezen per app"
+    "profileAutoByApp": "Profiel kiezen per app",
+    "serverTranscribes": "Server {{server}} transcribeert",
+    "serverDoesNotOffer": "Server biedt {{model}} niet aan: deze computer transcribeert",
+    "serverNotConnected": "⚠ Server niet verbonden: deze computer transcribeert"
   },
   "sidebar": {
     "general": "Algemeen",
@@ -32,6 +35,7 @@
       "application": "Applicatie-instellingen"
     },
     "inUse": "In gebruik",
+    "server": "Server",
     "updates": "Updates",
     "storage": "Opslag",
     "profile": "Profiel"
@@ -41,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Start- en eindsneltoetsen",
       "defaultsAndProfiles": "Basisinstellingen en profielen",
-      "postProcessingSetup": "Naverwerking instellen"
+      "postProcessingSetup": "Naverwerking instellen",
+      "danywhereServer": "Een DanyWhere-server"
     },
     "unavailable": "Deze build van DanyWhere bevat geen handleiding."
   },
@@ -579,9 +584,9 @@
       "postProcessAlways": "Naverwerking staat hier op ‘Altijd’, dus elk dictaat wordt naverwerkt.",
       "sendContext": "Context meesturen",
       "contextShort": "Context",
-      "sendContextHint": "Eerdere dictaten uit hetzelfde venster en de tekst die bij de start geselecteerd is, worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
-      "sendContextHintWithoutAccessibility": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2. Dat telt alleen als het dictaat wordt nabewerkt.",
-      "sendContextHintWithoutSelection": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
+      "sendContextHint": "Eerdere dictaten uit hetzelfde venster of dezelfde app en de tekst die bij de start geselecteerd is, worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
+      "sendContextHintWithoutAccessibility": "Eerdere dictaten uit hetzelfde venster of dezelfde app worden als context meegestuurd. Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2. Dat telt alleen als het dictaat wordt nabewerkt.",
+      "sendContextHintWithoutSelection": "Eerdere dictaten uit hetzelfde venster of dezelfde app worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
       "add": "Eindsneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe eindsneltoets",
       "delete": "{{name}} verwijderen",
@@ -856,10 +861,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere-server",
-        "description": "Een DanyWhere-server transcribeert in plaats van deze computer en toont de woorden terwijl je dicteert, met de spraakmodellen die hij aanbiedt. Antwoordt hij niet, dan doet deze computer het zoals voorheen, en een melding zegt dat. Laat het adres leeg om geen server te gebruiken.",
+        "about": "Een DanyWhere-server transcribeert in plaats van deze computer en toont de woorden terwijl je dicteert, met de spraakmodellen die hij aanbiedt. Antwoordt hij niet, dan doet deze computer het zoals voorheen, en een melding zegt dat.",
+        "whereFrom": "Je hebt een adres en een toegangssleutel nodig van iemand die een DanyWhere-server beheert.",
+        "use": {
+          "label": "Server gebruiken",
+          "description": "Uit: deze computer transcribeert. Het adres en de toegangssleutel blijven opgeslagen."
+        },
         "address": "Adres",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Toegangssleutel",
+        "showAccessKey": "Toegangssleutel tonen",
+        "hideAccessKey": "Toegangssleutel verbergen",
+        "off": "Uit. Deze computer transcribeert.",
+        "unencrypted": "Deze verbinding is niet versleuteld: het geluid en de toegangssleutel gaan onbeveiligd over het netwerk. Gebruik wss:// of een VPN.",
+        "offersTitle": "Wat hij aanbiedt",
+        "notThroughServer": "Woordenlijsten en „{{translate}}” gaan nog niet mee via de server.",
+        "modelsTitle": "Jouw spraakmodellen",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): de server transcribeert.",
+          "noSession": "{{model}} ({{chosenBy}}): deze computer transcribeert, omdat er geen verbinding met de server is.",
+          "notOffered": "{{model}} ({{chosenBy}}): deze computer transcribeert, omdat de server dit model niet aanbiedt.",
+          "notAsked": "{{model}} ({{chosenBy}}): deze computer transcribeert, omdat het een eigen modelbestand is dat geen enkele server kent.",
+          "profile": "profiel „{{name}}”"
+        },
+        "lastTitle": "Laatste dictaat",
+        "lastNoServer": "Daarbij was geen server in gebruik.",
         "connecting": "Bezig met verbinden …",
         "connected": "Verbonden met {{server}} (versie {{version}}).",
         "offersPreview": "Hij toont de woorden terwijl je dicteert.",
@@ -871,6 +897,30 @@
         "otherVersion": "De server spreekt een andere versie dan deze DanyWhere.",
         "invalidAddress": "Dit is geen adres. Het ziet eruit als ws://server:8443 of wss://server.",
         "notAServer": "Op dit adres antwoordt iets, maar het is geen DanyWhere-server."
+      },
+      "serverPostProcessing": {
+        "title": "Naverwerking op de server",
+        "description": "Wie een dictaat naverwerkt wanneer er een DanyWhere-server wordt gebruikt. Standaard doet de in elk profiel ingestelde provider dat, vanaf deze computer.",
+        "who": {
+          "label": "Naverwerkt door",
+          "off": "De in het profiel ingestelde provider, vanaf deze computer",
+          "model": "{{model}} op de server",
+          "modelNotOffered": "{{model}} op de server (nu niet aangeboden)",
+          "forward": "De in het profiel ingestelde provider, via de server",
+          "forwardNotOffered": "De in het profiel ingestelde provider, via de server (nu niet aangeboden)"
+        },
+        "modelNote": "Het dictaat gaat naar de server; geen andere provider krijgt het.",
+        "forwardNote": "Het dictaat en de API-sleutel van het profiel gaan naar de server, die de provider vraagt.",
+        "fallback": {
+          "label": "Als de server niet naverwerkt",
+          "keepText": "Tekst invoegen zoals die is gedicteerd",
+          "profileProvider": "De in het profiel ingestelde provider gebruiken, met een waarschuwing"
+        },
+        "noServer": "Er is geen DanyWhere-server ingesteld.",
+        "noSession": "Er is nu geen sessie met de server.",
+        "offersModels": "De server naverwerkt met: {{models}}.",
+        "offersForwards": "De server geeft door aan: {{providers}}.",
+        "offersNothing": "De server biedt geen naverwerking aan."
       },
       "startHidden": {
         "label": "Geminimaliseerd opstarten",
@@ -1200,7 +1250,16 @@
       },
       "context": {
         "title": "Context uit eerdere dicteringen",
-        "privacy": "Eerdere dicteringen uit hetzelfde venster gaan samen met de huidige naar de aanbieder van de naverwerking, ook dicteringen die nooit zijn naverwerkt. De geschiedenis markeert elk item dat zo is verstuurd.",
+        "privacy": "Eerdere dicteringen uit hetzelfde venster gaan samen met de huidige naar de aanbieder van de naverwerking, ook dicteringen die nooit zijn naverwerkt. Is ‘dezelfde app’ gekozen, dan gaan ook dicteringen uit de andere vensters van de app mee. De geschiedenis markeert elk item dat zo is verstuurd.",
+        "scope": {
+          "title": "Eerdere dicteringen uit",
+          "description": "Welke eerdere dicteringen als context tellen: die uit hetzelfde venster, herkend aan app en venstertitel, of die uit alle vensters van dezelfde app.",
+          "options": {
+            "window": "hetzelfde venster",
+            "app": "dezelfde app"
+          },
+          "appHint": "Dan gaan ook dicteringen uit andere vensters van deze app mee, bijvoorbeeld uit een ander tabblad, een andere chat of een ander document."
+        },
         "ageLimit": "Maximale leeftijd",
         "ageLimitDescription": "Alleen dicteringen die hoogstens zoveel minuten ouder zijn dan de huidige ({{min}}–{{max}}).",
         "minutes": "min",
@@ -1228,6 +1287,7 @@
       "mode": {
         "title": "Naverwerking",
         "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "serverDescription": "Wanneer de DanyWhere-server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
         "options": {
           "never": "Nooit",
           "withInstructionKey": "Op verzoek",
@@ -1237,6 +1297,11 @@
           "never": "Er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet.",
           "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
           "always": "Elk dictaat gaat naar de aanbieder; een instructiesneltoets voegt een instructie toe."
+        },
+        "serverHints": {
+          "never": "De DanyWhere-server naverwerkt geen enkel dictaat en instructiesneltoetsen zijn niet bezet.",
+          "withInstructionKey": "De DanyWhere-server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
+          "always": "De DanyWhere-server naverwerkt elk dictaat; een instructiesneltoets voegt een instructie toe."
         }
       },
       "setup": {
@@ -1430,6 +1495,13 @@
             "suggestedFor": "Voorgesteld voor deze computer en voor dicteren in het {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Op de DanyWhere-server: {{model}}",
+          "connectedBody": "Als een dictaat wordt naverwerkt, doet de server dat met dit model, in elk profiel.",
+          "noProvider": "Er is geen eigen provider ingesteld.",
+          "providerStepsIn": "{{provider}} springt in als de server niet naverwerkt.",
+          "providerNotAsked": "{{provider}} wordt niet gevraagd voor de naverwerking van dictaten zolang de server naverwerkt."
+        },
         "signIn": {
           "waiting": "Wachten op de browser …",
           "title": "Aanmelden bij {{provider}}",
@@ -1566,14 +1638,19 @@
         "cut": "Te lang: alleen het begin wordt bewaard en verstuurd."
       },
       "windowFilter": "Venster: {{window}} ({{count}})",
+      "appFilter": "App: {{app}}",
+      "appFilterCount": "App: {{app}} ({{count}})",
       "showAll": "Alles tonen",
       "showWindowEntries": "Alleen dicteringen uit dit venster tonen",
+      "showAppEntries": "Alleen dicteringen uit deze app tonen",
       "search": {
         "text": "Geschiedenis doorzoeken",
         "textTooltip": "Zoekt in de transcripties, de naverwerkte teksten en je correcties",
-        "window": "App, venstertitel of bestand",
-        "windowTooltip": "Komt overeen met de app, de venstertitel, de regel onder een item of de naam van een getranscribeerd bestand",
-        "regex": "Reguliere expressies (beide velden)",
+        "app": "App",
+        "appTooltip": "Komt overeen met de app waarin een item is gedicteerd",
+        "title": "Venstertitel of bestand",
+        "titleTooltip": "Komt overeen met de venstertitel of de naam van een getranscribeerd bestand",
+        "regex": "Reguliere expressies (alle drie de velden)",
         "caseSensitive": "Hoofdlettergevoelig",
         "wholeWord": "Alleen hele woorden",
         "filters": "Filters",
@@ -1615,6 +1692,17 @@
         "step": {
           "transcription": "Getranscribeerd",
           "transcriptionModel": "Getranscribeerd met {{model}}",
+          "onServer": "{{step}} op de server {{server}}",
+          "onServerUnnamed": "{{step}} op de server",
+          "hereUnreachable": "{{step}} op deze computer, omdat de server niet antwoordde",
+          "hereFailed": "{{step}} op deze computer, omdat de server het niet kon",
+          "hereNotOffered": "{{step}} op deze computer, omdat de server dit model niet aanbiedt",
+          "hereNotAsked": "{{step}} op deze computer; de server is niet gevraagd",
+          "viaServer": "{{step}} via de server {{server}}",
+          "viaServerUnnamed": "{{step}} via de server",
+          "providerUnreachable": "{{step}} door de in het profiel ingestelde provider, omdat de server niet antwoordde",
+          "providerFailed": "{{step}} door de in het profiel ingestelde provider, omdat de server het niet kon",
+          "providerNotOffered": "{{step}} door de in het profiel ingestelde provider, omdat de server de gekozen naverwerking niet aanbiedt",
           "ai": "Naverwerkt",
           "aiPrompt": "Naverwerkt met ‘{{prompt}}’",
           "user": "Door jou bewerkt",
@@ -1633,6 +1721,8 @@
         "reworkedSelection": "{{step}}, geselecteerde tekst herwerkt",
         "show": "Tonen wat er is verstuurd",
         "hide": "Verbergen wat er is verstuurd",
+        "showText": "Tekst tonen",
+        "hideText": "Tekst verbergen",
         "typedInstruction": "Je instructie:",
         "instruction": "Instructie: ‘{{text}}’",
         "sent": "Verstuurd:",
@@ -1644,6 +1734,33 @@
         "endedWithNamed": "Beëindigd met ‘{{name}}’ ({{keys}})",
         "noResultBecause": "Naverwerking gevraagd, zonder resultaat: {{reason}}"
       },
+      "context": {
+        "label": "Context:",
+        "fromWindow_zero": "{{count}} eerdere dicteringen uit dit venster",
+        "fromWindow_one": "{{count}} eerdere dictering uit dit venster",
+        "fromWindow_two": "{{count}} eerdere dicteringen uit dit venster",
+        "fromWindow_few": "{{count}} eerdere dicteringen uit dit venster",
+        "fromWindow_many": "{{count}} eerdere dicteringen uit dit venster",
+        "fromWindow_other": "{{count}} eerdere dicteringen uit dit venster",
+        "fromApp_zero": "{{count}} eerdere dicteringen uit deze app",
+        "fromApp_one": "{{count}} eerdere dictering uit deze app",
+        "fromApp_two": "{{count}} eerdere dicteringen uit deze app",
+        "fromApp_few": "{{count}} eerdere dicteringen uit deze app",
+        "fromApp_many": "{{count}} eerdere dicteringen uit deze app",
+        "fromApp_other": "{{count}} eerdere dicteringen uit deze app",
+        "since": "(sinds {{time}})",
+        "none": "geen.",
+        "notAsked": "‘Context meesturen’ stond uit voor deze dictering.",
+        "appExcluded": "Deze app is uitgesloten van context.",
+        "noApp": "De app op de voorgrond is niet vastgelegd.",
+        "noAppLinux": "Op Linux legt DanyWhere nog geen vensters vast.",
+        "noTitle": "Dit venster had geen eigen titel.",
+        "noneEarlierWindow": "Er was nog geen dictering uit dit venster; de titel was nog niet eerder voorgekomen.",
+        "noneEarlierApp": "Er was nog geen dictering uit deze app.",
+        "tooOldWindow": "De laatste dictering uit dit venster was {{age}} oud; de maximale leeftijd was {{limit}}.",
+        "tooOldApp": "De laatste dictering uit deze app was {{age}} oud; de maximale leeftijd was {{limit}}.",
+        "rework": "De gesproken instructie heeft de geselecteerde tekst bewerkt; daarbij gaan geen eerdere dicteringen mee."
+      },
       "sent": {
         "label": "Wat deze computer heeft verlaten",
         "nothing": "Verstuurd: niets. Alles bleef op deze computer.",
@@ -1652,21 +1769,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Naar het lokale model {{model}}, bleef op deze computer: {{items}}",
         "toLocalProvider": "Naar {{provider}}, bleef op deze computer: {{items}}",
+        "toServer": "Verstuurd naar de DanyWhere-server {{server}}: {{items}}",
+        "toServerUnnamed": "Verstuurd naar de DanyWhere-server: {{items}}",
+        "viaServer": "Verstuurd naar de DanyWhere-server {{server}} en via die server naar {{provider}}: {{items}}",
+        "viaServerUnnamed": "Verstuurd naar de DanyWhere-server en via die server naar {{provider}}: {{items}}",
+        "keyToServer": "De API-sleutel van het profiel voor {{provider}} ging mee naar de server.",
         "forVersion": "Versie {{number}}: {{sent}}",
         "asContext": "Als context verstuurd naar {{provider}} ({{times}})",
         "asContextLocal": "Als context gegeven aan {{provider}} ({{times}}), bleef op deze computer",
         "asContextUnknown": "Als context verstuurd ({{times}})",
+        "asContextToServer": "Als context verstuurd naar de DanyWhere-server {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Als context verstuurd naar de DanyWhere-server ({{times}})",
+        "asContextViaServer": "Als context verstuurd naar de DanyWhere-server {{server}} en via die server naar {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Als context verstuurd naar de DanyWhere-server en via die server naar {{provider}} ({{times}})",
         "asContextAt": "Als context verstuurd, {{date}}",
         "version": "Versie {{number}}",
         "system": "Systeembericht",
         "user": "Bericht",
         "whole": "Verzoek",
         "notRecorded": "Het kader en de tags van dit verzoek werden toen nog niet vastgelegd. Bekend is:",
+        "serverFirst": "De DanyWhere-server {{server}} kreeg eerst dezelfde inhoud en heeft die niet naverwerkt. Wat de server kreeg, is niet bewaard; dit is het verzoek aan {{provider}}.",
+        "serverFirstUnnamed": "De DanyWhere-server kreeg eerst dezelfde inhoud en heeft die niet naverwerkt. Wat de server kreeg, is niet bewaard; dit is het verzoek aan {{provider}}.",
         "left": "Heeft deze computer verlaten",
         "leftTo": "Heeft deze computer verlaten: naar {{providers}}",
+        "leftToServer": "Heeft deze computer verlaten: naar de DanyWhere-server {{server}}",
+        "leftToServerUnnamed": "Heeft deze computer verlaten: naar de DanyWhere-server",
         "deleteKeepsText": "Als context van latere dicteringen verstuurd: de tekst blijft in hun opgeslagen verzoeken.",
         "item": {
           "dictation": "dictering",
+          "recording": "opname",
           "spokenInstruction": "gesproken instructie",
           "typedInstruction": "je instructie",
           "selection": "geselecteerde tekst",
@@ -1676,12 +1807,34 @@
           "prompts_few": "{{count}} prompts",
           "prompts_many": "{{count}} prompts",
           "prompts_other": "{{count}} prompts",
+          "knownTerms_zero": "{{count}} bekende termen",
+          "knownTerms_one": "{{count}} bekende term",
+          "knownTerms_two": "{{count}} bekende termen",
+          "knownTerms_few": "{{count}} bekende termen",
+          "knownTerms_many": "{{count}} bekende termen",
+          "knownTerms_other": "{{count}} bekende termen",
           "earlierDictations_zero": "{{count}} eerdere dicteringen",
           "earlierDictations_one": "{{count}} eerdere dictering",
           "earlierDictations_two": "{{count}} eerdere dicteringen",
           "earlierDictations_few": "{{count}} eerdere dicteringen",
           "earlierDictations_many": "{{count}} eerdere dicteringen",
           "earlierDictations_other": "{{count}} eerdere dicteringen"
+        },
+        "sections": {
+          "opening": "Openingsblok",
+          "instructions": "Je instructies",
+          "knownTerms": "Bekende termen",
+          "context": "Context",
+          "selection": "Geselecteerde tekst",
+          "spokenInstruction": "Gesproken instructie",
+          "dictation": "Dictering",
+          "characters_zero": "{{count}} tekens",
+          "characters_one": "{{count}} teken",
+          "characters_two": "{{count}} tekens",
+          "characters_few": "{{count}} tekens",
+          "characters_many": "{{count}} tekens",
+          "characters_other": "{{count}} tekens",
+          "oneField": "Alles in één veld, precies zoals verstuurd"
         }
       },
       "inserted": {
@@ -2076,8 +2229,8 @@
     "pasteFailed": "Tekst kon niet worden geplakt in de actieve applicatie.",
     "pasteBlockedElevatedTitle": "Kan niet plakken in admin-apps",
     "pasteBlockedElevated": "De actieve applicatie draait als administrator, dus DanyWhere kan er niet in plakken. Je kunt de transcriptie kopiëren vanuit Geschiedenis.",
-    "postProcessFailedTitle": "Geplakt zonder naverwerking",
-    "postProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd geplakt.",
+    "postProcessFailedTitle": "Zonder naverwerking",
+    "postProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd.",
     "selectionReworkFailed": {
       "title": "Geselecteerde tekst niet herwerkt",
       "explanation": "De naverwerking is niet voltooid, dus de geselecteerde tekst blijft ongewijzigd."
@@ -2114,6 +2267,7 @@
     "recordingNotSaved": "DanyWhere kon de opname van dit dictaat niet bewaren, dus het item in de geschiedenis heeft er geen en kan niet worden afgespeeld of opnieuw getranscribeerd. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server transcribeerde niet",
     "serverDidNotTranscribe": "De DanyWhere-server antwoordde niet of kon het niet, dus heeft deze computer getranscribeerd.",
+    "serverDidNotTranscribeOpen": "Serverinstellingen openen",
     "postProcessFailure": {
       "noProvider": "Er is geen provider gekozen voor de naverwerking.",
       "noModel": "Er is geen model gekozen voor {{provider}}.",
@@ -2142,6 +2296,7 @@
       "notSetUpTitle": "Naverwerking niet ingesteld",
       "rateLimited": "{{provider}} beperkt hoeveel er per minuut mag worden verstuurd; wacht even en dicteer opnieuw.",
       "localModelMissing": "Het model op deze computer is niet gedownload; stel het opnieuw in onder Naverwerking.",
+      "serverDidNotPostProcess": "De DanyWhere-server antwoordde niet of kon het niet. De tekst bleef zoals die is gedicteerd, en er ging niets naar een andere provider.",
       "actions": {
         "setUp": "Instellen",
         "topUp": "Aanvullen",
@@ -2163,6 +2318,8 @@
     "outdatedPromptsAlone": "Zolang een prompt met ${output} actief is, draait die alleen, en blijven de andere actieve prompts van het profiel buiten beschouwing.",
     "postProcessEffortRefusedTitle": "Inspanning geweigerd",
     "postProcessEffortRefused": "{{model}} weigerde de gekozen inspanning, dus kwam de tekst met de standaard van het model. Kies naast het naverwerkingsmodel een andere inspanning of ‘Standaard van het model’.",
+    "serverDidNotPostProcessTitle": "Server naverwerkte niet",
+    "serverDidNotPostProcess": "De DanyWhere-server antwoordde niet of kon het niet, dus heeft de in het profiel ingestelde provider vanaf deze computer naverwerkt.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
     "transcriptionFailedTitle": "Transcriptie mislukt",
     "transcriptCutShortTitle": "Tekst mogelijk onvolledig",

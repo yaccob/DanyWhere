@@ -1,0 +1,307 @@
+import React, { useCallback, useId, useMemo } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import type {
+  ServerFallback,
+  ServerPostProcessing as Setting,
+  ServerState,
+} from "@/bindings";
+import { providerName } from "@/lib/displayNames";
+import { localModelName } from "@/lib/postProcessSetup/localModels";
+import { useLocalModelList } from "@/stores/localModelStore";
+import { Dropdown, type DropdownOption } from "../ui/Dropdown";
+import { InfoTooltip } from "../ui/InfoTooltip";
+import { SettingsGroup } from "../ui/SettingsGroup";
+import { useSettings } from "../../hooks/useSettings";
+
+/** What the settings say of a server
+ * (`danywhere_core::speech_server::server_in_use`): one is in use (an
+ * address is stored and the switch "Use Server" is on), one is stored and
+ * switched off, or none is stored (no address, whatever the switch says). */
+export type ServerUse = "in_use" | "off" | "none";
+
+interface ServerPostProcessingProps {
+  /** What the backend said of the link to the server when the page asked
+   * last; null before its first answer and without one. */
+  state: ServerState | null;
+  /** What the settings say of a server, which holds the moment they
+   * change. */
+  server: ServerUse;
+  /** A choice was stored: the page asks the backend at once what holds
+   * now, instead of at its next turn. */
+  onStored: () => void;
+}
+
+// The texts keep the key they had as a row of the Debug page.
+const TEXTS = "settings.advanced.serverPostProcessing";
+
+// The first choice's values, as the menu holds them: one per kind, a model
+// of the server's with its id after the prefix.
+const HERE = "off";
+const FORWARD = "forward";
+const MODEL = "model:";
+
+const valueOf = (setting: Setting): string =>
+  setting.kind === "model" ? `${MODEL}${setting.id}` : setting.kind;
+
+const settingOf = (value: string): Setting => {
+  if (value === FORWARD) return { kind: "forward" };
+  if (value.startsWith(MODEL)) {
+    return { kind: "model", id: value.slice(MODEL.length) };
+  }
+  return { kind: "off" };
+};
+
+/** The second choice's values with the keys of their texts. */
+const FALLBACKS: ReadonlyArray<[ServerFallback, string]> = [
+  ["keep_text", "keepText"],
+  ["profile_provider", "profileProvider"],
+];
+
+/** Sentences one after the other: a space between them, none after an
+ * ideographic full stop. */
+const inARow = (sentences: string[]): string =>
+  sentences.reduce(
+    (text, next) =>
+      text === "" ? next : `${text}${text.endsWith("。") ? "" : " "}${next}`,
+    "",
+  );
+
+/**
+ * The line above the choices for what the backend says of a server in use:
+ * that no session is open, or what the server post-processes with and whom
+ * it hands on to; and what the choice sends over the net. A model of the
+ * server's keeps the dictation from every other provider only while the
+ * text as dictated is the way back, so the sentence that says so is left
+ * out otherwise.
+ */
+const lineFor = (
+  state: ServerState,
+  setting: Setting,
+  fallback: ServerFallback,
+  nameOfModel: (id: string) => string,
+  nameOfProvider: (id: string) => string,
+  t: TFunction,
+): string => {
+  const sentences: string[] = [];
+  if (state.status !== "connected") {
+    sentences.push(t(`${TEXTS}.noSession`));
+  } else {
+    if (state.post_process_models.length > 0) {
+      sentences.push(
+        t(`${TEXTS}.offersModels`, {
+          models: state.post_process_models.map(nameOfModel).join(", "),
+        }),
+      );
+    }
+    if (state.post_process_forwards.length > 0) {
+      sentences.push(
+        t(`${TEXTS}.offersForwards`, {
+          providers: state.post_process_forwards.map(nameOfProvider).join(", "),
+        }),
+      );
+    }
+    if (sentences.length === 0) sentences.push(t(`${TEXTS}.offersNothing`));
+  }
+  if (setting.kind === "model" && fallback === "keep_text") {
+    sentences.push(t(`${TEXTS}.modelNote`));
+  }
+  if (setting.kind === "forward") sentences.push(t(`${TEXTS}.forwardNote`));
+  return inARow(sentences);
+};
+
+/** DanyWhere: the settings `server_post_processing` and
+ * `server_post_processing_fallback`, the application's, as a group of the
+ * page Server (`application/ServerSettings.tsx`), after what the server
+ * offers and before the speech models; a row of the Debug page until
+ * 2026-12-08. While a DanyWhere server is in use, the first says who
+ * post-processes a dictation (`danywhere_core::post_process_place`): each
+ * profile's provider from this computer, as it comes; a model of the
+ * server's own, for every profile; or the profile's provider, asked by the
+ * server with the profile's key. The second says what follows when the
+ * server was to and didn't: the text as it was dictated, as it comes, or the
+ * profile's provider from this computer, with a warning.
+ *
+ * What the server offers comes and goes with the link to it. The page asks
+ * the backend where the link stands, again and again while it shows, and
+ * hands the group what it said (`state`); the group asks nothing itself,
+ * and has the page ask at once after every save (`onStored`). What is stored
+ * stays chosen whatever the server offers: a choice the server doesn't
+ * offer right now says so in its name and never changes by itself.
+ *
+ * Without a server in use (`server`: no address, or the switch "Use Server"
+ * off) the group stays, both choices locked, and what is stored reads as it
+ * is stored: no server is asked, so nothing says what one offers. While no
+ * address is stored the group says that no server is set, whatever the
+ * switch says: the page says nothing of a link then. With an address stored
+ * and the switch off it says nothing: a server is set, and the page says
+ * right above that it is off (the user's decisions of 2026-12-08). */
+export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
+  React.memo(({ state, server, onStored }) => {
+    const { t } = useTranslation();
+    const inUse = server === "in_use";
+    const whoId = useId();
+    const fallbackId = useId();
+    const { getSetting, updateSetting, isUpdating } = useSettings();
+    const setting: Setting = getSetting("server_post_processing") ?? {
+      kind: "off",
+    };
+    const fallback: ServerFallback =
+      getSetting("server_post_processing_fallback") ?? "keep_text";
+    const providers = getSetting("post_process_providers");
+
+    // What a server offers is known of a server in use alone, and only
+    // once the backend answered for it: the settings say at once that one
+    // is in use, the backend's answer follows the page's next question.
+    const known =
+      inUse && state !== null && state.status !== "off" ? state : null;
+    const offeredModels = known?.post_process_models;
+    const forwards = (known?.post_process_forwards.length ?? 0) > 0;
+    const storedModel = setting.kind === "model" ? setting.id : null;
+    // The server names its own models by ids; the app has a name for
+    // those it could run itself.
+    const localModels = useLocalModelList(
+      storedModel !== null || (offeredModels?.length ?? 0) > 0,
+    );
+    const nameOfModel = useCallback(
+      (id: string) => localModelName(localModels, id),
+      [localModels],
+    );
+    // A provider the app doesn't have goes by the server's id.
+    const nameOfProvider = useCallback(
+      (id: string) => {
+        const found = providers?.find((provider) => provider.id === id);
+        return found ? providerName(found, t) : id;
+      },
+      [providers, t],
+    );
+
+    const whoOptions = useMemo<DropdownOption[]>(() => {
+      const options: DropdownOption[] = [
+        { value: HERE, label: t(`${TEXTS}.who.off`) },
+      ];
+      for (const id of offeredModels ?? []) {
+        options.push({
+          value: `${MODEL}${id}`,
+          label: t(`${TEXTS}.who.model`, { model: nameOfModel(id) }),
+        });
+      }
+      // What is stored stays in the list. While nobody knows what the
+      // server offers, it reads as it is.
+      if (storedModel !== null && !offeredModels?.includes(storedModel)) {
+        options.push({
+          value: `${MODEL}${storedModel}`,
+          label: t(
+            offeredModels
+              ? `${TEXTS}.who.modelNotOffered`
+              : `${TEXTS}.who.model`,
+            { model: nameOfModel(storedModel) },
+          ),
+        });
+      }
+      if (forwards) {
+        options.push({ value: FORWARD, label: t(`${TEXTS}.who.forward`) });
+      } else if (setting.kind === "forward") {
+        options.push({
+          value: FORWARD,
+          label: t(
+            known ? `${TEXTS}.who.forwardNotOffered` : `${TEXTS}.who.forward`,
+          ),
+        });
+      }
+      return options;
+    }, [
+      t,
+      known,
+      offeredModels,
+      forwards,
+      storedModel,
+      setting.kind,
+      nameOfModel,
+    ]);
+
+    const fallbackOptions = useMemo<DropdownOption[]>(
+      () =>
+        FALLBACKS.map(([value, key]) => ({
+          value,
+          label: t(`${TEXTS}.fallback.${key}`),
+        })),
+      [t],
+    );
+
+    // Without an address no server is set, and the page says nothing else
+    // of one: the group says it, where the server's offer stands otherwise.
+    const line =
+      server === "none"
+        ? t(`${TEXTS}.noServer`)
+        : known
+          ? lineFor(known, setting, fallback, nameOfModel, nameOfProvider, t)
+          : null;
+    // Without a server in use neither choice decides anything.
+    const locked = !inUse;
+    // The way back is the server's: without one that post-processes there
+    // is none.
+    const here = setting.kind === "off";
+
+    return (
+      <SettingsGroup
+        title={t(`${TEXTS}.title`)}
+        titleAction={<InfoTooltip text={t(`${TEXTS}.description`)} />}
+      >
+        <div className="px-4 py-3">
+          {line && <p className="mb-2 text-sm">{line}</p>}
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
+            <span
+              id={whoId}
+              className={`text-xs text-ink-3 ${locked ? "opacity-50" : ""}`}
+            >
+              {t(`${TEXTS}.who.label`)}
+            </span>
+            <div role="group" aria-labelledby={whoId}>
+              <Dropdown
+                options={whoOptions}
+                selectedValue={valueOf(setting)}
+                onSelect={async (value) => {
+                  if (value === valueOf(setting)) return;
+                  await updateSetting(
+                    "server_post_processing",
+                    settingOf(value),
+                  );
+                  onStored();
+                }}
+                disabled={locked || isUpdating("server_post_processing")}
+              />
+            </div>
+            <span
+              id={fallbackId}
+              className={`text-xs text-ink-3 ${
+                locked || here ? "opacity-50" : ""
+              }`}
+            >
+              {t(`${TEXTS}.fallback.label`)}
+            </span>
+            <div role="group" aria-labelledby={fallbackId}>
+              <Dropdown
+                options={fallbackOptions}
+                selectedValue={fallback}
+                onSelect={async (value) => {
+                  const next = FALLBACKS.find(([option]) => option === value);
+                  if (!next || next[0] === fallback) return;
+                  await updateSetting(
+                    "server_post_processing_fallback",
+                    next[0],
+                  );
+                  onStored();
+                }}
+                disabled={
+                  locked ||
+                  here ||
+                  isUpdating("server_post_processing_fallback")
+                }
+              />
+            </div>
+          </div>
+        </div>
+      </SettingsGroup>
+    );
+  });

@@ -4,7 +4,8 @@
 // microphones, word lists, History or real keys. Only made-up or factory
 // values. The scene "profiles" adds two example profiles (`EXAMPLE_PROFILES`);
 // the scenes "setup-questions" and "setup-connected" show the post-processing
-// setup (`SETUP_SCENES`).
+// setup (`SETUP_SCENES`); the scene "server" has a DanyWhere server entered
+// that answers (`EXAMPLE_SERVER`).
 import type {
   AppendChoice,
   AppendComposed,
@@ -14,6 +15,7 @@ import type {
   AppSettings,
   EndKey,
   PostProcessSetupState,
+  ServerState,
   SetupStatus,
   StartKey,
 } from "../../../src/bindings";
@@ -23,15 +25,41 @@ import { answerCommand, ok } from "./mocks/bindings";
 export type Theme = "light" | "dark";
 
 /** What the window holds (`app.html?scene=…`): a fresh installation; the
- * same with the two example profiles; or the post-processing setup, its
- * questions answered the quick way or connected (`SETUP_SCENES`). */
+ * same with the two example profiles; the post-processing setup, its
+ * questions answered the quick way or connected (`SETUP_SCENES`); or a
+ * DanyWhere server entered and connected (`EXAMPLE_SERVER`). */
 export const SCENES = [
   "fresh",
   "profiles",
   "setup-questions",
   "setup-connected",
+  "server",
 ] as const;
 export type Scene = (typeof SCENES)[number];
+
+/** A DanyWhere server as the page Server shows one that answers: a made-up
+ * address, an encrypted one, so the page has nothing to warn about, a
+ * made-up key and name. The picture shows the page's first group alone, so
+ * the server's offer stays empty. */
+const EXAMPLE_SERVER: {
+  settings: Partial<AppSettings>;
+  state: ServerState;
+} = {
+  settings: {
+    server_enabled: true,
+    server_address: "wss://dictation.example.org",
+    server_access_key: "example-access-key",
+  },
+  state: {
+    status: "connected",
+    server: "office",
+    version: "0.9.6",
+    live_models: [],
+    text_models: [],
+    post_process_models: [],
+    post_process_forwards: [],
+  },
+};
 
 /** Applications a Mac might list for assigning to a profile
  * (`list_applications`), running ones first as the backend sorts them. */
@@ -289,6 +317,7 @@ export const freshMacSettings = (
       show_whats_new_on_update: false,
       update_checks_enabled: false,
       ...(setup ? { post_process_setup: setup.kept } : {}),
+      ...(scene === "server" ? EXAMPLE_SERVER.settings : {}),
     } as Partial<AppSettings>,
   });
 };
@@ -407,6 +436,9 @@ export const answerAsFreshMac = (
   }));
   if (scene === "profiles") {
     answerCommand("listApplications", async () => EXAMPLE_APPLICATIONS);
+  }
+  if (scene === "server") {
+    answerCommand("getServerState", async () => EXAMPLE_SERVER.state);
   }
   const setup = SETUP_SCENES[scene];
   if (setup) {

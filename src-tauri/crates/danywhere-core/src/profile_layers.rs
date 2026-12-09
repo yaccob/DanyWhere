@@ -1755,6 +1755,45 @@ mod tests {
         assert_eq!(s.selected_model, CANARY);
     }
 
+    // DanyWhere: where earlier dictations come from (`ContextScope`) is a
+    // value of the profile, and the settings page writes it this one way,
+    // for the defaults and for a profile.
+    #[test]
+    fn the_place_of_earlier_dictations_is_set_for_a_profile_and_for_the_defaults() {
+        use crate::dictation_context::ContextScope;
+        let mut s = migrated();
+        set_value(
+            &mut s,
+            &profile_scope("privat"),
+            "context_scope",
+            json!("app"),
+        )
+        .unwrap();
+        assert_eq!(
+            profile(&s, "privat").values.context_scope,
+            ContextScope::App
+        );
+        assert!(profile(&s, "privat").own.contains("context_scope"));
+        assert_eq!(
+            profile(&s, "arbeit").values.context_scope,
+            ContextScope::Window
+        );
+        // Playground is in use and follows the defaults here.
+        assert_eq!(s.dictation_context.scope, ContextScope::Window);
+
+        set_value(&mut s, &Scope::Defaults, "context_scope", json!("app")).unwrap();
+        assert_eq!(defaults(&s).context_scope, ContextScope::App);
+        assert_eq!(
+            profile(&s, "arbeit").values.context_scope,
+            ContextScope::App
+        );
+        assert_eq!(s.dictation_context.scope, ContextScope::App);
+
+        // Anything but the two places is refused and changes nothing.
+        assert!(set_value(&mut s, &Scope::Defaults, "context_scope", json!("tab")).is_err());
+        assert_eq!(defaults(&s).context_scope, ContextScope::App);
+    }
+
     #[test]
     fn an_own_value_that_happens_to_be_equal_stays_when_the_default_changes() {
         let mut s = migrated();

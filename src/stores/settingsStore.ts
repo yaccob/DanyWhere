@@ -302,13 +302,24 @@ const settingUpdaters: {
   // speech models, from the app's next start (the Debug page's row).
   speech_worker_in_rust: (value) =>
     commands.changeSpeechWorkerInRustSetting(value as boolean),
+  // DanyWhere: whether the app uses the DanyWhere server set below (the
+  // switch "Use Server" of the page Server); off keeps both stored.
+  server_enabled: (value) =>
+    commands.changeServerEnabledSetting(value as boolean),
   // DanyWhere: the DanyWhere server that transcribes instead of this
-  // computer, and the app's access key for it; empty: no server (the Debug
-  // page's row).
+  // computer, and the app's access key for it; empty: no server (the page
+  // Server of the application settings).
   server_address: (value) =>
     commands.changeServerAddressSetting((value as string | undefined) ?? ""),
   server_access_key: (value) =>
     commands.changeServerAccessKeySetting((value as string | undefined) ?? ""),
+  // DanyWhere: who post-processes while that server is set, and what
+  // follows when the server was to and didn't (the row "Post-Processing on
+  // the Server").
+  server_post_processing: (value) =>
+    commands.changeServerPostProcessingSetting(value ?? { kind: "off" }),
+  server_post_processing_fallback: (value) =>
+    commands.changeServerPostProcessingFallbackSetting(value ?? "keep_text"),
   extra_recording_buffer_ms: (value) =>
     commands.changeExtraRecordingBufferSetting(value as number),
   language_detection: (value) =>

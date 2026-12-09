@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "无附加列表",
     "profile": "配置文件",
     "defaultSettings": "基本设置",
-    "profileAutoByApp": "按应用选择配置文件"
+    "profileAutoByApp": "按应用选择配置文件",
+    "serverTranscribes": "由服务器 {{server}} 转录",
+    "serverDoesNotOffer": "服务器不提供 {{model}}：由这台电脑转录",
+    "serverNotConnected": "⚠ 服务器未连接：由这台电脑转录"
   },
   "sidebar": {
     "general": "通用",
@@ -32,6 +35,7 @@
       "application": "应用程序设置"
     },
     "inUse": "正在使用",
+    "server": "服务器",
     "updates": "更新",
     "storage": "存储",
     "profile": "配置文件"
@@ -41,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "开始与结束快捷键",
       "defaultsAndProfiles": "基本设置与配置文件",
-      "postProcessingSetup": "设置后处理"
+      "postProcessingSetup": "设置后处理",
+      "danywhereServer": "DanyWhere 服务器"
     },
     "unavailable": "此 DanyWhere 版本不含使用手册。"
   },
@@ -579,9 +584,9 @@
       "postProcessAlways": "此处后处理设为“始终”，因此每次听写都会进行后处理。",
       "sendContext": "发送上下文",
       "contextShort": "上下文",
-      "sendContextHint": "同一窗口中之前的听写和开始时选中的文本会作为上下文一并发送。仅在听写进行后处理时才起作用。",
-      "sendContextHintWithoutAccessibility": "同一窗口中之前的听写会作为上下文一并发送。没有辅助功能权限时，DanyWhere 会从你可以输入的文本框（需已添加输入法“DanyWhere”）和 iTerm2 中读取选中的文本。仅在听写进行后处理时才起作用。",
-      "sendContextHintWithoutSelection": "同一窗口中之前的听写会作为上下文一并发送。仅在听写进行后处理时才起作用。",
+      "sendContextHint": "同一窗口或同一应用中之前的听写和开始时选中的文本会作为上下文一并发送。仅在听写进行后处理时才起作用。",
+      "sendContextHintWithoutAccessibility": "同一窗口或同一应用中之前的听写会作为上下文一并发送。没有辅助功能权限时，DanyWhere 会从你可以输入的文本框（需已添加输入法“DanyWhere”）和 iTerm2 中读取选中的文本。仅在听写进行后处理时才起作用。",
+      "sendContextHintWithoutSelection": "同一窗口或同一应用中之前的听写会作为上下文一并发送。仅在听写进行后处理时才起作用。",
       "add": "添加结束快捷键",
       "addPressKeys": "按下新结束快捷键的按键组合",
       "delete": "删除 {{name}}",
@@ -856,10 +861,31 @@
       },
       "danywhereServer": {
         "title": "DanyWhere 服务器",
-        "description": "由 DanyWhere 服务器代替这台电脑转录，并在您听写时显示文字，使用的是服务器提供的语音模型。服务器没有响应时，仍由这台电脑照常处理，并有通知提示。地址留空即不使用服务器。",
+        "about": "由 DanyWhere 服务器代替这台电脑转录，并在您听写时显示文字，使用的是服务器提供的语音模型。服务器没有响应时，仍由这台电脑照常处理，并有通知提示。",
+        "whereFrom": "您需要从运行 DanyWhere 服务器的人那里获得地址和访问密钥。",
+        "use": {
+          "label": "使用服务器",
+          "description": "关闭时由这台电脑转录。地址和访问密钥仍会保存。"
+        },
         "address": "地址",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "访问密钥",
+        "showAccessKey": "显示访问密钥",
+        "hideAccessKey": "隐藏访问密钥",
+        "off": "已关闭。由这台电脑转录。",
+        "unencrypted": "此连接未加密：音频和访问密钥会以明文经过网络。请使用 wss:// 或 VPN。",
+        "offersTitle": "它提供的内容",
+        "notThroughServer": "词汇列表和“{{translate}}”暂时还不能通过服务器使用。",
+        "modelsTitle": "您的语音模型",
+        "models": {
+          "server": "{{model}}（{{chosenBy}}）：由服务器转录。",
+          "noSession": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为没有与服务器的连接。",
+          "notOffered": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为服务器不提供这个模型。",
+          "notAsked": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为这是您自己的模型文件，没有服务器认识它。",
+          "profile": "配置文件“{{name}}”"
+        },
+        "lastTitle": "上次听写",
+        "lastNoServer": "这次听写没有使用服务器。",
         "connecting": "正在连接 …",
         "connected": "已连接到 {{server}}（版本 {{version}}）。",
         "offersPreview": "它会在您听写时显示文字。",
@@ -871,6 +897,30 @@
         "otherVersion": "服务器使用的版本与这个 DanyWhere 不同。",
         "invalidAddress": "这不是地址。地址的格式类似 ws://server:8443 或 wss://server。",
         "notAServer": "这个地址有程序响应，但它不是 DanyWhere 服务器。"
+      },
+      "serverPostProcessing": {
+        "title": "在服务器上后处理",
+        "description": "使用 DanyWhere 服务器时，由谁对听写进行后处理。默认由各配置文件中设置的提供商从这台电脑处理。",
+        "who": {
+          "label": "后处理方",
+          "off": "配置文件中设置的提供商，从这台电脑",
+          "model": "服务器上的 {{model}}",
+          "modelNotOffered": "服务器上的 {{model}}（目前未提供）",
+          "forward": "配置文件中设置的提供商，经由服务器",
+          "forwardNotOffered": "配置文件中设置的提供商，经由服务器（目前未提供）"
+        },
+        "modelNote": "听写内容会发送到服务器；其他提供商不会收到。",
+        "forwardNote": "听写内容和配置文件的 API 密钥会发送到服务器，由服务器向提供商请求。",
+        "fallback": {
+          "label": "服务器未进行后处理时",
+          "keepText": "按听写原样插入文本",
+          "profileProvider": "改用配置文件中设置的提供商，并显示警告"
+        },
+        "noServer": "尚未设置 DanyWhere 服务器。",
+        "noSession": "目前没有与服务器的会话。",
+        "offersModels": "服务器用以下模型后处理：{{models}}。",
+        "offersForwards": "服务器可转交给：{{providers}}。",
+        "offersNothing": "服务器没有提供后处理。"
       },
       "startHidden": {
         "label": "隐藏启动",
@@ -1200,7 +1250,16 @@
       },
       "context": {
         "title": "来自早前听写的上下文",
-        "privacy": "同一窗口中的早前听写会与当前听写一起发送给后处理服务商，包括从未经过后处理的听写。以这种方式发出的每个条目都会在历史记录中标出。",
+        "privacy": "同一窗口中的早前听写会与当前听写一起发送给后处理服务商，包括从未经过后处理的听写。选择“同一应用”后，该应用其他窗口中的听写也会发送。以这种方式发出的每个条目都会在历史记录中标出。",
+        "scope": {
+          "title": "早前听写的范围",
+          "description": "哪些早前听写算作上下文：来自同一窗口的（按应用和窗口标题识别），或来自同一应用所有窗口的。",
+          "options": {
+            "window": "同一窗口",
+            "app": "同一应用"
+          },
+          "appHint": "此时，这个应用其他窗口中的听写也会一并发送，例如另一个标签页、聊天或文档中的听写。"
+        },
         "ageLimit": "时间上限",
         "ageLimitDescription": "仅限比当前听写最多早这么多分钟的听写（{{min}}–{{max}}）。",
         "minutes": "分钟",
@@ -1228,6 +1287,7 @@
       "mode": {
         "title": "后处理",
         "description": "听写何时发送给后处理提供商。从不：不向任何提供商发送内容，且指令快捷键不占用。按需：按过指令快捷键的听写，或以勾选了“后处理”的结束快捷键或按住快捷键结束的听写。始终：每次听写；指令快捷键会添加一条指令。",
+        "serverDescription": "DanyWhere 服务器何时对听写进行后处理。从不：不对任何听写进行后处理，且指令快捷键不占用。按需：按过指令快捷键的听写，或以勾选了“后处理”的结束快捷键或按住快捷键结束的听写。始终：每次听写；指令快捷键会添加一条指令。",
         "options": {
           "never": "从不",
           "withInstructionKey": "按需",
@@ -1237,6 +1297,11 @@
           "never": "不向任何提供商发送内容，且指令快捷键不占用。",
           "withInstructionKey": "在听写中按下指令快捷键，或用勾选了“后处理”的快捷键结束听写时，听写会发送给提供商。",
           "always": "每次听写都会发送给提供商；指令快捷键会添加一条指令。"
+        },
+        "serverHints": {
+          "never": "DanyWhere 服务器不对任何听写进行后处理，且指令快捷键不占用。",
+          "withInstructionKey": "在听写中按下指令快捷键，或用勾选了“后处理”的快捷键结束听写时，DanyWhere 服务器会对听写进行后处理。",
+          "always": "DanyWhere 服务器会对每次听写进行后处理；指令快捷键会添加一条指令。"
         }
       },
       "setup": {
@@ -1430,6 +1495,13 @@
             "suggestedFor": "针对此电脑和{{languages}}听写推荐。"
           }
         },
+        "server": {
+          "connectedTitle": "在 DanyWhere 服务器上：{{model}}",
+          "connectedBody": "对听写进行后处理时，由服务器用此模型处理，所有配置文件都是如此。",
+          "noProvider": "尚未设置自己的提供商。",
+          "providerStepsIn": "服务器未进行后处理时，由 {{provider}} 接手。",
+          "providerNotAsked": "只要服务器在进行后处理，听写就不会交给 {{provider}} 进行后处理。"
+        },
         "signIn": {
           "waiting": "正在等待浏览器 …",
           "title": "登录 {{provider}}",
@@ -1566,14 +1638,19 @@
         "cut": "太长：只保存并发送开头部分。"
       },
       "windowFilter": "窗口：{{window}}（{{count}}）",
+      "appFilter": "应用：{{app}}",
+      "appFilterCount": "应用：{{app}}（{{count}}）",
       "showAll": "显示全部",
       "showWindowEntries": "仅显示此窗口的听写",
+      "showAppEntries": "仅显示此应用的听写",
       "search": {
         "text": "搜索历史记录",
         "textTooltip": "在转录、后处理后的文本和你的更正中搜索",
-        "window": "应用、窗口标题或文件",
-        "windowTooltip": "匹配应用、窗口标题、条目下方显示的那一行或已转录文件的名称",
-        "regex": "正则表达式（两个字段）",
+        "app": "应用",
+        "appTooltip": "匹配听写该条目时所在的应用",
+        "title": "窗口标题或文件",
+        "titleTooltip": "匹配窗口标题或已转录文件的名称",
+        "regex": "正则表达式（三个字段）",
         "caseSensitive": "区分大小写",
         "wholeWord": "仅全字匹配",
         "filters": "筛选",
@@ -1615,6 +1692,17 @@
         "step": {
           "transcription": "已转录",
           "transcriptionModel": "已用 {{model}} 转录",
+          "onServer": "服务器 {{server}} {{step}}",
+          "onServerUnnamed": "服务器{{step}}",
+          "hereUnreachable": "此电脑{{step}}，因为服务器没有响应",
+          "hereFailed": "此电脑{{step}}，因为服务器无法处理",
+          "hereNotOffered": "此电脑{{step}}，因为服务器没有提供此模型",
+          "hereNotAsked": "此电脑{{step}}；未询问服务器",
+          "viaServer": "经由服务器 {{server}} {{step}}",
+          "viaServerUnnamed": "经由服务器{{step}}",
+          "providerUnreachable": "配置文件中设置的提供商{{step}}，因为服务器没有响应",
+          "providerFailed": "配置文件中设置的提供商{{step}}，因为服务器无法处理",
+          "providerNotOffered": "配置文件中设置的提供商{{step}}，因为服务器没有提供所选的后处理",
           "ai": "已后处理",
           "aiPrompt": "已用“{{prompt}}”后处理",
           "user": "由你编辑",
@@ -1633,6 +1721,8 @@
         "reworkedSelection": "{{step}}，已改写选中的文本",
         "show": "显示发送的内容",
         "hide": "隐藏发送的内容",
+        "showText": "显示文本",
+        "hideText": "隐藏文本",
         "typedInstruction": "你的指令：",
         "instruction": "指令：“{{text}}”",
         "sent": "已发送：",
@@ -1644,6 +1734,33 @@
         "endedWithNamed": "以“{{name}}”({{keys}})结束",
         "noResultBecause": "已请求后处理，但没有结果：{{reason}}"
       },
+      "context": {
+        "label": "上下文：",
+        "fromWindow_zero": "此窗口的 {{count}} 条早前听写",
+        "fromWindow_one": "此窗口的 {{count}} 条早前听写",
+        "fromWindow_two": "此窗口的 {{count}} 条早前听写",
+        "fromWindow_few": "此窗口的 {{count}} 条早前听写",
+        "fromWindow_many": "此窗口的 {{count}} 条早前听写",
+        "fromWindow_other": "此窗口的 {{count}} 条早前听写",
+        "fromApp_zero": "此应用的 {{count}} 条早前听写",
+        "fromApp_one": "此应用的 {{count}} 条早前听写",
+        "fromApp_two": "此应用的 {{count}} 条早前听写",
+        "fromApp_few": "此应用的 {{count}} 条早前听写",
+        "fromApp_many": "此应用的 {{count}} 条早前听写",
+        "fromApp_other": "此应用的 {{count}} 条早前听写",
+        "since": "（自 {{time}} 起）",
+        "none": "无。",
+        "notAsked": "此次听写未开启“发送上下文”。",
+        "appExcluded": "此应用已被排除在上下文之外。",
+        "noApp": "未记录到最前面的应用。",
+        "noAppLinux": "在 Linux 上，DanyWhere 尚不记录窗口。",
+        "noTitle": "此窗口没有自己的标题。",
+        "noneEarlierWindow": "此窗口还没有过听写；它的标题此前没有出现过。",
+        "noneEarlierApp": "此应用还没有过听写。",
+        "tooOldWindow": "此窗口的上一条听写已过去 {{age}}；时间上限为 {{limit}}。",
+        "tooOldApp": "此应用的上一条听写已过去 {{age}}；时间上限为 {{limit}}。",
+        "rework": "语音指令改写了选中的文本；这种情况下不会附带早前听写。"
+      },
       "sent": {
         "label": "离开此电脑的内容",
         "nothing": "已发送：无。所有内容都留在此电脑上。",
@@ -1652,21 +1769,35 @@
         "providerModel": "{{provider}}（{{model}}）",
         "toLocalModel": "交给本地模型 {{model}}，留在此电脑上：{{items}}",
         "toLocalProvider": "交给 {{provider}}，留在此电脑上：{{items}}",
+        "toServer": "已发送给 DanyWhere 服务器 {{server}}：{{items}}",
+        "toServerUnnamed": "已发送给 DanyWhere 服务器：{{items}}",
+        "viaServer": "已发送给 DanyWhere 服务器 {{server}}，并经由它发送给 {{provider}}：{{items}}",
+        "viaServerUnnamed": "已发送给 DanyWhere 服务器，并经由它发送给 {{provider}}：{{items}}",
+        "keyToServer": "配置文件的 API 密钥（用于 {{provider}}）也随之发送到了服务器。",
         "forVersion": "版本 {{number}}：{{sent}}",
         "asContext": "已作为上下文发送给 {{provider}}（{{times}}）",
         "asContextLocal": "已作为上下文交给 {{provider}}（{{times}}），留在此电脑上",
         "asContextUnknown": "已作为上下文发送（{{times}}）",
+        "asContextToServer": "已作为上下文发送给 DanyWhere 服务器 {{server}}（{{times}}）",
+        "asContextToServerUnnamed": "已作为上下文发送给 DanyWhere 服务器（{{times}}）",
+        "asContextViaServer": "已作为上下文发送给 DanyWhere 服务器 {{server}}，并经由它发送给 {{provider}}（{{times}}）",
+        "asContextViaServerUnnamed": "已作为上下文发送给 DanyWhere 服务器，并经由它发送给 {{provider}}（{{times}}）",
         "asContextAt": "已作为上下文发送，{{date}}",
         "version": "版本 {{number}}",
         "system": "系统消息",
         "user": "消息",
         "whole": "请求",
         "notRecorded": "当时尚未记录此请求的框架和标签。已知内容：",
+        "serverFirst": "DanyWhere 服务器 {{server}} 先收到了相同的内容，但未进行后处理。它收到的内容没有保留；这是发送给 {{provider}} 的请求。",
+        "serverFirstUnnamed": "DanyWhere 服务器先收到了相同的内容，但未进行后处理。它收到的内容没有保留；这是发送给 {{provider}} 的请求。",
         "left": "已离开此电脑",
         "leftTo": "已离开此电脑：发送给 {{providers}}",
+        "leftToServer": "已离开此电脑：发送给 DanyWhere 服务器 {{server}}",
+        "leftToServerUnnamed": "已离开此电脑：发送给 DanyWhere 服务器",
         "deleteKeepsText": "已作为之后听写的上下文发送：其文本仍保留在这些听写已保存的请求中。",
         "item": {
           "dictation": "听写",
+          "recording": "录音",
           "spokenInstruction": "语音指令",
           "typedInstruction": "你的指令",
           "selection": "选中的文本",
@@ -1676,12 +1807,34 @@
           "prompts_few": "{{count}} 个提示词",
           "prompts_many": "{{count}} 个提示词",
           "prompts_other": "{{count}} 个提示词",
+          "knownTerms_zero": "{{count}} 个已知术语",
+          "knownTerms_one": "{{count}} 个已知术语",
+          "knownTerms_two": "{{count}} 个已知术语",
+          "knownTerms_few": "{{count}} 个已知术语",
+          "knownTerms_many": "{{count}} 个已知术语",
+          "knownTerms_other": "{{count}} 个已知术语",
           "earlierDictations_zero": "{{count}} 条早前听写",
           "earlierDictations_one": "{{count}} 条早前听写",
           "earlierDictations_two": "{{count}} 条早前听写",
           "earlierDictations_few": "{{count}} 条早前听写",
           "earlierDictations_many": "{{count}} 条早前听写",
           "earlierDictations_other": "{{count}} 条早前听写"
+        },
+        "sections": {
+          "opening": "开头部分",
+          "instructions": "你的指令",
+          "knownTerms": "已知术语",
+          "context": "上下文",
+          "selection": "选中的文本",
+          "spokenInstruction": "语音指令",
+          "dictation": "听写",
+          "characters_zero": "{{count}} 个字符",
+          "characters_one": "{{count}} 个字符",
+          "characters_two": "{{count}} 个字符",
+          "characters_few": "{{count}} 个字符",
+          "characters_many": "{{count}} 个字符",
+          "characters_other": "{{count}} 个字符",
+          "oneField": "全部放在一个字段中，与发送时完全一致"
         }
       },
       "inserted": {
@@ -2076,8 +2229,8 @@
     "pasteFailed": "无法将文本粘贴到当前活动的应用程序中。",
     "pasteBlockedElevatedTitle": "无法粘贴到管理员应用",
     "pasteBlockedElevated": "当前活动的应用程序以管理员身份运行，因此 DanyWhere 无法粘贴到其中。可以从历史记录中复制转录内容。",
-    "postProcessFailedTitle": "已粘贴，未经后处理",
-    "postProcessFailed": "后处理未完成，因此按原样粘贴转录内容。",
+    "postProcessFailedTitle": "未经后处理",
+    "postProcessFailed": "后处理未完成，因此转录内容保持原样。",
     "selectionReworkFailed": {
       "title": "选中的文本未改写",
       "explanation": "后处理未完成，因此选中的文本保持不变。"
@@ -2114,6 +2267,7 @@
     "recordingNotSaved": "DanyWhere 无法保存这次听写的录音，因此它在历史记录中的条目没有录音，无法播放或重新转录。详情：{{reason}}",
     "serverDidNotTranscribeTitle": "服务器未转录",
     "serverDidNotTranscribe": "DanyWhere 服务器没有响应或无法处理，因此改由此电脑转录。",
+    "serverDidNotTranscribeOpen": "打开服务器设置",
     "postProcessFailure": {
       "noProvider": "未选择后处理提供商。",
       "noModel": "未为 {{provider}} 选择模型。",
@@ -2142,6 +2296,7 @@
       "notSetUpTitle": "未设置后处理",
       "rateLimited": "{{provider}} 限制了每分钟可发送的量，请稍等片刻再听写。",
       "localModelMissing": "此电脑上的模型尚未下载；请在后处理中重新设置。",
+      "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理。文本保持听写时的原样，没有任何内容发送给其他提供商。",
       "actions": {
         "setUp": "设置",
         "topUp": "充值",
@@ -2163,6 +2318,8 @@
     "outdatedPromptsAlone": "当包含 ${output} 的提示词处于启用状态时，它会单独运行，配置文件中其他已启用的提示词不会被使用。",
     "postProcessEffortRefusedTitle": "思考程度被拒绝",
     "postProcessEffortRefused": "{{model}} 拒绝了所选的思考程度，因此文本以模型默认值返回。请在后处理模型旁边选择其他程度或“模型默认”。",
+    "serverDidNotPostProcessTitle": "服务器未后处理",
+    "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理，因此改由配置文件中设置的提供商从此电脑进行后处理。",
     "fileTranscriptionFailedTitle": "文件转录失败",
     "transcriptionFailedTitle": "转录失败",
     "transcriptCutShortTitle": "文本可能不完整",

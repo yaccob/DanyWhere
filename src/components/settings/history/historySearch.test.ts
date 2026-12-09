@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { EntryWindowContext, HistoryEntry } from "@/bindings";
 import {
   EMPTY_SEARCH,
+  appMatcher,
   invalidField,
   isSearchActive,
   matchRanges,
@@ -9,8 +10,8 @@ import {
   searchQuery,
   splitHighlights,
   textMatcher,
-  windowLineRanges,
-  windowMatcher,
+  titleMatcher,
+  windowLineParts,
   type SearchFields,
 } from "./historySearch";
 
@@ -49,9 +50,12 @@ check("empty fields search nothing, whatever the toggles", () => {
   );
 });
 
-check("either field searches", () => {
+// DanyWhere: the window is searched in two fields, the app and the window's
+// title (sidecar qa 2026-12-08_1554, part D; the user's "87: passt so").
+check("each of the three fields searches", () => {
   assert.equal(isSearchActive(fields({ text: "a" })), true);
-  assert.equal(isSearchActive(fields({ window: "Safari" })), true);
+  assert.equal(isSearchActive(fields({ app: "Safari" })), true);
+  assert.equal(isSearchActive(fields({ title: "Inbox" })), true);
 });
 
 // DanyWhere (V5): History's filters ★, ✨ and "with an instruction" are
@@ -70,28 +74,58 @@ check("the query carries the filters to the backend", () => {
   const query = searchQuery(
     fields({ text: "build", saved: true, with_instruction: true }),
     null,
+    null,
   );
   assert.equal(query.saved, true);
   assert.equal(query.post_processed, false);
   assert.equal(query.with_instruction, true);
-  assert.equal(searchQuery(EMPTY_SEARCH, null).saved, false);
+  assert.equal(searchQuery(EMPTY_SEARCH, null, null).saved, false);
 });
 
 check("the query carries the same-window filter when one is set", () => {
   const search = fields({ text: "build", whole_word: true });
-  assert.deepEqual(searchQuery(search, null), {
+  assert.deepEqual(searchQuery(search, null, null), {
     ...search,
     same_window: null,
+    same_app: null,
   });
   assert.deepEqual(
-    searchQuery(search, { app_id: "com.x", title: "CI", label: "X – CI" }),
-    { ...search, same_window: { app_id: "com.x", title: "CI" } },
+    searchQuery(
+      search,
+      { app_id: "com.x", title: "CI", label: "X – CI" },
+      null,
+    ),
+    {
+      ...search,
+      same_window: { app_id: "com.x", title: "CI" },
+      same_app: null,
+    },
   );
+});
+
+check("the query carries the same-app filter when one is set", () => {
+  const search = fields({ title: "zsh" });
+  assert.deepEqual(
+    searchQuery(search, null, {
+      app_id: "com.googlecode.iterm2",
+      label: "iTerm2",
+    }),
+    { ...search, same_window: null, same_app: "com.googlecode.iterm2" },
+  );
+});
+
+check("the query asks with the app and the title, never with the line", () => {
+  const query = searchQuery(fields({ app: "iterm", title: "zsh" }), null, null);
+  assert.equal(query.app, "iterm");
+  assert.equal(query.title, "zsh");
+  assert.equal("window" in query, false);
+  assert.equal("window" in EMPTY_SEARCH, false);
 });
 
 check("an invalid pattern names its field", () => {
   assert.equal(invalidField("invalid_text_pattern"), "text");
-  assert.equal(invalidField("invalid_window_pattern"), "window");
+  assert.equal(invalidField("invalid_app_pattern"), "app");
+  assert.equal(invalidField("invalid_title_pattern"), "title");
   assert.equal(invalidField("database is locked"), null);
 });
 
@@ -238,106 +272,151 @@ const win = (
   word_replacements: [],
 });
 
+/** What the window line under an entry highlights for `search`: the
+ * ranges inside the app and inside the title, each counted from its own
+ * part's start. */
 const lineRanges = (
-  context: EntryWindowContext,
+  context: EntryWindowContext | null,
   search: Partial<SearchFields>,
-) => windowLineRanges(context, windowMatcher(fields(search)));
+) => {
+  const line = windowLineParts(
+    context,
+    appMatcher(fields(search)),
+    titleMatcher(fields(search)),
+  );
+  return { app: line.app?.ranges ?? null, title: line.title?.ranges ?? null };
+};
 
-// "Safari – GitHub – DanyWhere": the title starts at 9.
 const safari = win("Safari", "GitHub – DanyWhere");
 
-check("the window line highlights the app and the title", () => {
-  assert.deepEqual(lineRanges(safari, { window: "saf" }), [[0, 3]]);
-  assert.deepEqual(lineRanges(safari, { window: "github" }), [[9, 15]]);
-  assert.deepEqual(lineRanges(safari, { window: "fari – Git" }), [[2, 12]]);
+check("the window line is the app and the title, each a part", () => {
+  const line = windowLineParts(safari, null, null);
+  assert.equal(line.app?.text, "Safari");
+  assert.equal(line.title?.text, "GitHub – DanyWhere");
 });
 
-check("the window line ignores case and whole words", () => {
+check("the app's field highlights the app, the title's the title", () => {
+  assert.deepEqual(lineRanges(safari, { app: "saf" }), {
+    app: [[0, 3]],
+    title: [],
+  });
+  assert.deepEqual(lineRanges(safari, { title: "github" }), {
+    app: [],
+    title: [[0, 6]],
+  });
+  assert.deepEqual(lineRanges(safari, { app: "ari", title: "dany" }), {
+    app: [[3, 6]],
+    title: [[9, 13]],
+  });
+});
+
+check("neither field looks at the other's part", () => {
+  const nothing = { app: [], title: [] };
+  assert.deepEqual(lineRanges(safari, { app: "github" }), nothing);
+  assert.deepEqual(lineRanges(safari, { title: "safari" }), nothing);
+});
+
+// The line "App – Title" as a whole is no longer compared: the dash between
+// the two belongs to neither, and a dash inside a title is a character of
+// the title like any other.
+check("nothing matches across the dash between app and title", () => {
+  const nothing = { app: [], title: [] };
+  assert.deepEqual(lineRanges(safari, { app: "fari – Git" }), nothing);
+  assert.deepEqual(lineRanges(safari, { title: "fari – Git" }), nothing);
+  assert.deepEqual(lineRanges(safari, { title: "Hub – Dany" }), {
+    app: [],
+    title: [[3, 13]],
+  });
+  // A plain hyphen typed for the dash finds nothing and breaks nothing.
+  assert.deepEqual(lineRanges(safari, { app: "Safari -" }), nothing);
+});
+
+check("the app and the title ignore case and whole words", () => {
   assert.deepEqual(
     lineRanges(safari, {
-      window: "SAF",
+      app: "SAF",
+      title: "HUB",
       case_sensitive: true,
       whole_word: true,
     }),
-    [[0, 3]],
+    { app: [[0, 3]], title: [[3, 6]] },
   );
 });
 
-check("a window regex is anchored at the app, the title or the line", () => {
-  assert.deepEqual(lineRanges(safari, { window: "^safari$", regex: true }), [
-    [0, 6],
-  ]);
-  assert.deepEqual(lineRanges(safari, { window: "^github", regex: true }), [
-    [9, 15],
-  ]);
-  assert.deepEqual(
-    lineRanges(safari, { window: "^Safari – Git", regex: true }),
-    [[0, 12]],
-  );
+check("a regex is anchored at its own part", () => {
+  assert.deepEqual(lineRanges(safari, { app: "^safari$", regex: true }), {
+    app: [[0, 6]],
+    title: [],
+  });
+  assert.deepEqual(lineRanges(safari, { title: "^github", regex: true }), {
+    app: [],
+    title: [[0, 6]],
+  });
+  assert.deepEqual(lineRanges(safari, { title: "^safari", regex: true }), {
+    app: [],
+    title: [],
+  });
 });
 
-check("the window line's matches are joined without repeats", () => {
-  // "Safari – Mail": in the app, the title and the line alike.
-  assert.deepEqual(lineRanges(win("Safari", "Mail"), { window: "i" }), [
-    [5, 6],
-    [11, 12],
-  ]);
-  // "Mail – Inbox": the title's "^Inbox" and the line's "l – In" overlap.
-  assert.deepEqual(
-    lineRanges(win("Mail", "Inbox"), { window: "^Inbox|l – In", regex: true }),
-    [[3, 12]],
+check("the app falls back to its id as History does", () => {
+  const line = windowLineParts(
+    win("", "Inbox", "com.apple.mail"),
+    appMatcher(fields({ app: "apple" })),
+    null,
   );
+  assert.equal(line.app?.text, "com.apple.mail");
+  assert.deepEqual(line.app?.ranges, [[4, 9]]);
 });
 
-check("the window line falls back to the app id as History does", () => {
-  assert.deepEqual(
-    lineRanges(win("", "Inbox", "com.apple.mail"), { window: "apple" }),
-    [[4, 9]],
-  );
-});
-
-check("a window line with only the app highlights the app", () => {
+check("a window line with only the app has no title part", () => {
   // Signal and WhatsApp: the window's title is only the app's name.
-  assert.deepEqual(lineRanges(win("Signal", null), { window: "sig" }), [
-    [0, 3],
-  ]);
-  assert.deepEqual(
-    lineRanges(win("Signal", null), { window: "^signal$", regex: true }),
-    [[0, 6]],
-  );
-  assert.deepEqual(
-    lineRanges(win(null, null, "net.whatsapp.WhatsApp"), { window: "whats" }),
-    [
-      [4, 9],
-      [13, 18],
-    ],
-  );
+  assert.deepEqual(lineRanges(win("Signal", null), { app: "sig" }), {
+    app: [[0, 3]],
+    title: null,
+  });
+  assert.deepEqual(lineRanges(win("Signal", null), { title: "sig" }), {
+    app: [],
+    title: null,
+  });
 });
 
-check("no window line or no window field highlights nothing", () => {
-  assert.deepEqual(lineRanges(win(null, null, null), { window: "mail" }), []);
-  assert.deepEqual(lineRanges(safari, { text: "safari" }), []);
-  assert.deepEqual(
-    windowLineRanges(null, windowMatcher(fields({ window: "a" }))),
-    [],
-  );
+check("no window line has no parts", () => {
+  assert.deepEqual(lineRanges(win(null, null, null), { app: "mail" }), {
+    app: null,
+    title: null,
+  });
+  assert.deepEqual(lineRanges(null, { app: "a", title: "b" }), {
+    app: null,
+    title: null,
+  });
+  // The text field highlights nothing in the line.
+  assert.deepEqual(lineRanges(safari, { text: "safari" }), {
+    app: [],
+    title: [],
+  });
 });
 
-check("a window pattern JavaScript can't read highlights nothing", () => {
-  assert.equal(windowMatcher(fields({ window: "(?i)abc", regex: true })), null);
-  assert.equal(windowMatcher(fields({ window: "[a-", regex: true })), null);
-  assert.equal(windowMatcher(EMPTY_SEARCH), null);
+check("a pattern JavaScript can't read highlights nothing", () => {
+  assert.equal(appMatcher(fields({ app: "(?i)abc", regex: true })), null);
+  assert.equal(titleMatcher(fields({ title: "[a-", regex: true })), null);
+  assert.equal(appMatcher(EMPTY_SEARCH), null);
+  assert.equal(titleMatcher(EMPTY_SEARCH), null);
 });
 
-check("a transcribed file's name is highlighted like the window", () => {
+check("a transcribed file's name is highlighted by the title's field", () => {
   const name = "Interview Müller.m4a";
   const fileRanges = (search: Partial<SearchFields>) =>
-    matchRanges(name, windowMatcher(fields(search)));
-  assert.deepEqual(fileRanges({ window: "MÜLLER" }), [[10, 16]]);
-  assert.deepEqual(fileRanges({ window: "\\.m4a$", regex: true }), [[16, 20]]);
+    matchRanges(name, titleMatcher(fields(search)));
+  assert.deepEqual(fileRanges({ title: "MÜLLER" }), [[10, 16]]);
+  assert.deepEqual(fileRanges({ title: "\\.m4a$", regex: true }), [[16, 20]]);
   // Literal without the regex toggle.
-  assert.deepEqual(fileRanges({ window: "w.m" }), []);
-  assert.deepEqual(fileRanges({ window: "w.m", regex: true }), [[8, 11]]);
+  assert.deepEqual(fileRanges({ title: "w.m" }), []);
+  assert.deepEqual(fileRanges({ title: "w.m", regex: true }), [[8, 11]]);
+  // The app's field says nothing about a file.
+  assert.deepEqual(
+    matchRanges(name, appMatcher(fields({ title: "MÜLLER" }))),
+    [],
+  );
 });
 
 if (failures > 0) {

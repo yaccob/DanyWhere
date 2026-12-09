@@ -1,12 +1,16 @@
 // DanyWhere: the search fields above History (`history_search.rs`): the
-// text, the window it was dictated in, and the toggles for regular
-// expressions, case and whole words; since V5 (2026-12-03) also the filters
-// ★, ✨ and "with an instruction", which the backend applies too.
+// text, the app it was dictated in, its window's title (or a transcribed
+// file's name), and the toggles for regular expressions, case and whole
+// words; since V5 (2026-12-03) also the filters ★, ✨ and "with an
+// instruction", which the backend applies too. The app and the title are two
+// fields since sidecar qa 2026-12-08_1554 (part D): each looks at its own
+// part, and nothing at the line "App – Title" as a whole.
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
   AppWindow,
   CaseSensitive,
+  FileText,
   MessageSquareText,
   Regex,
   Search,
@@ -15,7 +19,11 @@ import {
   WholeWord,
   X,
 } from "lucide-react";
-import { splitHighlights, type SearchFields } from "./historySearch";
+import {
+  splitHighlights,
+  type PatternField,
+  type SearchFields,
+} from "./historySearch";
 
 const Toggle: React.FC<{
   active: boolean;
@@ -96,7 +104,7 @@ const Field: React.FC<{
 export const HistorySearchBar: React.FC<{
   fields: SearchFields;
   onChange: (fields: SearchFields) => void;
-  invalid: "text" | "window" | null;
+  invalid: PatternField | null;
 }> = ({ fields, onChange, invalid }) => {
   const { t } = useTranslation();
   const set = (change: Partial<SearchFields>) =>
@@ -137,13 +145,22 @@ export const HistorySearchBar: React.FC<{
           </Toggle>
         </div>
         <Field
-          className="flex-[1_1_10rem]"
-          value={fields.window}
-          onChange={(window) => set({ window })}
-          placeholder={t("settings.history.search.window")}
-          title={t("settings.history.search.windowTooltip")}
-          invalid={invalid === "window"}
+          className="flex-[1_1_7rem]"
+          value={fields.app}
+          onChange={(app) => set({ app })}
+          placeholder={t("settings.history.search.app")}
+          title={t("settings.history.search.appTooltip")}
+          invalid={invalid === "app"}
           icon={<AppWindow width={14} height={14} />}
+        />
+        <Field
+          className="flex-[1_1_10rem]"
+          value={fields.title}
+          onChange={(title) => set({ title })}
+          placeholder={t("settings.history.search.title")}
+          title={t("settings.history.search.titleTooltip")}
+          invalid={invalid === "title"}
+          icon={<FileText width={14} height={14} />}
         />
         <div
           role="group"

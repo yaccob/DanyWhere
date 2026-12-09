@@ -18,10 +18,16 @@ publish = false
 danywhere-core = { path = "../danywhere-core" }
 # The helper process `danywhere-live-host` as the engines the server holds.
 danywhere-transcription = { path = "../danywhere-transcription" }
+# A post-processing as a job, run against a model the server holds or a
+# provider it hands the job on to.
+danywhere-llm = { path = "../danywhere-llm" }
 log = { workspace = true }
 # The configuration file.
 serde = { workspace = true }
 toml = { workspace = true }
+# The schema of an answer, as the flow of `danywhere-llm` hands it to
+# whoever asks a model (`job_run`).
+serde_json = { workspace = true }
 # The access keys: their checksums, and a new key's random bytes.
 sha2 = "0.10"
 getrandom = { workspace = true }
@@ -37,8 +43,20 @@ futures-util = { version = "0.3", default-features = false, features = ["sink"] 
 # The log's timestamps.
 chrono = "0.4"
 
+# Windows on ARM: libopus as plain C, as the app builds it and for the app's
+# reason (src-tauri/Cargo.toml: its ARM CPU probe, celt/arm/armcpu.c, calls
+# MSVC's __emit, which clang-cl lacks). The server uses no Opus itself; the
+# library comes in through the storage and the audio adapter. The app's
+# entry reaches only a build that builds the app, and the program is built
+# alone (scripts/ci/build-server.sh): without this, that build stopped at
+# armcpu.c (Build Test of 2026-12-08, run 48094941080).
+[target.'cfg(all(windows, target_arch = "aarch64"))'.dependencies]
+opusic-sys = { version = "0.7", features = ["no-simd"] }
+
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+# The stand-ins for the helper `danywhere-llm-host` and for a provider.
+danywhere-llm = { path = "../danywhere-llm", features = ["test-support"] }
 tempfile = { workspace = true }
 # A paused clock for the session's limits over a connection.
 tokio = { workspace = true, features = ["test-util"] }

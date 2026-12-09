@@ -4,11 +4,16 @@ import type {
   PostProcessProvider,
 } from "../../bindings";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "../../lib/providerLocation";
+import {
+  serverModelInUse,
+  type ServerModelSettings,
+} from "../../lib/postProcessSetup/serverModel";
 import { chosenProviderWithModel } from "./history/postProcessEntry";
 
 /** What the word lists do with the speech model in effect: it takes them
  * as vocabulary; or post-processing (and the LLM check) gets them; or,
- * without a provider for that, they have no effect. */
+ * with nobody to post-process (`postProcessingGetsWordLists`), they have
+ * no effect. */
 export type WordListModelState = "vocabulary" | "postProcessing" | "noEffect";
 
 /** DanyWhere: the line on the word list pages about the speech model in
@@ -33,9 +38,9 @@ const LINE_KEYS: Record<WordListModelState, string> = {
 };
 
 /** Whether the model uses the word lists while it recognizes speech, or
- * leaves them to post-processing as known terms, which works only with a
- * provider that is ready (`llmReady`, see `wordListCheckSetup`); no line
- * without a model. */
+ * leaves them to post-processing as known terms, which works only with
+ * someone to post-process (`llmReady`, see `postProcessingGetsWordLists`);
+ * no line without a model. */
 export const wordListModelLine = (
   model: WordListModel | undefined,
   llmReady: boolean,
@@ -87,3 +92,19 @@ export const wordListCheckSetup = (
   const provider = chosenProviderWithModel(settings);
   return provider ? { kind: "ready", provider } : { kind: "missing" };
 };
+
+/** Whether a post-processing in a scope gets the word lists as known terms
+ * (`llmReady` of `wordListModelLine`): with the scope's provider ready for
+ * it, as the LLM check needs it (`wordListCheckSetup`), or (DanyWhere, user,
+ * 2026-12-08) with a model of a DanyWhere server's own, which post-processes
+ * for every scope without any provider and gets the terms with each
+ * dictation (`serverModelInUse`; `known_terms` in the backend's
+ * `actions/on_server.rs`), unless the scope's mode is "never". The LLM
+ * check itself asks the scope's provider and never a server: for its
+ * switch only `wordListCheckSetup` counts. */
+export const postProcessingGetsWordLists = (
+  settings: (Partial<CheckSettings> & ServerModelSettings) | null | undefined,
+): boolean =>
+  wordListCheckSetup(settings).kind === "ready" ||
+  (settings?.post_process_mode !== "never" &&
+    serverModelInUse(settings) !== null);

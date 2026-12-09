@@ -335,6 +335,7 @@ mod tests {
     use danywhere_core::speech_engine::StreamUpdate;
 
     use crate::engines::RunOutcome;
+    use crate::post_process::NoPostProcessing;
     use crate::session::{Outbox, Session, SessionConfig};
 
     const LIVE: &str = "nemotron-3.5-asr-streaming-0.6b";
@@ -779,11 +780,13 @@ mod tests {
         let now = Instant::now();
         let mut session = Session::new(
             pool.clone(),
+            Arc::new(NoPostProcessing),
             SessionConfig {
                 server: "testserver".to_string(),
                 version: "0.0.0".to_string(),
                 limits: Limits::default(),
                 max_operations: 4,
+                post_process_request_bytes: 0,
                 label: "pool".to_string(),
             },
             Outbox::new(sender),

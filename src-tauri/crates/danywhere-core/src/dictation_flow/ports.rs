@@ -14,7 +14,9 @@ use std::time::{Duration, Instant};
 
 use crate::append_text::AppendKey;
 use crate::delivery::{DictationEnd, DictationNotice};
-use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use crate::dictation_context::{
+    CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, WordReplacement,
+};
 use crate::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::history_entry::{EntrySelection, HistoryEntry, SpokenInstruction, TranscribedWith};
@@ -196,6 +198,15 @@ pub trait History {
         word_replacements: &[WordReplacement],
         context_entry_ids: Option<&[i64]>,
     ) -> anyhow::Result<()>;
+    /// DanyWhere: stores what became of the entry's context when it was
+    /// post-processed: how many earlier dictations went along and from
+    /// where, or why none did; `None`: no context was looked for
+    /// (`HistoryManager::record_context_outcome`).
+    fn record_context_outcome(
+        &self,
+        entry_id: i64,
+        outcome: Option<&EntryContextOutcome>,
+    ) -> anyhow::Result<()>;
     /// Stores what the entry keeps of the selection
     /// (`HistoryManager::record_entry_selection`).
     fn record_entry_selection(
@@ -369,8 +380,10 @@ pub trait Session {
     /// Starts capturing the window the dictation ends in, in the background
     /// (`window_capture::begin_capture`).
     fn begin_window_capture(&self, settings: &AppSettings);
-    /// That window, once captured.
-    fn take_window(&self) -> Option<CapturedApp>;
+    /// What that capture gave, once it is done: the app with its window,
+    /// that the app is one the settings exclude from context, or nothing
+    /// (`window_capture::take_capture`).
+    fn take_window(&self) -> FrontCapture;
     /// DanyWhere: the text selected when the recording started, once read
     /// (`selected_text::take`, which waits up to a second for a read under
     /// way: off the async runtime's workers); `None` when there was none, or

@@ -14,14 +14,22 @@ import {
   useOpenLocation,
   useSettingsScope,
 } from "./profiles/scope/SettingsScope";
-import { wordListCheckSetup, wordListModelLine } from "./wordListModelLine";
+import {
+  postProcessingGetsWordLists,
+  wordListCheckSetup,
+  wordListModelLine,
+} from "./wordListModelLine";
 
 /** The catalog model the word lists offer instead of one without
  * vocabulary: it takes them while it recognizes speech. */
 export const VOCABULARY_MODEL_ID = "whisper-large-v3-turbo";
 
 /** The speech model of the page's scope (the defaults' or a profile's),
- * what the word lists do with it, and whether the LLM check can run there. */
+ * what the word lists do with it, and whether the LLM check can run there.
+ * The two don't hang on the same value: a model of a DanyWhere server's own
+ * post-processes with the word lists without any provider (the line,
+ * `postProcessingGetsWordLists`), while the LLM check asks the scope's
+ * provider itself (the switch, `wordListCheckSetup`). */
 const useWordListModel = () => {
   const { t } = useTranslation();
   const models = useModelStore((s) => s.models);
@@ -34,7 +42,7 @@ const useWordListModel = () => {
       name: getTranslatedModelName(info, t),
       supports_vocabulary: info.supports_vocabulary,
     },
-    setup.kind === "ready",
+    postProcessingGetsWordLists(settings),
   );
   return { line, setup };
 };

@@ -2,22 +2,29 @@
 // and pages; these helpers build its query, keep a shown search up to date,
 // and find what to highlight in a text, in the window line and in a file's
 // name. Which of an entry's versions a search shows: `versions.ts`.
+// The window an entry was dictated in is searched in two fields, the app and
+// the window's title (sidecar qa 2026-12-08_1554, part D): each looks at its
+// own part only, and the line "App – Title" as a whole is never compared.
 import type {
   EntryWindowContext,
   HistoryEntry,
   HistorySearchQuery,
 } from "@/bindings";
 import {
-  windowLabel,
+  windowParts,
+  type AppFilter,
   type WindowFilter,
 } from "../dictation-context/dictationContext";
 
 /** What the search fields and their toggles hold, and (V5) History's
  * filters ★, ✨ and "with an instruction", which the backend applies over
- * the whole history like the text. */
+ * the whole history like the text. `app` is searched in the app an entry
+ * was dictated in, `title` in its window's title or in the name of a
+ * transcribed file. */
 export type SearchFields = {
   text: string;
-  window: string;
+  app: string;
+  title: string;
   regex: boolean;
   case_sensitive: boolean;
   whole_word: boolean;
@@ -28,7 +35,8 @@ export type SearchFields = {
 
 export const EMPTY_SEARCH: SearchFields = {
   text: "",
-  window: "",
+  app: "",
+  title: "",
   regex: false,
   case_sensitive: false,
   whole_word: false,
@@ -44,31 +52,39 @@ export const SEARCH_DELAY_MS = 250;
  * fields (regex, case, whole words) alone don't. */
 export const isSearchActive = (fields: SearchFields): boolean =>
   fields.text.length > 0 ||
-  fields.window.length > 0 ||
+  fields.app.length > 0 ||
+  fields.title.length > 0 ||
   fields.saved ||
   fields.post_processed ||
   fields.with_instruction;
 
-/** The backend's query: the fields, within the "same window" filter if one
- * is set. */
+/** The backend's query: the fields, within the "same window" filter or the
+ * "same app" filter if one is set. */
 export const searchQuery = (
   fields: SearchFields,
   windowFilter: WindowFilter | null,
+  appFilter: AppFilter | null,
 ): HistorySearchQuery => ({
   ...fields,
   same_window: windowFilter
     ? { app_id: windowFilter.app_id, title: windowFilter.title }
     : null,
+  same_app: appFilter ? appFilter.app_id : null,
 });
+
+/** A field whose regular expression can fail to compile. */
+export type PatternField = "text" | "app" | "title";
 
 /** The field an error of the search commands is about: its regular
  * expression doesn't compile. `null` for any other error. */
-export const invalidField = (error: string): "text" | "window" | null =>
+export const invalidField = (error: string): PatternField | null =>
   error === "invalid_text_pattern"
     ? "text"
-    : error === "invalid_window_pattern"
-      ? "window"
-      : null;
+    : error === "invalid_app_pattern"
+      ? "app"
+      : error === "invalid_title_pattern"
+        ? "title"
+        : null;
 
 /** The shown results after `entry` was added or changed: one already shown
  * is replaced where it is, even if it no longer matches (it doesn't vanish
@@ -127,10 +143,15 @@ export const textMatcher = (fields: SearchFields): TextMatcher | null =>
     fields.whole_word,
   );
 
-/** The search for the window field, as `textMatcher` for the text: always
- * ignoring case and never by whole words, as the backend's window field. */
-export const windowMatcher = (fields: SearchFields): TextMatcher | null =>
-  compileMatcher(fields.window, fields.regex, true, false);
+/** The search for the app's field, as `textMatcher` for the text: always
+ * ignoring case and never by whole words, as the backend's field. */
+export const appMatcher = (fields: SearchFields): TextMatcher | null =>
+  compileMatcher(fields.app, fields.regex, true, false);
+
+/** The search for the title's field, for a window's title and for a
+ * transcribed file's name: ignoring case, never by whole words. */
+export const titleMatcher = (fields: SearchFields): TextMatcher | null =>
+  compileMatcher(fields.title, fields.regex, true, false);
 
 // A letter, digit or underscore, as Rust's `char::is_alphanumeric` and `_`.
 const WORD_CHAR = /^[\p{Alphabetic}\p{N}_]$/u;
@@ -206,47 +227,28 @@ export const matchRanges = (
   return found;
 };
 
-// What `windowLabel` puts between the app and the title.
-const LINE_SEPARATOR = " – ";
+/** A part of the window line under an entry, with what to highlight in it
+ * (offsets inside the part). */
+export type LinePart = { text: string; ranges: [number, number][] };
 
-/** `ranges` sorted, with overlapping ones joined. */
-const joinRanges = (ranges: [number, number][]): [number, number][] => {
-  const joined: [number, number][] = [];
-  for (const [start, end] of [...ranges].sort((a, b) => a[0] - b[0])) {
-    const last = joined[joined.length - 1];
-    if (last && start <= last[1]) {
-      last[1] = Math.max(last[1], end);
-    } else {
-      joined.push([start, end]);
-    }
-  }
-  return joined;
-};
-
-/** Where `matcher` matches in the window line under an entry ("App –
- * Title", `windowLabel`): as the backend matches the window, in the app, in
- * the title and in the whole line, so `^Inbox` marks the title and `^Mail$`
- * the app; a line with only the app as a whole. Empty when the entry shows
- * no window line. */
-export const windowLineRanges = (
+/** The window line under an entry as its two parts, the app and the title
+ * (`windowParts`), each with where its own field matches: `app` in the app
+ * and `title` in the title, as the backend matches them. Neither looks at
+ * the other's part, and nothing looks at the line as a whole, so the dash
+ * History shows between the two is no character a search could meet. A part
+ * the entry doesn't have is null. */
+export const windowLineParts = (
   context: EntryWindowContext | null | undefined,
-  matcher: TextMatcher | null,
-): [number, number][] => {
-  const label = windowLabel(context);
-  if (!matcher || !label) return [];
-  const title = context?.window_title?.trim();
-  // Only the app: its window had no title of its own.
-  if (!title) return joinRanges(matchRanges(label, matcher));
-  const titleStart = label.length - title.length;
-  const ranges: [number, number][] = matchRanges(title, matcher).map(
-    ([start, end]) => [start + titleStart, end + titleStart],
-  );
-  if (titleStart > 0) {
-    // "App – Title": the app ends before the separator.
-    const app = label.slice(0, titleStart - LINE_SEPARATOR.length);
-    ranges.push(...matchRanges(app, matcher), ...matchRanges(label, matcher));
-  }
-  return joinRanges(ranges);
+  app: TextMatcher | null,
+  title: TextMatcher | null,
+): { app: LinePart | null; title: LinePart | null } => {
+  const parts = windowParts(context);
+  const part = (
+    text: string | null,
+    matcher: TextMatcher | null,
+  ): LinePart | null =>
+    text === null ? null : { text, ranges: matchRanges(text, matcher) };
+  return { app: part(parts.app, app), title: part(parts.title, title) };
 };
 
 /** `text` cut into the parts to show plain and highlighted. */

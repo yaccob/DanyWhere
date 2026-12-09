@@ -581,6 +581,8 @@ mod tests {
             entry_ids: Vec::new(),
             selection: selection.map(|(_, used)| used),
             selected_text: selection.map(|(text, _)| text.to_string()),
+            earlier: Vec::new(),
+            word_replacements: Vec::new(),
         }
     }
 

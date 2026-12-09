@@ -15,7 +15,10 @@
     "onlyGlobalWordList": "Brez dodatnega seznama",
     "profile": "Profil",
     "defaultSettings": "Osnovne nastavitve",
-    "profileAutoByApp": "Izbira profila po aplikaciji"
+    "profileAutoByApp": "Izbira profila po aplikaciji",
+    "serverTranscribes": "Strežnik {{server}} prepisuje",
+    "serverDoesNotOffer": "Strežnik ne ponuja modela {{model}}: prepisuje ta računalnik",
+    "serverNotConnected": "⚠ Strežnik ni povezan: prepisuje ta računalnik"
   },
   "sidebar": {
     "general": "Splošno",
@@ -32,6 +35,7 @@
       "application": "Nastavitve aplikacije"
     },
     "inUse": "V uporabi",
+    "server": "Strežnik",
     "updates": "Posodobitve",
     "storage": "Shramba",
     "profile": "Profil"
@@ -41,7 +45,8 @@
     "chapters": {
       "startAndEndShortcuts": "Bližnjice za začetek in konec",
       "defaultsAndProfiles": "Osnovne nastavitve in profili",
-      "postProcessingSetup": "Nastavitev naknadne obdelave"
+      "postProcessingSetup": "Nastavitev naknadne obdelave",
+      "danywhereServer": "Strežnik DanyWhere"
     },
     "unavailable": "Ta različica aplikacije DanyWhere nima priročnika."
   },
@@ -579,9 +584,9 @@
       "postProcessAlways": "Naknadna obdelava je tukaj nastavljena na »Vedno«, zato se vsak narek naknadno obdela.",
       "sendContext": "Pošlji kontekst",
       "contextShort": "Kontekst",
-      "sendContextHint": "Prejšnji nareki iz istega okna in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
-      "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2. Učinkuje samo, kadar se narek naknadno obdela.",
-      "sendContextHintWithoutSelection": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
+      "sendContextHint": "Prejšnji nareki iz istega okna ali iste aplikacije in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
+      "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2. Učinkuje samo, kadar se narek naknadno obdela.",
+      "sendContextHintWithoutSelection": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
       "add": "Dodaj bližnjico za konec",
       "addPressKeys": "Pritisnite kombinacijo tipk za novo bližnjico za konec",
       "delete": "Izbriši {{name}}",
@@ -856,10 +861,31 @@
       },
       "danywhereServer": {
         "title": "Strežnik DanyWhere",
-        "description": "Strežnik DanyWhere prepisuje namesto tega računalnika in prikazuje besede, medtem ko narekujete, z modeli za govor, ki jih ponuja. Če ne odgovori, to kot doslej opravi ta računalnik, obvestilo pa na to opozori. Če ne želite uporabljati strežnika, pustite naslov prazen.",
+        "about": "Strežnik DanyWhere prepisuje namesto tega računalnika in prikazuje besede, medtem ko narekujete, z modeli za govor, ki jih ponuja. Če ne odgovori, to kot doslej opravi ta računalnik, obvestilo pa na to opozori.",
+        "whereFrom": "Potrebujete naslov in ključ za dostop od nekoga, ki upravlja strežnik DanyWhere.",
+        "use": {
+          "label": "Uporabi strežnik",
+          "description": "Ko je izklopljeno, prepisuje ta računalnik. Naslov in ključ za dostop ostaneta shranjena."
+        },
         "address": "Naslov",
         "addressPlaceholder": "ws://server:8443",
         "accessKey": "Ključ za dostop",
+        "showAccessKey": "Prikaži ključ za dostop",
+        "hideAccessKey": "Skrij ključ za dostop",
+        "off": "Izklopljeno. Prepisuje ta računalnik.",
+        "unencrypted": "Ta povezava ni šifrirana: zvok in ključ za dostop potujeta po omrežju nezaščitena. Uporabite wss:// ali VPN.",
+        "offersTitle": "Kaj ponuja",
+        "notThroughServer": "Seznami besed in »{{translate}}« prek strežnika še ne delujejo.",
+        "modelsTitle": "Vaši modeli za govor",
+        "models": {
+          "server": "{{model}} ({{chosenBy}}): prepisuje strežnik.",
+          "noSession": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker ni povezave s strežnikom.",
+          "notOffered": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker strežnik tega modela ne ponuja.",
+          "notAsked": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker je to vaša lastna datoteka modela, ki je ne pozna noben strežnik.",
+          "profile": "profil »{{name}}«"
+        },
+        "lastTitle": "Zadnji narek",
+        "lastNoServer": "Pri njem ni bil uporabljen noben strežnik.",
         "connecting": "Povezovanje …",
         "connected": "Povezano s strežnikom {{server}} (različica {{version}}).",
         "offersPreview": "Prikazuje besede, medtem ko narekujete.",
@@ -871,6 +897,30 @@
         "otherVersion": "Strežnik uporablja drugo različico kot ta DanyWhere.",
         "invalidAddress": "To ni naslov. Naslov je videti kot ws://server:8443 ali wss://server.",
         "notAServer": "Na tem naslovu nekaj odgovarja, vendar to ni strežnik DanyWhere."
+      },
+      "serverPostProcessing": {
+        "title": "Naknadna obdelava na strežniku",
+        "description": "Kdo naknadno obdela narek, kadar se uporablja strežnik DanyWhere. Privzeto to opravi v posameznem profilu nastavljeni ponudnik, iz tega računalnika.",
+        "who": {
+          "label": "Naknadno obdela",
+          "off": "V profilu nastavljeni ponudnik, iz tega računalnika",
+          "model": "{{model}} na strežniku",
+          "modelNotOffered": "{{model}} na strežniku (trenutno ni v ponudbi)",
+          "forward": "V profilu nastavljeni ponudnik, prek strežnika",
+          "forwardNotOffered": "V profilu nastavljeni ponudnik, prek strežnika (trenutno ni v ponudbi)"
+        },
+        "modelNote": "Narek gre na strežnik; noben drug ponudnik ga ne dobi.",
+        "forwardNote": "Narek in ključ API profila gresta na strežnik, ta pa vpraša ponudnika.",
+        "fallback": {
+          "label": "Če strežnik ne obdela naknadno",
+          "keepText": "Vstavi besedilo, kot je bilo narekovano",
+          "profileProvider": "Uporabi v profilu nastavljenega ponudnika, z opozorilom"
+        },
+        "noServer": "Nastavljen ni noben strežnik DanyWhere.",
+        "noSession": "Trenutno ni seje s strežnikom.",
+        "offersModels": "Strežnik naknadno obdeluje z modeli: {{models}}.",
+        "offersForwards": "Strežnik posreduje naprej ponudnikom: {{providers}}.",
+        "offersNothing": "Strežnik ne ponuja naknadne obdelave."
       },
       "startHidden": {
         "label": "Zaženi skrito",
@@ -1200,7 +1250,16 @@
       },
       "context": {
         "title": "Kontekst iz prejšnjih narekov",
-        "privacy": "Prejšnji nareki iz istega okna gredo k ponudniku naknadne obdelave skupaj s trenutnim, tudi nareki, ki nikoli niso bili naknadno obdelani. Zgodovina označi vsak vnos, ki je bil poslan na ta način.",
+        "privacy": "Prejšnji nareki iz istega okna gredo k ponudniku naknadne obdelave skupaj s trenutnim, tudi nareki, ki nikoli niso bili naknadno obdelani. Če je izbrano »iste aplikacije«, gredo zraven tudi nareki iz drugih oken aplikacije. Zgodovina označi vsak vnos, ki je bil poslan na ta način.",
+        "scope": {
+          "title": "Prejšnji nareki iz",
+          "description": "Kateri prejšnji nareki štejejo kot kontekst: tisti iz istega okna, prepoznanega po aplikaciji in naslovu okna, ali tisti iz vseh oken iste aplikacije.",
+          "options": {
+            "window": "istega okna",
+            "app": "iste aplikacije"
+          },
+          "appHint": "Takrat gredo zraven tudi nareki iz drugih oken te aplikacije, na primer iz drugega zavihka, klepeta ali dokumenta."
+        },
         "ageLimit": "Največja starost",
         "ageLimitDescription": "Samo nareki, ki so največ toliko minut starejši od trenutnega ({{min}}–{{max}}).",
         "minutes": "min",
@@ -1228,6 +1287,7 @@
       "mode": {
         "title": "Naknadna obdelava",
         "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "serverDescription": "Kdaj strežnik DanyWhere narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
         "options": {
           "never": "Nikoli",
           "withInstructionKey": "Na zahtevo",
@@ -1237,6 +1297,11 @@
           "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
           "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
           "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
+        },
+        "serverHints": {
+          "never": "Strežnik DanyWhere ne obdela naknadno nobenega nareka, bližnjice za navodila niso dejavne.",
+          "withInstructionKey": "Strežnik DanyWhere narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
+          "always": "Strežnik DanyWhere naknadno obdela vsak narek; bližnjica za navodilo doda navodilo."
         }
       },
       "setup": {
@@ -1430,6 +1495,13 @@
             "suggestedFor": "Predlagano za ta računalnik; jeziki nareka: {{languages}}."
           }
         },
+        "server": {
+          "connectedTitle": "Na strežniku DanyWhere: {{model}}",
+          "connectedBody": "Kadar se narek naknadno obdela, to stori strežnik s tem modelom, v vsakem profilu.",
+          "noProvider": "Lasten ponudnik ni nastavljen.",
+          "providerStepsIn": "{{provider}}: vskoči, če strežnik ne obdela naknadno.",
+          "providerNotAsked": "{{provider}}: za naknadno obdelavo narekov se ne uporablja, dokler naknadno obdeluje strežnik."
+        },
         "signIn": {
           "waiting": "Čakanje na brskalnik …",
           "title": "Prijava pri ponudniku {{provider}}",
@@ -1566,14 +1638,19 @@
         "cut": "Predolgo: shrani in pošlje se le njegov začetek."
       },
       "windowFilter": "Okno: {{window}} ({{count}})",
+      "appFilter": "Aplikacija: {{app}}",
+      "appFilterCount": "Aplikacija: {{app}} ({{count}})",
       "showAll": "Pokaži vse",
       "showWindowEntries": "Pokaži samo nareke iz tega okna",
+      "showAppEntries": "Pokaži samo nareke iz te aplikacije",
       "search": {
         "text": "Išči po zgodovini",
         "textTooltip": "Išče po prepisih, naknadno obdelanih besedilih in vaših popravkih",
-        "window": "Aplikacija, naslov okna ali datoteka",
-        "windowTooltip": "Ujema se z aplikacijo, naslovom okna, vrstico pod vnosom ali imenom prepisane datoteke",
-        "regex": "Regularni izrazi (obe polji)",
+        "app": "Aplikacija",
+        "appTooltip": "Ujema se z aplikacijo, v kateri je bil vnos narekovan",
+        "title": "Naslov okna ali datoteka",
+        "titleTooltip": "Ujema se z naslovom okna ali imenom prepisane datoteke",
+        "regex": "Regularni izrazi (vsa tri polja)",
         "caseSensitive": "Razlikuj velike in male črke",
         "wholeWord": "Samo cele besede",
         "filters": "Filtri",
@@ -1615,6 +1692,17 @@
         "step": {
           "transcription": "Prepisano",
           "transcriptionModel": "Prepisano z modelom {{model}}",
+          "onServer": "{{step}} na strežniku {{server}}",
+          "onServerUnnamed": "{{step}} na strežniku",
+          "hereUnreachable": "{{step}} na tem računalniku, ker strežnik ni odgovoril",
+          "hereFailed": "{{step}} na tem računalniku, ker strežnik tega ni zmogel",
+          "hereNotOffered": "{{step}} na tem računalniku, ker strežnik tega modela ne ponuja",
+          "hereNotAsked": "{{step}} na tem računalniku; strežnik ni bil vprašan",
+          "viaServer": "{{step}} prek strežnika {{server}}",
+          "viaServerUnnamed": "{{step}} prek strežnika",
+          "providerUnreachable": "{{step}} pri ponudniku, nastavljenem v profilu, ker strežnik ni odgovoril",
+          "providerFailed": "{{step}} pri ponudniku, nastavljenem v profilu, ker strežnik tega ni zmogel",
+          "providerNotOffered": "{{step}} pri ponudniku, nastavljenem v profilu, ker strežnik izbrane naknadne obdelave ne ponuja",
           "ai": "Naknadno obdelano",
           "aiPrompt": "Naknadno obdelano s pozivom »{{prompt}}«",
           "user": "Uredili ste vi",
@@ -1633,6 +1721,8 @@
         "reworkedSelection": "{{step}}, označeno besedilo predelano",
         "show": "Prikaži, kaj je bilo poslano",
         "hide": "Skrij, kaj je bilo poslano",
+        "showText": "Prikaži besedilo",
+        "hideText": "Skrij besedilo",
         "typedInstruction": "Vaše navodilo:",
         "instruction": "Navodilo: »{{text}}«",
         "sent": "Poslano:",
@@ -1644,6 +1734,33 @@
         "endedWithNamed": "Končano s „{{name}}“ ({{keys}})",
         "noResultBecause": "Naknadna obdelava zahtevana, brez rezultata: {{reason}}"
       },
+      "context": {
+        "label": "Kontekst:",
+        "fromWindow_zero": "{{count}} prejšnjih narekov iz tega okna",
+        "fromWindow_one": "{{count}} prejšnji narek iz tega okna",
+        "fromWindow_two": "{{count}} prejšnja nareka iz tega okna",
+        "fromWindow_few": "{{count}} prejšnji nareki iz tega okna",
+        "fromWindow_many": "{{count}} prejšnjih narekov iz tega okna",
+        "fromWindow_other": "{{count}} prejšnjih narekov iz tega okna",
+        "fromApp_zero": "{{count}} prejšnjih narekov iz te aplikacije",
+        "fromApp_one": "{{count}} prejšnji narek iz te aplikacije",
+        "fromApp_two": "{{count}} prejšnja nareka iz te aplikacije",
+        "fromApp_few": "{{count}} prejšnji nareki iz te aplikacije",
+        "fromApp_many": "{{count}} prejšnjih narekov iz te aplikacije",
+        "fromApp_other": "{{count}} prejšnjih narekov iz te aplikacije",
+        "since": "(od {{time}})",
+        "none": "brez.",
+        "notAsked": "»Pošlji kontekst« je bil za ta narek izklopljen.",
+        "appExcluded": "Ta aplikacija je izključena iz konteksta.",
+        "noApp": "Aplikacija v ospredju ni bila zajeta.",
+        "noAppLinux": "V sistemu Linux DanyWhere še ne zajema oken.",
+        "noTitle": "To okno ni imelo svojega naslova.",
+        "noneEarlierWindow": "Iz tega okna še ni bilo nobenega nareka; njegov naslov se prej še ni pojavil.",
+        "noneEarlierApp": "Iz te aplikacije še ni bilo nobenega nareka.",
+        "tooOldWindow": "Starost zadnjega nareka iz tega okna: {{age}}; največja starost je bila {{limit}}.",
+        "tooOldApp": "Starost zadnjega nareka iz te aplikacije: {{age}}; največja starost je bila {{limit}}.",
+        "rework": "Izgovorjeno navodilo je predelalo označeno besedilo; pri tem se prejšnji nareki ne pošiljajo."
+      },
       "sent": {
         "label": "Kaj je zapustilo ta računalnik",
         "nothing": "Poslano: nič. Vse je ostalo na tem računalniku.",
@@ -1652,21 +1769,35 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Lokalnemu modelu {{model}}, ostalo je na tem računalniku: {{items}}",
         "toLocalProvider": "Ponudniku {{provider}}, ostalo je na tem računalniku: {{items}}",
+        "toServer": "Poslano strežniku DanyWhere {{server}}: {{items}}",
+        "toServerUnnamed": "Poslano strežniku DanyWhere: {{items}}",
+        "viaServer": "Poslano strežniku DanyWhere {{server}} in prek njega ponudniku {{provider}}: {{items}}",
+        "viaServerUnnamed": "Poslano strežniku DanyWhere in prek njega ponudniku {{provider}}: {{items}}",
+        "keyToServer": "Ključ API profila za ponudnika {{provider}} je šel zraven na strežnik.",
         "forVersion": "Različica {{number}}: {{sent}}",
         "asContext": "Poslano kot kontekst ponudniku {{provider}} ({{times}})",
         "asContextLocal": "Predano kot kontekst ponudniku {{provider}} ({{times}}), ostalo je na tem računalniku",
         "asContextUnknown": "Poslano kot kontekst ({{times}})",
+        "asContextToServer": "Poslano kot kontekst strežniku DanyWhere {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Poslano kot kontekst strežniku DanyWhere ({{times}})",
+        "asContextViaServer": "Poslano kot kontekst strežniku DanyWhere {{server}} in prek njega ponudniku {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Poslano kot kontekst strežniku DanyWhere in prek njega ponudniku {{provider}} ({{times}})",
         "asContextAt": "Poslano kot kontekst, {{date}}",
         "version": "Različica {{number}}",
         "system": "Sistemsko sporočilo",
         "user": "Sporočilo",
         "whole": "Zahteva",
         "notRecorded": "Okvir in oznake te zahteve se takrat še niso beležili. Znano je:",
+        "serverFirst": "Strežnik DanyWhere {{server}} je najprej dobil isto vsebino in je ni naknadno obdelal. Kar je dobil, se ni ohranilo; to je zahteva ponudniku {{provider}}.",
+        "serverFirstUnnamed": "Strežnik DanyWhere je najprej dobil isto vsebino in je ni naknadno obdelal. Kar je dobil, se ni ohranilo; to je zahteva ponudniku {{provider}}.",
         "left": "Zapustilo je ta računalnik",
         "leftTo": "Zapustilo je ta računalnik: ponudniku {{providers}}",
+        "leftToServer": "Zapustilo je ta računalnik: na strežnik DanyWhere {{server}}",
+        "leftToServerUnnamed": "Zapustilo je ta računalnik: na strežnik DanyWhere",
         "deleteKeepsText": "Poslano kot kontekst poznejših narekov: njegovo besedilo ostane v njihovih shranjenih zahtevah.",
         "item": {
           "dictation": "narek",
+          "recording": "posnetek",
           "spokenInstruction": "izgovorjeno navodilo",
           "typedInstruction": "vaše navodilo",
           "selection": "označeno besedilo",
@@ -1676,12 +1807,34 @@
           "prompts_few": "{{count}} pozivi",
           "prompts_many": "{{count}} pozivov",
           "prompts_other": "{{count}} pozivov",
+          "knownTerms_zero": "{{count}} znanih izrazov",
+          "knownTerms_one": "{{count}} znan izraz",
+          "knownTerms_two": "{{count}} znana izraza",
+          "knownTerms_few": "{{count}} znani izrazi",
+          "knownTerms_many": "{{count}} znanih izrazov",
+          "knownTerms_other": "{{count}} znanih izrazov",
           "earlierDictations_zero": "{{count}} prejšnjih narekov",
           "earlierDictations_one": "{{count}} prejšnji narek",
           "earlierDictations_two": "{{count}} prejšnja nareka",
           "earlierDictations_few": "{{count}} prejšnji nareki",
           "earlierDictations_many": "{{count}} prejšnjih narekov",
           "earlierDictations_other": "{{count}} prejšnjih narekov"
+        },
+        "sections": {
+          "opening": "Začetni blok",
+          "instructions": "Vaša navodila",
+          "knownTerms": "Znani izrazi",
+          "context": "Kontekst",
+          "selection": "Označeno besedilo",
+          "spokenInstruction": "Izgovorjeno navodilo",
+          "dictation": "Narek",
+          "characters_zero": "{{count}} znakov",
+          "characters_one": "{{count}} znak",
+          "characters_two": "{{count}} znaka",
+          "characters_few": "{{count}} znaki",
+          "characters_many": "{{count}} znakov",
+          "characters_other": "{{count}} znakov",
+          "oneField": "Vse v enem polju, natanko tako, kot je bilo poslano"
         }
       },
       "inserted": {
@@ -2076,8 +2229,8 @@
     "pasteFailed": "Besedila ni bilo mogoče prilepiti v aktivno aplikacijo.",
     "pasteBlockedElevatedTitle": "Ni lepljenja v skrbniške aplikacije",
     "pasteBlockedElevated": "Aktivna aplikacija teče s skrbniškimi pravicami, zato aplikacija DanyWhere vanjo ne more lepiti. Prepis lahko kopirate iz zgodovine.",
-    "postProcessFailedTitle": "Prilepljeno brez naknadne obdelave",
-    "postProcessFailed": "Naknadna obdelava se ni dokončala, zato je bil prepis prilepljen nespremenjen.",
+    "postProcessFailedTitle": "Brez naknadne obdelave",
+    "postProcessFailed": "Naknadna obdelava se ni dokončala, zato je prepis nespremenjen.",
     "selectionReworkFailed": {
       "title": "Označeno besedilo ni predelano",
       "explanation": "Naknadna obdelava se ni dokončala, zato označeno besedilo ostaja nespremenjeno."
@@ -2114,6 +2267,7 @@
     "recordingNotSaved": "DanyWhere ni mogel shraniti posnetka tega nareka, zato njegov vnos v zgodovini nima posnetka in ga ni mogoče predvajati ali znova prepisati. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Strežnik ni prepisal",
     "serverDidNotTranscribe": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel, zato je prepisal ta računalnik.",
+    "serverDidNotTranscribeOpen": "Odpri nastavitve strežnika",
     "postProcessFailure": {
       "noProvider": "Za naknadno obdelavo ni izbran noben ponudnik.",
       "noModel": "Za ponudnika {{provider}} ni izbran noben model.",
@@ -2142,6 +2296,7 @@
       "notSetUpTitle": "Naknadna obdelava ni nastavljena",
       "rateLimited": "Ponudnik {{provider}} omejuje, koliko se sme poslati na minuto; malo počakajte in znova narekujte.",
       "localModelMissing": "Model v tem računalniku ni prenesen; znova ga nastavite pod Naknadna obdelava.",
+      "serverDidNotPostProcess": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel. Besedilo je ostalo, kot je bilo narekovano, in nič ni šlo k drugemu ponudniku.",
       "actions": {
         "setUp": "Nastavi",
         "topUp": "Napolni",
@@ -2163,6 +2318,8 @@
     "outdatedPromptsAlone": "Dokler je aktiven poziv z ${output}, se izvaja sam, drugi aktivni pozivi profila pa so izpuščeni.",
     "postProcessEffortRefusedTitle": "Stopnja razmisleka zavrnjena",
     "postProcessEffortRefused": "Model {{model}} je zavrnil izbrano stopnjo razmisleka, zato je besedilo nastalo s privzeto stopnjo modela. Poleg modela za naknadno obdelavo izberite drugo stopnjo razmisleka ali »Privzeto za model«.",
+    "serverDidNotPostProcessTitle": "Strežnik ni naknadno obdelal",
+    "serverDidNotPostProcess": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel, zato je naknadno obdelavo opravil v profilu nastavljeni ponudnik iz tega računalnika.",
     "fileTranscriptionFailedTitle": "Prepis datoteke ni uspel",
     "transcriptionFailedTitle": "Prepis ni uspel",
     "transcriptCutShortTitle": "Besedilo je morda nepopolno",

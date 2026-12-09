@@ -182,7 +182,18 @@ impl StartSession for AppStart {
     }
 
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
-        crate::model_warmup::start(settings, post_process);
+        // DanyWhere: a DanyWhere server that post-processes the dictation
+        // reads ahead instead (`model_warmup::start_through`).
+        let server = self
+            .app
+            .try_state::<danywhere_transcription::server_client::ServerClient>();
+        crate::model_warmup::start_through(
+            server.as_ref().map(|client| {
+                client.inner() as &dyn danywhere_core::post_process_place::ServerPostProcess
+            }),
+            settings,
+            post_process,
+        );
     }
 
     fn input_method(&self) -> Arc<dyn InputMethod> {

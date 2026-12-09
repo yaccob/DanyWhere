@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_CONTEXT_SETTINGS,
   LIMITS,
+  appFilterOf,
   filled,
   firstWords,
   inWindow,
@@ -10,6 +11,7 @@ import {
   titleAppGroups,
   windowFilterOf,
   windowLabel,
+  windowParts,
 } from "./dictationContext";
 
 let failures = 0;
@@ -28,6 +30,14 @@ check("an older store gets the defaults", () => {
     ...DEFAULT_CONTEXT_SETTINGS,
     age_limit_minutes: 30,
   });
+});
+
+// DanyWhere: the place earlier dictations come from; a store from before it
+// reads the same window, as the backend does (`ContextScope::default`).
+check("an older store takes earlier dictations from the same window", () => {
+  assert.equal(DEFAULT_CONTEXT_SETTINGS.scope, "window");
+  assert.equal(filled({ age_limit_minutes: 30 }).scope, "window");
+  assert.equal(filled({ scope: "app" }).scope, "app");
 });
 
 check("a limit must be a whole number in range", () => {
@@ -147,6 +157,60 @@ check("running apps come first, the others below them", () => {
     notRunning: [mail],
   });
   assert.deepEqual(titleAppGroups([]), { running: [], notRunning: [] });
+});
+
+// DanyWhere: the line's two parts, which History links and searches each on
+// its own, and the filter for every window of an app (sidecar qa
+// 2026-12-08_1554, part D).
+const terminal = {
+  window_app_id: "com.googlecode.iterm2",
+  window_app_name: "iTerm2",
+  window_title: "release-0.9.6 — zsh",
+  context_requested: false,
+  context_entry_ids: [],
+  sent_as_context_at: null,
+  word_replacements: [],
+};
+
+check("the window line has an app part and a title part", () => {
+  assert.deepEqual(windowParts(terminal), {
+    app: "iTerm2",
+    title: "release-0.9.6 — zsh",
+  });
+  assert.deepEqual(windowParts({ ...terminal, window_app_name: " " }), {
+    app: "com.googlecode.iterm2",
+    title: "release-0.9.6 — zsh",
+  });
+  assert.deepEqual(windowParts({ ...terminal, window_title: "  " }), {
+    app: "iTerm2",
+    title: null,
+  });
+  assert.deepEqual(
+    windowParts({ ...terminal, window_app_id: null, window_app_name: null }),
+    { app: null, title: "release-0.9.6 — zsh" },
+  );
+  assert.deepEqual(windowParts(null), { app: null, title: null });
+  // The line History shows is the two parts with its dash between them.
+  assert.equal(windowLabel(terminal), "iTerm2 – release-0.9.6 — zsh");
+});
+
+check("the filter for an entry's app goes by the app's id", () => {
+  assert.deepEqual(appFilterOf(terminal), {
+    app_id: "com.googlecode.iterm2",
+    label: "iTerm2",
+  });
+  // Also for a window without a title: every window of the app counts.
+  assert.deepEqual(appFilterOf({ ...terminal, window_title: null }), {
+    app_id: "com.googlecode.iterm2",
+    label: "iTerm2",
+  });
+  assert.deepEqual(appFilterOf({ ...terminal, window_app_name: null }), {
+    app_id: "com.googlecode.iterm2",
+    label: "com.googlecode.iterm2",
+  });
+  // Without an id there is nothing to filter by.
+  assert.equal(appFilterOf({ ...terminal, window_app_id: null }), null);
+  assert.equal(appFilterOf(null), null);
 });
 
 if (failures > 0) {

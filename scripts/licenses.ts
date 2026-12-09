@@ -13,9 +13,11 @@
  *
  * What the notices cover:
  * - DanyWhere's own LICENSE, copied to resources/licenses/LICENSE.
- * - Rust crates linked into the program on any platform DanyWhere ships for
- *   (`cargo tree --edges normal,no-proc-macro`; no build tools, no procedural
- *   macros), with the license texts cargo-about finds (licenses/about.toml),
+ * - Rust crates linked into the app or into the program `danywhere-server`
+ *   on any platform DanyWhere ships for (`cargo tree --edges
+ *   normal,no-proc-macro`, once for each of the two; no build tools, no
+ *   procedural macros), with the license texts cargo-about finds
+ *   (licenses/about.toml),
  *   each crate's NOTICE and THIRD-PARTY files and `crateFiles`
  *   (licenses/config.json). The tests in src-tauri/src/license_notices.rs
  *   compare this list with Cargo.lock.
@@ -31,8 +33,9 @@
  *   each Ubuntu package with the files of it that linuxdeploy bundles, plus
  *   the AppImage runtime and linuxdeploy's own files), with the packages'
  *   copyright files and the texts they cite in licenses/appimage/. That file
- *   comes from a release's AppImages (see its `$comment`); `--check` checks
- *   its `pinnedBy` and that the notices hold all of it.
+ *   comes from a build's AppImages (see its `$comment`; `build` names the
+ *   workflow run when no release published them); `--check` checks its
+ *   `pinnedBy` and that the notices hold all of it.
  */
 import { createHash } from "node:crypto";
 import {
@@ -115,8 +118,18 @@ interface AppImageComponent extends Component {
   files: string[];
 }
 
+/** The workflow run that built the AppImages the list was made from, when
+ * no release published them. */
+interface AppImageBuild {
+  workflow: string;
+  run: number;
+  commit: string;
+}
+
 interface AppImageData {
+  /** The version the AppImages carry. */
   release: string;
+  build?: AppImageBuild;
   appimages: Record<string, string>;
   distribution: string;
   pinnedBy: Pin[];
@@ -201,31 +214,46 @@ function isOwnCrate(name: string): boolean {
   return name === "danywhere" || name.startsWith("danywhere-");
 }
 
-/** `name version` of every crate linked into the program on the targets, as
- * src-tauri/src/license_notices.rs computes it. */
+/** The program `danywhere-server`, which the packages carry beside the app: a
+ * package of the workspace that is built alone, with the features it asks
+ * for itself (scripts/ci/build-server.sh), so cargo may link crates into it
+ * that the app's build doesn't link. src-tauri/src/license_notices.rs names
+ * it the same way. */
+const SERVER_PROGRAM = "danywhere-server";
+
+/** `name version` of every crate linked on the targets into a program the
+ * packages carry, the app or the program `danywhere-server`, as
+ * src-tauri/src/license_notices.rs computes it. The app is asked as before,
+ * without naming a package; the server as that package built alone.
+ * `cargoAbout` below is still asked for the app's package only: a crate that
+ * only the server links would stop `crateEntries` with its "cargo-about
+ * lacks" error, which then needs an answer there. */
 function linkedCrates(targets: string[]): Set<string> {
-  const out = run(
-    [
-      "cargo",
-      "tree",
-      "--locked",
-      "--edges",
-      "normal,no-proc-macro",
-      "--prefix",
-      "none",
-      "--format",
-      "{p}",
-      ...targets.flatMap((t) => ["--target", t]),
-    ],
-    SRC_TAURI,
-  );
   const crates = new Set<string>();
-  for (const line of out.split("\n")) {
-    const [name, version] = line.trim().split(/\s+/);
-    // DanyWhere's own crates (the app and the workspace crates under
-    // src-tauri/crates) are not third-party components.
-    if (!name || !version?.startsWith("v") || isOwnCrate(name)) continue;
-    crates.add(`${name} ${version.slice(1)}`);
+  for (const selection of [[], ["-p", SERVER_PROGRAM]]) {
+    const out = run(
+      [
+        "cargo",
+        "tree",
+        "--locked",
+        "--edges",
+        "normal,no-proc-macro",
+        "--prefix",
+        "none",
+        "--format",
+        "{p}",
+        ...targets.flatMap((t) => ["--target", t]),
+        ...selection,
+      ],
+      SRC_TAURI,
+    );
+    for (const line of out.split("\n")) {
+      const [name, version] = line.trim().split(/\s+/);
+      // DanyWhere's own crates (the app and the workspace crates under
+      // src-tauri/crates) are not third-party components.
+      if (!name || !version?.startsWith("v") || isOwnCrate(name)) continue;
+      crates.add(`${name} ${version.slice(1)}`);
+    }
   }
   return crates;
 }
@@ -645,6 +673,22 @@ function wrapList(lead: string, items: string[], width = 76): string[] {
   return lines;
 }
 
+/** `text` in lines of at most `width` characters, broken at its spaces. */
+function wrapWords(text: string, width = 76): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 /** "amd64, arm64: a, b" when both hold the same files, else one list each. */
 function appImageFileLines(files: Record<string, string[]>): string[] {
   const archs = Object.keys(files).sort();
@@ -704,13 +748,15 @@ function appImageEntries(data: AppImageData): Entry[] {
  * with where their source code is. */
 function appImageIntro(data: AppImageData): string[] {
   const archs = Object.keys(data.appimages).sort().join(" and ");
+  // A release's AppImages, or the ones a workflow run built: the list may be
+  // made before the release whose AppImages it describes.
+  const madeFrom = data.build
+    ? `AppImages that a test build of DanyWhere ${data.release} produced (run ${data.build.run} of the workflow "${data.build.workflow}" in DanyWhere's repository on GitHub, at commit ${data.build.commit.slice(0, 8)})`
+    : `the AppImages of DanyWhere ${data.release}`;
   return [
-    `Only the Linux AppImage (${archs}) carries these. linuxdeploy copied them`,
-    `from the build machine, ${data.distribution}, into the AppImage, with`,
-    "what they need to run; the macOS, Windows, deb and rpm packages use the",
-    "system's own libraries instead. This list was made from the AppImages of",
-    `DanyWhere ${data.release}; a later AppImage may hold newer Ubuntu updates of the`,
-    "same packages until the list is made again.",
+    ...wrapWords(
+      `Only the Linux AppImage (${archs}) carries these. linuxdeploy copied them from the build machine, ${data.distribution}, into the AppImage, with what they need to run; the macOS, Windows, deb and rpm packages use the system's own libraries instead. This list was made from ${madeFrom}; a later AppImage may hold newer Ubuntu updates of the same packages until the list is made again.`,
+    ),
     "",
     "Each entry names an Ubuntu package with its version, its files in the",
     "AppImage and the licenses its copyright file names, the one for all files",

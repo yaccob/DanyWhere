@@ -5,8 +5,10 @@
 // one version (V1 of the sidecar's
 // qa/2026-12-06_0515_verlauf-angaben-einheitlich.md) both say it this way.
 import type { HistoryEntry } from "@/bindings";
+import { ownRunIn } from "@/lib/bidi";
 import type { Translate } from "@/lib/displayNames";
 import { formatDateTime } from "@/utils/dateFormat";
+import { placedStep } from "./computePlace";
 import { timeOfDay } from "./historyDays";
 import { instructionOf, selectionPhraseKey } from "./madeWith";
 import {
@@ -55,13 +57,27 @@ export const stepLine = (
       : made;
   const selectionKey =
     step.by === "ai" ? selectionPhraseKey(step.selection) : null;
-  const name = selectionKey
+  const ranWith = selectionKey
     ? t(selectionKey, { step: instructed })
     : instructed;
+  // DanyWhere: a transcription made while a DanyWhere server was set says
+  // where it was computed ("… on the server …", "… on this computer,
+  // because …"), and a post-processing what the server had to do with it
+  // ("… on the server …", "… through the server …", "… by the profile's
+  // provider, because …"; user, 2026-12-08, "63: a"). It comes last, after
+  // what the step ran with: its reason ends the sentence. Any other step is
+  // named as before.
+  const name = placedStep(t, ranWith, step);
   const seconds = stepSeconds(entry, index, stepIndex);
+  // DanyWhere: in a sentence written from right to left the time is a run
+  // of its own; after a Latin name (the model's, a prompt's) it was drawn
+  // before the name.
   return seconds === null
     ? name
-    : t(`${KEYS}.step.withTime`, { step: name, time: time(seconds) });
+    : t(`${KEYS}.step.withTime`, {
+        step: name,
+        time: ownRunIn(name, time(seconds)),
+      });
 };
 
 /** A step's full date and time, as the chips' tooltips show it. */

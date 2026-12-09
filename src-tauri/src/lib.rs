@@ -117,12 +117,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     let server = app_managers::server_client();
     {
         let stored = danywhere_core::settings::load(&*settings);
-        server.set_target(
-            danywhere_transcription::server_client::Target::from_settings(
-                &stored.server_address,
-                stored.server_access_key.expose(),
-            ),
-        );
+        server.set_target(app_managers::server_target(&stored));
+    }
+    // DanyWhere: the tray's menu says whether the server transcribes
+    // (`tray::ServerLine`), so it follows every change of the link's state.
+    {
+        let app = app_handle.clone();
+        server.when_state_changes(move || tray::update_tray_menu(&app));
     }
     transcription_host.server = Some(app_managers::server_recognition(&server));
     let (preview, preview_preparation) =
@@ -331,6 +332,17 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             "notice" => {
                 app_ports::main_window::show_main_window(app);
             }
+            // DanyWhere: the line about the DanyWhere server opens the
+            // window on its page, where the reason and the settings are.
+            "server" => {
+                app_ports::main_window::show_main_window(app);
+                app_events::EventSinkExt::send(
+                    app,
+                    danywhere_core::events::CoreEvent::ShowSettingsPage(
+                        danywhere_core::events::SettingsPage::Server,
+                    ),
+                );
+            }
             "check_updates" => {
                 let settings = crate::settings_store::get_settings(app);
                 if update_checks::effectively_enabled(&settings) {
@@ -506,6 +518,10 @@ pub fn run(cli_args: CliArgs) {
     // Whether a model of DanyWhere's own is on this computer, for the
     // post-processing's readiness (the core names no engine; strand W4c).
     danywhere_core::post_process_setup::set_local_model_check(app_setup_probe::local_model_check());
+    // The hosts the system's proxy settings exempt are the platform's to
+    // read, for the HTTP client's crate, which names no platform
+    // (`danywhere_llm::http_route`); handed over before any request goes out.
+    http_route::read_exceptions_from_the_system();
 
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
@@ -629,7 +645,11 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_recognition_state,
             commands::transcription_settings::change_server_address_setting,
             commands::transcription_settings::change_server_access_key_setting,
+            commands::transcription_settings::change_server_enabled_setting,
+            commands::transcription_settings::get_server_models,
             commands::transcription_settings::get_server_state,
+            commands::transcription_settings::change_server_post_processing_setting,
+            commands::transcription_settings::change_server_post_processing_fallback_setting,
             commands::transcription_settings::change_vad_backend_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
             commands::transcription_settings::change_word_list_llm_check_setting,
@@ -728,6 +748,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history_view::move_history_version,
             commands::history_view::set_dictation_context_settings,
             commands::history_view::get_history_entries_in_window,
+            commands::history_view::count_history_entries_in_app,
             commands::history_view::get_history_entries_by_ids,
             commands::history_view::search_history_entries,
             commands::history_view::history_entry_matches_search,
@@ -763,6 +784,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::NoticesChanged,
             app_events::PostProcessSignInFinished,
             app_events::LocalModelActivityChanged,
+            app_events::ShowSettingsPage,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

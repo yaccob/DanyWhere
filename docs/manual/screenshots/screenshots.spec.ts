@@ -136,6 +136,15 @@ const SHOTS: Shot[] = [
     path: [{ key: "sidebar.areas.profiles" }],
     groupTitleKey: "settings.profiles.title",
   },
+  // The page Server with a server entered that answers: the switch, the
+  // address, the access key as dots and the line that says it is connected
+  // (the chapter "A DanyWhere server").
+  {
+    name: "danywhere-server",
+    scene: "server",
+    path: [{ key: "sidebar.areas.application" }, { key: "sidebar.server" }],
+    groupTitleKey: "settings.advanced.danywhereServer.title",
+  },
   // The post-processing setup answered the quick way ("Also to free
   // services", "None of these"), with the suggestion "OpenRouter, free"
   // under the questions (the chapter "Setting up post-processing").

@@ -1,0 +1,95 @@
+---
+title: A DanyWhere server
+description: Let a DanyWhere server transcribe and post-process your dictations instead of this computer, and see at every step who did the work.
+sidebar:
+  order: 8
+---
+
+import Screenshot from '@components/Screenshot.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+Turning speech into text is heavy work for a computer, and a small or older one takes its time. A DanyWhere server does that work instead: your computer records, the server sends back the text and shows the words while you talk. Your shortcuts, your microphone and the overlay stay where they are, and the text arrives where you dictate, as always. This chapter shows how to enter a server, what happens when it doesn't answer, and where DanyWhere tells you who did the work.
+
+## What you need
+
+You need an address and an access key from someone who runs a DanyWhere server. Both go into one page of the settings, and nothing else changes: your profiles, your speech models and your prompts stay yours.
+
+Your speech models stay on this computer too. The server transcribes with the model you chose, if it offers that model, and this computer steps in with the same model when the server can't. So a speech model has to be downloaded here before you dictate with it, with a server as without one.
+
+## Entering the server
+
+<Steps>
+
+1. Open **App Settings › Server**.
+
+2. Type the **Address**, which looks like `ws://server:8443` or `wss://server`, and the **Access Key**. Each is stored when you leave its field or press Enter.
+
+3. Leave **Use Server** on.
+
+</Steps>
+
+The page says **Connecting…** and then **Connected to …**, with the server's name and version. If something is wrong, it says what: **The server doesn't answer. DanyWhere keeps trying; until then this computer transcribes.**, or **The server doesn't know this access key.** The access key shows as dots until you click the eye next to it.
+
+To dictate without the server for a while, switch **Use Server** off. This computer transcribes then, and the address and the access key stay stored.
+
+:::caution
+An address that starts with `ws://` isn't encrypted: the audio and the access key cross the network in the open. Use `wss://` or a VPN. The page warns you when you enter such an address for another computer.
+:::
+
+<Screenshot
+  name="danywhere-server"
+  alt="The group DanyWhere Server under App Settings › Server. Under its title, two sentences say what a DanyWhere server does and that you need an address and an access key from someone who runs one. The switch Use Server is on. The field Address holds wss://dictation.example.org, and the field Access Key shows dots, with an eye next to it. Below, a green dot and the line Connected to office (version 0.9.6)."
+  caption="A server that answers: the switch, the address, the access key as dots, and the line that says who you are connected to."
+/>
+
+## What the page tells you
+
+Below the address, the page answers the questions you would otherwise have to guess at.
+
+- **What It Offers** says whether the server shows the words while you dictate, and which speech models it transcribes with.
+- **Your Speech Models** lists every speech model you chose, in the Defaults and in each profile, and says who transcribes with it. Say your Defaults use Parakeet Ultra and your profile for the terminal uses Whisper Small. A server that offers only Parakeet Ultra transcribes everything except what you dictate into the terminal, and the page says so in two lines.
+- **Last Dictation** says where your last dictation was computed.
+
+:::caution
+Not everything goes through the server yet. Word lists and **Translate to English** don't go along: a dictation the server transcribes does without them. And Whisper Large v3 Turbo can leave out a passage of a long dictation there. For long dictations, choose another speech model.
+:::
+
+## When the server can't
+
+A server can be out of reach, busy, or without the speech model you chose. In each case this computer transcribes the same recording, as it did before you entered a server. Nothing is lost; the text may come a little later.
+
+When the server didn't answer or couldn't run a recording, the notice **Server Didn't Transcribe** says so, and **Open Server Settings** takes you to the page. A speech model the server doesn't offer is transcribed by this computer without a notice, because that is no fault: **Your Speech Models** has told you.
+
+While a server is in use, the tray menu has a line for it too: **Server … transcribes**, **Server doesn't offer …: this computer transcribes**, or **⚠ Server not connected: this computer transcribes**. A click on it opens the page.
+
+## Post-processing on the server
+
+A server can post-process as well. The group **Post-Processing on the Server**, on the same page, decides who post-processes a dictation when a DanyWhere server is in use, and says what the server offers.
+
+**Post-processed by** has up to three choices:
+
+| Choice | Who post-processes | What leaves this computer |
+|---|---|---|
+| **The provider set in the profile, from this computer** | Your own provider, as without a server. This is the factory setting. | The dictation goes to your provider. |
+| A model of the server, shown as **… on the server** | The server, with this model, in every profile. | The dictation goes to the server; no other provider gets it. |
+| **The provider set in the profile, through the server** | Your own provider, asked by the server. | The dictation and the profile's API key go to the server, which asks the provider. |
+
+With a model on the server, post-processing counts as set up even without a provider of your own. The page **Post Process** then says **On the DanyWhere server: …**, and what your own provider is still for: it steps in when the server doesn't post-process, or it isn't asked to post-process dictations while the server does.
+
+Which dictations are post-processed doesn't change: **Post Processing** under **Defaults › Post Process › When** still decides. The hint there names the server, such as **The DanyWhere server post-processes every dictation; an instruction shortcut adds an instruction.**
+
+**If the server doesn't post-process** says what happens when the server can't: **Insert the text as dictated**, or **Use the provider set in the profile, with a warning**. A new installation inserts the text as dictated. Either way a notice tells you.
+
+While no server is in use, the group stays visible and its choices are locked. Without an address it says **No DanyWhere server is set.**
+
+## Who did the work
+
+The **History** says for every dictation made with a server where its text was computed. Right after an entry's time stands a small sign: a cloud for the server, a laptop for this computer, in the warning colour when the server didn't answer or couldn't do it. Point at it for the sentence: **Transcribed with Parakeet Ultra on the server …**, or **… on this computer, because the server didn't answer**, couldn't do it, or doesn't offer this model. The line under a post-processed version says it the same way.
+
+An open entry also says what left this computer, such as **Sent to the DanyWhere server …: recording**. When the server asked your provider, the entry names both, and says that the profile's API key went to the server with it. When the server didn't post-process and your provider did instead, the entry says that too: the server got the same contents first, and what it got wasn't kept.
+
+One gap remains. A post-processing that failed leaves no step in the History: the entry says why it failed, but not who was asked, and it doesn't keep the request.
+
+## Next
+
+[History](../history/) shows everything else an entry keeps, and how to post-process a dictation once more.

@@ -138,6 +138,13 @@ fn windows_test_manifest() -> bool {
 /// The same for `live-host/`, bundled as `<resources>/danywhere-live-host/`
 /// (`app_managers::live_host_locations`): the live preview's helper, which
 /// the CI builds into it (`scripts/ci/build-live-host.sh`).
+///
+/// And for `server/`, whose one file both configurations put into the
+/// resource folder itself, as `<resources>/danywhere-server`: the program
+/// `danywhere-server`, which the CI builds into it
+/// (`scripts/ci/build-server.sh`). Nothing in the app looks for it or starts
+/// it. Beside the app's program and not in a folder of its own, because on
+/// Windows it needs the runtime libraries that lie there.
 fn ensure_helper_staging() {
     if !matches!(
         std::env::var("CARGO_CFG_TARGET_OS").as_deref(),
@@ -146,7 +153,7 @@ fn ensure_helper_staging() {
         return;
     }
     let manifest_dir = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
-    for staged in ["llm-host", "live-host"] {
+    for staged in ["llm-host", "live-host", "server"] {
         let dir = manifest_dir.join(staged);
         std::fs::create_dir_all(&dir)
             .unwrap_or_else(|error| panic!("create the {staged} staging dir: {error}"));

@@ -1,0 +1,47 @@
+[package]
+name = "danywhere-llm"
+version = "0.9.5"
+description = "DanyWhere's post-processing with a language model: a job of resolved values, run against whoever holds the model"
+authors = ["yaccob"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+# An adapter crate: core < adapters < app. It depends on the core only (the
+# job's types, the fixed frame, the checks of an answer), never on tauri, on
+# the platform adapter or on another adapter. The app uses it, and so does
+# the program danywhere-server, which has no Tauri.
+
+[features]
+# Makes this crate's fakes and test helpers (`#[cfg(any(test, feature =
+# "test-support"))]`) visible to the tests of other crates. Only
+# dev-dependencies turn it on.
+test-support = []
+
+[dependencies]
+danywhere-core = { path = "../danywhere-core" }
+log = { workspace = true }
+# The providers' HTTP client (`client`): the requests' and answers' JSON.
+# The flow (`flow`): the schema of an answer, and reading an answer after it.
+serde = { workspace = true }
+serde_json = { workspace = true }
+# The same features as the app's own reqwest, so that both are one build
+# with one set of connections.
+reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
+# The wait before the one retry after a short rate limit, and between two
+# looks at a helper that loads its model ("time"); the requests whose
+# provider's words stay out of the log, marked for as long as they run
+# (`task_local!`, "rt").
+tokio = { workspace = true, features = ["time", "rt"] }
+# The helper process (`helper`): a new key for each start, and the signal
+# that ends a helper left over from before.
+getrandom = { workspace = true }
+libc = "0.2"
+
+[dev-dependencies]
+danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+# A folder for the helper's storage and log in its tests.
+tempfile = { workspace = true }
+# The local socket servers the client's tests ask, and a model that takes
+# its time over an answer, for the flow's time limit.
+tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread"] }

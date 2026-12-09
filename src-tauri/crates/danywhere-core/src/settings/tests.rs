@@ -1545,6 +1545,33 @@ fn no_server_is_set_as_the_settings_come_and_in_settings_from_before_there_were_
     assert!(older.server_access_key.is_empty());
 }
 
+#[test]
+fn the_switch_use_server_is_on_as_the_settings_come_and_in_settings_from_before_it() {
+    // DanyWhere: `speech_server::server_in_use`. A store written by 0.9.5
+    // has a server's address and no switch: its server stays in use.
+    let settings = get_default_settings();
+    assert!(settings.server_enabled);
+
+    let mut stored = serde_json::to_value(&settings).unwrap();
+    let fields = stored.as_object_mut().unwrap();
+    assert_eq!(
+        fields.remove("server_enabled"),
+        Some(serde_json::Value::Bool(true))
+    );
+    fields.insert("server_address".into(), "ws://127.0.0.1:18443".into());
+    let older: AppSettings = serde_json::from_value(stored).unwrap();
+    assert!(older.server_enabled);
+    assert_eq!(older.server_address, "ws://127.0.0.1:18443");
+
+    // Switched off, it is stored as off and read back as off, with the
+    // address it had.
+    let mut off = older.clone();
+    off.server_enabled = false;
+    let back: AppSettings = serde_json::from_value(serde_json::to_value(&off).unwrap()).unwrap();
+    assert!(!back.server_enabled);
+    assert_eq!(back.server_address, "ws://127.0.0.1:18443");
+}
+
 /// The facts of a computer of the kind `os` and `arch` name.
 fn facts_at(os: &'static str, arch: &'static str) -> SystemFacts {
     SystemFacts {
