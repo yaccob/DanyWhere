@@ -198,6 +198,16 @@ impl SharplightClient {
         self.0.status.borrow().state.clone()
     }
 
+    /// Calls `told` each time the link's state changes from now on (a server
+    /// is set or taken away, it answers or stops answering, the reason it
+    /// isn't one to use changes), on the app's runtime, for as long as the
+    /// link runs: for what shows the state without asking again and again,
+    /// as the tray's menu does. A poll that answers as the one before it
+    /// changes no state, and tells nothing.
+    pub fn when_state_changes(&self, told: impl Fn() + Send + 'static) {
+        danywhere_core::runtime::spawn(each_state(self.0.status.subscribe(), told));
+    }
+
     /// What the settings say of the server now.
     pub fn settings_state(&self) -> ServerState {
         ServerState::of(&self.state())
@@ -335,8 +345,24 @@ async fn poll(
     }
 }
 
+/// Calls `told` each time `status` says that the link's state is another
+/// one, until the link's task ends.
+async fn each_state(mut status: watch::Receiver<Status>, told: impl Fn()) {
+    let mut seen = status.borrow_and_update().state.clone();
+    while status.changed().await.is_ok() {
+        let now = status.borrow_and_update().state.clone();
+        if now != seen {
+            seen = now;
+            told();
+        }
+    }
+}
+
 /// The names the server's model list gives; else why the server isn't one
-/// to use.
+/// to use. A server that is busy says so (429, a full server or its
+/// front's limit), and a front whose server is gone or restarts (502, 503,
+/// 504) is a server that doesn't answer: the link asks both again in its
+/// rhythm, and neither is "no Sharplight server".
 async fn ask_models(
     http: &reqwest::Client,
     target: &SharplightTarget,
@@ -354,6 +380,8 @@ async fn ask_models(
         })?;
     match response.status().as_u16() {
         401 | 403 => return Err(Down::Refused(Refused::Unauthorized)),
+        429 => return Err(Down::Busy),
+        502..=504 => return Err(Down::Unreachable),
         200..=299 => {}
         _ => return Err(Down::NotAServer),
     }

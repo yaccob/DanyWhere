@@ -117,6 +117,8 @@ pub enum ServerStatus {
     InvalidAddress,
     /// Something answers at the address that is no DanyWhere server.
     NotAServer,
+    /// The server is there and busy; the link asks again.
+    Busy,
 }
 
 /// What the settings say of the DanyWhere server.
@@ -155,6 +157,7 @@ impl ServerState {
             LinkState::Down(Down::Refused(Refused::NoCommonVersion)) => ServerStatus::OtherVersion,
             LinkState::Down(Down::Invalid) => ServerStatus::InvalidAddress,
             LinkState::Down(Down::NotAServer) => ServerStatus::NotAServer,
+            LinkState::Down(Down::Busy) => ServerStatus::Busy,
         };
         let hello = match state {
             LinkState::Connected(hello) => Some(hello),
@@ -929,6 +932,7 @@ mod tests {
             ),
             (Down::Invalid, ServerStatus::InvalidAddress),
             (Down::NotAServer, ServerStatus::NotAServer),
+            (Down::Busy, ServerStatus::Busy),
         ] {
             assert_eq!(
                 ServerState::of(&LinkState::Down(down)),
