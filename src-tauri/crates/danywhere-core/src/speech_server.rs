@@ -117,12 +117,16 @@ impl ServerRecognition {
 
 /// The server the settings want used: its address and the app's access key,
 /// without the spaces around them. `None` while there is none: no address is
-/// set, or the switch "Use Server" (`server_enabled`, the page Server) is
-/// off, which keeps the address and the key stored for the next time.
+/// set, the switch "Use Server" (`server_enabled`, the page Server) is off,
+/// which keeps the address and the key stored for the next time, or the
+/// settings choose a Sharplight server instead
+/// (`crate::sharplight_server::sharplight_in_use`).
 pub fn server_in_use(settings: &crate::settings::AppSettings) -> Option<(&str, &str)> {
     let address = settings.server_address.trim();
-    (settings.server_enabled && !address.is_empty())
-        .then(|| (address, settings.server_access_key.expose().trim()))
+    (settings.server_kind == crate::sharplight_server::ServerKind::Danywhere
+        && settings.server_enabled
+        && !address.is_empty())
+    .then(|| (address, settings.server_access_key.expose().trim()))
 }
 
 /// Who transcribes with a speech model now, while a DanyWhere server is in

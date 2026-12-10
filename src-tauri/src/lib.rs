@@ -115,9 +115,14 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // model where it offers that; without a server set it dials nothing and
     // everything is this computer's.
     let server = app_managers::server_client();
+    // DanyWhere: the link to a Sharplight server, the other kind of server;
+    // the settings choose at most one of the two
+    // (`danywhere_core::server_choice`).
+    let sharplight = app_managers::sharplight_client();
     {
         let stored = danywhere_core::settings::load(&*settings);
         server.set_target(app_managers::server_target(&stored));
+        sharplight.set_target(app_managers::sharplight_target(&stored));
     }
     // DanyWhere: the tray's menu says whether the server transcribes
     // (`tray::ServerLine`), so it follows every change of the link's state.
@@ -125,7 +130,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         let app = app_handle.clone();
         server.when_state_changes(move || tray::update_tray_menu(&app));
     }
-    transcription_host.server = Some(app_managers::server_recognition(&server));
+    transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
     let (preview, preview_preparation) =
         app_managers::live_preview(&speech_helper, &model_manager, &server);
     // DanyWhere: loading the local post-processing model pages the idle
@@ -219,6 +224,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(speech_helper);
     app_handle.manage(server);
+    app_handle.manage(sharplight);
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(

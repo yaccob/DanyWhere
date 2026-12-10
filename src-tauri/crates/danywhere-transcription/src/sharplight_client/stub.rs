@@ -1,0 +1,213 @@
+//! A Sharplight server for the tests: a local HTTP server on a thread of its
+//! own that keeps every request and answers each with what the test
+//! scripted for its path, the last answer again once the script is used up.
+
+use std::collections::HashMap;
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+/// An answer the stub gives.
+#[derive(Debug, Clone)]
+pub struct Answer {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+    /// How long the stub waits before it answers.
+    pub delay: Duration,
+}
+
+impl Answer {
+    pub fn json(status: u16, body: &str) -> Self {
+        Self {
+            status,
+            headers: vec![("Content-Type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
+            delay: Duration::ZERO,
+        }
+    }
+
+    pub fn with_header(mut self, name: &str, value: &str) -> Self {
+        self.headers.push((name.into(), value.into()));
+        self
+    }
+
+    pub fn after(mut self, delay: Duration) -> Self {
+        self.delay = delay;
+        self
+    }
+}
+
+/// A request the stub got.
+#[derive(Debug, Clone)]
+pub struct Request {
+    pub method: String,
+    pub path: String,
+    /// The headers, by their names in lower case.
+    pub headers: HashMap<String, String>,
+    pub body: Vec<u8>,
+}
+
+impl Request {
+    /// The value of the multipart form's text field `name`.
+    pub fn field(&self, name: &str) -> Option<String> {
+        let marker = format!("name=\"{name}\"\r\n\r\n");
+        let text = String::from_utf8_lossy(&self.body);
+        let start = text.find(&marker)? + marker.len();
+        let end = text[start..].find("\r\n--")? + start;
+        Some(text[start..end].to_string())
+    }
+
+    /// The bytes of the multipart form's file part.
+    pub fn file(&self) -> Option<Vec<u8>> {
+        let marker = b"filename=\"";
+        let at = find(&self.body, marker)?;
+        let head_end = find(&self.body[at..], b"\r\n\r\n")? + at + 4;
+        let end = find(&self.body[head_end..], b"\r\n--")? + head_end;
+        Some(self.body[head_end..end].to_vec())
+    }
+}
+
+fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    haystack
+        .windows(needle.len())
+        .position(|window| window == needle)
+}
+
+#[derive(Default)]
+struct Script {
+    answers: HashMap<String, Vec<Answer>>,
+    seen: Vec<Request>,
+}
+
+/// The stub, listening on a port of its own until the test ends.
+#[derive(Clone)]
+pub struct Stub {
+    address: SocketAddr,
+    script: Arc<Mutex<Script>>,
+}
+
+impl Stub {
+    pub fn start() -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a port for the stub");
+        let address = listener.local_addr().expect("the stub's address");
+        let script = Arc::new(Mutex::new(Script::default()));
+        let shared = script.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let shared = shared.clone();
+                std::thread::spawn(move || serve(stream, &shared));
+            }
+        });
+        Self { address, script }
+    }
+
+    /// The base address, as the settings would name it.
+    pub fn base(&self) -> String {
+        format!("http://{}/v1", self.address)
+    }
+
+    /// The requests to `path` answer `answers`, one after the other.
+    pub fn answer(&self, path: &str, answers: Vec<Answer>) {
+        self.lock().answers.insert(path.to_string(), answers);
+    }
+
+    /// Every request so far.
+    pub fn seen(&self) -> Vec<Request> {
+        self.lock().seen.clone()
+    }
+
+    /// The requests so far to `path`.
+    pub fn seen_at(&self, path: &str) -> Vec<Request> {
+        self.seen()
+            .into_iter()
+            .filter(|request| request.path.split('?').next() == Some(path))
+            .collect()
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Script> {
+        self.script.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+fn serve(mut stream: TcpStream, script: &Mutex<Script>) {
+    let Some(request) = read_request(&mut stream) else {
+        return;
+    };
+    let path = request
+        .path
+        .split('?')
+        .next()
+        .unwrap_or_default()
+        .to_string();
+    let answer = {
+        let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
+        script.seen.push(request);
+        match script.answers.get_mut(&path) {
+            Some(answers) if answers.len() > 1 => Some(answers.remove(0)),
+            Some(answers) => answers.first().cloned(),
+            None => None,
+        }
+    }
+    .unwrap_or_else(|| {
+        Answer::json(
+            404,
+            r#"{"error":{"message":"no route","code":"not_found"}}"#,
+        )
+    });
+    std::thread::sleep(answer.delay);
+    let mut head = format!(
+        "HTTP/1.1 {} Stub\r\nContent-Length: {}\r\nConnection: close\r\n",
+        answer.status,
+        answer.body.len()
+    );
+    for (name, value) in &answer.headers {
+        head.push_str(&format!("{name}: {value}\r\n"));
+    }
+    head.push_str("\r\n");
+    let _ = stream.write_all(head.as_bytes());
+    let _ = stream.write_all(&answer.body);
+    let _ = stream.flush();
+}
+
+fn read_request(stream: &mut TcpStream) -> Option<Request> {
+    let mut data = Vec::new();
+    let mut buffer = [0u8; 8192];
+    let head_end = loop {
+        let read = stream.read(&mut buffer).ok()?;
+        if read == 0 {
+            return None;
+        }
+        data.extend_from_slice(&buffer[..read]);
+        if let Some(end) = find(&data, b"\r\n\r\n") {
+            break end + 4;
+        }
+    };
+    let head = String::from_utf8_lossy(&data[..head_end]).to_string();
+    let mut lines = head.split("\r\n");
+    let mut first = lines.next()?.split(' ');
+    let method = first.next()?.to_string();
+    let path = first.next()?.to_string();
+    let headers: HashMap<String, String> = lines
+        .filter_map(|line| line.split_once(':'))
+        .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_string()))
+        .collect();
+    let length: usize = headers
+        .get("content-length")
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0);
+    while data.len() < head_end + length {
+        let read = stream.read(&mut buffer).ok()?;
+        if read == 0 {
+            break;
+        }
+        data.extend_from_slice(&buffer[..read]);
+    }
+    Some(Request {
+        method,
+        path,
+        headers,
+        body: data[head_end..].to_vec(),
+    })
+}

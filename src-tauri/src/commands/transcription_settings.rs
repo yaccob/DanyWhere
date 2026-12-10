@@ -343,6 +343,11 @@ fn apply_server_settings(app: &AppHandle) {
     if let Some(server) = app.try_state::<ServerClient>() {
         server.set_target(crate::app_managers::server_target(&stored));
     }
+    if let Some(sharplight) =
+        app.try_state::<danywhere_transcription::sharplight_client::SharplightClient>()
+    {
+        sharplight.set_target(crate::app_managers::sharplight_target(&stored));
+    }
     app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
         .reload_model_on_next_use();
 }
