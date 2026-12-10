@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Voice Activity Backend",
-        "description": "Choose the detector used to filter silence. Earshot is experimental; switch back to Silero if speech is clipped or noise is retained.",
+        "description": "Choose the detector used to filter silence. Earshot is the default; switch to Silero if speech is clipped or noise is retained.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

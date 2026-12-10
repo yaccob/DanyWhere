@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "מנוע זיהוי פעילות קולית",
-        "description": "בחרו את הגלאי המשמש לסינון שקט. Earshot ניסיוני; חזרו ל-Silero אם הדיבור נחתך או שרעש נשמר.",
+        "description": "בחרו את הגלאי המשמש לסינון שקט. Earshot הוא ברירת המחדל; עברו ל-Silero אם הדיבור נחתך או שרעש נשמר.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

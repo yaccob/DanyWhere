@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Bộ phát hiện giọng nói",
-        "description": "Chọn bộ phát hiện dùng để lọc khoảng lặng. Earshot đang thử nghiệm; hãy chuyển về Silero nếu giọng nói bị cắt hoặc tiếng ồn vẫn còn.",
+        "description": "Chọn bộ phát hiện dùng để lọc khoảng lặng. Earshot là mặc định; hãy chuyển sang Silero nếu giọng nói bị cắt hoặc tiếng ồn vẫn còn.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Backend Deteksi Aktivitas Suara",
-        "description": "Pilih detektor yang digunakan untuk menyaring keheningan. Earshot bersifat eksperimental; kembali ke Silero jika ucapan terpotong atau kebisingan tetap terekam.",
+        "description": "Pilih detektor yang digunakan untuk menyaring keheningan. Earshot adalah bawaan; beralih ke Silero jika ucapan terpotong atau kebisingan tetap terekam.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

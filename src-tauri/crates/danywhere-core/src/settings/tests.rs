@@ -421,7 +421,8 @@ fn frozen_v0_9_store_parses_strictly_then_migrates_device_index() {
     assert_eq!(settings.log_level, LogLevel::Debug);
     assert_eq!(settings.sound_theme, SoundTheme::Pop);
     assert!(settings.filler_word_removal_enabled);
-    assert_eq!(settings.vad_backend, VadBackend::Silero);
+    // No detector stored: the factory's, Earshot since stage 3a.
+    assert_eq!(settings.vad_backend, VadBackend::Earshot);
     assert!(
         settings.long_form_chunking,
         "chunking is on for settings saved before it existed"
@@ -2083,4 +2084,44 @@ fn the_live_preview_beside_the_model_is_on_from_the_factory() {
         serde_json::from_value(serde_json::json!({ "live_preview_beside_model": false }))
             .expect("parses");
     assert!(!off.live_preview_beside_model);
+}
+
+/// DanyWhere stage 3a (2026-12-10): Earshot, in pure Rust, detects speech
+/// instead of Silero through transcribe.cpp, which is to leave the package.
+#[test]
+fn earshot_detects_speech_from_the_factory() {
+    assert_eq!(get_default_settings().vad_backend, VadBackend::Earshot);
+}
+
+/// Every release stored the detector with the rest of the settings, so the
+/// new factory value alone would reach no existing installation: a store
+/// from before the switch that holds Silero gets Earshot, once.
+#[test]
+fn a_store_from_before_the_switch_moves_from_silero_to_earshot() {
+    let raw = serde_json::json!({
+        "settings_schema_version": 3,
+        "vad_backend": "silero"
+    });
+    let mut settings: AppSettings = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(settings.vad_backend, VadBackend::Silero);
+
+    assert!(apply_settings_migrations(&mut settings, &raw));
+    assert_eq!(settings.vad_backend, VadBackend::Earshot);
+    assert_eq!(
+        settings.settings_schema_version,
+        CURRENT_SETTINGS_SCHEMA_VERSION
+    );
+}
+
+/// Silero stays the way back while transcribe.cpp is in the package: chosen
+/// after the switch, it stays chosen.
+#[test]
+fn silero_chosen_after_the_switch_stays() {
+    let raw = serde_json::json!({
+        "settings_schema_version": 4,
+        "vad_backend": "silero"
+    });
+    let mut settings: AppSettings = serde_json::from_value(raw.clone()).unwrap();
+    apply_settings_migrations(&mut settings, &raw);
+    assert_eq!(settings.vad_backend, VadBackend::Silero);
 }

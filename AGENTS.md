@@ -144,7 +144,7 @@ What the app and the program `danywhere-server` both need to post-process with a
 
 #### Audio adapter (`src-tauri/crates/danywhere-audio/src/`)
 
-- `audio_toolkit/` - devices, the recording sink and decoding of audio files (`audio/`), voice activity detection with Silero (`vad/`), splitting long audio at pauses (`chunking.rs`)
+- `audio_toolkit/` - devices, the recording sink and decoding of audio files (`audio/`), voice activity detection (`vad/`: Earshot from the factory, with Silero through transcribe.cpp as the way back while transcribe.cpp is in the package, setting `vad_backend`), splitting long audio at pauses with each detector's own thresholds (`chunking.rs`)
 - `recorder.rs`, `recorder/` - the microphone recorder, which hands its frames to the core's port `audio_stream::LiveFrames`
 - `audio_feedback.rs`, `sound_file.rs` - the feedback sounds and the user's sound file; `test_audio.rs` - the test builds' switch `DANYWHERE_TEST_AUDIO_FILE`
 
@@ -224,7 +224,7 @@ The program `danywhere-speech-worker`, a trial: a speech model in a process of i
 
 - `transcribe-cpp` - Local speech recognition (Whisper, Parakeet, Moonshine, SenseVoice, etc.; GGML/GGUF) with GPU acceleration
 - `handy-recorder` - Microphone capture: device selection, resampling to 16 kHz, failure detection
-- `transcribe-cpp` (Silero VAD v6, CPU-only, in-process) / `earshot` - Voice Activity Detection
+- `earshot` (pure Rust, the factory's) / `transcribe-cpp` (Silero VAD v6, CPU-only, in-process; the way back) - Voice Activity Detection
 - `handy-keys` - Global keyboard shortcuts
 - `rodio` - Audio playback for feedback sounds
 - `rusqlite` - The History database
