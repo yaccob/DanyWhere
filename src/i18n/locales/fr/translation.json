@@ -947,12 +947,13 @@
         },
         "livePreview": {
           "title": "Aperçu en direct avec n'importe quel modèle vocal",
-          "description": "Affiche vos mots dans l'overlay « Live » pendant que vous parlez, quel que soit le modèle choisi. Un second modèle, Nemotron Streaming 3.5, écoute uniquement pour l'aperçu ; le texte inséré vient toujours de votre modèle. Pour les dictées en allemand et en anglais. Utilise environ 1 Go de mémoire pendant la dictée.",
+          "description": "Affiche vos mots dans l'overlay « Live » pendant que vous parlez, quel que soit le modèle choisi. Un second modèle, Nemotron Streaming 3.5, écoute uniquement pour l'aperçu ; le texte inséré vient toujours de votre modèle. Pour les dictées dans l'une des 28 langues que connaît Nemotron Streaming 3.5. Utilise environ 1 Go de mémoire pendant la dictée.",
           "needsModel": "Nécessite le modèle vocal Nemotron Streaming 3.5. Le télécharger ici ne change pas votre modèle vocal.",
           "download": "Télécharger ({{size}})",
           "preparing": "DanyWhere prépare l'aperçu pour cet ordinateur. D'ici là, l'overlay n'affiche aucun mot.",
           "unavailable": "Impossible sur cet ordinateur.",
-          "otherLanguage": "Pas encore pour la langue choisie ici : uniquement l'allemand et l'anglais pour l'instant."
+          "otherLanguage": "Pas pour la langue choisie ici : Nemotron Streaming 3.5 ne la connaît pas.",
+          "otherLanguageAuto": "Nemotron Streaming 3.5 ne connaît aucune des langues que vous parlez."
         },
         "position": {
           "title": "Position de la fenêtre d'enregistrement",

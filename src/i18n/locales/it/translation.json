@@ -947,12 +947,13 @@
         },
         "livePreview": {
           "title": "Anteprima in tempo reale con qualsiasi modello",
-          "description": "Mostra le tue parole nell'overlay 'In tempo reale' mentre parli, qualunque modello tu abbia scelto. Un secondo modello, Nemotron Streaming 3.5, ascolta solo per l'anteprima; il testo inserito continua a provenire dal tuo modello. Per dettature in tedesco e inglese. Usa circa 1 GB di memoria mentre detti.",
+          "description": "Mostra le tue parole nell'overlay 'In tempo reale' mentre parli, qualunque modello tu abbia scelto. Un secondo modello, Nemotron Streaming 3.5, ascolta solo per l'anteprima; il testo inserito continua a provenire dal tuo modello. Per dettature in una qualsiasi delle 28 lingue che Nemotron Streaming 3.5 conosce. Usa circa 1 GB di memoria mentre detti.",
           "needsModel": "Richiede il modello Nemotron Streaming 3.5. Scaricarlo qui non cambia il tuo modello.",
           "download": "Scarica ({{size}})",
           "preparing": "DanyWhere sta preparando l'anteprima per questo computer. Fino ad allora l'overlay non mostra parole.",
           "unavailable": "Non possibile su questo computer.",
-          "otherLanguage": "Non ancora per la lingua scelta qui: per ora solo tedesco e inglese."
+          "otherLanguage": "Non per la lingua scelta qui: Nemotron Streaming 3.5 non la conosce.",
+          "otherLanguageAuto": "Nemotron Streaming 3.5 non conosce nessuna delle lingue che parli."
         },
         "position": {
           "title": "Posizione della Sovrimpressione",

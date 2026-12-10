@@ -947,12 +947,13 @@
         },
         "livePreview": {
           "title": "Élő előnézet bármely modellel",
-          "description": "Beszéd közben megjeleníti a szavait az „Élő” felvételjelzőben, bármelyik modellt választotta is. Egy második modell, a Nemotron Streaming 3.5 csak az előnézet kedvéért hallgat; a beszúrt szöveg továbbra is az Ön modelljétől származik. Német és angol nyelvű diktáláshoz. Diktálás közben körülbelül 1 GB memóriát használ.",
+          "description": "Beszéd közben megjeleníti a szavait az „Élő” felvételjelzőben, bármelyik modellt választotta is. Egy második modell, a Nemotron Streaming 3.5 csak az előnézet kedvéért hallgat; a beszúrt szöveg továbbra is az Ön modelljétől származik. Diktáláshoz a Nemotron Streaming 3.5 által ismert 28 nyelv bármelyikén. Diktálás közben körülbelül 1 GB memóriát használ.",
           "needsModel": "Szükséges a Nemotron Streaming 3.5 modell. Az itteni letöltés nem változtatja meg az Ön modelljét.",
           "download": "Letöltés ({{size}})",
           "preparing": "A DanyWhere előkészíti az előnézetet ehhez a számítógéphez. Addig a felvételjelző nem mutat szavakat.",
           "unavailable": "Ezen a számítógépen nem lehetséges.",
-          "otherLanguage": "Az itt választott nyelvhez még nem: egyelőre csak német és angol."
+          "otherLanguage": "Az itt választott nyelvhez nem: a Nemotron Streaming 3.5 nem ismeri.",
+          "otherLanguageAuto": "A Nemotron Streaming 3.5 egyetlen olyan nyelvet sem ismer, amelyet Ön beszél."
         },
         "position": {
           "title": "Felvételjelző helye",

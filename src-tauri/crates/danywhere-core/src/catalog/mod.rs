@@ -461,6 +461,20 @@ pub fn catalog_id(model_id: &str) -> Option<&'static str> {
         .map(|model| model.id.as_str())
 }
 
+/// DanyWhere: the languages the catalog lists for the model the app knows
+/// as `model_id`, as language identities (`es` for `es-ES` and `es-US`),
+/// each once, in the catalog's order; none for a model it doesn't list.
+pub fn model_languages(model_id: &str) -> Vec<String> {
+    let mut seen = HashSet::new();
+    MODELS_BY_APP_ID
+        .get(model_id)
+        .into_iter()
+        .flat_map(|model| model.languages.iter())
+        .map(|language| language_identity(language))
+        .filter(|identity| seen.insert(identity.clone()))
+        .collect()
+}
+
 /// DanyWhere: the id the app knows the catalog's model `catalog_id` under
 /// (`"<repository>/<default file>"`), the reverse of [`catalog_id`].
 pub fn app_model_id(catalog_id: &str) -> Option<&'static str> {

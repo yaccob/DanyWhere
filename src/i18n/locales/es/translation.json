@@ -947,12 +947,13 @@
         },
         "livePreview": {
           "title": "Vista previa en vivo con cualquier modelo de voz",
-          "description": "Muestra tus palabras en la superposición En vivo mientras hablas, sea cual sea el modelo que hayas elegido. Un segundo modelo, Nemotron Streaming 3.5, escucha solo para la vista previa; el texto insertado sigue viniendo de tu modelo. Para dictados en alemán e inglés. Usa alrededor de 1 GB de memoria mientras dictas.",
+          "description": "Muestra tus palabras en la superposición En vivo mientras hablas, sea cual sea el modelo que hayas elegido. Un segundo modelo, Nemotron Streaming 3.5, escucha solo para la vista previa; el texto insertado sigue viniendo de tu modelo. Para dictados en cualquiera de los 28 idiomas que conoce Nemotron Streaming 3.5. Usa alrededor de 1 GB de memoria mientras dictas.",
           "needsModel": "Necesita el modelo de voz Nemotron Streaming 3.5. Descargarlo aquí no cambia tu modelo de voz.",
           "download": "Descargar ({{size}})",
           "preparing": "DanyWhere está preparando la vista previa para este equipo. Hasta entonces, la superposición no muestra palabras.",
           "unavailable": "No es posible en este equipo.",
-          "otherLanguage": "Todavía no para el idioma elegido aquí: por ahora solo alemán e inglés."
+          "otherLanguage": "No para el idioma elegido aquí: Nemotron Streaming 3.5 no lo conoce.",
+          "otherLanguageAuto": "Nemotron Streaming 3.5 no conoce ninguno de los idiomas que hablas."
         },
         "position": {
           "title": "Posición de superposición",

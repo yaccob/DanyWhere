@@ -177,7 +177,8 @@ mod tests {
     }
 
     #[test]
-    fn with_the_setting_a_german_or_english_dictation_with_the_live_overlay_is_previewed() {
+    fn with_the_setting_a_dictation_in_a_language_of_the_previews_model_with_the_live_overlay_is_previewed(
+    ) {
         let data = tempfile::tempdir().unwrap();
         let preview = RecordingPreview::default();
         let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview)));
@@ -187,9 +188,14 @@ mod tests {
         english.selected_language = "en".to_string();
         assert!(manager.previews_beside_model(&english));
 
-        let mut french = settings();
-        french.selected_language = "fr".to_string();
-        assert!(!manager.previews_beside_model(&french));
+        // Any language the preview's model knows, Spanish too.
+        let mut spanish = settings();
+        spanish.selected_language = "es".to_string();
+        assert!(manager.previews_beside_model(&spanish));
+        // Slovenian is none of its languages.
+        let mut slovenian = settings();
+        slovenian.selected_language = "sl".to_string();
+        assert!(!manager.previews_beside_model(&slovenian));
         // Detected, by a profile that has not said what it speaks.
         let mut detected = settings();
         detected.selected_language = "auto".to_string();
@@ -269,7 +275,7 @@ mod tests {
         assert_eq!(with.preview_unavailable("de", &[]), None);
         // The scope's language counts: the one the row's page shows.
         assert_eq!(
-            with.preview_unavailable("es", &[]),
+            with.preview_unavailable("sl", &[]),
             Some(PreviewUnavailable::OtherLanguage)
         );
         preview.make_unavailable(PreviewUnavailable::NoModel);
