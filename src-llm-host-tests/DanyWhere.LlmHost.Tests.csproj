@@ -25,13 +25,14 @@
     The helper's project brings the pinned Sharplight packages. The code under test is compiled into this assembly from the helper's
     own files, rather than reached through InternalsVisibleTo: that attribute alone changes the helper's Native AOT executable
     (measured 2026-12-05: same size, 10.4 million bytes different), and the helper is built exactly as without these tests.
-    Recommending.cs needs Engine.cs (AddEngine), which needs HostArguments.cs; nothing else of the helper.
+    Recommending.cs needs Engine.cs (AddEngine), which needs HostArguments.cs; Sampling.cs is the server's sampling; nothing else of the helper.
   -->
   <ItemGroup>
     <ProjectReference Include="../src-llm-host/DanyWhere.LlmHost.csproj" />
     <Compile Include="../src-llm-host/HostArguments.cs" Link="Helper/HostArguments.cs" />
     <Compile Include="../src-llm-host/Recommending.cs" Link="Helper/Recommending.cs" />
     <Compile Include="../src-llm-host/Engine.cs" Link="Helper/Engine.cs" />
+    <Compile Include="../src-llm-host/Sampling.cs" Link="Helper/Sampling.cs" />
   </ItemGroup>
 
   <ItemGroup>
