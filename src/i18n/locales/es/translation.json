@@ -896,7 +896,24 @@
         "tooManySessions": "Esta clave de acceso tiene demasiadas conexiones abiertas en el servidor.",
         "otherVersion": "El servidor habla una versión distinta de la de este DanyWhere.",
         "invalidAddress": "Esto no es una dirección. Tiene la forma ws://server:8443 o wss://server.",
-        "notAServer": "Algo responde en esta dirección, pero no es un servidor DanyWhere."
+        "notAServer": "Algo responde en esta dirección, pero no es un servidor DanyWhere.",
+        "busy": "El servidor está ocupado ahora mismo. DanyWhere lo sigue intentando; hasta entonces transcribe este equipo.",
+        "kind": {
+          "label": "Tipo de servidor",
+          "danywhere": "Servidor DanyWhere",
+          "sharplight": "Servidor Sharplight"
+        },
+        "sharplight": {
+          "title": "Servidor Sharplight",
+          "about": "Un servidor Sharplight transcribe en lugar de este equipo y muestra las palabras mientras dictas, con los modelos de voz que ofrece. Si no responde, lo hace este equipo como hasta ahora, y un aviso lo indica.",
+          "whereFrom": "De fábrica, la dirección es la del servidor Sharplight propio de DanyWhere. Necesitas una clave de acceso de quien administre el servidor.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Conectado a {{server}}.",
+          "invalidAddress": "Esto no es una dirección. Tiene la forma https://server/v1.",
+          "notAServer": "Algo responde en esta dirección, pero no es un servidor Sharplight.",
+          "unencrypted": "Esta conexión no está cifrada: el audio y la clave de acceso viajan por la red sin protección. Usa https:// o una VPN.",
+          "withWhisperOnly": "Las listas de palabras y «{{translate}}» solo funcionan a través del servidor con Whisper."
+        }
       },
       "serverPostProcessing": {
         "title": "Post proceso en el servidor",
@@ -917,6 +934,7 @@
           "profileProvider": "Usar el proveedor configurado en el perfil, con una advertencia"
         },
         "noServer": "No hay ningún servidor DanyWhere configurado.",
+        "sharplight": "Un servidor Sharplight todavía no hace el post proceso para DanyWhere: lo hace el proveedor configurado en el perfil desde este ordenador.",
         "noSession": "Ahora mismo no hay sesión con el servidor.",
         "offersModels": "El servidor hace el post proceso con: {{models}}.",
         "offersForwards": "El servidor reenvía a: {{providers}}.",

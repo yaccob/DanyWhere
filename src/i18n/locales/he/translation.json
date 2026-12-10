@@ -896,7 +896,24 @@
         "tooManySessions": "למפתח הגישה הזה יש יותר מדי חיבורים פתוחים בשרת.",
         "otherVersion": "השרת מדבר בגרסה אחרת מזו של ה-DanyWhere הזה.",
         "invalidAddress": "זו אינה כתובת. כתובת נראית כך: ws://server:8443 או wss://server.",
-        "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת DanyWhere."
+        "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת DanyWhere.",
+        "busy": "השרת עמוס כרגע. DanyWhere ממשיך לנסות; עד אז המחשב הזה מתמלל.",
+        "kind": {
+          "label": "סוג השרת",
+          "danywhere": "שרת DanyWhere",
+          "sharplight": "שרת Sharplight"
+        },
+        "sharplight": {
+          "title": "שרת Sharplight",
+          "about": "שרת Sharplight מתמלל במקום המחשב הזה ומציג את המילים בזמן ההכתבה, באמצעות מודלי הדיבור שהוא מציע. אם הוא לא עונה, המחשב הזה עושה זאת כמו עד כה, והודעה מציינת זאת.",
+          "whereFrom": "כברירת מחדל, הכתובת היא של שרת Sharplight של DanyWhere. נדרש מפתח גישה ממי שמפעיל את השרת.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "מחובר ל-{{server}}.",
+          "invalidAddress": "זו אינה כתובת. כתובת נראית כך: https://server/v1.",
+          "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת Sharplight.",
+          "unencrypted": "החיבור הזה אינו מוצפן: השמע ומפתח הגישה עוברים ברשת באופן גלוי. יש להשתמש ב-https:// או ב-VPN.",
+          "withWhisperOnly": "רשימות מילים ו„{{translate}}” פועלות דרך השרת רק עם Whisper."
+        }
       },
       "serverPostProcessing": {
         "title": "עיבוד משלים בשרת",
@@ -917,6 +934,7 @@
           "profileProvider": "להשתמש בספק המוגדר בפרופיל, עם אזהרה"
         },
         "noServer": "לא מוגדר שרת DanyWhere.",
+        "sharplight": "שרת Sharplight עדיין אינו מבצע עיבוד משלים עבור DanyWhere: הספק המוגדר בפרופיל עושה זאת מהמחשב הזה.",
         "noSession": "כרגע אין סשן עם השרת.",
         "offersModels": "השרת מבצע עיבוד משלים באמצעות: {{models}}.",
         "offersForwards": "השרת מעביר הלאה אל: {{providers}}.",

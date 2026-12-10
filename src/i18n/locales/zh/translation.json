@@ -896,7 +896,24 @@
         "tooManySessions": "这个访问密钥在服务器上打开的连接太多。",
         "otherVersion": "服务器使用的版本与这个 DanyWhere 不同。",
         "invalidAddress": "这不是地址。地址的格式类似 ws://server:8443 或 wss://server。",
-        "notAServer": "这个地址有程序响应，但它不是 DanyWhere 服务器。"
+        "notAServer": "这个地址有程序响应，但它不是 DanyWhere 服务器。",
+        "busy": "服务器当前繁忙。DanyWhere 会继续尝试；在此之前由这台电脑转录。",
+        "kind": {
+          "label": "服务器类型",
+          "danywhere": "DanyWhere 服务器",
+          "sharplight": "Sharplight 服务器"
+        },
+        "sharplight": {
+          "title": "Sharplight 服务器",
+          "about": "由 Sharplight 服务器代替这台电脑转录，并在您听写时显示文字，使用的是服务器提供的语音模型。服务器没有响应时，仍由这台电脑照常处理，并有通知提示。",
+          "whereFrom": "默认地址是 DanyWhere 自己的 Sharplight 服务器。您需要从运行该服务器的人那里获得访问密钥。",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "已连接到 {{server}}。",
+          "invalidAddress": "这不是地址。地址的格式类似 https://server/v1。",
+          "notAServer": "这个地址有程序响应，但它不是 Sharplight 服务器。",
+          "unencrypted": "此连接未加密：音频和访问密钥会以明文经过网络。请使用 https:// 或 VPN。",
+          "withWhisperOnly": "通过服务器时，词汇列表和“{{translate}}”仅在使用 Whisper 时生效。"
+        }
       },
       "serverPostProcessing": {
         "title": "在服务器上后处理",
@@ -917,6 +934,7 @@
           "profileProvider": "改用配置文件中设置的提供商，并显示警告"
         },
         "noServer": "尚未设置 DanyWhere 服务器。",
+        "sharplight": "Sharplight 服务器暂时不为 DanyWhere 进行后处理：由配置文件中设置的提供商从此电脑进行后处理。",
         "noSession": "目前没有与服务器的会话。",
         "offersModels": "服务器用以下模型后处理：{{models}}。",
         "offersForwards": "服务器可转交给：{{providers}}。",

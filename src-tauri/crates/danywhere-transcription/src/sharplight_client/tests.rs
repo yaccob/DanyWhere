@@ -138,6 +138,82 @@ fn a_refused_key_an_unreachable_server_and_something_else_each_say_so() {
 }
 
 #[test]
+fn a_busy_server_says_so_and_a_front_that_lost_it_doesnt_answer() {
+    // A full server, or its front's limit: 429 with a time to come back.
+    let stub = Stub::start();
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(
+            429,
+            r#"{"error":{"message":"busy","type":"rate_limit_error","code":"model_busy"}}"#,
+        )
+        .with_header("Retry-After", "1")],
+    );
+    let client = client_at(&stub);
+    until("busy", || {
+        client.settings_state().status == ServerStatus::Busy
+    });
+    assert_eq!(client.offer(), None);
+
+    // The front answers for a server behind it that is gone or restarts.
+    for status in [502, 503, 504] {
+        let front = Stub::start();
+        front.answer(
+            "/v1/models",
+            vec![Answer::json(status, r#"{"error":"upstream"}"#)],
+        );
+        client.set_target(SharplightTarget::from_settings(&front.base(), KEY));
+        until(&format!("{status}: unreachable"), || {
+            client.settings_state().status == ServerStatus::Unreachable
+        });
+    }
+
+    // Once the server answers, it is there again.
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
+    until("there again", || connected(&client));
+}
+
+#[test]
+fn whoever_asked_is_told_each_time_the_links_state_changes() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    let client = SharplightClient::start_polling_every(Duration::from_millis(50));
+    let changes = Arc::new(Mutex::new(0_usize));
+    {
+        let changes = Arc::clone(&changes);
+        client.when_state_changes(move || {
+            *changes.lock().unwrap_or_else(PoisonError::into_inner) += 1
+        });
+    }
+    let count = || *changes.lock().unwrap_or_else(PoisonError::into_inner);
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(count(), 0, "no server is set, and nothing changed");
+
+    // A server is set (connecting), and it answers (connected).
+    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
+    until("connected", || connected(&client));
+    until("told of the server", || count() >= 1);
+    // Polls that answer as before change no state.
+    std::thread::sleep(Duration::from_millis(100));
+    let there = count();
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(count(), there, "a server that answers alike tells nothing");
+
+    // It stops knowing the key.
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(401, r#"{"error":{"code":"invalid_api_key"}}"#)],
+    );
+    until("told of the refusal", || count() > there);
+    let refused = count();
+
+    // The server is taken away.
+    client.set_target(None);
+    until("told of none", || count() > refused);
+}
+
+#[test]
 fn a_model_loads_only_where_the_server_offers_it_for_pieces() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);

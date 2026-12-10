@@ -896,7 +896,24 @@
         "tooManySessions": "Ta ključ za dostop ima na strežniku odprtih preveč povezav.",
         "otherVersion": "Strežnik uporablja drugo različico kot ta DanyWhere.",
         "invalidAddress": "To ni naslov. Naslov je videti kot ws://server:8443 ali wss://server.",
-        "notAServer": "Na tem naslovu nekaj odgovarja, vendar to ni strežnik DanyWhere."
+        "notAServer": "Na tem naslovu nekaj odgovarja, vendar to ni strežnik DanyWhere.",
+        "busy": "Strežnik je trenutno zaseden. DanyWhere poskuša naprej; do takrat prepisuje ta računalnik.",
+        "kind": {
+          "label": "Vrsta strežnika",
+          "danywhere": "Strežnik DanyWhere",
+          "sharplight": "Strežnik Sharplight"
+        },
+        "sharplight": {
+          "title": "Strežnik Sharplight",
+          "about": "Strežnik Sharplight prepisuje namesto tega računalnika in prikazuje besede, medtem ko narekujete, z modeli za govor, ki jih ponuja. Če ne odgovori, to kot doslej opravi ta računalnik, obvestilo pa na to opozori.",
+          "whereFrom": "Privzeti naslov je naslov strežnika Sharplight, ki ga upravlja DanyWhere. Potrebujete ključ za dostop od tistega, ki upravlja strežnik.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Povezano s strežnikom {{server}}.",
+          "invalidAddress": "To ni naslov. Naslov je videti kot https://server/v1.",
+          "notAServer": "Na tem naslovu nekaj odgovarja, vendar to ni strežnik Sharplight.",
+          "unencrypted": "Ta povezava ni šifrirana: zvok in ključ za dostop potujeta po omrežju nezaščitena. Uporabite https:// ali VPN.",
+          "withWhisperOnly": "Seznami besed in »{{translate}}« prek strežnika delujejo le z modelom Whisper."
+        }
       },
       "serverPostProcessing": {
         "title": "Naknadna obdelava na strežniku",
@@ -917,6 +934,7 @@
           "profileProvider": "Uporabi v profilu nastavljenega ponudnika, z opozorilom"
         },
         "noServer": "Nastavljen ni noben strežnik DanyWhere.",
+        "sharplight": "Strežnik Sharplight za DanyWhere še ne opravlja naknadne obdelave: to opravi v profilu nastavljeni ponudnik iz tega računalnika.",
         "noSession": "Trenutno ni seje s strežnikom.",
         "offersModels": "Strežnik naknadno obdeluje z modeli: {{models}}.",
         "offersForwards": "Strežnik posreduje naprej ponudnikom: {{providers}}.",

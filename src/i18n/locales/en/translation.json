@@ -896,7 +896,24 @@
         "tooManySessions": "This access key has too many connections open on the server.",
         "otherVersion": "The server speaks another version than this DanyWhere.",
         "invalidAddress": "This is no address. It looks like ws://server:8443 or wss://server.",
-        "notAServer": "Something answers at this address, but it is no DanyWhere server."
+        "notAServer": "Something answers at this address, but it is no DanyWhere server.",
+        "busy": "The server is busy right now. DanyWhere keeps trying; until then this computer transcribes.",
+        "kind": {
+          "label": "Server Type",
+          "danywhere": "DanyWhere Server",
+          "sharplight": "Sharplight Server"
+        },
+        "sharplight": {
+          "title": "Sharplight Server",
+          "about": "A Sharplight server transcribes instead of this computer and shows the words while you dictate, with the speech models it offers. When it doesn't answer, this computer does it as before, and a notice says so.",
+          "whereFrom": "As it comes, the address is that of DanyWhere's own Sharplight server. You need an access key from whoever runs the server.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Connected to {{server}}.",
+          "invalidAddress": "This is no address. It looks like https://server/v1.",
+          "notAServer": "Something answers at this address, but it is no Sharplight server.",
+          "unencrypted": "This connection isn't encrypted: the audio and the access key cross the network in the open. Use https:// or a VPN.",
+          "withWhisperOnly": "Word lists and “{{translate}}” go along through the server with Whisper only."
+        }
       },
       "serverPostProcessing": {
         "title": "Post-Processing on the Server",
@@ -917,6 +934,7 @@
           "profileProvider": "Use the provider set in the profile, with a warning"
         },
         "noServer": "No DanyWhere server is set.",
+        "sharplight": "A Sharplight server doesn't post-process for DanyWhere yet: the provider set in the profile does it from this computer.",
         "noSession": "No session with the server right now.",
         "offersModels": "The server post-processes with: {{models}}.",
         "offersForwards": "The server hands on to: {{providers}}.",

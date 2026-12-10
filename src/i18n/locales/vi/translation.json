@@ -896,7 +896,24 @@
         "tooManySessions": "Khóa truy cập này đang có quá nhiều kết nối mở trên máy chủ.",
         "otherVersion": "Máy chủ dùng một phiên bản khác với DanyWhere này.",
         "invalidAddress": "Đây không phải là địa chỉ. Địa chỉ có dạng ws://server:8443 hoặc wss://server.",
-        "notAServer": "Có thứ gì đó trả lời ở địa chỉ này, nhưng đó không phải là máy chủ DanyWhere."
+        "notAServer": "Có thứ gì đó trả lời ở địa chỉ này, nhưng đó không phải là máy chủ DanyWhere.",
+        "busy": "Máy chủ đang bận. DanyWhere vẫn tiếp tục thử; cho đến lúc đó máy tính này chuyển đổi giọng nói.",
+        "kind": {
+          "label": "Loại máy chủ",
+          "danywhere": "Máy chủ DanyWhere",
+          "sharplight": "Máy chủ Sharplight"
+        },
+        "sharplight": {
+          "title": "Máy chủ Sharplight",
+          "about": "Một máy chủ Sharplight chuyển đổi giọng nói thay cho máy tính này và hiển thị lời bạn nói trong khi bạn đọc, bằng các mô hình giọng nói mà nó cung cấp. Khi máy chủ không trả lời, máy tính này sẽ làm như trước và một thông báo sẽ cho biết điều đó.",
+          "whereFrom": "Theo mặc định, địa chỉ là máy chủ Sharplight của chính DanyWhere. Bạn cần khóa truy cập từ người vận hành máy chủ.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Đã kết nối với {{server}}.",
+          "invalidAddress": "Đây không phải là địa chỉ. Địa chỉ có dạng https://server/v1.",
+          "notAServer": "Có thứ gì đó trả lời ở địa chỉ này, nhưng đó không phải là máy chủ Sharplight.",
+          "unencrypted": "Kết nối này không được mã hóa: âm thanh và khóa truy cập đi qua mạng mà không được bảo vệ. Hãy dùng https:// hoặc VPN.",
+          "withWhisperOnly": "Danh sách từ và “{{translate}}” chỉ hoạt động qua máy chủ với Whisper."
+        }
       },
       "serverPostProcessing": {
         "title": "Xử lý sau trên máy chủ",
@@ -917,6 +934,7 @@
           "profileProvider": "Dùng nhà cung cấp được đặt trong hồ sơ, kèm cảnh báo"
         },
         "noServer": "Chưa thiết lập máy chủ DanyWhere nào.",
+        "sharplight": "Máy chủ Sharplight chưa xử lý sau cho DanyWhere: nhà cung cấp được đặt trong hồ sơ làm việc đó từ máy tính này.",
         "noSession": "Hiện không có phiên nào với máy chủ.",
         "offersModels": "Máy chủ xử lý sau bằng: {{models}}.",
         "offersForwards": "Máy chủ chuyển tiếp đến: {{providers}}.",

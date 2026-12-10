@@ -896,7 +896,24 @@
         "tooManySessions": "這個存取金鑰在伺服器上開啟的連線太多。",
         "otherVersion": "伺服器使用的版本與這個 DanyWhere 不同。",
         "invalidAddress": "這不是位址。位址的格式類似 ws://server:8443 或 wss://server。",
-        "notAServer": "這個位址有程式回應，但它不是 DanyWhere 伺服器。"
+        "notAServer": "這個位址有程式回應，但它不是 DanyWhere 伺服器。",
+        "busy": "伺服器目前忙碌中。DanyWhere 會繼續嘗試；在此之前由這台電腦轉錄。",
+        "kind": {
+          "label": "伺服器類型",
+          "danywhere": "DanyWhere 伺服器",
+          "sharplight": "Sharplight 伺服器"
+        },
+        "sharplight": {
+          "title": "Sharplight 伺服器",
+          "about": "由 Sharplight 伺服器取代這台電腦轉錄，並在您聽寫時顯示文字，使用的是伺服器提供的語音模型。伺服器沒有回應時，仍由這台電腦照常處理，並有通知提示。",
+          "whereFrom": "預設位址是 DanyWhere 自己的 Sharplight 伺服器。您需要從架設該伺服器的人那裡取得存取金鑰。",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "已連線到 {{server}}。",
+          "invalidAddress": "這不是位址。位址的格式類似 https://server/v1。",
+          "notAServer": "這個位址有程式回應，但它不是 Sharplight 伺服器。",
+          "unencrypted": "此連線未加密：音訊和存取金鑰會以明文經過網路。請使用 https:// 或 VPN。",
+          "withWhisperOnly": "透過伺服器時，詞彙清單和「{{translate}}」僅在使用 Whisper 時生效。"
+        }
       },
       "serverPostProcessing": {
         "title": "在伺服器上後處理",
@@ -917,6 +934,7 @@
           "profileProvider": "改用設定檔中設定的供應商，並顯示警告"
         },
         "noServer": "尚未設定 DanyWhere 伺服器。",
+        "sharplight": "Sharplight 伺服器暫時不為 DanyWhere 進行後處理：由設定檔中設定的供應商從這台電腦進行後處理。",
         "noSession": "目前沒有與伺服器的工作階段。",
         "offersModels": "伺服器用以下模型後處理：{{models}}。",
         "offersForwards": "伺服器可轉交給：{{providers}}。",

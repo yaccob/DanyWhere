@@ -896,7 +896,24 @@
         "tooManySessions": "Deze toegangssleutel heeft te veel verbindingen open op de server.",
         "otherVersion": "De server spreekt een andere versie dan deze DanyWhere.",
         "invalidAddress": "Dit is geen adres. Het ziet eruit als ws://server:8443 of wss://server.",
-        "notAServer": "Op dit adres antwoordt iets, maar het is geen DanyWhere-server."
+        "notAServer": "Op dit adres antwoordt iets, maar het is geen DanyWhere-server.",
+        "busy": "De server is op dit moment bezet. DanyWhere blijft het proberen; tot die tijd transcribeert deze computer.",
+        "kind": {
+          "label": "Soort server",
+          "danywhere": "DanyWhere-server",
+          "sharplight": "Sharplight-server"
+        },
+        "sharplight": {
+          "title": "Sharplight-server",
+          "about": "Een Sharplight-server transcribeert in plaats van deze computer en toont de woorden terwijl je dicteert, met de spraakmodellen die hij aanbiedt. Antwoordt hij niet, dan doet deze computer het zoals voorheen, en een melding zegt dat.",
+          "whereFrom": "Standaard is het adres dat van de eigen Sharplight-server van DanyWhere. Je hebt een toegangssleutel nodig van wie de server beheert.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Verbonden met {{server}}.",
+          "invalidAddress": "Dit is geen adres. Het ziet eruit als https://server/v1.",
+          "notAServer": "Op dit adres antwoordt iets, maar het is geen Sharplight-server.",
+          "unencrypted": "Deze verbinding is niet versleuteld: het geluid en de toegangssleutel gaan onbeveiligd over het netwerk. Gebruik https:// of een VPN.",
+          "withWhisperOnly": "Woordenlijsten en „{{translate}}” gaan via de server alleen mee met Whisper."
+        }
       },
       "serverPostProcessing": {
         "title": "Naverwerking op de server",
@@ -917,6 +934,7 @@
           "profileProvider": "De in het profiel ingestelde provider gebruiken, met een waarschuwing"
         },
         "noServer": "Er is geen DanyWhere-server ingesteld.",
+        "sharplight": "Een Sharplight-server verwerkt voor DanyWhere nog niet na: de in het profiel ingestelde provider doet dat vanaf deze computer.",
         "noSession": "Er is nu geen sessie met de server.",
         "offersModels": "De server naverwerkt met: {{models}}.",
         "offersForwards": "De server geeft door aan: {{providers}}.",

@@ -896,7 +896,24 @@
         "tooManySessions": "このアクセスキーでサーバーに開かれている接続が多すぎます。",
         "otherVersion": "サーバーのバージョンがこの DanyWhere と異なります。",
         "invalidAddress": "これはアドレスではありません。アドレスは ws://server:8443 や wss://server のような形式です。",
-        "notAServer": "このアドレスで何かが応答していますが、DanyWhere サーバーではありません。"
+        "notAServer": "このアドレスで何かが応答していますが、DanyWhere サーバーではありません。",
+        "busy": "サーバーは現在混み合っています。DanyWhere は接続を試み続けます。それまではこのコンピューターが文字起こしを行います。",
+        "kind": {
+          "label": "サーバーの種類",
+          "danywhere": "DanyWhere サーバー",
+          "sharplight": "Sharplight サーバー"
+        },
+        "sharplight": {
+          "title": "Sharplight サーバー",
+          "about": "このコンピューターの代わりに Sharplight サーバーが文字起こしを行い、音声入力中の言葉を表示します。使われるのはサーバーが提供する音声モデルです。サーバーが応答しない場合は、これまでどおりこのコンピューターが処理し、通知でお知らせします。",
+          "whereFrom": "初期設定のアドレスは、DanyWhere 自身の Sharplight サーバーです。アクセスキーは、サーバーを運用している人からもらう必要があります。",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "{{server}} に接続済み。",
+          "invalidAddress": "これはアドレスではありません。アドレスは https://server/v1 のような形式です。",
+          "notAServer": "このアドレスで何かが応答していますが、Sharplight サーバーではありません。",
+          "unencrypted": "この接続は暗号化されていません。音声とアクセスキーが保護されないままネットワークを流れます。https:// または VPN を使用してください。",
+          "withWhisperOnly": "単語リストと「{{translate}}」は、サーバー経由では Whisper でのみ使えます。"
+        }
       },
       "serverPostProcessing": {
         "title": "サーバーでの後処理",
@@ -917,6 +934,7 @@
           "profileProvider": "警告を表示して、プロファイルで設定されたプロバイダーを使う"
         },
         "noServer": "DanyWhere サーバーが設定されていません。",
+        "sharplight": "Sharplight サーバーは、DanyWhere のための後処理をまだ行いません。プロファイルで設定されたプロバイダーがこのコンピュータから後処理を行います。",
         "noSession": "現在、サーバーとのセッションがありません。",
         "offersModels": "サーバーは次のモデルで後処理を行います: {{models}}。",
         "offersForwards": "サーバーは次のプロバイダーに取り次ぎます: {{providers}}。",

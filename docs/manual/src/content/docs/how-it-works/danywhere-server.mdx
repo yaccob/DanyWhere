@@ -62,6 +62,19 @@ When the server didn't answer or couldn't run a recording, the notice **Server D
 
 While a server is in use, the tray menu has a line for it too: **Server … transcribes**, **Server doesn't offer …: this computer transcribes**, or **⚠ Server not connected: this computer transcribes**. A click on it opens the page.
 
+## A Sharplight server
+
+DanyWhere also works with a Sharplight server, which offers its speech models through OpenAI's interface. Choose **Sharplight Server** under **Server Type** on the same page. It has an address and an access key of its own: those of a DanyWhere server stay stored for when you switch back. As it comes, the address is `https://api.danywhere.net/v1`, DanyWhere's own Sharplight server, and you need an access key from whoever runs it.
+
+Everything in this chapter holds for a Sharplight server too, with these differences:
+
+- **Connected to …** names the server's host, without a version.
+- When the server is busy, the page says **The server is busy right now. DanyWhere keeps trying; until then this computer transcribes.**
+- Word lists and **Translate to English** go along with Whisper only.
+- A Sharplight server doesn't post-process for DanyWhere yet. The group **Post-Processing on the Server** stays locked and says so; the provider set in the profile post-processes from this computer.
+
+An address that starts with `http://` isn't encrypted. Use `https://` or a VPN.
+
 ## Post-processing on the server
 
 A server can post-process as well. The group **Post-Processing on the Server**, on the same page, decides who post-processes a dictation when a DanyWhere server is in use, and says what the server offers.

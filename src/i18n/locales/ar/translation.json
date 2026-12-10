@@ -896,7 +896,24 @@
         "tooManySessions": "لمفتاح الوصول هذا عدد كبير جدًا من الاتصالات المفتوحة على الخادم.",
         "otherVersion": "الخادم يستخدم إصدارًا مختلفًا عن إصدار DanyWhere هذا.",
         "invalidAddress": "هذا ليس عنوانًا. يكون العنوان على شكل ws://server:8443 أو wss://server.",
-        "notAServer": "هناك ما يردّ على هذا العنوان، لكنه ليس خادم DanyWhere."
+        "notAServer": "هناك ما يردّ على هذا العنوان، لكنه ليس خادم DanyWhere.",
+        "busy": "الخادم مشغول الآن. يواصل DanyWhere المحاولة، وإلى ذلك الحين يتولى هذا الحاسوب التفريغ الصوتي.",
+        "kind": {
+          "label": "نوع الخادم",
+          "danywhere": "خادم DanyWhere",
+          "sharplight": "خادم Sharplight"
+        },
+        "sharplight": {
+          "title": "خادم Sharplight",
+          "about": "يتولى خادم Sharplight التفريغ الصوتي بدلًا من هذا الحاسوب ويعرض الكلمات أثناء الإملاء، وذلك بنماذج الكلام التي يوفّرها. وإذا لم يردّ، يتولى هذا الحاسوب ذلك كما في السابق، ويخبرك إشعار بذلك.",
+          "whereFrom": "العنوان الافتراضي هو عنوان خادم Sharplight التابع لـ DanyWhere. تحتاج إلى مفتاح وصول ممن يشغّل الخادم.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "متصل بـ {{server}}.",
+          "invalidAddress": "هذا ليس عنوانًا. يكون العنوان على شكل https://server/v1.",
+          "notAServer": "هناك ما يردّ على هذا العنوان، لكنه ليس خادم Sharplight.",
+          "unencrypted": "هذا الاتصال غير مشفّر: يمرّ الصوت ومفتاح الوصول عبر الشبكة مكشوفين. استخدم https:// أو VPN.",
+          "withWhisperOnly": "قوائم الكلمات و«{{translate}}» تعمل عبر الخادم مع Whisper فقط."
+        }
       },
       "serverPostProcessing": {
         "title": "المعالجة اللاحقة على الخادم",
@@ -917,6 +934,7 @@
           "profileProvider": "استخدام المزود المحدد في الملف الشخصي، مع تحذير"
         },
         "noServer": "لم يُعدّ أي خادم DanyWhere.",
+        "sharplight": "خادم Sharplight لا يتولى المعالجة اللاحقة لـ DanyWhere بعد: يتولاها المزود المحدد في الملف الشخصي من هذا الكمبيوتر.",
         "noSession": "لا توجد جلسة مع الخادم حاليًا.",
         "offersModels": "يُجري الخادم المعالجة اللاحقة باستخدام: {{models}}.",
         "offersForwards": "يمرّر الخادم الطلبات إلى: {{providers}}.",

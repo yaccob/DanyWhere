@@ -896,7 +896,24 @@
         "tooManySessions": "Ten klucz dostępu ma na serwerze zbyt wiele otwartych połączeń.",
         "otherVersion": "Serwer używa innej wersji niż ten DanyWhere.",
         "invalidAddress": "To nie jest adres. Adres wygląda tak: ws://server:8443 lub wss://server.",
-        "notAServer": "Pod tym adresem coś odpowiada, ale nie jest to serwer DanyWhere."
+        "notAServer": "Pod tym adresem coś odpowiada, ale nie jest to serwer DanyWhere.",
+        "busy": "Serwer jest teraz zajęty. DanyWhere próbuje dalej; do tego czasu transkrybuje ten komputer.",
+        "kind": {
+          "label": "Rodzaj serwera",
+          "danywhere": "Serwer DanyWhere",
+          "sharplight": "Serwer Sharplight"
+        },
+        "sharplight": {
+          "title": "Serwer Sharplight",
+          "about": "Serwer Sharplight transkrybuje zamiast tego komputera i pokazuje słowa już podczas dyktowania, za pomocą modeli mowy, które oferuje. Gdy nie odpowiada, robi to ten komputer jak dotąd, a powiadomienie o tym informuje.",
+          "whereFrom": "Domyślnie adres należy do własnego serwera Sharplight DanyWhere. Potrzebujesz klucza dostępu od tego, kto prowadzi serwer.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Połączono z {{server}}.",
+          "invalidAddress": "To nie jest adres. Adres wygląda tak: https://server/v1.",
+          "notAServer": "Pod tym adresem coś odpowiada, ale nie jest to serwer Sharplight.",
+          "unencrypted": "To połączenie nie jest szyfrowane: dźwięk i klucz dostępu przechodzą przez sieć jawnie. Użyj https:// albo VPN.",
+          "withWhisperOnly": "Listy słów i „{{translate}}” działają przez serwer tylko z modelem Whisper."
+        }
       },
       "serverPostProcessing": {
         "title": "Postproces na serwerze",
@@ -917,6 +934,7 @@
           "profileProvider": "Użyj dostawcy ustawionego w profilu, z ostrzeżeniem"
         },
         "noServer": "Nie ustawiono serwera DanyWhere.",
+        "sharplight": "Serwer Sharplight nie wykonuje jeszcze postprocesu dla DanyWhere: robi to dostawca ustawiony w profilu z tego komputera.",
         "noSession": "Teraz nie ma sesji z serwerem.",
         "offersModels": "Serwer wykonuje postproces za pomocą: {{models}}.",
         "offersForwards": "Serwer przekazuje dalej do: {{providers}}.",

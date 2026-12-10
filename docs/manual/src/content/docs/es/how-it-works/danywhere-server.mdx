@@ -62,6 +62,19 @@ Cuando el servidor no respondió o no pudo con una grabación, lo dice el aviso 
 
 Mientras se usa un servidor, el menú de la bandeja también tiene una línea para él: **El servidor … transcribe**, **El servidor no ofrece …: transcribe este equipo** o **⚠ Servidor no conectado: transcribe este equipo**. Un clic en ella abre la página.
 
+## Un servidor Sharplight
+
+DanyWhere también funciona con un servidor Sharplight, que ofrece sus modelos de voz a través de la interfaz de OpenAI. En la misma página, elige **Servidor Sharplight** en **Tipo de servidor**. Tiene su propia dirección y su propia clave de acceso: las de un servidor DanyWhere quedan guardadas para cuando vuelvas a cambiar. De fábrica, la dirección es `https://api.danywhere.net/v1`, el servidor Sharplight propio de DanyWhere, y la clave de acceso te la da quien lo administra.
+
+Todo este capítulo vale también para un servidor Sharplight, con estas diferencias:
+
+- **Conectado a …** nombra el host del servidor, sin versión.
+- Cuando el servidor está ocupado, la página dice **El servidor está ocupado ahora mismo. DanyWhere lo sigue intentando; hasta entonces transcribe este equipo.**
+- Las listas de palabras y **Traducir al inglés** solo funcionan con Whisper.
+- Un servidor Sharplight todavía no hace el posprocesamiento para DanyWhere. El grupo **Post proceso en el servidor** queda bloqueado y lo dice; el proveedor configurado en el perfil hace el posprocesamiento desde este equipo.
+
+Una dirección que empieza por `http://` no está cifrada. Usa `https://` o una VPN.
+
 ## Posprocesamiento en el servidor
 
 Un servidor también puede posprocesar. El grupo **Post proceso en el servidor**, en la misma página, decide quién posprocesa un dictado cuando se usa un servidor DanyWhere, y dice lo que ofrece el servidor.

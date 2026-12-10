@@ -896,7 +896,24 @@
         "tooManySessions": "이 액세스 키로 서버에 열려 있는 연결이 너무 많습니다.",
         "otherVersion": "서버가 이 DanyWhere와 다른 버전을 사용합니다.",
         "invalidAddress": "주소가 아닙니다. 주소는 ws://server:8443 또는 wss://server 형식입니다.",
-        "notAServer": "이 주소에서 무언가 응답하지만 DanyWhere 서버가 아닙니다."
+        "notAServer": "이 주소에서 무언가 응답하지만 DanyWhere 서버가 아닙니다.",
+        "busy": "서버가 지금 혼잡합니다. DanyWhere가 계속 시도하며, 그때까지는 이 컴퓨터가 음성 인식을 수행합니다.",
+        "kind": {
+          "label": "서버 종류",
+          "danywhere": "DanyWhere 서버",
+          "sharplight": "Sharplight 서버"
+        },
+        "sharplight": {
+          "title": "Sharplight 서버",
+          "about": "이 컴퓨터 대신 Sharplight 서버가 음성 인식을 수행하고, 받아쓰는 동안 말한 내용을 표시합니다. 서버가 제공하는 음성 모델을 사용합니다. 서버가 응답하지 않으면 이전처럼 이 컴퓨터가 처리하고, 알림으로 알려 줍니다.",
+          "whereFrom": "기본 주소는 DanyWhere 자체 Sharplight 서버입니다. 서버를 운영하는 사람에게서 액세스 키를 받아야 합니다.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "{{server}}에 연결됨.",
+          "invalidAddress": "주소가 아닙니다. 주소는 https://server/v1 형식입니다.",
+          "notAServer": "이 주소에서 무언가 응답하지만 Sharplight 서버가 아닙니다.",
+          "unencrypted": "이 연결은 암호화되지 않았습니다. 오디오와 액세스 키가 보호되지 않은 채 네트워크를 지나갑니다. https:// 또는 VPN을 사용하세요.",
+          "withWhisperOnly": "단어 목록과 ‘{{translate}}’은(는) 서버를 통해서는 Whisper에서만 작동합니다."
+        }
       },
       "serverPostProcessing": {
         "title": "서버에서 후처리",
@@ -917,6 +934,7 @@
           "profileProvider": "경고와 함께 프로필에 설정된 제공자 사용"
         },
         "noServer": "설정된 DanyWhere 서버가 없습니다.",
+        "sharplight": "Sharplight 서버는 아직 DanyWhere를 위한 후처리를 하지 않습니다. 프로필에 설정된 제공자가 이 컴퓨터에서 후처리합니다.",
         "noSession": "지금은 서버와의 세션이 없습니다.",
         "offersModels": "서버가 다음 모델로 후처리합니다: {{models}}.",
         "offersForwards": "서버가 다음 제공자에게 전달합니다: {{providers}}.",

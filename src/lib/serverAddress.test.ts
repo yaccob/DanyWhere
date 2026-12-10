@@ -73,6 +73,47 @@ fine("http://studio.example", "no address of a server");
 fine("ws://", "no address of a server");
 fine("ws://:8443", "no address of a server");
 
+// --- A Sharplight server's base address --------------------------------------
+// The link reads it as `Endpoint::parse` in
+// src-tauri/crates/danywhere-core/src/sharplight_server.rs does: `http://`
+// or `https://` and a host; only `https://` is encrypted, and without a
+// scheme it is no address.
+const openSharplight = (address: string) =>
+  check(`Sharplight, open to the network: ${JSON.stringify(address)}`, () =>
+    assert.equal(isOpenToTheNetwork(address, "sharplight"), true),
+  );
+const fineSharplight = (address: string, why: string) =>
+  check(`Sharplight, no warning (${why}): ${JSON.stringify(address)}`, () =>
+    assert.equal(isOpenToTheNetwork(address, "sharplight"), false),
+  );
+openSharplight("http://studio.example:8600/v1");
+openSharplight("http://studio.example/v1/");
+openSharplight("  http://192.168.1.20:8600/v1 ");
+openSharplight("http://[2001:db8::7]:8600/v1");
+openSharplight("http://user@studio.example/v1");
+fineSharplight("https://api.danywhere.net/v1", "encrypted");
+fineSharplight("https://studio.example:8600/v1", "encrypted");
+fineSharplight("http://127.0.0.1:18600/v1", "this computer");
+fineSharplight("http://localhost:8600/v1", "this computer");
+fineSharplight("http://[::1]:8600/v1", "this computer");
+fineSharplight("", "nothing set");
+// Not the link's addresses for this kind: its state line says so.
+fineSharplight("studio.example:8600/v1", "no scheme");
+fineSharplight("ws://studio.example:8443", "a DanyWhere server's");
+fineSharplight(
+  "HTTP://studio.example/v1",
+  "the link reads the scheme as written",
+);
+fineSharplight("http://", "no host");
+// The DanyWhere server's rule is unchanged by the second kind.
+check("a DanyWhere server's address as it was, named or not", () => {
+  assert.equal(
+    isOpenToTheNetwork("ws://studio.example:8443", "danywhere"),
+    true,
+  );
+  assert.equal(isOpenToTheNetwork("http://studio.example", "danywhere"), false);
+});
+
 if (failures.length > 0) {
   console.error(
     `serverAddress.test.ts: ${failures.length} of ${total} checks failed`,

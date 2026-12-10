@@ -896,7 +896,24 @@
         "tooManySessions": "Kunci akses ini memiliki terlalu banyak koneksi yang terbuka di server.",
         "otherVersion": "Server memakai versi yang berbeda dari DanyWhere ini.",
         "invalidAddress": "Ini bukan alamat. Bentuknya seperti ws://server:8443 atau wss://server.",
-        "notAServer": "Ada yang menjawab di alamat ini, tetapi bukan server DanyWhere."
+        "notAServer": "Ada yang menjawab di alamat ini, tetapi bukan server DanyWhere.",
+        "busy": "Server sedang sibuk. DanyWhere terus mencoba; sampai saat itu komputer ini yang mentranskripsi.",
+        "kind": {
+          "label": "Jenis server",
+          "danywhere": "Server DanyWhere",
+          "sharplight": "Server Sharplight"
+        },
+        "sharplight": {
+          "title": "Server Sharplight",
+          "about": "Sebuah server Sharplight mentranskripsi sebagai pengganti komputer ini dan menampilkan kata-kata saat Anda mendikte, dengan model ucapan yang ditawarkannya. Jika server tidak menjawab, komputer ini melakukannya seperti sebelumnya, dan sebuah pemberitahuan mengabarkannya.",
+          "whereFrom": "Secara bawaan, alamatnya adalah server Sharplight milik DanyWhere. Anda memerlukan kunci akses dari orang yang menjalankan server tersebut.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Terhubung ke {{server}}.",
+          "invalidAddress": "Ini bukan alamat. Bentuknya seperti https://server/v1.",
+          "notAServer": "Ada yang menjawab di alamat ini, tetapi bukan server Sharplight.",
+          "unencrypted": "Koneksi ini tidak dienkripsi: audio dan kunci akses melintasi jaringan tanpa perlindungan. Gunakan https:// atau VPN.",
+          "withWhisperOnly": "Daftar kata dan “{{translate}}” hanya berfungsi melalui server dengan Whisper."
+        }
       },
       "serverPostProcessing": {
         "title": "Pascaproses di Server",
@@ -917,6 +934,7 @@
           "profileProvider": "Gunakan penyedia yang diatur di profil, disertai peringatan"
         },
         "noServer": "Tidak ada server DanyWhere yang diatur.",
+        "sharplight": "Server Sharplight belum melakukan pascaproses untuk DanyWhere: penyedia yang diatur di profil melakukannya dari komputer ini.",
         "noSession": "Saat ini tidak ada sesi dengan server.",
         "offersModels": "Server melakukan pascaproses dengan: {{models}}.",
         "offersForwards": "Server meneruskan ke: {{providers}}.",

@@ -896,7 +896,24 @@
         "tooManySessions": "Denne adgangsnøgle har for mange åbne forbindelser på serveren.",
         "otherVersion": "Serveren taler en anden version end denne DanyWhere.",
         "invalidAddress": "Dette er ikke en adresse. Den ser ud som ws://server:8443 eller wss://server.",
-        "notAServer": "Noget svarer på denne adresse, men det er ikke en DanyWhere-server."
+        "notAServer": "Noget svarer på denne adresse, men det er ikke en DanyWhere-server.",
+        "busy": "Serveren har travlt lige nu. DanyWhere bliver ved med at prøve; indtil da transskriberer denne computer.",
+        "kind": {
+          "label": "Servertype",
+          "danywhere": "DanyWhere-server",
+          "sharplight": "Sharplight-server"
+        },
+        "sharplight": {
+          "title": "Sharplight-server",
+          "about": "En Sharplight-server transskriberer i stedet for denne computer og viser ordene, mens du dikterer, med de talemodeller, den tilbyder. Svarer den ikke, gør denne computer det som hidtil, og en meddelelse siger det.",
+          "whereFrom": "Som standard er adressen den Sharplight-server, som DanyWhere selv driver. Du skal bruge en adgangsnøgle fra den, der driver serveren.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Forbundet med {{server}}.",
+          "invalidAddress": "Dette er ikke en adresse. Den ser ud som https://server/v1.",
+          "notAServer": "Noget svarer på denne adresse, men det er ikke en Sharplight-server.",
+          "unencrypted": "Denne forbindelse er ikke krypteret: lyden og adgangsnøglen sendes ubeskyttet over netværket. Brug https:// eller en VPN.",
+          "withWhisperOnly": "Ordlister og »{{translate}}« virker kun gennem serveren med Whisper."
+        }
       },
       "serverPostProcessing": {
         "title": "Efterbehandling på serveren",
@@ -917,6 +934,7 @@
           "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
         },
         "noServer": "Der er ikke angivet nogen DanyWhere-server.",
+        "sharplight": "En Sharplight-server efterbehandler endnu ikke for DanyWhere: den udbyder, der er indstillet i profilen, gør det fra denne computer.",
         "noSession": "Der er ingen session med serveren lige nu.",
         "offersModels": "Serveren efterbehandler med: {{models}}.",
         "offersForwards": "Serveren sender videre til: {{providers}}.",
