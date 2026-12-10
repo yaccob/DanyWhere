@@ -2560,8 +2560,8 @@ overlay_style?: OverlayStyle;
 /**
  * DanyWhere: with the live overlay, a streaming model of its own shows
  * a dictation's words beside a model that doesn't stream
- * (`live_preview`). Off, as it comes: only a model that streams shows
- * words.
+ * (`live_preview`). On, as it comes, so every model shows words while
+ * it records; off, only a model that streams does.
  */
 live_preview_beside_model?: boolean; 
 /**
@@ -5111,7 +5111,15 @@ export type Unavailable =
  * The helper keeps failing to start, to load or to run.
  */
 "failing"
-export type VadBackend = "silero" | "earshot"
+export type VadBackend = 
+/**
+ * Through transcribe.cpp; the way back until it leaves the package.
+ */
+"silero" | 
+/**
+ * In pure Rust; the factory's since stage 3a of replacing transcribe.cpp.
+ */
+"earshot"
 /**
  * Who made a version, or one step of it.
  */
