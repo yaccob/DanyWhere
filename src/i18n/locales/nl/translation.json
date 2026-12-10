@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "VAD-backend",
-        "description": "Kies de detector die stilte filtert. Earshot is experimenteel; schakel terug naar Silero als spraak wordt afgekapt of ruis behouden blijft.",
+        "description": "Kies de detector die stilte filtert. Earshot is de standaard; schakel over naar Silero als spraak wordt afgekapt of ruis behouden blijft.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

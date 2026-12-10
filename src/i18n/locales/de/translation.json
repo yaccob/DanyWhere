@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "VAD-Backend",
-        "description": "Wählt den Detektor zum Herausfiltern von Stille. Earshot ist experimentell; wechseln Sie zurück zu Silero, wenn Sprache abgeschnitten oder Rauschen beibehalten wird.",
+        "description": "Wählt den Detektor zum Herausfiltern von Stille. Earshot ist die Werkseinstellung; wechseln Sie zu Silero, wenn Sprache abgeschnitten oder Rauschen beibehalten wird.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

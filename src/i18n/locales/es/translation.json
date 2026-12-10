@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Backend de detección de voz",
-        "description": "Elige el detector usado para filtrar el silencio. Earshot es experimental; vuelve a Silero si la voz se recorta o se conserva el ruido.",
+        "description": "Elige el detector usado para filtrar el silencio. Earshot es el predeterminado; cambia a Silero si la voz se recorta o se conserva el ruido.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Backend di rilevamento vocale",
-        "description": "Scegli il rilevatore usato per filtrare il silenzio. Earshot è sperimentale; torna a Silero se il parlato viene tagliato o il rumore viene mantenuto.",
+        "description": "Scegli il rilevatore usato per filtrare il silenzio. Earshot è quello predefinito; passa a Silero se il parlato viene tagliato o il rumore viene mantenuto.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

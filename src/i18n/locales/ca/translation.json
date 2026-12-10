@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Motor de detecció d'activitat de veu",
-        "description": "Trieu el detector utilitzat per filtrar els silencis. L'Earshot és experimental; torneu al Silero si es corta la parla o es conserva el soroll.",
+        "description": "Trieu el detector utilitzat per filtrar els silencis. L'Earshot és el predeterminat; canvieu al Silero si es talla la parla o es conserva el soroll.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

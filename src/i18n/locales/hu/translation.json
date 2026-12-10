@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Beszédérzékelő",
-        "description": "Válassza ki, melyik érzékelő szűrje ki a csendet. Az Earshot kísérleti; váltson vissza a Silero érzékelőre, ha a beszédből levágódik valami, vagy a zaj megmarad.",
+        "description": "Válassza ki, melyik érzékelő szűrje ki a csendet. Az Earshot az alapértelmezett; váltson a Silero érzékelőre, ha a beszédből levágódik valami, vagy a zaj megmarad.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

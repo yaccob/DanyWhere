@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "語音活動偵測後端",
-        "description": "選擇用於過濾靜音的偵測器。Earshot 為實驗性功能；若語音被截斷或雜訊被保留，請切換回 Silero。",
+        "description": "選擇用於過濾靜音的偵測器。預設使用 Earshot；若語音被截斷或雜訊被保留，請切換到 Silero。",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
