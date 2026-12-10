@@ -13,6 +13,7 @@ mod app_surface;
 mod apple_intelligence;
 mod autostart;
 pub mod build_info;
+mod chosen_server;
 pub mod cli;
 mod commands;
 mod coordinator_effects;
@@ -125,10 +126,14 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         sharplight.set_target(app_managers::sharplight_target(&stored));
     }
     // DanyWhere: the tray's menu says whether the server transcribes
-    // (`tray::ServerLine`), so it follows every change of the link's state.
+    // (`tray::ServerLine`), so it follows every change of either link's
+    // state: the kind the settings choose is the one it names
+    // (`chosen_server`).
     {
         let app = app_handle.clone();
         server.when_state_changes(move || tray::update_tray_menu(&app));
+        let app = app_handle.clone();
+        sharplight.when_state_changes(move || tray::update_tray_menu(&app));
     }
     transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
     let (preview, preview_preparation) =
@@ -652,6 +657,9 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_server_address_setting,
             commands::transcription_settings::change_server_access_key_setting,
             commands::transcription_settings::change_server_enabled_setting,
+            commands::transcription_settings::change_server_kind_setting,
+            commands::transcription_settings::change_sharplight_address_setting,
+            commands::transcription_settings::change_sharplight_access_key_setting,
             commands::transcription_settings::get_server_models,
             commands::transcription_settings::get_server_state,
             commands::transcription_settings::change_server_post_processing_setting,

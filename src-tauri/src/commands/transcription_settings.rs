@@ -397,29 +397,86 @@ pub fn change_server_enabled_setting(app: AppHandle, enabled: bool) -> Result<()
     Ok(())
 }
 
+/// DanyWhere: which kind of server the app uses (`server_kind`, the page
+/// Server): a DanyWhere server, as it comes, or a Sharplight server
+/// (`danywhere_core::sharplight_server`). Each kind keeps its own address
+/// and key. The links ask the server now chosen at once, and the model in
+/// use is loaded again at its next use, by whoever holds it then.
+#[tauri::command]
+#[specta::specta]
+pub fn change_server_kind_setting(
+    app: AppHandle,
+    kind: danywhere_core::sharplight_server::ServerKind,
+) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.server_kind = kind;
+        Ok(())
+    })?;
+    apply_server_settings(&app);
+    Ok(())
+}
+
+/// DanyWhere: the base address of the Sharplight server
+/// (`danywhere_core::sharplight_server`), the application's, on the page
+/// Server; DanyWhere's own as it comes. The link asks the new address at
+/// once, and the model in use is loaded again at its next use, by whoever
+/// holds it then.
+#[tauri::command]
+#[specta::specta]
+pub fn change_sharplight_address_setting(app: AppHandle, address: String) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.sharplight_address = address.trim().to_string();
+        Ok(())
+    })?;
+    apply_server_settings(&app);
+    Ok(())
+}
+
+/// DanyWhere: the app's key for that server, as the user entered it; the
+/// link asks again with it at once. A sign-in from the app would hand the
+/// link its token in the key's place.
+#[tauri::command]
+#[specta::specta]
+pub fn change_sharplight_access_key_setting(app: AppHandle, key: String) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.sharplight_access_key = settings::Secret::new(key.trim());
+        Ok(())
+    })?;
+    apply_server_settings(&app);
+    Ok(())
+}
+
+/// The link to the server of the kind the settings choose
+/// (`crate::chosen_server`); `None` in a run without a window.
+fn chosen_link(
+    app: &AppHandle,
+    settings: &settings::AppSettings,
+) -> Option<crate::chosen_server::ChosenLink> {
+    crate::chosen_server::ChosenLink::of(app, settings.server_kind)
+}
+
 /// DanyWhere: the speech models the defaults and the profiles chose, each
-/// with who transcribes with it now (`danywhere_core::speech_server`), for
-/// the page Server. Empty while no server is in use.
+/// with who transcribes with it now (`danywhere_core::speech_server`), with
+/// the server of the kind the settings choose, for the page Server. Empty
+/// while no server is in use.
 #[tauri::command]
 #[specta::specta]
 pub fn get_server_models(app: AppHandle) -> Vec<danywhere_core::speech_server::ServerModel> {
-    match app.try_state::<ServerClient>() {
-        Some(server) => danywhere_core::speech_server::chosen_models(
-            &crate::settings_store::get_settings(&app),
-            server.inner(),
-        ),
+    let settings = crate::settings_store::get_settings(&app);
+    match chosen_link(&app, &settings) {
+        Some(link) => danywhere_core::speech_server::chosen_models(&settings, link.link()),
         // A run without a window has no link.
         None => Vec::new(),
     }
 }
 
-/// DanyWhere: what the page Server says of the link: where it stands and
-/// what the server offers.
+/// DanyWhere: what the page Server says of the link to the server of the
+/// kind the settings choose: where it stands and what the server offers.
 #[tauri::command]
 #[specta::specta]
 pub fn get_server_state(app: AppHandle) -> ServerState {
-    match app.try_state::<ServerClient>() {
-        Some(server) => server.settings_state(),
+    match chosen_link(&app, &crate::settings_store::get_settings(&app)) {
+        Some(link) => link.settings_state(),
         // A run without a window has no link.
         None => ServerState::of(&LinkState::Off),
     }

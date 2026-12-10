@@ -896,7 +896,24 @@
         "tooManySessions": "S tímto přístupovým klíčem je na serveru otevřeno příliš mnoho připojení.",
         "otherVersion": "Server používá jinou verzi než tento DanyWhere.",
         "invalidAddress": "Toto není adresa. Adresa vypadá jako ws://server:8443 nebo wss://server.",
-        "notAServer": "Na této adrese něco odpovídá, ale není to server DanyWhere."
+        "notAServer": "Na této adrese něco odpovídá, ale není to server DanyWhere.",
+        "busy": "Server je teď vytížený. DanyWhere to zkouší dál; do té doby přepisuje tento počítač.",
+        "kind": {
+          "label": "Typ serveru",
+          "danywhere": "Server DanyWhere",
+          "sharplight": "Server Sharplight"
+        },
+        "sharplight": {
+          "title": "Server Sharplight",
+          "about": "Server Sharplight přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní.",
+          "whereFrom": "Výchozí adresa je adresa serveru Sharplight, který provozuje DanyWhere. Potřebujete přístupový klíč od toho, kdo server provozuje.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Připojeno: {{server}}.",
+          "invalidAddress": "Toto není adresa. Adresa vypadá jako https://server/v1.",
+          "notAServer": "Na této adrese něco odpovídá, ale není to server Sharplight.",
+          "unencrypted": "Toto připojení není šifrované: zvuk a přístupový klíč jdou po síti nechráněné. Použijte https:// nebo VPN.",
+          "withWhisperOnly": "Seznamy slov a „{{translate}}“ fungují přes server jen s modelem Whisper."
+        }
       },
       "serverPostProcessing": {
         "title": "Následné zpracování na serveru",
@@ -917,6 +934,7 @@
           "profileProvider": "Použít poskytovatele nastaveného v profilu, s upozorněním"
         },
         "noServer": "Není nastaven žádný server DanyWhere.",
+        "sharplight": "Server Sharplight zatím pro DanyWhere nic následně nezpracovává: následné zpracování provádí poskytovatel nastavený v profilu z tohoto počítače.",
         "noSession": "Se serverem teď není žádná relace.",
         "offersModels": "Server následně zpracovává pomocí: {{models}}.",
         "offersForwards": "Server předává poskytovatelům: {{providers}}.",

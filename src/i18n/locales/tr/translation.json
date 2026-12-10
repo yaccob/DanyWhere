@@ -896,7 +896,24 @@
         "tooManySessions": "Bu erişim anahtarının sunucuda çok fazla açık bağlantısı var.",
         "otherVersion": "Sunucu, bu DanyWhere ile aynı sürümü kullanmıyor.",
         "invalidAddress": "Bu bir adres değil. Adres ws://server:8443 veya wss://server biçimindedir.",
-        "notAServer": "Bu adreste bir şey yanıt veriyor, ancak bu bir DanyWhere sunucusu değil."
+        "notAServer": "Bu adreste bir şey yanıt veriyor, ancak bu bir DanyWhere sunucusu değil.",
+        "busy": "Sunucu şu anda meşgul. DanyWhere denemeyi sürdürür; o zamana kadar transkripsiyonu bu bilgisayar yapar.",
+        "kind": {
+          "label": "Sunucu türü",
+          "danywhere": "DanyWhere Sunucusu",
+          "sharplight": "Sharplight Sunucusu"
+        },
+        "sharplight": {
+          "title": "Sharplight Sunucusu",
+          "about": "Bir Sharplight sunucusu, bu bilgisayarın yerine transkripsiyon yapar ve siz dikte ederken sözleri gösterir; bunu sunduğu konuşma modelleriyle yapar. Yanıt vermediğinde bu işi eskisi gibi bu bilgisayar yapar ve bir bildirim bunu haber verir.",
+          "whereFrom": "Varsayılan adres, DanyWhere tarafından işletilen Sharplight sunucusudur. Sunucuyu işleten kişiden bir erişim anahtarı almanız gerekir.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Bağlandı: {{server}}.",
+          "invalidAddress": "Bu bir adres değil. Adres https://server/v1 biçimindedir.",
+          "notAServer": "Bu adreste bir şey yanıt veriyor, ancak bu bir Sharplight sunucusu değil.",
+          "unencrypted": "Bu bağlantı şifreli değil: ses ve erişim anahtarı ağ üzerinden açık olarak iletilir. https:// veya bir VPN kullanın.",
+          "withWhisperOnly": "Kelime listeleri ve “{{translate}}” sunucu üzerinden yalnızca Whisper ile çalışır."
+        }
       },
       "serverPostProcessing": {
         "title": "Sunucuda Son İşlem",
@@ -917,6 +934,7 @@
           "profileProvider": "Profilde ayarlanan sağlayıcıyı kullan, bir uyarıyla"
         },
         "noServer": "Ayarlı bir DanyWhere sunucusu yok.",
+        "sharplight": "Bir Sharplight sunucusu henüz DanyWhere için son işlem yapmaz: bunu profilde ayarlanan sağlayıcı bu bilgisayardan yapar.",
         "noSession": "Şu anda sunucuyla oturum yok.",
         "offersModels": "Sunucu şu modellerle son işlem yapar: {{models}}.",
         "offersForwards": "Sunucu şu sağlayıcılara iletir: {{providers}}.",

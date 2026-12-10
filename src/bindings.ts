@@ -1117,16 +1117,60 @@ async changeServerEnabledSetting(enabled: boolean) : Promise<Result<null, string
 }
 },
 /**
+ * DanyWhere: which kind of server the app uses (`server_kind`, the page
+ * Server): a DanyWhere server, as it comes, or a Sharplight server
+ * (`danywhere_core::sharplight_server`). Each kind keeps its own address
+ * and key. The links ask the server now chosen at once, and the model in
+ * use is loaded again at its next use, by whoever holds it then.
+ */
+async changeServerKindSetting(kind: ServerKind) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_kind_setting", { kind }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: the base address of the Sharplight server
+ * (`danywhere_core::sharplight_server`), the application's, on the page
+ * Server; DanyWhere's own as it comes. The link asks the new address at
+ * once, and the model in use is loaded again at its next use, by whoever
+ * holds it then.
+ */
+async changeSharplightAddressSetting(address: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_sharplight_address_setting", { address }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: the app's key for that server, as the user entered it; the
+ * link asks again with it at once. A sign-in from the app would hand the
+ * link its token in the key's place.
+ */
+async changeSharplightAccessKeySetting(key: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_sharplight_access_key_setting", { key }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * DanyWhere: the speech models the defaults and the profiles chose, each
- * with who transcribes with it now (`danywhere_core::speech_server`), for
- * the page Server. Empty while no server is in use.
+ * with who transcribes with it now (`danywhere_core::speech_server`), with
+ * the server of the kind the settings choose, for the page Server. Empty
+ * while no server is in use.
  */
 async getServerModels() : Promise<ServerModel[]> {
     return await TAURI_INVOKE("get_server_models");
 },
 /**
- * DanyWhere: what the page Server says of the link: where it stands and
- * what the server offers.
+ * DanyWhere: what the page Server says of the link to the server of the
+ * kind the settings choose: where it stands and what the server offers.
  */
 async getServerState() : Promise<ServerState> {
     return await TAURI_INVOKE("get_server_state");
@@ -2459,6 +2503,23 @@ server_access_key?: Secret;
  * stay stored and this computer transcribes, as without a server.
  */
 server_enabled?: boolean; 
+/**
+ * DanyWhere: which kind of server the app uses (`sharplight_server`):
+ * a DanyWhere server at `server_address`, as it comes, or a Sharplight
+ * server at `sharplight_address`. One at a time; the switch
+ * `server_enabled` holds for both.
+ */
+server_kind?: ServerKind; 
+/**
+ * DanyWhere: the base address of the Sharplight server
+ * (`sharplight_server::Endpoint`), DanyWhere's own as it comes.
+ */
+sharplight_address?: string; 
+/**
+ * DanyWhere: the app's key for that server, sent as
+ * `Authorization: Bearer`.
+ */
+sharplight_access_key?: Secret; 
 /**
  * DanyWhere: who post-processes when that server is set
  * (`post_process_place`): each profile's provider from this computer,
@@ -4489,6 +4550,18 @@ export type ServerFallback =
  */
 "profile_provider"
 /**
+ * Which kind of server the address on the page Server is.
+ */
+export type ServerKind = 
+/**
+ * A DanyWhere server (`server_protocol`), as it comes.
+ */
+"danywhere" | 
+/**
+ * A Sharplight server, through its OpenAI endpoints.
+ */
+"sharplight"
+/**
  * A speech model the settings chose while a DanyWhere server is in use: who
  * chose it, and who transcribes with it now.
  */
@@ -4644,7 +4717,11 @@ export type ServerStatus =
 /**
  * Something answers at the address that is no DanyWhere server.
  */
-"not_a_server"
+"not_a_server" | 
+/**
+ * The server is there and busy; the link asks again.
+ */
+"busy"
 /**
  * A page of the settings window that something outside the window asks it
  * to show.

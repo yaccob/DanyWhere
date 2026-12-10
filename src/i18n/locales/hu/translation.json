@@ -896,7 +896,24 @@
         "tooManySessions": "Ezzel a hozzáférési kulccsal túl sok kapcsolat van nyitva a szerveren.",
         "otherVersion": "A szerver más verziót használ, mint ez a DanyWhere.",
         "invalidAddress": "Ez nem cím. Egy cím így néz ki: ws://server:8443 vagy wss://server.",
-        "notAServer": "Ezen a címen válaszol valami, de az nem DanyWhere szerver."
+        "notAServer": "Ezen a címen válaszol valami, de az nem DanyWhere szerver.",
+        "busy": "A szerver most foglalt. A DanyWhere tovább próbálkozik; addig ez a számítógép ír át.",
+        "kind": {
+          "label": "Szerver típusa",
+          "danywhere": "DanyWhere szerver",
+          "sharplight": "Sharplight szerver"
+        },
+        "sharplight": {
+          "title": "Sharplight szerver",
+          "about": "Egy Sharplight szerver ír át e számítógép helyett, és diktálás közben megjeleníti a szavakat, az általa kínált beszédmodellekkel. Ha nem válaszol, továbbra is ez a számítógép végzi, és erről értesítés tájékoztat.",
+          "whereFrom": "Alapértelmezés szerint a cím a DanyWhere saját Sharplight szerveréé. Hozzáférési kulcsra van szüksége attól, aki a szervert üzemelteti.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Csatlakoztatva: {{server}}.",
+          "invalidAddress": "Ez nem cím. Egy cím így néz ki: https://server/v1.",
+          "notAServer": "Ezen a címen válaszol valami, de az nem Sharplight szerver.",
+          "unencrypted": "Ez a kapcsolat nincs titkosítva: a hang és a hozzáférési kulcs védelem nélkül halad át a hálózaton. Használjon https:// címet vagy VPN-t.",
+          "withWhisperOnly": "A szólisták és a(z) „{{translate}}” beállítás a szerveren keresztül csak Whisper modellel működik."
+        }
       },
       "serverPostProcessing": {
         "title": "Utófeldolgozás a szerveren",
@@ -917,6 +934,7 @@
           "profileProvider": "A profilban beállított szolgáltató használata, figyelmeztetéssel"
         },
         "noServer": "Nincs beállítva DanyWhere szerver.",
+        "sharplight": "Egy Sharplight szerver még nem végez utófeldolgozást a DanyWhere számára: ezt a profilban beállított szolgáltató végzi erről a számítógépről.",
         "noSession": "Jelenleg nincs munkamenet a szerverrel.",
         "offersModels": "A szerver ezekkel végez utófeldolgozást: {{models}}.",
         "offersForwards": "A szerver ezekhez továbbít: {{providers}}.",

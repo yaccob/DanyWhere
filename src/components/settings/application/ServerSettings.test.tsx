@@ -21,6 +21,7 @@ import {
 import type {
   HistoryEntry,
   ServerFallback,
+  ServerKind,
   ServerModel,
   ServerModelPlace,
   ServerPostProcessing,
@@ -198,6 +199,9 @@ type App = {
   server_address?: string;
   server_access_key?: string;
   server_enabled?: boolean;
+  server_kind?: ServerKind;
+  sharplight_address?: string;
+  sharplight_access_key?: string;
   server_post_processing?: ServerPostProcessing;
   server_post_processing_fallback?: ServerFallback;
 };
@@ -1527,5 +1531,257 @@ describe("the manual's chapter from the page Server", () => {
 
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
     expect(helpButtons().length).toBe(0);
+  });
+});
+
+// DanyWhere: the second kind of server, a Sharplight server (sidecar
+// qa/2026-12-10_2336_auftrag-app-auf-sharplight-protokoll-umbauen.md, step
+// 3). The page chooses the kind (`server_kind`); each kind keeps its own
+// address and key, and the page shows and stores those of the kind chosen.
+// A Sharplight server speaks OpenAI's endpoints under a base address such
+// as https://api.danywhere.net/v1 (DanyWhere's own, as it comes); there is
+// no session and no build to name, the link asks its model list. It doesn't
+// post-process for DanyWhere: the profile's provider does, from this
+// computer.
+describe("a Sharplight server, on the page Server", () => {
+  const KIND = "Server Type";
+  const DANYWHERE = "DanyWhere Server";
+  const SHARPLIGHT = "Sharplight Server";
+  const FACTORY = "https://api.danywhere.net/v1";
+  const HOST = "api.danywhere.net";
+  const SL_KEY = "sl-7c41d0e9a2b84f16";
+  /** A Sharplight server chosen, at the address it comes with. */
+  const CHOSEN: App = {
+    server_kind: "sharplight",
+    sharplight_address: FACTORY,
+    sharplight_access_key: SL_KEY,
+    // A DanyWhere server stored from before stays stored and unused.
+    ...SET,
+  };
+
+  const ABOUT_SHARPLIGHT =
+    "A Sharplight server transcribes instead of this computer and shows the words while you dictate, with the speech models it offers. When it doesn't answer, this computer does it as before, and a notice says so.";
+  const WHERE_FROM_SHARPLIGHT =
+    "As it comes, the address is that of DanyWhere's own Sharplight server. You need an access key from whoever runs the server.";
+  const CONNECTED_SHARPLIGHT = `Connected to ${HOST}.`;
+  const INVALID_SHARPLIGHT =
+    "This is no address. It looks like https://server/v1.";
+  const NOT_A_SHARPLIGHT =
+    "Something answers at this address, but it is no Sharplight server.";
+  const BUSY =
+    "The server is busy right now. DanyWhere keeps trying; until then this computer transcribes.";
+  const UNENCRYPTED_SHARPLIGHT =
+    "This connection isn't encrypted: the audio and the access key cross the network in the open. Use https:// or a VPN.";
+  const WITH_WHISPER_ONLY =
+    "Word lists and “Translate to English” go along through the server with Whisper only.";
+  const POST_PROCESSING_SHARPLIGHT =
+    "A Sharplight server doesn't post-process for DanyWhere yet: the provider set in the profile does it from this computer.";
+
+  /** What a Sharplight server's link says while it answers: its host, no
+   * build. */
+  const sharplightConnected = (live: string[], text: string[]): ServerState =>
+    state("connected", {
+      server: HOST,
+      version: "",
+      live_models: live,
+      text_models: text,
+    });
+
+  const choice = (label: string) => screen.getByRole("group", { name: label });
+  const picked = (label: string) =>
+    within(choice(label))
+      .getAllByRole("button")
+      .find((button) =>
+        button.hasAttribute("aria-expanded"),
+      ) as HTMLButtonElement;
+  const entries = (label: string) =>
+    within(choice(label))
+      .getAllByRole("button")
+      .filter((button) => !button.hasAttribute("aria-expanded"));
+  const choose = async (label: string, name: string) => {
+    await press(picked(label));
+    const found = entries(label).find(
+      (button) => button.textContent?.trim() === name,
+    );
+    if (!found) throw new Error(`“${label}” has no entry “${name}”`);
+    await press(found);
+  };
+
+  const kindWrites = () =>
+    callsOf("changeServerKindSetting").map(([kind]) => kind);
+  const slAddressWrites = () =>
+    callsOf("changeSharplightAddressSetting").map(([address]) => address);
+  const slKeyWrites = () =>
+    callsOf("changeSharplightAccessKeySetting").map(([key]) => key);
+
+  const noDictation = () =>
+    mockCommand("getHistoryEntries", async () =>
+      ok({ entries: [], has_more: false }),
+    );
+
+  test("as it comes the page is for a DanyWhere server, and the type switches to a Sharplight server", async () => {
+    await backend(state("off"));
+    await renderServer();
+    expect(picked(KIND).textContent).toContain(DANYWHERE);
+    await press(picked(KIND));
+    expect(entries(KIND).map((entry) => entry.textContent?.trim())).toEqual([
+      DANYWHERE,
+      SHARPLIGHT,
+    ]);
+    await press(
+      entries(KIND).find((entry) => entry.textContent?.trim() === SHARPLIGHT)!,
+    );
+    expect(kindWrites()).toEqual(["sharplight"]);
+    // Choosing the kind touches no address and no key.
+    expect(addressWrites()).toEqual([]);
+    expect(keyWrites()).toEqual([]);
+    expect(slAddressWrites()).toEqual([]);
+    expect(slKeyWrites()).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("and back to a DanyWhere server", async () => {
+    await backend(state("connecting"));
+    await renderServer(CHOSEN);
+    expect(picked(KIND).textContent).toContain(SHARPLIGHT);
+    await choose(KIND, DANYWHERE);
+    expect(kindWrites()).toEqual(["danywhere"]);
+  });
+
+  test("chosen, the page says what a Sharplight server is, and shows its own address, DanyWhere's as it comes, and its own key", async () => {
+    await backend(state("connecting"));
+    await renderServer(CHOSEN);
+    const page = visibleText();
+    expect(
+      screen.getByRole("heading", { level: 2, name: SHARPLIGHT }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: TITLE })).toBe(null);
+    expect(page).toContain(ABOUT_SHARPLIGHT);
+    expect(page).toContain(WHERE_FROM_SHARPLIGHT);
+    expect(page).not.toContain(ABOUT);
+    expect(page).not.toContain(WHERE_FROM);
+    expect(addressField().value).toBe(FACTORY);
+    expect(addressField().placeholder).toBe("https://server/v1");
+    expect(keyField().value).toBe(SL_KEY);
+    expect(keyField().type).toBe("password");
+    // The DanyWhere server's address and key are not on the page.
+    expect(page).not.toContain(ADDRESS);
+    expect(page).not.toContain(SL_KEY);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("its address and key are stored as the Sharplight server's, without the spaces around them, and the DanyWhere server's stay", async () => {
+    await backend(state("connecting"));
+    await renderServer(CHOSEN);
+    await type(addressField(), "  https://sl.example:8600/v1 ");
+    await leave(addressField());
+    await type(keyField(), " sl-other-key ");
+    await pressEnterIn(keyField());
+    expect(slAddressWrites()).toEqual(["https://sl.example:8600/v1"]);
+    expect(slKeyWrites()).toEqual(["sl-other-key"]);
+    expect(addressWrites()).toEqual([]);
+    expect(keyWrites()).toEqual([]);
+    // After each save the page asks at once what holds now.
+    expect(asked()).toBeGreaterThanOrEqual(3);
+  });
+
+  test("it says where the link to a Sharplight server stands, in its own words where they differ", async () => {
+    const cases: [ServerStatus, string, string][] = [
+      ["connecting", CONNECTING, "connecting"],
+      ["unreachable", UNREACHABLE, "down"],
+      ["unknown_key", UNKNOWN_KEY, "down"],
+      ["invalid_address", INVALID_SHARPLIGHT, "down"],
+      ["not_a_server", NOT_A_SHARPLIGHT, "down"],
+      ["busy", BUSY, "down"],
+    ];
+    for (const [status, line, kind] of cases) {
+      await backend(state(status));
+      const { unmount } = await renderServer(CHOSEN);
+      expect(stateText()).toBe(line);
+      expect(stateKind()).toBe(kind);
+      expect(rowsOf(OFFERS)).toBeNull();
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+  });
+
+  test("a busy DanyWhere server is said in the same words", async () => {
+    await backend(state("busy"));
+    await renderServer(SET);
+    expect(stateText()).toBe(BUSY);
+    expect(stateKind()).toBe("down");
+  });
+
+  test("connected, it names the server's host without a build, and says that word lists and Translate go along with Whisper only", async () => {
+    await backend(sharplightConnected([PREVIEW_MODEL], [ULTRA, TURBO]));
+    await renderServer(CHOSEN);
+    expect(stateText()).toBe(CONNECTED_SHARPLIGHT);
+    expect(stateKind()).toBe("connected");
+    expect(rowsOf(OFFERS)).toEqual([
+      SHOWS_WORDS,
+      transcribesWith(`${ULTRA_NAME} and ${TURBO_NAME}`),
+      WITH_WHISPER_ONLY,
+    ]);
+    expect(visibleText()).not.toContain("version");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("an http:// address to another computer gets the warning, https:// and this computer don't, and a ws:// address stored for a DanyWhere server doesn't count", async () => {
+    const cases: [string, boolean][] = [
+      ["http://studio.example:8600/v1", true],
+      ["https://studio.example/v1", false],
+      ["http://127.0.0.1:18600/v1", false],
+      [FACTORY, false],
+    ];
+    for (const [address, warned] of cases) {
+      await backend(state("connecting"));
+      const { unmount } = await renderServer({
+        ...CHOSEN,
+        // Open to the network, but not the kind in use.
+        server_address: "ws://studio.example:8443",
+        sharplight_address: address,
+      });
+      expect(visibleText().includes(UNENCRYPTED_SHARPLIGHT)).toBe(warned);
+      expect(visibleText()).not.toContain(UNENCRYPTED);
+      unmount();
+    }
+  });
+
+  test("switched off with its address stored, it says so, also without a DanyWhere server's address", async () => {
+    await backend(state("off"));
+    await renderServer({
+      ...CHOSEN,
+      server_address: "",
+      server_enabled: false,
+    });
+    expect(stateText()).toBe(OFF);
+    expect(stateKind()).toBe("off");
+  });
+
+  test("the group Post-Processing on the Server stays, locked, and says that the profile's provider post-processes", async () => {
+    noDictation();
+    await backend(sharplightConnected([PREVIEW_MODEL], [ULTRA]));
+    await renderServer({
+      ...CHOSEN,
+      server_post_processing: { kind: "model", id: "gemma-4-12b" },
+      server_post_processing_fallback: "profile_provider",
+    });
+    const who = "Post-processed by";
+    expect(picked(who).disabled).toBe(true);
+    expect(
+      choice(who).parentElement?.previousElementSibling?.textContent ?? null,
+    ).toBe(POST_PROCESSING_SHARPLIGHT);
+    expect(callsOf("changeServerPostProcessingSetting")).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    noDictation();
+    await backend(sharplightConnected([PREVIEW_MODEL], [ULTRA, TURBO]));
+    await renderServer(CHOSEN);
+    expect(picked("Server-Art").textContent).toContain("Sharplight Server");
+    expect(stateText()).toBe(`Verbunden mit ${HOST}.`);
+    expect(rawTextIn()).toEqual([]);
   });
 });

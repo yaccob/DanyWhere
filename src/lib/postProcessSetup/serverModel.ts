@@ -2,9 +2,11 @@
 // dictations, as the application's settings alone say it. A copy of the
 // core's rule `needs_no_provider`, with `server_set` below it
 // (src-tauri/crates/danywhere-core/src/post_process_place.rs) and
-// `server_in_use` (…/danywhere-core/src/speech_server.rs): a server is in
-// use (its address is entered and the switch "Use Server" is on) and the
-// setting `server_post_processing` names a model of the server's own. Such
+// `server_in_use` (…/danywhere-core/src/speech_server.rs): a DanyWhere
+// server is in use (the settings choose that kind of server, its address is
+// entered and the switch "Use Server" is on) and the setting
+// `server_post_processing` names a model of the server's own. A Sharplight
+// server (`server_kind`) post-processes nothing for DanyWhere. Such
 // a model post-processes the dictations of every profile, also of one that
 // has no provider set up, so the settings window shows post-processing as
 // set up then (user, 2026-12-08). Whether a session with the server is open
@@ -21,7 +23,10 @@ import type { AppSettings } from "@/bindings";
 export type ServerModelSettings = Partial<
   Pick<
     AppSettings,
-    "server_post_processing" | "server_address" | "server_enabled"
+    | "server_post_processing"
+    | "server_address"
+    | "server_enabled"
+    | "server_kind"
   >
 >;
 
@@ -30,9 +35,11 @@ export type ServerModelSettings = Partial<
 export const serverModelInUse = (
   settings: ServerModelSettings | null | undefined,
 ): string | null => {
-  // `server_in_use`: an address without the spaces around it, and the
-  // switch "Use Server", which is on as it comes.
+  // `server_in_use`: a DanyWhere server, as it comes, an address without
+  // the spaces around it, and the switch "Use Server", which is on as it
+  // comes.
   const inUse =
+    (settings?.server_kind ?? "danywhere") === "danywhere" &&
     (settings?.server_enabled ?? true) &&
     (settings?.server_address ?? "").trim() !== "";
   const setting = settings?.server_post_processing;
