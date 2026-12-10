@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Backend wykrywania głosu",
-        "description": "Wybierz detektor używany do filtrowania ciszy. Earshot jest eksperymentalny; wróć do Silero, jeśli mowa jest ucinana lub szum jest zachowywany.",
+        "description": "Wybierz detektor używany do filtrowania ciszy. Earshot jest domyślny; przełącz na Silero, jeśli mowa jest ucinana lub szum jest zachowywany.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

@@ -431,8 +431,10 @@ pub enum TranscribeAcceleratorSetting {
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum VadBackend {
-    #[default]
+    /// Through transcribe.cpp; the way back until it leaves the package.
     Silero,
+    /// In pure Rust; the factory's since stage 3a of replacing transcribe.cpp.
+    #[default]
     Earshot,
 }
 

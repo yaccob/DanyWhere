@@ -1,0 +1,224 @@
+name: "Desktop check"
+
+# The installed app with a window, which the package check of the Build Test
+# can't show: under Linux, one dictation under a compositor without a screen,
+# in a container, with the live preview's words on the overlay; under Windows,
+# the package installed the ordinary way on the runner's own desktop and the
+# app started as a user starts it, with a picture of its window.
+#
+# It builds nothing. It takes the packages an earlier run kept (a Build Test
+# keeps them for 30 days): under Linux the rpm, the AppImage or both, under
+# Windows the NSIS installer or the MSI. Started by hand only; it knows no
+# secret, and its token only reads. Its logs and pictures are public.
+on:
+  workflow_dispatch:
+    inputs:
+      packages-run:
+        description: "The id of the run that kept the packages (a Build Test of the commit to check)"
+        required: true
+        type: string
+      systems:
+        description: "Which systems to check"
+        required: false
+        default: "linux windows"
+        type: choice
+        options:
+          - "linux windows"
+          - "linux"
+          - "windows"
+      package-kinds:
+        description: "Linux: which package to check, the rpm, the AppImage, or one after the other"
+        required: false
+        default: "rpm"
+        type: choice
+        options:
+          - "rpm"
+          - "appimage"
+          - "rpm appimage"
+      windows-package-kind:
+        description: "Windows: which package to install, the NSIS installer or the MSI"
+        required: false
+        default: "nsis"
+        type: choice
+        options:
+          - "nsis"
+          - "msi"
+      asset-prefix:
+        description: "What that run's package artifacts begin with"
+        required: false
+        default: "handy-test"
+        type: string
+
+# The token only reads: this repository's code, and the run's kept packages.
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # What whisper.cpp's sample recording says (scripts/ci/live-host-speech-fetch.sh).
+  SPEECH_EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+
+jobs:
+  linux:
+    name: "Linux, sway on Fedora (${{ matrix.arch }})"
+    if: contains(inputs.systems, 'linux')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: "x64"
+            runner: "ubuntu-24.04"
+            target: "x86_64-unknown-linux-gnu"
+          - arch: "ARM64"
+            runner: "ubuntu-24.04-arm"
+            target: "aarch64-unknown-linux-gnu"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Download the kept packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_RUN: ${{ inputs.packages-run }}
+          # Every Linux runner's packages for this architecture, whichever
+          # runner built the kind asked for: the deb comes from another runner
+          # than the rpm and the AppImage, and a package's build may move.
+          PACKAGES: ${{ inputs.asset-prefix }}-*-${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --pattern "$PACKAGES" --dir "$RUNNER_TEMP/packages"
+          find "$RUNNER_TEMP/packages" -type f -exec ls -l {} +
+          # The commit the packages were built from: the run's own.
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGES_RUN" --jq .head_sha)"
+          echo "PACKAGES_COMMIT=$commit" >> "$GITHUB_ENV"
+          echo "packages of run $PACKAGES_RUN, built from $commit"
+
+      - name: Download the model and the recording
+        run: bash scripts/ci/live-host-speech-fetch.sh "$RUNNER_TEMP/live-host-speech"
+
+      - name: One dictation per way of the overlay, under sway without a screen
+        env:
+          LABEL: sway on Fedora, ${{ matrix.arch }}
+          KINDS: ${{ inputs.package-kinds }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KINDS" ]; then
+            echo "ERROR: no kind of package to check" >&2
+            exit 1
+          fi
+          failed=0
+          for kind in $KINDS; do
+            case "$kind" in
+              rpm) files='*.rpm' ;;
+              appimage) files='*.AppImage' ;;
+              *)
+                echo "ERROR: package-kinds knows rpm and appimage, not $kind" >&2
+                exit 1
+                ;;
+            esac
+            mapfile -t found < <(find "$RUNNER_TEMP/packages" -type f -name "$files" | sort)
+            if [ "${#found[@]}" -ne 1 ]; then
+              echo "ERROR: the kept packages must hold exactly one $files, and hold ${#found[@]}" >&2
+              failed=1
+              continue
+            fi
+            # A kind that fails does not keep the other from running.
+            bash scripts/ci/desktop-check-linux.sh \
+              --package "${found[0]}" \
+              --speech "$RUNNER_TEMP/live-host-speech" \
+              --expect "$SPEECH_EXPECT" \
+              --commit "$PACKAGES_COMMIT" \
+              --label "$LABEL, $kind" \
+              --out "$GITHUB_WORKSPACE/desktop-check/$kind" || failed=1
+          done
+          exit "$failed"
+
+      # Also after a failed check: the logs and pictures say why.
+      - name: Keep the logs and the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-check-linux-${{ matrix.arch }}
+          path: desktop-check
+          if-no-files-found: warn
+          retention-days: 30
+
+  windows:
+    name: "Windows (${{ matrix.arch }})"
+    if: contains(inputs.systems, 'windows')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: "x64"
+            runner: "windows-latest"
+            target: "x86_64-pc-windows-msvc"
+            # The smallest speech model the app offers (Moonshine Tiny,
+            # English, 35 MB), at the catalog's pinned revision: downloaded
+            # on the runner and selected before the second start, so that
+            # the key press shows how far a recording gets.
+            model-url: "https://huggingface.co/handy-computer/moonshine-tiny-gguf/resolve/f5c11906eba3f44cf305eed30feb9cbfb0b4b9d0/moonshine-tiny-Q8_0.gguf"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Download the kept packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_RUN: ${{ inputs.packages-run }}
+          PACKAGES: ${{ inputs.asset-prefix }}-${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --name "$PACKAGES" --dir "$RUNNER_TEMP/packages"
+          find "$RUNNER_TEMP/packages" -type f -exec ls -l {} +
+          # The commit the packages were built from: the run's own.
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGES_RUN" --jq .head_sha)"
+          echo "PACKAGES_COMMIT=$commit" >> "$GITHUB_ENV"
+          echo "packages of run $PACKAGES_RUN, built from $commit"
+
+      - name: The installed app with its window, on the runner's desktop
+        env:
+          LABEL: Windows, ${{ matrix.arch }}
+          KIND: ${{ inputs.windows-package-kind }}
+          MODEL_URL: ${{ matrix.model-url }}
+        run: |
+          set -euo pipefail
+          case "$KIND" in
+            nsis) files='*-setup.exe' ;;
+            msi) files='*.msi' ;;
+            *)
+              echo "ERROR: windows-package-kind knows nsis and msi, not '$KIND'" >&2
+              exit 1
+              ;;
+          esac
+          mapfile -t found < <(find "$RUNNER_TEMP/packages" -type f -name "$files" | sort)
+          if [ "${#found[@]}" -ne 1 ]; then
+            echo "ERROR: the kept packages must hold exactly one $files, and hold ${#found[@]}" >&2
+            exit 1
+          fi
+          out="$GITHUB_WORKSPACE/desktop-check/$KIND"
+          failed=0
+          # The flow judges nothing; the verdict reads what it left, also of a
+          # flow that broke.
+          python scripts/ci/desktop-check-windows.py --package "${found[0]}" --out "$out" \
+            --model-url "$MODEL_URL" || failed=1
+          python scripts/ci/desktop-check-windows-verdict.py "$out" \
+            --commit "$PACKAGES_COMMIT" --label "$LABEL, $KIND" || failed=1
+          exit "$failed"
+
+      # Also after a failed check: the logs and pictures say why.
+      - name: Keep the logs and the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-check-windows-${{ matrix.arch }}
+          path: desktop-check
+          if-no-files-found: warn
+          retention-days: 30

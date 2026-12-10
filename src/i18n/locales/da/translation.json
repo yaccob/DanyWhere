@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Stemmedetektions-backend",
-        "description": "Vælg den detektor, der bruges til at filtrere stilhed. Earshot er eksperimentel; skift tilbage til Silero, hvis tale klippes eller støj bevares.",
+        "description": "Vælg den detektor, der bruges til at filtrere stilhed. Earshot er standard; skift til Silero, hvis tale klippes eller støj bevares.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

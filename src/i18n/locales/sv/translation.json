@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Backend för röstdetektering",
-        "description": "Välj detektorn som används för att filtrera bort tystnad. Earshot är experimentell; byt tillbaka till Silero om tal klipps eller brus behålls.",
+        "description": "Välj detektorn som används för att filtrera bort tystnad. Earshot är standard; byt till Silero om tal klipps eller brus behålls.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

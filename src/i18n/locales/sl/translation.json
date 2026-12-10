@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Zaledje za zaznavanje govora",
-        "description": "Izberite zaznavalnik, ki odstranjuje tišino. Earshot je poskusen; če je govor odrezan ali šum ostaja, preklopite nazaj na Silero.",
+        "description": "Izberite zaznavalnik, ki odstranjuje tišino. Earshot je privzet; če je govor odrezan ali šum ostaja, preklopite na Silero.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

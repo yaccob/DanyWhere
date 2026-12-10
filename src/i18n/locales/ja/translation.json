@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "音声区間検出バックエンド",
-        "description": "無音のフィルタリングに使用する検出器を選択します。Earshot は実験的機能です。音声が途切れたりノイズが残る場合は Silero に戻してください。",
+        "description": "無音のフィルタリングに使用する検出器を選択します。既定は Earshot です。音声が途切れたりノイズが残る場合は Silero に切り替えてください。",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"

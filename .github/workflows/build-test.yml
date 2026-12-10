@@ -4,9 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       # Also load the live preview's model in danywhere-live-host out of each
-      # Windows and Linux package and send it a recording (see build.yml).
+      # Windows and Linux package and send it a recording, and let the app
+      # out of each package recognize that recording itself (see build.yml).
       live-host-speech-check:
-        description: "Speech check of danywhere-live-host out of each package (downloads 750 MB per job)"
+        description: "Speech check of danywhere-live-host and of the app out of each package (downloads 750 MB per job)"
+        type: boolean
+        default: false
+      # Also install each deb and rpm in containers of fresh distributions
+      # and start the installed program there (see build.yml).
+      linux-install-check:
+        description: "Install the deb and the rpm in fresh distributions (several minutes per Linux job)"
         type: boolean
         default: false
 
@@ -65,4 +72,5 @@ jobs:
       upload-artifacts: true
       is-debug-build: ${{ contains(matrix.args, '--debug') }}
       live-host-speech-check: ${{ inputs.live-host-speech-check }}
+      linux-install-check: ${{ inputs.linux-install-check }}
     secrets: inherit

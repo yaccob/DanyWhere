@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""Transcription check of the app out of a package: does DanyWhere, as the package puts it on a machine, load a speech
+model and recognize a recording, with each of its engines?
+
+Runs the program the way a script runs it, without a window and without a microphone (src-tauri/src/headless.rs):
+
+  <app> --list-models --json                                             does the app find the model in its folder?
+  <app> --transcribe-file <wav> --model <id> --engine <engine> --json    once per engine
+
+  app-transcribe-check.py --app <program> --wav <16 kHz mono 16 bit> --model-file <gguf> --models-dir <dir>
+                          [--model-id <id>] [--engines worker,sharplight] [--expect "<the words spoken>"]
+                          [--run-with "<words before the program>"] [--label <text>] [--report <json>] [--timeout 900]
+
+The app downloads nothing in such a run: the model must be in its models folder. So the check puts --model-file into
+--models-dir (the folder `models` of the app's data, which the caller knows for its kind of installation) for its runs
+and takes it out again; a file of that name that is there already stays. The engines are the app's two for a whole
+recording: `worker` is transcribe.cpp in the app's worker process, `sharplight` the helper danywhere-live-host out of
+the same package, which the app has to find and start by itself.
+
+A run counts when the app ends with 0, its result names the engine that was asked for, the text has the expected
+words (at most a quarter of them wrong) and the model didn't stop early. The app answers `worker` to a run that asked
+for `sharplight` when the helper wasn't there or didn't load the model, and goes on in silence: here that fails, and
+the end of the app's log says why. Every engine runs, whatever the one before it did.
+
+Exit code 0 when every engine's run counted; 1 otherwise; 2 on bad input. The report is a few kilobytes of JSON.
+"""
+import argparse
+import json
+import os
+import platform
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+# Nemotron Streaming 3.5 as DanyWhere offers it (PREVIEW_MODEL_ID in src-tauri/crates/danywhere-core/src/live_preview.rs),
+# the file scripts/ci/live-host-speech-fetch.sh downloads.
+MODEL_ID = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"
+ENGINES = ("worker", "sharplight")
+# At most this share of the expected words may be wrong for a run to count as recognized.
+MAX_WORD_ERROR = 0.25
+# How much of the app's log a failed run shows.
+LOG_TAIL_LINES = 40
+
+
+def words(text):
+    return re.findall(r"[a-z0-9']+", text.lower())
+
+
+def word_error(expected, got):
+    """Word error rate: the edits (a word replaced, missing or added) that turn `expected` into `got`, per expected word."""
+    want, have = words(expected), words(got)
+    if not want:
+        return 0.0 if not have else 1.0
+    row = list(range(len(have) + 1))
+    for i, wanted in enumerate(want, 1):
+        previous, row[0] = row[0], i
+        for j, had in enumerate(have, 1):
+            previous, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, previous + (wanted != had))
+    return row[len(have)] / len(want)
+
+
+def stop(process):
+    """Ends the program with everything it started: the app's worker process and its helper hold the model too."""
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(process.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+def run_app(command, timeout):
+    """One run of the program: its exit code (None when it was stopped at the time limit), what it wrote and how long
+    it took."""
+    started = time.monotonic()
+    process = subprocess.Popen(
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        start_new_session=os.name != "nt",
+    )
+    try:
+        out, err = process.communicate(timeout=timeout)
+        code = process.returncode
+    except subprocess.TimeoutExpired:
+        stop(process)
+        out, err = process.communicate()
+        code = None
+    return {"code": code, "out": out, "err": err, "seconds": round(time.monotonic() - started, 1)}
+
+
+def listed_models(out):
+    """The models of `--list-models --json`: one array of objects, pretty-printed. Lines of the app's log may stand
+    before it, and each of them begins with a bracket too: xvfb-run, which the Linux audit starts the app with, writes
+    the app's standard error into its standard output."""
+    decoder = json.JSONDecoder()
+    start = out.find("[")
+    while start >= 0:
+        try:
+            models, _ = decoder.raw_decode(out, start)
+        except ValueError:
+            models = None
+        if isinstance(models, list) and models and all(isinstance(model, dict) for model in models):
+            return models
+        start = out.find("[", start + 1)
+    return None
+
+
+def result_of(out):
+    """The result of `--transcribe-file … --json`: the last line of standard output that is an object with a text."""
+    for line in reversed(out.splitlines()):
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            result = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(result, dict) and "text" in result:
+            return result
+    return None
+
+
+def log_tail(run):
+    """The end of what a run wrote besides its result: the app's log, which is its standard error, or under xvfb-run
+    part of its standard output."""
+    written = run["err"].splitlines() + [line for line in run["out"].splitlines() if not line.lstrip().startswith("{")]
+    return [line for line in written if line.strip()][-LOG_TAIL_LINES:]
+
+
+def before_the_list(run):
+    """What `--list-models` wrote apart from its list: everything up to the line that opens the array."""
+    lines = run["err"].splitlines()
+    for line in run["out"].splitlines():
+        if line.strip() == "[":
+            break
+        lines.append(line)
+    return [line for line in lines if line.strip()][-LOG_TAIL_LINES:]
+
+
+def check_engine(args, command, engine):
+    """One engine's run and what is wrong with it."""
+    run = run_app(
+        command + ["--transcribe-file", args.wav, "--model", args.model_id, "--engine", engine, "--json"], args.timeout
+    )
+    checked = {"ok": False, "exit_code": run["code"], "seconds": run["seconds"]}
+    problems = []
+    result = None
+    if run["code"] is None:
+        problems.append(f"no answer within {args.timeout:g} s")
+    else:
+        if run["code"] != 0:
+            problems.append(f"the app ended with exit code {run['code']}")
+        result = result_of(run["out"])
+        if result is None and run["code"] == 0:
+            problems.append("no result in JSON on standard output")
+    if result is not None:
+        text = result.get("text") or ""
+        checked.update(
+            engine=result.get("engine"),
+            backend=result.get("bound_backend"),
+            load_ms=result.get("load_ms"),
+            best_ms=result.get("best_ms"),
+            rtf=result.get("rtf"),
+            audio_secs=result.get("audio_secs"),
+            language=result.get("language"),
+            cut_short=result.get("cut_short"),
+            text=text,
+        )
+        if result.get("engine") != engine:
+            problems.append(
+                f"asked for {engine}, and {result.get('engine')} held the model: "
+                + (
+                    "the helper wasn't there or didn't load the model (the app's log below says why)"
+                    if engine == "sharplight"
+                    else "the app didn't take the engine it was told"
+                )
+            )
+        if not text.strip():
+            problems.append("no text")
+        if args.expect:
+            checked["word_error"] = round(word_error(args.expect, text), 3)
+            if text.strip() and checked["word_error"] > MAX_WORD_ERROR:
+                problems.append(f"word error {checked['word_error']:.0%}, got: {text!r}")
+        if result.get("cut_short") is not None:
+            problems.append(f"the text was cut short ({result.get('cut_short')})")
+    checked["ok"] = not problems
+    if problems:
+        checked["problems"] = problems
+        checked["log_tail"] = log_tail(run)
+    return checked
+
+
+def describe(checked):
+    if not checked["ok"]:
+        return "FAILED: " + "; ".join(checked["problems"])
+    parts = [f"recognized on {checked.get('backend') or '?'}"]
+    if checked.get("load_ms") is not None:
+        parts.append(f"load {checked['load_ms']} ms")
+    if checked.get("best_ms") is not None:
+        speed = f" ({checked['rtf']:.1f}x real time)" if isinstance(checked.get("rtf"), (int, float)) else ""
+        parts.append(f"run {checked['best_ms']} ms{speed}")
+    if "word_error" in checked:
+        parts.append(f"word error {checked['word_error']:.0%}")
+    parts.append(f"{checked['seconds']} s in all")
+    return ", ".join(parts)
+
+
+def place_model(model_file, models_dir):
+    """Puts the model into the app's models folder. Returns the file to take out again, or None when one of that name
+    was there already."""
+    target = models_dir / model_file.name
+    if target.exists():
+        return None
+    models_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        os.link(model_file, target)
+    except OSError:
+        shutil.copyfile(model_file, target)
+    return target
+
+
+def bad_input(message):
+    print(f"error: {message}", file=sys.stderr)
+    return 2
+
+
+def main():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--app", required=True)
+    parser.add_argument("--wav", required=True)
+    parser.add_argument("--model-file", required=True)
+    parser.add_argument("--models-dir", required=True)
+    parser.add_argument("--model-id", default=MODEL_ID)
+    parser.add_argument("--engines", default=",".join(ENGINES))
+    parser.add_argument("--expect", default="")
+    parser.add_argument("--run-with", default="")
+    parser.add_argument("--label", default="danywhere")
+    parser.add_argument("--report")
+    parser.add_argument("--timeout", type=float, default=900)
+    args = parser.parse_args()
+
+    engines = [engine.strip() for engine in args.engines.split(",") if engine.strip()]
+    unknown = [engine for engine in engines if engine not in ENGINES]
+    if not engines or unknown:
+        return bad_input(f"--engines takes {' and '.join(ENGINES)}, got {args.engines!r}")
+    if args.timeout <= 0:
+        return bad_input("--timeout must be more than 0")
+    for name, path in (("--app", args.app), ("--wav", args.wav), ("--model-file", args.model_file)):
+        if not os.path.isfile(path):
+            return bad_input(f"{name}: no such file: {path}")
+
+    def say(text):
+        print(f"{args.label}: {text}", flush=True)
+
+    command = shlex.split(args.run_with) + [args.app]
+    model_file, models_dir = Path(args.model_file), Path(args.models_dir)
+    report = {
+        "label": args.label,
+        "app": args.app,
+        "model_id": args.model_id,
+        "model_file": model_file.name,
+        "models_dir": str(models_dir),
+        "expected": args.expect,
+        "machine": {"system": platform.system(), "machine": platform.machine(), "cores": os.cpu_count()},
+        "model_seen": False,
+        "engines": {},
+    }
+    placed = place_model(model_file, models_dir)
+    say(f"{model_file.name} {'put into' if placed else 'was already in'} {models_dir}")
+    failed = False
+    try:
+        listing = run_app(command + ["--list-models", "--json"], args.timeout)
+        models = listed_models(listing["out"]) if listing["code"] == 0 else None
+        installed = [model.get("id") for model in models or [] if isinstance(model, dict) and model.get("is_downloaded")]
+        report["installed_models"] = installed
+        report["model_seen"] = args.model_id in installed
+        if not report["model_seen"]:
+            failed = True
+            if listing["code"] is None:
+                say(f"FAILED: --list-models gave no answer within {args.timeout:g} s")
+            elif models is None:
+                say(f"FAILED: --list-models ended with exit code {listing['code']} and gave no list of models")
+            else:
+                say(
+                    f"FAILED: the app doesn't list {args.model_id} as installed, though {model_file.name} is in "
+                    f"{models_dir}; installed by its list: {', '.join(installed) or 'none'}"
+                )
+            print("    what the app wrote apart from a list:")
+            for line in before_the_list(listing):
+                print(f"    {line}")
+        else:
+            say(f"the app lists {args.model_id} as installed")
+            for engine in engines:
+                checked = check_engine(args, command, engine)
+                report["engines"][engine] = checked
+                say(f"{engine}: {describe(checked)}")
+                if checked["ok"]:
+                    print(f"    text: {checked['text']}", flush=True)
+                else:
+                    failed = True
+                    print(f"    the end of the app's log ({len(checked['log_tail'])} lines):")
+                    for line in checked["log_tail"]:
+                        print(f"    {line}")
+                    sys.stdout.flush()
+    finally:
+        if placed is not None:
+            try:
+                placed.unlink()
+            except OSError as error:
+                say(f"could not take {placed} out again: {error}")
+        if args.report:
+            report_path = Path(args.report)
+            report_path.parent.mkdir(parents=True, exist_ok=True)
+            report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -16,7 +16,7 @@ export const VadBackendSelector: React.FC<VadBackendSelectorProps> = ({
 }) => {
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();
-  const selectedBackend = getSetting("vad_backend") ?? "silero";
+  const selectedBackend = getSetting("vad_backend") ?? "earshot";
 
   const options = useMemo<DropdownOption[]>(
     () => [

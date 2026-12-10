@@ -1087,7 +1087,7 @@
       },
       "vadBackend": {
         "title": "Ses Etkinliği Arka Ucu",
-        "description": "Sessizliği filtrelemek için kullanılan algılayıcıyı seçin. Earshot deneyseldir; konuşma kesiliyorsa veya gürültü korunuyorsa Silero'ya geri dönün.",
+        "description": "Sessizliği filtrelemek için kullanılan algılayıcıyı seçin. Earshot varsayılandır; konuşma kesiliyorsa veya gürültü korunuyorsa Silero'ya geçin.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
