@@ -907,17 +907,26 @@ mod tests {
 
     #[test]
     fn the_rules_models_are_known_by_their_files_on_their_computer() {
-        let ultra = file_and_marker("parakeet-ultra-Q8_0.gguf", "recognition-parakeet-ultra");
+        let measured = [
+            file_and_marker("parakeet-ultra-Q8_0.gguf", "recognition-parakeet-ultra"),
+            file_and_marker("canary-1b-v2-Q8_0.gguf", "recognition-canary-1b-v2"),
+            file_and_marker(
+                "canary-180m-flash-Q8_0.gguf",
+                "recognition-canary-180m-flash",
+            ),
+        ];
         let apple = Computer {
             os: "macos",
             arch: "aarch64",
         };
-        assert!(recognition_files(apple).contains(&ultra));
         let windows = Computer {
             os: "windows",
             arch: "x86_64",
         };
-        assert!(!recognition_files(windows).contains(&ultra));
+        for model in &measured {
+            assert!(recognition_files(apple).contains(model), "{model:?}");
+            assert!(!recognition_files(windows).contains(model), "{model:?}");
+        }
     }
 
     #[test]
@@ -957,6 +966,11 @@ mod tests {
             waits_for,
             vec![
                 ("recognition-parakeet-ultra".to_string(), Switch::Measured),
+                ("recognition-canary-1b-v2".to_string(), Switch::Measured),
+                (
+                    "recognition-canary-180m-flash".to_string(),
+                    Switch::Measured
+                ),
                 (
                     "recognition-whisper-large-v3-turbo".to_string(),
                     Switch::Whisper
