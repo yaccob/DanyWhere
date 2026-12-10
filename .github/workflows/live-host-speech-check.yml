@@ -1,26 +1,18 @@
 name: "live host speech check (trial)"
 
-# A trial on the branch ci/live-host-speech-check, not part of any release: does danywhere-live-host, the helper of the
-# live preview (src-live-host/), recognize speech on Windows and Linux, does it keep up with a microphone, and on which
-# compute device? Each job builds the helper the way build.yml builds it for the packages (the same two scripts, the
-# Sharplight state src-live-host/sharplight.lock pins), downloads the preview's model and a public-domain recording and
-# sends the recording through the helper at a microphone's pace, once per provider
-# (scripts/ci/live-host-speech-check.py).
+# A trial, not part of any release: does danywhere-live-host, the helper of the live preview (src-live-host/),
+# recognize speech on Windows and Linux, does it keep up with a microphone, and on which compute device? Each job
+# builds the helper the way build.yml builds it for the packages (the same two scripts, the Sharplight state
+# src-live-host/sharplight.lock pins), downloads the preview's model and a public-domain recording and sends the
+# recording through the helper at a microphone's pace, once per provider (scripts/ci/live-host-speech-check.py).
 #
 # This is the quick way: it builds the helper only, no package. The same check on the helper taken out of each built
 # package is part of build.yml's package audits, switched on with Build Test's input "live-host-speech-check".
 #
-# It runs on pushes of this branch that change its own files, uses no secret and no environment, and uploads only a
-# report of a few kilobytes per job: no package, no program, no model.
+# It runs only when started by hand, on the branch it is started for. It uses no secret and no environment, and
+# uploads only a report of a few kilobytes per job: no package, no program, no model.
 on:
-  push:
-    branches: [ci/live-host-speech-check]
-    paths:
-      - ".github/workflows/live-host-speech-check.yml"
-      - "scripts/ci/live-host-speech-check.py"
-      - "scripts/ci/live-host-speech-fetch.sh"
-      - "src-live-host/**"
-      - "src-live-host-tests/**"
+  workflow_dispatch:
 
 # The token only reads.
 permissions:
