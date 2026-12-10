@@ -10,7 +10,7 @@ This guide covers how to set up the development environment and build DanyWhere 
 - [Bun](https://bun.sh/) package manager
 - [Tauri Prerequisites](https://tauri.app/start/prerequisites/)
 - Optional, only for the local post-processing model: the [.NET SDK](https://dotnet.microsoft.com/download) in the exact version `src-llm-host/global.json` names (see [The local model helper](#the-local-model-helper-src-llm-host))
-- Optional, only for the live preview beside any speech model: the same .NET SDK (`src-live-host/global.json`) and Sharplight packages that nuget.org doesn't have yet (see [The live preview's helper](#the-live-previews-helper-src-live-host))
+- Optional, only for the live preview beside any speech model: the same .NET SDK (`src-live-host/global.json`) and the Sharplight packages that `src-live-host/sharplight.lock` pins (see [The live preview's helper](#the-live-previews-helper-src-live-host))
 
 ### Platform-Specific Requirements
 
@@ -184,7 +184,7 @@ With `bun run tauri dev` on any system, the preview runs only where you build th
 **What it needs:**
 
 - the .NET SDK in the version of `src-live-host/global.json`, exactly (`rollForward` is off)
-- the Sharplight packages in the version `src-live-host/sharplight.lock` names (`version`). No version on nuget.org has the streaming model's live recognition yet, so `src-live-host/DanyWhere.LiveHost.csproj` has no default and the build fails until you name one with `-p:SharplightVersion=<version>`. The lock file names the Sharplight commit, where Sharplight's own prerelease packages of that commit come from, and the SHA-256 of each of them: put those `.nupkg` files into a NuGet feed of your own, such as a folder, after comparing each with its checksum (`scripts/ci/sharplight-feed.sh prebuilt <folder>` does both, with `GH_TOKEN` set to a GitHub token). Packages you pack from that commit yourself get the version `packed-version` instead, so nothing takes them for Sharplight's.
+- the Sharplight packages in the version `src-live-host/sharplight.lock` names (`version`). `src-live-host/DanyWhere.LiveHost.csproj` has no default, so the build fails until you name one with `-p:SharplightVersion=<version>`. The lock file names the Sharplight commit, where Sharplight's own prerelease packages of that commit come from, and the SHA-256 of each of them: put those `.nupkg` files into a NuGet feed of your own, such as a folder, after comparing each with its checksum (`scripts/ci/sharplight-feed.sh prebuilt <folder>` does both). The version pinned now is on nuget.org, which the lock file's line `nuget` names, and its download needs no sign-in; a lock file without that line takes the packages from an artifact of Sharplight's workflow run instead, which needs `GH_TOKEN` set to a GitHub token. Packages you pack from that commit yourself get the version `packed-version` instead, so nothing takes them for Sharplight's.
 - for Native AOT, what the other helper's build needs too (on Linux `clang` and the zlib headers)
 - a NuGet configuration outside the repository that adds this feed beside nuget.org and takes only the Sharplight packages from it:
 

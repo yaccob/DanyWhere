@@ -9,7 +9,7 @@ This file provides guidance to AI coding assistants working with code in this re
 - [Rust](https://rustup.rs/) (latest stable)
 - [Bun](https://bun.sh/) package manager
 - Only for the local post-processing model: the [.NET SDK](https://dotnet.microsoft.com/download) named in `src-llm-host/global.json`, to build the helper `src-llm-host/` (see [BUILD.md](BUILD.md#the-local-model-helper-src-llm-host))
-- Only for the live preview beside any speech model: the same .NET SDK (`src-live-host/global.json`) and Sharplight packages that nuget.org doesn't have yet, to build the helper `src-live-host/` (see [BUILD.md](BUILD.md#the-live-previews-helper-src-live-host))
+- Only for the live preview beside any speech model: the same .NET SDK (`src-live-host/global.json`) and the Sharplight packages that `src-live-host/sharplight.lock` pins, to build the helper `src-live-host/` (see [BUILD.md](BUILD.md#the-live-previews-helper-src-live-host))
 - Only for the trial of the speech worker in Rust: Sharplight's native library, built from its source, and the crate `src-speech-worker/`, which no build of the app compiles (see [BUILD.md](BUILD.md#the-speech-worker-in-rust-src-speech-worker))
 
 **Core Development:**

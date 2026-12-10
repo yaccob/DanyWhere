@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fills a local NuGet feed with the Sharplight packages danywhere-live-host needs, in the state src-live-host/sharplight.lock
-# names, while no version on nuget.org has that state. scripts/ci/build-live-host.sh builds the helper against the feed.
+# names, each checked against its checksum there, whether that state is on nuget.org or not. scripts/ci/build-live-host.sh
+# builds the helper against the feed.
 #
 #   scripts/ci/sharplight-feed.sh prebuilt <feed dir>
 #       Sharplight's own prerelease packages, each checked against the lock file's checksum. Where they come from is
