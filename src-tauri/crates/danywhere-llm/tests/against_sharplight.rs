@@ -37,12 +37,19 @@ async fn custom_post_processes_through_a_sharplight_server() {
 
     let system = "Korrigiere Rechtschreibung und Zeichensetzung des Diktats. Antworte nur mit dem korrigierten Text.";
     let started = Instant::now();
-    send_warmup(&provider, &key, &model, Some(system), Duration::from_secs(30))
-        .await
-        .expect("the warm-up");
+    send_warmup(
+        &provider,
+        &key,
+        &model,
+        Some(system),
+        Duration::from_secs(30),
+    )
+    .await
+    .expect("the warm-up");
     println!("warm-up: {} ms", started.elapsed().as_millis());
 
-    let dictation = "das ist ein test der nachbearbeitung über den sharplight server komma bitte korrigieren";
+    let dictation =
+        "das ist ein test der nachbearbeitung über den sharplight server komma bitte korrigieren";
     for round in 1..=2 {
         let started = Instant::now();
         let completion = send_chat_completion_with_schema(
@@ -57,7 +64,10 @@ async fn custom_post_processes_through_a_sharplight_server() {
         .await
         .expect("a post-processing");
         let text = completion.content.unwrap_or_default();
-        println!("plain {round}: {} ms: {text}", started.elapsed().as_millis());
+        println!(
+            "plain {round}: {} ms: {text}",
+            started.elapsed().as_millis()
+        );
         assert!(!text.trim().is_empty());
     }
 
