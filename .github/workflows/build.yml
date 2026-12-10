@@ -63,9 +63,20 @@ on:
         default: ""
       # The package audits also load the live preview's model in
       # danywhere-live-host out of each package and send it a recording at a
-      # microphone's pace (scripts/ci/live-host-speech-check.py). It downloads
-      # 750 MB and takes a few minutes per package, so only on request.
+      # microphone's pace (scripts/ci/live-host-speech-check.py). With the
+      # same model and recording, the app out of each Windows and Linux
+      # package then recognizes the recording itself, once with each of its
+      # engines (scripts/ci/app-transcribe-check.py). It downloads 750 MB and
+      # takes a few minutes per package, so only on request.
       live-host-speech-check:
+        required: false
+        type: boolean
+        default: false
+      # Each deb and rpm is also installed in containers of fresh
+      # distributions, with their own package managers, and the installed
+      # program started there (scripts/ci/linux-install-check.sh). It pulls an
+      # image and a desktop's libraries per distribution, so only on request.
+      linux-install-check:
         required: false
         type: boolean
         default: false
@@ -1030,6 +1041,8 @@ jobs:
           PROFILE="${{ steps.build-profile.outputs.profile }}"
           BUNDLE_DIR="src-tauri/target/${PROFILE}/bundle"
           EXPECTED_COMMIT="$(git rev-parse HEAD)"
+          # The folder of the app's data is named after it.
+          APP_IDENTIFIER="$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | cut -d'"' -f4)"
 
           require_pattern() {
             local listing="$1"
@@ -1144,6 +1157,30 @@ jobs:
             bash "${GITHUB_WORKSPACE}/scripts/ci/server-smoke.sh" "$1" "$2" "$APP_VERSION"
           }
 
+          # On request too (the same input): the app itself recognizes that
+          # recording, without a window, once with transcribe.cpp in its
+          # worker process and once with Sharplight in the helper it finds
+          # among its own resources (scripts/ci/app-transcribe-check.py). The
+          # app must be where its package puts it for that: the program out
+          # of an unpacked deb looks for its resources in /usr/lib/<LIBDIR>,
+          # not beside itself. So the deb is installed for the check and the
+          # AppImage is started as a user starts it. The model goes into the
+          # models folder of the app's data for the runs. A failure is noted
+          # like the helper's.
+          app_transcribe() {
+            local speech="${RUNNER_TEMP}/live-host-speech"
+            DANYWHERE_NO_GTK_LAYER_SHELL=1 \
+              python3 "${GITHUB_WORKSPACE}/scripts/ci/app-transcribe-check.py" \
+              --app "$1" --run-with "xvfb-run -a" \
+              --wav "${speech}/jfk.wav" \
+              --model-file "${speech}/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf" \
+              --models-dir "${XDG_DATA_HOME:-$HOME/.local/share}/${APP_IDENTIFIER}/models" \
+              --expect "$SPEECH_EXPECT" \
+              --label "${SPEECH_PLATFORM}, the app out of the $2" \
+              --report "${GITHUB_WORKSPACE}/live-host-speech-report/${SPEECH_PLATFORM}-$2-app.json" ||
+              touch "${speech}/failed"
+          }
+
           # What each package weighs, for comparing builds.
           package_size() {
             echo "package size: $(basename "$1") $(stat -c %s "$1") bytes"
@@ -1188,6 +1225,20 @@ jobs:
               if [ "$LIVE_HOST" = true ]; then
                 require_pattern "$listing" "usr/lib/${LIBDIR}/danywhere-live-host/danywhere-live-host\$" "danywhere-live-host"
                 live_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-live-host" "deb"
+                # apt installs the package with what it depends on, as a
+                # user's `apt install ./<package>.deb` does, and removes it
+                # again: an installed /usr/lib/<LIBDIR> must not stand in for
+                # what a package audited after this one lacks.
+                if [ "$LIVE_HOST_SPEECH" = true ]; then
+                  package="$(dpkg-deb -f "$deb" Package)"
+                  if sudo env DEBIAN_FRONTEND=noninteractive timeout 600 apt-get install -y "$(realpath "$deb")"; then
+                    app_transcribe "/usr/bin/${BIN}" "deb"
+                    sudo env DEBIAN_FRONTEND=noninteractive timeout 600 apt-get remove -y "$package"
+                  else
+                    echo "ERROR: apt-get could not install ${deb}" >&2
+                    touch "${RUNNER_TEMP}/live-host-speech/failed"
+                  fi
+                fi
               fi
               if [ "$SERVER" = true ]; then
                 require_pattern "$listing" "usr/lib/${LIBDIR}/danywhere-server\$" "danywhere-server"
@@ -1309,6 +1360,13 @@ jobs:
                 fi
                 if [ "$LIVE_HOST" = true ]; then
                   live_host_smoke "$(pwd)/squashfs-root/usr/lib/${LIBDIR}/danywhere-live-host" "AppImage"
+                  # The AppImage itself, started as on a system without
+                  # FUSE: its runtime unpacks it and starts the program with
+                  # the AppImage's environment.
+                  if [ "$LIVE_HOST_SPEECH" = true ]; then
+                    export APPIMAGE_EXTRACT_AND_RUN=1
+                    app_transcribe "$(pwd)/Handy.AppImage" "AppImage"
+                  fi
                 fi
                 # Inside the image the program is reached only once the image
                 # is unpacked or mounted; started from there it finds the
@@ -1322,7 +1380,7 @@ jobs:
           fi
 
           if [ -e "${RUNNER_TEMP}/live-host-speech/failed" ]; then
-            echo "ERROR: danywhere-live-host's speech check failed for at least one package (see above)" >&2
+            echo "ERROR: the speech check of danywhere-live-host or of the app failed for at least one package (see above)" >&2
             exit 1
           fi
 
@@ -1336,6 +1394,87 @@ jobs:
             src-tauri/target/${{ steps.build-profile.outputs.profile }}/bundle/appimage/*.AppImage
             src-tauri/target/${{ steps.build-profile.outputs.profile }}/bundle/rpm/*.rpm
           retention-days: 30
+
+      # After the packages are kept: a package that fails here is the one to
+      # look at.
+      # On request (the input linux-install-check): the audit above unpacks
+      # the packages on the runner that built them, where every library is
+      # there already. Here each deb and rpm is installed the way README.md
+      # tells a user, in a container of each distribution README.md names for
+      # it, on an image with nothing added: does the package manager take it
+      # with what it says it depends on, does any of its files lack a library
+      # afterwards, do the program and its helpers start? The AppImage is
+      # unpacked and started in all of these images, with the libraries of
+      # a desktop that no AppImage brings. With the speech
+      # check on, the installed app also recognizes the recording there,
+      # which is the rpm's only such check. The script takes its values from
+      # the environment and holds no expression (see the Windows audit).
+      - name: Install the Linux packages in fresh distributions
+        if: inputs.linux-install-check && contains(inputs.platform, 'ubuntu')
+        shell: bash
+        env:
+          BIN: ${{ inputs.binary-name }}
+          LIBDIR: ${{ inputs.linux-lib-dir }}
+          PROFILE: ${{ steps.build-profile.outputs.profile }}
+          SPEECH: ${{ inputs.live-host-speech-check && steps.live-host.outputs.rid != '' }}
+          SPEECH_EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+          # README.md: the deb is for "Debian, Ubuntu 22.04 or later", the rpm
+          # for "Fedora, openSUSE". These are the releases their makers
+          # support today; a new one goes here when it comes out.
+          DEB_IMAGES: "debian:12 debian:13 ubuntu:22.04 ubuntu:24.04 ubuntu:26.04"
+          RPM_IMAGES: "fedora:44 fedora:45 opensuse/leap:16.0 opensuse/tumbleweed"
+          # The AppImage is for "any distribution": all of them.
+          APPIMAGE_IMAGES: "debian:12 debian:13 ubuntu:22.04 ubuntu:24.04 ubuntu:26.04 fedora:44 fedora:45 opensuse/leap:16.0 opensuse/tumbleweed"
+          # Where a package is known to fail, as
+          # "<architecture>:<kind>:<image>=<word>"; the script takes the entries
+          # of its runner and its package. The image runs all the same: failing
+          # there keeps the step green ("FAILED as known"), passing there fails
+          # it, so that an entry goes when its finding does. glibc: what is built
+          # on Ubuntu 24.04 needs glibc 2.38 or 2.39, which Debian 12 and Ubuntu
+          # 22.04 lack: the ARM64 deb. libssl: Fedora 45 has no libssl.so.3, and
+          # the rpm does not ask for it.
+          KNOWN_FINDINGS: >-
+            aarch64:deb:debian:12=glibc
+            aarch64:deb:ubuntu:22.04=glibc
+            x86_64:rpm:fedora:45=libssl
+            aarch64:rpm:fedora:45=libssl
+        run: |
+          set -euo pipefail
+          bundle="src-tauri/target/${PROFILE}/bundle"
+          commit="$(git rev-parse HEAD)"
+          identifier="$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | cut -d'"' -f4)"
+          speech=()
+          if [ "$SPEECH" = true ]; then
+            speech=(--speech "${RUNNER_TEMP}/live-host-speech" --expect "$SPEECH_EXPECT"
+              --reports "${GITHUB_WORKSPACE}/live-host-speech-report")
+          fi
+
+          # Every package in every image of its list; a failure is noted and
+          # fails the step at its end.
+          failed=0
+          install_check() {
+            local package="$1"
+            shift
+            bash scripts/ci/linux-install-check.sh --package "$package" --commit "$commit" \
+              --identifier "$identifier" --binary "$BIN" --lib-dir "$LIBDIR" "${speech[@]}" \
+              --known-findings "$KNOWN_FINDINGS" "$@" || failed=1
+          }
+          for package in "$bundle"/deb/*.deb; do
+            [ -e "$package" ] || continue
+            # shellcheck disable=SC2086 # a list of image names
+            install_check "$package" $DEB_IMAGES
+          done
+          for package in "$bundle"/rpm/*.rpm; do
+            [ -e "$package" ] || continue
+            # shellcheck disable=SC2086 # a list of image names
+            install_check "$package" $RPM_IMAGES
+          done
+          for package in "$bundle"/appimage/*.AppImage; do
+            [ -e "$package" ] || continue
+            # shellcheck disable=SC2086 # a list of image names
+            install_check "$package" $APPIMAGE_IMAGES
+          done
+          exit "$failed"
 
       # Run on Windows releases too; upload-artifacts only controls retention.
       - name: Audit Windows package runtime contents
@@ -1352,9 +1491,16 @@ jobs:
           SPEECH_PLATFORM: ${{ inputs.platform }}
           SPEECH_EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           PYTHONUTF8: "1"
+          # The script below takes every value of the workflow from here and
+          # holds no expression of its own: a script with one is an expression
+          # as a whole, which GitHub limits to 21000 characters ("Exceeded max
+          # expression length 21000"), and this script is longer than that
+          # leaves room for.
+          BUILD_PROFILE: ${{ steps.build-profile.outputs.profile }}
+          TARGET: ${{ inputs.target }}
         run: |
-          $profile = "${{ steps.build-profile.outputs.profile }}"
-          $target = "${{ inputs.target }}"
+          $profile = $env:BUILD_PROFILE
+          $target = $env:TARGET
           $base = "src-tauri/target"
           # Every package names the commit it was built from (build_info.rs).
           $expectedCommit = (git rev-parse HEAD).Trim()
@@ -1372,7 +1518,7 @@ jobs:
 
           # x64 also ships dynamic transcribe/ggml DLLs; ARM64 is otherwise static.
           $requiredStaged = @("msvcp140.dll", "vcruntime140.dll")
-          if ("${{ inputs.target }}" -notlike "aarch64*") {
+          if ($target -notlike "aarch64*") {
             $requiredStaged += @("vcomp140.dll")
             if (-not ($stagedDlls | Where-Object { $_.Name -like "*transcribe*" })) {
               throw "Staging is missing transcribe runtime DLLs"
@@ -1603,6 +1749,33 @@ jobs:
             }
           }
 
+          # On request too (the same input): the app out of the installed
+          # package recognizes that recording itself, without a window, once
+          # with transcribe.cpp in its worker process and once with Sharplight
+          # in the helper it finds in its own folder
+          # (scripts/ci/app-transcribe-check.py); the same check as in the
+          # Linux audit. The model goes into the app's models folder for the
+          # runs: Data\models beside a portable installation
+          # (src-tauri/src/portable.rs), else models in the folder of the
+          # app's data, which is named after the app's identifier.
+          $appIdentifier = (Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json).identifier
+          function Test-AppTranscribe {
+            param([string]$Exe, [string]$Label)
+            $speech = Join-Path $env:RUNNER_TEMP "live-host-speech"
+            $name = ($Label -replace '[^A-Za-z0-9]+', '-').Trim('-')
+            $exeDir = Split-Path -Parent $Exe
+            if (Test-Path (Join-Path $exeDir "portable")) {
+              $modelsDir = Join-Path $exeDir "Data\models"
+            } else {
+              $modelsDir = Join-Path $env:APPDATA "$appIdentifier\models"
+            }
+            python scripts/ci/app-transcribe-check.py --app $Exe --wav (Join-Path $speech "jfk.wav") --model-file (Join-Path $speech "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf") --models-dir $modelsDir --expect $env:SPEECH_EXPECT --label "$($env:SPEECH_PLATFORM), the app out of the $Label package" --report (Join-Path $env:GITHUB_WORKSPACE "live-host-speech-report\$($env:SPEECH_PLATFORM)-$name-app.json")
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "ERROR: $Label $($env:BIN).exe's transcription check ended with $LASTEXITCODE"
+              $script:speechFailed = $true
+            }
+          }
+
           # Both installer types must contain every staged DLL and launch.
           function Assert-PackageContents {
             param([string]$Root, [string]$Label)
@@ -1623,10 +1796,10 @@ jobs:
             if ($LASTEXITCODE -ne 0) {
               throw "$Label $exe --list-devices failed"
             }
-            if ("${{ inputs.target }}" -like "aarch64*" -and $deviceOutput -match "kind=(vulkan|cuda|metal|gpu)") {
+            if ($target -like "aarch64*" -and $deviceOutput -match "kind=(vulkan|cuda|metal|gpu)") {
               throw "$Label Windows ARM64 package unexpectedly exposed a GPU compute device"
             }
-            if ("${{ inputs.target }}" -like "aarch64*" -and $deviceOutput -notmatch "kind=cpu") {
+            if ($target -like "aarch64*" -and $deviceOutput -notmatch "kind=cpu") {
               throw "$Label Windows ARM64 package did not expose its required CPU compute device"
             }
 
@@ -1669,6 +1842,7 @@ jobs:
               Test-LiveHostInfo -Exe $liveHost.FullName -Label $Label
               if ($env:LIVE_HOST_SPEECH -eq "true") {
                 Test-LiveHostSpeech -Exe $liveHost.FullName -Label $Label
+                Test-AppTranscribe -Exe $handy.FullName -Label $Label
               }
             }
 
@@ -1726,7 +1900,7 @@ jobs:
           }
 
           if ($script:speechFailed) {
-            throw "danywhere-live-host's speech check failed for at least one package (see above)"
+            throw "The speech check of danywhere-live-host or of the app failed for at least one package (see above)"
           }
 
       # The speech check's reports: a few kilobytes of JSON per package, never

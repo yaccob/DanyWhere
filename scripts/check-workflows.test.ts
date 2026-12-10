@@ -505,6 +505,109 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
   );
 }
 
+// a value with a `${{ }}` in it is one expression for GitHub, which takes at
+// most 21000 characters; in it every quote and every brace of the text counts
+// twice. A value without one has no such limit.
+{
+  const withStep = (...step: string[]) =>
+    workflow(
+      "on: workflow_dispatch",
+      "permissions:",
+      "  contents: read",
+      "jobs:",
+      "  audit:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - name: Audit the package",
+      ...step,
+    );
+  const tooLong = (where: string, length: number) =>
+    `\`${where}\` is one expression of ${length} characters for GitHub, which takes at most 21000 (a quote or a brace counts twice); hand a script its values through \`env:\`, so that it holds no \`\${{ }}\``;
+  const RUN = 'jobs.audit.steps["Audit the package"].run';
+  // `echo <n times x> ${{ github.sha }}` becomes
+  // `format('echo <n times x> {0}', github.sha)`: n + 31 characters.
+  const echo = (padding: string) =>
+    `        run: echo ${padding} \${{ github.sha }}`;
+
+  const cases: [string, string, string[]][] = [
+    ["a script at the limit", withStep(echo("x".repeat(20969))), []],
+    [
+      "a script one character over it",
+      withStep(echo("x".repeat(20970))),
+      [tooLong(RUN, 21001)],
+    ],
+    [
+      "a script of any length without an expression",
+      withStep(`        run: echo ${"x{}'".repeat(20000)}`),
+      [],
+    ],
+    [
+      // 20000 + 3 * 300 characters of text, 20931 with the rest of the
+      // line: under the limit as text, over it as GitHub counts.
+      "quotes and braces count twice",
+      withStep(echo("x".repeat(20000) + "{'}".repeat(300))),
+      [tooLong(RUN, 20000 + 6 * 300 + 31)],
+    ],
+    [
+      "a script of several lines, as a block",
+      withStep(
+        "        run: |",
+        `          echo ${"x".repeat(20000)}`,
+        '          if [ "${{ inputs.target }}" = "" ]; then exit 1; fi',
+        `          echo ${"y".repeat(1000)}`,
+      ),
+      [
+        tooLong(
+          RUN,
+          `format('echo ${"x".repeat(20000)}\nif [ "{0}" = "" ]; then exit 1; fi\necho ${"y".repeat(1000)}\n', inputs.target)`
+            .length,
+        ),
+      ],
+    ],
+    [
+      "a github-script",
+      withStep(
+        `        uses: actions/github-script@${SHA}`,
+        "        with:",
+        `          script: core.info("${"x".repeat(21000)} \${{ github.sha }}")`,
+      ),
+      [
+        tooLong(
+          'jobs.audit.steps["Audit the package"].with.script',
+          `format('core.info("${"x".repeat(21000)} {0}")', github.sha)`.length,
+        ),
+      ],
+    ],
+    [
+      "a value of the environment",
+      withStep(
+        "        env:",
+        `          LIST: ${"x".repeat(21000)} \${{ github.sha }}`,
+        '        run: echo "$LIST"',
+      ),
+      [
+        tooLong(
+          'jobs.audit.steps["Audit the package"].env.LIST',
+          `format('${"x".repeat(21000)} {0}', github.sha)`.length,
+        ),
+      ],
+    ],
+  ];
+  const wrong = cases.flatMap(([name, text, expected]) => {
+    const found = violationsOf(text);
+    return JSON.stringify(found) === JSON.stringify(expected)
+      ? []
+      : [
+          `${name}: expected ${JSON.stringify(expected)}, found ${JSON.stringify(found.map((line) => line.slice(0, 300)))}`,
+        ];
+  });
+  assert.equal(
+    wrong.length,
+    0,
+    `${wrong.length} of ${cases.length} cases of the expression limit:\n${wrong.join("\n")}`,
+  );
+}
+
 // a file that is no workflow is reported, not skipped
 {
   assert.deepEqual(violationsOf("- just\n- a list\n"), ["is not a workflow"]);
