@@ -98,7 +98,8 @@ export const LivePreviewBesideModel: React.FC<LivePreviewBesideModelProps> =
       const language = getSetting("selected_language") ?? "auto";
       // As one string: the list is a new array on every render.
       const spoken = (getSetting("spoken_languages") ?? []).join(",");
-      const enabled = getSetting("live_preview_beside_model") ?? false;
+      // Not read yet: the factory value, on.
+      const enabled = getSetting("live_preview_beside_model") ?? true;
       const model = usePreviewModel();
       const { download } = model;
       const [answer, setAnswer] = useState<Answer | null>(null);

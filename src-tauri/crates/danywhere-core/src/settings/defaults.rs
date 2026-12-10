@@ -73,6 +73,12 @@ pub(super) fn default_overlay_position() -> OverlayPosition {
     OverlayPosition::Bottom
 }
 
+/// The preview beside a model that doesn't stream is on from the factory,
+/// so every model shows a dictation's words while it records.
+pub(super) fn default_live_preview_beside_model() -> bool {
+    true
+}
+
 pub(super) fn default_overlay_style() -> OverlayStyle {
     overlay_style_from(system_facts())
 }
@@ -772,7 +778,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: overlay_style_from(facts),
-        live_preview_beside_model: false,
+        live_preview_beside_model: default_live_preview_beside_model(),
         profiles: Vec::new(),
         active_profile_id: String::new(),
         default_values: None,

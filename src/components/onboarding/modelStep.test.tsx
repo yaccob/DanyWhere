@@ -166,6 +166,20 @@ describe("onboarding › the speech model step asks for a download", () => {
   });
 });
 
+describe("onboarding › Whisper large-v3-turbo out of the box", () => {
+  // The factory's recommendation is Whisper large-v3-turbo (the user,
+  // 2026-12-10), also where Parakeet Ultra is on offer beside it.
+  test("the recommended download for German is Whisper large-v3-turbo", async () => {
+    await renderFlow({
+      at: "model",
+      languages: ["de"],
+      models: [parakeet(), turbo()],
+    });
+    await press(button(DOWNLOAD_RECOMMENDED)!);
+    expect(callsOf("downloadModel")).toEqual([[TURBO]]);
+  });
+});
+
 describe("onboarding › Nemotron Streaming on offer", () => {
   // The catalog's own method would pick it for Hindi; DanyWhere holds it back
   // (sidecar qa 2026-12-06_2005_auftrag-nemotron-ins-angebot).
