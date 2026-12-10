@@ -7,7 +7,9 @@
 // folder laid out as nuget.org's (here a folder on this disk, as file://);
 // each package must then have the checksum the lock file pins, and no sign-in
 // is asked for. A lock file without that line still asks for the artifact of
-// Sharplight's workflow run.
+// Sharplight's workflow run. A package is a zip, and the script reads it
+// without `unzip` where there is none (GitHub's Windows ARM64 runners since
+// their image 20261207): the tests take programs away from PATH for that.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,6 +21,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,6 +39,15 @@ const sandboxes: string[] = [];
 
 const sha256 = (path: string) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
+
+/** The text each package's assembly holds in these tests. */
+const assemblyOf = (id: string) => `the assembly of ${id}`;
+
+// The bash every run starts, found once on this process's PATH, so that a run
+// with a PATH of its own still starts the same one.
+const BASH = spawnSync("bash", ["-c", "command -v bash"], {
+  encoding: "utf8",
+}).stdout.trim();
 
 /** Where nuget.org's package folder keeps a package: lower case throughout. */
 function sourcePath(box: Sandbox, id: string): string {
@@ -81,7 +93,7 @@ function sandbox(nuget = true): Sandbox {
     lines.push("run 1", "artifact 2", `artifact-sha256 ${"0".repeat(64)}`);
   }
   for (const id of PACKAGES) {
-    writePackage(box, id, `the assembly of ${id}`);
+    writePackage(box, id, assemblyOf(id));
     lines.push(`package ${sha256(sourcePath(box, id))} ${id}`);
   }
   writeFileSync(box.lock, lines.join("\n") + "\n");
@@ -96,7 +108,7 @@ function run(
   const clean = { ...process.env };
   delete clean.GH_TOKEN;
   delete clean.REPORT;
-  const result = spawnSync("bash", [SCRIPT, way, box.feed], {
+  const result = spawnSync(BASH, [SCRIPT, way, box.feed], {
     env: { ...clean, SHARPLIGHT_LOCK: box.lock, ...env },
     encoding: "utf8",
     timeout: 60_000,
@@ -108,6 +120,60 @@ function run(
 
 const feedFiles = (box: Sandbox) =>
   existsSync(box.feed) ? readdirSync(box.feed).sort() : [];
+
+/**
+ * A PATH like this process's, without the programs named: one folder with a
+ * link to every other program on PATH, the first of each name, as the shell
+ * would find it.
+ */
+function pathWithout(box: Sandbox, ...missing: string[]): string {
+  const bin = mkdtempSync(join(box.dir, "bin-"));
+  for (const dir of (process.env.PATH ?? "").split(":")) {
+    let names: string[];
+    try {
+      names = readdirSync(dir);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      if (missing.includes(name)) continue;
+      try {
+        symlinkSync(join(dir, name), join(bin, name));
+      } catch {
+        // an earlier folder on PATH has a program of this name, which wins
+      }
+    }
+  }
+  return bin;
+}
+
+/** Whether a program on this PATH named `tar` or `bsdtar` reads zip files. */
+function tarReadsZip(path: string): boolean {
+  return ["bsdtar", "tar"].some((name) => {
+    const version = spawnSync(join(path, name), ["--version"], {
+      encoding: "utf8",
+    });
+    return version.status === 0 && /bsdtar/.test(version.stdout);
+  });
+}
+
+/** The report's line for a package, and the assembly checksum it gives. */
+function reportedAssembly(report: string, id: string): string | undefined {
+  const line = readFileSync(report, "utf8")
+    .split("\n")
+    .find((entry) => entry.startsWith(`package ${id} `));
+  return line?.match(/ dll=([0-9a-f]{64})/)?.[1];
+}
+
+/** A run of `prebuilt` with this PATH, its report and what it says of each assembly. */
+function prebuiltWith(box: Sandbox, path: string) {
+  const report = join(box.dir, "report.txt");
+  const outcome = run(box, "prebuilt", { PATH: path, REPORT: report });
+  return { outcome, report };
+}
+
+const expectedAssembly = (id: string) =>
+  createHash("sha256").update(assemblyOf(id)).digest("hex");
 
 const tests: [string, () => Promise<void>][] = [];
 function test(name: string, body: () => Promise<void>) {
@@ -205,6 +271,54 @@ test("a lock file without a package folder: the artifact's way, which asks for t
   assert.notEqual(outcome.code, 0, outcome.output);
   assert.match(outcome.output, /GH_TOKEN/);
   assert.deepEqual(feedFiles(box), []);
+});
+
+test("a system without unzip (GitHub's Windows ARM64 runners since their image 20261207): the feed is filled", async () => {
+  const box = sandbox();
+  const { outcome } = prebuiltWith(box, pathWithout(box, "unzip"));
+  assert.equal(outcome.code, 0, outcome.output);
+  assert.equal(outcome.lastLine, VERSION);
+  assert.deepEqual(
+    feedFiles(box),
+    PACKAGES.map((id) => `${id}.${VERSION}.nupkg`).sort(),
+  );
+});
+
+test("a system without unzip: the report gives each package's assembly checksum, as with unzip", async () => {
+  const box = sandbox();
+  const { outcome, report } = prebuiltWith(box, pathWithout(box, "unzip"));
+  assert.equal(outcome.code, 0, outcome.output);
+  for (const id of PACKAGES) {
+    assert.equal(reportedAssembly(report, id), expectedAssembly(id), id);
+  }
+});
+
+test("a system without unzip and python3, with a tar that reads zip (macOS's, Windows' own): the report as with unzip", async () => {
+  const box = sandbox();
+  const path = pathWithout(box, "unzip", "python3");
+  if (!tarReadsZip(path)) {
+    console.log(
+      "  (no tar here that reads zip: the next test covers this machine)",
+    );
+    return;
+  }
+  const { outcome, report } = prebuiltWith(box, path);
+  assert.equal(outcome.code, 0, outcome.output);
+  for (const id of PACKAGES) {
+    assert.equal(reportedAssembly(report, id), expectedAssembly(id), id);
+  }
+});
+
+test("a system with nothing that reads zip: the step fails and says what it looked for", async () => {
+  const box = sandbox();
+  const { outcome } = prebuiltWith(
+    box,
+    pathWithout(box, "unzip", "python3", "tar", "bsdtar"),
+  );
+  assert.notEqual(outcome.code, 0, outcome.output);
+  assert.match(outcome.output, /unzip/);
+  assert.match(outcome.output, /python3/);
+  assert.doesNotMatch(outcome.output, /command not found/);
 });
 
 let failed = 0;
