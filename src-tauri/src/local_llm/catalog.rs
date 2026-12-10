@@ -42,7 +42,17 @@ pub struct LocalModel {
 }
 
 impl LocalModel {
-    /// Where the file is downloaded from: the pinned revision, never `main`.
+    /// Where the file is downloaded from, in order: DanyWhere's own server,
+    /// which also works on networks that block Hugging Face, then Hugging
+    /// Face. Both hold the pinned revision, checked by its sha256.
+    pub fn urls(&self) -> Vec<String> {
+        vec![
+            danywhere_core::model_selection::own_server_url(self.id, self.revision, self.file),
+            self.url(),
+        ]
+    }
+
+    /// The file on Hugging Face: the pinned revision, never `main`.
     pub fn url(&self) -> String {
         format!(
             "https://huggingface.co/{}/resolve/{}/{}",
@@ -187,6 +197,37 @@ mod tests {
             "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/\
              29d097773436b69ff9feafd636ab4cf873786537/gemma-4-12b-it-qat-q4_0.gguf"
         );
+    }
+
+    /// Every local model comes from DanyWhere's own address first, so that a
+    /// network that blocks Hugging Face still gets it, then from Hugging
+    /// Face (the user, 2026-12-10). Each needs its file on the server.
+    #[test]
+    fn every_local_model_comes_from_danywhere_net_first() {
+        assert_eq!(
+            gemma_4_12b().urls(),
+            [
+                "https://danywhere.net/models/gemma-4-12b-29d097773436/gemma-4-12b-it-qat-q4_0.gguf"
+                    .to_string(),
+                gemma_4_12b().url(),
+            ]
+        );
+        for model in models() {
+            let urls = model.urls();
+            assert_eq!(urls.len(), 2, "{}", model.id);
+            assert!(
+                urls[0].starts_with("https://danywhere.net/models/"),
+                "{}: {}",
+                model.id,
+                urls[0]
+            );
+            assert!(
+                urls[0].ends_with(&format!("/{}", model.file)),
+                "{}",
+                urls[0]
+            );
+            assert_eq!(urls[1], model.url(), "{}", model.id);
+        }
     }
 
     #[test]

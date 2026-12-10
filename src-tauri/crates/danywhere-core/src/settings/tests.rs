@@ -2060,3 +2060,27 @@ fn a_change_of_another_store_inside_a_change_lands() {
     );
     assert_eq!(result.map(|(_, after)| after), Ok(10));
 }
+
+/// DanyWhere: the live preview beside a model that doesn't stream is on
+/// from the factory, so every model shows a dictation's words while it
+/// records (the user, 2026-12-10). On every system, for a store from before
+/// the switch and for a stored profile without it; a stored "off" stays off.
+#[test]
+fn the_live_preview_beside_the_model_is_on_from_the_factory() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        assert!(
+            get_default_settings_for(&facts_on(platform)).live_preview_beside_model,
+            "{platform:?}"
+        );
+    }
+    let stored: AppSettings = serde_json::from_value(serde_json::json!({}))
+        .expect("all AppSettings fields need serde defaults");
+    assert!(stored.live_preview_beside_model);
+    let profile: crate::profiles::ProfileValues =
+        serde_json::from_value(serde_json::json!({})).expect("profile values parse");
+    assert!(profile.live_preview_beside_model);
+    let off: AppSettings =
+        serde_json::from_value(serde_json::json!({ "live_preview_beside_model": false }))
+            .expect("parses");
+    assert!(!off.live_preview_beside_model);
+}

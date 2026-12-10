@@ -1925,8 +1925,9 @@ impl ModelManager {
         let filename = transfer.filename;
         let cancel_token = cancel_token.clone();
 
-        // DanyWhere: its own mirror comes first — it also works on networks
-        // that block Hugging Face — and Hugging Face is the fallback.
+        // DanyWhere: its own server (for the models marked so) and its mirror
+        // come first, in that order — they also work on networks that block
+        // Hugging Face — and Hugging Face is the fallback.
         for mirror in &transfer.mirrors {
             info!("Downloading {} from mirror {}", model_id, mirror.url);
             match self
@@ -1942,7 +1943,7 @@ impl ModelManager {
                     return Ok(false);
                 }
                 Err(e) => warn!(
-                    "Mirror download failed for {} from {}: {:?}; trying Hugging Face",
+                    "Mirror download failed for {} from {}: {:?}; trying the next source",
                     model_id, mirror.url, e
                 ),
             }

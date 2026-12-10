@@ -91,6 +91,20 @@ for (const languages of CHOICES) {
   }
 }
 
+// Whisper large-v3-turbo is what onboarding recommends out of the box, for
+// every language choice on every machine (the user, 2026-12-10).
+const WHISPER_TURBO = "whisper-large-v3-turbo";
+check(offeredIds.has(WHISPER_TURBO), `${WHISPER_TURBO} is on offer`);
+for (const languages of CHOICES) {
+  for (const tier of TIERS) {
+    const recommended = recommendedWith(offeredIds, languages, tier);
+    check(
+      recommended === WHISPER_TURBO,
+      `${languages.join("+")} on ${tier}: recommended is ${WHISPER_TURBO} (it is ${recommended})`,
+    );
+  }
+}
+
 // A model held back from the suggestions has to be on offer, or the entry is
 // a leftover.
 for (const id of NEVER_SUGGESTED)

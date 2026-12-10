@@ -16,6 +16,8 @@ use serde::Deserialize;
 struct Selection {
     /// Release downloads of the mirror repository.
     mirror: String,
+    /// DanyWhere's own server, laid out like the mirror; tried before it.
+    own_server: String,
     /// Offered models, best first.
     offered: Vec<Offered>,
 }
@@ -55,11 +57,38 @@ pub fn rank(id: &str) -> Option<(u32, bool)> {
 /// (`{id}-{first 12 chars of the revision}`), so a new revision never
 /// replaces the bytes an older DanyWhere build expects.
 pub fn mirror_url(id: &str, revision: &str, filename: &str) -> String {
+    url_under(&SELECTION.mirror, id, revision, filename)
+}
+
+/// Where a file of the catalog model `id` is fetched from before Hugging
+/// Face, in order: DanyWhere's own server, then the mirror. Both lay the
+/// files out alike.
+pub fn mirror_urls(id: &str, revision: &str, filename: &str) -> Vec<String> {
+    vec![
+        own_server_url(id, revision, filename),
+        mirror_url(id, revision, filename),
+    ]
+}
+
+/// URL of a file of the model `id` on DanyWhere's own server, laid out like
+/// the mirror. For files the mirror can't hold, such as the local
+/// post-processing models.
+pub fn own_server_url(id: &str, revision: &str, filename: &str) -> String {
+    url_under(&SELECTION.own_server, id, revision, filename)
+}
+
+fn url_under(base: &str, id: &str, revision: &str, filename: &str) -> String {
     format!(
         "{}/{}/{filename}",
-        SELECTION.mirror.trim_end_matches('/'),
+        base.trim_end_matches('/'),
         release_tag(id, revision)
     )
+}
+
+/// Base URL of DanyWhere's own server's model files.
+#[cfg(test)]
+pub fn own_server() -> &'static str {
+    &SELECTION.own_server
 }
 
 /// Base URL of the mirror's release downloads.

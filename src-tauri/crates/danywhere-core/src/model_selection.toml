@@ -6,8 +6,18 @@
 
 # GitHub releases of the mirror repository. A model file lives at
 # {mirror}/{id}-{first 12 characters of the catalog revision}/{filename}.
-# Files are tried there first, then on Hugging Face.
+# Files are tried there after DanyWhere's own server (below), then on Hugging
+# Face.
 mirror = "https://github.com/yaccob/DanyWhere-models/releases/download"
+
+# DanyWhere's own server, with the same layout as the mirror:
+# {own_server}/{id}-{first 12 characters of the catalog revision}/{filename}.
+# Every offered model and the language detector are fetched there first, so a
+# network that blocks Hugging Face or GitHub still gets them; then from the
+# mirror, then from Hugging Face. The server fetches each file itself from
+# Hugging Face and checks it against the catalog's pin; a model added here
+# needs its file there too.
+own_server = "https://danywhere.net/models"
 
 # Offered models, best first. Chosen for dictation on a laptop: fast enough on
 # a normal MacBook, a small selection rather than the whole catalog, and every
@@ -19,6 +29,7 @@ mirror = "https://github.com/yaccob/DanyWhere-models/releases/download"
 id = "parakeet-ultra"
 recommended = true # fast, 25 European languages; Handy's pick for German + English
 
+# Onboarding recommends it for every language choice (offerPicks.ts).
 [[offered]]
 id = "whisper-large-v3-turbo"
 recommended = true # 100 languages; cannot translate
@@ -33,7 +44,8 @@ recommended = false # English only, live preview
 
 # Offered for its live preview beyond English. On FLEURS it makes about twice
 # Parakeet Ultra's errors in German and English, so the frontend never suggests
-# it by itself (NEVER_SUGGESTED in src/lib/models/offerPicks.ts).
+# it by itself (NEVER_SUGGESTED in src/lib/models/offerPicks.ts). It is the
+# live preview's model beside any other, which the setup downloads along.
 [[offered]]
 id = "nemotron-3.5-asr-streaming-0.6b"
 recommended = false # live preview in 28 languages

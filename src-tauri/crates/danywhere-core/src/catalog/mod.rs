@@ -384,22 +384,28 @@ pub fn mirror_fallbacks(model_id: &str) -> Vec<MirrorFile> {
     else {
         return Vec::new();
     };
-    vec![MirrorFile {
-        url: crate::model_selection::mirror_url(&m.id, &m.revision, &file.filename),
-        sha256: file.sha256.clone(),
-        size_bytes: file.size,
-    }]
+    crate::model_selection::mirror_urls(&m.id, &m.revision, &file.filename)
+        .into_iter()
+        .map(|url| MirrorFile {
+            url,
+            sha256: file.sha256.clone(),
+            size_bytes: file.size,
+        })
+        .collect()
 }
 
-/// Mirror copy of the language detector's file, from DanyWhere's mirror like
-/// the offered models (Hugging Face remains the fallback).
+/// Copies of the language detector's file, from DanyWhere's own server and
+/// mirror like the offered models (Hugging Face remains the fallback).
 pub fn language_detector_mirrors() -> Vec<MirrorFile> {
     LANGUAGE_DETECTOR.as_ref().map_or_else(Vec::new, |d| {
-        vec![MirrorFile {
-            url: crate::model_selection::mirror_url(&d.id, &d.revision, &d.filename),
-            sha256: d.sha256.clone(),
-            size_bytes: d.size_bytes,
-        }]
+        crate::model_selection::mirror_urls(&d.id, &d.revision, &d.filename)
+            .into_iter()
+            .map(|url| MirrorFile {
+                url,
+                sha256: d.sha256.clone(),
+                size_bytes: d.size_bytes,
+            })
+            .collect()
     })
 }
 
@@ -910,19 +916,90 @@ mod tests {
     }
 
     #[test]
-    fn files_come_only_from_the_danywhere_mirror() {
+    fn files_come_only_from_danywhere_mirrors() {
+        // The GitHub mirror holds every file and comes last; DanyWhere's own
+        // server may come before it. Both carry the catalog's pin.
         for d in CATALOG.iter() {
             let mirrors = mirror_fallbacks(&d.id);
-            assert_eq!(mirrors.len(), 1, "{}: expected exactly one mirror", d.id);
-            let url = &mirrors[0].url;
             let filename = d.id.rsplit('/').next().unwrap();
+            let (github, own) = mirrors
+                .split_last()
+                .unwrap_or_else(|| panic!("{}: no mirror", d.id));
             assert!(
-                url.starts_with(crate::model_selection::mirror_releases()),
-                "{url}"
+                github
+                    .url
+                    .starts_with(crate::model_selection::mirror_releases()),
+                "{}",
+                github.url
             );
-            assert!(url.ends_with(&format!("/{filename}")), "{url}");
-            assert!(!url.contains("handy.computer"), "{url}");
+            assert!(
+                own.len() <= 1,
+                "{}: {} mirrors before GitHub",
+                d.id,
+                own.len()
+            );
+            for m in own {
+                assert!(
+                    m.url.starts_with(crate::model_selection::own_server()),
+                    "{}",
+                    m.url
+                );
+            }
+            for m in &mirrors {
+                assert!(m.url.ends_with(&format!("/{filename}")), "{}", m.url);
+                assert!(!m.url.contains("handy.computer"), "{}", m.url);
+                assert_eq!(
+                    (&m.sha256, m.size_bytes),
+                    (&github.sha256, github.size_bytes)
+                );
+            }
         }
+    }
+
+    /// Whisper Turbo is downloaded from DanyWhere's own address first, then
+    /// from the GitHub mirror, then from Hugging Face (the user, 2026-12-10).
+    #[test]
+    fn whisper_turbo_comes_from_danywhere_net_first() {
+        let urls: Vec<String> = mirror_fallbacks(
+            "handy-computer/whisper-large-v3-turbo-gguf/whisper-large-v3-turbo-Q8_0.gguf",
+        )
+        .into_iter()
+        .map(|m| m.url)
+        .collect();
+        assert_eq!(
+            urls,
+            [
+                "https://danywhere.net/models/whisper-large-v3-turbo-5eaf945c7978/whisper-large-v3-turbo-Q8_0.gguf",
+                "https://github.com/yaccob/DanyWhere-models/releases/download/whisper-large-v3-turbo-5eaf945c7978/whisper-large-v3-turbo-Q8_0.gguf",
+            ]
+        );
+    }
+
+    /// Every file DanyWhere downloads comes from its own address first, so
+    /// that a network that blocks Hugging Face or GitHub still gets it: every
+    /// offered model and the language detector (the user, 2026-12-10: "ein
+    /// Client sollte möglichst nie auf Hugging Face angewiesen sein"). Each
+    /// file has to be on the server, fetched there with its pin.
+    #[test]
+    fn every_file_comes_from_danywhere_net_first() {
+        for d in CATALOG.iter() {
+            let mirrors = mirror_fallbacks(&d.id);
+            assert_eq!(mirrors.len(), 2, "{}", d.id);
+            assert!(
+                mirrors[0].url.starts_with("https://danywhere.net/models/"),
+                "{}: {}",
+                d.id,
+                mirrors[0].url
+            );
+        }
+        let detector = language_detector_mirrors();
+        assert_eq!(detector.len(), 2);
+        assert_eq!(
+            detector[0].url,
+            "https://danywhere.net/models/lang-id-voxlingua107-ecapa-41cf26039e31/\
+             lang-id-voxlingua107-ecapa-F16.gguf"
+        );
+        assert!(crate::model_selection::own_server().starts_with("https://danywhere.net/"));
     }
 
     #[test]

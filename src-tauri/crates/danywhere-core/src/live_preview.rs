@@ -603,8 +603,15 @@ mod tests {
 
     #[test]
     fn the_preview_is_wanted_when_the_defaults_or_a_profile_have_it_on() {
-        let off = crate::settings::get_default_settings();
-        assert!(!wanted_anywhere(&off), "off out of the box");
+        let factory = crate::settings::get_default_settings();
+        assert!(wanted_anywhere(&factory), "on out of the box");
+
+        let mut off = factory.clone();
+        off.live_preview_beside_model = false;
+        let mut off_defaults = crate::profiles::default_values(&off);
+        off_defaults.live_preview_beside_model = false;
+        off.default_values = Some(off_defaults);
+        assert!(!wanted_anywhere(&off), "off everywhere");
 
         let mut in_use = off.clone();
         in_use.live_preview_beside_model = true;

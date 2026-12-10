@@ -13,7 +13,7 @@ import { press, renderPage } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { visibleText } from "@/test/visible";
 import { useModelStore } from "@/stores/modelStore";
-import type { ModelInfo } from "@/bindings";
+import type { ModelInfo, PreviewUnavailable } from "@/bindings";
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -54,7 +54,7 @@ const nemotron = () =>
     supports_streaming: true,
   });
 const TURBO = "whisper-large-v3-turbo";
-const turbo = () =>
+const turbo = (extra: Partial<ModelInfo> = {}) =>
   modelInfo(TURBO, "Whisper Large v3 Turbo", {
     source: {
       HuggingFace: {
@@ -63,6 +63,7 @@ const turbo = () =>
       },
     },
     is_downloaded: false,
+    ...extra,
   });
 
 interface Setup {
@@ -74,6 +75,8 @@ interface Setup {
   languages?: string[];
   /** What the onboarding remembers from before a relaunch. */
   saved?: Partial<{ modelId: string; downloadId: string }>;
+  /** The switch of the live preview beside any model (on out of the box). */
+  previewSwitch?: boolean;
 }
 
 const renderFlow = async ({
@@ -82,6 +85,7 @@ const renderFlow = async ({
   models = [parakeet()],
   languages = ["de", "en"],
   saved = {},
+  previewSwitch = true,
 }: Setup) => {
   setOsType("macos");
   mockIpc(CHECK_ACCESSIBILITY, () => !permissionsNeeded);
@@ -90,7 +94,10 @@ const renderFlow = async ({
   useModelStore.setState({ models, initialized: true, loading: false });
   useOnboardingStore.getState().set({ step: at, languages, ...saved });
   return renderPage(<OnboardingFlow onComplete={() => {}} />, {
-    settings: settingsWith({ app: { onboarding_completed: false } }),
+    settings: settingsWith({
+      defaults: { live_preview_beside_model: previewSwitch },
+      app: { onboarding_completed: false },
+    }),
   });
 };
 
@@ -166,6 +173,20 @@ describe("onboarding › the speech model step asks for a download", () => {
   });
 });
 
+describe("onboarding › Whisper large-v3-turbo out of the box", () => {
+  // The factory's recommendation is Whisper large-v3-turbo (the user,
+  // 2026-12-10), also where Parakeet Ultra is on offer beside it.
+  test("the recommended download for German is Whisper large-v3-turbo", async () => {
+    await renderFlow({
+      at: "model",
+      languages: ["de"],
+      models: [parakeet(), turbo()],
+    });
+    await press(button(DOWNLOAD_RECOMMENDED)!);
+    expect(callsOf("downloadModel")).toEqual([[TURBO]]);
+  });
+});
+
 describe("onboarding › Nemotron Streaming on offer", () => {
   // The catalog's own method would pick it for Hindi; DanyWhere holds it back
   // (sidecar qa 2026-12-06_2005_auftrag-nemotron-ins-angebot).
@@ -191,6 +212,54 @@ describe("onboarding › Nemotron Streaming on offer", () => {
       "Live preview in 28 languages. Accuracy varies widely by language.",
     );
     expect(text).not.toContain("Fast and accurate transcription");
+  });
+});
+
+describe("onboarding › the live preview's model comes along", () => {
+  // The live preview beside any model is on out of the box. Wherever it can
+  // run on this computer, the setup downloads its model too, once the chosen
+  // model is on disk (the user, 2026-12-10).
+  const previewAnswers = (reason: PreviewUnavailable | null) => {
+    mockCommand("getLivePreviewModelId", async () => NEMOTRON);
+    mockCommand("getLivePreviewUnavailable", async () => reason);
+  };
+  const whisperOnDisk = {
+    at: "permissions" as const,
+    models: [turbo({ is_downloaded: true }), nemotron()],
+    saved: { modelId: TURBO, downloadId: TURBO },
+  };
+
+  test("once Whisper is on disk, Nemotron Streaming downloads too", async () => {
+    previewAnswers("no_model");
+    await renderFlow(whisperOnDisk);
+    expect(callsOf("downloadModel")).toEqual([[NEMOTRON]]);
+  });
+
+  test("not on a computer where the preview can't run", async () => {
+    previewAnswers("not_this_computer");
+    await renderFlow(whisperOnDisk);
+    expect(callsOf("downloadModel")).toEqual([]);
+  });
+
+  test("not when none of the languages is one the preview knows", async () => {
+    previewAnswers("other_language");
+    await renderFlow(whisperOnDisk);
+    expect(callsOf("downloadModel")).toEqual([]);
+  });
+
+  test("not when the switch is off", async () => {
+    previewAnswers("no_model");
+    await renderFlow({ ...whisperOnDisk, previewSwitch: false });
+    expect(callsOf("downloadModel")).toEqual([]);
+  });
+
+  test("not before the chosen model is on disk", async () => {
+    previewAnswers("no_model");
+    await renderFlow({
+      ...whisperOnDisk,
+      models: [turbo(), nemotron()],
+    });
+    expect(callsOf("downloadModel")).toEqual([[TURBO]]);
   });
 });
 

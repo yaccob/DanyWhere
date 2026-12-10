@@ -343,9 +343,9 @@ pub struct AppSettings {
     pub overlay_style: OverlayStyle,
     /// DanyWhere: with the live overlay, a streaming model of its own shows
     /// a dictation's words beside a model that doesn't stream
-    /// (`live_preview`). Off, as it comes: only a model that streams shows
-    /// words.
-    #[serde(default)]
+    /// (`live_preview`). On, as it comes, so every model shows words while
+    /// it records; off, only a model that streams does.
+    #[serde(default = "default_live_preview_beside_model")]
     pub live_preview_beside_model: bool,
     /// DanyWhere: the profiles (`profiles`). The flat fields above hold the
     /// active profile's values.
