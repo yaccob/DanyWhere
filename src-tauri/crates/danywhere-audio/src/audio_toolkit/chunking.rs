@@ -718,11 +718,11 @@ mod tests {
 
     #[test]
     fn a_detectors_pauses_are_read_with_its_own_thresholds() {
-        // Speech at 0.9, two pauses at 0.45: under Earshot's pause
+        // Speech at 0.9, two pauses at 0.58: under Earshot's pause
         // threshold, above Silero's.
         let probs: Vec<f32> = probs_with_pauses(70.0, &[(28.0, 29.0), (55.0, 56.0)])
             .into_iter()
-            .map(|p| if p > 0.5 { 0.9 } else { 0.45 })
+            .map(|p| if p > 0.5 { 0.9 } else { 0.58 })
             .collect();
         let pcm = clip(&probs);
         assert_eq!(
@@ -734,9 +734,9 @@ mod tests {
 
     #[test]
     fn a_detectors_shortest_pause_is_its_own() {
-        // A pause of 128 ms (four frames after the first): one for Silero's
-        // 100 ms, none for Earshot's 150 ms.
-        let pcm = clip(&probs_with_pauses(60.0, &[(28.0, 28.14)]));
+        // A pause of 160 ms (five frames after the first): one for Silero's
+        // 100 ms, none for Earshot's 200 ms.
+        let pcm = clip(&probs_with_pauses(60.0, &[(28.0, 28.18)]));
         assert_eq!(cuts_reading(&pcm, SegmentThresholds::SILERO), vec![28.1]);
         assert_eq!(cuts_reading(&pcm, SegmentThresholds::EARSHOT), vec![40.0]);
     }

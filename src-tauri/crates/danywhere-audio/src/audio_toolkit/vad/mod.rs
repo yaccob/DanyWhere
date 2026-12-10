@@ -87,12 +87,12 @@ impl SegmentThresholds {
     };
 
     /// Earshot's, measured on 208 recordings with pauses known from their
-    /// clean versions (`qa/2026-12-10_2150_auftrag-earshot-statt-silero.md`
-    /// in the sidecar).
+    /// clean versions, on the audio a recording keeps, as the chunker sees it
+    /// (`qa/2026-12-10_2150_auftrag-earshot-statt-silero.md` in the sidecar).
     pub const EARSHOT: Self = Self {
-        speech: 0.7,
-        pause: 0.55,
-        min_pause_ms: 150,
+        speech: 0.75,
+        pause: 0.6,
+        min_pause_ms: 200,
     };
 }
 
