@@ -1499,7 +1499,7 @@
         "server": {
           "connectedTitle": "Di server DanyWhere: {{model}}",
           "connectedBody": "Jika pascaproses dilakukan pada dikte, server yang melakukannya dengan model ini, di setiap profil.",
-          "noProvider": "Belum ada penyedia sendiri yang disiapkan.",
+          "noProvider": "Selain server, belum ada penyedia yang disiapkan.",
           "providerStepsIn": "{{provider}} mengambil alih jika server tidak melakukan pascaproses.",
           "providerNotAsked": "{{provider}} tidak dipakai untuk pascaproses dikte selama server melakukan pascaproses."
         },

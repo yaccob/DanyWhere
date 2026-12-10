@@ -1499,7 +1499,7 @@
         "server": {
           "connectedTitle": "Al servidor DanyWhere: {{model}}",
           "connectedBody": "Quan un dictat es postprocessa, ho fa el servidor amb aquest model, a cada perfil.",
-          "noProvider": "No hi ha cap proveïdor propi configurat.",
+          "noProvider": "A part del servidor, no hi ha cap proveïdor configurat.",
           "providerStepsIn": "{{provider}} entra en joc quan el servidor no postprocessa.",
           "providerNotAsked": "No es consulta {{provider}} per postprocessar dictats mentre el servidor postprocessa."
         },

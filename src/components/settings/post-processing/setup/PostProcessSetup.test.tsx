@@ -1128,7 +1128,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
   // post-processed, not that every dictation is.
   const EVERY_PROFILE =
     "When a dictation is post-processed, the server does it with this model, in every profile.";
-  const NO_PROVIDER = "No provider of your own is set up.";
+  const NO_PROVIDER = "No provider is set up besides the server.";
   const NOT_SET_UP = "Post-processing isn't set up yet.";
 
   /** The page of the defaults with these settings of the server's. */
@@ -1257,6 +1257,54 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // DanyWhere (sidecar qa 2026-12-09_1342, 1 a): the setup's status is read
+  // again whenever the settings change, as the card Instruction Shortcuts
+  // reads it. A provider chosen under "All providers …" while the page is
+  // open shows its card at once, with the server as without it, and "No
+  // provider of your own is set up." doesn't stay over fields that are
+  // ready (it did until the page was left, 2026-12-09 13:37).
+  test("a provider chosen under All providers … while the page is open: its card shows at once", async () => {
+    const cases: [string, Partial<AppSettings>][] = [
+      ["with the server's model", SERVER_MODEL],
+      ["without a server", {}],
+    ];
+    for (const [name, app] of cases) {
+      let status = notReady();
+      answerLocalModel(localModel());
+      answerStatus(() => status);
+      await renderPage(<PostProcessingSettings />, {
+        settings: setupSettings(null, { app }),
+        scope: DEFAULTS_SCOPE,
+        acceptWrites: true,
+      });
+      expect(visibleText()).not.toContain("Connected to Anthropic");
+
+      await press(button("All providers …")!);
+      // The backend's status once Anthropic's model and key are there.
+      status = ready({
+        provider_id: "anthropic",
+        model: "claude-sonnet-5-5",
+        way: null,
+      });
+      await press(button("OpenAI")!);
+      await press(button("Anthropic")!);
+
+      const text = visibleText();
+      expect([name, text.includes("Connected to Anthropic")]).toEqual([
+        name,
+        true,
+      ]);
+      expect([name, text.includes(NO_PROVIDER)]).toEqual([name, false]);
+      expect([name, text.includes(Q1)]).toEqual([name, false]);
+      expect([name, text.includes(ON_SERVER)]).toEqual([
+        name,
+        app === SERVER_MODEL,
+      ]);
+      cleanup();
+      await settle();
+    }
+  });
+
   // Without a model of the server's in use nothing changes: as it comes,
   // handed on to the profile's provider, the server switched off, or no
   // address.
@@ -1309,7 +1357,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(text).toContain(
       "Wird ein Diktat nachbearbeitet, macht das der Server mit diesem Modell, in jedem Profil.",
     );
-    expect(text).toContain("Ein eigener Anbieter ist nicht eingerichtet.");
+    expect(text).toContain("Neben dem Server ist kein Anbieter eingerichtet.");
     expect(text).not.toContain(
       "Die Nachbearbeitung ist noch nicht eingerichtet.",
     );

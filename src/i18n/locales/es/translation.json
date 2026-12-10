@@ -1499,7 +1499,7 @@
         "server": {
           "connectedTitle": "En el servidor DanyWhere: {{model}}",
           "connectedBody": "Cuando se hace el post proceso de un dictado, lo hace el servidor con este modelo, en cada perfil.",
-          "noProvider": "No hay ningún proveedor propio configurado.",
+          "noProvider": "Aparte del servidor, no hay ningún proveedor configurado.",
           "providerStepsIn": "{{provider}} interviene cuando el servidor no hace el post proceso.",
           "providerNotAsked": "No se consulta a {{provider}} para el post proceso de los dictados mientras lo hace el servidor."
         },

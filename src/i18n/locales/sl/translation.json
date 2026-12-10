@@ -1499,7 +1499,7 @@
         "server": {
           "connectedTitle": "Na strežniku DanyWhere: {{model}}",
           "connectedBody": "Kadar se narek naknadno obdela, to stori strežnik s tem modelom, v vsakem profilu.",
-          "noProvider": "Lasten ponudnik ni nastavljen.",
+          "noProvider": "Poleg strežnika ni nastavljen noben ponudnik.",
           "providerStepsIn": "{{provider}}: vskoči, če strežnik ne obdela naknadno.",
           "providerNotAsked": "{{provider}}: za naknadno obdelavo narekov se ne uporablja, dokler naknadno obdeluje strežnik."
         },

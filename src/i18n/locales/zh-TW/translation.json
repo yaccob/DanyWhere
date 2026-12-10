@@ -1499,7 +1499,7 @@
         "server": {
           "connectedTitle": "在 DanyWhere 伺服器上：{{model}}",
           "connectedBody": "對聽寫進行後處理時，由伺服器用此模型處理，所有設定檔都是如此。",
-          "noProvider": "尚未設定自己的供應商。",
+          "noProvider": "除伺服器外，尚未設定任何供應商。",
           "providerStepsIn": "伺服器未進行後處理時，由 {{provider}} 接手。",
           "providerNotAsked": "只要伺服器在進行後處理，聽寫就不會交給 {{provider}} 進行後處理。"
         },

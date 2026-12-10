@@ -1499,7 +1499,7 @@
         "server": {
           "connectedTitle": "Trên máy chủ DanyWhere: {{model}}",
           "connectedBody": "Khi một bản đọc chính tả được xử lý sau, máy chủ làm việc đó bằng mô hình này, trong mọi hồ sơ.",
-          "noProvider": "Chưa thiết lập nhà cung cấp riêng nào.",
+          "noProvider": "Ngoài máy chủ, chưa thiết lập nhà cung cấp nào.",
           "providerStepsIn": "{{provider}} sẽ thay thế khi máy chủ không xử lý sau.",
           "providerNotAsked": "{{provider}} không được dùng để xử lý sau các bản đọc chính tả chừng nào máy chủ còn xử lý sau."
         },

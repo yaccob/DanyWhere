@@ -1499,7 +1499,7 @@
         "server": {
           "connectedTitle": "Na serveru DanyWhere: {{model}}",
           "connectedBody": "Když se diktát následně zpracovává, dělá to server pomocí tohoto modelu, v každém profilu.",
-          "noProvider": "Vlastní poskytovatel není nastavený.",
+          "noProvider": "Kromě serveru není nastavený žádný poskytovatel.",
           "providerStepsIn": "{{provider}}: zaskočí, když server následně nezpracuje.",
           "providerNotAsked": "{{provider}}: pro následné zpracování diktátů se nepoužívá, dokud následně zpracovává server."
         },

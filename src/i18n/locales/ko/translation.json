@@ -1499,7 +1499,7 @@
         "server": {
           "connectedTitle": "DanyWhere 서버에서: {{model}}",
           "connectedBody": "받아쓰기를 후처리할 때는 모든 프로필에서 서버가 이 모델로 처리합니다.",
-          "noProvider": "직접 설정한 제공자가 없습니다.",
+          "noProvider": "서버 외에 설정된 제공자가 없습니다.",
           "providerStepsIn": "{{provider}}: 서버가 후처리하지 못하면 대신 처리합니다.",
           "providerNotAsked": "{{provider}}: 서버가 후처리하는 동안에는 받아쓰기 후처리에 사용되지 않습니다."
         },

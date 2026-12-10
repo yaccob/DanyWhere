@@ -248,7 +248,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
     expect(text.indexOf(ON_SERVER)).toBeLessThan(text.indexOf(PROVIDER_ROW));
     // No setup on a profile's page, as before.
     expect(text).not.toContain("Improve Your Texts");
-    expect(text).not.toContain("No provider of your own is set up.");
+    expect(text).not.toContain("No provider is set up besides the server.");
     expect(rawTextIn()).toEqual([]);
   });
 

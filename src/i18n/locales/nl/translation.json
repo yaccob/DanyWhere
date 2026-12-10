@@ -1499,7 +1499,7 @@
         "server": {
           "connectedTitle": "Op de DanyWhere-server: {{model}}",
           "connectedBody": "Als een dictaat wordt naverwerkt, doet de server dat met dit model, in elk profiel.",
-          "noProvider": "Er is geen eigen provider ingesteld.",
+          "noProvider": "Naast de server is er geen provider ingesteld.",
           "providerStepsIn": "{{provider}} springt in als de server niet naverwerkt.",
           "providerNotAsked": "{{provider}} wordt niet gevraagd voor de naverwerking van dictaten zolang de server naverwerkt."
         },
