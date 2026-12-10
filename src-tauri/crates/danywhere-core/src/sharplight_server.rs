@@ -180,6 +180,47 @@ impl Endpoint {
     pub fn translations(&self) -> String {
         format!("{}/audio/translations", self.base)
     }
+
+    /// A recording's live words with the model the server names `name`: a
+    /// WebSocket on the pieces' path, `wss://` under an `https://` base and
+    /// `ws://` under an `http://` one, with the model, the `language` where
+    /// one is set and the audio's format as the query (16-bit samples at
+    /// 16 kHz, as the app sends them).
+    pub fn live(&self, name: &str, language: Option<&str>) -> String {
+        let socket = match self.base.strip_prefix("https://") {
+            Some(rest) => format!("wss://{rest}"),
+            None => format!(
+                "ws://{}",
+                self.base.strip_prefix("http://").unwrap_or(&self.base)
+            ),
+        };
+        let mut query = vec![("model", name)];
+        if let Some(language) = language.map(str::trim).filter(|value| !value.is_empty()) {
+            query.push(("language", language));
+        }
+        query.push(("input_audio_format", "pcm16"));
+        query.push(("input_sample_rate", "16000"));
+        let query: Vec<String> = query
+            .into_iter()
+            .map(|(name, value)| format!("{name}={}", query_value(value)))
+            .collect();
+        format!("{socket}/audio/transcriptions?{}", query.join("&"))
+    }
+}
+
+/// `value` as it stands in a query: every byte but a letter, a digit and
+/// `-._~` percent-encoded, so that it can neither add to the query nor end
+/// it.
+fn query_value(value: &str) -> String {
+    let mut written = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            written.push(char::from(byte));
+        } else {
+            written.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    written
 }
 
 /// The Sharplight server the settings want used: its base address and the
@@ -337,6 +378,36 @@ mod tests {
             Err(AddressError::NotHttp)
         );
         assert_eq!(Endpoint::parse("https:///v1"), Err(AddressError::NoHost));
+    }
+
+    #[test]
+    fn the_live_words_come_over_a_websocket_under_the_same_base() {
+        let factory = Endpoint::parse(FACTORY_ADDRESS).unwrap();
+        assert_eq!(
+            factory.live("nemotron-3.5-asr-streaming-0.6b", Some("de")),
+            "wss://api.danywhere.net/v1/audio/transcriptions\
+             ?model=nemotron-3.5-asr-streaming-0.6b&language=de\
+             &input_audio_format=pcm16&input_sample_rate=16000"
+        );
+        let tunnel = Endpoint::parse("http://127.0.0.1:18600/v1").unwrap();
+        // Without a language the model detects it.
+        assert_eq!(
+            tunnel.live("nemotron-3.5-asr-streaming-0.6b", None),
+            "ws://127.0.0.1:18600/v1/audio/transcriptions\
+             ?model=nemotron-3.5-asr-streaming-0.6b\
+             &input_audio_format=pcm16&input_sample_rate=16000"
+        );
+        assert_eq!(
+            tunnel.live("nemotron-3.5-asr-streaming-0.6b", Some("  ")),
+            tunnel.live("nemotron-3.5-asr-streaming-0.6b", None)
+        );
+        // A value can't add to the query or end it.
+        assert_eq!(
+            tunnel.live("a b&c=d", Some("de#x")),
+            "ws://127.0.0.1:18600/v1/audio/transcriptions\
+             ?model=a%20b%26c%3Dd&language=de%23x\
+             &input_audio_format=pcm16&input_sample_rate=16000"
+        );
     }
 
     #[test]

@@ -132,7 +132,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     }
     transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
     let (preview, preview_preparation) =
-        app_managers::live_preview(&speech_helper, &model_manager, &server);
+        app_managers::live_preview(&speech_helper, &model_manager, &server, &sharplight);
     // DanyWhere: loading the local post-processing model pages the idle
     // preview's model out on a computer short of memory. Once it is loaded,
     // the preview has its model run once (`PreviewEngine::rewarm`), so the

@@ -10,12 +10,17 @@
 //! chose another kind since: that engine answers it, and fails it where it
 //! can't, which hands the audio back to this computer as any failed run
 //! does.
+//!
+//! A recording's live words go the same way ([`ChosenStreams`]): the chosen
+//! kind's speech engine begins the stream, and the stream stays with it.
 
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use crate::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
 use crate::server_protocol::OfferedModel;
+use crate::speech_engine::{Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink};
 use crate::speech_server::{ServerLink, ServerRecognition};
 
 /// One kind of server: its engine for whole recordings and its link.
@@ -106,6 +111,81 @@ impl RunEngine for ChosenServer {
     fn failing(&self) -> bool {
         self.chosen()
             .is_some_and(|kind| self.kinds[kind].engine.failing())
+    }
+}
+
+/// One kind of server's streams: its speech engine and its link.
+struct StreamKind {
+    engine: Arc<dyn SpeechEngine>,
+    link: Arc<dyn ServerLink>,
+}
+
+/// A recording's live words from the server the settings choose among
+/// `kinds`, as one [`SpeechEngine`] with its [`ServerLink`]: the preview
+/// through a server (`speech_server::PreviewThroughServer`) asks it as it
+/// asked a DanyWhere server alone. A stream stays with the engine that
+/// began it, also when the settings choose another kind meanwhile.
+pub struct ChosenStreams {
+    kinds: Vec<StreamKind>,
+}
+
+impl ChosenStreams {
+    /// The choice among `kinds`, each a speech engine with its link.
+    pub fn new(kinds: Vec<(Arc<dyn SpeechEngine>, Arc<dyn ServerLink>)>) -> Arc<Self> {
+        Arc::new(Self {
+            kinds: kinds
+                .into_iter()
+                .map(|(engine, link)| StreamKind { engine, link })
+                .collect(),
+        })
+    }
+
+    /// The kind the settings name: the first whose link is wanted.
+    fn chosen(&self) -> Option<&StreamKind> {
+        self.kinds.iter().find(|kind| kind.link.wanted())
+    }
+}
+
+impl ServerLink for ChosenStreams {
+    fn wanted(&self) -> bool {
+        self.chosen().is_some()
+    }
+
+    fn offer(&self) -> Option<Vec<OfferedModel>> {
+        self.chosen().and_then(|kind| kind.link.offer())
+    }
+
+    fn name(&self) -> Option<String> {
+        self.chosen().and_then(|kind| kind.link.name())
+    }
+}
+
+impl SpeechEngine for ChosenStreams {
+    fn load(&self, model: &Path) -> bool {
+        self.chosen().is_some_and(|kind| kind.engine.load(model))
+    }
+
+    fn begin_stream(
+        &self,
+        request: &StreamRequest,
+        updates: StreamSink,
+    ) -> Option<Box<dyn SpeechStream>> {
+        self.chosen()?.engine.begin_stream(request, updates)
+    }
+
+    fn rewarm(&self) -> Rewarm {
+        self.chosen()
+            .map_or(Rewarm::NotLoaded, |kind| kind.engine.rewarm())
+    }
+
+    fn unload(&self) {
+        for kind in &self.kinds {
+            kind.engine.unload();
+        }
+    }
+
+    fn failing(&self) -> bool {
+        self.chosen().is_some_and(|kind| kind.engine.failing())
     }
 }
 
@@ -232,5 +312,184 @@ mod tests {
         assert!(!rig.chosen.failing());
         rig.sharplight.0.fail();
         assert!(rig.chosen.failing());
+    }
+
+    mod streams {
+        use super::super::*;
+        use crate::live_preview::testing::RecordingPreview;
+        use crate::live_preview::PreviewEngine;
+        use crate::speech_engine::testing::RecordingEngine;
+        use crate::speech_engine::StreamUpdate;
+        use crate::speech_server::testing::{offered, FakeLink, SERVER_NAME};
+        use crate::speech_server::PreviewThroughServer;
+
+        const PREVIEW: &str = "nemotron-3.5-asr-streaming-0.6b";
+
+        struct Rig {
+            danywhere: (RecordingEngine, FakeLink),
+            sharplight: (RecordingEngine, FakeLink),
+            chosen: Arc<ChosenStreams>,
+        }
+
+        fn rig() -> Rig {
+            let danywhere = (RecordingEngine::default(), FakeLink::default());
+            let sharplight = (RecordingEngine::default(), FakeLink::default());
+            let chosen = ChosenStreams::new(vec![
+                (
+                    Arc::new(danywhere.0.clone()) as Arc<dyn SpeechEngine>,
+                    Arc::new(danywhere.1.clone()) as Arc<dyn ServerLink>,
+                ),
+                (
+                    Arc::new(sharplight.0.clone()) as Arc<dyn SpeechEngine>,
+                    Arc::new(sharplight.1.clone()) as Arc<dyn ServerLink>,
+                ),
+            ]);
+            Rig {
+                danywhere,
+                sharplight,
+                chosen,
+            }
+        }
+
+        type Kept = Arc<Mutex<Vec<StreamUpdate>>>;
+
+        fn kept() -> (StreamSink, Kept) {
+            let got = Arc::new(Mutex::new(Vec::new()));
+            let sink = {
+                let got = Arc::clone(&got);
+                Box::new(move |update: StreamUpdate| got.lock().unwrap().push(update))
+            };
+            (sink, got)
+        }
+
+        fn german() -> StreamRequest {
+            StreamRequest {
+                language: Some("de".to_string()),
+            }
+        }
+
+        #[test]
+        fn without_a_server_set_no_stream_begins_and_no_engine_is_asked() {
+            let rig = rig();
+            assert!(!rig.chosen.wanted());
+            assert_eq!(rig.chosen.offer(), None);
+            let (sink, _) = kept();
+            assert!(rig.chosen.begin_stream(&german(), sink).is_none());
+            assert!(!rig.chosen.load(Path::new("/models/nemotron.gguf")));
+            assert!(rig.danywhere.0.requests().is_empty());
+            assert!(rig.sharplight.0.requests().is_empty());
+        }
+
+        #[test]
+        fn the_chosen_kind_begins_the_stream_and_its_words_reach_the_sink() {
+            let rig = rig();
+            rig.sharplight
+                .1
+                .connected(vec![offered(PREVIEW, true, false)]);
+            assert!(rig.chosen.wanted());
+            assert_eq!(
+                rig.chosen.offer(),
+                Some(vec![offered(PREVIEW, true, false)])
+            );
+            assert_eq!(rig.chosen.name(), Some(SERVER_NAME.to_string()));
+
+            let (sink, got) = kept();
+            let mut stream = rig.chosen.begin_stream(&german(), sink).unwrap();
+            assert_eq!(rig.sharplight.0.requests(), vec![german()]);
+            assert!(rig.danywhere.0.requests().is_empty());
+            stream.feed(&[0.0; 160]);
+            assert_eq!(rig.sharplight.0.samples(), 160);
+            assert!(rig
+                .sharplight
+                .0
+                .report(StreamUpdate::Final("Das ist".to_string())));
+            assert_eq!(
+                *got.lock().unwrap(),
+                vec![StreamUpdate::Final("Das ist".to_string())]
+            );
+            drop(stream);
+            assert_eq!(rig.sharplight.0.ended(), 1);
+        }
+
+        #[test]
+        fn a_stream_stays_with_its_engine_after_the_kind_changed() {
+            let rig = rig();
+            rig.danywhere
+                .1
+                .connected(vec![offered(PREVIEW, true, false)]);
+            let (sink, _) = kept();
+            let mut stream = rig.chosen.begin_stream(&german(), sink).unwrap();
+            // The user switches to Sharplight while the recording runs.
+            rig.danywhere.1.off();
+            rig.sharplight
+                .1
+                .connected(vec![offered(PREVIEW, true, false)]);
+            stream.feed(&[0.0; 320]);
+            assert_eq!(rig.danywhere.0.samples(), 320);
+            assert_eq!(rig.sharplight.0.samples(), 0);
+            drop(stream);
+            assert_eq!(rig.danywhere.0.ended(), 1);
+            assert_eq!(rig.sharplight.0.ended(), 0);
+        }
+
+        #[test]
+        fn a_let_go_reaches_every_kind_and_failing_and_loading_are_the_chosen_ones() {
+            let rig = rig();
+            rig.sharplight.1.set();
+            assert!(rig.chosen.load(Path::new("/models/nemotron.gguf")));
+            assert_eq!(rig.sharplight.0.loads().len(), 1);
+            assert!(rig.danywhere.0.loads().is_empty());
+            rig.chosen.unload();
+            assert_eq!(rig.danywhere.0.unloads(), 1);
+            assert_eq!(rig.sharplight.0.unloads(), 1);
+
+            rig.danywhere.0.fail();
+            assert!(!rig.chosen.failing());
+            rig.sharplight.0.fail();
+            assert!(rig.chosen.failing());
+        }
+
+        #[test]
+        fn the_preview_shows_a_sharplight_servers_words_when_the_settings_choose_it() {
+            let rig = rig();
+            let own = RecordingPreview::default();
+            let preview = PreviewThroughServer::new(
+                rig.chosen.clone(),
+                rig.chosen.clone(),
+                Arc::new(own.clone()),
+            );
+            rig.sharplight
+                .1
+                .connected(vec![offered(PREVIEW, true, false)]);
+            assert_eq!(preview.ready(), Ok(()));
+            let shown = Arc::new(Mutex::new(Vec::new()));
+            let sink = {
+                let shown = Arc::clone(&shown);
+                Box::new(move |committed: &str, tentative: &str| {
+                    shown
+                        .lock()
+                        .unwrap()
+                        .push((committed.to_string(), tentative.to_string()));
+                })
+            };
+            let stream = preview.begin(Some("de"), sink).unwrap();
+            assert!(stream.through_server());
+            assert!(rig
+                .sharplight
+                .0
+                .report(StreamUpdate::Final("Das ist ein".to_string())));
+            assert!(rig
+                .sharplight
+                .0
+                .report(StreamUpdate::Partial(" Test".to_string())));
+            assert_eq!(
+                *shown.lock().unwrap(),
+                vec![
+                    ("Das ist ein".to_string(), String::new()),
+                    ("Das ist ein".to_string(), " Test".to_string()),
+                ]
+            );
+            assert!(own.languages().is_empty(), "this computer shows nothing");
+        }
     }
 }

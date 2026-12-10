@@ -23,6 +23,9 @@
 //! - a failure names the server's status and its error code, never its
 //!   message, which may hold words of the recording.
 //!
+//! A recording's live words come over a WebSocket of their own per
+//! recording ([`SharplightStreams`], `live.rs`).
+//!
 //! Everything runs on a thread and a runtime of the client's own, as the
 //! DanyWhere server's link does, so no thread of the app's runtime that
 //! waits for a text keeps the client from fetching it.
@@ -43,10 +46,13 @@ use tokio::sync::watch;
 
 use crate::server_client::{Down, Hello, LinkState, ServerState};
 
+mod live;
 #[cfg(test)]
 mod stub;
 #[cfg(test)]
 mod tests;
+
+pub use live::{SharplightStreams, OPEN_LIMIT};
 
 /// How often the link asks a server it reaches for its model list. A model
 /// that comes or goes shows within this time; a dictation in between asks
@@ -216,6 +222,19 @@ impl SharplightClient {
             held: Mutex::new(None),
             cancels,
         }))
+    }
+
+    /// The server's live words with the catalog's model `model`, as the
+    /// core's `SpeechEngine`.
+    pub fn streams(&self, model: &str) -> SharplightStreams {
+        SharplightStreams::new(self.clone(), model, OPEN_LIMIT)
+    }
+
+    /// [`streams`](Self::streams), giving up a WebSocket that isn't open
+    /// within `limit`, for the tests.
+    #[cfg(test)]
+    fn streams_within(&self, model: &str, limit: Duration) -> SharplightStreams {
+        SharplightStreams::new(self.clone(), model, limit)
     }
 
     fn target(&self) -> Option<SharplightTarget> {

@@ -1,6 +1,8 @@
 //! A Sharplight server for the tests: a local HTTP server on a thread of its
 //! own that keeps every request and answers each with what the test
 //! scripted for its path, the last answer again once the script is used up.
+//! An answer of [`Answer::live`] takes a WebSocket's handshake and sends its
+//! events as the audio comes in ([`LiveSeen`]).
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -16,6 +18,9 @@ pub struct Answer {
     pub body: Vec<u8>,
     /// How long the stub waits before it answers.
     pub delay: Duration,
+    /// For a WebSocket's handshake: the events to send, each once this many
+    /// bytes of audio have come in.
+    pub live: Option<Vec<(usize, String)>>,
 }
 
 impl Answer {
@@ -25,6 +30,24 @@ impl Answer {
             headers: vec![("Content-Type".into(), "application/json".into())],
             body: body.as_bytes().to_vec(),
             delay: Duration::ZERO,
+            live: None,
+        }
+    }
+
+    /// Takes a WebSocket's handshake and sends `events` in order, each once
+    /// as many bytes of audio as it names have come in.
+    pub fn live(events: &[(usize, &str)]) -> Self {
+        Self {
+            status: 101,
+            headers: Vec::new(),
+            body: Vec::new(),
+            delay: Duration::ZERO,
+            live: Some(
+                events
+                    .iter()
+                    .map(|(after, event)| (*after, event.to_string()))
+                    .collect(),
+            ),
         }
     }
 
@@ -75,10 +98,22 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
         .position(|window| window == needle)
 }
 
+/// What one WebSocket of the stub got.
+#[derive(Debug, Clone, Default)]
+pub struct LiveSeen {
+    /// The audio's bytes, in the order they came.
+    pub audio: Vec<u8>,
+    /// The text messages.
+    pub texts: Vec<String>,
+    /// The client closed the connection.
+    pub closed: bool,
+}
+
 #[derive(Default)]
 struct Script {
     answers: HashMap<String, Vec<Answer>>,
     seen: Vec<Request>,
+    live: Vec<LiveSeen>,
 }
 
 /// The stub, listening on a port of its own until the test ends.
@@ -118,6 +153,11 @@ impl Stub {
         self.lock().seen.clone()
     }
 
+    /// What each WebSocket got so far, in the order they opened.
+    pub fn live(&self) -> Vec<LiveSeen> {
+        self.lock().live.clone()
+    }
+
     /// The requests so far to `path`.
     pub fn seen_at(&self, path: &str) -> Vec<Request> {
         self.seen()
@@ -141,6 +181,11 @@ fn serve(mut stream: TcpStream, script: &Mutex<Script>) {
         .next()
         .unwrap_or_default()
         .to_string();
+    let upgrade = request
+        .headers
+        .get("upgrade")
+        .is_some_and(|value| value.eq_ignore_ascii_case("websocket"));
+    let socket_key = request.headers.get("sec-websocket-key").cloned();
     let answer = {
         let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
         script.seen.push(request);
@@ -157,6 +202,10 @@ fn serve(mut stream: TcpStream, script: &Mutex<Script>) {
         )
     });
     std::thread::sleep(answer.delay);
+    if let (true, Some(events), Some(key)) = (upgrade, answer.live.clone(), socket_key) {
+        live(stream, &key, events, script);
+        return;
+    }
     let mut head = format!(
         "HTTP/1.1 {} Stub\r\nContent-Length: {}\r\nConnection: close\r\n",
         answer.status,
@@ -210,4 +259,62 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
         headers,
         body: data[head_end..].to_vec(),
     })
+}
+
+/// A WebSocket after the handshake for `key`: keeps what comes in and sends
+/// `events` as the audio reaches each one's count of bytes.
+fn live(mut stream: TcpStream, key: &str, events: Vec<(usize, String)>, script: &Mutex<Script>) {
+    use tokio_tungstenite::tungstenite::handshake::derive_accept_key;
+    use tokio_tungstenite::tungstenite::protocol::Role;
+    use tokio_tungstenite::tungstenite::{Message, WebSocket};
+
+    let head = format!(
+        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n",
+        derive_accept_key(key.as_bytes())
+    );
+    if stream.write_all(head.as_bytes()).is_err() {
+        return;
+    }
+    let index = {
+        let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
+        script.live.push(LiveSeen::default());
+        script.live.len() - 1
+    };
+    let seen = |change: &dyn Fn(&mut LiveSeen)| {
+        let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
+        change(&mut script.live[index]);
+    };
+    let mut socket = WebSocket::from_raw_socket(stream, Role::Server, None);
+    let mut events = events.into_iter().peekable();
+    let mut received = 0;
+    loop {
+        while let Some((after, _)) = events.peek() {
+            if *after > received {
+                break;
+            }
+            let Some((_, event)) = events.next() else {
+                break;
+            };
+            if socket.send(Message::text(event)).is_err() {
+                return;
+            }
+        }
+        match socket.read() {
+            Ok(Message::Binary(bytes)) => {
+                received += bytes.len();
+                seen(&|live| live.audio.extend_from_slice(&bytes));
+            }
+            Ok(Message::Text(text)) => {
+                let text = text.to_string();
+                seen(&|live| live.texts.push(text.clone()));
+            }
+            Ok(Message::Close(_)) => {
+                seen(&|live| live.closed = true);
+                let _ = socket.flush();
+                return;
+            }
+            Ok(_) => {}
+            Err(_) => return,
+        }
+    }
 }

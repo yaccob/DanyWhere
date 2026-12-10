@@ -24,7 +24,7 @@ use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{
     Computer, PreparedModel, RecognitionHost, SharplightRecognition, Switch,
 };
-use danywhere_core::server_choice::ChosenServer;
+use danywhere_core::server_choice::{ChosenServer, ChosenStreams};
 use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::speech_program::{
     self, SpeechProgram, WorkerRow, WorkerUnavailable, SPEECH_WORKER, SPEECH_WORKER_ENV,
@@ -575,13 +575,17 @@ impl LivePreviewPreparation {
 /// nothing starts before a dictation with the setting on. With it comes the
 /// helper's background preparation, which the app starts later.
 ///
-/// A DanyWhere server that offers the preview's model shows the words
-/// instead (`server`, `danywhere_core::speech_server`), and this computer's
-/// helper wherever it doesn't; without a server set nothing changes.
+/// A server that offers the preview's model shows the words instead, of the
+/// kind the settings choose (`danywhere_core::server_choice`): the
+/// DanyWhere server behind `server` (`danywhere_core::speech_server`) or the
+/// Sharplight server behind `sharplight`; this computer's helper shows them
+/// wherever the chosen server doesn't offer the model. Without a server set
+/// nothing changes.
 pub fn live_preview(
     speech: &SpeechHelper,
     models: &Arc<ModelManager>,
     server: &ServerClient,
+    sharplight: &SharplightClient,
 ) -> (Arc<dyn PreviewEngine>, LivePreviewPreparation) {
     let engine = Arc::new(HostEngine::new(
         speech.helper.clone().unwrap_or_default(),
@@ -598,11 +602,20 @@ pub fn live_preview(
         }),
     ));
     let preview: Arc<dyn PreviewEngine> = match danywhere_core::speech_server::preview_model() {
-        Some(model) => Arc::new(PreviewThroughServer::new(
-            Arc::new(server.streams(model)),
-            Arc::new(server.clone()),
-            preview,
-        )),
+        Some(model) => {
+            let chosen = ChosenStreams::new(vec![
+                (
+                    Arc::new(server.streams(model))
+                        as Arc<dyn danywhere_core::speech_engine::SpeechEngine>,
+                    Arc::new(server.clone()) as Arc<dyn danywhere_core::speech_server::ServerLink>,
+                ),
+                (
+                    Arc::new(sharplight.streams(model)),
+                    Arc::new(sharplight.clone()),
+                ),
+            ]);
+            Arc::new(PreviewThroughServer::new(chosen.clone(), chosen, preview))
+        }
         // The catalog always has the preview's model.
         None => preview,
     };
