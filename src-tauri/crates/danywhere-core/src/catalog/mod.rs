@@ -394,15 +394,18 @@ pub fn mirror_fallbacks(model_id: &str) -> Vec<MirrorFile> {
         .collect()
 }
 
-/// Mirror copy of the language detector's file, from DanyWhere's mirror like
-/// the offered models (Hugging Face remains the fallback).
+/// Copies of the language detector's file, from DanyWhere's own server and
+/// mirror like the offered models (Hugging Face remains the fallback).
 pub fn language_detector_mirrors() -> Vec<MirrorFile> {
     LANGUAGE_DETECTOR.as_ref().map_or_else(Vec::new, |d| {
-        vec![MirrorFile {
-            url: crate::model_selection::mirror_url(&d.id, &d.revision, &d.filename),
-            sha256: d.sha256.clone(),
-            size_bytes: d.size_bytes,
-        }]
+        crate::model_selection::mirror_urls(&d.id, &d.revision, &d.filename)
+            .into_iter()
+            .map(|url| MirrorFile {
+                url,
+                sha256: d.sha256.clone(),
+                size_bytes: d.size_bytes,
+            })
+            .collect()
     })
 }
 
@@ -972,17 +975,30 @@ mod tests {
         );
     }
 
-    /// Only the models whose files were put on DanyWhere's own server are
-    /// fetched there; any other would cost a request that answers 404 on
-    /// every download. A model added here needs its file on the server first.
+    /// Every file DanyWhere downloads comes from its own address first, so
+    /// that a network that blocks Hugging Face or GitHub still gets it: every
+    /// offered model and the language detector (the user, 2026-12-10: "ein
+    /// Client sollte möglichst nie auf Hugging Face angewiesen sein"). Each
+    /// file has to be on the server, fetched there with its pin.
     #[test]
-    fn only_whisper_turbo_is_on_danywhere_net() {
-        let own: Vec<&str> = crate::model_selection::offered()
-            .iter()
-            .filter(|o| o.own_server)
-            .map(|o| o.id.as_str())
-            .collect();
-        assert_eq!(own, ["whisper-large-v3-turbo"]);
+    fn every_file_comes_from_danywhere_net_first() {
+        for d in CATALOG.iter() {
+            let mirrors = mirror_fallbacks(&d.id);
+            assert_eq!(mirrors.len(), 2, "{}", d.id);
+            assert!(
+                mirrors[0].url.starts_with("https://danywhere.net/models/"),
+                "{}: {}",
+                d.id,
+                mirrors[0].url
+            );
+        }
+        let detector = language_detector_mirrors();
+        assert_eq!(detector.len(), 2);
+        assert_eq!(
+            detector[0].url,
+            "https://danywhere.net/models/lang-id-voxlingua107-ecapa-41cf26039e31/\
+             lang-id-voxlingua107-ecapa-F16.gguf"
+        );
         assert!(crate::model_selection::own_server().starts_with("https://danywhere.net/"));
     }
 

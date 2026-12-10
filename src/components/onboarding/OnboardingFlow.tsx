@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ChineseScript } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
@@ -26,6 +26,7 @@ import { useOnboardingModels } from "./useOnboardingModels";
 import { useModelStore } from "@/stores/modelStore";
 import { moveScreens } from "./screenTransitions";
 import { downloadPick } from "./downloadPick";
+import { downloadPreviewModelAlong } from "./previewModelAlong";
 import "./screenTransitions.css";
 
 interface OnboardingFlowProps {
@@ -105,6 +106,26 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     downloadedInfo?.is_downloaded,
     currentModel,
     selectModel,
+  ]);
+
+  // DanyWhere: once the chosen model is on disk, the live preview's model
+  // comes along where the preview can run here (previewModelAlong.ts), unless
+  // the chosen model streams by itself or the switch is off. Asked once.
+  const askedPreviewAlong = useRef(false);
+  useEffect(() => {
+    if (preview || askedPreviewAlong.current || !settings) return;
+    if (!downloadedInfo?.is_downloaded || downloadedInfo.supports_streaming)
+      return;
+    if (settings.live_preview_beside_model === false) return;
+    askedPreviewAlong.current = true;
+    void downloadPreviewModelAlong(store.languages);
+  }, [
+    preview,
+    settings,
+    downloadedInfo?.id,
+    downloadedInfo?.is_downloaded,
+    downloadedInfo?.supports_streaming,
+    store.languages,
   ]);
 
   // DanyWhere: Demo and Try it teach holding with the first hold shortcut

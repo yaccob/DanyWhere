@@ -16,8 +16,7 @@ use serde::Deserialize;
 struct Selection {
     /// Release downloads of the mirror repository.
     mirror: String,
-    /// DanyWhere's own server, laid out like the mirror; tried before it
-    /// for the offered models marked `own_server`.
+    /// DanyWhere's own server, laid out like the mirror; tried before it.
     own_server: String,
     /// Offered models, best first.
     offered: Vec<Offered>,
@@ -29,9 +28,6 @@ pub struct Offered {
     pub id: String,
     /// A general favourite (the onboarding's pick depends on the languages).
     pub recommended: bool,
-    /// Its files are on DanyWhere's own server too, which is tried first.
-    #[serde(default)]
-    pub own_server: bool,
 }
 
 static SELECTION: Lazy<Selection> = Lazy::new(|| {
@@ -65,14 +61,20 @@ pub fn mirror_url(id: &str, revision: &str, filename: &str) -> String {
 }
 
 /// Where a file of the catalog model `id` is fetched from before Hugging
-/// Face, in order: DanyWhere's own server for an offered model marked
-/// `own_server`, then the mirror. Both lay the files out alike.
+/// Face, in order: DanyWhere's own server, then the mirror. Both lay the
+/// files out alike.
 pub fn mirror_urls(id: &str, revision: &str, filename: &str) -> Vec<String> {
-    let on_own_server = offered().iter().any(|o| o.id == id && o.own_server);
-    let own = on_own_server.then(|| url_under(&SELECTION.own_server, id, revision, filename));
-    own.into_iter()
-        .chain(std::iter::once(mirror_url(id, revision, filename)))
-        .collect()
+    vec![
+        own_server_url(id, revision, filename),
+        mirror_url(id, revision, filename),
+    ]
+}
+
+/// URL of a file of the model `id` on DanyWhere's own server, laid out like
+/// the mirror. For files the mirror can't hold, such as the local
+/// post-processing models.
+pub fn own_server_url(id: &str, revision: &str, filename: &str) -> String {
+    url_under(&SELECTION.own_server, id, revision, filename)
 }
 
 fn url_under(base: &str, id: &str, revision: &str, filename: &str) -> String {

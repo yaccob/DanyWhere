@@ -13,7 +13,7 @@ use danywhere_core::events::{CoreEvent, DownloadEvent};
 use danywhere_transcription::model::download::{HttpDownloadEvent, HttpDownloadOutcome};
 use danywhere_transcription::model::{ModelManager, ProgressTarget};
 use hf_hub::api::tokio::CancellationToken;
-use log::{error, info};
+use log::{error, info, warn};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -34,12 +34,13 @@ fn partial_path(models_dir: &Path, model: &LocalModel) -> PathBuf {
     PathBuf::from(path)
 }
 
-/// Fetches `model` from `url` into `models_dir`, resuming a partial, and
-/// moves it into place once its size and sha256 are right.
+/// Fetches `model` into `models_dir` from the first of `urls` that delivers
+/// it, resuming a partial, and moves it into place once its size and sha256
+/// are right.
 async fn fetch_local_model(
     models_dir: &Path,
     model: &LocalModel,
-    url: &str,
+    urls: &[String],
     cancel: &CancellationToken,
     emit: &(dyn Fn(HttpDownloadEvent<'_>) + Send + Sync),
 ) -> Result<HttpDownloadOutcome> {
@@ -51,20 +52,35 @@ async fn fetch_local_model(
         std::fs::create_dir_all(dir)?;
     }
     let partial = partial_path(models_dir, model);
-    let outcome = ModelManager::download_http_resumable_with_events(
-        &download_id(model),
-        url,
-        &partial,
-        Some(model.size_bytes),
-        Some(model.sha256),
-        cancel,
-        emit,
-    )
-    .await?;
-    if matches!(outcome, HttpDownloadOutcome::Completed) {
-        std::fs::rename(&partial, &target)?;
+    let mut failure = anyhow::anyhow!("no source for {}", model.name);
+    for url in urls {
+        match ModelManager::download_http_resumable_with_events(
+            &download_id(model),
+            url,
+            &partial,
+            Some(model.size_bytes),
+            Some(model.sha256),
+            cancel,
+            emit,
+        )
+        .await
+        {
+            Ok(outcome) => {
+                if matches!(outcome, HttpDownloadOutcome::Completed) {
+                    std::fs::rename(&partial, &target)?;
+                }
+                return Ok(outcome);
+            }
+            Err(error) => {
+                warn!(
+                    "Download of {} from {url} failed: {error:#}; trying the next source",
+                    model.name
+                );
+                failure = error;
+            }
+        }
     }
-    Ok(outcome)
+    Err(failure)
 }
 
 /// Removes `model`'s file and partial from `models_dir`.
@@ -92,7 +108,7 @@ async fn run_local_model_download(
     models_dir: &Path,
     cancel_flags: &Mutex<HashMap<String, CancellationToken>>,
     model: &LocalModel,
-    url: &str,
+    urls: &[String],
     emit: EmitAppEvent<'_>,
 ) -> Result<()> {
     let id = download_id(model);
@@ -105,7 +121,7 @@ async fn run_local_model_download(
         flags.insert(id.clone(), cancel.clone());
     }
     let target = ProgressTarget::own(&id);
-    let result = fetch_local_model(models_dir, model, url, &cancel, &|event| {
+    let result = fetch_local_model(models_dir, model, urls, &cancel, &|event| {
         emit(match event {
             HttpDownloadEvent::Progress(progress) => DownloadEvent::Progress(target.progress(
                 progress.downloaded,
@@ -214,7 +230,7 @@ impl LocalModelDownloads for ModelManager {
             self.models_dir(),
             self.download_tokens(),
             model,
-            &model.url(),
+            &model.urls(),
             &move |event| events.send(CoreEvent::Download(event)),
         )
         .await
@@ -301,13 +317,71 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let model = model_for(BODY);
         let (url, _) = serve(BODY).await;
-        let outcome =
-            fetch_local_model(dir.path(), model, &url, &CancellationToken::new(), &|_| {})
-                .await
-                .unwrap();
+        let outcome = fetch_local_model(
+            dir.path(),
+            model,
+            std::slice::from_ref(&url),
+            &CancellationToken::new(),
+            &|_| {},
+        )
+        .await
+        .unwrap();
         assert!(matches!(outcome, HttpDownloadOutcome::Completed));
         assert!(crate::local_llm::is_downloaded(dir.path(), model));
         assert!(!partial_path(dir.path(), model).exists());
+        assert_eq!(
+            std::fs::read(crate::local_llm::model_path(dir.path(), model)).unwrap(),
+            BODY
+        );
+    }
+
+    /// Answers every request with 404, as DanyWhere's own server does for a
+    /// file it doesn't hold.
+    async fn refuse() -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/model.gguf", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    return;
+                };
+                let mut head = Vec::new();
+                let mut byte = [0u8; 1];
+                while !head.ends_with(b"\r\n\r\n") {
+                    if socket.read_exact(&mut byte).await.is_err() {
+                        break;
+                    }
+                    head.push(byte[0]);
+                }
+                let _ = socket
+                    .write_all(
+                        b"HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+                    )
+                    .await;
+                let _ = socket.shutdown().await;
+            }
+        });
+        url
+    }
+
+    /// A source that doesn't deliver (DanyWhere's own server without the
+    /// file, or a network that blocks it) hands over to the next one.
+    #[tokio::test]
+    async fn a_source_that_fails_hands_over_to_the_next() {
+        let dir = tempfile::tempdir().unwrap();
+        let model = model_for(BODY);
+        let missing = refuse().await;
+        let (url, _) = serve(BODY).await;
+        let outcome = fetch_local_model(
+            dir.path(),
+            model,
+            &[missing, url],
+            &CancellationToken::new(),
+            &|_| {},
+        )
+        .await
+        .unwrap();
+        assert!(matches!(outcome, HttpDownloadOutcome::Completed));
         assert_eq!(
             std::fs::read(crate::local_llm::model_path(dir.path(), model)).unwrap(),
             BODY
@@ -322,9 +396,15 @@ mod tests {
         std::fs::create_dir_all(partial.parent().unwrap()).unwrap();
         std::fs::write(&partial, &BODY[..10]).unwrap();
         let (url, ranges) = serve(BODY).await;
-        fetch_local_model(dir.path(), model, &url, &CancellationToken::new(), &|_| {})
-            .await
-            .unwrap();
+        fetch_local_model(
+            dir.path(),
+            model,
+            std::slice::from_ref(&url),
+            &CancellationToken::new(),
+            &|_| {},
+        )
+        .await
+        .unwrap();
         assert_eq!(ranges.lock().unwrap()[0].as_deref(), Some("10-"));
         assert!(crate::local_llm::is_downloaded(dir.path(), model));
     }
@@ -336,8 +416,14 @@ mod tests {
         let wrong: &'static [u8] = b"what the server sends instead, same length here";
         assert_eq!(wrong.len() as u64, model.size_bytes);
         let (url, _) = serve(wrong).await;
-        let result =
-            fetch_local_model(dir.path(), model, &url, &CancellationToken::new(), &|_| {}).await;
+        let result = fetch_local_model(
+            dir.path(),
+            model,
+            std::slice::from_ref(&url),
+            &CancellationToken::new(),
+            &|_| {},
+        )
+        .await;
         assert!(result.is_err());
         assert!(!crate::local_llm::is_downloaded(dir.path(), model));
         assert!(!crate::local_llm::model_path(dir.path(), model).exists());
@@ -357,9 +443,15 @@ mod tests {
         let (url, _) = serve(BODY).await;
         let cancel = CancellationToken::new();
         cancel.cancel();
-        let outcome = fetch_local_model(dir.path(), model, &url, &cancel, &|_| {})
-            .await
-            .unwrap();
+        let outcome = fetch_local_model(
+            dir.path(),
+            model,
+            std::slice::from_ref(&url),
+            &cancel,
+            &|_| {},
+        )
+        .await
+        .unwrap();
         assert!(matches!(outcome, HttpDownloadOutcome::Cancelled));
         assert_eq!(std::fs::read(&partial).unwrap(), &BODY[..10]);
         assert!(!crate::local_llm::is_downloaded(dir.path(), model));
@@ -388,9 +480,10 @@ mod tests {
         model: &'static LocalModel,
         url: &str,
     ) -> (Result<()>, Vec<DownloadEvent>) {
+        let urls = [url.to_string()];
         let events: Events = Arc::default();
         let seen = events.clone();
-        let result = run_local_model_download(dir, cancel_flags, model, url, &move |event| {
+        let result = run_local_model_download(dir, cancel_flags, model, &urls, &move |event| {
             seen.lock().unwrap().push(event)
         })
         .await;
