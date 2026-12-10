@@ -17,4 +17,4 @@ pub use text::{
     remove_filler_words, word_list_candidates, OutputLanguageEvidence, WordListMatch,
 };
 pub use utils::get_cpal_host;
-pub use vad::{EarshotVad, SileroVad, SpeechScorer, VoiceActivityDetector};
+pub use vad::{EarshotVad, SegmentThresholds, SileroVad, SpeechScorer, VoiceActivityDetector};

@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use super::{check_whole_frames, SpeechScorer, VadFrame, VoiceActivityDetector};
+use super::{check_whole_frames, SegmentThresholds, SpeechScorer, VadFrame, VoiceActivityDetector};
 
 pub const EARSHOT_FRAME_SAMPLES: usize = 256;
 
@@ -141,6 +141,10 @@ impl SpeechScorer for EarshotVad {
         scores.extend(rest.iter().map(|frame| self.engine.predict_f32(frame)));
         Ok(scores)
     }
+
+    fn segment_thresholds(&self) -> SegmentThresholds {
+        SegmentThresholds::EARSHOT
+    }
 }
 
 #[cfg(test)]
@@ -270,6 +274,12 @@ mod tests {
                 assert!(!speech, "frame {i} comes before the judgement");
             }
         }
+    }
+
+    #[test]
+    fn chunking_reads_earshot_with_its_own_thresholds() {
+        let vad = EarshotVad::new(0.5).unwrap();
+        assert_eq!(vad.segment_thresholds(), SegmentThresholds::EARSHOT);
     }
 
     #[test]

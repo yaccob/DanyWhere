@@ -3,7 +3,8 @@
 //!
 //! Cuts come from per-frame voice activity probabilities. Every duration here
 //! is in samples of 16 kHz audio, never in frames, so any detector's frame size
-//! works with the same rules. The thresholds are Silero's.
+//! works with the same rules. Each detector says which thresholds read its
+//! probabilities as speech and pauses (`SpeechScorer::segment_thresholds`).
 //!
 //! Ported from pi-voice's `chunking.ts`. The cut plan is the same; the Rust
 //! version returns chunks for the caller to decode rather than decoding them.
@@ -16,7 +17,7 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 
 use super::constants;
-use super::vad::SpeechScorer;
+use super::vad::{SegmentThresholds, SpeechScorer};
 use danywhere_core::decode_policy::PieceLimits;
 
 const RATE: usize = constants::WHISPER_SAMPLE_RATE as usize;
@@ -27,24 +28,28 @@ const MIN_CHUNK_SAMPLES: usize = 5 * RATE;
 /// for the whole clip.
 const LOOKAHEAD_SAMPLES: usize = MIN_CHUNK_SAMPLES;
 
-// Silero's `get_speech_timestamps` defaults, as `VadSession::run` applies them.
-const THRESHOLD: f32 = 0.5;
-const NEG_THRESHOLD: f32 = THRESHOLD - 0.15;
+// Silero's `get_speech_timestamps` defaults, as `VadSession::run` applies them;
+// the thresholds and the shortest pause are each detector's own.
 const MIN_SPEECH_SAMPLES: usize = 250 * RATE / 1000;
-const MIN_SILENCE_SAMPLES: usize = 100 * RATE / 1000;
 const SPEECH_PAD_SAMPLES: usize = 30 * RATE / 1000;
 
 /// Speech segments, in samples, from per-frame speech probabilities: Silero's
-/// `get_speech_timestamps` without a maximum speech length. `samples` is the
-/// length of the audio the probabilities score.
-fn speech_segments(probs: &[f32], frame_samples: usize, samples: usize) -> Vec<Range<usize>> {
+/// `get_speech_timestamps` without a maximum speech length, with `thresholds`.
+/// `samples` is the length of the audio the probabilities score.
+fn speech_segments(
+    probs: &[f32],
+    frame_samples: usize,
+    samples: usize,
+    thresholds: SegmentThresholds,
+) -> Vec<Range<usize>> {
+    let min_silence_samples = thresholds.min_pause_ms as usize * RATE / 1000;
     let mut segments: Vec<Range<usize>> = Vec::new();
     let mut triggered = false;
     let mut start = 0;
     let mut temp_end: Option<usize> = None;
     for (i, &prob) in probs.iter().enumerate() {
         let at = i * frame_samples;
-        if prob >= THRESHOLD {
+        if prob >= thresholds.speech {
             temp_end = None;
             if !triggered {
                 triggered = true;
@@ -52,9 +57,9 @@ fn speech_segments(probs: &[f32], frame_samples: usize, samples: usize) -> Vec<R
             }
             continue;
         }
-        if prob < NEG_THRESHOLD && triggered {
+        if prob < thresholds.pause && triggered {
             let end = *temp_end.get_or_insert(at);
-            if at - end < MIN_SILENCE_SAMPLES {
+            if at - end < min_silence_samples {
                 continue;
             }
             if end - start > MIN_SPEECH_SAMPLES {
@@ -191,6 +196,8 @@ pub struct Chunker {
     scorer: Option<Box<dyn SpeechScorer>>,
     /// The scorer's frame size, once it is made.
     frame_samples: usize,
+    /// How the scorer's probabilities are read, once it is made.
+    thresholds: SegmentThresholds,
     /// Set when scoring fails: no more cuts.
     uncut: bool,
     /// Audio from `start` on; everything before it is already in a chunk.
@@ -219,6 +226,7 @@ impl Chunker {
             limits,
             scorer: None,
             frame_samples: 0,
+            thresholds: SegmentThresholds::SILERO,
             uncut: false,
             pending: Vec::new(),
             probs: Vec::new(),
@@ -254,7 +262,7 @@ impl Chunker {
                 return Vec::new();
             }
         };
-        let segments = speech_segments(&self.probs, self.frame_samples, scored);
+        let segments = speech_segments(&self.probs, self.frame_samples, scored, self.thresholds);
         // A pause still open at the end moves its midpoint as it grows: wait
         // for speech.
         if segments.last().map(|segment| segment.end) != Some(scored) {
@@ -285,7 +293,8 @@ impl Chunker {
         if !self.uncut && self.len - self.start > self.limits.max_samples() {
             match self.score(true) {
                 Ok(_) => {
-                    let segments = speech_segments(&self.probs, self.frame_samples, self.len);
+                    let segments =
+                        speech_segments(&self.probs, self.frame_samples, self.len, self.thresholds);
                     let cuts = plan_cuts(
                         &cut_candidates(&segments, self.len),
                         self.len,
@@ -316,6 +325,7 @@ impl Chunker {
             let scorer = (self.make_scorer)()?;
             self.frame_samples = scorer.frame_samples();
             assert!(self.frame_samples > 0, "VAD frame size must be non-zero");
+            self.thresholds = scorer.segment_thresholds();
             self.scorer = Some(scorer);
         }
         let scorer = self.scorer.as_mut().expect("the scorer was made above");
@@ -397,7 +407,7 @@ fn seconds(samples: usize) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::audio_toolkit::vad::{VadFrame, VoiceActivityDetector};
+    use crate::audio_toolkit::vad::{SegmentThresholds, VadFrame, VoiceActivityDetector};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
 
@@ -429,7 +439,12 @@ mod tests {
     /// Cut positions, in tenths of a second, with `limits`.
     fn plan_with(limits: PieceLimits, seconds: f64, pauses: &[(f64, f64)]) -> Vec<f64> {
         let samples = s(seconds);
-        let segments = speech_segments(&probs_with_pauses(seconds, pauses), FRAME, samples);
+        let segments = speech_segments(
+            &probs_with_pauses(seconds, pauses),
+            FRAME,
+            samples,
+            SegmentThresholds::SILERO,
+        );
         plan_cuts(&cut_candidates(&segments, samples), samples, 0, limits)
             .into_iter()
             .map(|cut| (cut as f64 / RATE as f64 * 10.0).round() / 10.0)
@@ -506,6 +521,7 @@ mod tests {
         scored: Arc<AtomicUsize>,
         calls: usize,
         fail_on: Option<usize>,
+        thresholds: SegmentThresholds,
     }
 
     impl VoiceActivityDetector for ScriptedScorer {
@@ -529,6 +545,10 @@ mod tests {
                 .fetch_add(frames.len() / FRAME, Ordering::Relaxed);
             Ok(frames.chunks(FRAME).map(|frame| frame[0]).collect())
         }
+
+        fn segment_thresholds(&self) -> SegmentThresholds {
+            self.thresholds
+        }
     }
 
     /// How many scorers a chunker made, and how many frames they scored.
@@ -543,6 +563,15 @@ mod tests {
     }
 
     fn scripted_with(limits: PieceLimits, fail_on: Option<usize>) -> (Chunker, Counts) {
+        scripted_reading(limits, fail_on, SegmentThresholds::SILERO)
+    }
+
+    /// A chunker whose scorer asks to be read with `thresholds`.
+    fn scripted_reading(
+        limits: PieceLimits,
+        fail_on: Option<usize>,
+        thresholds: SegmentThresholds,
+    ) -> (Chunker, Counts) {
         let counts = Counts::default();
         let make = {
             let counts = counts.clone();
@@ -552,6 +581,7 @@ mod tests {
                     scored: Arc::clone(&counts.scored),
                     calls: 0,
                     fail_on,
+                    thresholds,
                 };
                 Ok(Box::new(scorer) as Box<dyn SpeechScorer>)
             }
@@ -676,6 +706,39 @@ mod tests {
         }
         live.extend(chunker.finish());
         assert_eq!(lengths(&live), planned);
+    }
+
+    /// Where a chunker cuts `pcm` whose scorer asks for `thresholds`.
+    fn cuts_reading(pcm: &[f32], thresholds: SegmentThresholds) -> Vec<f64> {
+        let (mut chunker, _) = scripted_reading(PieceLimits::WORKER, None, thresholds);
+        let mut chunks = chunker.push(pcm);
+        chunks.extend(chunker.finish());
+        cuts(&chunks)
+    }
+
+    #[test]
+    fn a_detectors_pauses_are_read_with_its_own_thresholds() {
+        // Speech at 0.9, two pauses at 0.45: under Earshot's pause
+        // threshold, above Silero's.
+        let probs: Vec<f32> = probs_with_pauses(70.0, &[(28.0, 29.0), (55.0, 56.0)])
+            .into_iter()
+            .map(|p| if p > 0.5 { 0.9 } else { 0.45 })
+            .collect();
+        let pcm = clip(&probs);
+        assert_eq!(
+            cuts_reading(&pcm, SegmentThresholds::EARSHOT),
+            vec![28.5, 55.5]
+        );
+        assert_eq!(cuts_reading(&pcm, SegmentThresholds::SILERO), vec![40.0]);
+    }
+
+    #[test]
+    fn a_detectors_shortest_pause_is_its_own() {
+        // A pause of 128 ms (four frames after the first): one for Silero's
+        // 100 ms, none for Earshot's 150 ms.
+        let pcm = clip(&probs_with_pauses(60.0, &[(28.0, 28.14)]));
+        assert_eq!(cuts_reading(&pcm, SegmentThresholds::SILERO), vec![28.1]);
+        assert_eq!(cuts_reading(&pcm, SegmentThresholds::EARSHOT), vec![40.0]);
     }
 
     #[test]
