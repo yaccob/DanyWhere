@@ -980,7 +980,7 @@ mod tests {
     }
 
     // W2 (user, 2026-12-01): a prompt the running server has read is not
-    // warmed up again; two slots hold two prompts.
+    // warmed up again; its one slot holds the latest prompt.
     #[tokio::test]
     async fn the_server_remembers_the_prompts_it_read_while_it_runs() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
@@ -1000,13 +1000,11 @@ mod tests {
             "another model"
         );
         server.note_warmed(model, 2).await;
-        assert!(server.warmed_recently(model, 1) && server.warmed_recently(model, 2));
-        server.note_warmed(model, 3).await;
         assert!(
             !server.warmed_recently(model, 1),
-            "two slots: the oldest prompt is gone"
+            "one slot: the other prompt is gone"
         );
-        assert!(server.warmed_recently(model, 2) && server.warmed_recently(model, 3));
+        assert!(server.warmed_recently(model, 2));
 
         // A new server has read nothing.
         server

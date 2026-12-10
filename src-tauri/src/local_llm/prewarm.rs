@@ -12,8 +12,9 @@
 //!
 //! Not for a profile whose post-processing mode is "never". A prompt the
 //! running server has read recently isn't warmed up again: the port asks
-//! `server::LocalServer::warmed_recently`, which knows the server's two
-//! slots ([`Warmed`]) and its unloading after 30 minutes ([`still_loaded`]).
+//! `server::LocalServer::warmed_recently`, which knows the prompt the
+//! server's one slot holds ([`Warmed`]) and its unloading after 30 minutes
+//! ([`still_loaded`]).
 //!
 //! A preparation runs after the start delay and after a local model's
 //! download, for the local models some profile uses
@@ -541,18 +542,21 @@ mod tests {
         );
     }
 
+    /// Since Sharplight 0.6.0-alpha.1579 each slot keeps the context it read
+    /// itself, and the app's helper has one: two prompts in turn got no more
+    /// than 5 to 6 tokens from the cache (sidecar note
+    /// `2026-12-09_0148_versuch-sharplight-alpha-1579`, "Zusatzfälle").
     #[test]
-    fn two_slots_hold_the_two_latest_prompts() {
+    fn one_slot_holds_only_the_latest_prompt() {
         let mut warmed = Warmed::default();
         assert!(!warmed.holds(1));
         warmed.note(1);
+        assert!(warmed.holds(1));
         warmed.note(2);
-        assert!(warmed.holds(1) && warmed.holds(2));
-        warmed.note(1);
-        warmed.note(3);
-        assert!(warmed.holds(1), "read again, so the latest but one");
-        assert!(!warmed.holds(2), "the oldest is gone");
-        assert!(warmed.holds(3));
+        assert!(!warmed.holds(1), "the other prompt replaced it");
+        assert!(warmed.holds(2));
+        warmed.note(2);
+        assert!(warmed.holds(2), "read again, still held");
     }
 
     #[test]
