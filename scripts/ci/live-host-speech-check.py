@@ -9,7 +9,7 @@ of arrival. Nothing is played or recorded; the model and the recording are files
 
   live-host-speech-check.py --helper <exe> --model <gguf> --wav <16 kHz mono 16 bit>
                             [--providers auto,cpu] [--may-fail vulkan] [--must-keep-up] [--language en]
-                            [--expect "<the words spoken>"] [--label <text>] [--work <dir>] [--report <json>]
+                            [--expect "<the words spoken>" [--last-word]] [--label <text>] [--work <dir>] [--report <json>]
                             [--load-timeout 900] [--stream-timeout 300]
 
 For each provider, with a fresh process and a fresh SHARPLIGHT_HOME (so the first load compiles what a first start on
@@ -22,7 +22,9 @@ a new system compiles):
 Exit code 0 when every paced stream of every provider gave the expected words (at most a quarter of them wrong);
 1 otherwise; 2 on bad input. A provider named in --may-fail is reported and doesn't decide: asked for by name, a GPU
 provider without a device fails, and its message says why "auto" went past it. Whether the helper kept up (a paced
-stream ended within a second of its last frame) is reported; with --must-keep-up it decides the exit code too. The
+stream ended within a second of its last frame) is reported; with --must-keep-up it decides the exit code too. Whether
+a paced stream's text ends with the expected words' last word is reported too; with --last-word it decides as well
+(for a recording whose speech runs to its very end, where a stream that loses its last chunk cuts the word short). The
 report is a few kilobytes of JSON; each update of the first stream goes to standard output only.
 """
 import argparse
@@ -75,6 +77,14 @@ def speech_onset_s(samples):
 
 def words(text):
     return re.findall(r"[a-z0-9']+", text.lower())
+
+
+def ends_with_last_word(expected, got):
+    """Whether `got` ends with the last word of `expected` (no expected words: whether `got` is empty too)."""
+    want, have = words(expected), words(got)
+    if not want:
+        return not have
+    return bool(have) and have[-1] == want[-1]
 
 
 def word_error(expected, got):
@@ -394,6 +404,7 @@ def check_provider(args, provider, pcm, home, say):
             result = stream(helper, pcm, args.language, paced, args.stream_timeout, show if name == "first" else None)
             if args.expect:
                 result["word_error"] = round(word_error(args.expect, result.get("text", "")), 3)
+                result["last_word_arrived"] = ends_with_last_word(args.expect, result.get("text", ""))
             run["streams"][name] = result
             say(f"{name}: {describe(result)}")
             if "error" in result:
@@ -434,6 +445,8 @@ def describe(result):
     parts = []
     if "word_error" in result:
         parts.append(f"word error {result['word_error']:.0%}")
+    if result.get("last_word_arrived") is False:
+        parts.append("LAST WORD MISSING")
     if result["paced"]:
         parts.append(
             f"first text after {result.get('first_text_s', '-')} s (its audio ends at {result.get('first_text_audio_s', '-')} s)"
@@ -451,10 +464,14 @@ def describe(result):
     return ", ".join(parts) + f": {result['text']!r}"
 
 
-def recognized(run):
+def recognized(run, last_word=False):
     paced = [run["streams"].get(name) for name in ("first", "second")]
     return "error" not in run and all(
-        stream is not None and "error" not in stream and stream.get("text") and stream.get("word_error", 0) <= MAX_WORD_ERROR
+        stream is not None
+        and "error" not in stream
+        and stream.get("text")
+        and stream.get("word_error", 0) <= MAX_WORD_ERROR
+        and (not last_word or stream.get("last_word_arrived", True))
         for stream in paced
     )
 
@@ -508,6 +525,7 @@ def main():
     parser.add_argument("--must-keep-up", action="store_true")
     parser.add_argument("--language", default="en")
     parser.add_argument("--expect", default="")
+    parser.add_argument("--last-word", action="store_true")
     parser.add_argument("--label", default="danywhere-live-host")
     parser.add_argument("--work")
     parser.add_argument("--report")
@@ -557,7 +575,7 @@ def main():
         home = work / f"sharplight-home-{index}-{provider}"
         home.mkdir(parents=True, exist_ok=True)
         run = check_provider(args, provider, pcm, home, lambda text, provider=provider: say(f"{provider}: {text}"))
-        run["recognized"] = recognized(run)
+        run["recognized"] = recognized(run, args.last_word)
         if provider in may_fail:
             run["may_fail"] = True
         report["runs"].append(run)
