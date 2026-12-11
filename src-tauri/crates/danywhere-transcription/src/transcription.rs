@@ -730,11 +730,7 @@ impl TranscriptionManager {
              bound backend '{}', bound device '{}', supports_streaming={}, \
              supports_translate={}, supports_language_detect={})",
             model_id,
-            match holder {
-                Engine::Worker => "the transcription worker",
-                Engine::Sharplight => "Sharplight",
-                Engine::Server => "a DanyWhere server",
-            },
+            holder_name(holder),
             backend,
             requested_device,
             info.backend,
@@ -2348,10 +2344,29 @@ mod loading_tests {
     }
 }
 
+/// Where a model is held, as the log names it.
+fn holder_name(holder: Engine) -> &'static str {
+    match holder {
+        Engine::Worker => "the transcription worker",
+        Engine::Sharplight => "Sharplight",
+        // A DanyWhere server or a Sharplight server.
+        Engine::Server => "a server",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use transcribe_cpp::Transcript;
+
+    #[test]
+    fn a_server_is_named_without_its_kind() {
+        // The same engine runs pieces in a DanyWhere server and in a
+        // Sharplight server.
+        assert_eq!(holder_name(Engine::Server), "a server");
+        assert_eq!(holder_name(Engine::Worker), "the transcription worker");
+        assert_eq!(holder_name(Engine::Sharplight), "Sharplight");
+    }
 
     fn chunk(text: &str, cut_short: Option<CutShort>) -> Decoded {
         Decoded {

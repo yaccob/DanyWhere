@@ -514,3 +514,91 @@ fn against_a_real_server() {
     }
     println!("wrong key: {:?}", refused.settings_state().status);
 }
+
+fn tunnel() -> SharplightTarget {
+    SharplightTarget::from_settings("http://127.0.0.1:18600/v1", KEY).unwrap()
+}
+
+fn offering(models: &[&str]) -> LinkState {
+    let listed: Vec<String> = models.iter().map(|model| model.to_string()).collect();
+    LinkState::Connected(Hello {
+        server: "127.0.0.1".to_string(),
+        version: String::new(),
+        models: danywhere_core::sharplight_server::offer_of(&listed),
+        limits: Limits::default(),
+        post_process: PostProcessOffer::default(),
+    })
+}
+
+#[test]
+fn the_log_says_where_the_server_stands_and_never_the_key() {
+    let target = tunnel();
+    let (level, reached) = state_line(
+        &LinkState::Connecting,
+        &offering(&["parakeet-ultra", "nemotron-3.5-asr-streaming-0.6b"]),
+        &target,
+    )
+    .expect("a line once the server answers");
+    assert_eq!(level, log::Level::Info);
+    for part in [
+        "127.0.0.1",
+        "parakeet-ultra",
+        "nemotron-3.5-asr-streaming-0.6b",
+    ] {
+        assert!(reached.contains(part), "{reached}");
+    }
+    let (level, refused) = state_line(
+        &LinkState::Connecting,
+        &LinkState::Down(Down::Refused(Refused::Unauthorized)),
+        &target,
+    )
+    .expect("a line once the server refuses the key");
+    assert_eq!(level, log::Level::Warn);
+    assert!(
+        refused.contains("127.0.0.1") && refused.contains("key"),
+        "{refused}"
+    );
+    for line in [&reached, &refused] {
+        assert!(!line.contains(KEY), "{line}");
+    }
+}
+
+#[test]
+fn a_state_that_stays_gets_no_second_line() {
+    let target = tunnel();
+    let offer = offering(&["parakeet-ultra"]);
+    assert_eq!(state_line(&offer, &offer.clone(), &target), None);
+    let refused = LinkState::Down(Down::Refused(Refused::Unauthorized));
+    assert_eq!(state_line(&refused, &refused.clone(), &target), None);
+}
+
+#[test]
+fn another_offer_or_another_reason_gets_a_line_of_its_own() {
+    let target = tunnel();
+    let more = state_line(
+        &offering(&["parakeet-ultra"]),
+        &offering(&["parakeet-ultra", "nemotron-3.5-asr-streaming-0.6b"]),
+        &target,
+    );
+    assert!(more.is_some_and(|(_, line)| line.contains("nemotron")));
+    let (level, busy) = state_line(
+        &LinkState::Down(Down::Unreachable),
+        &LinkState::Down(Down::Busy),
+        &target,
+    )
+    .expect("a line once a server that didn't answer is busy");
+    assert_eq!(level, log::Level::Warn);
+    assert!(busy.contains("busy"), "{busy}");
+    let gone = state_line(
+        &offering(&["parakeet-ultra"]),
+        &LinkState::Down(Down::Unreachable),
+        &target,
+    );
+    assert!(gone.is_some_and(|(_, line)| line.contains("doesn't answer")));
+    let foreign = state_line(
+        &LinkState::Connecting,
+        &LinkState::Down(Down::NotAServer),
+        &target,
+    );
+    assert!(foreign.is_some_and(|(_, line)| line.contains("not a Sharplight server")));
+}

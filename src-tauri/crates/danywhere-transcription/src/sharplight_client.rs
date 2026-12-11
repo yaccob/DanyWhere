@@ -326,6 +326,7 @@ async fn poll(
                     continue;
                 }
                 let reached = answer.is_ok();
+                let before = client.0.status.borrow().state.clone();
                 client.0.status.send_modify(|status| match answer {
                     Ok(listed) => {
                         status.state = LinkState::Connected(Hello {
@@ -344,6 +345,10 @@ async fn poll(
                         status.listed.clear();
                     }
                 });
+                let after = client.0.status.borrow().state.clone();
+                if let Some((level, line)) = state_line(&before, &after, &target) {
+                    log::log!(level, "{line}");
+                }
                 Some(if reached { every } else { down_every })
             }
         };
@@ -361,6 +366,50 @@ async fn poll(
                 }
             }
         }
+    }
+}
+
+/// The line the log gets when the link's state is another one than
+/// `before`: where the server stands, by its host, what it offers or why it
+/// isn't used; never the key. `None` while the state stays as it was, so a
+/// server that keeps refusing doesn't add a line every [`POLL_DOWN_EVERY`].
+fn state_line(
+    before: &LinkState,
+    after: &LinkState,
+    target: &SharplightTarget,
+) -> Option<(log::Level, String)> {
+    if before == after {
+        return None;
+    }
+    let host = target.endpoint.host();
+    let down = |why: &str| {
+        Some((
+            log::Level::Warn,
+            format!("The Sharplight server at {host} {why}; asking again"),
+        ))
+    };
+    match after {
+        LinkState::Off | LinkState::Connecting => None,
+        LinkState::Connected(hello) => {
+            let offered: Vec<&str> = hello.models.iter().map(|model| model.id.as_str()).collect();
+            let offer = if offered.is_empty() {
+                "none of the app's models".to_string()
+            } else {
+                offered.join(", ")
+            };
+            Some((
+                log::Level::Info,
+                format!("The Sharplight server at {host} answers; on offer: {offer}"),
+            ))
+        }
+        LinkState::Down(Down::Refused(Refused::Unauthorized)) => {
+            down("refuses the app's key (401 or 403)")
+        }
+        LinkState::Down(Down::Refused(other)) => down(&format!("refuses the app ({other:?})")),
+        LinkState::Down(Down::Busy) => down("is busy (429)"),
+        LinkState::Down(Down::Unreachable) => down("doesn't answer"),
+        LinkState::Down(Down::NotAServer) => down("answers, but is not a Sharplight server"),
+        LinkState::Down(Down::Invalid) => down("has an address the app can't ask"),
     }
 }
 
