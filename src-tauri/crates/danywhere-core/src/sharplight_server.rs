@@ -186,8 +186,8 @@ impl Endpoint {
     /// A recording's live words with the model the server names `name`: a
     /// WebSocket on the pieces' path, `wss://` under an `https://` base and
     /// `ws://` under an `http://` one, with the model, the `language` where
-    /// one is set and the audio's format as the query (16-bit samples at
-    /// 16 kHz, as the app sends them).
+    /// one is set, the audio's format (16-bit samples at 16 kHz, as the app
+    /// sends them) and [`LIVE_UPDATE_INTERVAL`] as the query.
     pub fn live(&self, name: &str, language: Option<&str>) -> String {
         let socket = match self.base.strip_prefix("https://") {
             Some(rest) => format!("wss://{rest}"),
@@ -202,6 +202,8 @@ impl Endpoint {
         }
         query.push(("input_audio_format", "pcm16"));
         query.push(("input_sample_rate", "16000"));
+        let interval = LIVE_UPDATE_INTERVAL.as_secs_f64().to_string();
+        query.push(("update_interval", &interval));
         let query: Vec<String> = query
             .into_iter()
             .map(|(name, value)| format!("{name}={}", query_value(value)))
@@ -209,6 +211,18 @@ impl Endpoint {
         format!("{socket}/audio/transcriptions?{}", query.join("&"))
     }
 }
+
+/// How much new audio a Sharplight server takes before it sends the live
+/// words again (its query parameter `update_interval`, 0.1 to 30 s). Its own
+/// is 1 s, which Nemotron takes as its 1.12 s chunks, and the first word
+/// showed only after ~2 s; at 0.32 s, Nemotron's 320 ms chunks, it showed
+/// after 0.71 to 0.77 s over `api.danywhere.net` (sidecar note
+/// `qa/2026-12-11_1252_auftrag-zweiter-durchlauf-anmeldung-in-dev.md`). The
+/// longer chunks are the more accurate ones and keep the last word of a
+/// recording that ends right after the speech; the preview loses little by
+/// that, since the inserted text comes from the dictation's model. The one
+/// place to change it, or to drop the parameter.
+pub const LIVE_UPDATE_INTERVAL: Duration = Duration::from_millis(320);
 
 /// `value` as it stands in a query: every byte but a letter, a digit and
 /// `-._~` percent-encoded, so that it can neither add to the query nor end
@@ -390,7 +404,8 @@ mod tests {
             factory.live("nemotron-3.5-asr-streaming-0.6b", Some("de")),
             "wss://api.danywhere.net/v1/audio/transcriptions\
              ?model=nemotron-3.5-asr-streaming-0.6b&language=de\
-             &input_audio_format=pcm16&input_sample_rate=16000"
+             &input_audio_format=pcm16&input_sample_rate=16000\
+             &update_interval=0.32"
         );
         let tunnel = Endpoint::parse("http://127.0.0.1:18600/v1").unwrap();
         // Without a language the model detects it.
@@ -398,7 +413,8 @@ mod tests {
             tunnel.live("nemotron-3.5-asr-streaming-0.6b", None),
             "ws://127.0.0.1:18600/v1/audio/transcriptions\
              ?model=nemotron-3.5-asr-streaming-0.6b\
-             &input_audio_format=pcm16&input_sample_rate=16000"
+             &input_audio_format=pcm16&input_sample_rate=16000\
+             &update_interval=0.32"
         );
         assert_eq!(
             tunnel.live("nemotron-3.5-asr-streaming-0.6b", Some("  ")),
@@ -409,8 +425,49 @@ mod tests {
             tunnel.live("a b&c=d", Some("de#x")),
             "ws://127.0.0.1:18600/v1/audio/transcriptions\
              ?model=a%20b%26c%3Dd&language=de%23x\
-             &input_audio_format=pcm16&input_sample_rate=16000"
+             &input_audio_format=pcm16&input_sample_rate=16000\
+             &update_interval=0.32"
         );
+    }
+
+    /// The value of `name` in the query of `address`, as it stands there.
+    fn query_value_of<'a>(address: &'a str, name: &str) -> Option<&'a str> {
+        let (_, query) = address.split_once('?')?;
+        query.split('&').find_map(|pair| {
+            let (key, value) = pair.split_once('=')?;
+            (key == name).then_some(value)
+        })
+    }
+
+    #[test]
+    fn the_live_socket_asks_for_an_update_every_0_32_s_and_nothing_else_does() {
+        let factory = Endpoint::parse(FACTORY_ADDRESS).unwrap();
+        let live = factory.live("nemotron-3.5-asr-streaming-0.6b", Some("de"));
+        // Sharplight's own interval is 1 s, which Nemotron takes as its
+        // 1.12 s chunks: the first word showed after ~2 s. With 0.32 s it
+        // showed after 0.71 to 0.77 s over api.danywhere.net (sidecar note
+        // `qa/2026-12-11_1252_auftrag-zweiter-durchlauf-anmeldung-in-dev.md`).
+        let interval: f64 = query_value_of(&live, "update_interval")
+            .expect("the live socket names an update interval")
+            .parse()
+            .expect("a number of seconds");
+        assert!((interval - 0.32).abs() < 1e-9, "{interval}");
+        // Sharplight refuses an interval outside 0.1 to 30 s with a 400,
+        // which would show no words at all
+        // (`src/Sharplight.AspNetCore/LiveTranscriptionApi.cs`).
+        assert!((0.1..=30.0).contains(&interval), "{interval}");
+        // Once only, whatever else the query holds.
+        assert_eq!(live.matches("update_interval=").count(), 1);
+
+        // Only the live words are asked for in steps: a piece, its
+        // translation and the model list are no stream.
+        for address in [
+            factory.models(),
+            factory.transcriptions(),
+            factory.translations(),
+        ] {
+            assert!(!address.contains("update_interval"), "{address}");
+        }
     }
 
     #[test]
