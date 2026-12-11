@@ -19,7 +19,7 @@ use danywhere_core::dictation_start::{
 };
 use danywhere_core::insertion::InputMethod;
 use danywhere_core::notices;
-use danywhere_core::notices::{Notice, NoticeSource};
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sound_type::SoundType;
 use danywhere_core::tray_state::TrayIconState;
@@ -119,11 +119,10 @@ impl StartModel for AppStart {
         self.tm.initiate_model_load(model, true)
     }
 
+    /// DanyWhere: a model the server alone holds counts only while the
+    /// server takes it, which the start asks (`through_server`).
     fn loaded(&self) -> Option<String> {
-        self.tm
-            .is_model_loaded()
-            .then(|| self.tm.get_current_model())
-            .flatten()
+        self.tm.loaded_for_start()
     }
 
     fn files(&self, model: &str) -> Result<(), String> {
@@ -132,6 +131,13 @@ impl StartModel for AppStart {
             .get_model_path(model)
             .map(|_| ())
             .map_err(|e| e.to_string())
+    }
+
+    fn through_server(
+        &self,
+        model: &str,
+    ) -> Option<Result<(), danywhere_core::server_dictation::ServerNeeded>> {
+        crate::chosen_server::without_files(&self.app, &self.tm, model)
     }
 
     fn streams(&self, model: &str) -> bool {
@@ -182,15 +188,13 @@ impl StartSession for AppStart {
     }
 
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
-        // DanyWhere: a DanyWhere server that post-processes the dictation
-        // reads ahead instead (`model_warmup::start_through`).
-        let server = self
-            .app
-            .try_state::<danywhere_transcription::server_client::ServerClient>();
+        // DanyWhere: a server that post-processes the dictation reads ahead
+        // instead, or has nothing read ahead (`model_warmup::start_through`).
+        let server = crate::chosen_server::PostProcessServer::of(&self.app, settings);
         crate::model_warmup::start_through(
-            server.as_ref().map(|client| {
-                client.inner() as &dyn danywhere_core::post_process_place::ServerPostProcess
-            }),
+            server
+                .as_ref()
+                .map(crate::chosen_server::PostProcessServer::port),
             settings,
             post_process,
         );
@@ -262,6 +266,16 @@ impl StartReport for AppReport {
             StartNotice::RecordingFailed { code, detail } => notices::raise(
                 &AppSide::of(&self.app),
                 Notice::new(code, NoticeSource::Dictation).with_detail(detail),
+            ),
+            // DanyWhere: over the overlay of the recording that starts, so
+            // it is seen at once (`dictation_start`).
+            StartNotice::ServerNeededForDictation { reason, .. } => notices::raise(
+                &AppSide::of(&self.app),
+                Notice::new(
+                    NoticeCode::ServerNeededForDictation,
+                    NoticeSource::Dictation,
+                )
+                .with_detail(reason.id().to_string()),
             ),
         }
     }

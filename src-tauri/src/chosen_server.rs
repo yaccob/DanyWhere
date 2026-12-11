@@ -7,10 +7,14 @@
 //! so the other one says "off" anyway; with the switch "Use Server" off both
 //! do, and the page then says it of the kind it shows.
 
+use danywhere_core::post_process_place::ServerPostProcess;
+use danywhere_core::server_dictation::{ServerCredential, ServerNeeded};
+use danywhere_core::settings::AppSettings;
 use danywhere_core::sharplight_server::ServerKind;
 use danywhere_core::speech_server::ServerLink;
 use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState};
 use danywhere_transcription::sharplight_client::SharplightClient;
+use danywhere_transcription::transcription::TranscriptionManager;
 use tauri::{AppHandle, Manager};
 
 /// The link of one kind of server.
@@ -53,6 +57,76 @@ impl ChosenLink {
     pub fn link(&self) -> &dyn ServerLink {
         match self {
             Self::Danywhere(link) => link,
+            Self::Sharplight(link) => link,
+        }
+    }
+}
+
+/// DanyWhere: what the app asks the server `settings` choose with, as the
+/// rules of a dictation without the model's files weigh it
+/// (`danywhere_core::server_dictation::ServerCredential`): a DanyWhere
+/// server's access key, or for a Sharplight server what the sign-in file
+/// holds for its address (`server_signin`).
+pub fn credential(app: &AppHandle, settings: &AppSettings) -> ServerCredential {
+    match settings.server_kind {
+        ServerKind::Danywhere => ServerCredential::AccessKey,
+        ServerKind::Sharplight => {
+            let Some(address) = danywhere_core::sharplight_server::sharplight_in_use(settings)
+            else {
+                return ServerCredential::Nothing;
+            };
+            app.try_state::<crate::server_signin::commands::ServerSignIns>()
+                .map_or(ServerCredential::Nothing, |sign_ins| {
+                    sign_ins.credential_for(address)
+                })
+        }
+    }
+}
+
+/// DanyWhere: whether the server in use takes a dictation with `model`,
+/// whose files aren't on this computer, and why not, as the link and the
+/// sign-in tell it now (`danywhere_core::server_dictation::without_files`);
+/// `None` for a model no server knows.
+pub fn without_files(
+    app: &AppHandle,
+    tm: &TranscriptionManager,
+    model: &str,
+) -> Option<Result<(), ServerNeeded>> {
+    let settings = crate::settings_store::get_settings(app);
+    danywhere_core::server_dictation::without_files(
+        tm.server_link(),
+        credential(app, &settings),
+        model,
+    )
+}
+
+/// The server of the kind `settings` choose, as a dictation's
+/// post-processing asks it (`danywhere_core::post_process_place`): the
+/// app's session with a DanyWhere server, or its link to a Sharplight
+/// server, whose chat models post-process as a DanyWhere server's own
+/// models do (user, 2026-12-11, 225 b). Whether one is in use at all is the
+/// core's rule to say; with none, the rule post-processes here.
+pub enum PostProcessServer {
+    Danywhere(ServerClient),
+    Sharplight(crate::sharplight_post_process::SharplightPostProcess),
+}
+
+impl PostProcessServer {
+    /// The server `settings` choose; `None` in a run without a window,
+    /// which has no link.
+    pub fn of(app: &AppHandle, settings: &AppSettings) -> Option<Self> {
+        Some(match ChosenLink::of(app, settings.server_kind)? {
+            ChosenLink::Danywhere(client) => Self::Danywhere(client),
+            ChosenLink::Sharplight(link) => {
+                Self::Sharplight(crate::sharplight_post_process::SharplightPostProcess(link))
+            }
+        })
+    }
+
+    /// The server as the core's post-processing asks it.
+    pub fn port(&self) -> &dyn ServerPostProcess {
+        match self {
+            Self::Danywhere(client) => client,
             Self::Sharplight(link) => link,
         }
     }

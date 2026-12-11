@@ -73,13 +73,13 @@ Tout ce chapitre vaut aussi pour un serveur Sharplight, avec ces différences :
 - **Connecté à …** nomme l'hôte du serveur, sans version.
 - Quand le serveur est occupé, la page dit **Le serveur est occupé pour le moment. DanyWhere continue d'essayer ; d'ici là, cet ordinateur transcrit.**
 - Les listes de mots et **Traduire en anglais** ne passent qu'avec Whisper.
-- Un serveur Sharplight ne post-traite pas encore pour DanyWhere. Le groupe **Post-traitement sur le serveur** reste verrouillé et le dit ; le fournisseur défini dans le profil post-traite depuis cet ordinateur.
+- Un serveur Sharplight post-traite avec ses propres modèles, comme le décrit la section suivante. Il ne transmet rien à votre fournisseur : **Le fournisseur défini dans le profil, via le serveur** n'est donc pas proposé.
 
 Une adresse qui commence par `http://` n'est pas chiffrée. Utilisez `https://` ou un VPN.
 
 ## Le post-traitement sur le serveur
 
-Un serveur peut aussi post-traiter. Le groupe **Post-traitement sur le serveur**, sur la même page, décide qui post-traite une dictée quand un serveur DanyWhere est utilisé, et dit ce que le serveur propose.
+Un serveur peut aussi post-traiter. Le groupe **Post-traitement sur le serveur**, sur la même page, décide qui post-traite une dictée quand un serveur est utilisé, et dit ce que le serveur propose.
 
 **Post-traitement par** offre jusqu'à trois choix :
 
@@ -89,19 +89,19 @@ Un serveur peut aussi post-traiter. Le groupe **Post-traitement sur le serveur**
 | Un modèle du serveur, affiché comme **… sur le serveur** | Le serveur, avec ce modèle, dans tous les profils. | La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit. |
 | **Le fournisseur défini dans le profil, via le serveur** | Votre propre fournisseur, interrogé par le serveur. | La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur. |
 
-Avec un modèle sur le serveur, le post-traitement compte comme configuré même sans fournisseur à vous. La page **Post-traitement** dit alors **Sur le serveur DanyWhere : …**, et à quoi sert encore votre propre fournisseur : il prend le relais quand le serveur ne post-traite pas, ou il n'est pas sollicité pour post-traiter les dictées tant que le serveur le fait.
+Avec un modèle sur le serveur, le post-traitement compte comme configuré même sans fournisseur à vous. La page **Post-traitement** dit alors **Sur le serveur : …**, et à quoi sert encore votre propre fournisseur : il prend le relais quand le serveur ne post-traite pas, ou il n'est pas sollicité pour post-traiter les dictées tant que le serveur le fait.
 
-Quelles dictées sont post-traitées ne change pas : **Post-traitement**, sous **Paramètres de base › Post-traitement › Quand**, en décide toujours. L'indication à cet endroit nomme le serveur, par exemple **Le serveur DanyWhere post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction.**
+Quelles dictées sont post-traitées ne change pas : **Post-traitement**, sous **Paramètres de base › Post-traitement › Quand**, en décide toujours. L'indication à cet endroit nomme le serveur, par exemple **Le serveur post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction.**
 
 **Si le serveur ne post-traite pas** dit ce qui se passe quand le serveur ne peut pas : **Insérer le texte tel qu'il a été dicté**, ou **Utiliser le fournisseur défini dans le profil, avec un avertissement**. Une nouvelle installation insère le texte tel qu'il a été dicté. Dans les deux cas, une notification vous le dit.
 
-Tant qu'aucun serveur n'est utilisé, le groupe reste visible et ses choix sont verrouillés. Sans adresse, il dit **Aucun serveur DanyWhere n'est configuré.**
+Tant qu'aucun serveur n'est utilisé, le groupe reste visible et ses choix sont verrouillés. Sans adresse, il dit **Aucun serveur n'est configuré.**
 
 ## Qui a fait le travail
 
 L'**Historique** dit, pour chaque dictée faite avec un serveur, où son texte a été calculé. Juste après l'heure d'une entrée se trouve un petit signe : un nuage pour le serveur, un ordinateur portable pour cet ordinateur, dans la couleur d'avertissement quand le serveur n'a pas répondu ou n'a pas pu le faire. Survolez-le pour lire la phrase : **Transcrit avec Parakeet Ultra sur le serveur …**, ou **… sur cet ordinateur, car le serveur n'a pas répondu**, n'a pas pu le faire ou ne propose pas ce modèle. La ligne sous une version post-traitée le dit de la même façon.
 
-Une entrée ouverte dit aussi ce qui a quitté cet ordinateur, par exemple **Envoyé au serveur DanyWhere … : enregistrement**. Quand le serveur a interrogé votre fournisseur, l'entrée nomme les deux et dit que la clé API du profil est partie avec vers le serveur. Quand le serveur n'a pas post-traité et que votre fournisseur l'a fait à sa place, l'entrée le dit aussi : le serveur a reçu d'abord le même contenu, et ce qu'il a reçu n'a pas été conservé.
+Une entrée ouverte dit aussi ce qui a quitté cet ordinateur, par exemple **Envoyé au serveur … : enregistrement**. Quand le serveur a interrogé votre fournisseur, l'entrée nomme les deux et dit que la clé API du profil est partie avec vers le serveur. Quand le serveur n'a pas post-traité et que votre fournisseur l'a fait à sa place, l'entrée le dit aussi : le serveur a reçu d'abord le même contenu, et ce qu'il a reçu n'a pas été conservé.
 
 Il reste une lacune. Un post-traitement qui a échoué ne laisse aucune étape dans l'historique : l'entrée dit pourquoi il a échoué, mais pas qui a été interrogé, et elle ne garde pas la requête.
 

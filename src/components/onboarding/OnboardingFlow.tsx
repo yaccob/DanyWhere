@@ -1,10 +1,14 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type ChineseScript } from "@/bindings";
+import {
+  commands,
+  type ChineseScript,
+  type PreviewUnavailable,
+} from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import {
-  STEP_ORDER,
   clearOnboardingProgress,
+  stepsOf,
   useOnboardingStore,
   type OnboardingStep,
 } from "./onboardingStore";
@@ -24,9 +28,22 @@ import { useOsType } from "@/hooks/useOsType";
 import { DownloadStatus } from "./DownloadStatus";
 import { useOnboardingModels } from "./useOnboardingModels";
 import { useModelStore } from "@/stores/modelStore";
+import { notify } from "@/stores/noticeStore";
 import { moveScreens } from "./screenTransitions";
 import { downloadPick } from "./downloadPick";
 import { downloadPreviewModelAlong } from "./previewModelAlong";
+import { Where } from "./screens/Where";
+import { SignIn } from "./screens/SignIn";
+import { ServerStatus } from "./ServerStatus";
+import { SERVER_RECHECK_MS, useServerAccess } from "./useServerAccess";
+import {
+  localModelRunsHere,
+  preselectedWay,
+  serverModelFor,
+  type Way,
+} from "./serverWay";
+import { languageList } from "@/lib/constants/languages";
+import { formatModelSize } from "@/lib/utils/format";
 import "./screenTransitions.css";
 
 interface OnboardingFlowProps {
@@ -36,6 +53,9 @@ interface OnboardingFlowProps {
   previewStep?: OnboardingStep;
   /** Called after the last screen, to show Settings. */
   onComplete: () => void;
+  /** How often the screens of the server's way ask the backend again
+   * about the sign-in and the link (tests make it short). */
+  serverRecheckMs?: number;
 }
 
 // The backend's chinese_script values for the script picked on Welcome.
@@ -45,13 +65,34 @@ const SCRIPT_SETTING: Record<ChineseScriptChoice, ChineseScript> = {
   "zh-HK": "traditional_hk",
 };
 
+/** Why the live preview shows no words on this computer, whatever model is
+ * downloaded: these reasons stay after a download (`previewModelAlong.ts`
+ * downloads the model where none of them holds). */
+const NO_LIVE_HERE: ReadonlyArray<PreviewUnavailable> = [
+  "not_this_computer",
+  "no_helper",
+  "other_language",
+];
+
+/** The steps of the server's way that show the server's state. */
+const SERVER_STEPS: ReadonlyArray<OnboardingStep> = [
+  "signIn",
+  "demo",
+  "try",
+  "done",
+  // Whether the server lets him in decides what "Improve your texts" says
+  // (253 a).
+  "postProcessSetup",
+];
+
 /** First-run onboarding. Progress persists, so a relaunch or quit resumes. */
 export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   preview = false,
   previewStep,
   onComplete,
+  serverRecheckMs = SERVER_RECHECK_MS,
 }) => {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const store = useOnboardingStore();
   const { settings, updateSetting } = useSettings();
   const permissions = usePermissions(preview);
@@ -67,11 +108,103 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     poll: false,
   });
 
+  // DanyWhere: the server's way (sidecar qa 2026-12-11_1340). The choice
+  // reads what the server offers once that is known, and the server's
+  // screens follow the sign-in and the link until he is let in.
+  const onServerWay = store.way === "server";
+  const access = useServerAccess(
+    store.step === "where" ||
+      (onServerWay && SERVER_STEPS.includes(store.step)),
+    serverRecheckMs,
+  );
+  const kind = settings?.server_kind ?? "danywhere";
+  // Let in: the link to DanyWhere's (Sharplight) server is open, so what it
+  // offers is known. Before the sign-in nothing is: its models answer 401.
+  const letIn = kind === "sharplight" && access.state?.status === "connected";
+  const serverPick = letIn
+    ? serverModelFor(
+        store.languages,
+        access.state?.text_models ?? [],
+        access.state?.speech_models,
+      )
+    : null;
+  const serverLacks =
+    serverPick && !serverPick.model
+      ? languageList(serverPick.missing, i18n.language)
+      : null;
+  /** The way the choice starts on (230 b). */
+  const recommendedWay = preselectedWay({
+    tier: models.tier,
+    localModelRunsHere: localModelRunsHere(settings?.post_process_providers),
+    serverMissing: serverPick?.model ? [] : (serverPick?.missing ?? []),
+  });
+  /** A card clicked on the choice, until it is continued. */
+  const [picked, setPicked] = useState<Way | null>(null);
+  const wanted = picked ?? store.way ?? recommendedWay;
+  const chosenWay: Way =
+    serverLacks !== null && wanted === "server" ? "local" : wanted;
+
+  // DanyWhere: whether the live preview can show words on this computer,
+  // for the choice's card of this computer. Asked on the choice.
+  const [previewReason, setPreviewReason] = useState<
+    PreviewUnavailable | null | undefined
+  >(undefined);
+  const languagesKey = store.languages.join();
+  useEffect(() => {
+    if (store.step !== "where") return;
+    let current = true;
+    Promise.resolve()
+      .then(() => commands.getLivePreviewUnavailable("auto", store.languages))
+      .then((reason) => {
+        if (current) setPreviewReason(reason ?? null);
+      })
+      .catch(() => {
+        if (current) setPreviewReason(undefined);
+      });
+    return () => {
+      current = false;
+    };
+  }, [store.step, languagesKey]);
+
+  // DanyWhere (232): once he is let in, the backend chooses the server's
+  // model for his languages (`server_model_choice`), as it does by itself
+  // whenever the link changes, also after the onboarding and a restart
+  // (sidecar qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md,
+  // findings 1 and 2). Asked here at once, so Try it has it, once per model
+  // the map names for his languages; a choice that fails is said.
+  const serverModelId = serverPick?.model?.id ?? null;
+  const askedServerModel = useRef<string | null>(null);
+  useEffect(() => {
+    if (preview || !onServerWay || !serverModelId) return;
+    if (askedServerModel.current === serverModelId) return;
+    askedServerModel.current = serverModelId;
+    void commands
+      .chooseServerModel()
+      .then((result) => {
+        if (result.status === "error") {
+          notify({
+            title: t("onboarding.server.modelNotChosen"),
+            detail: result.error,
+          });
+        } else if (result.data) {
+          useModelStore.getState().setCurrentModel(result.data);
+        }
+      })
+      .catch((error: unknown) =>
+        notify({
+          title: t("onboarding.server.modelNotChosen"),
+          detail: String(error),
+        }),
+      );
+  }, [preview, onServerWay, serverModelId]);
+
   // Once models load: start from an on-disk model if there is one, or pick
   // up a download interrupted by a quit. Reads the store since reset() runs
   // first.
   useEffect(() => {
     if (preview || !models.offered.length) return;
+    // DanyWhere: the server's way downloads nothing.
+    if (useOnboardingStore.getState().way === "server") return;
     const { downloadId } = useOnboardingStore.getState();
     if (downloadId) {
       const model = models.offered.find((m) => m.id === downloadId);
@@ -95,13 +228,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   }, [models.offered.length]);
 
   // Select the picked model as soon as it's on disk, so Try it can use it.
+  // DanyWhere: not on the server's way, where the server's model is chosen.
   const downloaded = models.offered.find((m) => m.id === store.downloadId);
   const downloadedInfo = downloaded && models.infoFor(downloaded);
   useEffect(() => {
-    if (preview || !downloadedInfo?.is_downloaded) return;
+    if (preview || onServerWay || !downloadedInfo?.is_downloaded) return;
     if (currentModel !== downloadedInfo.id) selectModel(downloadedInfo.id);
   }, [
     preview,
+    onServerWay,
     downloadedInfo?.id,
     downloadedInfo?.is_downloaded,
     currentModel,
@@ -163,7 +298,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     (preview ||
       (permissions.accessibilitySkipped &&
         offersInputMethod(osType, inputMethod.status)));
-  const steps = STEP_ORDER.filter(
+  const steps = stepsOf(store.way).filter(
     (s) =>
       (s !== "permissions" || permissions.needed || store.welcomeBack) &&
       (s !== "insertDirectly" || insertsDirectly),
@@ -199,6 +334,42 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     if (!preview) clearOnboardingProgress();
   };
 
+  /** Continue on the choice: the server's way makes DanyWhere's server the
+   * one in use (233 a: the factory's kind stays `danywhere`, the onboarding
+   * sets it); this computer's way puts back a kind the onboarding set. */
+  const chooseWay = async (way: Way) => {
+    let kindSet = way === "server" && store.kindSet;
+    if (!preview) {
+      if (way === "server") {
+        if (kind !== "sharplight") {
+          await updateSetting("server_kind", "sharplight");
+          kindSet = true;
+        }
+        await updateSetting("server_enabled", true);
+      } else if (store.kindSet && kind === "sharplight") {
+        await updateSetting("server_kind", "danywhere");
+      }
+    }
+    setPicked(null);
+    store.set({ way, kindSet, step: way === "server" ? "signIn" : "model" });
+  };
+
+  /** "Use this computer instead" (231 b): this computer's way from its
+   * speech model step; the sign-in stays, for switching back later. */
+  const useComputer = async (returnTo: OnboardingStep | null) => {
+    if (!preview && store.kindSet && kind === "sharplight")
+      await updateSetting("server_kind", "danywhere");
+    store.set({ way: "local", kindSet: false, step: "model", returnTo });
+  };
+
+  // This computer's model the choice names: the recommendation.
+  const localPick = models.picks.find((p) => p.role === "pick")?.model;
+  const localSize = localPick && models.infoFor(localPick)?.size_mb;
+  const localDownload =
+    localPick && localSize
+      ? { name: localPick.name, size: formatModelSize(localSize) }
+      : null;
+
   const chooseModel = (id: string) => {
     startModel(id);
     onward();
@@ -225,7 +396,43 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       updateSetting("chinese_script", SCRIPT_SETTING[script]);
   };
 
+  // DanyWhere: on the server's way the footer shows the server's state
+  // instead of a download, and Try it waits for him to be let in.
+  const serverStatus = <ServerStatus letIn={letIn} />;
+
   switch (step) {
+    case "where":
+      return (
+        <Where
+          progress={progress}
+          chosen={chosenWay}
+          recommended={recommendedWay}
+          serverLacks={serverLacks}
+          download={localDownload}
+          liveHere={
+            previewReason === undefined
+              ? null
+              : !(previewReason && NO_LIVE_HERE.includes(previewReason))
+          }
+          ownModelHere={localModelRunsHere(settings?.post_process_providers)}
+          onChoose={setPicked}
+          onBack={back}
+          onContinue={() => void chooseWay(chosenWay)}
+        />
+      );
+    case "signIn":
+      return (
+        <SignIn
+          progress={progress}
+          access={access}
+          letIn={letIn}
+          lacks={serverLacks}
+          preview={preview}
+          onBack={back}
+          onContinue={onward}
+          onUseComputer={() => void useComputer(null)}
+        />
+      );
     case "welcome":
       return (
         <Welcome
@@ -268,9 +475,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         <Demo
           progress={progress}
           os={osType}
-          ready={modelReady}
-          downloadFailed={downloadNow.state === "failed"}
-          download={<DownloadStatus models={models} model={downloaded} />}
+          // DanyWhere: on the server's way Try it opens while he waits too;
+          // it says so there.
+          ready={onServerWay || modelReady}
+          downloadFailed={!onServerWay && downloadNow.state === "failed"}
+          download={
+            onServerWay ? (
+              serverStatus
+            ) : (
+              <DownloadStatus models={models} model={downloaded} />
+            )
+          }
           onRetry={() => downloaded && startModel(downloaded.id)}
           onBack={back}
           onContinue={() => moveScreens("in", next)}
@@ -287,12 +502,30 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           finished={step === "done"}
           // Falls back to the selected model in a preview.
           model={
-            downloaded ?? models.catalogFor(settings?.selected_model ?? "")
+            (onServerWay ? serverPick?.model : downloaded) ??
+            models.catalogFor(settings?.selected_model ?? "")
           }
-          ready={modelReady}
-          download={<DownloadStatus models={models} model={downloaded} />}
-          onChangeModel={() => go("model")}
-          onEdit={(to) => store.set({ step: to, returnTo: "done" })}
+          ready={onServerWay ? letIn : modelReady}
+          download={
+            onServerWay ? (
+              serverStatus
+            ) : (
+              <DownloadStatus models={models} model={downloaded} />
+            )
+          }
+          waiting={
+            onServerWay && !letIn
+              ? { onUseComputer: () => void useComputer("try") }
+              : undefined
+          }
+          // DanyWhere: the server's way has no model step; its choice does.
+          onChangeModel={() => go(onServerWay ? "where" : "model")}
+          onEdit={(to) =>
+            store.set({
+              step: to === "model" && onServerWay ? "where" : to,
+              returnTo: "done",
+            })
+          }
           onBack={() => moveScreens("out", back)}
           onArrive={() => go("done")}
           // DanyWhere: All set's Back goes to the screen before it, which
@@ -310,6 +543,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         <PostProcessSetupScreen
           progress={progress}
           preview={preview}
+          // DanyWhere (253 a): on the server's way the server post-processes
+          // once it lets him in (`server_post_process_choice`).
+          server={onServerWay ? { letIn } : undefined}
           onBack={back}
           onLeave={onward}
         />

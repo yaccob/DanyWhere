@@ -18,7 +18,9 @@
     "profileAutoByApp": "Vybírat profil podle aplikace",
     "serverTranscribes": "Server {{server}} přepisuje",
     "serverDoesNotOffer": "Server nenabízí model {{model}}: přepisuje tento počítač",
-    "serverNotConnected": "⚠ Server není připojen: přepisuje tento počítač"
+    "serverNotConnected": "⚠ Server není připojen: přepisuje tento počítač",
+    "serverLetYouIn": "Teď můžete diktovat. Server DanyWhere vás pustil.",
+    "serverWillTellYou": "DanyWhere vám dá vědět zde, jakmile budete moci diktovat."
   },
   "sidebar": {
     "general": "Obecné",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Aby vás DanyWhere slyšel. Zvuk se mění na text přímo v tomto počítači a nikam se neodesílá."
+        "why": "Aby vás DanyWhere slyšel. Zvuk se mění na text přímo v tomto počítači a nikam se neodesílá.",
+        "whyServer": "Aby vás DanyWhere slyšel. Nahrávky jdou na server DanyWhere, který vám vrátí text."
       },
       "accessibility": {
         "skip": "Pokračovat bez usnadnění",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: zatím je žádný model dobře neslyší"
       }
     },
+    "where": {
+      "title": "Kde se má vaše řeč měnit na text?",
+      "sub": "Vyberte jednu možnost. Změnit ji můžete kdykoli v Nastavení.",
+      "label": "Kde se vaše řeč mění na text",
+      "recommended": "Doporučeno pro tento počítač",
+      "liveWords": "Slova se zobrazují už během mluvení",
+      "improves": "Vylepšuje vaše texty",
+      "server": {
+        "name": "Na serveru DanyWhere",
+        "line": "Nic se nestahuje. Nahrávky jdou na server DanyWhere, který vám vrátí text.",
+        "testers": "Přihlášení přes Google. Testery pouštíme ručně.",
+        "missing": "Server DanyWhere zatím nepíše v těchto jazycích: {{languages}}."
+      },
+      "local": {
+        "name": "V tomto počítači",
+        "download": "Stáhněte model řeči ({{name}}, {{size}}).",
+        "downloadAny": "Stáhněte model řeči.",
+        "stays": "Nahrávky zůstávají v tomto počítači.",
+        "noLive": "Slova se během mluvení nezobrazují"
+      }
+    },
+    "signIn": {
+      "title": "Přihlaste se k serveru DanyWhere",
+      "sub": "Aby server věděl, že jste to vy. DanyWhere vaše heslo ke Googlu nikdy nevidí.",
+      "browser": "Prohlížeč otevře stránku Googlu. Až se zobrazí „Hotovo“, vraťte se sem.",
+      "first": "Nejdřív se přihlaste",
+      "useComputer": "Raději použít tento počítač",
+      "continueMeanwhile": "Mezitím pokračovat",
+      "almost": {
+        "title": "Skoro hotovo",
+        "byHand": "Každého testera pouštíme ručně.",
+        "until": "Do té doby DanyWhere server používat nemůže.",
+        "console": "Jednou se přihlaste na {{site}} stejným účtem {{provider}}, abychom vás viděli.",
+        "open": "Otevřít {{site}}",
+        "wait": "Počkejte na nás. DanyWhere to každou minutu zkontroluje a pokračuje sám.",
+        "meanwhile": "Mezitím můžete pokračovat: další kroky server nepotřebují."
+      },
+      "in": {
+        "title": "Máte přístup",
+        "line": "Server DanyWhere píše váš text a zobrazuje slova už během mluvení."
+      }
+    },
     "download": {
       "checking": "Kontrola stahování…",
       "ready": "{{name}} je připraven",
@@ -172,6 +217,11 @@
       "cardProgress": "Stahuje se {{percent}} %, {{done}} z {{total}}",
       "timeLeft": "zbývá {{time}}",
       "speedLeft": "{{speed}}, zbývá {{time}}"
+    },
+    "server": {
+      "ready": "Server DanyWhere je připraven",
+      "waiting": "Čeká se na schválení",
+      "modelNotChosen": "Model řeči serveru se nepodařilo vybrat"
     },
     "model": {
       "title": "Stáhněte model řeči",
@@ -241,7 +291,9 @@
       "noWordsSub": "Zkuste to znovu a řekněte celou větu.",
       "finish": "Dokončit",
       "skip": "Přeskočit",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "Server DanyWhere vás zatím nepouští.",
+      "waitingFinish": "Dokončete to teď. DanyWhere vám dá vědět, až budete moct diktovat."
     },
     "done": {
       "title": "Hotovo",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Vylepšete své texty",
       "sub": "Jazykový model může každý diktát uhladit: interpunkci, výplňová slova, diktované příkazy, jména. Dvě krátké otázky a je to nastavené.",
+      "subServer": "Jazykový model může každý diktát uhladit: interpunkci, výplňová slova, diktované příkazy, jména. Server DanyWhere to udělá za vás.",
       "later": "Později",
-      "laterHint": "Později to najdete v části Základní nastavení › Následné zpracování."
+      "laterHint": "Později to najdete v části Základní nastavení › Následné zpracování.",
+      "serverWaiting": "Jakmile vás server DanyWhere pustí, bude vám vylepšovat i texty."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Zobrazit další ({{count}})",
       "showFewer": "Zobrazit méně",
       "download": "Stáhnout a použít",
+      "onServer": "Na serveru",
       "downloadingThenUse": "{{percent}} % z {{total}}, poté se přepne",
       "loading": "Načítání…",
       "deleteAsk": "Smazat {{name}}? Uvolní se {{size}}.",
@@ -906,7 +961,7 @@
         "sharplight": {
           "title": "Server Sharplight",
           "about": "Server Sharplight přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní.",
-          "whereFrom": "Výchozí adresa je adresa serveru Sharplight, který provozuje DanyWhere. Potřebujete přístupový klíč od toho, kdo server provozuje.",
+          "whereFrom": "Výchozí adresa je adresa serveru Sharplight, který provozuje DanyWhere. Přihlaste se níže; ten, kdo server provozuje, pak váš účet odemkne. Server bez přihlášení přijímá přístupový klíč od toho, kdo ho provozuje.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Připojeno: {{server}}.",
           "invalidAddress": "Toto není adresa. Adresa vypadá jako https://server/v1.",
@@ -944,12 +999,14 @@
               "misconfigured": "Přihlášení na serveru není správně nastavené. Řekněte to tomu, kdo server provozuje.",
               "failed": "Přihlášení se nezdařilo. Zkuste to znovu."
             }
-          }
+          },
+          "dictateWith": "Diktovat pomocí",
+          "inUse": "(používá se)"
         }
       },
       "serverPostProcessing": {
         "title": "Následné zpracování na serveru",
-        "description": "Kdo následně zpracuje diktát, když se používá server DanyWhere. Ve výchozím stavu to dělá poskytovatel nastavený v každém profilu, z tohoto počítače.",
+        "description": "Kdo následně zpracuje diktát, když se používá server. Ve výchozím stavu to dělá poskytovatel nastavený v každém profilu, z tohoto počítače.",
         "who": {
           "label": "Následně zpracovává",
           "off": "Poskytovatel nastavený v profilu, z tohoto počítače",
@@ -965,9 +1022,8 @@
           "keepText": "Vložit text tak, jak byl nadiktován",
           "profileProvider": "Použít poskytovatele nastaveného v profilu, s upozorněním"
         },
-        "noServer": "Není nastaven žádný server DanyWhere.",
-        "sharplight": "Server Sharplight zatím pro DanyWhere nic následně nezpracovává: následné zpracování provádí poskytovatel nastavený v profilu z tohoto počítače.",
-        "noSession": "Se serverem teď není žádná relace.",
+        "noServer": "Není nastaven žádný server.",
+        "noSession": "Se serverem teď není žádné připojení.",
         "offersModels": "Server následně zpracovává pomocí: {{models}}.",
         "offersForwards": "Server předává poskytovatelům: {{providers}}.",
         "offersNothing": "Server nenabízí žádné následné zpracování."
@@ -1338,7 +1394,7 @@
       "mode": {
         "title": "Následné zpracování",
         "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
-        "serverDescription": "Kdy server DanyWhere diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
+        "serverDescription": "Kdy server diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
         "options": {
           "never": "Nikdy",
           "withInstructionKey": "Na požádání",
@@ -1350,9 +1406,9 @@
           "always": "Každý diktát jde k poskytovateli; zkratka pro pokyn přidá pokyn."
         },
         "serverHints": {
-          "never": "Server DanyWhere následně nezpracovává žádný diktát a zkratky pro pokyn nejsou obsazené.",
-          "withInstructionKey": "Server DanyWhere diktát následně zpracuje, když v něm stisknete zkratku pro pokyn nebo ho ukončíte zkratkou se zaškrtnutým „Dodatečně zpracovat“.",
-          "always": "Server DanyWhere následně zpracuje každý diktát; zkratka pro pokyn přidá pokyn."
+          "never": "Server následně nezpracovává žádný diktát a zkratky pro pokyn nejsou obsazené.",
+          "withInstructionKey": "Server diktát následně zpracuje, když v něm stisknete zkratku pro pokyn nebo ho ukončíte zkratkou se zaškrtnutým „Dodatečně zpracovat“.",
+          "always": "Server následně zpracuje každý diktát; zkratka pro pokyn přidá pokyn."
         }
       },
       "setup": {
@@ -1547,7 +1603,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Na serveru DanyWhere: {{model}}",
+          "connectedTitle": "Na serveru: {{model}}",
           "connectedBody": "Když se diktát následně zpracovává, dělá to server pomocí tohoto modelu, v každém profilu.",
           "noProvider": "Kromě serveru není nastavený žádný poskytovatel.",
           "providerStepsIn": "{{provider}}: zaskočí, když server následně nezpracuje.",
@@ -1969,6 +2025,8 @@
         "choose": "Vyberte obrazovku",
         "screens": {
           "welcome": "Vítejte",
+          "where": "Kde se řeč mění na text",
+          "signIn": "Přihlášení k serveru",
           "permissions": "Oprávnění",
           "insertDirectly": "Přímé vkládání",
           "model": "Model",
@@ -2317,8 +2375,22 @@
     "recordingNotSavedTitle": "Nahrávka neuložena",
     "recordingNotSaved": "DanyWhere nemohl uložit nahrávku tohoto diktátu, proto jeho záznam v historii žádnou nemá a nelze ho přehrát ani znovu přepsat. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Server nahrávku nepřepsal",
-    "serverDidNotTranscribe": "Server DanyWhere neodpověděl nebo to nezvládl, proto nahrávku přepsal tento počítač.",
+    "serverDidNotTranscribe": "Server neodpověděl nebo to nezvládl, proto nahrávku přepsal tento počítač.",
     "serverDidNotTranscribeOpen": "Otevřít nastavení serveru",
+    "serverNeededForDictationTitle": "K diktování je potřeba server",
+    "serverNeededForDictation": "Tento počítač nemá vlastní model řeči, a proto teď tento diktát nelze přepsat. Nahrávka zůstává v Historii: přepište ji tam znovu, až bude server fungovat, nebo si stáhněte model řeči v části Modely.",
+    "serverNeededReason": {
+      "noServer": "Není nastaven žádný server.",
+      "notSignedIn": "Nejste přihlášeni k serveru.",
+      "notUnlocked": "Server váš účet zatím neodemkl.",
+      "signInExpired": "Vaše přihlášení k serveru vypršelo.",
+      "keyRefused": "Server nepřijímá váš přístupový klíč.",
+      "unreachable": "Server není dostupný.",
+      "busy": "Server je vytížený.",
+      "notOffered": "Server tento model řeči nenabízí.",
+      "noModelForLanguages": "Server zatím nemá model řeči pro vaše jazyky.",
+      "unknown": "Server teď tento diktát nemůže přijmout."
+    },
     "postProcessFailure": {
       "noProvider": "Pro následné zpracování není vybrán žádný poskytovatel.",
       "noModel": "{{provider}}: není vybrán žádný model.",
@@ -2347,7 +2419,7 @@
       "notSetUpTitle": "Následné zpracování není nastavené",
       "rateLimited": "{{provider}}: omezuje, kolik se smí poslat za minutu; chvíli počkejte a diktujte znovu.",
       "localModelMissing": "Model na tomto počítači není stažený; nastavte ho znovu v části Následné zpracování.",
-      "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl. Text zůstal tak, jak byl nadiktován, a žádnému jinému poskytovateli se nic neposlalo.",
+      "serverDidNotPostProcess": "Server neodpověděl nebo to nezvládl. Text zůstal tak, jak byl nadiktován, a žádnému jinému poskytovateli se nic neposlalo.",
       "actions": {
         "setUp": "Nastavit",
         "topUp": "Dobít",
@@ -2370,7 +2442,7 @@
     "postProcessEffortRefusedTitle": "Úsilí odmítnuto",
     "postProcessEffortRefused": "{{model}} odmítl zvolené úsilí, proto text přišel s výchozím nastavením modelu. Zvolte jiné úsilí nebo „Výchozí modelu“ vedle modelu následného zpracování.",
     "serverDidNotPostProcessTitle": "Server následně nezpracoval",
-    "serverDidNotPostProcess": "Server DanyWhere neodpověděl nebo to nezvládl, proto následné zpracování provedl poskytovatel nastavený v profilu z tohoto počítače.",
+    "serverDidNotPostProcess": "Server neodpověděl nebo to nezvládl, proto následné zpracování provedl poskytovatel nastavený v profilu z tohoto počítače.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
     "transcriptionFailedTitle": "Přepis selhal",
     "transcriptCutShortTitle": "Text může být neúplný",

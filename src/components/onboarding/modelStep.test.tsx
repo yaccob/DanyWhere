@@ -111,10 +111,12 @@ beforeEach(() => {
 });
 
 describe("onboarding › the speech model comes right after the languages", () => {
-  test("Welcome goes on to the speech model, even with permissions to grant", async () => {
+  // DanyWhere (sidecar qa/2026-12-11_1340): the choice of where speech
+  // becomes text comes in between; this computer's way goes on to the model.
+  test("Welcome goes on to the choice before the speech model, even with permissions to grant", async () => {
     await renderFlow({ at: "welcome" });
     await press(button("Continue")!);
-    expect(step()).toBe("model");
+    expect(step()).toBe("where");
   });
 
   test("Welcome's Continue downloads nothing", async () => {
@@ -123,10 +125,10 @@ describe("onboarding › the speech model comes right after the languages", () =
     expect(callsOf("downloadModel")).toEqual([]);
   });
 
-  test("the speech model's Back goes to Welcome", async () => {
+  test("the speech model's Back goes to the choice", async () => {
     await renderFlow({ at: "model" });
     await press(button("Back")!);
-    expect(step()).toBe("welcome");
+    expect(step()).toBe("where");
   });
 
   test("the permissions' Back goes to the speech model", async () => {

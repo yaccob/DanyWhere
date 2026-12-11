@@ -19,6 +19,7 @@ import { repoIdOf } from "@/lib/models/retired";
 import { isOpenToTheNetwork } from "@/lib/serverAddress";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
+import { notify } from "@/stores/noticeStore";
 import { formatDateTime } from "@/utils/dateFormat";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useSettings } from "../../../hooks/useSettings";
@@ -116,6 +117,13 @@ const nameOfOffered = (
     (model) => !model.is_custom && repoIdOf(model) === known.repository,
   );
   return own ? getTranslatedModelName(own, t) : known.name;
+};
+
+/** Whether the app dictates with the catalog's `catalogId` now: the app
+ * knows it as "<repository>/<file>" (`catalog::app_model_id`). */
+const isInUse = (catalogId: string, current: string): boolean => {
+  const known = CATALOG_BY_ID.get(catalogId);
+  return !!known && current.startsWith(`${known.repository}/`);
 };
 
 /** The name of the model the app knows as `id`; the id itself for one its
@@ -403,8 +411,9 @@ const LastDictation: React.FC = () => {
  * offers it, or takes a key pasted from its console; both outside the
  * settings (`SharplightAccess`, sidecar qa 2026-12-11_0131). It writes
  * the text and shows the words as a DanyWhere server does, word lists and
- * "Translate" go along with Whisper only, and it post-processes nothing for
- * DanyWhere: the group "Post-Processing on the Server" says so, locked. */
+ * "Translate" go along with Whisper only, and it post-processes as a
+ * DanyWhere server with models of its own does, with the models its list
+ * offers for that; it hands nothing on to a provider. */
 export const ServerSettings: React.FC<ServerSettingsProps> = ({
   recheckMs = 2000,
 }) => {
@@ -412,6 +421,7 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   const { getSetting, updateSetting, isUpdating } = useSettings();
   const { profiles, displayName, defaultName } = useProfiles();
   const listed = useModelStore((store) => store.models);
+  const currentModel = useModelStore((store) => store.currentModel);
   const [state, setState] = useState<ServerState | null>(null);
   const [chosen, setChosen] = useState<ServerModel[]>([]);
   const [asked, setAsked] = useState(0);
@@ -423,17 +433,13 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   const sharplight = kind === "sharplight";
   const fields = FIELDS[kind];
   const address = (getSetting(fields.address) ?? "").trim();
-  // The core's rule (`speech_server::server_in_use`): a DanyWhere server is
-  // in use with an address and the switch on. Read from the settings, so it
-  // holds the moment they change. A Sharplight server post-processes
-  // nothing for DanyWhere, whatever its address and the switch say.
-  const server: ServerUse = sharplight
-    ? "sharplight"
-    : address === ""
-      ? "none"
-      : enabled
-        ? "in_use"
-        : "off";
+  // The core's rules (`speech_server::server_in_use`,
+  // `sharplight_server::sharplight_in_use`): the server of the kind chosen
+  // is in use with its own address and the switch on, and either kind
+  // post-processes alike (`post_process_place::server_set`). Read from the
+  // settings, so it holds the moment they change.
+  const server: ServerUse =
+    address === "" ? "none" : enabled ? "in_use" : "off";
   // The texts that differ by the kind of server.
   const own = (name: string) =>
     sharplight ? `${TEXTS}.sharplight.${name}` : `${TEXTS}.${name}`;
@@ -466,6 +472,20 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
       clearTimeout(again);
     };
   }, [asked, recheckMs, askAgain]);
+
+  /** Dictates with the server's model `catalogId`; a failure is said. */
+  const dictateWith = async (catalogId: string) => {
+    const result = await commands.useServerModel(catalogId);
+    if (result.status === "error") {
+      notify({
+        title: t("onboarding.server.modelNotChosen"),
+        detail: result.error,
+      });
+      return;
+    }
+    useModelStore.getState().setCurrentModel(result.data);
+    askAgain();
+  };
 
   const setEnabled = async (next: boolean) => {
     await updateSetting("server_enabled", next);
@@ -615,6 +635,41 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
               )}
             </ListRow>
           )}
+        </ListGroup>
+      )}
+
+      {/* DanyWhere: the server's speech models to dictate with, so that a
+          person has a way to them besides the onboarding (finding 5 b of
+          the sidecar's qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md);
+          the app also chooses one for the person's languages by itself
+          (`server_model_choice`). */}
+      {sharplight && session && session.text_models.length > 0 && (
+        <ListGroup title={t(`${TEXTS}.sharplight.dictateWith`)}>
+          {session.text_models.map((id) => {
+            const inUse = isInUse(id, currentModel);
+            return (
+              <ListRow
+                key={id}
+                icon={inUse ? Check : Server}
+                tone={inUse ? "text-moss" : "text-ink-3"}
+              >
+                <button
+                  type="button"
+                  aria-pressed={inUse}
+                  disabled={inUse}
+                  onClick={() => void dictateWith(id)}
+                  className={
+                    inUse
+                      ? "text-left"
+                      : "text-left underline underline-offset-2 hover:text-ink-1"
+                  }
+                >
+                  {nameOfOffered(id, listed, t)}
+                </button>
+                {inUse && <> {t(`${TEXTS}.sharplight.inUse`)}</>}
+              </ListRow>
+            );
+          })}
         </ListGroup>
       )}
 

@@ -182,12 +182,29 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
         .try_start_loading()
         .ok_or_else(|| "Model load already in progress".to_string())?;
 
-    // Check if model exists and is available
+    // Check if model exists and is available. DanyWhere: a model of the
+    // catalog the app doesn't offer is listed for the server that offers it
+    // now (Qwen3-ASR for Japanese), without files here.
     let model_info = model_manager
         .get_model_info(model_id)
+        .or_else(|| {
+            danywhere_core::server_dictation::may_select_without_files(
+                transcription_manager.server_link(),
+                model_id,
+            )
+            .then(|| model_manager.know_for_server(model_id))
+            .flatten()
+        })
         .ok_or_else(|| format!("Model not found: {}", model_id))?;
 
-    if !model_info.is_downloaded {
+    // DanyWhere: a model without files here may be chosen while the server
+    // in use offers it now, which then holds it alone (`server_dictation`).
+    if !model_info.is_downloaded
+        && !danywhere_core::server_dictation::may_select_without_files(
+            transcription_manager.server_link(),
+            model_id,
+        )
+    {
         return Err(format!("Model not downloaded: {}", model_id));
     }
 
@@ -245,6 +262,32 @@ pub async fn set_active_model(
     model_id: String,
 ) -> Result<(), String> {
     switch_active_model(&app_handle, &model_id)
+}
+
+/// DanyWhere: chooses the speech model the Sharplight server in use writes
+/// the person's languages with, where no choice of theirs can run now
+/// (`danywhere_core::server_model_choice`): the chosen model's id, or `None`
+/// where nothing was to choose. The onboarding asks it once the server lets
+/// the person in; the app also asks on its own whenever the link changes.
+#[tauri::command]
+#[specta::specta]
+pub async fn choose_server_model(app_handle: AppHandle) -> Result<Option<String>, String> {
+    crate::server_model_choice::choose_now(&app_handle)
+}
+
+/// DanyWhere: dictates with the server's speech model `catalog_id` (an id of
+/// the catalog, as the server's offer names it), whose files need not be on
+/// this computer: the id the app knows it under, once it is chosen. The
+/// page Server offers it, so that a person has a way to the server's models
+/// besides the onboarding (finding 5 b of the sidecar's
+/// qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+#[tauri::command]
+#[specta::specta]
+pub async fn use_server_model(app_handle: AppHandle, catalog_id: String) -> Result<String, String> {
+    let model_id = danywhere_core::catalog::app_model_id(&catalog_id)
+        .ok_or_else(|| format!("No model of the catalog: {catalog_id}"))?;
+    switch_active_model(&app_handle, model_id)?;
+    Ok(model_id.to_string())
 }
 
 #[tauri::command]

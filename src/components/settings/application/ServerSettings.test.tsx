@@ -121,6 +121,7 @@ const state = (
   // "Post-Processing on the Server".
   post_process_models: [],
   post_process_forwards: [],
+  speech_models: null,
   ...session,
 });
 
@@ -835,12 +836,12 @@ describe("the page Server in the settings window", () => {
 // the Debug page until 2026-12-08. The user's decisions: a group of its own
 // after "What It Offers" and before "Your Speech Models" ("72: a"); without
 // a server in use it stays, its two choices locked, what is stored readable
-// ("73: a"); and its sentence "No DanyWhere server is set." stands only
-// while no address is stored, where the page says nothing else of a server
-// ("100: a"). What the group itself says and sends:
+// ("73: a"); and its sentence "No server is set." stands only while no
+// address is stored, where the page says nothing else of a server ("100:
+// a"). What the group itself says and sends:
 // ../ServerPostProcessing.test.tsx.
 describe("Post-Processing on the Server, on the page Server", () => {
-  const NO_SERVER = "No DanyWhere server is set.";
+  const NO_SERVER = "No server is set.";
   const HERE = "The provider set in the profile, from this computer";
   const FORWARD = "The provider set in the profile, through the server";
   const KEEP_TEXT = "Insert the text as dictated";
@@ -854,7 +855,7 @@ describe("Post-Processing on the Server, on the page Server", () => {
   const offersModels = (models: string) =>
     `The server post-processes with: ${models}.`;
   const OFFERS_NO_POST_PROCESSING = "The server offers no post-processing.";
-  const NO_SESSION = "No session with the server right now.";
+  const NO_SESSION = "No connection to the server right now.";
   const MODEL_NOTE =
     "The dictation goes to the server; no other provider gets it.";
 
@@ -1220,9 +1221,7 @@ describe("Post-Processing on the Server, on the page Server", () => {
     expect(who.textContent).toContain(`${GEMMA_NAME} auf dem Server`);
     expect(who.textContent).not.toContain("gerade nicht im Angebot");
     expect(stateText()).toBe("Aus. Dieser Computer transkribiert.");
-    expect(visibleText()).not.toContain(
-      "Es ist kein DanyWhere Server eingetragen.",
-    );
+    expect(visibleText()).not.toContain("Es ist kein Server eingetragen.");
     expect(rawTextIn()).toEqual([]);
     off.unmount();
 
@@ -1234,7 +1233,7 @@ describe("Post-Processing on the Server, on the page Server", () => {
     expect(
       screen.getByRole("group", { name: "Nachbearbeitet von" }).parentElement
         ?.previousElementSibling?.textContent ?? null,
-    ).toBe("Es ist kein DanyWhere Server eingetragen.");
+    ).toBe("Es ist kein Server eingetragen.");
     expect(stateText()).toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
@@ -1540,9 +1539,9 @@ describe("the manual's chapter from the page Server", () => {
 // address and key, and the page shows and stores those of the kind chosen.
 // A Sharplight server speaks OpenAI's endpoints under a base address such
 // as https://api.danywhere.net/v1 (DanyWhere's own, as it comes); there is
-// no session and no build to name, the link asks its model list. It doesn't
-// post-process for DanyWhere: the profile's provider does, from this
-// computer.
+// no session and no build to name, the link asks its model list. It
+// post-processes as a DanyWhere server with models of its own does, with
+// the models its list offers for that, and hands nothing on to a provider.
 describe("a Sharplight server, on the page Server", () => {
   const KIND = "Server Type";
   const DANYWHERE = "DanyWhere Server";
@@ -1561,8 +1560,10 @@ describe("a Sharplight server, on the page Server", () => {
 
   const ABOUT_SHARPLIGHT =
     "A Sharplight server transcribes instead of this computer and shows the words while you dictate, with the speech models it offers. When it doesn't answer, this computer does it as before, and a notice says so.";
+  // Where a server comes from: signed in, whoever runs it unlocks the
+  // account; a server without a sign-in takes a key.
   const WHERE_FROM_SHARPLIGHT =
-    "As it comes, the address is that of DanyWhere's own Sharplight server. You need an access key from whoever runs the server.";
+    "As it comes, the address is that of DanyWhere's own Sharplight server. Sign in below; whoever runs the server then unlocks your account. A server without a sign-in takes an access key from whoever runs it.";
   const CONNECTED_SHARPLIGHT = `Connected to ${HOST}.`;
   const INVALID_SHARPLIGHT =
     "This is no address. It looks like https://server/v1.";
@@ -1574,8 +1575,18 @@ describe("a Sharplight server, on the page Server", () => {
     "This connection isn't encrypted: the audio and the access key cross the network in the open. Use https:// or a VPN.";
   const WITH_WHISPER_ONLY =
     "Word lists and “Translate to English” go along through the server with Whisper only.";
-  const POST_PROCESSING_SHARPLIGHT =
-    "A Sharplight server doesn't post-process for DanyWhere yet: the provider set in the profile does it from this computer.";
+  // What the group said until a Sharplight server post-processed too.
+  const POST_PROCESSING_LOCKED =
+    "A Sharplight server doesn't post-process for DanyWhere yet";
+  const GEMMA = "gemma-4-12b";
+  const GEMMA_ON_SERVER = "Gemma 4 12B on the server";
+  const HERE = "The provider set in the profile, from this computer";
+  const FORWARD = "The provider set in the profile, through the server";
+  const POST_PROCESSES_WITH_GEMMA =
+    "The server post-processes with: Gemma 4 12B.";
+  const MODEL_NOTE =
+    "The dictation goes to the server; no other provider gets it.";
+  const NO_SERVER = "No server is set.";
 
   /** What a Sharplight server's link says while it answers: its host, no
    * build. */
@@ -1729,6 +1740,43 @@ describe("a Sharplight server, on the page Server", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // DanyWhere: the speech model to dictate with is chosen here too, also
+  // one the app doesn't offer for download, so a tester left without one
+  // has a way on (sidecar
+  // qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md, finding 5 b).
+  const DICTATE_WITH = "Dictate With";
+  const QWEN = "Qwen3-ASR-1.7B";
+  const QWEN_NAME = "Qwen3-ASR 1.7B";
+  const modelButton = (name: string) =>
+    screen.getByRole("button", { name }) as HTMLButtonElement;
+
+  test("connected, it lists the server's models to dictate with and uses the one he picks", async () => {
+    await backend(sharplightConnected([PREVIEW_MODEL], [ULTRA, QWEN]));
+    mockCommand("useServerModel", async (id) => ok(appId(id as string)));
+    useModelStore.getState().setCurrentModel("");
+    await renderServer(CHOSEN);
+    expect(rowsOf(DICTATE_WITH)).toEqual([ULTRA_NAME, QWEN_NAME]);
+    expect(modelButton(QWEN_NAME).getAttribute("aria-pressed")).toBe("false");
+
+    await press(modelButton(QWEN_NAME));
+    expect(callsOf("useServerModel")).toEqual([[QWEN]]);
+    expect(modelButton(QWEN_NAME).getAttribute("aria-pressed")).toBe("true");
+    expect(rowsOf(DICTATE_WITH)).toEqual([ULTRA_NAME, `${QWEN_NAME} (in use)`]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a model he can't use is said, not swallowed", async () => {
+    await backend(sharplightConnected([PREVIEW_MODEL], [ULTRA]));
+    mockCommand("useServerModel", async () =>
+      err("Model load already in progress"),
+    );
+    await renderServer(CHOSEN);
+    await press(modelButton(ULTRA_NAME));
+    expect(raisedNotices()).toEqual([
+      "Couldn't Choose the Server's Speech Model | Model load already in progress",
+    ]);
+  });
+
   test("an http:// address to another computer gets the warning, https:// and this computer don't, and a ws:// address stored for a DanyWhere server doesn't count", async () => {
     const cases: [string, boolean][] = [
       ["http://studio.example:8600/v1", true],
@@ -1761,21 +1809,99 @@ describe("a Sharplight server, on the page Server", () => {
     expect(stateKind()).toBe("off");
   });
 
-  test("the group Post-Processing on the Server stays, locked, and says that the profile's provider post-processes", async () => {
+  /** What the group says right above its two choices; null while it says
+   * nothing. */
+  const groupLine = () =>
+    choice(WHO).parentElement?.previousElementSibling?.textContent ?? null;
+  /** A Sharplight server's link that answers and post-processes with
+   * `models`; it hands nothing on. */
+  const sharplightPostProcessing = (models: string[]): ServerState => ({
+    ...sharplightConnected([PREVIEW_MODEL], [ULTRA]),
+    post_process_models: models,
+  });
+
+  test("in use at the address it comes with and the switch on as it comes, the group Post-Processing on the Server is open, offers the server's models, and nothing to hand on", async () => {
     noDictation();
-    await backend(sharplightConnected([PREVIEW_MODEL], [ULTRA]));
+    await backend(sharplightPostProcessing([GEMMA]));
+    await renderServer(CHOSEN);
+    expect(theSwitch().checked).toBe(true);
+    expect(picked(WHO).disabled).toBe(false);
+    expect(picked(WHO).textContent).toContain(HERE);
+    expect(groupLine()).toBe(POST_PROCESSES_WITH_GEMMA);
+    expect(visibleText()).not.toContain(POST_PROCESSING_LOCKED);
+    await press(picked(WHO));
+    expect(entries(WHO).map((entry) => entry.textContent?.trim())).toEqual([
+      HERE,
+      GEMMA_ON_SERVER,
+    ]);
+    expect(visibleText()).not.toContain(FORWARD);
+    await press(
+      entries(WHO).find((e) => e.textContent?.trim() === GEMMA_ON_SERVER)!,
+    );
+    expect(callsOf("changeServerPostProcessingSetting")).toEqual([
+      [{ kind: "model", id: GEMMA }],
+    ]);
+    expect(picked(FALLBACK).disabled).toBe(false);
+    expect(groupLine()).toBe(`${POST_PROCESSES_WITH_GEMMA} ${MODEL_NOTE}`);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("switched off, the group is locked, what is stored stays readable, and the page says off right above", async () => {
+    noDictation();
+    await backend(state("off"));
     await renderServer({
       ...CHOSEN,
-      server_post_processing: { kind: "model", id: "gemma-4-12b" },
+      server_enabled: false,
+      server_post_processing: { kind: "model", id: GEMMA },
       server_post_processing_fallback: "profile_provider",
     });
-    const who = "Post-processed by";
-    expect(picked(who).disabled).toBe(true);
-    expect(
-      choice(who).parentElement?.previousElementSibling?.textContent ?? null,
-    ).toBe(POST_PROCESSING_SHARPLIGHT);
+    expect(stateText()).toBe(OFF);
+    expect(picked(WHO).disabled).toBe(true);
+    expect(picked(WHO).textContent).toContain(GEMMA_ON_SERVER);
+    expect(picked(FALLBACK).disabled).toBe(true);
+    expect(groupLine()).toBeNull();
+    expect(visibleText()).not.toContain(POST_PROCESSING_LOCKED);
+    expect(visibleText()).not.toContain(NO_SERVER);
     expect(callsOf("changeServerPostProcessingSetting")).toEqual([]);
     expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without its own address the group is locked and says that no server is set, whatever a DanyWhere server's address says", async () => {
+    for (const address of ["", "   "]) {
+      noDictation();
+      await backend(state("off"));
+      // CHOSEN keeps a DanyWhere server's address stored from before.
+      const { unmount } = await renderServer({
+        ...CHOSEN,
+        sharplight_address: address,
+        server_post_processing: { kind: "model", id: GEMMA },
+      });
+      expect(picked(WHO).disabled).toBe(true);
+      expect(groupLine()).toBe(NO_SERVER);
+      expect(visibleText()).not.toContain(POST_PROCESSING_LOCKED);
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+  });
+
+  test("switching the Sharplight server off locks the choices at once, and on again opens them", async () => {
+    noDictation();
+    const app = await backend(sharplightPostProcessing([GEMMA]));
+    mockCommand("changeServerEnabledSetting", async (enabled) => {
+      app.says(enabled ? sharplightPostProcessing([GEMMA]) : state("off"));
+      return ok(null);
+    });
+    await renderServer({
+      ...CHOSEN,
+      server_post_processing: { kind: "model", id: GEMMA },
+    });
+    expect(picked(WHO).disabled).toBe(false);
+    await press(theSwitch());
+    expect(picked(WHO).disabled).toBe(true);
+    expect(picked(FALLBACK).disabled).toBe(true);
+    await press(theSwitch());
+    expect(picked(WHO).disabled).toBe(false);
+    expect(groupLine()).toBe(`${POST_PROCESSES_WITH_GEMMA} ${MODEL_NOTE}`);
   });
 
   test("in German", async () => {

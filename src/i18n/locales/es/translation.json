@@ -18,7 +18,9 @@
     "profileAutoByApp": "Elegir perfil según la aplicación",
     "serverTranscribes": "El servidor {{server}} transcribe",
     "serverDoesNotOffer": "El servidor no ofrece {{model}}: transcribe este equipo",
-    "serverNotConnected": "⚠ Servidor no conectado: transcribe este equipo"
+    "serverNotConnected": "⚠ Servidor no conectado: transcribe este equipo",
+    "serverLetYouIn": "Ya puedes dictar. El servidor de DanyWhere te ha dado acceso.",
+    "serverWillTellYou": "DanyWhere te avisará aquí en cuanto puedas dictar."
   },
   "sidebar": {
     "general": "General",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Micrófono",
-        "why": "Para que DanyWhere pueda escucharte. El audio se convierte en texto en este equipo y nunca se sube a ninguna parte."
+        "why": "Para que DanyWhere pueda escucharte. El audio se convierte en texto en este equipo y nunca se sube a ninguna parte.",
+        "whyServer": "Para que DanyWhere pueda escucharte. Tus grabaciones van al servidor de DanyWhere, que te devuelve el texto."
       },
       "accessibility": {
         "skip": "Continuar sin accesibilidad",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: ningún modelo los entiende bien todavía"
       }
     },
+    "where": {
+      "title": "¿Dónde quieres convertir tu voz en texto?",
+      "sub": "Elige una ahora. Puedes cambiarla cuando quieras en Configuración.",
+      "label": "Dónde se convierte tu voz en texto",
+      "recommended": "Recomendado para este equipo",
+      "liveWords": "Palabras en vivo mientras hablas",
+      "improves": "Mejora tus textos",
+      "server": {
+        "name": "En el servidor de DanyWhere",
+        "line": "No hay nada que descargar. Tus grabaciones van al servidor de DanyWhere, que te devuelve el texto.",
+        "testers": "Inicia sesión con Google. Aprobamos a los testers a mano.",
+        "missing": "El servidor de DanyWhere aún no escribe en {{languages}}."
+      },
+      "local": {
+        "name": "En este equipo",
+        "download": "Descarga un modelo de voz ({{name}}, {{size}}).",
+        "downloadAny": "Descarga un modelo de voz.",
+        "stays": "Tus grabaciones se quedan en este equipo.",
+        "noLive": "Sin palabras en vivo en este equipo"
+      }
+    },
+    "signIn": {
+      "title": "Inicia sesión en el servidor de DanyWhere",
+      "sub": "Así el servidor sabe que eres tú. DanyWhere nunca ve tu contraseña de Google.",
+      "browser": "Tu navegador abre la página de Google. Cuando diga «Listo», vuelve aquí.",
+      "first": "Primero inicia sesión",
+      "useComputer": "Usar este equipo en su lugar",
+      "continueMeanwhile": "Continuar mientras tanto",
+      "almost": {
+        "title": "Ya casi está",
+        "byHand": "Aprobamos a cada tester a mano.",
+        "until": "Hasta entonces, DanyWhere no puede usar el servidor.",
+        "console": "Inicia sesión una vez en {{site}} con la misma cuenta de {{provider}}, para que podamos verte.",
+        "open": "Abrir {{site}}",
+        "wait": "Espéranos. DanyWhere comprueba cada minuto y sigue solo.",
+        "meanwhile": "Mientras tanto puedes seguir: los próximos pasos no necesitan el servidor."
+      },
+      "in": {
+        "title": "Ya tienes acceso",
+        "line": "El servidor de DanyWhere escribe tu texto y muestra las palabras mientras hablas."
+      }
+    },
     "download": {
       "checking": "Comprobando la descarga…",
       "ready": "{{name}} está listo",
@@ -172,6 +217,11 @@
       "cardProgress": "Descargando {{percent}} %, {{done}} de {{total}}",
       "timeLeft": "faltan {{time}}",
       "speedLeft": "{{speed}}, faltan {{time}}"
+    },
+    "server": {
+      "ready": "El servidor de DanyWhere está listo",
+      "waiting": "Esperando aprobación",
+      "modelNotChosen": "No se pudo elegir el modelo de voz del servidor"
     },
     "model": {
       "title": "Descarga un modelo de voz",
@@ -241,7 +291,9 @@
       "noWordsSub": "Inténtalo de nuevo y di una frase completa.",
       "finish": "Terminar",
       "skip": "Omitir",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "El servidor de DanyWhere todavía no te da acceso.",
+      "waitingFinish": "Termina ahora. DanyWhere te avisará cuando puedas dictar."
     },
     "done": {
       "title": "Todo listo",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Mejorar tus textos",
       "sub": "Un modelo de lenguaje puede pulir cada dictado: puntuación, muletillas, órdenes dictadas, nombres. Dos preguntas cortas y queda configurado.",
+      "subServer": "Un modelo de lenguaje puede pulir cada dictado: puntuación, muletillas, órdenes dictadas, nombres. El servidor de DanyWhere lo hace por ti.",
       "later": "Más tarde",
-      "laterHint": "Lo encontrarás más tarde en Configuración básica › Post proceso."
+      "laterHint": "Lo encontrarás más tarde en Configuración básica › Post proceso.",
+      "serverWaiting": "En cuanto el servidor de DanyWhere te dé acceso, también mejorará tus textos."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Mostrar {{count}} más",
       "showFewer": "Mostrar menos",
       "download": "Descargar y usar",
+      "onServer": "En el servidor",
       "downloadingThenUse": "{{percent}} % de {{total}}, luego se activa",
       "loading": "Cargando…",
       "deleteAsk": "¿Eliminar {{name}}? Libera {{size}}.",
@@ -906,7 +961,7 @@
         "sharplight": {
           "title": "Servidor Sharplight",
           "about": "Un servidor Sharplight transcribe en lugar de este equipo y muestra las palabras mientras dictas, con los modelos de voz que ofrece. Si no responde, lo hace este equipo como hasta ahora, y un aviso lo indica.",
-          "whereFrom": "De fábrica, la dirección es la del servidor Sharplight propio de DanyWhere. Necesitas una clave de acceso de quien administre el servidor.",
+          "whereFrom": "De fábrica, la dirección es la del servidor Sharplight propio de DanyWhere. Inicia sesión abajo; después, quien administre el servidor desbloqueará tu cuenta. Un servidor sin inicio de sesión pide una clave de acceso de quien lo administre.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Conectado a {{server}}.",
           "invalidAddress": "Esto no es una dirección. Tiene la forma https://server/v1.",
@@ -944,12 +999,14 @@
               "misconfigured": "El inicio de sesión del servidor no está bien configurado. Avisa a quien administre el servidor.",
               "failed": "No se pudo iniciar sesión. Vuelve a intentarlo."
             }
-          }
+          },
+          "dictateWith": "Dictar con",
+          "inUse": "(en uso)"
         }
       },
       "serverPostProcessing": {
         "title": "Post proceso en el servidor",
-        "description": "Quién hace el post proceso de un dictado cuando se usa un servidor DanyWhere. De fábrica lo hace el proveedor configurado en cada perfil, desde este equipo.",
+        "description": "Quién hace el post proceso de un dictado cuando se usa un servidor. De fábrica lo hace el proveedor configurado en cada perfil, desde este equipo.",
         "who": {
           "label": "Post proceso a cargo de",
           "off": "El proveedor configurado en el perfil, desde este equipo",
@@ -965,9 +1022,8 @@
           "keepText": "Insertar el texto tal como se dictó",
           "profileProvider": "Usar el proveedor configurado en el perfil, con una advertencia"
         },
-        "noServer": "No hay ningún servidor DanyWhere configurado.",
-        "sharplight": "Un servidor Sharplight todavía no hace el post proceso para DanyWhere: lo hace el proveedor configurado en el perfil desde este ordenador.",
-        "noSession": "Ahora mismo no hay sesión con el servidor.",
+        "noServer": "No hay ningún servidor configurado.",
+        "noSession": "Ahora mismo no hay conexión con el servidor.",
         "offersModels": "El servidor hace el post proceso con: {{models}}.",
         "offersForwards": "El servidor reenvía a: {{providers}}.",
         "offersNothing": "El servidor no ofrece post proceso."
@@ -1338,7 +1394,7 @@
       "mode": {
         "title": "Post procesamiento",
         "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o que termina con un atajo de fin o de mantener que tiene marcado «Posprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
-        "serverDescription": "Cuándo el servidor DanyWhere hace el post proceso de un dictado. Nunca: ningún dictado; los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o que termina con un atajo de fin o de mantener que tiene marcado «Posprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
+        "serverDescription": "Cuándo el servidor hace el post proceso de un dictado. Nunca: ningún dictado; los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o que termina con un atajo de fin o de mantener que tiene marcado «Posprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "A petición",
@@ -1350,9 +1406,9 @@
           "always": "Cada dictado va al proveedor; un atajo de instrucción añade una instrucción."
         },
         "serverHints": {
-          "never": "El servidor DanyWhere no hace el post proceso de ningún dictado y los atajos de instrucción no se ocupan.",
-          "withInstructionKey": "El servidor DanyWhere hace el post proceso de un dictado cuando pulsas en él un atajo de instrucción o lo terminas con un atajo que tiene marcado «Posprocesar».",
-          "always": "El servidor DanyWhere hace el post proceso de cada dictado; un atajo de instrucción añade una instrucción."
+          "never": "El servidor no hace el post proceso de ningún dictado y los atajos de instrucción no se ocupan.",
+          "withInstructionKey": "El servidor hace el post proceso de un dictado cuando pulsas en él un atajo de instrucción o lo terminas con un atajo que tiene marcado «Posprocesar».",
+          "always": "El servidor hace el post proceso de cada dictado; un atajo de instrucción añade una instrucción."
         }
       },
       "setup": {
@@ -1547,7 +1603,7 @@
           }
         },
         "server": {
-          "connectedTitle": "En el servidor DanyWhere: {{model}}",
+          "connectedTitle": "En el servidor: {{model}}",
           "connectedBody": "Cuando se hace el post proceso de un dictado, lo hace el servidor con este modelo, en cada perfil.",
           "noProvider": "Aparte del servidor, no hay ningún proveedor configurado.",
           "providerStepsIn": "{{provider}} interviene cuando el servidor no hace el post proceso.",
@@ -1969,6 +2025,8 @@
         "choose": "Elige una pantalla",
         "screens": {
           "welcome": "Bienvenida",
+          "where": "Dónde la voz se vuelve texto",
+          "signIn": "Iniciar sesión en el servidor",
           "permissions": "Permisos",
           "insertDirectly": "Insertar directamente",
           "model": "Modelo",
@@ -2317,8 +2375,22 @@
     "recordingNotSavedTitle": "Grabación no guardada",
     "recordingNotSaved": "DanyWhere no pudo guardar la grabación de este dictado, así que su entrada en el historial no la tiene y no se puede reproducir ni volver a transcribir. Detalles: {{reason}}",
     "serverDidNotTranscribeTitle": "El servidor no transcribió",
-    "serverDidNotTranscribe": "El servidor DanyWhere no respondió o no pudo hacerlo, así que transcribió este ordenador.",
+    "serverDidNotTranscribe": "El servidor no respondió o no pudo hacerlo, así que transcribió este ordenador.",
     "serverDidNotTranscribeOpen": "Abrir configuración del servidor",
+    "serverNeededForDictationTitle": "Servidor necesario para dictar",
+    "serverNeededForDictation": "Este ordenador no tiene un modelo de voz propio, así que este dictado no se puede transcribir ahora. La grabación se guarda en el Historial: vuelve a transcribirla allí cuando el servidor funcione, o descarga un modelo de voz en Modelos.",
+    "serverNeededReason": {
+      "noServer": "No hay ningún servidor configurado.",
+      "notSignedIn": "No has iniciado sesión en el servidor.",
+      "notUnlocked": "El servidor aún no ha desbloqueado tu cuenta.",
+      "signInExpired": "Tu sesión en el servidor ha caducado.",
+      "keyRefused": "El servidor no acepta tu clave de acceso.",
+      "unreachable": "No se puede conectar con el servidor.",
+      "busy": "El servidor está ocupado.",
+      "notOffered": "El servidor no ofrece este modelo de voz.",
+      "noModelForLanguages": "El servidor aún no tiene un modelo de voz para tus idiomas.",
+      "unknown": "El servidor no puede aceptar este dictado ahora mismo."
+    },
     "postProcessFailure": {
       "noProvider": "No hay ningún proveedor seleccionado para el post proceso.",
       "noModel": "No hay ningún modelo seleccionado para {{provider}}.",
@@ -2347,7 +2419,7 @@
       "notSetUpTitle": "Post proceso no configurado",
       "rateLimited": "{{provider}} limita cuánto se puede enviar por minuto; espera un momento y vuelve a dictar.",
       "localModelMissing": "El modelo de este ordenador no está descargado; vuelve a configurarlo en Post proceso.",
-      "serverDidNotPostProcess": "El servidor DanyWhere no respondió o no pudo hacerlo. El texto quedó tal como se dictó y no se envió nada a ningún otro proveedor.",
+      "serverDidNotPostProcess": "El servidor no respondió o no pudo hacerlo. El texto quedó tal como se dictó y no se envió nada a ningún otro proveedor.",
       "actions": {
         "setUp": "Configurar",
         "topUp": "Recargar",
@@ -2370,7 +2442,7 @@
     "postProcessEffortRefusedTitle": "Esfuerzo rechazado",
     "postProcessEffortRefused": "{{model}} rechazó el esfuerzo elegido, así que el texto llegó con el valor predeterminado del modelo. Elige otro esfuerzo, o «Predeterminado del modelo», junto al modelo de post proceso.",
     "serverDidNotPostProcessTitle": "Sin post proceso del servidor",
-    "serverDidNotPostProcess": "El servidor DanyWhere no respondió o no pudo hacerlo, así que el proveedor configurado en el perfil hizo el post proceso desde este ordenador.",
+    "serverDidNotPostProcess": "El servidor no respondió o no pudo hacerlo, así que el proveedor configurado en el perfil hizo el post proceso desde este ordenador.",
     "fileTranscriptionFailedTitle": "Error al transcribir el archivo",
     "transcriptionFailedTitle": "Error de transcripción",
     "transcriptCutShortTitle": "El texto puede estar incompleto",

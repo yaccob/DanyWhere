@@ -5,7 +5,7 @@ description: Install DanyWhere on a Mac, a Windows PC or Linux, go through its s
 
 import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-This chapter takes you from the download to your first dictation. Once DanyWhere is installed, its setup asks for your languages, downloads a speech model, gets the permissions DanyWhere needs and lets you try it right away. Then DanyWhere waits in the menu bar or the tray for its key combination, in any app.
+This chapter takes you from the download to your first dictation. Once DanyWhere is installed, its setup asks for your languages and where your speech becomes text, gets the permissions DanyWhere needs and lets you try it right away. Then DanyWhere waits in the menu bar or the tray for its key combination, in any app.
 
 ## Download and install
 
@@ -73,12 +73,15 @@ The first time DanyWhere starts, it opens its setup. Steps that don't apply to y
 <Steps>
 
 1. Pick the languages you'll dictate in. DanyWhere suggests those of your system; type to find others. **Menus in English**, at the top, changes the language of DanyWhere itself.
-2. Choose a speech model on **Download a speech model**. The one marked **Recommended**, Whisper Large v3 Turbo, knows 100 languages and is already selected; **Faster** and **More accurate** are the alternatives. Click **Download recommended**: the download runs in the background while you go on. [Speech models and word lists](../how-it-works/speech-models-and-word-lists/) helps you choose later.
-3. Allow what DanyWhere needs to hear you and to insert text, as the next section describes.
-4. Watch the short demo. **Your shortcut is** shows the key combination, and **Change** gives it other keys. **Try it yourself** works once the speech model is downloaded.
-5. Try it out. On **Give it a try!**, DanyWhere, in the corner, tells you what to do: hold the key combination while you talk, then tap it, talk, and tap it again. Your words land in the note. **Skip** moves on without trying.
-6. Set up post-processing on **Improve your texts**, or click **Later**. A language model then works on a dictation in which you press an instruction shortcut; click **Always** under **When** on the page **Post Process**, and it smooths every dictation: punctuation, filler words, names. Two short questions find one for you; [Setting up post-processing](../how-it-works/post-processing/) explains them. After **Later**, they wait under **Defaults › Post Process › With What**.
-7. Click **Done** on **You're all set**. The summary shows your languages, speech model and key combination, and a click changes each. **Start DanyWhere when I log in** is on unless you switch it off.
+2. Choose where your speech becomes text on **Where should your speech become text?**, then click **Continue**. **On DanyWhere's server** needs no download: your recordings go to DanyWhere's server, which sends the text back. **On this computer** downloads a speech model, and your recordings stay on your computer. The card marked **Recommended for this computer** is selected already.
+3. Sign in, or download a speech model:
+   - **On DanyWhere's server:** click **Sign in with Google** on **Sign in to DanyWhere's server**. Your browser opens Google's page; when it says “Done”, come back. We let every tester in by hand. Until then, **Almost there** asks you to sign in once at account.danywhere.net with the same Google account. DanyWhere checks every minute and moves on to **You're in** by itself. **Continue meanwhile** goes through the rest of the setup in the meantime, and **Use this computer instead** downloads a speech model after all. If we let you in after the setup, a notification of your system says **You can dictate now. DanyWhere's server has let you in.**
+   - **On this computer:** choose a speech model on **Download a speech model**. The one marked **Recommended**, Whisper Large v3 Turbo, knows 100 languages and is already selected; **Faster** and **More accurate** are the alternatives. Click **Download recommended**: the download runs in the background while you go on. [Speech models and word lists](../how-it-works/speech-models-and-word-lists/) helps you choose later.
+4. Allow what DanyWhere needs to hear you and to insert text, as the next section describes.
+5. Watch the short demo. **Your shortcut is** shows the key combination, and **Change** gives it other keys. **Try it yourself** works once the speech model is downloaded, and right away on DanyWhere's server.
+6. Try it out. On **Give it a try!**, DanyWhere, in the corner, tells you what to do: hold the key combination while you talk, then tap it, talk, and tap it again. Your words land in the note. **Skip** moves on without trying. While DanyWhere's server doesn't let you in yet, **Waiting for approval** stands over the note instead, with **Use this computer instead**.
+7. Set up post-processing on **Improve your texts**, or click **Later**. A language model then works on a dictation in which you press an instruction shortcut; click **Always** under **When** on the page **Post Process**, and it smooths every dictation: punctuation, filler words, names. Two short questions find one for you; [Setting up post-processing](../how-it-works/post-processing/) explains them. After **Later**, they wait under **Defaults › Post Process › With What**. On DanyWhere's server the page asks nothing: once the server lets you in, it post-processes with its own model, and the page shows **On the server: Gemma 4 26B** and **Continue**. **Post-processed by**, under **Post-Processing on the Server** in **App Settings › Server**, chooses another of its models, or this computer.
+8. Click **Done** on **You're all set**. The summary shows your languages, speech model and key combination, and a click changes each. **Start DanyWhere when I log in** is on unless you switch it off.
 
 </Steps>
 
@@ -93,7 +96,7 @@ Some company networks block speech models. DanyWhere's repository shows how to [
 
 **Two permissions, then you're set** asks for them one after the other:
 
-- **Microphone**, so DanyWhere can hear you. Your recording is turned into text on your computer and never uploaded. Click **Allow** and confirm in the dialog macOS shows.
+- **Microphone**, so DanyWhere can hear you. On your computer, your recording is turned into text there and never uploaded; on DanyWhere's server, it goes to the server, which sends the text back. Click **Allow** and confirm in the dialog macOS shows.
 - **Accessibility**, so the key combination works in every app and DanyWhere can put the text where your cursor is. Click **Allow**, turn on DanyWhere in System Settings, and come back.
 
 Once both say **Allowed**, click **Continue**. If the key combination doesn't respond afterwards, click **Relaunch DanyWhere**.

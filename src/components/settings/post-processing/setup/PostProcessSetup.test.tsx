@@ -1122,7 +1122,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     ...SERVER,
     server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
   };
-  const ON_SERVER = "On the DanyWhere server: Gemma 4 12B";
+  const ON_SERVER = "On the server: Gemma 4 12B";
   // The card's sentence holds in every mode, Never included (user,
   // 2026-12-08, "109: a"): it says who post-processes when a dictation is
   // post-processed, not that every dictation is.
@@ -1175,6 +1175,38 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // A Sharplight server post-processes the same way: in use at its own
+  // address, as it comes DanyWhere's own, with the switch on.
+  test("a model of a Sharplight server's own counts the same, and a DanyWhere server's address doesn't stand in for its own", async () => {
+    const SHARPLIGHT_MODEL: Partial<AppSettings> = {
+      server_kind: "sharplight",
+      sharplight_address: "https://api.danywhere.net/v1",
+      server_enabled: true,
+      server_post_processing: { kind: "model", id: "gemma-4-12b" },
+    };
+    await renderWithServer(SHARPLIGHT_MODEL);
+    const text = visibleText();
+    expect(text).toContain(ON_SERVER);
+    expect(text).toContain(EVERY_PROFILE);
+    expect(text).not.toContain(Q1);
+    expect(text).not.toContain(NOT_SET_UP);
+    expect(rawTextIn()).toEqual([]);
+    cleanup();
+    await settle();
+
+    // Without its own address, or switched off, it is no server in use.
+    for (const app of [
+      { ...SHARPLIGHT_MODEL, ...SERVER, sharplight_address: "" },
+      { ...SHARPLIGHT_MODEL, server_enabled: false },
+    ]) {
+      await renderWithServer(app);
+      expect(visibleText()).not.toContain(ON_SERVER);
+      expect(visibleText()).toContain(Q1);
+      cleanup();
+      await settle();
+    }
+  });
+
   test("a provider of one's own can still be set up: the button opens the questions", async () => {
     await renderWithServer(SERVER_MODEL);
 
@@ -1208,13 +1240,15 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(visibleText()).toContain("API Key");
   });
 
-  test("a model the app doesn't know goes by the server's id", async () => {
+  test("a model the app doesn't know goes by its short name made readable", async () => {
     await renderWithServer({
       ...SERVER,
       server_post_processing: { kind: "model", id: "ministral-3-14b" },
     });
 
-    expect(visibleText()).toContain("On the DanyWhere server: ministral-3-14b");
+    // Never the bare alias (253 a).
+    expect(visibleText()).toContain("On the server: Ministral 3 14B");
+    expect(visibleText()).not.toContain("ministral-3-14b");
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -1314,7 +1348,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
       const text = visibleText();
       expect(text).toContain(Q1);
       expect(text).toContain("Two short questions");
-      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain("On the server");
       expect(text).not.toContain(NO_PROVIDER);
       expect(has("Later")).toBe(true);
       cleanup();
@@ -1328,7 +1362,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
       const text = visibleText();
       expect(text).toContain(NOT_SET_UP);
       expect(text).not.toContain(Q1);
-      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain("On the server");
       expect(text).not.toContain(NO_PROVIDER);
       expect(button("Set up")?.className ?? "").toContain("bg-background-ui");
       cleanup();
@@ -1341,7 +1375,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
       await renderWithServer(app, ready());
       const text = visibleText();
       expect(text).toContain("Connected to OpenRouter");
-      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain("On the server");
       expect(has("Try it")).toBe(true);
       cleanup();
       await settle();
@@ -1353,7 +1387,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     await renderWithServer(SERVER_MODEL);
 
     const text = visibleText();
-    expect(text).toContain("Auf dem DanyWhere Server: Gemma 4 12B");
+    expect(text).toContain("Auf dem Server: Gemma 4 12B");
     expect(text).toContain(
       "Wird ein Diktat nachbearbeitet, macht das der Server mit diesem Modell, in jedem Profil.",
     );
@@ -1468,7 +1502,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     );
 
     const text = visibleText();
-    expect(text).toContain("On the DanyWhere server: ministral-3-14b");
+    expect(text).toContain("On the server: Ministral 3 14B");
     expect(text).toContain("On this computer: Gemma 4 12B");
     expect(text).toContain(
       "Gemma 4 12B steps in when the server doesn't post-process.",

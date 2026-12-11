@@ -107,6 +107,12 @@ pub mod send_context;
 // DanyWhere: the server the settings choose, a DanyWhere or a Sharplight
 // server, behind the ports that ask a server.
 pub mod server_choice;
+// DanyWhere: a dictation whose speech model has no files on this computer,
+// through the server in use alone.
+pub mod server_dictation;
+pub mod server_let_in;
+pub mod server_model_choice;
+pub mod server_post_process_choice;
 pub mod server_protocol;
 pub mod setting_choices;
 pub mod setting_classes;
@@ -115,9 +121,12 @@ pub mod settings_access;
 // DanyWhere: a Sharplight server as the app uses it, the second kind of
 // server beside a DanyWhere server.
 pub mod sharplight_server;
+// DanyWhere: which of a Sharplight server's models writes or shows each
+// language, from a file beside its API (the user's 242 a).
 pub mod shortcut_startup;
 pub mod sound_queue;
 pub mod sound_type;
+pub mod speech_model_map;
 // DanyWhere: a speech engine in a process of its own, as a port.
 pub mod speech_engine;
 // DanyWhere: which program holds the speech models, the helper in C# or the

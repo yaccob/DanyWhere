@@ -18,7 +18,9 @@
     "profileAutoByApp": "Vælg profil efter program",
     "serverTranscribes": "Serveren {{server}} transskriberer",
     "serverDoesNotOffer": "Serveren tilbyder ikke {{model}}: denne computer transskriberer",
-    "serverNotConnected": "⚠ Serveren er ikke forbundet: denne computer transskriberer"
+    "serverNotConnected": "⚠ Serveren er ikke forbundet: denne computer transskriberer",
+    "serverLetYouIn": "Du kan diktere nu. DanyWheres server har lukket dig ind.",
+    "serverWillTellYou": "DanyWhere giver dig besked her, så snart du kan diktere."
   },
   "sidebar": {
     "general": "Generelt",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Så DanyWhere kan høre dig. Lyd bliver omdannet til tekst på denne computer og uploades aldrig."
+        "why": "Så DanyWhere kan høre dig. Lyd bliver omdannet til tekst på denne computer og uploades aldrig.",
+        "whyServer": "Så DanyWhere kan høre dig. Dine optagelser sendes til DanyWheres server, som sender teksten tilbage."
       },
       "accessibility": {
         "skip": "Fortsæt uden tilgængelighed",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: ingen model forstår dem godt endnu"
       }
     },
+    "where": {
+      "title": "Hvor skal din tale blive til tekst?",
+      "sub": "Vælg én nu. Du kan altid skifte i Indstillinger.",
+      "label": "Hvor din tale bliver til tekst",
+      "recommended": "Anbefalet til denne computer",
+      "liveWords": "Ordene vises, mens du taler",
+      "improves": "Forbedrer dine tekster",
+      "server": {
+        "name": "På DanyWheres server",
+        "line": "Intet at downloade. Dine optagelser sendes til DanyWheres server, som sender teksten tilbage.",
+        "testers": "Log ind med Google. Vi lukker testere ind manuelt.",
+        "missing": "DanyWheres server skriver endnu ikke {{languages}}."
+      },
+      "local": {
+        "name": "På denne computer",
+        "download": "Download en talemodel ({{name}}, {{size}}).",
+        "downloadAny": "Download en talemodel.",
+        "stays": "Dine optagelser bliver på denne computer.",
+        "noLive": "Ordene vises ikke, mens du taler"
+      }
+    },
+    "signIn": {
+      "title": "Log ind på DanyWheres server",
+      "sub": "Så serveren ved, at det er dig. DanyWhere ser aldrig din Google-adgangskode.",
+      "browser": "Din browser åbner Googles side. Når der står »Færdig«, så kom tilbage hertil.",
+      "first": "Log ind først",
+      "useComputer": "Brug denne computer i stedet",
+      "continueMeanwhile": "Fortsæt imens",
+      "almost": {
+        "title": "Næsten klar",
+        "byHand": "Vi lukker hver tester ind manuelt.",
+        "until": "Indtil da kan DanyWhere ikke bruge serveren.",
+        "console": "Log ind én gang på {{site}} med den samme {{provider}}-konto, så vi kan se dig.",
+        "open": "Åbn {{site}}",
+        "wait": "Vent på os. DanyWhere tjekker hvert minut og fortsætter af sig selv.",
+        "meanwhile": "Du kan fortsætte imens: de næste trin kræver ikke serveren."
+      },
+      "in": {
+        "title": "Du er inde",
+        "line": "DanyWheres server skriver din tekst og viser ordene, mens du taler."
+      }
+    },
     "download": {
       "checking": "Kontrollerer download…",
       "ready": "{{name}} er klar",
@@ -172,6 +217,11 @@
       "cardProgress": "Downloader {{percent}} %, {{done}} af {{total}}",
       "timeLeft": "{{time}} tilbage",
       "speedLeft": "{{speed}}, {{time}} tilbage"
+    },
+    "server": {
+      "ready": "DanyWheres server er klar",
+      "waiting": "Venter på godkendelse",
+      "modelNotChosen": "Serverens talemodel kunne ikke vælges"
     },
     "model": {
       "title": "Download en talemodel",
@@ -241,7 +291,9 @@
       "noWordsSub": "Prøv igen, og sig en hel sætning.",
       "finish": "Afslut",
       "skip": "Spring over",
-      "seconds": "{{value}} sek."
+      "seconds": "{{value}} sek.",
+      "waitingLine": "DanyWheres server lukker dig ikke ind endnu.",
+      "waitingFinish": "Afslut nu. DanyWhere giver dig besked, når du kan diktere."
     },
     "done": {
       "title": "Så er du klar",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Få dine tekster forbedret",
       "sub": "En sprogmodel kan pudse hver diktering af: tegnsætning, fyldord, dikterede kommandoer, navne. To korte spørgsmål, så er det sat op.",
+      "subServer": "En sprogmodel kan pudse hver diktering af: tegnsætning, fyldord, dikterede kommandoer, navne. DanyWheres server gør det for dig.",
       "later": "Senere",
-      "laterHint": "Du finder det senere under Grundindstillinger › Efterbehandling."
+      "laterHint": "Du finder det senere under Grundindstillinger › Efterbehandling.",
+      "serverWaiting": "Så snart DanyWheres server lukker dig ind, forbedrer den også dine tekster."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Vis {{count}} flere",
       "showFewer": "Vis færre",
       "download": "Download og brug",
+      "onServer": "På serveren",
       "downloadingThenUse": "{{percent}} % af {{total}}, så skiftes der",
       "loading": "Indlæser…",
       "deleteAsk": "Slet {{name}}? Det frigør {{size}}.",
@@ -906,7 +961,7 @@
         "sharplight": {
           "title": "Sharplight-server",
           "about": "En Sharplight-server transskriberer i stedet for denne computer og viser ordene, mens du dikterer, med de talemodeller, den tilbyder. Svarer den ikke, gør denne computer det som hidtil, og en meddelelse siger det.",
-          "whereFrom": "Som standard er adressen den Sharplight-server, som DanyWhere selv driver. Du skal bruge en adgangsnøgle fra den, der driver serveren.",
+          "whereFrom": "Som standard er adressen den Sharplight-server, som DanyWhere selv driver. Log ind herunder; den, der driver serveren, låser derefter din konto op. En server uden login tager imod en adgangsnøgle fra den, der driver den.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Forbundet med {{server}}.",
           "invalidAddress": "Dette er ikke en adresse. Den ser ud som https://server/v1.",
@@ -944,12 +999,14 @@
               "misconfigured": "Login på serveren er ikke sat korrekt op. Sig det til den, der driver serveren.",
               "failed": "Login lykkedes ikke. Prøv igen."
             }
-          }
+          },
+          "dictateWith": "Diktér med",
+          "inUse": "(i brug)"
         }
       },
       "serverPostProcessing": {
         "title": "Efterbehandling på serveren",
-        "description": "Hvem der efterbehandler en diktering, når en DanyWhere-server er i brug. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
+        "description": "Hvem der efterbehandler en diktering, når en server er i brug. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
         "who": {
           "label": "Efterbehandles af",
           "off": "Den udbyder, der er indstillet i profilen, fra denne computer",
@@ -965,9 +1022,8 @@
           "keepText": "Indsæt teksten, som den blev dikteret",
           "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
         },
-        "noServer": "Der er ikke angivet nogen DanyWhere-server.",
-        "sharplight": "En Sharplight-server efterbehandler endnu ikke for DanyWhere: den udbyder, der er indstillet i profilen, gør det fra denne computer.",
-        "noSession": "Der er ingen session med serveren lige nu.",
+        "noServer": "Der er ikke angivet nogen server.",
+        "noSession": "Der er ingen forbindelse til serveren lige nu.",
         "offersModels": "Serveren efterbehandler med: {{models}}.",
         "offersForwards": "Serveren sender videre til: {{providers}}.",
         "offersNothing": "Serveren tilbyder ingen efterbehandling."
@@ -1338,7 +1394,7 @@
       "mode": {
         "title": "Efterbehandling",
         "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
-        "serverDescription": "Hvornår DanyWhere-serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
+        "serverDescription": "Hvornår serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På anmodning",
@@ -1350,9 +1406,9 @@
           "always": "Hver diktering sendes til udbyderen; en instruktionsgenvej tilføjer en instruktion."
         },
         "serverHints": {
-          "never": "DanyWhere-serveren efterbehandler ingen diktering, og instruktionsgenveje er ikke optaget.",
-          "withInstructionKey": "DanyWhere-serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller afslutter den med en genvej, hvor »Efterbehandl« er markeret.",
-          "always": "DanyWhere-serveren efterbehandler hver diktering; en instruktionsgenvej tilføjer en instruktion."
+          "never": "Serveren efterbehandler ingen diktering, og instruktionsgenveje er ikke optaget.",
+          "withInstructionKey": "Serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller afslutter den med en genvej, hvor »Efterbehandl« er markeret.",
+          "always": "Serveren efterbehandler hver diktering; en instruktionsgenvej tilføjer en instruktion."
         }
       },
       "setup": {
@@ -1547,7 +1603,7 @@
           }
         },
         "server": {
-          "connectedTitle": "På DanyWhere-serveren: {{model}}",
+          "connectedTitle": "På serveren: {{model}}",
           "connectedBody": "Når en diktering efterbehandles, gør serveren det med denne model, i hver profil.",
           "noProvider": "Der er ikke sat nogen udbyder op ud over serveren.",
           "providerStepsIn": "{{provider}} træder til, når serveren ikke efterbehandler.",
@@ -1969,6 +2025,8 @@
         "choose": "Vælg en skærm",
         "screens": {
           "welcome": "Velkommen",
+          "where": "Hvor tale bliver til tekst",
+          "signIn": "Log ind på serveren",
           "permissions": "Tilladelser",
           "insertDirectly": "Indsæt direkte",
           "model": "Model",
@@ -2317,8 +2375,22 @@
     "recordingNotSavedTitle": "Optagelse ikke gemt",
     "recordingNotSaved": "DanyWhere kunne ikke gemme optagelsen af denne diktering, så dens post i historikken har ingen og kan ikke afspilles eller transskriberes igen. Detaljer: {{reason}}",
     "serverDidNotTranscribeTitle": "Serveren transskriberede ikke",
-    "serverDidNotTranscribe": "DanyWhere-serveren svarede ikke eller kunne ikke, så denne computer transskriberede i stedet.",
+    "serverDidNotTranscribe": "Serveren svarede ikke eller kunne ikke, så denne computer transskriberede i stedet.",
     "serverDidNotTranscribeOpen": "Åbn serverindstillinger",
+    "serverNeededForDictationTitle": "Server kræves til diktering",
+    "serverNeededForDictation": "Denne computer har ingen egen talemodel, så denne diktering kan ikke transskriberes nu. Optagelsen gemmes i Historik: transskribér den igen der, når serveren virker, eller download en talemodel under Modeller.",
+    "serverNeededReason": {
+      "noServer": "Der er ikke sat nogen server op.",
+      "notSignedIn": "Du er ikke logget ind på serveren.",
+      "notUnlocked": "Serveren har ikke låst din konto op endnu.",
+      "signInExpired": "Dit login på serveren er udløbet.",
+      "keyRefused": "Serveren accepterer ikke din adgangsnøgle.",
+      "unreachable": "Serveren kan ikke nås.",
+      "busy": "Serveren har travlt.",
+      "notOffered": "Serveren tilbyder ikke denne talemodel.",
+      "noModelForLanguages": "Serveren har endnu ingen talemodel til dine sprog.",
+      "unknown": "Serveren kan ikke tage imod denne diktering lige nu."
+    },
     "postProcessFailure": {
       "noProvider": "Der er ikke valgt nogen udbyder til efterbehandlingen.",
       "noModel": "Der er ikke valgt nogen model til {{provider}}.",
@@ -2347,7 +2419,7 @@
       "notSetUpTitle": "Efterbehandling ikke sat op",
       "rateLimited": "{{provider}} begrænser, hvor meget der må sendes pr. minut; vent lidt, og dikter igen.",
       "localModelMissing": "Modellen på denne computer er ikke downloadet; sæt den op igen under Efterbehandling.",
-      "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke. Teksten forblev, som den blev dikteret, og intet gik til en anden udbyder.",
+      "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke. Teksten forblev, som den blev dikteret, og intet gik til en anden udbyder.",
       "actions": {
         "setUp": "Sæt op",
         "topUp": "Fyld op",
@@ -2370,7 +2442,7 @@
     "postProcessEffortRefusedTitle": "Indsats afvist",
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
     "serverDidNotPostProcessTitle": "Serveren efterbehandlede ikke",
-    "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
+    "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
     "transcriptionFailedTitle": "Transskription mislykkedes",
     "transcriptCutShortTitle": "Teksten er måske ufuldstændig",

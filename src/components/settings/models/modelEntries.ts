@@ -8,6 +8,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { averageError, type Grading } from "@/lib/models/grading";
 import { downloadStateOf } from "@/lib/models/downloadState";
+import { serverIsSet } from "@/lib/serverIsSet";
 import type { TableModel } from "@/components/shared/modelTable/context";
 import {
   isLegacyModel,
@@ -131,23 +132,35 @@ const usePageState = create<PageState>(() => ({
   target: null,
 }));
 
-/** Where a model is: in use, on disk, on its way, or only in the catalog. */
+/** Where a model is: in use, on disk, on its way, or only in the catalog.
+ * DanyWhere: "server" is the chosen model without files here while a
+ * server is set, which dictates through the server. */
 export type Place =
   | "active"
   | "loading"
   | "ready"
   | "downloading"
   | "checking"
+  | "server"
   | "remote";
 
 export const usePlace = (id: string): Place => {
   const switching = usePageState((s) => s.switching === id);
   const state = useModelStore((s) => downloadStateOf(s, id).state);
   const current = useChosenModel() === id;
+  const { getSetting } = useSettings();
+  const server = serverIsSet({
+    server_kind: getSetting("server_kind"),
+    server_enabled: getSetting("server_enabled"),
+    server_address: getSetting("server_address"),
+    sharplight_address: getSetting("sharplight_address"),
+  });
   if (switching) return "loading";
   if (state === "checking" || state === "downloading") return state;
-  // A stale selection must never make a missing model look in use.
-  if (state !== "ready") return "remote";
+  // A stale selection must never make a missing model look in use. DanyWhere:
+  // unless a server is set, through which the chosen model dictates without
+  // files here (branch feat/dictate-without-local-model).
+  if (state !== "ready") return current && server ? "server" : "remote";
   return current ? "active" : "ready";
 };
 

@@ -15,6 +15,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
+use danywhere_core::server_let_in::{LetInWatch, TokenAsked};
 use danywhere_transcription::sharplight_client::{BearerFault, BearerFuture, BearerSource};
 
 use super::exchange::{self, Exchanged};
@@ -105,7 +106,14 @@ pub struct Session {
     held: futures_util::lock::Mutex<Held>,
     /// Why the last request got no token; `None` after one that got one.
     problem: Mutex<Option<BearerFault>>,
+    /// Whether the person waits to be let in (231 b).
+    let_in: Mutex<LetInWatch>,
+    /// Told when a person the server refused is let in.
+    when_let_in: Mutex<Option<LetInTold>>,
 }
+
+/// What is told when a person the server refused is let in.
+type LetInTold = Arc<dyn Fn() + Send + Sync>;
 
 impl Session {
     pub fn new(store: Arc<dyn SignInStore>) -> Session {
@@ -113,6 +121,48 @@ impl Session {
             store,
             held: futures_util::lock::Mutex::new(Held::default()),
             problem: Mutex::new(None),
+            let_in: Mutex::new(LetInWatch::default()),
+            when_let_in: Mutex::new(None),
+        }
+    }
+
+    /// Calls `told` whenever a person the server refused before gets a
+    /// token (`danywhere_core::server_let_in`), from the request that got
+    /// it; a later call replaces an earlier `told`.
+    pub fn when_let_in(&self, told: impl Fn() + Send + Sync + 'static) {
+        *self
+            .when_let_in
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(told));
+    }
+
+    /// Follows what an ask for a token found, and tells a person let in
+    /// after a refusal.
+    fn follow(&self, result: &Result<String, BearerFault>) {
+        let asked = match result {
+            Ok(_) => TokenAsked::Got,
+            Err(BearerFault::NotUnlocked) => TokenAsked::NotLetIn,
+            Err(BearerFault::Expired) => TokenAsked::SignInGone,
+            Err(BearerFault::Unreachable | BearerFault::Busy | BearerFault::Misconfigured) => {
+                TokenAsked::Failed
+            }
+        };
+        let tell = self
+            .let_in
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .saw(asked);
+        if !tell {
+            return;
+        }
+        log::info!("The server lets the signed-in person in now");
+        let told = self
+            .when_let_in
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if let Some(told) = told {
+            told();
         }
     }
 
@@ -133,9 +183,13 @@ impl Session {
     /// A token for a request at `now` (Unix seconds), renewed first where
     /// it is due.
     pub async fn bearer_at(&self, http: &reqwest::Client, now: i64) -> Result<String, BearerFault> {
-        let mut held = self.held.lock().await;
-        let result = self.bearer_held(&mut held, http, now).await;
-        self.set_problem(result.as_ref().err().copied());
+        let result = {
+            let mut held = self.held.lock().await;
+            let result = self.bearer_held(&mut held, http, now).await;
+            self.set_problem(result.as_ref().err().copied());
+            result
+        };
+        self.follow(&result);
         result
     }
 
@@ -247,6 +301,10 @@ impl Session {
         let mut held = self.held.lock().await;
         *held = Held::default();
         self.set_problem(None);
+        self.let_in
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .signed_out();
         let stored = self.store.load();
         if let Err(error) = self.store.end() {
             log::error!("Cannot forget the sign-in to the server: {error}");
@@ -651,6 +709,106 @@ pub(crate) mod tests {
         );
         assert_eq!(session.bearer_at(&http, now + 60).await.unwrap(), "slt_2");
         assert_eq!(session.problem(), None);
+    }
+
+    /// Counts how often the session tells that the person is let in.
+    fn let_in_counter(session: &Session) -> Arc<AtomicUsize> {
+        let told = Arc::new(AtomicUsize::new(0));
+        let counter = told.clone();
+        session.when_let_in(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
+        told
+    }
+
+    fn refuse(world: &World) {
+        *world.exchange_answer.lock().unwrap() = (
+            "400 Bad Request".to_string(),
+            json!({"error": "invalid_grant"}),
+        );
+    }
+
+    fn let_in(world: &World) {
+        *world.exchange_answer.lock().unwrap() = (
+            "200 OK".to_string(),
+            json!({"access_token": "slt_", "expires_in": 900}),
+        );
+    }
+
+    /// 231 b: a person the server refused hears once that it lets them in,
+    /// from the request that got the token, however many follow.
+    #[tokio::test]
+    async fn a_person_let_in_after_a_refusal_is_told_once() {
+        let now = 1_800_000_000;
+        let mut world = world(now).await;
+        let (session, _store) = world.session();
+        let told = let_in_counter(&session);
+        let http = reqwest::Client::new();
+        refuse(&world);
+        assert_eq!(
+            session.bearer_at(&http, now).await,
+            Err(BearerFault::NotUnlocked)
+        );
+        assert_eq!(
+            session.bearer_at(&http, now + 30).await,
+            Err(BearerFault::NotUnlocked)
+        );
+        assert_eq!(count(&told), 0);
+
+        let_in(&world);
+        assert!(session.bearer_at(&http, now + 60).await.is_ok());
+        assert_eq!(count(&told), 1);
+        assert!(session.bearer_at(&http, now + 61).await.is_ok());
+        assert_eq!(count(&told), 1);
+    }
+
+    /// A person the server lets in at once is told nothing: the onboarding
+    /// says "You're in" itself.
+    #[tokio::test]
+    async fn a_person_let_in_at_once_is_not_told() {
+        let now = 1_800_000_000;
+        let mut world = world(now).await;
+        let (session, _store) = world.session();
+        let told = let_in_counter(&session);
+        let http = reqwest::Client::new();
+        assert!(session.bearer_at(&http, now).await.is_ok());
+        assert!(session.bearer_at(&http, now + 10).await.is_ok());
+        assert_eq!(count(&told), 0);
+    }
+
+    /// A person who signs out while waiting and signs in again is told
+    /// nothing when the new sign-in gets a token.
+    #[tokio::test]
+    async fn signing_out_while_waiting_to_be_let_in_ends_the_wait() {
+        let now = 1_800_000_000;
+        let mut world = world(now).await;
+        let (session, _store) = world.session();
+        let told = let_in_counter(&session);
+        let http = reqwest::Client::new();
+        refuse(&world);
+        assert_eq!(
+            session.bearer_at(&http, now).await,
+            Err(BearerFault::NotUnlocked)
+        );
+        session.end().await;
+
+        let_in(&world);
+        let claims = IdClaims {
+            subject: "dex-sub-1".to_string(),
+            email: None,
+            expires_at: now + 3_600,
+            issued_at: now,
+        };
+        session
+            .begin(
+                world.stored(),
+                id_token_at(&world.issuer(), now, now + 3_600),
+                claims,
+            )
+            .await
+            .unwrap();
+        assert!(session.bearer_at(&http, now + 5).await.is_ok());
+        assert_eq!(count(&told), 0);
     }
 
     #[tokio::test]

@@ -73,13 +73,13 @@ Alles in diesem Kapitel gilt auch für einen Sharplight Server, mit diesen Unter
 - **Verbunden mit …** nennt den Host des Servers, ohne Version.
 - Ist der Server ausgelastet, sagt die Seite **Der Server ist gerade ausgelastet. DanyWhere versucht es weiter; bis dahin transkribiert dieser Computer.**
 - Wortlisten und **Ins Englische übersetzen** gehen nur mit Whisper mit.
-- Ein Sharplight Server bearbeitet für DanyWhere noch nicht nach. Die Gruppe **Nachbearbeitung auf dem Server** bleibt gesperrt und sagt das; der im Profil eingestellte Anbieter bearbeitet von diesem Computer aus nach.
+- Ein Sharplight Server bearbeitet mit seinen eigenen Modellen nach, wie der nächste Abschnitt beschreibt. Er reicht nichts an deinen Anbieter weiter, deshalb wird **Im Profil eingestellter Anbieter, über den Server** nicht angeboten.
 
 Eine Adresse, die mit `http://` beginnt, ist nicht verschlüsselt. Nimm `https://` oder ein VPN.
 
 ## Nachbearbeitung auf dem Server
 
-Ein Server kann auch nachbearbeiten. Die Gruppe **Nachbearbeitung auf dem Server**, auf derselben Seite, entscheidet, wer ein Diktat nachbearbeitet, wenn ein DanyWhere Server verwendet wird, und sagt, was der Server anbietet.
+Ein Server kann auch nachbearbeiten. Die Gruppe **Nachbearbeitung auf dem Server**, auf derselben Seite, entscheidet, wer ein Diktat nachbearbeitet, wenn ein Server verwendet wird, und sagt, was der Server anbietet.
 
 **Nachbearbeitet von** hat bis zu drei Möglichkeiten:
 
@@ -89,19 +89,19 @@ Ein Server kann auch nachbearbeiten. Die Gruppe **Nachbearbeitung auf dem Server
 | Ein KI-Modell des Servers, als **… auf dem Server** | Der Server, mit diesem Modell, in jedem Profil. | Das Diktat geht an den Server; kein anderer Anbieter bekommt es. |
 | **Im Profil eingestellter Anbieter, über den Server** | Dein eigener Anbieter, den der Server fragt. | Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt. |
 
-Mit einem Modell auf dem Server gilt die Nachbearbeitung als eingerichtet, auch ohne eigenen Anbieter. Die Seite **Nachbearbeitung** sagt dann **Auf dem DanyWhere Server: …** und wozu dein eigener Anbieter noch dient: Er springt ein, wenn der Server nicht nachbearbeitet, oder er wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet.
+Mit einem Modell auf dem Server gilt die Nachbearbeitung als eingerichtet, auch ohne eigenen Anbieter. Die Seite **Nachbearbeitung** sagt dann **Auf dem Server: …** und wozu dein eigener Anbieter noch dient: Er springt ein, wenn der Server nicht nachbearbeitet, oder er wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet.
 
-Welche Diktate nachbearbeitet werden, ändert sich nicht: Das entscheidet weiter **Nachbearbeitung** unter **Grundeinstellungen › Nachbearbeitung › Wann**. Der Hinweis dort nennt den Server, etwa **Der DanyWhere Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu.**
+Welche Diktate nachbearbeitet werden, ändert sich nicht: Das entscheidet weiter **Nachbearbeitung** unter **Grundeinstellungen › Nachbearbeitung › Wann**. Der Hinweis dort nennt den Server, etwa **Der Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu.**
 
 **Wenn der Server nicht nachbearbeitet** legt fest, was geschieht, wenn der Server es nicht kann: **Text einfügen, wie er diktiert wurde**, oder **Im Profil eingestellten Anbieter verwenden, mit Warnung**. Eine neue Installation fügt den Text ein, wie er diktiert wurde. In beiden Fällen sagt es dir ein Hinweis.
 
-Solange kein Server verwendet wird, bleibt die Gruppe sichtbar, und ihre Auswahl ist gesperrt. Ohne Adresse sagt sie **Es ist kein DanyWhere Server eingetragen.**
+Solange kein Server verwendet wird, bleibt die Gruppe sichtbar, und ihre Auswahl ist gesperrt. Ohne Adresse sagt sie **Es ist kein Server eingetragen.**
 
 ## Wer die Arbeit gemacht hat
 
 Der **Verlauf** sagt für jedes Diktat, das mit einem Server entstand, wo sein Text gerechnet wurde. Gleich nach der Uhrzeit eines Eintrags steht ein kleines Zeichen: eine Wolke für den Server, ein Laptop für diesen Computer, in der Warnfarbe, wenn der Server nicht antwortete oder es nicht konnte. Zeig mit der Maus darauf, und du liest den Satz: **Transkribiert mit Parakeet Ultra auf dem Server …**, oder **… auf diesem Computer, weil der Server nicht antwortete**, es nicht konnte oder das Modell nicht anbietet. Die Zeile unter einer nachbearbeiteten Fassung sagt es genauso.
 
-Ein aufgeklappter Eintrag sagt auch, was diesen Computer verlassen hat, etwa **Gesendet an den DanyWhere Server …: Aufnahme**. Hat der Server deinen Anbieter gefragt, nennt der Eintrag beide und sagt, dass der API-Schlüssel des Profils mit an den Server ging. Hat der Server nicht nachbearbeitet und dein Anbieter ist eingesprungen, sagt der Eintrag auch das: Der Server bekam zuerst dieselben Inhalte, und was er bekam, wurde nicht aufbewahrt.
+Ein aufgeklappter Eintrag sagt auch, was diesen Computer verlassen hat, etwa **Gesendet an den Server …: Aufnahme**. Hat der Server deinen Anbieter gefragt, nennt der Eintrag beide und sagt, dass der API-Schlüssel des Profils mit an den Server ging. Hat der Server nicht nachbearbeitet und dein Anbieter ist eingesprungen, sagt der Eintrag auch das: Der Server bekam zuerst dieselben Inhalte, und was er bekam, wurde nicht aufbewahrt.
 
 Eine Lücke bleibt. Eine Nachbearbeitung, die gescheitert ist, hinterlässt im Verlauf keinen Schritt: Der Eintrag sagt, warum sie scheiterte, aber nicht, wer gefragt wurde, und die Anfrage hält er nicht fest.
 

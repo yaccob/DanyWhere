@@ -18,7 +18,9 @@
     "profileAutoByApp": "Izbira profila po aplikaciji",
     "serverTranscribes": "Strežnik {{server}} prepisuje",
     "serverDoesNotOffer": "Strežnik ne ponuja modela {{model}}: prepisuje ta računalnik",
-    "serverNotConnected": "⚠ Strežnik ni povezan: prepisuje ta računalnik"
+    "serverNotConnected": "⚠ Strežnik ni povezan: prepisuje ta računalnik",
+    "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter.",
+    "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali."
   },
   "sidebar": {
     "general": "Splošno",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Da vas DanyWhere lahko sliši. Zvok se v besedilo pretvori na tem računalniku in se nikoli ne pošlje v splet."
+        "why": "Da vas DanyWhere lahko sliši. Zvok se v besedilo pretvori na tem računalniku in se nikoli ne pošlje v splet.",
+        "whyServer": "Da vas DanyWhere lahko sliši. Posnetki gredo na strežnik DanyWhere, ki vam vrne besedilo."
       },
       "accessibility": {
         "skip": "Nadaljuj brez Dostopnosti",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: za te jezike še ni dobrega modela"
       }
     },
+    "where": {
+      "title": "Kje naj se vaš govor pretvori v besedilo?",
+      "sub": "Izberite zdaj. Kadar koli lahko zamenjate v nastavitvah.",
+      "label": "Kje se vaš govor pretvori v besedilo",
+      "recommended": "Priporočeno za ta računalnik",
+      "liveWords": "Besede sproti, medtem ko govorite",
+      "improves": "Izboljša vaša besedila",
+      "server": {
+        "name": "Na strežniku DanyWhere",
+        "line": "Nič za prenos. Posnetki gredo na strežnik DanyWhere, ki vam vrne besedilo.",
+        "testers": "Prijava prek storitve Google. Preizkuševalce odobrimo ročno.",
+        "missing": "Strežnik DanyWhere še ne piše v teh jezikih: {{languages}}."
+      },
+      "local": {
+        "name": "Na tem računalniku",
+        "download": "Prenesite model za govor ({{name}}, {{size}}).",
+        "downloadAny": "Prenesite model za govor.",
+        "stays": "Posnetki ostanejo na tem računalniku.",
+        "noLive": "Brez sprotnih besed na tem računalniku"
+      }
+    },
+    "signIn": {
+      "title": "Prijavite se v strežnik DanyWhere",
+      "sub": "Da strežnik ve, da ste to vi. DanyWhere vašega gesla za Google nikoli ne vidi.",
+      "browser": "Brskalnik odpre Googlovo stran. Ko se prikaže »Končano«, se vrnite sem.",
+      "first": "Najprej se prijavite",
+      "useComputer": "Raje uporabi ta računalnik",
+      "continueMeanwhile": "Medtem nadaljuj",
+      "almost": {
+        "title": "Skoraj končano",
+        "byHand": "Vsakega preizkuševalca odobrimo ročno.",
+        "until": "Do takrat DanyWhere ne more uporabljati strežnika.",
+        "console": "Enkrat se prijavite na {{site}} z istim računom {{provider}}, da vas vidimo.",
+        "open": "Odpri {{site}}",
+        "wait": "Počakajte na nas. DanyWhere preveri vsako minuto in nadaljuje sam.",
+        "meanwhile": "Medtem lahko nadaljujete: naslednji koraki strežnika ne potrebujejo."
+      },
+      "in": {
+        "title": "Dostop odobren",
+        "line": "Strežnik DanyWhere piše vaše besedilo in sproti prikazuje besede, medtem ko govorite."
+      }
+    },
     "download": {
       "checking": "Preverjanje prenosa…",
       "ready": "{{name}} je pripravljen",
@@ -172,6 +217,11 @@
       "cardProgress": "Prenašanje {{percent}} %, {{done}} od {{total}}",
       "timeLeft": "še {{time}}",
       "speedLeft": "{{speed}}, še {{time}}"
+    },
+    "server": {
+      "ready": "Strežnik DanyWhere je pripravljen",
+      "waiting": "Čakanje na odobritev",
+      "modelNotChosen": "Modela za govor na strežniku ni bilo mogoče izbrati"
     },
     "model": {
       "title": "Prenesite model za govor",
@@ -241,7 +291,9 @@
       "noWordsSub": "Poskusite znova in povejte celo poved.",
       "finish": "Končaj",
       "skip": "Preskoči",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "Strežnik DanyWhere vas še ne spusti noter.",
+      "waitingFinish": "Zdaj končajte. DanyWhere vam bo sporočil, ko boste lahko narekovali."
     },
     "done": {
       "title": "Vse je pripravljeno",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Izboljšajte svoja besedila",
       "sub": "Jezikovni model lahko izgladi vsak narek: ločila, mašila, izgovorjene ukaze, imena. Dve kratki vprašanji in vse bo nastavljeno.",
+      "subServer": "Jezikovni model lahko izgladi vsak narek: ločila, mašila, izgovorjene ukaze, imena. Strežnik DanyWhere to opravi namesto vas.",
       "later": "Pozneje",
-      "laterHint": "Nastavitev najdete pozneje pod Osnovne nastavitve › Naknadna obdelava."
+      "laterHint": "Nastavitev najdete pozneje pod Osnovne nastavitve › Naknadna obdelava.",
+      "serverWaiting": "Ko vas strežnik DanyWhere spusti noter, bo izboljševal tudi vaša besedila."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Pokaži še {{count}}",
       "showFewer": "Pokaži manj",
       "download": "Prenesi in uporabi",
+      "onServer": "Na strežniku",
       "downloadingThenUse": "{{percent}} % od {{total}}, nato preklopi",
       "loading": "Nalaganje…",
       "deleteAsk": "Želite izbrisati {{name}}? Sprosti se {{size}}.",
@@ -906,7 +961,7 @@
         "sharplight": {
           "title": "Strežnik Sharplight",
           "about": "Strežnik Sharplight prepisuje namesto tega računalnika in prikazuje besede, medtem ko narekujete, z modeli za govor, ki jih ponuja. Če ne odgovori, to kot doslej opravi ta računalnik, obvestilo pa na to opozori.",
-          "whereFrom": "Privzeti naslov je naslov strežnika Sharplight, ki ga upravlja DanyWhere. Potrebujete ključ za dostop od tistega, ki upravlja strežnik.",
+          "whereFrom": "Privzeti naslov je naslov strežnika Sharplight, ki ga upravlja DanyWhere. Spodaj se prijavite; nato vaš račun odklene tisti, ki upravlja strežnik. Za strežnik brez prijave potrebujete ključ za dostop od tistega, ki ga upravlja.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Povezano s strežnikom {{server}}.",
           "invalidAddress": "To ni naslov. Naslov je videti kot https://server/v1.",
@@ -944,12 +999,14 @@
               "misconfigured": "Prijava na strežniku ni pravilno nastavljena. Povejte tistemu, ki upravlja strežnik.",
               "failed": "Prijava ni uspela. Poskusite znova."
             }
-          }
+          },
+          "dictateWith": "Narekujte z",
+          "inUse": "(v uporabi)"
         }
       },
       "serverPostProcessing": {
         "title": "Naknadna obdelava na strežniku",
-        "description": "Kdo naknadno obdela narek, kadar se uporablja strežnik DanyWhere. Privzeto to opravi v posameznem profilu nastavljeni ponudnik, iz tega računalnika.",
+        "description": "Kdo naknadno obdela narek, kadar se uporablja strežnik. Privzeto to opravi v posameznem profilu nastavljeni ponudnik, iz tega računalnika.",
         "who": {
           "label": "Naknadno obdela",
           "off": "V profilu nastavljeni ponudnik, iz tega računalnika",
@@ -965,9 +1022,8 @@
           "keepText": "Vstavi besedilo, kot je bilo narekovano",
           "profileProvider": "Uporabi v profilu nastavljenega ponudnika, z opozorilom"
         },
-        "noServer": "Nastavljen ni noben strežnik DanyWhere.",
-        "sharplight": "Strežnik Sharplight za DanyWhere še ne opravlja naknadne obdelave: to opravi v profilu nastavljeni ponudnik iz tega računalnika.",
-        "noSession": "Trenutno ni seje s strežnikom.",
+        "noServer": "Nastavljen ni noben strežnik.",
+        "noSession": "Trenutno ni povezave s strežnikom.",
         "offersModels": "Strežnik naknadno obdeluje z modeli: {{models}}.",
         "offersForwards": "Strežnik posreduje naprej ponudnikom: {{providers}}.",
         "offersNothing": "Strežnik ne ponuja naknadne obdelave."
@@ -1338,7 +1394,7 @@
       "mode": {
         "title": "Naknadna obdelava",
         "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
-        "serverDescription": "Kdaj strežnik DanyWhere narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
         "options": {
           "never": "Nikoli",
           "withInstructionKey": "Na zahtevo",
@@ -1350,9 +1406,9 @@
           "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
         },
         "serverHints": {
-          "never": "Strežnik DanyWhere ne obdela naknadno nobenega nareka, bližnjice za navodila niso dejavne.",
-          "withInstructionKey": "Strežnik DanyWhere narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
-          "always": "Strežnik DanyWhere naknadno obdela vsak narek; bližnjica za navodilo doda navodilo."
+          "never": "Strežnik ne obdela naknadno nobenega nareka, bližnjice za navodila niso dejavne.",
+          "withInstructionKey": "Strežnik narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
+          "always": "Strežnik naknadno obdela vsak narek; bližnjica za navodilo doda navodilo."
         }
       },
       "setup": {
@@ -1547,7 +1603,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Na strežniku DanyWhere: {{model}}",
+          "connectedTitle": "Na strežniku: {{model}}",
           "connectedBody": "Kadar se narek naknadno obdela, to stori strežnik s tem modelom, v vsakem profilu.",
           "noProvider": "Poleg strežnika ni nastavljen noben ponudnik.",
           "providerStepsIn": "{{provider}}: vskoči, če strežnik ne obdela naknadno.",
@@ -1969,6 +2025,8 @@
         "choose": "Izberite zaslon",
         "screens": {
           "welcome": "Dobrodošli",
+          "where": "Kje govor postane besedilo",
+          "signIn": "Prijava v strežnik",
           "permissions": "Dovoljenja",
           "insertDirectly": "Neposredno vstavljanje",
           "model": "Model",
@@ -2317,8 +2375,22 @@
     "recordingNotSavedTitle": "Posnetek ni shranjen",
     "recordingNotSaved": "DanyWhere ni mogel shraniti posnetka tega nareka, zato njegov vnos v zgodovini nima posnetka in ga ni mogoče predvajati ali znova prepisati. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Strežnik ni prepisal",
-    "serverDidNotTranscribe": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel, zato je prepisal ta računalnik.",
+    "serverDidNotTranscribe": "Strežnik ni odgovoril ali tega ni zmogel, zato je prepisal ta računalnik.",
     "serverDidNotTranscribeOpen": "Odpri nastavitve strežnika",
+    "serverNeededForDictationTitle": "Za narek je potreben strežnik",
+    "serverNeededForDictation": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval, ali prenesite model za govor v razdelku Modeli.",
+    "serverNeededReason": {
+      "noServer": "Nastavljen ni noben strežnik.",
+      "notSignedIn": "V strežnik niste prijavljeni.",
+      "notUnlocked": "Strežnik vašega računa še ni odklenil.",
+      "signInExpired": "Vaša prijava v strežnik je potekla.",
+      "keyRefused": "Strežnik ne sprejme vašega ključa za dostop.",
+      "unreachable": "Strežnik ni dosegljiv.",
+      "busy": "Strežnik je zaseden.",
+      "notOffered": "Strežnik ne ponuja tega modela za govor.",
+      "noModelForLanguages": "Strežnik še nima modela za govor za vaše jezike.",
+      "unknown": "Strežnik tega nareka trenutno ne more sprejeti."
+    },
     "postProcessFailure": {
       "noProvider": "Za naknadno obdelavo ni izbran noben ponudnik.",
       "noModel": "Za ponudnika {{provider}} ni izbran noben model.",
@@ -2347,7 +2419,7 @@
       "notSetUpTitle": "Naknadna obdelava ni nastavljena",
       "rateLimited": "Ponudnik {{provider}} omejuje, koliko se sme poslati na minuto; malo počakajte in znova narekujte.",
       "localModelMissing": "Model v tem računalniku ni prenesen; znova ga nastavite pod Naknadna obdelava.",
-      "serverDidNotPostProcess": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel. Besedilo je ostalo, kot je bilo narekovano, in nič ni šlo k drugemu ponudniku.",
+      "serverDidNotPostProcess": "Strežnik ni odgovoril ali tega ni zmogel. Besedilo je ostalo, kot je bilo narekovano, in nič ni šlo k drugemu ponudniku.",
       "actions": {
         "setUp": "Nastavi",
         "topUp": "Napolni",
@@ -2370,7 +2442,7 @@
     "postProcessEffortRefusedTitle": "Stopnja razmisleka zavrnjena",
     "postProcessEffortRefused": "Model {{model}} je zavrnil izbrano stopnjo razmisleka, zato je besedilo nastalo s privzeto stopnjo modela. Poleg modela za naknadno obdelavo izberite drugo stopnjo razmisleka ali »Privzeto za model«.",
     "serverDidNotPostProcessTitle": "Strežnik ni naknadno obdelal",
-    "serverDidNotPostProcess": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel, zato je naknadno obdelavo opravil v profilu nastavljeni ponudnik iz tega računalnika.",
+    "serverDidNotPostProcess": "Strežnik ni odgovoril ali tega ni zmogel, zato je naknadno obdelavo opravil v profilu nastavljeni ponudnik iz tega računalnika.",
     "fileTranscriptionFailedTitle": "Prepis datoteke ni uspel",
     "transcriptionFailedTitle": "Prepis ni uspel",
     "transcriptCutShortTitle": "Besedilo je morda nepopolno",

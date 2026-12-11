@@ -18,7 +18,9 @@
     "profileAutoByApp": "Profil nach Anwendung wählen",
     "serverTranscribes": "Server {{server}} transkribiert",
     "serverDoesNotOffer": "Server bietet {{model}} nicht an: Dieser Computer transkribiert",
-    "serverNotConnected": "⚠ Server nicht verbunden: Dieser Computer transkribiert"
+    "serverNotConnected": "⚠ Server nicht verbunden: Dieser Computer transkribiert",
+    "serverLetYouIn": "Du kannst jetzt diktieren. Der Server von DanyWhere hat dich freigeschaltet.",
+    "serverWillTellYou": "DanyWhere sagt dir hier Bescheid, sobald du diktieren kannst."
   },
   "sidebar": {
     "general": "Allgemein",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Damit DanyWhere dich hören kann. Audio wird auf diesem Computer in Text umgewandelt und nie hochgeladen."
+        "why": "Damit DanyWhere dich hören kann. Audio wird auf diesem Computer in Text umgewandelt und nie hochgeladen.",
+        "whyServer": "Damit DanyWhere dich hören kann. Deine Aufnahmen gehen an den Server von DanyWhere, der den Text zurückschickt."
       },
       "accessibility": {
         "skip": "Ohne Bedienungshilfen fortfahren",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: Noch kein Modell versteht sie gut"
       }
     },
+    "where": {
+      "title": "Wo soll deine Sprache zu Text werden?",
+      "sub": "Wähl jetzt eins. Du kannst jederzeit in den Einstellungen wechseln.",
+      "label": "Wo deine Sprache zu Text wird",
+      "recommended": "Empfohlen für diesen Computer",
+      "liveWords": "Wörter erscheinen schon beim Sprechen",
+      "improves": "Verbessert deine Texte",
+      "server": {
+        "name": "Auf dem Server von DanyWhere",
+        "line": "Nichts herunterzuladen. Deine Aufnahmen gehen an den Server von DanyWhere, der den Text zurückschickt.",
+        "testers": "Anmeldung mit Google. Tester schalten wir von Hand frei.",
+        "missing": "Der Server von DanyWhere schreibt {{languages}} noch nicht."
+      },
+      "local": {
+        "name": "Auf diesem Computer",
+        "download": "Ein Sprachmodell herunterladen ({{name}}, {{size}}).",
+        "downloadAny": "Ein Sprachmodell herunterladen.",
+        "stays": "Deine Aufnahmen bleiben auf diesem Computer.",
+        "noLive": "Keine Live-Vorschau auf diesem Computer"
+      }
+    },
+    "signIn": {
+      "title": "Beim Server von DanyWhere anmelden",
+      "sub": "Damit der Server weiß, dass du es bist. Dein Google-Passwort sieht DanyWhere nie.",
+      "browser": "Dein Browser öffnet die Seite von Google. Wenn dort „Fertig“ steht, komm hierher zurück.",
+      "first": "Melde dich zuerst an",
+      "useComputer": "Stattdessen diesen Computer nutzen",
+      "continueMeanwhile": "Inzwischen weitermachen",
+      "almost": {
+        "title": "Fast geschafft",
+        "byHand": "Wir schalten jeden Tester von Hand frei.",
+        "until": "Bis dahin kann DanyWhere den Server nicht nutzen.",
+        "console": "Melde dich einmal auf {{site}} mit demselben {{provider}}-Konto an, damit wir dich sehen.",
+        "open": "{{site}} öffnen",
+        "wait": "Warte auf uns. DanyWhere prüft jede Minute und macht von selbst weiter.",
+        "meanwhile": "Du kannst inzwischen weitermachen: Die nächsten Schritte brauchen den Server nicht."
+      },
+      "in": {
+        "title": "Du bist drin",
+        "line": "Der Server von DanyWhere schreibt deinen Text und zeigt die Wörter schon beim Sprechen."
+      }
+    },
     "download": {
       "checking": "Download wird geprüft…",
       "ready": "{{name}} ist bereit",
@@ -172,6 +217,11 @@
       "cardProgress": "Lädt herunter: {{percent}} %, {{done}} von {{total}}",
       "timeLeft": "noch {{time}}",
       "speedLeft": "{{speed}}, noch {{time}}"
+    },
+    "server": {
+      "ready": "Der Server von DanyWhere ist bereit",
+      "waiting": "Warten auf Freischaltung",
+      "modelNotChosen": "Sprachmodell des Servers konnte nicht gewählt werden"
     },
     "model": {
       "title": "Sprachmodell herunterladen",
@@ -241,7 +291,9 @@
       "noWordsSub": "Versuche es noch einmal und sag einen ganzen Satz.",
       "finish": "Fertig",
       "skip": "Überspringen",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "Der Server von DanyWhere lässt dich noch nicht hinein.",
+      "waitingFinish": "Schließ jetzt ab. DanyWhere sagt dir Bescheid, sobald du diktieren kannst."
     },
     "done": {
       "title": "Alles bereit",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Texte verbessern lassen",
       "sub": "Ein Sprachmodell kann jedes Diktat glätten: Satzzeichen, Füllwörter, Diktierbefehle, Namen. Zwei kurze Fragen, dann ist es eingerichtet.",
+      "subServer": "Ein Sprachmodell kann jedes Diktat glätten: Satzzeichen, Füllwörter, Diktierbefehle, Namen. Der Server von DanyWhere erledigt das für dich.",
       "later": "Später",
-      "laterHint": "Du findest es später unter Grundeinstellungen › Nachbearbeitung."
+      "laterHint": "Du findest es später unter Grundeinstellungen › Nachbearbeitung.",
+      "serverWaiting": "Sobald dich der Server von DanyWhere hineinlässt, verbessert er auch deine Texte."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "{{count}} weitere anzeigen",
       "showFewer": "Weniger anzeigen",
       "download": "Herunterladen und verwenden",
+      "onServer": "Auf dem Server",
       "downloadingThenUse": "{{percent}} % von {{total}}, dann wird gewechselt",
       "loading": "Wird geladen…",
       "deleteAsk": "{{name}} löschen? Das gibt {{size}} frei.",
@@ -906,7 +961,7 @@
         "sharplight": {
           "title": "Sharplight Server",
           "about": "Ein Sharplight Server transkribiert statt dieses Computers und zeigt die Worte, während du diktierst, mit den Sprachmodellen, die er anbietet. Antwortet er nicht, macht es dieser Computer wie bisher, und ein Hinweis sagt es.",
-          "whereFrom": "Ab Werk ist die Adresse die des Sharplight Servers von DanyWhere. Du brauchst einen Zugangsschlüssel von dem, der den Server betreibt.",
+          "whereFrom": "Ab Werk ist die Adresse die des Sharplight Servers von DanyWhere. Melde dich unten an; wer den Server betreibt, schaltet dann dein Konto frei. Bei einem Server ohne Anmeldung brauchst du einen Zugangsschlüssel von dem, der ihn betreibt.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Verbunden mit {{server}}.",
           "invalidAddress": "Das ist keine Adresse. Sie sieht aus wie https://server/v1.",
@@ -944,12 +999,14 @@
               "misconfigured": "Die Anmeldung ist auf dem Server nicht richtig eingerichtet. Sag es dem, der den Server betreibt.",
               "failed": "Die Anmeldung hat nicht geklappt. Versuch es noch einmal."
             }
-          }
+          },
+          "dictateWith": "Diktieren mit",
+          "inUse": "(in Verwendung)"
         }
       },
       "serverPostProcessing": {
         "title": "Nachbearbeitung auf dem Server",
-        "description": "Wer ein Diktat nachbearbeitet, wenn ein DanyWhere Server verwendet wird. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.",
+        "description": "Wer ein Diktat nachbearbeitet, wenn ein Server verwendet wird. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.",
         "who": {
           "label": "Nachbearbeitet von",
           "off": "Im Profil eingestellter Anbieter, von diesem Computer",
@@ -965,9 +1022,8 @@
           "keepText": "Text einfügen, wie er diktiert wurde",
           "profileProvider": "Im Profil eingestellten Anbieter verwenden, mit Warnung"
         },
-        "noServer": "Es ist kein DanyWhere Server eingetragen.",
-        "sharplight": "Ein Sharplight Server bearbeitet für DanyWhere noch nicht nach: Das macht der im Profil eingestellte Anbieter von diesem Computer aus.",
-        "noSession": "Gerade besteht keine Sitzung mit dem Server.",
+        "noServer": "Es ist kein Server eingetragen.",
+        "noSession": "Gerade besteht keine Verbindung zum Server.",
         "offersModels": "Der Server bearbeitet nach mit: {{models}}.",
         "offersForwards": "Der Server reicht weiter an: {{providers}}.",
         "offersNothing": "Der Server bietet keine Nachbearbeitung an."
@@ -1338,7 +1394,7 @@
       "mode": {
         "title": "Nachbearbeitung",
         "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
-        "serverDescription": "Wann der DanyWhere Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "serverDescription": "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
         "options": {
           "never": "Nie",
           "withInstructionKey": "Auf Wunsch",
@@ -1350,9 +1406,9 @@
           "always": "Jedes Diktat geht an den Anbieter; eine Anweisungstaste fügt eine Anweisung hinzu."
         },
         "serverHints": {
-          "never": "Der DanyWhere Server bearbeitet kein Diktat nach, Anweisungstasten sind nicht belegt.",
-          "withInstructionKey": "Der DanyWhere Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
-          "always": "Der DanyWhere Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu."
+          "never": "Der Server bearbeitet kein Diktat nach, Anweisungstasten sind nicht belegt.",
+          "withInstructionKey": "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
+          "always": "Der Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu."
         }
       },
       "setup": {
@@ -1547,7 +1603,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Auf dem DanyWhere Server: {{model}}",
+          "connectedTitle": "Auf dem Server: {{model}}",
           "connectedBody": "Wird ein Diktat nachbearbeitet, macht das der Server mit diesem Modell, in jedem Profil.",
           "noProvider": "Neben dem Server ist kein Anbieter eingerichtet.",
           "providerStepsIn": "{{provider}} springt ein, wenn der Server nicht nachbearbeitet.",
@@ -1969,6 +2025,8 @@
         "choose": "Bildschirm auswählen",
         "screens": {
           "welcome": "Willkommen",
+          "where": "Wo Sprache zu Text wird",
+          "signIn": "Beim Server anmelden",
           "permissions": "Berechtigungen",
           "insertDirectly": "Direkt einfügen",
           "model": "Modell",
@@ -2317,8 +2375,22 @@
     "recordingNotSavedTitle": "Aufnahme nicht gespeichert",
     "recordingNotSaved": "DanyWhere konnte die Aufnahme dieses Diktats nicht speichern, darum hat sein Eintrag im Verlauf keine und lässt sich weder abspielen noch neu transkribieren. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server hat nicht transkribiert",
-    "serverDidNotTranscribe": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat dieser Computer transkribiert.",
+    "serverDidNotTranscribe": "Der Server hat nicht geantwortet oder konnte es nicht, darum hat dieser Computer transkribiert.",
     "serverDidNotTranscribeOpen": "Server-Einstellungen öffnen",
+    "serverNeededForDictationTitle": "Server zum Diktieren nötig",
+    "serverNeededForDictation": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
+    "serverNeededReason": {
+      "noServer": "Es ist kein Server eingerichtet.",
+      "notSignedIn": "Du bist beim Server nicht angemeldet.",
+      "notUnlocked": "Der Server hat dein Konto noch nicht freigeschaltet.",
+      "signInExpired": "Deine Anmeldung beim Server ist abgelaufen.",
+      "keyRefused": "Der Server nimmt deinen Zugangsschlüssel nicht an.",
+      "unreachable": "Der Server ist nicht erreichbar.",
+      "busy": "Der Server ist ausgelastet.",
+      "notOffered": "Der Server bietet dieses Sprachmodell nicht an.",
+      "noModelForLanguages": "Der Server hat noch kein Sprachmodell für deine Sprachen.",
+      "unknown": "Der Server kann dieses Diktat gerade nicht annehmen."
+    },
     "postProcessFailure": {
       "noProvider": "Für die Nachbearbeitung ist kein Anbieter ausgewählt.",
       "noModel": "Beim Anbieter „{{provider}}“ ist kein Modell ausgewählt.",
@@ -2347,7 +2419,7 @@
       "notSetUpTitle": "Nachbearbeitung nicht eingerichtet",
       "rateLimited": "Der Anbieter „{{provider}}“ begrenzt, wie viel pro Minute gehen darf; warte kurz und diktiere noch einmal.",
       "localModelMissing": "Das Modell auf diesem Computer ist nicht heruntergeladen; richte es unter Nachbearbeitung neu ein.",
-      "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht. Der Text blieb, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
+      "serverDidNotPostProcess": "Der Server hat nicht geantwortet oder konnte es nicht. Der Text blieb, wie er diktiert wurde, und an keinen anderen Anbieter ging etwas.",
       "actions": {
         "setUp": "Einrichten",
         "topUp": "Aufladen",
@@ -2370,7 +2442,7 @@
     "postProcessEffortRefusedTitle": "Denkaufwand abgelehnt",
     "postProcessEffortRefused": "{{model}} hat den gewählten Denkaufwand abgelehnt, darum kam der Text mit dem Standard des Modells. Wähle neben dem Modell der Nachbearbeitung einen anderen Denkaufwand oder „Standard des Modells“.",
     "serverDidNotPostProcessTitle": "Server hat nicht nachbearbeitet",
-    "serverDidNotPostProcess": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
+    "serverDidNotPostProcess": "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
     "transcriptCutShortTitle": "Text womöglich unvollständig",

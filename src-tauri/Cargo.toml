@@ -92,6 +92,7 @@ tauri-plugin-os = "2.3.2"
 tauri-plugin-clipboard-manager = "2.3.2"
 tauri-plugin-macos-permissions = "2.3.0"
 tauri-plugin-process = "2.3.1"
+tauri-plugin-notification = "2.8.1"
 rusqlite_migration = "2.7"
 tauri-plugin-fs = "2.4.4"
 serde = { workspace = true }

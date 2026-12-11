@@ -89,6 +89,11 @@ pub struct Script {
     pub recording_fault: Option<RecordingFault>,
     /// The transcript, or the error transcribing gives.
     pub transcription: Result<String, String>,
+    /// DanyWhere: transcribing fails because the model has no files here
+    /// and the server didn't take the recording
+    /// (`server_dictation::ServerNeededForModel`); the link and the sign-in
+    /// say then that it is for this reason. Overrides `transcription`.
+    pub needs_server: Option<danywhere_core::server_dictation::ServerNeeded>,
     /// DanyWhere: the language the speech recognition names for it.
     pub language: Option<LanguageDecision>,
     /// What the word list replaced in the transcript.
@@ -217,6 +222,7 @@ impl Default for Script {
             recording_check_fails: false,
             recording_fault: None,
             transcription: Ok("hello".to_string()),
+            needs_server: None,
             language: None,
             word_replacements: Vec::new(),
             takes_vocabulary: false,
@@ -284,6 +290,9 @@ pub enum Event {
     },
     /// The dictation is done with the speech model, which may unload now.
     ReleaseModel,
+    /// DanyWhere: the flow asked why the server can't take the model
+    /// (`server_dictation`).
+    WhyServerNeeded(String),
     /// The word list check was asked about these candidates.
     CheckWordList(Vec<WordListMatch>),
     /// DanyWhere: the next post-processing request goes with this spoken
@@ -616,6 +625,13 @@ impl Transcribe for FakePorts {
         });
         self.cancel_if(CancelAt::Transcribing);
         let script = self.script();
+        if script.needs_server.is_some() {
+            return Err(anyhow::Error::new(
+                danywhere_core::server_dictation::ServerNeededForModel {
+                    model: settings.selected_model.clone(),
+                },
+            ));
+        }
         match &script.transcription {
             Ok(text) => Ok(Transcription {
                 text: text.clone(),
@@ -692,6 +708,13 @@ impl Transcribe for FakePorts {
 
     fn release_model(&self) {
         self.record(Event::ReleaseModel);
+    }
+
+    fn why_server_needed(&self, model: &str) -> danywhere_core::server_dictation::ServerNeeded {
+        self.record(Event::WhyServerNeeded(model.to_string()));
+        self.script()
+            .needs_server
+            .unwrap_or(danywhere_core::server_dictation::ServerNeeded::Unknown)
     }
 }
 

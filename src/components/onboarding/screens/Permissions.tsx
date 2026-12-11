@@ -96,7 +96,7 @@ export const Permissions: React.FC<PermissionsProps> = ({
   onContinue,
 }) => {
   const { t } = useTranslation();
-  const { welcomeBack, preview, set } = useOnboardingStore();
+  const { welcomeBack, preview, set, way } = useOnboardingStore();
   const isMac = permissions.platform === "macos";
   const rows = isMac
     ? (["microphone", "accessibility"] as const)
@@ -172,7 +172,13 @@ export const Permissions: React.FC<PermissionsProps> = ({
           <PermissionRow
             icon={<Mic size={20} aria-hidden="true" />}
             title={t("onboarding.permissions.microphone.name")}
-            why={t("onboarding.permissions.microphone.why")}
+            why={
+              // DanyWhere: on the server's way the recordings leave this
+              // computer, so the line says where they go.
+              way === "server"
+                ? t("onboarding.permissions.microphone.whyServer")
+                : t("onboarding.permissions.microphone.why")
+            }
             status={permissions.microphone}
             next={next === "microphone"}
             action={t(

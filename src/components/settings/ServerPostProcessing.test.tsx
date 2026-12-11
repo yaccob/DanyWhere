@@ -2,8 +2,9 @@
 // the application settings, after what the server offers and before the
 // speech models (sidecar
 // qa/2026-12-08_1522_auftrag-server-zweig-drei-kleine-schritte.md; a row of
-// the Debug page until then). While a DanyWhere server is in use, two
-// settings of the application say who post-processes a dictation: the
+// the Debug page until then). While a server is in use, a DanyWhere server
+// or a Sharplight server, two settings of the application say who
+// post-processes a dictation: the
 // provider set in each profile from this computer, as it comes; a model of
 // the server's own; or the provider set in the profile, asked by the server
 // with the profile's key. And what follows when the server was to and
@@ -45,11 +46,12 @@ import { rawTextIn, visibleText } from "@/test/visible";
 const TITLE = "Post-Processing on the Server";
 // Its first sentence said "while a DanyWhere server is set" until
 // 2026-12-08. With the switch "Use Server" off a server is set and not in
-// use, so it names the condition now, in the user's words.
+// use, so it names the condition now, in the user's words. Since a
+// Sharplight server post-processes too, it names no kind of server.
 const ABOUT =
-  "Who post-processes a dictation when a DanyWhere server is in use. As it comes, the provider set in each profile does, from this computer.";
+  "Who post-processes a dictation when a server is in use. As it comes, the provider set in each profile does, from this computer.";
 const ABOUT_DE =
-  "Wer ein Diktat nachbearbeitet, wenn ein DanyWhere Server verwendet wird. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.";
+  "Wer ein Diktat nachbearbeitet, wenn ein Server verwendet wird. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.";
 
 const WHO = "Post-processed by";
 const HERE = "The provider set in the profile, from this computer";
@@ -68,10 +70,18 @@ const PROFILE_PROVIDER = "Use the provider set in the profile, with a warning";
 // address is stored: there it is true, and the page says nothing else of a
 // server. With an address stored and the switch "Use Server" off it would be
 // wrong, and the page says "Off. This computer transcribes." right above.
-const NO_SERVER = "No DanyWhere server is set.";
-const NO_SERVER_DE = "Es ist kein DanyWhere Server eingetragen.";
+// It names no kind of server, since both kinds post-process; nor does the
+// sentence for a server that doesn't answer, since a Sharplight server has
+// no session.
+const NO_SERVER = "No server is set.";
+const NO_SERVER_DE = "Es ist kein Server eingetragen.";
 const NO_SERVER_KEY = "settings.advanced.serverPostProcessing.noServer";
-const NO_SESSION = "No session with the server right now.";
+const NO_SESSION = "No connection to the server right now.";
+// What the group said of a Sharplight server until it post-processed too.
+const SHARPLIGHT_LOCKED_KEY =
+  "settings.advanced.serverPostProcessing.sharplight";
+const SHARPLIGHT_LOCKED =
+  "A Sharplight server doesn't post-process for DanyWhere yet";
 const OFFERS_NOTHING = "The server offers no post-processing.";
 const offersModels = (models: string) =>
   `The server post-processes with: ${models}.`;
@@ -90,6 +100,11 @@ const GEMMA_NAME = "Gemma 4 12B";
 const E4B = "gemma-4-e4b";
 const E4B_NAME = "Gemma 4 E4B";
 const UNKNOWN = "studio-own-llm-2";
+/** Its short name made readable: no model shows as its bare alias (253 a). */
+const UNKNOWN_NAME = "Studio Own Llm 2";
+/** DanyWhere's server's model as it comes, which the app doesn't run. */
+const GEMMA_26B = "gemma-4-26b-a4b";
+const GEMMA_26B_NAME = "Gemma 4 26B";
 
 // The providers the server hands on to come by their ids too; the app has
 // the first two among its providers, the third it doesn't.
@@ -114,6 +129,7 @@ const state = (
   text_models: [],
   post_process_models: [],
   post_process_forwards: [],
+  speech_models: null,
   ...session,
 });
 
@@ -271,18 +287,22 @@ describe("Post-Processing on the Server: who post-processes", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("every model the server offers is an entry, by its name; one the app doesn't know by the server's id", async () => {
-    await renderGroup(connected([GEMMA, E4B, UNKNOWN]));
+  test("every model the server offers is an entry, by its name; one the app doesn't know by its short name made readable", async () => {
+    await renderGroup(connected([GEMMA, E4B, GEMMA_26B, UNKNOWN]));
     expect(theLine()).toBe(
-      offersModels(`${GEMMA_NAME}, ${E4B_NAME}, ${UNKNOWN}`),
+      offersModels(
+        `${GEMMA_NAME}, ${E4B_NAME}, ${GEMMA_26B_NAME}, ${UNKNOWN_NAME}`,
+      ),
     );
     await press(chosen(WHO));
     expect(offered(WHO)).toEqual([
       HERE,
       onServer(GEMMA_NAME),
       onServer(E4B_NAME),
-      onServer(UNKNOWN),
+      onServer(GEMMA_26B_NAME),
+      onServer(UNKNOWN_NAME),
     ]);
+    expect(visibleText()).not.toContain(GEMMA_26B);
     await press(entry(WHO, onServer(E4B_NAME)));
     expect(whoWrites()).toEqual([{ kind: "model", id: E4B }]);
     expect(rawTextIn()).toEqual([]);
@@ -601,7 +621,7 @@ describe("Post-Processing on the Server: what the group says", () => {
     expect(chosen(who).textContent).toContain(
       `${E4B_NAME} auf dem Server (gerade nicht im Angebot)`,
     );
-    expect(theLine(who)).toBe("Gerade besteht keine Sitzung mit dem Server.");
+    expect(theLine(who)).toBe("Gerade besteht keine Verbindung zum Server.");
     expect(rawTextIn()).toEqual([]);
     unreachable.unmount();
 
@@ -663,12 +683,13 @@ describe("Post-Processing on the Server: what the group says", () => {
 
 // The user's decisions "73: a" and "100: a" (2026-12-08): with the switch
 // "Use Server" off or no address stored, no server is in use
-// (`speech_server::server_in_use`). The group stays on the page, both
-// choices are locked, and what is stored stays readable. Its sentence "No
-// DanyWhere server is set." stands only while no address is stored, whatever
-// the switch says: there it is true, and the page says nothing else of a
-// server. With an address stored and the switch off it doesn't: the page
-// says "Off. This computer transcribes." right above.
+// (`speech_server::server_in_use`, `sharplight_server::sharplight_in_use`).
+// The group stays on the page, both choices are locked, and what is stored
+// stays readable. Its sentence "No server is set." stands only while no
+// address is stored, whatever the switch says: there it is true, and the
+// page says nothing else of a server. With an address stored and the switch
+// off it doesn't: the page says "Off. This computer transcribes." right
+// above.
 describe("Post-Processing on the Server: without a server in use", () => {
   test("with no address stored, both choices are locked and read what holds, and the group says that no server is set", async () => {
     await renderGroup(state("off"), {}, "none");
@@ -809,9 +830,10 @@ describe("Post-Processing on the Server: without a server in use", () => {
     }
   });
 
-  test("the sentence “No DanyWhere server is set.” is a text of the app again, as it read before", async () => {
+  test("the sentence “No server is set.” names no kind of server, and the sentence that locked the group for a Sharplight server is gone", async () => {
     expect(i18n.exists(NO_SERVER_KEY)).toBe(true);
     expect(i18n.t(NO_SERVER_KEY)).toBe(NO_SERVER);
+    expect(i18n.exists(SHARPLIGHT_LOCKED_KEY)).toBe(false);
     // The group's other texts stay under the key they had.
     expect(i18n.t("settings.advanced.serverPostProcessing.title")).toBe(TITLE);
     expect(i18n.t("settings.advanced.serverPostProcessing.noSession")).toBe(
@@ -819,6 +841,7 @@ describe("Post-Processing on the Server: without a server in use", () => {
     );
     await switchTestLanguage("de");
     expect(i18n.t(NO_SERVER_KEY)).toBe(NO_SERVER_DE);
+    expect(i18n.exists(SHARPLIGHT_LOCKED_KEY)).toBe(false);
   });
 });
 
@@ -877,12 +900,102 @@ describe("Post-Processing on the Server: on the page Server", () => {
   });
 });
 
+// A Sharplight server post-processes as a DanyWhere server with models of
+// its own does (sidecar qa/2026-12-11: the core's `server_set` holds for
+// `sharplight_server::sharplight_in_use`): the backend says which models it
+// offers (its model list), and it hands nothing on. With one in use, at the
+// address it comes with and the switch on as it comes, the group is open.
+describe("Post-Processing on the Server: with a Sharplight server", () => {
+  const FACTORY = "https://api.danywhere.net/v1";
+  /** What the backend says of a Sharplight server's link that answers: its
+   * host, no build, the models it post-processes with, and no provider it
+   * hands on to. */
+  const sharplight = (models: string[]): ServerState =>
+    state("connected", {
+      server: "api.danywhere.net",
+      version: "",
+      live_models: ["nemotron-3.5-asr-streaming-0.6b"],
+      text_models: ["parakeet-ultra"],
+      post_process_models: models,
+      post_process_forwards: [],
+    });
+
+  const renderSharplight = async (
+    shown: ServerState,
+    app: Stored & {
+      sharplight_address?: string;
+      server_enabled?: boolean;
+    } = {},
+  ) => {
+    answerLocalModels([localModel(), e4bModel()]);
+    mockCommand("getServerState", async () => shown);
+    mockCommand("getServerModels", async () => []);
+    mockCommand("getHistoryEntries", async () =>
+      ok({ entries: [], has_more: false }),
+    );
+    return renderPage(<ServerSettings />, {
+      settings: settingsWith({
+        defaults: { post_process_providers: PROVIDERS },
+        app: { server_kind: "sharplight", sharplight_address: FACTORY, ...app },
+      }),
+    });
+  };
+
+  test("in use as it comes, the group is open, offers the server's models, and nothing to hand on", async () => {
+    await renderSharplight(sharplight([GEMMA]));
+    expect(chosen(WHO).disabled).toBe(false);
+    expect(chosen(WHO).textContent).toContain(HERE);
+    expect(theLine()).toBe(offersModels(GEMMA_NAME));
+    expect(visibleText()).not.toContain(SHARPLIGHT_LOCKED);
+    await press(chosen(WHO));
+    expect(offered(WHO)).toEqual([HERE, onServer(GEMMA_NAME)]);
+    expect(offered(WHO)).not.toContain(FORWARD);
+
+    await press(entry(WHO, onServer(GEMMA_NAME)));
+    expect(whoWrites()).toEqual([{ kind: "model", id: GEMMA }]);
+    // The way back can be chosen now, as with a DanyWhere server.
+    expect(chosen(FALLBACK).disabled).toBe(false);
+    expect(theLine()).toBe(`${offersModels(GEMMA_NAME)} ${MODEL_NOTE}`);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a stored handing on reads as not offered, since a Sharplight server hands nothing on", async () => {
+    await renderSharplight(sharplight([GEMMA]), {
+      server_post_processing: { kind: "forward" },
+    });
+    expect(chosen(WHO).disabled).toBe(false);
+    expect(chosen(WHO).textContent).toContain(FORWARD_NOT_OFFERED);
+    expect(theLine()).toBe(`${offersModels(GEMMA_NAME)} ${FORWARD_NOTE}`);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("switched off, or without its address, the group is locked as for a DanyWhere server", async () => {
+    const off = await renderSharplight(state("off"), {
+      ...MODEL,
+      server_enabled: false,
+    });
+    expect(chosen(WHO).disabled).toBe(true);
+    expect(chosen(WHO).textContent).toContain(onServer(GEMMA_NAME));
+    expect(chosen(FALLBACK).disabled).toBe(true);
+    expect(theLine()).toBeNull();
+    expect(visibleText()).not.toContain(SHARPLIGHT_LOCKED);
+    off.unmount();
+
+    await renderSharplight(state("off"), { ...MODEL, sharplight_address: "" });
+    expect(chosen(WHO).disabled).toBe(true);
+    expect(theLine()).toBe(NO_SERVER);
+    expect(visibleText()).not.toContain(SHARPLIGHT_LOCKED);
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
 // The warning that follows the way back (`ServerDidNotPostProcess`) names
-// the provider as the group's second choice does.
+// the provider as the group's second choice does, and "the server" without
+// its kind: it follows a Sharplight server too.
 describe("Post-Processing on the Server: the warning's words", () => {
-  test("its explanation says “the provider set in the profile”", async () => {
+  test("its explanation says “the provider set in the profile”, and names no kind of server", async () => {
     expect(i18n.t("errors.serverDidNotPostProcess")).toBe(
-      "The DanyWhere server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
+      "The server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
     );
     // Its title doesn't name the provider, and stays.
     expect(i18n.t("errors.serverDidNotPostProcessTitle")).toBe(
@@ -890,7 +1003,7 @@ describe("Post-Processing on the Server: the warning's words", () => {
     );
     await switchTestLanguage("de");
     expect(i18n.t("errors.serverDidNotPostProcess")).toBe(
-      "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
+      "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
     );
     expect(i18n.t("errors.serverDidNotPostProcessTitle")).toBe(
       "Server hat nicht nachbearbeitet",

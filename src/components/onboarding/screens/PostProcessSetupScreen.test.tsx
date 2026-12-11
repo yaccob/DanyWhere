@@ -93,9 +93,9 @@ describe("onboarding: Improve your texts", () => {
     const text = visibleText();
     expect(text).toContain(TITLE);
     expect(text).toContain("1. Where may your texts go?");
-    // Welcome, Model, Demo, Try it, this one, All set: the permissions
-    // were already given.
-    expect(screen.queryByRole("img", { name: "Step 5 of 6" })).not.toBeNull();
+    // Welcome, Where, Model, Demo, Try it, this one, All set: the
+    // permissions were already given.
+    expect(screen.queryByRole("img", { name: "Step 6 of 7" })).not.toBeNull();
 
     const later = button("Later")!;
     expect(later.className).toContain("bg-background-ui");
@@ -204,7 +204,7 @@ describe("onboarding: Improve your texts, with a model of the DanyWhere server's
 
     const text = visibleText();
     expect(text).toContain(TITLE);
-    expect(text).toContain("On the DanyWhere server: Gemma 4 12B");
+    expect(text).toContain("On the server: Gemma 4 12B");
     expect(text).not.toContain(Q1);
     expect(text).not.toContain(LATER_HINT);
     // Continue is the next step, and no other button looks like one: a
@@ -231,7 +231,7 @@ describe("onboarding: Improve your texts, with a model of the DanyWhere server's
       const text = visibleText();
       expect(text).toContain(Q1);
       expect(text).toContain(LATER_HINT);
-      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain("On the server");
       expect(buttonNames()).not.toContain("Continue");
       expect(primaryNames()).toEqual(["Later"]);
       await press(button("Later")!);

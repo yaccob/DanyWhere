@@ -18,7 +18,9 @@
     "profileAutoByApp": "Välj profil efter app",
     "serverTranscribes": "Servern {{server}} transkriberar",
     "serverDoesNotOffer": "Servern erbjuder inte {{model}}: den här datorn transkriberar",
-    "serverNotConnected": "⚠ Servern är inte ansluten: den här datorn transkriberar"
+    "serverNotConnected": "⚠ Servern är inte ansluten: den här datorn transkriberar",
+    "serverLetYouIn": "Nu kan du diktera. DanyWheres server har släppt in dig.",
+    "serverWillTellYou": "DanyWhere säger till här så snart du kan diktera."
   },
   "sidebar": {
     "general": "Allmänt",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Så att DanyWhere kan höra dig. Ljudet omvandlas till text på den här datorn och laddas aldrig upp."
+        "why": "Så att DanyWhere kan höra dig. Ljudet omvandlas till text på den här datorn och laddas aldrig upp.",
+        "whyServer": "Så att DanyWhere kan höra dig. Dina inspelningar skickas till DanyWheres server, som skickar tillbaka texten."
       },
       "accessibility": {
         "skip": "Fortsätt utan hjälpmedel",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: ingen modell hör dem bra ännu"
       }
     },
+    "where": {
+      "title": "Var ska ditt tal bli text?",
+      "sub": "Välj ett nu. Du kan byta när som helst i Inställningar.",
+      "label": "Var ditt tal blir text",
+      "recommended": "Rekommenderas för den här datorn",
+      "liveWords": "Orden visas medan du pratar",
+      "improves": "Förbättrar dina texter",
+      "server": {
+        "name": "På DanyWheres server",
+        "line": "Inget att ladda ner. Dina inspelningar skickas till DanyWheres server, som skickar tillbaka texten.",
+        "testers": "Logga in med Google. Vi släpper in testare manuellt.",
+        "missing": "DanyWheres server skriver ännu inte {{languages}}."
+      },
+      "local": {
+        "name": "På den här datorn",
+        "download": "Ladda ner en talmodell ({{name}}, {{size}}).",
+        "downloadAny": "Ladda ner en talmodell.",
+        "stays": "Dina inspelningar stannar på den här datorn.",
+        "noLive": "Orden visas inte medan du pratar"
+      }
+    },
+    "signIn": {
+      "title": "Logga in på DanyWheres server",
+      "sub": "Så att servern vet att det är du. DanyWhere ser aldrig ditt Google-lösenord.",
+      "browser": "Webbläsaren öppnar Googles sida. När det står ”Klart”, kom tillbaka hit.",
+      "first": "Logga in först",
+      "useComputer": "Använd den här datorn i stället",
+      "continueMeanwhile": "Fortsätt så länge",
+      "almost": {
+        "title": "Nästan klart",
+        "byHand": "Vi släpper in varje testare manuellt.",
+        "until": "Tills dess kan DanyWhere inte använda servern.",
+        "console": "Logga in en gång på {{site}} med samma {{provider}}-konto, så att vi ser dig.",
+        "open": "Öppna {{site}}",
+        "wait": "Vänta på oss. DanyWhere kollar varje minut och fortsätter av sig självt.",
+        "meanwhile": "Du kan fortsätta så länge: nästa steg behöver inte servern."
+      },
+      "in": {
+        "title": "Du är inne",
+        "line": "DanyWheres server skriver din text och visar orden medan du pratar."
+      }
+    },
     "download": {
       "checking": "Kontrollerar nedladdningen…",
       "ready": "{{name}} är klar",
@@ -172,6 +217,11 @@
       "cardProgress": "Laddar ner {{percent}} %, {{done}} av {{total}}",
       "timeLeft": "{{time}} kvar",
       "speedLeft": "{{speed}}, {{time}} kvar"
+    },
+    "server": {
+      "ready": "DanyWheres server är redo",
+      "waiting": "Väntar på godkännande",
+      "modelNotChosen": "Det gick inte att välja serverns talmodell"
     },
     "model": {
       "title": "Ladda ner en talmodell",
@@ -241,7 +291,9 @@
       "noWordsSub": "Försök igen och säg en hel mening.",
       "finish": "Slutför",
       "skip": "Hoppa över",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "DanyWheres server släpper inte in dig än.",
+      "waitingFinish": "Slutför nu. DanyWhere säger till när du kan diktera."
     },
     "done": {
       "title": "Nu är allt klart",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Få dina texter förbättrade",
       "sub": "En språkmodell kan putsa varje diktering: skiljetecken, utfyllnadsord, dikterade kommandon, namn. Två korta frågor, sedan är det inställt.",
+      "subServer": "En språkmodell kan putsa varje diktering: skiljetecken, utfyllnadsord, dikterade kommandon, namn. DanyWheres server gör det åt dig.",
       "later": "Senare",
-      "laterHint": "Du hittar det senare under Grundinställningar › Efterbearbetning."
+      "laterHint": "Du hittar det senare under Grundinställningar › Efterbearbetning.",
+      "serverWaiting": "Så snart DanyWheres server släpper in dig förbättrar den också dina texter."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Visa {{count}} till",
       "showFewer": "Visa färre",
       "download": "Ladda ner och använd",
+      "onServer": "På servern",
       "downloadingThenUse": "{{percent}} % av {{total}}, sedan byts modell",
       "loading": "Laddar…",
       "deleteAsk": "Ta bort {{name}}? Det frigör {{size}}.",
@@ -906,7 +961,7 @@
         "sharplight": {
           "title": "Sharplight-server",
           "about": "En Sharplight-server transkriberar i stället för den här datorn och visar orden medan du dikterar, med de talmodeller som den erbjuder. Om den inte svarar gör den här datorn det som tidigare, och ett meddelande säger det.",
-          "whereFrom": "Som standard är adressen den Sharplight-server som DanyWhere själv driver. Du behöver en åtkomstnyckel från den som driver servern.",
+          "whereFrom": "Som standard är adressen den Sharplight-server som DanyWhere själv driver. Logga in nedan; den som driver servern låser sedan upp ditt konto. För en server utan inloggning behöver du en åtkomstnyckel från den som driver den.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Ansluten till {{server}}.",
           "invalidAddress": "Det här är ingen adress. Den ser ut som https://server/v1.",
@@ -944,12 +999,14 @@
               "misconfigured": "Inloggningen på servern är inte rätt inställd. Säg till den som driver servern.",
               "failed": "Inloggningen fungerade inte. Försök igen."
             }
-          }
+          },
+          "dictateWith": "Diktera med",
+          "inUse": "(används)"
         }
       },
       "serverPostProcessing": {
         "title": "Efterbearbetning på servern",
-        "description": "Vem som efterbearbetar en diktering när en DanyWhere-server används. Från start gör leverantören som är inställd i varje profil det, från den här datorn.",
+        "description": "Vem som efterbearbetar en diktering när en server används. Från start gör leverantören som är inställd i varje profil det, från den här datorn.",
         "who": {
           "label": "Efterbearbetas av",
           "off": "Leverantören som är inställd i profilen, från den här datorn",
@@ -965,9 +1022,8 @@
           "keepText": "Infoga texten som den dikterades",
           "profileProvider": "Använd leverantören som är inställd i profilen, med en varning"
         },
-        "noServer": "Ingen DanyWhere-server är angiven.",
-        "sharplight": "En Sharplight-server efterbearbetar ännu inte åt DanyWhere: leverantören som är inställd i profilen gör det från den här datorn.",
-        "noSession": "Ingen session med servern just nu.",
+        "noServer": "Ingen server är angiven.",
+        "noSession": "Ingen anslutning till servern just nu.",
         "offersModels": "Servern efterbearbetar med: {{models}}.",
         "offersForwards": "Servern skickar vidare till: {{providers}}.",
         "offersNothing": "Servern erbjuder ingen efterbearbetning."
@@ -1338,7 +1394,7 @@
       "mode": {
         "title": "Efterbearbetning",
         "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller som avslutas med ett avslutnings- eller hållkortkommando där ”Efterbearbeta” är markerat. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
-        "serverDescription": "När DanyWhere-servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller som avslutas med ett avslutnings- eller hållkortkommando där ”Efterbearbeta” är markerat. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
+        "serverDescription": "När servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller som avslutas med ett avslutnings- eller hållkortkommando där ”Efterbearbeta” är markerat. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På begäran",
@@ -1350,9 +1406,9 @@
           "always": "Varje diktering går till leverantören; ett instruktionskortkommando lägger till en instruktion."
         },
         "serverHints": {
-          "never": "DanyWhere-servern efterbearbetar ingen diktering, och instruktionskortkommandon är inte upptagna.",
-          "withInstructionKey": "DanyWhere-servern efterbearbetar en diktering när du trycker på ett instruktionskortkommando i den eller avslutar den med ett kortkommando där ”Efterbearbeta” är markerat.",
-          "always": "DanyWhere-servern efterbearbetar varje diktering; ett instruktionskortkommando lägger till en instruktion."
+          "never": "Servern efterbearbetar ingen diktering, och instruktionskortkommandon är inte upptagna.",
+          "withInstructionKey": "Servern efterbearbetar en diktering när du trycker på ett instruktionskortkommando i den eller avslutar den med ett kortkommando där ”Efterbearbeta” är markerat.",
+          "always": "Servern efterbearbetar varje diktering; ett instruktionskortkommando lägger till en instruktion."
         }
       },
       "setup": {
@@ -1547,7 +1603,7 @@
           }
         },
         "server": {
-          "connectedTitle": "På DanyWhere-servern: {{model}}",
+          "connectedTitle": "På servern: {{model}}",
           "connectedBody": "När en diktering efterbearbetas gör servern det med den här modellen, i varje profil.",
           "noProvider": "Ingen leverantör är inställd utöver servern.",
           "providerStepsIn": "{{provider}} tar över när servern inte efterbearbetar.",
@@ -1969,6 +2025,8 @@
         "choose": "Välj en skärm",
         "screens": {
           "welcome": "Välkommen",
+          "where": "Var tal blir text",
+          "signIn": "Logga in på servern",
           "permissions": "Behörigheter",
           "insertDirectly": "Infoga direkt",
           "model": "Modell",
@@ -2317,8 +2375,22 @@
     "recordingNotSavedTitle": "Inspelningen sparades inte",
     "recordingNotSaved": "DanyWhere kunde inte spara inspelningen av den här dikteringen, så dess post i historiken saknar inspelning och kan inte spelas upp eller transkriberas igen. Detaljer: {{reason}}",
     "serverDidNotTranscribeTitle": "Servern transkriberade inte",
-    "serverDidNotTranscribe": "DanyWhere-servern svarade inte eller kunde inte, så den här datorn transkriberade i stället.",
+    "serverDidNotTranscribe": "Servern svarade inte eller kunde inte, så den här datorn transkriberade i stället.",
     "serverDidNotTranscribeOpen": "Öppna serverinställningar",
+    "serverNeededForDictationTitle": "Server krävs för diktering",
+    "serverNeededForDictation": "Den här datorn har ingen egen talmodell, så den här dikteringen kan inte transkriberas nu. Inspelningen sparas i Historik: transkribera den igen där när servern fungerar, eller ladda ned en talmodell under Modeller.",
+    "serverNeededReason": {
+      "noServer": "Ingen server är konfigurerad.",
+      "notSignedIn": "Du är inte inloggad på servern.",
+      "notUnlocked": "Servern har inte låst upp ditt konto än.",
+      "signInExpired": "Din inloggning på servern har gått ut.",
+      "keyRefused": "Servern godtar inte din åtkomstnyckel.",
+      "unreachable": "Servern går inte att nå.",
+      "busy": "Servern är upptagen.",
+      "notOffered": "Servern erbjuder inte den här talmodellen.",
+      "noModelForLanguages": "Servern har ännu ingen talmodell för dina språk.",
+      "unknown": "Servern kan inte ta emot den här dikteringen just nu."
+    },
     "postProcessFailure": {
       "noProvider": "Ingen leverantör är vald för efterbearbetningen.",
       "noModel": "Ingen modell är vald för {{provider}}.",
@@ -2347,7 +2419,7 @@
       "notSetUpTitle": "Efterbearbetning inte inställd",
       "rateLimited": "{{provider}} begränsar hur mycket som får skickas per minut; vänta en stund och diktera igen.",
       "localModelMissing": "Modellen på den här datorn är inte nedladdad; ställ in den igen under Efterbearbetning.",
-      "serverDidNotPostProcess": "DanyWhere-servern svarade inte eller kunde inte. Texten förblev som den dikterades, och inget gick till någon annan leverantör.",
+      "serverDidNotPostProcess": "Servern svarade inte eller kunde inte. Texten förblev som den dikterades, och inget gick till någon annan leverantör.",
       "actions": {
         "setUp": "Ställ in",
         "topUp": "Fyll på",
@@ -2370,7 +2442,7 @@
     "postProcessEffortRefusedTitle": "Ansträngning avvisad",
     "postProcessEffortRefused": "{{model}} avvisade den valda ansträngningen, så texten kom med modellens standard. Välj en annan ansträngning, eller ”Modellens standard”, bredvid modellen för efterbearbetning.",
     "serverDidNotPostProcessTitle": "Servern efterbearbetade inte",
-    "serverDidNotPostProcess": "DanyWhere-servern svarade inte eller kunde inte, så leverantören som är inställd i profilen efterbearbetade från den här datorn i stället.",
+    "serverDidNotPostProcess": "Servern svarade inte eller kunde inte, så leverantören som är inställd i profilen efterbearbetade från den här datorn i stället.",
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",
     "transcriptionFailedTitle": "Transkriptionen misslyckades",
     "transcriptCutShortTitle": "Texten kan vara ofullständig",

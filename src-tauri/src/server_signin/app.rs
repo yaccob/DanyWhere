@@ -3,10 +3,13 @@
 //! settings of an earlier build held moved there at the start
 //! ([`move_pasted_key_at_start`]), and the host the sign-in talks to: the
 //! browser through the opener, the typed event, the window in front, and the
-//! link to the server set anew whenever what it asks with changed.
+//! link to the server set anew whenever what it asks with changed. A person
+//! the server lets in after it refused them hears it from the system
+//! ([`tell_let_in`]).
 
 use std::sync::Arc;
 use tauri::{AppHandle, Manager};
+use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_specta::Event as _;
 
@@ -20,9 +23,58 @@ use crate::post_process_signin::vault::{self, move_pasted_key};
 pub fn install(app: &AppHandle) {
     match vault::for_app(app) {
         Ok(vault) => {
-            app.manage(ServerSignIns::new(Arc::new(VaultStore(vault))));
+            let sign_ins = ServerSignIns::new(Arc::new(VaultStore(vault)));
+            let handle = app.clone();
+            sign_ins.when_let_in(move || tell_let_in(&handle));
+            app.manage(sign_ins);
         }
         Err(error) => log::error!("No sign-in to a Sharplight server: {error}"),
+    }
+}
+
+/// Tells a person the server let in after it refused them (231 b) with the
+/// system's notification, titled with the app's name and in the app's
+/// language, unless the app's window is in front and shows it itself
+/// (`danywhere_core::server_let_in::told_by_system`). The plugin hands it to
+/// the system: Notification Center on macOS (the system decides at the
+/// app's first notification whether to ask the person), a toast on Windows
+/// (only for an installed app), the desktop's notification server over
+/// D-Bus on Linux, under X11 and Wayland alike. Whether it was shown, the
+/// app can't learn; a failure to hand it over is logged.
+fn tell_let_in(app: &AppHandle) {
+    let in_front = app.get_webview_window("main").is_some_and(|window| {
+        window.is_visible().unwrap_or(false) && window.is_focused().unwrap_or(false)
+    });
+    if !danywhere_core::server_let_in::told_by_system(in_front) {
+        log::info!("The server lets the person in; the window in front shows it");
+        return;
+    }
+    let locale = crate::settings_store::get_settings(app).app_language;
+    let text = danywhere_core::tray_i18n::get_tray_translations(Some(locale)).server_let_you_in;
+    match app.notification().builder().body(text).show() {
+        Ok(()) => log::info!("The system's notification says that the server lets the person in"),
+        Err(error) => log::warn!(
+            "Cannot hand the system the notification that the server lets the person in: {error}"
+        ),
+    }
+}
+
+/// Says with the system's notification, in the app's language, that
+/// DanyWhere tells the person there as soon as the server lets them in.
+/// Shown whatever is in front: on macOS the plugin posts through
+/// `NSUserNotificationCenter` (mac-notification-sys), where the app's first
+/// notification brings the system's question whether it may notify, and
+/// only that question; asked now, the notice at the unlock gets through. On
+/// Windows and Linux it is a plain notification, which says the same as the
+/// screen.
+pub fn tell_ahead(app: &AppHandle) {
+    let locale = crate::settings_store::get_settings(app).app_language;
+    let text = danywhere_core::tray_i18n::get_tray_translations(Some(locale)).server_will_tell_you;
+    match app.notification().builder().body(text).show() {
+        Ok(()) => log::info!("The system's notification says that DanyWhere tells the person once the server lets them in"),
+        Err(error) => log::warn!(
+            "Cannot hand the system the notification that DanyWhere tells the person once the server lets them in: {error}"
+        ),
     }
 }
 

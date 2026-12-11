@@ -1,55 +1,23 @@
 import React, { useCallback, useEffect, useId, useState } from "react";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Eye, EyeOff } from "lucide-react";
 import {
   commands,
   events,
-  type CallbackPage,
   type ServerSignInFailure,
   type ServerSignInState,
 } from "@/bindings";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
-
-// The page's texts keep the key they had as a row of the Debug page.
-const TEXTS = "settings.advanced.danywhereServer";
-const SIGN_IN = `${TEXTS}.sharplight.signIn`;
-
-/** Each failure's sentence, by the backend's code. */
-const FAILURE_TEXT: Record<ServerSignInFailure, string> = {
-  cancelled: `${SIGN_IN}.failure.cancelled`,
-  timed_out: `${SIGN_IN}.failure.timedOut`,
-  denied: `${SIGN_IN}.failure.denied`,
-  not_unlocked: `${SIGN_IN}.failure.notUnlocked`,
-  expired: `${SIGN_IN}.failure.expired`,
-  unreachable: `${SIGN_IN}.failure.unreachable`,
-  busy: `${SIGN_IN}.failure.busy`,
-  misconfigured: `${SIGN_IN}.failure.misconfigured`,
-  failed: `${SIGN_IN}.failure.failed`,
-};
-
-/** The providers whose button has a sentence of its own; any other is
- * "Sign in with <its name>". */
-const OWN_BUTTON: Record<string, string> = {
-  google: `${SIGN_IN}.with.google`,
-  github: `${SIGN_IN}.with.github`,
-};
-
-/** The names of the providers DanyWhere's server offers, for an account
- * whose provider the server's list doesn't name (any more). */
-const KNOWN_NAMES: Record<string, string> = {
-  google: "Google",
-  github: "GitHub",
-};
-
-/** The two sentences the browser shows after the callback, in the app's
- * language. */
-const callbackPage = (t: TFunction): CallbackPage => ({
-  success: t(`${SIGN_IN}.callback.success`),
-  failure: t(`${SIGN_IN}.callback.failure`),
-});
+import {
+  FAILURE_TEXT,
+  SERVER_TEXTS as TEXTS,
+  SIGN_IN,
+  callbackPage,
+  providerButtonText,
+  providerName,
+} from "./serverSignInWords";
 
 /**
  * DanyWhere: how DanyWhere gets into a Sharplight server, on the page Server
@@ -139,10 +107,7 @@ export const SharplightAccess: React.FC<{
   const said = failure ?? state?.problem ?? null;
   const console = said === "not_unlocked" ? (state?.console ?? null) : null;
   const offered = providers.length > 0;
-  const nameOf = (id: string) =>
-    providers.find((provider) => provider.id === id)?.name ??
-    KNOWN_NAMES[id] ??
-    id;
+  const nameOf = (id: string) => providerName(providers, id);
 
   const commitKey = async () => {
     const next = draft.trim();
@@ -255,9 +220,7 @@ export const SharplightAccess: React.FC<{
                       )
                     }
                   >
-                    {OWN_BUTTON[provider.id]
-                      ? t(OWN_BUTTON[provider.id])
-                      : t(`${SIGN_IN}.with.other`, { name: provider.name })}
+                    {providerButtonText(t, provider)}
                   </Button>
                 ))}
               </div>

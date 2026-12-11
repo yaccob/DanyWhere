@@ -989,13 +989,23 @@ fn fail_transcription<P: DictationPorts>(
                 false
             }
         };
-    let code = if saved && text_kept {
+    let (code, detail) = if saved && text_kept {
         log::info!("The text before the failed instruction waits for Paste Last Transcript.");
-        NoticeCode::InstructionTranscriptionFailed
+        (NoticeCode::InstructionTranscriptionFailed, err.to_string())
+    } else if let Some(needed) = err.downcast_ref::<crate::server_dictation::ServerNeededForModel>()
+    {
+        // DanyWhere: its model has no files here and the server didn't
+        // take it: why, as the link and the sign-in say it now
+        // (`server_dictation`); the recording waits in History.
+        let reason = ports.why_server_needed(&needed.model);
+        (
+            NoticeCode::ServerNeededForDictation,
+            reason.id().to_string(),
+        )
     } else {
-        NoticeCode::TranscriptionFailed
+        (NoticeCode::TranscriptionFailed, err.to_string())
     };
-    ports.raise(Notice::new(code, NoticeSource::Dictation).with_detail(err.to_string()));
+    ports.raise(Notice::new(code, NoticeSource::Dictation).with_detail(detail));
     ports.tray(TrayIconState::Idle);
     ports.complete(
         TranscriptionOutcome::Failed,

@@ -73,13 +73,26 @@ pub enum StartNotice {
     /// The microphone didn't start (`recording_notice_code`); `detail` is
     /// the error with its causes.
     RecordingFailed { code: NoticeCode, detail: String },
+    /// DanyWhere: the model has no files on this computer, and the server
+    /// in use can't take the dictation now, for `reason`
+    /// (`server_dictation`). The dictation records all the same, for
+    /// "Transcribe Again".
+    ServerNeededForDictation {
+        model: String,
+        reason: crate::server_dictation::ServerNeeded,
+    },
 }
 
 /// What the state of the speech model says about recording now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ModelCheck {
-    /// The model is loaded, or its files are there to load while recording.
+    /// The model is loaded, or its files are there to load while recording,
+    /// or the server in use takes it (`server_dictation`).
     Record,
+    /// DanyWhere: it records, though nothing can transcribe it now: the
+    /// model has no files here and the server can't take it. The notice
+    /// says why as the recording starts; the recording waits in History.
+    RecordWithNotice(StartNotice),
     /// Nothing could transcribe the recording, so the microphone stays
     /// closed; with the notice to raise, if any.
     Refuse(Option<StartNotice>),
@@ -89,24 +102,59 @@ pub enum ModelCheck {
 /// `loaded`: the model loaded now, if any. `load_started`: the start began
 /// loading it, and that load reports its own failure. `files` looks for the
 /// model's files (`ModelManager::get_model_path`, which tidies up as it
-/// looks), only when the model isn't loaded.
+/// looks), only when the model isn't loaded. DanyWhere: `server` says, only
+/// when there are no files, whether the server in use takes the model
+/// (`server_dictation::without_files`; `None` for a model no server knows).
 pub fn check_model(
     selected: &str,
     loaded: Option<&str>,
     load_started: bool,
     files: impl FnOnce() -> Result<(), String>,
+    server: impl FnOnce() -> Option<Result<(), crate::server_dictation::ServerNeeded>>,
 ) -> ModelCheck {
     // Also when another model than this dictation's is loaded.
     if loaded == Some(selected) {
         return ModelCheck::Record;
     }
     if selected.is_empty() {
+        // DanyWhere: on the server's way the server says why it writes
+        // nothing yet, and the recording waits in History (227).
+        if let Some(Err(reason)) = server() {
+            log::warn!(
+                "No model is selected, and the server in use writes nothing now ({}); recording for History",
+                reason.id()
+            );
+            return ModelCheck::RecordWithNotice(StartNotice::ServerNeededForDictation {
+                model: String::new(),
+                reason,
+            });
+        }
         log::warn!("Not starting recording: no model is selected");
         return ModelCheck::Refuse(Some(StartNotice::NoModelSelected));
     }
-    match files() {
-        Ok(()) => ModelCheck::Record,
-        Err(error) => {
+    let error = match files() {
+        Ok(()) => return ModelCheck::Record,
+        Err(error) => error,
+    };
+    // DanyWhere: no files here; the server in use may hold the model alone
+    // (`server_dictation`).
+    match server() {
+        Some(Ok(())) => {
+            log::info!("The model '{selected}' has no files here ({error}); the server in use takes the dictation");
+            ModelCheck::Record
+        }
+        Some(Err(reason)) => {
+            log::warn!(
+                "The model '{selected}' has no files here ({error}) and the server can't take it ({}); \
+                 recording for History",
+                reason.id()
+            );
+            ModelCheck::RecordWithNotice(StartNotice::ServerNeededForDictation {
+                model: selected.to_string(),
+                reason,
+            })
+        }
+        None => {
             log::warn!("Not starting recording: no model can transcribe it ({error})");
             // A load the start began reports its own failure.
             ModelCheck::Refuse((!load_started).then(|| StartNotice::ModelLoadFailed {
@@ -278,6 +326,14 @@ pub trait StartModel {
     fn loaded(&self) -> Option<String>;
     /// Looks for `model`'s files.
     fn files(&self, model: &str) -> Result<(), String>;
+    /// DanyWhere: whether the server in use takes a dictation with `model`,
+    /// whose files aren't on this computer, and why not
+    /// (`server_dictation::without_files`); `None` for a model no server
+    /// knows.
+    fn through_server(
+        &self,
+        model: &str,
+    ) -> Option<Result<(), crate::server_dictation::ServerNeeded>>;
     /// Whether `model` says it streams; unknown counts as not.
     fn streams(&self, model: &str) -> bool;
     /// Whether the preview's model shows this dictation's words beside its
@@ -405,18 +461,25 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     let kickoff_elapsed = kickoff_started.elapsed();
 
     // Don't open the mic if nothing can transcribe the recording.
-    if let ModelCheck::Refuse(notice) = check_model(
+    // DanyWhere: unless it only can't now, for want of the server; then it
+    // records for later, and says so once the overlay shows.
+    let said_at_start = match check_model(
         &selected_model,
         ports.model.loaded().as_deref(),
         load_started,
         || ports.model.files(&selected_model),
+        || ports.model.through_server(&selected_model),
     ) {
-        ports.profile.end();
-        if let Some(notice) = notice {
-            ports.report.notice(notice);
+        ModelCheck::Record => None,
+        ModelCheck::RecordWithNotice(notice) => Some(notice),
+        ModelCheck::Refuse(notice) => {
+            ports.profile.end();
+            if let Some(notice) = notice {
+                ports.report.notice(notice);
+            }
+            return StartOutcome::NoModel;
         }
-        return StartOutcome::NoModel;
-    }
+    };
 
     // DanyWhere: the dictation's window is captured when its recording ends
     // (`stop_transcription`), as its profile is chosen then.
@@ -456,6 +519,11 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     ports.report.profile(settings, profile.shown.clone());
     ports.report.context_bubble(plan.sends_context);
     ports.report.overlay(plan.overlay);
+    // DanyWhere: after the overlay, which it takes the place of; nothing of
+    // the start shows on the overlay after it (the cues only arm it).
+    if let Some(notice) = said_at_start {
+        ports.report.notice(notice);
+    }
     // Everything above runs before capture can begin, so each span here is
     // added keypress->capture latency.
     debug!(
@@ -609,18 +677,23 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     let selected_model = settings.selected_model.clone();
     let load_started = !selected_model.is_empty() && ports.model.initiate_load(&selected_model);
     ports.microphone.preload_vad_in_background();
-    if let ModelCheck::Refuse(notice) = check_model(
+    let said_at_start = match check_model(
         &selected_model,
         ports.model.loaded().as_deref(),
         load_started,
         || ports.model.files(&selected_model),
+        || ports.model.through_server(&selected_model),
     ) {
-        ports.profile.end();
-        if let Some(notice) = notice {
-            ports.report.notice(notice);
+        ModelCheck::Record => None,
+        ModelCheck::RecordWithNotice(notice) => Some(notice),
+        ModelCheck::Refuse(notice) => {
+            ports.profile.end();
+            if let Some(notice) = notice {
+                ports.report.notice(notice);
+            }
+            return StartOutcome::NoModel;
         }
-        return StartOutcome::NoModel;
-    }
+    };
 
     ports.session.begin();
     ports.report.tray(TrayIconState::Recording);
@@ -631,6 +704,9 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     ports.report.profile(settings, profile.shown.clone());
     ports.report.context_bubble(plan.sends_context);
     ports.report.overlay(plan.overlay);
+    if let Some(notice) = said_at_start {
+        ports.report.notice(notice);
+    }
 
     let microphone = match microphone {
         Ok(Some(readiness)) => Ok(readiness),
@@ -745,6 +821,7 @@ fn give_cues_when_ready(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::server_dictation::ServerNeeded;
     use std::cell::Cell;
 
     #[test]
@@ -771,10 +848,16 @@ mod tests {
     #[test]
     fn a_loaded_model_records_without_looking_for_its_files() {
         let looked = Cell::new(false);
-        let check = check_model(MODEL, Some(MODEL), false, || {
-            looked.set(true);
-            Ok(())
-        });
+        let check = check_model(
+            MODEL,
+            Some(MODEL),
+            false,
+            || {
+                looked.set(true);
+                Ok(())
+            },
+            no_server_knows_it,
+        );
         assert_eq!(check, ModelCheck::Record);
         assert!(!looked.get());
     }
@@ -782,10 +865,16 @@ mod tests {
     #[test]
     fn no_model_selected_refuses_with_its_notice() {
         let looked = Cell::new(false);
-        let check = check_model("", None, false, || {
-            looked.set(true);
-            Ok(())
-        });
+        let check = check_model(
+            "",
+            None,
+            false,
+            || {
+                looked.set(true);
+                Ok(())
+            },
+            no_server_knows_it,
+        );
         assert_eq!(
             check,
             ModelCheck::Refuse(Some(StartNotice::NoModelSelected))
@@ -796,7 +885,7 @@ mod tests {
     #[test]
     fn a_model_not_loaded_records_when_its_files_are_there() {
         assert_eq!(
-            check_model(MODEL, None, true, || Ok(())),
+            check_model(MODEL, None, true, || Ok(()), no_server_knows_it),
             ModelCheck::Record
         );
     }
@@ -804,10 +893,16 @@ mod tests {
     #[test]
     fn another_loaded_model_makes_the_start_look_for_this_ones_files() {
         let looked = Cell::new(false);
-        let check = check_model(MODEL, Some("whisper-small"), false, || {
-            looked.set(true);
-            Err("Model not available".to_string())
-        });
+        let check = check_model(
+            MODEL,
+            Some("whisper-small"),
+            false,
+            || {
+                looked.set(true);
+                Err("Model not available".to_string())
+            },
+            no_server_knows_it,
+        );
         assert!(looked.get());
         assert_eq!(
             check,
@@ -821,9 +916,101 @@ mod tests {
     #[test]
     fn missing_files_refuse_silently_when_the_started_load_reports_them() {
         assert_eq!(
-            check_model(MODEL, None, true, || Err("gone".to_string())),
+            check_model(
+                MODEL,
+                None,
+                true,
+                || Err("gone".to_string()),
+                no_server_knows_it
+            ),
             ModelCheck::Refuse(None)
         );
+    }
+
+    /// What `check_model` hears of a model no server knows.
+    fn no_server_knows_it() -> Option<Result<(), ServerNeeded>> {
+        None
+    }
+
+    // DanyWhere: a model without files on this computer (`server_dictation`).
+
+    #[test]
+    fn a_model_without_files_records_when_the_server_takes_it() {
+        for load_started in [false, true] {
+            assert_eq!(
+                check_model(
+                    MODEL,
+                    None,
+                    load_started,
+                    || Err("Model not downloaded".to_string()),
+                    || Some(Ok(()))
+                ),
+                ModelCheck::Record,
+                "load started: {load_started}"
+            );
+        }
+    }
+
+    /// Finding 4 of the sidecar's
+    /// qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md: on the
+    /// server's way a dictation without a model records for History and
+    /// says why the server writes nothing (227), instead of "No Model
+    /// Selected" with a way to Models that leads nowhere.
+    #[test]
+    fn no_model_on_the_server_s_way_records_and_says_why() {
+        for reason in ServerNeeded::ALL {
+            assert_eq!(
+                check_model("", None, false, || Ok(()), || Some(Err(reason))),
+                ModelCheck::RecordWithNotice(StartNotice::ServerNeededForDictation {
+                    model: String::new(),
+                    reason,
+                }),
+                "{reason:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_model_without_files_records_and_says_why_when_the_server_cannot_take_it() {
+        for reason in ServerNeeded::ALL {
+            assert_eq!(
+                check_model(
+                    MODEL,
+                    None,
+                    false,
+                    || Err("Model not downloaded".to_string()),
+                    || Some(Err(reason))
+                ),
+                ModelCheck::RecordWithNotice(StartNotice::ServerNeededForDictation {
+                    model: MODEL.to_string(),
+                    reason,
+                }),
+                "{reason:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_server_is_asked_only_when_the_files_are_missing() {
+        let asked = Cell::new(false);
+        let ask = || {
+            asked.set(true);
+            Some(Err(ServerNeeded::Unreachable))
+        };
+        assert_eq!(
+            check_model(MODEL, None, false, || Ok(()), ask),
+            ModelCheck::Record
+        );
+        assert!(!asked.get());
+        let ask = || {
+            asked.set(true);
+            Some(Err(ServerNeeded::Unreachable))
+        };
+        assert_eq!(
+            check_model(MODEL, Some(MODEL), false, || Ok(()), ask),
+            ModelCheck::Record
+        );
+        assert!(!asked.get());
     }
 
     // plan_start

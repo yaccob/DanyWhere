@@ -136,14 +136,15 @@ fn the_servers_words_reach_the_sink_as_it_confirms_them() {
         ]
     );
 
-    // The server was asked with the key, the model, the language and the
-    // audio's format, and got the audio as 16-bit samples in order.
+    // The server was asked with the key, the model, the language, the
+    // audio's format and the interval of its updates, and got the audio as
+    // 16-bit samples in order.
     let asked = stub.seen_at(LIVE);
     assert_eq!(asked.len(), 1);
     assert_eq!(
         asked[0].path,
         "/v1/audio/transcriptions?model=nemotron-3.5-asr-streaming-0.6b&language=de\
-         &input_audio_format=pcm16&input_sample_rate=16000"
+         &input_audio_format=pcm16&input_sample_rate=16000&update_interval=0.32"
     );
     assert_eq!(
         asked[0].headers.get("authorization"),

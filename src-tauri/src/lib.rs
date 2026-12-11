@@ -38,8 +38,11 @@ pub mod portable;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
+mod server_model_choice;
+mod server_post_process_choice;
 mod server_signin;
 mod settings_store;
+mod sharplight_post_process;
 mod shortcut;
 mod signal_handle;
 mod theme_file;
@@ -139,6 +142,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         server.when_state_changes(move || tray::update_tray_menu(&app));
         let app = app_handle.clone();
         sharplight.when_state_changes(move || tray::update_tray_menu(&app));
+        // DanyWhere: once the server lets the person in, after a start and
+        // whenever its list changes, the app chooses the server's model for
+        // the person's languages where none can run (`server_model_choice`).
+        server_model_choice::follow(app_handle, &sharplight);
+        // DanyWhere (253 a): and the model the server post-processes with,
+        // where the person never chose (`server_post_process_choice`).
+        server_post_process_choice::follow(app_handle, &sharplight);
     }
     transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
     let (preview, preview_preparation) =
@@ -666,6 +676,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_sharplight_address_setting,
             commands::server_sign_in::get_server_sign_in,
             commands::server_sign_in::start_server_sign_in,
+            commands::server_sign_in::announce_server_notifications,
             commands::server_sign_in::reopen_server_sign_in,
             commands::server_sign_in::cancel_server_sign_in,
             commands::server_sign_in::sign_out_of_server,
@@ -731,6 +742,8 @@ pub fn run(cli_args: CliArgs) {
             commands::models::delete_retired_model,
             commands::models::cancel_download,
             commands::models::set_active_model,
+            commands::models::choose_server_model,
+            commands::models::use_server_model,
             commands::models::get_current_model,
             commands::models::get_transcription_model_status,
             commands::models::is_model_loading,
@@ -919,6 +932,7 @@ pub fn run(cli_args: CliArgs) {
     let mut app = builder
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_os::init())
         .plugin(app_ports::system_languages::init())
