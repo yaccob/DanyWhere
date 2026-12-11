@@ -942,10 +942,13 @@ mod tests {
         CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading,
     };
 
-    /// The model of the rule's one row.
+    /// A model of the rule's rows.
     const ULTRA: &str = "handy-computer/parakeet-ultra-gguf/";
-    /// A model without a row.
+    /// Another model of the rule's rows.
     const CANARY: &str = "handy-computer/canary-1b-v2-gguf/";
+    /// A model without a row: every model the catalog offers that isn't
+    /// Whisper and has no row streams.
+    const OTHER: &str = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/";
     /// A model that streams.
     const UNIFIED: &str = "handy-computer/parakeet-unified-en-0.6b-gguf/";
     /// Whisper, which takes the word lists when it decodes.
@@ -1223,7 +1226,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         let models = data.path().join("models");
         std::fs::create_dir_all(&models).unwrap();
-        for prefix in [ULTRA, CANARY, UNIFIED, TURBO, SMALL] {
+        for prefix in [ULTRA, CANARY, OTHER, UNIFIED, TURBO, SMALL] {
             std::fs::write(models.join(filename(prefix)), b"a model file").unwrap();
         }
         let runs = RecordingRuns::default();
@@ -1502,7 +1505,7 @@ mod tests {
         let test = setup(false);
         test.host.not_prepared();
         test.manager.force_engine(Some(Engine::Sharplight));
-        test.manager.load_model(&id(CANARY)).unwrap();
+        test.manager.load_model(&id(OTHER)).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
         assert_eq!(test.helper.load_limits(), vec![LOAD_LIMIT]);
 
@@ -1788,12 +1791,12 @@ mod tests {
         let test = setup(false);
         test.host.not_prepared();
         test.manager.force_engine(Some(Engine::Sharplight));
-        test.manager.load_model(&id(CANARY)).unwrap();
+        test.manager.load_model(&id(OTHER)).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
         assert_eq!(
             test.runs.loads(),
             vec![LoadRequest {
-                model: test.file(CANARY),
+                model: test.file(OTHER),
                 cpu_only: false
             }]
         );
@@ -1820,13 +1823,13 @@ mod tests {
             .unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
 
-        test.manager.load_model(&id(CANARY)).unwrap();
+        test.manager.load_model(&id(OTHER)).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
 
         assert!(test.runs.loads().is_empty(), "{:?}", test.runs.loads());
         assert_eq!(
             test.worker.loads(),
-            vec![test.file(ULTRA), test.file(CANARY)]
+            vec![test.file(ULTRA), test.file(OTHER)]
         );
     }
 
@@ -1854,7 +1857,7 @@ mod tests {
         test.manager.load_model(&id(ULTRA)).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
 
-        test.manager.load_model(&id(CANARY)).unwrap();
+        test.manager.load_model(&id(OTHER)).unwrap();
 
         assert_eq!(test.runs.unloads(), 1);
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
@@ -2093,7 +2096,7 @@ mod tests {
         let test = setup(true);
         assert_eq!(test.manager.sharplight_unavailable(&id(ULTRA)), None);
         assert_eq!(
-            test.manager.sharplight_unavailable(&id(CANARY)),
+            test.manager.sharplight_unavailable(&id(OTHER)),
             Some(Unavailable::OtherModel)
         );
         test.host.not_prepared();
@@ -2122,9 +2125,9 @@ mod tests {
     fn the_settings_line_is_about_the_loaded_model_or_else_the_selected_one() {
         let test = setup(true);
         assert_eq!(
-            test.manager.recognition_state(&id(CANARY)),
+            test.manager.recognition_state(&id(OTHER)),
             RecognitionState {
-                model_id: id(CANARY),
+                model_id: id(OTHER),
                 unavailable: Some(Unavailable::OtherModel),
                 whisper_unavailable: Some(Unavailable::OtherModel),
                 holding: None,
@@ -2135,7 +2138,7 @@ mod tests {
 
         test.manager.load_model(&id(ULTRA)).unwrap();
         assert_eq!(
-            test.manager.recognition_state(&id(CANARY)),
+            test.manager.recognition_state(&id(OTHER)),
             RecognitionState {
                 model_id: id(ULTRA),
                 unavailable: None,
@@ -2148,7 +2151,7 @@ mod tests {
 
         // The frontend reads the names in snake case.
         assert_eq!(
-            serde_json::to_value(test.manager.recognition_state(&id(CANARY))).unwrap(),
+            serde_json::to_value(test.manager.recognition_state(&id(OTHER))).unwrap(),
             serde_json::json!({
                 "model_id": id(ULTRA),
                 "unavailable": null,
@@ -2252,10 +2255,11 @@ mod tests {
         // The other setting alone leaves Whisper where it was.
         assert_eq!(holder(TURBO, true, false), Some(Engine::Worker));
         assert_eq!(holder(ULTRA, true, false), Some(Engine::Sharplight));
+        assert_eq!(holder(CANARY, true, false), Some(Engine::Sharplight));
         // Both: each model by its own setting; a model of neither stays.
         assert_eq!(holder(TURBO, true, true), Some(Engine::Sharplight));
         assert_eq!(holder(ULTRA, true, true), Some(Engine::Sharplight));
-        assert_eq!(holder(CANARY, true, true), Some(Engine::Worker));
+        assert_eq!(holder(OTHER, true, true), Some(Engine::Worker));
         // Neither: everything as it always was.
         assert_eq!(holder(TURBO, false, false), Some(Engine::Worker));
     }
@@ -2265,7 +2269,7 @@ mod tests {
         let test = setup(false);
         assert_eq!(test.manager.whisper_unavailable(&id(TURBO)), None);
         assert_eq!(test.manager.whisper_unavailable(&id(SMALL)), None);
-        for other in [ULTRA, CANARY, UNIFIED] {
+        for other in [ULTRA, OTHER, UNIFIED] {
             assert_eq!(
                 test.manager.whisper_unavailable(&id(other)),
                 Some(Unavailable::OtherModel),
@@ -2542,14 +2546,14 @@ mod tests {
         with.test.manager.load_model(&id(ULTRA)).unwrap();
         assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
 
-        // Canary is none of the server's models.
+        // Nemotron is none of the server's models.
         with.remote
             .answer_load(Err("the server doesn't offer the model".to_string()));
-        with.test.manager.load_model(&id(CANARY)).unwrap();
+        with.test.manager.load_model(&id(OTHER)).unwrap();
 
         assert_eq!(with.remote.unloads(), 1);
         assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
-        assert_eq!(with.test.worker.loads(), vec![with.test.file(CANARY)]);
+        assert_eq!(with.test.worker.loads(), vec![with.test.file(OTHER)]);
     }
 
     #[test]
