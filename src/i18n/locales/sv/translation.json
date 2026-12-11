@@ -19,7 +19,8 @@
     "serverTranscribes": "Servern {{server}} transkriberar",
     "serverDoesNotOffer": "Servern erbjuder inte {{model}}: den här datorn transkriberar",
     "serverNotConnected": "⚠ Servern är inte ansluten: den här datorn transkriberar",
-    "serverLetYouIn": "Nu kan du diktera. DanyWheres server har släppt in dig."
+    "serverLetYouIn": "Nu kan du diktera. DanyWheres server har släppt in dig.",
+    "serverWillTellYou": "DanyWhere säger till här så snart du kan diktera."
   },
   "sidebar": {
     "general": "Allmänt",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "DanyWheres server är redo",
-      "waiting": "Väntar på godkännande"
+      "waiting": "Väntar på godkännande",
+      "modelNotChosen": "Det gick inte att välja serverns talmodell"
     },
     "model": {
       "title": "Ladda ner en talmodell",
@@ -995,7 +997,9 @@
               "misconfigured": "Inloggningen på servern är inte rätt inställd. Säg till den som driver servern.",
               "failed": "Inloggningen fungerade inte. Försök igen."
             }
-          }
+          },
+          "dictateWith": "Diktera med",
+          "inUse": "(används)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "Servern går inte att nå.",
       "busy": "Servern är upptagen.",
       "notOffered": "Servern erbjuder inte den här talmodellen.",
+      "noModelForLanguages": "Servern har ännu ingen talmodell för dina språk.",
       "unknown": "Servern kan inte ta emot den här dikteringen just nu."
     },
     "postProcessFailure": {

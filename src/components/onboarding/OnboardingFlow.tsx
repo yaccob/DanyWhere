@@ -28,6 +28,7 @@ import { useOsType } from "@/hooks/useOsType";
 import { DownloadStatus } from "./DownloadStatus";
 import { useOnboardingModels } from "./useOnboardingModels";
 import { useModelStore } from "@/stores/modelStore";
+import { notify } from "@/stores/noticeStore";
 import { moveScreens } from "./screenTransitions";
 import { downloadPick } from "./downloadPick";
 import { downloadPreviewModelAlong } from "./previewModelAlong";
@@ -88,7 +89,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   onComplete,
   serverRecheckMs = SERVER_RECHECK_MS,
 }) => {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const store = useOnboardingStore();
   const { settings, updateSetting } = useSettings();
   const permissions = usePermissions(preview);
@@ -162,17 +163,36 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     };
   }, [store.step, languagesKey]);
 
-  // DanyWhere (232): once he is let in, the app takes the server's model for
-  // his languages itself; the server holds it without files here.
-  const serverModelId = serverPick?.model
-    ? (models.infoFor(serverPick.model)?.id ?? serverPick.model.id)
-    : null;
-  const selectedServerModel = useRef<string | null>(null);
+  // DanyWhere (232): once he is let in, the backend chooses the server's
+  // model for his languages (`server_model_choice`), as it does by itself
+  // whenever the link changes, also after the onboarding and a restart
+  // (sidecar qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md,
+  // findings 1 and 2). Asked here at once, so Try it has it, once per model
+  // the map names for his languages; a choice that fails is said.
+  const serverModelId = serverPick?.model?.id ?? null;
+  const askedServerModel = useRef<string | null>(null);
   useEffect(() => {
     if (preview || !onServerWay || !serverModelId) return;
-    if (selectedServerModel.current === serverModelId) return;
-    selectedServerModel.current = serverModelId;
-    if (currentModel !== serverModelId) void selectModel(serverModelId);
+    if (askedServerModel.current === serverModelId) return;
+    askedServerModel.current = serverModelId;
+    void commands
+      .chooseServerModel()
+      .then((result) => {
+        if (result.status === "error") {
+          notify({
+            title: t("onboarding.server.modelNotChosen"),
+            detail: result.error,
+          });
+        } else if (result.data) {
+          useModelStore.getState().setCurrentModel(result.data);
+        }
+      })
+      .catch((error: unknown) =>
+        notify({
+          title: t("onboarding.server.modelNotChosen"),
+          detail: String(error),
+        }),
+      );
   }, [preview, onServerWay, serverModelId]);
 
   // Once models load: start from an on-disk model if there is one, or pick

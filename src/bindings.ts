@@ -1758,6 +1758,31 @@ async chooseServerModel() : Promise<Result<string | null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: dictates with the server's speech model `catalogId` (an id of
+ * the catalog, as the server's offer names it), whose files need not be on
+ * this computer: the id the app knows it under, once it is chosen. The page
+ * Server offers it (finding 5 b of the sidecar's
+ * qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+ */
+async useServerModel(catalogId: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("use_server_model", { catalogId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: has the system say once that DanyWhere tells the person by a
+ * notification as soon as the server lets them in. Shown while they look at
+ * "Almost there", so that macOS asks whether the app may notify then, and
+ * not at the unlock (finding 3 of the sidecar's
+ * qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+ */
+async announceServerNotifications() : Promise<null> {
+    return await TAURI_INVOKE("announce_server_notifications");
+},
 async getCurrentModel() : Promise<Result<string, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_current_model") };

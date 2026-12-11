@@ -275,6 +275,21 @@ pub async fn choose_server_model(app_handle: AppHandle) -> Result<Option<String>
     crate::server_model_choice::choose_now(&app_handle)
 }
 
+/// DanyWhere: dictates with the server's speech model `catalog_id` (an id of
+/// the catalog, as the server's offer names it), whose files need not be on
+/// this computer: the id the app knows it under, once it is chosen. The
+/// page Server offers it, so that a person has a way to the server's models
+/// besides the onboarding (finding 5 b of the sidecar's
+/// qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+#[tauri::command]
+#[specta::specta]
+pub async fn use_server_model(app_handle: AppHandle, catalog_id: String) -> Result<String, String> {
+    let model_id = danywhere_core::catalog::app_model_id(&catalog_id)
+        .ok_or_else(|| format!("No model of the catalog: {catalog_id}"))?;
+    switch_active_model(&app_handle, model_id)?;
+    Ok(model_id.to_string())
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn get_current_model(app_handle: AppHandle) -> Result<String, String> {

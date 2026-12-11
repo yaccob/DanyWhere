@@ -19,7 +19,8 @@
     "serverTranscribes": "השרת {{server}} מתמלל",
     "serverDoesNotOffer": "השרת לא מציע את {{model}}: המחשב הזה מתמלל",
     "serverNotConnected": "⚠ השרת לא מחובר: המחשב הזה מתמלל",
-    "serverLetYouIn": "אפשר להכתיב עכשיו. השרת של DanyWhere הכניס אותך."
+    "serverLetYouIn": "אפשר להכתיב עכשיו. השרת של DanyWhere הכניס אותך.",
+    "serverWillTellYou": "DanyWhere יודיע לך כאן ברגע שאפשר יהיה להכתיב."
   },
   "sidebar": {
     "general": "כללי",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "השרת של DanyWhere מוכן",
-      "waiting": "ממתין לאישור"
+      "waiting": "ממתין לאישור",
+      "modelNotChosen": "לא ניתן היה לבחור את מודל הדיבור של השרת"
     },
     "model": {
       "title": "הורד מודל דיבור",
@@ -995,7 +997,9 @@
               "misconfigured": "ההתחברות בשרת לא הוגדרה כראוי. כדאי לספר למי שמפעיל את השרת.",
               "failed": "ההתחברות לא הצליחה. כדאי לנסות שוב."
             }
-          }
+          },
+          "dictateWith": "הכתבה באמצעות",
+          "inUse": "(בשימוש)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "אין גישה לשרת.",
       "busy": "השרת עמוס.",
       "notOffered": "השרת לא מציע את מודל הדיבור הזה.",
+      "noModelForLanguages": "לשרת עדיין אין מודל דיבור לשפות שלך.",
       "unknown": "השרת לא יכול לקבל את ההכתבה הזו כרגע."
     },
     "postProcessFailure": {

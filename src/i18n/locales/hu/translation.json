@@ -19,7 +19,8 @@
     "serverTranscribes": "A(z) {{server}} szerver ír át",
     "serverDoesNotOffer": "A szerver nem kínálja a(z) {{model}} modellt: ez a számítógép ír át",
     "serverNotConnected": "⚠ A szerver nincs csatlakoztatva: ez a számítógép ír át",
-    "serverLetYouIn": "Most már diktálhat. A DanyWhere szervere beengedte Önt."
+    "serverLetYouIn": "Most már diktálhat. A DanyWhere szervere beengedte Önt.",
+    "serverWillTellYou": "A DanyWhere itt szól Önnek, amint diktálhat."
   },
   "sidebar": {
     "general": "Általános",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "A DanyWhere szervere készen áll",
-      "waiting": "Jóváhagyásra vár"
+      "waiting": "Jóváhagyásra vár",
+      "modelNotChosen": "Nem sikerült kiválasztani a szerver beszédmodelljét"
     },
     "model": {
       "title": "Töltsön le egy beszédmodellt",
@@ -995,7 +997,9 @@
               "misconfigured": "A bejelentkezés nincs megfelelően beállítva a szerveren. Szóljon annak, aki a szervert üzemelteti.",
               "failed": "A bejelentkezés nem sikerült. Próbálja újra."
             }
-          }
+          },
+          "dictateWith": "Diktálás ezzel",
+          "inUse": "(használatban)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "A szerver nem érhető el.",
       "busy": "A szerver foglalt.",
       "notOffered": "A szerver nem kínálja ezt a beszédmodellt.",
+      "noModelForLanguages": "A szervernek még nincs beszédmodellje az Ön nyelveihez.",
       "unknown": "A szerver most nem tudja fogadni ezt a diktálást."
     },
     "postProcessFailure": {

@@ -18,6 +18,7 @@ const REASONS = new Map<string, string>([
   ["unreachable", "unreachable"],
   ["busy", "busy"],
   ["not_offered", "notOffered"],
+  ["no_model_for_languages", "noModelForLanguages"],
   ["unknown", "unknown"],
 ]);
 

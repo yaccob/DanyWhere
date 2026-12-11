@@ -19,7 +19,8 @@
     "serverTranscribes": "Strežnik {{server}} prepisuje",
     "serverDoesNotOffer": "Strežnik ne ponuja modela {{model}}: prepisuje ta računalnik",
     "serverNotConnected": "⚠ Strežnik ni povezan: prepisuje ta računalnik",
-    "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter."
+    "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter.",
+    "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali."
   },
   "sidebar": {
     "general": "Splošno",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "Strežnik DanyWhere je pripravljen",
-      "waiting": "Čakanje na odobritev"
+      "waiting": "Čakanje na odobritev",
+      "modelNotChosen": "Modela za govor na strežniku ni bilo mogoče izbrati"
     },
     "model": {
       "title": "Prenesite model za govor",
@@ -995,7 +997,9 @@
               "misconfigured": "Prijava na strežniku ni pravilno nastavljena. Povejte tistemu, ki upravlja strežnik.",
               "failed": "Prijava ni uspela. Poskusite znova."
             }
-          }
+          },
+          "dictateWith": "Narekujte z",
+          "inUse": "(v uporabi)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "Strežnik ni dosegljiv.",
       "busy": "Strežnik je zaseden.",
       "notOffered": "Strežnik ne ponuja tega modela za govor.",
+      "noModelForLanguages": "Strežnik še nima modela za govor za vaše jezike.",
       "unknown": "Strežnik tega nareka trenutno ne more sprejeti."
     },
     "postProcessFailure": {

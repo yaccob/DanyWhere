@@ -19,7 +19,8 @@
     "serverTranscribes": "Server {{server}} transcribes",
     "serverDoesNotOffer": "Server doesn't offer {{model}}: this computer transcribes",
     "serverNotConnected": "⚠ Server not connected: this computer transcribes",
-    "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in."
+    "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in.",
+    "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate."
   },
   "sidebar": {
     "general": "General",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "DanyWhere's server is ready",
-      "waiting": "Waiting for approval"
+      "waiting": "Waiting for approval",
+      "modelNotChosen": "Couldn't Choose the Server's Speech Model"
     },
     "model": {
       "title": "Download a speech model",
@@ -995,7 +997,9 @@
               "misconfigured": "The server's sign-in isn't set up right. Tell whoever runs the server.",
               "failed": "The sign-in didn't work. Try again."
             }
-          }
+          },
+          "dictateWith": "Dictate With",
+          "inUse": "(in use)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "The server can't be reached.",
       "busy": "The server is busy.",
       "notOffered": "The server doesn't offer this speech model.",
+      "noModelForLanguages": "The server has no speech model for your languages yet.",
       "unknown": "The server can't take this dictation right now."
     },
     "postProcessFailure": {

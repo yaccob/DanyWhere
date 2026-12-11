@@ -59,6 +59,25 @@ fn tell_let_in(app: &AppHandle) {
     }
 }
 
+/// Says with the system's notification, in the app's language, that
+/// DanyWhere tells the person there as soon as the server lets them in.
+/// Shown whatever is in front: on macOS the plugin posts through
+/// `NSUserNotificationCenter` (mac-notification-sys), where the app's first
+/// notification brings the system's question whether it may notify, and
+/// only that question; asked now, the notice at the unlock gets through. On
+/// Windows and Linux it is a plain notification, which says the same as the
+/// screen.
+pub fn tell_ahead(app: &AppHandle) {
+    let locale = crate::settings_store::get_settings(app).app_language;
+    let text = danywhere_core::tray_i18n::get_tray_translations(Some(locale)).server_will_tell_you;
+    match app.notification().builder().body(text).show() {
+        Ok(()) => log::info!("The system's notification says that DanyWhere tells the person once the server lets them in"),
+        Err(error) => log::warn!(
+            "Cannot hand the system the notification that DanyWhere tells the person once the server lets them in: {error}"
+        ),
+    }
+}
+
 /// The app's sign-in file as the sign-in's store.
 struct VaultStore(&'static vault::Vault);
 

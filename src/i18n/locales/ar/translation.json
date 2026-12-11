@@ -19,7 +19,8 @@
     "serverTranscribes": "الخادم {{server}} يفرّغ الصوت",
     "serverDoesNotOffer": "الخادم لا يوفّر النموذج {{model}}: هذا الحاسوب يفرّغ الصوت",
     "serverNotConnected": "⚠ الخادم غير متصل: هذا الحاسوب يفرّغ الصوت",
-    "serverLetYouIn": "يمكنك الإملاء الآن. لقد سمح لك خادم DanyWhere بالدخول."
+    "serverLetYouIn": "يمكنك الإملاء الآن. لقد سمح لك خادم DanyWhere بالدخول.",
+    "serverWillTellYou": "سيخبرك DanyWhere هنا حالما يمكنك الإملاء."
   },
   "sidebar": {
     "general": "عام",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "خادم DanyWhere جاهز",
-      "waiting": "في انتظار الموافقة"
+      "waiting": "في انتظار الموافقة",
+      "modelNotChosen": "تعذّر اختيار نموذج الكلام على الخادم"
     },
     "model": {
       "title": "نزّل نموذج كلام",
@@ -995,7 +997,9 @@
               "misconfigured": "تسجيل الدخول على الخادم غير مُعدّ بشكل صحيح. أخبر من يشغّل الخادم.",
               "failed": "لم ينجح تسجيل الدخول. حاول مرة أخرى."
             }
-          }
+          },
+          "dictateWith": "الإملاء باستخدام",
+          "inUse": "(قيد الاستخدام)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "تعذّر الوصول إلى الخادم.",
       "busy": "الخادم مشغول.",
       "notOffered": "لا يوفّر الخادم نموذج الكلام هذا.",
+      "noModelForLanguages": "لا يملك الخادم بعد نموذج كلام للغاتك.",
       "unknown": "لا يستطيع الخادم استقبال هذا الإملاء الآن."
     },
     "postProcessFailure": {

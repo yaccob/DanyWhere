@@ -19,7 +19,8 @@
     "serverTranscribes": "{{server}} 서버가 음성 인식을 수행함",
     "serverDoesNotOffer": "서버가 {{model}} 모델을 제공하지 않음: 이 컴퓨터가 음성 인식을 수행함",
     "serverNotConnected": "⚠ 서버에 연결되지 않음: 이 컴퓨터가 음성 인식을 수행함",
-    "serverLetYouIn": "이제 받아쓰기를 할 수 있습니다. DanyWhere 서버에서 승인되었습니다."
+    "serverLetYouIn": "이제 받아쓰기를 할 수 있습니다. DanyWhere 서버에서 승인되었습니다.",
+    "serverWillTellYou": "받아쓰기를 할 수 있게 되면 DanyWhere가 여기에서 알려 드립니다."
   },
   "sidebar": {
     "general": "일반",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "DanyWhere 서버 준비 완료",
-      "waiting": "승인 대기 중"
+      "waiting": "승인 대기 중",
+      "modelNotChosen": "서버의 음성 모델을 선택하지 못했습니다"
     },
     "model": {
       "title": "음성 모델 다운로드",
@@ -995,7 +997,9 @@
               "misconfigured": "서버의 로그인이 올바르게 설정되지 않았습니다. 서버 운영자에게 알리세요.",
               "failed": "로그인하지 못했습니다. 다시 시도하세요."
             }
-          }
+          },
+          "dictateWith": "받아쓰기 모델",
+          "inUse": "(사용 중)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "서버에 연결할 수 없습니다.",
       "busy": "서버가 혼잡합니다.",
       "notOffered": "서버가 이 음성 모델을 제공하지 않습니다.",
+      "noModelForLanguages": "서버에 아직 선택한 언어용 음성 모델이 없습니다.",
       "unknown": "서버가 지금 이 받아쓰기를 받을 수 없습니다."
     },
     "postProcessFailure": {

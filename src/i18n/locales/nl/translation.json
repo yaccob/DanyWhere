@@ -19,7 +19,8 @@
     "serverTranscribes": "Server {{server}} transcribeert",
     "serverDoesNotOffer": "Server biedt {{model}} niet aan: deze computer transcribeert",
     "serverNotConnected": "⚠ Server niet verbonden: deze computer transcribeert",
-    "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten."
+    "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten.",
+    "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren."
   },
   "sidebar": {
     "general": "Algemeen",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "De server van DanyWhere is klaar",
-      "waiting": "Wachten op goedkeuring"
+      "waiting": "Wachten op goedkeuring",
+      "modelNotChosen": "Kon het spraakmodel van de server niet kiezen"
     },
     "model": {
       "title": "Download een spraakmodel",
@@ -995,7 +997,9 @@
               "misconfigured": "De aanmelding op de server is niet goed ingesteld. Laat het weten aan wie de server beheert.",
               "failed": "Het aanmelden is niet gelukt. Probeer het opnieuw."
             }
-          }
+          },
+          "dictateWith": "Dicteren met",
+          "inUse": "(in gebruik)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "De server is niet bereikbaar.",
       "busy": "De server is bezet.",
       "notOffered": "De server biedt dit spraakmodel niet aan.",
+      "noModelForLanguages": "De server heeft nog geen spraakmodel voor jouw talen.",
       "unknown": "De server kan dit dictaat nu niet aannemen."
     },
     "postProcessFailure": {

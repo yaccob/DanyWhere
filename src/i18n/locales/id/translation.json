@@ -19,7 +19,8 @@
     "serverTranscribes": "Server {{server}} Mentranskripsi",
     "serverDoesNotOffer": "Server Tidak Menawarkan {{model}}: Komputer Ini Mentranskripsi",
     "serverNotConnected": "⚠ Server Tidak Terhubung: Komputer Ini Mentranskripsi",
-    "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk."
+    "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk.",
+    "serverWillTellYou": "DanyWhere akan memberi tahu Anda di sini segera setelah Anda bisa mendikte."
   },
   "sidebar": {
     "general": "Umum",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "Server DanyWhere siap",
-      "waiting": "Menunggu persetujuan"
+      "waiting": "Menunggu persetujuan",
+      "modelNotChosen": "Model ucapan server tidak dapat dipilih"
     },
     "model": {
       "title": "Unduh model ucapan",
@@ -995,7 +997,9 @@
               "misconfigured": "Proses masuk di server belum diatur dengan benar. Beri tahu orang yang menjalankan server.",
               "failed": "Gagal masuk. Coba lagi."
             }
-          }
+          },
+          "dictateWith": "Dikte dengan",
+          "inUse": "(digunakan)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "Server tidak dapat dijangkau.",
       "busy": "Server sedang sibuk.",
       "notOffered": "Server tidak menawarkan model ucapan ini.",
+      "noModelForLanguages": "Server belum memiliki model ucapan untuk bahasa Anda.",
       "unknown": "Server tidak dapat menerima dikte ini sekarang."
     },
     "postProcessFailure": {

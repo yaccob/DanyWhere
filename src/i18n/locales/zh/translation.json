@@ -19,7 +19,8 @@
     "serverTranscribes": "由服务器 {{server}} 转录",
     "serverDoesNotOffer": "服务器不提供 {{model}}：由这台电脑转录",
     "serverNotConnected": "⚠ 服务器未连接：由这台电脑转录",
-    "serverLetYouIn": "现在可以口述了。DanyWhere 的服务器已批准您。"
+    "serverLetYouIn": "现在可以口述了。DanyWhere 的服务器已批准您。",
+    "serverWillTellYou": "一旦可以口述，DanyWhere 会在这里通知。"
   },
   "sidebar": {
     "general": "通用",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "DanyWhere 的服务器已就绪",
-      "waiting": "等待批准"
+      "waiting": "等待批准",
+      "modelNotChosen": "无法选择服务器的语音模型"
     },
     "model": {
       "title": "下载语音模型",
@@ -995,7 +997,9 @@
               "misconfigured": "服务器上的登录设置不正确。请告知运行该服务器的人。",
               "failed": "登录没有成功。请再试一次。"
             }
-          }
+          },
+          "dictateWith": "口述使用",
+          "inUse": "（使用中）"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "无法连接到服务器。",
       "busy": "服务器繁忙。",
       "notOffered": "服务器不提供此语音模型。",
+      "noModelForLanguages": "服务器还没有适用于所选语言的语音模型。",
       "unknown": "服务器目前无法接受这次听写。"
     },
     "postProcessFailure": {

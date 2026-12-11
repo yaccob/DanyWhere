@@ -19,9 +19,9 @@ import type {
 import { OnboardingFlow } from "./OnboardingFlow";
 import { useOnboardingStore, type OnboardingStep } from "./onboardingStore";
 import type { Way } from "./serverWay";
-import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { modelInfo, settingsWith } from "@/test/fixtures";
-import { press, renderPage } from "@/test/render";
+import { press, raisedNotices, renderPage } from "@/test/render";
 import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { useModelStore } from "@/stores/modelStore";
@@ -32,6 +32,7 @@ const CHECK_MICROPHONE = "plugin:macos-permissions|check_microphone_permission";
 
 const PARAKEET = "parakeet-ultra";
 const TURBO = "whisper-large-v3-turbo";
+const QWEN = "Qwen3-ASR-1.7B";
 const NEMOTRON = "nemotron-3.5-asr-streaming-0.6b";
 const CONSOLE = "https://account.danywhere.net";
 const EMAIL = "anna@example.com";
@@ -69,6 +70,8 @@ const TESTERS = "Sign in with Google. We let testers in by hand.";
 const STAYS = "Your recordings stay on this computer.";
 const NO_LIVE = "No live words on this computer";
 const NO_JAPANESE = "DanyWhere's server doesn't write Japanese yet.";
+/** The toast when the backend couldn't choose the server's model. */
+const MODEL_NOT_CHOSEN = "Couldn't Choose the Server's Speech Model";
 const SIGN_IN_TITLE = "Sign in to DanyWhere's server";
 const SIGN_IN_FIRST = "Sign in first";
 const WITH_GOOGLE = "Sign in with Google";
@@ -128,6 +131,21 @@ const mapWith = (whole: string[] = [PARAKEET]): SpeechModelMap => ({
   default: { whole, live: [NEMOTRON] },
   languages: {},
   from_server: false,
+});
+
+/** The map on DanyWhere's server today: Qwen3-ASR writes Japanese. */
+const mapWithJapanese = (): SpeechModelMap => ({
+  models: [PARAKEET, NEMOTRON, QWEN].map((id) => ({
+    name: id,
+    catalog_id: id,
+    whole: id !== NEMOTRON,
+    live: id === NEMOTRON,
+    takes_prompt: id === QWEN,
+    translates: false,
+  })),
+  default: { whole: [PARAKEET], live: [NEMOTRON] },
+  languages: { ja: { whole: [QWEN], live: [NEMOTRON] } },
+  from_server: true,
 });
 
 const link = (
@@ -514,6 +532,27 @@ describe("onboarding › signing in to DanyWhere's server", () => {
     expect(step()).toBe("demo");
   });
 
+  // DanyWhere (finding 3 of the sidecar's
+  // qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md): macOS asks
+  // whether the app may notify at its first notification and shows only
+  // that question, so the first one comes while he looks at "Almost there",
+  // not with the unlock.
+  test("'Almost there' has the system say once that DanyWhere tells him there", async () => {
+    await atSignIn({ signIn: notLetIn() });
+    await waitFor(() => expect(visibleText()).toContain(ALMOST));
+    await waitFor(() =>
+      expect(callsOf("announceServerNotifications").length).toBe(1),
+    );
+    await press(button(CONTINUE_MEANWHILE)!);
+    expect(callsOf("announceServerNotifications").length).toBe(1);
+  });
+
+  test("let in at once, no notification is announced", async () => {
+    await atSignIn({ signIn: letIn(), state: link("connected", [PARAKEET]) });
+    await waitFor(() => expect(visibleText()).toContain(YOU_RE_IN));
+    expect(callsOf("announceServerNotifications").length).toBe(0);
+  });
+
   test("'Use this computer instead' goes to the speech model and puts the kind back", async () => {
     await atSignIn({ signIn: notLetIn(), kindSet: true });
     await waitFor(() => expect(button(USE_COMPUTER)).not.toBeNull());
@@ -523,35 +562,45 @@ describe("onboarding › signing in to DanyWhere's server", () => {
     expect(callsOf("changeServerKindSetting")).toEqual([["danywhere"]]);
   });
 
-  test("once the server lets him in, it turns into 'You're in' by itself and takes the server's model", async () => {
+  // DanyWhere: the backend chooses the server's model for his languages
+  // (`server_model_choice`), also after the onboarding and a restart; the
+  // onboarding only asks it at once, and never picks an id itself (sidecar
+  // qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md, findings 1, 2).
+  test("once the server lets him in, it turns into 'You're in' by itself and has the backend choose the server's model", async () => {
     const app = await atSignIn({ signIn: notLetIn() });
     await waitFor(() => expect(visibleText()).toContain(ALMOST));
-    expect(callsOf("setActiveModel")).toEqual([]);
+    expect(callsOf("chooseServerModel").length).toBe(0);
 
     app.says({ signIn: letIn(), state: link("connected", [PARAKEET]) });
     await waitFor(() => expect(visibleText()).toContain(YOU_RE_IN));
     expect(visibleText()).toContain(IN_LINE);
-    await waitFor(() =>
-      expect(callsOf("setActiveModel")).toEqual([[PARAKEET]]),
-    );
+    await waitFor(() => expect(callsOf("chooseServerModel").length).toBe(1));
+    expect(callsOf("setActiveModel").length).toBe(0);
     expect(button("Continue")!.hasAttribute("disabled")).toBe(false);
   });
 
-  test("where the server's map puts Whisper first and the server offers it, it takes Whisper", async () => {
+  test("Japanese goes to the backend's choice too, where the server's map names a model for it", async () => {
     await atSignIn({
+      languages: ["ja"],
       signIn: letIn(),
-      state: link("connected", [PARAKEET, TURBO], mapWith([TURBO, PARAKEET])),
+      state: link("connected", [PARAKEET, QWEN], mapWithJapanese()),
     });
-    await waitFor(() => expect(callsOf("setActiveModel")).toEqual([[TURBO]]));
+    await waitFor(() => expect(callsOf("chooseServerModel").length).toBe(1));
+    expect(callsOf("setActiveModel").length).toBe(0);
   });
 
-  test("by the app's own map Whisper isn't taken while it loses text, even where the server offers it", async () => {
+  test("a choice that fails is said, not swallowed", async () => {
+    mockCommand("chooseServerModel", async () =>
+      err("Model load already in progress"),
+    );
     await atSignIn({
       signIn: letIn(),
-      state: link("connected", [PARAKEET, TURBO]),
+      state: link("connected", [PARAKEET]),
     });
     await waitFor(() =>
-      expect(callsOf("setActiveModel")).toEqual([[PARAKEET]]),
+      expect(raisedNotices()).toEqual([
+        `${MODEL_NOT_CHOSEN} | Model load already in progress`,
+      ]),
     );
   });
 
@@ -563,7 +612,7 @@ describe("onboarding › signing in to DanyWhere's server", () => {
     });
     await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
     expect(button(USE_COMPUTER)).not.toBeNull();
-    expect(callsOf("setActiveModel")).toEqual([]);
+    expect(callsOf("chooseServerModel").length).toBe(0);
   });
 });
 

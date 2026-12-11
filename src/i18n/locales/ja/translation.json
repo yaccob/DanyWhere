@@ -19,7 +19,8 @@
     "serverTranscribes": "サーバー {{server}} が文字起こしを行います",
     "serverDoesNotOffer": "サーバーが {{model}} を提供していないため、このコンピューターが文字起こしを行います",
     "serverNotConnected": "⚠ サーバー未接続のため、このコンピューターが文字起こしを行います",
-    "serverLetYouIn": "音声入力できるようになりました。DanyWhere のサーバーで承認されました。"
+    "serverLetYouIn": "音声入力できるようになりました。DanyWhere のサーバーで承認されました。",
+    "serverWillTellYou": "音声入力できるようになったら、DanyWhere がここでお知らせします。"
   },
   "sidebar": {
     "general": "一般",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "DanyWhere のサーバーは準備完了",
-      "waiting": "承認待ち"
+      "waiting": "承認待ち",
+      "modelNotChosen": "サーバーの音声モデルを選択できませんでした"
     },
     "model": {
       "title": "音声モデルをダウンロード",
@@ -995,7 +997,9 @@
               "misconfigured": "サーバーのログインが正しく設定されていません。サーバーを運用している人に伝えてください。",
               "failed": "ログインできませんでした。もう一度お試しください。"
             }
-          }
+          },
+          "dictateWith": "音声入力に使うモデル",
+          "inUse": "（使用中）"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "サーバーに接続できません。",
       "busy": "サーバーが混み合っています。",
       "notOffered": "サーバーはこの音声モデルを提供していません。",
+      "noModelForLanguages": "サーバーには、選択した言語の音声モデルがまだありません。",
       "unknown": "サーバーは今この音声入力を受け付けられません。"
     },
     "postProcessFailure": {

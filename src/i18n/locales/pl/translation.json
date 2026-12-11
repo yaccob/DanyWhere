@@ -19,7 +19,8 @@
     "serverTranscribes": "Serwer {{server}} transkrybuje",
     "serverDoesNotOffer": "Serwer nie oferuje modelu {{model}}: transkrybuje ten komputer",
     "serverNotConnected": "⚠ Brak połączenia z serwerem: transkrybuje ten komputer",
-    "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił."
+    "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił.",
+    "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe."
   },
   "sidebar": {
     "general": "Ogólne",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "Serwer DanyWhere jest gotowy",
-      "waiting": "Oczekiwanie na zatwierdzenie"
+      "waiting": "Oczekiwanie na zatwierdzenie",
+      "modelNotChosen": "Nie udało się wybrać modelu mowy serwera"
     },
     "model": {
       "title": "Pobierz model mowy",
@@ -995,7 +997,9 @@
               "misconfigured": "Logowanie na serwerze nie jest poprawnie skonfigurowane. Powiedz o tym temu, kto prowadzi serwer.",
               "failed": "Logowanie się nie udało. Spróbuj ponownie."
             }
-          }
+          },
+          "dictateWith": "Dyktuj za pomocą",
+          "inUse": "(w użyciu)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "Nie można połączyć się z serwerem.",
       "busy": "Serwer jest zajęty.",
       "notOffered": "Serwer nie oferuje tego modelu mowy.",
+      "noModelForLanguages": "Serwer nie ma jeszcze modelu mowy dla Twoich języków.",
       "unknown": "Serwer nie może teraz przyjąć tego dyktowania."
     },
     "postProcessFailure": {

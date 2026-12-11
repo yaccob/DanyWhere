@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Check, ExternalLink } from "lucide-react";
@@ -62,6 +62,19 @@ export const SignIn: React.FC<SignInProps> = ({
   const almost = account !== null && !letIn && said === "not_unlocked";
   // A key pasted on the page Server lets him in without an account.
   const inside = letIn;
+
+  // DanyWhere: on "Almost there" the system says once that DanyWhere tells
+  // him there, so that macOS asks now whether it may notify, not at the
+  // unlock (finding 3 of the sidecar's
+  // qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+  const announced = useRef(false);
+  useEffect(() => {
+    if (preview || !almost || announced.current) return;
+    announced.current = true;
+    void Promise.resolve()
+      .then(() => commands.announceServerNotifications())
+      .catch(() => undefined);
+  }, [preview, almost]);
   const site = signIn?.console ? consoleSite(signIn.console) : null;
 
   /** Runs `action` unless this is a preview, then asks again; an action

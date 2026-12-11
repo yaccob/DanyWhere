@@ -19,7 +19,8 @@
     "serverTranscribes": "Máy chủ {{server}} chuyển đổi giọng nói",
     "serverDoesNotOffer": "Máy chủ không cung cấp mô hình {{model}}: máy tính này chuyển đổi giọng nói",
     "serverNotConnected": "⚠ Máy chủ chưa kết nối: máy tính này chuyển đổi giọng nói",
-    "serverLetYouIn": "Bây giờ bạn có thể đọc chính tả. Máy chủ của DanyWhere đã cho bạn vào."
+    "serverLetYouIn": "Bây giờ bạn có thể đọc chính tả. Máy chủ của DanyWhere đã cho bạn vào.",
+    "serverWillTellYou": "DanyWhere sẽ báo cho bạn ở đây ngay khi bạn có thể đọc chính tả."
   },
   "sidebar": {
     "general": "Chung",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "Máy chủ của DanyWhere đã sẵn sàng",
-      "waiting": "Đang chờ duyệt"
+      "waiting": "Đang chờ duyệt",
+      "modelNotChosen": "Không thể chọn mô hình giọng nói của máy chủ"
     },
     "model": {
       "title": "Tải xuống mô hình giọng nói",
@@ -995,7 +997,9 @@
               "misconfigured": "Đăng nhập trên máy chủ chưa được thiết lập đúng. Hãy báo cho người vận hành máy chủ.",
               "failed": "Đăng nhập không thành công. Hãy thử lại."
             }
-          }
+          },
+          "dictateWith": "Đọc chính tả bằng",
+          "inUse": "(đang dùng)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "Không thể kết nối tới máy chủ.",
       "busy": "Máy chủ đang bận.",
       "notOffered": "Máy chủ không cung cấp mô hình giọng nói này.",
+      "noModelForLanguages": "Máy chủ chưa có mô hình giọng nói cho các ngôn ngữ của bạn.",
       "unknown": "Máy chủ hiện không thể nhận lần đọc chính tả này."
     },
     "postProcessFailure": {

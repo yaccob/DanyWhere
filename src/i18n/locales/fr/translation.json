@@ -19,7 +19,8 @@
     "serverTranscribes": "Le serveur {{server}} transcrit",
     "serverDoesNotOffer": "Le serveur ne propose pas {{model}} : cet ordinateur transcrit",
     "serverNotConnected": "⚠ Serveur non connecté : cet ordinateur transcrit",
-    "serverLetYouIn": "Vous pouvez dicter maintenant. Le serveur de DanyWhere vous a donné accès."
+    "serverLetYouIn": "Vous pouvez dicter maintenant. Le serveur de DanyWhere vous a donné accès.",
+    "serverWillTellYou": "DanyWhere vous préviendra ici dès que vous pourrez dicter."
   },
   "sidebar": {
     "general": "Général",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "Le serveur de DanyWhere est prêt",
-      "waiting": "En attente de validation"
+      "waiting": "En attente de validation",
+      "modelNotChosen": "Impossible de choisir le modèle vocal du serveur"
     },
     "model": {
       "title": "Téléchargez un modèle vocal",
@@ -995,7 +997,9 @@
               "misconfigured": "La connexion au serveur n'est pas configurée correctement. Prévenez la personne qui exploite le serveur.",
               "failed": "La connexion n'a pas abouti. Réessayez."
             }
-          }
+          },
+          "dictateWith": "Dicter avec",
+          "inUse": "(utilisé)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "Le serveur est injoignable.",
       "busy": "Le serveur est occupé.",
       "notOffered": "Le serveur ne propose pas ce modèle vocal.",
+      "noModelForLanguages": "Le serveur n'a pas encore de modèle vocal pour vos langues.",
       "unknown": "Le serveur ne peut pas prendre cette dictée pour le moment."
     },
     "postProcessFailure": {

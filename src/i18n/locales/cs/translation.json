@@ -19,7 +19,8 @@
     "serverTranscribes": "Server {{server}} přepisuje",
     "serverDoesNotOffer": "Server nenabízí model {{model}}: přepisuje tento počítač",
     "serverNotConnected": "⚠ Server není připojen: přepisuje tento počítač",
-    "serverLetYouIn": "Teď můžete diktovat. Server DanyWhere vás pustil."
+    "serverLetYouIn": "Teď můžete diktovat. Server DanyWhere vás pustil.",
+    "serverWillTellYou": "DanyWhere vám dá vědět zde, jakmile budete moci diktovat."
   },
   "sidebar": {
     "general": "Obecné",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "Server DanyWhere je připraven",
-      "waiting": "Čeká se na schválení"
+      "waiting": "Čeká se na schválení",
+      "modelNotChosen": "Model řeči serveru se nepodařilo vybrat"
     },
     "model": {
       "title": "Stáhněte model řeči",
@@ -995,7 +997,9 @@
               "misconfigured": "Přihlášení na serveru není správně nastavené. Řekněte to tomu, kdo server provozuje.",
               "failed": "Přihlášení se nezdařilo. Zkuste to znovu."
             }
-          }
+          },
+          "dictateWith": "Diktovat pomocí",
+          "inUse": "(používá se)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "Server není dostupný.",
       "busy": "Server je vytížený.",
       "notOffered": "Server tento model řeči nenabízí.",
+      "noModelForLanguages": "Server zatím nemá model řeči pro vaše jazyky.",
       "unknown": "Server teď tento diktát nemůže přijmout."
     },
     "postProcessFailure": {

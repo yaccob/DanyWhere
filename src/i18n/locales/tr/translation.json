@@ -19,7 +19,8 @@
     "serverTranscribes": "{{server}} Sunucusu Transkripsiyon Yapıyor",
     "serverDoesNotOffer": "Sunucu {{model}} Modelini Sunmuyor: Transkripsiyonu Bu Bilgisayar Yapıyor",
     "serverNotConnected": "⚠ Sunucu Bağlı Değil: Transkripsiyonu Bu Bilgisayar Yapıyor",
-    "serverLetYouIn": "Artık dikte edebilirsiniz. DanyWhere sunucusu sizi içeri aldı."
+    "serverLetYouIn": "Artık dikte edebilirsiniz. DanyWhere sunucusu sizi içeri aldı.",
+    "serverWillTellYou": "Dikte edebildiğiniz anda DanyWhere size burada haber verecek."
   },
   "sidebar": {
     "general": "Genel",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "DanyWhere sunucusu hazır",
-      "waiting": "Onay bekleniyor"
+      "waiting": "Onay bekleniyor",
+      "modelNotChosen": "Sunucunun konuşma modeli seçilemedi"
     },
     "model": {
       "title": "Bir konuşma modeli indirin",
@@ -995,7 +997,9 @@
               "misconfigured": "Sunucudaki oturum açma doğru ayarlanmamış. Sunucuyu işleten kişiye haber verin.",
               "failed": "Oturum açma başarısız oldu. Tekrar deneyin."
             }
-          }
+          },
+          "dictateWith": "Dikte modeli",
+          "inUse": "(kullanımda)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "Sunucuya ulaşılamıyor.",
       "busy": "Sunucu meşgul.",
       "notOffered": "Sunucu bu konuşma modelini sunmuyor.",
+      "noModelForLanguages": "Sunucuda henüz dilleriniz için bir konuşma modeli yok.",
       "unknown": "Sunucu bu dikteyi şu anda alamıyor."
     },
     "postProcessFailure": {

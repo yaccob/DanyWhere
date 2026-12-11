@@ -19,7 +19,8 @@
     "serverTranscribes": "由伺服器 {{server}} 轉錄",
     "serverDoesNotOffer": "伺服器不提供 {{model}}：由這台電腦轉錄",
     "serverNotConnected": "⚠ 伺服器未連線：由這台電腦轉錄",
-    "serverLetYouIn": "現在可以口述了。DanyWhere 的伺服器已核准您。"
+    "serverLetYouIn": "現在可以口述了。DanyWhere 的伺服器已核准您。",
+    "serverWillTellYou": "一旦可以口述，DanyWhere 會在這裡通知。"
   },
   "sidebar": {
     "general": "一般",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "DanyWhere 的伺服器已就緒",
-      "waiting": "等待核准"
+      "waiting": "等待核准",
+      "modelNotChosen": "無法選擇伺服器的語音模型"
     },
     "model": {
       "title": "下載語音模型",
@@ -995,7 +997,9 @@
               "misconfigured": "伺服器上的登入設定不正確。請告知架設該伺服器的人。",
               "failed": "登入沒有成功。請再試一次。"
             }
-          }
+          },
+          "dictateWith": "口述使用",
+          "inUse": "（使用中）"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "無法連線到伺服器。",
       "busy": "伺服器忙碌中。",
       "notOffered": "伺服器不提供此語音模型。",
+      "noModelForLanguages": "伺服器還沒有適用於所選語言的語音模型。",
       "unknown": "伺服器目前無法接受這次聽寫。"
     },
     "postProcessFailure": {

@@ -19,7 +19,8 @@
     "serverTranscribes": "El servidor {{server}} transcriu",
     "serverDoesNotOffer": "El servidor no ofereix {{model}}: transcriu aquest ordinador",
     "serverNotConnected": "⚠ Servidor no connectat: transcriu aquest ordinador",
-    "serverLetYouIn": "Ja podeu dictar. El servidor del DanyWhere us ha donat accés."
+    "serverLetYouIn": "Ja podeu dictar. El servidor del DanyWhere us ha donat accés.",
+    "serverWillTellYou": "El DanyWhere us avisarà aquí tan aviat com pugueu dictar."
   },
   "sidebar": {
     "general": "General",
@@ -219,7 +220,8 @@
     },
     "server": {
       "ready": "El servidor del DanyWhere està a punt",
-      "waiting": "Esperant l'aprovació"
+      "waiting": "Esperant l'aprovació",
+      "modelNotChosen": "No s'ha pogut triar el model de veu del servidor"
     },
     "model": {
       "title": "Baixeu un model de veu",
@@ -995,7 +997,9 @@
               "misconfigured": "L'inici de sessió del servidor no està ben configurat. Digueu-ho a qui gestioni el servidor.",
               "failed": "L'inici de sessió no ha funcionat. Torneu-ho a provar."
             }
-          }
+          },
+          "dictateWith": "Dictar amb",
+          "inUse": "(en ús)"
         }
       },
       "serverPostProcessing": {
@@ -2382,6 +2386,7 @@
       "unreachable": "No es pot connectar amb el servidor.",
       "busy": "El servidor està ocupat.",
       "notOffered": "El servidor no ofereix aquest model de veu.",
+      "noModelForLanguages": "El servidor encara no té cap model de veu per a les teves llengües.",
       "unknown": "El servidor no pot acceptar aquest dictat ara mateix."
     },
     "postProcessFailure": {
