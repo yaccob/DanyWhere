@@ -118,7 +118,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // offers is known. Before the sign-in nothing is: its models answer 401.
   const letIn = kind === "sharplight" && access.state?.status === "connected";
   const serverPick = letIn
-    ? serverModelFor(store.languages, access.state?.text_models ?? [])
+    ? serverModelFor(
+        store.languages,
+        access.state?.text_models ?? [],
+        access.state?.speech_models,
+      )
     : null;
   const serverLacks =
     serverPick && !serverPick.model

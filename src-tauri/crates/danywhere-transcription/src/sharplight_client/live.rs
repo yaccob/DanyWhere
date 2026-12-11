@@ -31,7 +31,6 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use danywhere_core::sharplight_server::model_of;
 use danywhere_core::speech_engine::{
     Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate,
 };
@@ -89,9 +88,15 @@ impl SpeechEngine for SharplightStreams {
         if !offers_live(&self.client, &self.model) {
             return None;
         }
-        let name = model_of(&self.model).filter(|model| model.live)?.name;
+        let name = self
+            .client
+            .map()
+            .model_of(&self.model)
+            .filter(|model| model.live)?
+            .name
+            .clone();
         let target = self.client.target()?;
-        let address = target.endpoint.live(name, request.language.as_deref());
+        let address = target.endpoint.live(&name, request.language.as_deref());
         let (audio, queued) = mpsc::unbounded_channel();
         let (ended, dropped) = oneshot::channel();
         let sink = Arc::new(Mutex::new(Some(updates)));

@@ -122,6 +122,7 @@ const idle: ServerState = {
   text_models: [],
   post_process_models: [],
   post_process_forwards: [],
+  speech_models: null,
 };
 
 type App = {

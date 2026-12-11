@@ -161,6 +161,10 @@ pub struct ServerState {
     /// The providers the server hands a post-processing on to, by their
     /// ids; empty without a session.
     pub post_process_forwards: Vec<String>,
+    /// Which of the server's models writes and shows which language, as far
+    /// as it lists them: a Sharplight server's file beside its API, or the
+    /// app's own map; `None` for a DanyWhere server and without a link.
+    pub speech_models: Option<danywhere_core::speech_model_map::SpeechModelMap>,
 }
 
 impl ServerState {
@@ -206,6 +210,7 @@ impl ServerState {
             post_process_forwards: hello
                 .map(|hello| hello.post_process.forwards.clone())
                 .unwrap_or_default(),
+            speech_models: None,
         }
     }
 }
@@ -961,6 +966,7 @@ mod tests {
             text_models: Vec::new(),
             post_process_models: Vec::new(),
             post_process_forwards: Vec::new(),
+            speech_models: None,
         };
         assert_eq!(ServerState::of(&LinkState::Off), nothing(ServerStatus::Off));
         assert_eq!(
@@ -1019,6 +1025,7 @@ mod tests {
             text_models: vec![TEXT.to_string(), "both".to_string()],
             post_process_models: Vec::new(),
             post_process_forwards: Vec::new(),
+            speech_models: None,
         };
         assert_eq!(
             ServerState::of(&LinkState::Connected(hello.clone())),
@@ -1049,6 +1056,7 @@ mod tests {
             ServerState {
                 post_process_models: vec!["gemma-4-12b".to_string(), "ministral-3-3b".to_string()],
                 post_process_forwards: vec!["openai".to_string(), "anthropic".to_string()],
+                speech_models: None,
                 ..speech_only
             }
         );
@@ -1064,6 +1072,7 @@ mod tests {
             text_models: vec![TEXT.to_string()],
             post_process_models: vec!["gemma-4-12b".to_string()],
             post_process_forwards: Vec::new(),
+            speech_models: None,
         };
         assert_eq!(
             serde_json::to_value(state).unwrap(),
@@ -1075,6 +1084,7 @@ mod tests {
                 "text_models": [TEXT],
                 "post_process_models": ["gemma-4-12b"],
                 "post_process_forwards": [],
+                "speech_models": null,
             })
         );
         let named = |status: ServerStatus| serde_json::to_value(status).unwrap();

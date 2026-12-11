@@ -38,9 +38,9 @@ use danywhere_core::post_process_place::ServerOffer;
 use danywhere_core::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
 use danywhere_core::server_protocol::{Limits, OfferedModel, Refused};
 use danywhere_core::sharplight_server::{
-    model_of, post_process_offer_of, vocabulary_prompt, wait_after_busy, Endpoint, ListedModel,
-    SharplightModel,
+    post_process_offer_of, vocabulary_prompt, wait_after_busy, Endpoint, ListedModel,
 };
+use danywhere_core::speech_model_map::{MapModel, SpeechModelMap};
 use danywhere_core::speech_server::{ServerDown, ServerLink};
 use log::{error, info};
 use serde::Deserialize;
@@ -75,6 +75,15 @@ const FIRST_ANSWER: Duration = Duration::from_secs(3);
 
 /// How long one model list may take.
 const MODELS_LIMIT: Duration = Duration::from_secs(5);
+
+/// How often the link reads the map of which model writes which language
+/// again while the server answers (`speech-models.json` beside its API). It
+/// reads it at once whenever it reaches a server it didn't reach the poll
+/// before: at the start, with another server, after a sign-in.
+pub const MAP_EVERY: Duration = Duration::from_secs(5 * 60);
+
+/// How long reading that map may take.
+const MAP_LIMIT: Duration = Duration::from_secs(5);
 
 /// Why a sign-in from the app gives no token for a request now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -233,6 +242,14 @@ struct Status {
     failures: u32,
     /// The names the server's model list gave last.
     listed: Vec<String>,
+    /// Which model writes and shows which language, as far as the server
+    /// lists its models: from the server's file, or the app's own map.
+    map: Arc<SpeechModelMap>,
+}
+
+/// The map while no server's model list is known.
+fn no_map() -> Arc<SpeechModelMap> {
+    Arc::new(SpeechModelMap::built_in().offered(&[]))
 }
 
 struct Shared {
@@ -253,24 +270,36 @@ pub struct SharplightClient(Arc<Shared>);
 impl SharplightClient {
     /// The client as the app runs it, on a thread and a runtime of its own.
     pub fn start() -> Self {
-        Self::start_polling(POLL_EVERY, POLL_DOWN_EVERY, CONNECT_AGAIN_AFTER)
+        Self::start_polling(POLL_EVERY, POLL_DOWN_EVERY, CONNECT_AGAIN_AFTER, MAP_EVERY)
     }
 
     /// [`start`](Self::start), asking every `every` whether or not a server
     /// answers, for the tests.
     #[cfg(test)]
     fn start_polling_every(every: Duration) -> Self {
-        Self::start_polling(every, every, CONNECT_AGAIN_AFTER)
+        Self::start_polling(every, every, CONNECT_AGAIN_AFTER, MAP_EVERY)
+    }
+
+    /// [`start_polling_every`](Self::start_polling_every), reading the map
+    /// again after `map_every`, for the tests.
+    #[cfg(test)]
+    fn start_reading_the_map_every(every: Duration, map_every: Duration) -> Self {
+        Self::start_polling(every, every, CONNECT_AGAIN_AFTER, map_every)
     }
 
     /// [`start_polling_every`](Self::start_polling_every), with a run that
     /// waits `again` before it tries once more to connect, for the tests.
     #[cfg(test)]
     fn start_connecting_again_after(every: Duration, again: Duration) -> Self {
-        Self::start_polling(every, every, again)
+        Self::start_polling(every, every, again, MAP_EVERY)
     }
 
-    fn start_polling(every: Duration, down_every: Duration, connect_again_after: Duration) -> Self {
+    fn start_polling(
+        every: Duration,
+        down_every: Duration,
+        connect_again_after: Duration,
+        map_every: Duration,
+    ) -> Self {
         let runtime = match tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -290,6 +319,7 @@ impl SharplightClient {
             state: LinkState::Off,
             failures: 0,
             listed: Vec::new(),
+            map: no_map(),
         });
         let http = reqwest::Client::builder()
             .build()
@@ -306,6 +336,7 @@ impl SharplightClient {
             client.0.target.subscribe(),
             every,
             down_every,
+            map_every,
         );
         match runtime {
             Some(runtime) => {
@@ -345,7 +376,18 @@ impl SharplightClient {
 
     /// What the settings say of the server now.
     pub fn settings_state(&self) -> ServerState {
-        ServerState::of(&self.state())
+        let status = self.0.status.borrow();
+        let mut state = ServerState::of(&status.state);
+        if matches!(status.state, LinkState::Connected(_)) {
+            state.speech_models = Some(status.map.as_ref().clone());
+        }
+        state
+    }
+
+    /// Which model writes and shows which language, as far as the server
+    /// lists its models now.
+    fn map(&self) -> Arc<SpeechModelMap> {
+        Arc::clone(&self.0.status.borrow().map)
     }
 
     /// Whether the link keeps failing to reach the server.
@@ -494,8 +536,13 @@ async fn poll(
     mut targets: watch::Receiver<Option<SharplightTarget>>,
     every: Duration,
     down_every: Duration,
+    map_every: Duration,
 ) {
     let mut asked: Option<SharplightTarget> = None;
+    // The last map the server's file gave, by the file's address, and when
+    // the file was last asked for.
+    let mut map: Option<(String, Arc<SpeechModelMap>)> = None;
+    let mut map_asked: Option<std::time::Instant> = None;
     loop {
         let target = targets.borrow_and_update().clone();
         let Some(client) = shared.upgrade().map(SharplightClient) else {
@@ -508,6 +555,7 @@ async fn poll(
                     state: LinkState::Off,
                     failures: 0,
                     listed: Vec::new(),
+                    map: no_map(),
                 });
                 None
             }
@@ -519,6 +567,13 @@ async fn poll(
                         status.failures = 0;
                         status.listed.clear();
                     });
+                    // Another server's file is no map of this one.
+                    if map.as_ref().map(|(at, _)| at.as_str())
+                        != Some(target.endpoint.speech_models().as_str())
+                    {
+                        map = None;
+                        map_asked = None;
+                    }
                     asked = Some(target.clone());
                 }
                 let answer = ask_models(&client.0.http, &target).await;
@@ -528,14 +583,53 @@ async fn poll(
                 }
                 let reached = answer.is_ok();
                 let before = client.0.status.borrow().state.clone();
+                // The map: read at once from a server not reached the poll
+                // before, then every `map_every`; one that can't be read
+                // leaves the last one read in place (the app's own while
+                // there was none).
+                let reached_anew = !matches!(before, LinkState::Connected(_));
+                if reached
+                    && (reached_anew || map_asked.is_none_or(|asked| asked.elapsed() >= map_every))
+                {
+                    let address = target.endpoint.speech_models();
+                    match ask_map(&client.0.http, &address).await {
+                        Ok(read) => {
+                            if map.as_ref().map(|(_, known)| known.as_ref()) != Some(&read) {
+                                info!(
+                                    "The Sharplight server's map of speech models: {} models from {address}",
+                                    read.models.len()
+                                );
+                            }
+                            map = Some((address, Arc::new(read)));
+                        }
+                        Err(why) => info!(
+                            "The Sharplight server's map of speech models at {address} isn't read ({why}); {} applies",
+                            if map.is_some() { "the last one read" } else { "the app's own" }
+                        ),
+                    }
+                    map_asked = Some(std::time::Instant::now());
+                    if targets.has_changed().unwrap_or(false) {
+                        continue;
+                    }
+                }
+                // The map knows the server's models by the names its list
+                // gives; the kinds are the post-processing's.
+                let offered = answer.as_ref().ok().map(|listed| {
+                    let names: Vec<String> =
+                        listed.iter().map(|model| model.name.clone()).collect();
+                    let whole = match &map {
+                        Some((_, read)) => read.offered(&names),
+                        None => SpeechModelMap::built_in().offered(&names),
+                    };
+                    (names, Arc::new(whole))
+                });
                 client.0.status.send_modify(|status| match answer {
                     Ok(listed) => {
-                        let names: Vec<String> =
-                            listed.iter().map(|model| model.name.clone()).collect();
+                        let (names, offered) = offered.unwrap_or_else(|| (Vec::new(), no_map()));
                         status.state = LinkState::Connected(Hello {
                             server: target.endpoint.host().to_string(),
                             version: String::new(),
-                            models: danywhere_core::sharplight_server::offer_of(&names),
+                            models: offered.offer(),
                             limits: Limits::default(),
                             // DanyWhere (user, 2026-12-11, 225 b): its chat
                             // models post-process as a DanyWhere server's
@@ -544,11 +638,13 @@ async fn poll(
                         });
                         status.failures = 0;
                         status.listed = names;
+                        status.map = offered;
                     }
                     Err(down) => {
                         status.state = LinkState::Down(down);
                         status.failures = status.failures.saturating_add(1);
                         status.listed.clear();
+                        status.map = no_map();
                     }
                 });
                 let after = client.0.status.borrow().state.clone();
@@ -671,6 +767,31 @@ async fn ask_models(
         .collect())
 }
 
+/// The map at `address`, without the app's key: it is no part of the API.
+async fn ask_map(http: &reqwest::Client, address: &str) -> Result<SpeechModelMap, String> {
+    let response = http
+        .get(address)
+        .timeout(MAP_LIMIT)
+        .send()
+        .await
+        .map_err(|error| format!("no answer: {}", kind_of(&error)))?;
+    let status = response.status().as_u16();
+    if !(200..=299).contains(&status) {
+        return Err(format!("HTTP {status}"));
+    }
+    if response
+        .content_length()
+        .is_some_and(|length| length > danywhere_core::speech_model_map::MAP_MAX_BYTES as u64)
+    {
+        return Err(danywhere_core::speech_model_map::MapError::TooLarge.to_string());
+    }
+    let bytes = response
+        .bytes()
+        .await
+        .map_err(|error| format!("cut short: {}", kind_of(&error)))?;
+    SpeechModelMap::parse(&bytes).map_err(|error| error.to_string())
+}
+
 /// OpenAI's model list, as far as the app reads it.
 #[derive(Deserialize)]
 struct ModelList {
@@ -720,14 +841,18 @@ pub struct SharplightRuns(Arc<Runs>);
 struct Runs {
     client: SharplightClient,
     /// The model the last load found on offer.
-    held: Mutex<Option<&'static SharplightModel>>,
+    held: Mutex<Option<MapModel>>,
     /// Counts the cancels; a run stops at the first one after its start.
     cancels: watch::Sender<u64>,
 }
 
 impl SharplightRuns {
-    fn held(&self) -> Option<&'static SharplightModel> {
-        *self.0.held.lock().unwrap_or_else(PoisonError::into_inner)
+    fn held(&self) -> Option<MapModel> {
+        self.0
+            .held
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 }
 
@@ -744,11 +869,6 @@ impl RunEngine for SharplightRuns {
         let Some(catalog_id) = danywhere_core::catalog::catalog_id_of_file(file) else {
             return Err(format!("no model of the catalog has the file '{file}'"));
         };
-        let Some(model) = model_of(catalog_id).filter(|model| model.whole) else {
-            return Err(format!(
-                "the app asks no Sharplight server for the text of {catalog_id}"
-            ));
-        };
         let client = &self.0.client;
         if matches!(client.state(), LinkState::Connecting) {
             let mut status = client.0.status.subscribe();
@@ -763,17 +883,19 @@ impl RunEngine for SharplightRuns {
         let LinkState::Connected(hello) = client.state() else {
             return Err("no Sharplight server answers".to_string());
         };
-        if !hello
-            .models
-            .iter()
-            .any(|offered| offered.id == catalog_id && offered.whole)
-        {
+        // The map holds only what the server lists, as the offer does.
+        let map = client.map();
+        let Some(model) = map
+            .model_of(catalog_id)
+            .filter(|model| model.whole)
+            .cloned()
+        else {
             return Err(format!(
-                "the server '{}' doesn't list the model {}",
-                hello.server, model.name
+                "the server '{}' lists no model that writes the text of {catalog_id}",
+                hello.server
             ));
-        }
-        *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = Some(model);
+        };
+        *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = Some(model.clone());
         Ok(Loaded {
             provider: "server".to_string(),
             device: hello.server,
@@ -797,7 +919,7 @@ impl RunEngine for SharplightRuns {
         // Before the task starts: a cancel from here on is this run's.
         let mut cancels = self.0.cancels.subscribe();
         cancels.borrow_and_update();
-        let piece = Piece::of(model, request, pcm);
+        let piece = Piece::of(&model, request, pcm);
         let http = self.0.client.0.http.clone();
         let again = self.0.client.0.connect_again_after;
         self.0
@@ -848,9 +970,9 @@ struct Piece {
 }
 
 impl Piece {
-    fn of(model: &'static SharplightModel, request: &RunRequest, pcm: &[f32]) -> Self {
+    fn of(model: &MapModel, request: &RunRequest, pcm: &[f32]) -> Self {
         let mut fields: Vec<(&str, String)> = vec![
-            ("model", model.name.to_string()),
+            ("model", model.name.clone()),
             ("response_format", "verbose_json".to_string()),
         ];
         if let Some(language) = request

@@ -2,7 +2,8 @@
 // DanyWhere's server or on this computer (sidecar
 // qa/2026-12-11_1340_onboarding-mit-server-skizze.md, the user's answers
 // 229 a, 230 b, 231 b, 232 and 233 a). The rules without a component.
-import { modelMatchesLanguage } from "@handy-computer/models";
+import { languageIdentity, modelMatchesLanguage } from "@handy-computer/models";
+import type { SpeechModelMap } from "@/bindings";
 import {
   CURATED_ASR,
   type CatalogModel,
@@ -20,51 +21,58 @@ export interface ServerPick {
 }
 
 /**
- * The server's speech models in the order the app takes them: the first
- * one the server offers that speaks every language chosen (the user,
- * 2026-12-11 ~14:02 and ~14:11). Whisper comes first wherever the server
- * offers it; the room `test` doesn't while Whisper loses text, so there
- * Parakeet Ultra writes. Nemotron only shows the words and is never here.
- *
- * This is the one place of that order. How the server's offer itself will
- * steer the model per language is being worked out in another session;
- * this list will change then.
- */
-export const SERVER_MODEL_ORDER: readonly string[] = [
-  "whisper-large-v3-turbo",
-  "parakeet-ultra",
-];
-
-/**
- * The server's speech model for `languages` from what it writes text with
- * (`offered`, catalog ids): the first model of `order` that is offered and
- * speaks every one of them. Without one: no model, and the languages that
- * the offered model of the order that speaks the most of them lacks (all of
- * them when none is offered).
+ * The server's speech model for `languages` (232), by the server's map of
+ * which model writes which language (`map`, `ServerState.speech_models`:
+ * the file `speech-models.json` beside its API, the user's 242 a, or the
+ * app's own map, in which Parakeet Ultra alone writes while Whisper loses
+ * text, his word of ~14:11). Only a model the server writes text with now
+ * counts (`offered`, catalog ids), also where a language has an entry of
+ * its own. For each language its own entry's models, else those of the
+ * map's default that speak it by the catalog; the first model, in the
+ * order of the first language and then the others, that writes every
+ * language chosen. Without one: no model, and the languages that the model
+ * writing the most of them lacks (all of them without a map or a model).
  */
 export const serverModelFor = (
   languages: string[],
   offered: readonly string[],
-  order: readonly string[] = SERVER_MODEL_ORDER,
+  map: SpeechModelMap | null | undefined,
 ): ServerPick => {
-  const candidates = order
-    .filter((id) => offered.includes(id))
-    .map((id) => CURATED_ASR.find((m) => m.id === id))
-    .filter((m): m is CatalogModel => m !== undefined);
-  const speaks = (m: CatalogModel) =>
-    languages.filter((l) => modelMatchesLanguage(m, l));
-  const fits = candidates.find((m) => speaks(m).length === languages.length);
+  if (!map) return { model: null, missing: [...languages] };
+  /** The catalog's model the server writes text with under `name`. */
+  const writer = (name: string): CatalogModel | undefined => {
+    const entry = map.models.find((m) => m.name === name && m.whole);
+    if (!entry || !offered.includes(entry.catalog_id)) return undefined;
+    return CURATED_ASR.find((m) => m.id === entry.catalog_id);
+  };
+  /** The models that write `language`, the one to take first first. */
+  const writersOf = (language: string): CatalogModel[] => {
+    const own =
+      map.languages[language] ?? map.languages[languageIdentity(language)];
+    const names = own ? (own.whole ?? []) : (map.default.whole ?? []);
+    return names
+      .map(writer)
+      .filter((m): m is CatalogModel => m !== undefined)
+      .filter((m) => own !== undefined || modelMatchesLanguage(m, language));
+  };
+  const writers = languages.map(writersOf);
+  const candidates = writers
+    .flat()
+    .filter((m, index, all) => all.indexOf(m) === index);
+  const writes = (m: CatalogModel) =>
+    languages.filter((_, index) => writers[index].includes(m));
+  const fits = candidates.find((m) => writes(m).length === languages.length);
   if (fits) return { model: fits, missing: [] };
-  // The first of the order that speaks the most of them.
+  // The first that writes the most of them.
   const closest = candidates.reduce<CatalogModel | null>(
     (best, m) =>
-      best === null || speaks(m).length > speaks(best).length ? m : best,
+      best === null || writes(m).length > writes(best).length ? m : best,
     null,
   );
-  const spoken = closest ? speaks(closest) : [];
+  const written = closest ? writes(closest) : [];
   return {
     model: null,
-    missing: languages.filter((l) => !spoken.includes(l)),
+    missing: languages.filter((l) => !written.includes(l)),
   };
 };
 

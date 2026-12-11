@@ -1,12 +1,13 @@
 // DanyWhere: the rules of the onboarding's choice between DanyWhere's server
 // and this computer (sidecar qa/2026-12-11_1340_onboarding-mit-server-skizze.md):
 // which of the server's models the app takes for the languages (232, and the
-// user's words of ~14:02 and ~14:11: the first model of one fixed order,
-// Whisper before Parakeet Ultra, that the server offers and that speaks
-// every language chosen; Whisper isn't in the room's offer while it loses
-// text), and what the choice starts on (230 b).
+// user's 242 a: the server's map beside its API, speech-models.json, says
+// which model writes which language, so that the choice changes without an
+// update of the app; only a model the server lists counts, and the app's own
+// map lets Parakeet Ultra alone write, the user's word of ~14:11), and what
+// the choice starts on (230 b).
+import type { MapModel, ModelChoice, SpeechModelMap } from "@/bindings";
 import {
-  SERVER_MODEL_ORDER,
   consoleSite,
   localModelRunsHere,
   preselectedWay,
@@ -16,6 +17,7 @@ import {
 const WHISPER = "whisper-large-v3-turbo";
 const PARAKEET = "parakeet-ultra";
 const NEMOTRON = "nemotron-3.5-asr-streaming-0.6b";
+const QWEN = "Qwen3-ASR-1.7B";
 
 const failures: string[] = [];
 const check = (ok: boolean, what: string) => {
@@ -24,71 +26,159 @@ const check = (ok: boolean, what: string) => {
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
+const model = (
+  name: string,
+  catalog_id: string,
+  what: Partial<MapModel> = {},
+): MapModel => ({
+  name,
+  catalog_id,
+  whole: true,
+  live: false,
+  takes_prompt: false,
+  translates: false,
+  ...what,
+});
+
+/** A map as the backend hands it over, the models it names first. */
+const mapOf = (
+  models: MapModel[],
+  defaultWhole: string[],
+  languages: Record<string, ModelChoice> = {},
+): SpeechModelMap => ({
+  models,
+  default: { whole: defaultWhole, live: [NEMOTRON] },
+  languages,
+  from_server: true,
+});
+
+const ALL = [
+  model(PARAKEET, PARAKEET),
+  model(WHISPER, WHISPER, { takes_prompt: true, translates: true }),
+  model(NEMOTRON, NEMOTRON, { whole: false, live: true }),
+  model("qwen3-asr-1.7b", QWEN, { takes_prompt: true }),
+];
+/** Today's room: Parakeet writes, Whisper isn't the default. */
+const TODAY = mapOf(ALL, [PARAKEET]);
+
 /** The model's id and the missing languages, for comparing. */
 const pickOf = (
   languages: string[],
   offered: string[],
-  order: readonly string[] = SERVER_MODEL_ORDER,
+  map: SpeechModelMap | null,
 ) => {
-  const pick = serverModelFor(languages, offered, order);
+  const pick = serverModelFor(languages, offered, map);
   return { model: pick.model?.id ?? null, missing: pick.missing };
 };
 
 const expectPick = (
+  what: string,
   languages: string[],
   offered: string[],
+  map: SpeechModelMap | null,
   model: string | null,
   missing: string[],
-  order: readonly string[] = SERVER_MODEL_ORDER,
 ) => {
-  const got = pickOf(languages, offered, order);
+  const got = pickOf(languages, offered, map);
   check(
     same(got, { model, missing }),
-    `${languages.join("+")} with [${offered.join(", ")}] in the order [${order.join(", ")}]: expected ${JSON.stringify({ model, missing })}, got ${JSON.stringify(got)}`,
+    `${what}: ${languages.join("+")} with [${offered.join(", ")}]: expected ${JSON.stringify({ model, missing })}, got ${JSON.stringify(got)}`,
   );
 };
 
-// The order is set in one place: Whisper, then Parakeet Ultra.
-check(
-  same(SERVER_MODEL_ORDER, [WHISPER, PARAKEET]),
-  `the order: ${JSON.stringify(SERVER_MODEL_ORDER)}`,
-);
-
-// The choice follows the order and nothing else: the same offer in another
-// order gives another model.
-expectPick(["de"], [WHISPER, PARAKEET], PARAKEET, [], [PARAKEET, WHISPER]);
-expectPick(["ja"], [WHISPER, PARAKEET], WHISPER, [], [PARAKEET, WHISPER]);
-// A model outside the order is never taken, even if it speaks them.
-expectPick(["de"], [WHISPER], null, ["de"], [PARAKEET]);
-
-// Whisper where the server offers it and it speaks every language chosen.
-expectPick(["de"], [WHISPER, PARAKEET], WHISPER, []);
-expectPick(["de"], [PARAKEET, WHISPER], WHISPER, []);
-expectPick(["ja"], [WHISPER, PARAKEET], WHISPER, []);
-expectPick(["de", "ja"], [WHISPER, PARAKEET], WHISPER, []);
-// Without Whisper in the offer, the next model that speaks them.
-expectPick(["de"], [PARAKEET], PARAKEET, []);
-expectPick(["de", "en"], [PARAKEET], PARAKEET, []);
-// No model of the offer writes Japanese: none, and Japanese is missing.
-expectPick(["ja"], [PARAKEET], null, ["ja"]);
-expectPick(["de", "ja"], [PARAKEET], null, ["ja"]);
-expectPick(["ja", "ko"], [PARAKEET], null, ["ja", "ko"]);
-// Nemotron only shows the words; it is never the model that writes text.
-expectPick(["ja"], [NEMOTRON], null, ["ja"]);
-expectPick(["de"], [NEMOTRON, PARAKEET], PARAKEET, []);
-// An offer without any model writes none of them.
-expectPick(["de"], [], null, ["de"]);
-// Sharplight also lists Whisper under a catalog name; only the app's own
-// names count, so the choice stays with Parakeet Ultra (the user's word of
-// ~14:11: Whisper isn't taken while it loses text).
+// Today's room: Parakeet writes its languages; Whisper, though offered, is
+// in no order of the map.
+expectPick("today", ["de"], [WHISPER, PARAKEET], TODAY, PARAKEET, []);
+expectPick("today", ["de", "en"], [PARAKEET], TODAY, PARAKEET, []);
+expectPick("today", ["ja"], [WHISPER, PARAKEET], TODAY, null, ["ja"]);
+expectPick("today", ["de", "ja"], [PARAKEET], TODAY, null, ["ja"]);
+expectPick("today", ["ja", "ko"], [PARAKEET], TODAY, null, ["ja", "ko"]);
+// The default's order counts among the models that speak the language.
+const WHISPER_FIRST = mapOf(ALL, [WHISPER, PARAKEET]);
 expectPick(
+  "whisper first",
   ["de"],
-  ["catalog.whisper-large-v3-turbo.Q8_0", PARAKEET],
+  [PARAKEET, WHISPER],
+  WHISPER_FIRST,
+  WHISPER,
+  [],
+);
+expectPick(
+  "whisper first",
+  ["ja"],
+  [PARAKEET, WHISPER],
+  WHISPER_FIRST,
+  WHISPER,
+  [],
+);
+expectPick("whisper first", ["de"], [PARAKEET], WHISPER_FIRST, PARAKEET, []);
+// A language's own entry: Japanese by Qwen, the rest by the default.
+const JAPANESE = mapOf(ALL, [PARAKEET], {
+  ja: { whole: ["qwen3-asr-1.7b"], live: [NEMOTRON] },
+});
+expectPick("ja own", ["ja"], [PARAKEET, QWEN], JAPANESE, QWEN, []);
+expectPick("ja own", ["de"], [PARAKEET, QWEN], JAPANESE, PARAKEET, []);
+// Its own entry only, not the default besides: Parakeet doesn't stand in.
+expectPick("ja own", ["ja"], [PARAKEET], JAPANESE, null, ["ja"]);
+// A name of its own entry the server doesn't list is never taken (242 a).
+expectPick(
+  "ja unlisted",
+  ["ja"],
+  [PARAKEET],
+  mapOf(ALL.slice(0, 1), [PARAKEET], {
+    ja: { whole: ["qwen3-asr-1.7b"] },
+  }),
+  null,
+  ["ja"],
+);
+// Its own entry isn't checked against the catalog's languages: the file's
+// word counts (Parakeet for Japanese, which its catalog entry lacks).
+expectPick(
+  "file's word",
+  ["ja"],
+  [PARAKEET],
+  mapOf(ALL, [PARAKEET], {
+    ja: { whole: [PARAKEET] },
+  }),
   PARAKEET,
   [],
 );
-// An id the catalog doesn't know is no model.
-expectPick(["de"], ["not-in-the-catalog", PARAKEET], PARAKEET, []);
+// An empty entry is none, even where the default would speak it.
+expectPick(
+  "empty entry",
+  ["de"],
+  [PARAKEET],
+  mapOf(ALL, [PARAKEET], {
+    de: { whole: [] },
+  }),
+  null,
+  ["de"],
+);
+// Two languages: the model that writes both, in the first one's order.
+const BOTH = mapOf(ALL, [PARAKEET], {
+  ja: { whole: [QWEN.toLowerCase(), WHISPER] },
+  de: { whole: [WHISPER, PARAKEET] },
+});
+expectPick("both", ["de", "ja"], [PARAKEET, WHISPER, QWEN], BOTH, WHISPER, []);
+expectPick("both", ["ja", "de"], [PARAKEET, WHISPER, QWEN], BOTH, WHISPER, []);
+expectPick("both", ["de", "ja"], [PARAKEET, QWEN], BOTH, null, ["ja"]);
+// A model of the map that writes no text (Nemotron only shows the words).
+expectPick("live only", ["ja"], [NEMOTRON], mapOf(ALL, [NEMOTRON]), null, [
+  "ja",
+]);
+// A catalog id the app doesn't know is no model.
+expectPick(
+  "unknown",
+  ["de"],
+  ["not-in-the-catalog"],
+  mapOf([model("x", "not-in-the-catalog")], ["x"]),
+  null,
+  ["de"],
+);
+// Without a map the server's way has no model.
+expectPick("no map", ["de"], [PARAKEET], null, null, ["de"]);
+// A language code as the app may give it with a region finds its entry.
+expectPick("region", ["ja-JP"], [QWEN], JAPANESE, QWEN, []);
 
 // What the choice starts on (230 b): the server where this computer has no
 // GPU or doesn't run DanyWhere's own model, else this computer; this

@@ -14,6 +14,7 @@ import type {
   ServerKind,
   ServerSignInState,
   ServerState,
+  SpeechModelMap,
 } from "@/bindings";
 import { OnboardingFlow } from "./OnboardingFlow";
 import { useOnboardingStore, type OnboardingStep } from "./onboardingStore";
@@ -113,9 +114,26 @@ const letIn = (): ServerSignInState => ({
   problem: null,
 });
 
+/** The server's map of which model writes which language (242 a), with
+ * the default order `whole`: the app's own map lets Parakeet alone write. */
+const mapWith = (whole: string[] = [PARAKEET]): SpeechModelMap => ({
+  models: [PARAKEET, TURBO, NEMOTRON].map((id) => ({
+    name: id,
+    catalog_id: id,
+    whole: id !== NEMOTRON,
+    live: id === NEMOTRON,
+    takes_prompt: id === TURBO,
+    translates: id === TURBO,
+  })),
+  default: { whole, live: [NEMOTRON] },
+  languages: {},
+  from_server: false,
+});
+
 const link = (
   status: ServerState["status"],
   text_models: string[] = [],
+  speech_models: SpeechModelMap = mapWith(),
 ): ServerState => ({
   status,
   server: status === "connected" ? "api.danywhere.net" : null,
@@ -124,6 +142,7 @@ const link = (
   text_models,
   post_process_models: [],
   post_process_forwards: [],
+  speech_models: status === "connected" ? speech_models : null,
 });
 
 interface Setup {
@@ -518,12 +537,22 @@ describe("onboarding › signing in to DanyWhere's server", () => {
     expect(button("Continue")!.hasAttribute("disabled")).toBe(false);
   });
 
-  test("where the server offers Whisper for every language chosen, it takes Whisper", async () => {
+  test("where the server's map puts Whisper first and the server offers it, it takes Whisper", async () => {
+    await atSignIn({
+      signIn: letIn(),
+      state: link("connected", [PARAKEET, TURBO], mapWith([TURBO, PARAKEET])),
+    });
+    await waitFor(() => expect(callsOf("setActiveModel")).toEqual([[TURBO]]));
+  });
+
+  test("by the app's own map Whisper isn't taken while it loses text, even where the server offers it", async () => {
     await atSignIn({
       signIn: letIn(),
       state: link("connected", [PARAKEET, TURBO]),
     });
-    await waitFor(() => expect(callsOf("setActiveModel")).toEqual([[TURBO]]));
+    await waitFor(() =>
+      expect(callsOf("setActiveModel")).toEqual([[PARAKEET]]),
+    );
   });
 
   test("let in, but the server doesn't write Japanese: it says so and offers this computer", async () => {

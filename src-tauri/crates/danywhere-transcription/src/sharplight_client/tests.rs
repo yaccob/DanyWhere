@@ -871,6 +871,147 @@ fn a_run_whose_limit_ends_while_the_sign_in_renews_its_token_didnt_send_the_audi
     assert!(stub.seen_at("/v1/audio/transcriptions").is_empty());
 }
 
+/// The map of which model writes which language (`speech-models.json`
+/// beside the API, the user's 242 a): Qwen3-ASR under a name of the room's,
+/// reading a prompt.
+const MAP: &str = r#"{
+  "format": 1,
+  "models": {
+    "parakeet-ultra": {"catalog_id": "parakeet-ultra", "whole": true},
+    "nemotron-3.5-asr-streaming-0.6b": {"catalog_id": "nemotron-3.5-asr-streaming-0.6b", "live": true},
+    "qwen3-asr-1.7b": {"catalog_id": "Qwen3-ASR-1.7B", "whole": true, "takes_prompt": true}
+  },
+  "default": {"whole": ["parakeet-ultra"], "live": ["nemotron-3.5-asr-streaming-0.6b"]},
+  "languages": {"ja": {"whole": ["qwen3-asr-1.7b"]}}
+}"#;
+
+const MAP_PATH: &str = "/danywhere/speech-models.json";
+
+#[test]
+fn a_map_beside_the_api_brings_a_model_the_apps_table_doesnt_know() {
+    let stub = Stub::start();
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(
+            200,
+            r#"{"object":"list","data":[{"id":"qwen3-asr-1.7b"},{"id":"nemotron-3.5-asr-streaming-0.6b"}]}"#,
+        )],
+    );
+    stub.answer(MAP_PATH, vec![Answer::json(200, MAP)]);
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"こんにちは"}"#)],
+    );
+    let client = client_at(&stub);
+    until("connected", || connected(&client));
+
+    let state = client.settings_state();
+    assert_eq!(state.text_models, vec!["Qwen3-ASR-1.7B".to_string()]);
+    let map = state.speech_models.expect("a map");
+    assert!(map.from_server);
+    // Parakeet is in the file, but the room doesn't list it.
+    assert!(map.model_of("parakeet-ultra").is_none());
+    assert_eq!(
+        map.languages.get("ja").map(|choice| choice.whole.clone()),
+        Some(vec!["qwen3-asr-1.7b".to_string()])
+    );
+    // The file is no part of the API: it goes without the key.
+    let asked = stub.seen_at(MAP_PATH);
+    assert!(!asked.is_empty());
+    assert_eq!(asked[0].headers.get("authorization"), None);
+
+    // A run asks for it by the room's name and sends the word lists.
+    let runs = client.runs();
+    let loaded = runs.load(&file_of("Qwen3-ASR-1.7B"), LIMIT).unwrap();
+    assert!(loaded.takes_vocabulary && !loaded.translates);
+    let words = RunRequest {
+        vocabulary: vec!["DanyWhere".to_string()],
+        ..Default::default()
+    };
+    runs.run(&[0.0; 160], &words, LIMIT).unwrap();
+    let sent = stub.seen_at("/v1/audio/transcriptions");
+    assert_eq!(sent[0].field("model").as_deref(), Some("qwen3-asr-1.7b"));
+    assert_eq!(sent[0].field("prompt").as_deref(), Some("DanyWhere"));
+}
+
+#[test]
+fn without_a_map_the_apps_own_applies_with_parakeet_writing() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    let client = client_at(&stub);
+    until("connected", || connected(&client));
+    let map = client.settings_state().speech_models.expect("a map");
+    assert!(!map.from_server);
+    assert_eq!(map.default.whole, vec!["parakeet-ultra".to_string()]);
+    assert!(!stub.seen_at(MAP_PATH).is_empty(), "the file was asked for");
+}
+
+#[test]
+fn a_map_that_can_no_longer_be_read_leaves_the_last_one_in_place() {
+    let stub = Stub::start();
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(
+            200,
+            r#"{"object":"list","data":[{"id":"qwen3-asr-1.7b"}]}"#,
+        )],
+    );
+    stub.answer(
+        MAP_PATH,
+        vec![
+            Answer::json(200, MAP),
+            Answer::json(200, r#"{"format": 2}"#),
+            Answer::json(404, r#"{"error":"gone"}"#),
+        ],
+    );
+    let client =
+        SharplightClient::start_reading_the_map_every(Duration::from_millis(50), Duration::ZERO);
+    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
+    // The fourth ask means the poll of the third answer has ended.
+    until("the file asked for four times", || {
+        stub.seen_at(MAP_PATH).len() >= 4
+    });
+    let state = client.settings_state();
+    let map = state.speech_models.expect("a map");
+    assert!(map.from_server, "the file's map stays");
+    assert_eq!(state.text_models, vec!["Qwen3-ASR-1.7B".to_string()]);
+}
+
+#[test]
+fn another_server_doesnt_keep_the_map_of_the_one_before() {
+    let first = Stub::start();
+    first.answer(
+        "/v1/models",
+        vec![Answer::json(
+            200,
+            r#"{"object":"list","data":[{"id":"qwen3-asr-1.7b"},{"id":"parakeet-ultra"}]}"#,
+        )],
+    );
+    first.answer(MAP_PATH, vec![Answer::json(200, MAP)]);
+    let second = Stub::start();
+    second.answer(
+        "/v1/models",
+        vec![Answer::json(
+            200,
+            r#"{"object":"list","data":[{"id":"qwen3-asr-1.7b"},{"id":"parakeet-ultra"}]}"#,
+        )],
+    );
+    let client = client_at(&first);
+    until("the first server's map", || {
+        client
+            .settings_state()
+            .speech_models
+            .is_some_and(|map| map.from_server)
+    });
+    client.set_target(SharplightTarget::from_settings(&second.base(), KEY));
+    until("the second server asked for its file", || {
+        !second.seen_at(MAP_PATH).is_empty() && connected(&client)
+    });
+    let state = client.settings_state();
+    assert!(!state.speech_models.expect("a map").from_server);
+    assert_eq!(state.text_models, vec!["parakeet-ultra".to_string()]);
+}
+
 // User, 2026-12-11, 225 b: post-processing through the signed-in Sharplight
 // server, with its chat models.
 
