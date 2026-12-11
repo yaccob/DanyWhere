@@ -18,7 +18,8 @@
     "profileAutoByApp": "Wybieraj profil według aplikacji",
     "serverTranscribes": "Serwer {{server}} transkrybuje",
     "serverDoesNotOffer": "Serwer nie oferuje modelu {{model}}: transkrybuje ten komputer",
-    "serverNotConnected": "⚠ Brak połączenia z serwerem: transkrybuje ten komputer"
+    "serverNotConnected": "⚠ Brak połączenia z serwerem: transkrybuje ten komputer",
+    "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił."
   },
   "sidebar": {
     "general": "Ogólne",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Żeby DanyWhere mogło Cię słyszeć. Dźwięk jest zamieniany na tekst na tym komputerze i nigdy nie jest wysyłany."
+        "why": "Żeby DanyWhere mogło Cię słyszeć. Dźwięk jest zamieniany na tekst na tym komputerze i nigdy nie jest wysyłany.",
+        "whyServer": "Żeby DanyWhere mogło Cię słyszeć. Nagrania trafiają na serwer DanyWhere, który odsyła tekst."
       },
       "accessibility": {
         "skip": "Kontynuuj bez dostępności",
@@ -289,7 +291,7 @@
       "skip": "Pomiń",
       "seconds": "{{value}} s",
       "waitingLine": "Serwer DanyWhere jeszcze Cię nie wpuszcza.",
-      "waitingFinish": "Zakończ teraz. DanyWhere przejdzie dalej samo, gdy tylko Cię wpuścimy."
+      "waitingFinish": "Zakończ teraz. DanyWhere da Ci znać, gdy będziesz mógł dyktować."
     },
     "done": {
       "title": "Wszystko gotowe",

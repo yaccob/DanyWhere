@@ -18,7 +18,8 @@
     "profileAutoByApp": "Profilválasztás alkalmazás szerint",
     "serverTranscribes": "A(z) {{server}} szerver ír át",
     "serverDoesNotOffer": "A szerver nem kínálja a(z) {{model}} modellt: ez a számítógép ír át",
-    "serverNotConnected": "⚠ A szerver nincs csatlakoztatva: ez a számítógép ír át"
+    "serverNotConnected": "⚠ A szerver nincs csatlakoztatva: ez a számítógép ír át",
+    "serverLetYouIn": "Most már diktálhat. A DanyWhere szervere beengedte Önt."
   },
   "sidebar": {
     "general": "Általános",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Hogy a DanyWhere hallja Önt. A hangot ezen a számítógépen alakítja szöveggé, és soha nem tölti fel."
+        "why": "Hogy a DanyWhere hallja Önt. A hangot ezen a számítógépen alakítja szöveggé, és soha nem tölti fel.",
+        "whyServer": "Hogy a DanyWhere hallja Önt. A felvételei a DanyWhere szerverére kerülnek, amely visszaküldi a szöveget."
       },
       "accessibility": {
         "skip": "Folytatás Kisegítő lehetőségek nélkül",
@@ -289,7 +291,7 @@
       "skip": "Kihagyás",
       "seconds": "{{value}} s",
       "waitingLine": "A DanyWhere szervere még nem engedi be Önt.",
-      "waitingFinish": "Fejezze be most. A DanyWhere magától továbblép, amint beengedjük."
+      "waitingFinish": "Fejezze be most. A DanyWhere szól, amikor már diktálhat."
     },
     "done": {
       "title": "Minden kész",

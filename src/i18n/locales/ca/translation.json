@@ -18,7 +18,8 @@
     "profileAutoByApp": "Tria el perfil segons l'aplicació",
     "serverTranscribes": "El servidor {{server}} transcriu",
     "serverDoesNotOffer": "El servidor no ofereix {{model}}: transcriu aquest ordinador",
-    "serverNotConnected": "⚠ Servidor no connectat: transcriu aquest ordinador"
+    "serverNotConnected": "⚠ Servidor no connectat: transcriu aquest ordinador",
+    "serverLetYouIn": "Ja podeu dictar. El servidor del DanyWhere us ha donat accés."
   },
   "sidebar": {
     "general": "General",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Micròfon",
-        "why": "Perquè el DanyWhere us pugui sentir. L'àudio es converteix en text en aquest ordinador i no es puja mai enlloc."
+        "why": "Perquè el DanyWhere us pugui sentir. L'àudio es converteix en text en aquest ordinador i no es puja mai enlloc.",
+        "whyServer": "Perquè el DanyWhere us pugui sentir. Les gravacions van al servidor del DanyWhere, que us retorna el text."
       },
       "accessibility": {
         "skip": "Continua sense accessibilitat",
@@ -289,7 +291,7 @@
       "skip": "Omet",
       "seconds": "{{value}} s",
       "waitingLine": "El servidor del DanyWhere encara no us deixa entrar.",
-      "waitingFinish": "Acabeu ara. El DanyWhere continuarà tot sol quan us donem accés."
+      "waitingFinish": "Acabeu ara. El DanyWhere us avisarà quan pugueu dictar."
     },
     "done": {
       "title": "Tot a punt",

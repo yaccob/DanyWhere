@@ -141,6 +141,9 @@ interface Setup {
   signIn?: ServerSignInState;
   state?: ServerState;
   models?: ModelInfo[];
+  /** macOS lets DanyWhere use the microphone already (Permissions is
+   * skipped when both permissions are granted). */
+  microphone?: boolean;
 }
 
 /**
@@ -160,12 +163,13 @@ const renderFlow = async ({
   signIn = signedOut(),
   state = link("off"),
   models = [parakeet(), turbo()],
+  microphone = true,
 }: Setup) => {
   let signInNow = signIn;
   let stateNow = state;
   setOsType("macos");
   mockIpc(CHECK_ACCESSIBILITY, () => true);
-  mockIpc(CHECK_MICROPHONE, () => true);
+  mockIpc(CHECK_MICROPHONE, () => microphone);
   mockCommand("getAvailableAccelerators", async () => ({
     transcribe: [],
     gpu_devices: gpu ? [{ id: "0", name: "GPU", total_vram_mb: 8192 }] : [],
@@ -531,6 +535,29 @@ describe("onboarding › signing in to DanyWhere's server", () => {
     await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
     expect(button(USE_COMPUTER)).not.toBeNull();
     expect(callsOf("setActiveModel")).toEqual([]);
+  });
+});
+
+// The microphone's line on Permissions said that audio never leaves the
+// computer, which isn't so on the server's way: there it says where the
+// recordings go.
+const MIC_LOCAL =
+  "So DanyWhere can hear you. Audio is turned into text on this computer and never uploaded.";
+const MIC_SERVER =
+  "So DanyWhere can hear you. Your recordings go to DanyWhere's server, which sends the text back.";
+
+describe("onboarding › the microphone's line says where recordings go", () => {
+  test("on the server's way it names the server and promises no upload-free text", async () => {
+    await renderFlow({ at: "permissions", way: "server", microphone: false });
+    await waitFor(() => expect(visibleText()).toContain(MIC_SERVER));
+    expect(visibleText()).not.toContain("never uploaded");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("on this computer's way it stays as it was", async () => {
+    await renderFlow({ at: "permissions", way: "local", microphone: false });
+    await waitFor(() => expect(visibleText()).toContain(MIC_LOCAL));
+    expect(visibleText()).not.toContain(MIC_SERVER);
   });
 });
 

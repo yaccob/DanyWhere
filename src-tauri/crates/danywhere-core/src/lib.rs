@@ -110,6 +110,7 @@ pub mod server_choice;
 // DanyWhere: a dictation whose speech model has no files on this computer,
 // through the server in use alone.
 pub mod server_dictation;
+pub mod server_let_in;
 pub mod server_protocol;
 pub mod setting_choices;
 pub mod setting_classes;

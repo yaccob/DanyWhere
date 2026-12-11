@@ -18,7 +18,8 @@
     "profileAutoByApp": "Chọn hồ sơ theo ứng dụng",
     "serverTranscribes": "Máy chủ {{server}} chuyển đổi giọng nói",
     "serverDoesNotOffer": "Máy chủ không cung cấp mô hình {{model}}: máy tính này chuyển đổi giọng nói",
-    "serverNotConnected": "⚠ Máy chủ chưa kết nối: máy tính này chuyển đổi giọng nói"
+    "serverNotConnected": "⚠ Máy chủ chưa kết nối: máy tính này chuyển đổi giọng nói",
+    "serverLetYouIn": "Bây giờ bạn có thể đọc chính tả. Máy chủ của DanyWhere đã cho bạn vào."
   },
   "sidebar": {
     "general": "Chung",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Micrô",
-        "why": "Để DanyWhere nghe được bạn. Âm thanh được chuyển thành văn bản ngay trên máy tính này và không bao giờ được tải lên."
+        "why": "Để DanyWhere nghe được bạn. Âm thanh được chuyển thành văn bản ngay trên máy tính này và không bao giờ được tải lên.",
+        "whyServer": "Để DanyWhere nghe được bạn. Bản ghi âm được gửi đến máy chủ của DanyWhere, máy chủ sẽ gửi lại văn bản."
       },
       "accessibility": {
         "skip": "Tiếp tục mà không có Trợ năng",
@@ -289,7 +291,7 @@
       "skip": "Bỏ qua",
       "seconds": "{{value}} giây",
       "waitingLine": "Máy chủ của DanyWhere chưa cho bạn vào.",
-      "waitingFinish": "Hãy hoàn tất ngay. DanyWhere sẽ tự tiếp tục khi chúng tôi duyệt bạn."
+      "waitingFinish": "Hãy hoàn tất ngay. DanyWhere sẽ báo cho bạn khi bạn có thể đọc chính tả."
     },
     "done": {
       "title": "Mọi thứ đã sẵn sàng",

@@ -18,7 +18,8 @@
     "profileAutoByApp": "依應用程式選擇設定檔",
     "serverTranscribes": "由伺服器 {{server}} 轉錄",
     "serverDoesNotOffer": "伺服器不提供 {{model}}：由這台電腦轉錄",
-    "serverNotConnected": "⚠ 伺服器未連線：由這台電腦轉錄"
+    "serverNotConnected": "⚠ 伺服器未連線：由這台電腦轉錄",
+    "serverLetYouIn": "現在可以口述了。DanyWhere 的伺服器已核准您。"
   },
   "sidebar": {
     "general": "一般",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "麥克風",
-        "why": "讓 DanyWhere 聽得到您說話。音訊只會在這台電腦上轉成文字，絕不會上傳。"
+        "why": "讓 DanyWhere 聽得到您說話。音訊只會在這台電腦上轉成文字，絕不會上傳。",
+        "whyServer": "讓 DanyWhere 聽得到您說話。您的錄音會傳送到 DanyWhere 的伺服器，再由伺服器把文字傳回來。"
       },
       "accessibility": {
         "skip": "不使用輔助使用繼續",
@@ -289,7 +291,7 @@
       "skip": "略過",
       "seconds": "{{value}} 秒",
       "waitingLine": "DanyWhere 的伺服器還沒有核准您。",
-      "waitingFinish": "現在就可以完成。我們核准後，DanyWhere 會自動繼續。"
+      "waitingFinish": "現在就可以完成。可以口述時，DanyWhere 會通知您。"
     },
     "done": {
       "title": "全部設定完成",

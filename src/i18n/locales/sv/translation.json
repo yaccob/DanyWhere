@@ -18,7 +18,8 @@
     "profileAutoByApp": "Välj profil efter app",
     "serverTranscribes": "Servern {{server}} transkriberar",
     "serverDoesNotOffer": "Servern erbjuder inte {{model}}: den här datorn transkriberar",
-    "serverNotConnected": "⚠ Servern är inte ansluten: den här datorn transkriberar"
+    "serverNotConnected": "⚠ Servern är inte ansluten: den här datorn transkriberar",
+    "serverLetYouIn": "Nu kan du diktera. DanyWheres server har släppt in dig."
   },
   "sidebar": {
     "general": "Allmänt",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Så att DanyWhere kan höra dig. Ljudet omvandlas till text på den här datorn och laddas aldrig upp."
+        "why": "Så att DanyWhere kan höra dig. Ljudet omvandlas till text på den här datorn och laddas aldrig upp.",
+        "whyServer": "Så att DanyWhere kan höra dig. Dina inspelningar skickas till DanyWheres server, som skickar tillbaka texten."
       },
       "accessibility": {
         "skip": "Fortsätt utan hjälpmedel",
@@ -289,7 +291,7 @@
       "skip": "Hoppa över",
       "seconds": "{{value}} s",
       "waitingLine": "DanyWheres server släpper inte in dig än.",
-      "waitingFinish": "Slutför nu. DanyWhere fortsätter av sig självt så snart vi släpper in dig."
+      "waitingFinish": "Slutför nu. DanyWhere säger till när du kan diktera."
     },
     "done": {
       "title": "Nu är allt klart",

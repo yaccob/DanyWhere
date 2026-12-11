@@ -253,6 +253,12 @@ impl ServerSignIns {
         }
     }
 
+    /// Calls `told` whenever the server lets in a person it refused before
+    /// (`Session::when_let_in`; 231 b).
+    pub fn when_let_in(&self, told: impl Fn() + Send + Sync + 'static) {
+        self.inner.session.when_let_in(told);
+    }
+
     /// The sign-in for the server at `address`, as the link's source of
     /// tokens: `None` without one, or with one made for another server.
     pub fn source_for(&self, address: &str) -> Option<Arc<dyn BearerSource>> {

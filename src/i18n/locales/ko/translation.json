@@ -18,7 +18,8 @@
     "profileAutoByApp": "앱에 따라 프로필 선택",
     "serverTranscribes": "{{server}} 서버가 음성 인식을 수행함",
     "serverDoesNotOffer": "서버가 {{model}} 모델을 제공하지 않음: 이 컴퓨터가 음성 인식을 수행함",
-    "serverNotConnected": "⚠ 서버에 연결되지 않음: 이 컴퓨터가 음성 인식을 수행함"
+    "serverNotConnected": "⚠ 서버에 연결되지 않음: 이 컴퓨터가 음성 인식을 수행함",
+    "serverLetYouIn": "이제 받아쓰기를 할 수 있습니다. DanyWhere 서버에서 승인되었습니다."
   },
   "sidebar": {
     "general": "일반",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "마이크",
-        "why": "DanyWhere가 목소리를 들을 수 있도록 하기 위한 권한입니다. 오디오는 이 컴퓨터에서 텍스트로 변환되며 업로드되지 않습니다."
+        "why": "DanyWhere가 목소리를 들을 수 있도록 하기 위한 권한입니다. 오디오는 이 컴퓨터에서 텍스트로 변환되며 업로드되지 않습니다.",
+        "whyServer": "DanyWhere가 목소리를 들을 수 있도록 하기 위한 권한입니다. 녹음이 DanyWhere 서버로 전송되고, 서버가 텍스트를 돌려보냅니다."
       },
       "accessibility": {
         "skip": "접근성 없이 계속",
@@ -289,7 +291,7 @@
       "skip": "건너뛰기",
       "seconds": "{{value}}초",
       "waitingLine": "DanyWhere 서버가 아직 승인하지 않았습니다.",
-      "waitingFinish": "지금 마치셔도 됩니다. 승인되면 DanyWhere가 알아서 계속합니다."
+      "waitingFinish": "지금 마치셔도 됩니다. 받아쓰기를 할 수 있게 되면 DanyWhere가 알려 드립니다."
     },
     "done": {
       "title": "준비 완료!",

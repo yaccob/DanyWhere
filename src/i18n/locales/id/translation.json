@@ -18,7 +18,8 @@
     "profileAutoByApp": "Pilih profil menurut aplikasi",
     "serverTranscribes": "Server {{server}} Mentranskripsi",
     "serverDoesNotOffer": "Server Tidak Menawarkan {{model}}: Komputer Ini Mentranskripsi",
-    "serverNotConnected": "⚠ Server Tidak Terhubung: Komputer Ini Mentranskripsi"
+    "serverNotConnected": "⚠ Server Tidak Terhubung: Komputer Ini Mentranskripsi",
+    "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk."
   },
   "sidebar": {
     "general": "Umum",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Agar DanyWhere dapat mendengar Anda. Audio diubah menjadi teks di komputer ini dan tidak pernah diunggah."
+        "why": "Agar DanyWhere dapat mendengar Anda. Audio diubah menjadi teks di komputer ini dan tidak pernah diunggah.",
+        "whyServer": "Agar DanyWhere dapat mendengar Anda. Rekaman Anda dikirim ke server DanyWhere, yang mengirimkan teksnya kembali."
       },
       "accessibility": {
         "skip": "Lanjutkan tanpa Aksesibilitas",
@@ -289,7 +291,7 @@
       "skip": "Lewati",
       "seconds": "{{value}} dtk",
       "waitingLine": "Server DanyWhere belum mengizinkan Anda masuk.",
-      "waitingFinish": "Selesaikan sekarang. DanyWhere akan berlanjut sendiri begitu kami mengizinkan Anda masuk."
+      "waitingFinish": "Selesaikan sekarang. DanyWhere akan memberi tahu Anda saat Anda bisa mendikte."
     },
     "done": {
       "title": "Semua siap",

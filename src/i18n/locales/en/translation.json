@@ -18,7 +18,8 @@
     "profileAutoByApp": "Choose Profile by Application",
     "serverTranscribes": "Server {{server}} transcribes",
     "serverDoesNotOffer": "Server doesn't offer {{model}}: this computer transcribes",
-    "serverNotConnected": "⚠ Server not connected: this computer transcribes"
+    "serverNotConnected": "⚠ Server not connected: this computer transcribes",
+    "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in."
   },
   "sidebar": {
     "general": "General",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Microphone",
-        "why": "So DanyWhere can hear you. Audio is turned into text on this computer and never uploaded."
+        "why": "So DanyWhere can hear you. Audio is turned into text on this computer and never uploaded.",
+        "whyServer": "So DanyWhere can hear you. Your recordings go to DanyWhere's server, which sends the text back."
       },
       "accessibility": {
         "skip": "Continue without Accessibility",
@@ -289,7 +291,7 @@
       "skip": "Skip",
       "seconds": "{{value}}s",
       "waitingLine": "DanyWhere's server doesn't let you in yet.",
-      "waitingFinish": "Finish now. DanyWhere goes on by itself once we let you in."
+      "waitingFinish": "Finish now. DanyWhere tells you when you can dictate."
     },
     "done": {
       "title": "You're all set",

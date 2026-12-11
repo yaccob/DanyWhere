@@ -18,7 +18,8 @@
     "profileAutoByApp": "اختيار الملف الشخصي حسب التطبيق",
     "serverTranscribes": "الخادم {{server}} يفرّغ الصوت",
     "serverDoesNotOffer": "الخادم لا يوفّر النموذج {{model}}: هذا الحاسوب يفرّغ الصوت",
-    "serverNotConnected": "⚠ الخادم غير متصل: هذا الحاسوب يفرّغ الصوت"
+    "serverNotConnected": "⚠ الخادم غير متصل: هذا الحاسوب يفرّغ الصوت",
+    "serverLetYouIn": "يمكنك الإملاء الآن. لقد سمح لك خادم DanyWhere بالدخول."
   },
   "sidebar": {
     "general": "عام",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "الميكروفون",
-        "why": "ليتمكن DanyWhere من سماعك. يُحوَّل الصوت إلى نص على هذا الكمبيوتر ولا يُرفع أبدًا."
+        "why": "ليتمكن DanyWhere من سماعك. يُحوَّل الصوت إلى نص على هذا الكمبيوتر ولا يُرفع أبدًا.",
+        "whyServer": "ليتمكن DanyWhere من سماعك. تُرسَل تسجيلاتك إلى خادم DanyWhere، الذي يعيد إليك النص."
       },
       "accessibility": {
         "skip": "المتابعة بدون إمكانية الوصول",
@@ -289,7 +291,7 @@
       "skip": "تخطي",
       "seconds": "{{value}} ث",
       "waitingLine": "لم يسمح لك خادم DanyWhere بالدخول بعد.",
-      "waitingFinish": "أنهِ الآن. سيتابع DanyWhere تلقائيًا بمجرد أن نقبلك."
+      "waitingFinish": "أنهِ الآن. سيخبرك DanyWhere عندما يصبح بإمكانك الإملاء."
     },
     "done": {
       "title": "كل شيء جاهز",

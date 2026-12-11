@@ -18,7 +18,8 @@
     "profileAutoByApp": "Profili uygulamaya göre seç",
     "serverTranscribes": "{{server}} Sunucusu Transkripsiyon Yapıyor",
     "serverDoesNotOffer": "Sunucu {{model}} Modelini Sunmuyor: Transkripsiyonu Bu Bilgisayar Yapıyor",
-    "serverNotConnected": "⚠ Sunucu Bağlı Değil: Transkripsiyonu Bu Bilgisayar Yapıyor"
+    "serverNotConnected": "⚠ Sunucu Bağlı Değil: Transkripsiyonu Bu Bilgisayar Yapıyor",
+    "serverLetYouIn": "Artık dikte edebilirsiniz. DanyWhere sunucusu sizi içeri aldı."
   },
   "sidebar": {
     "general": "Genel",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "DanyWhere sizi duyabilsin diye. Ses bu bilgisayarda metne dönüştürülür, hiçbir yere yüklenmez."
+        "why": "DanyWhere sizi duyabilsin diye. Ses bu bilgisayarda metne dönüştürülür, hiçbir yere yüklenmez.",
+        "whyServer": "DanyWhere sizi duyabilsin diye. Kayıtlarınız DanyWhere sunucusuna gider, sunucu da metni geri gönderir."
       },
       "accessibility": {
         "skip": "Erişilebilirlik olmadan devam et",
@@ -289,7 +291,7 @@
       "skip": "Atla",
       "seconds": "{{value}} sn",
       "waitingLine": "DanyWhere sunucusu sizi henüz içeri almıyor.",
-      "waitingFinish": "Şimdi bitirin. Sizi içeri aldığımızda DanyWhere kendiliğinden devam eder."
+      "waitingFinish": "Şimdi bitirin. Dikte edebileceğiniz zaman DanyWhere size haber verir."
     },
     "done": {
       "title": "Hazırsınız",

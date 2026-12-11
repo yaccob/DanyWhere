@@ -18,7 +18,8 @@
     "profileAutoByApp": "בחירת פרופיל לפי יישום",
     "serverTranscribes": "השרת {{server}} מתמלל",
     "serverDoesNotOffer": "השרת לא מציע את {{model}}: המחשב הזה מתמלל",
-    "serverNotConnected": "⚠ השרת לא מחובר: המחשב הזה מתמלל"
+    "serverNotConnected": "⚠ השרת לא מחובר: המחשב הזה מתמלל",
+    "serverLetYouIn": "אפשר להכתיב עכשיו. השרת של DanyWhere הכניס אותך."
   },
   "sidebar": {
     "general": "כללי",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "מיקרופון",
-        "why": "כדי ש-DanyWhere ישמע אותך. השמע הופך לטקסט במחשב הזה ולא מועלה לשום מקום."
+        "why": "כדי ש-DanyWhere ישמע אותך. השמע הופך לטקסט במחשב הזה ולא מועלה לשום מקום.",
+        "whyServer": "כדי ש-DanyWhere ישמע אותך. ההקלטות שלך נשלחות לשרת של DanyWhere, שמחזיר את הטקסט."
       },
       "accessibility": {
         "skip": "המשך ללא נגישות",
@@ -289,7 +291,7 @@
       "skip": "דלג",
       "seconds": "{{value}} שנ׳",
       "waitingLine": "השרת של DanyWhere עדיין לא מכניס אותך.",
-      "waitingFinish": "סיים עכשיו. DanyWhere ימשיך מעצמו ברגע שנאשר אותך."
+      "waitingFinish": "סיים עכשיו. DanyWhere יודיע לך כשאפשר יהיה להכתיב."
     },
     "done": {
       "title": "הכול מוכן",

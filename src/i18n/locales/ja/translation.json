@@ -18,7 +18,8 @@
     "profileAutoByApp": "アプリごとにプロファイルを選択",
     "serverTranscribes": "サーバー {{server}} が文字起こしを行います",
     "serverDoesNotOffer": "サーバーが {{model}} を提供していないため、このコンピューターが文字起こしを行います",
-    "serverNotConnected": "⚠ サーバー未接続のため、このコンピューターが文字起こしを行います"
+    "serverNotConnected": "⚠ サーバー未接続のため、このコンピューターが文字起こしを行います",
+    "serverLetYouIn": "音声入力できるようになりました。DanyWhere のサーバーで承認されました。"
   },
   "sidebar": {
     "general": "一般",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "マイク",
-        "why": "DanyWhere があなたの声を聞くために必要です。音声はこのコンピューター上でテキストに変換され、アップロードされることはありません。"
+        "why": "DanyWhere があなたの声を聞くために必要です。音声はこのコンピューター上でテキストに変換され、アップロードされることはありません。",
+        "whyServer": "DanyWhere があなたの声を聞くために必要です。録音は DanyWhere のサーバーに送られ、テキストが返ってきます。"
       },
       "accessibility": {
         "skip": "アクセシビリティなしで続行",
@@ -289,7 +291,7 @@
       "skip": "スキップ",
       "seconds": "{{value}}秒",
       "waitingLine": "DanyWhere のサーバーはまだ承認待ちです。",
-      "waitingFinish": "ここで完了してかまいません。承認されると、DanyWhere が自動で先に進みます。"
+      "waitingFinish": "ここで完了してかまいません。音声入力できるようになったら、DanyWhere がお知らせします。"
     },
     "done": {
       "title": "準備完了です",

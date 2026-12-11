@@ -18,7 +18,8 @@
     "profileAutoByApp": "Vybírat profil podle aplikace",
     "serverTranscribes": "Server {{server}} přepisuje",
     "serverDoesNotOffer": "Server nenabízí model {{model}}: přepisuje tento počítač",
-    "serverNotConnected": "⚠ Server není připojen: přepisuje tento počítač"
+    "serverNotConnected": "⚠ Server není připojen: přepisuje tento počítač",
+    "serverLetYouIn": "Teď můžete diktovat. Server DanyWhere vás pustil."
   },
   "sidebar": {
     "general": "Obecné",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Aby vás DanyWhere slyšel. Zvuk se mění na text přímo v tomto počítači a nikam se neodesílá."
+        "why": "Aby vás DanyWhere slyšel. Zvuk se mění na text přímo v tomto počítači a nikam se neodesílá.",
+        "whyServer": "Aby vás DanyWhere slyšel. Nahrávky jdou na server DanyWhere, který vám vrátí text."
       },
       "accessibility": {
         "skip": "Pokračovat bez usnadnění",
@@ -289,7 +291,7 @@
       "skip": "Přeskočit",
       "seconds": "{{value}} s",
       "waitingLine": "Server DanyWhere vás zatím nepouští.",
-      "waitingFinish": "Dokončete to teď. DanyWhere bude pokračovat sám, jakmile vás pustíme."
+      "waitingFinish": "Dokončete to teď. DanyWhere vám dá vědět, až budete moct diktovat."
     },
     "done": {
       "title": "Hotovo",

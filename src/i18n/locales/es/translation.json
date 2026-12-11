@@ -18,7 +18,8 @@
     "profileAutoByApp": "Elegir perfil según la aplicación",
     "serverTranscribes": "El servidor {{server}} transcribe",
     "serverDoesNotOffer": "El servidor no ofrece {{model}}: transcribe este equipo",
-    "serverNotConnected": "⚠ Servidor no conectado: transcribe este equipo"
+    "serverNotConnected": "⚠ Servidor no conectado: transcribe este equipo",
+    "serverLetYouIn": "Ya puedes dictar. El servidor de DanyWhere te ha dado acceso."
   },
   "sidebar": {
     "general": "General",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Micrófono",
-        "why": "Para que DanyWhere pueda escucharte. El audio se convierte en texto en este equipo y nunca se sube a ninguna parte."
+        "why": "Para que DanyWhere pueda escucharte. El audio se convierte en texto en este equipo y nunca se sube a ninguna parte.",
+        "whyServer": "Para que DanyWhere pueda escucharte. Tus grabaciones van al servidor de DanyWhere, que te devuelve el texto."
       },
       "accessibility": {
         "skip": "Continuar sin accesibilidad",
@@ -289,7 +291,7 @@
       "skip": "Omitir",
       "seconds": "{{value}} s",
       "waitingLine": "El servidor de DanyWhere todavía no te da acceso.",
-      "waitingFinish": "Termina ahora. DanyWhere seguirá solo en cuanto te demos acceso."
+      "waitingFinish": "Termina ahora. DanyWhere te avisará cuando puedas dictar."
     },
     "done": {
       "title": "Todo listo",

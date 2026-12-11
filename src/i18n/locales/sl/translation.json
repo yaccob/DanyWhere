@@ -18,7 +18,8 @@
     "profileAutoByApp": "Izbira profila po aplikaciji",
     "serverTranscribes": "Strežnik {{server}} prepisuje",
     "serverDoesNotOffer": "Strežnik ne ponuja modela {{model}}: prepisuje ta računalnik",
-    "serverNotConnected": "⚠ Strežnik ni povezan: prepisuje ta računalnik"
+    "serverNotConnected": "⚠ Strežnik ni povezan: prepisuje ta računalnik",
+    "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter."
   },
   "sidebar": {
     "general": "Splošno",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Da vas DanyWhere lahko sliši. Zvok se v besedilo pretvori na tem računalniku in se nikoli ne pošlje v splet."
+        "why": "Da vas DanyWhere lahko sliši. Zvok se v besedilo pretvori na tem računalniku in se nikoli ne pošlje v splet.",
+        "whyServer": "Da vas DanyWhere lahko sliši. Posnetki gredo na strežnik DanyWhere, ki vam vrne besedilo."
       },
       "accessibility": {
         "skip": "Nadaljuj brez Dostopnosti",
@@ -289,7 +291,7 @@
       "skip": "Preskoči",
       "seconds": "{{value}} s",
       "waitingLine": "Strežnik DanyWhere vas še ne spusti noter.",
-      "waitingFinish": "Zdaj končajte. DanyWhere bo nadaljeval sam, ko vas odobrimo."
+      "waitingFinish": "Zdaj končajte. DanyWhere vam bo sporočil, ko boste lahko narekovali."
     },
     "done": {
       "title": "Vse je pripravljeno",

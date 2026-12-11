@@ -18,7 +18,8 @@
     "profileAutoByApp": "Profiel kiezen per app",
     "serverTranscribes": "Server {{server}} transcribeert",
     "serverDoesNotOffer": "Server biedt {{model}} niet aan: deze computer transcribeert",
-    "serverNotConnected": "⚠ Server niet verbonden: deze computer transcribeert"
+    "serverNotConnected": "⚠ Server niet verbonden: deze computer transcribeert",
+    "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten."
   },
   "sidebar": {
     "general": "Algemeen",
@@ -91,7 +92,8 @@
     "permissions": {
       "microphone": {
         "name": "Microfoon",
-        "why": "Zodat DanyWhere je kan horen. Audio wordt op deze computer omgezet in tekst en nooit geüpload."
+        "why": "Zodat DanyWhere je kan horen. Audio wordt op deze computer omgezet in tekst en nooit geüpload.",
+        "whyServer": "Zodat DanyWhere je kan horen. Je opnames gaan naar de server van DanyWhere, die de tekst terugstuurt."
       },
       "accessibility": {
         "skip": "Doorgaan zonder Toegankelijkheid",
@@ -289,7 +291,7 @@
       "skip": "Overslaan",
       "seconds": "{{value}} s",
       "waitingLine": "De server van DanyWhere laat je nog niet toe.",
-      "waitingFinish": "Rond nu af. DanyWhere gaat vanzelf verder zodra we je toelaten."
+      "waitingFinish": "Rond nu af. DanyWhere laat het je weten zodra je kunt dicteren."
     },
     "done": {
       "title": "Alles is klaar",
