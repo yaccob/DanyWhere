@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::append_text::AppendKey;
+use crate::dictation_record::RecordedEnd;
 use crate::end_keys::EndKey;
 use crate::settings::{LLMPrompt, PostProcessMode};
 
@@ -59,11 +60,11 @@ pub fn steps_of(end: &EndKey, mode: PostProcessMode) -> Vec<EndStep> {
     steps
 }
 
-/// The prompt of `library` that `end` post-processes with: only with its
-/// box "Post-process", and only while the library holds it with a text.
-pub fn key_prompt<'a>(end: &EndKey, library: &'a [LLMPrompt]) -> Option<&'a LLMPrompt> {
-    let id = end.prompt_id.trim();
-    if !end.post_processes || id.is_empty() {
+/// The prompt of `library` with the id `prompt_id`, while the library holds
+/// it with a text; `None` for an empty id.
+fn library_prompt<'a>(prompt_id: &str, library: &'a [LLMPrompt]) -> Option<&'a LLMPrompt> {
+    let id = prompt_id.trim();
+    if id.is_empty() {
         return None;
     }
     let found = library
@@ -77,14 +78,33 @@ pub fn key_prompt<'a>(end: &EndKey, library: &'a [LLMPrompt]) -> Option<&'a LLMP
     found
 }
 
-/// The instruction a post-processing of `transcription`, ended with `end`,
-/// sends in a spoken instruction's place: the end's prompt, then what was
-/// spoken. A dictation without text gets the end's prompt only beside a
-/// spoken instruction; alone it would rework nothing (the coordinator's
-/// assumption A97, to be decided anew with the context store).
-pub fn request_instruction(
-    end: &EndKey,
-    library: &[LLMPrompt],
+/// The prompt of `library` that `end` post-processes with: only with its
+/// box "Post-process", and only while the library holds it with a text.
+pub fn key_prompt<'a>(end: &EndKey, library: &'a [LLMPrompt]) -> Option<&'a LLMPrompt> {
+    if !end.post_processes {
+        return None;
+    }
+    library_prompt(&end.prompt_id, library)
+}
+
+/// The id of the prompt a dictation that ended with `end` post-processes
+/// with, as its History entry keeps it (`RecordedEnd::prompt_id`): the
+/// end's, only with its box; empty: none.
+pub fn recorded_prompt_id(end: &EndKey) -> String {
+    if end.post_processes {
+        end.prompt_id.trim().to_string()
+    } else {
+        String::new()
+    }
+}
+
+/// The instruction that goes in a spoken instruction's place: `prompt`,
+/// then what was spoken. A dictation without text gets the prompt only
+/// beside a spoken instruction; alone it would rework nothing (the
+/// coordinator's assumption A97, to be decided anew with the context
+/// store).
+fn instruction_with(
+    prompt: Option<&LLMPrompt>,
     transcription: &str,
     spoken: Option<&str>,
 ) -> Option<String> {
@@ -92,12 +112,37 @@ pub fn request_instruction(
     if transcription.trim().is_empty() && spoken.is_none() {
         return None;
     }
-    let prompt = key_prompt(end, library).map(|prompt| prompt.prompt.trim());
-    match (prompt, spoken) {
+    match (prompt.map(|prompt| prompt.prompt.trim()), spoken) {
         (Some(prompt), Some(spoken)) => Some(format!("{prompt}\n\n{spoken}")),
         (Some(prompt), None) => Some(prompt.to_string()),
         (None, spoken) => spoken.map(str::to_string),
     }
+}
+
+/// The instruction a post-processing of `transcription`, ended with `end`,
+/// sends in a spoken instruction's place: the end's prompt, then what was
+/// spoken ([`instruction_with`]).
+pub fn request_instruction(
+    end: &EndKey,
+    library: &[LLMPrompt],
+    transcription: &str,
+    spoken: Option<&str>,
+) -> Option<String> {
+    instruction_with(key_prompt(end, library), transcription, spoken)
+}
+
+/// [`request_instruction`] for a dictation of History, whose entry keeps
+/// the end it took as `recorded` (`DictationRecord::end`): for transcribing
+/// it again, or post-processing it again as it was dictated. An entry made
+/// before it kept the end's prompt, or without an end, has none.
+pub fn recorded_request_instruction(
+    recorded: Option<&RecordedEnd>,
+    library: &[LLMPrompt],
+    transcription: &str,
+    spoken: Option<&str>,
+) -> Option<String> {
+    let prompt = recorded.and_then(|end| library_prompt(&end.prompt_id, library));
+    instruction_with(prompt, transcription, spoken)
 }
 
 #[cfg(test)]
@@ -278,6 +323,61 @@ mod tests {
             request_instruction(&with_prompt, &library(), "", Some("schreib eine Absage"))
                 .as_deref(),
             Some("Translate into English.\n\nschreib eine Absage")
+        );
+    }
+
+    // Stage 1, session 3: a dictation of History is transcribed or
+    // post-processed again with the prompt of the end it took.
+
+    #[test]
+    fn an_entry_keeps_the_ends_prompt_only_with_its_box() {
+        assert_eq!(recorded_prompt_id(&end("", true, ENGLISH)), ENGLISH);
+        assert_eq!(recorded_prompt_id(&end("", false, ENGLISH)), "");
+        assert_eq!(recorded_prompt_id(&end("", true, "  ")), "");
+    }
+
+    fn recorded(prompt_id: &str) -> RecordedEnd {
+        RecordedEnd {
+            id: "end_1797000000002".to_string(),
+            name: "Auf Englisch".to_string(),
+            shortcut: "ctrl+e".to_string(),
+            prompt_id: prompt_id.to_string(),
+        }
+    }
+
+    #[test]
+    fn an_entry_is_post_processed_again_with_the_prompt_its_end_had() {
+        let english = recorded(ENGLISH);
+        assert_eq!(
+            recorded_request_instruction(Some(&english), &library(), "hallo", None).as_deref(),
+            Some("Translate into English.")
+        );
+        assert_eq!(
+            recorded_request_instruction(Some(&english), &library(), "hallo", Some("kürzer"))
+                .as_deref(),
+            Some("Translate into English.\n\nkürzer")
+        );
+    }
+
+    #[test]
+    fn an_entry_without_the_ends_prompt_goes_with_what_was_spoken() {
+        for end in [None, Some(recorded("")), Some(recorded("prompt_gone"))] {
+            assert_eq!(
+                recorded_request_instruction(end.as_ref(), &library(), "hallo", None),
+                None,
+                "{end:?}"
+            );
+            assert_eq!(
+                recorded_request_instruction(end.as_ref(), &library(), "hallo", Some("kürzer"))
+                    .as_deref(),
+                Some("kürzer"),
+                "{end:?}"
+            );
+        }
+        // Without text, the prompt only beside a spoken instruction (A97).
+        assert_eq!(
+            recorded_request_instruction(Some(&recorded(ENGLISH)), &library(), "", None),
+            None
         );
     }
 

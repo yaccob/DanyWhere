@@ -30,7 +30,7 @@ use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::post_process_failure::PostProcessFailure;
 use danywhere_core::post_processing::ProcessedTranscription;
-use danywhere_core::settings::{AppSettings, PostProcessMode, SettingsFile};
+use danywhere_core::settings::{AppSettings, LLMPrompt, PostProcessMode, SettingsFile};
 use danywhere_core::transcription_result::Transcription;
 use danywhere_storage::history::HistoryManager;
 use danywhere_storage::recording::{recording_file_name, save_recording};
@@ -182,6 +182,33 @@ fn instruction_for(entry: &HistoryEntry, heard: Option<String>, work: &Work) -> 
         return None;
     }
     heard.or_else(|| entry.spoken_instruction.clone())
+}
+
+/// DanyWhere: what a job's post-processing of `text` sends in a spoken
+/// instruction's place, with `instruction` ([`instruction_for`]) and the
+/// prompts of `library`. As the entry was dictated (the profile's prompts,
+/// the entry's spoken instruction, none typed), the prompt of the end it
+/// took goes first, as it did then (`end_steps::recorded_request_instruction`,
+/// stage 1 of the workflows); with a prompt chosen in the wand, an
+/// instruction typed, or "Without the spoken instruction", `instruction`
+/// alone.
+fn request_instruction_for(
+    entry: &HistoryEntry,
+    work: &Work,
+    library: &[LLMPrompt],
+    text: &str,
+    instruction: Option<&str>,
+) -> Option<String> {
+    let as_dictated =
+        work.prompt_ids.is_none() && work.use_instruction && work.typed_instruction().is_none();
+    if !as_dictated {
+        return instruction.map(str::to_string);
+    }
+    let recorded = entry
+        .dictation
+        .as_ref()
+        .and_then(|record| record.end.as_ref());
+    danywhere_core::end_steps::recorded_request_instruction(recorded, library, text, instruction)
 }
 
 /// DanyWhere: whether a job of `mode` on an entry post-processed before as
@@ -815,13 +842,25 @@ impl TranscriptionJobManager {
                 .as_ref()
                 .and_then(|decision| decision.language.clone()),
         );
+        // DanyWhere: with the prompt of the end it took, as dictated.
+        let request = if post_process {
+            request_instruction_for(
+                &entry,
+                &work,
+                &stored.post_process_prompts,
+                &text,
+                instruction.as_deref(),
+            )
+        } else {
+            instruction.clone()
+        };
         let processed = self.host.post_processing.post_process(
             &stored,
             &text,
             post_process,
             &context_query,
             prompts,
-            instruction.as_deref(),
+            request.as_deref(),
         );
         let instruction_applied = processed.post_processed_text.is_some()
             && instruction
@@ -910,13 +949,22 @@ impl TranscriptionJobManager {
         // DanyWhere: the entries made before it in the same window go along
         // as context when it was dictated with context, and its selection.
         let context_query = post_process_again_query(entry, transcript, replacements, instruction);
+        let settings = self.stored_settings();
+        // DanyWhere: with the prompt of the end it took, as dictated.
+        let request = request_instruction_for(
+            entry,
+            work,
+            &settings.post_process_prompts,
+            transcript,
+            instruction,
+        );
         let processed = self.host.post_processing.post_process(
-            &self.stored_settings(),
+            &settings,
             transcript,
             true,
             &context_query,
             prompts,
-            instruction,
+            request.as_deref(),
         );
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);

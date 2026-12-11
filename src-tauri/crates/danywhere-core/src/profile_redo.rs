@@ -104,12 +104,18 @@ fn requested_instructions(library: &[LLMPrompt], values: &ProfileValues) -> Stri
     crate::prompt_library::request_instructions(&prompts)
 }
 
+/// DanyWhere: the text of the prompt of `library` that `end` post-processes
+/// with, if any (`end_steps::key_prompt`, stage 1 of the workflows).
+fn end_prompt<'a>(library: &'a [LLMPrompt], end: &EndKey) -> Option<&'a str> {
+    crate::end_steps::key_prompt(end, library).map(|prompt| prompt.prompt.trim())
+}
+
 /// Whether post-processing with `a` (ending with `a_end`) can come out other
 /// than with `b` (ending with `b_end`), both post-processing with the
 /// prompts of `library`: another provider or endpoint, the provider's model
 /// or effort, other instructions (the texts of the active prompts in their
-/// order), or other context. The key and the time limit don't change the
-/// text.
+/// order, and the end's prompt), or other context. The key and the time
+/// limit don't change the text.
 fn post_processing_differs(
     library: &[LLMPrompt],
     a: &ProfileValues,
@@ -138,6 +144,7 @@ fn post_processing_differs(
         || a.post_process_models.get(provider) != b.post_process_models.get(provider)
         || a.post_process_efforts.get(provider) != b.post_process_efforts.get(provider)
         || requested_instructions(library, a) != requested_instructions(library, b)
+        || end_prompt(library, a_end) != end_prompt(library, b_end)
         || a_end.send_context != b_end.send_context
         || (a_end.send_context && context_limits(a) != context_limits(b))
 }
@@ -624,7 +631,7 @@ fn run(
                 entry,
                 transcription,
                 where_to,
-                target.end.send_context,
+                target.end,
                 target.id,
             ) {
                 Ok(text) => {
@@ -651,8 +658,8 @@ fn run(
                 ports,
                 &target_settings(),
                 entry,
-                post_process,
-                with_context,
+                (post_process, with_context),
+                target.end,
                 show,
             ) {
                 Ok((text, failure)) => {
@@ -688,8 +695,9 @@ fn post_processing_after_transcribing_again(
 }
 
 /// Post-processes `transcription` with `settings`, those of the profile
-/// `profile_id`, with earlier dictations as context if `with_context` (the
-/// end shortcut's), and stores the result as `where_to` says. Errors with
+/// `profile_id`, as it ends with `end` there: with earlier dictations as
+/// context if the end sends context, and with the end's prompt in a spoken
+/// instruction's place; stores the result as `where_to` says. Errors with
 /// the reason when no text came out; a result that can't be stored fails
 /// for no known reason.
 fn post_process_again(
@@ -698,9 +706,10 @@ fn post_process_again(
     entry: &HistoryEntry,
     transcription: &str,
     where_to: PostProcessTarget,
-    with_context: bool,
+    end: &EndKey,
     profile_id: &str,
 ) -> Result<String, PostProcessFailure> {
+    let with_context = end.send_context;
     // The word list's hint goes along with the transcription it was made in.
     // DanyWhere: and the selection, as the target's end says.
     let query = redo_query(
@@ -709,9 +718,16 @@ fn post_process_again(
         entry.window_context.word_replacements.clone(),
         with_context,
     );
-    // DanyWhere: the dictation's spoken instruction goes along.
+    // DanyWhere: the dictation's spoken instruction goes along, after the
+    // prompt of the end it takes in the target (`end_steps`).
     let instruction = instruction_of(entry);
-    let processed = ports.post_process(settings, transcription, true, &query, instruction);
+    let request = crate::end_steps::request_instruction(
+        end,
+        &settings.post_process_prompts,
+        transcription,
+        instruction,
+    );
+    let processed = ports.post_process(settings, transcription, true, &query, request.as_deref());
     let Some(text) = processed.post_processed_text else {
         return Err(processed
             .post_process_failure
@@ -762,15 +778,15 @@ fn post_process_again(
 
 /// Transcribes the entry's recording again with `settings`, the target
 /// profile's (loading its model), post-processes the result if
-/// `post_process` (with context if `with_context`), and stores both as
-/// "Transcribe Again" does. Returns the text and why the post-processing
-/// failed, if it did.
+/// `post_process` (with context if `with_context`, and with the prompt of
+/// `end`, the end it takes there), and stores both as "Transcribe Again"
+/// does. Returns the text and why the post-processing failed, if it did.
 fn transcribe_again(
     ports: &dyn RedoPorts,
     settings: &AppSettings,
     entry: &HistoryEntry,
-    post_process: bool,
-    with_context: bool,
+    (post_process, with_context): (bool, bool),
+    end: &EndKey,
     show: &dyn Fn(Working),
 ) -> anyhow::Result<(String, Option<PostProcessFailure>)> {
     let samples = ports.recording_samples(entry)?;
@@ -797,13 +813,25 @@ fn transcribe_again(
             .as_ref()
             .and_then(|decision| decision.language.clone()),
     );
-    // DanyWhere: the dictation's spoken instruction goes along.
+    // DanyWhere: the dictation's spoken instruction goes along, after the
+    // prompt of the end it takes in the target when it post-processes
+    // (`end_steps`).
+    let request = if post_process {
+        crate::end_steps::request_instruction(
+            end,
+            &settings.post_process_prompts,
+            &transcription.text,
+            instruction_of(entry),
+        )
+    } else {
+        instruction_of(entry).map(str::to_string)
+    };
     let processed = ports.post_process(
         settings,
         &transcription.text,
         post_process,
         &query,
-        instruction_of(entry),
+        request.as_deref(),
     );
     ports.update_transcription(
         entry.id,

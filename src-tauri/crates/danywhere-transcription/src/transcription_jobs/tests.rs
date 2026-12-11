@@ -711,3 +711,96 @@ fn a_post_processing_that_added_nothing_ends_unchanged() {
         r#"{"state":"unchanged"}"#
     );
 }
+
+// DanyWhere: stage 1 of the workflows, session 3 (user, 2026-12-11, 271 a
+// and 272 a): History transcribes and post-processes a dictation again with
+// the prompt of the end it took, as it was dictated.
+
+const ENGLISH: &str = "prompt_1797000000001";
+
+fn library() -> Vec<LLMPrompt> {
+    vec![LLMPrompt {
+        id: ENGLISH.to_string(),
+        name: "Auf Englisch".to_string(),
+        prompt: "Translate into English.".to_string(),
+    }]
+}
+
+/// An entry that ended with ⌃E "Auf Englisch", with `spoken` spoken.
+fn ended_with_english(spoken: Option<&str>) -> HistoryEntry {
+    use danywhere_core::dictation_record::{DictationRecord, RecordedEnd};
+    let mut entry = with_instruction(spoken);
+    entry.dictation = Some(DictationRecord {
+        end: Some(RecordedEnd {
+            id: "end_1797000000002".to_string(),
+            name: "Auf Englisch".to_string(),
+            shortcut: "ctrl+e".to_string(),
+            prompt_id: ENGLISH.to_string(),
+        }),
+        ..Default::default()
+    });
+    entry
+}
+
+#[test]
+fn transcribing_again_post_processes_with_the_prompt_of_the_end_it_took() {
+    let entry = ended_with_english(None);
+    for work in [
+        Work::TRANSCRIBE,
+        work(TranscribeAndPostProcess, None).unwrap(),
+        wand(true),
+    ] {
+        assert_eq!(
+            request_instruction_for(&entry, &work, &library(), "words", None).as_deref(),
+            Some("Translate into English."),
+            "{work:?}"
+        );
+    }
+    let spoken = ended_with_english(Some("kürzer"));
+    assert_eq!(
+        request_instruction_for(
+            &spoken,
+            &Work::TRANSCRIBE,
+            &library(),
+            "words",
+            Some("kürzer")
+        )
+        .as_deref(),
+        Some("Translate into English.\n\nkürzer")
+    );
+}
+
+#[test]
+fn a_prompt_chosen_an_instruction_typed_or_none_leave_the_ends_prompt_out() {
+    let entry = ended_with_english(Some("kürzer"));
+    let chosen = Work {
+        prompt_ids: Some(vec!["diktat_de".to_string()]),
+        ..wand(true)
+    };
+    assert_eq!(
+        request_instruction_for(&entry, &chosen, &library(), "words", Some("kürzer")).as_deref(),
+        Some("kürzer")
+    );
+    assert_eq!(
+        request_instruction_for(
+            &entry,
+            &typed("shorter"),
+            &library(),
+            "words",
+            Some("shorter")
+        )
+        .as_deref(),
+        Some("shorter")
+    );
+    assert_eq!(
+        request_instruction_for(&entry, &wand(false), &library(), "words", None),
+        None
+    );
+    // An entry from before, without its end's prompt, goes as before.
+    let older = with_instruction(Some("kürzer"));
+    assert_eq!(
+        request_instruction_for(&older, &wand(true), &library(), "words", Some("kürzer"))
+            .as_deref(),
+        Some("kürzer")
+    );
+}

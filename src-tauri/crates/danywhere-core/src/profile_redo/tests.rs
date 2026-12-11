@@ -1212,3 +1212,109 @@ fn two_owners_remember_their_own_last_dictation() {
     assert_eq!(one.made_with(43), Some(made(43)));
     assert_eq!(other.made_with(43), None, "the other owner knows nothing");
 }
+
+// DanyWhere: stage 1 of the workflows, session 3 (user, 2026-12-11, 271 a
+// and 272 a): the prompt an end post-processes with goes along with a redo,
+// in a spoken instruction's place, as the end in the target has it.
+
+const ENGLISH: &str = "prompt_1797000000001";
+
+/// The prompt "Auf Englisch" in the library of `settings`.
+fn with_english(settings: &mut AppSettings) {
+    settings.post_process_prompts.push(LLMPrompt {
+        id: ENGLISH.to_string(),
+        name: "Auf Englisch".to_string(),
+        prompt: "Translate into English.".to_string(),
+    });
+}
+
+/// The end in `values` with the id of `end_with(false)` post-processes with
+/// `prompt_id`.
+fn first_end_with_prompt(values: &mut ProfileValues, prompt_id: &str) {
+    let id = end_with(false).id;
+    let end = values
+        .end_keys
+        .iter_mut()
+        .find(|end| end.id == id)
+        .expect("the first built-in end");
+    end.post_processes = true;
+    end.prompt_id = prompt_id.to_string();
+}
+
+#[test]
+fn another_prompt_at_the_end_post_processes_again() {
+    let with_prompt = |end: &mut EndKey| {
+        end.post_processes = true;
+        end.prompt_id = ENGLISH.to_string();
+    };
+    assert_eq!(
+        redo_all(with_english, |_| {}, with_prompt, true),
+        RedoFrom::PostProcessing
+    );
+    // A prompt the library doesn't hold is none, on both sides alike.
+    assert_eq!(
+        redo_all(
+            |_| {},
+            |_| {},
+            |end| {
+                end.post_processes = true;
+                end.prompt_id = "prompt_gone".to_string();
+            },
+            true
+        ),
+        RedoFrom::Nothing
+    );
+}
+
+#[test]
+fn a_redo_post_processes_again_with_the_prompt_of_the_targets_end() {
+    use testing::{FakeRedo, RedoCall};
+    let mut settings = choosing_mail(|mail| {
+        formal(mail);
+        first_end_with_prompt(mail, ENGLISH);
+    });
+    with_english(&mut settings);
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let made = made_in_defaults(&settings, e.id, end_with(false), true);
+    let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+    let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing by application");
+    assert_eq!(insert.text.as_deref(), Some("POLISHED"));
+    let calls = ports.take();
+    assert!(
+        matches!(
+            calls.first(),
+            Some(RedoCall::PostProcess { transcription, post_process: true, instruction, .. })
+                if transcription == "hallo"
+                    && instruction.as_deref() == Some("Translate into English.")
+        ),
+        "{calls:?}"
+    );
+}
+
+#[test]
+fn a_redo_that_transcribes_again_takes_the_prompt_of_the_targets_end() {
+    use testing::{FakeRedo, RedoCall};
+    let mut settings = choosing_mail(|mail| {
+        mail.selected_model = "whisper".to_string();
+        first_end_with_prompt(mail, ENGLISH);
+    });
+    with_english(&mut settings);
+    let mut e = entry(vec![transcription("hallo")]);
+    e.spoken_instruction = Some("kürzer".to_string());
+    let made = made_in_defaults(&settings, e.id, end_with(false), true);
+    let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+    let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing by application");
+    assert_eq!(insert.text.as_deref(), Some("POLISHED"));
+    let calls = ports.take();
+    assert!(
+        matches!(
+            calls.get(1),
+            Some(RedoCall::PostProcess { post_process: true, instruction, .. })
+                if instruction.as_deref() == Some("Translate into English.\n\nkürzer")
+        ),
+        "{calls:?}"
+    );
+}

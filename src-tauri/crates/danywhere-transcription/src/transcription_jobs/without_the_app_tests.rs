@@ -12,6 +12,8 @@ use TranscriptionJobStatus::{Finished, PostProcessing, Queued};
 struct FakePostProcessing {
     answer: Option<String>,
     given: Mutex<Vec<String>>,
+    /// The instructions it was given, in a spoken instruction's place.
+    instructions: Mutex<Vec<Option<String>>>,
     /// What it says became of the context from earlier dictations.
     context_outcome: Option<EntryContextOutcome>,
 }
@@ -27,6 +29,7 @@ impl FakePostProcessing {
         Arc::new(Self {
             answer: answer.map(str::to_string),
             given: Mutex::default(),
+            instructions: Mutex::default(),
             context_outcome,
         })
     }
@@ -40,9 +43,13 @@ impl JobPostProcessing for FakePostProcessing {
         _post_process: bool,
         _context: &ContextQuery,
         _prompt_ids: Option<&[String]>,
-        _spoken_instruction: Option<&str>,
+        spoken_instruction: Option<&str>,
     ) -> ProcessedTranscription {
         self.given.lock().unwrap().push(transcription.to_string());
+        self.instructions
+            .lock()
+            .unwrap()
+            .push(spoken_instruction.map(str::to_string));
         ProcessedTranscription {
             final_text: self
                 .answer
@@ -378,5 +385,61 @@ fn a_job_queued_as_another_ends_is_told_queued_before_it_is_at_work() {
     assert_eq!(
         states_until_done(&built.events, second),
         vec![Queued, PostProcessing, Finished]
+    );
+}
+
+/// DanyWhere: stage 1 of the workflows, session 3: the wand post-processes
+/// a dictation that ended with ⌃E "Auf Englisch" again with that prompt, as
+/// it was dictated.
+#[test]
+fn the_wand_post_processes_again_with_the_prompt_of_the_end_it_took() {
+    use danywhere_core::dictation_record::{DictationRecord, RecordedEnd};
+    use danywhere_core::settings::LLMPrompt;
+    let dir = tempfile::tempdir().unwrap();
+    let post = FakePostProcessing::answering(Some("Hello, world."));
+    let built = jobs_without_the_app(dir.path(), post.clone());
+    let mut settings = danywhere_core::settings::load(&*built.fakes.settings);
+    settings.post_process_prompts.push(LLMPrompt {
+        id: "prompt_1797000000001".to_string(),
+        name: "Auf Englisch".to_string(),
+        prompt: "Translate into English.".to_string(),
+    });
+    built
+        .fakes
+        .settings
+        .write(serde_json::to_value(&settings).unwrap());
+    let entry = built
+        .history
+        .save_entry_with_record(
+            "b.opus".to_string(),
+            "hallo Welt".to_string(),
+            true,
+            None,
+            Default::default(),
+            None,
+            Some(DictationRecord {
+                end: Some(RecordedEnd {
+                    id: "end_1797000000002".to_string(),
+                    name: "Auf Englisch".to_string(),
+                    shortcut: "ctrl+e".to_string(),
+                    prompt_id: "prompt_1797000000001".to_string(),
+                }),
+                ..Default::default()
+            }),
+        )
+        .expect("save");
+
+    built
+        .jobs
+        .reprocess(entry.id, ReprocessMode::PostProcess, None);
+
+    assert_eq!(
+        states_until_done(&built.events, entry.id),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(*post.given.lock().unwrap(), vec!["hallo Welt"]);
+    assert_eq!(
+        *post.instructions.lock().unwrap(),
+        vec![Some("Translate into English.".to_string())]
     );
 }

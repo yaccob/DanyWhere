@@ -152,6 +152,7 @@ mod tests {
                 id: "end_1795307930035".to_string(),
                 name: String::new(),
                 shortcut: "ctrl+space".to_string(),
+                prompt_id: String::new(),
             }),
             post_process_failure: Some(r#"{"reason":"timeout","seconds":30}"#.to_string()),
             delivered: None,
