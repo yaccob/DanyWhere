@@ -912,7 +912,39 @@
           "invalidAddress": "Ez nem cím. Egy cím így néz ki: https://server/v1.",
           "notAServer": "Ezen a címen válaszol valami, de az nem Sharplight szerver.",
           "unencrypted": "Ez a kapcsolat nincs titkosítva: a hang és a hozzáférési kulcs védelem nélkül halad át a hálózaton. Használjon https:// címet vagy VPN-t.",
-          "withWhisperOnly": "A szólisták és a(z) „{{translate}}” beállítás a szerveren keresztül csak Whisper modellel működik."
+          "withWhisperOnly": "A szólisták és a(z) „{{translate}}” beállítás a szerveren keresztül csak Whisper modellel működik.",
+          "signIn": {
+            "with": {
+              "google": "Bejelentkezés ezzel: Google",
+              "github": "Bejelentkezés ezzel: GitHub",
+              "other": "Bejelentkezés ezzel: {{name}}"
+            },
+            "orKey": "Bejelentkezés nélkül: illesszen be egy hozzáférési kulcsot a szerver konzoljáról.",
+            "keyStored": "Hozzáférési kulcs elmentve",
+            "removeKey": "Hozzáférési kulcs eltávolítása",
+            "signedIn": "Bejelentkezve mint {{email}}, ezzel: {{provider}}.",
+            "signedInNoEmail": "Bejelentkezve ezzel: {{provider}}.",
+            "signOut": "Kijelentkezés",
+            "waiting": "Várakozás a böngészőre …",
+            "reopen": "Oldal újbóli megnyitása",
+            "cancel": "Mégsem",
+            "openConsole": "Konzol megnyitása",
+            "callback": {
+              "success": "Kész. Bezárhatja ezt az ablakot, és visszatérhet a DanyWhere-hez.",
+              "failure": "Ez nem sikerült. Térjen vissza a DanyWhere-hez, és próbálja újra."
+            },
+            "failure": {
+              "cancelled": "A bejelentkezés megszakadt.",
+              "timedOut": "A bejelentkezés 30 percig várt, és lejárt.",
+              "denied": "A hozzáférést nem engedélyezték.",
+              "notUnlocked": "A szerver még nem engedi be ezt a fiókot. Jelentkezzen be egyszer a szerver konzoljába, és várjon, amíg a fiókot feloldják; utána a DanyWhere új bejelentkezés nélkül folytatja.",
+              "expired": "A bejelentkezés lejárt. Jelentkezzen be újra.",
+              "unreachable": "A szerver vagy a bejelentkezése nem érhető el. Ellenőrizze a kapcsolatot, és próbálja újra.",
+              "busy": "A szerver most foglalt.",
+              "misconfigured": "A bejelentkezés nincs megfelelően beállítva a szerveren. Szóljon annak, aki a szervert üzemelteti.",
+              "failed": "A bejelentkezés nem sikerült. Próbálja újra."
+            }
+          }
         }
       },
       "serverPostProcessing": {

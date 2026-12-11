@@ -912,7 +912,39 @@
           "invalidAddress": "Bu bir adres değil. Adres https://server/v1 biçimindedir.",
           "notAServer": "Bu adreste bir şey yanıt veriyor, ancak bu bir Sharplight sunucusu değil.",
           "unencrypted": "Bu bağlantı şifreli değil: ses ve erişim anahtarı ağ üzerinden açık olarak iletilir. https:// veya bir VPN kullanın.",
-          "withWhisperOnly": "Kelime listeleri ve “{{translate}}” sunucu üzerinden yalnızca Whisper ile çalışır."
+          "withWhisperOnly": "Kelime listeleri ve “{{translate}}” sunucu üzerinden yalnızca Whisper ile çalışır.",
+          "signIn": {
+            "with": {
+              "google": "Google ile oturum aç",
+              "github": "GitHub ile oturum aç",
+              "other": "{{name}} ile oturum aç"
+            },
+            "orKey": "Oturum açmadan: sunucunun konsolundan bir erişim anahtarı yapıştırın.",
+            "keyStored": "Erişim anahtarı kaydedildi",
+            "removeKey": "Erişim anahtarını kaldır",
+            "signedIn": "{{provider}} ile {{email}} olarak oturum açıldı.",
+            "signedInNoEmail": "{{provider}} ile oturum açıldı.",
+            "signOut": "Oturumu kapat",
+            "waiting": "Tarayıcı bekleniyor …",
+            "reopen": "Sayfayı yeniden aç",
+            "cancel": "İptal",
+            "openConsole": "Konsolu aç",
+            "callback": {
+              "success": "Tamamlandı. Bu pencereyi kapatıp DanyWhere uygulamasına dönebilirsiniz.",
+              "failure": "Bu işe yaramadı. DanyWhere uygulamasına dönüp tekrar deneyin."
+            },
+            "failure": {
+              "cancelled": "Oturum açma iptal edildi.",
+              "timedOut": "Oturum açma 30 dakika bekledi ve süresi doldu.",
+              "denied": "Erişime izin verilmedi.",
+              "notUnlocked": "Sunucu bu hesabı henüz içeri almıyor. Sunucunun konsolunda bir kez oturum açın ve hesabın etkinleştirilmesini bekleyin; ardından DanyWhere yeniden oturum açmadan devam eder.",
+              "expired": "Oturumun süresi doldu. Yeniden oturum açın.",
+              "unreachable": "Sunucuya veya oturum açma hizmetine ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.",
+              "busy": "Sunucu şu anda meşgul.",
+              "misconfigured": "Sunucudaki oturum açma doğru ayarlanmamış. Sunucuyu işleten kişiye haber verin.",
+              "failed": "Oturum açma başarısız oldu. Tekrar deneyin."
+            }
+          }
         }
       },
       "serverPostProcessing": {

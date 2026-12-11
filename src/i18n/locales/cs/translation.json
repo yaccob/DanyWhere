@@ -912,7 +912,39 @@
           "invalidAddress": "Toto není adresa. Adresa vypadá jako https://server/v1.",
           "notAServer": "Na této adrese něco odpovídá, ale není to server Sharplight.",
           "unencrypted": "Toto připojení není šifrované: zvuk a přístupový klíč jdou po síti nechráněné. Použijte https:// nebo VPN.",
-          "withWhisperOnly": "Seznamy slov a „{{translate}}“ fungují přes server jen s modelem Whisper."
+          "withWhisperOnly": "Seznamy slov a „{{translate}}“ fungují přes server jen s modelem Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Přihlásit se přes Google",
+              "github": "Přihlásit se přes GitHub",
+              "other": "Přihlásit se přes {{name}}"
+            },
+            "orKey": "Bez přihlášení: vložte přístupový klíč z konzole serveru.",
+            "keyStored": "Přístupový klíč je uložen",
+            "removeKey": "Odebrat přístupový klíč",
+            "signedIn": "Přihlášeno jako {{email}} přes {{provider}}.",
+            "signedInNoEmail": "Přihlášeno přes {{provider}}.",
+            "signOut": "Odhlásit se",
+            "waiting": "Čekám na prohlížeč …",
+            "reopen": "Otevřít stránku znovu",
+            "cancel": "Zrušit",
+            "openConsole": "Otevřít konzoli",
+            "callback": {
+              "success": "Hotovo. Toto okno můžete zavřít a vrátit se do DanyWhere.",
+              "failure": "Nepovedlo se. Vraťte se do DanyWhere a zkuste to znovu."
+            },
+            "failure": {
+              "cancelled": "Přihlášení bylo zrušeno.",
+              "timedOut": "Přihlášení čekalo 30 minut a vypršelo.",
+              "denied": "Přístup nebyl povolen.",
+              "notUnlocked": "Server tento účet zatím nepouští. Jednou se přihlaste v konzoli serveru a počkejte, až bude účet odemčen; pak DanyWhere pokračuje bez nového přihlášení.",
+              "expired": "Přihlášení vypršelo. Přihlaste se znovu.",
+              "unreachable": "Server ani jeho přihlášení nejsou dostupné. Zkontrolujte připojení a zkuste to znovu.",
+              "busy": "Server je teď vytížený.",
+              "misconfigured": "Přihlášení na serveru není správně nastavené. Řekněte to tomu, kdo server provozuje.",
+              "failed": "Přihlášení se nezdařilo. Zkuste to znovu."
+            }
+          }
         }
       },
       "serverPostProcessing": {

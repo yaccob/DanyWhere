@@ -912,7 +912,39 @@
           "invalidAddress": "Đây không phải là địa chỉ. Địa chỉ có dạng https://server/v1.",
           "notAServer": "Có thứ gì đó trả lời ở địa chỉ này, nhưng đó không phải là máy chủ Sharplight.",
           "unencrypted": "Kết nối này không được mã hóa: âm thanh và khóa truy cập đi qua mạng mà không được bảo vệ. Hãy dùng https:// hoặc VPN.",
-          "withWhisperOnly": "Danh sách từ và “{{translate}}” chỉ hoạt động qua máy chủ với Whisper."
+          "withWhisperOnly": "Danh sách từ và “{{translate}}” chỉ hoạt động qua máy chủ với Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Đăng nhập bằng Google",
+              "github": "Đăng nhập bằng GitHub",
+              "other": "Đăng nhập bằng {{name}}"
+            },
+            "orKey": "Không đăng nhập: dán khóa truy cập từ bảng điều khiển của máy chủ.",
+            "keyStored": "Đã lưu khóa truy cập",
+            "removeKey": "Xóa khóa truy cập",
+            "signedIn": "Đã đăng nhập với tên {{email}} qua {{provider}}.",
+            "signedInNoEmail": "Đã đăng nhập qua {{provider}}.",
+            "signOut": "Đăng xuất",
+            "waiting": "Đang chờ trình duyệt …",
+            "reopen": "Mở lại trang",
+            "cancel": "Hủy",
+            "openConsole": "Mở bảng điều khiển",
+            "callback": {
+              "success": "Xong. Bạn có thể đóng cửa sổ này và quay lại DanyWhere.",
+              "failure": "Không thành công. Hãy quay lại DanyWhere và thử lại."
+            },
+            "failure": {
+              "cancelled": "Đã hủy đăng nhập.",
+              "timedOut": "Phiên đăng nhập đã chờ 30 phút và đã hết hạn.",
+              "denied": "Quyền truy cập không được cho phép.",
+              "notUnlocked": "Máy chủ chưa cho tài khoản này vào. Hãy đăng nhập một lần vào bảng điều khiển của máy chủ và chờ đến khi tài khoản được mở khóa; sau đó DanyWhere tiếp tục mà không cần đăng nhập lại.",
+              "expired": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
+              "unreachable": "Không thể kết nối tới máy chủ hoặc dịch vụ đăng nhập của nó. Hãy kiểm tra kết nối và thử lại.",
+              "busy": "Máy chủ đang bận.",
+              "misconfigured": "Đăng nhập trên máy chủ chưa được thiết lập đúng. Hãy báo cho người vận hành máy chủ.",
+              "failed": "Đăng nhập không thành công. Hãy thử lại."
+            }
+          }
         }
       },
       "serverPostProcessing": {

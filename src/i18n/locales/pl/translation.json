@@ -912,7 +912,39 @@
           "invalidAddress": "To nie jest adres. Adres wygląda tak: https://server/v1.",
           "notAServer": "Pod tym adresem coś odpowiada, ale nie jest to serwer Sharplight.",
           "unencrypted": "To połączenie nie jest szyfrowane: dźwięk i klucz dostępu przechodzą przez sieć jawnie. Użyj https:// albo VPN.",
-          "withWhisperOnly": "Listy słów i „{{translate}}” działają przez serwer tylko z modelem Whisper."
+          "withWhisperOnly": "Listy słów i „{{translate}}” działają przez serwer tylko z modelem Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Zaloguj się przez Google",
+              "github": "Zaloguj się przez GitHub",
+              "other": "Zaloguj się przez {{name}}"
+            },
+            "orKey": "Bez logowania: wklej klucz dostępu z konsoli serwera.",
+            "keyStored": "Klucz dostępu zapisany",
+            "removeKey": "Usuń klucz dostępu",
+            "signedIn": "Zalogowano jako {{email}} przez {{provider}}.",
+            "signedInNoEmail": "Zalogowano przez {{provider}}.",
+            "signOut": "Wyloguj się",
+            "waiting": "Czekam na przeglądarkę …",
+            "reopen": "Otwórz stronę ponownie",
+            "cancel": "Anuluj",
+            "openConsole": "Otwórz konsolę",
+            "callback": {
+              "success": "Gotowe. Możesz zamknąć to okno i wrócić do DanyWhere.",
+              "failure": "Nie udało się. Wróć do DanyWhere i spróbuj ponownie."
+            },
+            "failure": {
+              "cancelled": "Logowanie zostało anulowane.",
+              "timedOut": "Logowanie czekało 30 minut i wygasło.",
+              "denied": "Nie zezwolono na dostęp.",
+              "notUnlocked": "Serwer jeszcze nie wpuszcza tego konta. Zaloguj się raz w konsoli serwera i poczekaj, aż konto zostanie odblokowane; potem DanyWhere działa dalej bez ponownego logowania.",
+              "expired": "Logowanie wygasło. Zaloguj się ponownie.",
+              "unreachable": "Nie udało się połączyć z serwerem ani z jego logowaniem. Sprawdź połączenie i spróbuj ponownie.",
+              "busy": "Serwer jest teraz zajęty.",
+              "misconfigured": "Logowanie na serwerze nie jest poprawnie skonfigurowane. Powiedz o tym temu, kto prowadzi serwer.",
+              "failed": "Logowanie się nie udało. Spróbuj ponownie."
+            }
+          }
         }
       },
       "serverPostProcessing": {

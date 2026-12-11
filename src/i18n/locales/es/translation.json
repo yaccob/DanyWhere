@@ -912,7 +912,39 @@
           "invalidAddress": "Esto no es una dirección. Tiene la forma https://server/v1.",
           "notAServer": "Algo responde en esta dirección, pero no es un servidor Sharplight.",
           "unencrypted": "Esta conexión no está cifrada: el audio y la clave de acceso viajan por la red sin protección. Usa https:// o una VPN.",
-          "withWhisperOnly": "Las listas de palabras y «{{translate}}» solo funcionan a través del servidor con Whisper."
+          "withWhisperOnly": "Las listas de palabras y «{{translate}}» solo funcionan a través del servidor con Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Iniciar sesión con Google",
+              "github": "Iniciar sesión con GitHub",
+              "other": "Iniciar sesión con {{name}}"
+            },
+            "orKey": "Sin iniciar sesión: pega una clave de acceso de la consola del servidor.",
+            "keyStored": "Clave de acceso guardada",
+            "removeKey": "Quitar la clave de acceso",
+            "signedIn": "Sesión iniciada como {{email}} con {{provider}}.",
+            "signedInNoEmail": "Sesión iniciada con {{provider}}.",
+            "signOut": "Cerrar sesión",
+            "waiting": "Esperando al navegador …",
+            "reopen": "Abrir la página de nuevo",
+            "cancel": "Cancelar",
+            "openConsole": "Abrir la consola",
+            "callback": {
+              "success": "Listo. Puedes cerrar esta ventana y volver a DanyWhere.",
+              "failure": "No ha funcionado. Vuelve a DanyWhere e inténtalo de nuevo."
+            },
+            "failure": {
+              "cancelled": "Se canceló el inicio de sesión.",
+              "timedOut": "El inicio de sesión esperó 30 minutos y ha caducado.",
+              "denied": "No se permitió el acceso.",
+              "notUnlocked": "El servidor todavía no deja entrar a esta cuenta. Inicia sesión una vez en la consola del servidor y espera a que la desbloqueen; después DanyWhere sigue sin volver a iniciar sesión.",
+              "expired": "La sesión ha caducado. Vuelve a iniciar sesión.",
+              "unreachable": "No se pudo acceder al servidor ni a su inicio de sesión. Revisa la conexión y vuelve a intentarlo.",
+              "busy": "El servidor está ocupado ahora mismo.",
+              "misconfigured": "El inicio de sesión del servidor no está bien configurado. Avisa a quien administre el servidor.",
+              "failed": "No se pudo iniciar sesión. Vuelve a intentarlo."
+            }
+          }
         }
       },
       "serverPostProcessing": {

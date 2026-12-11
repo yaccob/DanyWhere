@@ -38,6 +38,7 @@ pub mod portable;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
+mod server_signin;
 mod settings_store;
 mod shortcut;
 mod signal_handle;
@@ -123,7 +124,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     {
         let stored = danywhere_core::settings::load(&*settings);
         server.set_target(app_managers::server_target(&stored));
-        sharplight.set_target(app_managers::sharplight_target(&stored));
+        let sign_ins = app_handle.try_state::<server_signin::commands::ServerSignIns>();
+        sharplight.set_target(app_managers::sharplight_target(
+            &stored,
+            sign_ins.as_ref().map(|state| state.inner()),
+        ));
     }
     // DanyWhere: the tray's menu says whether the server transcribes
     // (`tray::ServerLine`), so it follows every change of either link's
@@ -659,7 +664,12 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_server_enabled_setting,
             commands::transcription_settings::change_server_kind_setting,
             commands::transcription_settings::change_sharplight_address_setting,
-            commands::transcription_settings::change_sharplight_access_key_setting,
+            commands::server_sign_in::get_server_sign_in,
+            commands::server_sign_in::start_server_sign_in,
+            commands::server_sign_in::reopen_server_sign_in,
+            commands::server_sign_in::cancel_server_sign_in,
+            commands::server_sign_in::sign_out_of_server,
+            commands::server_sign_in::set_sharplight_access_key,
             commands::transcription_settings::get_server_models,
             commands::transcription_settings::get_server_state,
             commands::transcription_settings::change_server_post_processing_setting,
@@ -797,6 +807,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::TranscriptionCompleteEvent,
             app_events::NoticesChanged,
             app_events::PostProcessSignInFinished,
+            server_signin::commands::ServerSignInFinished,
             app_events::LocalModelActivityChanged,
             app_events::ShowSettingsPage,
         ]);
@@ -1148,6 +1159,11 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: a connection stored by an earlier version loses the
             // free models that are no longer asked.
             post_process_signin::commands::drop_retired_free_models_at_start(&app_handle);
+            // DanyWhere: the sign-in to a Sharplight server from the app and
+            // the key pasted for it, both in the sign-in file; a key that
+            // settings of an earlier build held moves there first.
+            server_signin::app::move_pasted_key_at_start(&app_handle);
+            server_signin::app::install(&app_handle);
 
             initialize_core_logic(&app_handle);
 

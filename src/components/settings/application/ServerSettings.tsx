@@ -31,6 +31,7 @@ import { timeOfDay } from "../history/historyDays";
 import { stepLine } from "../history/stepLine";
 import { modelName } from "../history/versions";
 import { ServerPostProcessing, type ServerUse } from "../ServerPostProcessing";
+import { SharplightAccess } from "./ServerSignIn";
 import { Alert } from "../../ui/Alert";
 import { Dropdown, type DropdownOption } from "../../ui/Dropdown";
 import { Input } from "../../ui/Input";
@@ -77,10 +78,12 @@ const KINDS: ReadonlyArray<[ServerKind, string]> = [
 ];
 
 /** Each kind's own settings: a DanyWhere server's address and access key,
- * a Sharplight server's base address and key. */
+ * a Sharplight server's base address. A Sharplight server's key is no
+ * setting: it lies in the sign-ins' file beside the sign-in
+ * (`SharplightAccess`). */
 const FIELDS = {
   danywhere: { address: "server_address", key: "server_access_key" },
-  sharplight: { address: "sharplight_address", key: "sharplight_access_key" },
+  sharplight: { address: "sharplight_address", key: null },
 } as const;
 
 /** Who transcribes with a model, as the text key of its sentence. */
@@ -186,11 +189,7 @@ const DOT: Record<StateLine["kind"], string> = {
 };
 
 interface ServerFieldProps {
-  settingKey:
-    | "server_address"
-    | "server_access_key"
-    | "sharplight_address"
-    | "sharplight_access_key";
+  settingKey: "server_address" | "server_access_key" | "sharplight_address";
   label: string;
   /** The access key: unreadable until its eye is clicked. */
   secret?: boolean;
@@ -378,7 +377,7 @@ const LastDictation: React.FC = () => {
 
 /** DanyWhere: Application settings › Server (sidecar qa 2026-12-08_1220),
  * the settings `server_enabled`, `server_kind`, `server_address` and
- * `server_access_key`, `sharplight_address` and `sharplight_access_key`.
+ * `server_access_key`, and `sharplight_address`.
  * A DanyWhere server is another computer that transcribes instead of this
  * one and shows the words while the user dictates, with the speech models
  * it offers (`danywhere_core::speech_server`); with no address, as it comes,
@@ -399,7 +398,10 @@ const LastDictation: React.FC = () => {
  * A Sharplight server is the second kind of server (`server_kind`,
  * `danywhere_core::sharplight_server`; sidecar qa 2026-12-10_2336): the
  * page shows the address and the key of the kind chosen, each kind keeps
- * its own, and the backend answers for the link of that kind. It writes
+ * its own, and the backend answers for the link of that kind. Into a
+ * Sharplight server DanyWhere signs in through the browser where the server
+ * offers it, or takes a key pasted from its console; both outside the
+ * settings (`SharplightAccess`, sidecar qa 2026-12-11_0131). It writes
  * the text and shows the words as a DanyWhere server does, word lists and
  * "Translate" go along with Whisper only, and it post-processes nothing for
  * DanyWhere: the group "Post-Processing on the Server" says so, locked. */
@@ -550,13 +552,17 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
             placeholder={t(own("addressPlaceholder"))}
             onStored={askAgain}
           />
-          <ServerField
-            key={fields.key}
-            settingKey={fields.key}
-            label={t(`${TEXTS}.accessKey`)}
-            secret={true}
-            onStored={askAgain}
-          />
+          {fields.key === null ? (
+            <SharplightAccess asked={asked} onChanged={askAgain} />
+          ) : (
+            <ServerField
+              key={fields.key}
+              settingKey={fields.key}
+              label={t(`${TEXTS}.accessKey`)}
+              secret={true}
+              onStored={askAgain}
+            />
+          )}
         </div>
         {line && (
           <p

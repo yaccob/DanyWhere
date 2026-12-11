@@ -3,7 +3,7 @@
 //!
 //! Each recording gets a WebSocket of its own on the pieces' path
 //! (`danywhere_core::sharplight_server::Endpoint::live`), with the app's key
-//! as `Authorization: Bearer`. The audio goes out as binary messages of
+//! or a sign-in's token, asked for as it opens, as `Authorization: Bearer`. The audio goes out as binary messages of
 //! 16-bit samples at 16 kHz; the server answers with events, of which the
 //! preview takes two:
 //!
@@ -46,7 +46,7 @@ use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 use tokio_tungstenite::{client_async_tls_with_config, MaybeTlsStream, WebSocketStream};
 
-use super::{is_code, ErrorBody, ErrorDetail, SharplightClient};
+use super::{is_code, BearerFault, ErrorBody, ErrorDetail, SharplightClient, SharplightTarget};
 
 #[cfg(test)]
 mod tests;
@@ -97,7 +97,7 @@ impl SpeechEngine for SharplightStreams {
         let sink = Arc::new(Mutex::new(Some(updates)));
         self.client.0.tasks.spawn(run(
             address,
-            target.key,
+            target,
             self.open_limit,
             queued,
             dropped,
@@ -175,6 +175,8 @@ enum Refusal {
     Status(u16, Option<String>),
     /// The handshake broke off.
     Broken,
+    /// The sign-in gave no token.
+    NoToken(BearerFault),
 }
 
 impl std::fmt::Display for Refusal {
@@ -185,16 +187,18 @@ impl std::fmt::Display for Refusal {
             Self::Status(status, Some(code)) => write!(f, "{status} {code}"),
             Self::Status(status, None) => write!(f, "{status}"),
             Self::Broken => write!(f, "the handshake broke off"),
+            Self::NoToken(fault) => write!(f, "the sign-in gives no token ({fault:?})"),
         }
     }
 }
 
-/// A stream's task: opens the WebSocket at `address` with `key` within
+/// A stream's task: opens the WebSocket at `address` with what `target`
+/// asks with (a sign-in's token is asked for within `limit` too) within
 /// `limit`, sends what `queued` brings and hands the server's words to
 /// `sink`, until the stream is dropped (`dropped`) or the server ends.
 async fn run(
     address: String,
-    key: String,
+    target: SharplightTarget,
     limit: Duration,
     mut queued: mpsc::UnboundedReceiver<Vec<u8>>,
     mut dropped: oneshot::Receiver<()>,
@@ -203,7 +207,7 @@ async fn run(
     let socket = tokio::select! {
         biased;
         _ = &mut dropped => return,
-        opened = tokio::time::timeout(limit, open(&address, &key)) => match opened {
+        opened = tokio::time::timeout(limit, open_for(&address, &target)) => match opened {
             Ok(Ok(socket)) => socket,
             Ok(Err(refusal)) => {
                 info!("The Sharplight server shows no words for a recording ({refusal})");
@@ -250,13 +254,23 @@ async fn run(
     }
 }
 
-/// Opens a WebSocket to `address` with `key`: encrypted for `wss://`.
-async fn open(address: &str, key: &str) -> Result<Socket, Refusal> {
+/// Opens a WebSocket to `address` with what `target` asks with now.
+async fn open_for(address: &str, target: &SharplightTarget) -> Result<Socket, Refusal> {
+    let bearer = target.bearer().await.map_err(Refusal::NoToken)?;
+    open(address, bearer.as_deref()).await
+}
+
+/// Opens a WebSocket to `address` with `bearer`, where there is one:
+/// encrypted for `wss://`.
+async fn open(address: &str, bearer: Option<&str>) -> Result<Socket, Refusal> {
     let mut request = address
         .into_client_request()
         .map_err(|_| Refusal::Invalid)?;
-    let bearer = HeaderValue::from_str(&format!("Bearer {key}")).map_err(|_| Refusal::Invalid)?;
-    request.headers_mut().insert("Authorization", bearer);
+    if let Some(bearer) = bearer {
+        let bearer =
+            HeaderValue::from_str(&format!("Bearer {bearer}")).map_err(|_| Refusal::Invalid)?;
+        request.headers_mut().insert("Authorization", bearer);
+    }
     let uri = request.uri();
     let encrypted = uri.scheme_str() == Some("wss");
     // The host without the brackets of an IPv6 address.

@@ -912,7 +912,39 @@
           "invalidAddress": "這不是位址。位址的格式類似 https://server/v1。",
           "notAServer": "這個位址有程式回應，但它不是 Sharplight 伺服器。",
           "unencrypted": "此連線未加密：音訊和存取金鑰會以明文經過網路。請使用 https:// 或 VPN。",
-          "withWhisperOnly": "透過伺服器時，詞彙清單和「{{translate}}」僅在使用 Whisper 時生效。"
+          "withWhisperOnly": "透過伺服器時，詞彙清單和「{{translate}}」僅在使用 Whisper 時生效。",
+          "signIn": {
+            "with": {
+              "google": "使用 Google 登入",
+              "github": "使用 GitHub 登入",
+              "other": "使用 {{name}} 登入"
+            },
+            "orKey": "不登入：從伺服器的主控台貼上存取金鑰。",
+            "keyStored": "已儲存存取金鑰",
+            "removeKey": "移除存取金鑰",
+            "signedIn": "已透過 {{provider}} 以 {{email}} 登入。",
+            "signedInNoEmail": "已透過 {{provider}} 登入。",
+            "signOut": "登出",
+            "waiting": "正在等待瀏覽器 …",
+            "reopen": "重新開啟頁面",
+            "cancel": "取消",
+            "openConsole": "開啟主控台",
+            "callback": {
+              "success": "完成。你可以關閉這個視窗，回到 DanyWhere。",
+              "failure": "沒有成功。請回到 DanyWhere 再試一次。"
+            },
+            "failure": {
+              "cancelled": "登入已取消。",
+              "timedOut": "登入已等候 30 分鐘，已經逾時。",
+              "denied": "未獲准存取。",
+              "notUnlocked": "伺服器尚未允許此帳號進入。請在伺服器的主控台登入一次，並等待帳號獲准；之後 DanyWhere 會繼續運作，無需重新登入。",
+              "expired": "登入已過期。請重新登入。",
+              "unreachable": "無法連線到伺服器或其登入服務。請檢查網路連線後再試一次。",
+              "busy": "伺服器目前忙碌中。",
+              "misconfigured": "伺服器上的登入設定不正確。請告知架設該伺服器的人。",
+              "failed": "登入沒有成功。請再試一次。"
+            }
+          }
         }
       },
       "serverPostProcessing": {

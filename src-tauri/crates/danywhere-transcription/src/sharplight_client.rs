@@ -74,36 +74,122 @@ const FIRST_ANSWER: Duration = Duration::from_secs(3);
 /// How long one model list may take.
 const MODELS_LIMIT: Duration = Duration::from_secs(5);
 
-/// A Sharplight server to ask: its checked base address and the app's key.
-/// A later sign-in from the app hands its token in the key's place.
+/// Why a sign-in from the app gives no token for a request now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BearerFault {
+    /// The server doesn't know the person, or hasn't unlocked them yet.
+    NotUnlocked,
+    /// The sign-in has ended; the person signs in again.
+    Expired,
+    /// The sign-in's or the server's address doesn't answer.
+    Unreachable,
+    /// The server is busy and asks to come back later.
+    Busy,
+    /// The server's sign-in is set up in a way that can't work.
+    Misconfigured,
+}
+
+/// What [`BearerSource::bearer`] gives: a token, or why there is none.
+pub type BearerFuture<'a> =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<String, BearerFault>> + Send + 'a>>;
+
+/// A sign-in from the app as the link uses it: a token for
+/// `Authorization: Bearer` that holds for a while yet, asked for before each
+/// request, since it lasts minutes only.
+pub trait BearerSource: Send + Sync {
+    /// A name of the sign-in that stays the same while it is the same
+    /// sign-in (provider and person, say): the same sign-in set again is no
+    /// new server to ask. Never a token.
+    fn identity(&self) -> String;
+    /// A token for the next request, renewed first where it is due.
+    fn bearer(&self) -> BearerFuture<'_>;
+}
+
+/// What a request carries as `Authorization: Bearer`.
+#[derive(Clone)]
+enum Credential {
+    /// The key the user pasted; empty for none.
+    Key(String),
+    /// A sign-in from the app, known by its identity.
+    SignedIn {
+        identity: String,
+        source: Arc<dyn BearerSource>,
+    },
+}
+
+impl PartialEq for Credential {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Key(one), Self::Key(other)) => one == other,
+            (
+                Self::SignedIn { identity: one, .. },
+                Self::SignedIn {
+                    identity: other, ..
+                },
+            ) => one == other,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for Credential {}
+
+/// A Sharplight server to ask: its checked base address and what the app
+/// asks with, the key the user pasted or a sign-in from the app.
 #[derive(Clone, PartialEq, Eq)]
 pub struct SharplightTarget {
     endpoint: Endpoint,
-    key: String,
+    credential: Credential,
 }
 
 impl std::fmt::Debug for SharplightTarget {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let credential = match &self.credential {
+            Credential::Key(_) => "key [REDACTED]".to_string(),
+            Credential::SignedIn { identity, .. } => format!("sign-in {identity}"),
+        };
         f.debug_struct("SharplightTarget")
             .field("endpoint", &self.endpoint)
-            .field("key", &"[REDACTED]")
+            .field("credential", &credential)
             .finish()
     }
 }
 
 impl SharplightTarget {
-    /// The target the settings name (`sharplight_in_use`): `None` for an
-    /// address that is none.
+    /// The target the settings name (`sharplight_in_use`) with the key the
+    /// user pasted: `None` for an address that is none.
     pub fn from_settings(address: &str, key: &str) -> Option<Self> {
+        Self::at(address, Credential::Key(key.trim().to_string()))
+    }
+
+    /// The target the settings name with a sign-in from the app, which
+    /// gives a token before each request: `None` for an address that is
+    /// none.
+    pub fn signed_in(address: &str, source: Arc<dyn BearerSource>) -> Option<Self> {
+        let identity = source.identity();
+        Self::at(address, Credential::SignedIn { identity, source })
+    }
+
+    fn at(address: &str, credential: Credential) -> Option<Self> {
         match Endpoint::parse(address) {
             Ok(endpoint) => Some(Self {
                 endpoint,
-                key: key.trim().to_string(),
+                credential,
             }),
             Err(reason) => {
                 info!("The Sharplight server's address is none ({reason:?})");
                 None
             }
+        }
+    }
+
+    /// What the next request carries as `Authorization: Bearer`: `None`
+    /// without a key or a sign-in.
+    async fn bearer(&self) -> Result<Option<String>, BearerFault> {
+        match &self.credential {
+            Credential::Key(key) if key.is_empty() => Ok(None),
+            Credential::Key(key) => Ok(Some(key.clone())),
+            Credential::SignedIn { source, .. } => source.bearer().await.map(Some),
         }
     }
 }
@@ -447,7 +533,8 @@ async fn ask_models(
     http: &reqwest::Client,
     target: &SharplightTarget,
 ) -> Result<Vec<String>, Down> {
-    let response = authorized(http.get(target.endpoint.models()), target)
+    let bearer = target.bearer().await.map_err(down_of)?;
+    let response = authorized(http.get(target.endpoint.models()), bearer.as_deref())
         .timeout(MODELS_LIMIT)
         .send()
         .await
@@ -480,15 +567,24 @@ struct ListedModel {
     id: String,
 }
 
-/// `request` with the target's key, where it has one.
-fn authorized(
-    request: reqwest::RequestBuilder,
-    target: &SharplightTarget,
-) -> reqwest::RequestBuilder {
-    if target.key.is_empty() {
-        request
-    } else {
-        request.bearer_auth(&target.key)
+/// Why the link reaches no server, when a sign-in gives no token: a person
+/// not unlocked, a sign-in that ended or one the server can't take is a
+/// server that refuses the app, as a key it doesn't know is.
+fn down_of(fault: BearerFault) -> Down {
+    match fault {
+        BearerFault::NotUnlocked | BearerFault::Expired | BearerFault::Misconfigured => {
+            Down::Refused(Refused::Unauthorized)
+        }
+        BearerFault::Unreachable => Down::Unreachable,
+        BearerFault::Busy => Down::Busy,
+    }
+}
+
+/// `request` with `bearer`, where there is one.
+fn authorized(request: reqwest::RequestBuilder, bearer: Option<&str>) -> reqwest::RequestBuilder {
+    match bearer {
+        Some(bearer) => request.bearer_auth(bearer),
+        None => request,
     }
 }
 
@@ -583,14 +679,15 @@ impl RunEngine for SharplightRuns {
         self.0
             .client
             .wait_for(async move {
-                let refused = AtomicBool::new(false);
+                let unsent = AtomicBool::new(false);
                 tokio::select! {
-                    outcome = tokio::time::timeout(limit, piece.send(&http, &target, again, &refused)) => {
-                        // The limit ended: the audio went out unless the
-                        // server refused the last connection that was tried.
+                    outcome = tokio::time::timeout(limit, piece.send(&http, &target, again, &unsent)) => {
+                        // The limit ended: the audio went out unless no
+                        // connection was tried yet or the server refused the
+                        // last one that was.
                         outcome.unwrap_or_else(|_| Err(RunError::Unreachable {
                             reason: format!("the server didn't answer within {} ms", limit.as_millis()),
-                            sent: !refused.load(Ordering::SeqCst),
+                            sent: !unsent.load(Ordering::SeqCst),
                         }))
                     }
                     _ = cancels.changed() => Err(RunError::Cancelled),
@@ -661,27 +758,40 @@ impl Piece {
 
     /// Sends the piece to `target` and reads its text: once more, `again`
     /// later, after a connection that couldn't be made, and once more after a
-    /// busy model. `refused` says, for a caller whose limit ends first,
-    /// whether the server refused the last connection that was tried, so the
-    /// audio didn't reach it. A try that is still connecting then counts as
-    /// refused too: the server refused a moment ago. A first try that hangs
-    /// without being refused can't be told from one whose audio went out.
+    /// busy model. `unsent` says, for a caller whose limit ends first,
+    /// that the audio didn't reach the server: no connection was tried yet,
+    /// since the sign-in was still giving its token, or the server refused
+    /// the last connection that was tried. A try that is still connecting
+    /// then counts as refused too: the server refused a moment ago. A first
+    /// try that hangs without being refused can't be told from one whose
+    /// audio went out.
     async fn send(
         &self,
         http: &reqwest::Client,
         target: &SharplightTarget,
         again: Duration,
-        refused: &AtomicBool,
+        unsent: &AtomicBool,
     ) -> Result<RunText, RunError> {
         let url = if self.translate {
             target.endpoint.translations()
         } else {
             target.endpoint.transcriptions()
         };
+        // Once per piece: a token holds for minutes at least. Until it is
+        // there, nothing has gone out.
+        unsent.store(true, Ordering::SeqCst);
+        let bearer = target.bearer().await.map_err(|fault| match fault {
+            BearerFault::Unreachable => RunError::Unreachable {
+                reason: "the sign-in gives no token (unreachable)".to_string(),
+                sent: false,
+            },
+            other => RunError::Failed(format!("the sign-in gives no token ({other:?})")),
+        })?;
+        unsent.store(false, Ordering::SeqCst);
         let mut connected_again = false;
         let mut asked_again = false;
         loop {
-            let sent = authorized(http.post(&url), target)
+            let sent = authorized(http.post(&url), bearer.as_deref())
                 .header(
                     reqwest::header::CONTENT_TYPE,
                     format!("multipart/form-data; boundary={}", self.boundary),
@@ -691,7 +801,7 @@ impl Piece {
                 .await;
             let response = match sent {
                 Err(error) if error.is_connect() && !connected_again => {
-                    refused.store(true, Ordering::SeqCst);
+                    unsent.store(true, Ordering::SeqCst);
                     connected_again = true;
                     tokio::time::sleep(again).await;
                     continue;
@@ -706,7 +816,7 @@ impl Piece {
                     });
                 }
                 Ok(response) => {
-                    refused.store(false, Ordering::SeqCst);
+                    unsent.store(false, Ordering::SeqCst);
                     response
                 }
             };

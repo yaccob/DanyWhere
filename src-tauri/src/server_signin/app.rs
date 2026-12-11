@@ -1,0 +1,125 @@
+//! DanyWhere: the sign-in to a Sharplight server on the app's side: kept in
+//! Tauri's state with the app's sign-in file ([`install`]), a key that
+//! settings of an earlier build held moved there at the start
+//! ([`move_pasted_key_at_start`]), and the host the sign-in talks to: the
+//! browser through the opener, the typed event, the window in front, and the
+//! link to the server set anew whenever what it asks with changed.
+
+use std::sync::Arc;
+use tauri::{AppHandle, Manager};
+use tauri_plugin_opener::OpenerExt;
+use tauri_specta::Event as _;
+
+use super::commands::{ServerSignInFinished, ServerSignInHost, ServerSignIns};
+use crate::post_process_signin::commands::app_ports;
+use crate::post_process_signin::vault::{self, move_pasted_key};
+
+/// Keeps the sign-in in Tauri's state, with the app's sign-in file; without
+/// that file (no data directory) there is none, and the link asks with
+/// nothing.
+pub fn install(app: &AppHandle) {
+    match vault::for_app(app) {
+        Ok(vault) => {
+            app.manage(ServerSignIns::new(Arc::new(VaultStore(vault))));
+        }
+        Err(error) => log::error!("No sign-in to a Sharplight server: {error}"),
+    }
+}
+
+/// The app's sign-in file as the sign-in's store.
+struct VaultStore(&'static vault::Vault);
+
+impl super::session::SignInStore for VaultStore {
+    fn load(&self) -> Option<crate::post_process_signin::vault::ServerSignInStored> {
+        super::session::SignInStore::load(self.0)
+    }
+    fn save(
+        &self,
+        stored: &crate::post_process_signin::vault::ServerSignInStored,
+    ) -> Result<(), String> {
+        super::session::SignInStore::save(self.0, stored)
+    }
+    fn end(&self) -> Result<(), String> {
+        super::session::SignInStore::end(self.0)
+    }
+    fn pasted_key(&self) -> Option<String> {
+        self.0.pasted_key()
+    }
+    fn set_pasted_key(&self, key: Option<&str>) -> Result<(), String> {
+        self.0.set_pasted_key(key)
+    }
+}
+
+/// At the app's start: a key the settings hold (`sharplight_access_key`,
+/// written by builds before the sign-in) moves into the sign-in file, and the
+/// settings' field is emptied once the file holds a key. Nothing is written
+/// without one; a failure is only logged and tried again at the next start.
+pub fn move_pasted_key_at_start(app: &AppHandle) {
+    let ports = app_ports(app);
+    let key = ports
+        .settings()
+        .sharplight_access_key
+        .expose()
+        .trim()
+        .to_string();
+    if key.is_empty() {
+        return;
+    }
+    let moved = vault::for_app(app)
+        .and_then(|vault| vault.update(|secrets| move_pasted_key(secrets, &key)));
+    match moved {
+        Ok(true) => {
+            let emptied = ports.update_settings(Box::new(|settings| {
+                settings.sharplight_access_key = danywhere_core::settings::Secret::default();
+                Ok(())
+            }));
+            match emptied {
+                Ok(_) => log::info!("The Sharplight server's key moved from the settings into the sign-in file"),
+                Err(error) => log::warn!("The Sharplight server's key is in the sign-in file, but the settings keep a copy: {error}"),
+            }
+        }
+        Ok(false) => {}
+        Err(error) => {
+            log::warn!("Cannot move the Sharplight server's key into the sign-in file: {error}")
+        }
+    }
+}
+
+/// The app as the sign-in's host.
+pub fn host(app: &AppHandle) -> Arc<dyn ServerSignInHost> {
+    Arc::new(TauriHost { app: app.clone() })
+}
+
+struct TauriHost {
+    app: AppHandle,
+}
+
+impl ServerSignInHost for TauriHost {
+    fn open_url(&self, url: &str) -> Result<(), String> {
+        self.app
+            .opener()
+            .open_url(url, None::<String>)
+            .map_err(|error| error.to_string())
+    }
+
+    fn finished(&self, event: ServerSignInFinished) {
+        if let Err(error) = event.emit(&self.app) {
+            log::warn!("Failed to send the server sign-in's end: {error}");
+        }
+    }
+
+    fn bring_to_front(&self) {
+        crate::app_ports::main_window::show_main_window(&self.app);
+    }
+
+    fn credentials_changed(&self) {
+        crate::commands::transcription_settings::apply_server_settings(&self.app);
+    }
+}
+
+/// The sign-in kept in Tauri's state, if [`install`] found the file.
+pub fn sign_ins(app: &AppHandle) -> Result<ServerSignIns, String> {
+    app.try_state::<ServerSignIns>()
+        .map(|state| state.inner().clone())
+        .ok_or_else(|| "The sign-in to a server isn't available in this run".to_string())
+}

@@ -912,7 +912,39 @@
           "invalidAddress": "这不是地址。地址的格式类似 https://server/v1。",
           "notAServer": "这个地址有程序响应，但它不是 Sharplight 服务器。",
           "unencrypted": "此连接未加密：音频和访问密钥会以明文经过网络。请使用 https:// 或 VPN。",
-          "withWhisperOnly": "通过服务器时，词汇列表和“{{translate}}”仅在使用 Whisper 时生效。"
+          "withWhisperOnly": "通过服务器时，词汇列表和“{{translate}}”仅在使用 Whisper 时生效。",
+          "signIn": {
+            "with": {
+              "google": "使用 Google 登录",
+              "github": "使用 GitHub 登录",
+              "other": "使用 {{name}} 登录"
+            },
+            "orKey": "不登录：从服务器的控制台粘贴访问密钥。",
+            "keyStored": "已保存访问密钥",
+            "removeKey": "移除访问密钥",
+            "signedIn": "已通过 {{provider}} 以 {{email}} 登录。",
+            "signedInNoEmail": "已通过 {{provider}} 登录。",
+            "signOut": "退出登录",
+            "waiting": "正在等待浏览器 …",
+            "reopen": "重新打开页面",
+            "cancel": "取消",
+            "openConsole": "打开控制台",
+            "callback": {
+              "success": "完成。你可以关闭此窗口，回到 DanyWhere。",
+              "failure": "没有成功。请回到 DanyWhere 再试一次。"
+            },
+            "failure": {
+              "cancelled": "登录已取消。",
+              "timedOut": "登录已等待 30 分钟，已过期。",
+              "denied": "访问未获允许。",
+              "notUnlocked": "服务器尚未允许此账户进入。请在服务器的控制台登录一次，并等待账户获准；之后 DanyWhere 会继续工作，无需重新登录。",
+              "expired": "登录已过期。请重新登录。",
+              "unreachable": "无法连接服务器或其登录服务。请检查网络连接后重试。",
+              "busy": "服务器当前繁忙。",
+              "misconfigured": "服务器上的登录设置不正确。请告知运行该服务器的人。",
+              "failed": "登录没有成功。请再试一次。"
+            }
+          }
         }
       },
       "serverPostProcessing": {

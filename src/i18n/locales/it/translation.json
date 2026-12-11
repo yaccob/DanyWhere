@@ -912,7 +912,39 @@
           "invalidAddress": "Questo non è un indirizzo. Ha la forma https://server/v1.",
           "notAServer": "A questo indirizzo risponde qualcosa, ma non è un server Sharplight.",
           "unencrypted": "Questa connessione non è cifrata: l'audio e la chiave di accesso viaggiano in chiaro sulla rete. Usa https:// o una VPN.",
-          "withWhisperOnly": "Gli elenchi di parole e «{{translate}}» funzionano attraverso il server solo con Whisper."
+          "withWhisperOnly": "Gli elenchi di parole e «{{translate}}» funzionano attraverso il server solo con Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Accedi con Google",
+              "github": "Accedi con GitHub",
+              "other": "Accedi con {{name}}"
+            },
+            "orKey": "Senza accedere: incolla una chiave di accesso dalla console del server.",
+            "keyStored": "Chiave di accesso salvata",
+            "removeKey": "Rimuovi la chiave di accesso",
+            "signedIn": "Accesso eseguito come {{email}} con {{provider}}.",
+            "signedInNoEmail": "Accesso eseguito con {{provider}}.",
+            "signOut": "Esci",
+            "waiting": "In attesa del browser …",
+            "reopen": "Riapri la pagina",
+            "cancel": "Annulla",
+            "openConsole": "Apri la console",
+            "callback": {
+              "success": "Fatto. Puoi chiudere questa finestra e tornare a DanyWhere.",
+              "failure": "Non ha funzionato. Torna a DanyWhere e riprova."
+            },
+            "failure": {
+              "cancelled": "L'accesso è stato annullato.",
+              "timedOut": "L'accesso ha atteso 30 minuti ed è scaduto.",
+              "denied": "L'accesso non è stato consentito.",
+              "notUnlocked": "Il server non fa ancora entrare questo account. Accedi una volta alla console del server e aspetta che venga sbloccato; poi DanyWhere prosegue senza un nuovo accesso.",
+              "expired": "L'accesso è scaduto. Accedi di nuovo.",
+              "unreachable": "Impossibile raggiungere il server o il suo accesso. Controlla la connessione e riprova.",
+              "busy": "Il server è occupato in questo momento.",
+              "misconfigured": "L'accesso al server non è configurato correttamente. Avvisa chi gestisce il server.",
+              "failed": "L'accesso non è riuscito. Riprova."
+            }
+          }
         }
       },
       "serverPostProcessing": {

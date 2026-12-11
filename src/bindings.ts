@@ -1147,13 +1147,65 @@ async changeSharplightAddressSetting(address: string) : Promise<Result<null, str
 }
 },
 /**
- * DanyWhere: the app's key for that server, as the user entered it; the
- * link asks again with it at once. A sign-in from the app would hand the
- * link its token in the key's place.
+ * What the page shows of the sign-in for the Sharplight server the
+ * settings name (`sharplight_address`): the providers it offers, who is
+ * signed in, a sign-in in progress, whether a key is pasted, why the
+ * sign-in gives no token now and where the server's console is.
  */
-async changeSharplightAccessKeySetting(key: string) : Promise<Result<null, string>> {
+async getServerSignIn() : Promise<ServerSignInState> {
+    return await TAURI_INVOKE("get_server_sign_in");
+},
+/**
+ * Starts signing in with the server's provider `provider` (`google`,
+ * `github`, …) in the browser. `page`: the two short texts the browser
+ * shows after the callback, in the app's language. `server-sign-in-finished`
+ * says how it ended.
+ */
+async startServerSignIn(provider: string, page: CallbackPage) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_sharplight_access_key_setting", { key }) };
+    return { status: "ok", data: await TAURI_INVOKE("start_server_sign_in", { provider, page }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Opens the page of the sign-in in progress in the browser again.
+ */
+async reopenServerSignIn() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reopen_server_sign_in") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stops waiting for the sign-in in progress.
+ */
+async cancelServerSignIn() : Promise<void> {
+    await TAURI_INVOKE("cancel_server_sign_in");
+},
+/**
+ * Signs out of the server: the sign-in is forgotten at once, the provider
+ * takes it back where it can.
+ */
+async signOutOfServer() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("sign_out_of_server") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: the key the user pasted for the Sharplight server, kept in the
+ * sign-in file; empty forgets it. The link asks with what holds now at
+ * once: a sign-in for that server before the key.
+ */
+async setSharplightAccessKey(key: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_sharplight_access_key", { key }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2256,6 +2308,7 @@ localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingStateEvent: RecordingStateEvent,
+serverSignInFinished: ServerSignInFinished,
 showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
@@ -2268,6 +2321,7 @@ localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingStateEvent: "recording-state-event",
+serverSignInFinished: "server-sign-in-finished",
 showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
@@ -2516,8 +2570,10 @@ server_kind?: ServerKind;
  */
 sharplight_address?: string; 
 /**
- * DanyWhere: the app's key for that server, sent as
- * `Authorization: Bearer`.
+ * DanyWhere: where an earlier build kept the app's key for that
+ * server. The key lives in the app's sign-in file now (212 a); the app
+ * moves one it finds here there at its start and empties this field,
+ * which stays only so that such settings still read.
  */
 sharplight_access_key?: Secret; 
 /**
@@ -4647,6 +4703,93 @@ export type ServerPostProcessing =
  * profile's key, which goes to the server with the dictation.
  */
 { kind: "forward" }
+/**
+ * Who is signed in, and where.
+ */
+export type ServerSignInAccount = { 
+/**
+ * The provider's id (`google`, `github`).
+ */
+provider: string; email: string | null }
+/**
+ * Why a sign-in failed, or why it gives no token now.
+ */
+export type ServerSignInFailure = 
+/**
+ * The user cancelled it in DanyWhere, or started another.
+ */
+"cancelled" | 
+/**
+ * No callback came in time.
+ */
+"timed_out" | 
+/**
+ * The provider's page said no (the user declined).
+ */
+"denied" | 
+/**
+ * The server doesn't let the person in yet: unknown, locked or
+ * without a role.
+ */
+"not_unlocked" | 
+/**
+ * The sign-in has ended; the person signs in again.
+ */
+"expired" | 
+/**
+ * The provider or the server isn't reached.
+ */
+"unreachable" | 
+/**
+ * The provider or the server is busy.
+ */
+"busy" | 
+/**
+ * The server's or the provider's set-up refuses the app.
+ */
+"misconfigured" | 
+/**
+ * Anything else.
+ */
+"failed"
+/**
+ * How a sign-in ended: `error` says why it failed; `NotUnlocked` keeps
+ * the sign-in.
+ */
+export type ServerSignInFinished = { provider: string; error: ServerSignInFailure | null }
+/**
+ * A provider the server offers.
+ */
+export type ServerSignInProvider = { id: string; name: string }
+/**
+ * What the page Server shows of the sign-in.
+ */
+export type ServerSignInState = { 
+/**
+ * The providers the server offers, in its order; empty when it offers
+ * none or can't be asked.
+ */
+providers: ServerSignInProvider[]; 
+/**
+ * The sign-in that holds for the address set.
+ */
+account: ServerSignInAccount | null; 
+/**
+ * The provider of a sign-in in progress.
+ */
+in_progress: string | null; 
+/**
+ * A pasted key is kept.
+ */
+key_stored: boolean; 
+/**
+ * Why the sign-in gives no token now.
+ */
+problem: ServerSignInFailure | null; 
+/**
+ * The server's console, where a person is unlocked.
+ */
+console: string | null }
 /**
  * What the settings say of the DanyWhere server.
  */

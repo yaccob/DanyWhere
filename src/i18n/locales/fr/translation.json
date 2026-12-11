@@ -912,7 +912,39 @@
           "invalidAddress": "Ceci n'est pas une adresse. Elle ressemble à https://server/v1.",
           "notAServer": "Quelque chose répond à cette adresse, mais ce n'est pas un serveur Sharplight.",
           "unencrypted": "Cette connexion n'est pas chiffrée : le son et la clé d'accès circulent en clair sur le réseau. Utilisez https:// ou un VPN.",
-          "withWhisperOnly": "Les listes de mots et « {{translate}} » ne passent par le serveur qu'avec Whisper."
+          "withWhisperOnly": "Les listes de mots et « {{translate}} » ne passent par le serveur qu'avec Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Se connecter avec Google",
+              "github": "Se connecter avec GitHub",
+              "other": "Se connecter avec {{name}}"
+            },
+            "orKey": "Sans connexion : collez une clé d'accès issue de la console du serveur.",
+            "keyStored": "Clé d'accès enregistrée",
+            "removeKey": "Supprimer la clé d'accès",
+            "signedIn": "Connecté en tant que {{email}} via {{provider}}.",
+            "signedInNoEmail": "Connecté via {{provider}}.",
+            "signOut": "Se déconnecter",
+            "waiting": "En attente du navigateur …",
+            "reopen": "Rouvrir la page",
+            "cancel": "Annuler",
+            "openConsole": "Ouvrir la console",
+            "callback": {
+              "success": "C'est fait. Vous pouvez fermer cette fenêtre et revenir à DanyWhere.",
+              "failure": "Ça n'a pas marché. Revenez à DanyWhere et réessayez."
+            },
+            "failure": {
+              "cancelled": "La connexion a été annulée.",
+              "timedOut": "La connexion a attendu 30 minutes et a expiré.",
+              "denied": "L'accès n'a pas été autorisé.",
+              "notUnlocked": "Le serveur ne laisse pas encore entrer ce compte. Connectez-vous une fois à la console du serveur et attendez qu'il soit débloqué ; DanyWhere continue ensuite sans nouvelle connexion.",
+              "expired": "La connexion a expiré. Reconnectez-vous.",
+              "unreachable": "Impossible de joindre le serveur ou sa connexion. Vérifiez la connexion réseau et réessayez.",
+              "busy": "Le serveur est occupé pour le moment.",
+              "misconfigured": "La connexion au serveur n'est pas configurée correctement. Prévenez la personne qui exploite le serveur.",
+              "failed": "La connexion n'a pas abouti. Réessayez."
+            }
+          }
         }
       },
       "serverPostProcessing": {
