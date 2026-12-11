@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "16c613346ba7bb25b8663f01a41f0e8311719c49222d26b81f118926b6f2f93b"
+    "sha256": "daae455d77a50e828a3a89732f36f9ed5109f0b5a12b2ee2d7a1876229d0ae86"
   },
   "cargo": {
     "targets": [
@@ -1254,6 +1254,11 @@
         "license": "MIT OR Apache-2.0"
       },
       {
+        "name": "mac-notification-sys",
+        "version": "0.6.16",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
         "name": "mach2",
         "version": "0.6.0",
         "license": "BSD-2-Clause OR MIT OR Apache-2.0"
@@ -1337,6 +1342,11 @@
         "name": "nom",
         "version": "8.0.0",
         "license": "MIT"
+      },
+      {
+        "name": "notify-rust",
+        "version": "4.18.2",
+        "license": "MIT OR Apache-2.0"
       },
       {
         "name": "num-bigint",
@@ -2214,6 +2224,11 @@
         "license": "MIT"
       },
       {
+        "name": "tauri-plugin-notification",
+        "version": "2.8.1",
+        "license": "Apache-2.0 OR MIT"
+      },
+      {
         "name": "tauri-plugin-opener",
         "version": "2.5.3",
         "license": "Apache-2.0 OR MIT"
@@ -2262,6 +2277,11 @@
         "name": "tauri-utils",
         "version": "2.10.4",
         "license": "Apache-2.0 OR MIT"
+      },
+      {
+        "name": "tauri-winrt-notification",
+        "version": "0.8.1",
+        "license": "MIT OR Apache-2.0"
       },
       {
         "name": "tempfile",
