@@ -934,6 +934,53 @@ fn a_map_beside_the_api_brings_a_model_the_apps_table_doesnt_know() {
     assert_eq!(sent[0].field("prompt").as_deref(), Some("DanyWhere"));
 }
 
+/// The map as it stands beside api.danywhere.net (read 2026-12-11 19:18):
+/// Qwen3-ASR is to be told the language.
+const MAP_WITH_NEEDS_LANGUAGE: &str = r#"{
+  "format": 1,
+  "models": {
+    "parakeet-ultra": {"catalog_id": "parakeet-ultra", "whole": true},
+    "qwen3-asr-1.7b": {"catalog_id": "Qwen3-ASR-1.7B", "whole": true, "needs_language": true}
+  },
+  "default": {"whole": ["parakeet-ultra"]},
+  "languages": {"ja": {"whole": ["qwen3-asr-1.7b"]}}
+}"#;
+
+#[test]
+fn a_model_the_map_marks_says_at_its_load_that_it_needs_its_language_told() {
+    let stub = Stub::start();
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(
+            200,
+            r#"{"object":"list","data":[{"id":"qwen3-asr-1.7b"},{"id":"parakeet-ultra"}]}"#,
+        )],
+    );
+    stub.answer(MAP_PATH, vec![Answer::json(200, MAP_WITH_NEEDS_LANGUAGE)]);
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"你好"}"#)],
+    );
+    let client = client_at(&stub);
+    until("connected", || connected(&client));
+
+    let runs = client.runs();
+    let parakeet = runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
+    assert!(!parakeet.needs_language, "the map doesn't mark Parakeet");
+    let qwen = runs.load(&file_of("Qwen3-ASR-1.7B"), LIMIT).unwrap();
+    assert!(qwen.needs_language, "the map marks Qwen");
+
+    // The language the app plans for it goes out with the run.
+    let chinese = RunRequest {
+        language: Some("zh".to_string()),
+        ..Default::default()
+    };
+    runs.run(&[0.0; 160], &chinese, LIMIT).unwrap();
+    let sent = stub.seen_at("/v1/audio/transcriptions");
+    assert_eq!(sent[0].field("model").as_deref(), Some("qwen3-asr-1.7b"));
+    assert_eq!(sent[0].field("language").as_deref(), Some("zh"));
+}
+
 #[test]
 fn without_a_map_the_apps_own_applies_with_parakeet_writing() {
     let stub = Stub::start();
