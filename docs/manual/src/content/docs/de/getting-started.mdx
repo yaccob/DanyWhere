@@ -5,7 +5,7 @@ description: "Installier DanyWhere auf deinem Mac, unter Windows oder Linux, geh
 
 import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-Dieses Kapitel führt dich vom Download bis zu deinem ersten Diktat. Ist DanyWhere installiert, fragt seine Einrichtung nach deinen Sprachen, lädt ein Sprachmodell herunter, holt die Berechtigungen ein, die DanyWhere braucht, und lässt dich gleich ausprobieren. Danach wartet DanyWhere in der Menüleiste oder im Tray auf seine Tastenkombination, in jeder App.
+Dieses Kapitel führt dich vom Download bis zu deinem ersten Diktat. Ist DanyWhere installiert, fragt seine Einrichtung nach deinen Sprachen und danach, wo deine Sprache zu Text werden soll, holt die Berechtigungen ein, die DanyWhere braucht, und lässt dich gleich ausprobieren. Danach wartet DanyWhere in der Menüleiste oder im Tray auf seine Tastenkombination, in jeder App.
 
 ## Herunterladen und installieren
 
@@ -73,12 +73,15 @@ Beim ersten Start öffnet DanyWhere seine Einrichtung. Schritte, die für deinen
 <Steps>
 
 1. Wähl die Sprachen, in denen du diktierst. DanyWhere schlägt die deines Systems vor; für andere tipp ihren Namen ein. **Menüs auf Deutsch**, oben, stellt die Sprache von DanyWhere selbst um.
-2. Wähl auf **Sprachmodell herunterladen** ein Sprachmodell. Das mit **Empfohlen** markierte, Whisper Large v3 Turbo, kennt 100 Sprachen und ist schon ausgewählt; **Schneller** und **Genauer** sind die Alternativen. Klick auf **Empfohlenes herunterladen**: Der Download läuft im Hintergrund, während du weitermachst. Bei einer späteren Wahl hilft dir [Sprachmodelle und Wortlisten](../how-it-works/speech-models-and-word-lists/).
-3. Erlaub, was DanyWhere braucht, um dich zu hören und Text einzufügen; der nächste Abschnitt beschreibt es.
-4. Sieh dir die kurze Vorführung an. **Dein Tastenkürzel ist** zeigt die Tastenkombination, und **Ändern** gibt ihr andere Tasten. **Probier es selbst aus** geht, sobald das Sprachmodell heruntergeladen ist.
-5. Probier DanyWhere aus. Auf **Probier es aus!** sagt dir DanyWhere in der Ecke, was zu tun ist: Halte die Tastenkombination gedrückt, während du sprichst, dann tipp sie einmal an, sprich und tipp sie erneut an. Deine Worte landen in der Notiz. **Überspringen** geht weiter, ohne dass du es ausprobierst.
-6. Richte auf **Texte verbessern lassen** die Nachbearbeitung ein, oder klick auf **Später**. Ein KI-Modell bearbeitet dann ein Diktat, in dem du eine Anweisungstaste drückst; klick auf der Seite **Nachbearbeitung** unter **Wann** auf **Immer**, und es glättet jedes Diktat: Satzzeichen, Füllwörter, Namen. Zwei kurze Fragen finden eines für dich; [Nachbearbeitung einrichten](../how-it-works/post-processing/) erklärt sie. Nach **Später** warten sie unter **Grundeinstellungen › Nachbearbeitung › Womit**.
-7. Klick auf der Seite **Alles bereit** auf **Fertig**. Die Übersicht zeigt deine Sprachen, das Sprachmodell und die Tastenkombination, und ein Klick ändert jedes davon. **DanyWhere beim Anmelden starten** ist eingeschaltet, solange du es nicht ausschaltest.
+2. Wähl auf **Wo soll deine Sprache zu Text werden?**, wo das geschehen soll, und klick auf **Weiter**. **Auf dem Server von DanyWhere** braucht keinen Download: Deine Aufnahmen gehen an den Server von DanyWhere, der den Text zurückschickt. **Auf diesem Computer** lädt ein Sprachmodell herunter, und deine Aufnahmen bleiben auf deinem Computer. Die Karte mit **Empfohlen für diesen Computer** ist schon ausgewählt.
+3. Melde dich an, oder lade ein Sprachmodell herunter:
+   - **Auf dem Server von DanyWhere:** Klick auf der Seite **Beim Server von DanyWhere anmelden** auf **Mit Google anmelden**. Dein Browser öffnet die Seite von Google; wenn dort „Fertig“ steht, komm zurück. Wir schalten jeden Tester von Hand frei. Bis dahin bittet dich **Fast geschafft**, dich einmal auf account.danywhere.net mit demselben Google-Konto anzumelden. DanyWhere prüft jede Minute und geht von selbst weiter zu **Du bist drin**. **Inzwischen weitermachen** führt dich solange durch den Rest der Einrichtung, und **Stattdessen diesen Computer nutzen** lädt doch ein Sprachmodell herunter. Schalten wir dich erst nach der Einrichtung frei, sagt dir eine Mitteilung deines Systems: **Du kannst jetzt diktieren. Der Server von DanyWhere hat dich freigeschaltet.**
+   - **Auf diesem Computer:** Wähl auf **Sprachmodell herunterladen** ein Sprachmodell. Das mit **Empfohlen** markierte, Whisper Large v3 Turbo, kennt 100 Sprachen und ist schon ausgewählt; **Schneller** und **Genauer** sind die Alternativen. Klick auf **Empfohlenes herunterladen**: Der Download läuft im Hintergrund, während du weitermachst. Bei einer späteren Wahl hilft dir [Sprachmodelle und Wortlisten](../how-it-works/speech-models-and-word-lists/).
+4. Erlaub, was DanyWhere braucht, um dich zu hören und Text einzufügen; der nächste Abschnitt beschreibt es.
+5. Sieh dir die kurze Vorführung an. **Dein Tastenkürzel ist** zeigt die Tastenkombination, und **Ändern** gibt ihr andere Tasten. **Probier es selbst aus** geht, sobald das Sprachmodell heruntergeladen ist, und auf dem Server von DanyWhere sofort.
+6. Probier DanyWhere aus. Auf **Probier es aus!** sagt dir DanyWhere in der Ecke, was zu tun ist: Halte die Tastenkombination gedrückt, während du sprichst, dann tipp sie einmal an, sprich und tipp sie erneut an. Deine Worte landen in der Notiz. **Überspringen** geht weiter, ohne dass du es ausprobierst. Solange dich der Server von DanyWhere noch nicht hineinlässt, steht stattdessen **Warten auf Freischaltung** über der Notiz, mit **Stattdessen diesen Computer nutzen**.
+7. Richte auf **Texte verbessern lassen** die Nachbearbeitung ein, oder klick auf **Später**. Ein KI-Modell bearbeitet dann ein Diktat, in dem du eine Anweisungstaste drückst; klick auf der Seite **Nachbearbeitung** unter **Wann** auf **Immer**, und es glättet jedes Diktat: Satzzeichen, Füllwörter, Namen. Zwei kurze Fragen finden eines für dich; [Nachbearbeitung einrichten](../how-it-works/post-processing/) erklärt sie. Nach **Später** warten sie unter **Grundeinstellungen › Nachbearbeitung › Womit**.
+8. Klick auf der Seite **Alles bereit** auf **Fertig**. Die Übersicht zeigt deine Sprachen, das Sprachmodell und die Tastenkombination, und ein Klick ändert jedes davon. **DanyWhere beim Anmelden starten** ist eingeschaltet, solange du es nicht ausschaltest.
 
 </Steps>
 
@@ -93,7 +96,7 @@ Manche Firmennetzwerke sperren Sprachmodelle. Das Repository von DanyWhere zeigt
 
 **Zwei Berechtigungen, dann bist du startklar** fragt nacheinander nach beiden:
 
-- **Mikrofon**, damit DanyWhere dich hört. Deine Aufnahme wird auf deinem Computer zu Text und nie hochgeladen. Klick auf **Erlauben** und bestätige im Dialog, den macOS zeigt.
+- **Mikrofon**, damit DanyWhere dich hört. Auf deinem Computer wird deine Aufnahme dort zu Text und nie hochgeladen; auf dem Server von DanyWhere geht sie an den Server, der den Text zurückschickt. Klick auf **Erlauben** und bestätige im Dialog, den macOS zeigt.
 - **Bedienungshilfen**, damit die Tastenkombination in jeder App funktioniert und DanyWhere den Text dort einfügen kann, wo dein Cursor steht. Klick auf **Erlauben**, aktiviere DanyWhere in den Systemeinstellungen und komm zurück.
 
 Steht bei beiden **Erlaubt**, klick auf **Weiter**. Reagiert die Tastenkombination danach nicht, klick auf **DanyWhere neu starten**.
