@@ -1356,7 +1356,7 @@ describe("where a dictation was computed", () => {
     await showHistory(COMPUTED);
     expect(
       within(toggleOf(21)).getByRole("img", {
-        name: "Left this computer: to the DanyWhere server trooper-frankfurt",
+        name: "Left this computer: to the server trooper-frankfurt",
       }),
     ).toBeTruthy();
     // The server that didn't answer got nothing.
@@ -1399,7 +1399,7 @@ describe("where a dictation was computed", () => {
       '[title^="Left this computer"]',
     );
     expect(cloud?.getAttribute("title")).toBe(
-      "Left this computer: to the DanyWhere server trooper-frankfurt\nLeft this computer: to Anthropic",
+      "Left this computer: to the server trooper-frankfurt\nLeft this computer: to Anthropic",
     );
     expect(cloud?.getAttribute("aria-label")).toBe(
       cloud?.getAttribute("title"),
@@ -1440,7 +1440,7 @@ describe("where a dictation was computed", () => {
     );
     expect(
       within(toggleOf(21)).getByRole("img", {
-        name: "Hat diesen Computer verlassen: an den DanyWhere Server trooper-frankfurt",
+        name: "Hat diesen Computer verlassen: an den Server trooper-frankfurt",
       }),
     ).toBeTruthy();
     expect(rawTextIn()).toEqual([]);
@@ -1526,11 +1526,11 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     await showWithProviders(POLISHED);
     expect(isOpen(31)).toBe(false);
     expect(leftFor(31)).toBe(
-      "Left this computer: to the DanyWhere server trooper-frankfurt",
+      "Left this computer: to the server trooper-frankfurt",
     );
     expect(
       within(toggleOf(31)).getByRole("img", {
-        name: "Left this computer: to the DanyWhere server trooper-frankfurt",
+        name: "Left this computer: to the server trooper-frankfurt",
       }),
     ).toBeTruthy();
   });
@@ -1538,14 +1538,14 @@ describe("a post-processing a DanyWhere server had to do with", () => {
   test("the cloud names the server and the provider it handed on to", async () => {
     await showWithProviders(POLISHED);
     expect(leftFor(32)).toBe(
-      "Left this computer: to the DanyWhere server trooper-frankfurt\nLeft this computer: to Anthropic",
+      "Left this computer: to the server trooper-frankfurt\nLeft this computer: to Anthropic",
     );
   });
 
   test("the cloud names a server that got the request and didn't get it done", async () => {
     await showWithProviders(POLISHED);
     expect(leftFor(33)).toBe(
-      "Left this computer: to the DanyWhere server trooper-frankfurt\nLeft this computer: to Anthropic",
+      "Left this computer: to the server trooper-frankfurt\nLeft this computer: to Anthropic",
     );
     // A server that never got it is none of the places it went to.
     expect(leftFor(34)).toBe("Left this computer: to Anthropic");
@@ -1572,7 +1572,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     );
     // The server's model by the name the app's catalog has for its id.
     expect(own).toContain(
-      "Sent to the DanyWhere server trooper-frankfurt (Gemma 4 12B): dictation and prompt",
+      "Sent to the server trooper-frankfurt (Gemma 4 12B): dictation and prompt",
     );
     expect(own).not.toContain("gemma-4-12b");
     expect(own).not.toContain("post-processing provider");
@@ -1582,7 +1582,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
       "Post-processed with “Grammar” by the provider set in the profile, because the server couldn't do it · Profile “Arbeit”",
     );
     expect(failed).toContain(
-      "Sent to the DanyWhere server trooper-frankfurt: dictation and prompt",
+      "Sent to the server trooper-frankfurt: dictation and prompt",
     );
     expect(failed).toContain(
       "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
@@ -1600,7 +1600,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     await showWithProviders(POLISHED);
     expect(
       within(toggleOf(31)).getByRole("img", {
-        name: "Hat diesen Computer verlassen: an den DanyWhere Server trooper-frankfurt",
+        name: "Hat diesen Computer verlassen: an den Server trooper-frankfurt",
       }),
     ).toBeTruthy();
     await press(toggleOf(32));
@@ -1609,7 +1609,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
       "Nachbearbeitet mit „Grammar“ über den Server trooper-frankfurt · Profil „Arbeit“",
     );
     expect(text).toContain(
-      "Gesendet an den DanyWhere Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
+      "Gesendet an den Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
     );
     expect(rawTextIn()).toEqual([]);
   });
