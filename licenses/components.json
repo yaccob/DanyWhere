@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "f523c2b2cdf0861e839cb520d273733abc31331577934091fe1d9a83065ac84c"
+    "sha256": "b4cef6c37a25470b8d68c69f358ad9ada3336a418d531d0727c5c1debc0ae667"
   },
   "cargo": {
     "targets": [
