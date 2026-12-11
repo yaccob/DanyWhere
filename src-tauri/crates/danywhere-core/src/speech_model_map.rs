@@ -10,7 +10,9 @@
 //! language the model speaks by the app's catalog, and `languages.<code>`
 //! for one language, where the file's word counts and the catalog's list of
 //! languages isn't asked. Either way only a model the server lists right now
-//! is taken ([`SpeechModelMap::offered`]).
+//! is taken ([`SpeechModelMap::offered`]). A model marked `needs_language`
+//! is told the dictation's language wherever the app can tell it, although
+//! the catalog says it finds the language itself ([`MapModel::needs_language`]).
 //!
 //! The app reads it at `<base address without /v1>/danywhere/speech-models.json`
 //! ([`crate::sharplight_server::Endpoint::speech_models`]). Without a file,
@@ -48,6 +50,15 @@ pub struct MapModel {
     pub takes_prompt: bool,
     /// It translates into English (`POST /audio/translations`).
     pub translates: bool,
+    /// It is to be told a dictation's language wherever the app can tell
+    /// it, although the catalog says it finds the language itself: its own
+    /// finding gets languages wrong (Qwen3-ASR took Chinese for English, the
+    /// coordinator's probe of 2026-12-11). The app then plans the language
+    /// as for a model that doesn't find it
+    /// (`danywhere_transcription::language_detection`). Not for the
+    /// frontend, which chooses no language by it.
+    #[serde(skip)]
+    pub needs_language: bool,
 }
 
 /// The models for a language, by their names, the one to take first first.
@@ -127,6 +138,8 @@ struct FileModel {
     takes_prompt: bool,
     #[serde(default)]
     translates: bool,
+    #[serde(default)]
+    needs_language: bool,
 }
 
 impl SpeechModelMap {
@@ -142,6 +155,8 @@ impl SpeechModelMap {
                     live: model.live,
                     takes_prompt: model.takes_prompt,
                     translates: model.translates,
+                    // No model of the app's own table needs it.
+                    needs_language: false,
                 })
                 .collect(),
             default: ModelChoice {
@@ -182,6 +197,7 @@ impl SpeechModelMap {
                 live: model.live,
                 takes_prompt: model.takes_prompt,
                 translates: model.translates,
+                needs_language: model.needs_language,
             });
         }
         Ok(Self {
@@ -287,6 +303,51 @@ mod tests {
             map.languages.get("ja").map(|choice| choice.whole.clone()),
             Some(names(&["qwen3-asr-1.7b"]))
         );
+    }
+
+    /// The file as it stands beside api.danywhere.net (read 2026-12-11
+    /// 19:18): Qwen3-ASR is marked as needing its language told.
+    const WITH_NEEDS_LANGUAGE: &str = r#"{
+      "format": 1,
+      "models": {
+        "parakeet-ultra": {"catalog_id": "parakeet-ultra", "whole": true, "live": false,
+          "takes_prompt": false, "translates": false},
+        "qwen3-asr-1.7b": {"catalog_id": "Qwen3-ASR-1.7B", "whole": true, "live": false,
+          "takes_prompt": false, "translates": false, "needs_language": true}
+      },
+      "default": {"whole": ["parakeet-ultra"]},
+      "languages": {"ja": {"whole": ["qwen3-asr-1.7b"]}}
+    }"#;
+
+    #[test]
+    fn a_model_marked_as_needing_its_language_says_so_and_no_other_does() {
+        let map = SpeechModelMap::parse(WITH_NEEDS_LANGUAGE.as_bytes()).expect("a map");
+        let qwen = map.model_of("Qwen3-ASR-1.7B").expect("qwen");
+        assert!(qwen.needs_language, "the file marks Qwen");
+        let parakeet = map.model_of("parakeet-ultra").expect("parakeet");
+        assert!(!parakeet.needs_language, "unmarked is false");
+        // The mark survives the offer's filter.
+        let offered = map.offered(&names(&["qwen3-asr-1.7b"]));
+        assert!(
+            offered
+                .model_of("Qwen3-ASR-1.7B")
+                .expect("offered")
+                .needs_language
+        );
+        // A file without the field, and the app's own map, mark none.
+        let today = SpeechModelMap::parse(TODAY.as_bytes()).expect("a map");
+        assert!(today.models.iter().all(|model| !model.needs_language));
+        assert!(SpeechModelMap::built_in()
+            .models
+            .iter()
+            .all(|model| !model.needs_language));
+    }
+
+    #[test]
+    fn the_mark_stays_out_of_what_the_frontend_reads() {
+        let map = SpeechModelMap::parse(WITH_NEEDS_LANGUAGE.as_bytes()).expect("a map");
+        let json = serde_json::to_string(&map).expect("serializes");
+        assert!(!json.contains("needs_language"), "{json}");
     }
 
     #[test]

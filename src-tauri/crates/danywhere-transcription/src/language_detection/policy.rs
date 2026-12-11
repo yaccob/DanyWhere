@@ -17,6 +17,11 @@ pub struct ModelLanguages<'a> {
     /// The model detects the language itself.
     pub detects: bool,
     pub streaming: bool,
+    /// DanyWhere: the engine that holds the model wants it told the language
+    /// wherever the app can tell it, although it detects the language
+    /// itself: its own detection gets languages wrong (a server's map says
+    /// so, `danywhere_core::speech_model_map`).
+    pub needs_language: bool,
 }
 
 /// How a transcription picks its language, decided before any audio.
@@ -181,7 +186,12 @@ pub fn plan(
 
     match auto_language(model, preferred, labels) {
         AutoLanguage::Native => {
-            if mode == LanguageDetectionMode::Always && !model.streaming {
+            // DanyWhere: a model that is to be told the language is planned
+            // for as "Always" plans: one spoken language is told, between
+            // several the detector chooses, and the model's own detection
+            // stays where neither can say it.
+            let told = mode == LanguageDetectionMode::Always || model.needs_language;
+            if told && !model.streaming {
                 let unrestricted = ModelLanguages {
                     detects: false,
                     ..*model
@@ -316,6 +326,16 @@ mod tests {
             languages,
             detects,
             streaming,
+            needs_language: false,
+        }
+    }
+
+    /// A model that detects the language itself, held by an engine that
+    /// wants it told the language (Qwen3-ASR on DanyWhere's server).
+    fn told(languages: &[String]) -> ModelLanguages<'_> {
+        ModelLanguages {
+            needs_language: true,
+            ..model(languages, true, false)
         }
     }
 
@@ -398,6 +418,79 @@ mod tests {
         let streaming = model(&languages, true, true);
         assert_eq!(plan_on(&streaming, "auto", "en de", Always), Plan::Native);
         assert_eq!(plan_on(&streaming, "auto", "en", Always), Plan::Native);
+    }
+
+    // DanyWhere: Qwen3-ASR on a Sharplight server took Chinese for English
+    // when Auto left the language to it (the coordinator's probe of
+    // 2026-12-11). Marked `needs_language`, Auto plans for it as "Always"
+    // does: one spoken language is told, between several DanyWhere's
+    // detector chooses, and where that can't decide the model's own
+    // detection stays, as before.
+    #[test]
+    fn a_model_that_needs_its_language_told_gets_one_where_auto_can_say_it() {
+        let languages = codes("en de ja zh fr");
+        let qwen = told(&languages);
+        for mode in [WhenNeeded, Always] {
+            // One spoken language: told.
+            assert_eq!(
+                plan_on(&qwen, "auto", "zh", mode),
+                fixed("zh", Selected),
+                "{mode:?}"
+            );
+            // One of theirs the model has: told.
+            assert_eq!(
+                plan_on(&qwen, "auto", "ko zh", mode),
+                fixed("zh", Selected),
+                "{mode:?}"
+            );
+            // Several: DanyWhere's detector chooses among them, and the
+            // model's own detection where it can't.
+            assert_eq!(
+                plan_on(&qwen, "auto", "ja en", mode),
+                detect("ja en", "ja en", Native),
+                "{mode:?}"
+            );
+            // A chosen language is told as before.
+            assert_eq!(
+                plan_on(&qwen, "fr", "ja en", mode),
+                fixed("fr", Selected),
+                "{mode:?}"
+            );
+            // None of theirs fits: its own detection, as before.
+            assert_eq!(plan_on(&qwen, "auto", "ko", mode), Plan::Native, "{mode:?}");
+        }
+        // Without the mark nothing changes.
+        let qwen_here = model(&languages, true, false);
+        assert_eq!(plan_on(&qwen_here, "auto", "zh", WhenNeeded), Plan::Native);
+        // A stream keeps its own detection: the detector needs the whole
+        // recording.
+        let streaming = ModelLanguages {
+            streaming: true,
+            ..told(&languages)
+        };
+        assert_eq!(plan_on(&streaming, "auto", "zh", WhenNeeded), Plan::Native);
+    }
+
+    #[test]
+    fn the_picker_says_which_language_a_model_that_needs_one_is_told() {
+        let languages = codes("en de ja zh fr");
+        let qwen = told(&languages);
+        let labels = codes(LABELS);
+        assert_eq!(
+            status("auto", &codes("zh"), &qwen, WhenNeeded, &labels, true),
+            LanguageStatus::AutoUnavailable {
+                language: "zh".into(),
+                reason: OneLanguage,
+            }
+        );
+        // Between several it is Auto, whether or not the detector is there:
+        // without it the model's own detection decides.
+        for ready in [true, false] {
+            assert_eq!(
+                status("auto", &codes("ja en"), &qwen, WhenNeeded, &labels, ready),
+                LanguageStatus::Auto
+            );
+        }
     }
 
     // Nemotron Streaming as the catalog describes it: 32 variants with a

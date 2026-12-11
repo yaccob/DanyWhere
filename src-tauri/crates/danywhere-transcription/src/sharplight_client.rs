@@ -901,6 +901,7 @@ impl RunEngine for SharplightRuns {
             device: hello.server,
             takes_vocabulary: model.takes_prompt,
             translates: model.translates,
+            needs_language: model.needs_language,
         })
     }
 
