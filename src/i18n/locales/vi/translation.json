@@ -957,7 +957,7 @@
         "sharplight": {
           "title": "Máy chủ Sharplight",
           "about": "Một máy chủ Sharplight chuyển đổi giọng nói thay cho máy tính này và hiển thị lời bạn nói trong khi bạn đọc, bằng các mô hình giọng nói mà nó cung cấp. Khi máy chủ không trả lời, máy tính này sẽ làm như trước và một thông báo sẽ cho biết điều đó.",
-          "whereFrom": "Theo mặc định, địa chỉ là máy chủ Sharplight của chính DanyWhere. Bạn cần khóa truy cập từ người vận hành máy chủ.",
+          "whereFrom": "Theo mặc định, địa chỉ là máy chủ Sharplight của chính DanyWhere. Hãy đăng nhập bên dưới; sau đó người vận hành máy chủ sẽ mở khóa tài khoản của bạn. Với máy chủ không có đăng nhập, bạn cần khóa truy cập từ người vận hành nó.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Đã kết nối với {{server}}.",
           "invalidAddress": "Đây không phải là địa chỉ. Địa chỉ có dạng https://server/v1.",
@@ -1000,7 +1000,7 @@
       },
       "serverPostProcessing": {
         "title": "Xử lý sau trên máy chủ",
-        "description": "Ai xử lý sau một bản đọc chính tả khi dùng một máy chủ DanyWhere. Mặc định, nhà cung cấp được đặt trong từng hồ sơ làm việc đó, từ máy tính này.",
+        "description": "Ai xử lý sau một bản đọc chính tả khi dùng một máy chủ. Mặc định, nhà cung cấp được đặt trong từng hồ sơ làm việc đó, từ máy tính này.",
         "who": {
           "label": "Xử lý sau bởi",
           "off": "Nhà cung cấp được đặt trong hồ sơ, từ máy tính này",
@@ -1016,9 +1016,8 @@
           "keepText": "Chèn văn bản đúng như đã đọc",
           "profileProvider": "Dùng nhà cung cấp được đặt trong hồ sơ, kèm cảnh báo"
         },
-        "noServer": "Chưa thiết lập máy chủ DanyWhere nào.",
-        "sharplight": "Máy chủ Sharplight chưa xử lý sau cho DanyWhere: nhà cung cấp được đặt trong hồ sơ làm việc đó từ máy tính này.",
-        "noSession": "Hiện không có phiên nào với máy chủ.",
+        "noServer": "Chưa thiết lập máy chủ nào.",
+        "noSession": "Hiện không có kết nối nào với máy chủ.",
         "offersModels": "Máy chủ xử lý sau bằng: {{models}}.",
         "offersForwards": "Máy chủ chuyển tiếp đến: {{providers}}.",
         "offersNothing": "Máy chủ không cung cấp xử lý sau."
@@ -1389,7 +1388,7 @@
       "mode": {
         "title": "Xử lý sau",
         "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc kết thúc bằng phím tắt kết thúc hay phím tắt giữ có chọn “Xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
-        "serverDescription": "Khi nào máy chủ DanyWhere xử lý sau bản đọc chính tả. Không bao giờ: không bản đọc chính tả nào; các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc kết thúc bằng phím tắt kết thúc hay phím tắt giữ có chọn “Xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
+        "serverDescription": "Khi nào máy chủ xử lý sau bản đọc chính tả. Không bao giờ: không bản đọc chính tả nào; các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc kết thúc bằng phím tắt kết thúc hay phím tắt giữ có chọn “Xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
         "options": {
           "never": "Không bao giờ",
           "withInstructionKey": "Khi yêu cầu",
@@ -1401,9 +1400,9 @@
           "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp; phím tắt hướng dẫn thêm một hướng dẫn."
         },
         "serverHints": {
-          "never": "Máy chủ DanyWhere không xử lý sau bản đọc chính tả nào và các phím tắt hướng dẫn không được chiếm.",
-          "withInstructionKey": "Máy chủ DanyWhere xử lý sau bản đọc chính tả khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc kết thúc bằng một phím tắt có chọn “Xử lý sau”.",
-          "always": "Máy chủ DanyWhere xử lý sau mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn."
+          "never": "Máy chủ không xử lý sau bản đọc chính tả nào và các phím tắt hướng dẫn không được chiếm.",
+          "withInstructionKey": "Máy chủ xử lý sau bản đọc chính tả khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc kết thúc bằng một phím tắt có chọn “Xử lý sau”.",
+          "always": "Máy chủ xử lý sau mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn."
         }
       },
       "setup": {
@@ -1598,7 +1597,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Trên máy chủ DanyWhere: {{model}}",
+          "connectedTitle": "Trên máy chủ: {{model}}",
           "connectedBody": "Khi một bản đọc chính tả được xử lý sau, máy chủ làm việc đó bằng mô hình này, trong mọi hồ sơ.",
           "noProvider": "Ngoài máy chủ, chưa thiết lập nhà cung cấp nào.",
           "providerStepsIn": "{{provider}} sẽ thay thế khi máy chủ không xử lý sau.",
@@ -2370,7 +2369,7 @@
     "recordingNotSavedTitle": "Chưa lưu bản ghi âm",
     "recordingNotSaved": "DanyWhere không lưu được bản ghi âm của lần đọc chính tả này, nên mục của nó trong lịch sử không có bản ghi âm và không thể phát hay phiên âm lại. Chi tiết: {{reason}}",
     "serverDidNotTranscribeTitle": "Máy chủ không phiên âm",
-    "serverDidNotTranscribe": "Máy chủ DanyWhere không trả lời hoặc không làm được, nên máy tính này đã phiên âm thay.",
+    "serverDidNotTranscribe": "Máy chủ không trả lời hoặc không làm được, nên máy tính này đã phiên âm thay.",
     "serverDidNotTranscribeOpen": "Mở cài đặt máy chủ",
     "serverNeededForDictationTitle": "Cần máy chủ để đọc chính tả",
     "serverNeededForDictation": "Máy tính này không có mô hình giọng nói riêng, nên lần đọc chính tả này hiện không thể phiên âm. Bản ghi âm được giữ trong Lịch sử: hãy phiên âm lại ở đó khi máy chủ hoạt động, hoặc tải xuống một mô hình giọng nói trong Mô hình.",
@@ -2413,7 +2412,7 @@
       "notSetUpTitle": "Chưa thiết lập xử lý sau",
       "rateLimited": "{{provider}} giới hạn lượng dữ liệu được gửi mỗi phút; hãy chờ một chút rồi đọc lại.",
       "localModelMissing": "Mô hình trên máy tính này chưa được tải xuống; hãy thiết lập lại trong Xử lý sau.",
-      "serverDidNotPostProcess": "Máy chủ DanyWhere không trả lời hoặc không làm được. Văn bản được giữ đúng như đã đọc, và không có gì được gửi đến nhà cung cấp khác.",
+      "serverDidNotPostProcess": "Máy chủ không trả lời hoặc không làm được. Văn bản được giữ đúng như đã đọc, và không có gì được gửi đến nhà cung cấp khác.",
       "actions": {
         "setUp": "Thiết lập",
         "topUp": "Nạp tiền",
@@ -2436,7 +2435,7 @@
     "postProcessEffortRefusedTitle": "Mức suy nghĩ bị từ chối",
     "postProcessEffortRefused": "{{model}} đã từ chối mức suy nghĩ đã chọn, nên văn bản đến với mặc định của mô hình. Hãy chọn mức khác, hoặc “Mặc định của mô hình”, bên cạnh mô hình xử lý sau.",
     "serverDidNotPostProcessTitle": "Máy chủ không xử lý sau",
-    "serverDidNotPostProcess": "Máy chủ DanyWhere không trả lời hoặc không làm được, nên nhà cung cấp được đặt trong hồ sơ đã xử lý sau từ máy tính này.",
+    "serverDidNotPostProcess": "Máy chủ không trả lời hoặc không làm được, nên nhà cung cấp được đặt trong hồ sơ đã xử lý sau từ máy tính này.",
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
     "transcriptionFailedTitle": "Phiên âm thất bại",
     "transcriptCutShortTitle": "Văn bản có thể chưa đầy đủ",

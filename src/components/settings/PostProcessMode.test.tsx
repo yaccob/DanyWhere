@@ -283,11 +283,11 @@ describe("When, with a model of the DanyWhere server's own", () => {
     server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
   };
   const SERVER_NEVER =
-    "The DanyWhere server post-processes no dictation, and instruction shortcuts aren't taken.";
+    "The server post-processes no dictation, and instruction shortcuts aren't taken.";
   const SERVER_WITH_KEY =
-    "The DanyWhere server post-processes a dictation when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked.";
+    "The server post-processes a dictation when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked.";
   const SERVER_ALWAYS =
-    "The DanyWhere server post-processes every dictation; an instruction shortcut adds an instruction.";
+    "The server post-processes every dictation; an instruction shortcut adds an instruction.";
 
   test("each choice's sentence names the server", async () => {
     const choices = [
@@ -349,9 +349,7 @@ describe("When, with a model of the DanyWhere server's own", () => {
     for (const app of others) {
       await renderPostProcess({ app });
       expect(visibleText()).toContain(HINT_WITH_KEY);
-      expect(visibleText()).not.toContain(
-        "The DanyWhere server post-processes",
-      );
+      expect(visibleText()).not.toContain("The server post-processes");
       cleanup();
       // In a profile as well.
       await renderPostProcess(
@@ -359,9 +357,7 @@ describe("When, with a model of the DanyWhere server's own", () => {
         { kind: "profile", id: WORK },
       );
       expect(visibleText()).toContain(HINT_WITH_KEY);
-      expect(visibleText()).not.toContain(
-        "The DanyWhere server post-processes",
-      );
+      expect(visibleText()).not.toContain("The server post-processes");
       cleanup();
     }
   });
@@ -370,7 +366,7 @@ describe("When, with a model of the DanyWhere server's own", () => {
     await switchTestLanguage("de");
     await renderPostProcess({ app: SERVER_MODEL });
     expect(visibleText()).toContain(
-      "Der DanyWhere Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
+      "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
     );
     expect(visibleText()).not.toContain("Ein Diktat geht an den Anbieter");
     expect(rawTextIn()).toEqual([]);
@@ -385,7 +381,7 @@ describe("When, with a model of the DanyWhere server's own", () => {
   const INFO =
     "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.";
   const SERVER_INFO =
-    "When the DanyWhere server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.";
+    "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.";
 
   test("the info behind the title names the server, not the provider", async () => {
     await renderPostProcess({ app: SERVER_MODEL });
@@ -447,12 +443,34 @@ describe("When, with a model of the DanyWhere server's own", () => {
     expect(await infoBehind("When")).toBe(INFO);
   });
 
+  // A Sharplight server post-processes the same way: in use at its own
+  // address, as it comes DanyWhere's own, with the switch on.
+  test("with a model of a Sharplight server's own, the sentence and the info name the server too", async () => {
+    const sharplight = {
+      server_kind: "sharplight" as const,
+      sharplight_address: "https://api.danywhere.net/v1",
+      server_enabled: true,
+      server_post_processing: { kind: "model" as const, id: "gemma-4-12b" },
+    };
+    await renderPostProcess({ app: sharplight });
+    expect(visibleText()).toContain(SERVER_WITH_KEY);
+    expect(visibleText()).not.toContain(HINT_WITH_KEY);
+    expect(await infoBehind("When")).toBe(SERVER_INFO);
+    cleanup();
+    await settle();
+
+    // Switched off, it is no server in use.
+    await renderPostProcess({ app: { ...sharplight, server_enabled: false } });
+    expect(visibleText()).toContain(HINT_WITH_KEY);
+    expect(visibleText()).not.toContain("The server post-processes");
+  });
+
   test("the info in German", async () => {
     await switchTestLanguage("de");
     await renderPostProcess({ app: SERVER_MODEL });
 
     expect(await infoBehind("Wann", "Weitere Informationen")).toBe(
-      "Wann der DanyWhere Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+      "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
     );
     expect(rawTextIn()).toEqual([]);
   });

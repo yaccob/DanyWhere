@@ -957,7 +957,7 @@
         "sharplight": {
           "title": "Sharplight 服务器",
           "about": "由 Sharplight 服务器代替这台电脑转录，并在您听写时显示文字，使用的是服务器提供的语音模型。服务器没有响应时，仍由这台电脑照常处理，并有通知提示。",
-          "whereFrom": "默认地址是 DanyWhere 自己的 Sharplight 服务器。您需要从运行该服务器的人那里获得访问密钥。",
+          "whereFrom": "默认地址是 DanyWhere 自己的 Sharplight 服务器。请在下方登录；之后由运行该服务器的人批准您的账户。对于不提供登录的服务器，您需要从运行它的人那里获得访问密钥。",
           "addressPlaceholder": "https://server/v1",
           "connected": "已连接到 {{server}}。",
           "invalidAddress": "这不是地址。地址的格式类似 https://server/v1。",
@@ -1000,7 +1000,7 @@
       },
       "serverPostProcessing": {
         "title": "在服务器上后处理",
-        "description": "使用 DanyWhere 服务器时，由谁对听写进行后处理。默认由各配置文件中设置的提供商从这台电脑处理。",
+        "description": "使用服务器时，由谁对听写进行后处理。默认由各配置文件中设置的提供商从这台电脑处理。",
         "who": {
           "label": "后处理方",
           "off": "配置文件中设置的提供商，从这台电脑",
@@ -1016,9 +1016,8 @@
           "keepText": "按听写原样插入文本",
           "profileProvider": "改用配置文件中设置的提供商，并显示警告"
         },
-        "noServer": "尚未设置 DanyWhere 服务器。",
-        "sharplight": "Sharplight 服务器暂时不为 DanyWhere 进行后处理：由配置文件中设置的提供商从此电脑进行后处理。",
-        "noSession": "目前没有与服务器的会话。",
+        "noServer": "尚未设置服务器。",
+        "noSession": "目前没有与服务器的连接。",
         "offersModels": "服务器用以下模型后处理：{{models}}。",
         "offersForwards": "服务器可转交给：{{providers}}。",
         "offersNothing": "服务器没有提供后处理。"
@@ -1389,7 +1388,7 @@
       "mode": {
         "title": "后处理",
         "description": "听写何时发送给后处理提供商。从不：不向任何提供商发送内容，且指令快捷键不占用。按需：按过指令快捷键的听写，或以勾选了“后处理”的结束快捷键或按住快捷键结束的听写。始终：每次听写；指令快捷键会添加一条指令。",
-        "serverDescription": "DanyWhere 服务器何时对听写进行后处理。从不：不对任何听写进行后处理，且指令快捷键不占用。按需：按过指令快捷键的听写，或以勾选了“后处理”的结束快捷键或按住快捷键结束的听写。始终：每次听写；指令快捷键会添加一条指令。",
+        "serverDescription": "服务器何时对听写进行后处理。从不：不对任何听写进行后处理，且指令快捷键不占用。按需：按过指令快捷键的听写，或以勾选了“后处理”的结束快捷键或按住快捷键结束的听写。始终：每次听写；指令快捷键会添加一条指令。",
         "options": {
           "never": "从不",
           "withInstructionKey": "按需",
@@ -1401,9 +1400,9 @@
           "always": "每次听写都会发送给提供商；指令快捷键会添加一条指令。"
         },
         "serverHints": {
-          "never": "DanyWhere 服务器不对任何听写进行后处理，且指令快捷键不占用。",
-          "withInstructionKey": "在听写中按下指令快捷键，或用勾选了“后处理”的快捷键结束听写时，DanyWhere 服务器会对听写进行后处理。",
-          "always": "DanyWhere 服务器会对每次听写进行后处理；指令快捷键会添加一条指令。"
+          "never": "服务器不对任何听写进行后处理，且指令快捷键不占用。",
+          "withInstructionKey": "在听写中按下指令快捷键，或用勾选了“后处理”的快捷键结束听写时，服务器会对听写进行后处理。",
+          "always": "服务器会对每次听写进行后处理；指令快捷键会添加一条指令。"
         }
       },
       "setup": {
@@ -1598,7 +1597,7 @@
           }
         },
         "server": {
-          "connectedTitle": "在 DanyWhere 服务器上：{{model}}",
+          "connectedTitle": "在服务器上：{{model}}",
           "connectedBody": "对听写进行后处理时，由服务器用此模型处理，所有配置文件都是如此。",
           "noProvider": "除服务器外，尚未设置任何提供商。",
           "providerStepsIn": "服务器未进行后处理时，由 {{provider}} 接手。",
@@ -2370,7 +2369,7 @@
     "recordingNotSavedTitle": "录音未保存",
     "recordingNotSaved": "DanyWhere 无法保存这次听写的录音，因此它在历史记录中的条目没有录音，无法播放或重新转录。详情：{{reason}}",
     "serverDidNotTranscribeTitle": "服务器未转录",
-    "serverDidNotTranscribe": "DanyWhere 服务器没有响应或无法处理，因此改由此电脑转录。",
+    "serverDidNotTranscribe": "服务器没有响应或无法处理，因此改由此电脑转录。",
     "serverDidNotTranscribeOpen": "打开服务器设置",
     "serverNeededForDictationTitle": "听写需要服务器",
     "serverNeededForDictation": "此电脑没有自己的语音模型，因此这次听写现在无法转录。录音保存在 历史记录 中：服务器恢复工作后可在那里重新转录，或在 模型 中下载一个语音模型。",
@@ -2413,7 +2412,7 @@
       "notSetUpTitle": "未设置后处理",
       "rateLimited": "{{provider}} 限制了每分钟可发送的量，请稍等片刻再听写。",
       "localModelMissing": "此电脑上的模型尚未下载；请在后处理中重新设置。",
-      "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理。文本保持听写时的原样，没有任何内容发送给其他提供商。",
+      "serverDidNotPostProcess": "服务器没有响应或无法处理。文本保持听写时的原样，没有任何内容发送给其他提供商。",
       "actions": {
         "setUp": "设置",
         "topUp": "充值",
@@ -2436,7 +2435,7 @@
     "postProcessEffortRefusedTitle": "思考程度被拒绝",
     "postProcessEffortRefused": "{{model}} 拒绝了所选的思考程度，因此文本以模型默认值返回。请在后处理模型旁边选择其他程度或“模型默认”。",
     "serverDidNotPostProcessTitle": "服务器未后处理",
-    "serverDidNotPostProcess": "DanyWhere 服务器没有响应或无法处理，因此改由配置文件中设置的提供商从此电脑进行后处理。",
+    "serverDidNotPostProcess": "服务器没有响应或无法处理，因此改由配置文件中设置的提供商从此电脑进行后处理。",
     "fileTranscriptionFailedTitle": "文件转录失败",
     "transcriptionFailedTitle": "转录失败",
     "transcriptCutShortTitle": "文本可能不完整",

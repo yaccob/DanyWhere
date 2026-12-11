@@ -957,7 +957,7 @@
         "sharplight": {
           "title": "Servidor Sharplight",
           "about": "Un servidor Sharplight transcriu en lloc d'aquest ordinador i mostra les paraules mentre dicteu, amb els models de veu que ofereix. Si no respon, ho fa aquest ordinador com fins ara, i un avís ho indica.",
-          "whereFrom": "De fàbrica, l'adreça és la del servidor Sharplight del mateix DanyWhere. Necessiteu una clau d'accés de qui gestioni el servidor.",
+          "whereFrom": "De fàbrica, l'adreça és la del servidor Sharplight del mateix DanyWhere. Inicieu la sessió a sota; després qui gestioni el servidor desbloquejarà el vostre compte. Un servidor sense inici de sessió demana una clau d'accés de qui el gestioni.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Connectat a {{server}}.",
           "invalidAddress": "Això no és una adreça. Té l'aspecte de https://server/v1.",
@@ -1000,7 +1000,7 @@
       },
       "serverPostProcessing": {
         "title": "Postprocessament al servidor",
-        "description": "Qui postprocessa un dictat quan es fa servir un servidor DanyWhere. De fàbrica ho fa el proveïdor configurat a cada perfil, des d'aquest ordinador.",
+        "description": "Qui postprocessa un dictat quan es fa servir un servidor. De fàbrica ho fa el proveïdor configurat a cada perfil, des d'aquest ordinador.",
         "who": {
           "label": "Postprocessat per",
           "off": "El proveïdor configurat al perfil, des d'aquest ordinador",
@@ -1016,9 +1016,8 @@
           "keepText": "Inserir el text tal com s'ha dictat",
           "profileProvider": "Fer servir el proveïdor configurat al perfil, amb un avís"
         },
-        "noServer": "No hi ha cap servidor DanyWhere configurat.",
-        "sharplight": "Un servidor Sharplight encara no postprocessa per al DanyWhere: ho fa el proveïdor configurat al perfil des d'aquest ordinador.",
-        "noSession": "Ara mateix no hi ha cap sessió amb el servidor.",
+        "noServer": "No hi ha cap servidor configurat.",
+        "noSession": "Ara mateix no hi ha connexió amb el servidor.",
         "offersModels": "El servidor postprocessa amb: {{models}}.",
         "offersForwards": "El servidor reenvia a: {{providers}}.",
         "offersNothing": "El servidor no ofereix postprocessament."
@@ -1389,7 +1388,7 @@
       "mode": {
         "title": "Postprocessament",
         "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
-        "serverDescription": "Quan el servidor DanyWhere postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
+        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "A petició",
@@ -1401,9 +1400,9 @@
           "always": "Cada dictat va al proveïdor; una drecera d'instrucció hi afegeix una instrucció."
         },
         "serverHints": {
-          "never": "El servidor DanyWhere no postprocessa cap dictat i les dreceres d'instrucció no s'ocupen.",
-          "withInstructionKey": "El servidor DanyWhere postprocessa un dictat quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
-          "always": "El servidor DanyWhere postprocessa cada dictat; una drecera d'instrucció hi afegeix una instrucció."
+          "never": "El servidor no postprocessa cap dictat i les dreceres d'instrucció no s'ocupen.",
+          "withInstructionKey": "El servidor postprocessa un dictat quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
+          "always": "El servidor postprocessa cada dictat; una drecera d'instrucció hi afegeix una instrucció."
         }
       },
       "setup": {
@@ -1598,7 +1597,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Al servidor DanyWhere: {{model}}",
+          "connectedTitle": "Al servidor: {{model}}",
           "connectedBody": "Quan un dictat es postprocessa, ho fa el servidor amb aquest model, a cada perfil.",
           "noProvider": "A part del servidor, no hi ha cap proveïdor configurat.",
           "providerStepsIn": "{{provider}} entra en joc quan el servidor no postprocessa.",
@@ -2370,7 +2369,7 @@
     "recordingNotSavedTitle": "Enregistrament no desat",
     "recordingNotSaved": "DanyWhere no ha pogut desar l'enregistrament d'aquest dictat, així que la seva entrada a l'historial no en té i no es pot reproduir ni tornar a transcriure. Detalls: {{reason}}",
     "serverDidNotTranscribeTitle": "El servidor no ha transcrit",
-    "serverDidNotTranscribe": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha transcrit aquest ordinador.",
+    "serverDidNotTranscribe": "El servidor no ha respost o no ha pogut fer-ho, així que ha transcrit aquest ordinador.",
     "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
     "serverNeededForDictationTitle": "Cal un servidor per dictar",
     "serverNeededForDictation": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. L'enregistrament es conserva a l'Historial: torna'l a transcriure allà quan el servidor funcioni, o baixa un model de veu a Models.",
@@ -2413,7 +2412,7 @@
       "notSetUpTitle": "Postprocessament no configurat",
       "rateLimited": "{{provider}} limita quant es pot enviar per minut; espereu una mica i torneu a dictar.",
       "localModelMissing": "El model d'aquest ordinador no està baixat; torneu-lo a configurar a Postprocessament.",
-      "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho. El text s'ha quedat tal com s'ha dictat i no s'ha enviat res a cap altre proveïdor.",
+      "serverDidNotPostProcess": "El servidor no ha respost o no ha pogut fer-ho. El text s'ha quedat tal com s'ha dictat i no s'ha enviat res a cap altre proveïdor.",
       "actions": {
         "setUp": "Configura",
         "topUp": "Recarrega",
@@ -2436,7 +2435,7 @@
     "postProcessEffortRefusedTitle": "Esforç rebutjat",
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
     "serverDidNotPostProcessTitle": "El servidor no ha postprocessat",
-    "serverDidNotPostProcess": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat al perfil des d'aquest ordinador.",
+    "serverDidNotPostProcess": "El servidor no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat al perfil des d'aquest ordinador.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
     "transcriptionFailedTitle": "La transcripció ha fallat",
     "transcriptCutShortTitle": "El text pot estar incomplet",

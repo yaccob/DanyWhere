@@ -957,7 +957,7 @@
         "sharplight": {
           "title": "Server Sharplight",
           "about": "Sebuah server Sharplight mentranskripsi sebagai pengganti komputer ini dan menampilkan kata-kata saat Anda mendikte, dengan model ucapan yang ditawarkannya. Jika server tidak menjawab, komputer ini melakukannya seperti sebelumnya, dan sebuah pemberitahuan mengabarkannya.",
-          "whereFrom": "Secara bawaan, alamatnya adalah server Sharplight milik DanyWhere. Anda memerlukan kunci akses dari orang yang menjalankan server tersebut.",
+          "whereFrom": "Secara bawaan, alamatnya adalah server Sharplight milik DanyWhere. Masuklah di bawah; setelah itu orang yang menjalankan server akan membuka akun Anda. Server tanpa fitur masuk menerima kunci akses dari orang yang menjalankannya.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Terhubung ke {{server}}.",
           "invalidAddress": "Ini bukan alamat. Bentuknya seperti https://server/v1.",
@@ -1000,7 +1000,7 @@
       },
       "serverPostProcessing": {
         "title": "Pascaproses di Server",
-        "description": "Siapa yang melakukan pascaproses dikte saat sebuah server DanyWhere digunakan. Secara bawaan, penyedia yang diatur di tiap profil yang melakukannya, dari komputer ini.",
+        "description": "Siapa yang melakukan pascaproses dikte saat sebuah server digunakan. Secara bawaan, penyedia yang diatur di tiap profil yang melakukannya, dari komputer ini.",
         "who": {
           "label": "Pascaproses oleh",
           "off": "Penyedia yang diatur di profil, dari komputer ini",
@@ -1016,9 +1016,8 @@
           "keepText": "Sisipkan teks seperti yang didiktekan",
           "profileProvider": "Gunakan penyedia yang diatur di profil, disertai peringatan"
         },
-        "noServer": "Tidak ada server DanyWhere yang diatur.",
-        "sharplight": "Server Sharplight belum melakukan pascaproses untuk DanyWhere: penyedia yang diatur di profil melakukannya dari komputer ini.",
-        "noSession": "Saat ini tidak ada sesi dengan server.",
+        "noServer": "Tidak ada server yang diatur.",
+        "noSession": "Saat ini tidak ada koneksi ke server.",
         "offersModels": "Server melakukan pascaproses dengan: {{models}}.",
         "offersForwards": "Server meneruskan ke: {{providers}}.",
         "offersNothing": "Server tidak menawarkan pascaproses."
@@ -1389,7 +1388,7 @@
       "mode": {
         "title": "Pascaproses",
         "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
-        "serverDescription": "Kapan server DanyWhere melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
+        "serverDescription": "Kapan server melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
         "options": {
           "never": "Tidak pernah",
           "withInstructionKey": "Sesuai permintaan",
@@ -1401,9 +1400,9 @@
           "always": "Setiap dikte dikirim ke penyedia; pintasan instruksi menambahkan instruksi."
         },
         "serverHints": {
-          "never": "Server DanyWhere tidak melakukan pascaproses pada dikte mana pun, dan pintasan instruksi tidak dipakai.",
-          "withInstructionKey": "Server DanyWhere melakukan pascaproses pada dikte jika Anda menekan pintasan instruksi di dalamnya, atau mengakhirinya dengan pintasan yang mencentang \"Pascaproses\".",
-          "always": "Server DanyWhere melakukan pascaproses pada setiap dikte; pintasan instruksi menambahkan instruksi."
+          "never": "Server tidak melakukan pascaproses pada dikte mana pun, dan pintasan instruksi tidak dipakai.",
+          "withInstructionKey": "Server melakukan pascaproses pada dikte jika Anda menekan pintasan instruksi di dalamnya, atau mengakhirinya dengan pintasan yang mencentang \"Pascaproses\".",
+          "always": "Server melakukan pascaproses pada setiap dikte; pintasan instruksi menambahkan instruksi."
         }
       },
       "setup": {
@@ -1598,7 +1597,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Di server DanyWhere: {{model}}",
+          "connectedTitle": "Di server: {{model}}",
           "connectedBody": "Jika pascaproses dilakukan pada dikte, server yang melakukannya dengan model ini, di setiap profil.",
           "noProvider": "Selain server, belum ada penyedia yang disiapkan.",
           "providerStepsIn": "{{provider}} mengambil alih jika server tidak melakukan pascaproses.",
@@ -2370,7 +2369,7 @@
     "recordingNotSavedTitle": "Rekaman tidak tersimpan",
     "recordingNotSaved": "DanyWhere tidak dapat menyimpan rekaman dikte ini, jadi entrinya di riwayat tidak punya rekaman dan tidak dapat diputar atau ditranskripsi ulang. Detail: {{reason}}",
     "serverDidNotTranscribeTitle": "Server Tidak Mentranskripsi",
-    "serverDidNotTranscribe": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya, jadi komputer ini yang mentranskripsi.",
+    "serverDidNotTranscribe": "Server tidak menjawab atau tidak dapat melakukannya, jadi komputer ini yang mentranskripsi.",
     "serverDidNotTranscribeOpen": "Buka Pengaturan Server",
     "serverNeededForDictationTitle": "Perlu Server untuk Dikte",
     "serverNeededForDictation": "Komputer ini tidak punya model ucapan sendiri, jadi dikte ini tidak dapat ditranskripsi sekarang. Rekamannya disimpan di Riwayat: transkripsikan ulang di sana setelah server berfungsi, atau unduh model ucapan di Model.",
@@ -2413,7 +2412,7 @@
       "notSetUpTitle": "Pascaproses Belum Disiapkan",
       "rateLimited": "{{provider}} membatasi jumlah yang boleh dikirim per menit; tunggu sebentar lalu dikte lagi.",
       "localModelMissing": "Model di komputer ini belum diunduh; siapkan lagi di Pascaproses.",
-      "serverDidNotPostProcess": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya. Teks tetap seperti yang didiktekan, dan tidak ada yang dikirim ke penyedia lain.",
+      "serverDidNotPostProcess": "Server tidak menjawab atau tidak dapat melakukannya. Teks tetap seperti yang didiktekan, dan tidak ada yang dikirim ke penyedia lain.",
       "actions": {
         "setUp": "Siapkan",
         "topUp": "Isi ulang",
@@ -2436,7 +2435,7 @@
     "postProcessEffortRefusedTitle": "Upaya Ditolak",
     "postProcessEffortRefused": "{{model}} menolak upaya yang dipilih, jadi teks datang dengan bawaan model. Pilih upaya lain, atau “Bawaan model”, di samping model pascaproses.",
     "serverDidNotPostProcessTitle": "Tanpa Pascaproses dari Server",
-    "serverDidNotPostProcess": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya, jadi penyedia yang diatur di profil yang melakukan pascaproses dari komputer ini.",
+    "serverDidNotPostProcess": "Server tidak menjawab atau tidak dapat melakukannya, jadi penyedia yang diatur di profil yang melakukan pascaproses dari komputer ini.",
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",
     "transcriptionFailedTitle": "Transkripsi Gagal",
     "transcriptCutShortTitle": "Teks mungkin tidak lengkap",

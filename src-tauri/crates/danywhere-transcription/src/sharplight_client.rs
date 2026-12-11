@@ -34,10 +34,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use danywhere_core::post_process_place::ServerOffer;
 use danywhere_core::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
-use danywhere_core::server_protocol::{Limits, OfferedModel, PostProcessOffer, Refused};
+use danywhere_core::server_protocol::{Limits, OfferedModel, Refused};
 use danywhere_core::sharplight_server::{
-    model_of, vocabulary_prompt, wait_after_busy, Endpoint, SharplightModel,
+    model_of, post_process_offer_of, vocabulary_prompt, wait_after_busy, Endpoint, ListedModel,
+    SharplightModel,
 };
 use danywhere_core::speech_server::{ServerDown, ServerLink};
 use log::{error, info};
@@ -194,6 +196,35 @@ impl SharplightTarget {
     }
 }
 
+/// Where a chat request to the server goes, and what it asks with.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ChatAccess {
+    /// The server's base address, under which the providers' client finds
+    /// `/chat/completions`.
+    pub base: String,
+    /// What the request carries as `Authorization: Bearer`; `None` without
+    /// a key or a sign-in.
+    pub bearer: Option<String>,
+}
+
+impl std::fmt::Debug for ChatAccess {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ChatAccess")
+            .field("base", &self.base)
+            .field("bearer", &self.bearer.as_ref().map(|_| "[REDACTED]"))
+            .finish()
+    }
+}
+
+/// Why no chat request can go to the server now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChatAccessFault {
+    /// No server is set.
+    NoServer,
+    /// The sign-in gives no token now.
+    SignIn(BearerFault),
+}
+
 /// Where the link stands, and how its polls went.
 #[derive(Debug, Clone)]
 struct Status {
@@ -345,6 +376,60 @@ impl SharplightClient {
         SharplightStreams::new(self.clone(), model, limit)
     }
 
+    /// What the server post-processes with now, by its host: its chat
+    /// models, as its model list named them last
+    /// (`sharplight_server::post_process_offer_of`); `None` while the link
+    /// reaches no server.
+    pub fn post_process_offer(&self) -> Option<ServerOffer> {
+        offer_in(&self.0.status.borrow().state)
+    }
+
+    /// [`post_process_offer`](Self::post_process_offer), once the link
+    /// reaches the server: a dictation that is to be post-processed there
+    /// waits for its answer, `wait` at most, as a DanyWhere server's session
+    /// is waited for. `None` at once where no server is set.
+    pub fn post_process_offer_within(
+        &self,
+        wait: Duration,
+    ) -> impl std::future::Future<Output = Option<ServerOffer>> + Send + 'static {
+        let wanted = self.0.target.borrow().is_some();
+        let mut status = self.0.status.subscribe();
+        async move {
+            if !wanted {
+                return None;
+            }
+            let answered = async {
+                loop {
+                    if let Some(offer) = offer_in(&status.borrow_and_update().state) {
+                        return Some(offer);
+                    }
+                    if status.changed().await.is_err() {
+                        return None;
+                    }
+                }
+            };
+            tokio::time::timeout(wait, answered).await.ok().flatten()
+        }
+    }
+
+    /// Where a chat request goes now, and what it carries as
+    /// `Authorization: Bearer`: the key the user pasted, or a token the
+    /// sign-in gives for this request.
+    pub fn chat_access(
+        &self,
+    ) -> impl std::future::Future<Output = Result<ChatAccess, ChatAccessFault>> + Send + 'static
+    {
+        let target = self.target();
+        async move {
+            let target = target.ok_or(ChatAccessFault::NoServer)?;
+            let bearer = target.bearer().await.map_err(ChatAccessFault::SignIn)?;
+            Ok(ChatAccess {
+                base: target.endpoint.base().to_string(),
+                bearer,
+            })
+        }
+    }
+
     fn target(&self) -> Option<SharplightTarget> {
         self.0.target.borrow().clone()
     }
@@ -386,6 +471,18 @@ impl ServerLink for SharplightClient {
     /// (`down_of`); which of them, the app's sign-in says.
     fn down(&self) -> Option<ServerDown> {
         self.0.status.borrow().state.server_down()
+    }
+}
+
+/// What a server the link is in `state` with post-processes with, by its
+/// host; `None` while it reaches none.
+fn offer_in(state: &LinkState) -> Option<ServerOffer> {
+    match state {
+        LinkState::Connected(hello) => Some(ServerOffer {
+            server: hello.server.clone(),
+            post_process: hello.post_process.clone(),
+        }),
+        _ => None,
     }
 }
 
@@ -433,15 +530,20 @@ async fn poll(
                 let before = client.0.status.borrow().state.clone();
                 client.0.status.send_modify(|status| match answer {
                     Ok(listed) => {
+                        let names: Vec<String> =
+                            listed.iter().map(|model| model.name.clone()).collect();
                         status.state = LinkState::Connected(Hello {
                             server: target.endpoint.host().to_string(),
                             version: String::new(),
-                            models: danywhere_core::sharplight_server::offer_of(&listed),
+                            models: danywhere_core::sharplight_server::offer_of(&names),
                             limits: Limits::default(),
-                            post_process: PostProcessOffer::default(),
+                            // DanyWhere (user, 2026-12-11, 225 b): its chat
+                            // models post-process as a DanyWhere server's
+                            // own models do.
+                            post_process: post_process_offer_of(&listed),
                         });
                         status.failures = 0;
-                        status.listed = listed;
+                        status.listed = names;
                     }
                     Err(down) => {
                         status.state = LinkState::Down(down);
@@ -530,15 +632,15 @@ async fn each_state(mut status: watch::Receiver<Status>, told: impl Fn()) {
     }
 }
 
-/// The names the server's model list gives; else why the server isn't one
-/// to use. A server that is busy says so (429, a full server or its
+/// The models the server's model list gives, with the kind Sharplight
+/// gives each; else why the server isn't one to use. A server that is busy says so (429, a full server or its
 /// front's limit), and a front whose server is gone or restarts (502, 503,
 /// 504) is a server that doesn't answer: the link asks both again in its
 /// rhythm, and neither is "no Sharplight server".
 async fn ask_models(
     http: &reqwest::Client,
     target: &SharplightTarget,
-) -> Result<Vec<String>, Down> {
+) -> Result<Vec<ListedModel>, Down> {
     let bearer = target.bearer().await.map_err(down_of)?;
     let response = authorized(http.get(target.endpoint.models()), bearer.as_deref())
         .timeout(MODELS_LIMIT)
@@ -559,18 +661,34 @@ async fn ask_models(
         _ => return Err(Down::NotAServer),
     }
     let list: ModelList = response.json().await.map_err(|_| Down::NotAServer)?;
-    Ok(list.data.into_iter().map(|model| model.id).collect())
+    Ok(list
+        .data
+        .into_iter()
+        .map(|model| ListedModel {
+            name: model.id,
+            kind: model.sharplight.and_then(|about| about.kind),
+        })
+        .collect())
 }
 
 /// OpenAI's model list, as far as the app reads it.
 #[derive(Deserialize)]
 struct ModelList {
-    data: Vec<ListedModel>,
+    data: Vec<ModelEntry>,
 }
 
 #[derive(Deserialize)]
-struct ListedModel {
+struct ModelEntry {
     id: String,
+    /// What Sharplight adds of its own: the model's kind.
+    #[serde(default)]
+    sharplight: Option<SharplightAbout>,
+}
+
+#[derive(Deserialize)]
+struct SharplightAbout {
+    #[serde(default)]
+    kind: Option<String>,
 }
 
 /// Why the link reaches no server, when a sign-in gives no token: a person

@@ -14,13 +14,14 @@ import { InfoTooltip } from "../ui/InfoTooltip";
 import { SettingsGroup } from "../ui/SettingsGroup";
 import { useSettings } from "../../hooks/useSettings";
 
-/** What the settings say of a server
- * (`danywhere_core::speech_server::server_in_use`): one is in use (an
- * address is stored and the switch "Use Server" is on), one is stored and
- * switched off, or none is stored (no address, whatever the switch says).
- * With a Sharplight server chosen (`server_kind`) no DanyWhere server is in
- * use, and the Sharplight server post-processes nothing for DanyWhere. */
-export type ServerUse = "in_use" | "off" | "none" | "sharplight";
+/** What the settings say of the server of the kind chosen (`server_kind`;
+ * `danywhere_core::speech_server::server_in_use` for a DanyWhere server,
+ * `danywhere_core::sharplight_server::sharplight_in_use` for a Sharplight
+ * server): one is in use (its address is stored and the switch "Use
+ * Server" is on), one is stored and switched off, or none is stored (no
+ * address, whatever the switch says). Either kind post-processes alike
+ * (`danywhere_core::post_process_place::server_set`). */
+export type ServerUse = "in_use" | "off" | "none";
 
 interface ServerPostProcessingProps {
   /** What the backend said of the link to the server when the page asked
@@ -71,8 +72,10 @@ const inARow = (sentences: string[]): string =>
 
 /**
  * The line above the choices for what the backend says of a server in use:
- * that no session is open, or what the server post-processes with and whom
- * it hands on to; and what the choice sends over the net. A model of the
+ * that no link to it stands (a DanyWhere server's session, a Sharplight
+ * server's answer to its model list), or what the server post-processes
+ * with and whom it hands on to (a Sharplight server hands on to nobody);
+ * and what the choice sends over the net. A model of the
  * server's keeps the dictation from every other provider only while the
  * text as dictated is the way back, so the sentence that says so is left
  * out otherwise.
@@ -116,13 +119,15 @@ const lineFor = (
  * `server_post_processing_fallback`, the application's, as a group of the
  * page Server (`application/ServerSettings.tsx`), after what the server
  * offers and before the speech models; a row of the Debug page until
- * 2026-12-08. While a DanyWhere server is in use, the first says who
- * post-processes a dictation (`danywhere_core::post_process_place`): each
- * profile's provider from this computer, as it comes; a model of the
- * server's own, for every profile; or the profile's provider, asked by the
- * server with the profile's key. The second says what follows when the
- * server was to and didn't: the text as it was dictated, as it comes, or the
- * profile's provider from this computer, with a warning.
+ * 2026-12-08. While a server is in use, a DanyWhere server or a Sharplight
+ * server, the first says who post-processes a dictation
+ * (`danywhere_core::post_process_place`): each profile's provider from this
+ * computer, as it comes; a model of the server's own, for every profile; or
+ * the profile's provider, asked by the server with the profile's key, where
+ * the server hands on (a Sharplight server doesn't). The second says what
+ * follows when the server was to and didn't: the text as it was dictated,
+ * as it comes, or the profile's provider from this computer, with a
+ * warning.
  *
  * What the server offers comes and goes with the link to it. The page asks
  * the backend where the link stands, again and again while it shows, and
@@ -233,15 +238,12 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
 
     // Without an address no server is set, and the page says nothing else
     // of one: the group says it, where the server's offer stands otherwise.
-    // A Sharplight server is no server this group decides anything for.
     const line =
       server === "none"
         ? t(`${TEXTS}.noServer`)
-        : server === "sharplight"
-          ? t(`${TEXTS}.sharplight`)
-          : known
-            ? lineFor(known, setting, fallback, nameOfModel, nameOfProvider, t)
-            : null;
+        : known
+          ? lineFor(known, setting, fallback, nameOfModel, nameOfProvider, t)
+          : null;
     // Without a server in use neither choice decides anything.
     const locked = !inUse;
     // The way back is the server's: without one that post-processes there

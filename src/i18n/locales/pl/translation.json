@@ -957,7 +957,7 @@
         "sharplight": {
           "title": "Serwer Sharplight",
           "about": "Serwer Sharplight transkrybuje zamiast tego komputera i pokazuje słowa już podczas dyktowania, za pomocą modeli mowy, które oferuje. Gdy nie odpowiada, robi to ten komputer jak dotąd, a powiadomienie o tym informuje.",
-          "whereFrom": "Domyślnie adres należy do własnego serwera Sharplight DanyWhere. Potrzebujesz klucza dostępu od tego, kto prowadzi serwer.",
+          "whereFrom": "Domyślnie adres należy do własnego serwera Sharplight DanyWhere. Zaloguj się poniżej; potem ten, kto prowadzi serwer, odblokuje konto. Do serwera bez logowania potrzebujesz klucza dostępu od tego, kto go prowadzi.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Połączono z {{server}}.",
           "invalidAddress": "To nie jest adres. Adres wygląda tak: https://server/v1.",
@@ -1000,7 +1000,7 @@
       },
       "serverPostProcessing": {
         "title": "Postproces na serwerze",
-        "description": "Kto wykonuje postproces dyktowania, gdy używany jest serwer DanyWhere. Domyślnie robi to dostawca ustawiony w każdym profilu, z tego komputera.",
+        "description": "Kto wykonuje postproces dyktowania, gdy używany jest serwer. Domyślnie robi to dostawca ustawiony w każdym profilu, z tego komputera.",
         "who": {
           "label": "Postproces wykonuje",
           "off": "Dostawca ustawiony w profilu, z tego komputera",
@@ -1016,9 +1016,8 @@
           "keepText": "Wstaw tekst tak, jak został podyktowany",
           "profileProvider": "Użyj dostawcy ustawionego w profilu, z ostrzeżeniem"
         },
-        "noServer": "Nie ustawiono serwera DanyWhere.",
-        "sharplight": "Serwer Sharplight nie wykonuje jeszcze postprocesu dla DanyWhere: robi to dostawca ustawiony w profilu z tego komputera.",
-        "noSession": "Teraz nie ma sesji z serwerem.",
+        "noServer": "Nie ustawiono serwera.",
+        "noSession": "Teraz nie ma połączenia z serwerem.",
         "offersModels": "Serwer wykonuje postproces za pomocą: {{models}}.",
         "offersForwards": "Serwer przekazuje dalej do: {{providers}}.",
         "offersNothing": "Serwer nie oferuje postprocesu."
@@ -1389,7 +1388,7 @@
       "mode": {
         "title": "Postprocess",
         "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo które kończy się skrótem kończącym lub przytrzymywanym z zaznaczonym „Przetwórz”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
-        "serverDescription": "Kiedy serwer DanyWhere wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo które kończy się skrótem kończącym lub przytrzymywanym z zaznaczonym „Przetwórz”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
+        "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo które kończy się skrótem kończącym lub przytrzymywanym z zaznaczonym „Przetwórz”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "options": {
           "never": "Nigdy",
           "withInstructionKey": "Na żądanie",
@@ -1401,9 +1400,9 @@
           "always": "Każde dyktowanie trafia do dostawcy; skrót instrukcji dodaje instrukcję."
         },
         "serverHints": {
-          "never": "Serwer DanyWhere nie wykonuje postprocesu żadnego dyktowania, a skróty instrukcji nie są zajęte.",
-          "withInstructionKey": "Serwer DanyWhere wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo zakończysz je skrótem z zaznaczonym „Przetwórz”.",
-          "always": "Serwer DanyWhere wykonuje postproces każdego dyktowania; skrót instrukcji dodaje instrukcję."
+          "never": "Serwer nie wykonuje postprocesu żadnego dyktowania, a skróty instrukcji nie są zajęte.",
+          "withInstructionKey": "Serwer wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo zakończysz je skrótem z zaznaczonym „Przetwórz”.",
+          "always": "Serwer wykonuje postproces każdego dyktowania; skrót instrukcji dodaje instrukcję."
         }
       },
       "setup": {
@@ -1598,7 +1597,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Na serwerze DanyWhere: {{model}}",
+          "connectedTitle": "Na serwerze: {{model}}",
           "connectedBody": "Gdy dyktowanie przechodzi postproces, wykonuje go serwer za pomocą tego modelu, w każdym profilu.",
           "noProvider": "Poza serwerem nie skonfigurowano żadnego dostawcy.",
           "providerStepsIn": "{{provider}}: wkracza, gdy serwer nie wykona postprocesu.",
@@ -2370,7 +2369,7 @@
     "recordingNotSavedTitle": "Nie zapisano nagrania",
     "recordingNotSaved": "DanyWhere nie mógł zapisać nagrania tego dyktowania, więc jego wpis w historii go nie ma i nie da się go odtworzyć ani ponownie transkrybować. Szczegóły: {{reason}}",
     "serverDidNotTranscribeTitle": "Serwer nie wykonał transkrypcji",
-    "serverDidNotTranscribe": "Serwer DanyWhere nie odpowiedział albo nie dał rady, więc transkrypcję wykonał ten komputer.",
+    "serverDidNotTranscribe": "Serwer nie odpowiedział albo nie dał rady, więc transkrypcję wykonał ten komputer.",
     "serverDidNotTranscribeOpen": "Otwórz ustawienia serwera",
     "serverNeededForDictationTitle": "Do dyktowania potrzebny serwer",
     "serverNeededForDictation": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Nagranie zostaje w Historii: przetranskrybuj je tam ponownie, gdy serwer zacznie działać, albo pobierz model mowy w sekcji Modele.",
@@ -2413,7 +2412,7 @@
       "notSetUpTitle": "Postproces nieskonfigurowany",
       "rateLimited": "{{provider}}: obowiązuje limit tego, ile można wysłać na minutę; odczekaj chwilę i podyktuj ponownie.",
       "localModelMissing": "Model na tym komputerze nie jest pobrany; skonfiguruj go ponownie w sekcji Postproces.",
-      "serverDidNotPostProcess": "Serwer DanyWhere nie odpowiedział albo nie dał rady. Tekst pozostał taki, jak został podyktowany, i nic nie trafiło do innego dostawcy.",
+      "serverDidNotPostProcess": "Serwer nie odpowiedział albo nie dał rady. Tekst pozostał taki, jak został podyktowany, i nic nie trafiło do innego dostawcy.",
       "actions": {
         "setUp": "Skonfiguruj",
         "topUp": "Doładuj",
@@ -2436,7 +2435,7 @@
     "postProcessEffortRefusedTitle": "Wysiłek odrzucony",
     "postProcessEffortRefused": "{{model}} odrzucił wybrany wysiłek, więc tekst przyszedł z ustawieniem domyślnym modelu. Wybierz inny wysiłek albo „Domyślny modelu” obok modelu postprocesu.",
     "serverDidNotPostProcessTitle": "Serwer nie wykonał postprocesu",
-    "serverDidNotPostProcess": "Serwer DanyWhere nie odpowiedział albo nie dał rady, więc postproces wykonał dostawca ustawiony w profilu z tego komputera.",
+    "serverDidNotPostProcess": "Serwer nie odpowiedział albo nie dał rady, więc postproces wykonał dostawca ustawiony w profilu z tego komputera.",
     "fileTranscriptionFailedTitle": "Transkrypcja pliku nie powiodła się",
     "transcriptionFailedTitle": "Transkrypcja nie powiodła się",
     "transcriptCutShortTitle": "Tekst może być niepełny",

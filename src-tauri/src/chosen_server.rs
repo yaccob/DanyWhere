@@ -7,6 +7,7 @@
 //! so the other one says "off" anyway; with the switch "Use Server" off both
 //! do, and the page then says it of the kind it shows.
 
+use danywhere_core::post_process_place::ServerPostProcess;
 use danywhere_core::server_dictation::{ServerCredential, ServerNeeded};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sharplight_server::ServerKind;
@@ -97,4 +98,36 @@ pub fn without_files(
         credential(app, &settings),
         model,
     )
+}
+
+/// The server of the kind `settings` choose, as a dictation's
+/// post-processing asks it (`danywhere_core::post_process_place`): the
+/// app's session with a DanyWhere server, or its link to a Sharplight
+/// server, whose chat models post-process as a DanyWhere server's own
+/// models do (user, 2026-12-11, 225 b). Whether one is in use at all is the
+/// core's rule to say; with none, the rule post-processes here.
+pub enum PostProcessServer {
+    Danywhere(ServerClient),
+    Sharplight(crate::sharplight_post_process::SharplightPostProcess),
+}
+
+impl PostProcessServer {
+    /// The server `settings` choose; `None` in a run without a window,
+    /// which has no link.
+    pub fn of(app: &AppHandle, settings: &AppSettings) -> Option<Self> {
+        Some(match ChosenLink::of(app, settings.server_kind)? {
+            ChosenLink::Danywhere(client) => Self::Danywhere(client),
+            ChosenLink::Sharplight(link) => {
+                Self::Sharplight(crate::sharplight_post_process::SharplightPostProcess(link))
+            }
+        })
+    }
+
+    /// The server as the core's post-processing asks it.
+    pub fn port(&self) -> &dyn ServerPostProcess {
+        match self {
+            Self::Danywhere(client) => client,
+            Self::Sharplight(link) => link,
+        }
+    }
 }

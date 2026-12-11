@@ -40,6 +40,7 @@ pub mod portable;
 mod post_process_signin;
 mod server_signin;
 mod settings_store;
+mod sharplight_post_process;
 mod shortcut;
 mod signal_handle;
 mod theme_file;

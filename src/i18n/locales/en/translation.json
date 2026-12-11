@@ -957,7 +957,7 @@
         "sharplight": {
           "title": "Sharplight Server",
           "about": "A Sharplight server transcribes instead of this computer and shows the words while you dictate, with the speech models it offers. When it doesn't answer, this computer does it as before, and a notice says so.",
-          "whereFrom": "As it comes, the address is that of DanyWhere's own Sharplight server. You need an access key from whoever runs the server.",
+          "whereFrom": "As it comes, the address is that of DanyWhere's own Sharplight server. Sign in below; whoever runs the server then unlocks your account. A server without a sign-in takes an access key from whoever runs it.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Connected to {{server}}.",
           "invalidAddress": "This is no address. It looks like https://server/v1.",
@@ -1000,7 +1000,7 @@
       },
       "serverPostProcessing": {
         "title": "Post-Processing on the Server",
-        "description": "Who post-processes a dictation when a DanyWhere server is in use. As it comes, the provider set in each profile does, from this computer.",
+        "description": "Who post-processes a dictation when a server is in use. As it comes, the provider set in each profile does, from this computer.",
         "who": {
           "label": "Post-processed by",
           "off": "The provider set in the profile, from this computer",
@@ -1016,9 +1016,8 @@
           "keepText": "Insert the text as dictated",
           "profileProvider": "Use the provider set in the profile, with a warning"
         },
-        "noServer": "No DanyWhere server is set.",
-        "sharplight": "A Sharplight server doesn't post-process for DanyWhere yet: the provider set in the profile does it from this computer.",
-        "noSession": "No session with the server right now.",
+        "noServer": "No server is set.",
+        "noSession": "No connection to the server right now.",
         "offersModels": "The server post-processes with: {{models}}.",
         "offersForwards": "The server hands on to: {{providers}}.",
         "offersNothing": "The server offers no post-processing."
@@ -1389,7 +1388,7 @@
       "mode": {
         "title": "Post Processing",
         "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.",
-        "serverDescription": "When the DanyWhere server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.",
+        "serverDescription": "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.",
         "options": {
           "never": "Never",
           "withInstructionKey": "On Request",
@@ -1401,9 +1400,9 @@
           "always": "Every dictation goes to the provider; an instruction shortcut adds an instruction."
         },
         "serverHints": {
-          "never": "The DanyWhere server post-processes no dictation, and instruction shortcuts aren't taken.",
-          "withInstructionKey": "The DanyWhere server post-processes a dictation when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked.",
-          "always": "The DanyWhere server post-processes every dictation; an instruction shortcut adds an instruction."
+          "never": "The server post-processes no dictation, and instruction shortcuts aren't taken.",
+          "withInstructionKey": "The server post-processes a dictation when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked.",
+          "always": "The server post-processes every dictation; an instruction shortcut adds an instruction."
         }
       },
       "setup": {
@@ -1598,7 +1597,7 @@
           }
         },
         "server": {
-          "connectedTitle": "On the DanyWhere server: {{model}}",
+          "connectedTitle": "On the server: {{model}}",
           "connectedBody": "When a dictation is post-processed, the server does it with this model, in every profile.",
           "noProvider": "No provider is set up besides the server.",
           "providerStepsIn": "{{provider}} steps in when the server doesn't post-process.",
@@ -2370,7 +2369,7 @@
     "recordingNotSavedTitle": "Recording Not Saved",
     "recordingNotSaved": "DanyWhere couldn't save this dictation's recording, so its History entry has none and can't be played or transcribed again. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server Didn't Transcribe",
-    "serverDidNotTranscribe": "The DanyWhere server didn't answer or couldn't do it, so this computer transcribed instead.",
+    "serverDidNotTranscribe": "The server didn't answer or couldn't do it, so this computer transcribed instead.",
     "serverDidNotTranscribeOpen": "Open Server Settings",
     "serverNeededForDictationTitle": "Server Needed for Dictation",
     "serverNeededForDictation": "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.",
@@ -2413,7 +2412,7 @@
       "notSetUpTitle": "Post-Processing Not Set Up",
       "rateLimited": "{{provider}} limits how much may be sent per minute; wait a moment and dictate again.",
       "localModelMissing": "The model on this computer isn't downloaded; set it up again under Post Process.",
-      "serverDidNotPostProcess": "The DanyWhere server didn't answer or couldn't do it. The text stayed as dictated, and nothing went to another provider.",
+      "serverDidNotPostProcess": "The server didn't answer or couldn't do it. The text stayed as dictated, and nothing went to another provider.",
       "actions": {
         "setUp": "Set up",
         "topUp": "Top up",
@@ -2436,7 +2435,7 @@
     "postProcessEffortRefusedTitle": "Effort Not Accepted",
     "postProcessEffortRefused": "{{model}} refused the chosen effort, so the text came at the model's default. Choose another effort, or Model Default, next to the post-processing model.",
     "serverDidNotPostProcessTitle": "Server Didn't Post-Process",
-    "serverDidNotPostProcess": "The DanyWhere server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
+    "serverDidNotPostProcess": "The server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
     "transcriptionFailedTitle": "Transcription Failed",
     "transcriptCutShortTitle": "Text May Be Incomplete",
