@@ -906,7 +906,7 @@
         "sharplight": {
           "title": "Sharplight-server",
           "about": "En Sharplight-server transskriberer i stedet for denne computer og viser ordene, mens du dikterer, med de talemodeller, den tilbyder. Svarer den ikke, gør denne computer det som hidtil, og en meddelelse siger det.",
-          "whereFrom": "Som standard er adressen den Sharplight-server, som DanyWhere selv driver. Du skal bruge en adgangsnøgle fra den, der driver serveren.",
+          "whereFrom": "Som standard er adressen den Sharplight-server, som DanyWhere selv driver. Log ind herunder; den, der driver serveren, låser derefter din konto op. En server uden login tager imod en adgangsnøgle fra den, der driver den.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Forbundet med {{server}}.",
           "invalidAddress": "Dette er ikke en adresse. Den ser ud som https://server/v1.",
@@ -949,7 +949,7 @@
       },
       "serverPostProcessing": {
         "title": "Efterbehandling på serveren",
-        "description": "Hvem der efterbehandler en diktering, når en DanyWhere-server er i brug. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
+        "description": "Hvem der efterbehandler en diktering, når en server er i brug. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
         "who": {
           "label": "Efterbehandles af",
           "off": "Den udbyder, der er indstillet i profilen, fra denne computer",
@@ -965,9 +965,8 @@
           "keepText": "Indsæt teksten, som den blev dikteret",
           "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
         },
-        "noServer": "Der er ikke angivet nogen DanyWhere-server.",
-        "sharplight": "En Sharplight-server efterbehandler endnu ikke for DanyWhere: den udbyder, der er indstillet i profilen, gør det fra denne computer.",
-        "noSession": "Der er ingen session med serveren lige nu.",
+        "noServer": "Der er ikke angivet nogen server.",
+        "noSession": "Der er ingen forbindelse til serveren lige nu.",
         "offersModels": "Serveren efterbehandler med: {{models}}.",
         "offersForwards": "Serveren sender videre til: {{providers}}.",
         "offersNothing": "Serveren tilbyder ingen efterbehandling."
@@ -1338,7 +1337,7 @@
       "mode": {
         "title": "Efterbehandling",
         "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
-        "serverDescription": "Hvornår DanyWhere-serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
+        "serverDescription": "Hvornår serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På anmodning",
@@ -1350,9 +1349,9 @@
           "always": "Hver diktering sendes til udbyderen; en instruktionsgenvej tilføjer en instruktion."
         },
         "serverHints": {
-          "never": "DanyWhere-serveren efterbehandler ingen diktering, og instruktionsgenveje er ikke optaget.",
-          "withInstructionKey": "DanyWhere-serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller afslutter den med en genvej, hvor »Efterbehandl« er markeret.",
-          "always": "DanyWhere-serveren efterbehandler hver diktering; en instruktionsgenvej tilføjer en instruktion."
+          "never": "Serveren efterbehandler ingen diktering, og instruktionsgenveje er ikke optaget.",
+          "withInstructionKey": "Serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller afslutter den med en genvej, hvor »Efterbehandl« er markeret.",
+          "always": "Serveren efterbehandler hver diktering; en instruktionsgenvej tilføjer en instruktion."
         }
       },
       "setup": {
@@ -1547,7 +1546,7 @@
           }
         },
         "server": {
-          "connectedTitle": "På DanyWhere-serveren: {{model}}",
+          "connectedTitle": "På serveren: {{model}}",
           "connectedBody": "Når en diktering efterbehandles, gør serveren det med denne model, i hver profil.",
           "noProvider": "Der er ikke sat nogen udbyder op ud over serveren.",
           "providerStepsIn": "{{provider}} træder til, når serveren ikke efterbehandler.",
@@ -2317,7 +2316,7 @@
     "recordingNotSavedTitle": "Optagelse ikke gemt",
     "recordingNotSaved": "DanyWhere kunne ikke gemme optagelsen af denne diktering, så dens post i historikken har ingen og kan ikke afspilles eller transskriberes igen. Detaljer: {{reason}}",
     "serverDidNotTranscribeTitle": "Serveren transskriberede ikke",
-    "serverDidNotTranscribe": "DanyWhere-serveren svarede ikke eller kunne ikke, så denne computer transskriberede i stedet.",
+    "serverDidNotTranscribe": "Serveren svarede ikke eller kunne ikke, så denne computer transskriberede i stedet.",
     "serverDidNotTranscribeOpen": "Åbn serverindstillinger",
     "postProcessFailure": {
       "noProvider": "Der er ikke valgt nogen udbyder til efterbehandlingen.",
@@ -2347,7 +2346,7 @@
       "notSetUpTitle": "Efterbehandling ikke sat op",
       "rateLimited": "{{provider}} begrænser, hvor meget der må sendes pr. minut; vent lidt, og dikter igen.",
       "localModelMissing": "Modellen på denne computer er ikke downloadet; sæt den op igen under Efterbehandling.",
-      "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke. Teksten forblev, som den blev dikteret, og intet gik til en anden udbyder.",
+      "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke. Teksten forblev, som den blev dikteret, og intet gik til en anden udbyder.",
       "actions": {
         "setUp": "Sæt op",
         "topUp": "Fyld op",
@@ -2370,7 +2369,7 @@
     "postProcessEffortRefusedTitle": "Indsats afvist",
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
     "serverDidNotPostProcessTitle": "Serveren efterbehandlede ikke",
-    "serverDidNotPostProcess": "DanyWhere-serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
+    "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
     "transcriptionFailedTitle": "Transskription mislykkedes",
     "transcriptCutShortTitle": "Teksten er måske ufuldstændig",

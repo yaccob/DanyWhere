@@ -906,7 +906,7 @@
         "sharplight": {
           "title": "Serveur Sharplight",
           "about": "Un serveur Sharplight transcrit à la place de cet ordinateur et affiche les mots pendant que vous dictez, avec les modèles vocaux qu'il propose. S'il ne répond pas, cet ordinateur s'en charge comme avant, et une notification le signale.",
-          "whereFrom": "Par défaut, l'adresse est celle du serveur Sharplight de DanyWhere. Il vous faut une clé d'accès fournie par qui exploite le serveur.",
+          "whereFrom": "Par défaut, l'adresse est celle du serveur Sharplight de DanyWhere. Connectez-vous ci-dessous ; qui exploite le serveur débloque ensuite votre compte. Un serveur sans connexion demande une clé d'accès fournie par qui l'exploite.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Connecté à {{server}}.",
           "invalidAddress": "Ceci n'est pas une adresse. Elle ressemble à https://server/v1.",
@@ -949,7 +949,7 @@
       },
       "serverPostProcessing": {
         "title": "Post-traitement sur le serveur",
-        "description": "Qui post-traite une dictée lorsqu'un serveur DanyWhere est utilisé. Par défaut, le fournisseur défini dans chaque profil s'en charge, depuis cet ordinateur.",
+        "description": "Qui post-traite une dictée lorsqu'un serveur est utilisé. Par défaut, le fournisseur défini dans chaque profil s'en charge, depuis cet ordinateur.",
         "who": {
           "label": "Post-traitement par",
           "off": "Le fournisseur défini dans le profil, depuis cet ordinateur",
@@ -965,9 +965,8 @@
           "keepText": "Insérer le texte tel qu'il a été dicté",
           "profileProvider": "Utiliser le fournisseur défini dans le profil, avec un avertissement"
         },
-        "noServer": "Aucun serveur DanyWhere n'est configuré.",
-        "sharplight": "Un serveur Sharplight ne post-traite pas encore pour DanyWhere : c'est le fournisseur défini dans le profil qui le fait depuis cet ordinateur.",
-        "noSession": "Aucune session avec le serveur pour l'instant.",
+        "noServer": "Aucun serveur n'est configuré.",
+        "noSession": "Aucune connexion au serveur pour l'instant.",
         "offersModels": "Le serveur post-traite avec : {{models}}.",
         "offersForwards": "Le serveur transmet à : {{providers}}.",
         "offersNothing": "Le serveur ne propose aucun post-traitement."
@@ -1338,7 +1337,7 @@
       "mode": {
         "title": "Post-traitement",
         "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
-        "serverDescription": "Quand le serveur DanyWhere post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
         "options": {
           "never": "Jamais",
           "withInstructionKey": "Sur demande",
@@ -1350,9 +1349,9 @@
           "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
         },
         "serverHints": {
-          "never": "Le serveur DanyWhere ne post-traite aucune dictée, et les raccourcis d'instruction ne sont pas pris.",
-          "withInstructionKey": "Le serveur DanyWhere post-traite une dictée quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
-          "always": "Le serveur DanyWhere post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction."
+          "never": "Le serveur ne post-traite aucune dictée, et les raccourcis d'instruction ne sont pas pris.",
+          "withInstructionKey": "Le serveur post-traite une dictée quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
+          "always": "Le serveur post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction."
         }
       },
       "setup": {
@@ -1547,7 +1546,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Sur le serveur DanyWhere : {{model}}",
+          "connectedTitle": "Sur le serveur : {{model}}",
           "connectedBody": "Quand une dictée est post-traitée, le serveur s'en charge avec ce modèle, dans chaque profil.",
           "noProvider": "Aucun fournisseur n'est configuré en plus du serveur.",
           "providerStepsIn": "{{provider}} prend le relais quand le serveur ne post-traite pas.",
@@ -2317,7 +2316,7 @@
     "recordingNotSavedTitle": "Enregistrement audio non sauvegardé",
     "recordingNotSaved": "DanyWhere n'a pas pu sauvegarder l'enregistrement de cette dictée : son entrée dans l'historique n'en a pas et ne peut être ni écoutée ni retranscrite. Détails : {{reason}}",
     "serverDidNotTranscribeTitle": "Le serveur n'a pas transcrit",
-    "serverDidNotTranscribe": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire, c'est donc cet ordinateur qui a transcrit.",
+    "serverDidNotTranscribe": "Le serveur n'a pas répondu ou n'a pas pu le faire, c'est donc cet ordinateur qui a transcrit.",
     "serverDidNotTranscribeOpen": "Ouvrir les paramètres du serveur",
     "postProcessFailure": {
       "noProvider": "Aucun fournisseur n'est sélectionné pour le post-traitement.",
@@ -2347,7 +2346,7 @@
       "notSetUpTitle": "Post-traitement non configuré",
       "rateLimited": "{{provider}} limite ce qui peut être envoyé par minute ; patientez un instant et dictez à nouveau.",
       "localModelMissing": "Le modèle sur cet ordinateur n'est pas téléchargé ; configurez-le à nouveau dans Post-traitement.",
-      "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire. Le texte est resté tel qu'il a été dicté, et rien n'est parti vers un autre fournisseur.",
+      "serverDidNotPostProcess": "Le serveur n'a pas répondu ou n'a pas pu le faire. Le texte est resté tel qu'il a été dicté, et rien n'est parti vers un autre fournisseur.",
       "actions": {
         "setUp": "Configurer",
         "topUp": "Recharger",
@@ -2370,7 +2369,7 @@
     "postProcessEffortRefusedTitle": "Effort refusé",
     "postProcessEffortRefused": "{{model}} a refusé l'effort choisi, le texte est donc arrivé avec le réglage par défaut du modèle. Choisissez un autre effort, ou « Par défaut du modèle », à côté du modèle de post-traitement.",
     "serverDidNotPostProcessTitle": "Le serveur n'a pas post-traité",
-    "serverDidNotPostProcess": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur défini dans le profil qui a post-traité depuis cet ordinateur.",
+    "serverDidNotPostProcess": "Le serveur n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur défini dans le profil qui a post-traité depuis cet ordinateur.",
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",
     "transcriptionFailedTitle": "Échec de la transcription",
     "transcriptCutShortTitle": "Texte peut-être incomplet",

@@ -2,7 +2,9 @@
 //!
 //! As it comes, each profile's provider is asked from this computer. With a
 //! DanyWhere server in use (`speech_server::server_in_use`: its address is
-//! entered and the switch "Use Server" is on), the application's setting
+//! entered and the switch "Use Server" is on), or a Sharplight server
+//! (`sharplight_server::sharplight_in_use`), which offers its chat models as
+//! its own and hands nothing on, the application's setting
 //! `server_post_processing` can hand the post-processing to it instead:
 //! with a model of the server's own, or with the profile's provider, which
 //! the server then asks with the profile's key. [`place`] decides for one
@@ -229,14 +231,18 @@ pub fn waits_for_session(settings: &AppSettings) -> bool {
     place_for(settings, None) == Place::NoServer(NotOnServer::NoSession)
 }
 
-/// Whether a DanyWhere server is in use at all, as the recognition asks it
-/// (`speech_server::server_in_use`: an address is entered and the switch
-/// "Use Server" is on). Without one the setting `server_post_processing`,
-/// left from a server that was set once or is switched off now, changes
-/// nothing: every dictation is post-processed as without a server, and
-/// none fails for a server that isn't there or isn't to be used.
+/// Whether a server is in use at all, as the recognition asks it: a
+/// DanyWhere server (`speech_server::server_in_use`: an address is entered
+/// and the switch "Use Server" is on) or a Sharplight server
+/// (`sharplight_server::sharplight_in_use`: that kind is chosen, its address
+/// is set and the switch is on; user, 2026-12-11, 225 b). Without one the
+/// setting `server_post_processing`, left from a server that was set once
+/// or is switched off now, changes nothing: every dictation is
+/// post-processed as without a server, and none fails for a server that
+/// isn't there or isn't to be used.
 fn server_set(settings: &AppSettings) -> bool {
     crate::speech_server::server_in_use(settings).is_some()
+        || crate::sharplight_server::sharplight_in_use(settings).is_some()
 }
 
 /// What a server offers for post-processing while a session with it is
@@ -619,6 +625,87 @@ mod tests {
                 "{setting:?}"
             );
         }
+    }
+
+    /// The factory's settings with the Sharplight server chosen: its
+    /// factory address, the switch "Use Server" on as it comes.
+    fn with_a_sharplight_server() -> AppSettings {
+        let mut settings = get_default_settings();
+        settings.server_kind = crate::sharplight_server::ServerKind::Sharplight;
+        settings
+    }
+
+    /// What a Sharplight server offers: its chat model, nothing handed on.
+    fn sharplight_offer() -> PostProcessOffer {
+        PostProcessOffer {
+            models: vec![OfferedLlm {
+                id: "gemma-4-12b".to_string(),
+            }],
+            ..PostProcessOffer::default()
+        }
+    }
+
+    // User, 2026-12-11, 225 b: post-processing through the signed-in
+    // Sharplight server, as through a DanyWhere server.
+    #[test]
+    fn a_sharplight_server_post_processes_with_its_own_model_as_a_danywhere_server_does() {
+        let mut settings = with_a_sharplight_server();
+        settings.server_post_processing = own("gemma-4-12b");
+        assert!(crate::sharplight_server::sharplight_in_use(&settings).is_some());
+        assert_eq!(
+            place_for(&settings, Some(&sharplight_offer())),
+            Place::Server(JobModel::Own {
+                id: "gemma-4-12b".to_string()
+            })
+        );
+        // Not reached, or not signed in: no offer, as without a session.
+        assert_eq!(
+            place_for(&settings, None),
+            Place::NoServer(NotOnServer::NoSession)
+        );
+        assert!(waits_for_session(&settings));
+        // The server's model asks for no provider of the profile's.
+        assert!(needs_no_provider(&settings));
+        // A model it doesn't list is none it runs.
+        settings.server_post_processing = own("qwen-3.5-9b");
+        assert_eq!(
+            place_for(&settings, Some(&sharplight_offer())),
+            Place::NoServer(NotOnServer::NotOffered)
+        );
+    }
+
+    #[test]
+    fn a_sharplight_server_hands_nothing_on() {
+        let mut settings = dictation(
+            ServerPostProcessing::Forward,
+            "anthropic",
+            "claude",
+            "sk-key",
+        );
+        settings.server_kind = crate::sharplight_server::ServerKind::Sharplight;
+        assert_eq!(
+            place_for(&settings, Some(&sharplight_offer())),
+            Place::NoServer(NotOnServer::NotForwarded)
+        );
+    }
+
+    #[test]
+    fn a_sharplight_server_switched_off_or_without_an_address_changes_nothing() {
+        let offer = sharplight_offer();
+        let mut settings = with_a_sharplight_server();
+        settings.server_post_processing = own("gemma-4-12b");
+        settings.server_enabled = false;
+        assert_eq!(place_for(&settings, Some(&offer)), Place::Here);
+        assert!(!needs_no_provider(&settings));
+        assert!(!waits_for_session(&settings));
+        settings.server_enabled = true;
+        settings.sharplight_address = "  ".to_string();
+        assert_eq!(place_for(&settings, Some(&offer)), Place::Here);
+        assert!(!needs_no_provider(&settings));
+        // The DanyWhere server's address left from before counts for
+        // nothing while the kind is Sharplight's.
+        settings.server_address = "wss://server.example:8443".to_string();
+        assert_eq!(place_for(&settings, Some(&offer)), Place::Here);
     }
 
     #[test]

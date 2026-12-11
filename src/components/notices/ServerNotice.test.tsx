@@ -43,7 +43,7 @@ describe("the notice that the server didn't transcribe", () => {
     const toast = visibleText();
     expect(toast).toContain("Server Didn't Transcribe");
     expect(toast).toContain(
-      "The DanyWhere server didn't answer or couldn't do it, so this computer transcribed instead.",
+      "The server didn't answer or couldn't do it, so this computer transcribed instead.",
     );
     expect(useNavigationRequest.getState().requested).toBeNull();
 

@@ -204,7 +204,7 @@ describe("onboarding: Improve your texts, with a model of the DanyWhere server's
 
     const text = visibleText();
     expect(text).toContain(TITLE);
-    expect(text).toContain("On the DanyWhere server: Gemma 4 12B");
+    expect(text).toContain("On the server: Gemma 4 12B");
     expect(text).not.toContain(Q1);
     expect(text).not.toContain(LATER_HINT);
     // Continue is the next step, and no other button looks like one: a
@@ -231,7 +231,7 @@ describe("onboarding: Improve your texts, with a model of the DanyWhere server's
       const text = visibleText();
       expect(text).toContain(Q1);
       expect(text).toContain(LATER_HINT);
-      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain("On the server");
       expect(buttonNames()).not.toContain("Continue");
       expect(primaryNames()).toEqual(["Later"]);
       await press(button("Later")!);

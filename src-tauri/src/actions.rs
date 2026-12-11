@@ -541,14 +541,14 @@ async fn post_process_outcome(
         on_server::Attempt::NotRun(not_run) => {
             if !on_server::falls_back(settings) {
                 warn!(
-                    "The DanyWhere server didn't post-process ({:?}); the text goes out as dictated",
+                    "The server didn't post-process ({:?}); the text goes out as dictated",
                     not_run.part
                 );
                 beyond.nothing_left = !not_run.sent;
                 return PostProcessOutcome::Failed(PostProcessFailure::server_did_not());
             }
             warn!(
-                "The DanyWhere server didn't post-process ({:?}); the profile's provider does, as the settings allow",
+                "The server didn't post-process ({:?}); the profile's provider does, as the settings allow",
                 not_run.part
             );
             beyond.server_fallback = Some(not_run);
@@ -673,10 +673,10 @@ pub(crate) async fn process_transcription_output_with(
             ids,
         );
     }
-    // DanyWhere: the app's session with a DanyWhere server, which may
-    // post-process instead of the profile's provider; a run without a
-    // window has none.
-    let server = app.try_state::<danywhere_transcription::server_client::ServerClient>();
+    // DanyWhere: the server the settings choose, a DanyWhere server's
+    // session or a Sharplight server's link, which may post-process instead
+    // of the profile's provider; a run without a window has none.
+    let server = crate::chosen_server::PostProcessServer::of(app, &settings);
     // DanyWhere: what became of the context, once it is looked for: how many
     // earlier dictations went along and from where, or why none did, for
     // History's entry.
@@ -684,7 +684,7 @@ pub(crate) async fn process_transcription_output_with(
     let mut processed = process_transcription_through(
         server
             .as_ref()
-            .map(|client| client.inner() as &dyn ServerPostProcess),
+            .map(crate::chosen_server::PostProcessServer::port),
         &settings,
         transcription,
         spoken_instruction,

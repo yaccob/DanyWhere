@@ -182,15 +182,13 @@ impl StartSession for AppStart {
     }
 
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
-        // DanyWhere: a DanyWhere server that post-processes the dictation
-        // reads ahead instead (`model_warmup::start_through`).
-        let server = self
-            .app
-            .try_state::<danywhere_transcription::server_client::ServerClient>();
+        // DanyWhere: a server that post-processes the dictation reads ahead
+        // instead, or has nothing read ahead (`model_warmup::start_through`).
+        let server = crate::chosen_server::PostProcessServer::of(&self.app, settings);
         crate::model_warmup::start_through(
-            server.as_ref().map(|client| {
-                client.inner() as &dyn danywhere_core::post_process_place::ServerPostProcess
-            }),
+            server
+                .as_ref()
+                .map(crate::chosen_server::PostProcessServer::port),
             settings,
             post_process,
         );
