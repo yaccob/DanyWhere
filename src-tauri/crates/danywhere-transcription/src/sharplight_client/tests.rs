@@ -22,7 +22,17 @@ fn client_at(stub: &Stub) -> SharplightClient {
 
 /// Waits until `told` holds, two seconds at most.
 fn until(what: &str, told: impl Fn() -> bool) {
-    let end = Instant::now() + Duration::from_secs(2);
+    until_within(what, Duration::from_secs(2), told);
+}
+
+/// How long a test waits for what follows a port nobody listens on: Windows
+/// refuses a connection to it only after about two seconds, Linux and macOS
+/// at once.
+const REFUSED_WITHIN: Duration = Duration::from_secs(10);
+
+/// Waits until `told` holds, `within` at most.
+fn until_within(what: &str, within: Duration, told: impl Fn() -> bool) {
+    let end = Instant::now() + within;
     while !told() {
         assert!(Instant::now() < end, "never: {what}");
         std::thread::sleep(Duration::from_millis(10));
@@ -124,13 +134,14 @@ fn a_refused_key_an_unreachable_server_and_something_else_each_say_so() {
     let base = format!("http://{}/v1", free.local_addr().unwrap());
     drop(free);
     client.set_target(SharplightTarget::from_settings(&base, KEY));
-    until("unreachable", || {
+    until_within("unreachable", REFUSED_WITHIN, || {
         client.settings_state().status == ServerStatus::Unreachable
     });
-    until("failing", || client.failing());
+    until_within("failing", REFUSED_WITHIN, || client.failing());
 
+    // The poll that asks the port nobody listens on ends first.
     client.set_target(None);
-    until("off", || {
+    until_within("off", REFUSED_WITHIN, || {
         client.settings_state().status == ServerStatus::Off
     });
     assert!(!client.wanted());
@@ -441,6 +452,39 @@ fn a_server_that_is_gone_or_too_slow_was_not_reached_and_a_cancel_stops_the_run(
     assert!(
         matches!(run, Err(RunError::Unreachable { sent: false, .. })),
         "{run:?}"
+    );
+}
+
+#[test]
+fn a_run_whose_limit_ends_after_a_refused_connection_didnt_send_the_audio() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    // The second try to connect would come only after the run's limit, as
+    // on Windows, which refuses a connection only after about two seconds.
+    let client = SharplightClient::start_connecting_again_after(
+        Duration::from_millis(50),
+        Duration::from_secs(5),
+    );
+    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
+    until("connected", || connected(&client));
+    let runs = client.runs();
+    runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
+
+    // Nothing listens there any more.
+    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}/v1", free.local_addr().unwrap());
+    drop(free);
+    client.set_target(SharplightTarget::from_settings(&base, KEY));
+    let started = Instant::now();
+    let run = runs.run(&[0.0; 160], &RunRequest::default(), LIMIT);
+    assert!(
+        matches!(run, Err(RunError::Unreachable { sent: false, .. })),
+        "{run:?}"
+    );
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "the run waited for its second try: {:?}",
+        started.elapsed()
     );
 }
 
