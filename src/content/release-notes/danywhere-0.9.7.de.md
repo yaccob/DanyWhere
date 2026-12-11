@@ -27,7 +27,7 @@ Alle Sprachmodelle, die Erkennung der gesprochenen Sprache und die lokalen Model
 
 ## Außerdem neu
 
-- **Sharplight 0.6.0-alpha.1706 in beiden Helfern,** dem für die Live-Vorschau und die Spracherkennung durch Sharplight und dem für das lokale Nachbearbeitungsmodell. Mit Vulkan auf integrierter Grafik kostet eine neue Eingabelänge keine Sekunden mehr, und Whisper über Sharplight ist auf Macs mit M1 bis M4 schneller.
+- **Sharplight 0.6.0-alpha.1706 in beiden Helfern,** dem für die Live-Vorschau und die Spracherkennung durch Sharplight und dem für das lokale Nachbearbeitungsmodell. Auf NVIDIAs GB10 (wie in einem DGX Spark) kostet Vulkan eine neue Eingabelänge keine Sekunden mehr, und Whisper über Sharplight ist, wo es eingeschaltet ist, auf einem M1 Pro 7 bis 9 % schneller.
 - **Das lokale Nachbearbeitungsmodell antwortet früher.** Sein Helfer nutzt den vorgewärmten Anfang des Prompts wieder, behält die empfohlenen Sampling-Werte des Modells und braucht weniger Speicher.
 - **Sprachaktivitätserkennung mit Earshot.** DanyWhere erkennt jetzt mit Earshot statt mit Silero, wo in einer Aufnahme gesprochen wird. Bestehende Installationen stellen einmal um; Silero bleibt auf der Seite Debug.
 - **Canary über Sharplight.** Auf einem Mac mit Apple silicon erkennt Sharplight Canary 1B v2 und Canary 180M Flash, wo **Mit Sharplight transkribieren** an ist (auf der Seite Debug; auf diesen Macs von Anfang an an).
