@@ -183,6 +183,14 @@ impl Endpoint {
         format!("{}/audio/translations", self.base)
     }
 
+    /// The map of which model writes and shows which language
+    /// (`crate::speech_model_map`), beside the API rather than in it: the
+    /// base without a `/v1` at its end, then `/danywhere/speech-models.json`.
+    pub fn speech_models(&self) -> String {
+        let beside = self.base.strip_suffix("/v1").unwrap_or(&self.base);
+        format!("{beside}/danywhere/speech-models.json")
+    }
+
     /// A recording's live words with the model the server names `name`: a
     /// WebSocket on the pieces' path, `wss://` under an `https://` base and
     /// `ws://` under an `http://` one, with the model, the `language` where
@@ -407,6 +415,32 @@ mod tests {
             Err(AddressError::NotHttp)
         );
         assert_eq!(Endpoint::parse("https:///v1"), Err(AddressError::NoHost));
+    }
+
+    #[test]
+    fn the_map_of_models_lies_beside_the_api_under_the_same_server() {
+        let factory = Endpoint::parse(FACTORY_ADDRESS).unwrap();
+        assert_eq!(
+            factory.speech_models(),
+            "https://api.danywhere.net/danywhere/speech-models.json"
+        );
+        let tunnel = Endpoint::parse("http://127.0.0.1:18600/v1/").unwrap();
+        assert_eq!(
+            tunnel.speech_models(),
+            "http://127.0.0.1:18600/danywhere/speech-models.json"
+        );
+        // A base under a path of its own keeps it; one without /v1 gets the
+        // file beneath it.
+        let prefixed = Endpoint::parse("https://example.org/sharplight/v1").unwrap();
+        assert_eq!(
+            prefixed.speech_models(),
+            "https://example.org/sharplight/danywhere/speech-models.json"
+        );
+        let bare = Endpoint::parse("http://10.0.0.5:8080").unwrap();
+        assert_eq!(
+            bare.speech_models(),
+            "http://10.0.0.5:8080/danywhere/speech-models.json"
+        );
     }
 
     #[test]

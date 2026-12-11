@@ -3688,6 +3688,46 @@ export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
  * A macOS privacy permission Handy asks for during onboarding.
  */
 export type MacPermission = "accessibility" | "microphone"
+/**
+ * A model of the server as the map knows it.
+ */
+export type MapModel = { 
+/**
+ * The name the server lists it under and is asked for it by.
+ */
+name: string; 
+/**
+ * Its id in the app's catalog.
+ */
+catalog_id: string; 
+/**
+ * It writes the text of a piece (`POST /audio/transcriptions`).
+ */
+whole: boolean; 
+/**
+ * It shows words while a recording runs (the live WebSocket).
+ */
+live: boolean; 
+/**
+ * It reads a run's `prompt` (the word lists' terms).
+ */
+takes_prompt: boolean; 
+/**
+ * It translates into English (`POST /audio/translations`).
+ */
+translates: boolean }
+/**
+ * The models for a language, by their names, the one to take first first.
+ */
+export type ModelChoice = { 
+/**
+ * The models that write a dictation's text.
+ */
+whole?: string[]; 
+/**
+ * The models that show its words while it is recorded.
+ */
+live?: string[] }
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean; 
 /**
  * DanyWhere: whether the model takes the word lists as vocabulary while
@@ -4829,7 +4869,13 @@ post_process_models: string[];
  * The providers the server hands a post-processing on to, by their
  * ids; empty without a session.
  */
-post_process_forwards: string[] }
+post_process_forwards: string[]; 
+/**
+ * Which of the server's models writes and shows which language, as far
+ * as it lists them: a Sharplight server's file beside its API, or the
+ * app's own map; `None` for a DanyWhere server and without a link.
+ */
+speech_models: SpeechModelMap | null }
 /**
  * Where the link to the DanyWhere server stands, for the settings to say.
  */
@@ -5033,6 +5079,28 @@ export type SignInProvider = "openrouter" | "chatgpt"
  */
 export type SignInStarted = { auth_url: string }
 export type SoundTheme = "marimba" | "pop" | "custom"
+/**
+ * Which model writes and shows which language on a Sharplight server.
+ */
+export type SpeechModelMap = { 
+/**
+ * The models, each catalog model once.
+ */
+models: MapModel[]; 
+/**
+ * The order for every language without an entry of its own, among the
+ * models that speak it by the app's catalog.
+ */
+default: ModelChoice; 
+/**
+ * A language's own order, by the app's code for it (`nb`, `fil`, `he`),
+ * whatever the catalog says it speaks; an empty list is none.
+ */
+languages: Partial<{ [key in string]: ModelChoice }>; 
+/**
+ * It came from the server's file, not from the app's own table.
+ */
+from_server: boolean }
 /**
  * One start shortcut: only a key combination; a start shortcut has no
  * values, since how a recording ends is up to the end shortcuts.

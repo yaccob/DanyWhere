@@ -121,6 +121,7 @@ const state = (
   // "Post-Processing on the Server".
   post_process_models: [],
   post_process_forwards: [],
+  speech_models: null,
   ...session,
 });
 
