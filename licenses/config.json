@@ -139,7 +139,7 @@
       "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore)",
       "version": "0.6.0-alpha.1667",
       "license": "MIT",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Sharplight.*.dll; in a Native AOT build compiled into the program)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Sharplight.*.dll; in a Native AOT build compiled into the program; on macOS also libsharplight_cpu.dylib, on Linux x64 also libsharplight_cpu.so)",
       "source": "https://github.com/infernitytech/sharplight (0.6.0-alpha.1667 from main c89f3482a1), https://www.nuget.org/packages/Sharplight.Core",
       "files": ["sharplight/LICENSE"],
       "pinnedBy": {
@@ -151,7 +151,7 @@
       "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders)",
       "version": "0.6.0-alpha.1667",
       "license": "MIT",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-live-host, the helper of the live preview, which shows a dictation's words while the recording runs (a Native AOT build: compiled into the program; on macOS also libsharplight_cpu.dylib)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-live-host, the helper of the live preview, which shows a dictation's words while the recording runs (a Native AOT build: compiled into the program; on macOS also libsharplight_cpu.dylib, on Linux x64 also libsharplight_cpu.so)",
       "source": "https://github.com/infernitytech/sharplight (commit c89f3482a1; Sharplight's own prerelease packages 0.6.0-alpha.1667 of that commit, which src-live-host/sharplight.lock pins with their checksums)",
       "files": ["sharplight/LICENSE"],
       "pinnedBy": {
