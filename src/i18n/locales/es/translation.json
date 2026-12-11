@@ -636,6 +636,20 @@
       "postProcessHint": "Un dictado que termina de esta manera se posprocesa, como después de un atajo de instrucción. Cuenta mientras el posprocesamiento esté en «A petición».",
       "postProcessNever": "Aquí el posprocesamiento está en «Nunca», así que no se envía nada a ningún proveedor.",
       "postProcessAlways": "Aquí el posprocesamiento está en «Siempre», así que cada dictado se posprocesa.",
+      "steps": {
+        "postProcess": "Posprocesar",
+        "postProcessWith": "Posprocesar: {{prompt}}",
+        "promptMissing": "Posprocesar (falta el prompt)",
+        "promptEmpty": "Posprocesar: {{prompt}} (vacío, se omite)",
+        "insert": "Insertar",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Solo los prompts del perfil",
+        "missing": "Falta el prompt",
+        "hint": "Se suma a los prompts del perfil, en lugar de una instrucción hablada; donde se contradicen, gana este. Elegir uno marca «Posprocesar»."
+      },
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
       "sendContextHint": "Los dictados anteriores de la misma ventana o de la misma app y el texto seleccionado al empezar se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Enviar Mayús+Enter"
       },
       "linuxNoShortcuts": "En Linux, las combinaciones de los atajos de fin no se ocupan mientras se graba. Allí una grabación termina al soltar un atajo de mantener, o al volver a tocar un atajo de inicio cuya combinación tiene un atajo de fin.",
+      "linuxNotTaken": "No funciona en Linux: esta combinación no se ocupa durante una grabación y ningún atajo de inicio o de mantener la tiene.",
       "errors": {
         "save": "No se pudieron guardar los atajos de fin: {{error}}",
         "needsShortcut": "Cada atajo de fin necesita una combinación de teclas.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Sin accesibilidad no se envían teclas; el texto se añade igualmente.",
         "keyNone": "Ninguna tecla",
         "keyKept": "Conservado de antes; no disponible en este sistema",
+        "thenKey": "Después, una tecla…",
         "preview": {
           "nothing": "No se añade nada",
           "space": "espacio",

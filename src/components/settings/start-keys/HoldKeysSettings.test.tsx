@@ -242,6 +242,37 @@ describe("Hold Shortcuts: values", () => {
     expect(storedHolds()[1]).toEqual({ ...POST, post_processes: true });
   });
 
+  // Stage 1 of the workflows (user, 2026-12-11, 272 a): a hold shortcut
+  // post-processes with a prompt of the library too, chosen beside its box.
+  test("a prompt of the library is chosen beside the box and stored with the list", async () => {
+    await renderGeneral({
+      app: {
+        post_process_prompts: [
+          {
+            id: "prompt_1797000000001",
+            name: "Auf Englisch",
+            prompt: "Translate into English.",
+          },
+        ],
+      },
+    });
+    await openRow("⌃⇧ Space held");
+
+    await press(
+      within(holdCard()).getByRole("button", {
+        name: "Only the profile's prompts",
+      }),
+    );
+    await press(
+      within(holdCard()).getByRole("button", { name: "Auf Englisch" }),
+    );
+    expect(storedHolds()[1]).toEqual({
+      ...POST,
+      post_processes: true,
+      prompt_id: "prompt_1797000000001",
+    });
+  });
+
   test("with Never the box is greyed out and says why", async () => {
     await renderGeneral({ defaults: { post_process_mode: "never" } });
     await openRow("⌃⇧ Space held");
@@ -256,9 +287,10 @@ describe("Hold Shortcuts: values", () => {
   });
 
   // The row says it too (user, 2026-12-06: it showed only Context, though
-  // context counts only with post-processing): "Post-process" above
-  // "Context", as in an end shortcut's row.
-  test("a hold shortcut that post-processes says so in its row, above Context", async () => {
+  // context counts only with post-processing): since stage 1 of the
+  // workflows (user, 2026-12-11, 271 a) as the first step of its sequence,
+  // before the mark "Context", as in an end shortcut's row.
+  test("a hold shortcut that post-processes says so in its row, before Context", async () => {
     await renderGeneral({
       defaults: {
         hold_keys: [
@@ -267,17 +299,21 @@ describe("Hold Shortcuts: values", () => {
         ],
       },
     });
+    const rowOfHold = (name: string) =>
+      within(holdCard())
+        .getByRole("button", { name, expanded: false })
+        .closest("li") as HTMLElement;
     const marks = (name: string) =>
       Array.from(
-        (
-          within(holdCard())
-            .getByRole("button", { name, expanded: false })
-            .closest("li") as HTMLElement
-        ).querySelectorAll("[data-mark]"),
+        rowOfHold(name).querySelectorAll("[data-mark], [data-step]"),
       ).map((mark) => mark.textContent);
 
-    expect(marks("⌃⇧ Space held")).toEqual(["Post-process", "Context"]);
-    expect(marks("⌃ Space held")).toEqual([]);
+    expect(marks("⌃⇧ Space held")).toEqual([
+      "Post-process",
+      "Insert",
+      "Context",
+    ]);
+    expect(marks("⌃ Space held")).toEqual(["Insert"]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -288,9 +324,9 @@ describe("Hold Shortcuts: values", () => {
     ] as const) {
       await renderGeneral({ defaults: { post_process_mode: mode } });
       const rows = Array.from(holdCard().querySelectorAll("li")).map((row) =>
-        Array.from(row.querySelectorAll("[data-mark]")).map(
-          (mark) => mark.textContent,
-        ),
+        Array.from(
+          row.querySelectorAll('[data-mark], [data-step="post_process"]'),
+        ).map((mark) => mark.textContent),
       );
       expect(rows).toEqual([[...marked], [...marked]]);
       cleanup();

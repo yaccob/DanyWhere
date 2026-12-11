@@ -636,6 +636,20 @@
       "postProcessHint": "En diktering, der slutter på denne måde, efterbehandles som efter en instruktionsgenvej. Det gælder, så længe efterbehandling står på »På anmodning«.",
       "postProcessNever": "Efterbehandling står her på »Aldrig«, så intet sendes til en udbyder.",
       "postProcessAlways": "Efterbehandling står her på »Altid«, så hver diktering efterbehandles.",
+      "steps": {
+        "postProcess": "Efterbehandl",
+        "postProcessWith": "Efterbehandl: {{prompt}}",
+        "promptMissing": "Efterbehandl (prompt mangler)",
+        "promptEmpty": "Efterbehandl: {{prompt}} (tom, springes over)",
+        "insert": "Indsæt",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Kun profilens prompts",
+        "missing": "Prompt mangler",
+        "hint": "Kommer oven i profilens prompts, i stedet for en talt instruktion; hvor de strider mod hinanden, vinder den. Vælger du en, sættes flueben ved »Efterbehandl«."
+      },
       "sendContext": "Send kontekst",
       "contextShort": "Kontekst",
       "sendContextHint": "Tidligere dikteringer fra samme vindue eller samme app og den tekst, der er markeret ved start, sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "På Linux optages afslutningsgenvejenes tastekombinationer ikke under en optagelse. Der slutter en optagelse, når en holdegenvej slippes, eller når der igen trykkes kort på en startgenvej, hvis tastekombination en afslutningsgenvej har.",
+      "linuxNotTaken": "Virker ikke på Linux: denne kombination optages ikke under en optagelse, og ingen start- eller holdegenvej har den.",
       "errors": {
         "save": "Afslutningsgenvejene kunne ikke gemmes: {{error}}",
         "needsShortcut": "Hver afslutningsgenvej skal have en tastekombination.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Uden tilgængelighed sendes ingen tastetryk; teksten tilføjes stadig.",
         "keyNone": "Ingen tast",
         "keyKept": "Bevaret fra tidligere; tilbydes ikke på dette system",
+        "thenKey": "Derefter en tast…",
         "preview": {
           "nothing": "Der tilføjes intet",
           "space": "mellemrum",

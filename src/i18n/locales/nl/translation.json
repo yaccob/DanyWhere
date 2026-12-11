@@ -636,6 +636,20 @@
       "postProcessHint": "Een dictaat dat zo eindigt, wordt naverwerkt, zoals na een instructiesneltoets. Dit telt zolang naverwerking op ‘Op verzoek’ staat.",
       "postProcessNever": "Naverwerking staat hier op ‘Nooit’, dus er gaat niets naar een aanbieder.",
       "postProcessAlways": "Naverwerking staat hier op ‘Altijd’, dus elk dictaat wordt naverwerkt.",
+      "steps": {
+        "postProcess": "Naverwerken",
+        "postProcessWith": "Naverwerken: {{prompt}}",
+        "promptMissing": "Naverwerken (prompt ontbreekt)",
+        "promptEmpty": "Naverwerken: {{prompt}} (leeg, overgeslagen)",
+        "insert": "Invoegen",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Alleen de prompts van het profiel",
+        "missing": "Prompt ontbreekt",
+        "hint": "Komt bij de prompts van het profiel, op de plaats van een gesproken instructie; waar ze elkaar tegenspreken, wint deze. Wie er een kiest, vinkt ‘Naverwerken’ aan."
+      },
       "sendContext": "Context meesturen",
       "contextShort": "Context",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster of dezelfde app en de tekst die bij de start geselecteerd is, worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Shift+Enter sturen"
       },
       "linuxNoShortcuts": "Op Linux worden de toetsencombinaties van eindsneltoetsen tijdens een opname niet bezet. Een opname eindigt daar wanneer je een vasthoudsneltoets loslaat, of wanneer je opnieuw tikt op een startsneltoets waarvan een eindsneltoets de toetsencombinatie heeft.",
+      "linuxNotTaken": "Werkt niet op Linux: deze combinatie is tijdens een opname niet bezet, en geen start- of vasthoudsneltoets heeft haar.",
       "errors": {
         "save": "De eindsneltoetsen konden niet worden opgeslagen: {{error}}",
         "needsShortcut": "Elke eindsneltoets heeft een toetsencombinatie nodig.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Zonder Toegankelijkheid worden geen toetsaanslagen verstuurd; de tekst wordt wel toegevoegd.",
         "keyNone": "Geen toets",
         "keyKept": "Overgenomen van eerder; niet aangeboden op dit systeem",
+        "thenKey": "Daarna een toets…",
         "preview": {
           "nothing": "Er wordt niets toegevoegd",
           "space": "spatie",

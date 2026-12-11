@@ -35,9 +35,9 @@ export interface ShownProblem {
 /**
  * DanyWhere: the problems of a start, hold, instruction or end shortcut's
  * row (sidecar qa 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2)
- * in the words of the backend's refusals; an instruction shortcut Linux
- * doesn't take says so as a state ("Not taken on Linux: …") rather than as
- * a refusal.
+ * in the words of the backend's refusals; an instruction or end shortcut
+ * Linux doesn't take says so as a state ("Not taken on Linux: …") rather
+ * than as a refusal.
  */
 export const useDescribeKeyProblems = () => {
   const { t } = useTranslation();
@@ -49,20 +49,22 @@ export const useDescribeKeyProblems = () => {
         level: problem.level,
         text: problem.code.startsWith("instruction-key-needs-start-or-hold:")
           ? t("settings.instructionKeys.linuxNotTaken")
-          : problem.code.startsWith("key-needs-modifier-on-system-shortcuts:")
-            ? // DanyWhere: why a start or hold shortcut isn't taken, and
-              // what helps on this system (`keyRegistration`).
-              [
-                t("settings.startKeys.notTaken.systemShortcuts"),
-                ...(os === "macos"
-                  ? [t("settings.startKeys.notTaken.remedyMac")]
-                  : os === "linux"
-                    ? [t("settings.startKeys.notTaken.remedyLinux")]
-                    : []),
-              ].join(" ")
-            : problem.code.startsWith("key-needs-modifier-here:")
-              ? t("settings.startKeys.notTaken.notYetHere")
-              : describe(problem.code),
+          : problem.code.startsWith("end-key-needs-start-or-hold:")
+            ? t("settings.endKeys.linuxNotTaken")
+            : problem.code.startsWith("key-needs-modifier-on-system-shortcuts:")
+              ? // DanyWhere: why a start or hold shortcut isn't taken, and
+                // what helps on this system (`keyRegistration`).
+                [
+                  t("settings.startKeys.notTaken.systemShortcuts"),
+                  ...(os === "macos"
+                    ? [t("settings.startKeys.notTaken.remedyMac")]
+                    : os === "linux"
+                      ? [t("settings.startKeys.notTaken.remedyLinux")]
+                      : []),
+                ].join(" ")
+              : problem.code.startsWith("key-needs-modifier-here:")
+                ? t("settings.startKeys.notTaken.notYetHere")
+                : describe(problem.code),
       })),
     [t, os, describe],
   );

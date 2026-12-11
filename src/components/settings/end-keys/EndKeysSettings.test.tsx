@@ -15,7 +15,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import type { EndKey } from "@/bindings";
+import type { AppendKey, AppendPart, EndKey } from "@/bindings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { EndKeysSettings } from "./EndKeysSettings";
 import { callsOf, err, mockCommand } from "@/test/bindings-mock";
@@ -534,9 +534,12 @@ describe("End Shortcuts and the post-processing mode", () => {
     screen
       .getByRole("button", { name, expanded: false })
       .closest("li") as HTMLElement;
-  /** A row's mark "Post-process" or "Context", if it shows. */
+  /** A row's mark "Context", if it shows. */
   const mark = (row: HTMLElement, label: string) =>
     within(row).queryByText(label)?.closest("[data-mark]") ?? null;
+  /** The step "Post-process" of a row's sequence, if it has one. */
+  const postStep = (row: HTMLElement) =>
+    row.querySelector<HTMLElement>('[data-step="post_process"]');
   const appendsSpace = () => {
     mockCommand("splitAppendText", async (value) => ({
       text: value as string,
@@ -552,7 +555,9 @@ describe("End Shortcuts and the post-processing mode", () => {
   // The row says whether a dictation that ends this way is post-processed
   // (user, 2026-12-06: the row showed only Context, though context counts
   // only with post-processing): what the level's mode makes of the box.
-  test("the row marks an end that post-processes: its box with On Request, every end with Always, none with Never", async () => {
+  // Since stage 1 of the workflows (user, 2026-12-11, 271 a) the row's
+  // sequence says it, as its first step, instead of a mark.
+  test("the row's sequence starts with Post-process: its box with On Request, every end with Always, none with Never", async () => {
     appendsSpace();
     const SPACE = { ...POLISH, append_text: "\\s" };
     for (const [mode, polish, plain] of [
@@ -564,18 +569,20 @@ describe("End Shortcuts and the post-processing mode", () => {
         defaults: { post_process_mode: mode },
       });
       await settle();
-      expect(mark(closedRow("⌥↩"), "Post-process") !== null).toBe(polish);
-      expect(mark(closedRow("⌃ Space"), "Post-process") !== null).toBe(plain);
-      // Said once, by the mark: the words under the name name only what
-      // follows the text.
-      expect(visibleText(closedRow("⌥↩"))).toContain("Space");
+      expect(postStep(closedRow("⌥↩")) !== null).toBe(polish);
+      expect(postStep(closedRow("⌃ Space")) !== null).toBe(plain);
+      expect(visibleText(closedRow("⌥↩"))).toContain(
+        polish ? "Post-process ▸ Insert ▸ Space" : "Insert ▸ Space",
+      );
+      // Said once, by the step: no mark beside it.
+      expect(document.querySelector('[data-mark="post-process"]')).toBeNull();
       expect(visibleText()).not.toContain("post-processed");
       expect(rawTextIn()).toEqual([]);
       cleanup();
     }
   });
 
-  test("the mark says why: the box with On Request, the mode with Always", async () => {
+  test("the step says why: the box with On Request, the mode with Always", async () => {
     for (const [mode, why] of [
       [
         "with_instruction_key",
@@ -586,14 +593,12 @@ describe("End Shortcuts and the post-processing mode", () => {
       await renderEnds([PLAIN, POLISH], DEFAULTS_SCOPE, {
         defaults: { post_process_mode: mode },
       });
-      expect(
-        mark(closedRow("⌥↩"), "Post-process")?.getAttribute("title"),
-      ).toBe(why);
+      expect(postStep(closedRow("⌥↩"))?.getAttribute("title")).toBe(why);
       cleanup();
     }
   });
 
-  test("Post-process stands above Context, and the row's button is described by both", async () => {
+  test("Post-process comes before Context, and the row's button is described by both", async () => {
     const BOTH = { ...POLISH, send_context: true };
     await renderEnds([PLAIN, BOTH], DEFAULTS_SCOPE, {
       defaults: { post_process_mode: "with_instruction_key" },
@@ -650,7 +655,7 @@ describe("End Shortcuts and the post-processing mode", () => {
         ],
       },
     );
-    expect(mark(closedRow("⌃ Space"), "Post-process")).not.toBeNull();
+    expect(postStep(closedRow("⌃ Space"))).not.toBeNull();
   });
 
   test("in German the row says Nachbearbeiten", async () => {
@@ -664,7 +669,7 @@ describe("End Shortcuts and the post-processing mode", () => {
     );
 
     const row = closedRow("⌥↩");
-    expect(mark(row, "Nachbearbeiten")).not.toBeNull();
+    expect(postStep(row)?.textContent).toBe("Nachbearbeiten");
     expect(mark(row, "Kontext")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
@@ -892,11 +897,13 @@ describe("End Shortcuts as compact rows", () => {
     expect(screen.queryAllByLabelText("Name").length).toBe(0);
     const plain = visibleText(rowOf("⌃ Space"));
     expect(plain).toContain("⌃ Space");
-    expect(plain).toContain("Nothing is appended");
+    // What follows, as its sequence (stage 1 of the workflows): an end
+    // that appends nothing only inserts.
+    expect(plain).toContain("Insert");
     expect(plain).not.toContain("Context");
     const send = visibleText(rowOf("Senden"));
     expect(send).toContain("⌃↩");
-    expect(send).toContain("Space");
+    expect(send).toContain("Insert ▸ Space");
     expect(visibleText(rowOf("⌥⌃K"))).toContain("Context");
     expect(rawTextIn()).toEqual([]);
   });
@@ -935,7 +942,7 @@ describe("End Shortcuts as compact rows", () => {
   test("a click anywhere on the row opens it too", async () => {
     await renderEnds([PLAIN, SEND]);
 
-    await press(within(rowOf("Senden")).getByText("Nothing is appended"));
+    await press(within(rowOf("Senden")).getByText("Insert"));
 
     expect(toggle("Senden", true)).toBeTruthy();
     expect(screen.getAllByLabelText("Name").length).toBe(1);
@@ -1046,6 +1053,250 @@ describe("End Shortcuts as compact rows", () => {
 
 // DanyWhere: the card says one sentence; the whole description waits behind
 // an info button next to its title (V2).
+// DanyWhere: stage 1 of the workflows (user, 2026-12-11, 271 a and 272 a):
+// an end's row shows what follows as a sequence, "Post-process: Auf
+// Englisch ▸ Insert ▸ The ↩ key", in the one order the delivery runs
+// (276 a); an end or hold shortcut post-processes with a prompt of the
+// library in a spoken instruction's place, chosen beside its box; and its
+// key presses may be several, "Tab, then Enter".
+describe("an end's sequence and its prompt", () => {
+  const ENGLISH = "prompt_1797000000001";
+  const LIBRARY = [
+    { id: "diktat_de", name: "Diktat (DE/EN)", prompt: "Fix the dictation." },
+    { id: ENGLISH, name: "Auf Englisch", prompt: "Translate into English." },
+  ];
+  const E = endKey("end_1797000000002", "ctrl+e", { name: "Englisch" });
+  const ON_REQUEST = "with_instruction_key";
+  const ALWAYS =
+    "Post Processing is set to Always here, so every dictation is post-processed.";
+
+  /** The "Append" commands as the backend answers them, for key presses
+   * written `{enter}` here. */
+  const appendWithKeys = () => {
+    mockCommand("appendKeyOptions", async () => [
+      "enter",
+      "shift_enter",
+      "cmd_enter",
+      "ctrl_enter",
+      "tab",
+    ]);
+    mockCommand("splitAppendText", async (value) => {
+      const keys = Array.from(
+        (value as string).matchAll(/\{(\w+)\}/g),
+        (found) => found[1] as AppendKey,
+      );
+      return {
+        text: (value as string).replace(/\{\w+\}/g, ""),
+        keys,
+        kept: keys.length > 1,
+      };
+    });
+    mockCommand("composeAppendText", async (text, keys) => {
+      const parts: AppendPart[] = [
+        ...(text ? [{ kind: "text" as const, text }] : []),
+        ...keys.map((key) => ({ kind: "key" as const, key })),
+      ];
+      return {
+        value: `${text}${keys.map((key) => `{${key}}`).join("")}`,
+        parts,
+      };
+    });
+  };
+
+  const renderWith = (
+    ends: EndKey[],
+    mode: "never" | "with_instruction_key" | "always" = ON_REQUEST,
+  ) => {
+    appendWithKeys();
+    return renderEnds(ends, DEFAULTS_SCOPE, {
+      defaults: { post_process_mode: mode },
+      app: { post_process_prompts: LIBRARY },
+    });
+  };
+
+  const closedRow = (name: string, expanded = false) =>
+    screen.getByRole("button", { name, expanded }).closest("li") as HTMLElement;
+  const button = (name: string) => screen.getByRole("button", { name });
+  /** The arguments of the last "Append" value composed. */
+  const lastCompose = () => {
+    const calls = callsOf("composeAppendText");
+    return calls[calls.length - 1];
+  };
+  /** Chooses `option` in the selection that shows `shown` now. */
+  const choose = async (shown: string, option: string) => {
+    await press(button(shown));
+    await press(button(option));
+  };
+
+  test("the row shows the steps: post-process with the end's prompt, insert, then the key press", async () => {
+    await renderWith([
+      PLAIN,
+      {
+        ...E,
+        append_text: "{enter}",
+        post_processes: true,
+        prompt_id: ENGLISH,
+      },
+    ]);
+    await settle();
+
+    expect(visibleText(closedRow("Englisch"))).toContain(
+      "Post-process: Auf Englisch ▸ Insert ▸ The ↩ key",
+    );
+    expect(visibleText(closedRow("⌃ Space"))).toContain("Insert");
+    expect(visibleText(closedRow("⌃ Space"))).not.toContain("Post-process");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in German: Nachbearbeiten: Auf Englisch ▸ Einfügen ▸ Taste ↩", async () => {
+    await switchTestLanguage("de");
+    await renderWith([
+      PLAIN,
+      {
+        ...E,
+        append_text: "{enter}",
+        post_processes: true,
+        prompt_id: ENGLISH,
+      },
+    ]);
+    await settle();
+
+    expect(visibleText(closedRow("Englisch"))).toContain(
+      "Nachbearbeiten: Auf Englisch ▸ Einfügen ▸ Taste ↩",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("beside the box, the library's prompts; out of the box only the profile's", async () => {
+    await renderWith([PLAIN, E]);
+    await openRow("Englisch");
+
+    await press(button("Only the profile's prompts"));
+    expect(screen.getByRole("button", { name: "Diktat (DE/EN)" })).toBeTruthy();
+    await press(button("Auf Englisch"));
+
+    // Choosing a prompt ticks the box: the prompt goes only with it.
+    expect(storedEnds()[1]).toEqual({
+      ...E,
+      post_processes: true,
+      prompt_id: ENGLISH,
+    });
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("Only the profile's prompts takes the prompt off and leaves the box", async () => {
+    await renderWith([
+      PLAIN,
+      { ...E, post_processes: true, prompt_id: ENGLISH },
+    ]);
+    await openRow("Englisch");
+
+    await choose("Auf Englisch", "Only the profile's prompts");
+    expect(storedEnds()[1]).toEqual({
+      ...E,
+      post_processes: true,
+      prompt_id: "",
+    });
+  });
+
+  test("unticking Post-process takes the prompt off too", async () => {
+    await renderWith([
+      PLAIN,
+      { ...E, post_processes: true, prompt_id: ENGLISH },
+    ]);
+    await openRow("Englisch");
+
+    await press(screen.getByRole("checkbox", { name: "Post-process" }));
+    expect(storedEnds()[1]).toEqual({
+      ...E,
+      post_processes: false,
+      prompt_id: "",
+    });
+  });
+
+  test("with Never no prompt can be chosen; with Always a chosen prompt ticks the greyed box", async () => {
+    await renderWith([PLAIN, E], "never");
+    await openRow("Englisch");
+    expect(
+      (button("Only the profile's prompts") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    cleanup();
+
+    await renderWith([PLAIN, E], "always");
+    await openRow("Englisch");
+    await choose("Only the profile's prompts", "Auf Englisch");
+    expect(storedEnds()[1]).toEqual({
+      ...E,
+      post_processes: true,
+      prompt_id: ENGLISH,
+    });
+    expect(closedRowTitle(ALWAYS)).toBeTruthy();
+  });
+
+  /** Whether a step of a row has `title` as its tooltip. */
+  const closedRowTitle = (title: string) =>
+    Array.from(document.querySelectorAll("[data-step]")).some(
+      (step) => step.getAttribute("title") === title,
+    );
+
+  test("a deleted prompt says so, in the row and in the editor", async () => {
+    await renderWith([
+      PLAIN,
+      { ...E, post_processes: true, prompt_id: "prompt_1797000000099" },
+    ]);
+    await settle();
+
+    expect(visibleText(closedRow("Englisch"))).toContain(
+      "Post-process (prompt missing) ▸ Insert",
+    );
+    await openRow("Englisch");
+    expect(button("Prompt missing")).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("several key presses: Tab, then Enter", async () => {
+    await renderWith([PLAIN, { ...E, append_text: "{tab}" }]);
+    await openRow("Englisch");
+    await settle();
+
+    expect(button("⇥")).toBeTruthy();
+    await choose("Then a key press…", "↩");
+    expect(lastCompose()).toEqual(["", ["tab", "enter"]]);
+    expect(storedEnds()[1].append_text).toBe("{tab}{enter}");
+    expect(visibleText(closedRow("Englisch", true))).toContain(
+      "Insert ▸ The ⇥ key ▸ The ↩ key",
+    );
+  });
+
+  test("No key press takes that key press out, and the others stay", async () => {
+    await renderWith([PLAIN, { ...E, append_text: "{tab}{enter}" }]);
+    await openRow("Englisch");
+    await settle();
+
+    await choose("⇥", "No key press");
+    expect(lastCompose()).toEqual(["", ["enter"]]);
+    expect(storedEnds()[1].append_text).toBe("{enter}");
+  });
+
+  test("on Linux an end no start or hold shortcut shares says in its row that it doesn't work there", async () => {
+    setOsType("linux");
+    await renderWith([PLAIN, E]);
+    const warning = (row: HTMLElement) =>
+      row.querySelector('[data-problem="warning"]')?.textContent ?? null;
+
+    expect(warning(closedRow("Englisch"))).toBe(
+      "Doesn't work on Linux: this combination isn't taken during a recording, and no start or hold shortcut has it.",
+    );
+    // Linux writes the start shortcut's keys as "Ctrl+Space".
+    expect(warning(closedRow("Ctrl+Space"))).toBeNull();
+    cleanup();
+
+    setOsType("macos");
+    await renderWith([PLAIN, E]);
+    expect(document.querySelector('[data-problem="warning"]')).toBeNull();
+  });
+});
+
 describe("End Shortcuts: the card's description", () => {
   const SUMMARY = "How a recording ends and what follows.";
   const MORE = "Each end shortcut has a key combination of its own";

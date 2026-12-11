@@ -636,6 +636,20 @@
       "postProcessHint": "Une dictée qui se termine de cette façon est post-traitée, comme après un raccourci d'instruction. Cela compte tant que le post-traitement est réglé sur « Sur demande ».",
       "postProcessNever": "Le post-traitement est réglé ici sur « Jamais » : rien n'est envoyé à un fournisseur.",
       "postProcessAlways": "Le post-traitement est réglé ici sur « Toujours » : chaque dictée est post-traitée.",
+      "steps": {
+        "postProcess": "Post-traiter",
+        "postProcessWith": "Post-traiter : {{prompt}}",
+        "promptMissing": "Post-traiter (prompt manquant)",
+        "promptEmpty": "Post-traiter : {{prompt}} (vide, ignoré)",
+        "insert": "Insérer",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Seulement les prompts du profil",
+        "missing": "Prompt manquant",
+        "hint": "S'ajoute aux prompts du profil, à la place d'une instruction dite ; là où ils se contredisent, il l'emporte. En choisir un coche « Post-traiter »."
+      },
       "sendContext": "Envoyer le contexte",
       "contextShort": "Contexte",
       "sendContextHint": "Les dictées précédentes de la même fenêtre ou de la même app et le texte sélectionné au démarrage sont envoyés comme contexte. Cela ne compte que si la dictée est post-traitée.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Envoyer Maj+Entrée"
       },
       "linuxNoShortcuts": "Sous Linux, les combinaisons des raccourcis de fin ne sont pas prises pendant l'enregistrement. Un enregistrement s'y termine quand on relâche un raccourci de maintien, ou par un nouvel appui bref sur un raccourci de début dont un raccourci de fin a la combinaison.",
+      "linuxNotTaken": "Ne fonctionne pas sous Linux : cette combinaison n'est pas prise pendant un enregistrement, et aucun raccourci de début ou de maintien ne l'a.",
       "errors": {
         "save": "Impossible d'enregistrer les raccourcis de fin : {{error}}",
         "needsShortcut": "Chaque raccourci de fin a besoin d'une combinaison de touches.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Sans l'accessibilité, aucune touche n'est envoyée ; le texte est quand même ajouté.",
         "keyNone": "Aucune touche",
         "keyKept": "Conservé d'avant ; non proposé sur ce système",
+        "thenKey": "Puis une touche…",
         "preview": {
           "nothing": "Rien n'est ajouté",
           "space": "espace",

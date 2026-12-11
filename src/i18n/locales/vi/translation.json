@@ -636,6 +636,20 @@
       "postProcessHint": "Bản đọc chính tả kết thúc theo cách này sẽ được xử lý sau, như sau một phím tắt hướng dẫn. Điều này áp dụng khi xử lý sau được đặt là “Khi yêu cầu”.",
       "postProcessNever": "Ở đây xử lý sau được đặt là “Không bao giờ”, nên không có gì được gửi đến nhà cung cấp.",
       "postProcessAlways": "Ở đây xử lý sau được đặt là “Luôn luôn”, nên mọi bản đọc chính tả đều được xử lý sau.",
+      "steps": {
+        "postProcess": "Xử lý sau",
+        "postProcessWith": "Xử lý sau: {{prompt}}",
+        "promptMissing": "Xử lý sau (thiếu câu lệnh)",
+        "promptEmpty": "Xử lý sau: {{prompt}} (trống, bỏ qua)",
+        "insert": "Chèn",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Câu lệnh",
+        "profileOnly": "Chỉ các câu lệnh của hồ sơ",
+        "missing": "Thiếu câu lệnh",
+        "hint": "Được thêm vào các câu lệnh của hồ sơ, ở chỗ của một hướng dẫn nói; khi mâu thuẫn, câu lệnh này thắng. Chọn một câu lệnh sẽ đánh dấu “Xử lý sau”."
+      },
       "sendContext": "Gửi ngữ cảnh",
       "contextShort": "Ngữ cảnh",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ hoặc cùng ứng dụng và văn bản được chọn lúc bắt đầu được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Gửi Shift+Enter"
       },
       "linuxNoShortcuts": "Trên Linux, tổ hợp phím của các phím tắt kết thúc không được chiếm trong khi ghi. Ở đó bản ghi kết thúc khi thả một phím tắt giữ, hoặc khi nhấn nhanh lại một phím tắt bắt đầu có cùng tổ hợp phím với một phím tắt kết thúc.",
+      "linuxNotTaken": "Không hoạt động trên Linux: tổ hợp này không được chiếm trong khi ghi âm, và không có phím tắt bắt đầu hoặc phím tắt giữ nào có nó.",
       "errors": {
         "save": "Không thể lưu các phím tắt kết thúc: {{error}}",
         "needsShortcut": "Mỗi phím tắt kết thúc cần có tổ hợp phím.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Không có Trợ năng thì không gửi phím; văn bản vẫn được thêm.",
         "keyNone": "Không có phím",
         "keyKept": "Giữ lại từ trước; không có trên hệ thống này",
+        "thenKey": "Rồi một phím…",
         "preview": {
           "nothing": "Không thêm gì",
           "space": "dấu cách",

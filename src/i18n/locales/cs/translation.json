@@ -636,6 +636,20 @@
       "postProcessHint": "Diktát, který skončí tímto způsobem, se následně zpracuje, jako po zkratce pro pokyn. Platí, dokud je následné zpracování nastaveno na „Na požádání“.",
       "postProcessNever": "Následné zpracování je zde nastaveno na „Nikdy“, takže se nic neposílá žádnému poskytovateli.",
       "postProcessAlways": "Následné zpracování je zde nastaveno na „Vždy“, takže se každý diktát následně zpracuje.",
+      "steps": {
+        "postProcess": "Dodatečně zpracovat",
+        "postProcessWith": "Dodatečně zpracovat: {{prompt}}",
+        "promptMissing": "Dodatečně zpracovat (prompt chybí)",
+        "promptEmpty": "Dodatečně zpracovat: {{prompt}} (prázdný, přeskočen)",
+        "insert": "Vložit",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Jen prompty profilu",
+        "missing": "Prompt chybí",
+        "hint": "Přidá se k promptům profilu, na místo vysloveného pokynu; kde si odporují, vyhrává tento. Výběrem promptu se zaškrtne „Dodatečně zpracovat“."
+      },
       "sendContext": "Posílat kontext",
       "contextShort": "Kontext",
       "sendContextHint": "Předchozí diktáty ze stejného okna nebo stejné aplikace a text označený při spuštění se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Odeslat Shift+Enter"
       },
       "linuxNoShortcuts": "V Linuxu se kombinace kláves ukončovacích zkratek během nahrávání neobsazují. Nahrávání tam skončí, když uvolníte zkratku pro podržení, nebo když znovu klepnete na spouštěcí zkratku, jejíž kombinaci kláves má některá ukončovací zkratka.",
+      "linuxNotTaken": "V Linuxu nefunguje: tato kombinace není během nahrávání obsazena a žádná spouštěcí zkratka ani zkratka pro podržení ji nemá.",
       "errors": {
         "save": "Ukončovací zkratky se nepodařilo uložit: {{error}}",
         "needsShortcut": "Každá ukončovací zkratka potřebuje kombinaci kláves.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Bez usnadnění se žádné klávesy neodešlou; text se přesto připojí.",
         "keyNone": "Žádná klávesa",
         "keyKept": "Zachováno z dřívějška; v tomto systému se nenabízí",
+        "thenKey": "Pak klávesa…",
         "preview": {
           "nothing": "Nic se nepřipojí",
           "space": "mezera",
