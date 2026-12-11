@@ -896,7 +896,56 @@
         "tooManySessions": "למפתח הגישה הזה יש יותר מדי חיבורים פתוחים בשרת.",
         "otherVersion": "השרת מדבר בגרסה אחרת מזו של ה-DanyWhere הזה.",
         "invalidAddress": "זו אינה כתובת. כתובת נראית כך: ws://server:8443 או wss://server.",
-        "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת DanyWhere."
+        "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת DanyWhere.",
+        "busy": "השרת עמוס כרגע. DanyWhere ממשיך לנסות; עד אז המחשב הזה מתמלל.",
+        "kind": {
+          "label": "סוג השרת",
+          "danywhere": "שרת DanyWhere",
+          "sharplight": "שרת Sharplight"
+        },
+        "sharplight": {
+          "title": "שרת Sharplight",
+          "about": "שרת Sharplight מתמלל במקום המחשב הזה ומציג את המילים בזמן ההכתבה, באמצעות מודלי הדיבור שהוא מציע. אם הוא לא עונה, המחשב הזה עושה זאת כמו עד כה, והודעה מציינת זאת.",
+          "whereFrom": "כברירת מחדל, הכתובת היא של שרת Sharplight של DanyWhere. נדרש מפתח גישה ממי שמפעיל את השרת.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "מחובר ל-{{server}}.",
+          "invalidAddress": "זו אינה כתובת. כתובת נראית כך: https://server/v1.",
+          "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת Sharplight.",
+          "unencrypted": "החיבור הזה אינו מוצפן: השמע ומפתח הגישה עוברים ברשת באופן גלוי. יש להשתמש ב-https:// או ב-VPN.",
+          "withWhisperOnly": "רשימות מילים ו„{{translate}}” פועלות דרך השרת רק עם Whisper.",
+          "signIn": {
+            "with": {
+              "google": "התחברות באמצעות Google",
+              "github": "התחברות באמצעות GitHub",
+              "other": "התחברות באמצעות {{name}}"
+            },
+            "orKey": "בלי התחברות: אפשר להדביק מפתח גישה ממסוף הניהול של השרת.",
+            "keyStored": "מפתח הגישה נשמר",
+            "removeKey": "הסרת מפתח הגישה",
+            "signedIn": "מחובר בתור {{email}} באמצעות {{provider}}.",
+            "signedInNoEmail": "מחובר באמצעות {{provider}}.",
+            "signOut": "התנתקות",
+            "waiting": "ממתין לדפדפן …",
+            "reopen": "לפתוח את הדף שוב",
+            "cancel": "ביטול",
+            "openConsole": "פתיחת מסוף הניהול",
+            "callback": {
+              "success": "הכול מוכן. אפשר לסגור את החלון הזה ולחזור ל-DanyWhere.",
+              "failure": "זה לא הצליח. חוזרים ל-DanyWhere ומנסים שוב."
+            },
+            "failure": {
+              "cancelled": "ההתחברות בוטלה.",
+              "timedOut": "ההתחברות המתינה 30 דקות ופג תוקפה.",
+              "denied": "הגישה לא אושרה.",
+              "notUnlocked": "השרת עדיין לא מאפשר לחשבון הזה להיכנס. יש להתחבר פעם אחת למסוף הניהול של השרת ולחכות עד שהחשבון ייפתח; אחר כך DanyWhere ממשיך בלי התחברות חדשה.",
+              "expired": "תוקף ההתחברות פג. יש להתחבר שוב.",
+              "unreachable": "לא ניתן היה להגיע לשרת או לשירות ההתחברות שלו. כדאי לבדוק את החיבור ולנסות שוב.",
+              "busy": "השרת עמוס כרגע.",
+              "misconfigured": "ההתחברות בשרת לא הוגדרה כראוי. כדאי לספר למי שמפעיל את השרת.",
+              "failed": "ההתחברות לא הצליחה. כדאי לנסות שוב."
+            }
+          }
+        }
       },
       "serverPostProcessing": {
         "title": "עיבוד משלים בשרת",
@@ -917,6 +966,7 @@
           "profileProvider": "להשתמש בספק המוגדר בפרופיל, עם אזהרה"
         },
         "noServer": "לא מוגדר שרת DanyWhere.",
+        "sharplight": "שרת Sharplight עדיין אינו מבצע עיבוד משלים עבור DanyWhere: הספק המוגדר בפרופיל עושה זאת מהמחשב הזה.",
         "noSession": "כרגע אין סשן עם השרת.",
         "offersModels": "השרת מבצע עיבוד משלים באמצעות: {{models}}.",
         "offersForwards": "השרת מעביר הלאה אל: {{providers}}.",
@@ -1087,7 +1137,7 @@
       },
       "vadBackend": {
         "title": "מנוע זיהוי פעילות קולית",
-        "description": "בחרו את הגלאי המשמש לסינון שקט. Earshot ניסיוני; חזרו ל-Silero אם הדיבור נחתך או שרעש נשמר.",
+        "description": "בחרו את הגלאי המשמש לסינון שקט. Earshot הוא ברירת המחדל; עברו ל-Silero אם הדיבור נחתך או שרעש נשמר.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
@@ -1770,31 +1820,31 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "אל המודל המקומי {{model}}, נשאר במחשב הזה: {{items}}",
         "toLocalProvider": "אל {{provider}}, נשאר במחשב הזה: {{items}}",
-        "toServer": "נשלח אל שרת DanyWhere {{server}}: {{items}}",
-        "toServerUnnamed": "נשלח אל שרת DanyWhere: {{items}}",
-        "viaServer": "נשלח אל שרת DanyWhere {{server}} ודרכו אל {{provider}}: {{items}}",
-        "viaServerUnnamed": "נשלח אל שרת DanyWhere ודרכו אל {{provider}}: {{items}}",
+        "toServer": "נשלח אל שרת {{server}}: {{items}}",
+        "toServerUnnamed": "נשלח אל השרת: {{items}}",
+        "viaServer": "נשלח אל שרת {{server}} ודרכו אל {{provider}}: {{items}}",
+        "viaServerUnnamed": "נשלח אל השרת ודרכו אל {{provider}}: {{items}}",
         "keyToServer": "מפתח ה-API של הפרופיל עבור {{provider}} נשלח איתה לשרת.",
         "forVersion": "גרסה {{number}}: {{sent}}",
         "asContext": "נשלחה כהקשר אל {{provider}} ({{times}})",
         "asContextLocal": "ניתנה כהקשר אל {{provider}} ({{times}}), נשארה במחשב הזה",
         "asContextUnknown": "נשלחה כהקשר ({{times}})",
-        "asContextToServer": "נשלחה כהקשר אל שרת DanyWhere {{server}} ({{times}})",
-        "asContextToServerUnnamed": "נשלחה כהקשר אל שרת DanyWhere ({{times}})",
-        "asContextViaServer": "נשלחה כהקשר אל שרת DanyWhere {{server}} ודרכו אל {{provider}} ({{times}})",
-        "asContextViaServerUnnamed": "נשלחה כהקשר אל שרת DanyWhere ודרכו אל {{provider}} ({{times}})",
+        "asContextToServer": "נשלחה כהקשר אל שרת {{server}} ({{times}})",
+        "asContextToServerUnnamed": "נשלחה כהקשר אל השרת ({{times}})",
+        "asContextViaServer": "נשלחה כהקשר אל שרת {{server}} ודרכו אל {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "נשלחה כהקשר אל השרת ודרכו אל {{provider}} ({{times}})",
         "asContextAt": "נשלחה כהקשר, {{date}}",
         "version": "גרסה {{number}}",
         "system": "הודעת מערכת",
         "user": "הודעה",
         "whole": "בקשה",
         "notRecorded": "המסגרת והתגים של הבקשה הזו עוד לא נשמרו אז. ידוע:",
-        "serverFirst": "שרת DanyWhere {{server}} קיבל קודם את אותם תכנים ולא ביצע להם עיבוד משלים. מה שקיבל לא נשמר; זו הבקשה אל {{provider}}.",
-        "serverFirstUnnamed": "שרת DanyWhere קיבל קודם את אותם תכנים ולא ביצע להם עיבוד משלים. מה שקיבל לא נשמר; זו הבקשה אל {{provider}}.",
+        "serverFirst": "שרת {{server}} קיבל קודם את אותם תכנים ולא ביצע להם עיבוד משלים. מה שקיבל לא נשמר; זו הבקשה אל {{provider}}.",
+        "serverFirstUnnamed": "השרת קיבל קודם את אותם תכנים ולא ביצע להם עיבוד משלים. מה שקיבל לא נשמר; זו הבקשה אל {{provider}}.",
         "left": "יצא מהמחשב הזה",
         "leftTo": "יצא מהמחשב הזה: אל {{providers}}",
-        "leftToServer": "יצא מהמחשב הזה: אל שרת DanyWhere {{server}}",
-        "leftToServerUnnamed": "יצא מהמחשב הזה: אל שרת DanyWhere",
+        "leftToServer": "יצא מהמחשב הזה: אל שרת {{server}}",
+        "leftToServerUnnamed": "יצא מהמחשב הזה: אל השרת",
         "deleteKeepsText": "נשלחה כהקשר של הכתבות מאוחרות יותר: הטקסט שלה נשאר בבקשות השמורות שלהן.",
         "item": {
           "dictation": "הכתבה",

@@ -13,6 +13,7 @@ mod app_surface;
 mod apple_intelligence;
 mod autostart;
 pub mod build_info;
+mod chosen_server;
 pub mod cli;
 mod commands;
 mod coordinator_effects;
@@ -37,6 +38,7 @@ pub mod portable;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
+mod server_signin;
 mod settings_store;
 mod shortcut;
 mod signal_handle;
@@ -115,19 +117,32 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // model where it offers that; without a server set it dials nothing and
     // everything is this computer's.
     let server = app_managers::server_client();
+    // DanyWhere: the link to a Sharplight server, the other kind of server;
+    // the settings choose at most one of the two
+    // (`danywhere_core::server_choice`).
+    let sharplight = app_managers::sharplight_client();
     {
         let stored = danywhere_core::settings::load(&*settings);
         server.set_target(app_managers::server_target(&stored));
+        let sign_ins = app_handle.try_state::<server_signin::commands::ServerSignIns>();
+        sharplight.set_target(app_managers::sharplight_target(
+            &stored,
+            sign_ins.as_ref().map(|state| state.inner()),
+        ));
     }
     // DanyWhere: the tray's menu says whether the server transcribes
-    // (`tray::ServerLine`), so it follows every change of the link's state.
+    // (`tray::ServerLine`), so it follows every change of either link's
+    // state: the kind the settings choose is the one it names
+    // (`chosen_server`).
     {
         let app = app_handle.clone();
         server.when_state_changes(move || tray::update_tray_menu(&app));
+        let app = app_handle.clone();
+        sharplight.when_state_changes(move || tray::update_tray_menu(&app));
     }
-    transcription_host.server = Some(app_managers::server_recognition(&server));
+    transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
     let (preview, preview_preparation) =
-        app_managers::live_preview(&speech_helper, &model_manager, &server);
+        app_managers::live_preview(&speech_helper, &model_manager, &server, &sharplight);
     // DanyWhere: loading the local post-processing model pages the idle
     // preview's model out on a computer short of memory. Once it is loaded,
     // the preview has its model run once (`PreviewEngine::rewarm`), so the
@@ -219,6 +234,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(speech_helper);
     app_handle.manage(server);
+    app_handle.manage(sharplight);
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(
@@ -646,6 +662,14 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_server_address_setting,
             commands::transcription_settings::change_server_access_key_setting,
             commands::transcription_settings::change_server_enabled_setting,
+            commands::transcription_settings::change_server_kind_setting,
+            commands::transcription_settings::change_sharplight_address_setting,
+            commands::server_sign_in::get_server_sign_in,
+            commands::server_sign_in::start_server_sign_in,
+            commands::server_sign_in::reopen_server_sign_in,
+            commands::server_sign_in::cancel_server_sign_in,
+            commands::server_sign_in::sign_out_of_server,
+            commands::server_sign_in::set_sharplight_access_key,
             commands::transcription_settings::get_server_models,
             commands::transcription_settings::get_server_state,
             commands::transcription_settings::change_server_post_processing_setting,
@@ -783,6 +807,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::TranscriptionCompleteEvent,
             app_events::NoticesChanged,
             app_events::PostProcessSignInFinished,
+            server_signin::commands::ServerSignInFinished,
             app_events::LocalModelActivityChanged,
             app_events::ShowSettingsPage,
         ]);
@@ -1134,6 +1159,11 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: a connection stored by an earlier version loses the
             // free models that are no longer asked.
             post_process_signin::commands::drop_retired_free_models_at_start(&app_handle);
+            // DanyWhere: the sign-in to a Sharplight server from the app and
+            // the key pasted for it, both in the sign-in file; a key that
+            // settings of an earlier build held moves there first.
+            server_signin::app::move_pasted_key_at_start(&app_handle);
+            server_signin::app::install(&app_handle);
 
             initialize_core_logic(&app_handle);
 

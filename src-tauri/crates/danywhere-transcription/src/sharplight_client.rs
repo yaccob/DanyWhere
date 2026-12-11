@@ -1,0 +1,945 @@
+//! DanyWhere: the app's link to a Sharplight server
+//! (`danywhere_core::sharplight_server`), the second kind of server beside a
+//! DanyWhere server (`server_client`).
+//!
+//! Sharplight has no session: the link asks the model list
+//! (`GET /models`) when a server is set and then every [`POLL_EVERY`], and
+//! what it offers is that list read through the app's table. The link's
+//! state is the one a DanyWhere server's link has ([`LinkState`]), with the
+//! server's host for its name, so the page Server, the tray and History say
+//! the same of either kind.
+//!
+//! A piece of a recording goes out on its own (`POST /audio/transcriptions`,
+//! a WAV of 16 kHz mono pcm16, [`SharplightRuns`]), within the run's time
+//! limit:
+//!
+//! - a model that is busy (`429`) is waited for as the server says, briefly
+//!   ([`danywhere_core::sharplight_server::wait_after_busy`]), and asked once
+//!   more; busy again, the run fails and this computer runs the piece;
+//! - a connection that couldn't be made is tried once more; a server that
+//!   isn't reached, or doesn't answer within the limit, wasn't reached
+//!   ([`RunError::Unreachable`]), with whether the audio went out;
+//! - a cancel drops the request, which tells the server to stop;
+//! - a failure names the server's status and its error code, never its
+//!   message, which may hold words of the recording.
+//!
+//! A recording's live words come over a WebSocket of their own per
+//! recording ([`SharplightStreams`], `live.rs`).
+//!
+//! Everything runs on a thread and a runtime of the client's own, as the
+//! DanyWhere server's link does, so no thread of the app's runtime that
+//! waits for a text keeps the client from fetching it.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use danywhere_core::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
+use danywhere_core::server_protocol::{Limits, OfferedModel, PostProcessOffer, Refused};
+use danywhere_core::sharplight_server::{
+    model_of, vocabulary_prompt, wait_after_busy, Endpoint, SharplightModel,
+};
+use danywhere_core::speech_server::ServerLink;
+use log::{error, info};
+use serde::Deserialize;
+use tokio::runtime::Handle;
+use tokio::sync::watch;
+
+use crate::server_client::{Down, Hello, LinkState, ServerState};
+
+mod live;
+#[cfg(test)]
+mod stub;
+#[cfg(test)]
+mod tests;
+
+pub use live::{SharplightStreams, OPEN_LIMIT};
+
+/// How often the link asks a server it reaches for its model list. A model
+/// that comes or goes shows within this time; a dictation in between asks
+/// the server whatever the list said last.
+pub const POLL_EVERY: Duration = Duration::from_secs(15);
+
+/// How often it asks while it reaches no server: a server that comes back
+/// is used again within this time.
+pub const POLL_DOWN_EVERY: Duration = Duration::from_secs(5);
+
+/// So many polls must fail in a row before the link says that it keeps
+/// failing.
+const FAILING_AFTER: u32 = 3;
+
+/// How long a load waits for the first answer of a server set a moment ago.
+const FIRST_ANSWER: Duration = Duration::from_secs(3);
+
+/// How long one model list may take.
+const MODELS_LIMIT: Duration = Duration::from_secs(5);
+
+/// Why a sign-in from the app gives no token for a request now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BearerFault {
+    /// The server doesn't know the person, or hasn't unlocked them yet.
+    NotUnlocked,
+    /// The sign-in has ended; the person signs in again.
+    Expired,
+    /// The sign-in's or the server's address doesn't answer.
+    Unreachable,
+    /// The server is busy and asks to come back later.
+    Busy,
+    /// The server's sign-in is set up in a way that can't work.
+    Misconfigured,
+}
+
+/// What [`BearerSource::bearer`] gives: a token, or why there is none.
+pub type BearerFuture<'a> =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<String, BearerFault>> + Send + 'a>>;
+
+/// A sign-in from the app as the link uses it: a token for
+/// `Authorization: Bearer` that holds for a while yet, asked for before each
+/// request, since it lasts minutes only.
+pub trait BearerSource: Send + Sync {
+    /// A name of the sign-in that stays the same while it is the same
+    /// sign-in (provider and person, say): the same sign-in set again is no
+    /// new server to ask. Never a token.
+    fn identity(&self) -> String;
+    /// A token for the next request, renewed first where it is due.
+    fn bearer(&self) -> BearerFuture<'_>;
+}
+
+/// What a request carries as `Authorization: Bearer`.
+#[derive(Clone)]
+enum Credential {
+    /// The key the user pasted; empty for none.
+    Key(String),
+    /// A sign-in from the app, known by its identity.
+    SignedIn {
+        identity: String,
+        source: Arc<dyn BearerSource>,
+    },
+}
+
+impl PartialEq for Credential {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Key(one), Self::Key(other)) => one == other,
+            (
+                Self::SignedIn { identity: one, .. },
+                Self::SignedIn {
+                    identity: other, ..
+                },
+            ) => one == other,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for Credential {}
+
+/// A Sharplight server to ask: its checked base address and what the app
+/// asks with, the key the user pasted or a sign-in from the app.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SharplightTarget {
+    endpoint: Endpoint,
+    credential: Credential,
+}
+
+impl std::fmt::Debug for SharplightTarget {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let credential = match &self.credential {
+            Credential::Key(_) => "key [REDACTED]".to_string(),
+            Credential::SignedIn { identity, .. } => format!("sign-in {identity}"),
+        };
+        f.debug_struct("SharplightTarget")
+            .field("endpoint", &self.endpoint)
+            .field("credential", &credential)
+            .finish()
+    }
+}
+
+impl SharplightTarget {
+    /// The target the settings name (`sharplight_in_use`) with the key the
+    /// user pasted: `None` for an address that is none.
+    pub fn from_settings(address: &str, key: &str) -> Option<Self> {
+        Self::at(address, Credential::Key(key.trim().to_string()))
+    }
+
+    /// The target the settings name with a sign-in from the app, which
+    /// gives a token before each request: `None` for an address that is
+    /// none.
+    pub fn signed_in(address: &str, source: Arc<dyn BearerSource>) -> Option<Self> {
+        let identity = source.identity();
+        Self::at(address, Credential::SignedIn { identity, source })
+    }
+
+    fn at(address: &str, credential: Credential) -> Option<Self> {
+        match Endpoint::parse(address) {
+            Ok(endpoint) => Some(Self {
+                endpoint,
+                credential,
+            }),
+            Err(reason) => {
+                info!("The Sharplight server's address is none ({reason:?})");
+                None
+            }
+        }
+    }
+
+    /// What the next request carries as `Authorization: Bearer`: `None`
+    /// without a key or a sign-in.
+    async fn bearer(&self) -> Result<Option<String>, BearerFault> {
+        match &self.credential {
+            Credential::Key(key) if key.is_empty() => Ok(None),
+            Credential::Key(key) => Ok(Some(key.clone())),
+            Credential::SignedIn { source, .. } => source.bearer().await.map(Some),
+        }
+    }
+}
+
+/// Where the link stands, and how its polls went.
+#[derive(Debug, Clone)]
+struct Status {
+    state: LinkState,
+    /// The polls that failed in a row.
+    failures: u32,
+    /// The names the server's model list gave last.
+    listed: Vec<String>,
+}
+
+struct Shared {
+    http: reqwest::Client,
+    target: watch::Sender<Option<SharplightTarget>>,
+    status: watch::Sender<Status>,
+    tasks: Handle,
+    /// How long a run waits before it tries once more to connect
+    /// ([`CONNECT_AGAIN_AFTER`]).
+    connect_again_after: Duration,
+}
+
+/// The app's link to a Sharplight server. Cheap to clone; every clone is
+/// the same link.
+#[derive(Clone)]
+pub struct SharplightClient(Arc<Shared>);
+
+impl SharplightClient {
+    /// The client as the app runs it, on a thread and a runtime of its own.
+    pub fn start() -> Self {
+        Self::start_polling(POLL_EVERY, POLL_DOWN_EVERY, CONNECT_AGAIN_AFTER)
+    }
+
+    /// [`start`](Self::start), asking every `every` whether or not a server
+    /// answers, for the tests.
+    #[cfg(test)]
+    fn start_polling_every(every: Duration) -> Self {
+        Self::start_polling(every, every, CONNECT_AGAIN_AFTER)
+    }
+
+    /// [`start_polling_every`](Self::start_polling_every), with a run that
+    /// waits `again` before it tries once more to connect, for the tests.
+    #[cfg(test)]
+    fn start_connecting_again_after(every: Duration, again: Duration) -> Self {
+        Self::start_polling(every, every, again)
+    }
+
+    fn start_polling(every: Duration, down_every: Duration, connect_again_after: Duration) -> Self {
+        let runtime = match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(runtime) => Some(runtime),
+            Err(error) => {
+                error!("The Sharplight server's link gets no runtime of its own ({error})");
+                None
+            }
+        };
+        let tasks = runtime
+            .as_ref()
+            .map(|runtime| runtime.handle().clone())
+            .unwrap_or_else(danywhere_core::runtime::handle);
+        let (target, _) = watch::channel(None);
+        let (status, _) = watch::channel(Status {
+            state: LinkState::Off,
+            failures: 0,
+            listed: Vec::new(),
+        });
+        let http = reqwest::Client::builder()
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
+        let client = Self(Arc::new(Shared {
+            http,
+            target,
+            status,
+            tasks,
+            connect_again_after,
+        }));
+        let polls = poll(
+            Arc::downgrade(&client.0),
+            client.0.target.subscribe(),
+            every,
+            down_every,
+        );
+        match runtime {
+            Some(runtime) => {
+                let thread = std::thread::Builder::new()
+                    .name("danywhere-sharplight-link".to_string())
+                    .spawn(move || runtime.block_on(polls));
+                if let Err(error) = thread {
+                    error!("The Sharplight server's link gets no thread of its own ({error})");
+                }
+            }
+            None => {
+                danywhere_core::runtime::spawn(polls);
+            }
+        }
+        client
+    }
+
+    /// Names the server to ask, or with `None` that there is none.
+    pub fn set_target(&self, target: Option<SharplightTarget>) {
+        self.0.target.send_replace(target);
+    }
+
+    /// Where the link stands now.
+    pub fn state(&self) -> LinkState {
+        self.0.status.borrow().state.clone()
+    }
+
+    /// Calls `told` each time the link's state changes from now on (a server
+    /// is set or taken away, it answers or stops answering, the reason it
+    /// isn't one to use changes), on the app's runtime, for as long as the
+    /// link runs: for what shows the state without asking again and again,
+    /// as the tray's menu does. A poll that answers as the one before it
+    /// changes no state, and tells nothing.
+    pub fn when_state_changes(&self, told: impl Fn() + Send + 'static) {
+        danywhere_core::runtime::spawn(each_state(self.0.status.subscribe(), told));
+    }
+
+    /// What the settings say of the server now.
+    pub fn settings_state(&self) -> ServerState {
+        ServerState::of(&self.state())
+    }
+
+    /// Whether the link keeps failing to reach the server.
+    pub fn failing(&self) -> bool {
+        self.0.target.borrow().is_some() && self.0.status.borrow().failures >= FAILING_AFTER
+    }
+
+    /// The server's runs of whole pieces, as the core's `RunEngine`.
+    pub fn runs(&self) -> SharplightRuns {
+        let (cancels, _) = watch::channel(0);
+        SharplightRuns(Arc::new(Runs {
+            client: self.clone(),
+            held: Mutex::new(None),
+            cancels,
+        }))
+    }
+
+    /// The server's live words with the catalog's model `model`, as the
+    /// core's `SpeechEngine`.
+    pub fn streams(&self, model: &str) -> SharplightStreams {
+        SharplightStreams::new(self.clone(), model, OPEN_LIMIT)
+    }
+
+    /// [`streams`](Self::streams), giving up a WebSocket that isn't open
+    /// within `limit`, for the tests.
+    #[cfg(test)]
+    fn streams_within(&self, model: &str, limit: Duration) -> SharplightStreams {
+        SharplightStreams::new(self.clone(), model, limit)
+    }
+
+    fn target(&self) -> Option<SharplightTarget> {
+        self.0.target.borrow().clone()
+    }
+
+    /// Runs `task` on the client's runtime and waits for what it gives, from
+    /// a thread outside any runtime.
+    fn wait_for<T: Send + 'static>(
+        &self,
+        task: impl std::future::Future<Output = T> + Send + 'static,
+    ) -> Option<T> {
+        let (done, answer) = std::sync::mpsc::channel();
+        self.0.tasks.spawn(async move {
+            let _ = done.send(task.await);
+        });
+        answer.recv().ok()
+    }
+}
+
+impl ServerLink for SharplightClient {
+    fn wanted(&self) -> bool {
+        self.0.target.borrow().is_some()
+    }
+
+    fn offer(&self) -> Option<Vec<OfferedModel>> {
+        match &self.0.status.borrow().state {
+            LinkState::Connected(hello) => Some(hello.models.clone()),
+            _ => None,
+        }
+    }
+
+    fn name(&self) -> Option<String> {
+        match &self.0.status.borrow().state {
+            LinkState::Connected(hello) => Some(hello.server.clone()),
+            _ => None,
+        }
+    }
+}
+
+/// The link's task: asks the server that is set for its model list, at once
+/// when it is set and then in its rhythm, until every clone of the client
+/// is dropped.
+async fn poll(
+    shared: std::sync::Weak<Shared>,
+    mut targets: watch::Receiver<Option<SharplightTarget>>,
+    every: Duration,
+    down_every: Duration,
+) {
+    let mut asked: Option<SharplightTarget> = None;
+    loop {
+        let target = targets.borrow_and_update().clone();
+        let Some(client) = shared.upgrade().map(SharplightClient) else {
+            return;
+        };
+        let wait = match target {
+            None => {
+                asked = None;
+                client.0.status.send_replace(Status {
+                    state: LinkState::Off,
+                    failures: 0,
+                    listed: Vec::new(),
+                });
+                None
+            }
+            Some(target) => {
+                // A server set anew isn't known until it answers.
+                if asked.as_ref() != Some(&target) {
+                    client.0.status.send_modify(|status| {
+                        status.state = LinkState::Connecting;
+                        status.failures = 0;
+                        status.listed.clear();
+                    });
+                    asked = Some(target.clone());
+                }
+                let answer = ask_models(&client.0.http, &target).await;
+                // A target changed meanwhile: what came back is the old one's.
+                if targets.has_changed().unwrap_or(false) {
+                    continue;
+                }
+                let reached = answer.is_ok();
+                let before = client.0.status.borrow().state.clone();
+                client.0.status.send_modify(|status| match answer {
+                    Ok(listed) => {
+                        status.state = LinkState::Connected(Hello {
+                            server: target.endpoint.host().to_string(),
+                            version: String::new(),
+                            models: danywhere_core::sharplight_server::offer_of(&listed),
+                            limits: Limits::default(),
+                            post_process: PostProcessOffer::default(),
+                        });
+                        status.failures = 0;
+                        status.listed = listed;
+                    }
+                    Err(down) => {
+                        status.state = LinkState::Down(down);
+                        status.failures = status.failures.saturating_add(1);
+                        status.listed.clear();
+                    }
+                });
+                let after = client.0.status.borrow().state.clone();
+                if let Some((level, line)) = state_line(&before, &after, &target) {
+                    log::log!(level, "{line}");
+                }
+                Some(if reached { every } else { down_every })
+            }
+        };
+        drop(client);
+        match wait {
+            None => {
+                if targets.changed().await.is_err() {
+                    return;
+                }
+            }
+            Some(wait) => {
+                tokio::select! {
+                    changed = targets.changed() => if changed.is_err() { return },
+                    _ = tokio::time::sleep(wait) => {}
+                }
+            }
+        }
+    }
+}
+
+/// The line the log gets when the link's state is another one than
+/// `before`: where the server stands, by its host, what it offers or why it
+/// isn't used; never the key. `None` while the state stays as it was, so a
+/// server that keeps refusing doesn't add a line every [`POLL_DOWN_EVERY`].
+fn state_line(
+    before: &LinkState,
+    after: &LinkState,
+    target: &SharplightTarget,
+) -> Option<(log::Level, String)> {
+    if before == after {
+        return None;
+    }
+    let host = target.endpoint.host();
+    let down = |why: &str| {
+        Some((
+            log::Level::Warn,
+            format!("The Sharplight server at {host} {why}; asking again"),
+        ))
+    };
+    match after {
+        LinkState::Off | LinkState::Connecting => None,
+        LinkState::Connected(hello) => {
+            let offered: Vec<&str> = hello.models.iter().map(|model| model.id.as_str()).collect();
+            let offer = if offered.is_empty() {
+                "none of the app's models".to_string()
+            } else {
+                offered.join(", ")
+            };
+            Some((
+                log::Level::Info,
+                format!("The Sharplight server at {host} answers; on offer: {offer}"),
+            ))
+        }
+        LinkState::Down(Down::Refused(Refused::Unauthorized)) => {
+            down("refuses the app's key (401 or 403)")
+        }
+        LinkState::Down(Down::Refused(other)) => down(&format!("refuses the app ({other:?})")),
+        LinkState::Down(Down::Busy) => down("is busy (429)"),
+        LinkState::Down(Down::Unreachable) => down("doesn't answer"),
+        LinkState::Down(Down::NotAServer) => down("answers, but is not a Sharplight server"),
+        LinkState::Down(Down::Invalid) => down("has an address the app can't ask"),
+    }
+}
+
+/// Calls `told` each time `status` says that the link's state is another
+/// one, until the link's task ends.
+async fn each_state(mut status: watch::Receiver<Status>, told: impl Fn()) {
+    let mut seen = status.borrow_and_update().state.clone();
+    while status.changed().await.is_ok() {
+        let now = status.borrow_and_update().state.clone();
+        if now != seen {
+            seen = now;
+            told();
+        }
+    }
+}
+
+/// The names the server's model list gives; else why the server isn't one
+/// to use. A server that is busy says so (429, a full server or its
+/// front's limit), and a front whose server is gone or restarts (502, 503,
+/// 504) is a server that doesn't answer: the link asks both again in its
+/// rhythm, and neither is "no Sharplight server".
+async fn ask_models(
+    http: &reqwest::Client,
+    target: &SharplightTarget,
+) -> Result<Vec<String>, Down> {
+    let bearer = target.bearer().await.map_err(down_of)?;
+    let response = authorized(http.get(target.endpoint.models()), bearer.as_deref())
+        .timeout(MODELS_LIMIT)
+        .send()
+        .await
+        .map_err(|error| {
+            if error.is_builder() {
+                Down::Invalid
+            } else {
+                Down::Unreachable
+            }
+        })?;
+    match response.status().as_u16() {
+        401 | 403 => return Err(Down::Refused(Refused::Unauthorized)),
+        429 => return Err(Down::Busy),
+        502..=504 => return Err(Down::Unreachable),
+        200..=299 => {}
+        _ => return Err(Down::NotAServer),
+    }
+    let list: ModelList = response.json().await.map_err(|_| Down::NotAServer)?;
+    Ok(list.data.into_iter().map(|model| model.id).collect())
+}
+
+/// OpenAI's model list, as far as the app reads it.
+#[derive(Deserialize)]
+struct ModelList {
+    data: Vec<ListedModel>,
+}
+
+#[derive(Deserialize)]
+struct ListedModel {
+    id: String,
+}
+
+/// Why the link reaches no server, when a sign-in gives no token: a person
+/// not unlocked, a sign-in that ended or one the server can't take is a
+/// server that refuses the app, as a key it doesn't know is.
+fn down_of(fault: BearerFault) -> Down {
+    match fault {
+        BearerFault::NotUnlocked | BearerFault::Expired | BearerFault::Misconfigured => {
+            Down::Refused(Refused::Unauthorized)
+        }
+        BearerFault::Unreachable => Down::Unreachable,
+        BearerFault::Busy => Down::Busy,
+    }
+}
+
+/// `request` with `bearer`, where there is one.
+fn authorized(request: reqwest::RequestBuilder, bearer: Option<&str>) -> reqwest::RequestBuilder {
+    match bearer {
+        Some(bearer) => request.bearer_auth(bearer),
+        None => request,
+    }
+}
+
+/// A Sharplight server's runs of whole pieces, as the core's `RunEngine`.
+/// Cheap to clone; every clone is the same engine.
+#[derive(Clone)]
+pub struct SharplightRuns(Arc<Runs>);
+
+struct Runs {
+    client: SharplightClient,
+    /// The model the last load found on offer.
+    held: Mutex<Option<&'static SharplightModel>>,
+    /// Counts the cancels; a run stops at the first one after its start.
+    cancels: watch::Sender<u64>,
+}
+
+impl SharplightRuns {
+    fn held(&self) -> Option<&'static SharplightModel> {
+        *self.0.held.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl RunEngine for SharplightRuns {
+    /// Asks whether the server offers the model of the file `request` names
+    /// for pieces; nothing is loaded anywhere. A server set a moment ago is
+    /// given [`FIRST_ANSWER`] to answer its first model list.
+    fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, String> {
+        let file = request
+            .model
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default();
+        let Some(catalog_id) = danywhere_core::catalog::catalog_id_of_file(file) else {
+            return Err(format!("no model of the catalog has the file '{file}'"));
+        };
+        let Some(model) = model_of(catalog_id).filter(|model| model.whole) else {
+            return Err(format!(
+                "the app asks no Sharplight server for the text of {catalog_id}"
+            ));
+        };
+        let client = &self.0.client;
+        if matches!(client.state(), LinkState::Connecting) {
+            let mut status = client.0.status.subscribe();
+            let _ = client.wait_for(async move {
+                let _ = tokio::time::timeout(
+                    FIRST_ANSWER,
+                    status.wait_for(|status| !matches!(status.state, LinkState::Connecting)),
+                )
+                .await;
+            });
+        }
+        let LinkState::Connected(hello) = client.state() else {
+            return Err("no Sharplight server answers".to_string());
+        };
+        if !hello
+            .models
+            .iter()
+            .any(|offered| offered.id == catalog_id && offered.whole)
+        {
+            return Err(format!(
+                "the server '{}' doesn't list the model {}",
+                hello.server, model.name
+            ));
+        }
+        *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = Some(model);
+        Ok(Loaded {
+            provider: "server".to_string(),
+            device: hello.server,
+            takes_vocabulary: model.takes_prompt,
+            translates: model.translates,
+        })
+    }
+
+    fn run(&self, pcm: &[f32], request: &RunRequest, limit: Duration) -> Result<RunText, RunError> {
+        let Some(model) = self.held() else {
+            return Err(RunError::Failed(
+                "the server holds no model for this engine".to_string(),
+            ));
+        };
+        let Some(target) = self.0.client.target() else {
+            return Err(RunError::Unreachable {
+                reason: "no Sharplight server is set".to_string(),
+                sent: false,
+            });
+        };
+        // Before the task starts: a cancel from here on is this run's.
+        let mut cancels = self.0.cancels.subscribe();
+        cancels.borrow_and_update();
+        let piece = Piece::of(model, request, pcm);
+        let http = self.0.client.0.http.clone();
+        let again = self.0.client.0.connect_again_after;
+        self.0
+            .client
+            .wait_for(async move {
+                let unsent = AtomicBool::new(false);
+                tokio::select! {
+                    outcome = tokio::time::timeout(limit, piece.send(&http, &target, again, &unsent)) => {
+                        // The limit ended: the audio went out unless no
+                        // connection was tried yet or the server refused the
+                        // last one that was.
+                        outcome.unwrap_or_else(|_| Err(RunError::Unreachable {
+                            reason: format!("the server didn't answer within {} ms", limit.as_millis()),
+                            sent: !unsent.load(Ordering::SeqCst),
+                        }))
+                    }
+                    _ = cancels.changed() => Err(RunError::Cancelled),
+                }
+            })
+            .unwrap_or_else(|| {
+                Err(RunError::Failed(
+                    "the run's task ended without an answer".to_string(),
+                ))
+            })
+    }
+
+    fn cancel(&self) {
+        self.0.cancels.send_modify(|count| *count += 1);
+    }
+
+    fn unload(&self) {
+        *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    fn failing(&self) -> bool {
+        self.0.client.failing()
+    }
+}
+
+/// How long a run waits before it tries once more to connect.
+const CONNECT_AGAIN_AFTER: Duration = Duration::from_millis(300);
+
+/// One piece as it goes out: where to, and the form with its WAV.
+struct Piece {
+    translate: bool,
+    boundary: String,
+    body: Vec<u8>,
+}
+
+impl Piece {
+    fn of(model: &'static SharplightModel, request: &RunRequest, pcm: &[f32]) -> Self {
+        let mut fields: Vec<(&str, String)> = vec![
+            ("model", model.name.to_string()),
+            ("response_format", "verbose_json".to_string()),
+        ];
+        if let Some(language) = request
+            .language
+            .as_deref()
+            .filter(|language| !language.is_empty())
+        {
+            fields.push(("language", language.to_string()));
+        }
+        if model.takes_prompt {
+            if let Some(prompt) = vocabulary_prompt(&request.vocabulary) {
+                fields.push(("prompt", prompt));
+            }
+        }
+        let boundary = format!(
+            "danywhere-piece-{:x}-{:x}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|time| time.as_nanos())
+                .unwrap_or_default(),
+            pcm.len()
+        );
+        Self {
+            translate: request.translate && model.translates,
+            body: multipart(&boundary, &fields, &wav_of(pcm)),
+            boundary,
+        }
+    }
+
+    /// Sends the piece to `target` and reads its text: once more, `again`
+    /// later, after a connection that couldn't be made, and once more after a
+    /// busy model. `unsent` says, for a caller whose limit ends first,
+    /// that the audio didn't reach the server: no connection was tried yet,
+    /// since the sign-in was still giving its token, or the server refused
+    /// the last connection that was tried. A try that is still connecting
+    /// then counts as refused too: the server refused a moment ago. A first
+    /// try that hangs without being refused can't be told from one whose
+    /// audio went out.
+    async fn send(
+        &self,
+        http: &reqwest::Client,
+        target: &SharplightTarget,
+        again: Duration,
+        unsent: &AtomicBool,
+    ) -> Result<RunText, RunError> {
+        let url = if self.translate {
+            target.endpoint.translations()
+        } else {
+            target.endpoint.transcriptions()
+        };
+        // Once per piece: a token holds for minutes at least. Until it is
+        // there, nothing has gone out.
+        unsent.store(true, Ordering::SeqCst);
+        let bearer = target.bearer().await.map_err(|fault| match fault {
+            BearerFault::Unreachable => RunError::Unreachable {
+                reason: "the sign-in gives no token (unreachable)".to_string(),
+                sent: false,
+            },
+            other => RunError::Failed(format!("the sign-in gives no token ({other:?})")),
+        })?;
+        unsent.store(false, Ordering::SeqCst);
+        let mut connected_again = false;
+        let mut asked_again = false;
+        loop {
+            let sent = authorized(http.post(&url), bearer.as_deref())
+                .header(
+                    reqwest::header::CONTENT_TYPE,
+                    format!("multipart/form-data; boundary={}", self.boundary),
+                )
+                .body(self.body.clone())
+                .send()
+                .await;
+            let response = match sent {
+                Err(error) if error.is_connect() && !connected_again => {
+                    unsent.store(true, Ordering::SeqCst);
+                    connected_again = true;
+                    tokio::time::sleep(again).await;
+                    continue;
+                }
+                Err(error) => {
+                    return Err(RunError::Unreachable {
+                        reason: format!(
+                            "the Sharplight server wasn't reached ({})",
+                            kind_of(&error)
+                        ),
+                        sent: !error.is_connect(),
+                    });
+                }
+                Ok(response) => {
+                    unsent.store(false, Ordering::SeqCst);
+                    response
+                }
+            };
+            let status = response.status();
+            if status.as_u16() == 429 && !asked_again {
+                asked_again = true;
+                let seconds = response
+                    .headers()
+                    .get(reqwest::header::RETRY_AFTER)
+                    .and_then(|value| value.to_str().ok())
+                    .and_then(|value| value.trim().parse().ok());
+                tokio::time::sleep(wait_after_busy(seconds)).await;
+                continue;
+            }
+            if !status.is_success() {
+                let code = response
+                    .json::<ErrorBody>()
+                    .await
+                    .ok()
+                    .and_then(|body| body.error.code)
+                    .filter(|code| is_code(code));
+                return Err(RunError::Failed(match code {
+                    Some(code) => format!(
+                        "the Sharplight server answered {} ({code})",
+                        status.as_u16()
+                    ),
+                    None => format!("the Sharplight server answered {}", status.as_u16()),
+                }));
+            }
+            let text: Transcript = response.json().await.map_err(|_| {
+                RunError::Failed("the Sharplight server's answer holds no text".to_string())
+            })?;
+            return Ok(RunText {
+                text: text.text,
+                language: text.language.filter(|language| !language.is_empty()),
+            });
+        }
+    }
+}
+
+/// What failed on the way, without anything of the request.
+fn kind_of(error: &reqwest::Error) -> &'static str {
+    if error.is_connect() {
+        "no connection"
+    } else if error.is_timeout() {
+        "no answer in time"
+    } else if error.is_body() || error.is_decode() {
+        "the answer broke off"
+    } else {
+        "the connection failed"
+    }
+}
+
+/// Whether `code` is an error code, as the server names one, and not a
+/// text that might hold words of the recording.
+fn is_code(code: &str) -> bool {
+    !code.is_empty()
+        && code.len() <= 40
+        && code
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.')
+}
+
+/// The text of a piece (`verbose_json` or `json`).
+#[derive(Deserialize)]
+struct Transcript {
+    text: String,
+    #[serde(default)]
+    language: Option<String>,
+}
+
+/// OpenAI's error body, as far as the app reads it: its code.
+#[derive(Deserialize)]
+struct ErrorBody {
+    error: ErrorDetail,
+}
+
+#[derive(Deserialize)]
+struct ErrorDetail {
+    #[serde(default)]
+    code: Option<String>,
+}
+
+/// `pcm` (16 kHz mono) as a WAV file of 16-bit samples.
+fn wav_of(pcm: &[f32]) -> Vec<u8> {
+    const RATE: u32 = 16_000;
+    let data = (pcm.len() * 2) as u32;
+    let mut wav = Vec::with_capacity(44 + pcm.len() * 2);
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    wav.extend_from_slice(&16u32.to_le_bytes());
+    wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    wav.extend_from_slice(&1u16.to_le_bytes()); // mono
+    wav.extend_from_slice(&RATE.to_le_bytes());
+    wav.extend_from_slice(&(RATE * 2).to_le_bytes());
+    wav.extend_from_slice(&2u16.to_le_bytes());
+    wav.extend_from_slice(&16u16.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data.to_le_bytes());
+    for sample in pcm {
+        let scaled = (sample.clamp(-1.0, 1.0) * f32::from(i16::MAX)).round() as i16;
+        wav.extend_from_slice(&scaled.to_le_bytes());
+    }
+    wav
+}
+
+/// A `multipart/form-data` body with `fields` and the WAV `file`.
+fn multipart(boundary: &str, fields: &[(&str, String)], file: &[u8]) -> Vec<u8> {
+    let mut body = Vec::with_capacity(file.len() + 512);
+    for (name, value) in fields {
+        body.extend_from_slice(
+            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n")
+                .as_bytes(),
+        );
+    }
+    body.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"piece.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
+        )
+        .as_bytes(),
+    );
+    body.extend_from_slice(file);
+    body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    body
+}

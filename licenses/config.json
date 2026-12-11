@@ -149,21 +149,21 @@
     },
     {
       "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders)",
-      "version": "0.6.0-alpha.1283",
+      "version": "0.6.0-alpha.1667",
       "license": "MIT",
       "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-live-host, the helper of the live preview, which shows a dictation's words while the recording runs (a Native AOT build: compiled into the program; on macOS also libsharplight_cpu.dylib)",
-      "source": "https://github.com/infernitytech/sharplight (commit e0e522e3a3; Sharplight's own prerelease packages 0.6.0-alpha.1283 of that commit, which src-live-host/sharplight.lock pins with their checksums)",
+      "source": "https://github.com/infernitytech/sharplight (commit c89f3482a1; Sharplight's own prerelease packages 0.6.0-alpha.1667 of that commit, which src-live-host/sharplight.lock pins with their checksums)",
       "files": ["sharplight/LICENSE"],
       "pinnedBy": {
         "file": "src-live-host/sharplight.lock",
-        "contains": "version 0.6.0-alpha.1283"
+        "contains": "version 0.6.0-alpha.1667"
       }
     },
     {
       "name": "SlangShaderSharp",
       "version": "2026.22.0, as Sharplight 0.6.0-alpha.1667 pins it",
       "license": "Apache-2.0 WITH LLVM-exception",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1283 pins the same version (SlangShaderSharp.dll; in a Native AOT build compiled into the program)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1667 pins the same version (SlangShaderSharp.dll; in a Native AOT build compiled into the program)",
       "source": "https://github.com/DominicMaas/SlangShaderSharp, https://www.nuget.org/packages/SlangShaderSharp",
       "files": [
         "slangshadersharp/LICENSE.md",
@@ -177,7 +177,7 @@
         },
         {
           "file": "src-live-host/sharplight.lock",
-          "contains": "version 0.6.0-alpha.1283"
+          "contains": "version 0.6.0-alpha.1667"
         }
       ]
     },
@@ -185,7 +185,7 @@
       "name": "Slang shader compiler",
       "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.1667 pins it)",
       "license": "Apache-2.0 WITH LLVM-exception",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1283 pins the same version: libslang-compiler (.dylib, .so, .dll), which compiles the model's GPU kernels",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1667 pins the same version: libslang-compiler (.dylib, .so, .dll), which compiles the model's GPU kernels",
       "source": "https://github.com/shader-slang/slang (tag v2026.22)",
       "files": [
         "slang/LICENSE",
@@ -199,7 +199,7 @@
         },
         {
           "file": "src-live-host/sharplight.lock",
-          "contains": "version 0.6.0-alpha.1283"
+          "contains": "version 0.6.0-alpha.1667"
         }
       ]
     },
@@ -217,7 +217,7 @@
         },
         {
           "file": "src-live-host/sharplight.lock",
-          "contains": "version 0.6.0-alpha.1283"
+          "contains": "version 0.6.0-alpha.1667"
         }
       ]
     },
@@ -235,7 +235,7 @@
         },
         {
           "file": "src-live-host/sharplight.lock",
-          "contains": "version 0.6.0-alpha.1283"
+          "contains": "version 0.6.0-alpha.1667"
         }
       ]
     },
@@ -253,7 +253,7 @@
         },
         {
           "file": "src-live-host/sharplight.lock",
-          "contains": "version 0.6.0-alpha.1283"
+          "contains": "version 0.6.0-alpha.1667"
         }
       ]
     },
@@ -271,7 +271,7 @@
         },
         {
           "file": "src-live-host/sharplight.lock",
-          "contains": "version 0.6.0-alpha.1283"
+          "contains": "version 0.6.0-alpha.1667"
         }
       ]
     },
@@ -289,7 +289,7 @@
         },
         {
           "file": "src-live-host/sharplight.lock",
-          "contains": "version 0.6.0-alpha.1283"
+          "contains": "version 0.6.0-alpha.1667"
         }
       ]
     },
@@ -307,7 +307,7 @@
         },
         {
           "file": "src-live-host/sharplight.lock",
-          "contains": "version 0.6.0-alpha.1283"
+          "contains": "version 0.6.0-alpha.1667"
         }
       ]
     },
@@ -315,7 +315,7 @@
       "name": "Vortice.Vulkan",
       "version": "3.3.0, as Sharplight 0.6.0-alpha.1667 pins it",
       "license": "MIT",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1283 pins the same version (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1667 pins the same version (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program)",
       "source": "https://github.com/amerkoleci/Vortice.Vulkan, https://www.nuget.org/packages/Vortice.Vulkan",
       "files": ["vortice-vulkan/LICENSE"],
       "pinnedBy": [
@@ -325,7 +325,7 @@
         },
         {
           "file": "src-live-host/sharplight.lock",
-          "contains": "version 0.6.0-alpha.1283"
+          "contains": "version 0.6.0-alpha.1667"
         }
       ]
     },

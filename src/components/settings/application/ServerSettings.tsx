@@ -8,6 +8,7 @@ import {
   events,
   type HistoryEntry,
   type ModelInfo,
+  type ServerKind,
   type ServerModel,
   type ServerModelPlace,
   type ServerState,
@@ -30,7 +31,9 @@ import { timeOfDay } from "../history/historyDays";
 import { stepLine } from "../history/stepLine";
 import { modelName } from "../history/versions";
 import { ServerPostProcessing, type ServerUse } from "../ServerPostProcessing";
+import { SharplightAccess } from "./ServerSignIn";
 import { Alert } from "../../ui/Alert";
+import { Dropdown, type DropdownOption } from "../../ui/Dropdown";
 import { Input } from "../../ui/Input";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { SettingsGroup } from "../../ui/SettingsGroup";
@@ -56,7 +59,32 @@ const STATUS_TEXT: Record<
   other_version: `${TEXTS}.otherVersion`,
   invalid_address: `${TEXTS}.invalidAddress`,
   not_a_server: `${TEXTS}.notAServer`,
+  busy: `${TEXTS}.busy`,
 };
+
+/** Where the words for a Sharplight server differ from a DanyWhere
+ * server's: its address is a base address over HTTP, and something that
+ * answers there is no Sharplight server. */
+const SHARPLIGHT_STATUS_TEXT: Partial<typeof STATUS_TEXT> = {
+  invalid_address: `${TEXTS}.sharplight.invalidAddress`,
+  not_a_server: `${TEXTS}.sharplight.notAServer`,
+};
+
+/** The kinds of server, in the order the choice lists them, with the text
+ * key of each one's name. */
+const KINDS: ReadonlyArray<[ServerKind, string]> = [
+  ["danywhere", `${TEXTS}.kind.danywhere`],
+  ["sharplight", `${TEXTS}.kind.sharplight`],
+];
+
+/** Each kind's own settings: a DanyWhere server's address and access key,
+ * a Sharplight server's base address. A Sharplight server's key is no
+ * setting: it lies in the sign-ins' file beside the sign-in
+ * (`SharplightAccess`). */
+const FIELDS = {
+  danywhere: { address: "server_address", key: "server_access_key" },
+  sharplight: { address: "sharplight_address", key: null },
+} as const;
 
 /** Who transcribes with a model, as the text key of its sentence. */
 const PLACE_TEXT: Record<ServerModelPlace, string> = {
@@ -110,11 +138,13 @@ interface StateLine {
 /**
  * The line for what the backend says of the link: none while no server is
  * set, "off" while one is stored and the switch is off, one sentence per
- * state without a session, and with one the server's name and build.
+ * state without a session, and with one the server's name and build. A
+ * Sharplight server has no session and names no build: connected, the line
+ * names its host.
  */
 const stateLineFor = (
   state: ServerState | null,
-  stored: { enabled: boolean; address: string },
+  stored: { enabled: boolean; address: string; kind: ServerKind },
   t: TFunction,
 ): StateLine | null => {
   if (state === null) return null;
@@ -124,9 +154,20 @@ const stateLineFor = (
       : null;
   }
   if (state.status !== "connected") {
+    const text =
+      (stored.kind === "sharplight"
+        ? SHARPLIGHT_STATUS_TEXT[state.status]
+        : undefined) ?? STATUS_TEXT[state.status];
     return {
       kind: state.status === "connecting" ? "connecting" : "down",
-      text: t(STATUS_TEXT[state.status]),
+      text: t(text),
+    };
+  }
+  if (stored.kind === "sharplight") {
+    if (state.server === null) return null;
+    return {
+      kind: "connected",
+      text: t(`${TEXTS}.sharplight.connected`, { server: state.server }),
     };
   }
   // A session has a name and a build; without them there is nothing to say.
@@ -148,7 +189,7 @@ const DOT: Record<StateLine["kind"], string> = {
 };
 
 interface ServerFieldProps {
-  settingKey: "server_address" | "server_access_key";
+  settingKey: "server_address" | "server_access_key" | "sharplight_address";
   label: string;
   /** The access key: unreadable until its eye is clicked. */
   secret?: boolean;
@@ -157,9 +198,10 @@ interface ServerFieldProps {
   onStored: () => void;
 }
 
-/** One of the page's two fields: stored when the field is left or Enter is
- * pressed, without the spaces around it, and only when it changed. An
- * address and a key read left to right in every language. */
+/** One of the page's two fields, of the kind of server chosen: stored when
+ * the field is left or Enter is pressed, without the spaces around it, and
+ * only when it changed. An address and a key read left to right in every
+ * language. */
 const ServerField: React.FC<ServerFieldProps> = ({
   settingKey,
   label,
@@ -334,7 +376,8 @@ const LastDictation: React.FC = () => {
 };
 
 /** DanyWhere: Application settings › Server (sidecar qa 2026-12-08_1220),
- * the settings `server_enabled`, `server_address` and `server_access_key`.
+ * the settings `server_enabled`, `server_kind`, `server_address` and
+ * `server_access_key`, and `sharplight_address`.
  * A DanyWhere server is another computer that transcribes instead of this
  * one and shows the words while the user dictates, with the speech models
  * it offers (`danywhere_core::speech_server`); with no address, as it comes,
@@ -350,7 +393,18 @@ const LastDictation: React.FC = () => {
  * the same answer, so the page hands it over instead of the group asking a
  * second time, and the group's saves make the page ask at once like the
  * page's own. The group stands there with a server in use and without
- * one. */
+ * one.
+ *
+ * A Sharplight server is the second kind of server (`server_kind`,
+ * `danywhere_core::sharplight_server`; sidecar qa 2026-12-10_2336): the
+ * page shows the address and the key of the kind chosen, each kind keeps
+ * its own, and the backend answers for the link of that kind. Into a
+ * Sharplight server DanyWhere signs in through the browser where the server
+ * offers it, or takes a key pasted from its console; both outside the
+ * settings (`SharplightAccess`, sidecar qa 2026-12-11_0131). It writes
+ * the text and shows the words as a DanyWhere server does, word lists and
+ * "Translate" go along with Whisper only, and it post-processes nothing for
+ * DanyWhere: the group "Post-Processing on the Server" says so, locked. */
 export const ServerSettings: React.FC<ServerSettingsProps> = ({
   recheckMs = 2000,
 }) => {
@@ -363,13 +417,26 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   const [asked, setAsked] = useState(0);
   const askAgain = useCallback(() => setAsked((count) => count + 1), []);
 
+  const kindId = useId();
   const enabled = getSetting("server_enabled") ?? true;
-  const address = (getSetting("server_address") ?? "").trim();
-  // The core's rule (`speech_server::server_in_use`): a server is in use
-  // with an address and the switch on. Read from the settings, so it holds
-  // the moment they change.
-  const server: ServerUse =
-    address === "" ? "none" : enabled ? "in_use" : "off";
+  const kind: ServerKind = getSetting("server_kind") ?? "danywhere";
+  const sharplight = kind === "sharplight";
+  const fields = FIELDS[kind];
+  const address = (getSetting(fields.address) ?? "").trim();
+  // The core's rule (`speech_server::server_in_use`): a DanyWhere server is
+  // in use with an address and the switch on. Read from the settings, so it
+  // holds the moment they change. A Sharplight server post-processes
+  // nothing for DanyWhere, whatever its address and the switch say.
+  const server: ServerUse = sharplight
+    ? "sharplight"
+    : address === ""
+      ? "none"
+      : enabled
+        ? "in_use"
+        : "off";
+  // The texts that differ by the kind of server.
+  const own = (name: string) =>
+    sharplight ? `${TEXTS}.sharplight.${name}` : `${TEXTS}.${name}`;
 
   useEffect(() => {
     let current = true;
@@ -405,11 +472,22 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
     askAgain();
   };
 
+  const kindOptions: DropdownOption[] = KINDS.map(([value, text]) => ({
+    value,
+    label: t(text),
+  }));
+  const setKind = async (value: string) => {
+    const next = KINDS.find(([option]) => option === value)?.[0];
+    if (!next || next === kind) return;
+    await updateSetting("server_kind", next);
+    askAgain();
+  };
+
   /** "A, B, and C" as the language in use says it. */
   const listOf = (items: string[]): string =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(items);
 
-  const line = stateLineFor(state, { enabled, address }, t);
+  const line = stateLineFor(state, { enabled, address, kind }, t);
   const session = line?.kind === "connected" ? state : null;
 
   /** Who chose a model: the defaults and the profiles, by their names. A
@@ -430,8 +508,8 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup
-        title={t(`${TEXTS}.title`)}
-        description={t(`${TEXTS}.about`)}
+        title={t(own("title"))}
+        description={t(own("about"))}
         // DanyWhere (user, 2026-12-08, "126: a"): the manual's chapter on a
         // DanyWhere server, a click away from the page that sets one up.
         titleAction={
@@ -441,9 +519,7 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
           />
         }
         // Where a server comes from: one sentence, here alone.
-        note={
-          <p className="text-xs text-ink-3 mt-1">{t(`${TEXTS}.whereFrom`)}</p>
-        }
+        note={<p className="text-xs text-ink-3 mt-1">{t(own("whereFrom"))}</p>}
       >
         <ToggleSwitch
           checked={enabled}
@@ -455,18 +531,38 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
           grouped={true}
         />
         <div className="px-4 py-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+          <span id={kindId} className="text-xs text-ink-3">
+            {t(`${TEXTS}.kind.label`)}
+          </span>
+          <div role="group" aria-labelledby={kindId} className="min-w-0">
+            <Dropdown
+              options={kindOptions}
+              selectedValue={kind}
+              onSelect={setKind}
+              disabled={isUpdating("server_kind")}
+            />
+          </div>
+          <span aria-hidden="true" />
+          {/* Each kind's own fields: a field of the other kind never
+              takes over what was typed into this one. */}
           <ServerField
-            settingKey="server_address"
+            key={fields.address}
+            settingKey={fields.address}
             label={t(`${TEXTS}.address`)}
-            placeholder={t(`${TEXTS}.addressPlaceholder`)}
+            placeholder={t(own("addressPlaceholder"))}
             onStored={askAgain}
           />
-          <ServerField
-            settingKey="server_access_key"
-            label={t(`${TEXTS}.accessKey`)}
-            secret={true}
-            onStored={askAgain}
-          />
+          {fields.key === null ? (
+            <SharplightAccess asked={asked} onChanged={askAgain} />
+          ) : (
+            <ServerField
+              key={fields.key}
+              settingKey={fields.key}
+              label={t(`${TEXTS}.accessKey`)}
+              secret={true}
+              onStored={askAgain}
+            />
+          )}
         </div>
         {line && (
           <p
@@ -480,9 +576,9 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
             <span className="min-w-0">{line.text}</span>
           </p>
         )}
-        {enabled && isOpenToTheNetwork(address) && (
+        {enabled && isOpenToTheNetwork(address, kind) && (
           <Alert variant="warning" contained={true}>
-            {t(`${TEXTS}.unencrypted`)}
+            {t(own("unencrypted"))}
           </Alert>
         )}
       </SettingsGroup>
@@ -509,9 +605,14 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
             )}
           {session.text_models.length > 0 && (
             <ListRow icon={Info}>
-              {t(`${TEXTS}.notThroughServer`, {
-                translate: t("settings.advanced.translateToEnglish.label"),
-              })}
+              {t(
+                sharplight
+                  ? `${TEXTS}.sharplight.withWhisperOnly`
+                  : `${TEXTS}.notThroughServer`,
+                {
+                  translate: t("settings.advanced.translateToEnglish.label"),
+                },
+              )}
             </ListRow>
           )}
         </ListGroup>

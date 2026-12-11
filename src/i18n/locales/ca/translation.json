@@ -896,7 +896,56 @@
         "tooManySessions": "Aquesta clau d'accés té massa connexions obertes al servidor.",
         "otherVersion": "El servidor parla una versió diferent de la d'aquest DanyWhere.",
         "invalidAddress": "Això no és una adreça. Té l'aspecte de ws://server:8443 o wss://server.",
-        "notAServer": "En aquesta adreça hi respon alguna cosa, però no és cap servidor DanyWhere."
+        "notAServer": "En aquesta adreça hi respon alguna cosa, però no és cap servidor DanyWhere.",
+        "busy": "El servidor està ocupat ara mateix. El DanyWhere ho continua intentant; fins llavors transcriu aquest ordinador.",
+        "kind": {
+          "label": "Tipus de servidor",
+          "danywhere": "Servidor DanyWhere",
+          "sharplight": "Servidor Sharplight"
+        },
+        "sharplight": {
+          "title": "Servidor Sharplight",
+          "about": "Un servidor Sharplight transcriu en lloc d'aquest ordinador i mostra les paraules mentre dicteu, amb els models de veu que ofereix. Si no respon, ho fa aquest ordinador com fins ara, i un avís ho indica.",
+          "whereFrom": "De fàbrica, l'adreça és la del servidor Sharplight del mateix DanyWhere. Necessiteu una clau d'accés de qui gestioni el servidor.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Connectat a {{server}}.",
+          "invalidAddress": "Això no és una adreça. Té l'aspecte de https://server/v1.",
+          "notAServer": "En aquesta adreça hi respon alguna cosa, però no és cap servidor Sharplight.",
+          "unencrypted": "Aquesta connexió no està xifrada: l'àudio i la clau d'accés travessen la xarxa sense protecció. Feu servir https:// o una VPN.",
+          "withWhisperOnly": "Les llistes de paraules i «{{translate}}» només funcionen a través del servidor amb Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Inicia la sessió amb Google",
+              "github": "Inicia la sessió amb GitHub",
+              "other": "Inicia la sessió amb {{name}}"
+            },
+            "orKey": "Sense iniciar la sessió: enganxeu una clau d'accés de la consola del servidor.",
+            "keyStored": "Clau d'accés desada",
+            "removeKey": "Suprimeix la clau d'accés",
+            "signedIn": "Sessió iniciada com a {{email}} amb {{provider}}.",
+            "signedInNoEmail": "Sessió iniciada amb {{provider}}.",
+            "signOut": "Tanca la sessió",
+            "waiting": "S'està esperant el navegador …",
+            "reopen": "Torna a obrir la pàgina",
+            "cancel": "Cancel·la",
+            "openConsole": "Obre la consola",
+            "callback": {
+              "success": "Fet. Podeu tancar aquesta finestra i tornar a DanyWhere.",
+              "failure": "No ha funcionat. Torneu a DanyWhere i proveu-ho de nou."
+            },
+            "failure": {
+              "cancelled": "S'ha cancel·lat l'inici de sessió.",
+              "timedOut": "L'inici de sessió ha esperat 30 minuts i ha caducat.",
+              "denied": "No s'ha permès l'accés.",
+              "notUnlocked": "El servidor encara no deixa entrar aquest compte. Inicieu la sessió un cop a la consola del servidor i espereu que el desbloquegin; després el DanyWhere continua sense tornar a iniciar la sessió.",
+              "expired": "La sessió ha caducat. Torneu a iniciar la sessió.",
+              "unreachable": "No s'ha pogut accedir al servidor ni al seu inici de sessió. Comproveu la connexió i torneu-ho a provar.",
+              "busy": "El servidor està ocupat ara mateix.",
+              "misconfigured": "L'inici de sessió del servidor no està ben configurat. Digueu-ho a qui gestioni el servidor.",
+              "failed": "L'inici de sessió no ha funcionat. Torneu-ho a provar."
+            }
+          }
+        }
       },
       "serverPostProcessing": {
         "title": "Postprocessament al servidor",
@@ -917,6 +966,7 @@
           "profileProvider": "Fer servir el proveïdor configurat al perfil, amb un avís"
         },
         "noServer": "No hi ha cap servidor DanyWhere configurat.",
+        "sharplight": "Un servidor Sharplight encara no postprocessa per al DanyWhere: ho fa el proveïdor configurat al perfil des d'aquest ordinador.",
         "noSession": "Ara mateix no hi ha cap sessió amb el servidor.",
         "offersModels": "El servidor postprocessa amb: {{models}}.",
         "offersForwards": "El servidor reenvia a: {{providers}}.",
@@ -1087,7 +1137,7 @@
       },
       "vadBackend": {
         "title": "Motor de detecció d'activitat de veu",
-        "description": "Trieu el detector utilitzat per filtrar els silencis. L'Earshot és experimental; torneu al Silero si es corta la parla o es conserva el soroll.",
+        "description": "Trieu el detector utilitzat per filtrar els silencis. L'Earshot és el predeterminat; canvieu al Silero si es talla la parla o es conserva el soroll.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
@@ -1770,31 +1820,31 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Al model local {{model}}, s'ha quedat en aquest ordinador: {{items}}",
         "toLocalProvider": "A {{provider}}, s'ha quedat en aquest ordinador: {{items}}",
-        "toServer": "Enviat al servidor DanyWhere {{server}}: {{items}}",
-        "toServerUnnamed": "Enviat al servidor DanyWhere: {{items}}",
-        "viaServer": "Enviat al servidor DanyWhere {{server}} i, a través d'ell, a {{provider}}: {{items}}",
-        "viaServerUnnamed": "Enviat al servidor DanyWhere i, a través d'ell, a {{provider}}: {{items}}",
+        "toServer": "Enviat al servidor {{server}}: {{items}}",
+        "toServerUnnamed": "Enviat al servidor: {{items}}",
+        "viaServer": "Enviat al servidor {{server}} i, a través d'ell, a {{provider}}: {{items}}",
+        "viaServerUnnamed": "Enviat al servidor i, a través d'ell, a {{provider}}: {{items}}",
         "keyToServer": "La clau de l'API del perfil per a {{provider}} també ha anat al servidor.",
         "forVersion": "Versió {{number}}: {{sent}}",
         "asContext": "Enviat com a context a {{provider}} ({{times}})",
         "asContextLocal": "Donat com a context a {{provider}} ({{times}}), s'ha quedat en aquest ordinador",
         "asContextUnknown": "Enviat com a context ({{times}})",
-        "asContextToServer": "Enviat com a context al servidor DanyWhere {{server}} ({{times}})",
-        "asContextToServerUnnamed": "Enviat com a context al servidor DanyWhere ({{times}})",
-        "asContextViaServer": "Enviat com a context al servidor DanyWhere {{server}} i, a través d'ell, a {{provider}} ({{times}})",
-        "asContextViaServerUnnamed": "Enviat com a context al servidor DanyWhere i, a través d'ell, a {{provider}} ({{times}})",
+        "asContextToServer": "Enviat com a context al servidor {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Enviat com a context al servidor ({{times}})",
+        "asContextViaServer": "Enviat com a context al servidor {{server}} i, a través d'ell, a {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Enviat com a context al servidor i, a través d'ell, a {{provider}} ({{times}})",
         "asContextAt": "Enviat com a context, {{date}}",
         "version": "Versió {{number}}",
         "system": "Missatge del sistema",
         "user": "Missatge",
         "whole": "Sol·licitud",
         "notRecorded": "El marc i les etiquetes d'aquesta sol·licitud encara no es registraven. Se sap:",
-        "serverFirst": "El servidor DanyWhere {{server}} va rebre primer els mateixos continguts i no els va postprocessar. El que va rebre no s'ha conservat; aquesta és la sol·licitud a {{provider}}.",
-        "serverFirstUnnamed": "El servidor DanyWhere va rebre primer els mateixos continguts i no els va postprocessar. El que va rebre no s'ha conservat; aquesta és la sol·licitud a {{provider}}.",
+        "serverFirst": "El servidor {{server}} va rebre primer els mateixos continguts i no els va postprocessar. El que va rebre no s'ha conservat; aquesta és la sol·licitud a {{provider}}.",
+        "serverFirstUnnamed": "El servidor va rebre primer els mateixos continguts i no els va postprocessar. El que va rebre no s'ha conservat; aquesta és la sol·licitud a {{provider}}.",
         "left": "Ha sortit d'aquest ordinador",
         "leftTo": "Ha sortit d'aquest ordinador: cap a {{providers}}",
-        "leftToServer": "Ha sortit d'aquest ordinador: cap al servidor DanyWhere {{server}}",
-        "leftToServerUnnamed": "Ha sortit d'aquest ordinador: cap al servidor DanyWhere",
+        "leftToServer": "Ha sortit d'aquest ordinador: cap al servidor {{server}}",
+        "leftToServerUnnamed": "Ha sortit d'aquest ordinador: cap al servidor",
         "deleteKeepsText": "Enviat com a context de dictats posteriors: el seu text es queda a les seves sol·licituds desades.",
         "item": {
           "dictation": "dictat",

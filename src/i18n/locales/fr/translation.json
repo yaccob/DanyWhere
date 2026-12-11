@@ -896,7 +896,56 @@
         "tooManySessions": "Cette clé d'accès a trop de connexions ouvertes sur le serveur.",
         "otherVersion": "Le serveur parle une autre version que ce DanyWhere.",
         "invalidAddress": "Ceci n'est pas une adresse. Elle ressemble à ws://server:8443 ou wss://server.",
-        "notAServer": "Quelque chose répond à cette adresse, mais ce n'est pas un serveur DanyWhere."
+        "notAServer": "Quelque chose répond à cette adresse, mais ce n'est pas un serveur DanyWhere.",
+        "busy": "Le serveur est occupé pour le moment. DanyWhere continue d'essayer ; d'ici là, cet ordinateur transcrit.",
+        "kind": {
+          "label": "Type de serveur",
+          "danywhere": "Serveur DanyWhere",
+          "sharplight": "Serveur Sharplight"
+        },
+        "sharplight": {
+          "title": "Serveur Sharplight",
+          "about": "Un serveur Sharplight transcrit à la place de cet ordinateur et affiche les mots pendant que vous dictez, avec les modèles vocaux qu'il propose. S'il ne répond pas, cet ordinateur s'en charge comme avant, et une notification le signale.",
+          "whereFrom": "Par défaut, l'adresse est celle du serveur Sharplight de DanyWhere. Il vous faut une clé d'accès fournie par qui exploite le serveur.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Connecté à {{server}}.",
+          "invalidAddress": "Ceci n'est pas une adresse. Elle ressemble à https://server/v1.",
+          "notAServer": "Quelque chose répond à cette adresse, mais ce n'est pas un serveur Sharplight.",
+          "unencrypted": "Cette connexion n'est pas chiffrée : le son et la clé d'accès circulent en clair sur le réseau. Utilisez https:// ou un VPN.",
+          "withWhisperOnly": "Les listes de mots et « {{translate}} » ne passent par le serveur qu'avec Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Se connecter avec Google",
+              "github": "Se connecter avec GitHub",
+              "other": "Se connecter avec {{name}}"
+            },
+            "orKey": "Sans connexion : collez une clé d'accès issue de la console du serveur.",
+            "keyStored": "Clé d'accès enregistrée",
+            "removeKey": "Supprimer la clé d'accès",
+            "signedIn": "Connecté en tant que {{email}} via {{provider}}.",
+            "signedInNoEmail": "Connecté via {{provider}}.",
+            "signOut": "Se déconnecter",
+            "waiting": "En attente du navigateur …",
+            "reopen": "Rouvrir la page",
+            "cancel": "Annuler",
+            "openConsole": "Ouvrir la console",
+            "callback": {
+              "success": "C'est fait. Vous pouvez fermer cette fenêtre et revenir à DanyWhere.",
+              "failure": "Ça n'a pas marché. Revenez à DanyWhere et réessayez."
+            },
+            "failure": {
+              "cancelled": "La connexion a été annulée.",
+              "timedOut": "La connexion a attendu 30 minutes et a expiré.",
+              "denied": "L'accès n'a pas été autorisé.",
+              "notUnlocked": "Le serveur ne laisse pas encore entrer ce compte. Connectez-vous une fois à la console du serveur et attendez qu'il soit débloqué ; DanyWhere continue ensuite sans nouvelle connexion.",
+              "expired": "La connexion a expiré. Reconnectez-vous.",
+              "unreachable": "Impossible de joindre le serveur ou sa connexion. Vérifiez la connexion réseau et réessayez.",
+              "busy": "Le serveur est occupé pour le moment.",
+              "misconfigured": "La connexion au serveur n'est pas configurée correctement. Prévenez la personne qui exploite le serveur.",
+              "failed": "La connexion n'a pas abouti. Réessayez."
+            }
+          }
+        }
       },
       "serverPostProcessing": {
         "title": "Post-traitement sur le serveur",
@@ -917,6 +966,7 @@
           "profileProvider": "Utiliser le fournisseur défini dans le profil, avec un avertissement"
         },
         "noServer": "Aucun serveur DanyWhere n'est configuré.",
+        "sharplight": "Un serveur Sharplight ne post-traite pas encore pour DanyWhere : c'est le fournisseur défini dans le profil qui le fait depuis cet ordinateur.",
         "noSession": "Aucune session avec le serveur pour l'instant.",
         "offersModels": "Le serveur post-traite avec : {{models}}.",
         "offersForwards": "Le serveur transmet à : {{providers}}.",
@@ -1087,7 +1137,7 @@
       },
       "vadBackend": {
         "title": "Backend de détection vocale",
-        "description": "Choisissez le détecteur utilisé pour filtrer le silence. Earshot est expérimental ; revenez à Silero si la parole est coupée ou si le bruit est conservé.",
+        "description": "Choisissez le détecteur utilisé pour filtrer le silence. Earshot est le détecteur par défaut ; passez à Silero si la parole est coupée ou si le bruit est conservé.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
@@ -1770,31 +1820,31 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Au modèle local {{model}}, resté sur cet ordinateur : {{items}}",
         "toLocalProvider": "À {{provider}}, resté sur cet ordinateur : {{items}}",
-        "toServer": "Envoyé au serveur DanyWhere {{server}} : {{items}}",
-        "toServerUnnamed": "Envoyé au serveur DanyWhere : {{items}}",
-        "viaServer": "Envoyé au serveur DanyWhere {{server}} et, par son intermédiaire, à {{provider}} : {{items}}",
-        "viaServerUnnamed": "Envoyé au serveur DanyWhere et, par son intermédiaire, à {{provider}} : {{items}}",
+        "toServer": "Envoyé au serveur {{server}} : {{items}}",
+        "toServerUnnamed": "Envoyé au serveur : {{items}}",
+        "viaServer": "Envoyé au serveur {{server}} et, par son intermédiaire, à {{provider}} : {{items}}",
+        "viaServerUnnamed": "Envoyé au serveur et, par son intermédiaire, à {{provider}} : {{items}}",
         "keyToServer": "La clé API du profil pour {{provider}} est partie avec vers le serveur.",
         "forVersion": "Version {{number}} : {{sent}}",
         "asContext": "Envoyée comme contexte à {{provider}} ({{times}})",
         "asContextLocal": "Donnée comme contexte à {{provider}} ({{times}}), restée sur cet ordinateur",
         "asContextUnknown": "Envoyée comme contexte ({{times}})",
-        "asContextToServer": "Envoyée comme contexte au serveur DanyWhere {{server}} ({{times}})",
-        "asContextToServerUnnamed": "Envoyée comme contexte au serveur DanyWhere ({{times}})",
-        "asContextViaServer": "Envoyée comme contexte au serveur DanyWhere {{server}} et, par son intermédiaire, à {{provider}} ({{times}})",
-        "asContextViaServerUnnamed": "Envoyée comme contexte au serveur DanyWhere et, par son intermédiaire, à {{provider}} ({{times}})",
+        "asContextToServer": "Envoyée comme contexte au serveur {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Envoyée comme contexte au serveur ({{times}})",
+        "asContextViaServer": "Envoyée comme contexte au serveur {{server}} et, par son intermédiaire, à {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Envoyée comme contexte au serveur et, par son intermédiaire, à {{provider}} ({{times}})",
         "asContextAt": "Envoyée comme contexte, {{date}}",
         "version": "Version {{number}}",
         "system": "Message système",
         "user": "Message",
         "whole": "Requête",
         "notRecorded": "Le cadre et les balises de cette requête n'étaient pas encore enregistrés. Ce qui est connu :",
-        "serverFirst": "Le serveur DanyWhere {{server}} a d'abord reçu les mêmes contenus et ne les a pas post-traités. Ce qu'il a reçu n'a pas été conservé ; voici la requête envoyée à {{provider}}.",
-        "serverFirstUnnamed": "Le serveur DanyWhere a d'abord reçu les mêmes contenus et ne les a pas post-traités. Ce qu'il a reçu n'a pas été conservé ; voici la requête envoyée à {{provider}}.",
+        "serverFirst": "Le serveur {{server}} a d'abord reçu les mêmes contenus et ne les a pas post-traités. Ce qu'il a reçu n'a pas été conservé ; voici la requête envoyée à {{provider}}.",
+        "serverFirstUnnamed": "Le serveur a d'abord reçu les mêmes contenus et ne les a pas post-traités. Ce qu'il a reçu n'a pas été conservé ; voici la requête envoyée à {{provider}}.",
         "left": "A quitté cet ordinateur",
         "leftTo": "A quitté cet ordinateur : vers {{providers}}",
-        "leftToServer": "A quitté cet ordinateur : vers le serveur DanyWhere {{server}}",
-        "leftToServerUnnamed": "A quitté cet ordinateur : vers le serveur DanyWhere",
+        "leftToServer": "A quitté cet ordinateur : vers le serveur {{server}}",
+        "leftToServerUnnamed": "A quitté cet ordinateur : vers le serveur",
         "deleteKeepsText": "Envoyée comme contexte de dictées ultérieures : son texte reste dans leurs requêtes enregistrées.",
         "item": {
           "dictation": "dictée",

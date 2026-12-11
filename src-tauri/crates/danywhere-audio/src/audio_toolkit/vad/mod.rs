@@ -65,6 +65,37 @@ pub trait VoiceActivityDetector: Send + Sync {
     fn reset(&mut self) {}
 }
 
+/// How long-form chunking reads a detector's probabilities as speech and
+/// pauses: each detector's probabilities need their own.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SegmentThresholds {
+    /// A frame scored at least this is speech.
+    pub speech: f32,
+    /// Speech ends at a frame scored below this…
+    pub pause: f32,
+    /// …once frames stayed below `speech` this long.
+    pub min_pause_ms: u64,
+}
+
+impl SegmentThresholds {
+    /// Silero's `get_speech_timestamps` defaults, as `VadSession::run`
+    /// applies them.
+    pub const SILERO: Self = Self {
+        speech: 0.5,
+        pause: 0.35,
+        min_pause_ms: 100,
+    };
+
+    /// Earshot's, measured on 208 recordings with pauses known from their
+    /// clean versions, on the audio a recording keeps, as the chunker sees it
+    /// (`qa/2026-12-10_2150_auftrag-earshot-statt-silero.md` in the sidecar).
+    pub const EARSHOT: Self = Self {
+        speech: 0.75,
+        pause: 0.6,
+        min_pause_ms: 200,
+    };
+}
+
 /// A detector's own speech probabilities, before any threshold or smoothing:
 /// what long-form chunking cuts at.
 pub trait SpeechScorer: VoiceActivityDetector {
@@ -72,6 +103,11 @@ pub trait SpeechScorer: VoiceActivityDetector {
     /// Scoring carries on from the frames scored before, so a clip scored in
     /// pieces gets the same probabilities as scored in one go.
     fn score(&mut self, frames: &[f32]) -> Result<Vec<f32>>;
+
+    /// How chunking reads these probabilities.
+    fn segment_thresholds(&self) -> SegmentThresholds {
+        SegmentThresholds::SILERO
+    }
 }
 
 fn check_whole_frames(frames: &[f32], frame_samples: usize) -> Result<()> {

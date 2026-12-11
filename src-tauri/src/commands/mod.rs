@@ -15,6 +15,7 @@ pub mod post_process_setup;
 pub mod post_processing;
 pub mod profile_values;
 pub mod profiles;
+pub mod server_sign_in;
 pub mod shortcuts;
 pub mod sound;
 pub mod system;

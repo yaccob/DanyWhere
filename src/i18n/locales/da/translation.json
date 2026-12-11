@@ -896,7 +896,56 @@
         "tooManySessions": "Denne adgangsnøgle har for mange åbne forbindelser på serveren.",
         "otherVersion": "Serveren taler en anden version end denne DanyWhere.",
         "invalidAddress": "Dette er ikke en adresse. Den ser ud som ws://server:8443 eller wss://server.",
-        "notAServer": "Noget svarer på denne adresse, men det er ikke en DanyWhere-server."
+        "notAServer": "Noget svarer på denne adresse, men det er ikke en DanyWhere-server.",
+        "busy": "Serveren har travlt lige nu. DanyWhere bliver ved med at prøve; indtil da transskriberer denne computer.",
+        "kind": {
+          "label": "Servertype",
+          "danywhere": "DanyWhere-server",
+          "sharplight": "Sharplight-server"
+        },
+        "sharplight": {
+          "title": "Sharplight-server",
+          "about": "En Sharplight-server transskriberer i stedet for denne computer og viser ordene, mens du dikterer, med de talemodeller, den tilbyder. Svarer den ikke, gør denne computer det som hidtil, og en meddelelse siger det.",
+          "whereFrom": "Som standard er adressen den Sharplight-server, som DanyWhere selv driver. Du skal bruge en adgangsnøgle fra den, der driver serveren.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Forbundet med {{server}}.",
+          "invalidAddress": "Dette er ikke en adresse. Den ser ud som https://server/v1.",
+          "notAServer": "Noget svarer på denne adresse, men det er ikke en Sharplight-server.",
+          "unencrypted": "Denne forbindelse er ikke krypteret: lyden og adgangsnøglen sendes ubeskyttet over netværket. Brug https:// eller en VPN.",
+          "withWhisperOnly": "Ordlister og »{{translate}}« virker kun gennem serveren med Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Log ind med Google",
+              "github": "Log ind med GitHub",
+              "other": "Log ind med {{name}}"
+            },
+            "orKey": "Uden login: indsæt en adgangsnøgle fra serverens konsol.",
+            "keyStored": "Adgangsnøgle gemt",
+            "removeKey": "Fjern adgangsnøgle",
+            "signedIn": "Logget ind som {{email}} med {{provider}}.",
+            "signedInNoEmail": "Logget ind med {{provider}}.",
+            "signOut": "Log ud",
+            "waiting": "Venter på browseren …",
+            "reopen": "Åbn siden igen",
+            "cancel": "Annuller",
+            "openConsole": "Åbn konsollen",
+            "callback": {
+              "success": "Færdig. Du kan lukke dette vindue og gå tilbage til DanyWhere.",
+              "failure": "Det lykkedes ikke. Gå tilbage til DanyWhere, og prøv igen."
+            },
+            "failure": {
+              "cancelled": "Login blev annulleret.",
+              "timedOut": "Login ventede i 30 minutter og er udløbet.",
+              "denied": "Adgang blev ikke tilladt.",
+              "notUnlocked": "Serveren lukker ikke denne konto ind endnu. Log ind én gang i serverens konsol, og vent, til kontoen er låst op; så fortsætter DanyWhere uden et nyt login.",
+              "expired": "Login er udløbet. Log ind igen.",
+              "unreachable": "Serveren eller dens login kunne ikke nås. Tjek forbindelsen, og prøv igen.",
+              "busy": "Serveren har travlt lige nu.",
+              "misconfigured": "Login på serveren er ikke sat korrekt op. Sig det til den, der driver serveren.",
+              "failed": "Login lykkedes ikke. Prøv igen."
+            }
+          }
+        }
       },
       "serverPostProcessing": {
         "title": "Efterbehandling på serveren",
@@ -917,6 +966,7 @@
           "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
         },
         "noServer": "Der er ikke angivet nogen DanyWhere-server.",
+        "sharplight": "En Sharplight-server efterbehandler endnu ikke for DanyWhere: den udbyder, der er indstillet i profilen, gør det fra denne computer.",
         "noSession": "Der er ingen session med serveren lige nu.",
         "offersModels": "Serveren efterbehandler med: {{models}}.",
         "offersForwards": "Serveren sender videre til: {{providers}}.",
@@ -1087,7 +1137,7 @@
       },
       "vadBackend": {
         "title": "Stemmedetektions-backend",
-        "description": "Vælg den detektor, der bruges til at filtrere stilhed. Earshot er eksperimentel; skift tilbage til Silero, hvis tale klippes eller støj bevares.",
+        "description": "Vælg den detektor, der bruges til at filtrere stilhed. Earshot er standard; skift til Silero, hvis tale klippes eller støj bevares.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
@@ -1770,31 +1820,31 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Til den lokale model {{model}}, blev på denne computer: {{items}}",
         "toLocalProvider": "Til {{provider}}, blev på denne computer: {{items}}",
-        "toServer": "Sendt til DanyWhere-serveren {{server}}: {{items}}",
-        "toServerUnnamed": "Sendt til DanyWhere-serveren: {{items}}",
-        "viaServer": "Sendt til DanyWhere-serveren {{server}} og via den til {{provider}}: {{items}}",
-        "viaServerUnnamed": "Sendt til DanyWhere-serveren og via den til {{provider}}: {{items}}",
+        "toServer": "Sendt til serveren {{server}}: {{items}}",
+        "toServerUnnamed": "Sendt til serveren: {{items}}",
+        "viaServer": "Sendt til serveren {{server}} og via den til {{provider}}: {{items}}",
+        "viaServerUnnamed": "Sendt til serveren og via den til {{provider}}: {{items}}",
         "keyToServer": "Profilens API-nøgle til {{provider}} gik med til serveren.",
         "forVersion": "Version {{number}}: {{sent}}",
         "asContext": "Sendt som kontekst til {{provider}} ({{times}})",
         "asContextLocal": "Givet som kontekst til {{provider}} ({{times}}), blev på denne computer",
         "asContextUnknown": "Sendt som kontekst ({{times}})",
-        "asContextToServer": "Sendt som kontekst til DanyWhere-serveren {{server}} ({{times}})",
-        "asContextToServerUnnamed": "Sendt som kontekst til DanyWhere-serveren ({{times}})",
-        "asContextViaServer": "Sendt som kontekst til DanyWhere-serveren {{server}} og via den til {{provider}} ({{times}})",
-        "asContextViaServerUnnamed": "Sendt som kontekst til DanyWhere-serveren og via den til {{provider}} ({{times}})",
+        "asContextToServer": "Sendt som kontekst til serveren {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Sendt som kontekst til serveren ({{times}})",
+        "asContextViaServer": "Sendt som kontekst til serveren {{server}} og via den til {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Sendt som kontekst til serveren og via den til {{provider}} ({{times}})",
         "asContextAt": "Sendt som kontekst, {{date}}",
         "version": "Version {{number}}",
         "system": "Systembesked",
         "user": "Besked",
         "whole": "Forespørgsel",
         "notRecorded": "Rammen og taggene for denne forespørgsel blev endnu ikke gemt dengang. Kendt er:",
-        "serverFirst": "DanyWhere-serveren {{server}} fik først det samme indhold og efterbehandlede det ikke. Det, den fik, blev ikke gemt; dette er forespørgslen til {{provider}}.",
-        "serverFirstUnnamed": "DanyWhere-serveren fik først det samme indhold og efterbehandlede det ikke. Det, den fik, blev ikke gemt; dette er forespørgslen til {{provider}}.",
+        "serverFirst": "serveren {{server}} fik først det samme indhold og efterbehandlede det ikke. Det, den fik, blev ikke gemt; dette er forespørgslen til {{provider}}.",
+        "serverFirstUnnamed": "serveren fik først det samme indhold og efterbehandlede det ikke. Det, den fik, blev ikke gemt; dette er forespørgslen til {{provider}}.",
         "left": "Forlod denne computer",
         "leftTo": "Forlod denne computer: til {{providers}}",
-        "leftToServer": "Forlod denne computer: til DanyWhere-serveren {{server}}",
-        "leftToServerUnnamed": "Forlod denne computer: til DanyWhere-serveren",
+        "leftToServer": "Forlod denne computer: til serveren {{server}}",
+        "leftToServerUnnamed": "Forlod denne computer: til serveren",
         "deleteKeepsText": "Sendt som kontekst til senere dikteringer: teksten bliver i deres gemte forespørgsler.",
         "item": {
           "dictation": "diktering",

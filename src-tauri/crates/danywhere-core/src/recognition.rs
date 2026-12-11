@@ -73,25 +73,44 @@ pub struct Row {
 }
 
 /// Where Sharplight recognizes a recording: only what was measured to be at
-/// least as fast with the same texts (sidecar note
-/// `qa/2026-12-07_0138_auftrag-stufe-2-erkennung-ueber-sharplight.md`).
+/// least as fast with the same texts (sidecar notes
+/// `qa/2026-12-07_0138_auftrag-stufe-2-erkennung-ueber-sharplight.md` and
+/// `qa/2026-12-10_2142_auftrag-sprach-helfer-auf-sharplight-1667.md`).
 ///
 /// - Parakeet Ultra on Apple silicon: 35 to 44 % faster on Metal, 84 to
 ///   90 % of the worker's time on the CPU.
+/// - Canary 1B v2 and Canary 180M Flash on Apple silicon (Sharplight
+///   0.6.0-alpha.1667, three recordings of two minutes in English and
+///   German, in DanyWhere's pieces of at most 30 s): no word lost against
+///   the worker, 85 to 89 % (1B) and 75 to 80 % (180M) of its time on
+///   Metal; the worker made up a name in the pauses four times with 180M.
 ///
-/// Not here, each for its reason: Parakeet Unified (its stream writes the
-/// inserted text, which needs the stream in Sharplight too), Canary
-/// (Sharplight loses words where it joins the pieces of a long recording),
-/// Whisper (slower on the M1 Pro it was measured on; it has a setting of its
-/// own, [`WHISPER_MODELS`]), and everything on Windows and Linux (slower on
-/// the CPU, never measured on a GPU).
-pub const SHARPLIGHT_RECOGNIZES: [Row; 1] = [Row {
-    model: "parakeet-ultra",
-    computer: Computer {
-        os: "macos",
-        arch: "aarch64",
+/// Not here, each for its reason: Parakeet Unified and Nemotron (their
+/// stream writes the inserted text, which needs the stream in Sharplight
+/// too), Whisper (slower on the M1 Pro it was measured on and leaves out
+/// part of a long recording; it has a setting of its own,
+/// [`WHISPER_MODELS`]), and everything on Windows and Linux (slower on the
+/// CPU, never measured on a GPU there).
+pub const SHARPLIGHT_RECOGNIZES: [Row; 3] = [
+    Row {
+        model: "parakeet-ultra",
+        computer: APPLE_SILICON,
     },
-}];
+    Row {
+        model: "canary-1b-v2",
+        computer: APPLE_SILICON,
+    },
+    Row {
+        model: "canary-180m-flash",
+        computer: APPLE_SILICON,
+    },
+];
+
+/// A Mac with Apple silicon, where the table's models were measured.
+const APPLE_SILICON: Computer = Computer {
+    os: "macos",
+    arch: "aarch64",
+};
 
 /// Whether [`SHARPLIGHT_RECOGNIZES`] has a row for the catalog's model
 /// `catalog_id` on `computer`. A model that isn't the catalog's (`None`: a
@@ -731,6 +750,8 @@ mod tests {
 
     const ULTRA: Option<&str> = Some("parakeet-ultra");
     const MODEL: &str = "/models/parakeet-ultra-Q8_0.gguf";
+    const CANARY: Option<&str> = Some("canary-1b-v2");
+    const CANARY_FLASH: Option<&str> = Some("canary-180m-flash");
     const TURBO: Option<&str> = Some("whisper-large-v3-turbo");
     const SMALL: Option<&str> = Some("whisper-small");
 
@@ -778,16 +799,50 @@ mod tests {
     fn the_table_holds_only_what_was_measured() {
         // A new row needs its measurement: this test is the place that
         // asks for it.
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
         assert_eq!(
-            SHARPLIGHT_RECOGNIZES,
-            [Row {
-                model: "parakeet-ultra",
-                computer: Computer {
-                    os: "macos",
-                    arch: "aarch64"
-                }
-            }]
+            SHARPLIGHT_RECOGNIZES.to_vec(),
+            vec![
+                Row {
+                    model: "parakeet-ultra",
+                    computer: apple,
+                },
+                Row {
+                    model: "canary-1b-v2",
+                    computer: apple,
+                },
+                Row {
+                    model: "canary-180m-flash",
+                    computer: apple,
+                },
+            ]
         );
+    }
+
+    #[test]
+    fn with_the_setting_sharplight_takes_canary_on_its_computer() {
+        let (recognition, engine, _host) = recognition();
+        for model in [CANARY, CANARY_FLASH] {
+            assert_eq!(
+                engine_for(&recognition, MEASURED, model),
+                Engine::Sharplight,
+                "{model:?}"
+            );
+            assert_eq!(
+                recognition.ready(model, Path::new(MODEL), false),
+                Ok(()),
+                "{model:?}"
+            );
+            assert_eq!(
+                engine_for(&recognition, NEITHER, model),
+                Engine::Worker,
+                "{model:?}"
+            );
+        }
+        assert!(engine.loads().is_empty());
     }
 
     #[test]
@@ -814,8 +869,6 @@ mod tests {
         let (recognition, _engine, _host) = recognition();
         for model in [
             Some("parakeet-unified-en-0.6b"),
-            Some("canary-1b-v2"),
-            Some("canary-180m-flash"),
             Some("whisper-large-v3-turbo"),
             Some("whisper-small"),
             Some("nemotron-3.5-asr-streaming-0.6b"),
@@ -1006,8 +1059,10 @@ mod tests {
             // the catalog: no model of the catalog's.
             None,
         ] {
+            // Whisper's switch alone: the other switch has a table, which
+            // names Canary.
             assert_eq!(
-                engine_for(&recognition, BOTH, model),
+                engine_for(&recognition, WHISPER, model),
                 Engine::Worker,
                 "{model:?}"
             );
@@ -1212,10 +1267,20 @@ mod tests {
         };
         assert_eq!(
             models_to_prepare(apple),
-            vec![PreparedModel {
-                key: "recognition-parakeet-ultra".to_string(),
-                model_id: "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
-            }]
+            vec![
+                PreparedModel {
+                    key: "recognition-parakeet-ultra".to_string(),
+                    model_id: "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
+                },
+                PreparedModel {
+                    key: "recognition-canary-1b-v2".to_string(),
+                    model_id: "handy-computer/canary-1b-v2-gguf/canary-1b-v2-Q8_0.gguf",
+                },
+                PreparedModel {
+                    key: "recognition-canary-180m-flash".to_string(),
+                    model_id: "handy-computer/canary-180m-flash-gguf/canary-180m-flash-Q8_0.gguf",
+                },
+            ]
         );
         for (os, arch) in [
             ("macos", "x86_64"),

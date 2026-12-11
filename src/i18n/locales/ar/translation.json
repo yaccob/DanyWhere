@@ -896,7 +896,56 @@
         "tooManySessions": "لمفتاح الوصول هذا عدد كبير جدًا من الاتصالات المفتوحة على الخادم.",
         "otherVersion": "الخادم يستخدم إصدارًا مختلفًا عن إصدار DanyWhere هذا.",
         "invalidAddress": "هذا ليس عنوانًا. يكون العنوان على شكل ws://server:8443 أو wss://server.",
-        "notAServer": "هناك ما يردّ على هذا العنوان، لكنه ليس خادم DanyWhere."
+        "notAServer": "هناك ما يردّ على هذا العنوان، لكنه ليس خادم DanyWhere.",
+        "busy": "الخادم مشغول الآن. يواصل DanyWhere المحاولة، وإلى ذلك الحين يتولى هذا الحاسوب التفريغ الصوتي.",
+        "kind": {
+          "label": "نوع الخادم",
+          "danywhere": "خادم DanyWhere",
+          "sharplight": "خادم Sharplight"
+        },
+        "sharplight": {
+          "title": "خادم Sharplight",
+          "about": "يتولى خادم Sharplight التفريغ الصوتي بدلًا من هذا الحاسوب ويعرض الكلمات أثناء الإملاء، وذلك بنماذج الكلام التي يوفّرها. وإذا لم يردّ، يتولى هذا الحاسوب ذلك كما في السابق، ويخبرك إشعار بذلك.",
+          "whereFrom": "العنوان الافتراضي هو عنوان خادم Sharplight التابع لـ DanyWhere. تحتاج إلى مفتاح وصول ممن يشغّل الخادم.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "متصل بـ {{server}}.",
+          "invalidAddress": "هذا ليس عنوانًا. يكون العنوان على شكل https://server/v1.",
+          "notAServer": "هناك ما يردّ على هذا العنوان، لكنه ليس خادم Sharplight.",
+          "unencrypted": "هذا الاتصال غير مشفّر: يمرّ الصوت ومفتاح الوصول عبر الشبكة مكشوفين. استخدم https:// أو VPN.",
+          "withWhisperOnly": "قوائم الكلمات و«{{translate}}» تعمل عبر الخادم مع Whisper فقط.",
+          "signIn": {
+            "with": {
+              "google": "تسجيل الدخول باستخدام Google",
+              "github": "تسجيل الدخول باستخدام GitHub",
+              "other": "تسجيل الدخول باستخدام {{name}}"
+            },
+            "orKey": "دون تسجيل الدخول: الصق مفتاح وصول من وحدة تحكم الخادم.",
+            "keyStored": "تم حفظ مفتاح الوصول",
+            "removeKey": "إزالة مفتاح الوصول",
+            "signedIn": "تم تسجيل الدخول باسم {{email}} عبر {{provider}}.",
+            "signedInNoEmail": "تم تسجيل الدخول عبر {{provider}}.",
+            "signOut": "تسجيل الخروج",
+            "waiting": "في انتظار المتصفح …",
+            "reopen": "افتح الصفحة مجددًا",
+            "cancel": "إلغاء",
+            "openConsole": "فتح وحدة التحكم",
+            "callback": {
+              "success": "تم. يمكنك إغلاق هذه النافذة والعودة إلى DanyWhere.",
+              "failure": "لم ينجح ذلك. عُد إلى DanyWhere وحاول مرة أخرى."
+            },
+            "failure": {
+              "cancelled": "تم إلغاء تسجيل الدخول.",
+              "timedOut": "انتظر تسجيل الدخول 30 دقيقة وانتهت مهلته.",
+              "denied": "لم يُسمح بالوصول.",
+              "notUnlocked": "لا يسمح الخادم لهذا الحساب بالدخول بعد. سجّل الدخول مرة واحدة في وحدة تحكم الخادم وانتظر حتى يتم تفعيله؛ بعد ذلك يتابع DanyWhere دون تسجيل دخول جديد.",
+              "expired": "انتهت صلاحية تسجيل الدخول. سجّل الدخول مرة أخرى.",
+              "unreachable": "تعذّر الوصول إلى الخادم أو خدمة تسجيل الدخول الخاصة به. تحقق من الاتصال وحاول مرة أخرى.",
+              "busy": "الخادم مشغول الآن.",
+              "misconfigured": "تسجيل الدخول على الخادم غير مُعدّ بشكل صحيح. أخبر من يشغّل الخادم.",
+              "failed": "لم ينجح تسجيل الدخول. حاول مرة أخرى."
+            }
+          }
+        }
       },
       "serverPostProcessing": {
         "title": "المعالجة اللاحقة على الخادم",
@@ -917,6 +966,7 @@
           "profileProvider": "استخدام المزود المحدد في الملف الشخصي، مع تحذير"
         },
         "noServer": "لم يُعدّ أي خادم DanyWhere.",
+        "sharplight": "خادم Sharplight لا يتولى المعالجة اللاحقة لـ DanyWhere بعد: يتولاها المزود المحدد في الملف الشخصي من هذا الكمبيوتر.",
         "noSession": "لا توجد جلسة مع الخادم حاليًا.",
         "offersModels": "يُجري الخادم المعالجة اللاحقة باستخدام: {{models}}.",
         "offersForwards": "يمرّر الخادم الطلبات إلى: {{providers}}.",
@@ -1087,7 +1137,7 @@
       },
       "vadBackend": {
         "title": "محرك كشف النشاط الصوتي",
-        "description": "اختر الكاشف المستخدم لتصفية الصمت. Earshot تجريبي؛ ارجع إلى Silero إذا تم اقتطاع الكلام أو الاحتفاظ بالضوضاء.",
+        "description": "اختر الكاشف المستخدم لتصفية الصمت. Earshot هو الافتراضي؛ انتقل إلى Silero إذا تم اقتطاع الكلام أو الاحتفاظ بالضوضاء.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
@@ -1770,31 +1820,31 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "إلى النموذج المحلي {{model}}، وبقي على هذا الكمبيوتر: {{items}}",
         "toLocalProvider": "إلى {{provider}}، وبقي على هذا الكمبيوتر: {{items}}",
-        "toServer": "أُرسل إلى خادم DanyWhere {{server}}: {{items}}",
-        "toServerUnnamed": "أُرسل إلى خادم DanyWhere: {{items}}",
-        "viaServer": "أُرسل إلى خادم DanyWhere {{server}} ومن خلاله إلى {{provider}}: {{items}}",
-        "viaServerUnnamed": "أُرسل إلى خادم DanyWhere ومن خلاله إلى {{provider}}: {{items}}",
+        "toServer": "أُرسل إلى خادم {{server}}: {{items}}",
+        "toServerUnnamed": "أُرسل إلى الخادم: {{items}}",
+        "viaServer": "أُرسل إلى خادم {{server}} ومن خلاله إلى {{provider}}: {{items}}",
+        "viaServerUnnamed": "أُرسل إلى الخادم ومن خلاله إلى {{provider}}: {{items}}",
         "keyToServer": "مفتاح API الخاص بالملف الشخصي لـ {{provider}} أُرسل معه إلى الخادم.",
         "forVersion": "النسخة {{number}}: {{sent}}",
         "asContext": "أُرسل كسياق إلى {{provider}} ({{times}})",
         "asContextLocal": "قُدِّم كسياق إلى {{provider}} ({{times}})، وبقي على هذا الكمبيوتر",
         "asContextUnknown": "أُرسل كسياق ({{times}})",
-        "asContextToServer": "أُرسل كسياق إلى خادم DanyWhere {{server}} ({{times}})",
-        "asContextToServerUnnamed": "أُرسل كسياق إلى خادم DanyWhere ({{times}})",
-        "asContextViaServer": "أُرسل كسياق إلى خادم DanyWhere {{server}} ومن خلاله إلى {{provider}} ({{times}})",
-        "asContextViaServerUnnamed": "أُرسل كسياق إلى خادم DanyWhere ومن خلاله إلى {{provider}} ({{times}})",
+        "asContextToServer": "أُرسل كسياق إلى خادم {{server}} ({{times}})",
+        "asContextToServerUnnamed": "أُرسل كسياق إلى الخادم ({{times}})",
+        "asContextViaServer": "أُرسل كسياق إلى خادم {{server}} ومن خلاله إلى {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "أُرسل كسياق إلى الخادم ومن خلاله إلى {{provider}} ({{times}})",
         "asContextAt": "أُرسل كسياق، {{date}}",
         "version": "النسخة {{number}}",
         "system": "رسالة النظام",
         "user": "الرسالة",
         "whole": "الطلب",
         "notRecorded": "لم يكن إطار هذا الطلب ووسومه تُسجَّل بعد. المعروف:",
-        "serverFirst": "خادم DanyWhere {{server}} حصل أولًا على المحتويات نفسها ولم يُجرِ المعالجة اللاحقة لها. ما حصل عليه لم يُحفظ؛ هذا هو الطلب المرسل إلى {{provider}}.",
-        "serverFirstUnnamed": "خادم DanyWhere حصل أولًا على المحتويات نفسها ولم يُجرِ المعالجة اللاحقة لها. ما حصل عليه لم يُحفظ؛ هذا هو الطلب المرسل إلى {{provider}}.",
+        "serverFirst": "خادم {{server}} حصل أولًا على المحتويات نفسها ولم يُجرِ المعالجة اللاحقة لها. ما حصل عليه لم يُحفظ؛ هذا هو الطلب المرسل إلى {{provider}}.",
+        "serverFirstUnnamed": "الخادم حصل أولًا على المحتويات نفسها ولم يُجرِ المعالجة اللاحقة لها. ما حصل عليه لم يُحفظ؛ هذا هو الطلب المرسل إلى {{provider}}.",
         "left": "غادر هذا الكمبيوتر",
         "leftTo": "غادر هذا الكمبيوتر: إلى {{providers}}",
-        "leftToServer": "غادر هذا الكمبيوتر: إلى خادم DanyWhere {{server}}",
-        "leftToServerUnnamed": "غادر هذا الكمبيوتر: إلى خادم DanyWhere",
+        "leftToServer": "غادر هذا الكمبيوتر: إلى خادم {{server}}",
+        "leftToServerUnnamed": "غادر هذا الكمبيوتر: إلى الخادم",
         "deleteKeepsText": "أُرسل كسياق لإملاءات لاحقة: يبقى نصه في طلباتها المحفوظة.",
         "item": {
           "dictation": "الإملاء",

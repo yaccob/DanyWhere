@@ -896,7 +896,56 @@
         "tooManySessions": "S tímto přístupovým klíčem je na serveru otevřeno příliš mnoho připojení.",
         "otherVersion": "Server používá jinou verzi než tento DanyWhere.",
         "invalidAddress": "Toto není adresa. Adresa vypadá jako ws://server:8443 nebo wss://server.",
-        "notAServer": "Na této adrese něco odpovídá, ale není to server DanyWhere."
+        "notAServer": "Na této adrese něco odpovídá, ale není to server DanyWhere.",
+        "busy": "Server je teď vytížený. DanyWhere to zkouší dál; do té doby přepisuje tento počítač.",
+        "kind": {
+          "label": "Typ serveru",
+          "danywhere": "Server DanyWhere",
+          "sharplight": "Server Sharplight"
+        },
+        "sharplight": {
+          "title": "Server Sharplight",
+          "about": "Server Sharplight přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní.",
+          "whereFrom": "Výchozí adresa je adresa serveru Sharplight, který provozuje DanyWhere. Potřebujete přístupový klíč od toho, kdo server provozuje.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Připojeno: {{server}}.",
+          "invalidAddress": "Toto není adresa. Adresa vypadá jako https://server/v1.",
+          "notAServer": "Na této adrese něco odpovídá, ale není to server Sharplight.",
+          "unencrypted": "Toto připojení není šifrované: zvuk a přístupový klíč jdou po síti nechráněné. Použijte https:// nebo VPN.",
+          "withWhisperOnly": "Seznamy slov a „{{translate}}“ fungují přes server jen s modelem Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Přihlásit se přes Google",
+              "github": "Přihlásit se přes GitHub",
+              "other": "Přihlásit se přes {{name}}"
+            },
+            "orKey": "Bez přihlášení: vložte přístupový klíč z konzole serveru.",
+            "keyStored": "Přístupový klíč je uložen",
+            "removeKey": "Odebrat přístupový klíč",
+            "signedIn": "Přihlášeno jako {{email}} přes {{provider}}.",
+            "signedInNoEmail": "Přihlášeno přes {{provider}}.",
+            "signOut": "Odhlásit se",
+            "waiting": "Čekám na prohlížeč …",
+            "reopen": "Otevřít stránku znovu",
+            "cancel": "Zrušit",
+            "openConsole": "Otevřít konzoli",
+            "callback": {
+              "success": "Hotovo. Toto okno můžete zavřít a vrátit se do DanyWhere.",
+              "failure": "Nepovedlo se. Vraťte se do DanyWhere a zkuste to znovu."
+            },
+            "failure": {
+              "cancelled": "Přihlášení bylo zrušeno.",
+              "timedOut": "Přihlášení čekalo 30 minut a vypršelo.",
+              "denied": "Přístup nebyl povolen.",
+              "notUnlocked": "Server tento účet zatím nepouští. Jednou se přihlaste v konzoli serveru a počkejte, až bude účet odemčen; pak DanyWhere pokračuje bez nového přihlášení.",
+              "expired": "Přihlášení vypršelo. Přihlaste se znovu.",
+              "unreachable": "Server ani jeho přihlášení nejsou dostupné. Zkontrolujte připojení a zkuste to znovu.",
+              "busy": "Server je teď vytížený.",
+              "misconfigured": "Přihlášení na serveru není správně nastavené. Řekněte to tomu, kdo server provozuje.",
+              "failed": "Přihlášení se nezdařilo. Zkuste to znovu."
+            }
+          }
+        }
       },
       "serverPostProcessing": {
         "title": "Následné zpracování na serveru",
@@ -917,6 +966,7 @@
           "profileProvider": "Použít poskytovatele nastaveného v profilu, s upozorněním"
         },
         "noServer": "Není nastaven žádný server DanyWhere.",
+        "sharplight": "Server Sharplight zatím pro DanyWhere nic následně nezpracovává: následné zpracování provádí poskytovatel nastavený v profilu z tohoto počítače.",
         "noSession": "Se serverem teď není žádná relace.",
         "offersModels": "Server následně zpracovává pomocí: {{models}}.",
         "offersForwards": "Server předává poskytovatelům: {{providers}}.",
@@ -1087,7 +1137,7 @@
       },
       "vadBackend": {
         "title": "Backend detekce hlasu",
-        "description": "Vyberte detektor používaný k filtrování ticha. Earshot je experimentální; pokud je řeč ořezávána nebo zůstává šum, přepněte zpět na Silero.",
+        "description": "Vyberte detektor používaný k filtrování ticha. Earshot je výchozí; pokud je řeč ořezávána nebo zůstává šum, přepněte na Silero.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
@@ -1770,31 +1820,31 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Místnímu modelu {{model}}, zůstalo na tomto počítači: {{items}}",
         "toLocalProvider": "Poskytovateli {{provider}}, zůstalo na tomto počítači: {{items}}",
-        "toServer": "Odesláno na server DanyWhere {{server}}: {{items}}",
-        "toServerUnnamed": "Odesláno na server DanyWhere: {{items}}",
-        "viaServer": "Odesláno na server DanyWhere {{server}} a přes něj poskytovateli {{provider}}: {{items}}",
-        "viaServerUnnamed": "Odesláno na server DanyWhere a přes něj poskytovateli {{provider}}: {{items}}",
+        "toServer": "Odesláno na server {{server}}: {{items}}",
+        "toServerUnnamed": "Odesláno na server: {{items}}",
+        "viaServer": "Odesláno na server {{server}} a přes něj poskytovateli {{provider}}: {{items}}",
+        "viaServerUnnamed": "Odesláno na server a přes něj poskytovateli {{provider}}: {{items}}",
         "keyToServer": "Spolu s tím šel na server i API klíč profilu pro poskytovatele {{provider}}.",
         "forVersion": "Verze {{number}}: {{sent}}",
         "asContext": "Odesláno jako kontext poskytovateli {{provider}} ({{times}})",
         "asContextLocal": "Předáno jako kontext poskytovateli {{provider}} ({{times}}), zůstalo na tomto počítači",
         "asContextUnknown": "Odesláno jako kontext ({{times}})",
-        "asContextToServer": "Odesláno jako kontext na server DanyWhere {{server}} ({{times}})",
-        "asContextToServerUnnamed": "Odesláno jako kontext na server DanyWhere ({{times}})",
-        "asContextViaServer": "Odesláno jako kontext na server DanyWhere {{server}} a přes něj poskytovateli {{provider}} ({{times}})",
-        "asContextViaServerUnnamed": "Odesláno jako kontext na server DanyWhere a přes něj poskytovateli {{provider}} ({{times}})",
+        "asContextToServer": "Odesláno jako kontext na server {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Odesláno jako kontext na server ({{times}})",
+        "asContextViaServer": "Odesláno jako kontext na server {{server}} a přes něj poskytovateli {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Odesláno jako kontext na server a přes něj poskytovateli {{provider}} ({{times}})",
         "asContextAt": "Odesláno jako kontext, {{date}}",
         "version": "Verze {{number}}",
         "system": "Systémová zpráva",
         "user": "Zpráva",
         "whole": "Požadavek",
         "notRecorded": "Rámec a značky tohoto požadavku se tehdy ještě nezaznamenávaly. Známo je:",
-        "serverFirst": "Server DanyWhere {{server}} dostal nejdřív stejný obsah a následně ho nezpracoval. Co dostal, se neuchovalo; toto je požadavek poskytovateli {{provider}}.",
-        "serverFirstUnnamed": "Server DanyWhere dostal nejdřív stejný obsah a následně ho nezpracoval. Co dostal, se neuchovalo; toto je požadavek poskytovateli {{provider}}.",
+        "serverFirst": "Server {{server}} dostal nejdřív stejný obsah a následně ho nezpracoval. Co dostal, se neuchovalo; toto je požadavek poskytovateli {{provider}}.",
+        "serverFirstUnnamed": "Server dostal nejdřív stejný obsah a následně ho nezpracoval. Co dostal, se neuchovalo; toto je požadavek poskytovateli {{provider}}.",
         "left": "Opustilo tento počítač",
         "leftTo": "Opustilo tento počítač: poskytovateli {{providers}}",
-        "leftToServer": "Opustilo tento počítač: na server DanyWhere {{server}}",
-        "leftToServerUnnamed": "Opustilo tento počítač: na server DanyWhere",
+        "leftToServer": "Opustilo tento počítač: na server {{server}}",
+        "leftToServerUnnamed": "Opustilo tento počítač: na server",
         "deleteKeepsText": "Odesláno jako kontext pozdějších diktátů: jeho text zůstává v jejich uložených požadavcích.",
         "item": {
           "dictation": "diktát",

@@ -4,9 +4,9 @@
     into the overlay's live preview (see Program.cs). A process of its own, apart from danywhere-llm-host: the preview must not wait
     behind a post-processing request, and it needs a newer Sharplight than the one that helper is pinned to.
 
-    The Sharplight version has no default: the live recognition of the streaming model (Nemotron from its Q8_0 GGUF) is in no
-    version on nuget.org yet, so the build names the version of the packages it is given (-p:SharplightVersion=…). sharplight.lock
-    names the version this helper is built against, its commit and the packages' checksums.
+    The Sharplight version has no default: the build names the version of the packages it is given (-p:SharplightVersion=…),
+    which come from a feed checked against sharplight.lock. That file names the version this helper is built against, its
+    commit, where its packages come from (nuget.org since 0.6.0-alpha.1667) and the packages' checksums.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

@@ -896,7 +896,56 @@
         "tooManySessions": "Khóa truy cập này đang có quá nhiều kết nối mở trên máy chủ.",
         "otherVersion": "Máy chủ dùng một phiên bản khác với DanyWhere này.",
         "invalidAddress": "Đây không phải là địa chỉ. Địa chỉ có dạng ws://server:8443 hoặc wss://server.",
-        "notAServer": "Có thứ gì đó trả lời ở địa chỉ này, nhưng đó không phải là máy chủ DanyWhere."
+        "notAServer": "Có thứ gì đó trả lời ở địa chỉ này, nhưng đó không phải là máy chủ DanyWhere.",
+        "busy": "Máy chủ đang bận. DanyWhere vẫn tiếp tục thử; cho đến lúc đó máy tính này chuyển đổi giọng nói.",
+        "kind": {
+          "label": "Loại máy chủ",
+          "danywhere": "Máy chủ DanyWhere",
+          "sharplight": "Máy chủ Sharplight"
+        },
+        "sharplight": {
+          "title": "Máy chủ Sharplight",
+          "about": "Một máy chủ Sharplight chuyển đổi giọng nói thay cho máy tính này và hiển thị lời bạn nói trong khi bạn đọc, bằng các mô hình giọng nói mà nó cung cấp. Khi máy chủ không trả lời, máy tính này sẽ làm như trước và một thông báo sẽ cho biết điều đó.",
+          "whereFrom": "Theo mặc định, địa chỉ là máy chủ Sharplight của chính DanyWhere. Bạn cần khóa truy cập từ người vận hành máy chủ.",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "Đã kết nối với {{server}}.",
+          "invalidAddress": "Đây không phải là địa chỉ. Địa chỉ có dạng https://server/v1.",
+          "notAServer": "Có thứ gì đó trả lời ở địa chỉ này, nhưng đó không phải là máy chủ Sharplight.",
+          "unencrypted": "Kết nối này không được mã hóa: âm thanh và khóa truy cập đi qua mạng mà không được bảo vệ. Hãy dùng https:// hoặc VPN.",
+          "withWhisperOnly": "Danh sách từ và “{{translate}}” chỉ hoạt động qua máy chủ với Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Đăng nhập bằng Google",
+              "github": "Đăng nhập bằng GitHub",
+              "other": "Đăng nhập bằng {{name}}"
+            },
+            "orKey": "Không đăng nhập: dán khóa truy cập từ bảng điều khiển của máy chủ.",
+            "keyStored": "Đã lưu khóa truy cập",
+            "removeKey": "Xóa khóa truy cập",
+            "signedIn": "Đã đăng nhập với tên {{email}} qua {{provider}}.",
+            "signedInNoEmail": "Đã đăng nhập qua {{provider}}.",
+            "signOut": "Đăng xuất",
+            "waiting": "Đang chờ trình duyệt …",
+            "reopen": "Mở lại trang",
+            "cancel": "Hủy",
+            "openConsole": "Mở bảng điều khiển",
+            "callback": {
+              "success": "Xong. Bạn có thể đóng cửa sổ này và quay lại DanyWhere.",
+              "failure": "Không thành công. Hãy quay lại DanyWhere và thử lại."
+            },
+            "failure": {
+              "cancelled": "Đã hủy đăng nhập.",
+              "timedOut": "Phiên đăng nhập đã chờ 30 phút và đã hết hạn.",
+              "denied": "Quyền truy cập không được cho phép.",
+              "notUnlocked": "Máy chủ chưa cho tài khoản này vào. Hãy đăng nhập một lần vào bảng điều khiển của máy chủ và chờ đến khi tài khoản được mở khóa; sau đó DanyWhere tiếp tục mà không cần đăng nhập lại.",
+              "expired": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
+              "unreachable": "Không thể kết nối tới máy chủ hoặc dịch vụ đăng nhập của nó. Hãy kiểm tra kết nối và thử lại.",
+              "busy": "Máy chủ đang bận.",
+              "misconfigured": "Đăng nhập trên máy chủ chưa được thiết lập đúng. Hãy báo cho người vận hành máy chủ.",
+              "failed": "Đăng nhập không thành công. Hãy thử lại."
+            }
+          }
+        }
       },
       "serverPostProcessing": {
         "title": "Xử lý sau trên máy chủ",
@@ -917,6 +966,7 @@
           "profileProvider": "Dùng nhà cung cấp được đặt trong hồ sơ, kèm cảnh báo"
         },
         "noServer": "Chưa thiết lập máy chủ DanyWhere nào.",
+        "sharplight": "Máy chủ Sharplight chưa xử lý sau cho DanyWhere: nhà cung cấp được đặt trong hồ sơ làm việc đó từ máy tính này.",
         "noSession": "Hiện không có phiên nào với máy chủ.",
         "offersModels": "Máy chủ xử lý sau bằng: {{models}}.",
         "offersForwards": "Máy chủ chuyển tiếp đến: {{providers}}.",
@@ -1087,7 +1137,7 @@
       },
       "vadBackend": {
         "title": "Bộ phát hiện giọng nói",
-        "description": "Chọn bộ phát hiện dùng để lọc khoảng lặng. Earshot đang thử nghiệm; hãy chuyển về Silero nếu giọng nói bị cắt hoặc tiếng ồn vẫn còn.",
+        "description": "Chọn bộ phát hiện dùng để lọc khoảng lặng. Earshot là mặc định; hãy chuyển sang Silero nếu giọng nói bị cắt hoặc tiếng ồn vẫn còn.",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
@@ -1770,31 +1820,31 @@
         "providerModel": "{{provider}} ({{model}})",
         "toLocalModel": "Đến mô hình cục bộ {{model}}, vẫn ở trên máy tính này: {{items}}",
         "toLocalProvider": "Đến {{provider}}, vẫn ở trên máy tính này: {{items}}",
-        "toServer": "Đã gửi đến máy chủ DanyWhere {{server}}: {{items}}",
-        "toServerUnnamed": "Đã gửi đến máy chủ DanyWhere: {{items}}",
-        "viaServer": "Đã gửi đến máy chủ DanyWhere {{server}} và qua đó đến {{provider}}: {{items}}",
-        "viaServerUnnamed": "Đã gửi đến máy chủ DanyWhere và qua đó đến {{provider}}: {{items}}",
+        "toServer": "Đã gửi đến máy chủ {{server}}: {{items}}",
+        "toServerUnnamed": "Đã gửi đến máy chủ: {{items}}",
+        "viaServer": "Đã gửi đến máy chủ {{server}} và qua đó đến {{provider}}: {{items}}",
+        "viaServerUnnamed": "Đã gửi đến máy chủ và qua đó đến {{provider}}: {{items}}",
         "keyToServer": "Khóa API của hồ sơ cho {{provider}} cũng được gửi kèm đến máy chủ.",
         "forVersion": "Phiên bản {{number}}: {{sent}}",
         "asContext": "Đã gửi làm ngữ cảnh đến {{provider}} ({{times}})",
         "asContextLocal": "Đã đưa làm ngữ cảnh cho {{provider}} ({{times}}), vẫn ở trên máy tính này",
         "asContextUnknown": "Đã gửi làm ngữ cảnh ({{times}})",
-        "asContextToServer": "Đã gửi làm ngữ cảnh đến máy chủ DanyWhere {{server}} ({{times}})",
-        "asContextToServerUnnamed": "Đã gửi làm ngữ cảnh đến máy chủ DanyWhere ({{times}})",
-        "asContextViaServer": "Đã gửi làm ngữ cảnh đến máy chủ DanyWhere {{server}} và qua đó đến {{provider}} ({{times}})",
-        "asContextViaServerUnnamed": "Đã gửi làm ngữ cảnh đến máy chủ DanyWhere và qua đó đến {{provider}} ({{times}})",
+        "asContextToServer": "Đã gửi làm ngữ cảnh đến máy chủ {{server}} ({{times}})",
+        "asContextToServerUnnamed": "Đã gửi làm ngữ cảnh đến máy chủ ({{times}})",
+        "asContextViaServer": "Đã gửi làm ngữ cảnh đến máy chủ {{server}} và qua đó đến {{provider}} ({{times}})",
+        "asContextViaServerUnnamed": "Đã gửi làm ngữ cảnh đến máy chủ và qua đó đến {{provider}} ({{times}})",
         "asContextAt": "Đã gửi làm ngữ cảnh, {{date}}",
         "version": "Phiên bản {{number}}",
         "system": "Tin nhắn hệ thống",
         "user": "Tin nhắn",
         "whole": "Yêu cầu",
         "notRecorded": "Khi đó khung và các thẻ của yêu cầu này chưa được ghi lại. Những gì đã biết:",
-        "serverFirst": "Máy chủ DanyWhere {{server}} đã nhận cùng nội dung này trước và không xử lý sau. Những gì máy chủ nhận không được lưu lại; đây là yêu cầu gửi đến {{provider}}.",
-        "serverFirstUnnamed": "Máy chủ DanyWhere đã nhận cùng nội dung này trước và không xử lý sau. Những gì máy chủ nhận không được lưu lại; đây là yêu cầu gửi đến {{provider}}.",
+        "serverFirst": "Máy chủ {{server}} đã nhận cùng nội dung này trước và không xử lý sau. Những gì máy chủ nhận không được lưu lại; đây là yêu cầu gửi đến {{provider}}.",
+        "serverFirstUnnamed": "Máy chủ đã nhận cùng nội dung này trước và không xử lý sau. Những gì máy chủ nhận không được lưu lại; đây là yêu cầu gửi đến {{provider}}.",
         "left": "Đã rời khỏi máy tính này",
         "leftTo": "Đã rời khỏi máy tính này: đến {{providers}}",
-        "leftToServer": "Đã rời khỏi máy tính này: đến máy chủ DanyWhere {{server}}",
-        "leftToServerUnnamed": "Đã rời khỏi máy tính này: đến máy chủ DanyWhere",
+        "leftToServer": "Đã rời khỏi máy tính này: đến máy chủ {{server}}",
+        "leftToServerUnnamed": "Đã rời khỏi máy tính này: đến máy chủ",
         "deleteKeepsText": "Đã gửi làm ngữ cảnh cho các lần đọc chính tả sau: văn bản của nó vẫn nằm trong các yêu cầu đã lưu của chúng.",
         "item": {
           "dictation": "nội dung đọc chính tả",

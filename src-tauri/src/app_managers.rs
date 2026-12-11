@@ -24,6 +24,7 @@ use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{
     Computer, PreparedModel, RecognitionHost, SharplightRecognition, Switch,
 };
+use danywhere_core::server_choice::{ChosenServer, ChosenStreams};
 use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::speech_program::{
     self, SpeechProgram, WorkerRow, WorkerUnavailable, SPEECH_WORKER, SPEECH_WORKER_ENV,
@@ -34,6 +35,7 @@ use danywhere_core::test_audio::TestAudio;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
+use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
 use danywhere_transcription::speech_host::HostEngine;
 use danywhere_transcription::speech_prepare::{Background, HelperJob, Item, Place, Timing};
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
@@ -573,13 +575,17 @@ impl LivePreviewPreparation {
 /// nothing starts before a dictation with the setting on. With it comes the
 /// helper's background preparation, which the app starts later.
 ///
-/// A DanyWhere server that offers the preview's model shows the words
-/// instead (`server`, `danywhere_core::speech_server`), and this computer's
-/// helper wherever it doesn't; without a server set nothing changes.
+/// A server that offers the preview's model shows the words instead, of the
+/// kind the settings choose (`danywhere_core::server_choice`): the
+/// DanyWhere server behind `server` (`danywhere_core::speech_server`) or the
+/// Sharplight server behind `sharplight`; this computer's helper shows them
+/// wherever the chosen server doesn't offer the model. Without a server set
+/// nothing changes.
 pub fn live_preview(
     speech: &SpeechHelper,
     models: &Arc<ModelManager>,
     server: &ServerClient,
+    sharplight: &SharplightClient,
 ) -> (Arc<dyn PreviewEngine>, LivePreviewPreparation) {
     let engine = Arc::new(HostEngine::new(
         speech.helper.clone().unwrap_or_default(),
@@ -596,11 +602,20 @@ pub fn live_preview(
         }),
     ));
     let preview: Arc<dyn PreviewEngine> = match danywhere_core::speech_server::preview_model() {
-        Some(model) => Arc::new(PreviewThroughServer::new(
-            Arc::new(server.streams(model)),
-            Arc::new(server.clone()),
-            preview,
-        )),
+        Some(model) => {
+            let chosen = ChosenStreams::new(vec![
+                (
+                    Arc::new(server.streams(model))
+                        as Arc<dyn danywhere_core::speech_engine::SpeechEngine>,
+                    Arc::new(server.clone()) as Arc<dyn danywhere_core::speech_server::ServerLink>,
+                ),
+                (
+                    Arc::new(sharplight.streams(model)),
+                    Arc::new(sharplight.clone()),
+                ),
+            ]);
+            Arc::new(PreviewThroughServer::new(chosen.clone(), chosen, preview))
+        }
         // The catalog always has the preview's model.
         None => preview,
     };
@@ -628,15 +643,54 @@ pub fn server_target(settings: &AppSettings) -> Option<Target> {
         .and_then(|(address, key)| Target::from_settings(address, key))
 }
 
-/// A DanyWhere server's recognition of whole recordings
-/// (`danywhere_core::speech_server`): the server behind `server` holds a
+/// The app's link to a Sharplight server
+/// (`danywhere_transcription::sharplight_client`). It asks nothing until the
+/// settings choose a Sharplight server.
+pub fn sharplight_client() -> SharplightClient {
+    SharplightClient::start()
+}
+
+/// The Sharplight server that link is to ask, as `settings` have it now
+/// (`danywhere_core::sharplight_server::sharplight_in_use`): none while the
+/// settings choose a DanyWhere server, no address is set or the switch "Use
+/// Server" is off. It asks with the sign-in from the app made for that
+/// server, else with the key the user pasted, else with nothing; both live
+/// in the sign-in file (`server_signin`), which `sign_ins` holds, none in a
+/// run without it.
+pub fn sharplight_target(
+    settings: &AppSettings,
+    sign_ins: Option<&crate::server_signin::commands::ServerSignIns>,
+) -> Option<SharplightTarget> {
+    let address = danywhere_core::sharplight_server::sharplight_in_use(settings)?;
+    let Some(sign_ins) = sign_ins else {
+        return SharplightTarget::from_settings(address, "");
+    };
+    match sign_ins.source_for(address) {
+        Some(source) => SharplightTarget::signed_in(address, source),
+        None => {
+            SharplightTarget::from_settings(address, &sign_ins.pasted_key().unwrap_or_default())
+        }
+    }
+}
+
+/// A server's recognition of whole recordings
+/// (`danywhere_core::speech_server`), with whichever kind of server the
+/// settings choose (`danywhere_core::server_choice`): the DanyWhere server
+/// behind `server` or the Sharplight server behind `sharplight` holds a
 /// dictation's model where it offers it, and this computer loads nothing
 /// meanwhile. Always there; without a server set it takes no model.
-pub fn server_recognition(server: &ServerClient) -> Arc<ServerRecognition> {
-    Arc::new(ServerRecognition::new(
-        Arc::new(server.runs()),
-        Arc::new(server.clone()),
-    ))
+pub fn server_recognition(
+    server: &ServerClient,
+    sharplight: &SharplightClient,
+) -> Arc<ServerRecognition> {
+    let chosen = ChosenServer::new(vec![
+        (
+            Arc::new(server.runs()) as Arc<dyn danywhere_core::recognition::RunEngine>,
+            Arc::new(server.clone()) as Arc<dyn danywhere_core::speech_server::ServerLink>,
+        ),
+        (Arc::new(sharplight.runs()), Arc::new(sharplight.clone())),
+    ]);
+    Arc::new(chosen.recognition())
 }
 
 /// The background jobs' host in the app: its History and transcription,
@@ -907,17 +961,26 @@ mod tests {
 
     #[test]
     fn the_rules_models_are_known_by_their_files_on_their_computer() {
-        let ultra = file_and_marker("parakeet-ultra-Q8_0.gguf", "recognition-parakeet-ultra");
+        let measured = [
+            file_and_marker("parakeet-ultra-Q8_0.gguf", "recognition-parakeet-ultra"),
+            file_and_marker("canary-1b-v2-Q8_0.gguf", "recognition-canary-1b-v2"),
+            file_and_marker(
+                "canary-180m-flash-Q8_0.gguf",
+                "recognition-canary-180m-flash",
+            ),
+        ];
         let apple = Computer {
             os: "macos",
             arch: "aarch64",
         };
-        assert!(recognition_files(apple).contains(&ultra));
         let windows = Computer {
             os: "windows",
             arch: "x86_64",
         };
-        assert!(!recognition_files(windows).contains(&ultra));
+        for model in &measured {
+            assert!(recognition_files(apple).contains(model), "{model:?}");
+            assert!(!recognition_files(windows).contains(model), "{model:?}");
+        }
     }
 
     #[test]
@@ -957,6 +1020,11 @@ mod tests {
             waits_for,
             vec![
                 ("recognition-parakeet-ultra".to_string(), Switch::Measured),
+                ("recognition-canary-1b-v2".to_string(), Switch::Measured),
+                (
+                    "recognition-canary-180m-flash".to_string(),
+                    Switch::Measured
+                ),
                 (
                     "recognition-whisper-large-v3-turbo".to_string(),
                     Switch::Whisper

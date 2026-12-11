@@ -2,7 +2,7 @@
 // a streaming model listens along while a recording runs, whatever model writes the text that is inserted. A second process of the
 // same program can hold a dictation's own model and transcribe its recordings, each as a whole.
 //
-//   danywhere-live-host [--update-ms 32]                       serves requests from standard input until it closes
+//   danywhere-live-host [--update-ms 320]                      serves requests from standard input until it closes
 //   danywhere-live-host --prepare --model <gguf> [--provider auto|metal|vulkan|cpu] [--no-live]
 //                                                              loads the model, warms it up and exits: what the first start with a
 //                                                              new Sharplight or a new system takes long for (it compiles its kernels
@@ -88,10 +88,15 @@ internal static class Program
     /// stream and ends the process; a whole recording ('R') has to stay below it too, its header included.</summary>
     private const int MaxPayload = SampleRate * sizeof(float) * 600;
 
-    /// <summary>How much new audio makes Sharplight look for a chunk it can decode. One frame of the recorder: a step without a whole
-    /// chunk decodes nothing, and a chunk that is whole never waits for a later step (with Sharplight's 320 ms it waited up to that
-    /// long, which showed as late first words when the audio began with a burst).</summary>
-    private const string DefaultUpdateMs = "32";
+    /// <summary>How much new audio makes Sharplight look for a chunk it can decode, and, since Sharplight 0.6.0-alpha.1420 (#2252),
+    /// which of a streaming model's trained chunks it decodes: the one nearest this interval. Nemotron 3.5 ASR has chunks with a
+    /// lookahead of 0.08, 0.32, 0.56 and 1.12 s. At one frame of the recorder (32 ms) it took the smallest, and a recording whose
+    /// speech runs to its very end lost the end of its last word ("slides ton" for "slides tonight."; 2 of 25 recordings, on Metal
+    /// and on a CPU alike, with alpha.1667). At 320 ms it takes the 0.32 s chunk: no word lost, the final text as good as
+    /// alpha.1283's at 32 ms, and the first word 0.07 s later (0.69 instead of 0.62 s on an M1 Pro). Sidecar note
+    /// qa/2026-12-10_2142_auftrag-sprach-helfer-auf-sharplight-1667.md; back to one frame once Sharplight lets us choose the
+    /// chunk apart from the interval.</summary>
+    private const string DefaultUpdateMs = "320";
 
     /// <summary>
     /// How a window whose text looks failed is decoded again, for a run that asks for it ("retry"): at Whisper's rising

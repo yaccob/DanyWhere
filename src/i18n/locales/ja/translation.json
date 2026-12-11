@@ -896,7 +896,56 @@
         "tooManySessions": "このアクセスキーでサーバーに開かれている接続が多すぎます。",
         "otherVersion": "サーバーのバージョンがこの DanyWhere と異なります。",
         "invalidAddress": "これはアドレスではありません。アドレスは ws://server:8443 や wss://server のような形式です。",
-        "notAServer": "このアドレスで何かが応答していますが、DanyWhere サーバーではありません。"
+        "notAServer": "このアドレスで何かが応答していますが、DanyWhere サーバーではありません。",
+        "busy": "サーバーは現在混み合っています。DanyWhere は接続を試み続けます。それまではこのコンピューターが文字起こしを行います。",
+        "kind": {
+          "label": "サーバーの種類",
+          "danywhere": "DanyWhere サーバー",
+          "sharplight": "Sharplight サーバー"
+        },
+        "sharplight": {
+          "title": "Sharplight サーバー",
+          "about": "このコンピューターの代わりに Sharplight サーバーが文字起こしを行い、音声入力中の言葉を表示します。使われるのはサーバーが提供する音声モデルです。サーバーが応答しない場合は、これまでどおりこのコンピューターが処理し、通知でお知らせします。",
+          "whereFrom": "初期設定のアドレスは、DanyWhere 自身の Sharplight サーバーです。アクセスキーは、サーバーを運用している人からもらう必要があります。",
+          "addressPlaceholder": "https://server/v1",
+          "connected": "{{server}} に接続済み。",
+          "invalidAddress": "これはアドレスではありません。アドレスは https://server/v1 のような形式です。",
+          "notAServer": "このアドレスで何かが応答していますが、Sharplight サーバーではありません。",
+          "unencrypted": "この接続は暗号化されていません。音声とアクセスキーが保護されないままネットワークを流れます。https:// または VPN を使用してください。",
+          "withWhisperOnly": "単語リストと「{{translate}}」は、サーバー経由では Whisper でのみ使えます。",
+          "signIn": {
+            "with": {
+              "google": "Google でログイン",
+              "github": "GitHub でログイン",
+              "other": "{{name}} でログイン"
+            },
+            "orKey": "ログインしない場合: サーバーのコンソールからアクセスキーを貼り付けてください。",
+            "keyStored": "アクセスキーは保存済みです",
+            "removeKey": "アクセスキーを削除",
+            "signedIn": "{{provider}} で {{email}} としてログインしています。",
+            "signedInNoEmail": "{{provider}} でログインしています。",
+            "signOut": "ログアウト",
+            "waiting": "ブラウザを待っています …",
+            "reopen": "ページをもう一度開く",
+            "cancel": "キャンセル",
+            "openConsole": "コンソールを開く",
+            "callback": {
+              "success": "完了しました。このウィンドウを閉じて DanyWhere に戻ってください。",
+              "failure": "うまくいきませんでした。DanyWhere に戻って、もう一度お試しください。"
+            },
+            "failure": {
+              "cancelled": "ログインはキャンセルされました。",
+              "timedOut": "ログインの待ち時間が 30 分を過ぎたため、期限切れになりました。",
+              "denied": "アクセスが許可されませんでした。",
+              "notUnlocked": "このアカウントはまだサーバーで許可されていません。サーバーのコンソールに一度ログインし、アカウントが有効になるまでお待ちください。その後は、再ログインなしで DanyWhere が続行します。",
+              "expired": "ログインの有効期限が切れました。もう一度ログインしてください。",
+              "unreachable": "サーバーまたはそのログインに接続できませんでした。接続を確認して、もう一度お試しください。",
+              "busy": "サーバーは現在混み合っています。",
+              "misconfigured": "サーバーのログインが正しく設定されていません。サーバーを運用している人に伝えてください。",
+              "failed": "ログインできませんでした。もう一度お試しください。"
+            }
+          }
+        }
       },
       "serverPostProcessing": {
         "title": "サーバーでの後処理",
@@ -917,6 +966,7 @@
           "profileProvider": "警告を表示して、プロファイルで設定されたプロバイダーを使う"
         },
         "noServer": "DanyWhere サーバーが設定されていません。",
+        "sharplight": "Sharplight サーバーは、DanyWhere のための後処理をまだ行いません。プロファイルで設定されたプロバイダーがこのコンピュータから後処理を行います。",
         "noSession": "現在、サーバーとのセッションがありません。",
         "offersModels": "サーバーは次のモデルで後処理を行います: {{models}}。",
         "offersForwards": "サーバーは次のプロバイダーに取り次ぎます: {{providers}}。",
@@ -1087,7 +1137,7 @@
       },
       "vadBackend": {
         "title": "音声区間検出バックエンド",
-        "description": "無音のフィルタリングに使用する検出器を選択します。Earshot は実験的機能です。音声が途切れたりノイズが残る場合は Silero に戻してください。",
+        "description": "無音のフィルタリングに使用する検出器を選択します。既定は Earshot です。音声が途切れたりノイズが残る場合は Silero に切り替えてください。",
         "options": {
           "silero": "Silero",
           "earshot": "Earshot"
@@ -1770,31 +1820,31 @@
         "providerModel": "{{provider}}（{{model}}）",
         "toLocalModel": "ローカルモデル {{model}} へ（このコンピュータ上に残りました）：{{items}}",
         "toLocalProvider": "{{provider}} へ（このコンピュータ上に残りました）：{{items}}",
-        "toServer": "DanyWhere サーバー {{server}} に送信：{{items}}",
-        "toServerUnnamed": "DanyWhere サーバーに送信：{{items}}",
-        "viaServer": "DanyWhere サーバー {{server}} に送信し、そこから {{provider}} に送信：{{items}}",
-        "viaServerUnnamed": "DanyWhere サーバーに送信し、そこから {{provider}} に送信：{{items}}",
+        "toServer": "サーバー {{server}} に送信：{{items}}",
+        "toServerUnnamed": "サーバーに送信：{{items}}",
+        "viaServer": "サーバー {{server}} に送信し、そこから {{provider}} に送信：{{items}}",
+        "viaServerUnnamed": "サーバーに送信し、そこから {{provider}} に送信：{{items}}",
         "keyToServer": "プロファイルの API キー（{{provider}} 用）も一緒にサーバーに送られました。",
         "forVersion": "バージョン {{number}}：{{sent}}",
         "asContext": "コンテキストとして {{provider}} に送信（{{times}}）",
         "asContextLocal": "コンテキストとして {{provider}} に渡しました（{{times}}、このコンピュータ上に残りました）",
         "asContextUnknown": "コンテキストとして送信（{{times}}）",
-        "asContextToServer": "コンテキストとして DanyWhere サーバー {{server}} に送信（{{times}}）",
-        "asContextToServerUnnamed": "コンテキストとして DanyWhere サーバーに送信（{{times}}）",
-        "asContextViaServer": "コンテキストとして DanyWhere サーバー {{server}} に送信し、そこから {{provider}} に送信（{{times}}）",
-        "asContextViaServerUnnamed": "コンテキストとして DanyWhere サーバーに送信し、そこから {{provider}} に送信（{{times}}）",
+        "asContextToServer": "コンテキストとしてサーバー {{server}} に送信（{{times}}）",
+        "asContextToServerUnnamed": "コンテキストとしてサーバーに送信（{{times}}）",
+        "asContextViaServer": "コンテキストとしてサーバー {{server}} に送信し、そこから {{provider}} に送信（{{times}}）",
+        "asContextViaServerUnnamed": "コンテキストとしてサーバーに送信し、そこから {{provider}} に送信（{{times}}）",
         "asContextAt": "コンテキストとして送信、{{date}}",
         "version": "バージョン {{number}}",
         "system": "システムメッセージ",
         "user": "メッセージ",
         "whole": "リクエスト",
         "notRecorded": "当時、このリクエストの枠組みとタグはまだ記録されていませんでした。わかっている内容：",
-        "serverFirst": "DanyWhere サーバー {{server}} が先に同じ内容を受け取りましたが、後処理しませんでした。サーバーが受け取った内容は残っていません。これは {{provider}} へのリクエストです。",
-        "serverFirstUnnamed": "DanyWhere サーバーが先に同じ内容を受け取りましたが、後処理しませんでした。サーバーが受け取った内容は残っていません。これは {{provider}} へのリクエストです。",
+        "serverFirst": "サーバー {{server}} が先に同じ内容を受け取りましたが、後処理しませんでした。サーバーが受け取った内容は残っていません。これは {{provider}} へのリクエストです。",
+        "serverFirstUnnamed": "サーバーが先に同じ内容を受け取りましたが、後処理しませんでした。サーバーが受け取った内容は残っていません。これは {{provider}} へのリクエストです。",
         "left": "このコンピュータから送信されました",
         "leftTo": "このコンピュータから送信されました：{{providers}} へ",
-        "leftToServer": "このコンピュータから送信されました：DanyWhere サーバー {{server}} へ",
-        "leftToServerUnnamed": "このコンピュータから送信されました：DanyWhere サーバーへ",
+        "leftToServer": "このコンピュータから送信されました：サーバー {{server}} へ",
+        "leftToServerUnnamed": "このコンピュータから送信されました：サーバーへ",
         "deleteKeepsText": "後の音声入力のコンテキストとして送信済み：そのテキストは、それらの保存されたリクエストに残ります。",
         "item": {
           "dictation": "音声入力",
