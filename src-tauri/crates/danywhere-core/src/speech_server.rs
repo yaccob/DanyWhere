@@ -117,12 +117,16 @@ impl ServerRecognition {
 
 /// The server the settings want used: its address and the app's access key,
 /// without the spaces around them. `None` while there is none: no address is
-/// set, or the switch "Use Server" (`server_enabled`, the page Server) is
-/// off, which keeps the address and the key stored for the next time.
+/// set, the switch "Use Server" (`server_enabled`, the page Server) is off,
+/// which keeps the address and the key stored for the next time, or the
+/// settings choose a Sharplight server instead
+/// (`crate::sharplight_server::sharplight_in_use`).
 pub fn server_in_use(settings: &crate::settings::AppSettings) -> Option<(&str, &str)> {
     let address = settings.server_address.trim();
-    (settings.server_enabled && !address.is_empty())
-        .then(|| (address, settings.server_access_key.expose().trim()))
+    (settings.server_kind == crate::sharplight_server::ServerKind::Danywhere
+        && settings.server_enabled
+        && !address.is_empty())
+    .then(|| (address, settings.server_access_key.expose().trim()))
 }
 
 /// Who transcribes with a speech model now, while a DanyWhere server is in
@@ -264,6 +268,14 @@ impl PreviewThroughServer {
     }
 }
 
+/// What the log says when a server shows a dictation's words, and when it
+/// began no stream. The same preview runs in a DanyWhere server and in a
+/// Sharplight server (`server_choice::ChosenStreams`), so neither line
+/// names the kind.
+const PREVIEW_IN_SERVER: &str = "Live preview: the server shows this dictation's words";
+const PREVIEW_NOT_IN_SERVER: &str =
+    "Live preview: the server began no stream; this computer's preview is asked";
+
 impl PreviewEngine for PreviewThroughServer {
     fn ready(&self) -> Result<(), PreviewUnavailable> {
         if self.through_server() {
@@ -282,12 +294,10 @@ impl PreviewEngine for PreviewThroughServer {
         // between the question and the stream).
         let text = Arc::new(Mutex::new(text));
         if let Some(stream) = begin_in_server(self.server.as_ref(), language, Arc::clone(&text)) {
-            log::info!("Live preview: the DanyWhere server shows this dictation's words");
+            log::info!("{PREVIEW_IN_SERVER}");
             return Some(stream);
         }
-        log::info!(
-            "Live preview: the DanyWhere server began no stream; this computer's preview is asked"
-        );
+        log::info!("{PREVIEW_NOT_IN_SERVER}");
         self.own.begin(
             language,
             Box::new(move |committed, tentative| {
@@ -424,6 +434,16 @@ pub mod testing {
 mod tests {
     use super::testing::{offered, FakeLink};
     use super::*;
+
+    #[test]
+    fn the_previews_lines_name_no_kind_of_server() {
+        // The same preview runs in a DanyWhere server and in a Sharplight
+        // server.
+        for line in [PREVIEW_IN_SERVER, PREVIEW_NOT_IN_SERVER] {
+            assert!(!line.contains("DanyWhere"), "{line}");
+            assert!(line.contains("the server"), "{line}");
+        }
+    }
     use crate::live_preview::testing::RecordingPreview;
     use crate::speech_engine::testing::RecordingEngine;
     use crate::speech_engine::StreamUpdate;

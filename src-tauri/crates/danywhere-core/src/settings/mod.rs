@@ -304,6 +304,20 @@ pub struct AppSettings {
     /// stay stored and this computer transcribes, as without a server.
     #[serde(default = "default_server_enabled")]
     pub server_enabled: bool,
+    /// DanyWhere: which kind of server the app uses (`sharplight_server`):
+    /// a DanyWhere server at `server_address`, as it comes, or a Sharplight
+    /// server at `sharplight_address`. One at a time; the switch
+    /// `server_enabled` holds for both.
+    #[serde(default)]
+    pub server_kind: crate::sharplight_server::ServerKind,
+    /// DanyWhere: the base address of the Sharplight server
+    /// (`sharplight_server::Endpoint`), DanyWhere's own as it comes.
+    #[serde(default = "default_sharplight_address")]
+    pub sharplight_address: String,
+    /// DanyWhere: the app's key for that server, sent as
+    /// `Authorization: Bearer`.
+    #[serde(default)]
+    pub sharplight_access_key: Secret,
     /// DanyWhere: who post-processes when that server is set
     /// (`post_process_place`): each profile's provider from this computer,
     /// a model of the server's own, or each profile's provider asked by the

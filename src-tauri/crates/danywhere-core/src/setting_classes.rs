@@ -69,6 +69,11 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("server_enabled", AppPage::Server),
     ("server_address", AppPage::Server),
     ("server_access_key", AppPage::Server),
+    // DanyWhere: which kind of server that is, and a Sharplight server's own
+    // address and key (`sharplight_server`), on the same page.
+    ("server_kind", AppPage::Server),
+    ("sharplight_address", AppPage::Server),
+    ("sharplight_access_key", AppPage::Server),
     // DanyWhere: who post-processes when a DanyWhere server is in use, and
     // what follows when it doesn't (`post_process_place`); on the Debug page
     // until 2026-12-08.

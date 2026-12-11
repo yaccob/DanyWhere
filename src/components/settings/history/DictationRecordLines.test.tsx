@@ -411,7 +411,7 @@ describe("the button under the line Sent, named by what it shows", () => {
     setOsType("macos");
     sentLine({ versions: [heardByServer], dictation: record() });
     expect(visibleText(document.body)).toContain(
-      "Sent to the DanyWhere server trooper-frankfurt: recording",
+      "Sent to the server trooper-frankfurt: recording",
     );
     expect(buttonNames()).toEqual(["Show the text"]);
     await press(screen.getByRole("button"));
@@ -445,9 +445,7 @@ describe("the button under the line Sent, named by what it shows", () => {
       dictation: record(),
     });
     const text = visibleText(document.body);
-    expect(text).toContain(
-      "Sent to the DanyWhere server trooper-frankfurt: recording",
-    );
+    expect(text).toContain("Sent to the server trooper-frankfurt: recording");
     expect(text).toContain("Sent as context, ");
     expect(buttonNames()).toEqual(["Show what was sent"]);
     await press(screen.getByRole("button"));

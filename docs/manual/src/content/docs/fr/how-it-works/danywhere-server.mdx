@@ -62,6 +62,19 @@ Quand le serveur n'a pas répondu ou n'a pas pu traiter un enregistrement, la no
 
 Tant qu'un serveur est utilisé, le menu de la barre système a lui aussi une ligne pour lui : **Le serveur … transcrit**, **Le serveur ne propose pas … : cet ordinateur transcrit**, ou **⚠ Serveur non connecté : cet ordinateur transcrit**. Un clic dessus ouvre la page.
 
+## Un serveur Sharplight
+
+DanyWhere fonctionne aussi avec un serveur Sharplight, qui propose ses modèles vocaux par l'interface d'OpenAI. Sur la même page, choisissez **Serveur Sharplight** sous **Type de serveur**. Il a sa propre adresse et sa propre clé d'accès : celles d'un serveur DanyWhere restent enregistrées pour le jour où vous revenez en arrière. Par défaut, l'adresse est `https://api.danywhere.net/v1`, le serveur Sharplight de DanyWhere, et la clé d'accès vous est fournie par qui l'exploite.
+
+Tout ce chapitre vaut aussi pour un serveur Sharplight, avec ces différences :
+
+- **Connecté à …** nomme l'hôte du serveur, sans version.
+- Quand le serveur est occupé, la page dit **Le serveur est occupé pour le moment. DanyWhere continue d'essayer ; d'ici là, cet ordinateur transcrit.**
+- Les listes de mots et **Traduire en anglais** ne passent qu'avec Whisper.
+- Un serveur Sharplight ne post-traite pas encore pour DanyWhere. Le groupe **Post-traitement sur le serveur** reste verrouillé et le dit ; le fournisseur défini dans le profil post-traite depuis cet ordinateur.
+
+Une adresse qui commence par `http://` n'est pas chiffrée. Utilisez `https://` ou un VPN.
+
 ## Le post-traitement sur le serveur
 
 Un serveur peut aussi post-traiter. Le groupe **Post-traitement sur le serveur**, sur la même page, décide qui post-traite une dictée quand un serveur DanyWhere est utilisé, et dit ce que le serveur propose.

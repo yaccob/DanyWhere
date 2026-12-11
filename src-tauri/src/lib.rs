@@ -13,6 +13,7 @@ mod app_surface;
 mod apple_intelligence;
 mod autostart;
 pub mod build_info;
+mod chosen_server;
 pub mod cli;
 mod commands;
 mod coordinator_effects;
@@ -115,19 +116,28 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // model where it offers that; without a server set it dials nothing and
     // everything is this computer's.
     let server = app_managers::server_client();
+    // DanyWhere: the link to a Sharplight server, the other kind of server;
+    // the settings choose at most one of the two
+    // (`danywhere_core::server_choice`).
+    let sharplight = app_managers::sharplight_client();
     {
         let stored = danywhere_core::settings::load(&*settings);
         server.set_target(app_managers::server_target(&stored));
+        sharplight.set_target(app_managers::sharplight_target(&stored));
     }
     // DanyWhere: the tray's menu says whether the server transcribes
-    // (`tray::ServerLine`), so it follows every change of the link's state.
+    // (`tray::ServerLine`), so it follows every change of either link's
+    // state: the kind the settings choose is the one it names
+    // (`chosen_server`).
     {
         let app = app_handle.clone();
         server.when_state_changes(move || tray::update_tray_menu(&app));
+        let app = app_handle.clone();
+        sharplight.when_state_changes(move || tray::update_tray_menu(&app));
     }
-    transcription_host.server = Some(app_managers::server_recognition(&server));
+    transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
     let (preview, preview_preparation) =
-        app_managers::live_preview(&speech_helper, &model_manager, &server);
+        app_managers::live_preview(&speech_helper, &model_manager, &server, &sharplight);
     // DanyWhere: loading the local post-processing model pages the idle
     // preview's model out on a computer short of memory. Once it is loaded,
     // the preview has its model run once (`PreviewEngine::rewarm`), so the
@@ -219,6 +229,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(speech_helper);
     app_handle.manage(server);
+    app_handle.manage(sharplight);
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(
@@ -646,6 +657,9 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_server_address_setting,
             commands::transcription_settings::change_server_access_key_setting,
             commands::transcription_settings::change_server_enabled_setting,
+            commands::transcription_settings::change_server_kind_setting,
+            commands::transcription_settings::change_sharplight_address_setting,
+            commands::transcription_settings::change_sharplight_access_key_setting,
             commands::transcription_settings::get_server_models,
             commands::transcription_settings::get_server_state,
             commands::transcription_settings::change_server_post_processing_setting,

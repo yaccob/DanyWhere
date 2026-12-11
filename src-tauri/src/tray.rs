@@ -30,7 +30,7 @@ use danywhere_core::speech_server::ServerModelPlace;
 use danywhere_core::tray_i18n::get_tray_translations;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
-use danywhere_transcription::server_client::{LinkState, ServerClient};
+use danywhere_transcription::server_client::LinkState;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, info, trace, warn};
 use std::collections::HashMap;
@@ -520,19 +520,20 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             &danywhere_core::profiles::default_profile_name(&settings),
         )
     };
-    // DanyWhere: who transcribes with the model in use; like the model's
+    // DanyWhere: who transcribes with the model in use, on the server of
+    // the kind the settings choose (`chosen_server`); like the model's
     // rows, only in the idle menu.
     let server = if icon_state.is_busy() {
         None
     } else {
-        app.try_state::<ServerClient>().and_then(|client| {
+        crate::chosen_server::ChosenLink::of(app, settings.server_kind).and_then(|chosen| {
             let model_name = downloaded_models
                 .iter()
                 .find(|(id, _)| *id == settings.selected_model)
                 .map_or(settings.selected_model.as_str(), |(_, name)| name.as_str());
             server_line(
-                &client.state(),
-                danywhere_core::speech_server::place_of(client.inner(), &settings.selected_model),
+                &chosen.state(),
+                danywhere_core::speech_server::place_of(chosen.link(), &settings.selected_model),
                 model_name,
             )
         })

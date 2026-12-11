@@ -17,8 +17,10 @@ import { useSettings } from "../../hooks/useSettings";
 /** What the settings say of a server
  * (`danywhere_core::speech_server::server_in_use`): one is in use (an
  * address is stored and the switch "Use Server" is on), one is stored and
- * switched off, or none is stored (no address, whatever the switch says). */
-export type ServerUse = "in_use" | "off" | "none";
+ * switched off, or none is stored (no address, whatever the switch says).
+ * With a Sharplight server chosen (`server_kind`) no DanyWhere server is in
+ * use, and the Sharplight server post-processes nothing for DanyWhere. */
+export type ServerUse = "in_use" | "off" | "none" | "sharplight";
 
 interface ServerPostProcessingProps {
   /** What the backend said of the link to the server when the page asked
@@ -231,12 +233,15 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
 
     // Without an address no server is set, and the page says nothing else
     // of one: the group says it, where the server's offer stands otherwise.
+    // A Sharplight server is no server this group decides anything for.
     const line =
       server === "none"
         ? t(`${TEXTS}.noServer`)
-        : known
-          ? lineFor(known, setting, fallback, nameOfModel, nameOfProvider, t)
-          : null;
+        : server === "sharplight"
+          ? t(`${TEXTS}.sharplight`)
+          : known
+            ? lineFor(known, setting, fallback, nameOfModel, nameOfProvider, t)
+            : null;
     // Without a server in use neither choice decides anything.
     const locked = !inUse;
     // The way back is the server's: without one that post-processes there

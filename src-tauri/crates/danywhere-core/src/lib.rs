@@ -104,11 +104,17 @@ pub mod reply_check;
 pub mod runtime;
 pub mod selected_model;
 pub mod send_context;
+// DanyWhere: the server the settings choose, a DanyWhere or a Sharplight
+// server, behind the ports that ask a server.
+pub mod server_choice;
 pub mod server_protocol;
 pub mod setting_choices;
 pub mod setting_classes;
 pub mod settings;
 pub mod settings_access;
+// DanyWhere: a Sharplight server as the app uses it, the second kind of
+// server beside a DanyWhere server.
+pub mod sharplight_server;
 pub mod shortcut_startup;
 pub mod sound_queue;
 pub mod sound_type;

@@ -107,6 +107,12 @@ pub(super) fn default_server_enabled() -> bool {
     true
 }
 
+/// DanyWhere: the Sharplight server's base address as it comes, and in a
+/// store from before there was one.
+pub(super) fn default_sharplight_address() -> String {
+    crate::sharplight_server::FACTORY_ADDRESS.to_string()
+}
+
 pub(super) fn default_long_form_chunking() -> bool {
     true
 }
@@ -769,6 +775,9 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         server_address: String::new(),
         server_access_key: Secret::default(),
         server_enabled: default_server_enabled(),
+        server_kind: Default::default(),
+        sharplight_address: default_sharplight_address(),
+        sharplight_access_key: Secret::default(),
         server_post_processing: crate::post_process_place::ServerPostProcessing::Off,
         server_post_processing_fallback: crate::post_process_place::ServerFallback::KeepText,
         extra_recording_buffer_ms: 0,

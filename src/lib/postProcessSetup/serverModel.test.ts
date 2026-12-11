@@ -175,6 +175,32 @@ check("without a model of the server's in use the provider has no role", () => {
   assert.equal(providerBesideServer(undefined), null);
 });
 
+// A Sharplight server chosen (`server_kind`): `server_in_use` names no
+// DanyWhere server then, whatever its address, and a Sharplight server
+// post-processes nothing for DanyWhere.
+check(
+  "with a Sharplight server chosen no model of a server's own is in use",
+  () => {
+    assert.equal(
+      serverModelInUse({ ...withAServerSet(GEMMA), server_kind: "sharplight" }),
+      null,
+    );
+    assert.equal(
+      providerBesideServer({
+        ...withAServerSet(GEMMA),
+        server_kind: "sharplight",
+        server_post_processing_fallback: "profile_provider",
+      }),
+      null,
+    );
+    // Back to a DanyWhere server, the setting counts as it did.
+    assert.equal(
+      serverModelInUse({ ...withAServerSet(GEMMA), server_kind: "danywhere" }),
+      "gemma-4-12b",
+    );
+  },
+);
+
 if (failures.length) {
   console.error(`serverModel: ${failures.length} of ${checks} checks failed:`);
   for (const failure of failures) console.error(`  ${failure}`);

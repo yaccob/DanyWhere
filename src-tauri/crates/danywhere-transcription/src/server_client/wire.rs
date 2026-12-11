@@ -105,6 +105,10 @@ pub enum Down {
     /// Something answered that is no DanyWhere server of a version the app
     /// speaks.
     NotAServer,
+    /// The server answered that it is busy and to ask again later (a
+    /// Sharplight server's, or its front's, 429): it is there, and the link
+    /// asks again in its rhythm.
+    Busy,
 }
 
 /// When the server last showed that it is there. Kept as exactly as the

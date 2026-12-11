@@ -17,6 +17,7 @@ import type {
   DictationServiceWhenIdle,
   DictationContextSettings,
   PromptOrderEntry,
+  ServerKind,
 } from "@/bindings";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
@@ -313,6 +314,18 @@ const settingUpdaters: {
     commands.changeServerAddressSetting((value as string | undefined) ?? ""),
   server_access_key: (value) =>
     commands.changeServerAccessKeySetting((value as string | undefined) ?? ""),
+  // DanyWhere: which kind of server, and a Sharplight server's own address
+  // and key (`danywhere_core::sharplight_server`, the page Server).
+  server_kind: (value) =>
+    commands.changeServerKindSetting((value as ServerKind) ?? "danywhere"),
+  sharplight_address: (value) =>
+    commands.changeSharplightAddressSetting(
+      (value as string | undefined) ?? "",
+    ),
+  sharplight_access_key: (value) =>
+    commands.changeSharplightAccessKeySetting(
+      (value as string | undefined) ?? "",
+    ),
   // DanyWhere: who post-processes while that server is set, and what
   // follows when the server was to and didn't (the row "Post-Processing on
   // the Server").
