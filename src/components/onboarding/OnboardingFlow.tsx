@@ -80,6 +80,9 @@ const SERVER_STEPS: ReadonlyArray<OnboardingStep> = [
   "demo",
   "try",
   "done",
+  // Whether the server lets him in decides what "Improve your texts" says
+  // (253 a).
+  "postProcessSetup",
 ];
 
 /** First-run onboarding. Progress persists, so a relaunch or quit resumes. */
@@ -540,6 +543,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         <PostProcessSetupScreen
           progress={progress}
           preview={preview}
+          // DanyWhere (253 a): on the server's way the server post-processes
+          // once it lets him in (`server_post_process_choice`).
+          server={onServerWay ? { letIn } : undefined}
           onBack={back}
           onLeave={onward}
         />

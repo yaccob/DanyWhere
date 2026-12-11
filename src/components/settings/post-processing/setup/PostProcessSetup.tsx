@@ -46,6 +46,10 @@ export interface PostProcessSetupProps {
   place: "settings" | "onboarding";
   /** Onboarding's debug preview: answers stay here, nothing is set up. */
   inert?: boolean;
+  /** Onboarding on the server's way: whether the server lets him in yet.
+   * The server post-processes then, or will once it does, so the
+   * questions about free services and a subscription don't come (253 a). */
+  server?: { letIn: boolean };
   /** Settings: whether today's provider settings show below. */
   providersOpen?: boolean;
   onToggleProviders?: () => void;
@@ -67,6 +71,7 @@ let settingsPagesShown = 0;
 export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
   place,
   inert = false,
+  server,
   providersOpen = false,
   onToggleProviders,
   onOpenProviders,
@@ -158,6 +163,15 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
   );
   const serverAlone =
     serverModel !== null && !ready && !store.editing && !signingIn;
+  // DanyWhere (253 a): onboarding on the server's way asks nothing while
+  // the server post-processes, nor before it lets him in.
+  const onServerWay = onboarding && server !== undefined;
+  const serverWillDoIt =
+    onServerWay &&
+    !server.letIn &&
+    serverModel === null &&
+    !ready &&
+    !signingIn;
 
   // DanyWhere (sidecar qa 2026-12-02_2350, V4): on the settings page the
   // card is folded to one line. It comes open when the questions were on
@@ -243,6 +257,18 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
       )}
     </div>
   );
+
+  if (serverAlone && onServerWay) {
+    return <div className="px-4 py-3">{serverCard}</div>;
+  }
+
+  if (serverWillDoIt) {
+    return (
+      <div className="px-4 py-3">
+        <CardLine>{t("onboarding.postProcessSetup.serverWaiting")}</CardLine>
+      </div>
+    );
+  }
 
   if (serverAlone) {
     return (

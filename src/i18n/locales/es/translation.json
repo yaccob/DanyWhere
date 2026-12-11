@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Mejorar tus textos",
       "sub": "Un modelo de lenguaje puede pulir cada dictado: puntuación, muletillas, órdenes dictadas, nombres. Dos preguntas cortas y queda configurado.",
+      "subServer": "Un modelo de lenguaje puede pulir cada dictado: puntuación, muletillas, órdenes dictadas, nombres. El servidor de DanyWhere lo hace por ti.",
       "later": "Más tarde",
-      "laterHint": "Lo encontrarás más tarde en Configuración básica › Post proceso."
+      "laterHint": "Lo encontrarás más tarde en Configuración básica › Post proceso.",
+      "serverWaiting": "En cuanto el servidor de DanyWhere te dé acceso, también mejorará tus textos."
     }
   },
   "modelTable": {

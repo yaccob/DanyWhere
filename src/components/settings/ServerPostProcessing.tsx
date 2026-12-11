@@ -7,7 +7,7 @@ import type {
   ServerState,
 } from "@/bindings";
 import { providerName } from "@/lib/displayNames";
-import { localModelName } from "@/lib/postProcessSetup/localModels";
+import { serverModelName } from "@/lib/postProcessSetup/serverModel";
 import { useLocalModelList } from "@/stores/localModelStore";
 import { Dropdown, type DropdownOption } from "../ui/Dropdown";
 import { InfoTooltip } from "../ui/InfoTooltip";
@@ -166,12 +166,12 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
     const forwards = (known?.post_process_forwards.length ?? 0) > 0;
     const storedModel = setting.kind === "model" ? setting.id : null;
     // The server names its own models by ids; the app has a name for
-    // those it could run itself.
+    // those it could run itself and for DanyWhere's server's own.
     const localModels = useLocalModelList(
       storedModel !== null || (offeredModels?.length ?? 0) > 0,
     );
     const nameOfModel = useCallback(
-      (id: string) => localModelName(localModels, id),
+      (id: string) => serverModelName(localModels, id),
       [localModels],
     );
     // A provider the app doesn't have goes by the server's id.

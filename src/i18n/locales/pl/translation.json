@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Ulepszanie tekstów",
       "sub": "Model językowy może wygładzić każde dyktowanie: interpunkcję, słowa wypełniacze, podyktowane polecenia, nazwy własne. Dwa krótkie pytania i gotowe.",
+      "subServer": "Model językowy może wygładzić każde dyktowanie: interpunkcję, słowa wypełniacze, podyktowane polecenia, nazwy własne. Serwer DanyWhere zrobi to za Ciebie.",
       "later": "Później",
-      "laterHint": "Znajdziesz to później w Ustawieniach podstawowych › Postproces."
+      "laterHint": "Znajdziesz to później w Ustawieniach podstawowych › Postproces.",
+      "serverWaiting": "Gdy tylko serwer DanyWhere Cię wpuści, będzie też poprawiał Twoje teksty."
     }
   },
   "modelTable": {

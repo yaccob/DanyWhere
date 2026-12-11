@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Få dina texter förbättrade",
       "sub": "En språkmodell kan putsa varje diktering: skiljetecken, utfyllnadsord, dikterade kommandon, namn. Två korta frågor, sedan är det inställt.",
+      "subServer": "En språkmodell kan putsa varje diktering: skiljetecken, utfyllnadsord, dikterade kommandon, namn. DanyWheres server gör det åt dig.",
       "later": "Senare",
-      "laterHint": "Du hittar det senare under Grundinställningar › Efterbearbetning."
+      "laterHint": "Du hittar det senare under Grundinställningar › Efterbearbetning.",
+      "serverWaiting": "Så snart DanyWheres server släpper in dig förbättrar den också dina texter."
     }
   },
   "modelTable": {

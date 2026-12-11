@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Perbaiki teks Anda",
       "sub": "Model bahasa dapat merapikan setiap dikte: tanda baca, kata pengisi, perintah lisan, nama. Dua pertanyaan singkat, lalu semuanya siap.",
+      "subServer": "Model bahasa dapat merapikan setiap dikte: tanda baca, kata pengisi, perintah lisan, nama. Server DanyWhere melakukannya untuk Anda.",
       "later": "Nanti",
-      "laterHint": "Anda dapat menemukannya nanti di Pengaturan Dasar › Pascaproses."
+      "laterHint": "Anda dapat menemukannya nanti di Pengaturan Dasar › Pascaproses.",
+      "serverWaiting": "Begitu server DanyWhere mengizinkan Anda masuk, server itu juga merapikan teks Anda."
     }
   },
   "modelTable": {

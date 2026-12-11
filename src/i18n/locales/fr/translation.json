@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Améliorer vos textes",
       "sub": "Un modèle de langage peut peaufiner chaque dictée : ponctuation, hésitations, commandes dictées, noms propres. Deux petites questions, et c'est configuré.",
+      "subServer": "Un modèle de langage peut peaufiner chaque dictée : ponctuation, hésitations, commandes dictées, noms propres. Le serveur de DanyWhere s'en charge pour vous.",
       "later": "Plus tard",
-      "laterHint": "Vous le retrouverez plus tard dans Paramètres de base › Post-traitement."
+      "laterHint": "Vous le retrouverez plus tard dans Paramètres de base › Post-traitement.",
+      "serverWaiting": "Dès que le serveur de DanyWhere vous donne accès, il améliore aussi vos textes."
     }
   },
   "modelTable": {

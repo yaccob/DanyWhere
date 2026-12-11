@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Cải thiện văn bản của bạn",
       "sub": "Mô hình ngôn ngữ có thể chuốt lại mọi bản đọc chính tả: dấu câu, từ đệm, lệnh đọc bằng lời, tên riêng. Chỉ hai câu hỏi ngắn là thiết lập xong.",
+      "subServer": "Mô hình ngôn ngữ có thể chuốt lại mọi bản đọc chính tả: dấu câu, từ đệm, lệnh đọc bằng lời, tên riêng. Máy chủ của DanyWhere làm việc đó cho bạn.",
       "later": "Để sau",
-      "laterHint": "Bạn có thể tìm thấy mục này sau trong Cài đặt cơ bản › Xử lý sau."
+      "laterHint": "Bạn có thể tìm thấy mục này sau trong Cài đặt cơ bản › Xử lý sau.",
+      "serverWaiting": "Ngay khi máy chủ của DanyWhere cho bạn vào, nó cũng sẽ chuốt lại văn bản của bạn."
     }
   },
   "modelTable": {

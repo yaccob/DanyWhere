@@ -39,6 +39,7 @@ pub mod portable;
 // its file and ChatGPT's session.
 mod post_process_signin;
 mod server_model_choice;
+mod server_post_process_choice;
 mod server_signin;
 mod settings_store;
 mod sharplight_post_process;
@@ -145,6 +146,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         // whenever its list changes, the app chooses the server's model for
         // the person's languages where none can run (`server_model_choice`).
         server_model_choice::follow(app_handle, &sharplight);
+        // DanyWhere (253 a): and the model the server post-processes with,
+        // where the person never chose (`server_post_process_choice`).
+        server_post_process_choice::follow(app_handle, &sharplight);
     }
     transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
     let (preview, preview_preparation) =
