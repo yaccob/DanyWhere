@@ -30,6 +30,7 @@
 //! DanyWhere server's link does, so no thread of the app's runtime that
 //! waits for a text keeps the client from fetching it.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -208,6 +209,9 @@ struct Shared {
     target: watch::Sender<Option<SharplightTarget>>,
     status: watch::Sender<Status>,
     tasks: Handle,
+    /// How long a run waits before it tries once more to connect
+    /// ([`CONNECT_AGAIN_AFTER`]).
+    connect_again_after: Duration,
 }
 
 /// The app's link to a Sharplight server. Cheap to clone; every clone is
@@ -218,17 +222,24 @@ pub struct SharplightClient(Arc<Shared>);
 impl SharplightClient {
     /// The client as the app runs it, on a thread and a runtime of its own.
     pub fn start() -> Self {
-        Self::start_polling(POLL_EVERY, POLL_DOWN_EVERY)
+        Self::start_polling(POLL_EVERY, POLL_DOWN_EVERY, CONNECT_AGAIN_AFTER)
     }
 
     /// [`start`](Self::start), asking every `every` whether or not a server
     /// answers, for the tests.
     #[cfg(test)]
     fn start_polling_every(every: Duration) -> Self {
-        Self::start_polling(every, every)
+        Self::start_polling(every, every, CONNECT_AGAIN_AFTER)
     }
 
-    fn start_polling(every: Duration, down_every: Duration) -> Self {
+    /// [`start_polling_every`](Self::start_polling_every), with a run that
+    /// waits `again` before it tries once more to connect, for the tests.
+    #[cfg(test)]
+    fn start_connecting_again_after(every: Duration, again: Duration) -> Self {
+        Self::start_polling(every, every, again)
+    }
+
+    fn start_polling(every: Duration, down_every: Duration, connect_again_after: Duration) -> Self {
         let runtime = match tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -257,6 +268,7 @@ impl SharplightClient {
             target,
             status,
             tasks,
+            connect_again_after,
         }));
         let polls = poll(
             Arc::downgrade(&client.0),
@@ -663,14 +675,18 @@ impl RunEngine for SharplightRuns {
         cancels.borrow_and_update();
         let piece = Piece::of(model, request, pcm);
         let http = self.0.client.0.http.clone();
+        let again = self.0.client.0.connect_again_after;
         self.0
             .client
             .wait_for(async move {
+                let refused = AtomicBool::new(false);
                 tokio::select! {
-                    outcome = tokio::time::timeout(limit, piece.send(&http, &target)) => {
+                    outcome = tokio::time::timeout(limit, piece.send(&http, &target, again, &refused)) => {
+                        // The limit ended: the audio went out unless the
+                        // server refused the last connection that was tried.
                         outcome.unwrap_or_else(|_| Err(RunError::Unreachable {
                             reason: format!("the server didn't answer within {} ms", limit.as_millis()),
-                            sent: true,
+                            sent: !refused.load(Ordering::SeqCst),
                         }))
                     }
                     _ = cancels.changed() => Err(RunError::Cancelled),
@@ -739,12 +755,19 @@ impl Piece {
         }
     }
 
-    /// Sends the piece to `target` and reads its text: once more after a
-    /// connection that couldn't be made, and once more after a busy model.
+    /// Sends the piece to `target` and reads its text: once more, `again`
+    /// later, after a connection that couldn't be made, and once more after a
+    /// busy model. `refused` says, for a caller whose limit ends first,
+    /// whether the server refused the last connection that was tried, so the
+    /// audio didn't reach it. A try that is still connecting then counts as
+    /// refused too: the server refused a moment ago. A first try that hangs
+    /// without being refused can't be told from one whose audio went out.
     async fn send(
         &self,
         http: &reqwest::Client,
         target: &SharplightTarget,
+        again: Duration,
+        refused: &AtomicBool,
     ) -> Result<RunText, RunError> {
         let url = if self.translate {
             target.endpoint.translations()
@@ -772,8 +795,9 @@ impl Piece {
                 .await;
             let response = match sent {
                 Err(error) if error.is_connect() && !connected_again => {
+                    refused.store(true, Ordering::SeqCst);
                     connected_again = true;
-                    tokio::time::sleep(CONNECT_AGAIN_AFTER).await;
+                    tokio::time::sleep(again).await;
                     continue;
                 }
                 Err(error) => {
@@ -785,7 +809,10 @@ impl Piece {
                         sent: !error.is_connect(),
                     });
                 }
-                Ok(response) => response,
+                Ok(response) => {
+                    refused.store(false, Ordering::SeqCst);
+                    response
+                }
             };
             let status = response.status();
             if status.as_u16() == 429 && !asked_again {
