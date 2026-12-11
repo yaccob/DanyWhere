@@ -737,6 +737,7 @@
       "showMore": "Tampilkan {{count}} lagi",
       "showFewer": "Tampilkan lebih sedikit",
       "download": "Unduh dan gunakan",
+      "onServer": "Di server",
       "downloadingThenUse": "{{percent}}% dari {{total}}, lalu beralih",
       "loading": "Memuat…",
       "deleteAsk": "Hapus {{name}}? Ini membebaskan {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Server Tidak Mentranskripsi",
     "serverDidNotTranscribe": "Server DanyWhere tidak menjawab atau tidak dapat melakukannya, jadi komputer ini yang mentranskripsi.",
     "serverDidNotTranscribeOpen": "Buka Pengaturan Server",
+    "serverNeededForDictationTitle": "Perlu Server untuk Dikte",
+    "serverNeededForDictation": "Komputer ini tidak punya model ucapan sendiri, jadi dikte ini tidak dapat ditranskripsi sekarang. Rekamannya disimpan di Riwayat: transkripsikan ulang di sana setelah server berfungsi, atau unduh model ucapan di Model.",
+    "serverNeededReason": {
+      "noServer": "Belum ada server yang disiapkan.",
+      "notSignedIn": "Anda belum masuk ke server.",
+      "notUnlocked": "Server belum membuka akses akun Anda.",
+      "signInExpired": "Sesi masuk Anda ke server telah kedaluwarsa.",
+      "keyRefused": "Server tidak menerima kunci akses Anda.",
+      "unreachable": "Server tidak dapat dijangkau.",
+      "busy": "Server sedang sibuk.",
+      "notOffered": "Server tidak menawarkan model ucapan ini.",
+      "unknown": "Server tidak dapat menerima dikte ini sekarang."
+    },
     "postProcessFailure": {
       "noProvider": "Tidak ada penyedia yang dipilih untuk pascaproses.",
       "noModel": "Tidak ada model yang dipilih untuk {{provider}}.",

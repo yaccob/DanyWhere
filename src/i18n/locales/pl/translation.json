@@ -737,6 +737,7 @@
       "showMore": "Pokaż jeszcze {{count}}",
       "showFewer": "Pokaż mniej",
       "download": "Pobierz i używaj",
+      "onServer": "Na serwerze",
       "downloadingThenUse": "{{percent}}% z {{total}}, potem przełączy",
       "loading": "Ładowanie…",
       "deleteAsk": "Usunąć {{name}}? Zwolni to {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Serwer nie wykonał transkrypcji",
     "serverDidNotTranscribe": "Serwer DanyWhere nie odpowiedział albo nie dał rady, więc transkrypcję wykonał ten komputer.",
     "serverDidNotTranscribeOpen": "Otwórz ustawienia serwera",
+    "serverNeededForDictationTitle": "Do dyktowania potrzebny serwer",
+    "serverNeededForDictation": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Nagranie zostaje w Historii: przetranskrybuj je tam ponownie, gdy serwer zacznie działać, albo pobierz model mowy w sekcji Modele.",
+    "serverNeededReason": {
+      "noServer": "Nie skonfigurowano żadnego serwera.",
+      "notSignedIn": "Nie jesteś zalogowany na serwerze.",
+      "notUnlocked": "Serwer jeszcze nie odblokował twojego konta.",
+      "signInExpired": "Twoje logowanie na serwerze wygasło.",
+      "keyRefused": "Serwer nie przyjmuje twojego klucza dostępu.",
+      "unreachable": "Nie można połączyć się z serwerem.",
+      "busy": "Serwer jest zajęty.",
+      "notOffered": "Serwer nie oferuje tego modelu mowy.",
+      "unknown": "Serwer nie może teraz przyjąć tego dyktowania."
+    },
     "postProcessFailure": {
       "noProvider": "Nie wybrano dostawcy dla postprocesu.",
       "noModel": "{{provider}}: nie wybrano modelu.",

@@ -737,6 +737,7 @@
       "showMore": "Visa {{count}} till",
       "showFewer": "Visa färre",
       "download": "Ladda ner och använd",
+      "onServer": "På servern",
       "downloadingThenUse": "{{percent}} % av {{total}}, sedan byts modell",
       "loading": "Laddar…",
       "deleteAsk": "Ta bort {{name}}? Det frigör {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Servern transkriberade inte",
     "serverDidNotTranscribe": "DanyWhere-servern svarade inte eller kunde inte, så den här datorn transkriberade i stället.",
     "serverDidNotTranscribeOpen": "Öppna serverinställningar",
+    "serverNeededForDictationTitle": "Server krävs för diktering",
+    "serverNeededForDictation": "Den här datorn har ingen egen talmodell, så den här dikteringen kan inte transkriberas nu. Inspelningen sparas i Historik: transkribera den igen där när servern fungerar, eller ladda ned en talmodell under Modeller.",
+    "serverNeededReason": {
+      "noServer": "Ingen server är konfigurerad.",
+      "notSignedIn": "Du är inte inloggad på servern.",
+      "notUnlocked": "Servern har inte låst upp ditt konto än.",
+      "signInExpired": "Din inloggning på servern har gått ut.",
+      "keyRefused": "Servern godtar inte din åtkomstnyckel.",
+      "unreachable": "Servern går inte att nå.",
+      "busy": "Servern är upptagen.",
+      "notOffered": "Servern erbjuder inte den här talmodellen.",
+      "unknown": "Servern kan inte ta emot den här dikteringen just nu."
+    },
     "postProcessFailure": {
       "noProvider": "Ingen leverantör är vald för efterbearbetningen.",
       "noModel": "Ingen modell är vald för {{provider}}.",

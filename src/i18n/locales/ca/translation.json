@@ -737,6 +737,7 @@
       "showMore": "Mostra'n {{count}} més",
       "showFewer": "Mostra'n menys",
       "download": "Baixa i utilitza",
+      "onServer": "Al servidor",
       "downloadingThenUse": "{{percent}} % de {{total}}, i després canvia",
       "loading": "S'està carregant…",
       "deleteAsk": "Voleu suprimir {{name}}? S'alliberen {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "El servidor no ha transcrit",
     "serverDidNotTranscribe": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha transcrit aquest ordinador.",
     "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
+    "serverNeededForDictationTitle": "Cal un servidor per dictar",
+    "serverNeededForDictation": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. L'enregistrament es conserva a l'Historial: torna'l a transcriure allà quan el servidor funcioni, o baixa un model de veu a Models.",
+    "serverNeededReason": {
+      "noServer": "No hi ha cap servidor configurat.",
+      "notSignedIn": "No has iniciat la sessió al servidor.",
+      "notUnlocked": "El servidor encara no ha desbloquejat el teu compte.",
+      "signInExpired": "La teva sessió al servidor ha caducat.",
+      "keyRefused": "El servidor no accepta la teva clau d'accés.",
+      "unreachable": "No es pot connectar amb el servidor.",
+      "busy": "El servidor està ocupat.",
+      "notOffered": "El servidor no ofereix aquest model de veu.",
+      "unknown": "El servidor no pot acceptar aquest dictat ara mateix."
+    },
     "postProcessFailure": {
       "noProvider": "No hi ha cap proveïdor seleccionat per al postprocessament.",
       "noModel": "No hi ha cap model seleccionat per a {{provider}}.",

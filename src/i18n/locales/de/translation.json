@@ -737,6 +737,7 @@
       "showMore": "{{count}} weitere anzeigen",
       "showFewer": "Weniger anzeigen",
       "download": "Herunterladen und verwenden",
+      "onServer": "Auf dem Server",
       "downloadingThenUse": "{{percent}} % von {{total}}, dann wird gewechselt",
       "loading": "Wird geladen…",
       "deleteAsk": "{{name}} löschen? Das gibt {{size}} frei.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Server hat nicht transkribiert",
     "serverDidNotTranscribe": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat dieser Computer transkribiert.",
     "serverDidNotTranscribeOpen": "Server-Einstellungen öffnen",
+    "serverNeededForDictationTitle": "Server zum Diktieren nötig",
+    "serverNeededForDictation": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
+    "serverNeededReason": {
+      "noServer": "Es ist kein Server eingerichtet.",
+      "notSignedIn": "Du bist beim Server nicht angemeldet.",
+      "notUnlocked": "Der Server hat dein Konto noch nicht freigeschaltet.",
+      "signInExpired": "Deine Anmeldung beim Server ist abgelaufen.",
+      "keyRefused": "Der Server nimmt deinen Zugangsschlüssel nicht an.",
+      "unreachable": "Der Server ist nicht erreichbar.",
+      "busy": "Der Server ist ausgelastet.",
+      "notOffered": "Der Server bietet dieses Sprachmodell nicht an.",
+      "unknown": "Der Server kann dieses Diktat gerade nicht annehmen."
+    },
     "postProcessFailure": {
       "noProvider": "Für die Nachbearbeitung ist kein Anbieter ausgewählt.",
       "noModel": "Beim Anbieter „{{provider}}“ ist kein Modell ausgewählt.",

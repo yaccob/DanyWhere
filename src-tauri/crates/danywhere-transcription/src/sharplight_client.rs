@@ -39,7 +39,7 @@ use danywhere_core::server_protocol::{Limits, OfferedModel, PostProcessOffer, Re
 use danywhere_core::sharplight_server::{
     model_of, vocabulary_prompt, wait_after_busy, Endpoint, SharplightModel,
 };
-use danywhere_core::speech_server::ServerLink;
+use danywhere_core::speech_server::{ServerDown, ServerLink};
 use log::{error, info};
 use serde::Deserialize;
 use tokio::runtime::Handle;
@@ -380,6 +380,12 @@ impl ServerLink for SharplightClient {
             LinkState::Connected(hello) => Some(hello.server.clone()),
             _ => None,
         }
+    }
+
+    /// A sign-in the server doesn't take reads as a key it refuses
+    /// (`down_of`); which of them, the app's sign-in says.
+    fn down(&self) -> Option<ServerDown> {
+        self.0.status.borrow().state.server_down()
     }
 }
 

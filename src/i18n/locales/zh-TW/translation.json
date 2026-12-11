@@ -737,6 +737,7 @@
       "showMore": "再顯示 {{count}} 個",
       "showFewer": "顯示較少",
       "download": "下載並使用",
+      "onServer": "在伺服器上",
       "downloadingThenUse": "{{percent}}%（共 {{total}}），完成後自動切換",
       "loading": "載入中…",
       "deleteAsk": "要刪除 {{name}} 嗎？這會釋出 {{size}} 的空間。",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "伺服器未轉錄",
     "serverDidNotTranscribe": "DanyWhere 伺服器沒有回應或無法處理，因此改由這台電腦轉錄。",
     "serverDidNotTranscribeOpen": "開啟伺服器設定",
+    "serverNeededForDictationTitle": "聽寫需要伺服器",
+    "serverNeededForDictation": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。錄音保存在 歷史紀錄 中：伺服器恢復運作後可在那裡重新轉錄，或在 模型 中下載語音模型。",
+    "serverNeededReason": {
+      "noServer": "尚未設定伺服器。",
+      "notSignedIn": "尚未登入伺服器。",
+      "notUnlocked": "伺服器尚未允許此帳號。",
+      "signInExpired": "伺服器登入已過期。",
+      "keyRefused": "伺服器不接受此存取金鑰。",
+      "unreachable": "無法連線到伺服器。",
+      "busy": "伺服器忙碌中。",
+      "notOffered": "伺服器不提供此語音模型。",
+      "unknown": "伺服器目前無法接受這次聽寫。"
+    },
     "postProcessFailure": {
       "noProvider": "未選擇後處理供應商。",
       "noModel": "未替 {{provider}} 選擇模型。",

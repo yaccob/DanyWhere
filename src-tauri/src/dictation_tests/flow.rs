@@ -3723,3 +3723,7 @@ mod history_write_flow;
 // DanyWhere: what a dictation's entry keeps of its making and delivery
 // (`flow/record_flow.rs`, V6).
 mod record_flow;
+
+// DanyWhere: a dictation whose model has no files here and that the server
+// didn't take (`flow/server_needed_flow.rs`).
+mod server_needed_flow;

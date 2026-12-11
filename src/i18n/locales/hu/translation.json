@@ -737,6 +737,7 @@
       "showMore": "További {{count}} megjelenítése",
       "showFewer": "Kevesebb megjelenítése",
       "download": "Letöltés és használat",
+      "onServer": "A szerveren",
       "downloadingThenUse": "{{percent}}% / {{total}}, majd átvált rá",
       "loading": "Betöltés…",
       "deleteAsk": "{{name}} törlése? {{size}} szabadul fel.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "A szerver nem írt át",
     "serverDidNotTranscribe": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette ez a számítógép írt át.",
     "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
+    "serverNeededForDictationTitle": "A diktáláshoz szerver kell",
+    "serverNeededForDictation": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik, vagy töltsön le egy beszédmodellt a Modellek oldalon.",
+    "serverNeededReason": {
+      "noServer": "Nincs beállítva szerver.",
+      "notSignedIn": "Nincs bejelentkezve a szerverre.",
+      "notUnlocked": "A szerver még nem oldotta fel a fiókját.",
+      "signInExpired": "A szerverre való bejelentkezése lejárt.",
+      "keyRefused": "A szerver nem fogadja el a hozzáférési kulcsát.",
+      "unreachable": "A szerver nem érhető el.",
+      "busy": "A szerver foglalt.",
+      "notOffered": "A szerver nem kínálja ezt a beszédmodellt.",
+      "unknown": "A szerver most nem tudja fogadni ezt a diktálást."
+    },
     "postProcessFailure": {
       "noProvider": "Nincs kiválasztva szolgáltató az utófeldolgozáshoz.",
       "noModel": "Nincs kiválasztott modell a(z) {{provider}} szolgáltatónál.",

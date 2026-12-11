@@ -737,6 +737,7 @@
       "showMore": "{{count}} tane daha göster",
       "showFewer": "Daha az göster",
       "download": "İndir ve kullan",
+      "onServer": "Sunucuda",
       "downloadingThenUse": "{{total}} içinden %{{percent}}, sonra geçilir",
       "loading": "Yükleniyor…",
       "deleteAsk": "{{name}} silinsin mi? {{size}} yer açılır.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Sunucu transkripsiyon yapmadı",
     "serverDidNotTranscribe": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı, bu yüzden transkripsiyonu bu bilgisayar yaptı.",
     "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
+    "serverNeededForDictationTitle": "Dikte için sunucu gerekli",
+    "serverNeededForDictation": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Kayıt Geçmiş'te saklanıyor: sunucu çalıştığında orada yeniden transkribe edin veya Modeller bölümünden bir konuşma modeli indirin.",
+    "serverNeededReason": {
+      "noServer": "Hiçbir sunucu ayarlanmamış.",
+      "notSignedIn": "Sunucuda oturum açmadınız.",
+      "notUnlocked": "Sunucu hesabınızın kilidini henüz açmadı.",
+      "signInExpired": "Sunucudaki oturumunuzun süresi doldu.",
+      "keyRefused": "Sunucu erişim anahtarınızı kabul etmiyor.",
+      "unreachable": "Sunucuya ulaşılamıyor.",
+      "busy": "Sunucu meşgul.",
+      "notOffered": "Sunucu bu konuşma modelini sunmuyor.",
+      "unknown": "Sunucu bu dikteyi şu anda alamıyor."
+    },
     "postProcessFailure": {
       "noProvider": "Son işlem için bir sağlayıcı seçilmedi.",
       "noModel": "{{provider}}: model seçilmedi.",

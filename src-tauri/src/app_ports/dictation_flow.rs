@@ -168,6 +168,12 @@ impl Transcribe for AppPorts {
     fn release_model(&self) {
         self.tm.maybe_unload_immediately("spoken instruction");
     }
+
+    fn why_server_needed(&self, model: &str) -> danywhere_core::server_dictation::ServerNeeded {
+        crate::chosen_server::without_files(&self.app, &self.tm, model)
+            .and_then(Result::err)
+            .unwrap_or(danywhere_core::server_dictation::ServerNeeded::Unknown)
+    }
 }
 
 impl PostProcess for AppPorts {

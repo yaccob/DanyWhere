@@ -187,7 +187,14 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
         .get_model_info(model_id)
         .ok_or_else(|| format!("Model not found: {}", model_id))?;
 
-    if !model_info.is_downloaded {
+    // DanyWhere: a model without files here may be chosen while the server
+    // in use offers it now, which then holds it alone (`server_dictation`).
+    if !model_info.is_downloaded
+        && !danywhere_core::server_dictation::may_select_without_files(
+            transcription_manager.server_link(),
+            model_id,
+        )
+    {
         return Err(format!("Model not downloaded: {}", model_id));
     }
 

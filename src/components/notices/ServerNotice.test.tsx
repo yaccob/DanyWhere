@@ -76,6 +76,56 @@ describe("the notice that the server didn't transcribe", () => {
   });
 });
 
+// DanyWhere: a dictation without a local speech model, which the server
+// can't take: the recording goes to History, and the notice says why, by
+// the reason's id in its detail (branch feat/dictate-without-local-model).
+const serverNeeded = (detail: string | null): Notice => ({
+  code: "ServerNeededForDictation",
+  level: "error",
+  source: "dictation",
+  detail,
+});
+const NEEDED_GENERAL =
+  "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.";
+
+describe("the notice that a dictation needs the server", () => {
+  test("names the reason, says what to do, and opens the page Server", async () => {
+    await showToast(serverNeeded("not_signed_in"));
+    const toast = visibleText();
+    expect(toast).toContain("Server Needed for Dictation");
+    expect(toast).toContain(
+      `You aren't signed in to the server. ${NEEDED_GENERAL}`,
+    );
+    // The id itself never shows.
+    expect(toast).not.toContain("not_signed_in");
+    const open = button("Open Server Settings");
+    expect(open === null).toBe(false);
+    await press(open!);
+    expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a reason this app doesn't know reads as the server not taking it", async () => {
+    await showToast(serverNeeded("something_new"));
+    const toast = visibleText();
+    expect(toast).toContain(
+      `The server can't take this dictation right now. ${NEEDED_GENERAL}`,
+    );
+    expect(toast).not.toContain("something_new");
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(serverNeeded("busy"));
+    const toast = visibleText();
+    expect(toast).toContain("Server zum Diktieren nötig");
+    expect(toast).toContain(
+      "Der Server ist ausgelastet. Dieser Computer hat kein eigenes Sprachmodell",
+    );
+    expect(button("Server-Einstellungen öffnen") === null).toBe(false);
+  });
+});
+
 describe("a page asked for from outside the window", () => {
   test("the tray's line about the server asks for the page Server, and the window is told", async () => {
     const unlisten = await listenForPageRequests();

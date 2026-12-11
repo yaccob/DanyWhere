@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use danywhere_core::server_dictation::ServerCredential;
 use danywhere_transcription::sharplight_client::{BearerFault, BearerSource};
 
 use super::offer::{self, Discovery, Offer, OfferedProvider};
@@ -142,6 +143,27 @@ impl From<ProviderError> for ServerSignInFailure {
     }
 }
 
+/// DanyWhere: what the link asks a Sharplight server with: a sign-in made
+/// for it (`signed_in`), with why its last request got no token
+/// (`problem`), else a pasted key (`pasted`), else nothing. A sign-in that
+/// has run its time is forgotten, and only its last problem says it ended.
+fn credential_of(signed_in: bool, problem: Option<BearerFault>, pasted: bool) -> ServerCredential {
+    if signed_in {
+        return match problem {
+            Some(BearerFault::NotUnlocked) => ServerCredential::NotUnlocked,
+            Some(BearerFault::Expired) => ServerCredential::Expired,
+            _ => ServerCredential::SignedIn,
+        };
+    }
+    if pasted {
+        ServerCredential::PastedKey
+    } else if matches!(problem, Some(BearerFault::Expired)) {
+        ServerCredential::Expired
+    } else {
+        ServerCredential::Nothing
+    }
+}
+
 /// What a wait that brought no code means.
 fn wait_failure(error: &SignInError) -> ServerSignInFailure {
     match error {
@@ -239,6 +261,26 @@ impl ServerSignIns {
         (stored.server == base).then(|| {
             Arc::new(SignedIn::new(self.inner.session.clone(), &stored)) as Arc<dyn BearerSource>
         })
+    }
+
+    /// DanyWhere: what the link asks the Sharplight server at `address`
+    /// with, as the rules of a dictation without the model's files weigh
+    /// it (`danywhere_core::server_dictation::ServerCredential`): the
+    /// sign-in made for that server and how its last request went, else a
+    /// pasted key, else nothing; as `app_managers::sharplight_target`
+    /// chooses.
+    pub fn credential_for(&self, address: &str) -> ServerCredential {
+        let base = offer::sign_in_base(address);
+        let signed_in = self
+            .inner
+            .session
+            .stored()
+            .is_some_and(|stored| base.as_deref() == Some(stored.server.as_str()));
+        credential_of(
+            signed_in,
+            self.inner.session.problem(),
+            self.inner.store.pasted_key().is_some(),
+        )
     }
 
     /// The key the user pasted, if there is one.
@@ -713,6 +755,81 @@ mod tests {
     fn sign_ins() -> (ServerSignIns, Arc<MemoryStore>) {
         let store = Arc::new(MemoryStore::default());
         (ServerSignIns::new(store.clone()), store)
+    }
+
+    /// DanyWhere: what the rules of a dictation without the model's files
+    /// hear of the sign-in (`danywhere_core::server_dictation`).
+    #[test]
+    fn the_credential_is_the_sign_in_with_its_last_problem_else_a_pasted_key() {
+        use ServerCredential::*;
+        assert_eq!(credential_of(false, None, false), Nothing);
+        assert_eq!(credential_of(false, None, true), PastedKey);
+        assert_eq!(credential_of(true, None, false), SignedIn);
+        assert_eq!(credential_of(true, None, true), SignedIn);
+        assert_eq!(
+            credential_of(true, Some(BearerFault::NotUnlocked), true),
+            NotUnlocked
+        );
+        assert_eq!(
+            credential_of(true, Some(BearerFault::Expired), false),
+            Expired
+        );
+        for problem in [
+            BearerFault::Unreachable,
+            BearerFault::Busy,
+            BearerFault::Misconfigured,
+        ] {
+            assert_eq!(
+                credential_of(true, Some(problem), false),
+                SignedIn,
+                "{problem:?}"
+            );
+        }
+        // A sign-in that ran its time is forgotten; its problem says it ended.
+        assert_eq!(
+            credential_of(false, Some(BearerFault::Expired), false),
+            Expired
+        );
+        // A pasted key is what the link asks with then.
+        assert_eq!(
+            credential_of(false, Some(BearerFault::Expired), true),
+            PastedKey
+        );
+    }
+
+    #[test]
+    fn the_credential_for_an_address_is_the_sign_in_made_for_it() {
+        let (sign_ins, store) = sign_ins();
+        const ADDRESS: &str = "https://api.example.net/v1";
+        assert_eq!(sign_ins.credential_for(ADDRESS), ServerCredential::Nothing);
+        sign_ins.set_pasted_key("sl_pasted").unwrap();
+        assert_eq!(
+            sign_ins.credential_for(ADDRESS),
+            ServerCredential::PastedKey
+        );
+        let stored = ServerSignInStored {
+            server: "https://api.example.net/auth/v1".to_string(),
+            provider: "google".to_string(),
+            provider_name: "Google".to_string(),
+            issuer: "https://accounts.example.net".to_string(),
+            client_id: CLIENT.to_string(),
+            client_secret: None,
+            token_endpoint: "https://accounts.example.net/token".to_string(),
+            revocation_endpoint: None,
+            exchange: "https://api.example.net/auth/v1/token".to_string(),
+            refresh_token: "refresh-0".to_string(),
+            subject: "sub-1".to_string(),
+            email: None,
+            signed_in_at: 0,
+            last_used_at: 0,
+        };
+        *store.stored.lock().unwrap() = Some(stored);
+        assert_eq!(sign_ins.credential_for(ADDRESS), ServerCredential::SignedIn);
+        // Made for another server: the pasted key is what is asked with.
+        assert_eq!(
+            sign_ins.credential_for("https://other.example.net/v1"),
+            ServerCredential::PastedKey
+        );
     }
 
     #[tokio::test]

@@ -21,7 +21,7 @@ use std::time::Duration;
 use crate::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
 use crate::server_protocol::OfferedModel;
 use crate::speech_engine::{Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink};
-use crate::speech_server::{ServerLink, ServerRecognition};
+use crate::speech_server::{ServerDown, ServerLink, ServerRecognition};
 
 /// One kind of server: its engine for whole recordings and its link.
 struct Kind {
@@ -75,6 +75,10 @@ impl ServerLink for ChosenServer {
 
     fn name(&self) -> Option<String> {
         self.chosen().and_then(|kind| self.kinds[kind].link.name())
+    }
+
+    fn down(&self) -> Option<ServerDown> {
+        self.chosen().and_then(|kind| self.kinds[kind].link.down())
     }
 }
 
@@ -157,6 +161,10 @@ impl ServerLink for ChosenStreams {
 
     fn name(&self) -> Option<String> {
         self.chosen().and_then(|kind| kind.link.name())
+    }
+
+    fn down(&self) -> Option<ServerDown> {
+        self.chosen().and_then(|kind| kind.link.down())
     }
 }
 
@@ -267,6 +275,20 @@ mod tests {
         assert_eq!(text.text, RecordingRuns::TEXT);
         assert_eq!(rig.sharplight.0.runs().len(), 1);
         assert!(rig.danywhere.0.runs().is_empty());
+    }
+
+    #[test]
+    fn the_chosen_kind_says_why_its_link_is_down_and_the_other_is_not_asked() {
+        let rig = rig();
+        assert_eq!(rig.chosen.down(), None, "no server is set");
+        rig.danywhere.1.down_for(ServerDown::Unreachable);
+        assert_eq!(rig.chosen.down(), Some(ServerDown::Unreachable));
+        // The user switches to Sharplight, which refuses the app.
+        rig.danywhere.1.off();
+        rig.sharplight.1.down_for(ServerDown::Unauthorized);
+        assert_eq!(rig.chosen.down(), Some(ServerDown::Unauthorized));
+        rig.sharplight.1.connected(Vec::new());
+        assert_eq!(rig.chosen.down(), None, "a session is open");
     }
 
     #[test]

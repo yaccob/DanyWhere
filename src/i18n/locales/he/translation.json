@@ -737,6 +737,7 @@
       "showMore": "הצג עוד {{count}}",
       "showFewer": "הצג פחות",
       "download": "הורד והשתמש",
+      "onServer": "בשרת",
       "downloadingThenUse": "{{percent}}% מתוך {{total}}, ואז עובר אליו",
       "loading": "טוען…",
       "deleteAsk": "למחוק את {{name}}? זה ישחרר {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "השרת לא תמלל",
     "serverDidNotTranscribe": "שרת DanyWhere לא ענה או לא הצליח בכך, ולכן המחשב הזה תמלל במקומו.",
     "serverDidNotTranscribeOpen": "פתח את הגדרות השרת",
+    "serverNeededForDictationTitle": "נדרש שרת להכתבה",
+    "serverNeededForDictation": "למחשב הזה אין מודל דיבור משלו, ולכן אי אפשר לתמלל את ההכתבה הזו כרגע. ההקלטה נשמרת בהיסטוריה: תמללו אותה שם מחדש כשהשרת יעבוד, או הורידו מודל דיבור במודלים.",
+    "serverNeededReason": {
+      "noServer": "לא הוגדר שרת.",
+      "notSignedIn": "לא התחברתם לשרת.",
+      "notUnlocked": "השרת עדיין לא אישר את החשבון שלכם.",
+      "signInExpired": "תוקף ההתחברות שלכם לשרת פג.",
+      "keyRefused": "השרת לא מקבל את מפתח הגישה שלכם.",
+      "unreachable": "אין גישה לשרת.",
+      "busy": "השרת עמוס.",
+      "notOffered": "השרת לא מציע את מודל הדיבור הזה.",
+      "unknown": "השרת לא יכול לקבל את ההכתבה הזו כרגע."
+    },
     "postProcessFailure": {
       "noProvider": "לא נבחר ספק לעיבוד המשלים.",
       "noModel": "{{provider}}: לא נבחר מודל.",

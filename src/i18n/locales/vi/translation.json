@@ -737,6 +737,7 @@
       "showMore": "Hiển thị thêm {{count}}",
       "showFewer": "Hiển thị ít hơn",
       "download": "Tải xuống và dùng",
+      "onServer": "Trên máy chủ",
       "downloadingThenUse": "{{percent}}% của {{total}}, rồi tự chuyển sang",
       "loading": "Đang tải…",
       "deleteAsk": "Xóa {{name}}? Việc này giải phóng {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Máy chủ không phiên âm",
     "serverDidNotTranscribe": "Máy chủ DanyWhere không trả lời hoặc không làm được, nên máy tính này đã phiên âm thay.",
     "serverDidNotTranscribeOpen": "Mở cài đặt máy chủ",
+    "serverNeededForDictationTitle": "Cần máy chủ để đọc chính tả",
+    "serverNeededForDictation": "Máy tính này không có mô hình giọng nói riêng, nên lần đọc chính tả này hiện không thể phiên âm. Bản ghi âm được giữ trong Lịch sử: hãy phiên âm lại ở đó khi máy chủ hoạt động, hoặc tải xuống một mô hình giọng nói trong Mô hình.",
+    "serverNeededReason": {
+      "noServer": "Chưa thiết lập máy chủ nào.",
+      "notSignedIn": "Bạn chưa đăng nhập vào máy chủ.",
+      "notUnlocked": "Máy chủ chưa mở khóa tài khoản của bạn.",
+      "signInExpired": "Phiên đăng nhập vào máy chủ của bạn đã hết hạn.",
+      "keyRefused": "Máy chủ không chấp nhận khóa truy cập của bạn.",
+      "unreachable": "Không thể kết nối tới máy chủ.",
+      "busy": "Máy chủ đang bận.",
+      "notOffered": "Máy chủ không cung cấp mô hình giọng nói này.",
+      "unknown": "Máy chủ hiện không thể nhận lần đọc chính tả này."
+    },
     "postProcessFailure": {
       "noProvider": "Chưa chọn nhà cung cấp cho xử lý sau.",
       "noModel": "Chưa chọn mô hình cho {{provider}}.",

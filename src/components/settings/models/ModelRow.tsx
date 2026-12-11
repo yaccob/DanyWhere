@@ -43,6 +43,9 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
 
   const onDisk = place === "active" || place === "ready" || place === "loading";
   const on = place === "active";
+  // DanyWhere: the chosen model without files here, which dictates through
+  // the server set in the settings; pressing it still downloads it.
+  const onServer = place === "server";
   // While History transcribes, the model in use can't change or go away.
   const deletable = onDisk && !(locked && on);
   const inert = locked && place === "ready";
@@ -55,6 +58,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const mark = (() => {
     switch (place) {
       case "active":
+      case "server":
         return <Radio checked />;
       case "ready":
         return <Radio checked={false} />;
@@ -178,7 +182,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   return (
     <ModelTableRow
       entry={entry}
-      selected={on}
+      selected={on || onServer}
       mark={mark}
       download={download}
       line={line}
@@ -202,7 +206,13 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
           setAsking(true);
         }
       }}
-      hint={place === "remote" ? t("settings.models.download") : undefined}
+      hint={
+        place === "remote"
+          ? t("settings.models.download")
+          : onServer
+            ? t("settings.models.onServer")
+            : undefined
+      }
     />
   );
 };

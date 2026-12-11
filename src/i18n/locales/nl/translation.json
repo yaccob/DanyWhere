@@ -737,6 +737,7 @@
       "showMore": "{{count}} meer tonen",
       "showFewer": "Minder tonen",
       "download": "Downloaden en gebruiken",
+      "onServer": "Op de server",
       "downloadingThenUse": "{{percent}}% van {{total}}, daarna wordt overgeschakeld",
       "loading": "Laden…",
       "deleteAsk": "{{name}} verwijderen? Dit maakt {{size}} vrij.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Server transcribeerde niet",
     "serverDidNotTranscribe": "De DanyWhere-server antwoordde niet of kon het niet, dus heeft deze computer getranscribeerd.",
     "serverDidNotTranscribeOpen": "Serverinstellingen openen",
+    "serverNeededForDictationTitle": "Server nodig om te dicteren",
+    "serverNeededForDictation": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. De opname blijft bewaard in Geschiedenis: transcribeer hem daar opnieuw zodra de server werkt, of download een spraakmodel via Modellen.",
+    "serverNeededReason": {
+      "noServer": "Er is geen server ingesteld.",
+      "notSignedIn": "Je bent niet aangemeld bij de server.",
+      "notUnlocked": "De server heeft je account nog niet vrijgegeven.",
+      "signInExpired": "Je aanmelding bij de server is verlopen.",
+      "keyRefused": "De server accepteert je toegangssleutel niet.",
+      "unreachable": "De server is niet bereikbaar.",
+      "busy": "De server is bezet.",
+      "notOffered": "De server biedt dit spraakmodel niet aan.",
+      "unknown": "De server kan dit dictaat nu niet aannemen."
+    },
     "postProcessFailure": {
       "noProvider": "Er is geen provider gekozen voor de naverwerking.",
       "noModel": "Er is geen model gekozen voor {{provider}}.",
