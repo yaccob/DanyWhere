@@ -1373,7 +1373,7 @@ dependencies = [
 
 [[package]]
 name = "danywhere"
-version = "0.9.6"
+version = "0.9.7"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1445,7 +1445,7 @@ dependencies = [
 
 [[package]]
 name = "danywhere-audio"
-version = "0.9.6"
+version = "0.9.7"
 dependencies = [
  "anyhow",
  "cpal",
@@ -1471,7 +1471,7 @@ dependencies = [
 
 [[package]]
 name = "danywhere-core"
-version = "0.9.6"
+version = "0.9.7"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1499,7 +1499,7 @@ dependencies = [
 
 [[package]]
 name = "danywhere-llm"
-version = "0.9.6"
+version = "0.9.7"
 dependencies = [
  "danywhere-core",
  "getrandom 0.3.4",
@@ -1514,7 +1514,7 @@ dependencies = [
 
 [[package]]
 name = "danywhere-platform"
-version = "0.9.6"
+version = "0.9.7"
 dependencies = [
  "arboard",
  "danywhere-core",
@@ -1541,7 +1541,7 @@ dependencies = [
 
 [[package]]
 name = "danywhere-server"
-version = "0.9.6"
+version = "0.9.7"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -1563,7 +1563,7 @@ dependencies = [
 
 [[package]]
 name = "danywhere-storage"
-version = "0.9.6"
+version = "0.9.7"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1582,7 +1582,7 @@ dependencies = [
 
 [[package]]
 name = "danywhere-transcription"
-version = "0.9.6"
+version = "0.9.7"
 dependencies = [
  "anyhow",
  "chrono",

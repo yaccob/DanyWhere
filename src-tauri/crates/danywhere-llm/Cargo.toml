@@ -1,6 +1,6 @@
 [package]
 name = "danywhere-llm"
-version = "0.9.6"
+version = "0.9.7"
 description = "DanyWhere's post-processing with a language model: a job of resolved values, run against whoever holds the model"
 authors = ["yaccob"]
 edition = "2021"
