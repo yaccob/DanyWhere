@@ -737,6 +737,7 @@
       "showMore": "再显示 {{count}} 个",
       "showFewer": "收起",
       "download": "下载并使用",
+      "onServer": "在服务器上",
       "downloadingThenUse": "{{percent}}%（共 {{total}}），完成后自动切换",
       "loading": "加载中…",
       "deleteAsk": "删除{{name}}？这将释放 {{size}}。",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "服务器未转录",
     "serverDidNotTranscribe": "DanyWhere 服务器没有响应或无法处理，因此改由此电脑转录。",
     "serverDidNotTranscribeOpen": "打开服务器设置",
+    "serverNeededForDictationTitle": "听写需要服务器",
+    "serverNeededForDictation": "此电脑没有自己的语音模型，因此这次听写现在无法转录。录音保存在 历史记录 中：服务器恢复工作后可在那里重新转录，或在 模型 中下载一个语音模型。",
+    "serverNeededReason": {
+      "noServer": "尚未设置服务器。",
+      "notSignedIn": "尚未登录服务器。",
+      "notUnlocked": "服务器尚未允许此账户。",
+      "signInExpired": "服务器登录已过期。",
+      "keyRefused": "服务器不接受此访问密钥。",
+      "unreachable": "无法连接到服务器。",
+      "busy": "服务器繁忙。",
+      "notOffered": "服务器不提供此语音模型。",
+      "unknown": "服务器目前无法接受这次听写。"
+    },
     "postProcessFailure": {
       "noProvider": "未选择后处理提供商。",
       "noModel": "未为 {{provider}} 选择模型。",

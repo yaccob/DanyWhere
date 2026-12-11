@@ -16,6 +16,7 @@ use danywhere_core::insertion::testing::{inserted, FakeInputMethod, ImCall};
 use danywhere_core::insertion::InputMethod;
 use danywhere_core::notices::NoticeCode;
 use danywhere_core::profiles::ProfileValues;
+use danywhere_core::server_dictation::ServerNeeded;
 use danywhere_core::settings::{AppSettings, OverlayStyle};
 use danywhere_core::tray_state::TrayIconState;
 
@@ -68,6 +69,9 @@ struct FakeApp {
     got: Arc<Mutex<Vec<(&'static str, String)>>>,
     loaded: Option<String>,
     files: Result<(), String>,
+    /// DanyWhere: whether the server in use takes the model when its files
+    /// are missing (`server_dictation`); `None`: no server knows it.
+    server: Option<Result<(), ServerNeeded>>,
     streams: bool,
     /// The preview's model shows the dictation's words beside its model
     /// (`live_preview`).
@@ -119,6 +123,10 @@ impl StartModel for FakeApp {
     }
     fn files(&self, _model: &str) -> Result<(), String> {
         self.files.clone()
+    }
+    fn through_server(&self, model: &str) -> Option<Result<(), ServerNeeded>> {
+        self.got("server", model);
+        self.server
     }
     fn streams(&self, _model: &str) -> bool {
         self.streams
@@ -257,6 +265,7 @@ impl Bench {
                 got: Arc::clone(&got),
                 loaded: Some(MODEL.to_string()),
                 files: Ok(()),
+                server: None,
                 streams: false,
                 previews: false,
                 input_method_added: false,
@@ -868,4 +877,145 @@ fn a_revealed_dictation_gets_its_preview_beside_the_model_too() {
         "{log:?}"
     );
     fake_microphone::stop(&bench.rm, &bench.mic, HOLD_NO_SPACE);
+}
+
+// DanyWhere: a model without files on this computer, which only the server
+// in use holds (`server_dictation`; user, 2026-12-11).
+
+/// A bench whose model has no files here and is not loaded; the server
+/// answers `server`.
+fn without_files(server: Option<Result<(), ServerNeeded>>) -> Bench {
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.loaded = None;
+    bench.app.files = Err("Model not downloaded".to_string());
+    bench.app.server = server;
+    bench
+}
+
+/// The notice a start raises for `reason`.
+fn server_needed(reason: ServerNeeded) -> Did {
+    Did::Notice(StartNotice::ServerNeededForDictation {
+        model: MODEL.to_string(),
+        reason,
+    })
+}
+
+#[test]
+fn a_model_without_files_records_through_the_server_that_takes_it_without_a_word() {
+    let bench = without_files(Some(Ok(())));
+    let outcome = bench.start(START);
+    assert!(bench.mic.is_streaming(), "the microphone is open");
+    let speech = fake_microphone::speech(24_000);
+    fake_microphone::play(&bench.mic, &speech);
+    cues_given(outcome);
+    let log = bench.log();
+    assert!(
+        !log.iter().any(|did| matches!(did, Did::Notice(_))),
+        "{log:?}"
+    );
+    assert!(bench.got().contains(&("server", MODEL.to_string())));
+    assert_eq!(
+        fake_microphone::stop(&bench.rm, &bench.mic, START),
+        Some(speech)
+    );
+}
+
+#[test]
+fn a_model_without_files_records_for_later_and_says_at_once_why_the_server_cannot_take_it() {
+    for reason in ServerNeeded::ALL {
+        let bench = without_files(Some(Err(reason)));
+        let outcome = bench.start(START);
+        assert!(
+            bench.mic.is_streaming(),
+            "{reason:?}: the microphone is open"
+        );
+        assert!(bench.rm.is_recording(), "{reason:?}");
+        let speech = fake_microphone::speech(24_000);
+        fake_microphone::play(&bench.mic, &speech);
+        cues_given(outcome);
+
+        let log = bench.log();
+        let at = |did: &Did| log.iter().position(|seen| seen == did);
+        let said = at(&server_needed(reason));
+        assert!(said.is_some(), "{reason:?}: {log:?}");
+        // Over the overlay, which it takes the place of; before the
+        // microphone opens, and nothing of the start shows after it.
+        assert!(
+            said > at(&Did::Overlay(StartOverlay::Recording)),
+            "{reason:?}: {log:?}"
+        );
+        assert!(said < at(&Did::TitleQueryPrimed), "{reason:?}: {log:?}");
+        assert_eq!(
+            log.iter()
+                .filter(|did| matches!(did, Did::Notice(_)))
+                .count(),
+            1,
+            "{reason:?}: {log:?}"
+        );
+        assert!(
+            !log.iter()
+                .skip(said.unwrap() + 1)
+                .any(|did| matches!(did, Did::Overlay(_) | Did::PillProfile)),
+            "{reason:?}: {log:?}"
+        );
+        // The recording goes on to its end, for History to keep.
+        assert_eq!(
+            fake_microphone::stop(&bench.rm, &bench.mic, START),
+            Some(speech),
+            "{reason:?}"
+        );
+    }
+}
+
+#[test]
+fn a_revealed_dictation_without_files_records_and_says_why_too() {
+    let bench = without_files(Some(Err(ServerNeeded::NotSignedIn)));
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    assert_eq!(bench.log(), vec![Did::ProfileBegun], "nothing said yet");
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
+    assert!(matches!(outcome, StartOutcome::Recording(_)));
+    let log = bench.log();
+    let said = log
+        .iter()
+        .position(|did| *did == server_needed(ServerNeeded::NotSignedIn));
+    let overlay = log
+        .iter()
+        .position(|did| *did == Did::Overlay(StartOverlay::Recording));
+    assert!(said.is_some() && said > overlay, "{log:?}");
+    fake_microphone::stop(&bench.rm, &bench.mic, HOLD_NO_SPACE);
+}
+
+#[test]
+fn a_model_no_server_knows_without_files_keeps_the_microphone_closed_as_before() {
+    let bench = without_files(None);
+    assert!(matches!(bench.start(START), StartOutcome::NoModel));
+    assert!(!bench.mic.is_streaming());
+    assert_eq!(
+        bench.log(),
+        vec![
+            Did::ProfileBegun,
+            Did::LoadAsked,
+            Did::ProfileEnded,
+            Did::Notice(StartNotice::ModelLoadFailed {
+                model: MODEL.to_string(),
+                error: "Model not downloaded".to_string(),
+            }),
+        ]
+    );
+}
+
+#[test]
+fn a_model_with_its_files_never_asks_the_server() {
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.loaded = None;
+    bench.app.server = Some(Err(ServerNeeded::Unreachable));
+    let outcome = bench.start(START);
+    assert!(matches!(outcome, StartOutcome::Recording(_)));
+    assert!(!bench.got().iter().any(|(step, _)| *step == "server"));
+    assert!(
+        !bench.log().iter().any(|did| matches!(did, Did::Notice(_))),
+        "{:?}",
+        bench.log()
+    );
+    fake_microphone::stop(&bench.rm, &bench.mic, START);
 }

@@ -1386,7 +1386,19 @@ impl ModelManager {
                 .iter()
                 .any(|model| model.id == settings.selected_model && self.is_retired_on_disk(model));
 
-            if !is_available && !is_retired {
+            // DanyWhere: while the settings use a server, the server alone
+            // may hold a model of the catalog, without its files here
+            // (`server_dictation`).
+            let kept_for_server = danywhere_core::server_dictation::keeps_selection_without_files(
+                &settings,
+                &settings.selected_model,
+            );
+            if !is_available && kept_for_server {
+                info!(
+                    "Selected model '{}' has no files here; it stays selected for the server in use",
+                    settings.selected_model
+                );
+            } else if !is_available && !is_retired {
                 info!(
                     "Selected model '{}' is not available on disk; clearing selection",
                     settings.selected_model
@@ -2606,6 +2618,64 @@ mod tests {
         assert_eq!(after.selected_model, "");
         assert_eq!(manager.models_dir(), data.path().join("models").as_path());
         assert!(manager.models_dir().is_dir());
+    }
+
+    /// DanyWhere: a tester dictates through the server in use without any
+    /// file of the model (`danywhere_core::server_dictation`), so a chosen
+    /// model of the catalog stays chosen while the settings use a server, of
+    /// either kind; without one it is cleared as before.
+    #[test]
+    fn a_selection_without_files_stays_while_the_settings_use_a_server() {
+        use danywhere_core::app_paths::SystemDirs;
+        use danywhere_core::settings::testing::MemoryFile;
+        use danywhere_core::sharplight_server::ServerKind;
+
+        let ultra = catalog_model("handy-computer/parakeet-ultra-gguf/")
+            .id
+            .clone();
+        let selection_after = |set: &dyn Fn(&mut danywhere_core::settings::AppSettings)| {
+            let data = TempDir::new().unwrap();
+            let paths = AppPaths::new(
+                SystemDirs {
+                    app_data: Some(data.path().to_path_buf()),
+                    ..SystemDirs::default()
+                },
+                None,
+                None,
+            );
+            let mut stored = danywhere_core::settings::get_default_settings();
+            stored.selected_model = ultra.clone();
+            set(&mut stored);
+            let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
+            let _manager =
+                ModelManager::new(&paths, Arc::new(RecordingSink::default()), file.clone())
+                    .unwrap();
+            let after: danywhere_core::settings::AppSettings =
+                serde_json::from_value(file.stored().unwrap()).unwrap();
+            after.selected_model
+        };
+
+        // A DanyWhere server with an address.
+        assert_eq!(
+            selection_after(&|settings| {
+                settings.server_address = "wss://studio.example:8443".to_string();
+            }),
+            ultra
+        );
+        // A Sharplight server, at its address as the settings come.
+        assert_eq!(
+            selection_after(&|settings| settings.server_kind = ServerKind::Sharplight),
+            ultra
+        );
+        // No server in use: cleared, as before.
+        assert_eq!(selection_after(&|_| {}), "");
+        assert_eq!(
+            selection_after(&|settings| {
+                settings.server_kind = ServerKind::Sharplight;
+                settings.server_enabled = false;
+            }),
+            ""
+        );
     }
     /// A file put into the models folder is a model named after the file.
     /// Once the catalog offers that very file, it is the catalog's model

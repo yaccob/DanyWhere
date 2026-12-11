@@ -737,6 +737,7 @@
       "showMore": "Mostra altri {{count}}",
       "showFewer": "Mostra meno",
       "download": "Scarica e usa",
+      "onServer": "Sul server",
       "downloadingThenUse": "{{percent}}% di {{total}}, poi passa al modello",
       "loading": "Caricamento…",
       "deleteAsk": "Eliminare {{name}}? Libera {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Il server non ha trascritto",
     "serverDidNotTranscribe": "Il server DanyWhere non ha risposto o non ci è riuscito, quindi ha trascritto questo computer.",
     "serverDidNotTranscribeOpen": "Apri le impostazioni del server",
+    "serverNeededForDictationTitle": "Serve un server per dettare",
+    "serverNeededForDictation": "Questo computer non ha un modello vocale proprio, quindi questa dettatura non può essere trascritta ora. La registrazione resta nella Cronologia: trascrivila di nuovo lì quando il server funziona, o scarica un modello vocale in Modelli.",
+    "serverNeededReason": {
+      "noServer": "Nessun server è configurato.",
+      "notSignedIn": "Non hai effettuato l'accesso al server.",
+      "notUnlocked": "Il server non ha ancora sbloccato il tuo account.",
+      "signInExpired": "Il tuo accesso al server è scaduto.",
+      "keyRefused": "Il server non accetta la tua chiave di accesso.",
+      "unreachable": "Il server non è raggiungibile.",
+      "busy": "Il server è occupato.",
+      "notOffered": "Il server non offre questo modello vocale.",
+      "unknown": "Il server non può accettare questa dettatura in questo momento."
+    },
     "postProcessFailure": {
       "noProvider": "Nessun provider è selezionato per la post-elaborazione.",
       "noModel": "Nessun modello è selezionato per {{provider}}.",

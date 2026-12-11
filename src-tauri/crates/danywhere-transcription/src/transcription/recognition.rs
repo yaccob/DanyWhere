@@ -154,6 +154,10 @@ struct ServerHeld {
     /// The server's name when it took the model, for what History says of
     /// the texts it writes.
     name: Option<String>,
+    /// DanyWhere: the model's files are on this computer, so it can take
+    /// the model back; without them the server alone holds it
+    /// (`danywhere_core::server_dictation`).
+    files_here: bool,
 }
 
 /// How a run that began with the model in a server ended.
@@ -363,40 +367,59 @@ impl TranscriptionManager {
     /// that is set and offers it, else in Sharplight where the rule says so
     /// and the helper does it, else in the worker; says which. `pinned`: the
     /// load names its compute device, which only the worker knows.
+    /// DanyWhere: without the model's files here (`files_here`), only the
+    /// server loads it; where it doesn't, the load fails with
+    /// `EngineError::ServerNeeded`, nothing of this computer's holds a model
+    /// after it, and nothing is said: the dictation's end says why.
     pub(super) fn load_in_either(
         &self,
         model_id: &str,
         model: &ModelInfo,
         spec: LoadSpec,
         pinned: bool,
+        files_here: bool,
     ) -> Result<(LoadedInfo, Engine), EngineError> {
         {
             let _turn = lock(&self.sharplight.turn);
             self.sharplight.loads.fetch_add(1, Ordering::SeqCst);
-            match self.load_in_server(model_id, model, &spec, pinned) {
+            match self.load_in_server(model_id, model, &spec, pinned, files_here) {
                 Ok(info) => {
                     *lock(&self.sharplight.kept_here) = None;
                     return Ok((info, Engine::Server));
                 }
                 Err(kept) => *lock(&self.sharplight.kept_here) = kept,
             }
-            // This computer loads: a server that still holds a model, an
-            // older one, lets it go first.
-            if lock(&self.sharplight.server).take().is_some() {
-                if let Some(server) = &self.host.server {
-                    server.engine().unload();
+            if files_here {
+                // This computer loads: a server that still holds a model, an
+                // older one, lets it go first.
+                if lock(&self.sharplight.server).take().is_some() {
+                    if let Some(server) = &self.host.server {
+                        server.engine().unload();
+                    }
+                }
+                if let Some(info) = self.load_in_sharplight(model_id, model, &spec, pinned) {
+                    return Ok((info, Engine::Sharplight));
+                }
+                // The worker loads: a helper that still holds a model, an
+                // older one, lets it go first.
+                if lock(&self.sharplight.held).take().is_some() {
+                    if let Some(recognition) = &self.host.recognition {
+                        recognition.engine().unload();
+                    }
                 }
             }
-            if let Some(info) = self.load_in_sharplight(model_id, model, &spec, pinned) {
-                return Ok((info, Engine::Sharplight));
-            }
-            // The worker loads: a helper that still holds a model, an older
-            // one, lets it go first.
-            if lock(&self.sharplight.held).take().is_some() {
-                if let Some(recognition) = &self.host.recognition {
-                    recognition.engine().unload();
-                }
-            }
+        }
+        if !files_here {
+            warn!(
+                "The server didn't take the model '{model_id}', whose files aren't on this \
+                 computer; nothing loads it here"
+            );
+            // An older model of this computer's goes too: nothing reads as
+            // loaded that the dictation's settings didn't choose.
+            drop(self.let_go());
+            return Err(EngineError::ServerNeeded {
+                model: model_id.to_string(),
+            });
         }
         self.worker.load(spec).map(|info| (info, Engine::Worker))
     }
@@ -415,6 +438,7 @@ impl TranscriptionManager {
         model: &ModelInfo,
         spec: &LoadSpec,
         pinned: bool,
+        files_here: bool,
     ) -> Result<LoadedInfo, Option<KeptHere>> {
         let Some(server) = self.host.server.as_ref() else {
             return Err(None);
@@ -460,6 +484,7 @@ impl TranscriptionManager {
                     model_id: model_id.to_string(),
                     model: model.clone(),
                     name: server.name(),
+                    files_here,
                 });
                 // The server transcribes again: what was said of it ends.
                 self.host.notices.clear_matching(
@@ -476,6 +501,12 @@ impl TranscriptionManager {
                 );
                 Err(None)
             }
+            // DanyWhere: without the model's files nothing loads it here,
+            // so nothing is said to have transcribed here either.
+            Err(reason) if !files_here => {
+                warn!("The server didn't take the model '{model_id}' ({reason})");
+                Err(None)
+            }
             Err(reason) => {
                 warn!(
                     "The DanyWhere server didn't take the model '{model_id}' ({reason}); \
@@ -485,6 +516,14 @@ impl TranscriptionManager {
                 Err(None)
             }
         }
+    }
+
+    /// DanyWhere: whether the model loaded now is one the server alone
+    /// holds, without its files here.
+    pub(super) fn held_by_server_alone(&self) -> bool {
+        lock(&self.sharplight.server)
+            .as_ref()
+            .is_some_and(|held| !held.files_here)
     }
 
     /// DanyWhere: what History says of a text this computer writes: nothing
@@ -605,6 +644,22 @@ impl TranscriptionManager {
         };
         if self.engine.cancelled_since(mark) {
             return ServerRun::done(Err(EngineError::Cancelled));
+        }
+        // DanyWhere: without the model's files nothing runs the audio here,
+        // and nothing says that this computer did: the dictation fails, its
+        // recording waits in History, and its end says why. The server
+        // lets go, so that the next use asks it again.
+        if !held.files_here {
+            warn!(
+                "The server didn't run {seconds:.1} s of audio ({reason}); the model has no \
+                 files on this computer, so nothing runs it here"
+            );
+            *lock(&self.sharplight.server) = None;
+            server.engine().unload();
+            self.forget_model_if_engine_dropped(&held.model_id, &reason);
+            return ServerRun::done(Err(EngineError::ServerNeeded {
+                model: held.model_id,
+            }));
         }
         warn!(
             "The DanyWhere server didn't run {seconds:.1} s of audio ({reason}); \
@@ -913,6 +968,10 @@ fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded)
 
 #[cfg(test)]
 mod tests {
+    // DanyWhere: a model without files on this computer, which only a
+    // server holds (`danywhere_core::server_dictation`).
+    mod without_files;
+
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
@@ -1223,10 +1282,24 @@ mod tests {
         server: Option<Arc<ServerRecognition>>,
         journal: Journal,
     ) -> (Setup, Fakes) {
+        setup_on_missing(settings, server, journal, &[])
+    }
+
+    /// [`setup_on`], without the files of the models whose ids begin with
+    /// one of `missing`.
+    fn setup_on_missing(
+        settings: AppSettings,
+        server: Option<Arc<ServerRecognition>>,
+        journal: Journal,
+        missing: &[&str],
+    ) -> (Setup, Fakes) {
         let data = tempfile::tempdir().unwrap();
         let models = data.path().join("models");
         std::fs::create_dir_all(&models).unwrap();
         for prefix in [ULTRA, CANARY, OTHER, UNIFIED, TURBO, SMALL] {
+            if missing.contains(&prefix) {
+                continue;
+            }
             std::fs::write(models.join(filename(prefix)), b"a model file").unwrap();
         }
         let runs = RecordingRuns::default();
@@ -1357,6 +1430,12 @@ mod tests {
     /// [`setup_with`] `settings` and a DanyWhere server's recognition; no
     /// server is set yet.
     fn with_server_and(settings: AppSettings) -> WithServer {
+        with_server_missing(settings, &[])
+    }
+
+    /// [`with_server_and`], without the files of the models whose ids begin
+    /// with one of `missing`.
+    fn with_server_missing(settings: AppSettings, missing: &[&str]) -> WithServer {
         let journal = Journal::default();
         let remote = RecordingRuns::default();
         let engine = Arc::new(Remote {
@@ -1371,7 +1450,7 @@ mod tests {
         ));
         // One journal for all three engines: the server's calls go where
         // this computer's do.
-        let (test, fakes) = setup_on(settings, Some(server), journal);
+        let (test, fakes) = setup_on_missing(settings, Some(server), journal, missing);
         WithServer {
             test,
             remote,

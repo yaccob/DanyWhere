@@ -3875,6 +3875,15 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  */
 "ServerDidNotTranscribe" | 
 /**
+ * DanyWhere: the dictation's speech model has no files on this
+ * computer, and the server in use can't take it, or didn't transcribe
+ * it (`server_dictation`). Raised at the start, while the recording
+ * goes on to wait in History, and at the end instead of
+ * `TranscriptionFailed`. Detail: why, as an id
+ * (`server_dictation::ServerNeeded::id`).
+ */
+"ServerNeededForDictation" | 
+/**
  * DanyWhere: the DanyWhere server was to post-process a dictation and
  * didn't, and the profile's provider did it from this computer, as the
  * setting `server_post_processing_fallback` allows

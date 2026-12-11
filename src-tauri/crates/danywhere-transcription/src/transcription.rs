@@ -48,6 +48,9 @@ mod preview;
 // DanyWhere: the dictation's model in the worker or in Sharplight
 // (`danywhere_core::recognition`).
 mod recognition;
+// DanyWhere: a model without files on this computer, which only the server
+// in use holds (`danywhere_core::server_dictation`).
+mod without_files;
 
 use danywhere_core::events::{StreamPhase, StreamWorkKind};
 pub use job::ChunkControl;
@@ -646,15 +649,11 @@ impl TranscriptionManager {
             }));
         };
 
-        if !model_info.is_downloaded {
-            let error_msg = "Model not downloaded";
-            emit_loading_failed(error_msg);
-            return Err(anyhow::anyhow!(error_msg));
-        }
-
+        // DanyWhere: without files here, the server in use alone may hold
+        // the model (`danywhere_core::server_dictation`).
+        let files_here = model_info.is_downloaded;
         let model_path = self
-            .model_manager
-            .get_model_path(model_id)
+            .path_to_load(model_id, &model_info)
             .inspect_err(|error| emit_loading_failed(&error.to_string()))?;
 
         // Clear the id before loading: if the new load fails, status should
@@ -699,12 +698,13 @@ impl TranscriptionManager {
                     device,
                 },
                 device_index.is_some(),
+                files_here,
             )
             .map_err(|e| {
                 // The worker's error already says it failed to load.
                 let error_msg = e.to_string();
                 emit_loading_failed(&error_msg);
-                anyhow::anyhow!(error_msg)
+                without_files::engine_error_as_is(e)
             })?;
         // Reconcile the registry's advertised capabilities with the
         // loaded model's real ones (GGUF metadata) so badges/gating
@@ -758,7 +758,11 @@ impl TranscriptionManager {
         }));
         // Only this code: the source's other notices aren't about the model.
         for source in [NoticeSource::Dictation, NoticeSource::Model] {
-            for code in [NoticeCode::ModelLoadFailed, NoticeCode::NoModelSelected] {
+            for code in [
+                NoticeCode::ModelLoadFailed,
+                NoticeCode::NoModelSelected,
+                NoticeCode::ServerNeededForDictation,
+            ] {
                 self.host.notices.clear_matching(source, Some(code));
             }
         }
@@ -796,6 +800,16 @@ impl TranscriptionManager {
         ) {
             return false;
         }
+        // DanyWhere: a load that can go nowhere (no files here, and the
+        // server in use doesn't take the model now) isn't started; the
+        // start says why, and the dictation's end
+        // (`danywhere_core::server_dictation`).
+        if self.load_goes_nowhere(&wanted) {
+            info!(
+                "Not loading the model '{wanted}': no files here, and the server can't take it now"
+            );
+            return false;
+        }
 
         *is_loading = true;
         let loading = LoadingGuard {
@@ -811,7 +825,12 @@ impl TranscriptionManager {
             }
             if let Err(e) = self_clone.load_model(&wanted) {
                 error!("Failed to load model {}: {}", wanted, e);
-                if raise_notice {
+                // DanyWhere: a server that didn't take a model without files
+                // here is said by the dictation's end, with why.
+                let server_needed = e
+                    .downcast_ref::<danywhere_core::server_dictation::ServerNeededForModel>()
+                    .is_some();
+                if raise_notice && !server_needed {
                     self_clone.raise_model_load_failed(&wanted, &e);
                 }
             }
@@ -1284,7 +1303,9 @@ impl TranscriptionManager {
             }
         }
         let Some(info) = self.loaded_info() else {
-            return Err(anyhow::anyhow!("Model is not loaded for transcription."));
+            // DanyWhere: typed for a model without files here, which only a
+            // server could have held (`server_dictation`).
+            return Err(self.not_loaded_error(&settings.selected_model));
         };
 
         let settings = settings.clone();
@@ -1639,6 +1660,7 @@ fn run_setup(info: &LoadedInfo, settings: &AppSettings, language: LanguageDecisi
 fn engine_error(e: EngineError) -> anyhow::Error {
     match e {
         EngineError::Cancelled => EngineError::Cancelled.into(),
+        e @ EngineError::ServerNeeded { .. } => without_files::engine_error_as_is(e),
         e => anyhow::anyhow!("transcribe-cpp transcription failed: {}", e),
     }
 }

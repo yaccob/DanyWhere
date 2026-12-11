@@ -737,6 +737,7 @@
       "showMore": "Show {{count}} more",
       "showFewer": "Show fewer",
       "download": "Download and use",
+      "onServer": "On the server",
       "downloadingThenUse": "{{percent}}% of {{total}}, then switches",
       "loading": "Loading…",
       "deleteAsk": "Delete {{name}}? It frees {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Server Didn't Transcribe",
     "serverDidNotTranscribe": "The DanyWhere server didn't answer or couldn't do it, so this computer transcribed instead.",
     "serverDidNotTranscribeOpen": "Open Server Settings",
+    "serverNeededForDictationTitle": "Server Needed for Dictation",
+    "serverNeededForDictation": "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.",
+    "serverNeededReason": {
+      "noServer": "No server is set up.",
+      "notSignedIn": "You aren't signed in to the server.",
+      "notUnlocked": "The server hasn't unlocked your account yet.",
+      "signInExpired": "Your sign-in to the server has expired.",
+      "keyRefused": "The server doesn't accept your access key.",
+      "unreachable": "The server can't be reached.",
+      "busy": "The server is busy.",
+      "notOffered": "The server doesn't offer this speech model.",
+      "unknown": "The server can't take this dictation right now."
+    },
     "postProcessFailure": {
       "noProvider": "No provider is selected for post-processing.",
       "noModel": "No model is selected for {{provider}}.",

@@ -40,6 +40,31 @@ pub trait ServerLink: Send + Sync {
     /// is open; `None` while none is. History keeps it with what the server
     /// computed.
     fn name(&self) -> Option<String>;
+
+    /// Why no session is open, once the link knows: the server wasn't
+    /// reached, or it refused the app. `None` while a session is open, while
+    /// the first connection is still being made, and while no server is
+    /// set. Cheap, like [`offer`](Self::offer).
+    fn down(&self) -> Option<ServerDown> {
+        None
+    }
+}
+
+/// Why no session with a server is open, as far as its link knows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServerDown {
+    /// Nothing answered at the address, the connection ended, the address
+    /// is none, or what answered is no server the app speaks with.
+    Unreachable,
+    /// The server doesn't let the app in with its key or sign-in: a
+    /// DanyWhere server that doesn't know the access key, a Sharplight
+    /// server the user isn't signed in to or not unlocked for.
+    Unauthorized,
+    /// The server answered and opened no session for another reason: no
+    /// version in common, or the key has as many sessions open as it may.
+    Refused,
+    /// The server is there and busy; the link asks again.
+    Busy,
 }
 
 /// The preview's model as a server offers it: by its id in the catalog.
@@ -87,6 +112,12 @@ impl ServerRecognition {
     /// The engine itself, for the transcription to load and run with.
     pub fn engine(&self) -> &dyn RunEngine {
         self.engine.as_ref()
+    }
+
+    /// What the app knows of the server, for the rules that ask it
+    /// (`server_dictation`).
+    pub fn link(&self) -> &dyn ServerLink {
+        self.link.as_ref()
     }
 
     /// Whether the settings name a server at all. Without one nothing here
@@ -354,7 +385,7 @@ fn begin_in_server(
 
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
-    use super::ServerLink;
+    use super::{ServerDown, ServerLink};
     use crate::server_protocol::OfferedModel;
     use std::sync::{Arc, Mutex, PoisonError};
 
@@ -364,6 +395,8 @@ pub mod testing {
         wanted: bool,
         /// The offer of the session that is open.
         offer: Option<Vec<OfferedModel>>,
+        /// Why no session is open, once the link knows.
+        down: Option<ServerDown>,
     }
 
     /// A link to a server that a test sets, opens, changes and loses. As it
@@ -383,6 +416,7 @@ pub mod testing {
             let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
             known.wanted = true;
             known.offer = Some(models);
+            known.down = None;
         }
 
         /// No session is open (any more); the server stays set.
@@ -390,11 +424,21 @@ pub mod testing {
             self.0.lock().unwrap_or_else(PoisonError::into_inner).offer = None;
         }
 
+        /// A server is set, no session is open, and the link knows why:
+        /// `why`.
+        pub fn down_for(&self, why: ServerDown) {
+            let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            known.wanted = true;
+            known.offer = None;
+            known.down = Some(why);
+        }
+
         /// No server is set (any more), and no session is open.
         pub fn off(&self) {
             let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
             known.wanted = false;
             known.offer = None;
+            known.down = None;
         }
     }
 
@@ -413,6 +457,10 @@ pub mod testing {
 
         fn name(&self) -> Option<String> {
             self.offer().map(|_| SERVER_NAME.to_string())
+        }
+
+        fn down(&self) -> Option<ServerDown> {
+            self.0.lock().unwrap_or_else(PoisonError::into_inner).down
         }
     }
 

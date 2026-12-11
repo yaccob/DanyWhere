@@ -737,6 +737,7 @@
       "showMore": "Zobrazit další ({{count}})",
       "showFewer": "Zobrazit méně",
       "download": "Stáhnout a použít",
+      "onServer": "Na serveru",
       "downloadingThenUse": "{{percent}} % z {{total}}, poté se přepne",
       "loading": "Načítání…",
       "deleteAsk": "Smazat {{name}}? Uvolní se {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Server nahrávku nepřepsal",
     "serverDidNotTranscribe": "Server DanyWhere neodpověděl nebo to nezvládl, proto nahrávku přepsal tento počítač.",
     "serverDidNotTranscribeOpen": "Otevřít nastavení serveru",
+    "serverNeededForDictationTitle": "K diktování je potřeba server",
+    "serverNeededForDictation": "Tento počítač nemá vlastní model řeči, a proto teď tento diktát nelze přepsat. Nahrávka zůstává v Historii: přepište ji tam znovu, až bude server fungovat, nebo si stáhněte model řeči v části Modely.",
+    "serverNeededReason": {
+      "noServer": "Není nastaven žádný server.",
+      "notSignedIn": "Nejste přihlášeni k serveru.",
+      "notUnlocked": "Server váš účet zatím neodemkl.",
+      "signInExpired": "Vaše přihlášení k serveru vypršelo.",
+      "keyRefused": "Server nepřijímá váš přístupový klíč.",
+      "unreachable": "Server není dostupný.",
+      "busy": "Server je vytížený.",
+      "notOffered": "Server tento model řeči nenabízí.",
+      "unknown": "Server teď tento diktát nemůže přijmout."
+    },
     "postProcessFailure": {
       "noProvider": "Pro následné zpracování není vybrán žádný poskytovatel.",
       "noModel": "{{provider}}: není vybrán žádný model.",

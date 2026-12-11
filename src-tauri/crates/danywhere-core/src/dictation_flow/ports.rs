@@ -116,6 +116,14 @@ pub trait Transcribe {
     /// does after a dictation without a cut
     /// (`TranscriptionManager::maybe_unload_immediately`).
     fn release_model(&self);
+    /// DanyWhere: why the server in use can't take a dictation with `model`
+    /// now, whose files aren't on this computer, as the link and the
+    /// sign-in say it at this moment (`server_dictation`): asked when a
+    /// transcription failed with `ServerNeededForModel`. `Unknown` when
+    /// nothing says why.
+    fn why_server_needed(&self, _model: &str) -> crate::server_dictation::ServerNeeded {
+        crate::server_dictation::ServerNeeded::Unknown
+    }
 }
 
 /// Post-processing.

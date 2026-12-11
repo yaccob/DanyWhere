@@ -737,6 +737,7 @@
       "showMore": "Pokaži še {{count}}",
       "showFewer": "Pokaži manj",
       "download": "Prenesi in uporabi",
+      "onServer": "Na strežniku",
       "downloadingThenUse": "{{percent}} % od {{total}}, nato preklopi",
       "loading": "Nalaganje…",
       "deleteAsk": "Želite izbrisati {{name}}? Sprosti se {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "Strežnik ni prepisal",
     "serverDidNotTranscribe": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel, zato je prepisal ta računalnik.",
     "serverDidNotTranscribeOpen": "Odpri nastavitve strežnika",
+    "serverNeededForDictationTitle": "Za narek je potreben strežnik",
+    "serverNeededForDictation": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval, ali prenesite model za govor v razdelku Modeli.",
+    "serverNeededReason": {
+      "noServer": "Nastavljen ni noben strežnik.",
+      "notSignedIn": "V strežnik niste prijavljeni.",
+      "notUnlocked": "Strežnik vašega računa še ni odklenil.",
+      "signInExpired": "Vaša prijava v strežnik je potekla.",
+      "keyRefused": "Strežnik ne sprejme vašega ključa za dostop.",
+      "unreachable": "Strežnik ni dosegljiv.",
+      "busy": "Strežnik je zaseden.",
+      "notOffered": "Strežnik ne ponuja tega modela za govor.",
+      "unknown": "Strežnik tega nareka trenutno ne more sprejeti."
+    },
     "postProcessFailure": {
       "noProvider": "Za naknadno obdelavo ni izbran noben ponudnik.",
       "noModel": "Za ponudnika {{provider}} ni izbran noben model.",

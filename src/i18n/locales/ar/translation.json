@@ -737,6 +737,7 @@
       "showMore": "عرض {{count}} أخرى",
       "showFewer": "عرض أقل",
       "download": "تنزيل واستخدام",
+      "onServer": "على الخادم",
       "downloadingThenUse": "{{percent}}% من {{total}}، ثم يتم التبديل",
       "loading": "جارٍ التحميل…",
       "deleteAsk": "حذف {{name}}؟ سيحرر {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "الخادم لم يفرّغ التسجيل",
     "serverDidNotTranscribe": "لم يردّ خادم DanyWhere أو تعذّر عليه ذلك، لذا تولّى هذا الكمبيوتر التفريغ النصي.",
     "serverDidNotTranscribeOpen": "فتح إعدادات الخادم",
+    "serverNeededForDictationTitle": "يلزم خادم للإملاء",
+    "serverNeededForDictation": "لا يملك هذا الكمبيوتر نموذج كلام خاصًا به، لذا لا يمكن تفريغ هذا الإملاء الآن. يبقى التسجيل محفوظًا في السجل: أعد تفريغه هناك عندما يعمل الخادم، أو نزّل نموذج كلام من النماذج.",
+    "serverNeededReason": {
+      "noServer": "لم يتم إعداد أي خادم.",
+      "notSignedIn": "لم تسجّل الدخول إلى الخادم.",
+      "notUnlocked": "لم يفعّل الخادم حسابك بعد.",
+      "signInExpired": "انتهت صلاحية تسجيل دخولك إلى الخادم.",
+      "keyRefused": "لا يقبل الخادم مفتاح الوصول الخاص بك.",
+      "unreachable": "تعذّر الوصول إلى الخادم.",
+      "busy": "الخادم مشغول.",
+      "notOffered": "لا يوفّر الخادم نموذج الكلام هذا.",
+      "unknown": "لا يستطيع الخادم استقبال هذا الإملاء الآن."
+    },
     "postProcessFailure": {
       "noProvider": "لم يُحدَّد مزود للمعالجة اللاحقة.",
       "noModel": "{{provider}}: لم يُحدَّد نموذج.",

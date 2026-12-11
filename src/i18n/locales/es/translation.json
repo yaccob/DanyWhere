@@ -737,6 +737,7 @@
       "showMore": "Mostrar {{count}} más",
       "showFewer": "Mostrar menos",
       "download": "Descargar y usar",
+      "onServer": "En el servidor",
       "downloadingThenUse": "{{percent}} % de {{total}}, luego se activa",
       "loading": "Cargando…",
       "deleteAsk": "¿Eliminar {{name}}? Libera {{size}}.",
@@ -2319,6 +2320,19 @@
     "serverDidNotTranscribeTitle": "El servidor no transcribió",
     "serverDidNotTranscribe": "El servidor DanyWhere no respondió o no pudo hacerlo, así que transcribió este ordenador.",
     "serverDidNotTranscribeOpen": "Abrir configuración del servidor",
+    "serverNeededForDictationTitle": "Servidor necesario para dictar",
+    "serverNeededForDictation": "Este ordenador no tiene un modelo de voz propio, así que este dictado no se puede transcribir ahora. La grabación se guarda en el Historial: vuelve a transcribirla allí cuando el servidor funcione, o descarga un modelo de voz en Modelos.",
+    "serverNeededReason": {
+      "noServer": "No hay ningún servidor configurado.",
+      "notSignedIn": "No has iniciado sesión en el servidor.",
+      "notUnlocked": "El servidor aún no ha desbloqueado tu cuenta.",
+      "signInExpired": "Tu sesión en el servidor ha caducado.",
+      "keyRefused": "El servidor no acepta tu clave de acceso.",
+      "unreachable": "No se puede conectar con el servidor.",
+      "busy": "El servidor está ocupado.",
+      "notOffered": "El servidor no ofrece este modelo de voz.",
+      "unknown": "El servidor no puede aceptar este dictado ahora mismo."
+    },
     "postProcessFailure": {
       "noProvider": "No hay ningún proveedor seleccionado para el post proceso.",
       "noModel": "No hay ningún modelo seleccionado para {{provider}}.",
