@@ -912,7 +912,39 @@
           "invalidAddress": "This is no address. It looks like https://server/v1.",
           "notAServer": "Something answers at this address, but it is no Sharplight server.",
           "unencrypted": "This connection isn't encrypted: the audio and the access key cross the network in the open. Use https:// or a VPN.",
-          "withWhisperOnly": "Word lists and “{{translate}}” go along through the server with Whisper only."
+          "withWhisperOnly": "Word lists and “{{translate}}” go along through the server with Whisper only.",
+          "signIn": {
+            "with": {
+              "google": "Sign in with Google",
+              "github": "Sign in with GitHub",
+              "other": "Sign in with {{name}}"
+            },
+            "orKey": "Without signing in: paste an access key from the server's console.",
+            "keyStored": "Access key stored",
+            "removeKey": "Remove access key",
+            "signedIn": "Signed in as {{email}} with {{provider}}.",
+            "signedInNoEmail": "Signed in with {{provider}}.",
+            "signOut": "Sign out",
+            "waiting": "Waiting for the browser …",
+            "reopen": "Open the page again",
+            "cancel": "Cancel",
+            "openConsole": "Open the console",
+            "callback": {
+              "success": "Done. You can close this window and go back to DanyWhere.",
+              "failure": "That didn't work. Go back to DanyWhere and try again."
+            },
+            "failure": {
+              "cancelled": "The sign-in was cancelled.",
+              "timedOut": "The sign-in waited 30 minutes and has expired.",
+              "denied": "Access wasn't allowed.",
+              "notUnlocked": "The server doesn't let this account in yet. Sign in once at the server's console and wait until it is unlocked; then DanyWhere goes on without signing in again.",
+              "expired": "The sign-in has expired. Sign in again.",
+              "unreachable": "Couldn't reach the server or its sign-in. Check the connection and try again.",
+              "busy": "The server is busy right now.",
+              "misconfigured": "The server's sign-in isn't set up right. Tell whoever runs the server.",
+              "failed": "The sign-in didn't work. Try again."
+            }
+          }
         }
       },
       "serverPostProcessing": {

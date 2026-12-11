@@ -912,7 +912,39 @@
           "invalidAddress": "これはアドレスではありません。アドレスは https://server/v1 のような形式です。",
           "notAServer": "このアドレスで何かが応答していますが、Sharplight サーバーではありません。",
           "unencrypted": "この接続は暗号化されていません。音声とアクセスキーが保護されないままネットワークを流れます。https:// または VPN を使用してください。",
-          "withWhisperOnly": "単語リストと「{{translate}}」は、サーバー経由では Whisper でのみ使えます。"
+          "withWhisperOnly": "単語リストと「{{translate}}」は、サーバー経由では Whisper でのみ使えます。",
+          "signIn": {
+            "with": {
+              "google": "Google でログイン",
+              "github": "GitHub でログイン",
+              "other": "{{name}} でログイン"
+            },
+            "orKey": "ログインしない場合: サーバーのコンソールからアクセスキーを貼り付けてください。",
+            "keyStored": "アクセスキーは保存済みです",
+            "removeKey": "アクセスキーを削除",
+            "signedIn": "{{provider}} で {{email}} としてログインしています。",
+            "signedInNoEmail": "{{provider}} でログインしています。",
+            "signOut": "ログアウト",
+            "waiting": "ブラウザを待っています …",
+            "reopen": "ページをもう一度開く",
+            "cancel": "キャンセル",
+            "openConsole": "コンソールを開く",
+            "callback": {
+              "success": "完了しました。このウィンドウを閉じて DanyWhere に戻ってください。",
+              "failure": "うまくいきませんでした。DanyWhere に戻って、もう一度お試しください。"
+            },
+            "failure": {
+              "cancelled": "ログインはキャンセルされました。",
+              "timedOut": "ログインの待ち時間が 30 分を過ぎたため、期限切れになりました。",
+              "denied": "アクセスが許可されませんでした。",
+              "notUnlocked": "このアカウントはまだサーバーで許可されていません。サーバーのコンソールに一度ログインし、アカウントが有効になるまでお待ちください。その後は、再ログインなしで DanyWhere が続行します。",
+              "expired": "ログインの有効期限が切れました。もう一度ログインしてください。",
+              "unreachable": "サーバーまたはそのログインに接続できませんでした。接続を確認して、もう一度お試しください。",
+              "busy": "サーバーは現在混み合っています。",
+              "misconfigured": "サーバーのログインが正しく設定されていません。サーバーを運用している人に伝えてください。",
+              "failed": "ログインできませんでした。もう一度お試しください。"
+            }
+          }
         }
       },
       "serverPostProcessing": {

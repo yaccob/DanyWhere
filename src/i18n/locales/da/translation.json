@@ -912,7 +912,39 @@
           "invalidAddress": "Dette er ikke en adresse. Den ser ud som https://server/v1.",
           "notAServer": "Noget svarer på denne adresse, men det er ikke en Sharplight-server.",
           "unencrypted": "Denne forbindelse er ikke krypteret: lyden og adgangsnøglen sendes ubeskyttet over netværket. Brug https:// eller en VPN.",
-          "withWhisperOnly": "Ordlister og »{{translate}}« virker kun gennem serveren med Whisper."
+          "withWhisperOnly": "Ordlister og »{{translate}}« virker kun gennem serveren med Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Log ind med Google",
+              "github": "Log ind med GitHub",
+              "other": "Log ind med {{name}}"
+            },
+            "orKey": "Uden login: indsæt en adgangsnøgle fra serverens konsol.",
+            "keyStored": "Adgangsnøgle gemt",
+            "removeKey": "Fjern adgangsnøgle",
+            "signedIn": "Logget ind som {{email}} med {{provider}}.",
+            "signedInNoEmail": "Logget ind med {{provider}}.",
+            "signOut": "Log ud",
+            "waiting": "Venter på browseren …",
+            "reopen": "Åbn siden igen",
+            "cancel": "Annuller",
+            "openConsole": "Åbn konsollen",
+            "callback": {
+              "success": "Færdig. Du kan lukke dette vindue og gå tilbage til DanyWhere.",
+              "failure": "Det lykkedes ikke. Gå tilbage til DanyWhere, og prøv igen."
+            },
+            "failure": {
+              "cancelled": "Login blev annulleret.",
+              "timedOut": "Login ventede i 30 minutter og er udløbet.",
+              "denied": "Adgang blev ikke tilladt.",
+              "notUnlocked": "Serveren lukker ikke denne konto ind endnu. Log ind én gang i serverens konsol, og vent, til kontoen er låst op; så fortsætter DanyWhere uden et nyt login.",
+              "expired": "Login er udløbet. Log ind igen.",
+              "unreachable": "Serveren eller dens login kunne ikke nås. Tjek forbindelsen, og prøv igen.",
+              "busy": "Serveren har travlt lige nu.",
+              "misconfigured": "Login på serveren er ikke sat korrekt op. Sig det til den, der driver serveren.",
+              "failed": "Login lykkedes ikke. Prøv igen."
+            }
+          }
         }
       },
       "serverPostProcessing": {

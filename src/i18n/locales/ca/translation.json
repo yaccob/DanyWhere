@@ -912,7 +912,39 @@
           "invalidAddress": "Això no és una adreça. Té l'aspecte de https://server/v1.",
           "notAServer": "En aquesta adreça hi respon alguna cosa, però no és cap servidor Sharplight.",
           "unencrypted": "Aquesta connexió no està xifrada: l'àudio i la clau d'accés travessen la xarxa sense protecció. Feu servir https:// o una VPN.",
-          "withWhisperOnly": "Les llistes de paraules i «{{translate}}» només funcionen a través del servidor amb Whisper."
+          "withWhisperOnly": "Les llistes de paraules i «{{translate}}» només funcionen a través del servidor amb Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Inicia la sessió amb Google",
+              "github": "Inicia la sessió amb GitHub",
+              "other": "Inicia la sessió amb {{name}}"
+            },
+            "orKey": "Sense iniciar la sessió: enganxeu una clau d'accés de la consola del servidor.",
+            "keyStored": "Clau d'accés desada",
+            "removeKey": "Suprimeix la clau d'accés",
+            "signedIn": "Sessió iniciada com a {{email}} amb {{provider}}.",
+            "signedInNoEmail": "Sessió iniciada amb {{provider}}.",
+            "signOut": "Tanca la sessió",
+            "waiting": "S'està esperant el navegador …",
+            "reopen": "Torna a obrir la pàgina",
+            "cancel": "Cancel·la",
+            "openConsole": "Obre la consola",
+            "callback": {
+              "success": "Fet. Podeu tancar aquesta finestra i tornar a DanyWhere.",
+              "failure": "No ha funcionat. Torneu a DanyWhere i proveu-ho de nou."
+            },
+            "failure": {
+              "cancelled": "S'ha cancel·lat l'inici de sessió.",
+              "timedOut": "L'inici de sessió ha esperat 30 minuts i ha caducat.",
+              "denied": "No s'ha permès l'accés.",
+              "notUnlocked": "El servidor encara no deixa entrar aquest compte. Inicieu la sessió un cop a la consola del servidor i espereu que el desbloquegin; després el DanyWhere continua sense tornar a iniciar la sessió.",
+              "expired": "La sessió ha caducat. Torneu a iniciar la sessió.",
+              "unreachable": "No s'ha pogut accedir al servidor ni al seu inici de sessió. Comproveu la connexió i torneu-ho a provar.",
+              "busy": "El servidor està ocupat ara mateix.",
+              "misconfigured": "L'inici de sessió del servidor no està ben configurat. Digueu-ho a qui gestioni el servidor.",
+              "failed": "L'inici de sessió no ha funcionat. Torneu-ho a provar."
+            }
+          }
         }
       },
       "serverPostProcessing": {

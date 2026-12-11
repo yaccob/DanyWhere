@@ -1611,8 +1611,10 @@ describe("a Sharplight server, on the page Server", () => {
     callsOf("changeServerKindSetting").map(([kind]) => kind);
   const slAddressWrites = () =>
     callsOf("changeSharplightAddressSetting").map(([address]) => address);
+  // The key is no setting: it goes to the sign-ins' file through its own
+  // command (`ServerSignIn.test.tsx`).
   const slKeyWrites = () =>
-    callsOf("changeSharplightAccessKeySetting").map(([key]) => key);
+    callsOf("setSharplightAccessKey").map(([key]) => key);
 
   const noDictation = () =>
     mockCommand("getHistoryEntries", async () =>
@@ -1648,7 +1650,7 @@ describe("a Sharplight server, on the page Server", () => {
     expect(kindWrites()).toEqual(["danywhere"]);
   });
 
-  test("chosen, the page says what a Sharplight server is, and shows its own address, DanyWhere's as it comes, and its own key", async () => {
+  test("chosen, the page says what a Sharplight server is, and shows its own address, DanyWhere's as it comes, and its own key field, which never shows a key", async () => {
     await backend(state("connecting"));
     await renderServer(CHOSEN);
     const page = visibleText();
@@ -1662,7 +1664,8 @@ describe("a Sharplight server, on the page Server", () => {
     expect(page).not.toContain(WHERE_FROM);
     expect(addressField().value).toBe(FACTORY);
     expect(addressField().placeholder).toBe("https://server/v1");
-    expect(keyField().value).toBe(SL_KEY);
+    // A key the settings still hold from before doesn't come back.
+    expect(keyField().value).toBe("");
     expect(keyField().type).toBe("password");
     // The DanyWhere server's address and key are not on the page.
     expect(page).not.toContain(ADDRESS);

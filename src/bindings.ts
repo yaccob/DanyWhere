@@ -1147,13 +1147,65 @@ async changeSharplightAddressSetting(address: string) : Promise<Result<null, str
 }
 },
 /**
- * DanyWhere: the app's key for that server, as the user entered it; the
- * link asks again with it at once. A sign-in from the app would hand the
- * link its token in the key's place.
+ * DanyWhere: the app's key for a Sharplight server, as the user pasted it,
+ * kept in the sign-ins' file, never in the settings; empty removes it. The
+ * link asks again with what holds now at once.
  */
-async changeSharplightAccessKeySetting(key: string) : Promise<Result<null, string>> {
+async setSharplightAccessKey(key: string) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_sharplight_access_key_setting", { key }) };
+    return { status: "ok", data: await TAURI_INVOKE("set_sharplight_access_key", { key }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: the sign-in to the Sharplight server, for the page Server: what
+ * the server offers to sign in with, who is signed in, a sign-in in
+ * progress, whether a pasted key is stored and why the sign-in doesn't
+ * carry right now.
+ */
+async getServerSignIn() : Promise<ServerSignInState> {
+    return await TAURI_INVOKE("get_server_sign_in");
+},
+/**
+ * DanyWhere: signs in to the Sharplight server through the browser with
+ * `provider`, one of the ids the server offers. `page` holds the two short
+ * texts the browser shows after the callback, in the app's language.
+ * `server-sign-in-finished` says how it ended.
+ */
+async startServerSignIn(provider: string, page: CallbackPage) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_server_sign_in", { provider, page }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: opens the page of the sign-in in progress in the browser again.
+ */
+async reopenServerSignIn() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reopen_server_sign_in") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: stops waiting for the sign-in in progress.
+ */
+async cancelServerSignIn() : Promise<void> {
+    await TAURI_INVOKE("cancel_server_sign_in");
+},
+/**
+ * DanyWhere: signs out of the Sharplight server: forgets the sign-in here
+ * and, where the provider can, ends it there.
+ */
+async signOutOfServer() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("sign_out_of_server") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2256,6 +2308,7 @@ localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingStateEvent: RecordingStateEvent,
+serverSignInFinished: ServerSignInFinished,
 showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
@@ -2268,6 +2321,7 @@ localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingStateEvent: "recording-state-event",
+serverSignInFinished: "server-sign-in-finished",
 showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
@@ -4647,6 +4701,106 @@ export type ServerPostProcessing =
  * profile's key, which goes to the server with the dictation.
  */
 { kind: "forward" }
+/**
+ * The account signed in to the Sharplight server.
+ */
+export type ServerSignInAccount = { 
+/**
+ * The id of the provider it signed in with, as the server names it.
+ */
+provider: string; 
+/**
+ * Its e-mail address, where the provider gave one.
+ */
+email: string | null }
+/**
+ * Why a sign-in to the Sharplight server failed, or why it doesn't carry
+ * right now: a code, never the error's text.
+ */
+export type ServerSignInFailure = 
+/**
+ * The user cancelled.
+ */
+"cancelled" | 
+/**
+ * No callback came in time.
+ */
+"timed_out" | 
+/**
+ * The user refused in the browser.
+ */
+"denied" | 
+/**
+ * The server doesn't let the account in yet: unknown, disabled or without
+ * a role in the space.
+ */
+"not_unlocked" | 
+/**
+ * The sign-in has expired; signing in again is needed.
+ */
+"expired" | 
+/**
+ * The server or the provider could not be reached.
+ */
+"unreachable" | 
+/**
+ * The server is busy (429).
+ */
+"busy" | 
+/**
+ * The server's sign-in is not set up right.
+ */
+"misconfigured" | 
+/**
+ * Anything else.
+ */
+"failed"
+/**
+ * How a sign-in to the Sharplight server ended; `error` says why it
+ * failed.
+ */
+export type ServerSignInFinished = { provider: string; error: ServerSignInFailure | null }
+/**
+ * A provider the Sharplight server offers to sign in with.
+ */
+export type ServerSignInProvider = { 
+/**
+ * Its id, such as `google` or `github`.
+ */
+id: string; 
+/**
+ * Its name as the server gives it.
+ */
+name: string }
+/**
+ * The sign-in to the Sharplight server, for the page Server.
+ */
+export type ServerSignInState = { 
+/**
+ * What the server offers to sign in with, in its order; empty when it
+ * offers nothing or can't be asked.
+ */
+providers: ServerSignInProvider[]; 
+/**
+ * The sign-in that holds for the address set.
+ */
+account: ServerSignInAccount | null; 
+/**
+ * The provider of a sign-in in progress.
+ */
+in_progress: string | null; 
+/**
+ * A pasted key is stored.
+ */
+key_stored: boolean; 
+/**
+ * Why the sign-in doesn't carry right now.
+ */
+problem: ServerSignInFailure | null; 
+/**
+ * The address of the server's console, as the server gives it.
+ */
+console: string | null }
 /**
  * What the settings say of the DanyWhere server.
  */

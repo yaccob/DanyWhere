@@ -912,7 +912,39 @@
           "invalidAddress": "To ni naslov. Naslov je videti kot https://server/v1.",
           "notAServer": "Na tem naslovu nekaj odgovarja, vendar to ni strežnik Sharplight.",
           "unencrypted": "Ta povezava ni šifrirana: zvok in ključ za dostop potujeta po omrežju nezaščitena. Uporabite https:// ali VPN.",
-          "withWhisperOnly": "Seznami besed in »{{translate}}« prek strežnika delujejo le z modelom Whisper."
+          "withWhisperOnly": "Seznami besed in »{{translate}}« prek strežnika delujejo le z modelom Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Prijava prek storitve Google",
+              "github": "Prijava prek storitve GitHub",
+              "other": "Prijava prek storitve {{name}}"
+            },
+            "orKey": "Brez prijave: prilepite ključ za dostop iz konzole strežnika.",
+            "keyStored": "Ključ za dostop je shranjen",
+            "removeKey": "Odstrani ključ za dostop",
+            "signedIn": "Prijavljeni kot {{email}} prek storitve {{provider}}.",
+            "signedInNoEmail": "Prijavljeni prek storitve {{provider}}.",
+            "signOut": "Odjava",
+            "waiting": "Čakanje na brskalnik …",
+            "reopen": "Znova odpri stran",
+            "cancel": "Prekliči",
+            "openConsole": "Odpri konzolo",
+            "callback": {
+              "success": "Končano. To okno lahko zaprete in se vrnete v aplikacijo DanyWhere.",
+              "failure": "Ni uspelo. Vrnite se v aplikacijo DanyWhere in poskusite znova."
+            },
+            "failure": {
+              "cancelled": "Prijava je bila preklicana.",
+              "timedOut": "Prijava je čakala 30 minut in je potekla.",
+              "denied": "Dostop ni bil dovoljen.",
+              "notUnlocked": "Strežnik tega računa še ne spusti noter. Enkrat se prijavite v konzolo strežnika in počakajte, da račun odklenejo; nato DanyWhere nadaljuje brez nove prijave.",
+              "expired": "Prijava je potekla. Prijavite se znova.",
+              "unreachable": "Strežnik ali njegova prijava ni dosegljiva. Preverite povezavo in poskusite znova.",
+              "busy": "Strežnik je trenutno zaseden.",
+              "misconfigured": "Prijava na strežniku ni pravilno nastavljena. Povejte tistemu, ki upravlja strežnik.",
+              "failed": "Prijava ni uspela. Poskusite znova."
+            }
+          }
         }
       },
       "serverPostProcessing": {

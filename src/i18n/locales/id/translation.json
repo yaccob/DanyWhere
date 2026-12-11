@@ -912,7 +912,39 @@
           "invalidAddress": "Ini bukan alamat. Bentuknya seperti https://server/v1.",
           "notAServer": "Ada yang menjawab di alamat ini, tetapi bukan server Sharplight.",
           "unencrypted": "Koneksi ini tidak dienkripsi: audio dan kunci akses melintasi jaringan tanpa perlindungan. Gunakan https:// atau VPN.",
-          "withWhisperOnly": "Daftar kata dan “{{translate}}” hanya berfungsi melalui server dengan Whisper."
+          "withWhisperOnly": "Daftar kata dan “{{translate}}” hanya berfungsi melalui server dengan Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Masuk dengan Google",
+              "github": "Masuk dengan GitHub",
+              "other": "Masuk dengan {{name}}"
+            },
+            "orKey": "Tanpa masuk: tempel kunci akses dari konsol server.",
+            "keyStored": "Kunci akses tersimpan",
+            "removeKey": "Hapus kunci akses",
+            "signedIn": "Masuk sebagai {{email}} melalui {{provider}}.",
+            "signedInNoEmail": "Masuk melalui {{provider}}.",
+            "signOut": "Keluar",
+            "waiting": "Menunggu browser …",
+            "reopen": "Buka halaman lagi",
+            "cancel": "Batal",
+            "openConsole": "Buka konsol",
+            "callback": {
+              "success": "Selesai. Anda dapat menutup jendela ini dan kembali ke DanyWhere.",
+              "failure": "Itu tidak berhasil. Kembali ke DanyWhere dan coba lagi."
+            },
+            "failure": {
+              "cancelled": "Proses masuk dibatalkan.",
+              "timedOut": "Proses masuk sudah menunggu 30 menit dan kedaluwarsa.",
+              "denied": "Akses tidak diizinkan.",
+              "notUnlocked": "Server belum mengizinkan akun ini masuk. Masuklah sekali di konsol server dan tunggu hingga akun dibuka; setelah itu DanyWhere berlanjut tanpa masuk lagi.",
+              "expired": "Sesi masuk telah kedaluwarsa. Masuk lagi.",
+              "unreachable": "Server atau layanan masuknya tidak dapat dijangkau. Periksa koneksi dan coba lagi.",
+              "busy": "Server sedang sibuk.",
+              "misconfigured": "Proses masuk di server belum diatur dengan benar. Beri tahu orang yang menjalankan server.",
+              "failed": "Gagal masuk. Coba lagi."
+            }
+          }
         }
       },
       "serverPostProcessing": {

@@ -912,7 +912,39 @@
           "invalidAddress": "Det här är ingen adress. Den ser ut som https://server/v1.",
           "notAServer": "Något svarar på den här adressen, men det är ingen Sharplight-server.",
           "unencrypted": "Den här anslutningen är inte krypterad: ljudet och åtkomstnyckeln går oskyddade över nätverket. Använd https:// eller ett VPN.",
-          "withWhisperOnly": "Ordlistor och ”{{translate}}” fungerar via servern bara med Whisper."
+          "withWhisperOnly": "Ordlistor och ”{{translate}}” fungerar via servern bara med Whisper.",
+          "signIn": {
+            "with": {
+              "google": "Logga in med Google",
+              "github": "Logga in med GitHub",
+              "other": "Logga in med {{name}}"
+            },
+            "orKey": "Utan inloggning: klistra in en åtkomstnyckel från serverns konsol.",
+            "keyStored": "Åtkomstnyckel sparad",
+            "removeKey": "Ta bort åtkomstnyckel",
+            "signedIn": "Inloggad som {{email}} med {{provider}}.",
+            "signedInNoEmail": "Inloggad med {{provider}}.",
+            "signOut": "Logga ut",
+            "waiting": "Väntar på webbläsaren …",
+            "reopen": "Öppna sidan igen",
+            "cancel": "Avbryt",
+            "openConsole": "Öppna konsolen",
+            "callback": {
+              "success": "Klart. Du kan stänga det här fönstret och gå tillbaka till DanyWhere.",
+              "failure": "Det fungerade inte. Gå tillbaka till DanyWhere och försök igen."
+            },
+            "failure": {
+              "cancelled": "Inloggningen avbröts.",
+              "timedOut": "Inloggningen väntade i 30 minuter och har gått ut.",
+              "denied": "Åtkomst tilläts inte.",
+              "notUnlocked": "Servern släpper inte in det här kontot än. Logga in en gång i serverns konsol och vänta tills kontot har låsts upp; sedan fortsätter DanyWhere utan ny inloggning.",
+              "expired": "Inloggningen har gått ut. Logga in igen.",
+              "unreachable": "Det gick inte att nå servern eller dess inloggning. Kontrollera anslutningen och försök igen.",
+              "busy": "Servern är upptagen just nu.",
+              "misconfigured": "Inloggningen på servern är inte rätt inställd. Säg till den som driver servern.",
+              "failed": "Inloggningen fungerade inte. Försök igen."
+            }
+          }
         }
       },
       "serverPostProcessing": {
