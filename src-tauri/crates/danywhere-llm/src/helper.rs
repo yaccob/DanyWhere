@@ -40,13 +40,22 @@ pub const CONTEXT_TOKENS: u32 = danywhere_core::llm_timeouts::LOCAL_CONTEXT_TOKE
 /// ([`arguments`]).
 pub const IDLE_UNLOAD: Duration = Duration::from_secs(30 * 60);
 
-/// Sharplight's slots: one for each of the two prompts warmed up ahead
-/// (the app's `local_llm::prewarm`), so that both keep their cached start. (Since
-/// Sharplight #714/#745 one slot reuses the cached start too; with
-/// DanyWhere's requests one slot was no faster and used no less memory,
-/// sidecar note `2026-12-02_1105_sharplight-neuerungen-umfang`.) The
-/// preparation compiles for this many, so the server must use as many.
-pub const SHARPLIGHT_SLOTS: u32 = 2;
+/// Sharplight's slots in the app's helper: one. Since Sharplight
+/// 0.6.0-alpha.1579 each slot keeps only the context it read itself, so a
+/// second slot no longer holds a second warmed-up prompt (two prompts in
+/// turn got 5 to 6 tokens from the cache with two slots as with one), it
+/// costs memory (539 MB with Ministral 3 3B), and a dictation that arrives
+/// while a long prompt is still being warmed up is read beside it instead
+/// of after it: its first token came after 5.46 s with two slots, 2.53 s
+/// with one, 3.31 s without any warm-up (M1 Pro, sidecar note
+/// `2026-12-09_0148_versuch-sharplight-alpha-1579`). The preparation
+/// compiles for this many, so the app's server must use as many.
+pub const SHARPLIGHT_SLOTS: u32 = 1;
+
+/// The slots of a helper the program `danywhere-server` holds
+/// ([`server_arguments`]): it serves several people, and two of their
+/// requests run at the same time instead of one after the other.
+pub const SERVER_SLOTS: u32 = 2;
 
 /// The variable that gives the Sharplight helper its storage. Without it,
 /// Sharplight follows the `storage.json` of an installed Sharplight Studio.
@@ -79,7 +88,7 @@ impl std::fmt::Debug for Endpoint {
 
 /// The helper's arguments for `spec` (its contract, sidecar note
 /// `2026-12-01_0914_sharplight-einbinden`): only this computer can reach it,
-/// with a key; the context, two slots, the KV cache in 8 bits; it unloads
+/// with a key; the context, one slot, the KV cache in 8 bits; it unloads
 /// the model after [`IDLE_UNLOAD`] and ends when its standard input closes.
 /// It limits an answer to 2048 tokens by itself: a local model can run away
 /// and write until the request times out.
@@ -91,8 +100,20 @@ pub fn arguments(spec: &LaunchSpec) -> Vec<String> {
 /// request and loads it again with the next one; `None`: it keeps the model
 /// for as long as it runs (`--idle-timeout 0`, which the helper reads as
 /// "never": `src-llm-host/HostArguments.cs`, `Engine.cs`). A program that
-/// serves others keeps its model: nobody there should wait for a load.
+/// serves others keeps its model, nobody there should wait for a load, and
+/// it takes [`server_arguments`].
 pub fn arguments_unloading_after(spec: &LaunchSpec, idle: Option<Duration>) -> Vec<String> {
+    arguments_with(spec, idle, SHARPLIGHT_SLOTS)
+}
+
+/// The helper's arguments for a model of the program `danywhere-server`:
+/// it never unloads the model, and it runs [`SERVER_SLOTS`] requests at
+/// once.
+pub fn server_arguments(spec: &LaunchSpec) -> Vec<String> {
+    arguments_with(spec, None, SERVER_SLOTS)
+}
+
+fn arguments_with(spec: &LaunchSpec, idle: Option<Duration>, slots: u32) -> Vec<String> {
     let mut args = Vec::new();
     for (flag, value) in [
         ("--model", spec.model.to_string_lossy().into_owned()),
@@ -102,7 +123,7 @@ pub fn arguments_unloading_after(spec: &LaunchSpec, idle: Option<Duration>) -> V
         args.push(flag.to_string());
         args.push(value);
     }
-    args.extend(load_options());
+    args.extend(load_options_with(slots));
     args.push("--idle-timeout".to_string());
     // The helper takes whole seconds, and 0 means never: a time below a
     // second is one second, not "never".
@@ -111,14 +132,18 @@ pub fn arguments_unloading_after(spec: &LaunchSpec, idle: Option<Duration>) -> V
     args
 }
 
-/// How the helper loads the model: the context, two slots, the KV cache in
+/// How the app's helper loads the model: the context, one slot, the KV cache in
 /// 8 bits. The server and the preparation (the app's `local_llm::prepare`)
 /// load alike, and a preparation's marker records them.
 pub fn load_options() -> Vec<String> {
+    load_options_with(SHARPLIGHT_SLOTS)
+}
+
+fn load_options_with(slots: u32) -> Vec<String> {
     let mut args = Vec::new();
     for (flag, value) in [
         ("--ctx", CONTEXT_TOKENS.to_string()),
-        ("--slots", SHARPLIGHT_SLOTS.to_string()),
+        ("--slots", slots.to_string()),
         ("--kv-tokens", CONTEXT_TOKENS.to_string()),
         ("--kv-type", "q8_0".to_string()),
     ] {
@@ -443,11 +468,40 @@ mod tests {
             Some("/Users/a/Library/Application Support/x/models/llm/m.gguf")
         );
         assert_eq!(value_after(&args, "--ctx"), Some("8192"));
-        assert_eq!(value_after(&args, "--slots"), Some("2"));
+        assert_eq!(value_after(&args, "--slots"), Some("1"));
         assert_eq!(value_after(&args, "--kv-tokens"), Some("8192"));
         assert_eq!(value_after(&args, "--kv-type"), Some("q8_0"));
         assert_eq!(value_after(&args, "--idle-timeout"), Some("1800"));
         assert_eq!(args.last().map(String::as_str), Some("--exit-on-stdin-eof"));
+    }
+
+    /// The app's helper serves one person: one slot, where a dictation that
+    /// arrives while its prompt is still being warmed up waits behind the
+    /// warm-up and finds it (Sharplight 0.6.0-alpha.1579 on an M1 Pro: the
+    /// first token after 2.53 s with one slot, 5.46 s with two, sidecar note
+    /// `2026-12-09_0148_versuch-sharplight-alpha-1579`). The server's
+    /// helper serves several people at once and keeps two.
+    #[test]
+    fn the_app_s_helper_has_one_slot_and_the_server_s_two() {
+        let app = arguments(&spec());
+        let server = server_arguments(&spec());
+        assert_eq!(value_after(&app, "--slots"), Some("1"));
+        assert_eq!(value_after(&server, "--slots"), Some("2"));
+        assert_eq!(value_after(&server, "--idle-timeout"), Some("0"));
+        let without_slots = |args: &[String]| -> Vec<String> {
+            let at = args
+                .iter()
+                .position(|arg| arg == "--slots")
+                .expect("--slots");
+            let mut rest = args.to_vec();
+            rest.drain(at..=at + 1);
+            rest
+        };
+        assert_eq!(
+            without_slots(&server),
+            without_slots(&arguments_unloading_after(&spec(), None)),
+            "the slots are the only difference to a helper that never unloads"
+        );
     }
 
     /// The helper's own tests (`src-llm-host-tests/ContractTests.cs`) check

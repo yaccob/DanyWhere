@@ -39,8 +39,7 @@ internal static class Server
         {
             server.ApiKeys.Add(args.ApiKey!);
             server.UnknownModelFallsBackToDefault = true;
-            // Requests that set no temperature (DanyWhere's do not): what Sharplight's own `serve` uses, and what was measured.
-            server.DefaultSampling = new SamplingOptions { Temperature = 0.7f };
+            Sampling.Apply(server);
             // A stop comes from DanyWhere quitting or its process being gone: no reason to wait long for running requests.
             server.DrainTimeout = TimeSpan.FromSeconds(5);
         });

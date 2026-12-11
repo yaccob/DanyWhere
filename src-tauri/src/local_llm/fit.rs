@@ -222,7 +222,7 @@ mod tests {
         assert_eq!(args.first().map(String::as_str), Some("--plan-fit"));
         assert_eq!(value_after(&args, "--model"), Some("/m/models/llm/a.gguf"));
         assert_eq!(value_after(&args, "--ctx"), Some("8192"));
-        assert_eq!(value_after(&args, "--slots"), Some("2"));
+        assert_eq!(value_after(&args, "--slots"), Some("1"));
         assert_eq!(value_after(&args, "--kv-tokens"), Some("8192"));
         assert_eq!(value_after(&args, "--kv-type"), Some("q8_0"));
     }

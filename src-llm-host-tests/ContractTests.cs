@@ -77,7 +77,7 @@ public sealed class ContractTests : IDisposable
             .ToList();
 
         var load = Assert.Single(loads);
-        Assert.Equal((8192, 2, 8192L, "q8_0"), (load.Context, load.Slots, load.KvTokens, load.KvType));
+        Assert.Equal((8192, 1, 8192L, "q8_0"), (load.Context, load.Slots, load.KvTokens, load.KvType));
     }
 
     [Fact]

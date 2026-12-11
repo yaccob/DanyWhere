@@ -7,7 +7,7 @@ k3y
 --ctx
 8192
 --slots
-2
+1
 --kv-tokens
 8192
 --kv-type

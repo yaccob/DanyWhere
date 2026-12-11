@@ -333,8 +333,8 @@ pub struct HostLauncher {
 impl Launcher for HostLauncher {
     fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
         let mut command = Command::new(&spec.binary);
-        // `None`: it keeps its model for as long as it runs.
-        command.args(helper::arguments_unloading_after(spec, None));
+        // It keeps its model for as long as it runs, with the server's slots.
+        command.args(helper::server_arguments(spec));
         match &self.sharplight_home {
             Some(home) => helper::apply_environment(&mut command, home)?,
             None => {
@@ -891,9 +891,11 @@ mod tests {
         let lines: Vec<&str> = lines.lines().collect();
         assert_eq!(lines[0], format!("home={}", home.display()));
         assert!(home.is_dir(), "its storage is there");
-        // The app's arguments, but for the time to unload: never.
-        let wanted = helper::arguments_unloading_after(&spec, None);
+        // The server's arguments: two slots, and it never unloads.
+        let wanted = helper::server_arguments(&spec);
         assert_eq!(lines[1..], wanted[..]);
+        let slots = lines.iter().position(|line| *line == "--slots");
+        assert_eq!(slots.and_then(|at| lines.get(at + 1)), Some(&"2"));
         let at = lines.iter().position(|line| *line == "--idle-timeout");
         assert_eq!(at.and_then(|at| lines.get(at + 1)), Some(&"0"));
         process.stop();
