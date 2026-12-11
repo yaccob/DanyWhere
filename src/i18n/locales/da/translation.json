@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Få dine tekster forbedret",
       "sub": "En sprogmodel kan pudse hver diktering af: tegnsætning, fyldord, dikterede kommandoer, navne. To korte spørgsmål, så er det sat op.",
+      "subServer": "En sprogmodel kan pudse hver diktering af: tegnsætning, fyldord, dikterede kommandoer, navne. DanyWheres server gør det for dig.",
       "later": "Senere",
-      "laterHint": "Du finder det senere under Grundindstillinger › Efterbehandling."
+      "laterHint": "Du finder det senere under Grundindstillinger › Efterbehandling.",
+      "serverWaiting": "Så snart DanyWheres server lukker dig ind, forbedrer den også dine tekster."
     }
   },
   "modelTable": {

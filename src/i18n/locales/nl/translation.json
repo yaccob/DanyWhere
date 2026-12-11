@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Laat je teksten verbeteren",
       "sub": "Een taalmodel kan elk dictaat gladstrijken: leestekens, stopwoorden, gedicteerde opdrachten, namen. Twee korte vragen en het is ingesteld.",
+      "subServer": "Een taalmodel kan elk dictaat gladstrijken: leestekens, stopwoorden, gedicteerde opdrachten, namen. De server van DanyWhere doet dat voor je.",
       "later": "Later",
-      "laterHint": "Je vindt het later via Basisinstellingen › Naverwerking."
+      "laterHint": "Je vindt het later via Basisinstellingen › Naverwerking.",
+      "serverWaiting": "Zodra de server van DanyWhere je toelaat, verbetert hij ook je teksten."
     }
   },
   "modelTable": {

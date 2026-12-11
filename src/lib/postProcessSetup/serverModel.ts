@@ -19,6 +19,7 @@
 // profile's provider is asked: the setup's sample ("Try it"), "Disconnect"
 // and the LLM check of the word lists.
 import type { AppSettings } from "@/bindings";
+import { localModelName } from "./localModels";
 
 /** The settings the rule reads: the application's, so a scope's settings
  * (`scopedSettings`) hold them as the stored ones do. */
@@ -55,6 +56,47 @@ export const serverModelInUse = (
   const inUse = (settings?.server_enabled ?? true) && address.trim() !== "";
   const setting = settings?.server_post_processing;
   return inUse && setting?.kind === "model" ? setting.id : null;
+};
+
+/** The names of the models DanyWhere's server post-processes with that the
+ * app doesn't run itself, by the server's ids: the server lists its models
+ * by the short names its operator gave them, and the app's list of local
+ * models names only those it could run here (Gemma 4 26B is the server's
+ * model as it comes, the user's 253 a). Model names, not translated. */
+const SERVER_MODEL_NAMES: Readonly<Record<string, string>> = {
+  "gemma-4-26b-a4b": "Gemma 4 26B",
+};
+
+/** A word of a server's short model name as a name reads it: a size or a
+ * variant (`26b`, `a4b`, `e4b`) in capitals, a number as it is, any other
+ * word with a capital first letter. */
+const readableWord = (word: string): string => {
+  if (/^\d+(\.\d+)?[bkm]$/i.test(word) || /^[a-z]\d+[a-z]?$/i.test(word))
+    return word.toUpperCase();
+  return word.charAt(0).toUpperCase() + word.slice(1);
+};
+
+/** A short model name `id` made readable (`gemma-4-26b-a4b` → "Gemma 4 26B
+ * A4B"), for a model of the server's that neither table names, so that a
+ * model the server offers later never shows as its bare alias. A name
+ * that isn't a short one (a catalog name with dots, spaces) stays. */
+export const readableModelAlias = (id: string): string => {
+  const alias = id.trim();
+  if (!/^[a-z0-9]+([-_][a-z0-9]+)+$/i.test(alias)) return id;
+  return alias.split(/[-_]/).map(readableWord).join(" ");
+};
+
+/** The name of the server's model `id`: the app's name of a model it could
+ * run itself (`localModelName`), else the name of DanyWhere's server's
+ * own, else its short name made readable. The server's list names no
+ * model but by its id (`sharplight_client`, `ModelEntry`). */
+export const serverModelName = (
+  localModels: Parameters<typeof localModelName>[0],
+  id: string,
+): string => {
+  const local = localModelName(localModels, id);
+  if (local !== id) return local;
+  return SERVER_MODEL_NAMES[id.trim()] ?? readableModelAlias(id);
 };
 
 /** What a provider that is set up is for while a model of the server's own

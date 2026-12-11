@@ -493,7 +493,9 @@ pub fn change_server_post_processing_setting(
 ) -> Result<(), String> {
     let value = value.cleaned();
     crate::settings_store::update_settings(&app, |settings| {
-        settings.server_post_processing = value.clone();
+        // The person's choice, which the app never fills again
+        // (`server_post_process_choice`).
+        danywhere_core::server_post_process_choice::set_by_person(settings, value.clone());
         Ok(())
     })?;
     Ok(())

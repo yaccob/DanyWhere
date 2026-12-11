@@ -1240,13 +1240,15 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(visibleText()).toContain("API Key");
   });
 
-  test("a model the app doesn't know goes by the server's id", async () => {
+  test("a model the app doesn't know goes by its short name made readable", async () => {
     await renderWithServer({
       ...SERVER,
       server_post_processing: { kind: "model", id: "ministral-3-14b" },
     });
 
-    expect(visibleText()).toContain("On the server: ministral-3-14b");
+    // Never the bare alias (253 a).
+    expect(visibleText()).toContain("On the server: Ministral 3 14B");
+    expect(visibleText()).not.toContain("ministral-3-14b");
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -1500,7 +1502,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     );
 
     const text = visibleText();
-    expect(text).toContain("On the server: ministral-3-14b");
+    expect(text).toContain("On the server: Ministral 3 14B");
     expect(text).toContain("On this computer: Gemma 4 12B");
     expect(text).toContain(
       "Gemma 4 12B steps in when the server doesn't post-process.",

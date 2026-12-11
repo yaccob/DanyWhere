@@ -2,8 +2,10 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { DoneMark } from "../../../shared/DoneMark";
 import { ownRunIn } from "@/lib/bidi";
-import { localModelName } from "@/lib/postProcessSetup/localModels";
-import type { ProviderBesideServer } from "@/lib/postProcessSetup/serverModel";
+import {
+  serverModelName,
+  type ProviderBesideServer,
+} from "@/lib/postProcessSetup/serverModel";
 import { useLocalModelList } from "@/stores/localModelStore";
 import { CardLine, SetupCard } from "./SetupCard";
 
@@ -21,8 +23,9 @@ const KEY = "settings.postProcessing.setup.server";
 export const ServerModelCard: React.FC<{ modelId: string }> = ({ modelId }) => {
   const { t } = useTranslation();
   // The server names its models by ids; the app has a name for those it
-  // could run itself, as the row "Post-Processing on the Server" names them.
-  const name = localModelName(useLocalModelList(), modelId);
+  // could run itself and for DanyWhere's server's own, as the row
+  // "Post-Processing on the Server" names them.
+  const name = serverModelName(useLocalModelList(), modelId);
   // In a title written from right to left, the name is a run of its own.
   const written = t(`${KEY}.connectedTitle`, { model: "" });
   return (

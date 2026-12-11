@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Migliora i tuoi testi",
       "sub": "Un modello linguistico può rifinire ogni dettatura: punteggiatura, intercalari, comandi dettati, nomi. Due domande veloci ed è configurato.",
+      "subServer": "Un modello linguistico può rifinire ogni dettatura: punteggiatura, intercalari, comandi dettati, nomi. Il server di DanyWhere lo fa per te.",
       "later": "Più tardi",
-      "laterHint": "Lo trovi più tardi in Impostazioni di base › Post-Elaborazione."
+      "laterHint": "Lo trovi più tardi in Impostazioni di base › Post-Elaborazione.",
+      "serverWaiting": "Appena il server di DanyWhere ti fa entrare, migliora anche i tuoi testi."
     }
   },
   "modelTable": {

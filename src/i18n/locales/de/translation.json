@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Texte verbessern lassen",
       "sub": "Ein Sprachmodell kann jedes Diktat glätten: Satzzeichen, Füllwörter, Diktierbefehle, Namen. Zwei kurze Fragen, dann ist es eingerichtet.",
+      "subServer": "Ein Sprachmodell kann jedes Diktat glätten: Satzzeichen, Füllwörter, Diktierbefehle, Namen. Der Server von DanyWhere erledigt das für dich.",
       "later": "Später",
-      "laterHint": "Du findest es später unter Grundeinstellungen › Nachbearbeitung."
+      "laterHint": "Du findest es später unter Grundeinstellungen › Nachbearbeitung.",
+      "serverWaiting": "Sobald dich der Server von DanyWhere hineinlässt, verbessert er auch deine Texte."
     }
   },
   "modelTable": {

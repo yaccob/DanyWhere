@@ -2625,6 +2625,14 @@ sharplight_access_key?: Secret;
  */
 server_post_processing?: ServerPostProcessing; 
 /**
+ * DanyWhere: whether the person set `server_post_processing` by a
+ * click of theirs (`server_post_process_choice::set_by_person`). Until
+ * then the app fills it with a model of a Sharplight server's own
+ * (`server_post_process_choice`, the user's 253 a); a setting stored
+ * before 2026-12-11 reads as never set.
+ */
+server_post_processing_chosen?: boolean; 
+/**
  * DanyWhere: what follows when the server was to post-process a
  * dictation and didn't (`post_process_place`, user, 2026-12-08). As it
  * comes, the dictation's text goes out as dictated, with a notice;

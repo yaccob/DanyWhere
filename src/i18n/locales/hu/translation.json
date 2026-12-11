@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Szövegek javíttatása",
       "sub": "Egy nyelvi modell minden diktálást csiszolhat: írásjelek, töltelékszavak, kimondott parancsok, nevek. Két rövid kérdés, és már be is van állítva.",
+      "subServer": "Egy nyelvi modell minden diktálást csiszolhat: írásjelek, töltelékszavak, kimondott parancsok, nevek. A DanyWhere szervere elvégzi ezt Ön helyett.",
       "later": "Később",
-      "laterHint": "Később itt találja: Alapbeállítások › Utófeldolgozás."
+      "laterHint": "Később itt találja: Alapbeállítások › Utófeldolgozás.",
+      "serverWaiting": "Amint a DanyWhere szervere beengedi Önt, a szövegeit is csiszolja."
     }
   },
   "modelTable": {

@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Izboljšajte svoja besedila",
       "sub": "Jezikovni model lahko izgladi vsak narek: ločila, mašila, izgovorjene ukaze, imena. Dve kratki vprašanji in vse bo nastavljeno.",
+      "subServer": "Jezikovni model lahko izgladi vsak narek: ločila, mašila, izgovorjene ukaze, imena. Strežnik DanyWhere to opravi namesto vas.",
       "later": "Pozneje",
-      "laterHint": "Nastavitev najdete pozneje pod Osnovne nastavitve › Naknadna obdelava."
+      "laterHint": "Nastavitev najdete pozneje pod Osnovne nastavitve › Naknadna obdelava.",
+      "serverWaiting": "Ko vas strežnik DanyWhere spusti noter, bo izboljševal tudi vaša besedila."
     }
   },
   "modelTable": {

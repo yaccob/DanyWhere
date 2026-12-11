@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Improve your texts",
       "sub": "A language model can smooth every dictation: punctuation, filler words, spoken commands, names. Two short questions, and it's set up.",
+      "subServer": "A language model can smooth every dictation: punctuation, filler words, spoken commands, names. DanyWhere's server does it for you.",
       "later": "Later",
-      "laterHint": "You'll find it later under Defaults › Post Process."
+      "laterHint": "You'll find it later under Defaults › Post Process.",
+      "serverWaiting": "Once DanyWhere's server lets you in, it improves your texts as well."
     }
   },
   "modelTable": {

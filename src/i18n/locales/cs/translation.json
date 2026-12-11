@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Vylepšete své texty",
       "sub": "Jazykový model může každý diktát uhladit: interpunkci, výplňová slova, diktované příkazy, jména. Dvě krátké otázky a je to nastavené.",
+      "subServer": "Jazykový model může každý diktát uhladit: interpunkci, výplňová slova, diktované příkazy, jména. Server DanyWhere to udělá za vás.",
       "later": "Později",
-      "laterHint": "Později to najdete v části Základní nastavení › Následné zpracování."
+      "laterHint": "Později to najdete v části Základní nastavení › Následné zpracování.",
+      "serverWaiting": "Jakmile vás server DanyWhere pustí, bude vám vylepšovat i texty."
     }
   },
   "modelTable": {

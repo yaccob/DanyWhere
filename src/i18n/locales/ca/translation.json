@@ -320,8 +320,10 @@
     "postProcessSetup": {
       "title": "Milloreu els vostres textos",
       "sub": "Un model de llenguatge pot polir cada dictat: puntuació, paraules de farciment, ordres dictades, noms. Dues preguntes curtes i ja estarà configurat.",
+      "subServer": "Un model de llenguatge pot polir cada dictat: puntuació, paraules de farciment, ordres dictades, noms. El servidor del DanyWhere ho fa per vosaltres.",
       "later": "Més tard",
-      "laterHint": "Ho trobareu més tard a Configuració bàsica › Postprocessament."
+      "laterHint": "Ho trobareu més tard a Configuració bàsica › Postprocessament.",
+      "serverWaiting": "Quan el servidor del DanyWhere us deixi entrar, també millorarà els vostres textos."
     }
   },
   "modelTable": {

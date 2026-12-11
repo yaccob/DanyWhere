@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { screen, waitFor } from "@testing-library/react";
 import type {
+  AppSettings,
   ModelInfo,
   PreviewUnavailable,
   ServerKind,
@@ -25,6 +26,13 @@ import { press, raisedNotices, renderPage } from "@/test/render";
 import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { useModelStore } from "@/stores/modelStore";
+import {
+  answerLocalModel,
+  answerStatus,
+  lastAnswers,
+  localModel as localModelStatus,
+  notReady,
+} from "@/test/postProcessSetupFixtures";
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -181,6 +189,8 @@ interface Setup {
   /** macOS lets DanyWhere use the microphone already (Permissions is
    * skipped when both permissions are granted). */
   microphone?: boolean;
+  /** Further settings of the application. */
+  app?: Partial<AppSettings>;
 }
 
 /**
@@ -201,6 +211,7 @@ const renderFlow = async ({
   state = link("off"),
   models = [parakeet(), turbo()],
   microphone = true,
+  app = {},
 }: Setup) => {
   let signInNow = signIn;
   let stateNow = state;
@@ -229,7 +240,7 @@ const renderFlow = async ({
         defaults: {
           post_process_providers: localModel ? [LOCAL_PROVIDER] : [],
         },
-        app: { onboarding_completed: false, server_kind: kind },
+        app: { onboarding_completed: false, server_kind: kind, ...app },
       }),
     },
   );
@@ -677,5 +688,98 @@ describe("onboarding › Demo and Try it on the server's way", () => {
       expect(callsOf("getServerState").length).toBeGreaterThan(0),
     );
     expect(visibleText()).not.toContain(NOT_LET_IN);
+  });
+});
+
+// DanyWhere (253 a): on the server's way, the screen "Improve your texts"
+// proposes the server's post-processing (Gemma 4 26B), which the backend
+// chooses once he is let in (`server_post_process_choice`), and asks
+// nothing about free services or a subscription.
+describe("onboarding › Improve your texts on the server's way", () => {
+  const Q1 = "1. Where may your texts go?";
+  const SUB =
+    "A language model can smooth every dictation: punctuation, filler words, spoken commands, names. Two short questions, and it's set up.";
+  const SUB_SERVER =
+    "A language model can smooth every dictation: punctuation, filler words, spoken commands, names. DanyWhere's server does it for you.";
+  const WAITING_LINE =
+    "Once DanyWhere's server lets you in, it improves your texts as well.";
+  const LATER_HINT = "You'll find it later under Defaults › Post Process.";
+  const GEMMA_26B = {
+    server_post_processing: { kind: "model" as const, id: "gemma-4-26b-a4b" },
+  };
+  const primaryNames = () =>
+    screen
+      .getAllByRole("button")
+      .filter((b) => b.className.includes("bg-background-ui"))
+      .map((b) => b.textContent ?? "");
+  const buttonNames = () =>
+    screen.getAllByRole("button").map((b) => b.textContent ?? "");
+
+  const atImprove = (letInNow: boolean, app: Partial<AppSettings> = {}) => {
+    answerStatus(notReady());
+    answerLocalModel(localModelStatus());
+    return renderFlow({
+      at: "postProcessSetup",
+      way: "server",
+      kind: "sharplight",
+      signIn: letInNow ? letIn() : notLetIn(),
+      state: letInNow ? link("connected", [PARAKEET]) : link("unknown_key"),
+      app,
+    });
+  };
+
+  test("let in, the server's model is set up: it is named, Continue, no questions", async () => {
+    await atImprove(true, GEMMA_26B);
+    await waitFor(() =>
+      expect(visibleText()).toContain("On the server: Gemma 4 26B"),
+    );
+    const text = visibleText();
+    expect(text).toContain(SUB_SERVER);
+    expect(text).not.toContain(SUB);
+    expect(text).not.toContain(Q1);
+    expect(text).not.toContain(LATER_HINT);
+    // No way into the questions about free services or a subscription.
+    expect(buttonNames()).not.toContain("Set up");
+    expect(buttonNames()).not.toContain("Later");
+    expect(primaryNames()).toEqual(["Continue"]);
+    await press(button("Continue")!);
+    expect(step()).toBe("done");
+    expect(lastAnswers()?.skipped ?? false).toBe(false);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("not let in yet: the server will do it, Continue, no questions", async () => {
+    await atImprove(false);
+    await waitFor(() => expect(visibleText()).toContain(WAITING_LINE));
+    const text = visibleText();
+    expect(text).toContain(SUB_SERVER);
+    expect(text).not.toContain(Q1);
+    expect(text).not.toContain(LATER_HINT);
+    expect(primaryNames()).toEqual(["Continue"]);
+    await press(button("Continue")!);
+    expect(step()).toBe("done");
+    // Nothing is put off: the backend sets it up once he is let in.
+    expect(lastAnswers()?.skipped ?? false).toBe(false);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("let in, and the server offers nothing to post-process with: the questions as before", async () => {
+    await atImprove(true);
+    await waitFor(() =>
+      expect(callsOf("getServerState").length).toBeGreaterThan(0),
+    );
+    await waitFor(() => expect(visibleText()).toContain(Q1));
+    expect(visibleText()).toContain(SUB);
+    expect(visibleText()).not.toContain(WAITING_LINE);
+    expect(primaryNames()).toEqual(["Later"]);
+  });
+
+  test("on this computer's way the questions stay", async () => {
+    answerStatus(notReady());
+    await renderFlow({ at: "postProcessSetup", way: "local" });
+    await waitFor(() => expect(visibleText()).toContain(Q1));
+    expect(visibleText()).toContain(SUB);
+    expect(visibleText()).not.toContain(WAITING_LINE);
+    expect(primaryNames()).toEqual(["Later"]);
   });
 });
