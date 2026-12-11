@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: geen enkel model verstaat deze talen al goed"
       }
     },
+    "where": {
+      "title": "Waar moet je spraak tekst worden?",
+      "sub": "Kies er nu een. Je kunt altijd wisselen in Instellingen.",
+      "label": "Waar je spraak tekst wordt",
+      "recommended": "Aanbevolen voor deze computer",
+      "liveWords": "Woorden live terwijl je praat",
+      "improves": "Verbetert je teksten",
+      "server": {
+        "name": "Op de server van DanyWhere",
+        "line": "Niets te downloaden. Je opnames gaan naar de server van DanyWhere, die de tekst terugstuurt.",
+        "testers": "Meld je aan met Google. We laten testers met de hand toe.",
+        "missing": "De server van DanyWhere schrijft nog geen {{languages}}."
+      },
+      "local": {
+        "name": "Op deze computer",
+        "download": "Download een spraakmodel ({{name}}, {{size}}).",
+        "downloadAny": "Download een spraakmodel.",
+        "stays": "Je opnames blijven op deze computer.",
+        "noLive": "Geen live woorden op deze computer"
+      }
+    },
+    "signIn": {
+      "title": "Aanmelden bij de server van DanyWhere",
+      "sub": "Zo weet de server dat jij het bent. DanyWhere ziet je Google-wachtwoord nooit.",
+      "browser": "Je browser opent de pagina van Google. Staat er „Klaar”, kom dan hier terug.",
+      "first": "Meld je eerst aan",
+      "useComputer": "Toch deze computer gebruiken",
+      "continueMeanwhile": "Ondertussen doorgaan",
+      "almost": {
+        "title": "Bijna klaar",
+        "byHand": "We laten elke tester met de hand toe.",
+        "until": "Tot dan kan DanyWhere de server niet gebruiken.",
+        "console": "Meld je één keer aan op {{site}} met hetzelfde {{provider}}-account, zodat we je zien.",
+        "open": "{{site}} openen",
+        "wait": "Wacht op ons. DanyWhere kijkt elke minuut en gaat vanzelf verder.",
+        "meanwhile": "Je kunt ondertussen verder: de volgende stappen hebben de server niet nodig."
+      },
+      "in": {
+        "title": "Je bent binnen",
+        "line": "De server van DanyWhere schrijft je tekst en toont de woorden terwijl je praat."
+      }
+    },
     "download": {
       "checking": "Download controleren…",
       "ready": "{{name}} is klaar",
@@ -172,6 +214,10 @@
       "cardProgress": "{{percent}}% gedownload, {{done}} van {{total}}",
       "timeLeft": "nog {{time}}",
       "speedLeft": "{{speed}}, nog {{time}}"
+    },
+    "server": {
+      "ready": "De server van DanyWhere is klaar",
+      "waiting": "Wachten op goedkeuring"
     },
     "model": {
       "title": "Download een spraakmodel",
@@ -241,7 +287,9 @@
       "noWordsSub": "Probeer het opnieuw en zeg een hele zin.",
       "finish": "Afronden",
       "skip": "Overslaan",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "De server van DanyWhere laat je nog niet toe.",
+      "waitingFinish": "Rond nu af. DanyWhere gaat vanzelf verder zodra we je toelaten."
     },
     "done": {
       "title": "Alles is klaar",
@@ -1970,6 +2018,8 @@
         "choose": "Kies een scherm",
         "screens": {
           "welcome": "Welkom",
+          "where": "Waar spraak tekst wordt",
+          "signIn": "Aanmelden bij de server",
           "permissions": "Machtigingen",
           "insertDirectly": "Direct invoegen",
           "model": "Model",

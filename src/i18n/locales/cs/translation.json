@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: zatím je žádný model dobře neslyší"
       }
     },
+    "where": {
+      "title": "Kde se má vaše řeč měnit na text?",
+      "sub": "Vyberte jednu možnost. Změnit ji můžete kdykoli v Nastavení.",
+      "label": "Kde se vaše řeč mění na text",
+      "recommended": "Doporučeno pro tento počítač",
+      "liveWords": "Slova se zobrazují už během mluvení",
+      "improves": "Vylepšuje vaše texty",
+      "server": {
+        "name": "Na serveru DanyWhere",
+        "line": "Nic se nestahuje. Nahrávky jdou na server DanyWhere, který vám vrátí text.",
+        "testers": "Přihlášení přes Google. Testery pouštíme ručně.",
+        "missing": "Server DanyWhere zatím nepíše v těchto jazycích: {{languages}}."
+      },
+      "local": {
+        "name": "V tomto počítači",
+        "download": "Stáhněte model řeči ({{name}}, {{size}}).",
+        "downloadAny": "Stáhněte model řeči.",
+        "stays": "Nahrávky zůstávají v tomto počítači.",
+        "noLive": "Slova se během mluvení nezobrazují"
+      }
+    },
+    "signIn": {
+      "title": "Přihlaste se k serveru DanyWhere",
+      "sub": "Aby server věděl, že jste to vy. DanyWhere vaše heslo ke Googlu nikdy nevidí.",
+      "browser": "Prohlížeč otevře stránku Googlu. Až se zobrazí „Hotovo“, vraťte se sem.",
+      "first": "Nejdřív se přihlaste",
+      "useComputer": "Raději použít tento počítač",
+      "continueMeanwhile": "Mezitím pokračovat",
+      "almost": {
+        "title": "Skoro hotovo",
+        "byHand": "Každého testera pouštíme ručně.",
+        "until": "Do té doby DanyWhere server používat nemůže.",
+        "console": "Jednou se přihlaste na {{site}} stejným účtem {{provider}}, abychom vás viděli.",
+        "open": "Otevřít {{site}}",
+        "wait": "Počkejte na nás. DanyWhere to každou minutu zkontroluje a pokračuje sám.",
+        "meanwhile": "Mezitím můžete pokračovat: další kroky server nepotřebují."
+      },
+      "in": {
+        "title": "Máte přístup",
+        "line": "Server DanyWhere píše váš text a zobrazuje slova už během mluvení."
+      }
+    },
     "download": {
       "checking": "Kontrola stahování…",
       "ready": "{{name}} je připraven",
@@ -172,6 +214,10 @@
       "cardProgress": "Stahuje se {{percent}} %, {{done}} z {{total}}",
       "timeLeft": "zbývá {{time}}",
       "speedLeft": "{{speed}}, zbývá {{time}}"
+    },
+    "server": {
+      "ready": "Server DanyWhere je připraven",
+      "waiting": "Čeká se na schválení"
     },
     "model": {
       "title": "Stáhněte model řeči",
@@ -241,7 +287,9 @@
       "noWordsSub": "Zkuste to znovu a řekněte celou větu.",
       "finish": "Dokončit",
       "skip": "Přeskočit",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "Server DanyWhere vás zatím nepouští.",
+      "waitingFinish": "Dokončete to teď. DanyWhere bude pokračovat sám, jakmile vás pustíme."
     },
     "done": {
       "title": "Hotovo",
@@ -1970,6 +2018,8 @@
         "choose": "Vyberte obrazovku",
         "screens": {
           "welcome": "Vítejte",
+          "where": "Kde se řeč mění na text",
+          "signIn": "Přihlášení k serveru",
           "permissions": "Oprávnění",
           "insertDirectly": "Přímé vkládání",
           "model": "Model",

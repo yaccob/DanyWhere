@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: まだこれらの言語をうまく聞き取れるモデルはありません"
       }
     },
+    "where": {
+      "title": "音声をどこでテキストにしますか？",
+      "sub": "いずれかを選んでください。設定からいつでも切り替えられます。",
+      "label": "音声をテキストにする場所",
+      "recommended": "このコンピューターにおすすめ",
+      "liveWords": "話している間に言葉を表示",
+      "improves": "テキストを整える",
+      "server": {
+        "name": "DanyWhere のサーバーで",
+        "line": "ダウンロードは不要です。録音は DanyWhere のサーバーに送られ、テキストが返ってきます。",
+        "testers": "Google でログインします。テスターは手作業で承認しています。",
+        "missing": "DanyWhere のサーバーは、まだ{{languages}}を書き起こせません。"
+      },
+      "local": {
+        "name": "このコンピューターで",
+        "download": "音声モデルをダウンロードします（{{name}}、{{size}}）。",
+        "downloadAny": "音声モデルをダウンロードします。",
+        "stays": "録音はこのコンピューターから出ません。",
+        "noLive": "話している間の表示はありません"
+      }
+    },
+    "signIn": {
+      "title": "DanyWhere のサーバーにログイン",
+      "sub": "サーバーがあなたを確認するためです。DanyWhere が Google のパスワードを見ることはありません。",
+      "browser": "ブラウザーで Google のページが開きます。「完了しました」と表示されたら、ここに戻ってください。",
+      "first": "先にログインしてください",
+      "useComputer": "このコンピューターを使う",
+      "continueMeanwhile": "待つ間に続ける",
+      "almost": {
+        "title": "あと少しです",
+        "byHand": "テスターはすべて手作業で承認しています。",
+        "until": "それまで DanyWhere はサーバーを使えません。",
+        "console": "こちらで確認できるよう、同じ {{provider}} アカウントで {{site}} に一度ログインしてください。",
+        "open": "{{site}} を開く",
+        "wait": "承認までお待ちください。DanyWhere が1分ごとに確認し、自動で先に進みます。",
+        "meanwhile": "その間も先に進めます。次のステップにサーバーは必要ありません。"
+      },
+      "in": {
+        "title": "承認されました",
+        "line": "DanyWhere のサーバーがテキストを書き起こし、話している間に言葉を表示します。"
+      }
+    },
     "download": {
       "checking": "ダウンロードを確認中…",
       "ready": "{{name}} の準備ができました",
@@ -172,6 +214,10 @@
       "cardProgress": "ダウンロード中 {{percent}}%、{{done}} / {{total}}",
       "timeLeft": "残り {{time}}",
       "speedLeft": "{{speed}}、残り {{time}}"
+    },
+    "server": {
+      "ready": "DanyWhere のサーバーは準備完了",
+      "waiting": "承認待ち"
     },
     "model": {
       "title": "音声モデルをダウンロード",
@@ -241,7 +287,9 @@
       "noWordsSub": "もう一度、文章でしっかり話してみてください。",
       "finish": "完了",
       "skip": "スキップ",
-      "seconds": "{{value}}秒"
+      "seconds": "{{value}}秒",
+      "waitingLine": "DanyWhere のサーバーはまだ承認待ちです。",
+      "waitingFinish": "ここで完了してかまいません。承認されると、DanyWhere が自動で先に進みます。"
     },
     "done": {
       "title": "準備完了です",
@@ -1970,6 +2018,8 @@
         "choose": "画面を選択",
         "screens": {
           "welcome": "ようこそ",
+          "where": "音声をテキストにする場所",
+          "signIn": "サーバーにログイン",
           "permissions": "権限",
           "insertDirectly": "直接挿入",
           "model": "モデル",

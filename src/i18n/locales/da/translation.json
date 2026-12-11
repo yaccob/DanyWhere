@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: ingen model forstår dem godt endnu"
       }
     },
+    "where": {
+      "title": "Hvor skal din tale blive til tekst?",
+      "sub": "Vælg én nu. Du kan altid skifte i Indstillinger.",
+      "label": "Hvor din tale bliver til tekst",
+      "recommended": "Anbefalet til denne computer",
+      "liveWords": "Ordene vises, mens du taler",
+      "improves": "Forbedrer dine tekster",
+      "server": {
+        "name": "På DanyWheres server",
+        "line": "Intet at downloade. Dine optagelser sendes til DanyWheres server, som sender teksten tilbage.",
+        "testers": "Log ind med Google. Vi lukker testere ind manuelt.",
+        "missing": "DanyWheres server skriver endnu ikke {{languages}}."
+      },
+      "local": {
+        "name": "På denne computer",
+        "download": "Download en talemodel ({{name}}, {{size}}).",
+        "downloadAny": "Download en talemodel.",
+        "stays": "Dine optagelser bliver på denne computer.",
+        "noLive": "Ordene vises ikke, mens du taler"
+      }
+    },
+    "signIn": {
+      "title": "Log ind på DanyWheres server",
+      "sub": "Så serveren ved, at det er dig. DanyWhere ser aldrig din Google-adgangskode.",
+      "browser": "Din browser åbner Googles side. Når der står »Færdig«, så kom tilbage hertil.",
+      "first": "Log ind først",
+      "useComputer": "Brug denne computer i stedet",
+      "continueMeanwhile": "Fortsæt imens",
+      "almost": {
+        "title": "Næsten klar",
+        "byHand": "Vi lukker hver tester ind manuelt.",
+        "until": "Indtil da kan DanyWhere ikke bruge serveren.",
+        "console": "Log ind én gang på {{site}} med den samme {{provider}}-konto, så vi kan se dig.",
+        "open": "Åbn {{site}}",
+        "wait": "Vent på os. DanyWhere tjekker hvert minut og fortsætter af sig selv.",
+        "meanwhile": "Du kan fortsætte imens: de næste trin kræver ikke serveren."
+      },
+      "in": {
+        "title": "Du er inde",
+        "line": "DanyWheres server skriver din tekst og viser ordene, mens du taler."
+      }
+    },
     "download": {
       "checking": "Kontrollerer download…",
       "ready": "{{name}} er klar",
@@ -172,6 +214,10 @@
       "cardProgress": "Downloader {{percent}} %, {{done}} af {{total}}",
       "timeLeft": "{{time}} tilbage",
       "speedLeft": "{{speed}}, {{time}} tilbage"
+    },
+    "server": {
+      "ready": "DanyWheres server er klar",
+      "waiting": "Venter på godkendelse"
     },
     "model": {
       "title": "Download en talemodel",
@@ -241,7 +287,9 @@
       "noWordsSub": "Prøv igen, og sig en hel sætning.",
       "finish": "Afslut",
       "skip": "Spring over",
-      "seconds": "{{value}} sek."
+      "seconds": "{{value}} sek.",
+      "waitingLine": "DanyWheres server lukker dig ikke ind endnu.",
+      "waitingFinish": "Afslut nu. DanyWhere fortsætter af sig selv, så snart vi lukker dig ind."
     },
     "done": {
       "title": "Så er du klar",
@@ -1970,6 +2018,8 @@
         "choose": "Vælg en skærm",
         "screens": {
           "welcome": "Velkommen",
+          "where": "Hvor tale bliver til tekst",
+          "signIn": "Log ind på serveren",
           "permissions": "Tilladelser",
           "insertDirectly": "Indsæt direkte",
           "model": "Model",

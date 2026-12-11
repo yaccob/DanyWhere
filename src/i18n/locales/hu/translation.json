@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: még egyik modell sem érti jól őket"
       }
     },
+    "where": {
+      "title": "Hol váljon szöveggé a beszéde?",
+      "sub": "Válasszon most. Bármikor válthat a Beállításokban.",
+      "label": "Hol válik szöveggé a beszéde",
+      "recommended": "Ehhez a számítógéphez ajánlott",
+      "liveWords": "A szavak már beszéd közben megjelennek",
+      "improves": "Javítja a szövegeit",
+      "server": {
+        "name": "A DanyWhere szerverén",
+        "line": "Nincs mit letölteni. A felvételei a DanyWhere szerverére kerülnek, amely visszaküldi a szöveget.",
+        "testers": "Bejelentkezés Google-fiókkal. A tesztelőket kézzel engedjük be.",
+        "missing": "A DanyWhere szervere még nem ír ezeken a nyelveken: {{languages}}."
+      },
+      "local": {
+        "name": "Ezen a számítógépen",
+        "download": "Töltsön le egy beszédmodellt ({{name}}, {{size}}).",
+        "downloadAny": "Töltsön le egy beszédmodellt.",
+        "stays": "A felvételei ezen a számítógépen maradnak.",
+        "noLive": "Beszéd közben nem jelennek meg szavak"
+      }
+    },
+    "signIn": {
+      "title": "Bejelentkezés a DanyWhere szerverére",
+      "sub": "Hogy a szerver tudja, hogy Ön az. A DanyWhere sosem látja a Google-jelszavát.",
+      "browser": "A böngésző megnyitja a Google oldalát. Amikor azt írja, „Kész”, térjen vissza ide.",
+      "first": "Előbb jelentkezzen be",
+      "useComputer": "Inkább ez a számítógép",
+      "continueMeanwhile": "Folytatás addig is",
+      "almost": {
+        "title": "Mindjárt kész",
+        "byHand": "Minden tesztelőt kézzel engedünk be.",
+        "until": "Addig a DanyWhere nem tudja használni a szervert.",
+        "console": "Jelentkezzen be egyszer a(z) {{site}} oldalon ugyanazzal a(z) {{provider}}-fiókkal, hogy lássuk Önt.",
+        "open": "{{site}} megnyitása",
+        "wait": "Várjon ránk. A DanyWhere percenként ellenőrzi, és magától továbblép.",
+        "meanwhile": "Addig is folytathatja: a következő lépésekhez nem kell a szerver."
+      },
+      "in": {
+        "title": "Bent van",
+        "line": "A DanyWhere szervere írja a szövegét, és beszéd közben megjeleníti a szavakat."
+      }
+    },
     "download": {
       "checking": "A letöltés ellenőrzése…",
       "ready": "{{name}} készen áll",
@@ -172,6 +214,10 @@
       "cardProgress": "Letöltés: {{percent}}%, {{done}} / {{total}}",
       "timeLeft": "{{time}} van hátra",
       "speedLeft": "{{speed}}, {{time}} van hátra"
+    },
+    "server": {
+      "ready": "A DanyWhere szervere készen áll",
+      "waiting": "Jóváhagyásra vár"
     },
     "model": {
       "title": "Töltsön le egy beszédmodellt",
@@ -241,7 +287,9 @@
       "noWordsSub": "Próbálja újra, és mondjon egy egész mondatot.",
       "finish": "Befejezés",
       "skip": "Kihagyás",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "A DanyWhere szervere még nem engedi be Önt.",
+      "waitingFinish": "Fejezze be most. A DanyWhere magától továbblép, amint beengedjük."
     },
     "done": {
       "title": "Minden kész",
@@ -1970,6 +2018,8 @@
         "choose": "Válasszon képernyőt",
         "screens": {
           "welcome": "Üdvözlés",
+          "where": "Hol lesz a beszédből szöveg",
+          "signIn": "Bejelentkezés a szerverre",
           "permissions": "Engedélyek",
           "insertDirectly": "Közvetlen beszúrás",
           "model": "Modell",

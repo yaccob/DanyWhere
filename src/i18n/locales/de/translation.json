@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: Noch kein Modell versteht sie gut"
       }
     },
+    "where": {
+      "title": "Wo soll deine Sprache zu Text werden?",
+      "sub": "Wähl jetzt eins. Du kannst jederzeit in den Einstellungen wechseln.",
+      "label": "Wo deine Sprache zu Text wird",
+      "recommended": "Empfohlen für diesen Computer",
+      "liveWords": "Wörter erscheinen schon beim Sprechen",
+      "improves": "Verbessert deine Texte",
+      "server": {
+        "name": "Auf dem Server von DanyWhere",
+        "line": "Nichts herunterzuladen. Deine Aufnahmen gehen an den Server von DanyWhere, der den Text zurückschickt.",
+        "testers": "Anmeldung mit Google. Tester schalten wir von Hand frei.",
+        "missing": "Der Server von DanyWhere schreibt {{languages}} noch nicht."
+      },
+      "local": {
+        "name": "Auf diesem Computer",
+        "download": "Ein Sprachmodell herunterladen ({{name}}, {{size}}).",
+        "downloadAny": "Ein Sprachmodell herunterladen.",
+        "stays": "Deine Aufnahmen bleiben auf diesem Computer.",
+        "noLive": "Keine Live-Vorschau auf diesem Computer"
+      }
+    },
+    "signIn": {
+      "title": "Beim Server von DanyWhere anmelden",
+      "sub": "Damit der Server weiß, dass du es bist. Dein Google-Passwort sieht DanyWhere nie.",
+      "browser": "Dein Browser öffnet die Seite von Google. Wenn dort „Fertig“ steht, komm hierher zurück.",
+      "first": "Melde dich zuerst an",
+      "useComputer": "Stattdessen diesen Computer nutzen",
+      "continueMeanwhile": "Inzwischen weitermachen",
+      "almost": {
+        "title": "Fast geschafft",
+        "byHand": "Wir schalten jeden Tester von Hand frei.",
+        "until": "Bis dahin kann DanyWhere den Server nicht nutzen.",
+        "console": "Melde dich einmal auf {{site}} mit demselben {{provider}}-Konto an, damit wir dich sehen.",
+        "open": "{{site}} öffnen",
+        "wait": "Warte auf uns. DanyWhere prüft jede Minute und macht von selbst weiter.",
+        "meanwhile": "Du kannst inzwischen weitermachen: Die nächsten Schritte brauchen den Server nicht."
+      },
+      "in": {
+        "title": "Du bist drin",
+        "line": "Der Server von DanyWhere schreibt deinen Text und zeigt die Wörter schon beim Sprechen."
+      }
+    },
     "download": {
       "checking": "Download wird geprüft…",
       "ready": "{{name}} ist bereit",
@@ -172,6 +214,10 @@
       "cardProgress": "Lädt herunter: {{percent}} %, {{done}} von {{total}}",
       "timeLeft": "noch {{time}}",
       "speedLeft": "{{speed}}, noch {{time}}"
+    },
+    "server": {
+      "ready": "Der Server von DanyWhere ist bereit",
+      "waiting": "Warten auf Freischaltung"
     },
     "model": {
       "title": "Sprachmodell herunterladen",
@@ -241,7 +287,9 @@
       "noWordsSub": "Versuche es noch einmal und sag einen ganzen Satz.",
       "finish": "Fertig",
       "skip": "Überspringen",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "Der Server von DanyWhere lässt dich noch nicht hinein.",
+      "waitingFinish": "Schließ jetzt ab. DanyWhere macht von selbst weiter, sobald wir dich freischalten."
     },
     "done": {
       "title": "Alles bereit",
@@ -1970,6 +2018,8 @@
         "choose": "Bildschirm auswählen",
         "screens": {
           "welcome": "Willkommen",
+          "where": "Wo Sprache zu Text wird",
+          "signIn": "Beim Server anmelden",
           "permissions": "Berechtigungen",
           "insertDirectly": "Direkt einfügen",
           "model": "Modell",

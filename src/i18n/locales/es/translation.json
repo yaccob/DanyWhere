@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: ningún modelo los entiende bien todavía"
       }
     },
+    "where": {
+      "title": "¿Dónde quieres convertir tu voz en texto?",
+      "sub": "Elige una ahora. Puedes cambiarla cuando quieras en Configuración.",
+      "label": "Dónde se convierte tu voz en texto",
+      "recommended": "Recomendado para este equipo",
+      "liveWords": "Palabras en vivo mientras hablas",
+      "improves": "Mejora tus textos",
+      "server": {
+        "name": "En el servidor de DanyWhere",
+        "line": "No hay nada que descargar. Tus grabaciones van al servidor de DanyWhere, que te devuelve el texto.",
+        "testers": "Inicia sesión con Google. Aprobamos a los testers a mano.",
+        "missing": "El servidor de DanyWhere aún no escribe en {{languages}}."
+      },
+      "local": {
+        "name": "En este equipo",
+        "download": "Descarga un modelo de voz ({{name}}, {{size}}).",
+        "downloadAny": "Descarga un modelo de voz.",
+        "stays": "Tus grabaciones se quedan en este equipo.",
+        "noLive": "Sin palabras en vivo en este equipo"
+      }
+    },
+    "signIn": {
+      "title": "Inicia sesión en el servidor de DanyWhere",
+      "sub": "Así el servidor sabe que eres tú. DanyWhere nunca ve tu contraseña de Google.",
+      "browser": "Tu navegador abre la página de Google. Cuando diga «Listo», vuelve aquí.",
+      "first": "Primero inicia sesión",
+      "useComputer": "Usar este equipo en su lugar",
+      "continueMeanwhile": "Continuar mientras tanto",
+      "almost": {
+        "title": "Ya casi está",
+        "byHand": "Aprobamos a cada tester a mano.",
+        "until": "Hasta entonces, DanyWhere no puede usar el servidor.",
+        "console": "Inicia sesión una vez en {{site}} con la misma cuenta de {{provider}}, para que podamos verte.",
+        "open": "Abrir {{site}}",
+        "wait": "Espéranos. DanyWhere comprueba cada minuto y sigue solo.",
+        "meanwhile": "Mientras tanto puedes seguir: los próximos pasos no necesitan el servidor."
+      },
+      "in": {
+        "title": "Ya tienes acceso",
+        "line": "El servidor de DanyWhere escribe tu texto y muestra las palabras mientras hablas."
+      }
+    },
     "download": {
       "checking": "Comprobando la descarga…",
       "ready": "{{name}} está listo",
@@ -172,6 +214,10 @@
       "cardProgress": "Descargando {{percent}} %, {{done}} de {{total}}",
       "timeLeft": "faltan {{time}}",
       "speedLeft": "{{speed}}, faltan {{time}}"
+    },
+    "server": {
+      "ready": "El servidor de DanyWhere está listo",
+      "waiting": "Esperando aprobación"
     },
     "model": {
       "title": "Descarga un modelo de voz",
@@ -241,7 +287,9 @@
       "noWordsSub": "Inténtalo de nuevo y di una frase completa.",
       "finish": "Terminar",
       "skip": "Omitir",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "El servidor de DanyWhere todavía no te da acceso.",
+      "waitingFinish": "Termina ahora. DanyWhere seguirá solo en cuanto te demos acceso."
     },
     "done": {
       "title": "Todo listo",
@@ -1970,6 +2018,8 @@
         "choose": "Elige una pantalla",
         "screens": {
           "welcome": "Bienvenida",
+          "where": "Dónde la voz se vuelve texto",
+          "signIn": "Iniciar sesión en el servidor",
           "permissions": "Permisos",
           "insertDirectly": "Insertar directamente",
           "model": "Modelo",

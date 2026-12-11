@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: henüz hiçbir model bunları iyi anlamıyor"
       }
     },
+    "where": {
+      "title": "Konuşmanız nerede metne dönüşsün?",
+      "sub": "Şimdi birini seçin. İstediğiniz zaman Ayarlar'dan değiştirebilirsiniz.",
+      "label": "Konuşmanızın metne dönüştüğü yer",
+      "recommended": "Bu bilgisayar için önerilen",
+      "liveWords": "Siz konuşurken kelimeler görünür",
+      "improves": "Metinlerinizi iyileştirir",
+      "server": {
+        "name": "DanyWhere sunucusunda",
+        "line": "İndirilecek bir şey yok. Kayıtlarınız DanyWhere sunucusuna gider, sunucu da metni geri gönderir.",
+        "testers": "Google ile oturum açın. Test kullanıcılarını elle kabul ediyoruz.",
+        "missing": "DanyWhere sunucusu şu dilleri henüz yazmıyor: {{languages}}."
+      },
+      "local": {
+        "name": "Bu bilgisayarda",
+        "download": "Bir konuşma modeli indirin ({{name}}, {{size}}).",
+        "downloadAny": "Bir konuşma modeli indirin.",
+        "stays": "Kayıtlarınız bu bilgisayarda kalır.",
+        "noLive": "Konuşurken kelimeler görünmez"
+      }
+    },
+    "signIn": {
+      "title": "DanyWhere sunucusunda oturum açın",
+      "sub": "Sunucu sizin olduğunuzu bilsin diye. DanyWhere Google şifrenizi asla görmez.",
+      "browser": "Tarayıcınız Google sayfasını açar. Sayfada “Tamamlandı” yazınca buraya dönün.",
+      "first": "Önce oturum açın",
+      "useComputer": "Bunun yerine bu bilgisayarı kullan",
+      "continueMeanwhile": "Bu arada devam et",
+      "almost": {
+        "title": "Az kaldı",
+        "byHand": "Her test kullanıcısını elle kabul ediyoruz.",
+        "until": "O zamana kadar DanyWhere sunucuyu kullanamaz.",
+        "console": "Sizi görebilmemiz için {{site}} adresinde aynı {{provider}} hesabıyla bir kez oturum açın.",
+        "open": "{{site}} adresini aç",
+        "wait": "Bizi bekleyin. DanyWhere her dakika kontrol eder ve kendiliğinden devam eder.",
+        "meanwhile": "Bu arada devam edebilirsiniz: sonraki adımlar sunucuya ihtiyaç duymaz."
+      },
+      "in": {
+        "title": "Erişiminiz açıldı",
+        "line": "DanyWhere sunucusu metninizi yazar ve siz konuşurken kelimeleri gösterir."
+      }
+    },
     "download": {
       "checking": "İndirme denetleniyor…",
       "ready": "{{name}} hazır",
@@ -172,6 +214,10 @@
       "cardProgress": "%{{percent}} indiriliyor, {{done}} / {{total}}",
       "timeLeft": "{{time}} kaldı",
       "speedLeft": "{{speed}}, {{time}} kaldı"
+    },
+    "server": {
+      "ready": "DanyWhere sunucusu hazır",
+      "waiting": "Onay bekleniyor"
     },
     "model": {
       "title": "Bir konuşma modeli indirin",
@@ -241,7 +287,9 @@
       "noWordsSub": "Tekrar deneyin ve tam bir cümle söyleyin.",
       "finish": "Bitir",
       "skip": "Atla",
-      "seconds": "{{value}} sn"
+      "seconds": "{{value}} sn",
+      "waitingLine": "DanyWhere sunucusu sizi henüz içeri almıyor.",
+      "waitingFinish": "Şimdi bitirin. Sizi içeri aldığımızda DanyWhere kendiliğinden devam eder."
     },
     "done": {
       "title": "Hazırsınız",
@@ -1970,6 +2018,8 @@
         "choose": "Bir ekran seçin",
         "screens": {
           "welcome": "Hoş geldiniz",
+          "where": "Konuşmanın Metne Dönüştüğü Yer",
+          "signIn": "Sunucuda Oturum Açma",
           "permissions": "İzinler",
           "insertDirectly": "Doğrudan ekle",
           "model": "Model",

@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: 아직 이 언어들을 잘 알아듣는 모델이 없습니다"
       }
     },
+    "where": {
+      "title": "음성을 어디에서 텍스트로 바꿀까요?",
+      "sub": "지금 하나를 고르세요. 설정에서 언제든 바꿀 수 있습니다.",
+      "label": "음성을 텍스트로 바꾸는 곳",
+      "recommended": "이 컴퓨터에 추천",
+      "liveWords": "말하는 동안 단어가 바로 표시됨",
+      "improves": "텍스트를 다듬어 줌",
+      "server": {
+        "name": "DanyWhere 서버에서",
+        "line": "다운로드할 것이 없습니다. 녹음이 DanyWhere 서버로 전송되고, 서버가 텍스트를 돌려보냅니다.",
+        "testers": "Google 계정으로 로그인합니다. 테스터는 직접 승인합니다.",
+        "missing": "DanyWhere 서버는 아직 {{languages}}을(를) 받아쓰지 못합니다."
+      },
+      "local": {
+        "name": "이 컴퓨터에서",
+        "download": "음성 모델을 다운로드합니다({{name}}, {{size}}).",
+        "downloadAny": "음성 모델을 다운로드합니다.",
+        "stays": "녹음은 이 컴퓨터에만 남습니다.",
+        "noLive": "말하는 동안 단어가 표시되지 않음"
+      }
+    },
+    "signIn": {
+      "title": "DanyWhere 서버에 로그인",
+      "sub": "서버가 본인임을 확인하기 위해서입니다. DanyWhere는 Google 비밀번호를 절대 보지 않습니다.",
+      "browser": "브라우저에서 Google 페이지가 열립니다. ‘완료되었습니다’라고 표시되면 여기로 돌아오세요.",
+      "first": "먼저 로그인하세요",
+      "useComputer": "대신 이 컴퓨터 사용",
+      "continueMeanwhile": "기다리는 동안 계속",
+      "almost": {
+        "title": "거의 다 됐어요",
+        "byHand": "모든 테스터를 직접 승인합니다.",
+        "until": "그때까지 DanyWhere는 서버를 사용할 수 없습니다.",
+        "console": "저희가 확인할 수 있도록 같은 {{provider}} 계정으로 {{site}}에 한 번 로그인하세요.",
+        "open": "{{site}} 열기",
+        "wait": "승인을 기다려 주세요. DanyWhere가 1분마다 확인하고 알아서 다음으로 넘어갑니다.",
+        "meanwhile": "그동안 계속 진행해도 됩니다. 다음 단계에는 서버가 필요 없습니다."
+      },
+      "in": {
+        "title": "승인되었습니다",
+        "line": "DanyWhere 서버가 텍스트를 받아쓰고, 말하는 동안 단어를 보여 줍니다."
+      }
+    },
     "download": {
       "checking": "다운로드 확인 중…",
       "ready": "{{name}} 준비 완료",
@@ -172,6 +214,10 @@
       "cardProgress": "다운로드 중 {{percent}}%, {{total}} 중 {{done}}",
       "timeLeft": "{{time}} 남음",
       "speedLeft": "{{speed}}, {{time}} 남음"
+    },
+    "server": {
+      "ready": "DanyWhere 서버 준비 완료",
+      "waiting": "승인 대기 중"
     },
     "model": {
       "title": "음성 모델 다운로드",
@@ -241,7 +287,9 @@
       "noWordsSub": "다시 해보고, 한 문장을 온전히 말해 보세요.",
       "finish": "마치기",
       "skip": "건너뛰기",
-      "seconds": "{{value}}초"
+      "seconds": "{{value}}초",
+      "waitingLine": "DanyWhere 서버가 아직 승인하지 않았습니다.",
+      "waitingFinish": "지금 마치셔도 됩니다. 승인되면 DanyWhere가 알아서 계속합니다."
     },
     "done": {
       "title": "준비 완료!",
@@ -1970,6 +2018,8 @@
         "choose": "화면 선택",
         "screens": {
           "welcome": "환영",
+          "where": "음성을 텍스트로 바꾸는 곳",
+          "signIn": "서버 로그인",
           "permissions": "권한",
           "insertDirectly": "직접 삽입",
           "model": "모델",

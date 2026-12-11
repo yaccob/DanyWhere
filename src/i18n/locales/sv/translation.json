@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: ingen modell hör dem bra ännu"
       }
     },
+    "where": {
+      "title": "Var ska ditt tal bli text?",
+      "sub": "Välj ett nu. Du kan byta när som helst i Inställningar.",
+      "label": "Var ditt tal blir text",
+      "recommended": "Rekommenderas för den här datorn",
+      "liveWords": "Orden visas medan du pratar",
+      "improves": "Förbättrar dina texter",
+      "server": {
+        "name": "På DanyWheres server",
+        "line": "Inget att ladda ner. Dina inspelningar skickas till DanyWheres server, som skickar tillbaka texten.",
+        "testers": "Logga in med Google. Vi släpper in testare manuellt.",
+        "missing": "DanyWheres server skriver ännu inte {{languages}}."
+      },
+      "local": {
+        "name": "På den här datorn",
+        "download": "Ladda ner en talmodell ({{name}}, {{size}}).",
+        "downloadAny": "Ladda ner en talmodell.",
+        "stays": "Dina inspelningar stannar på den här datorn.",
+        "noLive": "Orden visas inte medan du pratar"
+      }
+    },
+    "signIn": {
+      "title": "Logga in på DanyWheres server",
+      "sub": "Så att servern vet att det är du. DanyWhere ser aldrig ditt Google-lösenord.",
+      "browser": "Webbläsaren öppnar Googles sida. När det står ”Klart”, kom tillbaka hit.",
+      "first": "Logga in först",
+      "useComputer": "Använd den här datorn i stället",
+      "continueMeanwhile": "Fortsätt så länge",
+      "almost": {
+        "title": "Nästan klart",
+        "byHand": "Vi släpper in varje testare manuellt.",
+        "until": "Tills dess kan DanyWhere inte använda servern.",
+        "console": "Logga in en gång på {{site}} med samma {{provider}}-konto, så att vi ser dig.",
+        "open": "Öppna {{site}}",
+        "wait": "Vänta på oss. DanyWhere kollar varje minut och fortsätter av sig självt.",
+        "meanwhile": "Du kan fortsätta så länge: nästa steg behöver inte servern."
+      },
+      "in": {
+        "title": "Du är inne",
+        "line": "DanyWheres server skriver din text och visar orden medan du pratar."
+      }
+    },
     "download": {
       "checking": "Kontrollerar nedladdningen…",
       "ready": "{{name}} är klar",
@@ -172,6 +214,10 @@
       "cardProgress": "Laddar ner {{percent}} %, {{done}} av {{total}}",
       "timeLeft": "{{time}} kvar",
       "speedLeft": "{{speed}}, {{time}} kvar"
+    },
+    "server": {
+      "ready": "DanyWheres server är redo",
+      "waiting": "Väntar på godkännande"
     },
     "model": {
       "title": "Ladda ner en talmodell",
@@ -241,7 +287,9 @@
       "noWordsSub": "Försök igen och säg en hel mening.",
       "finish": "Slutför",
       "skip": "Hoppa över",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "DanyWheres server släpper inte in dig än.",
+      "waitingFinish": "Slutför nu. DanyWhere fortsätter av sig självt så snart vi släpper in dig."
     },
     "done": {
       "title": "Nu är allt klart",
@@ -1970,6 +2018,8 @@
         "choose": "Välj en skärm",
         "screens": {
           "welcome": "Välkommen",
+          "where": "Var tal blir text",
+          "signIn": "Logga in på servern",
           "permissions": "Behörigheter",
           "insertDirectly": "Infoga direkt",
           "model": "Modell",

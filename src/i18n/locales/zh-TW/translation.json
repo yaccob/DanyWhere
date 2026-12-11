@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}：目前還沒有模型能聽得很準"
       }
     },
+    "where": {
+      "title": "要在哪裡把語音轉成文字？",
+      "sub": "現在選一個。之後隨時可以在設定中切換。",
+      "label": "把語音轉成文字的位置",
+      "recommended": "推薦這台電腦使用",
+      "liveWords": "邊說邊顯示文字",
+      "improves": "潤飾您的文字",
+      "server": {
+        "name": "在 DanyWhere 的伺服器上",
+        "line": "不需要下載。您的錄音會傳送到 DanyWhere 的伺服器，再由伺服器把文字傳回來。",
+        "testers": "使用 Google 登入。我們會逐一手動核准測試者。",
+        "missing": "DanyWhere 的伺服器暫時還不能轉寫{{languages}}。"
+      },
+      "local": {
+        "name": "在這台電腦上",
+        "download": "下載一個語音模型（{{name}}，{{size}}）。",
+        "downloadAny": "下載一個語音模型。",
+        "stays": "您的錄音會留在這台電腦上。",
+        "noLive": "在這台電腦上無法邊說邊顯示"
+      }
+    },
+    "signIn": {
+      "title": "登入 DanyWhere 的伺服器",
+      "sub": "這樣伺服器才知道是您。DanyWhere 絕不會看到您的 Google 密碼。",
+      "browser": "瀏覽器會開啟 Google 的頁面。頁面顯示「完成」後，請回到這裡。",
+      "first": "請先登入",
+      "useComputer": "改用這台電腦",
+      "continueMeanwhile": "先繼續",
+      "almost": {
+        "title": "只差一步",
+        "byHand": "我們會逐一手動核准每位測試者。",
+        "until": "在此之前，DanyWhere 無法使用伺服器。",
+        "console": "請用同一個 {{provider}} 帳號在 {{site}} 登入一次，這樣我們才看得到您。",
+        "open": "開啟 {{site}}",
+        "wait": "請等我們處理。DanyWhere 每分鐘檢查一次，核准後會自動繼續。",
+        "meanwhile": "您可以先繼續：接下來的步驟不需要伺服器。"
+      },
+      "in": {
+        "title": "已核准使用",
+        "line": "DanyWhere 的伺服器會為您轉寫文字，並在您說話時顯示文字。"
+      }
+    },
     "download": {
       "checking": "正在檢查下載內容…",
       "ready": "{{name}} 已就緒",
@@ -172,6 +214,10 @@
       "cardProgress": "已下載 {{percent}}%，{{done}} / {{total}}",
       "timeLeft": "還需 {{time}}",
       "speedLeft": "{{speed}}，還需 {{time}}"
+    },
+    "server": {
+      "ready": "DanyWhere 的伺服器已就緒",
+      "waiting": "等待核准"
     },
     "model": {
       "title": "下載語音模型",
@@ -241,7 +287,9 @@
       "noWordsSub": "再試一次，這次請說完整的一句話。",
       "finish": "完成",
       "skip": "略過",
-      "seconds": "{{value}} 秒"
+      "seconds": "{{value}} 秒",
+      "waitingLine": "DanyWhere 的伺服器還沒有核准您。",
+      "waitingFinish": "現在就可以完成。我們核准後，DanyWhere 會自動繼續。"
     },
     "done": {
       "title": "全部設定完成",
@@ -1970,6 +2018,8 @@
         "choose": "選擇畫面",
         "screens": {
           "welcome": "歡迎",
+          "where": "語音轉文字的位置",
+          "signIn": "登入伺服器",
           "permissions": "權限",
           "insertDirectly": "直接插入",
           "model": "模型",

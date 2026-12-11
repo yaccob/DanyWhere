@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: żaden model nie rozumie ich jeszcze dobrze"
       }
     },
+    "where": {
+      "title": "Gdzie Twoja mowa ma stawać się tekstem?",
+      "sub": "Wybierz teraz. Zmienisz to w każdej chwili w Ustawieniach.",
+      "label": "Gdzie Twoja mowa staje się tekstem",
+      "recommended": "Polecane dla tego komputera",
+      "liveWords": "Słowa na żywo, gdy mówisz",
+      "improves": "Ulepsza Twoje teksty",
+      "server": {
+        "name": "Na serwerze DanyWhere",
+        "line": "Nic do pobrania. Nagrania trafiają na serwer DanyWhere, który odsyła tekst.",
+        "testers": "Logowanie przez Google. Testerów wpuszczamy ręcznie.",
+        "missing": "Serwer DanyWhere jeszcze nie pisze w tych językach: {{languages}}."
+      },
+      "local": {
+        "name": "Na tym komputerze",
+        "download": "Pobierz model mowy ({{name}}, {{size}}).",
+        "downloadAny": "Pobierz model mowy.",
+        "stays": "Nagrania zostają na tym komputerze.",
+        "noLive": "Bez słów na żywo na tym komputerze"
+      }
+    },
+    "signIn": {
+      "title": "Zaloguj się na serwerze DanyWhere",
+      "sub": "Żeby serwer wiedział, że to Ty. DanyWhere nigdy nie widzi Twojego hasła Google.",
+      "browser": "Przeglądarka otworzy stronę Google. Gdy pojawi się „Gotowe”, wróć tutaj.",
+      "first": "Najpierw się zaloguj",
+      "useComputer": "Użyj jednak tego komputera",
+      "continueMeanwhile": "Kontynuuj w międzyczasie",
+      "almost": {
+        "title": "Prawie gotowe",
+        "byHand": "Każdego testera wpuszczamy ręcznie.",
+        "until": "Do tego czasu DanyWhere nie może korzystać z serwera.",
+        "console": "Zaloguj się raz na {{site}} tym samym kontem {{provider}}, żebyśmy Cię zobaczyli.",
+        "open": "Otwórz {{site}}",
+        "wait": "Poczekaj na nas. DanyWhere sprawdza co minutę i samo przejdzie dalej.",
+        "meanwhile": "W międzyczasie możesz iść dalej: kolejne kroki nie potrzebują serwera."
+      },
+      "in": {
+        "title": "Masz dostęp",
+        "line": "Serwer DanyWhere pisze Twój tekst i pokazuje słowa, gdy mówisz."
+      }
+    },
     "download": {
       "checking": "Sprawdzanie pobierania…",
       "ready": "{{name}} jest gotowy",
@@ -172,6 +214,10 @@
       "cardProgress": "Pobieranie {{percent}}%, {{done}} z {{total}}",
       "timeLeft": "zostało {{time}}",
       "speedLeft": "{{speed}}, zostało {{time}}"
+    },
+    "server": {
+      "ready": "Serwer DanyWhere jest gotowy",
+      "waiting": "Oczekiwanie na zatwierdzenie"
     },
     "model": {
       "title": "Pobierz model mowy",
@@ -241,7 +287,9 @@
       "noWordsSub": "Spróbuj jeszcze raz i powiedz całe zdanie.",
       "finish": "Zakończ",
       "skip": "Pomiń",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "Serwer DanyWhere jeszcze Cię nie wpuszcza.",
+      "waitingFinish": "Zakończ teraz. DanyWhere przejdzie dalej samo, gdy tylko Cię wpuścimy."
     },
     "done": {
       "title": "Wszystko gotowe",
@@ -1970,6 +2018,8 @@
         "choose": "Wybierz ekran",
         "screens": {
           "welcome": "Powitanie",
+          "where": "Gdzie mowa staje się tekstem",
+          "signIn": "Logowanie do serwera",
           "permissions": "Uprawnienia",
           "insertDirectly": "Wstawianie bezpośrednie",
           "model": "Model",

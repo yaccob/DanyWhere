@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: cap model les entén bé encara"
       }
     },
+    "where": {
+      "title": "On convertim la vostra veu en text?",
+      "sub": "Trieu-ne una ara. Podeu canviar-ho quan vulgueu a Configuració.",
+      "label": "On la vostra veu es converteix en text",
+      "recommended": "Recomanat per a aquest ordinador",
+      "liveWords": "Paraules en directe mentre parleu",
+      "improves": "Millora els vostres textos",
+      "server": {
+        "name": "Al servidor del DanyWhere",
+        "line": "No cal baixar res. Les gravacions van al servidor del DanyWhere, que us retorna el text.",
+        "testers": "Inicieu la sessió amb Google. Donem accés als provadors a mà.",
+        "missing": "El servidor del DanyWhere encara no escriu en {{languages}}."
+      },
+      "local": {
+        "name": "En aquest ordinador",
+        "download": "Baixeu un model de veu ({{name}}, {{size}}).",
+        "downloadAny": "Baixeu un model de veu.",
+        "stays": "Les gravacions es queden en aquest ordinador.",
+        "noLive": "Sense paraules en directe aquí"
+      }
+    },
+    "signIn": {
+      "title": "Inicieu la sessió al servidor del DanyWhere",
+      "sub": "Així el servidor sap que sou vós. El DanyWhere no veu mai la vostra contrasenya de Google.",
+      "browser": "El navegador obre la pàgina de Google. Quan hi digui «Fet», torneu aquí.",
+      "first": "Primer inicieu la sessió",
+      "useComputer": "Usa aquest ordinador",
+      "continueMeanwhile": "Continua mentrestant",
+      "almost": {
+        "title": "Gairebé hi som",
+        "byHand": "Donem accés a cada provador a mà.",
+        "until": "Fins llavors, el DanyWhere no pot usar el servidor.",
+        "console": "Inicieu la sessió un cop a {{site}} amb el mateix compte de {{provider}}, perquè us puguem veure.",
+        "open": "Obre {{site}}",
+        "wait": "Espereu-nos. El DanyWhere ho comprova cada minut i continua tot sol.",
+        "meanwhile": "Mentrestant podeu continuar: els passos següents no necessiten el servidor."
+      },
+      "in": {
+        "title": "Ja hi sou",
+        "line": "El servidor del DanyWhere escriu el vostre text i mostra les paraules mentre parleu."
+      }
+    },
     "download": {
       "checking": "S'està comprovant la baixada…",
       "ready": "{{name}} està a punt",
@@ -172,6 +214,10 @@
       "cardProgress": "S'està baixant {{percent}} %, {{done}} de {{total}}",
       "timeLeft": "Queden {{time}}",
       "speedLeft": "{{speed}}, queden {{time}}"
+    },
+    "server": {
+      "ready": "El servidor del DanyWhere està a punt",
+      "waiting": "Esperant l'aprovació"
     },
     "model": {
       "title": "Baixeu un model de veu",
@@ -241,7 +287,9 @@
       "noWordsSub": "Torneu-ho a provar i digueu una frase sencera.",
       "finish": "Acaba",
       "skip": "Omet",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "El servidor del DanyWhere encara no us deixa entrar.",
+      "waitingFinish": "Acabeu ara. El DanyWhere continuarà tot sol quan us donem accés."
     },
     "done": {
       "title": "Tot a punt",
@@ -1970,6 +2018,8 @@
         "choose": "Trieu una pantalla",
         "screens": {
           "welcome": "Benvinguda",
+          "where": "On la veu es converteix en text",
+          "signIn": "Inici de sessió al servidor",
           "permissions": "Permisos",
           "insertDirectly": "Insereix directament",
           "model": "Model",

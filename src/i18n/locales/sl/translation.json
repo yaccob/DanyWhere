@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: za te jezike še ni dobrega modela"
       }
     },
+    "where": {
+      "title": "Kje naj se vaš govor pretvori v besedilo?",
+      "sub": "Izberite zdaj. Kadar koli lahko zamenjate v nastavitvah.",
+      "label": "Kje se vaš govor pretvori v besedilo",
+      "recommended": "Priporočeno za ta računalnik",
+      "liveWords": "Besede sproti, medtem ko govorite",
+      "improves": "Izboljša vaša besedila",
+      "server": {
+        "name": "Na strežniku DanyWhere",
+        "line": "Nič za prenos. Posnetki gredo na strežnik DanyWhere, ki vam vrne besedilo.",
+        "testers": "Prijava prek storitve Google. Preizkuševalce odobrimo ročno.",
+        "missing": "Strežnik DanyWhere še ne piše v teh jezikih: {{languages}}."
+      },
+      "local": {
+        "name": "Na tem računalniku",
+        "download": "Prenesite model za govor ({{name}}, {{size}}).",
+        "downloadAny": "Prenesite model za govor.",
+        "stays": "Posnetki ostanejo na tem računalniku.",
+        "noLive": "Brez sprotnih besed na tem računalniku"
+      }
+    },
+    "signIn": {
+      "title": "Prijavite se v strežnik DanyWhere",
+      "sub": "Da strežnik ve, da ste to vi. DanyWhere vašega gesla za Google nikoli ne vidi.",
+      "browser": "Brskalnik odpre Googlovo stran. Ko se prikaže »Končano«, se vrnite sem.",
+      "first": "Najprej se prijavite",
+      "useComputer": "Raje uporabi ta računalnik",
+      "continueMeanwhile": "Medtem nadaljuj",
+      "almost": {
+        "title": "Skoraj končano",
+        "byHand": "Vsakega preizkuševalca odobrimo ročno.",
+        "until": "Do takrat DanyWhere ne more uporabljati strežnika.",
+        "console": "Enkrat se prijavite na {{site}} z istim računom {{provider}}, da vas vidimo.",
+        "open": "Odpri {{site}}",
+        "wait": "Počakajte na nas. DanyWhere preveri vsako minuto in nadaljuje sam.",
+        "meanwhile": "Medtem lahko nadaljujete: naslednji koraki strežnika ne potrebujejo."
+      },
+      "in": {
+        "title": "Dostop odobren",
+        "line": "Strežnik DanyWhere piše vaše besedilo in sproti prikazuje besede, medtem ko govorite."
+      }
+    },
     "download": {
       "checking": "Preverjanje prenosa…",
       "ready": "{{name}} je pripravljen",
@@ -172,6 +214,10 @@
       "cardProgress": "Prenašanje {{percent}} %, {{done}} od {{total}}",
       "timeLeft": "še {{time}}",
       "speedLeft": "{{speed}}, še {{time}}"
+    },
+    "server": {
+      "ready": "Strežnik DanyWhere je pripravljen",
+      "waiting": "Čakanje na odobritev"
     },
     "model": {
       "title": "Prenesite model za govor",
@@ -241,7 +287,9 @@
       "noWordsSub": "Poskusite znova in povejte celo poved.",
       "finish": "Končaj",
       "skip": "Preskoči",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "Strežnik DanyWhere vas še ne spusti noter.",
+      "waitingFinish": "Zdaj končajte. DanyWhere bo nadaljeval sam, ko vas odobrimo."
     },
     "done": {
       "title": "Vse je pripravljeno",
@@ -1970,6 +2018,8 @@
         "choose": "Izberite zaslon",
         "screens": {
           "welcome": "Dobrodošli",
+          "where": "Kje govor postane besedilo",
+          "signIn": "Prijava v strežnik",
           "permissions": "Dovoljenja",
           "insertDirectly": "Neposredno vstavljanje",
           "model": "Model",
