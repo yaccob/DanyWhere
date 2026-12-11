@@ -517,6 +517,7 @@ fn read_events(
                     device,
                     takes_vocabulary: vocabulary,
                     translates: translate,
+                    needs_language: false,
                 }));
             }
             Some(HostEvent::Update { stream, update }) => {

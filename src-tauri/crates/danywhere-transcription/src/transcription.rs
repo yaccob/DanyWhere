@@ -1335,6 +1335,7 @@ impl TranscriptionManager {
             settings,
             model.as_ref(),
             info.capabilities.supports_streaming,
+            self.server_needs_language(),
         )
     }
 
