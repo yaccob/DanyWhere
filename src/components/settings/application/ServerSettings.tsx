@@ -403,8 +403,9 @@ const LastDictation: React.FC = () => {
  * offers it, or takes a key pasted from its console; both outside the
  * settings (`SharplightAccess`, sidecar qa 2026-12-11_0131). It writes
  * the text and shows the words as a DanyWhere server does, word lists and
- * "Translate" go along with Whisper only, and it post-processes nothing for
- * DanyWhere: the group "Post-Processing on the Server" says so, locked. */
+ * "Translate" go along with Whisper only, and it post-processes as a
+ * DanyWhere server with models of its own does, with the models its list
+ * offers for that; it hands nothing on to a provider. */
 export const ServerSettings: React.FC<ServerSettingsProps> = ({
   recheckMs = 2000,
 }) => {
@@ -423,17 +424,13 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   const sharplight = kind === "sharplight";
   const fields = FIELDS[kind];
   const address = (getSetting(fields.address) ?? "").trim();
-  // The core's rule (`speech_server::server_in_use`): a DanyWhere server is
-  // in use with an address and the switch on. Read from the settings, so it
-  // holds the moment they change. A Sharplight server post-processes
-  // nothing for DanyWhere, whatever its address and the switch say.
-  const server: ServerUse = sharplight
-    ? "sharplight"
-    : address === ""
-      ? "none"
-      : enabled
-        ? "in_use"
-        : "off";
+  // The core's rules (`speech_server::server_in_use`,
+  // `sharplight_server::sharplight_in_use`): the server of the kind chosen
+  // is in use with its own address and the switch on, and either kind
+  // post-processes alike (`post_process_place::server_set`). Read from the
+  // settings, so it holds the moment they change.
+  const server: ServerUse =
+    address === "" ? "none" : enabled ? "in_use" : "off";
   // The texts that differ by the kind of server.
   const own = (name: string) =>
     sharplight ? `${TEXTS}.sharplight.${name}` : `${TEXTS}.${name}`;

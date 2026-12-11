@@ -1,14 +1,18 @@
-// Whether a model of a DanyWhere server's own post-processes the
-// dictations, by the application's settings alone: the core's rule
-// `needs_no_provider` (src-tauri/crates/danywhere-core/src/post_process_place.rs),
-// with the cases of its tests
-// `only_a_model_of_the_servers_own_needs_no_provider`,
+// Whether a model of a server's own post-processes the dictations, by the
+// application's settings alone: the core's rule `needs_no_provider`
+// (src-tauri/crates/danywhere-core/src/post_process_place.rs), with the
+// cases of its tests `only_a_model_of_the_servers_own_needs_no_provider`,
 // `without_a_server_set_the_setting_changes_nothing` and
-// `with_the_server_switched_off_the_setting_changes_nothing`.
+// `with_the_server_switched_off_the_setting_changes_nothing`, for a
+// DanyWhere server and for a Sharplight server.
 // Run with `bun src/lib/postProcessSetup/serverModel.test.ts`.
 import assert from "node:assert/strict";
-import type { ServerPostProcessing } from "@/bindings";
-import { providerBesideServer, serverModelInUse } from "./serverModel";
+import type { ServerFallback, ServerPostProcessing } from "@/bindings";
+import {
+  providerBesideServer,
+  serverModelInUse,
+  type ServerModelSettings,
+} from "./serverModel";
 
 let checks = 0;
 const failures: string[] = [];
@@ -175,28 +179,145 @@ check("without a model of the server's in use the provider has no role", () => {
   assert.equal(providerBesideServer(undefined), null);
 });
 
-// A Sharplight server chosen (`server_kind`): `server_in_use` names no
-// DanyWhere server then, whatever its address, and a Sharplight server
-// post-processes nothing for DanyWhere.
+// A Sharplight server chosen (`server_kind`) post-processes like a
+// DanyWhere server with a model of its own: the core's `server_set` holds
+// for `sharplight_server::sharplight_in_use` too, which reads the
+// Sharplight server's own address, `sharplight_address`, and the switch
+// "Use Server". A Sharplight server hands nothing on, but that is the
+// backend's offer; "forward" is no model of the server's either way.
+const SHARPLIGHT_ADDRESS = "https://api.danywhere.net/v1";
+type SharplightSettings = ServerModelSettings & {
+  sharplight_address?: string;
+  server_post_processing_fallback?: ServerFallback;
+};
+/** The settings with a Sharplight server chosen at the address it comes
+ * with (DanyWhere's own) and the switch "Use Server" on; `more` changes
+ * them. */
+const withASharplightServer = (
+  server_post_processing?: ServerPostProcessing,
+  more: Partial<SharplightSettings> = {},
+): SharplightSettings => ({
+  server_kind: "sharplight",
+  sharplight_address: SHARPLIGHT_ADDRESS,
+  server_enabled: true,
+  server_post_processing,
+  ...more,
+});
+
+check("a model of a Sharplight server's own is in use, by its id", () => {
+  assert.equal(serverModelInUse(withASharplightServer(GEMMA)), "gemma-4-12b");
+  assert.equal(
+    serverModelInUse(
+      withASharplightServer({ kind: "model", id: "ministral-3-14b" }),
+    ),
+    "ministral-3-14b",
+  );
+});
 check(
-  "with a Sharplight server chosen no model of a server's own is in use",
+  "a Sharplight server's address counts without the spaces around it, and without one the setting changes nothing",
   () => {
     assert.equal(
-      serverModelInUse({ ...withAServerSet(GEMMA), server_kind: "sharplight" }),
-      null,
-    );
-    assert.equal(
-      providerBesideServer({
-        ...withAServerSet(GEMMA),
-        server_kind: "sharplight",
-        server_post_processing_fallback: "profile_provider",
-      }),
-      null,
-    );
-    // Back to a DanyWhere server, the setting counts as it did.
-    assert.equal(
-      serverModelInUse({ ...withAServerSet(GEMMA), server_kind: "danywhere" }),
+      serverModelInUse(
+        withASharplightServer(GEMMA, {
+          sharplight_address: `  ${SHARPLIGHT_ADDRESS} `,
+        }),
+      ),
       "gemma-4-12b",
+    );
+    for (const address of ["", "   "]) {
+      assert.equal(
+        serverModelInUse(
+          withASharplightServer(GEMMA, { sharplight_address: address }),
+        ),
+        null,
+        JSON.stringify(address),
+      );
+    }
+  },
+);
+check("switched off, a Sharplight server's setting changes nothing", () => {
+  const off = withASharplightServer(GEMMA, { server_enabled: false });
+  assert.equal(serverModelInUse(off), null);
+  assert.equal(
+    serverModelInUse({ ...off, server_enabled: true }),
+    "gemma-4-12b",
+  );
+});
+check(
+  "where the settings don't say, the switch is on and the address is DanyWhere's own",
+  () => {
+    const bare: ServerModelSettings = {
+      server_kind: "sharplight",
+      server_post_processing: GEMMA,
+    };
+    assert.equal(serverModelInUse(bare), "gemma-4-12b");
+  },
+);
+check("each kind of server counts with its own address alone", () => {
+  // A Sharplight server without its address: a DanyWhere server's address
+  // stored from before doesn't stand in.
+  assert.equal(
+    serverModelInUse(
+      withASharplightServer(GEMMA, {
+        sharplight_address: "",
+        server_address: ADDRESS,
+      }),
+    ),
+    null,
+  );
+  // A DanyWhere server without its address: the Sharplight server's
+  // doesn't stand in either.
+  assert.equal(
+    serverModelInUse(
+      withASharplightServer(GEMMA, {
+        server_kind: "danywhere",
+        server_address: "",
+      }),
+    ),
+    null,
+  );
+  // Back to a DanyWhere server with its address, the setting counts as it
+  // did.
+  assert.equal(
+    serverModelInUse({ ...withAServerSet(GEMMA), server_kind: "danywhere" }),
+    "gemma-4-12b",
+  );
+});
+check(
+  "with a Sharplight server, handing on and this computer are no model of the server's",
+  () => {
+    assert.equal(serverModelInUse(withASharplightServer(FORWARD)), null);
+    assert.equal(serverModelInUse(withASharplightServer(OFF)), null);
+    assert.equal(serverModelInUse(withASharplightServer()), null);
+  },
+);
+check(
+  "beside a model of a Sharplight server's own, the provider steps in or isn't asked, as with a DanyWhere server",
+  () => {
+    assert.equal(
+      providerBesideServer(
+        withASharplightServer(GEMMA, {
+          server_post_processing_fallback: "profile_provider",
+        }),
+      ),
+      "steps_in",
+    );
+    assert.equal(
+      providerBesideServer(
+        withASharplightServer(GEMMA, {
+          server_post_processing_fallback: "keep_text",
+        }),
+      ),
+      "not_asked",
+    );
+    assert.equal(
+      providerBesideServer(
+        withASharplightServer(GEMMA, {
+          server_enabled: false,
+          server_post_processing_fallback: "profile_provider",
+        }),
+      ),
+      null,
     );
   },
 );

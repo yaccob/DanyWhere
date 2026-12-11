@@ -53,7 +53,6 @@ use danywhere_core::transcription_result::Transcription;
 use danywhere_core::tray_state::TrayIconState;
 use danywhere_platform::utils;
 use danywhere_storage::dictation_history::{entry_in, save_recording_in_background};
-use danywhere_transcription::server_client::ServerClient;
 use danywhere_transcription::transcription::TranscriptionManager;
 
 /// The ports of one dictation in the app: its session, cancel generation
@@ -185,18 +184,16 @@ impl PostProcess for AppPorts {
         post_process: bool,
         context: &ContextQuery,
     ) -> impl std::future::Future<Output = ProcessedTranscription> + Send {
-        // DanyWhere: the app's session with a DanyWhere server, which may
-        // post-process instead of the profile's provider
-        // (`post_process_place`); a run without a window has none.
-        let server = self
-            .app
-            .try_state::<ServerClient>()
-            .map(|client| client.inner().clone());
+        // DanyWhere: the server the settings choose, a DanyWhere server's
+        // session or a Sharplight server's link, which may post-process
+        // instead of the profile's provider (`post_process_place`); a run
+        // without a window has none.
+        let server = crate::chosen_server::PostProcessServer::of(&self.app, settings);
         async move {
             post_process_dictation(
                 server
                     .as_ref()
-                    .map(|client| client as &dyn ServerPostProcess),
+                    .map(crate::chosen_server::PostProcessServer::port),
                 &self.hm,
                 settings,
                 transcription,
@@ -515,13 +512,13 @@ impl Session for AppPorts {
     }
 
     fn warm_up_post_processing(&self) {
-        // DanyWhere: a DanyWhere server that post-processes the dictation
-        // reads ahead instead (`model_warmup::start_through`).
-        let server = self.app.try_state::<ServerClient>();
+        // DanyWhere: a server that post-processes the dictation reads ahead
+        // instead, or has nothing read ahead (`model_warmup::start_through`).
+        let server = crate::chosen_server::PostProcessServer::of(&self.app, &self.settings);
         crate::model_warmup::start_through(
             server
                 .as_ref()
-                .map(|client| client.inner() as &dyn ServerPostProcess),
+                .map(crate::chosen_server::PostProcessServer::port),
             &self.settings,
             true,
         );

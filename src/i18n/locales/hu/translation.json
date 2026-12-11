@@ -955,7 +955,7 @@
         "sharplight": {
           "title": "Sharplight szerver",
           "about": "Egy Sharplight szerver ír át e számítógép helyett, és diktálás közben megjeleníti a szavakat, az általa kínált beszédmodellekkel. Ha nem válaszol, továbbra is ez a számítógép végzi, és erről értesítés tájékoztat.",
-          "whereFrom": "Alapértelmezés szerint a cím a DanyWhere saját Sharplight szerveréé. Hozzáférési kulcsra van szüksége attól, aki a szervert üzemelteti.",
+          "whereFrom": "Alapértelmezés szerint a cím a DanyWhere saját Sharplight szerveréé. Jelentkezzen be lent; ezután a szerver üzemeltetője feloldja a fiókját. Bejelentkezés nélküli szerverhez hozzáférési kulcs kell attól, aki üzemelteti.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Csatlakoztatva: {{server}}.",
           "invalidAddress": "Ez nem cím. Egy cím így néz ki: https://server/v1.",
@@ -998,7 +998,7 @@
       },
       "serverPostProcessing": {
         "title": "Utófeldolgozás a szerveren",
-        "description": "Ki végzi a diktálás utófeldolgozását, amikor DanyWhere szerver van használatban. Alapértelmezés szerint az egyes profilokban beállított szolgáltató végzi, erről a számítógépről.",
+        "description": "Ki végzi a diktálás utófeldolgozását, amikor egy szerver van használatban. Alapértelmezés szerint az egyes profilokban beállított szolgáltató végzi, erről a számítógépről.",
         "who": {
           "label": "Az utófeldolgozást végzi",
           "off": "A profilban beállított szolgáltató, erről a számítógépről",
@@ -1014,9 +1014,8 @@
           "keepText": "A szöveg beillesztése a diktált formában",
           "profileProvider": "A profilban beállított szolgáltató használata, figyelmeztetéssel"
         },
-        "noServer": "Nincs beállítva DanyWhere szerver.",
-        "sharplight": "Egy Sharplight szerver még nem végez utófeldolgozást a DanyWhere számára: ezt a profilban beállított szolgáltató végzi erről a számítógépről.",
-        "noSession": "Jelenleg nincs munkamenet a szerverrel.",
+        "noServer": "Nincs beállítva szerver.",
+        "noSession": "Jelenleg nincs kapcsolat a szerverrel.",
         "offersModels": "A szerver ezekkel végez utófeldolgozást: {{models}}.",
         "offersForwards": "A szerver ezekhez továbbít: {{providers}}.",
         "offersNothing": "A szerver nem kínál utófeldolgozást."
@@ -1387,7 +1386,7 @@
       "mode": {
         "title": "Utófeldolgozás",
         "description": "Mikor kerül egy diktálás az utófeldolgozás szolgáltatójához. Soha: semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amely olyan záró- vagy nyomva tartott billentyűvel ér véget, amelynél be van jelölve az „Utófeldolgozás”. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
-        "serverDescription": "Mikor végez a DanyWhere szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amely olyan záró- vagy nyomva tartott billentyűvel ér véget, amelynél be van jelölve az „Utófeldolgozás”. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
+        "serverDescription": "Mikor végez a szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amely olyan záró- vagy nyomva tartott billentyűvel ér véget, amelynél be van jelölve az „Utófeldolgozás”. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
         "options": {
           "never": "Soha",
           "withInstructionKey": "Kérésre",
@@ -1399,9 +1398,9 @@
           "always": "Minden diktálás a szolgáltatóhoz kerül; az utasításbillentyű utasítást ad hozzá."
         },
         "serverHints": {
-          "never": "A DanyWhere szerver egyetlen diktáláson sem végez utófeldolgozást, és az utasításbillentyűk nincsenek lefoglalva.",
-          "withInstructionKey": "A DanyWhere szerver akkor végez utófeldolgozást egy diktáláson, ha közben megnyom egy utasításbillentyűt, vagy olyan billentyűvel fejezi be, amelynél be van jelölve az „Utófeldolgozás”.",
-          "always": "A DanyWhere szerver minden diktáláson utófeldolgozást végez; az utasításbillentyű utasítást ad hozzá."
+          "never": "A szerver egyetlen diktáláson sem végez utófeldolgozást, és az utasításbillentyűk nincsenek lefoglalva.",
+          "withInstructionKey": "A szerver akkor végez utófeldolgozást egy diktáláson, ha közben megnyom egy utasításbillentyűt, vagy olyan billentyűvel fejezi be, amelynél be van jelölve az „Utófeldolgozás”.",
+          "always": "A szerver minden diktáláson utófeldolgozást végez; az utasításbillentyű utasítást ad hozzá."
         }
       },
       "setup": {
@@ -1596,7 +1595,7 @@
           }
         },
         "server": {
-          "connectedTitle": "A DanyWhere szerveren: {{model}}",
+          "connectedTitle": "A szerveren: {{model}}",
           "connectedBody": "Ha egy diktálás utófeldolgozásra kerül, azt a szerver végzi ezzel a modellel, minden profilban.",
           "noProvider": "A szerveren kívül nincs beállítva szolgáltató.",
           "providerStepsIn": "{{provider}}: akkor lép be, ha a szerver nem végzi el az utófeldolgozást.",
@@ -2368,7 +2367,7 @@
     "recordingNotSavedTitle": "A felvétel nem lett mentve",
     "recordingNotSaved": "A DanyWhere nem tudta menteni ennek a diktálásnak a felvételét, ezért az előzményekben lévő bejegyzéséhez nem tartozik felvétel, és nem játszható le, sem nem írható át újra. Részletek: {{reason}}",
     "serverDidNotTranscribeTitle": "A szerver nem írt át",
-    "serverDidNotTranscribe": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette ez a számítógép írt át.",
+    "serverDidNotTranscribe": "A szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette ez a számítógép írt át.",
     "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
     "serverNeededForDictationTitle": "A diktáláshoz szerver kell",
     "serverNeededForDictation": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik, vagy töltsön le egy beszédmodellt a Modellek oldalon.",
@@ -2411,7 +2410,7 @@
       "notSetUpTitle": "Utófeldolgozás nincs beállítva",
       "rateLimited": "A(z) {{provider}} szolgáltató korlátozza, mennyit lehet percenként küldeni; várjon egy kicsit, és diktáljon újra.",
       "localModelMissing": "Az ezen a számítógépen futó modell nincs letöltve; állítsa be újra az Utófeldolgozás oldalon.",
-      "serverDidNotPostProcess": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni. A szöveg a diktált formában maradt, és más szolgáltatóhoz nem került semmi.",
+      "serverDidNotPostProcess": "A szerver nem válaszolt, vagy nem tudta elvégezni. A szöveg a diktált formában maradt, és más szolgáltatóhoz nem került semmi.",
       "actions": {
         "setUp": "Beállítás",
         "topUp": "Feltöltés",
@@ -2434,7 +2433,7 @@
     "postProcessEffortRefusedTitle": "Gondolkodási szint elutasítva",
     "postProcessEffortRefused": "A(z) {{model}} modell elutasította a választott gondolkodási szintet, ezért a szöveg a modell alapértelmezett szintjével készült. Válasszon másik szintet vagy a „Modell alapértelmezése” lehetőséget az utófeldolgozási modell mellett.",
     "serverDidNotPostProcessTitle": "Utófeldolgozás a szerver nélkül",
-    "serverDidNotPostProcess": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette a profilban beállított szolgáltató végezte el az utófeldolgozást erről a számítógépről.",
+    "serverDidNotPostProcess": "A szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette a profilban beállított szolgáltató végezte el az utófeldolgozást erről a számítógépről.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
     "transcriptionFailedTitle": "Az átírás sikertelen",
     "transcriptCutShortTitle": "A szöveg hiányos lehet",

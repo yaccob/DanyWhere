@@ -955,7 +955,7 @@
         "sharplight": {
           "title": "Sharplight Sunucusu",
           "about": "Bir Sharplight sunucusu, bu bilgisayarın yerine transkripsiyon yapar ve siz dikte ederken sözleri gösterir; bunu sunduğu konuşma modelleriyle yapar. Yanıt vermediğinde bu işi eskisi gibi bu bilgisayar yapar ve bir bildirim bunu haber verir.",
-          "whereFrom": "Varsayılan adres, DanyWhere tarafından işletilen Sharplight sunucusudur. Sunucuyu işleten kişiden bir erişim anahtarı almanız gerekir.",
+          "whereFrom": "Varsayılan adres, DanyWhere tarafından işletilen Sharplight sunucusudur. Aşağıdan oturum açın; ardından sunucuyu işleten kişi hesabınızı etkinleştirir. Oturum açma olmayan bir sunucu için onu işleten kişiden bir erişim anahtarı almanız gerekir.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Bağlandı: {{server}}.",
           "invalidAddress": "Bu bir adres değil. Adres https://server/v1 biçimindedir.",
@@ -998,7 +998,7 @@
       },
       "serverPostProcessing": {
         "title": "Sunucuda Son İşlem",
-        "description": "Bir DanyWhere sunucusu kullanıldığında bir dikteye son işlemi kimin yapacağını belirler. Varsayılan olarak bunu her profilde ayarlanan sağlayıcı, bu bilgisayardan yapar.",
+        "description": "Bir sunucu kullanıldığında bir dikteye son işlemi kimin yapacağını belirler. Varsayılan olarak bunu her profilde ayarlanan sağlayıcı, bu bilgisayardan yapar.",
         "who": {
           "label": "Son işlemi yapan",
           "off": "Profilde ayarlanan sağlayıcı, bu bilgisayardan",
@@ -1014,9 +1014,8 @@
           "keepText": "Metni dikte edildiği gibi ekle",
           "profileProvider": "Profilde ayarlanan sağlayıcıyı kullan, bir uyarıyla"
         },
-        "noServer": "Ayarlı bir DanyWhere sunucusu yok.",
-        "sharplight": "Bir Sharplight sunucusu henüz DanyWhere için son işlem yapmaz: bunu profilde ayarlanan sağlayıcı bu bilgisayardan yapar.",
-        "noSession": "Şu anda sunucuyla oturum yok.",
+        "noServer": "Ayarlı bir sunucu yok.",
+        "noSession": "Şu anda sunucuyla bağlantı yok.",
         "offersModels": "Sunucu şu modellerle son işlem yapar: {{models}}.",
         "offersForwards": "Sunucu şu sağlayıcılara iletir: {{providers}}.",
         "offersNothing": "Sunucu son işlem sunmuyor."
@@ -1387,7 +1386,7 @@
       "mode": {
         "title": "Son İşlem",
         "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
-        "serverDescription": "DanyWhere sunucusunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
         "options": {
           "never": "Asla",
           "withInstructionKey": "İstek üzerine",
@@ -1399,9 +1398,9 @@
           "always": "Her dikte sağlayıcıya gider; bir talimat kısayolu bir talimat ekler."
         },
         "serverHints": {
-          "never": "DanyWhere sunucusu hiçbir dikteye son işlem yapmaz ve talimat kısayolları kullanılmaz.",
-          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya onu \"Son işle\" seçili bir kısayolla bitirdiğinizde DanyWhere sunucusunda son işlemden geçer.",
-          "always": "DanyWhere sunucusu her dikteye son işlem yapar; bir talimat kısayolu bir talimat ekler."
+          "never": "Sunucu hiçbir dikteye son işlem yapmaz ve talimat kısayolları kullanılmaz.",
+          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya onu \"Son işle\" seçili bir kısayolla bitirdiğinizde sunucuda son işlemden geçer.",
+          "always": "Sunucu her dikteye son işlem yapar; bir talimat kısayolu bir talimat ekler."
         }
       },
       "setup": {
@@ -1596,7 +1595,7 @@
           }
         },
         "server": {
-          "connectedTitle": "DanyWhere sunucusunda: {{model}}",
+          "connectedTitle": "Sunucuda: {{model}}",
           "connectedBody": "Bir dikteye son işlem yapıldığında bunu sunucu bu modelle yapar, her profilde.",
           "noProvider": "Sunucu dışında ayarlanmış bir sağlayıcı yok.",
           "providerStepsIn": "{{provider}}: sunucu son işlem yapmazsa devreye girer.",
@@ -2368,7 +2367,7 @@
     "recordingNotSavedTitle": "Kayıt saklanmadı",
     "recordingNotSaved": "DanyWhere bu diktenin ses kaydını saklayamadı, bu yüzden geçmişteki girdisinin kaydı yok; çalınamaz ve yeniden transkribe edilemez. Ayrıntılar: {{reason}}",
     "serverDidNotTranscribeTitle": "Sunucu transkripsiyon yapmadı",
-    "serverDidNotTranscribe": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı, bu yüzden transkripsiyonu bu bilgisayar yaptı.",
+    "serverDidNotTranscribe": "Sunucu yanıt vermedi veya bunu yapamadı, bu yüzden transkripsiyonu bu bilgisayar yaptı.",
     "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
     "serverNeededForDictationTitle": "Dikte için sunucu gerekli",
     "serverNeededForDictation": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Kayıt Geçmiş'te saklanıyor: sunucu çalıştığında orada yeniden transkribe edin veya Modeller bölümünden bir konuşma modeli indirin.",
@@ -2411,7 +2410,7 @@
       "notSetUpTitle": "Son işlem ayarlanmadı",
       "rateLimited": "{{provider}}: dakikada gönderilebilecek miktarı sınırlıyor; biraz bekleyip yeniden dikte edin.",
       "localModelMissing": "Bu bilgisayardaki model indirilmemiş; Son İşlem altında yeniden ayarlayın.",
-      "serverDidNotPostProcess": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı. Metin dikte edildiği gibi kaldı ve başka bir sağlayıcıya hiçbir şey gönderilmedi.",
+      "serverDidNotPostProcess": "Sunucu yanıt vermedi veya bunu yapamadı. Metin dikte edildiği gibi kaldı ve başka bir sağlayıcıya hiçbir şey gönderilmedi.",
       "actions": {
         "setUp": "Ayarla",
         "topUp": "Kredi yükle",
@@ -2434,7 +2433,7 @@
     "postProcessEffortRefusedTitle": "Düşünme düzeyi reddedildi",
     "postProcessEffortRefused": "{{model}} seçilen düşünme düzeyini reddetti, bu yüzden metin modelin varsayılanıyla geldi. Son işlem modelinin yanında başka bir düzey veya “Model varsayılanı” seçin.",
     "serverDidNotPostProcessTitle": "Sunucu son işlem yapmadı",
-    "serverDidNotPostProcess": "DanyWhere sunucusu yanıt vermedi veya bunu yapamadı, bu yüzden son işlemi profilde ayarlanan sağlayıcı bu bilgisayardan yaptı.",
+    "serverDidNotPostProcess": "Sunucu yanıt vermedi veya bunu yapamadı, bu yüzden son işlemi profilde ayarlanan sağlayıcı bu bilgisayardan yaptı.",
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
     "transcriptionFailedTitle": "Transkripsiyon başarısız oldu",
     "transcriptCutShortTitle": "Metin eksik olabilir",

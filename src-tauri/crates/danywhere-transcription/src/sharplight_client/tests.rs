@@ -597,7 +597,7 @@ fn offering(models: &[&str]) -> LinkState {
         version: String::new(),
         models: danywhere_core::sharplight_server::offer_of(&listed),
         limits: Limits::default(),
-        post_process: PostProcessOffer::default(),
+        post_process: danywhere_core::server_protocol::PostProcessOffer::default(),
     })
 }
 
@@ -1010,4 +1010,136 @@ fn another_server_doesnt_keep_the_map_of_the_one_before() {
     let state = client.settings_state();
     assert!(!state.speech_models.expect("a map").from_server);
     assert_eq!(state.text_models, vec!["parakeet-ultra".to_string()]);
+}
+
+// User, 2026-12-11, 225 b: post-processing through the signed-in Sharplight
+// server, with its chat models.
+
+/// DanyWhere's own server's list as it read on 2026-12-11: each model under
+/// its file's name and under its short name, with its kind.
+const MODELS_WITH_KINDS: &str = r#"{"object":"list","data":[
+    {"id":"catalog.gemma-4-12b-it-qat.q4-0-gguf","object":"model","sharplight":{"kind":"chat","state":"loaded"}},
+    {"id":"catalog.parakeet-ultra.f16-safetensors","object":"model","sharplight":{"kind":"task","state":"loaded"}},
+    {"id":"gemma-4-12b","object":"model","sharplight":{"kind":"chat","state":"loaded"}},
+    {"id":"nemotron-3.5-asr-streaming-0.6b","object":"model","sharplight":{"kind":"task","state":"loaded"}},
+    {"id":"parakeet-ultra","object":"model","sharplight":{"kind":"task","state":"loaded"}}]}"#;
+
+fn gemma_offer(server: &str) -> danywhere_core::post_process_place::ServerOffer {
+    danywhere_core::post_process_place::ServerOffer {
+        server: server.to_string(),
+        post_process: danywhere_core::server_protocol::PostProcessOffer {
+            models: vec![danywhere_core::server_protocol::OfferedLlm {
+                id: "gemma-4-12b".to_string(),
+            }],
+            ..Default::default()
+        },
+    }
+}
+
+#[test]
+fn the_link_says_what_the_server_post_processes_with() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS_WITH_KINDS)]);
+    let client = client_at(&stub);
+    until("connected", || connected(&client));
+
+    let state = client.settings_state();
+    assert_eq!(state.post_process_models, vec!["gemma-4-12b".to_string()]);
+    assert!(state.post_process_forwards.is_empty());
+    // The speech models stay as they were.
+    assert_eq!(state.text_models, vec!["parakeet-ultra".to_string()]);
+    assert_eq!(client.post_process_offer(), Some(gemma_offer("127.0.0.1")));
+}
+
+#[test]
+fn a_link_that_reaches_no_server_offers_no_post_processing() {
+    // None set.
+    let client = SharplightClient::start_polling_every(Duration::from_millis(50));
+    assert_eq!(client.post_process_offer(), None);
+    // One that refuses the key.
+    let stub = Stub::start();
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(401, r#"{"error":{"code":"unauthorized"}}"#)],
+    );
+    let refused = client_at(&stub);
+    until("refused", || {
+        refused.settings_state().status == ServerStatus::UnknownKey
+    });
+    assert_eq!(refused.post_process_offer(), None);
+}
+
+#[test]
+fn whoever_waits_for_the_offer_gets_it_once_the_server_answers() {
+    let stub = Stub::start();
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(200, MODELS_WITH_KINDS).after(Duration::from_millis(200))],
+    );
+    let client = client_at(&stub);
+    let offer =
+        danywhere_core::runtime::block_on(client.post_process_offer_within(Duration::from_secs(2)));
+    assert_eq!(offer, Some(gemma_offer("127.0.0.1")));
+
+    // A server that refuses: the wait ends at its limit, without an offer.
+    let other = Stub::start();
+    other.answer(
+        "/v1/models",
+        vec![Answer::json(401, r#"{"error":{"code":"unauthorized"}}"#)],
+    );
+    let refused = client_at(&other);
+    let started = Instant::now();
+    let offer = danywhere_core::runtime::block_on(
+        refused.post_process_offer_within(Duration::from_millis(300)),
+    );
+    assert_eq!(offer, None);
+    assert!(
+        started.elapsed() >= Duration::from_millis(250),
+        "{:?}",
+        started.elapsed()
+    );
+
+    // None set: nothing to wait for.
+    let unset = SharplightClient::start_polling_every(Duration::from_millis(50));
+    let started = Instant::now();
+    let offer =
+        danywhere_core::runtime::block_on(unset.post_process_offer_within(Duration::from_secs(2)));
+    assert_eq!(offer, None);
+    assert!(
+        started.elapsed() < Duration::from_secs(1),
+        "{:?}",
+        started.elapsed()
+    );
+}
+
+#[test]
+fn a_chat_goes_to_the_servers_base_with_the_key_or_the_token_the_sign_in_gives_now() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS_WITH_KINDS)]);
+    let keyed = client_at(&stub);
+    let access = danywhere_core::runtime::block_on(keyed.chat_access()).unwrap();
+    assert_eq!(access.base, stub.base());
+    assert_eq!(access.bearer.as_deref(), Some(KEY));
+    // Never the key in what is logged of it.
+    assert!(!format!("{access:?}").contains(KEY));
+
+    let source = FakeSignIn::new("google:sub-3");
+    let signed_in = signed_in_at(&stub, &source);
+    let first = danywhere_core::runtime::block_on(signed_in.chat_access()).unwrap();
+    let second = danywhere_core::runtime::block_on(signed_in.chat_access()).unwrap();
+    // A token asked for each request, as the sign-in gives it then.
+    assert!(first.bearer.as_deref().unwrap().starts_with("slt_"));
+    assert_ne!(first.bearer, second.bearer);
+
+    source.fail_with(Some(BearerFault::NotUnlocked));
+    assert_eq!(
+        danywhere_core::runtime::block_on(signed_in.chat_access()).err(),
+        Some(ChatAccessFault::SignIn(BearerFault::NotUnlocked))
+    );
+
+    let unset = SharplightClient::start_polling_every(Duration::from_millis(50));
+    assert_eq!(
+        danywhere_core::runtime::block_on(unset.chat_access()).err(),
+        Some(ChatAccessFault::NoServer)
+    );
 }

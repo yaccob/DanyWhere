@@ -955,7 +955,7 @@
         "sharplight": {
           "title": "Sharplight 서버",
           "about": "이 컴퓨터 대신 Sharplight 서버가 음성 인식을 수행하고, 받아쓰는 동안 말한 내용을 표시합니다. 서버가 제공하는 음성 모델을 사용합니다. 서버가 응답하지 않으면 이전처럼 이 컴퓨터가 처리하고, 알림으로 알려 줍니다.",
-          "whereFrom": "기본 주소는 DanyWhere 자체 Sharplight 서버입니다. 서버를 운영하는 사람에게서 액세스 키를 받아야 합니다.",
+          "whereFrom": "기본 주소는 DanyWhere 자체 Sharplight 서버입니다. 아래에서 로그인하세요. 그러면 서버를 운영하는 사람이 계정을 승인합니다. 로그인이 없는 서버라면 운영하는 사람에게서 액세스 키를 받아야 합니다.",
           "addressPlaceholder": "https://server/v1",
           "connected": "{{server}}에 연결됨.",
           "invalidAddress": "주소가 아닙니다. 주소는 https://server/v1 형식입니다.",
@@ -998,7 +998,7 @@
       },
       "serverPostProcessing": {
         "title": "서버에서 후처리",
-        "description": "DanyWhere 서버를 사용할 때 받아쓰기를 누가 후처리할지 정합니다. 기본으로는 각 프로필에 설정된 제공자가 이 컴퓨터에서 후처리합니다.",
+        "description": "서버를 사용할 때 받아쓰기를 누가 후처리할지 정합니다. 기본으로는 각 프로필에 설정된 제공자가 이 컴퓨터에서 후처리합니다.",
         "who": {
           "label": "후처리 담당",
           "off": "프로필에 설정된 제공자, 이 컴퓨터에서",
@@ -1014,9 +1014,8 @@
           "keepText": "받아쓴 그대로 텍스트 삽입",
           "profileProvider": "경고와 함께 프로필에 설정된 제공자 사용"
         },
-        "noServer": "설정된 DanyWhere 서버가 없습니다.",
-        "sharplight": "Sharplight 서버는 아직 DanyWhere를 위한 후처리를 하지 않습니다. 프로필에 설정된 제공자가 이 컴퓨터에서 후처리합니다.",
-        "noSession": "지금은 서버와의 세션이 없습니다.",
+        "noServer": "설정된 서버가 없습니다.",
+        "noSession": "지금은 서버와의 연결이 없습니다.",
         "offersModels": "서버가 다음 모델로 후처리합니다: {{models}}.",
         "offersForwards": "서버가 다음 제공자에게 전달합니다: {{providers}}.",
         "offersNothing": "서버가 후처리를 제공하지 않습니다."
@@ -1387,7 +1386,7 @@
       "mode": {
         "title": "후처리",
         "description": "받아쓰기를 후처리 제공자에게 보내는 시점. 안 함: 제공자에게 아무것도 보내지 않으며 지시 단축키도 사용되지 않습니다. 요청 시: 지시 단축키를 누른 받아쓰기, 또는 '후처리'가 선택된 종료 단축키나 길게 누르기 단축키로 끝난 받아쓰기. 항상: 모든 받아쓰기. 지시 단축키를 누르면 지시가 추가됩니다.",
-        "serverDescription": "DanyWhere 서버가 받아쓰기를 후처리하는 시점. 안 함: 어떤 받아쓰기도 후처리하지 않으며 지시 단축키도 사용되지 않습니다. 요청 시: 지시 단축키를 누른 받아쓰기, 또는 '후처리'가 선택된 종료 단축키나 길게 누르기 단축키로 끝난 받아쓰기. 항상: 모든 받아쓰기. 지시 단축키를 누르면 지시가 추가됩니다.",
+        "serverDescription": "서버가 받아쓰기를 후처리하는 시점. 안 함: 어떤 받아쓰기도 후처리하지 않으며 지시 단축키도 사용되지 않습니다. 요청 시: 지시 단축키를 누른 받아쓰기, 또는 '후처리'가 선택된 종료 단축키나 길게 누르기 단축키로 끝난 받아쓰기. 항상: 모든 받아쓰기. 지시 단축키를 누르면 지시가 추가됩니다.",
         "options": {
           "never": "안 함",
           "withInstructionKey": "요청 시",
@@ -1399,9 +1398,9 @@
           "always": "모든 받아쓰기를 제공자에게 보냅니다. 지시 단축키를 누르면 지시가 추가됩니다."
         },
         "serverHints": {
-          "never": "DanyWhere 서버가 어떤 받아쓰기도 후처리하지 않으며 지시 단축키도 사용되지 않습니다.",
-          "withInstructionKey": "받아쓰기 중에 지시 단축키를 누르거나 '후처리'가 선택된 단축키로 끝내면 DanyWhere 서버가 후처리합니다.",
-          "always": "DanyWhere 서버가 모든 받아쓰기를 후처리합니다. 지시 단축키를 누르면 지시가 추가됩니다."
+          "never": "서버가 어떤 받아쓰기도 후처리하지 않으며 지시 단축키도 사용되지 않습니다.",
+          "withInstructionKey": "받아쓰기 중에 지시 단축키를 누르거나 '후처리'가 선택된 단축키로 끝내면 서버가 후처리합니다.",
+          "always": "서버가 모든 받아쓰기를 후처리합니다. 지시 단축키를 누르면 지시가 추가됩니다."
         }
       },
       "setup": {
@@ -1596,7 +1595,7 @@
           }
         },
         "server": {
-          "connectedTitle": "DanyWhere 서버에서: {{model}}",
+          "connectedTitle": "서버에서: {{model}}",
           "connectedBody": "받아쓰기를 후처리할 때는 모든 프로필에서 서버가 이 모델로 처리합니다.",
           "noProvider": "서버 외에 설정된 제공자가 없습니다.",
           "providerStepsIn": "{{provider}}: 서버가 후처리하지 못하면 대신 처리합니다.",
@@ -2368,7 +2367,7 @@
     "recordingNotSavedTitle": "녹음이 저장되지 않음",
     "recordingNotSaved": "DanyWhere가 이 받아쓰기의 녹음을 저장하지 못했습니다. 그래서 히스토리 항목에 녹음이 없으며 재생하거나 다시 받아쓸 수 없습니다. 자세한 내용: {{reason}}",
     "serverDidNotTranscribeTitle": "서버가 음성 인식하지 못함",
-    "serverDidNotTranscribe": "DanyWhere 서버가 응답하지 않았거나 처리하지 못해 이 컴퓨터가 대신 음성 인식을 수행했습니다.",
+    "serverDidNotTranscribe": "서버가 응답하지 않았거나 처리하지 못해 이 컴퓨터가 대신 음성 인식을 수행했습니다.",
     "serverDidNotTranscribeOpen": "서버 설정 열기",
     "serverNeededForDictationTitle": "받아쓰기에 서버 필요",
     "serverNeededForDictation": "이 컴퓨터에는 자체 음성 모델이 없어 지금은 이 받아쓰기를 음성 인식할 수 없습니다. 녹음은 히스토리에 보관됩니다. 서버가 작동하면 그곳에서 다시 전사하거나, 모델에서 음성 모델을 다운로드하세요.",
@@ -2411,7 +2410,7 @@
       "notSetUpTitle": "후처리 설정 안 됨",
       "rateLimited": "{{provider}}: 1분당 보낼 수 있는 양이 제한되어 있습니다. 잠시 기다린 후 다시 받아쓰기하세요.",
       "localModelMissing": "이 컴퓨터의 모델이 다운로드되어 있지 않습니다. 후처리에서 다시 설정하세요.",
-      "serverDidNotPostProcess": "DanyWhere 서버가 응답하지 않았거나 처리하지 못했습니다. 텍스트는 받아쓴 그대로 남았고, 다른 제공자에게는 아무것도 전송되지 않았습니다.",
+      "serverDidNotPostProcess": "서버가 응답하지 않았거나 처리하지 못했습니다. 텍스트는 받아쓴 그대로 남았고, 다른 제공자에게는 아무것도 전송되지 않았습니다.",
       "actions": {
         "setUp": "설정하기",
         "topUp": "충전",
@@ -2434,7 +2433,7 @@
     "postProcessEffortRefusedTitle": "사고 수준 거부됨",
     "postProcessEffortRefused": "{{model}}이(가) 선택한 사고 수준을 거부해 텍스트가 모델 기본값으로 왔습니다. 후처리 모델 옆에서 다른 수준이나 “모델 기본값”을 선택하세요.",
     "serverDidNotPostProcessTitle": "서버가 후처리하지 못함",
-    "serverDidNotPostProcess": "DanyWhere 서버가 응답하지 않았거나 처리하지 못해 프로필에 설정된 제공자가 이 컴퓨터에서 대신 후처리했습니다.",
+    "serverDidNotPostProcess": "서버가 응답하지 않았거나 처리하지 못해 프로필에 설정된 제공자가 이 컴퓨터에서 대신 후처리했습니다.",
     "fileTranscriptionFailedTitle": "파일 음성 인식 실패",
     "transcriptionFailedTitle": "음성 인식 실패",
     "transcriptCutShortTitle": "텍스트가 불완전할 수 있음",

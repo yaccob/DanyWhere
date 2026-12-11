@@ -955,7 +955,7 @@
         "sharplight": {
           "title": "Server Sharplight",
           "about": "Un server Sharplight trascrive al posto di questo computer e mostra le parole mentre detti, con i modelli vocali che offre. Se non risponde, lo fa questo computer come prima, e un avviso lo segnala.",
-          "whereFrom": "Di serie, l'indirizzo è quello del server Sharplight di DanyWhere. Ti serve una chiave di accesso da chi gestisce il server.",
+          "whereFrom": "Di serie, l'indirizzo è quello del server Sharplight di DanyWhere. Accedi qui sotto; poi chi gestisce il server sblocca il tuo account. Un server che non prevede l'accesso richiede una chiave di accesso da chi lo gestisce.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Collegato a {{server}}.",
           "invalidAddress": "Questo non è un indirizzo. Ha la forma https://server/v1.",
@@ -998,7 +998,7 @@
       },
       "serverPostProcessing": {
         "title": "Post-elaborazione sul server",
-        "description": "Chi post-elabora una dettatura quando si usa un server DanyWhere. Per impostazione predefinita lo fa il provider impostato in ogni profilo, da questo computer.",
+        "description": "Chi post-elabora una dettatura quando si usa un server. Per impostazione predefinita lo fa il provider impostato in ogni profilo, da questo computer.",
         "who": {
           "label": "Post-elaborazione a cura di",
           "off": "Il provider impostato nel profilo, da questo computer",
@@ -1014,9 +1014,8 @@
           "keepText": "Inserisci il testo così come è stato dettato",
           "profileProvider": "Usa il provider impostato nel profilo, con un avviso"
         },
-        "noServer": "Non è impostato alcun server DanyWhere.",
-        "sharplight": "Un server Sharplight non post-elabora ancora per DanyWhere: lo fa il provider impostato nel profilo da questo computer.",
-        "noSession": "Al momento non c'è alcuna sessione con il server.",
+        "noServer": "Non è impostato alcun server.",
+        "noSession": "Al momento non c'è alcuna connessione con il server.",
         "offersModels": "Il server post-elabora con: {{models}}.",
         "offersForwards": "Il server inoltra a: {{providers}}.",
         "offersNothing": "Il server non offre alcuna post-elaborazione."
@@ -1387,7 +1386,7 @@
       "mode": {
         "title": "Post-Elaborazione",
         "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
-        "serverDescription": "Quando il server DanyWhere post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "serverDescription": "Quando il server post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "Su richiesta",
@@ -1399,9 +1398,9 @@
           "always": "Ogni dettatura va al provider; una scorciatoia di istruzione aggiunge un'istruzione."
         },
         "serverHints": {
-          "never": "Il server DanyWhere non post-elabora alcuna dettatura e le scorciatoie di istruzione non sono occupate.",
-          "withInstructionKey": "Il server DanyWhere post-elabora una dettatura quando vi premi una scorciatoia di istruzione o la termini con una scorciatoia che ha «Post-elabora» spuntato.",
-          "always": "Il server DanyWhere post-elabora ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione."
+          "never": "Il server non post-elabora alcuna dettatura e le scorciatoie di istruzione non sono occupate.",
+          "withInstructionKey": "Il server post-elabora una dettatura quando vi premi una scorciatoia di istruzione o la termini con una scorciatoia che ha «Post-elabora» spuntato.",
+          "always": "Il server post-elabora ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione."
         }
       },
       "setup": {
@@ -1596,7 +1595,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Sul server DanyWhere: {{model}}",
+          "connectedTitle": "Sul server: {{model}}",
           "connectedBody": "Quando una dettatura viene post-elaborata, lo fa il server con questo modello, in ogni profilo.",
           "noProvider": "Oltre al server non è configurato nessun provider.",
           "providerStepsIn": "{{provider}} subentra quando il server non post-elabora.",
@@ -2368,7 +2367,7 @@
     "recordingNotSavedTitle": "Registrazione non salvata",
     "recordingNotSaved": "DanyWhere non è riuscito a salvare la registrazione di questa dettatura, quindi la sua voce nella cronologia non ne ha una e non si può riprodurre né trascrivere di nuovo. Dettagli: {{reason}}",
     "serverDidNotTranscribeTitle": "Il server non ha trascritto",
-    "serverDidNotTranscribe": "Il server DanyWhere non ha risposto o non ci è riuscito, quindi ha trascritto questo computer.",
+    "serverDidNotTranscribe": "Il server non ha risposto o non ci è riuscito, quindi ha trascritto questo computer.",
     "serverDidNotTranscribeOpen": "Apri le impostazioni del server",
     "serverNeededForDictationTitle": "Serve un server per dettare",
     "serverNeededForDictation": "Questo computer non ha un modello vocale proprio, quindi questa dettatura non può essere trascritta ora. La registrazione resta nella Cronologia: trascrivila di nuovo lì quando il server funziona, o scarica un modello vocale in Modelli.",
@@ -2411,7 +2410,7 @@
       "notSetUpTitle": "Post-elaborazione non configurata",
       "rateLimited": "{{provider}} limita quanto si può inviare al minuto; aspetta un momento e detta di nuovo.",
       "localModelMissing": "Il modello su questo computer non è scaricato; configuralo di nuovo in Post-Elaborazione.",
-      "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito. Il testo è rimasto così come è stato dettato e nulla è andato a un altro provider.",
+      "serverDidNotPostProcess": "Il server non ha risposto o non ci è riuscito. Il testo è rimasto così come è stato dettato e nulla è andato a un altro provider.",
       "actions": {
         "setUp": "Configura",
         "topUp": "Ricarica",
@@ -2434,7 +2433,7 @@
     "postProcessEffortRefusedTitle": "Sforzo rifiutato",
     "postProcessEffortRefused": "{{model}} ha rifiutato lo sforzo scelto, quindi il testo è arrivato con l'impostazione predefinita del modello. Scegli un altro sforzo, o «Predefinito del modello», accanto al modello di post-elaborazione.",
     "serverDidNotPostProcessTitle": "Il server non ha post-elaborato",
-    "serverDidNotPostProcess": "Il server DanyWhere non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider impostato nel profilo da questo computer.",
+    "serverDidNotPostProcess": "Il server non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider impostato nel profilo da questo computer.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita",
     "transcriptCutShortTitle": "Testo forse incompleto",

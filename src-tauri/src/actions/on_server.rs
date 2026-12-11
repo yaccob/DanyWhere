@@ -182,7 +182,7 @@ pub(super) async fn attempt(
     let awaited = server.filter(|_| offer.is_none() && waits_for_session(settings));
     if let Some(server) = awaited {
         let wait = SESSION_WAIT.min(dictation.limit);
-        log::info!("No session with the DanyWhere server; waiting up to {wait:?} for one");
+        log::info!("No connection with the server; waiting up to {wait:?} for one");
         offer = server.offer_within(wait).await;
     }
     let name = offer.as_ref().map(|offer| offer.server.clone());
@@ -216,7 +216,7 @@ pub(super) async fn attempt(
             dictation.limit,
         ));
     }
-    log::info!("Post-processing at the DanyWhere server: {}", named(&model));
+    log::info!("Post-processing at the server: {}", named(&model));
     // DanyWhere (user, 2026-12-08): a job to hand on carries the profile's
     // API key, so the key goes to the server wherever the job does. The
     // step keeps that (`StepServer::of_a_job`), for History's line "Sent".
@@ -253,7 +253,7 @@ pub(super) async fn attempt(
         Err(ServerJobError::TimedOut) => on_server(FailureReason::Timeout),
         // The server's own doing: the setting says what follows.
         Err(ServerJobError::Refused(code)) => {
-            log::warn!("The DanyWhere server didn't take the post-processing ({code:?})");
+            log::warn!("The server didn't take the post-processing ({code:?})");
             Attempt::NotRun(StepServer::here(name, ServerPart::Failed, true).of_a_job(to_hand_on))
         }
         // The server's doing as well, by its limit: the client kept the
@@ -261,7 +261,7 @@ pub(super) async fn attempt(
         // computer.
         Err(ServerJobError::NotSent(code)) => {
             log::warn!(
-                "The post-processing didn't go to the DanyWhere server, which wouldn't take it ({code:?})"
+                "The post-processing didn't go to the server, which wouldn't take it ({code:?})"
             );
             Attempt::NotRun(StepServer::here(name, ServerPart::Failed, false))
         }
@@ -311,10 +311,78 @@ pub(crate) fn warm_up(server: Option<&dyn ServerPostProcess>, settings: &AppSett
                     limit: Duration::ZERO,
                 };
                 let job = job_of(settings, &model, &ahead);
-                log::info!("Warming up at the DanyWhere server: {}", named(&model));
+                log::info!("Warming up at the server: {}", named(&model));
                 server.warm(model, job);
             }
             WarmUp::AtServer
         }
+    }
+}
+
+/// A probe against a real Sharplight server, the way a dictation takes
+/// (sidecar note `qa/2026-12-11_1334_auftrag-nachbearbeitung-ueber-sharplight-server.md`):
+/// the base address in `DANYWHERE_PROBE_SHARPLIGHT_BASE`, the key in
+/// `DANYWHERE_PROBE_SHARPLIGHT_KEY`, the model in
+/// `DANYWHERE_PROBE_SHARPLIGHT_MODEL` (`gemma-4-12b` without it). It prints
+/// the offer, the time and the text, never the key.
+#[cfg(test)]
+mod probe {
+    use super::*;
+    use danywhere_core::prompt_library::PromptOrderEntry;
+    use danywhere_core::settings::{get_default_settings, LLMPrompt};
+    use danywhere_core::sharplight_server::ServerKind;
+    use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
+
+    #[test]
+    #[ignore = "needs a Sharplight server and its key"]
+    fn against_a_real_sharplight_server() {
+        let base = std::env::var("DANYWHERE_PROBE_SHARPLIGHT_BASE").expect("base address");
+        let key = std::env::var("DANYWHERE_PROBE_SHARPLIGHT_KEY").expect("key");
+        let model = std::env::var("DANYWHERE_PROBE_SHARPLIGHT_MODEL")
+            .unwrap_or_else(|_| "gemma-4-12b".to_string());
+
+        let mut settings = get_default_settings();
+        settings.server_kind = ServerKind::Sharplight;
+        settings.sharplight_address = base.clone();
+        settings.server_post_processing =
+            danywhere_core::post_process_place::ServerPostProcessing::Model { id: model.clone() };
+        settings.post_process_prompts.push(LLMPrompt {
+            id: "probe_prompt".to_string(),
+            name: "Probe".to_string(),
+            prompt: "Fix the punctuation and capitalization of the transcript. Keep its language and its words.".to_string(),
+        });
+        settings.post_process_prompt_order = vec![PromptOrderEntry::new("probe_prompt", true)];
+
+        let link = SharplightClient::start();
+        link.set_target(SharplightTarget::from_settings(&base, &key));
+        let server = crate::sharplight_post_process::SharplightPostProcess(link);
+
+        let dictation = Dictation {
+            text: "also heute ist ein schöner tag wir gehen spazieren und danach essen wir ein eis am see",
+            instruction: None,
+            context: None,
+            misheard: &[],
+            limit: Duration::from_secs(60),
+        };
+        let started = std::time::Instant::now();
+        let attempt = danywhere_core::runtime::block_on(attempt(
+            Some(&server),
+            &settings,
+            &dictation,
+            &AtServer::default(),
+        ));
+        let took = started.elapsed();
+        println!(
+            "PROBE offer: {:?}",
+            server.offer().map(|offer| offer.post_process.models)
+        );
+        match &attempt {
+            Attempt::Ran(run) => println!(
+                "PROBE ran at {:?} with {} in {took:?} (server: {} ms): {}",
+                run.server.name, run.model, run.done.ms, run.done.text
+            ),
+            other => println!("PROBE did not run, after {took:?}: {other:?}"),
+        }
+        assert!(matches!(attempt, Attempt::Ran(_)), "{attempt:?}");
     }
 }

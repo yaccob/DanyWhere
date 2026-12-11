@@ -955,7 +955,7 @@
         "sharplight": {
           "title": "Servidor Sharplight",
           "about": "Um servidor Sharplight transcreve no lugar deste computador e mostra as palavras enquanto você dita, com os modelos de fala que ele oferece. Quando ele não responde, este computador faz isso como antes, e um aviso informa.",
-          "whereFrom": "Por padrão, o endereço é o do servidor Sharplight do próprio DanyWhere. Você precisa de uma chave de acesso de quem mantém o servidor.",
+          "whereFrom": "Por padrão, o endereço é o do servidor Sharplight do próprio DanyWhere. Entre abaixo; depois, quem mantém o servidor libera a sua conta. Para um servidor sem opção de entrar, você precisa de uma chave de acesso de quem o mantém.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Conectado a {{server}}.",
           "invalidAddress": "Isto não é um endereço. Ele tem a forma https://server/v1.",
@@ -998,7 +998,7 @@
       },
       "serverPostProcessing": {
         "title": "Pós-processamento no servidor",
-        "description": "Quem pós-processa um ditado quando um servidor DanyWhere está em uso. Por padrão, o provedor configurado em cada perfil faz isso, a partir deste computador.",
+        "description": "Quem pós-processa um ditado quando um servidor está em uso. Por padrão, o provedor configurado em cada perfil faz isso, a partir deste computador.",
         "who": {
           "label": "Pós-processado por",
           "off": "O provedor configurado no perfil, a partir deste computador",
@@ -1014,9 +1014,8 @@
           "keepText": "Inserir o texto como foi ditado",
           "profileProvider": "Usar o provedor configurado no perfil, com um aviso"
         },
-        "noServer": "Nenhum servidor DanyWhere está configurado.",
-        "sharplight": "Um servidor Sharplight ainda não pós-processa para o DanyWhere: o provedor configurado no perfil faz isso a partir deste computador.",
-        "noSession": "No momento não há sessão com o servidor.",
+        "noServer": "Nenhum servidor está configurado.",
+        "noSession": "No momento não há conexão com o servidor.",
         "offersModels": "O servidor pós-processa com: {{models}}.",
         "offersForwards": "O servidor repassa para: {{providers}}.",
         "offersNothing": "O servidor não oferece pós-processamento."
@@ -1387,7 +1386,7 @@
       "mode": {
         "title": "Pós-Processamento",
         "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
-        "serverDescription": "Quando o servidor DanyWhere pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
+        "serverDescription": "Quando o servidor pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "Quando solicitado",
@@ -1399,9 +1398,9 @@
           "always": "Cada ditado vai para o provedor; um atalho de instrução acrescenta uma instrução."
         },
         "serverHints": {
-          "never": "O servidor DanyWhere não pós-processa nenhum ditado, e os atalhos de instrução não ficam ocupados.",
-          "withInstructionKey": "O servidor DanyWhere pós-processa um ditado quando você pressiona nele um atalho de instrução ou o termina com um atalho que tem “Pós-processar” marcado.",
-          "always": "O servidor DanyWhere pós-processa cada ditado; um atalho de instrução acrescenta uma instrução."
+          "never": "O servidor não pós-processa nenhum ditado, e os atalhos de instrução não ficam ocupados.",
+          "withInstructionKey": "O servidor pós-processa um ditado quando você pressiona nele um atalho de instrução ou o termina com um atalho que tem “Pós-processar” marcado.",
+          "always": "O servidor pós-processa cada ditado; um atalho de instrução acrescenta uma instrução."
         }
       },
       "setup": {
@@ -1596,7 +1595,7 @@
           }
         },
         "server": {
-          "connectedTitle": "No servidor DanyWhere: {{model}}",
+          "connectedTitle": "No servidor: {{model}}",
           "connectedBody": "Quando um ditado é pós-processado, o servidor faz isso com este modelo, em cada perfil.",
           "noProvider": "Além do servidor, nenhum provedor está configurado.",
           "providerStepsIn": "{{provider}} assume quando o servidor não pós-processa.",
@@ -2368,7 +2367,7 @@
     "recordingNotSavedTitle": "Gravação não salva",
     "recordingNotSaved": "O DanyWhere não conseguiu salvar a gravação deste ditado, então a entrada dele no histórico não tem gravação e não pode ser reproduzida nem transcrita de novo. Detalhes: {{reason}}",
     "serverDidNotTranscribeTitle": "O servidor não transcreveu",
-    "serverDidNotTranscribe": "O servidor DanyWhere não respondeu ou não conseguiu, então este computador transcreveu.",
+    "serverDidNotTranscribe": "O servidor não respondeu ou não conseguiu, então este computador transcreveu.",
     "serverDidNotTranscribeOpen": "Abrir configurações do servidor",
     "serverNeededForDictationTitle": "Servidor necessário para ditar",
     "serverNeededForDictation": "Este computador não tem um modelo de fala próprio, então este ditado não pode ser transcrito agora. A gravação fica salva no Histórico: transcreva-a de novo lá quando o servidor funcionar, ou baixe um modelo de fala em Modelos.",
@@ -2411,7 +2410,7 @@
       "notSetUpTitle": "Pós-processamento não configurado",
       "rateLimited": "{{provider}} limita quanto pode ser enviado por minuto; aguarde um pouco e dite de novo.",
       "localModelMissing": "O modelo deste computador não está baixado; configure-o de novo em Pós-Processamento.",
-      "serverDidNotPostProcess": "O servidor DanyWhere não respondeu ou não conseguiu. O texto ficou como foi ditado, e nada foi enviado a outro provedor.",
+      "serverDidNotPostProcess": "O servidor não respondeu ou não conseguiu. O texto ficou como foi ditado, e nada foi enviado a outro provedor.",
       "actions": {
         "setUp": "Configurar",
         "topUp": "Recarregar",
@@ -2434,7 +2433,7 @@
     "postProcessEffortRefusedTitle": "Esforço recusado",
     "postProcessEffortRefused": "{{model}} recusou o esforço escolhido, por isso o texto chegou com o padrão do modelo. Escolha outro esforço, ou “Padrão do modelo”, ao lado do modelo de pós-processamento.",
     "serverDidNotPostProcessTitle": "O servidor não pós-processou",
-    "serverDidNotPostProcess": "O servidor DanyWhere não respondeu ou não conseguiu, então o provedor configurado no perfil pós-processou a partir deste computador.",
+    "serverDidNotPostProcess": "O servidor não respondeu ou não conseguiu, então o provedor configurado no perfil pós-processou a partir deste computador.",
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",
     "transcriptionFailedTitle": "Falha na transcrição",
     "transcriptCutShortTitle": "O texto pode estar incompleto",

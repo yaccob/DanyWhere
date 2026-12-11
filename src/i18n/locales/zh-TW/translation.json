@@ -955,7 +955,7 @@
         "sharplight": {
           "title": "Sharplight 伺服器",
           "about": "由 Sharplight 伺服器取代這台電腦轉錄，並在您聽寫時顯示文字，使用的是伺服器提供的語音模型。伺服器沒有回應時，仍由這台電腦照常處理，並有通知提示。",
-          "whereFrom": "預設位址是 DanyWhere 自己的 Sharplight 伺服器。您需要從架設該伺服器的人那裡取得存取金鑰。",
+          "whereFrom": "預設位址是 DanyWhere 自己的 Sharplight 伺服器。請在下方登入；之後由架設該伺服器的人核准您的帳號。對於不提供登入的伺服器，您需要從架設它的人那裡取得存取金鑰。",
           "addressPlaceholder": "https://server/v1",
           "connected": "已連線到 {{server}}。",
           "invalidAddress": "這不是位址。位址的格式類似 https://server/v1。",
@@ -998,7 +998,7 @@
       },
       "serverPostProcessing": {
         "title": "在伺服器上後處理",
-        "description": "使用 DanyWhere 伺服器時，由誰對聽寫進行後處理。預設由各設定檔中設定的供應商從這台電腦處理。",
+        "description": "使用伺服器時，由誰對聽寫進行後處理。預設由各設定檔中設定的供應商從這台電腦處理。",
         "who": {
           "label": "後處理方",
           "off": "設定檔中設定的供應商，從這台電腦",
@@ -1014,9 +1014,8 @@
           "keepText": "按聽寫原樣插入文字",
           "profileProvider": "改用設定檔中設定的供應商，並顯示警告"
         },
-        "noServer": "尚未設定 DanyWhere 伺服器。",
-        "sharplight": "Sharplight 伺服器暫時不為 DanyWhere 進行後處理：由設定檔中設定的供應商從這台電腦進行後處理。",
-        "noSession": "目前沒有與伺服器的工作階段。",
+        "noServer": "尚未設定伺服器。",
+        "noSession": "目前沒有與伺服器的連線。",
         "offersModels": "伺服器用以下模型後處理：{{models}}。",
         "offersForwards": "伺服器可轉交給：{{providers}}。",
         "offersNothing": "伺服器沒有提供後處理。"
@@ -1387,7 +1386,7 @@
       "mode": {
         "title": "後處理",
         "description": "聽寫何時傳送給後處理供應商。從不：不向任何供應商傳送內容，且指令快捷鍵不佔用。依需求：按過指令快捷鍵的聽寫，或以勾選了「後處理」的結束快捷鍵或按住快捷鍵結束的聽寫。一律：每次聽寫；指令快捷鍵會加入一條指令。",
-        "serverDescription": "DanyWhere 伺服器何時對聽寫進行後處理。從不：不對任何聽寫進行後處理，且指令快捷鍵不佔用。依需求：按過指令快捷鍵的聽寫，或以勾選了「後處理」的結束快捷鍵或按住快捷鍵結束的聽寫。一律：每次聽寫；指令快捷鍵會加入一條指令。",
+        "serverDescription": "伺服器何時對聽寫進行後處理。從不：不對任何聽寫進行後處理，且指令快捷鍵不佔用。依需求：按過指令快捷鍵的聽寫，或以勾選了「後處理」的結束快捷鍵或按住快捷鍵結束的聽寫。一律：每次聽寫；指令快捷鍵會加入一條指令。",
         "options": {
           "never": "從不",
           "withInstructionKey": "依需求",
@@ -1399,9 +1398,9 @@
           "always": "每次聽寫都會傳送給供應商；指令快捷鍵會加入一條指令。"
         },
         "serverHints": {
-          "never": "DanyWhere 伺服器不對任何聽寫進行後處理，且指令快捷鍵不佔用。",
-          "withInstructionKey": "在聽寫中按下指令快捷鍵，或以勾選了「後處理」的快捷鍵結束聽寫時，DanyWhere 伺服器會對聽寫進行後處理。",
-          "always": "DanyWhere 伺服器會對每次聽寫進行後處理；指令快捷鍵會加入一條指令。"
+          "never": "伺服器不對任何聽寫進行後處理，且指令快捷鍵不佔用。",
+          "withInstructionKey": "在聽寫中按下指令快捷鍵，或以勾選了「後處理」的快捷鍵結束聽寫時，伺服器會對聽寫進行後處理。",
+          "always": "伺服器會對每次聽寫進行後處理；指令快捷鍵會加入一條指令。"
         }
       },
       "setup": {
@@ -1596,7 +1595,7 @@
           }
         },
         "server": {
-          "connectedTitle": "在 DanyWhere 伺服器上：{{model}}",
+          "connectedTitle": "在伺服器上：{{model}}",
           "connectedBody": "對聽寫進行後處理時，由伺服器用此模型處理，所有設定檔都是如此。",
           "noProvider": "除伺服器外，尚未設定任何供應商。",
           "providerStepsIn": "伺服器未進行後處理時，由 {{provider}} 接手。",
@@ -2368,7 +2367,7 @@
     "recordingNotSavedTitle": "錄音未儲存",
     "recordingNotSaved": "DanyWhere 無法儲存這次聽寫的錄音，因此它在歷史紀錄中的項目沒有錄音，無法播放或重新轉錄。詳細資訊：{{reason}}",
     "serverDidNotTranscribeTitle": "伺服器未轉錄",
-    "serverDidNotTranscribe": "DanyWhere 伺服器沒有回應或無法處理，因此改由這台電腦轉錄。",
+    "serverDidNotTranscribe": "伺服器沒有回應或無法處理，因此改由這台電腦轉錄。",
     "serverDidNotTranscribeOpen": "開啟伺服器設定",
     "serverNeededForDictationTitle": "聽寫需要伺服器",
     "serverNeededForDictation": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。錄音保存在 歷史紀錄 中：伺服器恢復運作後可在那裡重新轉錄，或在 模型 中下載語音模型。",
@@ -2411,7 +2410,7 @@
       "notSetUpTitle": "未設定後處理",
       "rateLimited": "{{provider}} 限制了每分鐘可傳送的量，請稍等一下再聽寫。",
       "localModelMissing": "這台電腦上的模型尚未下載；請在後處理中重新設定。",
-      "serverDidNotPostProcess": "DanyWhere 伺服器沒有回應或無法處理。文字保持聽寫時的原樣，沒有任何內容傳送給其他供應商。",
+      "serverDidNotPostProcess": "伺服器沒有回應或無法處理。文字保持聽寫時的原樣，沒有任何內容傳送給其他供應商。",
       "actions": {
         "setUp": "設定",
         "topUp": "儲值",
@@ -2434,7 +2433,7 @@
     "postProcessEffortRefusedTitle": "思考程度遭拒",
     "postProcessEffortRefused": "{{model}} 拒絕了所選的思考程度，因此文字以模型預設值傳回。請在後處理模型旁邊選擇其他程度或「模型預設」。",
     "serverDidNotPostProcessTitle": "伺服器未後處理",
-    "serverDidNotPostProcess": "DanyWhere 伺服器沒有回應或無法處理，因此改由設定檔中設定的供應商從這台電腦進行後處理。",
+    "serverDidNotPostProcess": "伺服器沒有回應或無法處理，因此改由設定檔中設定的供應商從這台電腦進行後處理。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
     "transcriptionFailedTitle": "轉錄失敗",
     "transcriptCutShortTitle": "文字可能不完整",

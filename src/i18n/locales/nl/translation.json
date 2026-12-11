@@ -955,7 +955,7 @@
         "sharplight": {
           "title": "Sharplight-server",
           "about": "Een Sharplight-server transcribeert in plaats van deze computer en toont de woorden terwijl je dicteert, met de spraakmodellen die hij aanbiedt. Antwoordt hij niet, dan doet deze computer het zoals voorheen, en een melding zegt dat.",
-          "whereFrom": "Standaard is het adres dat van de eigen Sharplight-server van DanyWhere. Je hebt een toegangssleutel nodig van wie de server beheert.",
+          "whereFrom": "Standaard is het adres dat van de eigen Sharplight-server van DanyWhere. Meld je hieronder aan; wie de server beheert, geeft daarna je account vrij. Voor een server zonder aanmelding heb je een toegangssleutel nodig van wie hem beheert.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Verbonden met {{server}}.",
           "invalidAddress": "Dit is geen adres. Het ziet eruit als https://server/v1.",
@@ -998,7 +998,7 @@
       },
       "serverPostProcessing": {
         "title": "Naverwerking op de server",
-        "description": "Wie een dictaat naverwerkt wanneer er een DanyWhere-server wordt gebruikt. Standaard doet de in elk profiel ingestelde provider dat, vanaf deze computer.",
+        "description": "Wie een dictaat naverwerkt wanneer er een server wordt gebruikt. Standaard doet de in elk profiel ingestelde provider dat, vanaf deze computer.",
         "who": {
           "label": "Naverwerkt door",
           "off": "De in het profiel ingestelde provider, vanaf deze computer",
@@ -1014,9 +1014,8 @@
           "keepText": "Tekst invoegen zoals die is gedicteerd",
           "profileProvider": "De in het profiel ingestelde provider gebruiken, met een waarschuwing"
         },
-        "noServer": "Er is geen DanyWhere-server ingesteld.",
-        "sharplight": "Een Sharplight-server verwerkt voor DanyWhere nog niet na: de in het profiel ingestelde provider doet dat vanaf deze computer.",
-        "noSession": "Er is nu geen sessie met de server.",
+        "noServer": "Er is geen server ingesteld.",
+        "noSession": "Er is nu geen verbinding met de server.",
         "offersModels": "De server naverwerkt met: {{models}}.",
         "offersForwards": "De server geeft door aan: {{providers}}.",
         "offersNothing": "De server biedt geen naverwerking aan."
@@ -1387,7 +1386,7 @@
       "mode": {
         "title": "Naverwerking",
         "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
-        "serverDescription": "Wanneer de DanyWhere-server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
         "options": {
           "never": "Nooit",
           "withInstructionKey": "Op verzoek",
@@ -1399,9 +1398,9 @@
           "always": "Elk dictaat gaat naar de aanbieder; een instructiesneltoets voegt een instructie toe."
         },
         "serverHints": {
-          "never": "De DanyWhere-server naverwerkt geen enkel dictaat en instructiesneltoetsen zijn niet bezet.",
-          "withInstructionKey": "De DanyWhere-server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
-          "always": "De DanyWhere-server naverwerkt elk dictaat; een instructiesneltoets voegt een instructie toe."
+          "never": "De server naverwerkt geen enkel dictaat en instructiesneltoetsen zijn niet bezet.",
+          "withInstructionKey": "De server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
+          "always": "De server naverwerkt elk dictaat; een instructiesneltoets voegt een instructie toe."
         }
       },
       "setup": {
@@ -1596,7 +1595,7 @@
           }
         },
         "server": {
-          "connectedTitle": "Op de DanyWhere-server: {{model}}",
+          "connectedTitle": "Op de server: {{model}}",
           "connectedBody": "Als een dictaat wordt naverwerkt, doet de server dat met dit model, in elk profiel.",
           "noProvider": "Naast de server is er geen provider ingesteld.",
           "providerStepsIn": "{{provider}} springt in als de server niet naverwerkt.",
@@ -2368,7 +2367,7 @@
     "recordingNotSavedTitle": "Opname niet bewaard",
     "recordingNotSaved": "DanyWhere kon de opname van dit dictaat niet bewaren, dus het item in de geschiedenis heeft er geen en kan niet worden afgespeeld of opnieuw getranscribeerd. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server transcribeerde niet",
-    "serverDidNotTranscribe": "De DanyWhere-server antwoordde niet of kon het niet, dus heeft deze computer getranscribeerd.",
+    "serverDidNotTranscribe": "De server antwoordde niet of kon het niet, dus heeft deze computer getranscribeerd.",
     "serverDidNotTranscribeOpen": "Serverinstellingen openen",
     "serverNeededForDictationTitle": "Server nodig om te dicteren",
     "serverNeededForDictation": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. De opname blijft bewaard in Geschiedenis: transcribeer hem daar opnieuw zodra de server werkt, of download een spraakmodel via Modellen.",
@@ -2411,7 +2410,7 @@
       "notSetUpTitle": "Naverwerking niet ingesteld",
       "rateLimited": "{{provider}} beperkt hoeveel er per minuut mag worden verstuurd; wacht even en dicteer opnieuw.",
       "localModelMissing": "Het model op deze computer is niet gedownload; stel het opnieuw in onder Naverwerking.",
-      "serverDidNotPostProcess": "De DanyWhere-server antwoordde niet of kon het niet. De tekst bleef zoals die is gedicteerd, en er ging niets naar een andere provider.",
+      "serverDidNotPostProcess": "De server antwoordde niet of kon het niet. De tekst bleef zoals die is gedicteerd, en er ging niets naar een andere provider.",
       "actions": {
         "setUp": "Instellen",
         "topUp": "Aanvullen",
@@ -2434,7 +2433,7 @@
     "postProcessEffortRefusedTitle": "Inspanning geweigerd",
     "postProcessEffortRefused": "{{model}} weigerde de gekozen inspanning, dus kwam de tekst met de standaard van het model. Kies naast het naverwerkingsmodel een andere inspanning of ‘Standaard van het model’.",
     "serverDidNotPostProcessTitle": "Server naverwerkte niet",
-    "serverDidNotPostProcess": "De DanyWhere-server antwoordde niet of kon het niet, dus heeft de in het profiel ingestelde provider vanaf deze computer naverwerkt.",
+    "serverDidNotPostProcess": "De server antwoordde niet of kon het niet, dus heeft de in het profiel ingestelde provider vanaf deze computer naverwerkt.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
     "transcriptionFailedTitle": "Transcriptie mislukt",
     "transcriptCutShortTitle": "Tekst mogelijk onvolledig",
