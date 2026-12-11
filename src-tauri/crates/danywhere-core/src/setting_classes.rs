@@ -78,6 +78,7 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     // what follows when it doesn't (`post_process_place`); on the Debug page
     // until 2026-12-08.
     ("server_post_processing", AppPage::Server),
+    ("server_post_processing_chosen", AppPage::Server),
     ("server_post_processing_fallback", AppPage::Server),
     ("update_checks_enabled", AppPage::Updates),
     ("show_whats_new_on_update", AppPage::Updates),

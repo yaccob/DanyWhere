@@ -100,6 +100,11 @@ const GEMMA_NAME = "Gemma 4 12B";
 const E4B = "gemma-4-e4b";
 const E4B_NAME = "Gemma 4 E4B";
 const UNKNOWN = "studio-own-llm-2";
+/** Its short name made readable: no model shows as its bare alias (253 a). */
+const UNKNOWN_NAME = "Studio Own Llm 2";
+/** DanyWhere's server's model as it comes, which the app doesn't run. */
+const GEMMA_26B = "gemma-4-26b-a4b";
+const GEMMA_26B_NAME = "Gemma 4 26B";
 
 // The providers the server hands on to come by their ids too; the app has
 // the first two among its providers, the third it doesn't.
@@ -124,6 +129,7 @@ const state = (
   text_models: [],
   post_process_models: [],
   post_process_forwards: [],
+  speech_models: null,
   ...session,
 });
 
@@ -281,18 +287,22 @@ describe("Post-Processing on the Server: who post-processes", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("every model the server offers is an entry, by its name; one the app doesn't know by the server's id", async () => {
-    await renderGroup(connected([GEMMA, E4B, UNKNOWN]));
+  test("every model the server offers is an entry, by its name; one the app doesn't know by its short name made readable", async () => {
+    await renderGroup(connected([GEMMA, E4B, GEMMA_26B, UNKNOWN]));
     expect(theLine()).toBe(
-      offersModels(`${GEMMA_NAME}, ${E4B_NAME}, ${UNKNOWN}`),
+      offersModels(
+        `${GEMMA_NAME}, ${E4B_NAME}, ${GEMMA_26B_NAME}, ${UNKNOWN_NAME}`,
+      ),
     );
     await press(chosen(WHO));
     expect(offered(WHO)).toEqual([
       HERE,
       onServer(GEMMA_NAME),
       onServer(E4B_NAME),
-      onServer(UNKNOWN),
+      onServer(GEMMA_26B_NAME),
+      onServer(UNKNOWN_NAME),
     ]);
+    expect(visibleText()).not.toContain(GEMMA_26B);
     await press(entry(WHO, onServer(E4B_NAME)));
     expect(whoWrites()).toEqual([{ kind: "model", id: E4B }]);
     expect(rawTextIn()).toEqual([]);

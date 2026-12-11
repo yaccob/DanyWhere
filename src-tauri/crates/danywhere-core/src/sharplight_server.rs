@@ -190,6 +190,14 @@ impl Endpoint {
         format!("{}/audio/translations", self.base)
     }
 
+    /// The map of which model writes and shows which language
+    /// (`crate::speech_model_map`), beside the API rather than in it: the
+    /// base without a `/v1` at its end, then `/danywhere/speech-models.json`.
+    pub fn speech_models(&self) -> String {
+        let beside = self.base.strip_suffix("/v1").unwrap_or(&self.base);
+        format!("{beside}/danywhere/speech-models.json")
+    }
+
     /// A recording's live words with the model the server names `name`: a
     /// WebSocket on the pieces' path, `wss://` under an `https://` base and
     /// `ws://` under an `http://` one, with the model, the `language` where
@@ -449,6 +457,32 @@ mod tests {
         assert!(offer_of(&[]).is_empty());
     }
 
+    /// Sharplight lists every installation in every room's model list,
+    /// under a catalog name such as `catalog.whisper-large-v3-turbo.Q8_0`
+    /// (2026-12-11). Only the table's own names count: Whisper listed that
+    /// way is not offered, so the onboarding never picks it while it loses
+    /// text (sidecar qa/2026-12-11_1340, the user's word of ~14:11).
+    #[test]
+    fn a_model_listed_under_a_catalog_name_is_not_offered() {
+        let offer = offer_of(&names(&[
+            "catalog.whisper-large-v3-turbo.Q8_0",
+            "parakeet-ultra",
+            "nemotron-3.5-asr-streaming-0.6b",
+        ]));
+        let ids: Vec<&str> = offer.iter().map(|model| model.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            vec!["nemotron-3.5-asr-streaming-0.6b", "parakeet-ultra"]
+        );
+        let text: Vec<&str> = offer
+            .iter()
+            .filter(|model| model.whole)
+            .map(|model| model.id.as_str())
+            .collect();
+        assert_eq!(text, vec!["parakeet-ultra"]);
+        assert!(offer_of(&names(&["catalog.whisper-large-v3-turbo.Q8_0"])).is_empty());
+    }
+
     #[test]
     fn an_address_is_a_base_under_http_or_https_without_a_slash_at_its_end() {
         let endpoint = Endpoint::parse("  https://api.danywhere.net/v1/ ").unwrap();
@@ -480,6 +514,32 @@ mod tests {
             Err(AddressError::NotHttp)
         );
         assert_eq!(Endpoint::parse("https:///v1"), Err(AddressError::NoHost));
+    }
+
+    #[test]
+    fn the_map_of_models_lies_beside_the_api_under_the_same_server() {
+        let factory = Endpoint::parse(FACTORY_ADDRESS).unwrap();
+        assert_eq!(
+            factory.speech_models(),
+            "https://api.danywhere.net/danywhere/speech-models.json"
+        );
+        let tunnel = Endpoint::parse("http://127.0.0.1:18600/v1/").unwrap();
+        assert_eq!(
+            tunnel.speech_models(),
+            "http://127.0.0.1:18600/danywhere/speech-models.json"
+        );
+        // A base under a path of its own keeps it; one without /v1 gets the
+        // file beneath it.
+        let prefixed = Endpoint::parse("https://example.org/sharplight/v1").unwrap();
+        assert_eq!(
+            prefixed.speech_models(),
+            "https://example.org/sharplight/danywhere/speech-models.json"
+        );
+        let bare = Endpoint::parse("http://10.0.0.5:8080").unwrap();
+        assert_eq!(
+            bare.speech_models(),
+            "http://10.0.0.5:8080/danywhere/speech-models.json"
+        );
     }
 
     #[test]

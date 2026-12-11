@@ -18,7 +18,9 @@
     "profileAutoByApp": "按应用选择配置文件",
     "serverTranscribes": "由服务器 {{server}} 转录",
     "serverDoesNotOffer": "服务器不提供 {{model}}：由这台电脑转录",
-    "serverNotConnected": "⚠ 服务器未连接：由这台电脑转录"
+    "serverNotConnected": "⚠ 服务器未连接：由这台电脑转录",
+    "serverLetYouIn": "现在可以口述了。DanyWhere 的服务器已批准您。",
+    "serverWillTellYou": "一旦可以口述，DanyWhere 会在这里通知。"
   },
   "sidebar": {
     "general": "通用",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "麦克风",
-        "why": "这样 DanyWhere 才能听到您说话。音频只在这台电脑上转成文字，绝不会上传。"
+        "why": "这样 DanyWhere 才能听到您说话。音频只在这台电脑上转成文字，绝不会上传。",
+        "whyServer": "这样 DanyWhere 才能听到您说话。您的录音会发送到 DanyWhere 的服务器，再由服务器把文字发回来。"
       },
       "accessibility": {
         "skip": "不使用辅助功能继续",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}：目前还没有模型能很好地听懂"
       }
     },
+    "where": {
+      "title": "要在哪里把语音转成文字？",
+      "sub": "现在选一个。之后随时可以在设置中切换。",
+      "label": "把语音转成文字的位置",
+      "recommended": "推荐用于这台电脑",
+      "liveWords": "边说边显示文字",
+      "improves": "润色您的文字",
+      "server": {
+        "name": "在 DanyWhere 的服务器上",
+        "line": "无需下载。您的录音会发送到 DanyWhere 的服务器，再由服务器把文字发回来。",
+        "testers": "使用 Google 登录。我们会逐一手动批准测试用户。",
+        "missing": "DanyWhere 的服务器暂时还不能转写{{languages}}。"
+      },
+      "local": {
+        "name": "在这台电脑上",
+        "download": "下载一个语音模型（{{name}}，{{size}}）。",
+        "downloadAny": "下载一个语音模型。",
+        "stays": "您的录音会留在这台电脑上。",
+        "noLive": "在这台电脑上无法边说边显示"
+      }
+    },
+    "signIn": {
+      "title": "登录 DanyWhere 的服务器",
+      "sub": "这样服务器才知道是您。DanyWhere 永远看不到您的 Google 密码。",
+      "browser": "浏览器会打开 Google 的页面。页面显示“完成”后，请回到这里。",
+      "first": "请先登录",
+      "useComputer": "改用这台电脑",
+      "continueMeanwhile": "先继续",
+      "almost": {
+        "title": "就差一步",
+        "byHand": "我们会逐一手动批准每位测试用户。",
+        "until": "在此之前，DanyWhere 无法使用服务器。",
+        "console": "请用同一个 {{provider}} 账户在 {{site}} 登录一次，这样我们才能看到您。",
+        "open": "打开 {{site}}",
+        "wait": "请等我们处理。DanyWhere 每分钟检查一次，获准后会自动继续。",
+        "meanwhile": "您可以先继续：接下来的步骤不需要服务器。"
+      },
+      "in": {
+        "title": "已获准使用",
+        "line": "DanyWhere 的服务器为您转写文字，并在您说话时显示文字。"
+      }
+    },
     "download": {
       "checking": "正在检查下载内容…",
       "ready": "{{name}}已就绪",
@@ -172,6 +217,11 @@
       "cardProgress": "正在下载 {{percent}}%，{{done}} / {{total}}",
       "timeLeft": "还剩 {{time}}",
       "speedLeft": "{{speed}}，还剩 {{time}}"
+    },
+    "server": {
+      "ready": "DanyWhere 的服务器已就绪",
+      "waiting": "等待批准",
+      "modelNotChosen": "无法选择服务器的语音模型"
     },
     "model": {
       "title": "下载语音模型",
@@ -241,7 +291,9 @@
       "noWordsSub": "再试一次，说一整句话。",
       "finish": "完成",
       "skip": "跳过",
-      "seconds": "{{value}} 秒"
+      "seconds": "{{value}} 秒",
+      "waitingLine": "DanyWhere 的服务器还没有批准您。",
+      "waitingFinish": "现在就可以完成。可以口述时，DanyWhere 会通知您。"
     },
     "done": {
       "title": "一切就绪",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "润色你的文字",
       "sub": "语言模型可以润色每次听写的内容：标点、语气词、口述的指令、人名等。回答两个简短的问题，就能设置好。",
+      "subServer": "语言模型可以润色每次听写的内容：标点、语气词、口述的指令、人名等。DanyWhere 的服务器会替您完成。",
       "later": "稍后",
-      "laterHint": "你稍后可以在“基本设置 › 后处理”中找到它。"
+      "laterHint": "你稍后可以在“基本设置 › 后处理”中找到它。",
+      "serverWaiting": "DanyWhere 的服务器批准您之后，也会为您润色文字。"
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "再显示 {{count}} 个",
       "showFewer": "收起",
       "download": "下载并使用",
+      "onServer": "在服务器上",
       "downloadingThenUse": "{{percent}}%（共 {{total}}），完成后自动切换",
       "loading": "加载中…",
       "deleteAsk": "删除{{name}}？这将释放 {{size}}。",
@@ -944,7 +999,9 @@
               "misconfigured": "服务器上的登录设置不正确。请告知运行该服务器的人。",
               "failed": "登录没有成功。请再试一次。"
             }
-          }
+          },
+          "dictateWith": "口述使用",
+          "inUse": "（使用中）"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "选择一个界面",
         "screens": {
           "welcome": "欢迎",
+          "where": "语音转文字的位置",
+          "signIn": "登录服务器",
           "permissions": "权限",
           "insertDirectly": "直接插入",
           "model": "模型",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "服务器未转录",
     "serverDidNotTranscribe": "服务器没有响应或无法处理，因此改由此电脑转录。",
     "serverDidNotTranscribeOpen": "打开服务器设置",
+    "serverNeededForDictationTitle": "听写需要服务器",
+    "serverNeededForDictation": "此电脑没有自己的语音模型，因此这次听写现在无法转录。录音保存在 历史记录 中：服务器恢复工作后可在那里重新转录，或在 模型 中下载一个语音模型。",
+    "serverNeededReason": {
+      "noServer": "尚未设置服务器。",
+      "notSignedIn": "尚未登录服务器。",
+      "notUnlocked": "服务器尚未允许此账户。",
+      "signInExpired": "服务器登录已过期。",
+      "keyRefused": "服务器不接受此访问密钥。",
+      "unreachable": "无法连接到服务器。",
+      "busy": "服务器繁忙。",
+      "notOffered": "服务器不提供此语音模型。",
+      "noModelForLanguages": "服务器还没有适用于所选语言的语音模型。",
+      "unknown": "服务器目前无法接受这次听写。"
+    },
     "postProcessFailure": {
       "noProvider": "未选择后处理提供商。",
       "noModel": "未为 {{provider}} 选择模型。",

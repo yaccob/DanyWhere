@@ -18,7 +18,9 @@
     "profileAutoByApp": "Wybieraj profil według aplikacji",
     "serverTranscribes": "Serwer {{server}} transkrybuje",
     "serverDoesNotOffer": "Serwer nie oferuje modelu {{model}}: transkrybuje ten komputer",
-    "serverNotConnected": "⚠ Brak połączenia z serwerem: transkrybuje ten komputer"
+    "serverNotConnected": "⚠ Brak połączenia z serwerem: transkrybuje ten komputer",
+    "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił.",
+    "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe."
   },
   "sidebar": {
     "general": "Ogólne",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Żeby DanyWhere mogło Cię słyszeć. Dźwięk jest zamieniany na tekst na tym komputerze i nigdy nie jest wysyłany."
+        "why": "Żeby DanyWhere mogło Cię słyszeć. Dźwięk jest zamieniany na tekst na tym komputerze i nigdy nie jest wysyłany.",
+        "whyServer": "Żeby DanyWhere mogło Cię słyszeć. Nagrania trafiają na serwer DanyWhere, który odsyła tekst."
       },
       "accessibility": {
         "skip": "Kontynuuj bez dostępności",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: żaden model nie rozumie ich jeszcze dobrze"
       }
     },
+    "where": {
+      "title": "Gdzie Twoja mowa ma stawać się tekstem?",
+      "sub": "Wybierz teraz. Zmienisz to w każdej chwili w Ustawieniach.",
+      "label": "Gdzie Twoja mowa staje się tekstem",
+      "recommended": "Polecane dla tego komputera",
+      "liveWords": "Słowa na żywo, gdy mówisz",
+      "improves": "Ulepsza Twoje teksty",
+      "server": {
+        "name": "Na serwerze DanyWhere",
+        "line": "Nic do pobrania. Nagrania trafiają na serwer DanyWhere, który odsyła tekst.",
+        "testers": "Logowanie przez Google. Testerów wpuszczamy ręcznie.",
+        "missing": "Serwer DanyWhere jeszcze nie pisze w tych językach: {{languages}}."
+      },
+      "local": {
+        "name": "Na tym komputerze",
+        "download": "Pobierz model mowy ({{name}}, {{size}}).",
+        "downloadAny": "Pobierz model mowy.",
+        "stays": "Nagrania zostają na tym komputerze.",
+        "noLive": "Bez słów na żywo na tym komputerze"
+      }
+    },
+    "signIn": {
+      "title": "Zaloguj się na serwerze DanyWhere",
+      "sub": "Żeby serwer wiedział, że to Ty. DanyWhere nigdy nie widzi Twojego hasła Google.",
+      "browser": "Przeglądarka otworzy stronę Google. Gdy pojawi się „Gotowe”, wróć tutaj.",
+      "first": "Najpierw się zaloguj",
+      "useComputer": "Użyj jednak tego komputera",
+      "continueMeanwhile": "Kontynuuj w międzyczasie",
+      "almost": {
+        "title": "Prawie gotowe",
+        "byHand": "Każdego testera wpuszczamy ręcznie.",
+        "until": "Do tego czasu DanyWhere nie może korzystać z serwera.",
+        "console": "Zaloguj się raz na {{site}} tym samym kontem {{provider}}, żebyśmy Cię zobaczyli.",
+        "open": "Otwórz {{site}}",
+        "wait": "Poczekaj na nas. DanyWhere sprawdza co minutę i samo przejdzie dalej.",
+        "meanwhile": "W międzyczasie możesz iść dalej: kolejne kroki nie potrzebują serwera."
+      },
+      "in": {
+        "title": "Masz dostęp",
+        "line": "Serwer DanyWhere pisze Twój tekst i pokazuje słowa, gdy mówisz."
+      }
+    },
     "download": {
       "checking": "Sprawdzanie pobierania…",
       "ready": "{{name}} jest gotowy",
@@ -172,6 +217,11 @@
       "cardProgress": "Pobieranie {{percent}}%, {{done}} z {{total}}",
       "timeLeft": "zostało {{time}}",
       "speedLeft": "{{speed}}, zostało {{time}}"
+    },
+    "server": {
+      "ready": "Serwer DanyWhere jest gotowy",
+      "waiting": "Oczekiwanie na zatwierdzenie",
+      "modelNotChosen": "Nie udało się wybrać modelu mowy serwera"
     },
     "model": {
       "title": "Pobierz model mowy",
@@ -241,7 +291,9 @@
       "noWordsSub": "Spróbuj jeszcze raz i powiedz całe zdanie.",
       "finish": "Zakończ",
       "skip": "Pomiń",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "Serwer DanyWhere jeszcze Cię nie wpuszcza.",
+      "waitingFinish": "Zakończ teraz. DanyWhere da Ci znać, gdy będziesz mógł dyktować."
     },
     "done": {
       "title": "Wszystko gotowe",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Ulepszanie tekstów",
       "sub": "Model językowy może wygładzić każde dyktowanie: interpunkcję, słowa wypełniacze, podyktowane polecenia, nazwy własne. Dwa krótkie pytania i gotowe.",
+      "subServer": "Model językowy może wygładzić każde dyktowanie: interpunkcję, słowa wypełniacze, podyktowane polecenia, nazwy własne. Serwer DanyWhere zrobi to za Ciebie.",
       "later": "Później",
-      "laterHint": "Znajdziesz to później w Ustawieniach podstawowych › Postproces."
+      "laterHint": "Znajdziesz to później w Ustawieniach podstawowych › Postproces.",
+      "serverWaiting": "Gdy tylko serwer DanyWhere Cię wpuści, będzie też poprawiał Twoje teksty."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Pokaż jeszcze {{count}}",
       "showFewer": "Pokaż mniej",
       "download": "Pobierz i używaj",
+      "onServer": "Na serwerze",
       "downloadingThenUse": "{{percent}}% z {{total}}, potem przełączy",
       "loading": "Ładowanie…",
       "deleteAsk": "Usunąć {{name}}? Zwolni to {{size}}.",
@@ -944,7 +999,9 @@
               "misconfigured": "Logowanie na serwerze nie jest poprawnie skonfigurowane. Powiedz o tym temu, kto prowadzi serwer.",
               "failed": "Logowanie się nie udało. Spróbuj ponownie."
             }
-          }
+          },
+          "dictateWith": "Dyktuj za pomocą",
+          "inUse": "(w użyciu)"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "Wybierz ekran",
         "screens": {
           "welcome": "Powitanie",
+          "where": "Gdzie mowa staje się tekstem",
+          "signIn": "Logowanie do serwera",
           "permissions": "Uprawnienia",
           "insertDirectly": "Wstawianie bezpośrednie",
           "model": "Model",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "Serwer nie wykonał transkrypcji",
     "serverDidNotTranscribe": "Serwer nie odpowiedział albo nie dał rady, więc transkrypcję wykonał ten komputer.",
     "serverDidNotTranscribeOpen": "Otwórz ustawienia serwera",
+    "serverNeededForDictationTitle": "Do dyktowania potrzebny serwer",
+    "serverNeededForDictation": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Nagranie zostaje w Historii: przetranskrybuj je tam ponownie, gdy serwer zacznie działać, albo pobierz model mowy w sekcji Modele.",
+    "serverNeededReason": {
+      "noServer": "Nie skonfigurowano żadnego serwera.",
+      "notSignedIn": "Nie jesteś zalogowany na serwerze.",
+      "notUnlocked": "Serwer jeszcze nie odblokował twojego konta.",
+      "signInExpired": "Twoje logowanie na serwerze wygasło.",
+      "keyRefused": "Serwer nie przyjmuje twojego klucza dostępu.",
+      "unreachable": "Nie można połączyć się z serwerem.",
+      "busy": "Serwer jest zajęty.",
+      "notOffered": "Serwer nie oferuje tego modelu mowy.",
+      "noModelForLanguages": "Serwer nie ma jeszcze modelu mowy dla Twoich języków.",
+      "unknown": "Serwer nie może teraz przyjąć tego dyktowania."
+    },
     "postProcessFailure": {
       "noProvider": "Nie wybrano dostawcy dla postprocesu.",
       "noModel": "{{provider}}: nie wybrano modelu.",

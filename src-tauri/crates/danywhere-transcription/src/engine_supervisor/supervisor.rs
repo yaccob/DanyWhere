@@ -149,6 +149,10 @@ pub enum EngineError {
     /// No model, a transcribe.cpp error, or a worker failure that could not
     /// be recovered.
     Failed(String),
+    /// DanyWhere: the server in use didn't take or didn't run the model
+    /// `model`, whose files aren't on this computer, so nothing here can
+    /// (`danywhere_core::server_dictation::ServerNeededForModel`).
+    ServerNeeded { model: String },
 }
 
 impl fmt::Display for EngineError {
@@ -156,6 +160,10 @@ impl fmt::Display for EngineError {
         match self {
             EngineError::Cancelled => f.write_str("transcription was cancelled"),
             EngineError::Failed(message) => f.write_str(message),
+            EngineError::ServerNeeded { model } => write!(
+                f,
+                "the server didn't transcribe with the model '{model}', whose files aren't on this computer"
+            ),
         }
     }
 }

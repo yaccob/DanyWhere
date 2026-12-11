@@ -18,7 +18,9 @@
     "profileAutoByApp": "Chọn hồ sơ theo ứng dụng",
     "serverTranscribes": "Máy chủ {{server}} chuyển đổi giọng nói",
     "serverDoesNotOffer": "Máy chủ không cung cấp mô hình {{model}}: máy tính này chuyển đổi giọng nói",
-    "serverNotConnected": "⚠ Máy chủ chưa kết nối: máy tính này chuyển đổi giọng nói"
+    "serverNotConnected": "⚠ Máy chủ chưa kết nối: máy tính này chuyển đổi giọng nói",
+    "serverLetYouIn": "Bây giờ bạn có thể đọc chính tả. Máy chủ của DanyWhere đã cho bạn vào.",
+    "serverWillTellYou": "DanyWhere sẽ báo cho bạn ở đây ngay khi bạn có thể đọc chính tả."
   },
   "sidebar": {
     "general": "Chung",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Micrô",
-        "why": "Để DanyWhere nghe được bạn. Âm thanh được chuyển thành văn bản ngay trên máy tính này và không bao giờ được tải lên."
+        "why": "Để DanyWhere nghe được bạn. Âm thanh được chuyển thành văn bản ngay trên máy tính này và không bao giờ được tải lên.",
+        "whyServer": "Để DanyWhere nghe được bạn. Bản ghi âm được gửi đến máy chủ của DanyWhere, máy chủ sẽ gửi lại văn bản."
       },
       "accessibility": {
         "skip": "Tiếp tục mà không có Trợ năng",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: chưa có mô hình nào nghe tốt các ngôn ngữ này"
       }
     },
+    "where": {
+      "title": "Chuyển giọng nói thành văn bản ở đâu?",
+      "sub": "Hãy chọn một cách ngay bây giờ. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
+      "label": "Nơi giọng nói của bạn thành văn bản",
+      "recommended": "Đề xuất cho máy tính này",
+      "liveWords": "Hiện chữ ngay khi bạn đang nói",
+      "improves": "Cải thiện văn bản của bạn",
+      "server": {
+        "name": "Trên máy chủ của DanyWhere",
+        "line": "Không cần tải gì. Bản ghi âm được gửi đến máy chủ của DanyWhere, máy chủ sẽ gửi lại văn bản.",
+        "testers": "Đăng nhập bằng Google. Chúng tôi duyệt người thử nghiệm thủ công.",
+        "missing": "Máy chủ của DanyWhere chưa viết được {{languages}}."
+      },
+      "local": {
+        "name": "Trên máy tính này",
+        "download": "Tải xuống một mô hình giọng nói ({{name}}, {{size}}).",
+        "downloadAny": "Tải xuống một mô hình giọng nói.",
+        "stays": "Bản ghi âm của bạn ở lại trên máy tính này.",
+        "noLive": "Không hiện chữ trong lúc bạn nói"
+      }
+    },
+    "signIn": {
+      "title": "Đăng nhập vào máy chủ của DanyWhere",
+      "sub": "Để máy chủ biết đó là bạn. DanyWhere không bao giờ thấy mật khẩu Google của bạn.",
+      "browser": "Trình duyệt sẽ mở trang của Google. Khi trang hiện “Xong”, hãy quay lại đây.",
+      "first": "Hãy đăng nhập trước",
+      "useComputer": "Dùng máy tính này thay thế",
+      "continueMeanwhile": "Tiếp tục trong lúc chờ",
+      "almost": {
+        "title": "Sắp xong rồi",
+        "byHand": "Chúng tôi duyệt thủ công từng người thử nghiệm.",
+        "until": "Cho đến lúc đó, DanyWhere chưa thể dùng máy chủ.",
+        "console": "Hãy đăng nhập một lần tại {{site}} bằng cùng tài khoản {{provider}}, để chúng tôi thấy bạn.",
+        "open": "Mở {{site}}",
+        "wait": "Hãy chờ chúng tôi. DanyWhere kiểm tra mỗi phút và tự động tiếp tục.",
+        "meanwhile": "Trong lúc chờ, bạn có thể tiếp tục: các bước tiếp theo không cần máy chủ."
+      },
+      "in": {
+        "title": "Bạn đã được duyệt",
+        "line": "Máy chủ của DanyWhere viết văn bản cho bạn và hiện chữ ngay khi bạn đang nói."
+      }
+    },
     "download": {
       "checking": "Đang kiểm tra bản tải xuống…",
       "ready": "{{name}} đã sẵn sàng",
@@ -172,6 +217,11 @@
       "cardProgress": "Đang tải xuống {{percent}}%, {{done}} / {{total}}",
       "timeLeft": "còn {{time}}",
       "speedLeft": "{{speed}}, còn {{time}}"
+    },
+    "server": {
+      "ready": "Máy chủ của DanyWhere đã sẵn sàng",
+      "waiting": "Đang chờ duyệt",
+      "modelNotChosen": "Không thể chọn mô hình giọng nói của máy chủ"
     },
     "model": {
       "title": "Tải xuống mô hình giọng nói",
@@ -241,7 +291,9 @@
       "noWordsSub": "Thử lại nhé, và nói cả một câu.",
       "finish": "Hoàn tất",
       "skip": "Bỏ qua",
-      "seconds": "{{value}} giây"
+      "seconds": "{{value}} giây",
+      "waitingLine": "Máy chủ của DanyWhere chưa cho bạn vào.",
+      "waitingFinish": "Hãy hoàn tất ngay. DanyWhere sẽ báo cho bạn khi bạn có thể đọc chính tả."
     },
     "done": {
       "title": "Mọi thứ đã sẵn sàng",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Cải thiện văn bản của bạn",
       "sub": "Mô hình ngôn ngữ có thể chuốt lại mọi bản đọc chính tả: dấu câu, từ đệm, lệnh đọc bằng lời, tên riêng. Chỉ hai câu hỏi ngắn là thiết lập xong.",
+      "subServer": "Mô hình ngôn ngữ có thể chuốt lại mọi bản đọc chính tả: dấu câu, từ đệm, lệnh đọc bằng lời, tên riêng. Máy chủ của DanyWhere làm việc đó cho bạn.",
       "later": "Để sau",
-      "laterHint": "Bạn có thể tìm thấy mục này sau trong Cài đặt cơ bản › Xử lý sau."
+      "laterHint": "Bạn có thể tìm thấy mục này sau trong Cài đặt cơ bản › Xử lý sau.",
+      "serverWaiting": "Ngay khi máy chủ của DanyWhere cho bạn vào, nó cũng sẽ chuốt lại văn bản của bạn."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Hiển thị thêm {{count}}",
       "showFewer": "Hiển thị ít hơn",
       "download": "Tải xuống và dùng",
+      "onServer": "Trên máy chủ",
       "downloadingThenUse": "{{percent}}% của {{total}}, rồi tự chuyển sang",
       "loading": "Đang tải…",
       "deleteAsk": "Xóa {{name}}? Việc này giải phóng {{size}}.",
@@ -944,7 +999,9 @@
               "misconfigured": "Đăng nhập trên máy chủ chưa được thiết lập đúng. Hãy báo cho người vận hành máy chủ.",
               "failed": "Đăng nhập không thành công. Hãy thử lại."
             }
-          }
+          },
+          "dictateWith": "Đọc chính tả bằng",
+          "inUse": "(đang dùng)"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "Chọn một màn hình",
         "screens": {
           "welcome": "Chào mừng",
+          "where": "Nơi giọng nói thành văn bản",
+          "signIn": "Đăng nhập máy chủ",
           "permissions": "Quyền",
           "insertDirectly": "Chèn trực tiếp",
           "model": "Mô hình",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "Máy chủ không phiên âm",
     "serverDidNotTranscribe": "Máy chủ không trả lời hoặc không làm được, nên máy tính này đã phiên âm thay.",
     "serverDidNotTranscribeOpen": "Mở cài đặt máy chủ",
+    "serverNeededForDictationTitle": "Cần máy chủ để đọc chính tả",
+    "serverNeededForDictation": "Máy tính này không có mô hình giọng nói riêng, nên lần đọc chính tả này hiện không thể phiên âm. Bản ghi âm được giữ trong Lịch sử: hãy phiên âm lại ở đó khi máy chủ hoạt động, hoặc tải xuống một mô hình giọng nói trong Mô hình.",
+    "serverNeededReason": {
+      "noServer": "Chưa thiết lập máy chủ nào.",
+      "notSignedIn": "Bạn chưa đăng nhập vào máy chủ.",
+      "notUnlocked": "Máy chủ chưa mở khóa tài khoản của bạn.",
+      "signInExpired": "Phiên đăng nhập vào máy chủ của bạn đã hết hạn.",
+      "keyRefused": "Máy chủ không chấp nhận khóa truy cập của bạn.",
+      "unreachable": "Không thể kết nối tới máy chủ.",
+      "busy": "Máy chủ đang bận.",
+      "notOffered": "Máy chủ không cung cấp mô hình giọng nói này.",
+      "noModelForLanguages": "Máy chủ chưa có mô hình giọng nói cho các ngôn ngữ của bạn.",
+      "unknown": "Máy chủ hiện không thể nhận lần đọc chính tả này."
+    },
     "postProcessFailure": {
       "noProvider": "Chưa chọn nhà cung cấp cho xử lý sau.",
       "noModel": "Chưa chọn mô hình cho {{provider}}.",

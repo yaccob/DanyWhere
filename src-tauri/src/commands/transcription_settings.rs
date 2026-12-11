@@ -60,6 +60,14 @@ pub fn change_spoken_languages_setting(
         Ok(())
     })?;
     tray::update_tray_menu(&app);
+    // DanyWhere: a server model that doesn't speak a new language gives way
+    // to one that does (`server_model_choice`).
+    let chooser = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(error) = crate::server_model_choice::choose_now(&chooser) {
+            log::warn!("Choosing the server's speech model failed: {error}");
+        }
+    });
     Ok(())
 }
 
@@ -485,7 +493,9 @@ pub fn change_server_post_processing_setting(
 ) -> Result<(), String> {
     let value = value.cleaned();
     crate::settings_store::update_settings(&app, |settings| {
-        settings.server_post_processing = value.clone();
+        // The person's choice, which the app never fills again
+        // (`server_post_process_choice`).
+        danywhere_core::server_post_process_choice::set_by_person(settings, value.clone());
         Ok(())
     })?;
     Ok(())

@@ -23,6 +23,18 @@ pub async fn get_server_sign_in(app: AppHandle) -> ServerSignInState {
     }
 }
 
+/// DanyWhere: has the system say once that DanyWhere tells the person by a
+/// notification as soon as the server lets them in. The onboarding asks it
+/// on "Almost there", so that macOS, which asks whether the app may notify
+/// at its first notification and then shows only that question, asks while
+/// the person looks, and the notice at the unlock gets through (finding 3
+/// of the sidecar's qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+#[tauri::command]
+#[specta::specta]
+pub fn announce_server_notifications(app: AppHandle) {
+    crate::server_signin::app::tell_ahead(&app);
+}
+
 /// Starts signing in with the server's provider `provider` (`google`,
 /// `github`, …) in the browser. `page`: the two short texts the browser
 /// shows after the callback, in the app's language. `server-sign-in-finished`

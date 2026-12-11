@@ -18,7 +18,9 @@
     "profileAutoByApp": "בחירת פרופיל לפי יישום",
     "serverTranscribes": "השרת {{server}} מתמלל",
     "serverDoesNotOffer": "השרת לא מציע את {{model}}: המחשב הזה מתמלל",
-    "serverNotConnected": "⚠ השרת לא מחובר: המחשב הזה מתמלל"
+    "serverNotConnected": "⚠ השרת לא מחובר: המחשב הזה מתמלל",
+    "serverLetYouIn": "אפשר להכתיב עכשיו. השרת של DanyWhere הכניס אותך.",
+    "serverWillTellYou": "DanyWhere יודיע לך כאן ברגע שאפשר יהיה להכתיב."
   },
   "sidebar": {
     "general": "כללי",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "מיקרופון",
-        "why": "כדי ש-DanyWhere ישמע אותך. השמע הופך לטקסט במחשב הזה ולא מועלה לשום מקום."
+        "why": "כדי ש-DanyWhere ישמע אותך. השמע הופך לטקסט במחשב הזה ולא מועלה לשום מקום.",
+        "whyServer": "כדי ש-DanyWhere ישמע אותך. ההקלטות שלך נשלחות לשרת של DanyWhere, שמחזיר את הטקסט."
       },
       "accessibility": {
         "skip": "המשך ללא נגישות",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: עדיין אין מודל ששומע אותן היטב"
       }
     },
+    "where": {
+      "title": "איפה הדיבור שלך יהפוך לטקסט?",
+      "sub": "בחר אחת עכשיו. אפשר להחליף בכל עת בהגדרות.",
+      "label": "איפה הדיבור שלך הופך לטקסט",
+      "recommended": "מומלץ למחשב הזה",
+      "liveWords": "המילים מופיעות תוך כדי דיבור",
+      "improves": "משפר את הטקסטים שלך",
+      "server": {
+        "name": "בשרת של DanyWhere",
+        "line": "אין מה להוריד. ההקלטות שלך נשלחות לשרת של DanyWhere, שמחזיר את הטקסט.",
+        "testers": "התחברות באמצעות Google. אנחנו מאשרים בודקים באופן ידני.",
+        "missing": "השרת של DanyWhere עדיין לא כותב בשפות האלה: {{languages}}."
+      },
+      "local": {
+        "name": "במחשב הזה",
+        "download": "הורד מודל דיבור ({{name}}, {{size}}).",
+        "downloadAny": "הורד מודל דיבור.",
+        "stays": "ההקלטות שלך נשארות במחשב הזה.",
+        "noLive": "המילים לא מופיעות תוך כדי דיבור"
+      }
+    },
+    "signIn": {
+      "title": "התחברות לשרת של DanyWhere",
+      "sub": "כדי שהשרת ידע שזה אתה. DanyWhere אף פעם לא רואה את סיסמת Google שלך.",
+      "browser": "הדפדפן יפתח את הדף של Google. כשיופיע „הכול מוכן”, חזור לכאן.",
+      "first": "התחבר קודם",
+      "useComputer": "שימוש במחשב הזה במקום",
+      "continueMeanwhile": "המשך בינתיים",
+      "almost": {
+        "title": "כמעט שם",
+        "byHand": "אנחנו מאשרים כל בודק באופן ידני.",
+        "until": "עד אז DanyWhere לא יכול להשתמש בשרת.",
+        "console": "התחבר פעם אחת ב-{{site}} עם אותו חשבון {{provider}}, כדי שנוכל לראות אותך.",
+        "open": "פתיחת {{site}}",
+        "wait": "חכה לנו. DanyWhere בודק כל דקה וממשיך מעצמו.",
+        "meanwhile": "בינתיים אפשר להמשיך: השלבים הבאים לא צריכים את השרת."
+      },
+      "in": {
+        "title": "אתה בפנים",
+        "line": "השרת של DanyWhere כותב את הטקסט שלך ומציג את המילים תוך כדי דיבור."
+      }
+    },
     "download": {
       "checking": "בודק את ההורדה…",
       "ready": "{{name}} מוכן",
@@ -172,6 +217,11 @@
       "cardProgress": "מוריד {{percent}}%, {{done}} מתוך {{total}}",
       "timeLeft": "נותרו {{time}}",
       "speedLeft": "{{speed}}, נותרו {{time}}"
+    },
+    "server": {
+      "ready": "השרת של DanyWhere מוכן",
+      "waiting": "ממתין לאישור",
+      "modelNotChosen": "לא ניתן היה לבחור את מודל הדיבור של השרת"
     },
     "model": {
       "title": "הורד מודל דיבור",
@@ -241,7 +291,9 @@
       "noWordsSub": "נסה שוב, ואמור משפט שלם.",
       "finish": "סיום",
       "skip": "דלג",
-      "seconds": "{{value}} שנ׳"
+      "seconds": "{{value}} שנ׳",
+      "waitingLine": "השרת של DanyWhere עדיין לא מכניס אותך.",
+      "waitingFinish": "סיים עכשיו. DanyWhere יודיע לך כשאפשר יהיה להכתיב."
     },
     "done": {
       "title": "הכול מוכן",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "שיפור הטקסטים שלך",
       "sub": "מודל שפה יכול ללטש כל הכתבה: סימני פיסוק, מילות מילוי, פקודות מוכתבות, שמות. שתי שאלות קצרות, וזה מוגדר.",
+      "subServer": "מודל שפה יכול ללטש כל הכתבה: סימני פיסוק, מילות מילוי, פקודות מוכתבות, שמות. השרת של DanyWhere עושה זאת בשבילך.",
       "later": "מאוחר יותר",
-      "laterHint": "אפשר למצוא את זה מאוחר יותר בהגדרות בסיס › עיבוד משלים."
+      "laterHint": "אפשר למצוא את זה מאוחר יותר בהגדרות בסיס › עיבוד משלים.",
+      "serverWaiting": "ברגע שהשרת של DanyWhere יכניס אותך, הוא ישפר גם את הטקסטים שלך."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "הצג עוד {{count}}",
       "showFewer": "הצג פחות",
       "download": "הורד והשתמש",
+      "onServer": "בשרת",
       "downloadingThenUse": "{{percent}}% מתוך {{total}}, ואז עובר אליו",
       "loading": "טוען…",
       "deleteAsk": "למחוק את {{name}}? זה ישחרר {{size}}.",
@@ -944,7 +999,9 @@
               "misconfigured": "ההתחברות בשרת לא הוגדרה כראוי. כדאי לספר למי שמפעיל את השרת.",
               "failed": "ההתחברות לא הצליחה. כדאי לנסות שוב."
             }
-          }
+          },
+          "dictateWith": "הכתבה באמצעות",
+          "inUse": "(בשימוש)"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "בחר מסך",
         "screens": {
           "welcome": "ברוכים הבאים",
+          "where": "איפה דיבור הופך לטקסט",
+          "signIn": "התחברות לשרת",
           "permissions": "הרשאות",
           "insertDirectly": "הוספה ישירה",
           "model": "מודל",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "השרת לא תמלל",
     "serverDidNotTranscribe": "השרת לא ענה או לא הצליח בכך, ולכן המחשב הזה תמלל במקומו.",
     "serverDidNotTranscribeOpen": "פתח את הגדרות השרת",
+    "serverNeededForDictationTitle": "נדרש שרת להכתבה",
+    "serverNeededForDictation": "למחשב הזה אין מודל דיבור משלו, ולכן אי אפשר לתמלל את ההכתבה הזו כרגע. ההקלטה נשמרת בהיסטוריה: תמללו אותה שם מחדש כשהשרת יעבוד, או הורידו מודל דיבור במודלים.",
+    "serverNeededReason": {
+      "noServer": "לא הוגדר שרת.",
+      "notSignedIn": "לא התחברתם לשרת.",
+      "notUnlocked": "השרת עדיין לא אישר את החשבון שלכם.",
+      "signInExpired": "תוקף ההתחברות שלכם לשרת פג.",
+      "keyRefused": "השרת לא מקבל את מפתח הגישה שלכם.",
+      "unreachable": "אין גישה לשרת.",
+      "busy": "השרת עמוס.",
+      "notOffered": "השרת לא מציע את מודל הדיבור הזה.",
+      "noModelForLanguages": "לשרת עדיין אין מודל דיבור לשפות שלך.",
+      "unknown": "השרת לא יכול לקבל את ההכתבה הזו כרגע."
+    },
     "postProcessFailure": {
       "noProvider": "לא נבחר ספק לעיבוד המשלים.",
       "noModel": "{{provider}}: לא נבחר מודל.",

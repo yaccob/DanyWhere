@@ -11,6 +11,7 @@ import type { ServerFallback, ServerPostProcessing } from "@/bindings";
 import {
   providerBesideServer,
   serverModelInUse,
+  serverModelName,
   type ServerModelSettings,
 } from "./serverModel";
 
@@ -321,6 +322,36 @@ check(
     );
   },
 );
+
+// The names of the server's models (253 a): the app's list of local models
+// knows Gemma 4 12B, DanyWhere's server's own table Gemma 4 26B, and any
+// other short name is made readable, so none shows as its bare alias.
+const LOCAL_MODELS = [{ model_id: "gemma-4-12b", name: "Gemma 4 12B" }];
+check("a model the app could run itself goes by the app's name", () => {
+  assert.equal(serverModelName(LOCAL_MODELS, "gemma-4-12b"), "Gemma 4 12B");
+});
+check("Gemma 4 26B goes by its name", () => {
+  assert.equal(serverModelName(LOCAL_MODELS, "gemma-4-26b-a4b"), "Gemma 4 26B");
+  assert.equal(serverModelName(null, "gemma-4-26b-a4b"), "Gemma 4 26B");
+});
+check("a model neither knows is never shown as its bare alias", () => {
+  assert.equal(
+    serverModelName(LOCAL_MODELS, "gemma-5-31b-a6b"),
+    "Gemma 5 31B A6B",
+  );
+  assert.equal(serverModelName(LOCAL_MODELS, "qwen3-32b"), "Qwen3 32B");
+  assert.equal(
+    serverModelName(LOCAL_MODELS, "ministral_3_14b"),
+    "Ministral 3 14B",
+  );
+});
+check("a name that isn't a short alias stays as the server lists it", () => {
+  assert.equal(
+    serverModelName(LOCAL_MODELS, "catalog.gemma-4-12b-it-qat.q4-0-gguf"),
+    "catalog.gemma-4-12b-it-qat.q4-0-gguf",
+  );
+  assert.equal(serverModelName(LOCAL_MODELS, "mistral"), "mistral");
+});
 
 if (failures.length) {
   console.error(`serverModel: ${failures.length} of ${checks} checks failed:`);

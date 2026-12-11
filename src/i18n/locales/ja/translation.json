@@ -18,7 +18,9 @@
     "profileAutoByApp": "アプリごとにプロファイルを選択",
     "serverTranscribes": "サーバー {{server}} が文字起こしを行います",
     "serverDoesNotOffer": "サーバーが {{model}} を提供していないため、このコンピューターが文字起こしを行います",
-    "serverNotConnected": "⚠ サーバー未接続のため、このコンピューターが文字起こしを行います"
+    "serverNotConnected": "⚠ サーバー未接続のため、このコンピューターが文字起こしを行います",
+    "serverLetYouIn": "音声入力できるようになりました。DanyWhere のサーバーで承認されました。",
+    "serverWillTellYou": "音声入力できるようになったら、DanyWhere がここでお知らせします。"
   },
   "sidebar": {
     "general": "一般",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "マイク",
-        "why": "DanyWhere があなたの声を聞くために必要です。音声はこのコンピューター上でテキストに変換され、アップロードされることはありません。"
+        "why": "DanyWhere があなたの声を聞くために必要です。音声はこのコンピューター上でテキストに変換され、アップロードされることはありません。",
+        "whyServer": "DanyWhere があなたの声を聞くために必要です。録音は DanyWhere のサーバーに送られ、テキストが返ってきます。"
       },
       "accessibility": {
         "skip": "アクセシビリティなしで続行",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: まだこれらの言語をうまく聞き取れるモデルはありません"
       }
     },
+    "where": {
+      "title": "音声をどこでテキストにしますか？",
+      "sub": "いずれかを選んでください。設定からいつでも切り替えられます。",
+      "label": "音声をテキストにする場所",
+      "recommended": "このコンピューターにおすすめ",
+      "liveWords": "話している間に言葉を表示",
+      "improves": "テキストを整える",
+      "server": {
+        "name": "DanyWhere のサーバーで",
+        "line": "ダウンロードは不要です。録音は DanyWhere のサーバーに送られ、テキストが返ってきます。",
+        "testers": "Google でログインします。テスターは手作業で承認しています。",
+        "missing": "DanyWhere のサーバーは、まだ{{languages}}を書き起こせません。"
+      },
+      "local": {
+        "name": "このコンピューターで",
+        "download": "音声モデルをダウンロードします（{{name}}、{{size}}）。",
+        "downloadAny": "音声モデルをダウンロードします。",
+        "stays": "録音はこのコンピューターから出ません。",
+        "noLive": "話している間の表示はありません"
+      }
+    },
+    "signIn": {
+      "title": "DanyWhere のサーバーにログイン",
+      "sub": "サーバーがあなたを確認するためです。DanyWhere が Google のパスワードを見ることはありません。",
+      "browser": "ブラウザーで Google のページが開きます。「完了しました」と表示されたら、ここに戻ってください。",
+      "first": "先にログインしてください",
+      "useComputer": "このコンピューターを使う",
+      "continueMeanwhile": "待つ間に続ける",
+      "almost": {
+        "title": "あと少しです",
+        "byHand": "テスターはすべて手作業で承認しています。",
+        "until": "それまで DanyWhere はサーバーを使えません。",
+        "console": "こちらで確認できるよう、同じ {{provider}} アカウントで {{site}} に一度ログインしてください。",
+        "open": "{{site}} を開く",
+        "wait": "承認までお待ちください。DanyWhere が1分ごとに確認し、自動で先に進みます。",
+        "meanwhile": "その間も先に進めます。次のステップにサーバーは必要ありません。"
+      },
+      "in": {
+        "title": "承認されました",
+        "line": "DanyWhere のサーバーがテキストを書き起こし、話している間に言葉を表示します。"
+      }
+    },
     "download": {
       "checking": "ダウンロードを確認中…",
       "ready": "{{name}} の準備ができました",
@@ -172,6 +217,11 @@
       "cardProgress": "ダウンロード中 {{percent}}%、{{done}} / {{total}}",
       "timeLeft": "残り {{time}}",
       "speedLeft": "{{speed}}、残り {{time}}"
+    },
+    "server": {
+      "ready": "DanyWhere のサーバーは準備完了",
+      "waiting": "承認待ち",
+      "modelNotChosen": "サーバーの音声モデルを選択できませんでした"
     },
     "model": {
       "title": "音声モデルをダウンロード",
@@ -241,7 +291,9 @@
       "noWordsSub": "もう一度、文章でしっかり話してみてください。",
       "finish": "完了",
       "skip": "スキップ",
-      "seconds": "{{value}}秒"
+      "seconds": "{{value}}秒",
+      "waitingLine": "DanyWhere のサーバーはまだ承認待ちです。",
+      "waitingFinish": "ここで完了してかまいません。音声入力できるようになったら、DanyWhere がお知らせします。"
     },
     "done": {
       "title": "準備完了です",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "テキストを整える",
       "sub": "言語モデルが、音声入力のたびに句読点、「えーと」などのつなぎ言葉、音声コマンド、名前を整えます。短い質問に 2 つ答えれば設定は完了です。",
+      "subServer": "言語モデルが、音声入力のたびに句読点、「えーと」などのつなぎ言葉、音声コマンド、名前を整えます。DanyWhere のサーバーがこれを行います。",
       "later": "後で",
-      "laterHint": "後から「基本設定 › 後処理」で設定できます。"
+      "laterHint": "後から「基本設定 › 後処理」で設定できます。",
+      "serverWaiting": "DanyWhere のサーバーに承認されると、文章もサーバーが整えます。"
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "さらに {{count}} 個を表示",
       "showFewer": "表示を減らす",
       "download": "ダウンロードして使用",
+      "onServer": "サーバー上",
       "downloadingThenUse": "{{total}} のうち {{percent}}%、完了後に切り替え",
       "loading": "読み込み中…",
       "deleteAsk": "{{name}} を削除しますか? {{size}} の空き容量が増えます。",
@@ -944,7 +999,9 @@
               "misconfigured": "サーバーのログインが正しく設定されていません。サーバーを運用している人に伝えてください。",
               "failed": "ログインできませんでした。もう一度お試しください。"
             }
-          }
+          },
+          "dictateWith": "音声入力に使うモデル",
+          "inUse": "（使用中）"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "画面を選択",
         "screens": {
           "welcome": "ようこそ",
+          "where": "音声をテキストにする場所",
+          "signIn": "サーバーにログイン",
           "permissions": "権限",
           "insertDirectly": "直接挿入",
           "model": "モデル",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "サーバーが文字起こししませんでした",
     "serverDidNotTranscribe": "サーバーが応答しなかったか処理できなかったため、代わりにこのコンピュータが文字起こしを行いました。",
     "serverDidNotTranscribeOpen": "サーバー設定を開く",
+    "serverNeededForDictationTitle": "音声入力にはサーバーが必要です",
+    "serverNeededForDictation": "このコンピュータには独自の音声モデルがないため、この音声入力は今は文字起こしできません。録音は履歴に保存されています。サーバーが動作するようになったら履歴で再文字起こしするか、モデルで音声モデルをダウンロードしてください。",
+    "serverNeededReason": {
+      "noServer": "サーバーが設定されていません。",
+      "notSignedIn": "サーバーにログインしていません。",
+      "notUnlocked": "サーバーがまだこのアカウントを有効にしていません。",
+      "signInExpired": "サーバーへのログインの有効期限が切れました。",
+      "keyRefused": "サーバーがこのアクセスキーを受け付けません。",
+      "unreachable": "サーバーに接続できません。",
+      "busy": "サーバーが混み合っています。",
+      "notOffered": "サーバーはこの音声モデルを提供していません。",
+      "noModelForLanguages": "サーバーには、選択した言語の音声モデルがまだありません。",
+      "unknown": "サーバーは今この音声入力を受け付けられません。"
+    },
     "postProcessFailure": {
       "noProvider": "後処理のプロバイダーが選択されていません。",
       "noModel": "{{provider}} のモデルが選択されていません。",

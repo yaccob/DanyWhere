@@ -52,7 +52,7 @@ use danywhere_core::server_protocol::{
 use danywhere_core::speech_engine::{
     Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink,
 };
-use danywhere_core::speech_server::{offers_live, ServerLink};
+use danywhere_core::speech_server::{offers_live, ServerDown, ServerLink};
 use log::error;
 use serde::Serialize;
 use specta::Type;
@@ -93,6 +93,27 @@ pub enum LinkState {
     Connected(Hello),
     /// No session is open, and the link tries again.
     Down(Down),
+}
+
+impl LinkState {
+    /// Why no session is open, as the core's rules ask it
+    /// (`danywhere_core::speech_server::ServerLink::down`): `None` while one
+    /// is, while the first connection is being made, and while no server is
+    /// set.
+    pub fn server_down(&self) -> Option<ServerDown> {
+        use danywhere_core::server_protocol::Refused;
+        let LinkState::Down(down) = self else {
+            return None;
+        };
+        Some(match down {
+            Down::Unreachable | Down::Invalid | Down::NotAServer => ServerDown::Unreachable,
+            Down::Busy => ServerDown::Busy,
+            Down::Refused(Refused::Unauthorized) => ServerDown::Unauthorized,
+            Down::Refused(Refused::NoCommonVersion | Refused::TooManySessions) => {
+                ServerDown::Refused
+            }
+        })
+    }
 }
 
 /// Where the link to the DanyWhere server stands, for the settings to say.
@@ -140,6 +161,10 @@ pub struct ServerState {
     /// The providers the server hands a post-processing on to, by their
     /// ids; empty without a session.
     pub post_process_forwards: Vec<String>,
+    /// Which of the server's models writes and shows which language, as far
+    /// as it lists them: a Sharplight server's file beside its API, or the
+    /// app's own map; `None` for a DanyWhere server and without a link.
+    pub speech_models: Option<danywhere_core::speech_model_map::SpeechModelMap>,
 }
 
 impl ServerState {
@@ -185,6 +210,7 @@ impl ServerState {
             post_process_forwards: hello
                 .map(|hello| hello.post_process.forwards.clone())
                 .unwrap_or_default(),
+            speech_models: None,
         }
     }
 }
@@ -370,6 +396,10 @@ impl ServerLink for ServerClient {
             _ => None,
         }
     }
+
+    fn down(&self) -> Option<ServerDown> {
+        self.0.status.borrow().state.server_down()
+    }
 }
 
 /// A server's streams with one of its models: a recording's words while it
@@ -458,6 +488,32 @@ mod tests {
     };
     use danywhere_core::speech_engine::StreamUpdate;
     use tokio::time::Instant;
+
+    /// DanyWhere: what the link says of why no session is open, for the
+    /// rules of a dictation without the model's files
+    /// (`danywhere_core::server_dictation`).
+    #[test]
+    fn the_link_says_why_it_is_down_as_the_core_asks_it() {
+        assert_eq!(LinkState::Off.server_down(), None);
+        assert_eq!(LinkState::Connecting.server_down(), None);
+        let down = |down: Down| LinkState::Down(down).server_down();
+        assert_eq!(down(Down::Unreachable), Some(ServerDown::Unreachable));
+        assert_eq!(down(Down::Invalid), Some(ServerDown::Unreachable));
+        assert_eq!(down(Down::NotAServer), Some(ServerDown::Unreachable));
+        assert_eq!(down(Down::Busy), Some(ServerDown::Busy));
+        assert_eq!(
+            down(Down::Refused(Refused::Unauthorized)),
+            Some(ServerDown::Unauthorized)
+        );
+        assert_eq!(
+            down(Down::Refused(Refused::TooManySessions)),
+            Some(ServerDown::Refused)
+        );
+        assert_eq!(
+            down(Down::Refused(Refused::NoCommonVersion)),
+            Some(ServerDown::Refused)
+        );
+    }
 
     /// A sink that keeps the updates it gets.
     fn kept() -> (StreamSink, Arc<Mutex<Vec<StreamUpdate>>>) {
@@ -910,6 +966,7 @@ mod tests {
             text_models: Vec::new(),
             post_process_models: Vec::new(),
             post_process_forwards: Vec::new(),
+            speech_models: None,
         };
         assert_eq!(ServerState::of(&LinkState::Off), nothing(ServerStatus::Off));
         assert_eq!(
@@ -968,6 +1025,7 @@ mod tests {
             text_models: vec![TEXT.to_string(), "both".to_string()],
             post_process_models: Vec::new(),
             post_process_forwards: Vec::new(),
+            speech_models: None,
         };
         assert_eq!(
             ServerState::of(&LinkState::Connected(hello.clone())),
@@ -998,6 +1056,7 @@ mod tests {
             ServerState {
                 post_process_models: vec!["gemma-4-12b".to_string(), "ministral-3-3b".to_string()],
                 post_process_forwards: vec!["openai".to_string(), "anthropic".to_string()],
+                speech_models: None,
                 ..speech_only
             }
         );
@@ -1013,6 +1072,7 @@ mod tests {
             text_models: vec![TEXT.to_string()],
             post_process_models: vec!["gemma-4-12b".to_string()],
             post_process_forwards: Vec::new(),
+            speech_models: None,
         };
         assert_eq!(
             serde_json::to_value(state).unwrap(),
@@ -1024,6 +1084,7 @@ mod tests {
                 "text_models": [TEXT],
                 "post_process_models": ["gemma-4-12b"],
                 "post_process_forwards": [],
+                "speech_models": null,
             })
         );
         let named = |status: ServerStatus| serde_json::to_value(status).unwrap();

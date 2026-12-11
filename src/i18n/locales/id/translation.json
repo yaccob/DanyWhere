@@ -18,7 +18,9 @@
     "profileAutoByApp": "Pilih profil menurut aplikasi",
     "serverTranscribes": "Server {{server}} Mentranskripsi",
     "serverDoesNotOffer": "Server Tidak Menawarkan {{model}}: Komputer Ini Mentranskripsi",
-    "serverNotConnected": "⚠ Server Tidak Terhubung: Komputer Ini Mentranskripsi"
+    "serverNotConnected": "⚠ Server Tidak Terhubung: Komputer Ini Mentranskripsi",
+    "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk.",
+    "serverWillTellYou": "DanyWhere akan memberi tahu Anda di sini segera setelah Anda bisa mendikte."
   },
   "sidebar": {
     "general": "Umum",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Agar DanyWhere dapat mendengar Anda. Audio diubah menjadi teks di komputer ini dan tidak pernah diunggah."
+        "why": "Agar DanyWhere dapat mendengar Anda. Audio diubah menjadi teks di komputer ini dan tidak pernah diunggah.",
+        "whyServer": "Agar DanyWhere dapat mendengar Anda. Rekaman Anda dikirim ke server DanyWhere, yang mengirimkan teksnya kembali."
       },
       "accessibility": {
         "skip": "Lanjutkan tanpa Aksesibilitas",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: belum ada model yang mengenalinya dengan baik"
       }
     },
+    "where": {
+      "title": "Di mana ucapan Anda diubah menjadi teks?",
+      "sub": "Pilih satu sekarang. Anda dapat menggantinya kapan saja di Pengaturan.",
+      "label": "Tempat ucapan Anda menjadi teks",
+      "recommended": "Direkomendasikan untuk komputer ini",
+      "liveWords": "Kata muncul saat Anda berbicara",
+      "improves": "Memperbaiki teks Anda",
+      "server": {
+        "name": "Di server DanyWhere",
+        "line": "Tidak ada yang perlu diunduh. Rekaman Anda dikirim ke server DanyWhere, yang mengirimkan teksnya kembali.",
+        "testers": "Masuk dengan Google. Kami menerima penguji secara manual.",
+        "missing": "Server DanyWhere belum bisa menulis {{languages}}."
+      },
+      "local": {
+        "name": "Di komputer ini",
+        "download": "Unduh model ucapan ({{name}}, {{size}}).",
+        "downloadAny": "Unduh model ucapan.",
+        "stays": "Rekaman Anda tetap di komputer ini.",
+        "noLive": "Kata tidak muncul saat Anda berbicara"
+      }
+    },
+    "signIn": {
+      "title": "Masuk ke server DanyWhere",
+      "sub": "Agar server tahu bahwa itu Anda. DanyWhere tidak pernah melihat kata sandi Google Anda.",
+      "browser": "Browser Anda membuka halaman Google. Saat tertulis “Selesai”, kembalilah ke sini.",
+      "first": "Masuk dulu",
+      "useComputer": "Gunakan komputer ini saja",
+      "continueMeanwhile": "Lanjutkan sambil menunggu",
+      "almost": {
+        "title": "Hampir selesai",
+        "byHand": "Kami menerima setiap penguji secara manual.",
+        "until": "Sampai saat itu, DanyWhere tidak dapat menggunakan server.",
+        "console": "Masuklah sekali di {{site}} dengan akun {{provider}} yang sama, agar kami dapat melihat Anda.",
+        "open": "Buka {{site}}",
+        "wait": "Tunggu kami. DanyWhere memeriksa setiap menit dan berlanjut sendiri.",
+        "meanwhile": "Sambil menunggu, Anda dapat melanjutkan: langkah berikutnya tidak memerlukan server."
+      },
+      "in": {
+        "title": "Anda sudah diterima",
+        "line": "Server DanyWhere menulis teks Anda dan menampilkan kata-kata saat Anda berbicara."
+      }
+    },
     "download": {
       "checking": "Memeriksa unduhan…",
       "ready": "{{name}} siap",
@@ -172,6 +217,11 @@
       "cardProgress": "Mengunduh {{percent}}%, {{done}} dari {{total}}",
       "timeLeft": "sisa {{time}}",
       "speedLeft": "{{speed}}, sisa {{time}}"
+    },
+    "server": {
+      "ready": "Server DanyWhere siap",
+      "waiting": "Menunggu persetujuan",
+      "modelNotChosen": "Model ucapan server tidak dapat dipilih"
     },
     "model": {
       "title": "Unduh model ucapan",
@@ -241,7 +291,9 @@
       "noWordsSub": "Coba lagi, dan ucapkan satu kalimat utuh.",
       "finish": "Selesai",
       "skip": "Lewati",
-      "seconds": "{{value}} dtk"
+      "seconds": "{{value}} dtk",
+      "waitingLine": "Server DanyWhere belum mengizinkan Anda masuk.",
+      "waitingFinish": "Selesaikan sekarang. DanyWhere akan memberi tahu Anda saat Anda bisa mendikte."
     },
     "done": {
       "title": "Semua siap",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Perbaiki teks Anda",
       "sub": "Model bahasa dapat merapikan setiap dikte: tanda baca, kata pengisi, perintah lisan, nama. Dua pertanyaan singkat, lalu semuanya siap.",
+      "subServer": "Model bahasa dapat merapikan setiap dikte: tanda baca, kata pengisi, perintah lisan, nama. Server DanyWhere melakukannya untuk Anda.",
       "later": "Nanti",
-      "laterHint": "Anda dapat menemukannya nanti di Pengaturan Dasar › Pascaproses."
+      "laterHint": "Anda dapat menemukannya nanti di Pengaturan Dasar › Pascaproses.",
+      "serverWaiting": "Begitu server DanyWhere mengizinkan Anda masuk, server itu juga merapikan teks Anda."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Tampilkan {{count}} lagi",
       "showFewer": "Tampilkan lebih sedikit",
       "download": "Unduh dan gunakan",
+      "onServer": "Di server",
       "downloadingThenUse": "{{percent}}% dari {{total}}, lalu beralih",
       "loading": "Memuat…",
       "deleteAsk": "Hapus {{name}}? Ini membebaskan {{size}}.",
@@ -944,7 +999,9 @@
               "misconfigured": "Proses masuk di server belum diatur dengan benar. Beri tahu orang yang menjalankan server.",
               "failed": "Gagal masuk. Coba lagi."
             }
-          }
+          },
+          "dictateWith": "Dikte dengan",
+          "inUse": "(digunakan)"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "Pilih layar",
         "screens": {
           "welcome": "Selamat datang",
+          "where": "Tempat Ucapan Menjadi Teks",
+          "signIn": "Masuk ke Server",
           "permissions": "Izin",
           "insertDirectly": "Sisipkan langsung",
           "model": "Model",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "Server Tidak Mentranskripsi",
     "serverDidNotTranscribe": "Server tidak menjawab atau tidak dapat melakukannya, jadi komputer ini yang mentranskripsi.",
     "serverDidNotTranscribeOpen": "Buka Pengaturan Server",
+    "serverNeededForDictationTitle": "Perlu Server untuk Dikte",
+    "serverNeededForDictation": "Komputer ini tidak punya model ucapan sendiri, jadi dikte ini tidak dapat ditranskripsi sekarang. Rekamannya disimpan di Riwayat: transkripsikan ulang di sana setelah server berfungsi, atau unduh model ucapan di Model.",
+    "serverNeededReason": {
+      "noServer": "Belum ada server yang disiapkan.",
+      "notSignedIn": "Anda belum masuk ke server.",
+      "notUnlocked": "Server belum membuka akses akun Anda.",
+      "signInExpired": "Sesi masuk Anda ke server telah kedaluwarsa.",
+      "keyRefused": "Server tidak menerima kunci akses Anda.",
+      "unreachable": "Server tidak dapat dijangkau.",
+      "busy": "Server sedang sibuk.",
+      "notOffered": "Server tidak menawarkan model ucapan ini.",
+      "noModelForLanguages": "Server belum memiliki model ucapan untuk bahasa Anda.",
+      "unknown": "Server tidak dapat menerima dikte ini sekarang."
+    },
     "postProcessFailure": {
       "noProvider": "Tidak ada penyedia yang dipilih untuk pascaproses.",
       "noModel": "Tidak ada model yang dipilih untuk {{provider}}.",

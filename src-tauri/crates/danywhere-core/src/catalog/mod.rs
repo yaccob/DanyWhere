@@ -457,6 +457,15 @@ static MODELS_BY_APP_ID: Lazy<HashMap<String, &'static CatalogModel>> = Lazy::ne
         .collect()
 });
 
+/// DanyWhere: the descriptor of the catalog's transcription model the app
+/// knows as `model_id`, offered for download or not: a server may write
+/// with a model the app doesn't offer (`server_model_choice`).
+pub fn descriptor_of(model_id: &str) -> Option<ModelDescriptor> {
+    MODELS_BY_APP_ID
+        .get(model_id)
+        .map(|model| ModelDescriptor::from(*model))
+}
+
 /// DanyWhere: the catalog's own id (`parakeet-ultra`) of the model the app
 /// knows as `model_id`; the engine reports the same as the model's variant.
 /// `None` for anything that isn't the catalog's default file of a model: a

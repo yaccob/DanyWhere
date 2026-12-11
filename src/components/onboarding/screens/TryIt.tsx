@@ -6,6 +6,7 @@ import {
   spaceDoesNotClick,
 } from "@/lib/utils/keyboard";
 import { prefersReducedMotion } from "@/lib/utils/motion";
+import { Clock } from "lucide-react";
 import { Button } from "../../ui/Button";
 import { TextLink } from "../../ui/TextLink";
 import { CapturedKeys, captureHintKey, Keycaps } from "../../shared/Keycaps";
@@ -170,6 +171,10 @@ interface TryItProps {
    * post-processing). Called once the glove has landed in the tray,
    * instead of opening All set here and calling `onArrive`. */
   onLanded?: () => void;
+  /** DanyWhere: on the server's way, while the server doesn't let him in
+   * yet (sidecar qa 2026-12-11_1340, screen 4): a box says so over the
+   * note, which is greyed out, and Finish goes on without a take. */
+  waiting?: { onUseComputer: () => void };
 }
 
 /** Screen 5: first real dictation into a note; one take (hold or tap) ends it. */
@@ -187,6 +192,7 @@ export const TryIt: React.FC<TryItProps> = ({
   onUnfinish,
   onDone,
   onLanded,
+  waiting,
 }) => {
   const { t, i18n } = useTranslation();
   const e = useTryEngine({ os });
@@ -513,9 +519,15 @@ export const TryIt: React.FC<TryItProps> = ({
   ) : (
     ""
   );
+  // DanyWhere: waiting for the server, Finish goes on without a take.
+  const waits = !!waiting && stage === "try";
   const primary = after ? (
     <Button variant="primary" size="lg" onClick={onDone}>
       {t("onboarding.done.finish")}
+    </Button>
+  ) : waits ? (
+    <Button variant="primary" size="lg" onClick={() => start("skip")}>
+      {t("onboarding.try.finish")}
     </Button>
   ) : stage !== "try" || !e.todo ? null : (
     <Button
@@ -597,7 +609,8 @@ export const TryIt: React.FC<TryItProps> = ({
             caught={caught}
           />
           <div
-            className="try-notes"
+            className={`try-notes ${waits ? "pointer-events-none opacity-40" : ""}`}
+            aria-hidden={waits || undefined}
             // A click anywhere in the window puts the cursor in the note.
             onMouseDown={(ev) => {
               if (ev.target === e.field.current) return;
@@ -618,8 +631,42 @@ export const TryIt: React.FC<TryItProps> = ({
             </div>
           </div>
 
+          {waits && (
+            <div
+              data-try-waiting=""
+              role="status"
+              className="absolute inset-x-[40px] top-1/2 z-10 -translate-y-1/2 rounded-panel border border-line-strong bg-background px-5 py-4 text-start text-small shadow-lg"
+            >
+              <p className="m-0 flex items-center gap-[8px] font-semibold text-warning">
+                <Clock
+                  aria-hidden="true"
+                  className="size-[16px] shrink-0"
+                  strokeWidth={2.25}
+                />
+                {t("onboarding.server.waiting")}
+              </p>
+              <p className="mt-[6px] mb-0 text-text">
+                {t("onboarding.try.waitingLine")}
+              </p>
+              <p className="mt-[2px] mb-0 text-ink-2">
+                {t("onboarding.try.waitingFinish")}
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-[12px]"
+                onClick={waiting!.onUseComputer}
+              >
+                {t("onboarding.signIn.useComputer")}
+              </Button>
+            </div>
+          )}
+
           {stage !== "set" && (
-            <div className="try-guide">
+            <div
+              className={`try-guide ${waits ? "pointer-events-none opacity-40" : ""}`}
+              aria-hidden={waits || undefined}
+            >
               <button
                 ref={glove}
                 type="button"

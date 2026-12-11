@@ -14,6 +14,8 @@ interface PostProcessSetupScreenProps {
   onLeave: () => void;
   /** Debug preview: nothing is set up or saved. */
   preview?: boolean;
+  /** On the server's way: whether the server lets him in yet. */
+  server?: { letIn: boolean };
 }
 
 /**
@@ -29,6 +31,7 @@ export const PostProcessSetupScreen: React.FC<PostProcessSetupScreenProps> = ({
   onBack,
   onLeave,
   preview = false,
+  server,
 }) => {
   const { t } = useTranslation();
   const providerReady = usePostProcessSetupStore(
@@ -37,7 +40,17 @@ export const PostProcessSetupScreen: React.FC<PostProcessSetupScreenProps> = ({
   // DanyWhere (user, 2026-12-08): a model of a DanyWhere server's own
   // post-processes without any provider, so it counts as set up too.
   const serverModel = useSettingsStore((s) => serverModelInUse(s.settings));
-  const ready = providerReady || serverModel !== null;
+  // DanyWhere (253 a): on the server's way, before the server lets him in,
+  // nothing is to be set up here: the app chooses the server's model once
+  // it does (`server_post_process_choice`), so nothing is put off either.
+  const serverWillDoIt =
+    server !== undefined &&
+    !server.letIn &&
+    serverModel === null &&
+    !providerReady;
+  const ready = providerReady || serverModel !== null || serverWillDoIt;
+  // The server does it, or will: the sub says so instead of the questions.
+  const serverDoesIt = serverModel !== null || serverWillDoIt;
   const putOff = usePostProcessSetupStore((s) => s.putOff);
 
   const leave = async () => {
@@ -65,12 +78,20 @@ export const PostProcessSetupScreen: React.FC<PostProcessSetupScreenProps> = ({
         header={
           <ScreenHeader
             title={t("onboarding.postProcessSetup.title")}
-            sub={t("onboarding.postProcessSetup.sub")}
+            sub={t(
+              server && serverDoesIt
+                ? "onboarding.postProcessSetup.subServer"
+                : "onboarding.postProcessSetup.sub",
+            )}
           />
         }
       >
         <div className="min-h-0 w-full flex-1 overflow-y-auto rounded-panel border border-line-strong">
-          <PostProcessSetup place="onboarding" inert={preview} />
+          <PostProcessSetup
+            place="onboarding"
+            inert={preview}
+            server={server}
+          />
         </div>
       </ScreenMain>
     </OnboardingShell>

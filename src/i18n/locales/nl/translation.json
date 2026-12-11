@@ -18,7 +18,9 @@
     "profileAutoByApp": "Profiel kiezen per app",
     "serverTranscribes": "Server {{server}} transcribeert",
     "serverDoesNotOffer": "Server biedt {{model}} niet aan: deze computer transcribeert",
-    "serverNotConnected": "⚠ Server niet verbonden: deze computer transcribeert"
+    "serverNotConnected": "⚠ Server niet verbonden: deze computer transcribeert",
+    "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten.",
+    "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren."
   },
   "sidebar": {
     "general": "Algemeen",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Microfoon",
-        "why": "Zodat DanyWhere je kan horen. Audio wordt op deze computer omgezet in tekst en nooit geüpload."
+        "why": "Zodat DanyWhere je kan horen. Audio wordt op deze computer omgezet in tekst en nooit geüpload.",
+        "whyServer": "Zodat DanyWhere je kan horen. Je opnames gaan naar de server van DanyWhere, die de tekst terugstuurt."
       },
       "accessibility": {
         "skip": "Doorgaan zonder Toegankelijkheid",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: geen enkel model verstaat deze talen al goed"
       }
     },
+    "where": {
+      "title": "Waar moet je spraak tekst worden?",
+      "sub": "Kies er nu een. Je kunt altijd wisselen in Instellingen.",
+      "label": "Waar je spraak tekst wordt",
+      "recommended": "Aanbevolen voor deze computer",
+      "liveWords": "Woorden live terwijl je praat",
+      "improves": "Verbetert je teksten",
+      "server": {
+        "name": "Op de server van DanyWhere",
+        "line": "Niets te downloaden. Je opnames gaan naar de server van DanyWhere, die de tekst terugstuurt.",
+        "testers": "Meld je aan met Google. We laten testers met de hand toe.",
+        "missing": "De server van DanyWhere schrijft nog geen {{languages}}."
+      },
+      "local": {
+        "name": "Op deze computer",
+        "download": "Download een spraakmodel ({{name}}, {{size}}).",
+        "downloadAny": "Download een spraakmodel.",
+        "stays": "Je opnames blijven op deze computer.",
+        "noLive": "Geen live woorden op deze computer"
+      }
+    },
+    "signIn": {
+      "title": "Aanmelden bij de server van DanyWhere",
+      "sub": "Zo weet de server dat jij het bent. DanyWhere ziet je Google-wachtwoord nooit.",
+      "browser": "Je browser opent de pagina van Google. Staat er „Klaar”, kom dan hier terug.",
+      "first": "Meld je eerst aan",
+      "useComputer": "Toch deze computer gebruiken",
+      "continueMeanwhile": "Ondertussen doorgaan",
+      "almost": {
+        "title": "Bijna klaar",
+        "byHand": "We laten elke tester met de hand toe.",
+        "until": "Tot dan kan DanyWhere de server niet gebruiken.",
+        "console": "Meld je één keer aan op {{site}} met hetzelfde {{provider}}-account, zodat we je zien.",
+        "open": "{{site}} openen",
+        "wait": "Wacht op ons. DanyWhere kijkt elke minuut en gaat vanzelf verder.",
+        "meanwhile": "Je kunt ondertussen verder: de volgende stappen hebben de server niet nodig."
+      },
+      "in": {
+        "title": "Je bent binnen",
+        "line": "De server van DanyWhere schrijft je tekst en toont de woorden terwijl je praat."
+      }
+    },
     "download": {
       "checking": "Download controleren…",
       "ready": "{{name}} is klaar",
@@ -172,6 +217,11 @@
       "cardProgress": "{{percent}}% gedownload, {{done}} van {{total}}",
       "timeLeft": "nog {{time}}",
       "speedLeft": "{{speed}}, nog {{time}}"
+    },
+    "server": {
+      "ready": "De server van DanyWhere is klaar",
+      "waiting": "Wachten op goedkeuring",
+      "modelNotChosen": "Kon het spraakmodel van de server niet kiezen"
     },
     "model": {
       "title": "Download een spraakmodel",
@@ -241,7 +291,9 @@
       "noWordsSub": "Probeer het opnieuw en zeg een hele zin.",
       "finish": "Afronden",
       "skip": "Overslaan",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "De server van DanyWhere laat je nog niet toe.",
+      "waitingFinish": "Rond nu af. DanyWhere laat het je weten zodra je kunt dicteren."
     },
     "done": {
       "title": "Alles is klaar",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Laat je teksten verbeteren",
       "sub": "Een taalmodel kan elk dictaat gladstrijken: leestekens, stopwoorden, gedicteerde opdrachten, namen. Twee korte vragen en het is ingesteld.",
+      "subServer": "Een taalmodel kan elk dictaat gladstrijken: leestekens, stopwoorden, gedicteerde opdrachten, namen. De server van DanyWhere doet dat voor je.",
       "later": "Later",
-      "laterHint": "Je vindt het later via Basisinstellingen › Naverwerking."
+      "laterHint": "Je vindt het later via Basisinstellingen › Naverwerking.",
+      "serverWaiting": "Zodra de server van DanyWhere je toelaat, verbetert hij ook je teksten."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "{{count}} meer tonen",
       "showFewer": "Minder tonen",
       "download": "Downloaden en gebruiken",
+      "onServer": "Op de server",
       "downloadingThenUse": "{{percent}}% van {{total}}, daarna wordt overgeschakeld",
       "loading": "Laden…",
       "deleteAsk": "{{name}} verwijderen? Dit maakt {{size}} vrij.",
@@ -944,7 +999,9 @@
               "misconfigured": "De aanmelding op de server is niet goed ingesteld. Laat het weten aan wie de server beheert.",
               "failed": "Het aanmelden is niet gelukt. Probeer het opnieuw."
             }
-          }
+          },
+          "dictateWith": "Dicteren met",
+          "inUse": "(in gebruik)"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "Kies een scherm",
         "screens": {
           "welcome": "Welkom",
+          "where": "Waar spraak tekst wordt",
+          "signIn": "Aanmelden bij de server",
           "permissions": "Machtigingen",
           "insertDirectly": "Direct invoegen",
           "model": "Model",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "Server transcribeerde niet",
     "serverDidNotTranscribe": "De server antwoordde niet of kon het niet, dus heeft deze computer getranscribeerd.",
     "serverDidNotTranscribeOpen": "Serverinstellingen openen",
+    "serverNeededForDictationTitle": "Server nodig om te dicteren",
+    "serverNeededForDictation": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. De opname blijft bewaard in Geschiedenis: transcribeer hem daar opnieuw zodra de server werkt, of download een spraakmodel via Modellen.",
+    "serverNeededReason": {
+      "noServer": "Er is geen server ingesteld.",
+      "notSignedIn": "Je bent niet aangemeld bij de server.",
+      "notUnlocked": "De server heeft je account nog niet vrijgegeven.",
+      "signInExpired": "Je aanmelding bij de server is verlopen.",
+      "keyRefused": "De server accepteert je toegangssleutel niet.",
+      "unreachable": "De server is niet bereikbaar.",
+      "busy": "De server is bezet.",
+      "notOffered": "De server biedt dit spraakmodel niet aan.",
+      "noModelForLanguages": "De server heeft nog geen spraakmodel voor jouw talen.",
+      "unknown": "De server kan dit dictaat nu niet aannemen."
+    },
     "postProcessFailure": {
       "noProvider": "Er is geen provider gekozen voor de naverwerking.",
       "noModel": "Er is geen model gekozen voor {{provider}}.",

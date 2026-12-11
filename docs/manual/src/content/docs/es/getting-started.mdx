@@ -5,7 +5,7 @@ description: "Instala DanyWhere en tu Mac, en Windows o en Linux, recorre su con
 
 import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-Este capítulo te lleva desde la descarga hasta tu primer dictado. Una vez instalado DanyWhere, su configuración inicial te pregunta por tus idiomas, descarga un modelo de voz, pide los permisos que DanyWhere necesita y te deja probarlo al momento. Después, DanyWhere espera en la barra de menús o en la bandeja a que pulses su combinación de teclas, en cualquier app.
+Este capítulo te lleva desde la descarga hasta tu primer dictado. Una vez instalado DanyWhere, su configuración inicial te pregunta por tus idiomas y por dónde convertir tu voz en texto, pide los permisos que DanyWhere necesita y te deja probarlo al momento. Después, DanyWhere espera en la barra de menús o en la bandeja a que pulses su combinación de teclas, en cualquier app.
 
 ## Descargar e instalar
 
@@ -73,12 +73,15 @@ La primera vez que se inicia, DanyWhere abre su configuración inicial. Los paso
 <Steps>
 
 1. Elige los idiomas en los que vas a dictar. DanyWhere te propone los de tu sistema; para otros, escribe su nombre. **Menús en Español**, arriba, cambia el idioma del propio DanyWhere.
-2. Elige un modelo de voz en **Descarga un modelo de voz**. El marcado como **Recomendado**, Whisper Large v3 Turbo, conoce 100 idiomas y ya está seleccionado; **Más rápido** y **Más preciso** son las alternativas. Haz clic en **Descargar el recomendado**: la descarga sigue en segundo plano mientras continúas. [Modelos de voz y listas de palabras](../how-it-works/speech-models-and-word-lists/) te ayuda a elegir más adelante.
-3. Permite lo que DanyWhere necesita para oírte e insertar texto; la siguiente sección lo describe.
-4. Mira la breve demostración. **Tu atajo es** muestra la combinación de teclas, y **Cambiar** le asigna otras teclas. **Pruébalo tú** funciona en cuanto el modelo de voz se ha descargado.
-5. Haz la prueba. En **¡Pruébalo!**, DanyWhere, desde la esquina, te dice qué hacer: mantén pulsada la combinación de teclas mientras hablas, luego tócala una vez, habla y vuelve a tocarla. Tus palabras aparecen en la nota. **Omitir** sigue adelante sin probarlo.
-6. Configura el posprocesamiento en **Mejorar tus textos**, o haz clic en **Más tarde**. Un modelo de lenguaje trabaja entonces en un dictado en el que pulsas un atajo de instrucción; haz clic en **Siempre** en **Cuándo**, en la página **Post proceso**, y pulirá cada dictado: puntuación, muletillas, nombres. Dos preguntas cortas encuentran uno para ti; [Configurar el posprocesamiento](../how-it-works/post-processing/) las explica. Después de **Más tarde**, te esperan en **Configuración básica › Post proceso › Con qué**.
-7. En **Todo listo**, haz clic en **Listo**. El resumen muestra tus idiomas, el modelo de voz y la combinación de teclas, y un clic cambia cada uno. **Iniciar DanyWhere al iniciar sesión** está activado, salvo que lo desactives.
+2. Elige en **¿Dónde quieres convertir tu voz en texto?** dónde ocurre y haz clic en **Continuar**. **En el servidor de DanyWhere** no necesita descargas: tus grabaciones van al servidor de DanyWhere, que te devuelve el texto. **En este equipo** descarga un modelo de voz, y tus grabaciones se quedan en tu ordenador. La tarjeta marcada como **Recomendado para este equipo** ya está seleccionada.
+3. Inicia sesión o descarga un modelo de voz:
+   - **En el servidor de DanyWhere:** en **Inicia sesión en el servidor de DanyWhere**, haz clic en **Iniciar sesión con Google**. Tu navegador abre la página de Google; cuando diga «Listo», vuelve. Aprobamos a cada tester a mano. Hasta entonces, **Ya casi está** te pide que inicies sesión una vez en account.danywhere.net con la misma cuenta de Google. DanyWhere comprueba cada minuto y pasa solo a **Ya tienes acceso**. **Continuar mientras tanto** te lleva por el resto de la configuración, y **Usar este equipo en su lugar** descarga un modelo de voz después de todo. Si te aprobamos después de la configuración, una notificación del sistema te dice: **Ya puedes dictar. El servidor de DanyWhere te ha dado acceso.**
+   - **En este equipo:** elige un modelo de voz en **Descarga un modelo de voz**. El marcado como **Recomendado**, Whisper Large v3 Turbo, conoce 100 idiomas y ya está seleccionado; **Más rápido** y **Más preciso** son las alternativas. Haz clic en **Descargar el recomendado**: la descarga sigue en segundo plano mientras continúas. [Modelos de voz y listas de palabras](../how-it-works/speech-models-and-word-lists/) te ayuda a elegir más adelante.
+4. Permite lo que DanyWhere necesita para oírte e insertar texto; la siguiente sección lo describe.
+5. Mira la breve demostración. **Tu atajo es** muestra la combinación de teclas, y **Cambiar** le asigna otras teclas. **Pruébalo tú** funciona en cuanto el modelo de voz se ha descargado, y en el servidor de DanyWhere, al momento.
+6. Haz la prueba. En **¡Pruébalo!**, DanyWhere, desde la esquina, te dice qué hacer: mantén pulsada la combinación de teclas mientras hablas, luego tócala una vez, habla y vuelve a tocarla. Tus palabras aparecen en la nota. **Omitir** sigue adelante sin probarlo. Mientras el servidor de DanyWhere todavía no te da acceso, sobre la nota aparece **Esperando aprobación**, con **Usar este equipo en su lugar**.
+7. Configura el posprocesamiento en **Mejorar tus textos**, o haz clic en **Más tarde**. Un modelo de lenguaje trabaja entonces en un dictado en el que pulsas un atajo de instrucción; haz clic en **Siempre** en **Cuándo**, en la página **Post proceso**, y pulirá cada dictado: puntuación, muletillas, nombres. Dos preguntas cortas encuentran uno para ti; [Configurar el posprocesamiento](../how-it-works/post-processing/) las explica. Después de **Más tarde**, te esperan en **Configuración básica › Post proceso › Con qué**.
+8. En **Todo listo**, haz clic en **Listo**. El resumen muestra tus idiomas, el modelo de voz y la combinación de teclas, y un clic cambia cada uno. **Iniciar DanyWhere al iniciar sesión** está activado, salvo que lo desactives.
 
 </Steps>
 
@@ -93,7 +96,7 @@ Algunas redes de empresa bloquean los modelos de voz. El repositorio de DanyWher
 
 **Dos permisos y listo** los pide uno detrás de otro:
 
-- **Micrófono**, para que DanyWhere te oiga. Tu grabación se convierte en texto en tu ordenador y nunca se sube. Haz clic en **Permitir** y confirma en el diálogo que muestra macOS.
+- **Micrófono**, para que DanyWhere te oiga. En tu ordenador, la grabación se convierte allí en texto y nunca se sube; en el servidor de DanyWhere, va al servidor, que te devuelve el texto. Haz clic en **Permitir** y confirma en el diálogo que muestra macOS.
 - **Accesibilidad**, para que la combinación de teclas funcione en todas las apps y DanyWhere pueda poner el texto donde está tu cursor. Haz clic en **Permitir**, activa DanyWhere en Ajustes del Sistema y vuelve.
 
 Cuando los dos digan **Permitido**, haz clic en **Continuar**. Si después la combinación de teclas no responde, usa **Reinicia DanyWhere**.

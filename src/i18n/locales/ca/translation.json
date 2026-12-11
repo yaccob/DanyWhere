@@ -18,7 +18,9 @@
     "profileAutoByApp": "Tria el perfil segons l'aplicació",
     "serverTranscribes": "El servidor {{server}} transcriu",
     "serverDoesNotOffer": "El servidor no ofereix {{model}}: transcriu aquest ordinador",
-    "serverNotConnected": "⚠ Servidor no connectat: transcriu aquest ordinador"
+    "serverNotConnected": "⚠ Servidor no connectat: transcriu aquest ordinador",
+    "serverLetYouIn": "Ja podeu dictar. El servidor del DanyWhere us ha donat accés.",
+    "serverWillTellYou": "El DanyWhere us avisarà aquí tan aviat com pugueu dictar."
   },
   "sidebar": {
     "general": "General",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Micròfon",
-        "why": "Perquè el DanyWhere us pugui sentir. L'àudio es converteix en text en aquest ordinador i no es puja mai enlloc."
+        "why": "Perquè el DanyWhere us pugui sentir. L'àudio es converteix en text en aquest ordinador i no es puja mai enlloc.",
+        "whyServer": "Perquè el DanyWhere us pugui sentir. Les gravacions van al servidor del DanyWhere, que us retorna el text."
       },
       "accessibility": {
         "skip": "Continua sense accessibilitat",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: cap model les entén bé encara"
       }
     },
+    "where": {
+      "title": "On convertim la vostra veu en text?",
+      "sub": "Trieu-ne una ara. Podeu canviar-ho quan vulgueu a Configuració.",
+      "label": "On la vostra veu es converteix en text",
+      "recommended": "Recomanat per a aquest ordinador",
+      "liveWords": "Paraules en directe mentre parleu",
+      "improves": "Millora els vostres textos",
+      "server": {
+        "name": "Al servidor del DanyWhere",
+        "line": "No cal baixar res. Les gravacions van al servidor del DanyWhere, que us retorna el text.",
+        "testers": "Inicieu la sessió amb Google. Donem accés als provadors a mà.",
+        "missing": "El servidor del DanyWhere encara no escriu en {{languages}}."
+      },
+      "local": {
+        "name": "En aquest ordinador",
+        "download": "Baixeu un model de veu ({{name}}, {{size}}).",
+        "downloadAny": "Baixeu un model de veu.",
+        "stays": "Les gravacions es queden en aquest ordinador.",
+        "noLive": "Sense paraules en directe aquí"
+      }
+    },
+    "signIn": {
+      "title": "Inicieu la sessió al servidor del DanyWhere",
+      "sub": "Així el servidor sap que sou vós. El DanyWhere no veu mai la vostra contrasenya de Google.",
+      "browser": "El navegador obre la pàgina de Google. Quan hi digui «Fet», torneu aquí.",
+      "first": "Primer inicieu la sessió",
+      "useComputer": "Usa aquest ordinador",
+      "continueMeanwhile": "Continua mentrestant",
+      "almost": {
+        "title": "Gairebé hi som",
+        "byHand": "Donem accés a cada provador a mà.",
+        "until": "Fins llavors, el DanyWhere no pot usar el servidor.",
+        "console": "Inicieu la sessió un cop a {{site}} amb el mateix compte de {{provider}}, perquè us puguem veure.",
+        "open": "Obre {{site}}",
+        "wait": "Espereu-nos. El DanyWhere ho comprova cada minut i continua tot sol.",
+        "meanwhile": "Mentrestant podeu continuar: els passos següents no necessiten el servidor."
+      },
+      "in": {
+        "title": "Ja hi sou",
+        "line": "El servidor del DanyWhere escriu el vostre text i mostra les paraules mentre parleu."
+      }
+    },
     "download": {
       "checking": "S'està comprovant la baixada…",
       "ready": "{{name}} està a punt",
@@ -172,6 +217,11 @@
       "cardProgress": "S'està baixant {{percent}} %, {{done}} de {{total}}",
       "timeLeft": "Queden {{time}}",
       "speedLeft": "{{speed}}, queden {{time}}"
+    },
+    "server": {
+      "ready": "El servidor del DanyWhere està a punt",
+      "waiting": "Esperant l'aprovació",
+      "modelNotChosen": "No s'ha pogut triar el model de veu del servidor"
     },
     "model": {
       "title": "Baixeu un model de veu",
@@ -241,7 +291,9 @@
       "noWordsSub": "Torneu-ho a provar i digueu una frase sencera.",
       "finish": "Acaba",
       "skip": "Omet",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "El servidor del DanyWhere encara no us deixa entrar.",
+      "waitingFinish": "Acabeu ara. El DanyWhere us avisarà quan pugueu dictar."
     },
     "done": {
       "title": "Tot a punt",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Milloreu els vostres textos",
       "sub": "Un model de llenguatge pot polir cada dictat: puntuació, paraules de farciment, ordres dictades, noms. Dues preguntes curtes i ja estarà configurat.",
+      "subServer": "Un model de llenguatge pot polir cada dictat: puntuació, paraules de farciment, ordres dictades, noms. El servidor del DanyWhere ho fa per vosaltres.",
       "later": "Més tard",
-      "laterHint": "Ho trobareu més tard a Configuració bàsica › Postprocessament."
+      "laterHint": "Ho trobareu més tard a Configuració bàsica › Postprocessament.",
+      "serverWaiting": "Quan el servidor del DanyWhere us deixi entrar, també millorarà els vostres textos."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Mostra'n {{count}} més",
       "showFewer": "Mostra'n menys",
       "download": "Baixa i utilitza",
+      "onServer": "Al servidor",
       "downloadingThenUse": "{{percent}} % de {{total}}, i després canvia",
       "loading": "S'està carregant…",
       "deleteAsk": "Voleu suprimir {{name}}? S'alliberen {{size}}.",
@@ -944,7 +999,9 @@
               "misconfigured": "L'inici de sessió del servidor no està ben configurat. Digueu-ho a qui gestioni el servidor.",
               "failed": "L'inici de sessió no ha funcionat. Torneu-ho a provar."
             }
-          }
+          },
+          "dictateWith": "Dictar amb",
+          "inUse": "(en ús)"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "Trieu una pantalla",
         "screens": {
           "welcome": "Benvinguda",
+          "where": "On la veu es converteix en text",
+          "signIn": "Inici de sessió al servidor",
           "permissions": "Permisos",
           "insertDirectly": "Insereix directament",
           "model": "Model",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "El servidor no ha transcrit",
     "serverDidNotTranscribe": "El servidor no ha respost o no ha pogut fer-ho, així que ha transcrit aquest ordinador.",
     "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
+    "serverNeededForDictationTitle": "Cal un servidor per dictar",
+    "serverNeededForDictation": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. L'enregistrament es conserva a l'Historial: torna'l a transcriure allà quan el servidor funcioni, o baixa un model de veu a Models.",
+    "serverNeededReason": {
+      "noServer": "No hi ha cap servidor configurat.",
+      "notSignedIn": "No has iniciat la sessió al servidor.",
+      "notUnlocked": "El servidor encara no ha desbloquejat el teu compte.",
+      "signInExpired": "La teva sessió al servidor ha caducat.",
+      "keyRefused": "El servidor no accepta la teva clau d'accés.",
+      "unreachable": "No es pot connectar amb el servidor.",
+      "busy": "El servidor està ocupat.",
+      "notOffered": "El servidor no ofereix aquest model de veu.",
+      "noModelForLanguages": "El servidor encara no té cap model de veu per a les teves llengües.",
+      "unknown": "El servidor no pot acceptar aquest dictat ara mateix."
+    },
     "postProcessFailure": {
       "noProvider": "No hi ha cap proveïdor seleccionat per al postprocessament.",
       "noModel": "No hi ha cap model seleccionat per a {{provider}}.",

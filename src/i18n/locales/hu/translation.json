@@ -18,7 +18,9 @@
     "profileAutoByApp": "Profilválasztás alkalmazás szerint",
     "serverTranscribes": "A(z) {{server}} szerver ír át",
     "serverDoesNotOffer": "A szerver nem kínálja a(z) {{model}} modellt: ez a számítógép ír át",
-    "serverNotConnected": "⚠ A szerver nincs csatlakoztatva: ez a számítógép ír át"
+    "serverNotConnected": "⚠ A szerver nincs csatlakoztatva: ez a számítógép ír át",
+    "serverLetYouIn": "Most már diktálhat. A DanyWhere szervere beengedte Önt.",
+    "serverWillTellYou": "A DanyWhere itt szól Önnek, amint diktálhat."
   },
   "sidebar": {
     "general": "Általános",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Hogy a DanyWhere hallja Önt. A hangot ezen a számítógépen alakítja szöveggé, és soha nem tölti fel."
+        "why": "Hogy a DanyWhere hallja Önt. A hangot ezen a számítógépen alakítja szöveggé, és soha nem tölti fel.",
+        "whyServer": "Hogy a DanyWhere hallja Önt. A felvételei a DanyWhere szerverére kerülnek, amely visszaküldi a szöveget."
       },
       "accessibility": {
         "skip": "Folytatás Kisegítő lehetőségek nélkül",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: még egyik modell sem érti jól őket"
       }
     },
+    "where": {
+      "title": "Hol váljon szöveggé a beszéde?",
+      "sub": "Válasszon most. Bármikor válthat a Beállításokban.",
+      "label": "Hol válik szöveggé a beszéde",
+      "recommended": "Ehhez a számítógéphez ajánlott",
+      "liveWords": "A szavak már beszéd közben megjelennek",
+      "improves": "Javítja a szövegeit",
+      "server": {
+        "name": "A DanyWhere szerverén",
+        "line": "Nincs mit letölteni. A felvételei a DanyWhere szerverére kerülnek, amely visszaküldi a szöveget.",
+        "testers": "Bejelentkezés Google-fiókkal. A tesztelőket kézzel engedjük be.",
+        "missing": "A DanyWhere szervere még nem ír ezeken a nyelveken: {{languages}}."
+      },
+      "local": {
+        "name": "Ezen a számítógépen",
+        "download": "Töltsön le egy beszédmodellt ({{name}}, {{size}}).",
+        "downloadAny": "Töltsön le egy beszédmodellt.",
+        "stays": "A felvételei ezen a számítógépen maradnak.",
+        "noLive": "Beszéd közben nem jelennek meg szavak"
+      }
+    },
+    "signIn": {
+      "title": "Bejelentkezés a DanyWhere szerverére",
+      "sub": "Hogy a szerver tudja, hogy Ön az. A DanyWhere sosem látja a Google-jelszavát.",
+      "browser": "A böngésző megnyitja a Google oldalát. Amikor azt írja, „Kész”, térjen vissza ide.",
+      "first": "Előbb jelentkezzen be",
+      "useComputer": "Inkább ez a számítógép",
+      "continueMeanwhile": "Folytatás addig is",
+      "almost": {
+        "title": "Mindjárt kész",
+        "byHand": "Minden tesztelőt kézzel engedünk be.",
+        "until": "Addig a DanyWhere nem tudja használni a szervert.",
+        "console": "Jelentkezzen be egyszer a(z) {{site}} oldalon ugyanazzal a(z) {{provider}}-fiókkal, hogy lássuk Önt.",
+        "open": "{{site}} megnyitása",
+        "wait": "Várjon ránk. A DanyWhere percenként ellenőrzi, és magától továbblép.",
+        "meanwhile": "Addig is folytathatja: a következő lépésekhez nem kell a szerver."
+      },
+      "in": {
+        "title": "Bent van",
+        "line": "A DanyWhere szervere írja a szövegét, és beszéd közben megjeleníti a szavakat."
+      }
+    },
     "download": {
       "checking": "A letöltés ellenőrzése…",
       "ready": "{{name}} készen áll",
@@ -172,6 +217,11 @@
       "cardProgress": "Letöltés: {{percent}}%, {{done}} / {{total}}",
       "timeLeft": "{{time}} van hátra",
       "speedLeft": "{{speed}}, {{time}} van hátra"
+    },
+    "server": {
+      "ready": "A DanyWhere szervere készen áll",
+      "waiting": "Jóváhagyásra vár",
+      "modelNotChosen": "Nem sikerült kiválasztani a szerver beszédmodelljét"
     },
     "model": {
       "title": "Töltsön le egy beszédmodellt",
@@ -241,7 +291,9 @@
       "noWordsSub": "Próbálja újra, és mondjon egy egész mondatot.",
       "finish": "Befejezés",
       "skip": "Kihagyás",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "A DanyWhere szervere még nem engedi be Önt.",
+      "waitingFinish": "Fejezze be most. A DanyWhere szól, amikor már diktálhat."
     },
     "done": {
       "title": "Minden kész",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Szövegek javíttatása",
       "sub": "Egy nyelvi modell minden diktálást csiszolhat: írásjelek, töltelékszavak, kimondott parancsok, nevek. Két rövid kérdés, és már be is van állítva.",
+      "subServer": "Egy nyelvi modell minden diktálást csiszolhat: írásjelek, töltelékszavak, kimondott parancsok, nevek. A DanyWhere szervere elvégzi ezt Ön helyett.",
       "later": "Később",
-      "laterHint": "Később itt találja: Alapbeállítások › Utófeldolgozás."
+      "laterHint": "Később itt találja: Alapbeállítások › Utófeldolgozás.",
+      "serverWaiting": "Amint a DanyWhere szervere beengedi Önt, a szövegeit is csiszolja."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "További {{count}} megjelenítése",
       "showFewer": "Kevesebb megjelenítése",
       "download": "Letöltés és használat",
+      "onServer": "A szerveren",
       "downloadingThenUse": "{{percent}}% / {{total}}, majd átvált rá",
       "loading": "Betöltés…",
       "deleteAsk": "{{name}} törlése? {{size}} szabadul fel.",
@@ -944,7 +999,9 @@
               "misconfigured": "A bejelentkezés nincs megfelelően beállítva a szerveren. Szóljon annak, aki a szervert üzemelteti.",
               "failed": "A bejelentkezés nem sikerült. Próbálja újra."
             }
-          }
+          },
+          "dictateWith": "Diktálás ezzel",
+          "inUse": "(használatban)"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "Válasszon képernyőt",
         "screens": {
           "welcome": "Üdvözlés",
+          "where": "Hol lesz a beszédből szöveg",
+          "signIn": "Bejelentkezés a szerverre",
           "permissions": "Engedélyek",
           "insertDirectly": "Közvetlen beszúrás",
           "model": "Modell",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "A szerver nem írt át",
     "serverDidNotTranscribe": "A szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette ez a számítógép írt át.",
     "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
+    "serverNeededForDictationTitle": "A diktáláshoz szerver kell",
+    "serverNeededForDictation": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik, vagy töltsön le egy beszédmodellt a Modellek oldalon.",
+    "serverNeededReason": {
+      "noServer": "Nincs beállítva szerver.",
+      "notSignedIn": "Nincs bejelentkezve a szerverre.",
+      "notUnlocked": "A szerver még nem oldotta fel a fiókját.",
+      "signInExpired": "A szerverre való bejelentkezése lejárt.",
+      "keyRefused": "A szerver nem fogadja el a hozzáférési kulcsát.",
+      "unreachable": "A szerver nem érhető el.",
+      "busy": "A szerver foglalt.",
+      "notOffered": "A szerver nem kínálja ezt a beszédmodellt.",
+      "noModelForLanguages": "A szervernek még nincs beszédmodellje az Ön nyelveihez.",
+      "unknown": "A szerver most nem tudja fogadni ezt a diktálást."
+    },
     "postProcessFailure": {
       "noProvider": "Nincs kiválasztva szolgáltató az utófeldolgozáshoz.",
       "noModel": "Nincs kiválasztott modell a(z) {{provider}} szolgáltatónál.",

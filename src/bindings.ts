@@ -1743,6 +1743,46 @@ async setActiveModel(modelId: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: chooses the speech model the Sharplight server in use writes
+ * the person's languages with, where no choice of theirs can run now
+ * (`danywhere_core::server_model_choice`): the chosen model's id, or `None`
+ * where nothing was to choose. The onboarding asks it once the server lets
+ * the person in; the app also asks on its own whenever the link changes.
+ */
+async chooseServerModel() : Promise<Result<string | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("choose_server_model") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: dictates with the server's speech model `catalogId` (an id of
+ * the catalog, as the server's offer names it), whose files need not be on
+ * this computer: the id the app knows it under, once it is chosen. The page
+ * Server offers it (finding 5 b of the sidecar's
+ * qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+ */
+async useServerModel(catalogId: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("use_server_model", { catalogId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: has the system say once that DanyWhere tells the person by a
+ * notification as soon as the server lets them in. Shown while they look at
+ * "Almost there", so that macOS asks whether the app may notify then, and
+ * not at the unlock (finding 3 of the sidecar's
+ * qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+ */
+async announceServerNotifications() : Promise<null> {
+    return await TAURI_INVOKE("announce_server_notifications");
+},
 async getCurrentModel() : Promise<Result<string, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_current_model") };
@@ -2584,6 +2624,14 @@ sharplight_access_key?: Secret;
  * and nothing changes.
  */
 server_post_processing?: ServerPostProcessing; 
+/**
+ * DanyWhere: whether the person set `server_post_processing` by a
+ * click of theirs (`server_post_process_choice::set_by_person`). Until
+ * then the app fills it with a model of a Sharplight server's own
+ * (`server_post_process_choice`, the user's 253 a); a setting stored
+ * before 2026-12-11 reads as never set.
+ */
+server_post_processing_chosen?: boolean; 
 /**
  * DanyWhere: what follows when the server was to post-process a
  * dictation and didn't (`post_process_place`, user, 2026-12-08). As it
@@ -3688,6 +3736,46 @@ export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
  * A macOS privacy permission Handy asks for during onboarding.
  */
 export type MacPermission = "accessibility" | "microphone"
+/**
+ * A model of the server as the map knows it.
+ */
+export type MapModel = { 
+/**
+ * The name the server lists it under and is asked for it by.
+ */
+name: string; 
+/**
+ * Its id in the app's catalog.
+ */
+catalog_id: string; 
+/**
+ * It writes the text of a piece (`POST /audio/transcriptions`).
+ */
+whole: boolean; 
+/**
+ * It shows words while a recording runs (the live WebSocket).
+ */
+live: boolean; 
+/**
+ * It reads a run's `prompt` (the word lists' terms).
+ */
+takes_prompt: boolean; 
+/**
+ * It translates into English (`POST /audio/translations`).
+ */
+translates: boolean }
+/**
+ * The models for a language, by their names, the one to take first first.
+ */
+export type ModelChoice = { 
+/**
+ * The models that write a dictation's text.
+ */
+whole?: string[]; 
+/**
+ * The models that show its words while it is recorded.
+ */
+live?: string[] }
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean; 
 /**
  * DanyWhere: whether the model takes the word lists as vocabulary while
@@ -3881,7 +3969,16 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * (`post_process_place`): the text came, but the dictation went to
  * another provider than the one the user set up.
  */
-"ServerDidNotPostProcess"
+"ServerDidNotPostProcess" | 
+/**
+ * DanyWhere: the dictation's speech model has no files on this
+ * computer, and the server in use can't take it, or didn't transcribe
+ * it (`server_dictation`). Raised at the start, while the recording
+ * goes on to wait in History, and at the end instead of
+ * `TranscriptionFailed`. Detail: why, as an id
+ * (`server_dictation::ServerNeeded::id`).
+ */
+"ServerNeededForDictation"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -4820,7 +4917,13 @@ post_process_models: string[];
  * The providers the server hands a post-processing on to, by their
  * ids; empty without a session.
  */
-post_process_forwards: string[] }
+post_process_forwards: string[]; 
+/**
+ * Which of the server's models writes and shows which language, as far
+ * as it lists them: a Sharplight server's file beside its API, or the
+ * app's own map; `None` for a DanyWhere server and without a link.
+ */
+speech_models: SpeechModelMap | null }
 /**
  * Where the link to the DanyWhere server stands, for the settings to say.
  */
@@ -5024,6 +5127,28 @@ export type SignInProvider = "openrouter" | "chatgpt"
  */
 export type SignInStarted = { auth_url: string }
 export type SoundTheme = "marimba" | "pop" | "custom"
+/**
+ * Which model writes and shows which language on a Sharplight server.
+ */
+export type SpeechModelMap = { 
+/**
+ * The models, each catalog model once.
+ */
+models: MapModel[]; 
+/**
+ * The order for every language without an entry of its own, among the
+ * models that speak it by the app's catalog.
+ */
+default: ModelChoice; 
+/**
+ * A language's own order, by the app's code for it (`nb`, `fil`, `he`),
+ * whatever the catalog says it speaks; an empty list is none.
+ */
+languages: Partial<{ [key in string]: ModelChoice }>; 
+/**
+ * It came from the server's file, not from the app's own table.
+ */
+from_server: boolean }
 /**
  * One start shortcut: only a key combination; a start shortcut has no
  * values, since how a recording ends is up to the end shortcuts.

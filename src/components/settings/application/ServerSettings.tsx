@@ -19,6 +19,7 @@ import { repoIdOf } from "@/lib/models/retired";
 import { isOpenToTheNetwork } from "@/lib/serverAddress";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
+import { notify } from "@/stores/noticeStore";
 import { formatDateTime } from "@/utils/dateFormat";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useSettings } from "../../../hooks/useSettings";
@@ -116,6 +117,13 @@ const nameOfOffered = (
     (model) => !model.is_custom && repoIdOf(model) === known.repository,
   );
   return own ? getTranslatedModelName(own, t) : known.name;
+};
+
+/** Whether the app dictates with the catalog's `catalogId` now: the app
+ * knows it as "<repository>/<file>" (`catalog::app_model_id`). */
+const isInUse = (catalogId: string, current: string): boolean => {
+  const known = CATALOG_BY_ID.get(catalogId);
+  return !!known && current.startsWith(`${known.repository}/`);
 };
 
 /** The name of the model the app knows as `id`; the id itself for one its
@@ -413,6 +421,7 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   const { getSetting, updateSetting, isUpdating } = useSettings();
   const { profiles, displayName, defaultName } = useProfiles();
   const listed = useModelStore((store) => store.models);
+  const currentModel = useModelStore((store) => store.currentModel);
   const [state, setState] = useState<ServerState | null>(null);
   const [chosen, setChosen] = useState<ServerModel[]>([]);
   const [asked, setAsked] = useState(0);
@@ -463,6 +472,20 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
       clearTimeout(again);
     };
   }, [asked, recheckMs, askAgain]);
+
+  /** Dictates with the server's model `catalogId`; a failure is said. */
+  const dictateWith = async (catalogId: string) => {
+    const result = await commands.useServerModel(catalogId);
+    if (result.status === "error") {
+      notify({
+        title: t("onboarding.server.modelNotChosen"),
+        detail: result.error,
+      });
+      return;
+    }
+    useModelStore.getState().setCurrentModel(result.data);
+    askAgain();
+  };
 
   const setEnabled = async (next: boolean) => {
     await updateSetting("server_enabled", next);
@@ -612,6 +635,41 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
               )}
             </ListRow>
           )}
+        </ListGroup>
+      )}
+
+      {/* DanyWhere: the server's speech models to dictate with, so that a
+          person has a way to them besides the onboarding (finding 5 b of
+          the sidecar's qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md);
+          the app also chooses one for the person's languages by itself
+          (`server_model_choice`). */}
+      {sharplight && session && session.text_models.length > 0 && (
+        <ListGroup title={t(`${TEXTS}.sharplight.dictateWith`)}>
+          {session.text_models.map((id) => {
+            const inUse = isInUse(id, currentModel);
+            return (
+              <ListRow
+                key={id}
+                icon={inUse ? Check : Server}
+                tone={inUse ? "text-moss" : "text-ink-3"}
+              >
+                <button
+                  type="button"
+                  aria-pressed={inUse}
+                  disabled={inUse}
+                  onClick={() => void dictateWith(id)}
+                  className={
+                    inUse
+                      ? "text-left"
+                      : "text-left underline underline-offset-2 hover:text-ink-1"
+                  }
+                >
+                  {nameOfOffered(id, listed, t)}
+                </button>
+                {inUse && <> {t(`${TEXTS}.sharplight.inUse`)}</>}
+              </ListRow>
+            );
+          })}
         </ListGroup>
       )}
 

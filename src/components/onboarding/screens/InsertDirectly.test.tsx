@@ -146,9 +146,9 @@ describe("onboarding: when Insert Directly comes", () => {
 
   test("counts as a step of the flow", async () => {
     await renderFlow({ skipped: true, at: "insertDirectly" });
-    // Welcome, Model, Insert Directly, Demo, Try it, Improve your texts,
-    // All set: the permissions were already given.
-    expect(screen.queryByRole("img", { name: "Step 3 of 7" })).not.toBeNull();
+    // Welcome, Where, Model, Insert Directly, Demo, Try it, Improve your
+    // texts, All set: the permissions were already given.
+    expect(screen.queryByRole("img", { name: "Step 4 of 8" })).not.toBeNull();
   });
 });
 

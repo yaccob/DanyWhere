@@ -1,0 +1,368 @@
+//! DanyWhere: the speech model a Sharplight server writes a person's
+//! dictation languages with, chosen by the app itself once the server lets
+//! the person in (the user's 232; the onboarding's sketch, sidecar
+//! qa/2026-12-11_1340_onboarding-mit-server-skizze.md).
+//!
+//! The onboarding chose it only while its screens were open and the server
+//! already let the person in, so a tester who finished it while waiting to
+//! be unlocked was left without a model, also after a restart (sidecar
+//! qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md, findings 1 and
+//! 2). The app asks [`model_to_choose`] whenever the link to the server
+//! changes, so the choice follows the unlock whatever is open.
+//!
+//! The rule is the onboarding's `serverModelFor`
+//! (`src/components/onboarding/serverWay.ts`): by the server's map of which
+//! model writes which language ([`SpeechModelMap`], as far as the server
+//! lists its models), for each language its own entry's models, else those
+//! of the map's default that speak it by the catalog; the first model, in
+//! the order of the first language and then the others, that writes every
+//! language chosen.
+
+use crate::settings::AppSettings;
+use crate::speech_model_map::{ModelChoice, SpeechModelMap};
+
+/// The server's model for some languages, by its catalog id, or none and
+/// the languages that keep it from being one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServerPick {
+    /// The catalog id of the model that writes every language.
+    pub model: Option<String>,
+    /// The languages the closest model lacks; empty with a model.
+    pub missing: Vec<String>,
+}
+
+/// The model the server writes `languages` with, by `map` as far as the
+/// server lists its models (`SpeechModelMap::offered`). Without languages:
+/// the first model of the map's default that the server lists.
+pub fn writer_for(languages: &[String], map: &SpeechModelMap) -> ServerPick {
+    // The catalog id of the listed model `name` that writes text.
+    let writer = |name: &String| -> Option<&str> {
+        map.models
+            .iter()
+            .find(|model| &model.name == name && model.whole)
+            .map(|model| model.catalog_id.as_str())
+    };
+    if languages.is_empty() {
+        return ServerPick {
+            model: map
+                .default
+                .whole
+                .iter()
+                .find_map(writer)
+                .map(str::to_string),
+            missing: Vec::new(),
+        };
+    }
+    // The models that write each language, the one to take first first.
+    let writers: Vec<Vec<&str>> = languages
+        .iter()
+        .map(|language| {
+            let own = own_entry(map, language);
+            own.map_or(&map.default.whole, |choice| &choice.whole)
+                .iter()
+                .filter_map(writer)
+                .filter(|catalog_id| own.is_some() || speaks(catalog_id, language))
+                .collect()
+        })
+        .collect();
+    let mut candidates: Vec<&str> = Vec::new();
+    for catalog_id in writers.iter().flatten() {
+        if !candidates.contains(catalog_id) {
+            candidates.push(catalog_id);
+        }
+    }
+    let writes = |catalog_id: &str| -> Vec<&String> {
+        languages
+            .iter()
+            .zip(&writers)
+            .filter(|(_, by)| by.contains(&catalog_id))
+            .map(|(language, _)| language)
+            .collect()
+    };
+    if let Some(fits) = candidates
+        .iter()
+        .find(|catalog_id| writes(catalog_id).len() == languages.len())
+    {
+        return ServerPick {
+            model: Some(fits.to_string()),
+            missing: Vec::new(),
+        };
+    }
+    // The first that writes the most of them.
+    let mut closest: Option<&str> = None;
+    for catalog_id in &candidates {
+        if closest.is_none_or(|best| writes(catalog_id).len() > writes(best).len()) {
+            closest = Some(catalog_id);
+        }
+    }
+    let written = closest.map(writes).unwrap_or_default();
+    ServerPick {
+        model: None,
+        missing: languages
+            .iter()
+            .filter(|language| !written.contains(language))
+            .cloned()
+            .collect(),
+    }
+}
+
+/// The map's own entry for `language`, by its code or its identity.
+fn own_entry<'a>(map: &'a SpeechModelMap, language: &str) -> Option<&'a ModelChoice> {
+    map.languages.get(language).or_else(|| {
+        map.languages
+            .get(&crate::catalog::language_identity(language))
+    })
+}
+
+/// Whether the catalog's model `catalog_id` speaks `language`.
+fn speaks(catalog_id: &str, language: &str) -> bool {
+    crate::catalog::app_model_id(catalog_id).is_some_and(|app_id| {
+        crate::catalog::model_languages(app_id)
+            .contains(&crate::catalog::language_identity(language))
+    })
+}
+
+/// Whether the server writes `language` with the catalog's model
+/// `catalog_id`, as far as a choice of his goes: the language's own entry
+/// names it, or the catalog says it speaks the language.
+fn can_write(map: &SpeechModelMap, catalog_id: &str, language: &str) -> bool {
+    let named = own_entry(map, language).is_some_and(|choice| {
+        choice.whole.iter().any(|name| {
+            map.models
+                .iter()
+                .any(|model| &model.name == name && model.catalog_id == catalog_id)
+        })
+    });
+    named || speaks(catalog_id, language)
+}
+
+/// The model the app chooses for the dictation now, by the id the app
+/// knows it under (`catalog::app_model_id`), or `None` to leave the choice
+/// as it is. Only while the settings use a Sharplight server
+/// (`sharplight_in_use`) and its link is open (`map`: what it lists now),
+/// and only where the choice can't go now: no model is chosen, or the
+/// chosen one has no files here (`selected_has_files`) and the server
+/// doesn't write with it, or doesn't speak one of his languages
+/// (`spoken_languages`). A choice of his that can run stays: a model with
+/// files here whatever the languages say, and another model the server
+/// writes his languages with (the coordinator's condition of 16:12).
+pub fn model_to_choose(
+    settings: &AppSettings,
+    map: Option<&SpeechModelMap>,
+    selected_has_files: bool,
+) -> Option<String> {
+    crate::sharplight_server::sharplight_in_use(settings)?;
+    let map = map?;
+    let selected = settings.selected_model.as_str();
+    if !selected.is_empty() {
+        if selected_has_files {
+            return None;
+        }
+        if let Some(catalog_id) = crate::catalog::catalog_id(selected) {
+            let written = map
+                .models
+                .iter()
+                .any(|model| model.catalog_id == catalog_id && model.whole);
+            if written
+                && settings
+                    .spoken_languages
+                    .iter()
+                    .all(|language| can_write(map, catalog_id, language))
+            {
+                return None;
+            }
+        }
+    }
+    let pick = writer_for(&settings.spoken_languages, map);
+    let app_id = crate::catalog::app_model_id(pick.model.as_deref()?)?;
+    (app_id != selected).then(|| app_id.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sharplight_server::ServerKind;
+
+    const TODAY: &str = r#"{
+      "format": 1,
+      "models": {
+        "parakeet-ultra": {"catalog_id": "parakeet-ultra", "whole": true},
+        "nemotron-3.5-asr-streaming-0.6b": {"catalog_id": "nemotron-3.5-asr-streaming-0.6b", "live": true},
+        "qwen3-asr-1.7b": {"catalog_id": "Qwen3-ASR-1.7B", "whole": true, "takes_prompt": true}
+      },
+      "default": {"whole": ["parakeet-ultra"], "live": ["nemotron-3.5-asr-streaming-0.6b"]},
+      "languages": {"ja": {"whole": ["qwen3-asr-1.7b"], "live": ["nemotron-3.5-asr-streaming-0.6b"]}}
+    }"#;
+
+    /// The room `test` as it lists its models on 2026-12-11.
+    const ROOM: [&str; 4] = [
+        "parakeet-ultra",
+        "nemotron-3.5-asr-streaming-0.6b",
+        "gemma-4-12b",
+        "qwen3-asr-1.7b",
+    ];
+
+    fn listed(names: &[&str]) -> SpeechModelMap {
+        let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
+        SpeechModelMap::parse(TODAY.as_bytes())
+            .expect("the map")
+            .offered(&names)
+    }
+
+    fn languages(codes: &[&str]) -> Vec<String> {
+        codes.iter().map(|code| code.to_string()).collect()
+    }
+
+    fn app_id(catalog_id: &str) -> String {
+        crate::catalog::app_model_id(catalog_id)
+            .expect("a model of the catalog")
+            .to_string()
+    }
+
+    /// Settings on the server's way: a Sharplight server in use, the
+    /// languages `codes`, the model `selected`.
+    fn on_the_server(codes: &[&str], selected: &str) -> AppSettings {
+        let mut settings = crate::settings::get_default_settings();
+        settings.server_kind = ServerKind::Sharplight;
+        settings.server_enabled = true;
+        settings.sharplight_address = "https://api.danywhere.net/v1".to_string();
+        settings.spoken_languages = languages(codes);
+        settings.selected_model = selected.to_string();
+        settings
+    }
+
+    #[test]
+    fn german_is_written_by_parakeet_ultra() {
+        let pick = writer_for(&languages(&["de"]), &listed(&ROOM));
+        assert_eq!(pick.model.as_deref(), Some("parakeet-ultra"));
+        assert!(pick.missing.is_empty());
+        let pick = writer_for(&languages(&["de", "en"]), &listed(&ROOM));
+        assert_eq!(pick.model.as_deref(), Some("parakeet-ultra"));
+    }
+
+    #[test]
+    fn japanese_is_written_by_its_own_entry_s_model() {
+        let pick = writer_for(&languages(&["ja"]), &listed(&ROOM));
+        assert_eq!(pick.model.as_deref(), Some("Qwen3-ASR-1.7B"));
+    }
+
+    #[test]
+    fn a_model_the_server_does_not_list_is_not_taken() {
+        // Without Qwen in the room, Japanese has no writer: its own entry
+        // names Qwen alone.
+        let pick = writer_for(
+            &languages(&["ja"]),
+            &listed(&["parakeet-ultra", "nemotron-3.5-asr-streaming-0.6b"]),
+        );
+        assert_eq!(pick.model, None);
+        assert_eq!(pick.missing, languages(&["ja"]));
+    }
+
+    #[test]
+    fn languages_no_one_model_writes_name_what_the_closest_lacks() {
+        let pick = writer_for(&languages(&["de", "ja"]), &listed(&ROOM));
+        assert_eq!(pick.model, None);
+        assert_eq!(pick.missing.len(), 1, "{pick:?}");
+    }
+
+    #[test]
+    fn without_languages_the_default_s_first_listed_model_writes() {
+        let pick = writer_for(&[], &listed(&ROOM));
+        assert_eq!(pick.model.as_deref(), Some("parakeet-ultra"));
+    }
+
+    #[test]
+    fn a_tester_let_in_without_a_model_gets_the_server_s_model() {
+        // Finding 1: the onboarding ended before the unlock, nothing chosen.
+        let settings = on_the_server(&["de"], "");
+        assert_eq!(
+            model_to_choose(&settings, Some(&listed(&ROOM)), false),
+            Some(app_id("parakeet-ultra"))
+        );
+        // Finding 2: Japanese, by the app's id of Qwen.
+        let settings = on_the_server(&["ja"], "");
+        assert_eq!(
+            model_to_choose(&settings, Some(&listed(&ROOM)), false),
+            Some(app_id("Qwen3-ASR-1.7B"))
+        );
+    }
+
+    #[test]
+    fn a_model_without_files_the_server_does_not_write_with_is_replaced() {
+        // Chosen for German, then the server stopped listing it, or the
+        // person's languages say Japanese now.
+        let settings = on_the_server(&["ja"], &app_id("parakeet-ultra"));
+        let without_parakeet = listed(&["qwen3-asr-1.7b"]);
+        assert_eq!(
+            model_to_choose(&settings, Some(&without_parakeet), false),
+            Some(app_id("Qwen3-ASR-1.7B"))
+        );
+    }
+
+    #[test]
+    fn a_chosen_model_that_can_run_stays() {
+        // The server writes German with it.
+        let settings = on_the_server(&["de"], &app_id("parakeet-ultra"));
+        assert_eq!(
+            model_to_choose(&settings, Some(&listed(&ROOM)), false),
+            None
+        );
+        // Its files are here: a model of this computer stays, whatever the
+        // languages say.
+        for codes in [&["de"][..], &["ja"][..]] {
+            let settings = on_the_server(codes, &app_id("whisper-large-v3-turbo"));
+            assert_eq!(
+                model_to_choose(&settings, Some(&listed(&ROOM)), true),
+                None,
+                "{codes:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn another_server_model_he_chose_stays_while_it_speaks_his_languages() {
+        // The rule would take Parakeet Ultra for German; Qwen, chosen by
+        // him and listed, speaks German too.
+        let settings = on_the_server(&["de"], &app_id("Qwen3-ASR-1.7B"));
+        assert_eq!(
+            model_to_choose(&settings, Some(&listed(&ROOM)), false),
+            None
+        );
+    }
+
+    #[test]
+    fn a_server_model_that_does_not_speak_a_new_language_is_replaced() {
+        // Chosen for German, then he dictates Japanese.
+        let settings = on_the_server(&["ja"], &app_id("parakeet-ultra"));
+        assert_eq!(
+            model_to_choose(&settings, Some(&listed(&ROOM)), false),
+            Some(app_id("Qwen3-ASR-1.7B"))
+        );
+        // Without a writer for the new language the choice stays.
+        assert_eq!(
+            model_to_choose(&settings, Some(&listed(&["parakeet-ultra"])), false),
+            None
+        );
+    }
+
+    #[test]
+    fn nothing_is_chosen_off_the_server_s_way_or_before_the_link_opens() {
+        let settings = on_the_server(&["de"], "");
+        assert_eq!(model_to_choose(&settings, None, false), None);
+        let mut other_kind = settings.clone();
+        other_kind.server_kind = ServerKind::Danywhere;
+        assert_eq!(
+            model_to_choose(&other_kind, Some(&listed(&ROOM)), false),
+            None
+        );
+        let mut off = settings.clone();
+        off.server_enabled = false;
+        assert_eq!(model_to_choose(&off, Some(&listed(&ROOM)), false), None);
+        // A server that writes none of the languages.
+        let japanese = on_the_server(&["ja"], "");
+        assert_eq!(
+            model_to_choose(&japanese, Some(&listed(&["parakeet-ultra"])), false),
+            None
+        );
+    }
+}

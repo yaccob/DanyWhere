@@ -18,7 +18,9 @@
     "profileAutoByApp": "Profili uygulamaya göre seç",
     "serverTranscribes": "{{server}} Sunucusu Transkripsiyon Yapıyor",
     "serverDoesNotOffer": "Sunucu {{model}} Modelini Sunmuyor: Transkripsiyonu Bu Bilgisayar Yapıyor",
-    "serverNotConnected": "⚠ Sunucu Bağlı Değil: Transkripsiyonu Bu Bilgisayar Yapıyor"
+    "serverNotConnected": "⚠ Sunucu Bağlı Değil: Transkripsiyonu Bu Bilgisayar Yapıyor",
+    "serverLetYouIn": "Artık dikte edebilirsiniz. DanyWhere sunucusu sizi içeri aldı.",
+    "serverWillTellYou": "Dikte edebildiğiniz anda DanyWhere size burada haber verecek."
   },
   "sidebar": {
     "general": "Genel",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "DanyWhere sizi duyabilsin diye. Ses bu bilgisayarda metne dönüştürülür, hiçbir yere yüklenmez."
+        "why": "DanyWhere sizi duyabilsin diye. Ses bu bilgisayarda metne dönüştürülür, hiçbir yere yüklenmez.",
+        "whyServer": "DanyWhere sizi duyabilsin diye. Kayıtlarınız DanyWhere sunucusuna gider, sunucu da metni geri gönderir."
       },
       "accessibility": {
         "skip": "Erişilebilirlik olmadan devam et",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: henüz hiçbir model bunları iyi anlamıyor"
       }
     },
+    "where": {
+      "title": "Konuşmanız nerede metne dönüşsün?",
+      "sub": "Şimdi birini seçin. İstediğiniz zaman Ayarlar'dan değiştirebilirsiniz.",
+      "label": "Konuşmanızın metne dönüştüğü yer",
+      "recommended": "Bu bilgisayar için önerilen",
+      "liveWords": "Siz konuşurken kelimeler görünür",
+      "improves": "Metinlerinizi iyileştirir",
+      "server": {
+        "name": "DanyWhere sunucusunda",
+        "line": "İndirilecek bir şey yok. Kayıtlarınız DanyWhere sunucusuna gider, sunucu da metni geri gönderir.",
+        "testers": "Google ile oturum açın. Test kullanıcılarını elle kabul ediyoruz.",
+        "missing": "DanyWhere sunucusu şu dilleri henüz yazmıyor: {{languages}}."
+      },
+      "local": {
+        "name": "Bu bilgisayarda",
+        "download": "Bir konuşma modeli indirin ({{name}}, {{size}}).",
+        "downloadAny": "Bir konuşma modeli indirin.",
+        "stays": "Kayıtlarınız bu bilgisayarda kalır.",
+        "noLive": "Konuşurken kelimeler görünmez"
+      }
+    },
+    "signIn": {
+      "title": "DanyWhere sunucusunda oturum açın",
+      "sub": "Sunucu sizin olduğunuzu bilsin diye. DanyWhere Google şifrenizi asla görmez.",
+      "browser": "Tarayıcınız Google sayfasını açar. Sayfada “Tamamlandı” yazınca buraya dönün.",
+      "first": "Önce oturum açın",
+      "useComputer": "Bunun yerine bu bilgisayarı kullan",
+      "continueMeanwhile": "Bu arada devam et",
+      "almost": {
+        "title": "Az kaldı",
+        "byHand": "Her test kullanıcısını elle kabul ediyoruz.",
+        "until": "O zamana kadar DanyWhere sunucuyu kullanamaz.",
+        "console": "Sizi görebilmemiz için {{site}} adresinde aynı {{provider}} hesabıyla bir kez oturum açın.",
+        "open": "{{site}} adresini aç",
+        "wait": "Bizi bekleyin. DanyWhere her dakika kontrol eder ve kendiliğinden devam eder.",
+        "meanwhile": "Bu arada devam edebilirsiniz: sonraki adımlar sunucuya ihtiyaç duymaz."
+      },
+      "in": {
+        "title": "Erişiminiz açıldı",
+        "line": "DanyWhere sunucusu metninizi yazar ve siz konuşurken kelimeleri gösterir."
+      }
+    },
     "download": {
       "checking": "İndirme denetleniyor…",
       "ready": "{{name}} hazır",
@@ -172,6 +217,11 @@
       "cardProgress": "%{{percent}} indiriliyor, {{done}} / {{total}}",
       "timeLeft": "{{time}} kaldı",
       "speedLeft": "{{speed}}, {{time}} kaldı"
+    },
+    "server": {
+      "ready": "DanyWhere sunucusu hazır",
+      "waiting": "Onay bekleniyor",
+      "modelNotChosen": "Sunucunun konuşma modeli seçilemedi"
     },
     "model": {
       "title": "Bir konuşma modeli indirin",
@@ -241,7 +291,9 @@
       "noWordsSub": "Tekrar deneyin ve tam bir cümle söyleyin.",
       "finish": "Bitir",
       "skip": "Atla",
-      "seconds": "{{value}} sn"
+      "seconds": "{{value}} sn",
+      "waitingLine": "DanyWhere sunucusu sizi henüz içeri almıyor.",
+      "waitingFinish": "Şimdi bitirin. Dikte edebileceğiniz zaman DanyWhere size haber verir."
     },
     "done": {
       "title": "Hazırsınız",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Metinlerinizi iyileştirin",
       "sub": "Bir dil modeli her dikteyi toparlayabilir: noktalama işaretleri, dolgu kelimeleri, sesli komutlar, isimler. İki kısa soru, ardından her şey hazır.",
+      "subServer": "Bir dil modeli her dikteyi toparlayabilir: noktalama işaretleri, dolgu kelimeleri, sesli komutlar, isimler. Bunu DanyWhere sunucusu sizin için yapar.",
       "later": "Daha sonra",
-      "laterHint": "Bunu daha sonra Temel Ayarlar › Son İşlem altında bulabilirsiniz."
+      "laterHint": "Bunu daha sonra Temel Ayarlar › Son İşlem altında bulabilirsiniz.",
+      "serverWaiting": "DanyWhere sunucusu sizi içeri alır almaz metinlerinizi de iyileştirir."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "{{count}} tane daha göster",
       "showFewer": "Daha az göster",
       "download": "İndir ve kullan",
+      "onServer": "Sunucuda",
       "downloadingThenUse": "{{total}} içinden %{{percent}}, sonra geçilir",
       "loading": "Yükleniyor…",
       "deleteAsk": "{{name}} silinsin mi? {{size}} yer açılır.",
@@ -944,7 +999,9 @@
               "misconfigured": "Sunucudaki oturum açma doğru ayarlanmamış. Sunucuyu işleten kişiye haber verin.",
               "failed": "Oturum açma başarısız oldu. Tekrar deneyin."
             }
-          }
+          },
+          "dictateWith": "Dikte modeli",
+          "inUse": "(kullanımda)"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "Bir ekran seçin",
         "screens": {
           "welcome": "Hoş geldiniz",
+          "where": "Konuşmanın Metne Dönüştüğü Yer",
+          "signIn": "Sunucuda Oturum Açma",
           "permissions": "İzinler",
           "insertDirectly": "Doğrudan ekle",
           "model": "Model",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "Sunucu transkripsiyon yapmadı",
     "serverDidNotTranscribe": "Sunucu yanıt vermedi veya bunu yapamadı, bu yüzden transkripsiyonu bu bilgisayar yaptı.",
     "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
+    "serverNeededForDictationTitle": "Dikte için sunucu gerekli",
+    "serverNeededForDictation": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Kayıt Geçmiş'te saklanıyor: sunucu çalıştığında orada yeniden transkribe edin veya Modeller bölümünden bir konuşma modeli indirin.",
+    "serverNeededReason": {
+      "noServer": "Hiçbir sunucu ayarlanmamış.",
+      "notSignedIn": "Sunucuda oturum açmadınız.",
+      "notUnlocked": "Sunucu hesabınızın kilidini henüz açmadı.",
+      "signInExpired": "Sunucudaki oturumunuzun süresi doldu.",
+      "keyRefused": "Sunucu erişim anahtarınızı kabul etmiyor.",
+      "unreachable": "Sunucuya ulaşılamıyor.",
+      "busy": "Sunucu meşgul.",
+      "notOffered": "Sunucu bu konuşma modelini sunmuyor.",
+      "noModelForLanguages": "Sunucuda henüz dilleriniz için bir konuşma modeli yok.",
+      "unknown": "Sunucu bu dikteyi şu anda alamıyor."
+    },
     "postProcessFailure": {
       "noProvider": "Son işlem için bir sağlayıcı seçilmedi.",
       "noModel": "{{provider}}: model seçilmedi.",

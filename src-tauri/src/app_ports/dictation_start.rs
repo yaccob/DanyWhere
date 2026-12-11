@@ -19,7 +19,7 @@ use danywhere_core::dictation_start::{
 };
 use danywhere_core::insertion::InputMethod;
 use danywhere_core::notices;
-use danywhere_core::notices::{Notice, NoticeSource};
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sound_type::SoundType;
 use danywhere_core::tray_state::TrayIconState;
@@ -119,11 +119,10 @@ impl StartModel for AppStart {
         self.tm.initiate_model_load(model, true)
     }
 
+    /// DanyWhere: a model the server alone holds counts only while the
+    /// server takes it, which the start asks (`through_server`).
     fn loaded(&self) -> Option<String> {
-        self.tm
-            .is_model_loaded()
-            .then(|| self.tm.get_current_model())
-            .flatten()
+        self.tm.loaded_for_start()
     }
 
     fn files(&self, model: &str) -> Result<(), String> {
@@ -132,6 +131,13 @@ impl StartModel for AppStart {
             .get_model_path(model)
             .map(|_| ())
             .map_err(|e| e.to_string())
+    }
+
+    fn through_server(
+        &self,
+        model: &str,
+    ) -> Option<Result<(), danywhere_core::server_dictation::ServerNeeded>> {
+        crate::chosen_server::without_files(&self.app, &self.tm, model)
     }
 
     fn streams(&self, model: &str) -> bool {
@@ -260,6 +266,16 @@ impl StartReport for AppReport {
             StartNotice::RecordingFailed { code, detail } => notices::raise(
                 &AppSide::of(&self.app),
                 Notice::new(code, NoticeSource::Dictation).with_detail(detail),
+            ),
+            // DanyWhere: over the overlay of the recording that starts, so
+            // it is seen at once (`dictation_start`).
+            StartNotice::ServerNeededForDictation { reason, .. } => notices::raise(
+                &AppSide::of(&self.app),
+                Notice::new(
+                    NoticeCode::ServerNeededForDictation,
+                    NoticeSource::Dictation,
+                )
+                .with_detail(reason.id().to_string()),
             ),
         }
     }

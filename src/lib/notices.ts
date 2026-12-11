@@ -9,6 +9,7 @@ import {
   withPostProcessFailureReason,
 } from "./postProcessFailure";
 import { providerPages } from "./postProcessSetup/guides";
+import { serverNeededExplanation } from "./serverNeeded";
 import { SERVER_PAGE } from "./navigation";
 import type { NoticeAction } from "./noticeActions";
 
@@ -139,6 +140,23 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   ServerDidNotTranscribe: {
     title: "errors.serverDidNotTranscribeTitle",
     explanation: (t) => t("errors.serverDidNotTranscribe"),
+    action: () => ({
+      kind: "open_page",
+      label: "errors.serverDidNotTranscribeOpen",
+      location: SERVER_PAGE,
+    }),
+  },
+  // DanyWhere: this computer has no files of the dictation's speech model
+  // and the server set in the settings can't take the dictation, so it
+  // can't be transcribed; the recording goes to History all the same
+  // (src-tauri/crates/danywhere-core/src/speech_server.rs). The detail is
+  // the id of the reason, which the explanation names in words
+  // (lib/serverNeeded.ts). Its button opens the page Server, as the one
+  // above does.
+  ServerNeededForDictation: {
+    title: "errors.serverNeededForDictationTitle",
+    explanation: (t, detail) => serverNeededExplanation(t, detail),
+    detailInExplanation: true,
     action: () => ({
       kind: "open_page",
       label: "errors.serverDidNotTranscribeOpen",

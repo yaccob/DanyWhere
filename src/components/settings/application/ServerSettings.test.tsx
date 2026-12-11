@@ -121,6 +121,7 @@ const state = (
   // "Post-Processing on the Server".
   post_process_models: [],
   post_process_forwards: [],
+  speech_models: null,
   ...session,
 });
 
@@ -1737,6 +1738,43 @@ describe("a Sharplight server, on the page Server", () => {
     ]);
     expect(visibleText()).not.toContain("version");
     expect(rawTextIn()).toEqual([]);
+  });
+
+  // DanyWhere: the speech model to dictate with is chosen here too, also
+  // one the app doesn't offer for download, so a tester left without one
+  // has a way on (sidecar
+  // qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md, finding 5 b).
+  const DICTATE_WITH = "Dictate With";
+  const QWEN = "Qwen3-ASR-1.7B";
+  const QWEN_NAME = "Qwen3-ASR 1.7B";
+  const modelButton = (name: string) =>
+    screen.getByRole("button", { name }) as HTMLButtonElement;
+
+  test("connected, it lists the server's models to dictate with and uses the one he picks", async () => {
+    await backend(sharplightConnected([PREVIEW_MODEL], [ULTRA, QWEN]));
+    mockCommand("useServerModel", async (id) => ok(appId(id as string)));
+    useModelStore.getState().setCurrentModel("");
+    await renderServer(CHOSEN);
+    expect(rowsOf(DICTATE_WITH)).toEqual([ULTRA_NAME, QWEN_NAME]);
+    expect(modelButton(QWEN_NAME).getAttribute("aria-pressed")).toBe("false");
+
+    await press(modelButton(QWEN_NAME));
+    expect(callsOf("useServerModel")).toEqual([[QWEN]]);
+    expect(modelButton(QWEN_NAME).getAttribute("aria-pressed")).toBe("true");
+    expect(rowsOf(DICTATE_WITH)).toEqual([ULTRA_NAME, `${QWEN_NAME} (in use)`]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a model he can't use is said, not swallowed", async () => {
+    await backend(sharplightConnected([PREVIEW_MODEL], [ULTRA]));
+    mockCommand("useServerModel", async () =>
+      err("Model load already in progress"),
+    );
+    await renderServer(CHOSEN);
+    await press(modelButton(ULTRA_NAME));
+    expect(raisedNotices()).toEqual([
+      "Couldn't Choose the Server's Speech Model | Model load already in progress",
+    ]);
   });
 
   test("an http:// address to another computer gets the warning, https:// and this computer don't, and a ws:// address stored for a DanyWhere server doesn't count", async () => {

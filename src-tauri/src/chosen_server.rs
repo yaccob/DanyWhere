@@ -8,11 +8,13 @@
 //! do, and the page then says it of the kind it shows.
 
 use danywhere_core::post_process_place::ServerPostProcess;
+use danywhere_core::server_dictation::{ServerCredential, ServerNeeded};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sharplight_server::ServerKind;
 use danywhere_core::speech_server::ServerLink;
 use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState};
 use danywhere_transcription::sharplight_client::SharplightClient;
+use danywhere_transcription::transcription::TranscriptionManager;
 use tauri::{AppHandle, Manager};
 
 /// The link of one kind of server.
@@ -58,6 +60,44 @@ impl ChosenLink {
             Self::Sharplight(link) => link,
         }
     }
+}
+
+/// DanyWhere: what the app asks the server `settings` choose with, as the
+/// rules of a dictation without the model's files weigh it
+/// (`danywhere_core::server_dictation::ServerCredential`): a DanyWhere
+/// server's access key, or for a Sharplight server what the sign-in file
+/// holds for its address (`server_signin`).
+pub fn credential(app: &AppHandle, settings: &AppSettings) -> ServerCredential {
+    match settings.server_kind {
+        ServerKind::Danywhere => ServerCredential::AccessKey,
+        ServerKind::Sharplight => {
+            let Some(address) = danywhere_core::sharplight_server::sharplight_in_use(settings)
+            else {
+                return ServerCredential::Nothing;
+            };
+            app.try_state::<crate::server_signin::commands::ServerSignIns>()
+                .map_or(ServerCredential::Nothing, |sign_ins| {
+                    sign_ins.credential_for(address)
+                })
+        }
+    }
+}
+
+/// DanyWhere: whether the server in use takes a dictation with `model`,
+/// whose files aren't on this computer, and why not, as the link and the
+/// sign-in tell it now (`danywhere_core::server_dictation::without_files`);
+/// `None` for a model no server knows.
+pub fn without_files(
+    app: &AppHandle,
+    tm: &TranscriptionManager,
+    model: &str,
+) -> Option<Result<(), ServerNeeded>> {
+    let settings = crate::settings_store::get_settings(app);
+    danywhere_core::server_dictation::without_files(
+        tm.server_link(),
+        credential(app, &settings),
+        model,
+    )
 }
 
 /// The server of the kind `settings` choose, as a dictation's

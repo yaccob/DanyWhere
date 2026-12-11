@@ -18,7 +18,9 @@
     "profileAutoByApp": "Escolher perfil por aplicativo",
     "serverTranscribes": "O servidor {{server}} transcreve",
     "serverDoesNotOffer": "O servidor não oferece {{model}}: este computador transcreve",
-    "serverNotConnected": "⚠ Servidor não conectado: este computador transcreve"
+    "serverNotConnected": "⚠ Servidor não conectado: este computador transcreve",
+    "serverLetYouIn": "Agora você pode ditar. O servidor do DanyWhere liberou você.",
+    "serverWillTellYou": "O DanyWhere avisará você aqui assim que você puder ditar."
   },
   "sidebar": {
     "general": "Geral",
@@ -91,7 +93,8 @@
     "permissions": {
       "microphone": {
         "name": "Microfone",
-        "why": "Para o DanyWhere poder ouvir você. O áudio vira texto neste computador e nunca é enviado."
+        "why": "Para o DanyWhere poder ouvir você. O áudio vira texto neste computador e nunca é enviado.",
+        "whyServer": "Para o DanyWhere poder ouvir você. Suas gravações vão para o servidor do DanyWhere, que devolve o texto."
       },
       "accessibility": {
         "skip": "Continuar sem Acessibilidade",
@@ -157,6 +160,48 @@
         "weak_other": "{{languages}}: nenhum modelo entende bem esses idiomas ainda"
       }
     },
+    "where": {
+      "title": "Onde sua fala deve virar texto?",
+      "sub": "Escolha uma agora. Você pode trocar quando quiser em Configurações.",
+      "label": "Onde sua fala vira texto",
+      "recommended": "Recomendado para este computador",
+      "liveWords": "Palavras ao vivo enquanto você fala",
+      "improves": "Melhora seus textos",
+      "server": {
+        "name": "No servidor do DanyWhere",
+        "line": "Nada para baixar. Suas gravações vão para o servidor do DanyWhere, que devolve o texto.",
+        "testers": "Entre com Google. Liberamos os testadores manualmente.",
+        "missing": "O servidor do DanyWhere ainda não escreve em {{languages}}."
+      },
+      "local": {
+        "name": "Neste computador",
+        "download": "Baixe um modelo de fala ({{name}}, {{size}}).",
+        "downloadAny": "Baixe um modelo de fala.",
+        "stays": "Suas gravações ficam neste computador.",
+        "noLive": "Sem palavras ao vivo neste computador"
+      }
+    },
+    "signIn": {
+      "title": "Entre no servidor do DanyWhere",
+      "sub": "Assim o servidor sabe que é você. O DanyWhere nunca vê sua senha do Google.",
+      "browser": "Seu navegador abre a página do Google. Quando aparecer “Pronto”, volte aqui.",
+      "first": "Entre primeiro",
+      "useComputer": "Usar este computador em vez disso",
+      "continueMeanwhile": "Continuar enquanto isso",
+      "almost": {
+        "title": "Quase lá",
+        "byHand": "Liberamos cada testador manualmente.",
+        "until": "Até lá, o DanyWhere não pode usar o servidor.",
+        "console": "Entre uma vez em {{site}} com a mesma conta do {{provider}}, para que possamos ver você.",
+        "open": "Abrir {{site}}",
+        "wait": "Aguarde a gente. O DanyWhere verifica a cada minuto e continua sozinho.",
+        "meanwhile": "Enquanto isso, você pode continuar: os próximos passos não precisam do servidor."
+      },
+      "in": {
+        "title": "Você está dentro",
+        "line": "O servidor do DanyWhere escreve seu texto e mostra as palavras enquanto você fala."
+      }
+    },
     "download": {
       "checking": "Verificando o download…",
       "ready": "{{name}} está pronto",
@@ -172,6 +217,11 @@
       "cardProgress": "Baixando {{percent}}%, {{done}} de {{total}}",
       "timeLeft": "faltam {{time}}",
       "speedLeft": "{{speed}}, faltam {{time}}"
+    },
+    "server": {
+      "ready": "O servidor do DanyWhere está pronto",
+      "waiting": "Aguardando liberação",
+      "modelNotChosen": "Não foi possível escolher o modelo de fala do servidor"
     },
     "model": {
       "title": "Baixe um modelo de fala",
@@ -241,7 +291,9 @@
       "noWordsSub": "Tente de novo e diga uma frase inteira.",
       "finish": "Concluir",
       "skip": "Pular",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "waitingLine": "O servidor do DanyWhere ainda não liberou você.",
+      "waitingFinish": "Conclua agora. O DanyWhere avisa você quando puder ditar."
     },
     "done": {
       "title": "Tudo pronto",
@@ -268,8 +320,10 @@
     "postProcessSetup": {
       "title": "Melhore seus textos",
       "sub": "Um modelo de linguagem pode dar um acabamento em cada ditado: pontuação, vícios de linguagem, comandos falados, nomes. Duas perguntas rápidas e está configurado.",
+      "subServer": "Um modelo de linguagem pode dar um acabamento em cada ditado: pontuação, vícios de linguagem, comandos falados, nomes. O servidor do DanyWhere faz isso por você.",
       "later": "Mais tarde",
-      "laterHint": "Você encontra isso depois em Configurações básicas › Pós-Processamento."
+      "laterHint": "Você encontra isso depois em Configurações básicas › Pós-Processamento.",
+      "serverWaiting": "Assim que o servidor do DanyWhere liberar você, ele também vai aprimorar seus textos."
     }
   },
   "modelTable": {
@@ -737,6 +791,7 @@
       "showMore": "Mostrar mais {{count}}",
       "showFewer": "Mostrar menos",
       "download": "Baixar e usar",
+      "onServer": "No servidor",
       "downloadingThenUse": "{{percent}}% de {{total}}, depois troca",
       "loading": "Carregando…",
       "deleteAsk": "Excluir {{name}}? Libera {{size}}.",
@@ -944,7 +999,9 @@
               "misconfigured": "A entrada no servidor não está configurada corretamente. Avise quem mantém o servidor.",
               "failed": "Não foi possível entrar. Tente de novo."
             }
-          }
+          },
+          "dictateWith": "Ditar com",
+          "inUse": "(em uso)"
         }
       },
       "serverPostProcessing": {
@@ -1968,6 +2025,8 @@
         "choose": "Escolha uma tela",
         "screens": {
           "welcome": "Boas-vindas",
+          "where": "Onde a fala vira texto",
+          "signIn": "Entrar no servidor",
           "permissions": "Permissões",
           "insertDirectly": "Inserir diretamente",
           "model": "Modelo",
@@ -2318,6 +2377,20 @@
     "serverDidNotTranscribeTitle": "O servidor não transcreveu",
     "serverDidNotTranscribe": "O servidor não respondeu ou não conseguiu, então este computador transcreveu.",
     "serverDidNotTranscribeOpen": "Abrir configurações do servidor",
+    "serverNeededForDictationTitle": "Servidor necessário para ditar",
+    "serverNeededForDictation": "Este computador não tem um modelo de fala próprio, então este ditado não pode ser transcrito agora. A gravação fica salva no Histórico: transcreva-a de novo lá quando o servidor funcionar, ou baixe um modelo de fala em Modelos.",
+    "serverNeededReason": {
+      "noServer": "Nenhum servidor está configurado.",
+      "notSignedIn": "Você não entrou no servidor.",
+      "notUnlocked": "O servidor ainda não liberou sua conta.",
+      "signInExpired": "Sua entrada no servidor expirou.",
+      "keyRefused": "O servidor não aceita sua chave de acesso.",
+      "unreachable": "Não é possível alcançar o servidor.",
+      "busy": "O servidor está ocupado.",
+      "notOffered": "O servidor não oferece este modelo de fala.",
+      "noModelForLanguages": "O servidor ainda não tem um modelo de fala para os seus idiomas.",
+      "unknown": "O servidor não pode aceitar este ditado agora."
+    },
     "postProcessFailure": {
       "noProvider": "Nenhum provedor está selecionado para o pós-processamento.",
       "noModel": "Nenhum modelo está selecionado para {{provider}}.",

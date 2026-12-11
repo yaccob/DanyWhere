@@ -5,7 +5,7 @@ description: "Installez DanyWhere sur votre Mac, sous Windows ou sous Linux, sui
 
 import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-Ce chapitre vous mène du téléchargement à votre première dictée. Une fois DanyWhere installé, sa configuration vous demande vos langues, télécharge un modèle vocal, obtient les autorisations dont DanyWhere a besoin et vous laisse l'essayer tout de suite. Ensuite, DanyWhere attend dans la barre des menus ou la barre système que vous appuyiez sur sa combinaison de touches, dans n'importe quelle app.
+Ce chapitre vous mène du téléchargement à votre première dictée. Une fois DanyWhere installé, sa configuration vous demande vos langues et où transformer votre voix en texte, obtient les autorisations dont DanyWhere a besoin et vous laisse l'essayer tout de suite. Ensuite, DanyWhere attend dans la barre des menus ou la barre système que vous appuyiez sur sa combinaison de touches, dans n'importe quelle app.
 
 ## Télécharger et installer
 
@@ -73,12 +73,15 @@ Au premier lancement, DanyWhere ouvre sa configuration. Les étapes qui ne conce
 <Steps>
 
 1. Choisissez les langues dans lesquelles vous allez dicter. DanyWhere propose celles de votre système ; pour d'autres, tapez leur nom. **Menus en Français**, en haut, change la langue de DanyWhere lui-même.
-2. Choisissez un modèle vocal sur **Téléchargez un modèle vocal**. Celui marqué **Recommandé**, Whisper Large v3 Turbo, connaît 100 langues et est déjà sélectionné ; **Plus rapide** et **Plus précis** sont les alternatives. Cliquez sur **Télécharger le modèle recommandé** : le téléchargement se poursuit en arrière-plan pendant que vous continuez. [Modèles vocaux et listes de mots](../how-it-works/speech-models-and-word-lists/) vous aide à choisir plus tard.
-3. Autorisez ce dont DanyWhere a besoin pour vous entendre et insérer du texte ; la section suivante le décrit.
-4. Regardez la courte démonstration. **Votre raccourci est** montre la combinaison de touches, et **Modifier** lui attribue d'autres touches. **Essayez vous-même** fonctionne dès que le modèle vocal est téléchargé.
-5. Essayez. Sur **À vous de jouer !**, DanyWhere, dans le coin, vous dit quoi faire : maintenez la combinaison de touches pendant que vous parlez, puis appuyez brièvement une fois, parlez, et appuyez brièvement à nouveau. Vos mots arrivent dans la note. **Passer** continue sans essayer.
-6. Configurez le post-traitement sur **Améliorer vos textes**, ou cliquez sur **Plus tard**. Un modèle de langage travaille alors sur une dictée dans laquelle vous appuyez sur un raccourci d'instruction ; cliquez sur **Toujours** sous **Quand**, sur la page **Post-traitement**, et il peaufine chaque dictée : ponctuation, hésitations, noms propres. Deux petites questions en trouvent un pour vous ; [Configurer le post-traitement](../how-it-works/post-processing/) les explique. Après **Plus tard**, elles vous attendent sous **Paramètres de base › Post-traitement › Avec quoi**.
-7. Sur **Tout est prêt**, cliquez sur **Terminé**. Le récapitulatif montre vos langues, le modèle vocal et la combinaison de touches, et un clic modifie chacun d'eux. **Lancer DanyWhere à l'ouverture de ma session** est activé, sauf si vous le désactivez.
+2. Choisissez sur **Où transformer votre voix en texte ?** où cela se fait, puis cliquez sur **Continuer**. **Sur le serveur de DanyWhere** ne demande aucun téléchargement : vos enregistrements sont envoyés au serveur de DanyWhere, qui renvoie le texte. **Sur cet ordinateur** télécharge un modèle vocal, et vos enregistrements restent sur votre ordinateur. La carte marquée **Recommandé pour cet ordinateur** est déjà sélectionnée.
+3. Connectez-vous, ou téléchargez un modèle vocal :
+   - **Sur le serveur de DanyWhere :** sur **Connectez-vous au serveur de DanyWhere**, cliquez sur **Se connecter avec Google**. Votre navigateur ouvre la page de Google ; quand elle affiche « C'est fait », revenez. Nous validons chaque testeur à la main. D'ici là, **Vous y êtes presque** vous demande de vous connecter une fois sur account.danywhere.net avec le même compte Google. DanyWhere vérifie chaque minute et passe tout seul à **Accès accordé**. **Continuer en attendant** vous fait parcourir le reste de la configuration, et **Utiliser plutôt cet ordinateur** télécharge finalement un modèle vocal. Si nous vous validons après la configuration, une notification du système vous dit : **Vous pouvez dicter maintenant. Le serveur de DanyWhere vous a donné accès.**
+   - **Sur cet ordinateur :** choisissez un modèle vocal sur **Téléchargez un modèle vocal**. Celui marqué **Recommandé**, Whisper Large v3 Turbo, connaît 100 langues et est déjà sélectionné ; **Plus rapide** et **Plus précis** sont les alternatives. Cliquez sur **Télécharger le modèle recommandé** : le téléchargement se poursuit en arrière-plan pendant que vous continuez. [Modèles vocaux et listes de mots](../how-it-works/speech-models-and-word-lists/) vous aide à choisir plus tard.
+4. Autorisez ce dont DanyWhere a besoin pour vous entendre et insérer du texte ; la section suivante le décrit.
+5. Regardez la courte démonstration. **Votre raccourci est** montre la combinaison de touches, et **Modifier** lui attribue d'autres touches. **Essayez vous-même** fonctionne dès que le modèle vocal est téléchargé, et tout de suite sur le serveur de DanyWhere.
+6. Essayez. Sur **À vous de jouer !**, DanyWhere, dans le coin, vous dit quoi faire : maintenez la combinaison de touches pendant que vous parlez, puis appuyez brièvement une fois, parlez, et appuyez brièvement à nouveau. Vos mots arrivent dans la note. **Passer** continue sans essayer. Tant que le serveur de DanyWhere ne vous donne pas encore accès, **En attente de validation** s'affiche à la place au-dessus de la note, avec **Utiliser plutôt cet ordinateur**.
+7. Configurez le post-traitement sur **Améliorer vos textes**, ou cliquez sur **Plus tard**. Un modèle de langage travaille alors sur une dictée dans laquelle vous appuyez sur un raccourci d'instruction ; cliquez sur **Toujours** sous **Quand**, sur la page **Post-traitement**, et il peaufine chaque dictée : ponctuation, hésitations, noms propres. Deux petites questions en trouvent un pour vous ; [Configurer le post-traitement](../how-it-works/post-processing/) les explique. Après **Plus tard**, elles vous attendent sous **Paramètres de base › Post-traitement › Avec quoi**.
+8. Sur **Tout est prêt**, cliquez sur **Terminé**. Le récapitulatif montre vos langues, le modèle vocal et la combinaison de touches, et un clic modifie chacun d'eux. **Lancer DanyWhere à l'ouverture de ma session** est activé, sauf si vous le désactivez.
 
 </Steps>
 
@@ -93,7 +96,7 @@ Certains réseaux d'entreprise bloquent les modèles vocaux. Le dépôt de DanyW
 
 **Deux autorisations, et c'est prêt** les demande l'une après l'autre :
 
-- **Microphone**, pour que DanyWhere vous entende. Votre enregistrement devient du texte sur votre ordinateur et n'est jamais envoyé ailleurs. Cliquez sur **Autoriser** et confirmez dans la boîte de dialogue de macOS.
+- **Microphone**, pour que DanyWhere vous entende. Sur votre ordinateur, l'enregistrement y devient du texte et n'est jamais envoyé ailleurs ; sur le serveur de DanyWhere, il est envoyé au serveur, qui renvoie le texte. Cliquez sur **Autoriser** et confirmez dans la boîte de dialogue de macOS.
 - **Accessibilité**, pour que la combinaison de touches fonctionne dans toutes les apps et que DanyWhere puisse placer le texte là où se trouve votre curseur. Cliquez sur **Autoriser**, activez DanyWhere dans Réglages Système, puis revenez.
 
 Quand les deux indiquent **Autorisé**, cliquez sur **Continuer**. Si la combinaison de touches ne répond pas ensuite, passez par **Relancez DanyWhere**.

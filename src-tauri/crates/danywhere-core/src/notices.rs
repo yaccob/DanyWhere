@@ -154,6 +154,13 @@ pub enum NoticeCode {
     /// (`post_process_place`): the text came, but the dictation went to
     /// another provider than the one the user set up.
     ServerDidNotPostProcess,
+    /// DanyWhere: the dictation's speech model has no files on this
+    /// computer, and the server in use can't take it, or didn't transcribe
+    /// it (`server_dictation`). Raised at the start, while the recording
+    /// goes on to wait in History, and at the end instead of
+    /// `TranscriptionFailed`. Detail: why, as an id
+    /// (`server_dictation::ServerNeeded::id`).
+    ServerNeededForDictation,
 }
 
 impl NoticeCode {
@@ -175,7 +182,9 @@ impl NoticeCode {
             | Self::SettingsReset
             | Self::SettingsNotSaved
             | Self::DictationInterrupted
-            | Self::RecordingInterrupted => NoticeLevel::Error,
+            | Self::RecordingInterrupted
+            // No text comes, until the server takes the recording again.
+            | Self::ServerNeededForDictation => NoticeLevel::Error,
             Self::PostProcessFailed
             | Self::FilePostProcessFailed
             | Self::AppMissedShortcut
@@ -238,6 +247,7 @@ impl NoticeCode {
             Self::RecordingNotSaved => &strings.recording_not_saved_title,
             Self::ServerDidNotTranscribe => &strings.server_did_not_transcribe_title,
             Self::ServerDidNotPostProcess => &strings.server_did_not_post_process_title,
+            Self::ServerNeededForDictation => &strings.server_needed_for_dictation_title,
         }
     }
 }
