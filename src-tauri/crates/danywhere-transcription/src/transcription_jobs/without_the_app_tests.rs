@@ -1,0 +1,382 @@
+use super::*;
+use crate::transcription::testing::{manager, Fakes};
+use danywhere_core::events::testing::RecordingSink;
+use danywhere_core::notice_board::testing::NoticeCall;
+use danywhere_core::settings::RecordingStorageLimit;
+use danywhere_core::surface::testing::SurfaceCall;
+use std::time::Instant;
+use TranscriptionJobStatus::{Finished, PostProcessing, Queued};
+
+/// A post-processing that answers `answer` (`None`: it fails) and keeps
+/// the texts it was given.
+struct FakePostProcessing {
+    answer: Option<String>,
+    given: Mutex<Vec<String>>,
+    /// What it says became of the context from earlier dictations.
+    context_outcome: Option<EntryContextOutcome>,
+}
+
+impl FakePostProcessing {
+    fn answering(answer: Option<&str>) -> Arc<Self> {
+        Self::saying(answer, None)
+    }
+
+    /// [`Self::answering`] that says `context_outcome` became of the
+    /// context.
+    fn saying(answer: Option<&str>, context_outcome: Option<EntryContextOutcome>) -> Arc<Self> {
+        Arc::new(Self {
+            answer: answer.map(str::to_string),
+            given: Mutex::default(),
+            context_outcome,
+        })
+    }
+}
+
+impl JobPostProcessing for FakePostProcessing {
+    fn post_process(
+        &self,
+        _settings: &AppSettings,
+        transcription: &str,
+        _post_process: bool,
+        _context: &ContextQuery,
+        _prompt_ids: Option<&[String]>,
+        _spoken_instruction: Option<&str>,
+    ) -> ProcessedTranscription {
+        self.given.lock().unwrap().push(transcription.to_string());
+        ProcessedTranscription {
+            final_text: self
+                .answer
+                .clone()
+                .unwrap_or_else(|| transcription.to_string()),
+            post_processed_text: self.answer.clone(),
+            post_process_prompt: self.answer.as_ref().map(|_| "Fix it.".to_string()),
+            post_process_prompt_name: self.answer.as_ref().map(|_| "Fix".to_string()),
+            post_process_details: Default::default(),
+            post_process_failure: self.answer.is_none().then(PostProcessFailure::unknown),
+            post_process_effort_refused_by: None,
+            post_process_server_fallback: false,
+            context_entry_ids: Vec::new(),
+            selection_sent: None,
+            context_outcome: self.context_outcome.clone(),
+        }
+    }
+}
+
+/// Opens once, for every thread that waits for it or comes later.
+#[derive(Default)]
+struct Latch(Mutex<bool>, Condvar);
+
+impl Latch {
+    fn open(&self) {
+        *self.0.lock().unwrap() = true;
+        self.1.notify_all();
+    }
+
+    /// Waits until it is open, at most `patience`; whether it is.
+    fn wait(&self, patience: Duration) -> bool {
+        let open = self.0.lock().unwrap();
+        let (open, _) = self
+            .1
+            .wait_timeout_while(open, patience, |open| !*open)
+            .unwrap();
+        *open
+    }
+}
+
+/// A post-processing that says when it began and answers, as `answers`
+/// does, only once `go` is open.
+struct WaitingPostProcessing {
+    answers: Arc<FakePostProcessing>,
+    began: Latch,
+    go: Arc<Latch>,
+}
+
+impl JobPostProcessing for WaitingPostProcessing {
+    fn post_process(
+        &self,
+        settings: &AppSettings,
+        transcription: &str,
+        post_process: bool,
+        context: &ContextQuery,
+        prompt_ids: Option<&[String]>,
+        spoken_instruction: Option<&str>,
+    ) -> ProcessedTranscription {
+        self.began.open();
+        self.go.wait(Duration::from_secs(10));
+        self.answers.post_process(
+            settings,
+            transcription,
+            post_process,
+            context,
+            prompt_ids,
+            spoken_instruction,
+        )
+    }
+}
+
+/// How long a thread held back before it tells `Queued` gives the job
+/// thread to take the job first.
+const HELD_BACK: Duration = Duration::from_secs(1);
+
+/// A sink that holds back the thread about to tell that `entry`'s job is
+/// queued, as the system may take any thread off its processor there. It
+/// opens `go`, which lets the job at work end, and passes `Queued` on
+/// only once the job thread told `entry`'s job at work, or after
+/// [`HELD_BACK`].
+struct HoldsQueuedBack {
+    events: Arc<RecordingSink>,
+    entry: Mutex<Option<i64>>,
+    go: Arc<Latch>,
+    /// Open once the job thread told a state of `entry`'s job.
+    at_work: Latch,
+    /// Open once `Queued` went on to `events`.
+    told: Latch,
+}
+
+impl EventSink for HoldsQueuedBack {
+    fn send(&self, event: CoreEvent) {
+        let held = *self.entry.lock().unwrap();
+        let ours = matches!(
+            &event,
+            CoreEvent::TranscriptionJob { entry_id, .. } if Some(*entry_id) == held
+        );
+        if !ours {
+            self.events.send(event);
+        } else if matches!(&event, CoreEvent::TranscriptionJob { status: Queued, .. }) {
+            self.go.open();
+            self.at_work.wait(HELD_BACK);
+            self.events.send(event);
+            self.told.open();
+        } else {
+            self.events.send(event);
+            self.at_work.open();
+            // The job goes on only once `Queued` is told, so the states
+            // come in the same order every time.
+            self.told.wait(HELD_BACK);
+        }
+    }
+}
+
+/// What [`jobs_without_the_app`] built.
+struct Jobs {
+    jobs: Arc<TranscriptionJobManager>,
+    history: Arc<HistoryManager>,
+    entry_id: i64,
+    events: Arc<RecordingSink>,
+    fakes: Fakes,
+}
+
+/// A job manager without the app over a History in `dir` that holds one
+/// dictation, "hello world".
+fn jobs_without_the_app(dir: &Path, post_processing: Arc<FakePostProcessing>) -> Jobs {
+    let events = Arc::new(RecordingSink::default());
+    jobs_telling(dir, post_processing, events.clone(), events)
+}
+
+/// [`jobs_without_the_app`] whose job manager tells its states to `sink`,
+/// which passes them on to `events`.
+fn jobs_telling(
+    dir: &Path,
+    post_processing: Arc<dyn JobPostProcessing>,
+    sink: Arc<dyn EventSink>,
+    events: Arc<RecordingSink>,
+) -> Jobs {
+    let history = Arc::new(
+        HistoryManager::open(
+            &dir.join("history"),
+            Arc::new(RecordingSink::default()),
+            Arc::new(|| RecordingStorageLimit::Unlimited),
+        )
+        .expect("open history"),
+    );
+    let entry = history
+        .save_entry(
+            "a.opus".to_string(),
+            "hello world".to_string(),
+            false,
+            None,
+            Default::default(),
+        )
+        .expect("save");
+    let (transcription, fakes) = manager(&dir.join("app"));
+    let jobs = TranscriptionJobManager::new(JobHost {
+        history: Arc::clone(&history),
+        transcription: Arc::new(transcription),
+        settings: fakes.settings.clone(),
+        events: sink,
+        surface: fakes.surface.clone(),
+        notices: fakes.notices.clone(),
+        post_processing,
+    });
+    Jobs {
+        jobs,
+        history,
+        entry_id: entry.id,
+        events,
+        fakes,
+    }
+}
+
+/// The states of `entry_id`'s job told to `events` until it ended (at
+/// most 10 s).
+fn states_until_done(events: &RecordingSink, entry_id: i64) -> Vec<TranscriptionJobStatus> {
+    let mut states = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        for event in events.take() {
+            if let CoreEvent::TranscriptionJob {
+                entry_id: id,
+                status,
+            } = event
+            {
+                if id == entry_id {
+                    states.push(status);
+                }
+            }
+        }
+        if states
+            .last()
+            .is_some_and(|state| !matches!(state, Queued | PostProcessing))
+        {
+            return states;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    panic!("the job didn't end: {states:?}");
+}
+
+fn top_text(history: &HistoryManager, id: i64) -> String {
+    let entry = danywhere_core::runtime::block_on(history.get_entry_by_id(id))
+        .expect("read")
+        .expect("the entry");
+    entry.versions.last().expect("a version").text.clone()
+}
+
+#[test]
+fn a_post_processing_job_puts_its_text_on_top_without_the_app() {
+    let dir = tempfile::tempdir().unwrap();
+    let post = FakePostProcessing::answering(Some("Hello, world."));
+    let built = jobs_without_the_app(dir.path(), post.clone());
+
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(*post.given.lock().unwrap(), vec!["hello world"]);
+    assert_eq!(top_text(&built.history, built.entry_id), "Hello, world.");
+    assert_eq!(
+        built.fakes.notices.take(),
+        vec![NoticeCall::Clear(NoticeSource::File, None)]
+    );
+    assert!(built
+        .fakes
+        .surface
+        .take()
+        .contains(&SurfaceCall::RefreshTray));
+}
+
+/// DanyWhere: the job keeps with the entry what its post-processing
+/// says became of the context from earlier dictations.
+#[test]
+fn a_post_processing_job_keeps_what_became_of_the_context() {
+    let dir = tempfile::tempdir().unwrap();
+    let outcome = EntryContextOutcome::NotAsked;
+    let post = FakePostProcessing::saying(Some("Hello, world."), Some(outcome.clone()));
+    let built = jobs_without_the_app(dir.path(), post);
+
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![Queued, PostProcessing, Finished]
+    );
+    let entry = danywhere_core::runtime::block_on(built.history.get_entry_by_id(built.entry_id))
+        .expect("read")
+        .expect("the entry");
+    assert_eq!(entry.window_context.context_outcome, Some(outcome));
+}
+
+#[test]
+fn a_failed_post_processing_job_raises_its_notice_without_the_app() {
+    let dir = tempfile::tempdir().unwrap();
+    let built = jobs_without_the_app(dir.path(), FakePostProcessing::answering(None));
+
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(top_text(&built.history, built.entry_id), "hello world");
+    let raised = post_process_failure_notice(&PostProcessFailure::unknown(), false);
+    assert_eq!(raised.code, NoticeCode::HistoryPostProcessFailed);
+    assert_eq!(
+        built.fakes.notices.take(),
+        vec![
+            NoticeCall::Clear(NoticeSource::File, None),
+            NoticeCall::Raise(raised)
+        ]
+    );
+}
+
+#[test]
+fn a_job_queued_as_another_ends_is_told_queued_before_it_is_at_work() {
+    let dir = tempfile::tempdir().unwrap();
+    let go = Arc::new(Latch::default());
+    let post = Arc::new(WaitingPostProcessing {
+        answers: FakePostProcessing::answering(Some("Hello, world.")),
+        began: Latch::default(),
+        go: go.clone(),
+    });
+    let events = Arc::new(RecordingSink::default());
+    let sink = Arc::new(HoldsQueuedBack {
+        events: events.clone(),
+        entry: Mutex::default(),
+        go,
+        at_work: Latch::default(),
+        told: Latch::default(),
+    });
+    let built = jobs_telling(dir.path(), post.clone(), sink.clone(), events);
+    let second = built
+        .history
+        .save_entry(
+            "b.opus".to_string(),
+            "good morning".to_string(),
+            false,
+            None,
+            Default::default(),
+        )
+        .expect("save")
+        .id;
+
+    // The job thread is at work on the first job, so it isn't waiting to
+    // be woken for the next one.
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert!(
+        post.began.wait(Duration::from_secs(10)),
+        "the first job is at work"
+    );
+
+    // The second job comes as the first one ends: the thread that put it
+    // into the queue is held back where it tells so, long enough for the
+    // job thread to take the job first if `queue` lets it.
+    *sink.entry.lock().unwrap() = Some(second);
+    built
+        .jobs
+        .reprocess(second, ReprocessMode::PostProcess, None);
+
+    assert_eq!(
+        states_until_done(&built.events, second),
+        vec![Queued, PostProcessing, Finished]
+    );
+}
