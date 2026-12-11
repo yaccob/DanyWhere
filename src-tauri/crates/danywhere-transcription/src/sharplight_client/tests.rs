@@ -105,6 +105,33 @@ fn the_server_offers_what_its_model_list_names_through_the_apps_table() {
     );
 }
 
+/// Sharplight lists every installation in every room's model list under a
+/// catalog name too (`catalog.whisper-large-v3-turbo.Q8_0`); the page Server
+/// and the onboarding read the text models from here, and only the app's
+/// table's names count (sidecar qa/2026-12-11_1340).
+#[test]
+fn a_model_listed_under_a_catalog_name_writes_no_text() {
+    let stub = Stub::start();
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(
+            200,
+            r#"{"object":"list","data":[
+                {"id":"catalog.whisper-large-v3-turbo.Q8_0","object":"model"},
+                {"id":"parakeet-ultra","object":"model"},
+                {"id":"nemotron-3.5-asr-streaming-0.6b","object":"model"}]}"#,
+        )],
+    );
+    let client = client_at(&stub);
+    until("connected", || connected(&client));
+    let state = client.settings_state();
+    assert_eq!(state.text_models, vec!["parakeet-ultra".to_string()]);
+    assert_eq!(
+        state.live_models,
+        vec!["nemotron-3.5-asr-streaming-0.6b".to_string()]
+    );
+}
+
 #[test]
 fn a_refused_key_an_unreachable_server_and_something_else_each_say_so() {
     let stub = Stub::start();

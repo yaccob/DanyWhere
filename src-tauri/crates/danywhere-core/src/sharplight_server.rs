@@ -350,6 +350,32 @@ mod tests {
         assert!(offer_of(&[]).is_empty());
     }
 
+    /// Sharplight lists every installation in every room's model list,
+    /// under a catalog name such as `catalog.whisper-large-v3-turbo.Q8_0`
+    /// (2026-12-11). Only the table's own names count: Whisper listed that
+    /// way is not offered, so the onboarding never picks it while it loses
+    /// text (sidecar qa/2026-12-11_1340, the user's word of ~14:11).
+    #[test]
+    fn a_model_listed_under_a_catalog_name_is_not_offered() {
+        let offer = offer_of(&names(&[
+            "catalog.whisper-large-v3-turbo.Q8_0",
+            "parakeet-ultra",
+            "nemotron-3.5-asr-streaming-0.6b",
+        ]));
+        let ids: Vec<&str> = offer.iter().map(|model| model.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            vec!["nemotron-3.5-asr-streaming-0.6b", "parakeet-ultra"]
+        );
+        let text: Vec<&str> = offer
+            .iter()
+            .filter(|model| model.whole)
+            .map(|model| model.id.as_str())
+            .collect();
+        assert_eq!(text, vec!["parakeet-ultra"]);
+        assert!(offer_of(&names(&["catalog.whisper-large-v3-turbo.Q8_0"])).is_empty());
+    }
+
     #[test]
     fn an_address_is_a_base_under_http_or_https_without_a_slash_at_its_end() {
         let endpoint = Endpoint::parse("  https://api.danywhere.net/v1/ ").unwrap();
