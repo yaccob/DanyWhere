@@ -35,17 +35,25 @@ enum Did {
     StreamCancelled,
     SessionBegun,
     TitleQueryPrimed,
-    SelectionRead { sends: bool },
+    SelectionRead {
+        sends: bool,
+    },
     CancelShortcutRegistered,
     CancelShortcutUnregistered,
-    WarmUp { post_process: bool },
+    WarmUp {
+        post_process: bool,
+    },
     Tray(TrayIconState),
     PillProfile,
     ContextBubble(bool),
     Overlay(StartOverlay),
     Ready,
     StartSound,
-    Mute,
+    /// The system's sound muted; whether the microphone was open then.
+    Mute {
+        mic_open: bool,
+    },
+    Unmute,
     Notice(StartNotice),
     InputMethod(ImCall),
 }
@@ -185,7 +193,7 @@ impl StartSession for FakeApp {
 
 /// The reporter of a test: notes what the user would see and hear, and
 /// the model of the settings the pills and the start sound got.
-struct FakeReport(Log, Arc<Mutex<Vec<(&'static str, String)>>>);
+struct FakeReport(Log, Arc<Mutex<Vec<(&'static str, String)>>>, FakeMic);
 
 impl StartReport for FakeReport {
     fn tray(&self, state: TrayIconState) {
@@ -215,7 +223,15 @@ impl StartReport for FakeReport {
             .push(("start_sound", settings.selected_model.clone()));
     }
     fn mute(&self) {
-        note(&self.0, Did::Mute);
+        note(
+            &self.0,
+            Did::Mute {
+                mic_open: self.2.is_streaming(),
+            },
+        );
+    }
+    fn unmute(&self) {
+        note(&self.0, Did::Unmute);
     }
     fn notice(&self, notice: StartNotice) {
         note(&self.0, Did::Notice(notice));
@@ -257,7 +273,7 @@ impl Bench {
         let got = Arc::new(Mutex::new(Vec::new()));
         Self {
             rm: Arc::new(rm),
-            mic,
+            mic: mic.clone(),
             app: FakeApp {
                 log: Arc::clone(&log),
                 settings,
@@ -272,7 +288,7 @@ impl Bench {
                 kept: Mutex::default(),
                 cancel_while_opening: None,
             },
-            report: Arc::new(FakeReport(Arc::clone(&log), got)),
+            report: Arc::new(FakeReport(Arc::clone(&log), got, mic.clone())),
             log,
         }
     }
@@ -347,7 +363,6 @@ fn a_dictation_records_gives_its_cues_in_order_and_stops_with_the_microphones_sa
             // When the microphone delivers, in this order.
             Did::Ready,
             Did::StartSound,
-            Did::Mute,
         ]
     );
     assert_eq!(
@@ -397,7 +412,7 @@ fn a_stop_before_the_microphone_delivers_gives_no_cues() {
     let log = bench.log();
     assert!(
         !log.iter()
-            .any(|did| matches!(did, Did::Ready | Did::StartSound | Did::Mute)),
+            .any(|did| matches!(did, Did::Ready | Did::StartSound | Did::Mute { .. })),
         "no cues: {log:?}"
     );
 }
@@ -625,7 +640,6 @@ fn a_recording_whose_text_goes_through_the_input_method_selects_its_source() {
                 Did::InputMethod(ImCall::Begin),
                 Did::Ready,
                 Did::StartSound,
-                Did::Mute,
             ],
             "skipped {skipped}"
         );
@@ -778,7 +792,6 @@ fn the_reveal_does_the_rest_in_order_and_keeps_what_was_said_before_it() {
             },
             Did::Ready,
             Did::StartSound,
-            Did::Mute,
         ]
     );
     let recorded = fake_microphone::stop(&bench.rm, &bench.mic, HOLD_NO_SPACE)
@@ -1018,4 +1031,151 @@ fn a_model_with_its_files_never_asks_the_server() {
         bench.log()
     );
     fake_microphone::stop(&bench.rm, &bench.mic, START);
+}
+
+// DanyWhere: the system's sound goes silent as soon as the dictation's key
+// is known, before the microphone opens, so nothing from the speaker
+// reaches the recording (user, 2026-12-11, question 262).
+
+/// A bench whose dictation mutes the system's sound while recording.
+fn muting(mic: FakeMic) -> Bench {
+    let mut bench = Bench::new(mic);
+    bench.app.settings.mute_while_recording = true;
+    bench
+}
+
+#[test]
+fn a_start_that_mutes_does_so_before_the_microphone_opens_and_not_again_at_its_cues() {
+    let bench = muting(fake_microphone::mic());
+    let outcome = bench.start(START);
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    let log = bench.log();
+    assert_eq!(
+        &log[..3],
+        &[
+            Did::ProfileBegun,
+            Did::LoadAsked,
+            Did::Mute { mic_open: false },
+        ],
+        "muted right after the model's check: {log:?}"
+    );
+    assert_eq!(
+        log.iter()
+            .filter(|did| matches!(did, Did::Mute { .. }))
+            .count(),
+        1,
+        "{log:?}"
+    );
+    assert_eq!(&log[log.len() - 2..], &[Did::Ready, Did::StartSound]);
+}
+
+#[test]
+fn a_start_with_the_switch_off_mutes_nothing() {
+    let bench = Bench::new(fake_microphone::mic());
+    let outcome = bench.start(START);
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    let log = bench.log();
+    assert!(
+        !log.iter()
+            .any(|did| matches!(did, Did::Mute { .. } | Did::Unmute)),
+        "{log:?}"
+    );
+}
+
+#[test]
+fn a_start_that_mutes_with_its_own_profile_follows_that_profiles_switch() {
+    let mut bench = Bench::new(fake_microphone::mic());
+    let mut own = ProfileValues::from_settings(&bench.app.settings);
+    own.mute_while_recording = true;
+    bench.app.own = Some(own);
+    let outcome = bench.start(START);
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    assert!(bench.log().contains(&Did::Mute { mic_open: false }));
+}
+
+#[test]
+fn a_start_without_a_model_mutes_nothing() {
+    let mut bench = muting(fake_microphone::mic());
+    bench.app.settings.selected_model = String::new();
+    bench.app.loaded = None;
+    assert!(matches!(bench.start(START), StartOutcome::NoModel));
+    let log = bench.log();
+    assert!(
+        !log.iter().any(|did| matches!(did, Did::Mute { .. })),
+        "{log:?}"
+    );
+}
+
+#[test]
+fn a_microphone_that_does_not_start_takes_the_mute_back() {
+    let mic = fake_microphone::mic();
+    mic.fail_next_open(FakeError::PermissionDenied);
+    let bench = muting(mic);
+    assert!(matches!(bench.start(START), StartOutcome::RecordingFailed));
+    let log = bench.log();
+    let muted = log
+        .iter()
+        .position(|did| *did == Did::Mute { mic_open: false });
+    let unmuted = log.iter().position(|did| *did == Did::Unmute);
+    assert!(muted.is_some() && unmuted > muted, "{log:?}");
+}
+
+#[test]
+fn a_start_whose_recording_a_cancel_stopped_meanwhile_takes_the_mute_back() {
+    let mut bench = muting(fake_microphone::mic());
+    bench.app.cancel_while_opening = Some(Arc::clone(&bench.rm));
+    let _ = bench.start(START);
+    assert!(!bench.rm.is_recording(), "the cancel stopped it");
+    let log = bench.log();
+    assert_eq!(log.last(), Some(&Did::Unmute), "{log:?}");
+}
+
+#[test]
+fn a_secret_start_mutes_nothing_and_the_reveal_mutes_before_its_cues() {
+    let bench = muting(fake_microphone::mic());
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    assert_eq!(bench.log(), vec![Did::ProfileBegun], "a tap may follow");
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    let log = bench.log();
+    assert_eq!(
+        &log[..3],
+        &[
+            Did::ProfileBegun,
+            Did::LoadAsked,
+            // The secret start opened it at the key's press.
+            Did::Mute { mic_open: true },
+        ],
+        "{log:?}"
+    );
+    assert_eq!(&log[log.len() - 2..], &[Did::Ready, Did::StartSound]);
+}
+
+#[test]
+fn a_tapped_secret_start_mutes_nothing() {
+    let bench = muting(fake_microphone::mic());
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    discard_secret_start(secret, &bench.ports());
+    assert_eq!(bench.log(), vec![Did::ProfileBegun, Did::ProfileEnded]);
+}
+
+#[test]
+fn a_reveal_whose_microphone_does_not_start_takes_the_mute_back() {
+    let mic = fake_microphone::mic();
+    mic.fail_next_open(FakeError::PermissionDenied);
+    let bench = muting(mic);
+    // A Bluetooth microphone that opens only at the reveal.
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), false);
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
+    assert!(matches!(outcome, StartOutcome::RecordingFailed));
+    let log = bench.log();
+    let muted = log
+        .iter()
+        .position(|did| *did == Did::Mute { mic_open: false });
+    let unmuted = log.iter().position(|did| *did == Did::Unmute);
+    assert!(muted.is_some() && unmuted > muted, "{log:?}");
 }

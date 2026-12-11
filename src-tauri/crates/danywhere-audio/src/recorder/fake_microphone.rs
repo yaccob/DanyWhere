@@ -46,6 +46,47 @@ pub fn host(mic: &FakeMic, settings: AppSettings) -> AudioHost {
         list_microphones: Arc::new(|| Ok(Vec::new())),
         is_clamshell: Arc::new(|| false),
         on_levels: Arc::new(|_| {}),
+        output_mute: FakeOutput::default().port(),
+    }
+}
+
+/// DanyWhere: the system's output mute of a test: unmuted unless built
+/// [`muted_before`](Self::muted_before), and every change written down.
+/// Clones share it.
+#[derive(Clone, Default)]
+pub struct FakeOutput {
+    muted: Arc<Mutex<bool>>,
+    changes: Arc<Mutex<Vec<bool>>>,
+}
+
+impl FakeOutput {
+    /// An output the user had muted already.
+    pub fn muted_before() -> Self {
+        let output = Self::default();
+        *output.muted.lock().unwrap() = true;
+        output
+    }
+
+    /// The manager's port to it.
+    pub fn port(&self) -> OutputMute {
+        let read = self.clone();
+        let set = self.clone();
+        OutputMute {
+            read: Arc::new(move || Some(*read.muted.lock().unwrap())),
+            set: Arc::new(move |muted| {
+                *set.muted.lock().unwrap() = muted;
+                set.changes.lock().unwrap().push(muted);
+            }),
+        }
+    }
+
+    pub fn is_muted(&self) -> bool {
+        *self.muted.lock().unwrap()
+    }
+
+    /// Every mute (`true`) and unmute (`false`) set, in order.
+    pub fn changes(&self) -> Vec<bool> {
+        self.changes.lock().unwrap().clone()
     }
 }
 
