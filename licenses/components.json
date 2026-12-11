@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "b4cef6c37a25470b8d68c69f358ad9ada3336a418d531d0727c5c1debc0ae667"
+    "sha256": "c4b414e87a4bb82cd4f2808589530eac2aa5b85249abda20958287e4617ebaca"
   },
   "cargo": {
     "targets": [
@@ -3789,7 +3789,7 @@
     },
     {
       "name": "libdbus-1-3",
-      "version": "1.12.20-2ubuntu4.2",
+      "version": "1.12.20-2ubuntu4.3",
       "license": "GPL-2+ or AFL-2.1, GPL-2+, Expat, BSD-3-clause, BSD-3-clause-generic, GPL-2+ or AFL-2.1, and Tcl-BSDish, g10-permissive"
     },
     {
@@ -3954,7 +3954,7 @@
     },
     {
       "name": "libicu70",
-      "version": "70.1-2",
+      "version": "70.1-2ubuntu1.2",
       "license": "MIT, GPL-3"
     },
     {
@@ -4044,12 +4044,12 @@
     },
     {
       "name": "libncurses6",
-      "version": "6.3-2ubuntu0.3",
+      "version": "6.3-2ubuntu0.4",
       "license": "MIT/X11, X11, BSD-3-clause"
     },
     {
       "name": "libncursesw6",
-      "version": "6.3-2ubuntu0.3",
+      "version": "6.3-2ubuntu0.4",
       "license": "MIT/X11, X11, BSD-3-clause"
     },
     {
@@ -4174,7 +4174,7 @@
     },
     {
       "name": "libslang2",
-      "version": "2.3.2-5build4",
+      "version": "2.3.2-5ubuntu0.1",
       "license": "GPL-2+"
     },
     {
@@ -4194,12 +4194,12 @@
     },
     {
       "name": "libsqlite3-0",
-      "version": "3.37.2-2ubuntu0.8",
+      "version": "3.37.2-2ubuntu0.10",
       "license": "public-domain, GPL-2+"
     },
     {
       "name": "libssl3",
-      "version": "3.0.2-0ubuntu1.30",
+      "version": "3.0.2-0ubuntu1.31",
       "license": "Apache-2.0, Artistic or GPL-1+"
     },
     {
@@ -4229,12 +4229,12 @@
     },
     {
       "name": "libtiff5",
-      "version": "4.3.0-6ubuntu0.14",
+      "version": "4.3.0-6ubuntu0.15",
       "license": "Hylafax"
     },
     {
       "name": "libtinfo6",
-      "version": "6.3-2ubuntu0.3",
+      "version": "6.3-2ubuntu0.4",
       "license": "MIT/X11, X11, BSD-3-clause"
     },
     {
@@ -4389,7 +4389,7 @@
     },
     {
       "name": "libxi6",
-      "version": "2:1.8-1ubuntu0.1",
+      "version": "2:1.8-1ubuntu0.2",
       "license": "MIT/X11"
     },
     {
