@@ -1743,6 +1743,21 @@ async setActiveModel(modelId: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: chooses the speech model the Sharplight server in use writes
+ * the person's languages with, where no choice of theirs can run now
+ * (`danywhere_core::server_model_choice`): the chosen model's id, or `None`
+ * where nothing was to choose. The onboarding asks it once the server lets
+ * the person in; the app also asks on its own whenever the link changes.
+ */
+async chooseServerModel() : Promise<Result<string | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("choose_server_model") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async getCurrentModel() : Promise<Result<string, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_current_model") };

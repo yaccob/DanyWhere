@@ -38,6 +38,7 @@ pub mod portable;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
+mod server_model_choice;
 mod server_signin;
 mod settings_store;
 mod sharplight_post_process;
@@ -140,6 +141,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         server.when_state_changes(move || tray::update_tray_menu(&app));
         let app = app_handle.clone();
         sharplight.when_state_changes(move || tray::update_tray_menu(&app));
+        // DanyWhere: once the server lets the person in, after a start and
+        // whenever its list changes, the app chooses the server's model for
+        // the person's languages where none can run (`server_model_choice`).
+        server_model_choice::follow(app_handle, &sharplight);
     }
     transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
     let (preview, preview_preparation) =
@@ -732,6 +737,7 @@ pub fn run(cli_args: CliArgs) {
             commands::models::delete_retired_model,
             commands::models::cancel_download,
             commands::models::set_active_model,
+            commands::models::choose_server_model,
             commands::models::get_current_model,
             commands::models::get_transcription_model_status,
             commands::models::is_model_loading,

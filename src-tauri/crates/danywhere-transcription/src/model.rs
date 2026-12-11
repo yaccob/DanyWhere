@@ -1061,6 +1061,25 @@ impl ModelManager {
         models.get(model_id).cloned()
     }
 
+    /// DanyWhere: the model `model_id` as the server in use may hold it: the
+    /// listed one, or a model of the catalog the app doesn't offer for
+    /// download (`model_selection.toml`), listed from now on without files,
+    /// as a server writes with it (Qwen3-ASR for Japanese). `None` for an id
+    /// that is no model of the catalog.
+    pub fn know_for_server(&self, model_id: &str) -> Option<ModelInfo> {
+        let mut models = self.available_models.lock().unwrap();
+        if let Some(listed) = models.get(model_id) {
+            return Some(listed.clone());
+        }
+        let info =
+            danywhere_core::catalog::descriptor_of(model_id)?.to_model_info(&DiskStatus::default());
+        info!(
+            "The catalog's model '{model_id}' is listed for the server in use, without files here"
+        );
+        models.insert(model_id.to_string(), info.clone());
+        Some(info)
+    }
+
     /// Reconcile a model's advertised capabilities with the ground truth from the
     /// loaded model (transcribe-cpp's GGUF-derived capabilities), overwriting the
     /// pre-download view (catalog metadata or a header probe — see
@@ -1398,6 +1417,9 @@ impl ModelManager {
                     "Selected model '{}' has no files here; it stays selected for the server in use",
                     settings.selected_model
                 );
+                // One the app doesn't offer is listed for the server, so
+                // that it loads there (Qwen3-ASR for Japanese).
+                self.know_for_server(&settings.selected_model);
             } else if !is_available && !is_retired {
                 info!(
                     "Selected model '{}' is not available on disk; clearing selection",
@@ -2676,6 +2698,65 @@ mod tests {
             }),
             ""
         );
+    }
+
+    /// DanyWhere: a model the server writes a language with need not be one
+    /// the app offers for download: Qwen3-ASR writes Japanese on DanyWhere's
+    /// server (sidecar qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md,
+    /// finding 2). The manager knows such a model of the catalog for the
+    /// server, without files, and lists it from then on, also after a
+    /// restart with it chosen; a file of the user's it doesn't.
+    #[test]
+    fn a_catalog_model_not_offered_is_known_for_the_server() {
+        use danywhere_core::app_paths::SystemDirs;
+        use danywhere_core::settings::testing::MemoryFile;
+        use danywhere_core::sharplight_server::ServerKind;
+
+        let qwen = danywhere_core::catalog::app_model_id("Qwen3-ASR-1.7B")
+            .expect("Qwen3-ASR in the catalog")
+            .to_string();
+        let manager_with = |set: &dyn Fn(&mut danywhere_core::settings::AppSettings)| {
+            let data = TempDir::new().unwrap();
+            let paths = AppPaths::new(
+                SystemDirs {
+                    app_data: Some(data.path().to_path_buf()),
+                    ..SystemDirs::default()
+                },
+                None,
+                None,
+            );
+            let mut stored = danywhere_core::settings::get_default_settings();
+            set(&mut stored);
+            let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
+            let manager =
+                ModelManager::new(&paths, Arc::new(RecordingSink::default()), file.clone())
+                    .unwrap();
+            let after: danywhere_core::settings::AppSettings =
+                serde_json::from_value(file.stored().unwrap()).unwrap();
+            (manager, after.selected_model, data)
+        };
+
+        let (manager, _, _data) = manager_with(&|_| {});
+        assert!(
+            manager.get_model_info(&qwen).is_none(),
+            "not offered, so not listed before"
+        );
+        let info = manager
+            .know_for_server(&qwen)
+            .expect("known for the server");
+        assert_eq!(info.id, qwen);
+        assert!(!info.is_downloaded);
+        assert!(manager.get_model_info(&qwen).is_some());
+        assert!(manager.get_available_models().iter().any(|m| m.id == qwen));
+        assert!(manager.know_for_server("my-finetune.gguf").is_none());
+
+        // Chosen for the server and started again: still chosen and known.
+        let (manager, selected, _data) = manager_with(&|settings| {
+            settings.server_kind = ServerKind::Sharplight;
+            settings.selected_model = qwen.clone();
+        });
+        assert_eq!(selected, qwen);
+        assert!(manager.get_model_info(&qwen).is_some());
     }
     /// A file put into the models folder is a model named after the file.
     /// Once the catalog offers that very file, it is the catalog's model

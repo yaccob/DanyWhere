@@ -50,13 +50,17 @@ pub enum ServerNeeded {
     /// A session is open, and the server doesn't offer the model for whole
     /// recordings.
     NotOffered,
+    /// No model is chosen, and the server in use writes none of the
+    /// person's languages with a model it lists now
+    /// (`server_model_choice`).
+    NoModelForLanguages,
     /// Anything else, or nothing the app knows.
     Unknown,
 }
 
 impl ServerNeeded {
     /// Every reason.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::NoServer,
         Self::NotSignedIn,
         Self::NotUnlocked,
@@ -65,6 +69,7 @@ impl ServerNeeded {
         Self::Unreachable,
         Self::Busy,
         Self::NotOffered,
+        Self::NoModelForLanguages,
         Self::Unknown,
     ];
 
@@ -79,6 +84,7 @@ impl ServerNeeded {
             Self::Unreachable => "unreachable",
             Self::Busy => "busy",
             Self::NotOffered => "not_offered",
+            Self::NoModelForLanguages => "no_model_for_languages",
             Self::Unknown => "unknown",
         }
     }
@@ -173,14 +179,38 @@ pub fn why(blocked: Blocked, credential: ServerCredential) -> ServerNeeded {
     }
 }
 
-/// [`takes_without_files`], with why not.
+/// [`takes_without_files`], with why not. For no model at all (`model_id`
+/// empty), [`without_model`].
 pub fn without_files(
     link: Option<&dyn ServerLink>,
     credential: ServerCredential,
     model_id: &str,
 ) -> Option<Result<(), ServerNeeded>> {
+    if model_id.is_empty() {
+        return without_model(link, credential).map(Err);
+    }
     takes_without_files(link, model_id)
         .map(|takes| takes.map_err(|blocked| why(blocked, credential)))
+}
+
+/// Why the server behind `link` writes nothing for a dictation with no
+/// model chosen: on the server's way the model comes from the server
+/// (`server_model_choice`), so its absence is the server's to explain:
+/// the sign-in, the unlock, the connection, or, with a session open, that
+/// it writes none of the person's languages. `None` without a server in
+/// use: no model is chosen, as before there were servers.
+pub fn without_model(
+    link: Option<&dyn ServerLink>,
+    credential: ServerCredential,
+) -> Option<ServerNeeded> {
+    let link = link.filter(|link| link.wanted())?;
+    Some(match link.offer() {
+        Some(_) => ServerNeeded::NoModelForLanguages,
+        None => match link.down() {
+            Some(down) => why(Blocked::Down(down), credential),
+            None => ServerNeeded::Unknown,
+        },
+    })
 }
 
 /// Whether the model the app knows as `model_id`, whose files aren't on this
@@ -303,6 +333,39 @@ mod tests {
         assert_eq!(takes_without_files(None, "my-finetune.gguf"), None);
     }
 
+    /// Finding 4 of the sidecar's
+    /// qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md: without a
+    /// model on the server's way the start said "No Model Selected" and sent
+    /// the tester to Models, where nothing helps. The server in use says
+    /// why none writes; without one, nothing changes.
+    #[test]
+    fn without_a_model_the_server_in_use_says_why_none_writes() {
+        use ServerCredential::*;
+        assert_eq!(without_files(None, Nothing, ""), None);
+        let link = FakeLink::default();
+        assert_eq!(without_files(Some(&link), Nothing, ""), None);
+        // Signed in, waiting for the unlock.
+        link.down_for(ServerDown::Unauthorized);
+        assert_eq!(
+            without_files(Some(&link), NotUnlocked, ""),
+            Some(Err(ServerNeeded::NotUnlocked))
+        );
+        link.down_for(ServerDown::Unreachable);
+        assert_eq!(
+            without_files(Some(&link), SignedIn, ""),
+            Some(Err(ServerNeeded::Unreachable))
+        );
+        // Let in, and still no model: none for his languages.
+        link.connected(vec![offered(ULTRA, false, true)]);
+        assert_eq!(
+            without_files(Some(&link), SignedIn, ""),
+            Some(Err(ServerNeeded::NoModelForLanguages))
+        );
+        // Switched off: as before.
+        link.off();
+        assert_eq!(without_files(Some(&link), SignedIn, ""), None);
+    }
+
     #[test]
     fn why_names_the_sign_in_when_the_server_refuses_the_app() {
         use ServerCredential::*;
@@ -374,6 +437,7 @@ mod tests {
                 "unreachable",
                 "busy",
                 "not_offered",
+                "no_model_for_languages",
                 "unknown",
             ]
         );

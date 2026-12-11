@@ -117,6 +117,18 @@ pub fn check_model(
         return ModelCheck::Record;
     }
     if selected.is_empty() {
+        // DanyWhere: on the server's way the server says why it writes
+        // nothing yet, and the recording waits in History (227).
+        if let Some(Err(reason)) = server() {
+            log::warn!(
+                "No model is selected, and the server in use writes nothing now ({}); recording for History",
+                reason.id()
+            );
+            return ModelCheck::RecordWithNotice(StartNotice::ServerNeededForDictation {
+                model: String::new(),
+                reason,
+            });
+        }
         log::warn!("Not starting recording: no model is selected");
         return ModelCheck::Refuse(Some(StartNotice::NoModelSelected));
     }
@@ -935,6 +947,25 @@ mod tests {
                 ),
                 ModelCheck::Record,
                 "load started: {load_started}"
+            );
+        }
+    }
+
+    /// Finding 4 of the sidecar's
+    /// qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md: on the
+    /// server's way a dictation without a model records for History and
+    /// says why the server writes nothing (227), instead of "No Model
+    /// Selected" with a way to Models that leads nowhere.
+    #[test]
+    fn no_model_on_the_server_s_way_records_and_says_why() {
+        for reason in ServerNeeded::ALL {
+            assert_eq!(
+                check_model("", None, false, || Ok(()), || Some(Err(reason))),
+                ModelCheck::RecordWithNotice(StartNotice::ServerNeededForDictation {
+                    model: String::new(),
+                    reason,
+                }),
+                "{reason:?}"
             );
         }
     }

@@ -93,9 +93,15 @@ impl TranscriptionManager {
     /// needed (`ServerNeededForModel`); any other says that no model is
     /// loaded, as before.
     pub(super) fn not_loaded_error(&self, model_id: &str) -> anyhow::Error {
-        if !model_id.is_empty()
-            && !self.files_here(model_id)
-            && self.server_takes_without_files(model_id).is_some()
+        // DanyWhere: no model chosen on the server's way: the server is
+        // needed too, and the dictation's end says why
+        // (`server_dictation::without_model`).
+        let no_model_on_the_server_s_way =
+            model_id.is_empty() && self.server_link().is_some_and(|link| link.wanted());
+        if no_model_on_the_server_s_way
+            || (!model_id.is_empty()
+                && !self.files_here(model_id)
+                && self.server_takes_without_files(model_id).is_some())
         {
             return anyhow::Error::new(ServerNeededForModel {
                 model: model_id.to_string(),

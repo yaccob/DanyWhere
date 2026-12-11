@@ -111,6 +111,7 @@ pub mod server_choice;
 // through the server in use alone.
 pub mod server_dictation;
 pub mod server_let_in;
+pub mod server_model_choice;
 pub mod server_protocol;
 pub mod setting_choices;
 pub mod setting_classes;
