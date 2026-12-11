@@ -391,6 +391,13 @@ pub trait StartReport: Send + Sync {
     /// DanyWhere: takes back the mute of a start that doesn't go on
     /// recording (`mute`); nothing when nothing was muted.
     fn unmute(&self);
+    /// DanyWhere: lifts the start's mute for the start sound, which the
+    /// user hears although the output is muted (user, 2026-12-11, question
+    /// 266); [`put_mute_back`](Self::put_mute_back) after it.
+    fn lift_mute(&self);
+    /// DanyWhere: mutes again after [`lift_mute`](Self::lift_mute), unless
+    /// the recording ended meanwhile.
+    fn put_mute_back(&self);
     fn notice(&self, notice: StartNotice);
 }
 
@@ -566,6 +573,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                     Arc::clone(&ports.microphone),
                     Arc::clone(&ports.report),
                     settings.clone(),
+                    muted,
                 );
                 ports.session.register_cancel_shortcut();
                 // DanyWhere: a post-processing model on this computer starts
@@ -749,6 +757,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
                 Arc::clone(&ports.microphone),
                 Arc::clone(&ports.report),
                 settings.clone(),
+                muted,
             ))
         }
         Err(failure) => {
@@ -802,13 +811,17 @@ fn mute_before_the_microphone(settings: &AppSettings, report: &dyn StartReport) 
 /// Waits on its own thread for the microphone's first audio, then gives the
 /// cues: ready, the start sound (as the dictation's `settings` say). Each
 /// only while the recording that got `readiness` still runs, so a stop
-/// before it gets none. The sound plays into the output muted since the
-/// start, if the dictation mutes ([`mute_before_the_microphone`]).
+/// before it gets none. When the start `muted` the output
+/// ([`mute_before_the_microphone`]), the mute is lifted for the start
+/// sound and comes back after it (user, 2026-12-11, question 266: "Der
+/// Startton, na, der sollte nicht stumm sein"), and only when a sound
+/// plays.
 fn give_cues_when_ready(
     readiness: RecordingReadiness,
     microphone: Arc<dyn Microphone>,
     report: Arc<dyn StartReport>,
     settings: AppSettings,
+    muted: bool,
 ) -> JoinHandle<()> {
     let generation = readiness.generation();
     std::thread::spawn(move || {
@@ -844,7 +857,14 @@ fn give_cues_when_ready(
         // real input callback rather than Stream::play() or a fixed delay.
         // The helper returns immediately when feedback is disabled.
         if microphone.readiness_current(generation) {
+            let heard = muted && settings.audio_feedback;
+            if heard {
+                report.lift_mute();
+            }
             report.start_sound(&settings);
+            if heard {
+                report.put_mute_back();
+            }
         }
     })
 }

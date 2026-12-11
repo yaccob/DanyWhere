@@ -54,6 +54,9 @@ enum Did {
         mic_open: bool,
     },
     Unmute,
+    /// The mute lifted for the start sound, and put back after it.
+    LiftMute,
+    PutMuteBack,
     Notice(StartNotice),
     InputMethod(ImCall),
 }
@@ -232,6 +235,12 @@ impl StartReport for FakeReport {
     }
     fn unmute(&self) {
         note(&self.0, Did::Unmute);
+    }
+    fn lift_mute(&self) {
+        note(&self.0, Did::LiftMute);
+    }
+    fn put_mute_back(&self) {
+        note(&self.0, Did::PutMuteBack);
     }
     fn notice(&self, notice: StartNotice) {
         note(&self.0, Did::Notice(notice));
@@ -1041,8 +1050,13 @@ fn a_model_with_its_files_never_asks_the_server() {
 fn muting(mic: FakeMic) -> Bench {
     let mut bench = Bench::new(mic);
     bench.app.settings.mute_while_recording = true;
+    bench.app.settings.audio_feedback = true;
     bench
 }
+
+/// The cues of a start that muted and plays its sound: the mute is lifted
+/// for the start sound (user, 2026-12-11, question 266).
+const HEARD_START_SOUND: [Did; 4] = [Did::Ready, Did::LiftMute, Did::StartSound, Did::PutMuteBack];
 
 #[test]
 fn a_start_that_mutes_does_so_before_the_microphone_opens_and_not_again_at_its_cues() {
@@ -1067,7 +1081,7 @@ fn a_start_that_mutes_does_so_before_the_microphone_opens_and_not_again_at_its_c
         1,
         "{log:?}"
     );
-    assert_eq!(&log[log.len() - 2..], &[Did::Ready, Did::StartSound]);
+    assert_eq!(&log[log.len() - 4..], &HEARD_START_SOUND, "{log:?}");
 }
 
 #[test]
@@ -1152,7 +1166,7 @@ fn a_secret_start_mutes_nothing_and_the_reveal_mutes_before_its_cues() {
         ],
         "{log:?}"
     );
-    assert_eq!(&log[log.len() - 2..], &[Did::Ready, Did::StartSound]);
+    assert_eq!(&log[log.len() - 4..], &HEARD_START_SOUND, "{log:?}");
 }
 
 #[test]
@@ -1178,4 +1192,34 @@ fn a_reveal_whose_microphone_does_not_start_takes_the_mute_back() {
         .position(|did| *did == Did::Mute { mic_open: false });
     let unmuted = log.iter().position(|did| *did == Did::Unmute);
     assert!(muted.is_some() && unmuted > muted, "{log:?}");
+}
+
+#[test]
+fn a_start_that_mutes_without_sounds_never_lifts_its_mute() {
+    let mut bench = muting(fake_microphone::mic());
+    bench.app.settings.audio_feedback = false;
+    let outcome = bench.start(START);
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    let log = bench.log();
+    assert_eq!(
+        &log[log.len() - 2..],
+        &[Did::Ready, Did::StartSound],
+        "{log:?}"
+    );
+}
+
+#[test]
+fn a_start_that_does_not_mute_lifts_nothing_for_its_sound() {
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.settings.audio_feedback = true;
+    let outcome = bench.start(START);
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    let log = bench.log();
+    assert_eq!(
+        &log[log.len() - 2..],
+        &[Did::Ready, Did::StartSound],
+        "{log:?}"
+    );
 }
