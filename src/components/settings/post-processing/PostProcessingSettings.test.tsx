@@ -210,7 +210,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
   const WAY_BACK = {
     server_post_processing_fallback: "profile_provider" as const,
   };
-  const ON_SERVER = "On the DanyWhere server: Gemma 4 12B";
+  const ON_SERVER = "On the server: Gemma 4 12B";
   const EVERY_PROFILE =
     "When a dictation is post-processed, the server does it with this model, in every profile.";
   const PROVIDER_ROW = "Anthropic · claude-haiku-5-5";
@@ -337,7 +337,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
       await profilePage({ ...app, ...WAY_BACK });
       const text = visibleText();
       expect(text).toContain(PROVIDER_ROW);
-      expect(text).not.toContain("On the DanyWhere server");
+      expect(text).not.toContain("On the server");
       expect(text).not.toContain(EVERY_PROFILE);
       expect(text).not.toContain("steps in when the server");
       expect(text).not.toContain("isn't asked to post-process");
@@ -349,7 +349,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
     await switchTestLanguage("de");
     await profilePage({ ...SERVER_MODEL, ...WAY_BACK });
     const text = visibleText();
-    expect(text).toContain("Auf dem DanyWhere Server: Gemma 4 12B");
+    expect(text).toContain("Auf dem Server: Gemma 4 12B");
     expect(text).toContain(
       "Anthropic springt ein, wenn der Server nicht nachbearbeitet.",
     );

@@ -27,7 +27,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::server_protocol::OfferedModel;
+use crate::post_process_place::ServerJobError;
+use crate::server_protocol::{ErrorCode, OfferedLlm, OfferedModel, PostProcessOffer};
 use crate::settings::AppSettings;
 
 /// The base address the app knows as it comes: DanyWhere's own Sharplight
@@ -168,6 +169,12 @@ impl Endpoint {
         &self.host
     }
 
+    /// The base address itself, under which the providers' client finds
+    /// `/chat/completions`.
+    pub fn base(&self) -> &str {
+        &self.base
+    }
+
     /// The model list.
     pub fn models(&self) -> String {
         format!("{}/models", self.base)
@@ -296,6 +303,84 @@ pub fn wait_after_busy(seconds: Option<u64>) -> Duration {
         None => Duration::from_millis(500),
     }
 }
+
+/// A model as a Sharplight server's list names it: the name it is asked
+/// for by, and the kind Sharplight gives it (`sharplight.kind`: `chat` for
+/// a language model, `task` for a speech model), where the list says one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListedModel {
+    pub name: String,
+    pub kind: Option<String>,
+}
+
+/// The kind Sharplight's list gives a language model.
+pub const CHAT_KIND: &str = "chat";
+
+/// The front of the name under which Sharplight lists a catalog model by
+/// its file, beside the short name its operator gave it
+/// (`catalog.gemma-4-12b-it-qat.q4-0-gguf` beside `gemma-4-12b`).
+pub const CATALOG_PREFIX: &str = "catalog.";
+
+/// What a server whose model list names `listed` post-processes with
+/// (user, 2026-12-11, 225 b: post-processing through the signed-in
+/// server). Its language models (kind [`CHAT_KIND`]) are its own models,
+/// by the short names its operator gave them; a server that gave none
+/// offers them by the names it lists. It hands nothing on to a provider,
+/// and sets no limit of its own.
+pub fn post_process_offer_of(listed: &[ListedModel]) -> PostProcessOffer {
+    let chat: Vec<&str> = listed
+        .iter()
+        .filter(|model| model.kind.as_deref() == Some(CHAT_KIND))
+        .map(|model| model.name.as_str())
+        .collect();
+    let short: Vec<&str> = chat
+        .iter()
+        .copied()
+        .filter(|name| !name.starts_with(CATALOG_PREFIX))
+        .collect();
+    let offered = if short.is_empty() { chat } else { short };
+    PostProcessOffer {
+        models: offered
+            .into_iter()
+            .map(|name| OfferedLlm {
+                id: name.to_string(),
+            })
+            .collect(),
+        ..PostProcessOffer::default()
+    }
+}
+
+/// What a request to a Sharplight server's chat endpoint that failed with
+/// `error` (the providers' client's error text) was, where it was the
+/// server's doing rather than the post-processing's: refused (`401`, `403`:
+/// not signed in or not unlocked; `404`: no such model; `429`: busy; a
+/// `5xx`), or lost on the way. `None`: the server answered, and the
+/// post-processing failed as it would at any provider.
+pub fn server_fault(error: &str) -> Option<ServerJobError> {
+    match crate::post_process_failure::error_status(error) {
+        Some(401 | 403) => Some(ServerJobError::Refused(ErrorCode::Unknown)),
+        Some(404) => Some(ServerJobError::Refused(ErrorCode::UnknownModel)),
+        Some(429) => Some(ServerJobError::Refused(ErrorCode::QueueFull)),
+        Some(500..=599) => Some(ServerJobError::Refused(ErrorCode::EngineFailed)),
+        Some(_) => None,
+        // No answer: a connection that was never made sent nothing; one
+        // that broke off may have sent the dictation.
+        None if TRANSPORT_ERROR_PREFIXES
+            .iter()
+            .any(|prefix| error.starts_with(prefix)) =>
+        {
+            Some(ServerJobError::Lost {
+                sent: crate::post_process_failure::classify_llm_error(error, true)
+                    != crate::post_process_failure::FailureReason::Unreachable,
+            })
+        }
+        None => None,
+    }
+}
+
+/// How the providers' client begins the text of a request that got no
+/// answer, the first and a retry (`danywhere_llm::client::attempts`).
+const TRANSPORT_ERROR_PREFIXES: [&str; 2] = ["HTTP request failed", "HTTP retry failed"];
 
 #[cfg(test)]
 mod tests {
@@ -544,6 +629,146 @@ mod tests {
         wide.push("x".repeat(PROMPT_CHARS));
         wide.push("auch".to_string());
         assert_eq!(vocabulary_prompt(&wide), Some("kurz".to_string()));
+    }
+
+    fn listed(models: &[(&str, Option<&str>)]) -> Vec<ListedModel> {
+        models
+            .iter()
+            .map(|(name, kind)| ListedModel {
+                name: name.to_string(),
+                kind: kind.map(str::to_string),
+            })
+            .collect()
+    }
+
+    fn own_models(offer: &PostProcessOffer) -> Vec<&str> {
+        offer.models.iter().map(|model| model.id.as_str()).collect()
+    }
+
+    #[test]
+    fn the_server_post_processes_with_its_chat_models_by_their_short_names() {
+        // As DanyWhere's own server lists them (2026-12-11).
+        let offer = post_process_offer_of(&listed(&[
+            ("catalog.gemma-4-12b-it-qat.q4-0-gguf", Some("chat")),
+            (
+                "catalog.nemotron-3.5-asr-streaming-0.6b.f32-safetensors",
+                Some("task"),
+            ),
+            ("catalog.parakeet-ultra.f16-safetensors", Some("task")),
+            ("gemma-4-12b", Some("chat")),
+            ("nemotron-3.5-asr-streaming-0.6b", Some("task")),
+            ("parakeet-ultra", Some("task")),
+        ]));
+        assert_eq!(own_models(&offer), vec!["gemma-4-12b"]);
+        // It hands nothing on and sets no limit of its own.
+        assert!(offer.forwards.is_empty());
+        assert_eq!((offer.queue, offer.request_bytes), (0, 0));
+        assert!(offer.takes(&crate::post_process_job::JobModel::Own {
+            id: "gemma-4-12b".to_string()
+        }));
+    }
+
+    #[test]
+    fn a_server_without_short_names_offers_its_chat_models_as_it_lists_them() {
+        let offer = post_process_offer_of(&listed(&[
+            ("catalog.gemma-4-12b-it-qat.q4-0-gguf", Some("chat")),
+            ("catalog.ministral-3-14b.q8-0-gguf", Some("chat")),
+            ("catalog.parakeet-ultra.f16-safetensors", Some("task")),
+        ]));
+        assert_eq!(
+            own_models(&offer),
+            vec![
+                "catalog.gemma-4-12b-it-qat.q4-0-gguf",
+                "catalog.ministral-3-14b.q8-0-gguf"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_model_whose_kind_is_unknown_or_no_chat_is_no_post_processing_model() {
+        let offer = post_process_offer_of(&listed(&[
+            ("parakeet-ultra", Some("task")),
+            ("something", None),
+            ("embedder", Some("embedding")),
+        ]));
+        assert!(offer.is_empty());
+        assert!(post_process_offer_of(&[]).is_empty());
+    }
+
+    #[test]
+    fn the_endpoint_gives_its_base_for_the_chat_completions() {
+        let endpoint = Endpoint::parse("  https://api.danywhere.net/v1/ ").unwrap();
+        assert_eq!(endpoint.base(), "https://api.danywhere.net/v1");
+        let tunnel = Endpoint::parse("http://127.0.0.1:18600/v1").unwrap();
+        assert_eq!(tunnel.base(), "http://127.0.0.1:18600/v1");
+    }
+
+    /// An error answer in the providers' client's form.
+    fn status(code: u16) -> String {
+        format!(
+            "{}{code} Some Reason: {{\"error\":{{\"message\":\"…\"}}}}",
+            crate::post_process_failure::STATUS_ERROR_PREFIX
+        )
+    }
+
+    #[test]
+    fn a_refusing_or_failing_server_is_the_servers_doing() {
+        use crate::server_protocol::ErrorCode;
+        for code in [401, 403] {
+            assert_eq!(
+                server_fault(&status(code)),
+                Some(ServerJobError::Refused(ErrorCode::Unknown)),
+                "{code}"
+            );
+        }
+        assert_eq!(
+            server_fault(&status(404)),
+            Some(ServerJobError::Refused(ErrorCode::UnknownModel))
+        );
+        assert_eq!(
+            server_fault(&status(429)),
+            Some(ServerJobError::Refused(ErrorCode::QueueFull))
+        );
+        for code in [500, 502, 503, 504] {
+            assert_eq!(
+                server_fault(&status(code)),
+                Some(ServerJobError::Refused(ErrorCode::EngineFailed)),
+                "{code}"
+            );
+        }
+        for fault in [
+            server_fault(&status(401)),
+            server_fault(&status(429)),
+            server_fault(&status(503)),
+        ] {
+            assert!(fault.unwrap().is_the_servers());
+        }
+    }
+
+    #[test]
+    fn a_request_that_never_reached_the_server_was_not_sent_and_one_cut_off_may_have_been() {
+        let refused = "HTTP request failed (kind: request, connect, url: https://api.danywhere.net/v1/chat/completions): caused by: error sending request -> client error (Connect) -> tcp connect error -> Connection refused (os error 61)";
+        assert_eq!(
+            server_fault(refused),
+            Some(ServerJobError::Lost { sent: false })
+        );
+        let cut_off = "HTTP request failed (kind: request, body, url: https://api.danywhere.net/v1/chat/completions): caused by: error decoding response body -> connection closed before message completed";
+        assert_eq!(
+            server_fault(cut_off),
+            Some(ServerJobError::Lost { sent: true })
+        );
+    }
+
+    #[test]
+    fn an_answer_of_the_model_that_fails_is_a_failed_post_processing() {
+        // The request was too long for the model, or its answer was cut
+        // off: the post-processing failed, as it would at any provider.
+        assert_eq!(server_fault(&status(400)), None);
+        assert_eq!(
+            server_fault("Response was truncated at the provider's output token limit"),
+            None
+        );
+        assert_eq!(server_fault("Empty response from API"), None);
     }
 
     #[test]
