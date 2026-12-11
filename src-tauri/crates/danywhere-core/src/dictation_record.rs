@@ -169,6 +169,7 @@ mod tests {
             append_text: "{enter}".to_string(),
             send_context: true,
             post_processes: false,
+            prompt_id: String::new(),
         }
     }
 

@@ -51,6 +51,7 @@ export const newEndKey = (
     append_text: "",
     send_context: false,
     post_processes: false,
+    prompt_id: "",
   };
 };
 

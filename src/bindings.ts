@@ -3059,7 +3059,17 @@ send_context: boolean;
  * b (2026-11-26) and never rewritten still hold that box, some of it
  * set, and it must not come back to life.
  */
-post_processes: boolean }
+post_processes: boolean; 
+/**
+ * The prompt of the library this end post-processes with, by its id;
+ * empty: the profile's prompts alone (user, 2026-12-11, questions
+ * 271 a and 272 a). It goes along with the box above: where the
+ * dictation post-processes, its text takes the place of a spoken
+ * instruction, beside the profile's prompts, and wins where they
+ * disagree (`end_steps::request_instruction`). A prompt deleted from
+ * the library since is skipped.
+ */
+prompt_id: string }
 /**
  * How the text of a dictation that ends with an end shortcut gets into the
  * app in front on macOS without Accessibility (sidecar note

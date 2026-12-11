@@ -66,6 +66,7 @@ const end = (id: string, shortcut: string, name = ""): EndKey => ({
   append_text: "",
   send_context: false,
   post_processes: false,
+  prompt_id: "",
 });
 
 /** Out of the box: both ends nameless, with the start shortcuts' keys. */
@@ -137,6 +138,7 @@ const cases: Array<[string, () => void]> = [
         append_text: "",
         send_context: false,
         post_processes: false,
+        prompt_id: "",
       });
       const first = newEndKey(factory, "ctrl+enter", 1000);
       assert.deepEqual(first, {
@@ -146,6 +148,7 @@ const cases: Array<[string, () => void]> = [
         append_text: "",
         send_context: false,
         post_processes: false,
+        prompt_id: "",
       });
       const second = newEndKey([...factory, first], "ctrl+alt+enter", 1000);
       assert.equal(second.id, "end_1000_2");

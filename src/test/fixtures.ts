@@ -40,6 +40,7 @@ export const endKey = (
   append_text: "",
   send_context: false,
   post_processes: false,
+  prompt_id: "",
   ...extra,
 });
 
