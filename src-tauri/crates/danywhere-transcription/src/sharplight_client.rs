@@ -679,14 +679,15 @@ impl RunEngine for SharplightRuns {
         self.0
             .client
             .wait_for(async move {
-                let refused = AtomicBool::new(false);
+                let unsent = AtomicBool::new(false);
                 tokio::select! {
-                    outcome = tokio::time::timeout(limit, piece.send(&http, &target, again, &refused)) => {
-                        // The limit ended: the audio went out unless the
-                        // server refused the last connection that was tried.
+                    outcome = tokio::time::timeout(limit, piece.send(&http, &target, again, &unsent)) => {
+                        // The limit ended: the audio went out unless no
+                        // connection was tried yet or the server refused the
+                        // last one that was.
                         outcome.unwrap_or_else(|_| Err(RunError::Unreachable {
                             reason: format!("the server didn't answer within {} ms", limit.as_millis()),
-                            sent: !refused.load(Ordering::SeqCst),
+                            sent: !unsent.load(Ordering::SeqCst),
                         }))
                     }
                     _ = cancels.changed() => Err(RunError::Cancelled),
@@ -757,24 +758,28 @@ impl Piece {
 
     /// Sends the piece to `target` and reads its text: once more, `again`
     /// later, after a connection that couldn't be made, and once more after a
-    /// busy model. `refused` says, for a caller whose limit ends first,
-    /// whether the server refused the last connection that was tried, so the
-    /// audio didn't reach it. A try that is still connecting then counts as
-    /// refused too: the server refused a moment ago. A first try that hangs
-    /// without being refused can't be told from one whose audio went out.
+    /// busy model. `unsent` says, for a caller whose limit ends first,
+    /// that the audio didn't reach the server: no connection was tried yet,
+    /// since the sign-in was still giving its token, or the server refused
+    /// the last connection that was tried. A try that is still connecting
+    /// then counts as refused too: the server refused a moment ago. A first
+    /// try that hangs without being refused can't be told from one whose
+    /// audio went out.
     async fn send(
         &self,
         http: &reqwest::Client,
         target: &SharplightTarget,
         again: Duration,
-        refused: &AtomicBool,
+        unsent: &AtomicBool,
     ) -> Result<RunText, RunError> {
         let url = if self.translate {
             target.endpoint.translations()
         } else {
             target.endpoint.transcriptions()
         };
-        // Once per piece: a token holds for minutes at least.
+        // Once per piece: a token holds for minutes at least. Until it is
+        // there, nothing has gone out.
+        unsent.store(true, Ordering::SeqCst);
         let bearer = target.bearer().await.map_err(|fault| match fault {
             BearerFault::Unreachable => RunError::Unreachable {
                 reason: "the sign-in gives no token (unreachable)".to_string(),
@@ -782,6 +787,7 @@ impl Piece {
             },
             other => RunError::Failed(format!("the sign-in gives no token ({other:?})")),
         })?;
+        unsent.store(false, Ordering::SeqCst);
         let mut connected_again = false;
         let mut asked_again = false;
         loop {
@@ -795,7 +801,7 @@ impl Piece {
                 .await;
             let response = match sent {
                 Err(error) if error.is_connect() && !connected_again => {
-                    refused.store(true, Ordering::SeqCst);
+                    unsent.store(true, Ordering::SeqCst);
                     connected_again = true;
                     tokio::time::sleep(again).await;
                     continue;
@@ -810,7 +816,7 @@ impl Piece {
                     });
                 }
                 Ok(response) => {
-                    refused.store(false, Ordering::SeqCst);
+                    unsent.store(false, Ordering::SeqCst);
                     response
                 }
             };

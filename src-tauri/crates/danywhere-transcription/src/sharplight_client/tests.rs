@@ -650,11 +650,12 @@ fn another_offer_or_another_reason_gets_a_line_of_its_own() {
 // --- A sign-in from the app in the key's place -------------------------------
 
 /// A sign-in for the tests: hands out `slt_1`, `slt_2`, … one per request,
-/// or the fault it is told to give.
+/// or the fault it is told to give, after the time it is told to take.
 struct FakeSignIn {
     identity: String,
     given: std::sync::atomic::AtomicUsize,
     fault: Mutex<Option<BearerFault>>,
+    takes: Mutex<Duration>,
 }
 
 impl FakeSignIn {
@@ -663,7 +664,13 @@ impl FakeSignIn {
             identity: identity.to_string(),
             given: std::sync::atomic::AtomicUsize::new(0),
             fault: Mutex::new(None),
+            takes: Mutex::new(Duration::ZERO),
         })
+    }
+
+    /// Each token from now on comes only after `takes`, as one being renewed.
+    fn take(&self, takes: Duration) {
+        *self.takes.lock().unwrap_or_else(PoisonError::into_inner) = takes;
     }
 
     fn fail_with(&self, fault: Option<BearerFault>) {
@@ -678,6 +685,10 @@ impl BearerSource for FakeSignIn {
 
     fn bearer(&self) -> BearerFuture<'_> {
         Box::pin(async move {
+            let takes = *self.takes.lock().unwrap_or_else(PoisonError::into_inner);
+            if !takes.is_zero() {
+                tokio::time::sleep(takes).await;
+            }
             if let Some(fault) = *self.fault.lock().unwrap_or_else(PoisonError::into_inner) {
                 return Err(fault);
             }
@@ -803,4 +814,32 @@ fn a_piece_goes_out_with_a_token_of_the_sign_in() {
         Err(RunError::Failed(_))
     ));
     assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
+}
+
+#[test]
+fn a_run_whose_limit_ends_while_the_sign_in_renews_its_token_didnt_send_the_audio() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"Hallo","language":"de"}"#)],
+    );
+    let source = FakeSignIn::new("google:sub-1");
+    let client = signed_in_at(&stub, &source);
+    until("connected", || connected(&client));
+    let runs = client.runs();
+    runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
+
+    // The token comes only after the run's limit: no audio has gone out.
+    source.take(Duration::from_secs(2));
+    let run = runs.run(
+        &[0.0; 160],
+        &RunRequest::default(),
+        Duration::from_millis(300),
+    );
+    assert!(
+        matches!(run, Err(RunError::Unreachable { sent: false, .. })),
+        "{run:?}"
+    );
+    assert!(stub.seen_at("/v1/audio/transcriptions").is_empty());
 }
