@@ -653,10 +653,24 @@ pub fn sharplight_client() -> SharplightClient {
 /// The Sharplight server that link is to ask, as `settings` have it now
 /// (`danywhere_core::sharplight_server::sharplight_in_use`): none while the
 /// settings choose a DanyWhere server, no address is set or the switch "Use
-/// Server" is off.
-pub fn sharplight_target(settings: &AppSettings) -> Option<SharplightTarget> {
-    danywhere_core::sharplight_server::sharplight_in_use(settings)
-        .and_then(|(address, key)| SharplightTarget::from_settings(address, key))
+/// Server" is off. It asks with the sign-in from the app made for that
+/// server, else with the key the user pasted, else with nothing; both live
+/// in the sign-in file (`server_signin`), which `sign_ins` holds, none in a
+/// run without it.
+pub fn sharplight_target(
+    settings: &AppSettings,
+    sign_ins: Option<&crate::server_signin::commands::ServerSignIns>,
+) -> Option<SharplightTarget> {
+    let address = danywhere_core::sharplight_server::sharplight_in_use(settings)?;
+    let Some(sign_ins) = sign_ins else {
+        return SharplightTarget::from_settings(address, "");
+    };
+    match sign_ins.source_for(address) {
+        Some(source) => SharplightTarget::signed_in(address, source),
+        None => {
+            SharplightTarget::from_settings(address, &sign_ins.pasted_key().unwrap_or_default())
+        }
+    }
 }
 
 /// A server's recognition of whole recordings

@@ -338,7 +338,7 @@ pub fn get_speech_worker_row(app: AppHandle) -> danywhere_core::speech_program::
 /// (`danywhere_transcription::server_client`), and has the model in use
 /// loaded again at its next use, by whoever holds it then: the server, or
 /// this computer once none is set.
-fn apply_server_settings(app: &AppHandle) {
+pub(crate) fn apply_server_settings(app: &AppHandle) {
     let stored = crate::settings_store::get_settings(app);
     if let Some(server) = app.try_state::<ServerClient>() {
         server.set_target(crate::app_managers::server_target(&stored));
@@ -346,7 +346,11 @@ fn apply_server_settings(app: &AppHandle) {
     if let Some(sharplight) =
         app.try_state::<danywhere_transcription::sharplight_client::SharplightClient>()
     {
-        sharplight.set_target(crate::app_managers::sharplight_target(&stored));
+        let sign_ins = app.try_state::<crate::server_signin::commands::ServerSignIns>();
+        sharplight.set_target(crate::app_managers::sharplight_target(
+            &stored,
+            sign_ins.as_ref().map(|state| state.inner()),
+        ));
     }
     app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
         .reload_model_on_next_use();
@@ -426,20 +430,6 @@ pub fn change_server_kind_setting(
 pub fn change_sharplight_address_setting(app: AppHandle, address: String) -> Result<(), String> {
     crate::settings_store::update_settings(&app, |settings| {
         settings.sharplight_address = address.trim().to_string();
-        Ok(())
-    })?;
-    apply_server_settings(&app);
-    Ok(())
-}
-
-/// DanyWhere: the app's key for that server, as the user entered it; the
-/// link asks again with it at once. A sign-in from the app would hand the
-/// link its token in the key's place.
-#[tauri::command]
-#[specta::specta]
-pub fn change_sharplight_access_key_setting(app: AppHandle, key: String) -> Result<(), String> {
-    crate::settings_store::update_settings(&app, |settings| {
-        settings.sharplight_access_key = settings::Secret::new(key.trim());
         Ok(())
     })?;
     apply_server_settings(&app);

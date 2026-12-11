@@ -602,3 +602,161 @@ fn another_offer_or_another_reason_gets_a_line_of_its_own() {
     );
     assert!(foreign.is_some_and(|(_, line)| line.contains("not a Sharplight server")));
 }
+
+// --- A sign-in from the app in the key's place -------------------------------
+
+/// A sign-in for the tests: hands out `slt_1`, `slt_2`, … one per request,
+/// or the fault it is told to give.
+struct FakeSignIn {
+    identity: String,
+    given: std::sync::atomic::AtomicUsize,
+    fault: Mutex<Option<BearerFault>>,
+}
+
+impl FakeSignIn {
+    fn new(identity: &str) -> Arc<Self> {
+        Arc::new(Self {
+            identity: identity.to_string(),
+            given: std::sync::atomic::AtomicUsize::new(0),
+            fault: Mutex::new(None),
+        })
+    }
+
+    fn fail_with(&self, fault: Option<BearerFault>) {
+        *self.fault.lock().unwrap_or_else(PoisonError::into_inner) = fault;
+    }
+}
+
+impl BearerSource for FakeSignIn {
+    fn identity(&self) -> String {
+        self.identity.clone()
+    }
+
+    fn bearer(&self) -> BearerFuture<'_> {
+        Box::pin(async move {
+            if let Some(fault) = *self.fault.lock().unwrap_or_else(PoisonError::into_inner) {
+                return Err(fault);
+            }
+            let given = self.given.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            Ok(format!("slt_{given}"))
+        })
+    }
+}
+
+/// A client polling every 50 ms, set to `stub` with the sign-in `source`.
+fn signed_in_at(stub: &Stub, source: &Arc<FakeSignIn>) -> SharplightClient {
+    let client = SharplightClient::start_polling_every(Duration::from_millis(50));
+    client.set_target(SharplightTarget::signed_in(
+        &stub.base(),
+        Arc::clone(source) as Arc<dyn BearerSource>,
+    ));
+    client
+}
+
+fn bearers(requests: &[super::stub::Request]) -> Vec<String> {
+    requests
+        .iter()
+        .filter_map(|request| request.headers.get("authorization").cloned())
+        .collect()
+}
+
+#[test]
+fn a_signed_in_link_asks_each_time_with_a_token_the_sign_in_gives_then() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    let source = FakeSignIn::new("google:sub-1");
+    let client = signed_in_at(&stub, &source);
+    until("connected", || connected(&client));
+    until("asked twice", || stub.seen_at("/v1/models").len() >= 2);
+
+    let asked = bearers(&stub.seen_at("/v1/models"));
+    assert_eq!(asked[0], "Bearer slt_1", "{asked:?}");
+    assert_eq!(asked[1], "Bearer slt_2", "{asked:?}");
+}
+
+#[test]
+fn a_sign_in_that_gives_no_token_says_why_and_asks_the_server_nothing() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    let source = FakeSignIn::new("github:sub-2");
+    source.fail_with(Some(BearerFault::NotUnlocked));
+    let client = signed_in_at(&stub, &source);
+    until("refused", || {
+        client.settings_state().status == ServerStatus::UnknownKey
+    });
+    assert!(stub.seen_at("/v1/models").is_empty());
+
+    source.fail_with(Some(BearerFault::Unreachable));
+    until("unreachable", || {
+        client.settings_state().status == ServerStatus::Unreachable
+    });
+    source.fail_with(Some(BearerFault::Busy));
+    until("busy", || {
+        client.settings_state().status == ServerStatus::Busy
+    });
+    source.fail_with(Some(BearerFault::Expired));
+    until("refused again", || {
+        client.settings_state().status == ServerStatus::UnknownKey
+    });
+    assert!(stub.seen_at("/v1/models").is_empty());
+
+    // Unlocked: the same sign-in, now with a token.
+    source.fail_with(None);
+    until("connected", || connected(&client));
+    assert_eq!(bearers(&stub.seen_at("/v1/models"))[0], "Bearer slt_1");
+}
+
+#[test]
+fn the_same_sign_in_set_again_is_no_new_target_and_names_no_token() {
+    let base = "https://api.danywhere.net/v1";
+    let one = SharplightTarget::signed_in(base, FakeSignIn::new("google:sub-1")).unwrap();
+    let again = SharplightTarget::signed_in(base, FakeSignIn::new("google:sub-1")).unwrap();
+    let other = SharplightTarget::signed_in(base, FakeSignIn::new("google:sub-9")).unwrap();
+    let keyed = SharplightTarget::from_settings(base, "sl_test_key").unwrap();
+    assert_eq!(one, again);
+    assert_ne!(one, other);
+    assert_ne!(one, keyed);
+    assert_eq!(
+        keyed,
+        SharplightTarget::from_settings(base, " sl_test_key ").unwrap()
+    );
+    let shown = format!("{one:?} {keyed:?}");
+    assert!(shown.contains("google:sub-1"), "{shown}");
+    assert!(!shown.contains("sl_test_key"), "{shown}");
+    assert!(SharplightTarget::signed_in("", FakeSignIn::new("google:sub-1")).is_none());
+}
+
+#[test]
+fn a_piece_goes_out_with_a_token_of_the_sign_in() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"Hallo","language":"de"}"#)],
+    );
+    let source = FakeSignIn::new("google:sub-1");
+    let client = signed_in_at(&stub, &source);
+    until("connected", || connected(&client));
+    let runs = client.runs();
+    runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
+    let text = runs
+        .run(&[0.0; 160], &RunRequest::default(), LIMIT)
+        .unwrap();
+    assert_eq!(text.text, "Hallo");
+    let sent = bearers(&stub.seen_at("/v1/audio/transcriptions"));
+    assert_eq!(sent.len(), 1);
+    assert!(sent[0].starts_with("Bearer slt_"), "{sent:?}");
+
+    // A sign-in whose server isn't reached sends nothing, and says so.
+    source.fail_with(Some(BearerFault::Unreachable));
+    match runs.run(&[0.0; 160], &RunRequest::default(), LIMIT) {
+        Err(RunError::Unreachable { sent, .. }) => assert!(!sent),
+        other => panic!("{other:?}"),
+    }
+    source.fail_with(Some(BearerFault::NotUnlocked));
+    assert!(matches!(
+        runs.run(&[0.0; 160], &RunRequest::default(), LIMIT),
+        Err(RunError::Failed(_))
+    ));
+    assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
+}

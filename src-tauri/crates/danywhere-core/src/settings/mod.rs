@@ -314,8 +314,10 @@ pub struct AppSettings {
     /// (`sharplight_server::Endpoint`), DanyWhere's own as it comes.
     #[serde(default = "default_sharplight_address")]
     pub sharplight_address: String,
-    /// DanyWhere: the app's key for that server, sent as
-    /// `Authorization: Bearer`.
+    /// DanyWhere: where an earlier build kept the app's key for that
+    /// server. The key lives in the app's sign-in file now (212 a); the app
+    /// moves one it finds here there at its start and empties this field,
+    /// which stays only so that such settings still read.
     #[serde(default)]
     pub sharplight_access_key: Secret,
     /// DanyWhere: who post-processes when that server is set

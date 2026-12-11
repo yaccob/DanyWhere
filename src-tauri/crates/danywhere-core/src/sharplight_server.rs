@@ -17,9 +17,11 @@
 //! name is not offered: the app never asks for a name the server might
 //! answer with another model (a server with a single model takes any name).
 //!
-//! The key is the one the user entered (`sharplight_access_key`), sent as
-//! `Authorization: Bearer`. A later sign-in from the app hands the client
-//! its token in the key's place; nothing else here changes with it.
+//! What the app asks with is not the settings' business: a sign-in from
+//! the app, or the key the user pasted, both kept in the app's sign-in
+//! file, not in the settings (user, 2026-12-11, 212 a). The settings' field
+//! `sharplight_access_key` stays only so that settings of an earlier build
+//! still read; the app moves a key found there into that file at its start.
 
 use std::time::Duration;
 
@@ -223,16 +225,17 @@ fn query_value(value: &str) -> String {
     written
 }
 
-/// The Sharplight server the settings want used: its base address and the
-/// app's key, without the spaces around them. `None` while there is none:
-/// the setting `server_kind` names a DanyWhere server, no address is set, or
-/// the switch "Use Server" (`server_enabled`) is off.
-pub fn sharplight_in_use(settings: &AppSettings) -> Option<(&str, &str)> {
+/// The Sharplight server the settings want used: its base address, without
+/// the spaces around it. `None` while there is none: the setting
+/// `server_kind` names a DanyWhere server, no address is set, or the switch
+/// "Use Server" (`server_enabled`) is off. What the app asks with comes from
+/// its sign-in file, not from here.
+pub fn sharplight_in_use(settings: &AppSettings) -> Option<&str> {
     let address = settings.sharplight_address.trim();
     (settings.server_kind == ServerKind::Sharplight
         && settings.server_enabled
         && !address.is_empty())
-    .then(|| (address, settings.sharplight_access_key.expose().trim()))
+    .then_some(address)
 }
 
 /// The most a prompt of word lists may hold, in characters. Whisper keeps
@@ -420,11 +423,11 @@ mod tests {
         assert_eq!(sharplight_in_use(&settings), None);
 
         settings.server_kind = ServerKind::Sharplight;
+        assert_eq!(sharplight_in_use(&settings), Some(FACTORY_ADDRESS));
+        // A key left in the settings by an earlier build changes nothing
+        // here: the app asks with what its sign-in file holds.
         settings.sharplight_access_key = crate::settings::Secret::new("sl_key ");
-        assert_eq!(
-            sharplight_in_use(&settings),
-            Some((FACTORY_ADDRESS, "sl_key"))
-        );
+        assert_eq!(sharplight_in_use(&settings), Some(FACTORY_ADDRESS));
 
         settings.server_enabled = false;
         assert_eq!(sharplight_in_use(&settings), None);

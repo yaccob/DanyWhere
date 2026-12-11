@@ -412,3 +412,57 @@ fn live_against_a_real_server() {
         std::thread::sleep(Duration::from_millis(500));
     }
 }
+
+/// A sign-in that hands out `slt_live`, or no token at all.
+struct LiveSignIn {
+    fault: Option<crate::sharplight_client::BearerFault>,
+}
+
+impl crate::sharplight_client::BearerSource for LiveSignIn {
+    fn identity(&self) -> String {
+        "google:sub-live".to_string()
+    }
+
+    fn bearer(&self) -> crate::sharplight_client::BearerFuture<'_> {
+        Box::pin(async move {
+            match self.fault {
+                Some(fault) => Err(fault),
+                None => Ok("slt_live".to_string()),
+            }
+        })
+    }
+}
+
+#[test]
+fn a_signed_in_stream_opens_with_a_token_of_the_sign_in() {
+    let stub = Stub::start();
+    let client = client_of(
+        &stub,
+        MODELS,
+        vec![Answer::live(&[(
+            0,
+            r#"{"type":"session.created","session":{"language":"de"}}"#,
+        )])],
+    );
+    client.set_target(SharplightTarget::signed_in(
+        &stub.base(),
+        Arc::new(LiveSignIn { fault: None }),
+    ));
+    until("connected", || {
+        matches!(client.state(), LinkState::Connected(_))
+    });
+    let (sink, _got) = kept();
+    let mut stream = client
+        .streams(PREVIEW)
+        .begin_stream(&german(), sink)
+        .expect("a stream");
+    stream.feed(&chunk(1));
+    until("asked", || stub.seen_at(LIVE).len() == 1);
+    assert_eq!(
+        stub.seen_at(LIVE)[0]
+            .headers
+            .get("authorization")
+            .map(String::as_str),
+        Some("Bearer slt_live")
+    );
+}
