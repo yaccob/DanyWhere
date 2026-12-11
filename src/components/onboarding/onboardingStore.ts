@@ -5,9 +5,12 @@ import {
   suggestedScript,
   type ChineseScriptChoice,
 } from "@/lib/utils/languageSuggestions";
+import type { Way } from "./serverWay";
 
 export type OnboardingStep =
   | "welcome"
+  | "where"
+  | "signIn"
   | "permissions"
   | "insertDirectly"
   | "model"
@@ -18,6 +21,12 @@ export type OnboardingStep =
 
 export const STEP_ORDER: OnboardingStep[] = [
   "welcome",
+  // DanyWhere: where speech becomes text, on DanyWhere's server or on this
+  // computer (sidecar qa 2026-12-11_1340, the user's 229 a). The server's
+  // way signs in instead of downloading a model; this computer's way goes on
+  // to the model (`stepsOf`).
+  "where",
+  "signIn",
   // DanyWhere: the speech model right after the languages its pick depends
   // on, so the chosen download runs while permissions are granted (sidecar
   // qa 2026-11-29_2235). Nothing downloads before it is chosen here.
@@ -32,6 +41,15 @@ export const STEP_ORDER: OnboardingStep[] = [
   "postProcessSetup",
   "done",
 ];
+
+/**
+ * DanyWhere: the steps of `way`: the server's way signs in and has no
+ * speech model step, this computer's way the reverse. Before the choice
+ * (null) the steps are this computer's, as they were before the choice
+ * existed, so progress saved by an older version resumes where it was.
+ */
+export const stepsOf = (way: Way | null): OnboardingStep[] =>
+  STEP_ORDER.filter((s) => (way === "server" ? s !== "model" : s !== "signIn"));
 
 /** What the flow remembers between screens, and across a relaunch. */
 interface Persisted {
@@ -53,6 +71,12 @@ interface Persisted {
   returnTo: OnboardingStep | null;
   /** Start Handy at login: set on All set, saved when they finish. */
   atLogin: boolean;
+  /** DanyWhere: where speech becomes text, as chosen on `where`; null
+   * until then (the choice shows what it starts on). */
+  way: Way | null;
+  /** DanyWhere: the onboarding made the Sharplight server the kind in use,
+   * so choosing this computer puts the kind back. */
+  kindSet: boolean;
 }
 
 interface OnboardingState extends Persisted {
@@ -80,6 +104,8 @@ const fresh = (): Persisted => ({
   lessons: { hold: false, tap: false },
   returnTo: null,
   atLogin: true,
+  way: null,
+  kindSet: false,
 });
 
 const isStringList = (v: unknown): v is string[] =>
@@ -122,6 +148,8 @@ const load = (): Persisted => {
           isBool((v as Persisted["lessons"]).hold) &&
           isBool((v as Persisted["lessons"]).tap),
       ),
+      way: pick("way", (v) => v === null || v === "server" || v === "local"),
+      kindSet: pick("kindSet", isBool),
     };
   } catch {
     return base;
@@ -141,6 +169,8 @@ const save = (state: OnboardingState) => {
     lessons: state.lessons,
     returnTo: state.returnTo,
     atLogin: state.atLogin,
+    way: state.way,
+    kindSet: state.kindSet,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));

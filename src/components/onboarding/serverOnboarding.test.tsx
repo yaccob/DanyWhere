@@ -1,0 +1,576 @@
+// DanyWhere: the onboarding with DanyWhere's server (sidecar
+// qa/2026-12-11_1340_onboarding-mit-server-skizze.md; the user's answers
+// 229 a, 230 b, 231 b, 232 and 233 a). After the languages a new step asks
+// where speech should become text: on DanyWhere's server or on this
+// computer. The server's way signs in instead of downloading a model, says
+// what to do while the person isn't let in yet, goes on by itself once he
+// is and then picks the server's model for his languages; this computer's
+// way stays as it was.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { screen, waitFor } from "@testing-library/react";
+import type {
+  ModelInfo,
+  PreviewUnavailable,
+  ServerKind,
+  ServerSignInState,
+  ServerState,
+} from "@/bindings";
+import { OnboardingFlow } from "./OnboardingFlow";
+import { useOnboardingStore, type OnboardingStep } from "./onboardingStore";
+import type { Way } from "./serverWay";
+import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { modelInfo, settingsWith } from "@/test/fixtures";
+import { press, renderPage } from "@/test/render";
+import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
+import { rawTextIn, visibleText } from "@/test/visible";
+import { useModelStore } from "@/stores/modelStore";
+
+const CHECK_ACCESSIBILITY =
+  "plugin:macos-permissions|check_accessibility_permission";
+const CHECK_MICROPHONE = "plugin:macos-permissions|check_microphone_permission";
+
+const PARAKEET = "parakeet-ultra";
+const TURBO = "whisper-large-v3-turbo";
+const NEMOTRON = "nemotron-3.5-asr-streaming-0.6b";
+const CONSOLE = "https://account.danywhere.net";
+const EMAIL = "anna@example.com";
+
+const parakeet = () =>
+  modelInfo(PARAKEET, "Parakeet Ultra", {
+    source: {
+      HuggingFace: {
+        repo_id: "handy-computer/parakeet-ultra-gguf",
+        revision: "main",
+      },
+    },
+    is_downloaded: false,
+  });
+const turbo = () =>
+  modelInfo(TURBO, "Whisper Large v3 Turbo", {
+    source: {
+      HuggingFace: {
+        repo_id: "handy-computer/whisper-large-v3-turbo-gguf",
+        revision: "main",
+      },
+    },
+    is_downloaded: false,
+  });
+
+// The texts of the sketch.
+const WHERE_TITLE = "Where should your speech become text?";
+const WHERE_SUB = "Pick one now. You can switch any time in Settings.";
+const ON_SERVER = "On DanyWhere's server";
+const ON_COMPUTER = "On this computer";
+const RECOMMENDED = "Recommended for this computer";
+const SERVER_LINE =
+  "Nothing to download. Your recordings go to DanyWhere's server, which sends the text back.";
+const TESTERS = "Sign in with Google. We let testers in by hand.";
+const STAYS = "Your recordings stay on this computer.";
+const NO_LIVE = "No live words on this computer";
+const NO_JAPANESE = "DanyWhere's server doesn't write Japanese yet.";
+const SIGN_IN_TITLE = "Sign in to DanyWhere's server";
+const SIGN_IN_FIRST = "Sign in first";
+const WITH_GOOGLE = "Sign in with Google";
+const ALMOST = "Almost there";
+const BY_HAND = "We let every tester in by hand.";
+const ONCE_AT =
+  "Sign in once at account.danywhere.net with the same Google account, so we can see you.";
+const OPEN_SITE = "Open account.danywhere.net";
+const WAIT_FOR_US =
+  "Wait for us. DanyWhere checks every minute and goes on by itself.";
+const USE_COMPUTER = "Use this computer instead";
+const CONTINUE_MEANWHILE = "Continue meanwhile";
+const YOU_RE_IN = "You're in";
+const IN_LINE =
+  "DanyWhere's server writes your text and shows the words while you talk.";
+const SERVER_READY = "DanyWhere's server is ready";
+const WAITING_FOR_APPROVAL = "Waiting for approval";
+const NOT_LET_IN = "DanyWhere's server doesn't let you in yet.";
+const WAITING_FOR_BROWSER = "Waiting for the browser …";
+
+const LOCAL_PROVIDER = {
+  id: "local",
+  label: "DanyWhere (local)",
+  base_url: "http://127.0.0.1/v1",
+};
+
+const signedOut = (): ServerSignInState => ({
+  providers: [{ id: "google", name: "Google" }],
+  account: null,
+  in_progress: null,
+  key_stored: false,
+  problem: null,
+  console: CONSOLE,
+});
+const notLetIn = (): ServerSignInState => ({
+  ...signedOut(),
+  account: { provider: "google", email: EMAIL },
+  problem: "not_unlocked",
+});
+const letIn = (): ServerSignInState => ({
+  ...signedOut(),
+  account: { provider: "google", email: EMAIL },
+  problem: null,
+});
+
+const link = (
+  status: ServerState["status"],
+  text_models: string[] = [],
+): ServerState => ({
+  status,
+  server: status === "connected" ? "api.danywhere.net" : null,
+  version: null,
+  live_models: status === "connected" ? [NEMOTRON] : [],
+  text_models,
+  post_process_models: [],
+  post_process_forwards: [],
+});
+
+interface Setup {
+  at: OnboardingStep;
+  way?: Way | null;
+  kindSet?: boolean;
+  languages?: string[];
+  /** This computer has a GPU. */
+  gpu?: boolean;
+  /** DanyWhere's own post-processing model runs here. */
+  localModel?: boolean;
+  /** Why the live preview shows no words here (null: it does). */
+  preview?: PreviewUnavailable | null;
+  kind?: ServerKind;
+  signIn?: ServerSignInState;
+  state?: ServerState;
+  models?: ModelInfo[];
+}
+
+/**
+ * The backend as the onboarding meets it: `get_server_sign_in` and
+ * `get_server_state` answer what the setup says; `says` changes their
+ * answers from then on, as the link does once the person is let in.
+ */
+const renderFlow = async ({
+  at,
+  way = null,
+  kindSet = false,
+  languages = ["de"],
+  gpu = true,
+  localModel = true,
+  preview = "no_model",
+  kind = "danywhere",
+  signIn = signedOut(),
+  state = link("off"),
+  models = [parakeet(), turbo()],
+}: Setup) => {
+  let signInNow = signIn;
+  let stateNow = state;
+  setOsType("macos");
+  mockIpc(CHECK_ACCESSIBILITY, () => true);
+  mockIpc(CHECK_MICROPHONE, () => true);
+  mockCommand("getAvailableAccelerators", async () => ({
+    transcribe: [],
+    gpu_devices: gpu ? [{ id: "0", name: "GPU", total_vram_mb: 8192 }] : [],
+  }));
+  mockCommand("getLivePreviewUnavailable", async () => preview);
+  mockCommand("getLivePreviewModelId", async () => NEMOTRON);
+  mockCommand("getServerSignIn", async () => signInNow);
+  mockCommand("getServerState", async () => stateNow);
+  mockCommand("startServerSignIn", async (provider) => {
+    signInNow = { ...signInNow, in_progress: provider };
+    return ok(null);
+  });
+  mockCommand("getAvailableModels", async () => ok(models));
+  useModelStore.setState({ models, initialized: true, loading: false });
+  useOnboardingStore.getState().set({ step: at, languages, way, kindSet });
+  const rendered = await renderPage(
+    <OnboardingFlow onComplete={() => {}} serverRecheckMs={20} />,
+    {
+      settings: settingsWith({
+        defaults: {
+          post_process_providers: localModel ? [LOCAL_PROVIDER] : [],
+        },
+        app: { onboarding_completed: false, server_kind: kind },
+      }),
+    },
+  );
+  return {
+    ...rendered,
+    says: (next: { signIn?: ServerSignInState; state?: ServerState }) => {
+      if (next.signIn) signInNow = next.signIn;
+      if (next.state) stateNow = next.state;
+    },
+  };
+};
+
+const button = (name: string | RegExp) =>
+  screen.queryByRole("button", { name });
+const card = (name: string) =>
+  screen.queryByRole("radio", { name: new RegExp(name) });
+const step = () => useOnboardingStore.getState().step;
+const way = () => useOnboardingStore.getState().way;
+
+// The store outlives a test: start each fresh, and leave no way behind
+// for the next test file.
+beforeEach(() => {
+  localStorage.clear();
+  useOnboardingStore.getState().reset(false);
+});
+afterEach(() => {
+  localStorage.clear();
+  useOnboardingStore.getState().reset(false);
+});
+
+describe("onboarding › where speech becomes text", () => {
+  test("Welcome goes on to the choice", async () => {
+    await renderFlow({ at: "welcome" });
+    await press(button("Continue")!);
+    expect(step()).toBe("where");
+  });
+
+  test("it asks where speech should become text, with a card for each way", async () => {
+    await renderFlow({ at: "where" });
+    const text = visibleText();
+    expect(text).toContain(WHERE_TITLE);
+    expect(text).toContain(WHERE_SUB);
+    expect(text).toContain(SERVER_LINE);
+    expect(text).toContain(TESTERS);
+    expect(text).toContain(STAYS);
+    expect(card(ON_SERVER)).not.toBeNull();
+    expect(card(ON_COMPUTER)).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the computer's card names the model it downloads", async () => {
+    await renderFlow({ at: "where" });
+    expect(visibleText()).toContain(
+      "Download a speech model (Whisper Large v3 Turbo,",
+    );
+  });
+
+  test("with a GPU and DanyWhere's own model, this computer is chosen and recommended", async () => {
+    await renderFlow({ at: "where" });
+    const computer = screen.getByRole("radio", {
+      name: new RegExp(ON_COMPUTER),
+    });
+    const server = screen.getByRole("radio", { name: new RegExp(ON_SERVER) });
+    expect(computer.getAttribute("aria-checked")).toBe("true");
+    expect(server.getAttribute("aria-checked")).toBe("false");
+    expect(computer.textContent).toContain(RECOMMENDED);
+    expect(server.textContent).not.toContain(RECOMMENDED);
+  });
+
+  test("without a GPU the server is chosen and recommended", async () => {
+    await renderFlow({ at: "where", gpu: false });
+    const server = () =>
+      screen.getByRole("radio", { name: new RegExp(ON_SERVER) });
+    await waitFor(() =>
+      expect(server().getAttribute("aria-checked")).toBe("true"),
+    );
+    expect(server().textContent).toContain(RECOMMENDED);
+  });
+
+  test("where DanyWhere's own model doesn't run, the server is chosen", async () => {
+    await renderFlow({ at: "where", localModel: false });
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("radio", { name: new RegExp(ON_SERVER) })
+          .getAttribute("aria-checked"),
+      ).toBe("true"),
+    );
+  });
+
+  test("'No live words' only where the preview can't run on this computer", async () => {
+    const { unmount } = await renderFlow({
+      at: "where",
+      preview: "not_this_computer",
+    });
+    await waitFor(() => expect(visibleText()).toContain(NO_LIVE));
+    unmount();
+
+    await renderFlow({ at: "where", preview: "no_model" });
+    expect(visibleText()).not.toContain(NO_LIVE);
+  });
+
+  test("a server whose offer lacks a language chosen is greyed out with the reason, and this computer is chosen", async () => {
+    await renderFlow({
+      at: "where",
+      gpu: false,
+      languages: ["ja"],
+      kind: "sharplight",
+      signIn: letIn(),
+      state: link("connected", [PARAKEET]),
+    });
+    await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
+    const server = screen.getByRole("radio", { name: new RegExp(ON_SERVER) });
+    const computer = screen.getByRole("radio", {
+      name: new RegExp(ON_COMPUTER),
+    });
+    expect(server.getAttribute("aria-disabled")).toBe("true");
+    expect(computer.getAttribute("aria-checked")).toBe("true");
+  });
+
+  test("before signing in nothing is known of the offer: the server's card can be chosen", async () => {
+    await renderFlow({ at: "where", gpu: false, languages: ["ja"] });
+    const server = () =>
+      screen.getByRole("radio", { name: new RegExp(ON_SERVER) });
+    await waitFor(() =>
+      expect(server().getAttribute("aria-checked")).toBe("true"),
+    );
+    expect(server().getAttribute("aria-disabled")).not.toBe("true");
+    expect(visibleText()).not.toContain(NO_JAPANESE);
+  });
+
+  test("Continue on the server's card makes it the server in use and goes on to the sign-in", async () => {
+    await renderFlow({ at: "where" });
+    await press(screen.getByRole("radio", { name: new RegExp(ON_SERVER) }));
+    await press(button("Continue")!);
+    expect(callsOf("changeServerKindSetting")).toEqual([["sharplight"]]);
+    expect(callsOf("changeServerEnabledSetting")).toEqual([[true]]);
+    expect(step()).toBe("signIn");
+    expect(way()).toBe("server");
+  });
+
+  test("Continue on this computer goes on to the speech model and leaves the server alone", async () => {
+    await renderFlow({ at: "where" });
+    await press(button("Continue")!);
+    expect(step()).toBe("model");
+    expect(way()).toBe("local");
+    expect(callsOf("changeServerKindSetting")).toEqual([]);
+    expect(callsOf("changeServerEnabledSetting")).toEqual([]);
+  });
+
+  test("back on this computer after the server, the kind the onboarding set goes back", async () => {
+    await renderFlow({
+      at: "where",
+      way: "server",
+      kindSet: true,
+      kind: "sharplight",
+    });
+    await press(screen.getByRole("radio", { name: new RegExp(ON_COMPUTER) }));
+    await press(button("Continue")!);
+    expect(callsOf("changeServerKindSetting")).toEqual([["danywhere"]]);
+    expect(step()).toBe("model");
+  });
+
+  test("a kind the onboarding didn't set stays", async () => {
+    await renderFlow({
+      at: "where",
+      way: "server",
+      kindSet: false,
+      kind: "sharplight",
+    });
+    await press(screen.getByRole("radio", { name: new RegExp(ON_COMPUTER) }));
+    await press(button("Continue")!);
+    expect(callsOf("changeServerKindSetting")).toEqual([]);
+  });
+
+  test("a preview writes nothing", async () => {
+    setOsType("macos");
+    mockIpc(CHECK_ACCESSIBILITY, () => true);
+    mockIpc(CHECK_MICROPHONE, () => true);
+    await renderPage(
+      <OnboardingFlow
+        preview
+        previewStep="where"
+        onComplete={() => {}}
+        serverRecheckMs={20}
+      />,
+      { settings: settingsWith({ app: { onboarding_completed: false } }) },
+    );
+    await press(screen.getByRole("radio", { name: new RegExp(ON_SERVER) }));
+    await press(button("Continue")!);
+    expect(callsOf("changeServerKindSetting")).toEqual([]);
+    expect(callsOf("changeServerEnabledSetting")).toEqual([]);
+  });
+
+  test("the choice survives a relaunch, and a broken one starts over", async () => {
+    useOnboardingStore.getState().set({ way: "server", kindSet: true });
+    useOnboardingStore.getState().reset(false);
+    expect(way()).toBe("server");
+    expect(useOnboardingStore.getState().kindSet).toBe(true);
+
+    localStorage.setItem(
+      "handy.onboarding",
+      JSON.stringify({ way: "elsewhere", kindSet: "yes" }),
+    );
+    useOnboardingStore.getState().reset(false);
+    expect(way()).toBeNull();
+    expect(useOnboardingStore.getState().kindSet).toBe(false);
+  });
+
+  test("the server's way has no speech model step, and both ways have as many steps", async () => {
+    const { unmount } = await renderFlow({ at: "signIn", way: "server" });
+    expect(screen.getByRole("img", { name: "Step 3 of 7" })).toBeTruthy();
+    unmount();
+
+    await renderFlow({ at: "model", way: "local" });
+    expect(screen.getByRole("img", { name: "Step 3 of 7" })).toBeTruthy();
+  });
+
+  test("on the server's way Demo's Back goes to the sign-in", async () => {
+    await renderFlow({
+      at: "demo",
+      way: "server",
+      kind: "sharplight",
+      signIn: notLetIn(),
+      state: link("unknown_key"),
+    });
+    await press(button("Back")!);
+    expect(step()).toBe("signIn");
+  });
+});
+
+describe("onboarding › signing in to DanyWhere's server", () => {
+  const atSignIn = (setup: Partial<Setup> = {}) =>
+    renderFlow({
+      at: "signIn",
+      way: "server",
+      kind: "sharplight",
+      state: link("unknown_key"),
+      ...setup,
+    });
+
+  test("not signed in: a button per provider, and Continue waits with 'Sign in first'", async () => {
+    await atSignIn();
+    await waitFor(() => expect(button(WITH_GOOGLE)).not.toBeNull());
+    expect(visibleText()).toContain(SIGN_IN_TITLE);
+    expect(visibleText()).toContain(SIGN_IN_FIRST);
+    expect(button("Continue")!.hasAttribute("disabled")).toBe(true);
+
+    await press(button(WITH_GOOGLE)!);
+    expect(callsOf("startServerSignIn").map(([provider]) => provider)).toEqual([
+      "google",
+    ]);
+  });
+
+  test("it has no field for an access key", async () => {
+    await atSignIn();
+    await waitFor(() => expect(button(WITH_GOOGLE)).not.toBeNull());
+    expect(document.querySelector("input")).toBeNull();
+    expect(visibleText()).not.toContain("Access Key");
+  });
+
+  test("while the browser is open it says so, with the page again and Cancel", async () => {
+    await atSignIn({ signIn: { ...signedOut(), in_progress: "google" } });
+    await waitFor(() => expect(visibleText()).toContain(WAITING_FOR_BROWSER));
+    expect(button("Open the page again")).not.toBeNull();
+    expect(button("Cancel")).not.toBeNull();
+  });
+
+  test("a sign-in that failed says why", async () => {
+    await atSignIn();
+    await waitFor(() => expect(button(WITH_GOOGLE)).not.toBeNull());
+    await waitFor(() => {
+      emitEvent("serverSignInFinished", {
+        provider: "google",
+        error: "denied",
+      });
+      expect(visibleText()).toContain("Access wasn't allowed.");
+    });
+  });
+
+  test("signed in but not let in yet: the two steps, the console and two ways on", async () => {
+    await atSignIn({ signIn: notLetIn() });
+    await waitFor(() => expect(visibleText()).toContain(ALMOST));
+    const text = visibleText();
+    expect(text).toContain(`Signed in as ${EMAIL} with Google.`);
+    expect(text).toContain(BY_HAND);
+    expect(text).toContain(ONCE_AT);
+    expect(text).toContain(WAIT_FOR_US);
+    expect(rawTextIn()).toEqual([]);
+
+    await press(button(OPEN_SITE)!);
+    const opened = ipcCalls().filter(
+      (call) => call.cmd === "plugin:opener|open_url",
+    );
+    expect(opened.length).toBe(1);
+    expect(JSON.stringify(opened[0].args)).toContain(CONSOLE);
+
+    expect(button(USE_COMPUTER)).not.toBeNull();
+    await press(button(CONTINUE_MEANWHILE)!);
+    expect(step()).toBe("demo");
+  });
+
+  test("'Use this computer instead' goes to the speech model and puts the kind back", async () => {
+    await atSignIn({ signIn: notLetIn(), kindSet: true });
+    await waitFor(() => expect(button(USE_COMPUTER)).not.toBeNull());
+    await press(button(USE_COMPUTER)!);
+    expect(step()).toBe("model");
+    expect(way()).toBe("local");
+    expect(callsOf("changeServerKindSetting")).toEqual([["danywhere"]]);
+  });
+
+  test("once the server lets him in, it turns into 'You're in' by itself and takes the server's model", async () => {
+    const app = await atSignIn({ signIn: notLetIn() });
+    await waitFor(() => expect(visibleText()).toContain(ALMOST));
+    expect(callsOf("setActiveModel")).toEqual([]);
+
+    app.says({ signIn: letIn(), state: link("connected", [PARAKEET]) });
+    await waitFor(() => expect(visibleText()).toContain(YOU_RE_IN));
+    expect(visibleText()).toContain(IN_LINE);
+    await waitFor(() =>
+      expect(callsOf("setActiveModel")).toEqual([[PARAKEET]]),
+    );
+    expect(button("Continue")!.hasAttribute("disabled")).toBe(false);
+  });
+
+  test("where the server offers Whisper for every language chosen, it takes Whisper", async () => {
+    await atSignIn({
+      signIn: letIn(),
+      state: link("connected", [PARAKEET, TURBO]),
+    });
+    await waitFor(() => expect(callsOf("setActiveModel")).toEqual([[TURBO]]));
+  });
+
+  test("let in, but the server doesn't write Japanese: it says so and offers this computer", async () => {
+    await atSignIn({
+      languages: ["ja"],
+      signIn: letIn(),
+      state: link("connected", [PARAKEET]),
+    });
+    await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
+    expect(button(USE_COMPUTER)).not.toBeNull();
+    expect(callsOf("setActiveModel")).toEqual([]);
+  });
+});
+
+describe("onboarding › Demo and Try it on the server's way", () => {
+  const onServer = (at: OnboardingStep, letInNow: boolean) =>
+    renderFlow({
+      at,
+      way: "server",
+      kind: "sharplight",
+      signIn: letInNow ? letIn() : notLetIn(),
+      state: letInNow ? link("connected", [PARAKEET]) : link("unknown_key"),
+    });
+
+  test("Demo says it waits for approval, and lets him try anyway", async () => {
+    await onServer("demo", false);
+    await waitFor(() => expect(visibleText()).toContain(WAITING_FOR_APPROVAL));
+    expect(visibleText()).not.toContain("Downloading");
+    expect(button("Try it yourself")!.hasAttribute("disabled")).toBe(false);
+  });
+
+  test("Demo says the server is ready once he is let in", async () => {
+    await onServer("demo", true);
+    await waitFor(() => expect(visibleText()).toContain(SERVER_READY));
+  });
+
+  test("Try it shows the box while he isn't let in, and Finish", async () => {
+    await onServer("try", false);
+    await waitFor(() => expect(visibleText()).toContain(NOT_LET_IN));
+    expect(visibleText()).toContain(WAITING_FOR_APPROVAL);
+    expect(button("Finish")).not.toBeNull();
+    await press(button(USE_COMPUTER)!);
+    expect(step()).toBe("model");
+    expect(way()).toBe("local");
+  });
+
+  test("Try it has no box once he is let in", async () => {
+    await onServer("try", true);
+    await waitFor(() =>
+      expect(callsOf("getServerState").length).toBeGreaterThan(0),
+    );
+    expect(visibleText()).not.toContain(NOT_LET_IN);
+  });
+});

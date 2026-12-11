@@ -157,6 +157,48 @@
         "weak_other": "{{languages}}: no model hears these well yet"
       }
     },
+    "where": {
+      "title": "Where should your speech become text?",
+      "sub": "Pick one now. You can switch any time in Settings.",
+      "label": "Where your speech becomes text",
+      "recommended": "Recommended for this computer",
+      "liveWords": "Live words while you talk",
+      "improves": "Improves your texts",
+      "server": {
+        "name": "On DanyWhere's server",
+        "line": "Nothing to download. Your recordings go to DanyWhere's server, which sends the text back.",
+        "testers": "Sign in with Google. We let testers in by hand.",
+        "missing": "DanyWhere's server doesn't write {{languages}} yet."
+      },
+      "local": {
+        "name": "On this computer",
+        "download": "Download a speech model ({{name}}, {{size}}).",
+        "downloadAny": "Download a speech model.",
+        "stays": "Your recordings stay on this computer.",
+        "noLive": "No live words on this computer"
+      }
+    },
+    "signIn": {
+      "title": "Sign in to DanyWhere's server",
+      "sub": "So the server knows it's you. DanyWhere never sees your Google password.",
+      "browser": "Your browser opens Google's page. When it says “Done”, come back here.",
+      "first": "Sign in first",
+      "useComputer": "Use this computer instead",
+      "continueMeanwhile": "Continue meanwhile",
+      "almost": {
+        "title": "Almost there",
+        "byHand": "We let every tester in by hand.",
+        "until": "Until then, DanyWhere can't use the server.",
+        "console": "Sign in once at {{site}} with the same {{provider}} account, so we can see you.",
+        "open": "Open {{site}}",
+        "wait": "Wait for us. DanyWhere checks every minute and goes on by itself.",
+        "meanwhile": "You can go on meanwhile: the next steps don't need the server."
+      },
+      "in": {
+        "title": "You're in",
+        "line": "DanyWhere's server writes your text and shows the words while you talk."
+      }
+    },
     "download": {
       "checking": "Checking the download…",
       "ready": "{{name}} is ready",
@@ -172,6 +214,10 @@
       "cardProgress": "Downloading {{percent}}%, {{done}} of {{total}}",
       "timeLeft": "{{time}} left",
       "speedLeft": "{{speed}}, {{time}} left"
+    },
+    "server": {
+      "ready": "DanyWhere's server is ready",
+      "waiting": "Waiting for approval"
     },
     "model": {
       "title": "Download a speech model",
@@ -241,7 +287,9 @@
       "noWordsSub": "Try again, and say a whole sentence.",
       "finish": "Finish",
       "skip": "Skip",
-      "seconds": "{{value}}s"
+      "seconds": "{{value}}s",
+      "waitingLine": "DanyWhere's server doesn't let you in yet.",
+      "waitingFinish": "Finish now. DanyWhere goes on by itself once we let you in."
     },
     "done": {
       "title": "You're all set",
@@ -1970,6 +2018,8 @@
         "choose": "Choose a screen",
         "screens": {
           "welcome": "Welcome",
+          "where": "Where Speech Becomes Text",
+          "signIn": "Sign In to the Server",
           "permissions": "Permissions",
           "insertDirectly": "Insert Directly",
           "model": "Model",
