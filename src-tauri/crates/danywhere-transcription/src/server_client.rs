@@ -1084,6 +1084,7 @@ mod tests {
                 "text_models": [TEXT],
                 "post_process_models": ["gemma-4-12b"],
                 "post_process_forwards": [],
+                "speech_models": null,
             })
         );
         let named = |status: ServerStatus| serde_json::to_value(status).unwrap();
