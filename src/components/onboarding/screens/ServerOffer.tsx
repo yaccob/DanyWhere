@@ -30,6 +30,10 @@ export interface ServerOfferProps {
 /** Google, until the server names its providers. */
 const GOOGLE = { id: "google", name: "Google" };
 
+/** A footer button keeps its words on one line; the hint beside it takes
+ * what is left and wraps instead ("Mit Google anmelden" broke in two). */
+const WHOLE = "shrink-0 whitespace-nowrap";
+
 /**
  * DanyWhere: the one-time offer to dictate on DanyWhere's server, at the
  * first start of a version with it, for an installation that dictates on
@@ -160,11 +164,19 @@ export const ServerOffer: React.FC<ServerOfferProps> = ({
     );
   }
 
-  const place = `${t("sidebar.areas.application")} › ${t("sidebar.server")}`;
+  // No-break spaces: a line never begins or ends with "›".
+  const place = [t("sidebar.areas.application"), t("sidebar.server")].join(
+    "\u00a0›\u00a0",
+  );
   return (
     <OnboardingShell
       left={
-        <Button variant="ghost" size="lg" onClick={() => void leave()}>
+        <Button
+          variant="ghost"
+          size="lg"
+          className={WHOLE}
+          onClick={() => void leave()}
+        >
           {t("onboarding.insertDirectly.later")}
         </Button>
       }
@@ -173,6 +185,7 @@ export const ServerOffer: React.FC<ServerOfferProps> = ({
         <Button
           variant="primary"
           size="lg"
+          className={WHOLE}
           disabled={busy || (!provider && !account)}
           onClick={() => void start()}
         >

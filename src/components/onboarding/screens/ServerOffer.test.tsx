@@ -14,6 +14,7 @@ import type {
 import { ServerOffer } from "./ServerOffer";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
+import { SUPPORTED_LANGUAGES, switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 
@@ -120,6 +121,40 @@ describe("the offer to dictate on DanyWhere's server", () => {
     expect(text).toContain(LATER_HINT);
     expect(callsOf("serverOfferShown").length).toBe(1);
     expect(rawTextIn()).toEqual([]);
+  });
+
+  // The footer gives the hint whatever its two buttons leave; a button that
+  // shrinks breaks "Mit Google anmelden" over two lines (sidecar qa
+  // 2026-12-12_2022, finding 1). happy-dom lays nothing out, so this reads
+  // the classes that keep a button whole.
+  test("its two buttons keep their words on one line", async () => {
+    await renderOffer();
+    const wrapping = [button("Later")!, button(WITH_GOOGLE)!]
+      .filter(
+        ({ className }) =>
+          !/(^|\s)whitespace-nowrap(\s|$)/.test(className) ||
+          !/(^|\s)shrink-0(\s|$)/.test(className),
+      )
+      .map(({ textContent }) => textContent);
+    expect(wrapping).toEqual([]);
+  });
+
+  // "… unter App-Einstellungen › Server." broke with "›" at the start of
+  // the second line: a line may break neither before nor after it.
+  test("the hint's place never breaks beside ›, in any language", async () => {
+    const NO_BREAK = /[  ⁠]/;
+    const breakable: string[] = [];
+    for (const { code } of SUPPORTED_LANGUAGES) {
+      await switchTestLanguage(code);
+      const { unmount } = await renderOffer();
+      const text = document.body.textContent ?? "";
+      const at = text.indexOf("›");
+      if (at < 0) breakable.push(`${code}: no ›`);
+      else if (!NO_BREAK.test(text[at - 1]) || !NO_BREAK.test(text[at + 1]))
+        breakable.push(`${code}: ${text.slice(at - 12, at + 10)}`);
+      unmount();
+    }
+    expect(breakable).toEqual([]);
   });
 
   test("the box names what it frees, says when, and is off", async () => {
