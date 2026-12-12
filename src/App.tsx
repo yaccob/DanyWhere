@@ -22,6 +22,7 @@ import {
   ReplaceModel,
   ReturningInputMethodGuide,
   ReturningPermissions,
+  ReturningServerOffer,
 } from "./components/onboarding/StandaloneScreens";
 import { inputMethodGuideDue, readInputMethodStatus } from "./lib/inputMethod";
 import {
@@ -48,7 +49,7 @@ import { useSettings } from "./hooks/useSettings";
 import { OpenManualProvider } from "./hooks/useOpenManual";
 import { useSettingsStore } from "./stores/settingsStore";
 import { useNavigationRequest } from "./stores/navigationRequestStore";
-import { commands } from "@/bindings";
+import { commands, type ServerOffer } from "@/bindings";
 import { permissionsSatisfied } from "@/components/onboarding/permissionGate";
 import { deleteRetiredModel } from "@/lib/models/retired";
 import { NoticePanel } from "@/components/notices/NoticePanel";
@@ -62,6 +63,9 @@ type OnboardingStep =
   | "replaceModel"
   // DanyWhere: once, for an installation without Accessibility.
   | "inputMethodGuide"
+  // DanyWhere: once, for an installation that dictates on this computer
+  // (the user's 298 b, point 2).
+  | "serverOffer"
   | "done";
 
 function App() {
@@ -77,6 +81,9 @@ function App() {
   // DanyWhere: the one-time guide to the input method is due at this start
   // (lib/inputMethod.ts); shown after the permissions, if they need a screen.
   const [inputMethodGuide, setInputMethodGuide] = useState(false);
+  // DanyWhere: the one-time offer to dictate on DanyWhere's server, where
+  // it is due at this start (`get_server_offer`); after the other screens.
+  const [serverOffer, setServerOffer] = useState<ServerOffer | null>(null);
   // DanyWhere: where the navigation is (lib/navigation.ts).
   const [location, setLocation] = useState<NavLocation>(START_LOCATION);
   const showHistory = useCallback(() => setLocation({ kind: "history" }), []);
@@ -185,12 +192,14 @@ function App() {
   };
 
   // Returning users land in the app unless their model needs updating, or
-  // (DanyWhere) the input method's guide is due. The window may start
-  // hidden, so bring it forward for either screen. A model update comes
-  // first; the guide then waits for the next start.
+  // (DanyWhere) the input method's guide or the offer to dictate on
+  // DanyWhere's server is due. The window may start hidden, so bring it
+  // forward for any of these screens. One of them per start, in this
+  // order; the others wait for the next start.
   const finishReturningUser = async (
     retiredModelId: string | null,
     guideDue: boolean,
+    offer: ServerOffer | null,
   ) => {
     if (retiredModelId) {
       await revealMainWindowForPermissions();
@@ -198,6 +207,9 @@ function App() {
     } else if (guideDue) {
       await revealMainWindowForPermissions();
       setOnboardingStep("inputMethodGuide");
+    } else if (offer) {
+      await revealMainWindowForPermissions();
+      setOnboardingStep("serverOffer");
     } else {
       setOnboardingStep("done");
     }
@@ -228,6 +240,11 @@ function App() {
             await readInputMethodStatus(),
           );
         setInputMethodGuide(guideDue);
+        const offer = await commands.getServerOffer().catch((e: unknown) => {
+          console.warn("Failed to ask for the server offer:", e);
+          return null;
+        });
+        setServerOffer(offer);
 
         if (currentPlatform === "macos") {
           try {
@@ -269,7 +286,7 @@ function App() {
           }
         }
 
-        await finishReturningUser(retiredModelId, guideDue);
+        await finishReturningUser(retiredModelId, guideDue, offer);
       } else {
         // New user - start full onboarding
         setOnboardingStep("flow");
@@ -342,13 +359,20 @@ function App() {
     content = (
       <ReturningPermissions
         onComplete={() =>
-          finishReturningUser(migrationModelId, inputMethodGuide)
+          finishReturningUser(migrationModelId, inputMethodGuide, serverOffer)
         }
       />
     );
   } else if (onboardingStep === "inputMethodGuide") {
     content = (
       <ReturningInputMethodGuide onComplete={() => setOnboardingStep("done")} />
+    );
+  } else if (onboardingStep === "serverOffer" && serverOffer) {
+    content = (
+      <ReturningServerOffer
+        offer={serverOffer}
+        onComplete={() => setOnboardingStep("done")}
+      />
     );
   } else if (onboardingStep === "migration" && migrationModelId) {
     content = (

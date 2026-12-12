@@ -16,7 +16,9 @@ import { consoleSite } from "../serverWay";
 import type { ServerAccess } from "../useServerAccess";
 
 interface SignInProps {
-  progress: { index: number; count: number };
+  /** Its place in the onboarding; none in the offer after an update
+   * (`ServerOffer.tsx`). */
+  progress?: { index: number; count: number };
   access: ServerAccess;
   /** The server lets him in: its link is open. */
   letIn: boolean;

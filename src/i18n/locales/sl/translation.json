@@ -206,6 +206,12 @@
         "line": "Strežnik DanyWhere piše vaše besedilo in sproti prikazuje besede, medtem ko govorite."
       }
     },
+    "serverOffer": {
+      "title": "Narekujte prek strežnika DanyWhere",
+      "remove": "Izbriši prenesene govorne modele (sprosti {{size}})",
+      "removeWhen": "Šele ko že narekujete prek strežnika.",
+      "laterHint": "Prijavite se lahko tudi pozneje v razdelku {{place}}."
+    },
     "download": {
       "checking": "Preverjanje prenosa…",
       "ready": "{{name}} je pripravljen",

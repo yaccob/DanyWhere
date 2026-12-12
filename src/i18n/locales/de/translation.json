@@ -206,6 +206,12 @@
         "line": "Der Server von DanyWhere schreibt deinen Text und zeigt die Wörter schon beim Sprechen."
       }
     },
+    "serverOffer": {
+      "title": "Diktieren über den Server von DanyWhere",
+      "remove": "Heruntergeladene Sprachmodelle löschen (gibt {{size}} frei)",
+      "removeWhen": "Erst, wenn du über den Server diktierst.",
+      "laterHint": "Anmelden kannst du dich auch später, unter {{place}}."
+    },
     "download": {
       "checking": "Download wird geprüft…",
       "ready": "{{name}} ist bereit",

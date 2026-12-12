@@ -206,6 +206,12 @@
         "line": "DanyWhere 的伺服器會為您轉寫文字，並在您說話時顯示文字。"
       }
     },
+    "serverOffer": {
+      "title": "透過 DanyWhere 的伺服器聽寫",
+      "remove": "刪除已下載的語音模型（釋放 {{size}}）",
+      "removeWhen": "等您透過伺服器聽寫後才刪除。",
+      "laterHint": "您可以稍後在「{{place}}」中登入。"
+    },
     "download": {
       "checking": "正在檢查下載內容…",
       "ready": "{{name}} 已就緒",

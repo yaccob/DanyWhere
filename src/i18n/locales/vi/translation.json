@@ -206,6 +206,12 @@
         "line": "Máy chủ của DanyWhere viết văn bản cho bạn và hiện chữ ngay khi bạn đang nói."
       }
     },
+    "serverOffer": {
+      "title": "Đọc chính tả qua máy chủ của DanyWhere",
+      "remove": "Xóa các mô hình giọng nói đã tải về (giải phóng {{size}})",
+      "removeWhen": "Chỉ khi bạn đã đọc chính tả qua máy chủ.",
+      "laterHint": "Bạn có thể đăng nhập sau trong {{place}}."
+    },
     "download": {
       "checking": "Đang kiểm tra bản tải xuống…",
       "ready": "{{name}} đã sẵn sàng",

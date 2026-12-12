@@ -1156,6 +1156,37 @@ async getServerSignIn() : Promise<ServerSignInState> {
     return await TAURI_INVOKE("get_server_sign_in");
 },
 /**
+ * The offer, where it is due at this start (`server_offer::due`); `None`
+ * otherwise. Asking doesn't mark it shown.
+ */
+async getServerOffer() : Promise<ServerOffer | null> {
+    return await TAURI_INVOKE("get_server_offer");
+},
+/**
+ * The offer is on screen: never again by itself.
+ */
+async serverOfferShown() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("server_offer_shown") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The box's choice, sent when the person starts the sign-in from the offer
+ * or leaves it: `true` deletes the downloaded speech models once the person
+ * dictates with the server's model.
+ */
+async removeModelsOnceOnServer(remove: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_models_once_on_server", { remove }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Starts signing in with the server's provider `provider` (`google`,
  * `github`, …) in the browser. `page`: the two short texts the browser
  * shows after the callback, in the app's language. `server-sign-in-finished`
@@ -2663,7 +2694,22 @@ server_post_processing_fallback?: ServerFallback;
  * signed in moves over once; cleared once the person dictates with a
  * model the server writes, or chose a model themselves.
  */
-server_model_switch_due?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+server_model_switch_due?: boolean;
+/**
+ * DanyWhere: whether the one-time offer to dictate on DanyWhere's
+ * server was shown (`server_offer`; the user's 298 b, point 2). A new
+ * installation has it shown, since its onboarding offers the server's
+ * way; a store from before reads as not shown, so an installation of
+ * 0.9.7 or older sees it once at its first start with it.
+ */
+server_offer_seen?: boolean;
+/**
+ * DanyWhere: the person ticked the offer's box to delete the speech
+ * models downloaded here (298 b, point 4); they go once the person
+ * dictates with the server's model, and this is cleared then, or when
+ * the person chooses a model themselves.
+ */
+remove_models_on_server?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Experimental detector implementation. Silero remains the stable default.
  */
@@ -4792,9 +4838,21 @@ export type ServerFallback =
  */
 "profile_provider"
 /**
+ * The offer as the start screen shows it.
+ */
+export type ServerOffer = {
+/**
+ * How many speech models the box deletes; none: no box.
+ */
+models: number;
+/**
+ * What they take on disk now, in MB (1024 × 1024 bytes), rounded up.
+ */
+size_mb: number }
+/**
  * Which kind of server the address on the page Server is.
  */
-export type ServerKind = 
+export type ServerKind =
 /**
  * A DanyWhere server (`server_protocol`), as it comes.
  */

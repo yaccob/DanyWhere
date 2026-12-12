@@ -206,6 +206,12 @@
         "line": "DanyWhere 的服务器为您转写文字，并在您说话时显示文字。"
       }
     },
+    "serverOffer": {
+      "title": "通过 DanyWhere 的服务器听写",
+      "remove": "删除已下载的语音模型（释放 {{size}}）",
+      "removeWhen": "等您通过服务器听写后才删除。",
+      "laterHint": "您可以稍后在“{{place}}”中登录。"
+    },
     "download": {
       "checking": "正在检查下载内容…",
       "ready": "{{name}}已就绪",

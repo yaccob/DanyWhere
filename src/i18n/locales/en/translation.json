@@ -206,6 +206,12 @@
         "line": "DanyWhere's server writes your text and shows the words while you talk."
       }
     },
+    "serverOffer": {
+      "title": "Dictate on DanyWhere's server",
+      "remove": "Delete the downloaded speech models (frees {{size}})",
+      "removeWhen": "Only once you dictate on the server.",
+      "laterHint": "You can sign in later under {{place}}."
+    },
     "download": {
       "checking": "Checking the download…",
       "ready": "{{name}} is ready",

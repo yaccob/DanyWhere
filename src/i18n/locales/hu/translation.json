@@ -206,6 +206,12 @@
         "line": "A DanyWhere szervere írja a szövegét, és beszéd közben megjeleníti a szavakat."
       }
     },
+    "serverOffer": {
+      "title": "Diktálás a DanyWhere szerverén keresztül",
+      "remove": "A letöltött beszédmodellek törlése ({{size}} szabadul fel)",
+      "removeWhen": "Csak ha már a szerveren keresztül diktál.",
+      "laterHint": "Később is bejelentkezhet itt: {{place}}."
+    },
     "download": {
       "checking": "A letöltés ellenőrzése…",
       "ready": "{{name}} készen áll",

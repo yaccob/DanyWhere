@@ -206,6 +206,12 @@
         "line": "De server van DanyWhere schrijft je tekst en toont de woorden terwijl je praat."
       }
     },
+    "serverOffer": {
+      "title": "Dicteren via de server van DanyWhere",
+      "remove": "Gedownloade spraakmodellen verwijderen (maakt {{size}} vrij)",
+      "removeWhen": "Pas zodra je via de server dicteert.",
+      "laterHint": "Je kunt later inloggen via {{place}}."
+    },
     "download": {
       "checking": "Download controleren…",
       "ready": "{{name}} is klaar",

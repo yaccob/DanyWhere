@@ -206,6 +206,12 @@
         "line": "DanyWheres server skriver din text och visar orden medan du pratar."
       }
     },
+    "serverOffer": {
+      "title": "Diktera via DanyWheres server",
+      "remove": "Radera de nedladdade talmodellerna (frigör {{size}})",
+      "removeWhen": "Först när du dikterar via servern.",
+      "laterHint": "Du kan logga in senare under {{place}}."
+    },
     "download": {
       "checking": "Kontrollerar nedladdningen…",
       "ready": "{{name}} är klar",

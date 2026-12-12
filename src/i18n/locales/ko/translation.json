@@ -206,6 +206,12 @@
         "line": "DanyWhere 서버가 텍스트를 받아쓰고, 말하는 동안 단어를 보여 줍니다."
       }
     },
+    "serverOffer": {
+      "title": "DanyWhere 서버로 받아쓰기",
+      "remove": "다운로드한 음성 모델 삭제({{size}} 확보)",
+      "removeWhen": "서버로 받아쓰기를 시작한 뒤에만 삭제합니다.",
+      "laterHint": "나중에 ‘{{place}}’에서 로그인할 수 있습니다."
+    },
     "download": {
       "checking": "다운로드 확인 중…",
       "ready": "{{name}} 준비 완료",

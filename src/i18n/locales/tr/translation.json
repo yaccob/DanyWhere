@@ -206,6 +206,12 @@
         "line": "DanyWhere sunucusu metninizi yazar ve siz konuşurken kelimeleri gösterir."
       }
     },
+    "serverOffer": {
+      "title": "DanyWhere sunucusu üzerinden dikte edin",
+      "remove": "İndirilen konuşma modellerini sil ({{size}} yer açar)",
+      "removeWhen": "Yalnızca sunucu üzerinden dikte etmeye başladığınızda.",
+      "laterHint": "Daha sonra {{place}} altında oturum açabilirsiniz."
+    },
     "download": {
       "checking": "İndirme denetleniyor…",
       "ready": "{{name}} hazır",

@@ -206,6 +206,12 @@
         "line": "Server DanyWhere píše váš text a zobrazuje slova už během mluvení."
       }
     },
+    "serverOffer": {
+      "title": "Diktování přes server DanyWhere",
+      "remove": "Smazat stažené řečové modely (uvolní {{size}})",
+      "removeWhen": "Až když už budete diktovat přes server.",
+      "laterHint": "Přihlásit se můžete i později v {{place}}."
+    },
     "download": {
       "checking": "Kontrola stahování…",
       "ready": "{{name}} je připraven",

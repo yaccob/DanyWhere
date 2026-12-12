@@ -206,6 +206,12 @@
         "line": "DanyWhere のサーバーがテキストを書き起こし、話している間に言葉を表示します。"
       }
     },
+    "serverOffer": {
+      "title": "DanyWhere のサーバーで音声入力",
+      "remove": "ダウンロード済みの音声モデルを削除（{{size}} を解放）",
+      "removeWhen": "サーバーで音声入力できるようになってから削除します。",
+      "laterHint": "後から「{{place}}」でサインインできます。"
+    },
     "download": {
       "checking": "ダウンロードを確認中…",
       "ready": "{{name}} の準備ができました",

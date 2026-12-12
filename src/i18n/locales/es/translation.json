@@ -206,6 +206,12 @@
         "line": "El servidor de DanyWhere escribe tu texto y muestra las palabras mientras hablas."
       }
     },
+    "serverOffer": {
+      "title": "Dicta a través del servidor de DanyWhere",
+      "remove": "Eliminar los modelos de voz descargados (libera {{size}})",
+      "removeWhen": "Solo cuando ya dictes a través del servidor.",
+      "laterHint": "Puedes iniciar sesión más tarde en {{place}}."
+    },
     "download": {
       "checking": "Comprobando la descarga…",
       "ready": "{{name}} está listo",
