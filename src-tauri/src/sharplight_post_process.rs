@@ -87,9 +87,8 @@ fn access_fault(fault: ChatAccessFault) -> ServerJobError {
     }
 }
 
-/// The id the providers' client and the flow know the server by: no
-/// provider of the factory's, so no provider's rules apply to it.
-const PROVIDER_ID: &str = "sharplight";
+/// The id the providers' client and the flow know the server by.
+const PROVIDER_ID: &str = sharplight_server::POST_PROCESS_PROVIDER_ID;
 
 /// Runs `job` for `model` at the server `access` names, `limit` at most:
 /// through the flow, with the schema first, as a DanyWhere server runs its

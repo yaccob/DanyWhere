@@ -26,7 +26,7 @@ use danywhere_core::prompt_frame::{
 };
 use danywhere_core::prompt_library;
 use danywhere_core::reply_check::{self, strip_think_block};
-use danywhere_core::settings::{LLMPrompt, LOCAL_MODEL_PROVIDER_ID};
+use danywhere_core::settings::LLMPrompt;
 use danywhere_core::transcript_text::WordListMatch;
 use log::{debug, error, info, warn};
 
@@ -270,8 +270,10 @@ pub fn non_blank_post_processed_text(text: String) -> Option<String> {
 }
 
 /// DanyWhere: the longest answer this dictation's post-processing asks
-/// for: the model the runner itself holds grows with the dictation (user,
-/// 2026-12-05 16:32, option a; `llm_timeouts::local_answer_limit`); other
+/// for: one of DanyWhere's own models grows with the dictation (user,
+/// 2026-12-05 16:32, option a; `llm_timeouts::local_answer_limit`), the
+/// local model's helper and a Sharplight server's chat model alike
+/// (`post_process_place::asks_own_model`; user, 2026-12-12, 312 a); other
 /// providers name none.
 pub fn answer_limit(
     provider_id: &str,
@@ -279,7 +281,7 @@ pub fn answer_limit(
     spoken_instruction: Option<&str>,
     context: Option<&ContextBlock>,
 ) -> Option<u64> {
-    (provider_id == LOCAL_MODEL_PROVIDER_ID).then(|| {
+    danywhere_core::post_process_place::asks_own_model(provider_id).then(|| {
         llm_timeouts::local_answer_limit(RequestSize::of_dictation(
             transcription,
             spoken_instruction,
@@ -689,6 +691,7 @@ mod tests {
     use danywhere_core::post_process_job::{JobContext, JobMisheard, JobPrompt, JobSelection};
     use danywhere_core::prompt_frame::SelectionUse;
     use danywhere_core::runtime::block_on;
+    use danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID;
     use std::collections::VecDeque;
     use std::sync::Mutex;
 
@@ -1421,6 +1424,50 @@ mod tests {
     // the precedence after the frame, before the prompts, and the
     // instruction again after the transcript. A provider added later is in
     // the factory's list, and so in this test.
+    // User, 2026-12-12, 312 a: a Sharplight server, asked for no limit,
+    // ends every answer at 1024 tokens (measured that day); DanyWhere's own
+    // models get the limit that grows with the dictation on every way.
+    #[test]
+    fn every_own_model_gets_the_answer_limit_and_no_provider_does() {
+        let long = "x".repeat(9200);
+        let limit = llm_timeouts::local_answer_limit(RequestSize::of_dictation(&long, None, None));
+        assert!(limit > 2048, "{limit}");
+        let request = dictation(&long);
+        for id in [
+            LOCAL_MODEL_PROVIDER_ID,
+            danywhere_core::sharplight_server::POST_PROCESS_PROVIDER_ID,
+        ] {
+            assert_eq!(answer_limit(id, &long, None, None), Some(limit), "{id}");
+            for structured in [true, false] {
+                let answer = if structured {
+                    json(WRITTEN)
+                } else {
+                    text(WRITTEN)
+                };
+                let model = Scripted::new(id, structured, vec![answer]);
+                done(block_on(run(&request, &model)));
+                let asked = model.asked();
+                assert!(
+                    matches!(
+                        asked.as_slice(),
+                        [Asked::Structured { answer_limit: Some(l), .. }]
+                            | [Asked::Single { answer_limit: Some(l), .. }] if *l == limit
+                    ),
+                    "{id} structured={structured}: {asked:?}"
+                );
+            }
+        }
+        let mut providers: Vec<String> = danywhere_core::settings::default_post_process_providers()
+            .into_iter()
+            .map(|provider| provider.id)
+            .filter(|id| id != LOCAL_MODEL_PROVIDER_ID)
+            .collect();
+        providers.push("a_provider_added_later".to_string());
+        for id in providers {
+            assert_eq!(answer_limit(&id, &long, None, None), None, "{id}");
+        }
+    }
+
     #[test]
     fn every_provider_gets_the_spoken_instruction_s_precedence_and_its_repetition() {
         let mut providers: Vec<String> = danywhere_core::settings::default_post_process_providers()

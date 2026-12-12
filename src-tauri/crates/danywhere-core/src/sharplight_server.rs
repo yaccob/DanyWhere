@@ -321,6 +321,12 @@ pub struct ListedModel {
     pub kind: Option<String>,
 }
 
+/// The id the providers' client and the post-processing flow know a
+/// Sharplight server's chat models by: no provider of the factory's, so no
+/// provider's rules apply to it; one of DanyWhere's own models for the
+/// limits (`post_process_place::asks_own_model`).
+pub const POST_PROCESS_PROVIDER_ID: &str = "sharplight";
+
 /// The kind Sharplight's list gives a language model.
 pub const CHAT_KIND: &str = "chat";
 

@@ -139,10 +139,14 @@ const LOCAL_RESERVE: f64 = 2.5;
 /// [`LOCAL_RESERVE`] times the time a slow computer takes to read the
 /// request and write the answer (at most its [`local_answer_limit`]). It
 /// does so only while the setting holds its factory value; a limit the
-/// user set stays as it is, and so does every other provider's.
+/// user set stays as it is, and so does every provider's. A server's own
+/// model gets the same, as the model that computes (user, 2026-12-12,
+/// 312 a; `post_process_place::own_model`): several testers share it, and a
+/// long Japanese dictation is three to four times as many tokens as a German
+/// one of the same length.
 pub fn post_process_timeout_for(settings: &AppSettings, request: RequestSize) -> Duration {
     let limit = post_process_timeout(settings);
-    let grows = settings.post_process_provider_id == crate::settings::LOCAL_MODEL_PROVIDER_ID
+    let grows = crate::post_process_place::own_model(settings).is_some()
         && settings.post_process_timeout_secs == default_post_process_timeout_secs();
     if !grows {
         return limit;
@@ -533,6 +537,52 @@ mod tests {
                 Duration::from_secs(own)
             );
         }
+    }
+
+    // User, 2026-12-12, on 303 and 312 a: the limit grows for the model
+    // that computes, on a server's way as on this computer's.
+    #[test]
+    fn a_server_s_own_model_gets_the_limit_that_grows_with_the_dictation() {
+        let own = crate::post_process_place::ServerPostProcessing::Model {
+            id: "gemma-4-26b-a4b".to_string(),
+        };
+        // A tester signed in to the Sharplight server, the factory's
+        // provider in the profile.
+        let mut sharplight = get_default_settings();
+        sharplight.server_kind = crate::sharplight_server::ServerKind::Sharplight;
+        sharplight.server_post_processing = own.clone();
+        // A DanyWhere server's own model.
+        let mut danywhere = get_default_settings();
+        danywhere.server_address = "wss://server.example:8443".to_string();
+        danywhere.server_post_processing = own;
+        let grown = local_limit_secs(dictation(10 * ONE_MINUTE));
+        assert!(grown > 60);
+        for (name, settings) in [("sharplight", &sharplight), ("danywhere", &danywhere)] {
+            assert_ne!(
+                settings.post_process_provider_id,
+                crate::settings::LOCAL_MODEL_PROVIDER_ID
+            );
+            assert_eq!(
+                post_process_timeout_for(settings, dictation(10 * ONE_MINUTE)).as_secs(),
+                grown,
+                "{name}"
+            );
+            // A limit the user set stays as it is there too.
+            let mut set = settings.clone();
+            set.post_process_timeout_secs = 90;
+            assert_eq!(
+                post_process_timeout_for(&set, dictation(10 * ONE_MINUTE)),
+                Duration::from_secs(90),
+                "{name}"
+            );
+        }
+        // Handed on to the profile's provider, it is the provider's.
+        let mut forwarded = danywhere.clone();
+        forwarded.server_post_processing = crate::post_process_place::ServerPostProcessing::Forward;
+        assert_eq!(
+            post_process_timeout_for(&forwarded, dictation(10 * ONE_MINUTE)),
+            Duration::from_secs(60)
+        );
     }
 
     #[test]
