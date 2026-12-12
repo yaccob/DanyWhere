@@ -21,16 +21,15 @@
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
 use danywhere_core::app_paths::AppPaths;
+use danywhere_core::dictation_place::DictationPlace;
 use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
 use danywhere_core::settings;
-use danywhere_core::speech_server::ServerModelPlace;
 use danywhere_core::tray_i18n::get_tray_translations;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
-use danywhere_transcription::server_client::LinkState;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, info, trace, warn};
 use std::collections::HashMap;
@@ -71,56 +70,17 @@ struct MenuInputs {
     word_lists: Option<WordListMenu>,
     /// DanyWhere: the profile submenu, when there are profiles to switch to.
     profiles: Option<ProfileMenu>,
-    /// DanyWhere: the line about the DanyWhere server, while one is in use
-    /// and there is something to say of it.
-    server: Option<ServerLine>,
+    /// DanyWhere: the line that says where a dictation with the selected
+    /// model is transcribed (`danywhere_core::dictation_place`), while there
+    /// is something to say.
+    place: Option<DictationPlace>,
 }
 
-/// DanyWhere: what the menu says of the DanyWhere server for the speech
-/// model in use, in one line right above "Unload Model"; a click opens the
-/// page Server, where the reason and the settings are.
-#[derive(Clone, Debug, PartialEq, Eq)]
-enum ServerLine {
-    /// The server transcribes; its name, as its operator set it.
-    Transcribes(String),
-    /// The server is there, and this computer transcribes: the server
-    /// doesn't offer the model in use, named here, or isn't asked for it.
-    DoesNotOffer(String),
-    /// No session with the server is open, and this computer transcribes.
-    NotConnected,
-}
-
-/// The menu's line for where the link to the server stands (`state`), who
-/// transcribes with the model in use (`place`, `None` while no server is in
-/// use) and that model's name. No line while the first connection is still
-/// being made: it is there or failed a moment later.
-fn server_line(
-    state: &LinkState,
-    place: Option<ServerModelPlace>,
-    model_name: &str,
-) -> Option<ServerLine> {
-    // No server is in use: nothing to say, whatever the link still says.
-    let place = place?;
-    match state {
-        LinkState::Off | LinkState::Connecting => None,
-        // Whatever the model: the link is what is wrong, and the page Server
-        // says why.
-        LinkState::Down(_) => Some(ServerLine::NotConnected),
-        LinkState::Connected(hello) => match place {
-            ServerModelPlace::Server => Some(ServerLine::Transcribes(hello.server.clone())),
-            ServerModelPlace::NotOffered | ServerModelPlace::NotAsked => {
-                Some(ServerLine::DoesNotOffer(model_name.to_string()))
-            }
-            // The session opened after the model was asked for; the link's
-            // change brings the next look, which then fits.
-            ServerModelPlace::NoSession => None,
-        },
-    }
-}
-
-/// The text of the server's line in the menu's language; where a locale
-/// lacks it, in English rather than as an empty item.
-fn server_line_label(locale: &str, line: &ServerLine) -> String {
+/// The text of the line that says where a dictation is transcribed, in
+/// the menu's language; where a locale lacks it, in English rather than as
+/// an empty item. A click on it opens the page Server, where the reason and
+/// the settings are.
+fn place_label(locale: &str, place: &DictationPlace) -> String {
     let own = get_tray_translations(Some(locale.to_string()));
     let english = get_tray_translations(Some("en".to_string()));
     let text = |own: &str, english: &str| {
@@ -130,15 +90,37 @@ fn server_line_label(locale: &str, line: &ServerLine) -> String {
             own.to_string()
         }
     };
-    match line {
-        ServerLine::Transcribes(server) => {
-            text(&own.server_transcribes, &english.server_transcribes).replace("{{server}}", server)
+    let with_model =
+        |own: &str, english: &str, model: &str| text(own, english).replace("{{model}}", model);
+    match place {
+        DictationPlace::DanywhereServer => text(
+            &own.dictation_on_danywhere_server,
+            &english.dictation_on_danywhere_server,
+        ),
+        // Another server, named as the line named it before.
+        DictationPlace::Server { name } => {
+            text(&own.server_transcribes, &english.server_transcribes).replace("{{server}}", name)
         }
-        ServerLine::DoesNotOffer(model) => {
-            text(&own.server_does_not_offer, &english.server_does_not_offer)
-                .replace("{{model}}", model)
+        DictationPlace::Local { model } => {
+            with_model(&own.dictation_local, &english.dictation_local, model)
         }
-        ServerLine::NotConnected => text(&own.server_not_connected, &english.server_not_connected),
+        DictationPlace::LocalServerNotConnected { model } => with_model(
+            &own.server_not_connected_local,
+            &english.server_not_connected_local,
+            model,
+        ),
+        DictationPlace::ServerDoesNotOfferNoFiles { model } => with_model(
+            &own.server_does_not_offer_no_files,
+            &english.server_does_not_offer_no_files,
+            model,
+        ),
+        DictationPlace::ServerNotConnectedNoFiles => text(
+            &own.server_not_connected_no_files,
+            &english.server_not_connected_no_files,
+        ),
+        DictationPlace::NoServerNoFiles { model } => {
+            with_model(&own.no_server_no_files, &english.no_server_no_files, model)
+        }
     }
 }
 
@@ -422,7 +404,7 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
         return;
     }
 
-    let desired = compute_desired(app, icon_state);
+    let (desired, place) = compute_desired(app, icon_state);
 
     // Decode the icon off the main thread, once per path, outside the lock.
     let needs_icon = !state.lock().icons.contains_key(desired.icon_path);
@@ -462,6 +444,9 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
         // stored; otherwise schedule one.
         !std::mem::replace(&mut inner.pending, true)
     };
+    // DanyWhere: the main window's footer says the same as the tray's line,
+    // and hears of each change on the tray's looks, in their order.
+    crate::dictation_place::announce(app, seq, &place);
 
     if schedule {
         post_apply(app);
@@ -470,7 +455,13 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
     }
 }
 
-fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
+/// The tray's desired state, and where a dictation is transcribed now
+/// (`crate::dictation_place`), which the menu shows only while idle and the
+/// main window always.
+fn compute_desired(
+    app: &AppHandle,
+    icon_state: TrayIconState,
+) -> (TrayDesired, Option<DictationPlace>) {
     let settings = crate::settings_store::get_settings(app);
     let theme = get_current_theme(app);
     let secure_input = crate::app_ports::secure_input::tray_warning_active(app);
@@ -520,25 +511,16 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             &danywhere_core::profiles::default_profile_name(&settings),
         )
     };
-    // DanyWhere: who transcribes with the model in use, on the server of
-    // the kind the settings choose (`chosen_server`); like the model's
-    // rows, only in the idle menu.
-    let server = if icon_state.is_busy() {
+    // DanyWhere: where a dictation with the model in use is transcribed,
+    // on the server of the kind the settings choose or here; like the
+    // model's rows, only in the idle menu.
+    let place = crate::dictation_place::now(app, &settings);
+    let place_line = if icon_state.is_busy() {
         None
     } else {
-        crate::chosen_server::ChosenLink::of(app, settings.server_kind).and_then(|chosen| {
-            let model_name = downloaded_models
-                .iter()
-                .find(|(id, _)| *id == settings.selected_model)
-                .map_or(settings.selected_model.as_str(), |(_, name)| name.as_str());
-            server_line(
-                &chosen.state(),
-                danywhere_core::speech_server::place_of(chosen.link(), &settings.selected_model),
-                model_name,
-            )
-        })
+        place.clone()
     };
-    TrayDesired {
+    let desired = TrayDesired {
         icon_path: icon_path_for(theme, icon_state, badge, &settings),
         menu: MenuInputs {
             busy: icon_state.is_busy(),
@@ -553,9 +535,10 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             language,
             word_lists,
             profiles,
-            server,
+            place: place_line,
         },
-    }
+    };
+    (desired, place)
 }
 
 /// The language submenu for `model`, mirroring the settings window's picker:
@@ -1077,11 +1060,12 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
             menu.insert(&word_list_submenu(app, &strings, word_lists)?, position)?;
             position += 1;
         }
-        // DanyWhere: who transcribes, as the last but one of this group:
-        // after the language (and the word lists), right above "Unload
-        // Model", where the user asked for it (sidecar qa 2026-12-08_1220).
-        if let Some(line) = &inputs.server {
-            let label = server_line_label(&inputs.locale, line);
+        // DanyWhere: where a dictation is transcribed, as the last but one
+        // of this group: after the language (and the word lists), right
+        // above "Unload Model", where the user asked for it (sidecar qa
+        // 2026-12-08_1220).
+        if let Some(place) = &inputs.place {
+            let label = place_label(&inputs.locale, place);
             let item = MenuItem::with_id(app, "server", &label, true, None::<&str>)?;
             menu.insert(&item, position)?;
         }
@@ -1193,16 +1177,14 @@ pub fn copy_last_transcript(app: &AppHandle) {
 mod tests {
     use super::{
         get_icon_path, icon_path_for, language_menu, last_transcript_text, load_tray_icon,
-        profile_menu, server_line, server_line_label, word_list_menu, AppTheme, MenuInputs,
-        ProfileMenu, ServerLine, TrayDesired, WordListMenu,
+        place_label, profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu, TrayDesired,
+        WordListMenu,
     };
+    use danywhere_core::dictation_place::DictationPlace;
     use danywhere_core::history_entry::HistoryEntry;
     use danywhere_core::model_spec::{ModelInfo, ModelSource};
-    use danywhere_core::server_protocol::{Limits, Refused};
     use danywhere_core::settings::{get_default_settings, AppSettings};
-    use danywhere_core::speech_server::ServerModelPlace;
     use danywhere_core::tray_state::TrayIconState;
-    use danywhere_transcription::server_client::{Down, Hello, LinkState};
 
     fn codes(list: &str) -> Vec<String> {
         list.split_whitespace().map(String::from).collect()
@@ -1337,159 +1319,114 @@ mod tests {
             language: None,
             word_lists: None,
             profiles: None,
-            server: None,
+            place: None,
         }
     }
 
-    // DanyWhere: the line about the DanyWhere server, right above "Unload
-    // Model" (sidecar qa 2026-12-08_1220).
+    // DanyWhere: the line that says where a dictation is transcribed, right
+    // above "Unload Model" (sidecar qa 2026-12-08_1220); what it says is the
+    // core's (`danywhere_core::dictation_place`).
     const MODEL: &str = "Parakeet Ultra";
 
-    /// A session with the server `name`.
-    fn session(name: &str) -> LinkState {
-        LinkState::Connected(Hello {
-            server: name.to_string(),
-            version: "0.9.6".to_string(),
-            models: Vec::new(),
-            limits: Limits::default(),
-            // The tray's line says nothing of the post-processing.
-            post_process: Default::default(),
-        })
-    }
-
-    /// Every way the link has no session after its first attempt.
-    fn every_down() -> Vec<LinkState> {
-        let mut down = vec![
-            LinkState::Down(Down::Unreachable),
-            LinkState::Down(Down::Invalid),
-            LinkState::Down(Down::NotAServer),
-        ];
-        down.extend(
-            Refused::ALL
-                .iter()
-                .map(|reason| LinkState::Down(Down::Refused(*reason))),
-        );
-        down
+    /// Every place, each with its names filled in.
+    fn every_place() -> Vec<DictationPlace> {
+        let model = || MODEL.to_string();
+        vec![
+            DictationPlace::DanywhereServer,
+            DictationPlace::Server {
+                name: "Studio".to_string(),
+            },
+            DictationPlace::Local { model: model() },
+            DictationPlace::LocalServerNotConnected { model: model() },
+            DictationPlace::ServerDoesNotOfferNoFiles { model: model() },
+            DictationPlace::ServerNotConnectedNoFiles,
+            DictationPlace::NoServerNoFiles { model: model() },
+        ]
     }
 
     #[test]
-    fn the_menu_has_no_server_line_while_no_server_is_in_use() {
-        assert_eq!(server_line(&LinkState::Off, None, MODEL), None);
-        // Whatever the link still says (the switch was just turned off).
-        assert_eq!(server_line(&session("Studio"), None, MODEL), None);
+    fn the_dictation_place_line_reads_in_english_with_its_names_filled_in() {
+        let said: Vec<String> = every_place()
+            .iter()
+            .map(|place| place_label("en", place))
+            .collect();
         assert_eq!(
-            server_line(&LinkState::Down(Down::Unreachable), None, MODEL),
-            None
+            said,
+            [
+                "Dictation via DanyWhere's server",
+                "Server Studio transcribes",
+                "Local dictation (model Parakeet Ultra)",
+                "⚠ Server not connected: local dictation (model Parakeet Ultra)",
+                "⚠ Server doesn't offer Parakeet Ultra: dictations wait in History",
+                "⚠ Server not connected: dictations wait in History",
+                "⚠ Parakeet Ultra isn't on this computer: dictations wait in History",
+            ]
         );
     }
 
     #[test]
-    fn the_server_line_says_who_transcribes_with_the_model_in_use() {
+    fn the_dictation_place_line_reads_in_german_with_its_names_filled_in() {
+        let said: Vec<String> = every_place()
+            .iter()
+            .map(|place| place_label("de", place))
+            .collect();
         assert_eq!(
-            server_line(&session("Studio"), Some(ServerModelPlace::Server), MODEL),
-            Some(ServerLine::Transcribes("Studio".to_string()))
-        );
-        // The server is there, and this computer transcribes: the server
-        // doesn't offer the model, or it is a file of the user's.
-        for place in [ServerModelPlace::NotOffered, ServerModelPlace::NotAsked] {
-            assert_eq!(
-                server_line(&session("Studio"), Some(place), MODEL),
-                Some(ServerLine::DoesNotOffer(MODEL.to_string())),
-                "{place:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn without_a_session_the_server_line_says_so_whatever_the_reason_and_the_model() {
-        for state in every_down() {
-            for place in [
-                ServerModelPlace::NoSession,
-                ServerModelPlace::NotAsked,
-                // Asked a moment before the session went.
-                ServerModelPlace::Server,
-                ServerModelPlace::NotOffered,
-            ] {
-                assert_eq!(
-                    server_line(&state, Some(place), MODEL),
-                    Some(ServerLine::NotConnected),
-                    "{state:?}, {place:?}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn while_the_first_connection_is_being_made_the_menu_says_nothing_yet() {
-        for place in [ServerModelPlace::NoSession, ServerModelPlace::NotAsked] {
-            assert_eq!(
-                server_line(&LinkState::Connecting, Some(place), MODEL),
-                None
-            );
-        }
-    }
-
-    #[test]
-    fn a_session_that_opened_after_the_model_was_asked_for_says_nothing_until_asked_again() {
-        // The link's change brings the next look, which then fits.
-        assert_eq!(
-            server_line(&session("Studio"), Some(ServerModelPlace::NoSession), MODEL),
-            None
-        );
-        // A link that is off although a place was still given: nothing.
-        assert_eq!(
-            server_line(&LinkState::Off, Some(ServerModelPlace::NoSession), MODEL),
-            None
+            said,
+            [
+                "Diktat über den Server von DanyWhere",
+                "Server Studio transkribiert",
+                "Diktat lokal (Modell Parakeet Ultra)",
+                "⚠ Server nicht verbunden: Diktat lokal (Modell Parakeet Ultra)",
+                "⚠ Server bietet Parakeet Ultra nicht an: Diktate warten im Verlauf",
+                "⚠ Server nicht verbunden: Diktate warten im Verlauf",
+                "⚠ Parakeet Ultra ist nicht auf diesem Computer: Diktate warten im Verlauf",
+            ]
         );
     }
 
     #[test]
-    fn the_server_line_reads_in_the_menus_language_with_its_names_filled_in() {
-        let transcribes = ServerLine::Transcribes("Studio".to_string());
-        let does_not_offer = ServerLine::DoesNotOffer("Canary 1B v2".to_string());
-        assert_eq!(
-            server_line_label("en", &transcribes),
-            "Server Studio transcribes"
-        );
-        assert_eq!(
-            server_line_label("en", &does_not_offer),
-            "Server doesn't offer Canary 1B v2: this computer transcribes"
-        );
-        assert_eq!(
-            server_line_label("en", &ServerLine::NotConnected),
-            "⚠ Server not connected: this computer transcribes"
-        );
-        assert_eq!(
-            server_line_label("de", &transcribes),
-            "Server Studio transkribiert"
-        );
-        assert_eq!(
-            server_line_label("de", &does_not_offer),
-            "Server bietet Canary 1B v2 nicht an: Dieser Computer transkribiert"
-        );
-        assert_eq!(
-            server_line_label("de", &ServerLine::NotConnected),
-            "⚠ Server nicht verbunden: Dieser Computer transkribiert"
-        );
-        // A language the menu has no texts in reads in English, never as an
-        // empty item or with a placeholder left in it.
-        for locale in ["xx", "en", "de", "ja", "ar"] {
-            for line in [&transcribes, &does_not_offer, &ServerLine::NotConnected] {
-                let label = server_line_label(locale, line);
-                assert!(!label.is_empty(), "{locale}, {line:?}");
+    fn the_dictation_place_line_is_never_empty_and_keeps_no_placeholder_in_any_language() {
+        // A language the menu has no texts in reads in English.
+        let mut locales: Vec<&str> = vec!["xx"];
+        locales.extend(danywhere_core::tray_i18n::TRANSLATIONS.keys().copied());
+        assert!(locales.len() > 20, "every locale of the app: {locales:?}");
+        for locale in locales {
+            for place in every_place() {
+                let label = place_label(locale, &place);
+                assert!(!label.is_empty(), "{locale}, {place:?}");
                 assert!(!label.contains("{{"), "{locale}: {label}");
+                // Every line names what it is about.
+                match &place {
+                    DictationPlace::Server { name } => {
+                        assert!(label.contains(name.as_str()), "{locale}: {label}")
+                    }
+                    DictationPlace::Local { model }
+                    | DictationPlace::LocalServerNotConnected { model }
+                    | DictationPlace::ServerDoesNotOfferNoFiles { model }
+                    | DictationPlace::NoServerNoFiles { model } => {
+                        assert!(label.contains(model.as_str()), "{locale}: {label}")
+                    }
+                    DictationPlace::DanywhereServer => {
+                        assert!(label.contains("DanyWhere"), "{locale}: {label}")
+                    }
+                    DictationPlace::ServerNotConnectedNoFiles => {}
+                }
+                // A warning reads as one, and only a warning does.
+                assert_eq!(label.starts_with('⚠'), place.warns(), "{locale}: {label}");
             }
         }
     }
 
     #[test]
-    fn the_menu_is_built_again_when_what_it_says_of_the_server_changes() {
-        let mut with_server = inputs(false);
-        with_server.server = Some(ServerLine::Transcribes("Studio".to_string()));
-        assert_ne!(with_server, inputs(false));
-        let mut lost = inputs(false);
-        lost.server = Some(ServerLine::NotConnected);
-        assert_ne!(with_server, lost);
+    fn the_menu_is_built_again_when_the_dictation_place_changes() {
+        let mut on_server = inputs(false);
+        on_server.place = Some(DictationPlace::DanywhereServer);
+        assert_ne!(on_server, inputs(false));
+        let mut local = inputs(false);
+        local.place = Some(DictationPlace::Local {
+            model: MODEL.to_string(),
+        });
+        assert_ne!(on_server, local);
     }
 
     fn with_word_lists(active: Option<&str>) -> AppSettings {

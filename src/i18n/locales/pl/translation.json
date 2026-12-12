@@ -17,8 +17,12 @@
     "defaultSettings": "Ustawienia podstawowe",
     "profileAutoByApp": "Wybieraj profil według aplikacji",
     "serverTranscribes": "Serwer {{server}} transkrybuje",
-    "serverDoesNotOffer": "Serwer nie oferuje modelu {{model}}: transkrybuje ten komputer",
-    "serverNotConnected": "⚠ Brak połączenia z serwerem: transkrybuje ten komputer",
+    "dictationOnDanywhereServer": "Dyktowanie przez serwer DanyWhere",
+    "dictationLocal": "Dyktowanie lokalne (model {{model}})",
+    "serverNotConnectedLocal": "⚠ Brak połączenia z serwerem: dyktowanie lokalne (model {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Serwer nie oferuje modelu {{model}}: dyktowania czekają w Historii",
+    "serverNotConnectedNoFiles": "⚠ Brak połączenia z serwerem: dyktowania czekają w Historii",
+    "noServerNoFiles": "⚠ Modelu {{model}} nie ma na tym komputerze: dyktowania czekają w Historii",
     "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił.",
     "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe."
   },
@@ -201,6 +205,12 @@
         "title": "Masz dostęp",
         "line": "Serwer DanyWhere pisze Twój tekst i pokazuje słowa, gdy mówisz."
       }
+    },
+    "serverOffer": {
+      "title": "Dyktuj przez serwer DanyWhere",
+      "remove": "Usuń pobrane modele mowy (zwolni {{size}})",
+      "removeWhen": "Dopiero gdy już dyktujesz przez serwer.",
+      "laterHint": "Możesz zalogować się później w: {{place}}."
     },
     "download": {
       "checking": "Sprawdzanie pobierania…",

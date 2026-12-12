@@ -17,8 +17,12 @@
     "defaultSettings": "Configuració bàsica",
     "profileAutoByApp": "Tria el perfil segons l'aplicació",
     "serverTranscribes": "El servidor {{server}} transcriu",
-    "serverDoesNotOffer": "El servidor no ofereix {{model}}: transcriu aquest ordinador",
-    "serverNotConnected": "⚠ Servidor no connectat: transcriu aquest ordinador",
+    "dictationOnDanywhereServer": "Dictat a través del servidor del DanyWhere",
+    "dictationLocal": "Dictat local (model {{model}})",
+    "serverNotConnectedLocal": "⚠ Servidor no connectat: dictat local (model {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ El servidor no ofereix {{model}}: els dictats esperen a l'Historial",
+    "serverNotConnectedNoFiles": "⚠ Servidor no connectat: els dictats esperen a l'Historial",
+    "noServerNoFiles": "⚠ {{model}} no és en aquest ordinador: els dictats esperen a l'Historial",
     "serverLetYouIn": "Ja podeu dictar. El servidor del DanyWhere us ha donat accés.",
     "serverWillTellYou": "El DanyWhere us avisarà aquí tan aviat com pugueu dictar."
   },
@@ -201,6 +205,12 @@
         "title": "Ja hi sou",
         "line": "El servidor del DanyWhere escriu el vostre text i mostra les paraules mentre parleu."
       }
+    },
+    "serverOffer": {
+      "title": "Dicteu a través del servidor del DanyWhere",
+      "remove": "Suprimeix els models de veu baixats (allibera {{size}})",
+      "removeWhen": "Només quan ja dicteu a través del servidor.",
+      "laterHint": "Podeu iniciar la sessió més tard a {{place}}."
     },
     "download": {
       "checking": "S'està comprovant la baixada…",

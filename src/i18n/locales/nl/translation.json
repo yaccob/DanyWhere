@@ -17,8 +17,12 @@
     "defaultSettings": "Basisinstellingen",
     "profileAutoByApp": "Profiel kiezen per app",
     "serverTranscribes": "Server {{server}} transcribeert",
-    "serverDoesNotOffer": "Server biedt {{model}} niet aan: deze computer transcribeert",
-    "serverNotConnected": "⚠ Server niet verbonden: deze computer transcribeert",
+    "dictationOnDanywhereServer": "Dicteren via de server van DanyWhere",
+    "dictationLocal": "Lokaal dicteren (model {{model}})",
+    "serverNotConnectedLocal": "⚠ Server niet verbonden: lokaal dicteren (model {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Server biedt {{model}} niet aan: dictaten wachten in Geschiedenis",
+    "serverNotConnectedNoFiles": "⚠ Server niet verbonden: dictaten wachten in Geschiedenis",
+    "noServerNoFiles": "⚠ {{model}} staat niet op deze computer: dictaten wachten in Geschiedenis",
     "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten.",
     "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren."
   },
@@ -201,6 +205,12 @@
         "title": "Je bent binnen",
         "line": "De server van DanyWhere schrijft je tekst en toont de woorden terwijl je praat."
       }
+    },
+    "serverOffer": {
+      "title": "Dicteren via de server van DanyWhere",
+      "remove": "Gedownloade spraakmodellen verwijderen (maakt {{size}} vrij)",
+      "removeWhen": "Pas zodra je via de server dicteert.",
+      "laterHint": "Je kunt later inloggen via {{place}}."
     },
     "download": {
       "checking": "Download controleren…",

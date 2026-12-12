@@ -17,8 +17,12 @@
     "defaultSettings": "Alapbeállítások",
     "profileAutoByApp": "Profilválasztás alkalmazás szerint",
     "serverTranscribes": "A(z) {{server}} szerver ír át",
-    "serverDoesNotOffer": "A szerver nem kínálja a(z) {{model}} modellt: ez a számítógép ír át",
-    "serverNotConnected": "⚠ A szerver nincs csatlakoztatva: ez a számítógép ír át",
+    "dictationOnDanywhereServer": "Diktálás a DanyWhere szerverén",
+    "dictationLocal": "Helyi diktálás ({{model}} modell)",
+    "serverNotConnectedLocal": "⚠ A szerver nincs csatlakoztatva: helyi diktálás ({{model}} modell)",
+    "serverDoesNotOfferNoFiles": "⚠ A szerver nem kínálja a(z) {{model}} modellt: a diktálások az Előzményekben várnak",
+    "serverNotConnectedNoFiles": "⚠ A szerver nincs csatlakoztatva: a diktálások az Előzményekben várnak",
+    "noServerNoFiles": "⚠ A(z) {{model}} nincs ezen a számítógépen: a diktálások az Előzményekben várnak",
     "serverLetYouIn": "Most már diktálhat. A DanyWhere szervere beengedte Önt.",
     "serverWillTellYou": "A DanyWhere itt szól Önnek, amint diktálhat."
   },
@@ -201,6 +205,12 @@
         "title": "Bent van",
         "line": "A DanyWhere szervere írja a szövegét, és beszéd közben megjeleníti a szavakat."
       }
+    },
+    "serverOffer": {
+      "title": "Diktálás a DanyWhere szerverén keresztül",
+      "remove": "A letöltött beszédmodellek törlése ({{size}} szabadul fel)",
+      "removeWhen": "Csak ha már a szerveren keresztül diktál.",
+      "laterHint": "Később is bejelentkezhet itt: {{place}}."
     },
     "download": {
       "checking": "A letöltés ellenőrzése…",

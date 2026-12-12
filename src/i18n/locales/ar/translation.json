@@ -17,8 +17,12 @@
     "defaultSettings": "الإعدادات الأساسية",
     "profileAutoByApp": "اختيار الملف الشخصي حسب التطبيق",
     "serverTranscribes": "الخادم {{server}} يفرّغ الصوت",
-    "serverDoesNotOffer": "الخادم لا يوفّر النموذج {{model}}: هذا الحاسوب يفرّغ الصوت",
-    "serverNotConnected": "⚠ الخادم غير متصل: هذا الحاسوب يفرّغ الصوت",
+    "dictationOnDanywhereServer": "الإملاء عبر خادم DanyWhere",
+    "dictationLocal": "إملاء محلي (النموذج {{model}})",
+    "serverNotConnectedLocal": "⚠ الخادم غير متصل: إملاء محلي (النموذج {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ الخادم لا يوفّر النموذج {{model}}: الإملاءات تنتظر في السجل",
+    "serverNotConnectedNoFiles": "⚠ الخادم غير متصل: الإملاءات تنتظر في السجل",
+    "noServerNoFiles": "⚠ النموذج {{model}} غير موجود على هذا الحاسوب: الإملاءات تنتظر في السجل",
     "serverLetYouIn": "يمكنك الإملاء الآن. لقد سمح لك خادم DanyWhere بالدخول.",
     "serverWillTellYou": "سيخبرك DanyWhere هنا حالما يمكنك الإملاء."
   },
@@ -201,6 +205,12 @@
         "title": "تم قبولك",
         "line": "يكتب خادم DanyWhere نصك ويعرض الكلمات أثناء كلامك."
       }
+    },
+    "serverOffer": {
+      "title": "الإملاء عبر خادم DanyWhere",
+      "remove": "حذف نماذج الكلام التي تم تنزيلها (يحرّر {{size}})",
+      "removeWhen": "فقط بعد أن يصبح الإملاء عبر الخادم.",
+      "laterHint": "يمكنك تسجيل الدخول لاحقًا من {{place}}."
     },
     "download": {
       "checking": "جارٍ فحص التنزيل…",

@@ -17,8 +17,12 @@
     "defaultSettings": "Grundindstillinger",
     "profileAutoByApp": "Vælg profil efter program",
     "serverTranscribes": "Serveren {{server}} transskriberer",
-    "serverDoesNotOffer": "Serveren tilbyder ikke {{model}}: denne computer transskriberer",
-    "serverNotConnected": "⚠ Serveren er ikke forbundet: denne computer transskriberer",
+    "dictationOnDanywhereServer": "Diktering via DanyWheres server",
+    "dictationLocal": "Lokal diktering (model {{model}})",
+    "serverNotConnectedLocal": "⚠ Serveren er ikke forbundet: lokal diktering (model {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Serveren tilbyder ikke {{model}}: dikteringer venter i Historik",
+    "serverNotConnectedNoFiles": "⚠ Serveren er ikke forbundet: dikteringer venter i Historik",
+    "noServerNoFiles": "⚠ {{model}} er ikke på denne computer: dikteringer venter i Historik",
     "serverLetYouIn": "Du kan diktere nu. DanyWheres server har lukket dig ind.",
     "serverWillTellYou": "DanyWhere giver dig besked her, så snart du kan diktere."
   },
@@ -201,6 +205,12 @@
         "title": "Du er inde",
         "line": "DanyWheres server skriver din tekst og viser ordene, mens du taler."
       }
+    },
+    "serverOffer": {
+      "title": "Diktér via DanyWheres server",
+      "remove": "Slet de downloadede talemodeller (frigør {{size}})",
+      "removeWhen": "Først når du dikterer via serveren.",
+      "laterHint": "Du kan logge ind senere under {{place}}."
     },
     "download": {
       "checking": "Kontrollerer download…",

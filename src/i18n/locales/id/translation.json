@@ -17,8 +17,12 @@
     "defaultSettings": "Pengaturan dasar",
     "profileAutoByApp": "Pilih profil menurut aplikasi",
     "serverTranscribes": "Server {{server}} Mentranskripsi",
-    "serverDoesNotOffer": "Server Tidak Menawarkan {{model}}: Komputer Ini Mentranskripsi",
-    "serverNotConnected": "⚠ Server Tidak Terhubung: Komputer Ini Mentranskripsi",
+    "dictationOnDanywhereServer": "Dikte Melalui Server DanyWhere",
+    "dictationLocal": "Dikte Lokal (Model {{model}})",
+    "serverNotConnectedLocal": "⚠ Server Tidak Terhubung: Dikte Lokal (Model {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Server Tidak Menawarkan {{model}}: Dikte Menunggu di Riwayat",
+    "serverNotConnectedNoFiles": "⚠ Server Tidak Terhubung: Dikte Menunggu di Riwayat",
+    "noServerNoFiles": "⚠ {{model}} Tidak Ada di Komputer Ini: Dikte Menunggu di Riwayat",
     "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk.",
     "serverWillTellYou": "DanyWhere akan memberi tahu Anda di sini segera setelah Anda bisa mendikte."
   },
@@ -201,6 +205,12 @@
         "title": "Anda sudah diterima",
         "line": "Server DanyWhere menulis teks Anda dan menampilkan kata-kata saat Anda berbicara."
       }
+    },
+    "serverOffer": {
+      "title": "Dikte lewat server DanyWhere",
+      "remove": "Hapus model ucapan yang sudah diunduh (membebaskan {{size}})",
+      "removeWhen": "Baru setelah Anda mendikte lewat server.",
+      "laterHint": "Anda dapat masuk nanti di {{place}}."
     },
     "download": {
       "checking": "Memeriksa unduhan…",

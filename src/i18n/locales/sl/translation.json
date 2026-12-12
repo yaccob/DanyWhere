@@ -17,8 +17,12 @@
     "defaultSettings": "Osnovne nastavitve",
     "profileAutoByApp": "Izbira profila po aplikaciji",
     "serverTranscribes": "Strežnik {{server}} prepisuje",
-    "serverDoesNotOffer": "Strežnik ne ponuja modela {{model}}: prepisuje ta računalnik",
-    "serverNotConnected": "⚠ Strežnik ni povezan: prepisuje ta računalnik",
+    "dictationOnDanywhereServer": "Narekovanje prek strežnika DanyWhere",
+    "dictationLocal": "Lokalno narekovanje (model {{model}})",
+    "serverNotConnectedLocal": "⚠ Strežnik ni povezan: lokalno narekovanje (model {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Strežnik ne ponuja modela {{model}}: nareki čakajo v Zgodovini",
+    "serverNotConnectedNoFiles": "⚠ Strežnik ni povezan: nareki čakajo v Zgodovini",
+    "noServerNoFiles": "⚠ Modela {{model}} ni na tem računalniku: nareki čakajo v Zgodovini",
     "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter.",
     "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali."
   },
@@ -201,6 +205,12 @@
         "title": "Dostop odobren",
         "line": "Strežnik DanyWhere piše vaše besedilo in sproti prikazuje besede, medtem ko govorite."
       }
+    },
+    "serverOffer": {
+      "title": "Narekujte prek strežnika DanyWhere",
+      "remove": "Izbriši prenesene govorne modele (sprosti {{size}})",
+      "removeWhen": "Šele ko že narekujete prek strežnika.",
+      "laterHint": "Prijavite se lahko tudi pozneje v razdelku {{place}}."
     },
     "download": {
       "checking": "Preverjanje prenosa…",

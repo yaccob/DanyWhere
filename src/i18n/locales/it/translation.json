@@ -17,8 +17,12 @@
     "defaultSettings": "Impostazioni di base",
     "profileAutoByApp": "Scegli il profilo in base all'applicazione",
     "serverTranscribes": "Il server {{server}} trascrive",
-    "serverDoesNotOffer": "Il server non offre {{model}}: trascrive questo computer",
-    "serverNotConnected": "⚠ Server non collegato: trascrive questo computer",
+    "dictationOnDanywhereServer": "Dettatura tramite il server di DanyWhere",
+    "dictationLocal": "Dettatura locale (modello {{model}})",
+    "serverNotConnectedLocal": "⚠ Server non collegato: dettatura locale (modello {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Il server non offre {{model}}: le dettature attendono nella Cronologia",
+    "serverNotConnectedNoFiles": "⚠ Server non collegato: le dettature attendono nella Cronologia",
+    "noServerNoFiles": "⚠ {{model}} non è su questo computer: le dettature attendono nella Cronologia",
     "serverLetYouIn": "Ora puoi dettare. Il server di DanyWhere ti ha abilitato.",
     "serverWillTellYou": "DanyWhere ti avviserà qui appena potrai dettare."
   },
@@ -201,6 +205,12 @@
         "title": "Sei dentro",
         "line": "Il server di DanyWhere scrive il tuo testo e mostra le parole mentre parli."
       }
+    },
+    "serverOffer": {
+      "title": "Detta tramite il server di DanyWhere",
+      "remove": "Elimina i modelli vocali scaricati (libera {{size}})",
+      "removeWhen": "Solo quando detti già tramite il server.",
+      "laterHint": "Puoi accedere più tardi in {{place}}."
     },
     "download": {
       "checking": "Controllo del download…",

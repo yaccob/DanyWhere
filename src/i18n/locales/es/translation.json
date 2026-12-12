@@ -17,8 +17,12 @@
     "defaultSettings": "Ajustes básicos",
     "profileAutoByApp": "Elegir perfil según la aplicación",
     "serverTranscribes": "El servidor {{server}} transcribe",
-    "serverDoesNotOffer": "El servidor no ofrece {{model}}: transcribe este equipo",
-    "serverNotConnected": "⚠ Servidor no conectado: transcribe este equipo",
+    "dictationOnDanywhereServer": "Dictado a través del servidor de DanyWhere",
+    "dictationLocal": "Dictado local (modelo {{model}})",
+    "serverNotConnectedLocal": "⚠ Servidor no conectado: dictado local (modelo {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ El servidor no ofrece {{model}}: los dictados esperan en el Historial",
+    "serverNotConnectedNoFiles": "⚠ Servidor no conectado: los dictados esperan en el Historial",
+    "noServerNoFiles": "⚠ {{model}} no está en este equipo: los dictados esperan en el Historial",
     "serverLetYouIn": "Ya puedes dictar. El servidor de DanyWhere te ha dado acceso.",
     "serverWillTellYou": "DanyWhere te avisará aquí en cuanto puedas dictar."
   },
@@ -201,6 +205,12 @@
         "title": "Ya tienes acceso",
         "line": "El servidor de DanyWhere escribe tu texto y muestra las palabras mientras hablas."
       }
+    },
+    "serverOffer": {
+      "title": "Dicta a través del servidor de DanyWhere",
+      "remove": "Eliminar los modelos de voz descargados (libera {{size}})",
+      "removeWhen": "Solo cuando ya dictes a través del servidor.",
+      "laterHint": "Puedes iniciar sesión más tarde en {{place}}."
     },
     "download": {
       "checking": "Comprobando la descarga…",

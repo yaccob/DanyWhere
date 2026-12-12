@@ -17,8 +17,12 @@
     "defaultSettings": "Основные настройки",
     "profileAutoByApp": "Выбирать профиль по приложению",
     "serverTranscribes": "Сервер {{server}} выполняет транскрипцию",
-    "serverDoesNotOffer": "Сервер не предлагает модель {{model}}: транскрипцию выполняет этот компьютер",
-    "serverNotConnected": "⚠ Сервер не подключён: транскрипцию выполняет этот компьютер",
+    "dictationOnDanywhereServer": "Диктовка через сервер DanyWhere",
+    "dictationLocal": "Локальная диктовка (модель {{model}})",
+    "serverNotConnectedLocal": "⚠ Сервер не подключён: локальная диктовка (модель {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Сервер не предлагает модель {{model}}: диктовки ждут в Истории",
+    "serverNotConnectedNoFiles": "⚠ Сервер не подключён: диктовки ждут в Истории",
+    "noServerNoFiles": "⚠ Модели {{model}} нет на этом компьютере: диктовки ждут в Истории",
     "serverLetYouIn": "Теперь можно диктовать. Сервер DanyWhere вас пустил.",
     "serverWillTellYou": "DanyWhere сообщит здесь, как только можно будет диктовать."
   },
@@ -201,6 +205,12 @@
         "title": "Доступ открыт",
         "line": "Сервер DanyWhere пишет ваш текст и показывает слова, пока вы говорите."
       }
+    },
+    "serverOffer": {
+      "title": "Диктовка через сервер DanyWhere",
+      "remove": "Удалить загруженные речевые модели (освободится {{size}})",
+      "removeWhen": "Только когда диктовка уже пойдёт через сервер.",
+      "laterHint": "Войти можно и позже в разделе «{{place}}»."
     },
     "download": {
       "checking": "Проверка загрузки…",

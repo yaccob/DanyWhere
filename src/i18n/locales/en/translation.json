@@ -17,8 +17,12 @@
     "defaultSettings": "Defaults",
     "profileAutoByApp": "Choose Profile by Application",
     "serverTranscribes": "Server {{server}} transcribes",
-    "serverDoesNotOffer": "Server doesn't offer {{model}}: this computer transcribes",
-    "serverNotConnected": "⚠ Server not connected: this computer transcribes",
+    "dictationOnDanywhereServer": "Dictation via DanyWhere's server",
+    "dictationLocal": "Local dictation (model {{model}})",
+    "serverNotConnectedLocal": "⚠ Server not connected: local dictation (model {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Server doesn't offer {{model}}: dictations wait in History",
+    "serverNotConnectedNoFiles": "⚠ Server not connected: dictations wait in History",
+    "noServerNoFiles": "⚠ {{model}} isn't on this computer: dictations wait in History",
     "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in.",
     "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate."
   },
@@ -201,6 +205,12 @@
         "title": "You're in",
         "line": "DanyWhere's server writes your text and shows the words while you talk."
       }
+    },
+    "serverOffer": {
+      "title": "Dictate on DanyWhere's server",
+      "remove": "Delete the downloaded speech models (frees {{size}})",
+      "removeWhen": "Only once you dictate on the server.",
+      "laterHint": "You can sign in later under {{place}}."
     },
     "download": {
       "checking": "Checking the download…",
