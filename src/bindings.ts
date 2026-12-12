@@ -2694,7 +2694,7 @@ server_post_processing_fallback?: ServerFallback;
  * signed in moves over once; cleared once the person dictates with a
  * model the server writes, or chose a model themselves.
  */
-server_model_switch_due?: boolean;
+server_model_switch_due?: boolean; 
 /**
  * DanyWhere: whether the one-time offer to dictate on DanyWhere's
  * server was shown (`server_offer`; the user's 298 b, point 2). A new
@@ -2702,7 +2702,7 @@ server_model_switch_due?: boolean;
  * way; a store from before reads as not shown, so an installation of
  * 0.9.7 or older sees it once at its first start with it.
  */
-server_offer_seen?: boolean;
+server_offer_seen?: boolean; 
 /**
  * DanyWhere: the person ticked the offer's box to delete the speech
  * models downloaded here (298 b, point 4); they go once the person
@@ -4838,21 +4838,9 @@ export type ServerFallback =
  */
 "profile_provider"
 /**
- * The offer as the start screen shows it.
- */
-export type ServerOffer = {
-/**
- * How many speech models the box deletes; none: no box.
- */
-models: number;
-/**
- * What they take on disk now, in MB (1024 × 1024 bytes), rounded up.
- */
-size_mb: number }
-/**
  * Which kind of server the address on the page Server is.
  */
-export type ServerKind =
+export type ServerKind = 
 /**
  * A DanyWhere server (`server_protocol`), as it comes.
  */
@@ -4901,6 +4889,18 @@ export type ServerModelPlace =
  * the catalog (a file of the user's).
  */
 "not_asked"
+/**
+ * The offer as the start screen shows it.
+ */
+export type ServerOffer = { 
+/**
+ * How many speech models the box deletes; none: no box.
+ */
+models: number; 
+/**
+ * What they take on disk now, in MB (1024 × 1024 bytes), rounded up.
+ */
+size_mb: number }
 /**
  * DanyWhere: a DanyWhere server's part in a step.
  */
