@@ -351,6 +351,19 @@ pub struct AppSettings {
     /// model the server writes, or chose a model themselves.
     #[serde(default = "default_server_model_switch_due")]
     pub server_model_switch_due: bool,
+    /// DanyWhere: whether the one-time offer to dictate on DanyWhere's
+    /// server was shown (`server_offer`; the user's 298 b, point 2). A new
+    /// installation has it shown, since its onboarding offers the server's
+    /// way; a store from before reads as not shown, so an installation of
+    /// 0.9.7 or older sees it once at its first start with it.
+    #[serde(default)]
+    pub server_offer_seen: bool,
+    /// DanyWhere: the person ticked the offer's box to delete the speech
+    /// models downloaded here (298 b, point 4); they go once the person
+    /// dictates with the server's model, and this is cleared then, or when
+    /// the person chooses a model themselves.
+    #[serde(default)]
+    pub remove_models_on_server: bool,
     #[serde(default)]
     pub extra_recording_buffer_ms: u64,
     #[serde(default = "default_vad_enabled")]

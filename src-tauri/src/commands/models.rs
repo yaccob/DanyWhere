@@ -164,6 +164,33 @@ pub async fn delete_model(
     .map_err(|e| format!("Failed to delete model: {}", e))?
 }
 
+/// DanyWhere: deletes the speech models `ids` the way the model list's
+/// delete does (`model_removal::delete_model`), one after the other; a model
+/// that can't be deleted is logged and the others still go. Blocks while a
+/// model unloads. Returns how many were deleted.
+pub fn remove_models(app: &AppHandle, ids: &[String]) -> usize {
+    let removal = Removal {
+        models: Arc::clone(app.state::<Arc<ModelManager>>().inner()),
+        transcription: Arc::clone(app.state::<Arc<TranscriptionManager>>().inner()),
+    };
+    ids.iter()
+        .filter(
+            |id| match model_removal::delete_model(&AppSettingsFile(app), &removal, id) {
+                Ok(()) => {
+                    log::info!(
+                        "Deleted the speech model '{id}': the person dictates on the server now"
+                    );
+                    true
+                }
+                Err(error) => {
+                    log::warn!("Cannot delete the speech model '{id}': {error}");
+                    false
+                }
+            },
+        )
+        .count()
+}
+
 /// Shared logic for switching the active model, used by both the Tauri command
 /// and the tray menu handler.
 ///

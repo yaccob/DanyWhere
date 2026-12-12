@@ -92,9 +92,45 @@ fn settle(app: &AppHandle, map: Option<&danywhere_core::speech_model_map::Speech
             settings.selected_model
         ),
         Err(error) => {
-            log::warn!("Cannot note that the switch to the server's model is done: {error}")
+            log::warn!("Cannot note that the switch to the server's model is done: {error}");
+            return;
         }
     }
+    if settings.remove_models_on_server {
+        remove_downloaded_models(app);
+    }
+}
+
+/// Deletes the speech models downloaded here, as the offer's box asked
+/// (`remove_models_on_server`; 298 b, point 4), once the person dictates
+/// with the server's model: all but the one dictated with and those a
+/// profile chose (`server_offer::removable`). The box is cleared first, so
+/// a failure doesn't delete again at a later link.
+fn remove_downloaded_models(app: &AppHandle) {
+    let Some(models) = app.try_state::<Arc<ModelManager>>() else {
+        return;
+    };
+    let downloaded = crate::commands::server_offer::downloaded(&models);
+    let mut ids = Vec::new();
+    let cleared = crate::settings_store::update_settings(app, |settings| {
+        if settings.remove_models_on_server {
+            ids = danywhere_core::server_offer::removable(settings, &downloaded, true);
+            settings.remove_models_on_server = false;
+        }
+        Ok(())
+    });
+    if let Err(error) = cleared {
+        log::warn!("Cannot clear the offer's box before deleting the models: {error}");
+        return;
+    }
+    if ids.is_empty() {
+        return;
+    }
+    let deleted = crate::commands::models::remove_models(app, &ids);
+    log::info!(
+        "The offer's box: {deleted} of {} downloaded speech models deleted",
+        ids.len()
+    );
 }
 
 /// A sign-in to a Sharplight server ended well: makes the switch to its
@@ -121,7 +157,8 @@ pub fn signed_in(app: &AppHandle) {
 /// the tray, the page Server): a switch still due is off, so the choice
 /// stays.
 pub fn chosen_by_person(app: &AppHandle) {
-    if !crate::settings_store::get_settings(app).server_model_switch_due {
+    let settings = crate::settings_store::get_settings(app);
+    if !settings.server_model_switch_due && !settings.remove_models_on_server {
         return;
     }
     if let Err(error) = crate::settings_store::update_settings(app, |settings| {

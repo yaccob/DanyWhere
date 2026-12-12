@@ -210,6 +210,8 @@ pub fn signed_in(settings: &mut AppSettings) {
 /// The person chose a speech model themselves: a switch still due is off.
 pub fn chosen_by_person(settings: &mut AppSettings) {
     settings.server_model_switch_due = false;
+    // The offer's box deletes the models only for a switch to the server.
+    settings.remove_models_on_server = false;
 }
 
 #[cfg(test)]
@@ -495,8 +497,10 @@ mod tests {
         let mut settings = on_the_server(&["de"], &app_id("whisper-large-v3-turbo"));
         signed_in(&mut settings);
         assert!(settings.server_model_switch_due);
+        settings.remove_models_on_server = true;
         chosen_by_person(&mut settings);
         assert!(!settings.server_model_switch_due);
+        assert!(!settings.remove_models_on_server);
     }
 
     #[test]

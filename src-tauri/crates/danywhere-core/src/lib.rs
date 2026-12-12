@@ -115,6 +115,7 @@ pub mod server_choice;
 pub mod server_dictation;
 pub mod server_let_in;
 pub mod server_model_choice;
+pub mod server_offer;
 pub mod server_post_process_choice;
 pub mod server_protocol;
 pub mod setting_choices;
