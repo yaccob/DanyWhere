@@ -3,11 +3,13 @@ name: "Release (DanyWhere)"
 # DanyWhere releases for every platform, into one draft release: macOS (signed
 # with the Developer ID, app and disk image notarized), Windows and Linux.
 #
-# Until 0.9.5 the macOS builds were made on the maintainer's Mac and uploaded
-# into the same draft. That way stays as the way back: started with the input
-# `macos` switched off, this workflow builds Windows and Linux only, as it
-# did, and the local release script brings the macOS files. Never both for
-# one release: they would replace each other's files under the same names.
+# The macOS files are compiled on the maintainers' rented Mac and signed,
+# notarized and uploaded into the same draft from the maintainer's Mac by the
+# local release script, so by default this workflow builds Windows and Linux
+# only. Its macOS jobs stay as the way back: started with the input `macos`
+# switched on, it builds and signs macOS here too, as it did from 0.9.6 to
+# 0.9.7. Never both for one release: they would replace each other's files
+# under the same names.
 #
 # No job here writes the release's latest.json itself, the list an installed
 # app reads to find an update: scripts/latest-json.ts is its only writer and
@@ -28,9 +30,9 @@ on:
   workflow_dispatch:
     inputs:
       macos:
-        description: "Build macOS here too (off: Windows and Linux only; the macOS files then come from the local release script)"
+        description: "Build macOS here too (off, the default: Windows and Linux only; the macOS files come from the local release script, compiled on the rented Mac)"
         type: boolean
-        default: true
+        default: false
       llm-host-publish:
         description: "danywhere-llm-host: jit or aot; default = DanyWhereHostPublish in src-llm-host/DanyWhere.LlmHost.csproj"
         type: choice
