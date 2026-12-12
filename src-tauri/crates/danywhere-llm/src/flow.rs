@@ -687,11 +687,11 @@ pub fn warm_up_system(job: &Job) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID;
     use danywhere_core::dictation_context::{context_from_parts, PromptSelection};
     use danywhere_core::post_process_job::{JobContext, JobMisheard, JobPrompt, JobSelection};
     use danywhere_core::prompt_frame::SelectionUse;
     use danywhere_core::runtime::block_on;
+    use danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID;
     use std::collections::VecDeque;
     use std::sync::Mutex;
 
@@ -1439,7 +1439,11 @@ mod tests {
         ] {
             assert_eq!(answer_limit(id, &long, None, None), Some(limit), "{id}");
             for structured in [true, false] {
-                let answer = if structured { json(WRITTEN) } else { text(WRITTEN) };
+                let answer = if structured {
+                    json(WRITTEN)
+                } else {
+                    text(WRITTEN)
+                };
                 let model = Scripted::new(id, structured, vec![answer]);
                 done(block_on(run(&request, &model)));
                 let asked = model.asked();

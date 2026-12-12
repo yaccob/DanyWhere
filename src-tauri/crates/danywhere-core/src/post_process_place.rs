@@ -845,7 +845,12 @@ mod tests {
     fn a_provider_s_model_is_none_of_danywhere_s_own() {
         // Handed on by the server, or asked from here.
         for setting in [ServerPostProcessing::Forward, ServerPostProcessing::Off] {
-            for provider in ["openai", "anthropic", "openrouter", APPLE_INTELLIGENCE_PROVIDER_ID] {
+            for provider in [
+                "openai",
+                "anthropic",
+                "openrouter",
+                APPLE_INTELLIGENCE_PROVIDER_ID,
+            ] {
                 let settings = dictation(setting.clone(), provider, "m", "sk-key");
                 assert_eq!(own_model(&settings), None, "{setting:?} {provider}");
             }

@@ -600,8 +600,7 @@ mod tests {
         // Nor through a server that hands the job on to it.
         let mut forwarded = with("openai", "gpt-5-mini");
         forwarded.server_address = "wss://server.example:8443".to_string();
-        forwarded.server_post_processing =
-            crate::post_process_place::ServerPostProcessing::Forward;
+        forwarded.server_post_processing = crate::post_process_place::ServerPostProcessing::Forward;
         let choice = for_dictation(&forwarded, bundled(), Some("es"));
         assert_eq!((language(&choice), &choice.why), ("en", &Why::NotOwnModel));
     }
@@ -611,10 +610,9 @@ mod tests {
     fn on_sharplight(model: &str) -> AppSettings {
         let mut settings = with("openai", "gpt-5-mini");
         settings.server_kind = crate::sharplight_server::ServerKind::Sharplight;
-        settings.server_post_processing =
-            crate::post_process_place::ServerPostProcessing::Model {
-                id: model.to_string(),
-            };
+        settings.server_post_processing = crate::post_process_place::ServerPostProcessing::Model {
+            id: model.to_string(),
+        };
         settings
     }
 

@@ -402,7 +402,10 @@ source = "a test"
                 .collect::<Vec<_>>(),
             ["gemma-4-26b-a4b"]
         );
-        assert!(catalog.model("gemma-4-26b-a4b").is_none(), "never downloaded");
+        assert!(
+            catalog.model("gemma-4-26b-a4b").is_none(),
+            "never downloaded"
+        );
         let share = |dictation, prompt| {
             let m = catalog
                 .measurement("gemma-4-26b-a4b", dictation, prompt)
@@ -420,23 +423,36 @@ source = "a test"
     #[test]
     fn a_measurement_needs_a_model_of_either_kind() {
         let measured_by = |model: &str| {
-            VALID.replacen("model = \"test-a\"\ndictation", &format!("model = \"{model}\"\ndictation"), 1)
+            VALID.replacen(
+                "model = \"test-a\"\ndictation",
+                &format!("model = \"{model}\"\ndictation"),
+                1,
+            )
         };
         let problems = parse(&measured_by("big")).expect_err("refused");
         assert!(
-            problems.contains("measurement of 'big' with dictation 'de' and prompt 'en': no such model"),
+            problems.contains(
+                "measurement of 'big' with dictation 'de' and prompt 'en': no such model"
+            ),
             "{problems}"
         );
         // A model a server runs, measured there.
-        let server_model = |id: &str| format!("\n[[server_model]]\nid = \"{id}\"\nname = \"Big\"\n");
+        let server_model =
+            |id: &str| format!("\n[[server_model]]\nid = \"{id}\"\nname = \"Big\"\n");
         let catalog = parse(&(measured_by("big") + &server_model("big"))).expect("valid");
-        assert_eq!(catalog.measurement("big", "de", "en").map(|m| m.cleanup), Some(1.0));
+        assert_eq!(
+            catalog.measurement("big", "de", "en").map(|m| m.cleanup),
+            Some(1.0)
+        );
         assert!(catalog.model("big").is_none(), "no download");
         // An id is one model's, whichever kind.
         let problems = parse(&(VALID.to_string() + &server_model("test-a"))).expect_err("refused");
         assert!(problems.contains("model 'test-a' twice"), "{problems}");
         let problems = parse(&(VALID.to_string() + &server_model(" big"))).expect_err("refused");
-        assert!(problems.contains("server model id ' big' is blank or not trimmed"), "{problems}");
+        assert!(
+            problems.contains("server model id ' big' is blank or not trimmed"),
+            "{problems}"
+        );
     }
 
     #[test]
