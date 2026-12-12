@@ -636,6 +636,20 @@
       "postProcessHint": "Narek, ki se konča na ta način, se naknadno obdela, kot po bližnjici za navodilo. To velja, dokler je naknadna obdelava nastavljena na »Na zahtevo«.",
       "postProcessNever": "Naknadna obdelava je tukaj nastavljena na »Nikoli«, zato nič ne gre k ponudniku.",
       "postProcessAlways": "Naknadna obdelava je tukaj nastavljena na »Vedno«, zato se vsak narek naknadno obdela.",
+      "steps": {
+        "postProcess": "Naknadno obdelaj",
+        "postProcessWith": "Naknadno obdelaj: {{prompt}}",
+        "promptMissing": "Naknadno obdelaj (poziv manjka)",
+        "promptEmpty": "Naknadno obdelaj: {{prompt}} (prazen, preskočen)",
+        "insert": "Vstavi",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Poziv",
+        "profileOnly": "Samo pozivi profila",
+        "missing": "Poziv manjka",
+        "hint": "Doda se pozivom profila, namesto izgovorjenega navodila; kjer si nasprotujejo, prevlada ta. Izbira poziva obkljuka »Naknadno obdelaj«."
+      },
       "sendContext": "Pošlji kontekst",
       "contextShort": "Kontekst",
       "sendContextHint": "Prejšnji nareki iz istega okna ali iste aplikacije in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Pošlji Shift+Enter"
       },
       "linuxNoShortcuts": "V Linuxu kombinacije tipk bližnjic za konec med snemanjem niso zasedene. Snemanje se tam konča, ko spustite bližnjico za držanje ali ko znova na kratko pritisnete bližnjico za začetek, katere kombinacijo ima tudi kakšna bližnjica za konec.",
+      "linuxNotTaken": "V Linuxu ne deluje: ta kombinacija med snemanjem ni zasedena in je nima nobena bližnjica za začetek ali za držanje.",
       "errors": {
         "save": "Bližnjic za konec ni bilo mogoče shraniti: {{error}}",
         "needsShortcut": "Vsaka bližnjica za konec potrebuje kombinacijo tipk.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Brez dovoljenja za Dostopnost se pritiski tipk ne pošljejo; besedilo se vseeno pripne.",
         "keyNone": "Brez tipke",
         "keyKept": "Ohranjeno od prej; v tem sistemu ni na voljo",
+        "thenKey": "Nato tipka …",
         "preview": {
           "nothing": "Ničesar se ne pripne",
           "space": "presledek",

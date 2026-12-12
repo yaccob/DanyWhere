@@ -15,14 +15,15 @@ import {
  * DanyWhere: the pieces of the compact rows of the start, hold, instruction
  * and end shortcuts on General (sidecar qa
  * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): one row per
- * shortcut with its name, combination, what follows, and its marks: whether
- * a dictation that ends with it is post-processed and whether it sends
- * context (user, 2026-12-06), in columns that line up across the four
- * cards; its hints behind an info icon, its problems right under it.
+ * shortcut with its name, combination, what follows, and its mark whether
+ * it sends context (user, 2026-12-06; whether it is post-processed says
+ * the first step of what follows since 2026-12-11), in columns that line
+ * up across the four cards; its hints behind an info icon, its problems
+ * right under it.
  */
 
 /** The columns of a row's summary: the name with what follows under it,
- * the combination, the marks ("Post-process" above "Context"). Fixed where
+ * the combination, the mark "Context". Fixed where
  * the cards must line up. In the window's default width (720 px) four
  * columns left a name about 80 px and cut most names, so what follows went
  * under the name; the two marks share a column for the same reason, just

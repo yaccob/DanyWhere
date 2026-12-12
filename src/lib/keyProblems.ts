@@ -38,8 +38,8 @@ const LIST: Record<KeyKind, keyof KeyLists> = {
  * entry needs a combination, two entries of one list can't share one, an end
  * and an instruction shortcut can't share one (both are taken only during a
  * recording); and on Linux, where nothing is taken only during a recording,
- * an instruction shortcut without a start or hold shortcut's combination
- * isn't taken at all (`profile_sync.rs`). A side of the keys
+ * an instruction or end shortcut without a start or hold shortcut's
+ * combination isn't taken at all (`profile_sync.rs`). A side of the keys
  * (`ctrl_left`) is another combination.
  */
 export const keyProblems = (
@@ -81,14 +81,19 @@ export const keyProblems = (
       level: "error",
     });
   }
+  // An end shortcut's own combination isn't taken there either
+  // (`END_KEYS_WHILE_RECORDING`): it ends only through a start or hold
+  // shortcut with its combination (user, 2026-12-11, 271 a: its row says
+  // so). Not a refusal of the backend: the entry stays, since profiles move
+  // between computers.
   if (
-    kind === "instruction" &&
+    (kind === "instruction" || kind === "end") &&
     os === "linux" &&
     !hasCombination(lists.start, entry.shortcut) &&
     !hasCombination(lists.hold, entry.shortcut)
   ) {
     problems.push({
-      code: `instruction-key-needs-start-or-hold:${entry.id}`,
+      code: `${kind}-key-needs-start-or-hold:${entry.id}`,
       level: "warning",
     });
   }

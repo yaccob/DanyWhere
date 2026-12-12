@@ -1170,6 +1170,17 @@ async startServerSignIn(provider: string, page: CallbackPage) : Promise<Result<n
 }
 },
 /**
+ * DanyWhere: has the system say once that DanyWhere tells the person by a
+ * notification as soon as the server lets them in. The onboarding asks it
+ * on "Almost there", so that macOS, which asks whether the app may notify
+ * at its first notification and then shows only that question, asks while
+ * the person looks, and the notice at the unlock gets through (finding 3
+ * of the sidecar's qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+ */
+async announceServerNotifications() : Promise<void> {
+    await TAURI_INVOKE("announce_server_notifications");
+},
+/**
  * Opens the page of the sign-in in progress in the browser again.
  */
 async reopenServerSignIn() : Promise<Result<null, string>> {
@@ -1759,10 +1770,11 @@ async chooseServerModel() : Promise<Result<string | null, string>> {
 }
 },
 /**
- * DanyWhere: dictates with the server's speech model `catalogId` (an id of
+ * DanyWhere: dictates with the server's speech model `catalog_id` (an id of
  * the catalog, as the server's offer names it), whose files need not be on
- * this computer: the id the app knows it under, once it is chosen. The page
- * Server offers it (finding 5 b of the sidecar's
+ * this computer: the id the app knows it under, once it is chosen. The
+ * page Server offers it, so that a person has a way to the server's models
+ * besides the onboarding (finding 5 b of the sidecar's
  * qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
  */
 async useServerModel(catalogId: string) : Promise<Result<string, string>> {
@@ -1772,16 +1784,6 @@ async useServerModel(catalogId: string) : Promise<Result<string, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
-},
-/**
- * DanyWhere: has the system say once that DanyWhere tells the person by a
- * notification as soon as the server lets them in. Shown while they look at
- * "Almost there", so that macOS asks whether the app may notify then, and
- * not at the unlock (finding 3 of the sidecar's
- * qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
- */
-async announceServerNotifications() : Promise<null> {
-    return await TAURI_INVOKE("announce_server_notifications");
 },
 async getCurrentModel() : Promise<Result<string, string>> {
     try {
@@ -3059,7 +3061,17 @@ send_context: boolean;
  * b (2026-11-26) and never rewritten still hold that box, some of it
  * set, and it must not come back to life.
  */
-post_processes: boolean }
+post_processes: boolean; 
+/**
+ * The prompt of the library this end post-processes with, by its id;
+ * empty: the profile's prompts alone (user, 2026-12-11, questions
+ * 271 a and 272 a). It goes along with the box above: where the
+ * dictation post-processes, its text takes the place of a spoken
+ * instruction, beside the profile's prompts, and wins where they
+ * disagree (`end_steps::request_instruction`). A prompt deleted from
+ * the library since is skipped.
+ */
+prompt_id: string }
 /**
  * How the text of a dictation that ends with an end shortcut gets into the
  * app in front on macOS without Accessibility (sidecar note
@@ -4511,7 +4523,15 @@ name: string;
 /**
  * Its key combination, as the settings store it.
  */
-shortcut: string }
+shortcut: string; 
+/**
+ * The prompt of the library it post-processed with, by its id
+ * (`end_steps::recorded_prompt_id`), so that History transcribes and
+ * post-processes it again with that prompt; empty: none. Always
+ * written, as the frontend's type has it; a record from before reads
+ * as none.
+ */
+prompt_id: string }
 /**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */

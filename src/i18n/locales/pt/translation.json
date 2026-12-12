@@ -636,6 +636,20 @@
       "postProcessHint": "Um ditado que termina desta forma é pós-processado, como depois de um atalho de instrução. Vale enquanto o pós-processamento estiver em “Quando solicitado”.",
       "postProcessNever": "Aqui o pós-processamento está em “Nunca”, então nada é enviado a um provedor.",
       "postProcessAlways": "Aqui o pós-processamento está em “Sempre”, então cada ditado é pós-processado.",
+      "steps": {
+        "postProcess": "Pós-processar",
+        "postProcessWith": "Pós-processar: {{prompt}}",
+        "promptMissing": "Pós-processar (prompt ausente)",
+        "promptEmpty": "Pós-processar: {{prompt}} (vazio, ignorado)",
+        "insert": "Inserir",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Só os prompts do perfil",
+        "missing": "Prompt ausente",
+        "hint": "É somado aos prompts do perfil, no lugar de uma instrução falada; onde se contradizem, este prevalece. Escolher um marca “Pós-processar”."
+      },
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
       "sendContextHint": "Os ditados anteriores da mesma janela ou do mesmo app e o texto selecionado no início são enviados como contexto. Só conta quando o ditado é pós-processado.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Enviar Shift+Enter"
       },
       "linuxNoShortcuts": "No Linux, as combinações dos atalhos de fim não ficam ocupadas durante a gravação. Aí, uma gravação termina quando se solta um atalho de segurar, ou quando se toca de novo em um atalho de início cuja combinação também pertence a um atalho de fim.",
+      "linuxNotTaken": "Não funciona no Linux: esta combinação não fica ocupada durante uma gravação, e nenhum atalho de início ou de segurar a tem.",
       "errors": {
         "save": "Não foi possível salvar os atalhos de fim: {{error}}",
         "needsShortcut": "Cada atalho de fim precisa de uma combinação de teclas.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Sem Acessibilidade, as teclas não são enviadas; o texto continua sendo acrescentado.",
         "keyNone": "Nenhuma tecla",
         "keyKept": "Mantido de antes; não disponível neste sistema",
+        "thenKey": "Depois, uma tecla…",
         "preview": {
           "nothing": "Nada é acrescentado",
           "space": "espaço",

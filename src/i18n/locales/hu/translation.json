@@ -636,6 +636,20 @@
       "postProcessHint": "Az így végződő diktálás utófeldolgozáson megy át, mint egy utasításbillentyű után. Ez addig érvényes, amíg az utófeldolgozás „Kérésre” értékre van állítva.",
       "postProcessNever": "Az utófeldolgozás itt „Soha” értékre van állítva, ezért semmi sem kerül szolgáltatóhoz.",
       "postProcessAlways": "Az utófeldolgozás itt „Mindig” értékre van állítva, ezért minden diktálás utófeldolgozáson megy át.",
+      "steps": {
+        "postProcess": "Utófeldolgozás",
+        "postProcessWith": "Utófeldolgozás: {{prompt}}",
+        "promptMissing": "Utófeldolgozás (hiányzó prompt)",
+        "promptEmpty": "Utófeldolgozás: {{prompt}} (üres, kihagyva)",
+        "insert": "Beillesztés",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Csak a profil promptjai",
+        "missing": "Hiányzó prompt",
+        "hint": "A profil promptjai mellé kerül, egy kimondott utasítás helyére; ahol ellentmondanak egymásnak, ez győz. Ha választasz egyet, bejelölődik az „Utófeldolgozás”."
+      },
       "sendContext": "Kontextus küldése",
       "contextShort": "Kontextus",
       "sendContextHint": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások és az indításkor kijelölt szöveg kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Shift-Enter küldése"
       },
       "linuxNoShortcuts": "Linuxon a záróbillentyűk billentyűkombinációi felvétel közben nincsenek lefoglalva. Ott a felvétel akkor ér véget, ha felenged egy nyomva tartott billentyűt, vagy ha újra röviden megnyom egy olyan indítóbillentyűt, amelynek a kombinációját egy záróbillentyű is használja.",
+      "linuxNotTaken": "Linuxon nem működik: ez a kombináció felvétel közben nincs lefoglalva, és egyik indító- vagy nyomva tartott billentyűnek sincs meg.",
       "errors": {
         "save": "Nem sikerült menteni a záróbillentyűket: {{error}}",
         "needsShortcut": "Minden záróbillentyűhöz billentyűkombináció kell.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Kisegítő lehetőségek engedély nélkül nem küld billentyűleütéseket; a szöveget ekkor is hozzáfűzi.",
         "keyNone": "Nincs billentyű",
         "keyKept": "Korábbról megtartva; ezen a rendszeren nem választható",
+        "thenKey": "Aztán egy billentyű…",
         "preview": {
           "nothing": "Nem fűz hozzá semmit",
           "space": "szóköz",
