@@ -233,6 +233,15 @@ pub struct ShowSettingsPage {
     pub page: SettingsPage,
 }
 
+/// DanyWhere: where a dictation with the selected model is transcribed now
+/// changed (`danywhere_core::dictation_place`); the main window's footer
+/// shows it (`src/components/footer/DictationPlace.tsx`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct DictationPlaceChanged {
+    /// `None` while there is nothing to say.
+    pub place: Option<danywhere_core::dictation_place::DictationPlace>,
+}
+
 /// What the field hears when its dictation ends.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct FieldDictation {

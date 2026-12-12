@@ -1,0 +1,150 @@
+// DanyWhere: the footer's line that says where a dictation with the
+// selected model is transcribed now, the same line as the tray's (user,
+// 2026-12-12, 298 b, point 3: "Anzeige, wo diktiert wird: an einer Stelle,
+// die man ohne Suchen sieht"). What it says is the core's
+// (`danywhere_core::dictation_place`); the window asks when it opens and
+// when its model changes, and hears every other change as an event.
+import { describe, expect, test } from "bun:test";
+import { act, screen } from "@testing-library/react";
+import DictationPlace from "./DictationPlace";
+import type { DictationPlace as Place } from "@/bindings";
+import { callsOf, emitEvent, mockCommand } from "@/test/bindings-mock";
+import { switchTestLanguage } from "@/test/i18n";
+import { press, renderPage, settle } from "@/test/render";
+import { rawTextIn, visibleText } from "@/test/visible";
+import { useModelStore } from "@/stores/modelStore";
+import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { SERVER_PAGE } from "@/lib/navigation";
+
+const MODEL = "Parakeet V3";
+
+/** Every place, each with its names filled in, and the English line. */
+const EVERY_PLACE: [Place, string][] = [
+  [{ kind: "danywhere_server" }, "Dictation via DanyWhere's server"],
+  [{ kind: "server", name: "Studio" }, "Server Studio transcribes"],
+  [{ kind: "local", model: MODEL }, "Local dictation (model Parakeet V3)"],
+  [
+    { kind: "local_server_not_connected", model: MODEL },
+    "⚠ Server not connected: local dictation (model Parakeet V3)",
+  ],
+  [
+    { kind: "server_does_not_offer_no_files", model: MODEL },
+    "⚠ Server doesn't offer Parakeet V3: dictations wait in History",
+  ],
+  [
+    { kind: "server_not_connected_no_files" },
+    "⚠ Server not connected: dictations wait in History",
+  ],
+  [
+    { kind: "no_server_no_files", model: MODEL },
+    "⚠ Parakeet V3 isn't on this computer: dictations wait in History",
+  ],
+];
+
+/** Renders the line with the backend answering `place` when asked. */
+const renderLine = async (place: Place | null) => {
+  mockCommand("getDictationPlace", async () => place);
+  return renderPage(<DictationPlace />);
+};
+
+/** The line as a button, by what it says. */
+const line = (text: string) => screen.queryByRole("button", { name: text });
+
+describe("the footer's dictation place line", () => {
+  test("says each place as the tray's line does, with no key or placeholder left", async () => {
+    for (const [place, text] of EVERY_PLACE) {
+      const { unmount } = await renderLine(place);
+      expect(visibleText()).toBe(text);
+      expect(line(text) !== null).toBe(true);
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+    }
+  });
+
+  test("says that a dictation goes through DanyWhere's server, in German too", async () => {
+    await switchTestLanguage("de");
+    await renderLine({ kind: "danywhere_server" });
+    expect(visibleText()).toBe("Diktat über den Server von DanyWhere");
+  });
+
+  test("says local with the model's name, in German too", async () => {
+    await switchTestLanguage("de");
+    await renderLine({ kind: "local", model: MODEL });
+    expect(visibleText()).toBe("Diktat lokal (Modell Parakeet V3)");
+  });
+
+  test("shows nothing while there is nothing to say", async () => {
+    await renderLine(null);
+    expect(visibleText()).toBe("");
+    expect(screen.queryAllByRole("button").length).toBe(0);
+  });
+
+  test("follows each change the backend tells", async () => {
+    await renderLine({ kind: "local", model: MODEL });
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", {
+        place: { kind: "danywhere_server" },
+      });
+    });
+    expect(visibleText()).toBe("Dictation via DanyWhere's server");
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", {
+        place: { kind: "server_not_connected_no_files" },
+      });
+    });
+    expect(visibleText()).toBe(
+      "⚠ Server not connected: dictations wait in History",
+    );
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", { place: null });
+    });
+    expect(visibleText()).toBe("");
+  });
+
+  test("asks again when the selected model changes", async () => {
+    await renderLine({ kind: "danywhere_server" });
+    const before = callsOf("getDictationPlace").length;
+    expect(before).toBeGreaterThan(0);
+    mockCommand("getDictationPlace", async () => ({
+      kind: "local",
+      model: "Whisper Large v3 Turbo",
+    }));
+    await act(async () => {
+      useModelStore.getState().setCurrentModel("whisper-large-v3-turbo");
+    });
+    await settle();
+    expect(callsOf("getDictationPlace").length).toBe(before + 1);
+    expect(visibleText()).toBe(
+      "Local dictation (model Whisper Large v3 Turbo)",
+    );
+  });
+
+  test("an answer that comes after a newer event doesn't take its place", async () => {
+    let answer: (place: Place | null) => void = () => {};
+    mockCommand(
+      "getDictationPlace",
+      () => new Promise<Place | null>((resolve) => (answer = resolve)),
+    );
+    await renderPage(<DictationPlace />);
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", {
+        place: { kind: "danywhere_server" },
+      });
+    });
+    await act(async () => {
+      answer({ kind: "local", model: MODEL });
+    });
+    await settle();
+    expect(visibleText()).toBe("Dictation via DanyWhere's server");
+  });
+
+  test("a click opens the page Server, as the tray's line does", async () => {
+    await renderLine({ kind: "server_not_connected_no_files" });
+    const button = line("⚠ Server not connected: dictations wait in History");
+    expect(button !== null).toBe(true);
+    if (button) await press(button);
+    expect(useNavigationRequest.getState().requested === SERVER_PAGE).toBe(
+      true,
+    );
+  });
+});

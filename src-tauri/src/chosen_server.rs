@@ -12,7 +12,7 @@ use danywhere_core::server_dictation::{ServerCredential, ServerNeeded};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sharplight_server::ServerKind;
 use danywhere_core::speech_server::ServerLink;
-use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState};
+use danywhere_transcription::server_client::{ServerClient, ServerState};
 use danywhere_transcription::sharplight_client::SharplightClient;
 use danywhere_transcription::transcription::TranscriptionManager;
 use tauri::{AppHandle, Manager};
@@ -35,14 +35,6 @@ impl ChosenLink {
                 Self::Sharplight(app.try_state::<SharplightClient>()?.inner().clone())
             }
         })
-    }
-
-    /// Where the link stands now.
-    pub fn state(&self) -> LinkState {
-        match self {
-            Self::Danywhere(link) => link.state(),
-            Self::Sharplight(link) => link.state(),
-        }
     }
 
     /// What the page Server says of the link now.

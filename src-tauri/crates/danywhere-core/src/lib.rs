@@ -26,6 +26,9 @@ pub mod dictation_context;
 pub mod dictation_flow;
 pub mod dictation_key_inserts;
 pub mod dictation_microphone;
+// DanyWhere: where a dictation with the selected model is transcribed now,
+// for the tray's line and the main window (298 b, point 3).
+pub mod dictation_place;
 pub mod dictation_snapshot;
 // DanyWhere: what the end of a dictation runs with, read once.
 pub mod dictation_start;
