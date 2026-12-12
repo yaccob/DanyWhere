@@ -14,7 +14,7 @@
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Mutex, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use danywhere_core::post_process_failure::{classify_provider_error, FailureReason};
 use danywhere_core::post_process_job::{Job, JobDone, JobModel, JobRequest};
@@ -51,12 +51,19 @@ impl ServerPostProcess for SharplightPostProcess {
         job: Job,
         limit: Duration,
     ) -> Pin<Box<dyn Future<Output = Result<JobDone, ServerJobError>> + Send + '_>> {
-        let access = self.0.chat_access();
+        let link = self.0.clone();
+        let access = link.chat_access();
         Box::pin(async move {
-            match access.await {
-                Ok(access) => run_at(&access, &model, &job, limit).await,
-                Err(fault) => Err(access_fault(fault)),
-            }
+            let access = access.await.map_err(access_fault)?;
+            // DanyWhere (user, 2026-12-12, 284 a): on the link's runtime and
+            // over its connections, which its model list keeps open, so a
+            // dictation after a pause pays no new TCP + TLS handshake.
+            // Whoever stops waiting ends the request there too.
+            link.on_link(async move { run_at(&access, &model, &job, limit).await })
+                .await
+                // The link's runtime went with the request: whether it
+                // reached the server is not known, so it may have.
+                .unwrap_or(Err(ServerJobError::Lost { sent: true }))
         })
     }
 
@@ -86,8 +93,10 @@ const PROVIDER_ID: &str = "sharplight";
 
 /// Runs `job` for `model` at the server `access` names, `limit` at most:
 /// through the flow, with the schema first, as a DanyWhere server runs its
-/// own model. A model to hand on to a provider goes nowhere: a Sharplight
-/// server hands nothing on.
+/// own model, over the connections `access` gives. A model to hand on to a
+/// provider goes nowhere: a Sharplight server hands nothing on. The answer
+/// says nothing of the server's own times: a Sharplight server reports
+/// none.
 async fn run_at(
     access: &ChatAccess,
     model: &JobModel,
@@ -112,12 +121,11 @@ async fn run_at(
         bearer: access.bearer.clone().unwrap_or_default(),
         fault: Mutex::new(None),
     };
-    let started = Instant::now();
-    let outcome = match tokio::time::timeout(limit, flow::run_job(job, &chat)).await {
+    let asked = client::over_connections(access.connections.clone(), flow::run_job(job, &chat));
+    let outcome = match tokio::time::timeout(limit, asked).await {
         Ok(outcome) => outcome,
         Err(_) => return Err(ServerJobError::TimedOut),
     };
-    let ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     match outcome {
         Outcome::Done(done) => Ok(JobDone {
             text: done.text,
@@ -128,7 +136,7 @@ async fn run_at(
             prompt: done.prompt,
             effort_refused: done.effort_refused,
             waited_ms: 0,
-            ms,
+            ms: 0,
         }),
         Outcome::Failed(reason) => Err(chat
             .fault
@@ -243,6 +251,7 @@ mod tests {
     use danywhere_core::post_process_job::JobPrompt;
     use danywhere_core::runtime::block_on;
     use danywhere_llm::http_stub::{HttpStub, Reply};
+    use danywhere_transcription::sharplight_client::SharplightTarget;
 
     const TOKEN: &str = "slt_token_1";
 
@@ -267,6 +276,7 @@ mod tests {
         ChatAccess {
             base: stub.base_url(),
             bearer: Some(TOKEN.to_string()),
+            connections: reqwest::Client::new(),
         }
     }
 
@@ -302,6 +312,170 @@ mod tests {
         assert_eq!(body["response_format"]["type"], "json_schema");
     }
 
+    /// DanyWhere (user, 2026-12-12, 284 a): a Sharplight server says nothing
+    /// of how long it waited or computed, so the job's answer says nothing
+    /// of it either; how long the request took, the app measures itself
+    /// (`actions::timing`).
+    #[test]
+    fn a_sharplight_server_reports_no_times_of_its_own() {
+        let stub = HttpStub::start();
+        stub.exchange().reply(
+            Reply::transcription("Heute ist ein schöner Tag.").after(Duration::from_millis(50)),
+        );
+        let done = block_on(run_at(&access_to(&stub), &gemma(), &job(), LIMIT)).unwrap();
+        assert_eq!((done.waited_ms, done.ms), (0, 0));
+    }
+
+    /// DanyWhere (user, 2026-12-12, 284 a): a dictation's post-processing
+    /// goes over the connection the link's model list keeps open, instead
+    /// of a new TCP + TLS handshake after each pause of more than 30 s.
+    #[test]
+    fn a_post_processing_goes_over_the_connection_the_links_model_list_keeps_open() {
+        let server = KeepAlive::start();
+        let link = SharplightClient::start();
+        link.set_target(SharplightTarget::from_settings(
+            &server.base(),
+            "sl_test_key",
+        ));
+        let end = std::time::Instant::now() + Duration::from_secs(5);
+        while link.post_process_offer().is_none() {
+            assert!(
+                std::time::Instant::now() < end,
+                "the link never reached the server"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        // Whatever the link asks at first (its model list, the map beside
+        // it) has been answered and its connection is free again.
+        std::thread::sleep(Duration::from_millis(300));
+
+        let server_post_process = SharplightPostProcess(link);
+        let done = block_on(server_post_process.run(gemma(), job(), LIMIT)).unwrap();
+        assert_eq!(done.text, "Heute ist ein schöner Tag.");
+
+        let seen = server.seen();
+        let chat = seen
+            .iter()
+            .find(|request| request.path.ends_with("/chat/completions"))
+            .unwrap_or_else(|| panic!("no post-processing reached the server: {seen:?}"));
+        assert!(
+            chat.before_on_its_connection > 0,
+            "the post-processing opened a connection of its own: {seen:?}"
+        );
+    }
+
+    /// One request a [`KeepAlive`] server got.
+    #[derive(Debug, Clone)]
+    struct Seen {
+        path: String,
+        /// How many requests came on the same connection before it.
+        before_on_its_connection: usize,
+    }
+
+    /// A server that keeps its connections open, as Caddy in front of a
+    /// Sharplight server does: it answers the model list with a chat model
+    /// and a chat completion with a text, anything else with 404, and
+    /// notes for each request how many came on its connection before it.
+    struct KeepAlive {
+        address: std::net::SocketAddr,
+        seen: std::sync::Arc<Mutex<Vec<Seen>>>,
+    }
+
+    impl KeepAlive {
+        fn start() -> Self {
+            let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            let address = listener.local_addr().unwrap();
+            let seen = std::sync::Arc::new(Mutex::new(Vec::new()));
+            let noted = std::sync::Arc::clone(&seen);
+            std::thread::spawn(move || {
+                for stream in listener.incoming().flatten() {
+                    let noted = std::sync::Arc::clone(&noted);
+                    std::thread::spawn(move || serve_kept_open(stream, &noted));
+                }
+            });
+            Self { address, seen }
+        }
+
+        fn base(&self) -> String {
+            format!("http://{}/v1", self.address)
+        }
+
+        fn seen(&self) -> Vec<Seen> {
+            self.seen
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+        }
+    }
+
+    /// Answers the requests on one connection until the other side closes it.
+    fn serve_kept_open(stream: std::net::TcpStream, noted: &Mutex<Vec<Seen>>) {
+        use std::io::{BufRead, Read, Write};
+        let Ok(reading) = stream.try_clone() else {
+            return;
+        };
+        let mut reader = std::io::BufReader::new(reading);
+        let mut writer = stream;
+        for before_on_its_connection in 0.. {
+            let mut line = String::new();
+            if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                return;
+            }
+            let path = line
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or_default()
+                .to_string();
+            let mut length = 0;
+            loop {
+                let mut header = String::new();
+                if reader.read_line(&mut header).unwrap_or(0) == 0 {
+                    return;
+                }
+                if header.trim().is_empty() {
+                    break;
+                }
+                if let Some((name, value)) = header.split_once(':') {
+                    if name.trim().eq_ignore_ascii_case("content-length") {
+                        length = value.trim().parse().unwrap_or(0);
+                    }
+                }
+            }
+            let mut body = vec![0u8; length];
+            if reader.read_exact(&mut body).is_err() {
+                return;
+            }
+            noted
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(Seen {
+                    path: path.clone(),
+                    before_on_its_connection,
+                });
+            let (status, answer) = if path.ends_with("/models") {
+                (
+                    "200 OK",
+                    r#"{"object":"list","data":[{"id":"gemma-4-12b","object":"model","sharplight":{"kind":"chat"}}]}"#
+                        .to_string(),
+                )
+            } else if path.ends_with("/chat/completions") {
+                (
+                    "200 OK",
+                    Reply::transcription("Heute ist ein schöner Tag.").body,
+                )
+            } else {
+                ("404 Not Found", String::new())
+            };
+            let reply = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{answer}",
+                answer.len()
+            );
+            if writer.write_all(reply.as_bytes()).is_err() {
+                return;
+            }
+        }
+    }
+
     #[test]
     fn a_server_that_refuses_or_fails_is_the_servers_doing_and_is_asked_once() {
         for (status, code) in [
@@ -327,6 +501,7 @@ mod tests {
         let access = ChatAccess {
             base: "http://127.0.0.1:9/v1".to_string(),
             bearer: Some(TOKEN.to_string()),
+            connections: reqwest::Client::new(),
         };
         assert_eq!(
             block_on(run_at(&access, &gemma(), &job(), LIMIT)),

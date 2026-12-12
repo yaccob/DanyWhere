@@ -154,7 +154,7 @@ pub(super) fn falls_back(settings: &AppSettings) -> bool {
 }
 
 /// What the log says of `model`: its kind and its id, never a key.
-fn named(model: &JobModel) -> String {
+pub(super) fn named(model: &JobModel) -> String {
     match model {
         JobModel::Own { id } => format!("the server's own model {id}"),
         JobModel::Forwarded {
@@ -222,8 +222,13 @@ pub(super) async fn attempt(
     // step keeps that (`StepServer::of_a_job`), for History's line "Sent".
     let to_hand_on = matches!(model, JobModel::Forwarded { .. });
     at_server.set(Some(model.clone()));
+    let asked_at = std::time::Instant::now();
     let answer = server.run(model.clone(), job, dictation.limit).await;
     at_server.set(None);
+    log::info!(
+        "{}",
+        super::timing::at_server(name.as_deref(), &model, asked_at.elapsed(), &answer)
+    );
     let on_server = |reason| {
         Attempt::Failed(PostProcessFailure::on_server(
             settings,
@@ -378,7 +383,7 @@ mod probe {
         );
         match &attempt {
             Attempt::Ran(run) => println!(
-                "PROBE ran at {:?} with {} in {took:?} (server: {} ms): {}",
+                "PROBE ran at {:?} with {} in {took:?} (the server reports {} ms of its own): {}",
                 run.server.name, run.model, run.done.ms, run.done.text
             ),
             other => println!("PROBE did not run, after {took:?}: {other:?}"),

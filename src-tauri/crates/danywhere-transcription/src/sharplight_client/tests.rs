@@ -1190,3 +1190,44 @@ fn a_chat_goes_to_the_servers_base_with_the_key_or_the_token_the_sign_in_gives_n
         Some(ChatAccessFault::NoServer)
     );
 }
+
+/// DanyWhere (user, 2026-12-12, 284 a): the model list keeps the link's
+/// connection open between dictations, so a dictation's pieces and its
+/// post-processing find it open.
+#[test]
+fn the_link_keeps_a_connection_open_longer_than_it_polls() {
+    assert!(KEEP_OPEN > POLL_EVERY);
+}
+
+/// A task on the link's runtime gives what it gives.
+#[test]
+fn a_task_on_the_link_gives_what_it_gives() {
+    let client = SharplightClient::start_polling_every(Duration::from_secs(60));
+    assert_eq!(
+        danywhere_core::runtime::block_on(client.on_link(async { 7 })),
+        Some(7)
+    );
+}
+
+/// Whoever stops waiting for a task on the link's runtime ends it, as a
+/// post-processing whose time ran out drops its request at the server.
+#[test]
+fn whoever_stops_waiting_for_a_task_on_the_link_ends_it() {
+    struct Ended(Arc<AtomicBool>);
+    impl Drop for Ended {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+    let client = SharplightClient::start_polling_every(Duration::from_secs(60));
+    let ended = Arc::new(AtomicBool::new(false));
+    let guard = Ended(Arc::clone(&ended));
+    let waiting = client.on_link(async move {
+        let _guard = guard;
+        std::future::pending::<()>().await;
+    });
+    // The task has begun before its waiter goes.
+    std::thread::sleep(Duration::from_millis(50));
+    drop(waiting);
+    until("the task has ended", || ended.load(Ordering::SeqCst));
+}
