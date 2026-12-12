@@ -8,7 +8,9 @@
 // `dictation_context.rs`, `flow.rs` of danywhere-llm), an empty line (the
 // gap) between any two:
 //
-//   system message   the frame
+//   system message   the frame, and after it the spoken instruction's
+//                      precedence, where a dictation carries one (one
+//                      paragraph; the opening holds both)
 //                    "Instructions:" and under it the prompts, then the
 //                      <known_terms> block
 //                    the context block, "Context: …" through its rules
@@ -16,8 +18,9 @@
 //                    the <spoken_instruction> block
 //   user message     the <selected_text> block
 //                    the <transcript> block
-//                    the instruction once more after its label (only as
-//                      the local models get it)
+//                    the instruction once more after its label (a
+//                      dictation with a spoken instruction, on every
+//                      provider; up to 0.9.7 only on the local models)
 //   one message      the system message, the gap, the user message
 //
 // Every piece but the frame and the transcript is optional. The split finds

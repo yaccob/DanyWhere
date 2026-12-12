@@ -359,9 +359,8 @@ pub async fn run<M: Model>(request: &Request<'_>, model: &M) -> Outcome {
         Err(reason) => return Outcome::Failed(reason),
     };
     // DanyWhere: the spoken instruction's block as the request carried it,
-    // for History (vid on the local models).
+    // for History (the same for every provider).
     let framing = prompt_frame::instruction_framing(
-        model.provider_id(),
         request.instructions,
         instruction,
         context.and_then(ContextBlock::request_selection),
@@ -452,16 +451,12 @@ async fn asked<M: Model>(
     debug!("Starting LLM post-processing with provider '{provider_id}'");
     // DanyWhere: the selected text that goes along, if any (`selected_text`).
     let selection = context.and_then(ContextBlock::request_selection);
-    // DanyWhere: how the spoken instruction goes (vid on the local models).
-    let framing = prompt_frame::instruction_framing(
-        provider_id,
-        &prompt,
-        spoken_instruction,
-        selection,
-        transcription,
-    );
-    if framing == InstructionFraming::CommandAndLabel {
-        info!("Post-processing with the spoken instruction repeated after the transcript");
+    // DanyWhere: how the spoken instruction goes, the same for every
+    // provider (303 a).
+    let framing =
+        prompt_frame::instruction_framing(&prompt, spoken_instruction, selection, transcription);
+    if framing == InstructionFraming::PrecedenceAndLabel {
+        info!("Post-processing with the spoken instruction's precedence before the prompts and the instruction repeated after the transcript");
     }
     // DanyWhere: which way the prompt goes (`prompt_frame`).
     if prompt_frame::uses_output_placeholder(&prompt) {
@@ -1417,15 +1412,86 @@ mod tests {
         }
     }
 
+    // DanyWhere: a spoken instruction goes the same way to every provider
+    // (303 a; user, 2026-12-12: "dass das, was wir getestet haben, dann über
+    // jeden Weg auch zur Verfügung steht"). Every provider of the factory's
+    // list, the ones the list doesn't hold (a Sharplight server's chat
+    // models, as `sharplight_post_process.rs` names them) and one that no
+    // list knows yet, with a schema and as one message: each request carries
+    // the precedence after the frame, before the prompts, and the
+    // instruction again after the transcript. A provider added later is in
+    // the factory's list, and so in this test.
+    #[test]
+    fn every_provider_gets_the_spoken_instruction_s_precedence_and_its_repetition() {
+        let mut providers: Vec<String> = danywhere_core::settings::default_post_process_providers()
+            .into_iter()
+            .map(|provider| provider.id)
+            .collect();
+        for id in [
+            LOCAL_MODEL_PROVIDER_ID,
+            "sharplight",
+            "a_provider_added_later",
+        ] {
+            if !providers.iter().any(|known| known == id) {
+                providers.push(id.to_string());
+            }
+        }
+        for id in ["openrouter", "anthropic", "chatgpt", "openai", "custom"] {
+            assert!(
+                providers.iter().any(|known| known == id),
+                "{id} missing in {providers:?}"
+            );
+        }
+        let said = "übersetz das bitte auf Englisch";
+        let request = Request {
+            instruction: Some(said),
+            ..dictation(SPOKEN)
+        };
+        let label = format!("{} {said}", prompt_frame::SPOKEN_INSTRUCTION_LABEL);
+        let first = format!(
+            "{}\n\n{}\n\nInstructions:\n{CLEAN}",
+            prompt_frame::FRAME_TEXT,
+            prompt_frame::SPOKEN_PRECEDENCE_TEXT
+        );
+        let block = format!("<spoken_instruction>\n{said}\n</spoken_instruction>");
+        for id in providers {
+            // The scripted model names its provider for the whole test run.
+            let id: &'static str = Box::leak(id.into_boxed_str());
+            let model = Scripted::new(id, true, vec![json(WRITTEN)]);
+            let done = done(block_on(run(&request, &model)));
+            let (system, user) = structured(&model.asked(), 0);
+            assert!(system.starts_with(&first), "{id}: {system}");
+            assert!(system.ends_with(&block), "{id}: {system}");
+            assert!(
+                !system.contains(prompt_frame::SPOKEN_INSTRUCTION_TEXT),
+                "{id}: {system}"
+            );
+            assert_eq!(
+                user,
+                format!("<transcript>\n{SPOKEN}\n</transcript>\n\n{label}"),
+                "{id}"
+            );
+            // History's prompt has the block that went out.
+            assert_eq!(done.prompt, format!("{CLEAN}\n\n{block}"), "{id}");
+            // As one message, the same.
+            let model = Scripted::new(id, false, vec![text(WRITTEN)]);
+            block_on(run(&request, &model));
+            let message = single(&model.asked(), 0);
+            assert_eq!(message, format!("{system}\n\n{user}"), "{id}");
+        }
+    }
+
     // A helper keeps what it has read only as far as the next request
     // begins with the same words: a start that differs by one character
     // reads the whole prompt again after the recording.
     #[test]
     fn the_warm_up_is_word_for_word_what_the_job_s_system_message_begins_with() {
-        // Two prompts and a term; after the recording a text, a context
-        // and a spoken instruction besides.
+        // Two prompts and a term; after the recording a text and a context
+        // besides. A spoken instruction puts its precedence before the
+        // prompts: see the next test.
         let asked = Job {
             misheard: Vec::new(),
+            instruction: None,
             ..job()
         };
         let start = warm_up_system(&before_its_dictation(&asked)).expect("a start to read");
@@ -1462,6 +1528,7 @@ mod tests {
     #[test]
     fn the_warm_up_of_one_prompt_without_terms_is_the_start_too() {
         let asked = Job {
+            instruction: None,
             prompts: vec![JobPrompt {
                 name: "Clean Up".to_string(),
                 text: CLEAN.to_string(),
@@ -1483,12 +1550,42 @@ mod tests {
         }
     }
 
+    // DanyWhere: the precedence of a spoken instruction stands before the
+    // prompts, where it was measured to win (303 a). A dictation with one
+    // follows the warm-up up to the frame's end, and the model reads its
+    // prompts again after the recording; one without, word for word.
+    #[test]
+    fn a_spoken_instruction_s_request_follows_the_warm_up_up_to_the_frame() {
+        let asked = Job {
+            misheard: Vec::new(),
+            ..job()
+        };
+        assert!(asked.instruction.is_some());
+        let start = warm_up_system(&before_its_dictation(&asked)).expect("a start to read");
+        for provider in [LOCAL_MODEL_PROVIDER_ID, "sharplight", "openai"] {
+            let system = system_of(&asked, provider);
+            assert!(
+                system.starts_with(&format!(
+                    "{}\n\n{}\n\n",
+                    prompt_frame::FRAME_TEXT,
+                    prompt_frame::SPOKEN_PRECEDENCE_TEXT
+                )),
+                "{provider}: {system}"
+            );
+            assert!(start.starts_with(prompt_frame::FRAME_TEXT), "{start}");
+            assert!(!system.starts_with(&start), "{provider}: {system}");
+        }
+    }
+
     // The misheard words of a dictation are known only after it: they go
     // into the block of the terms, before its end. The request then follows
     // the warm-up up to the last term, and the model reads on from there.
     #[test]
     fn the_misheard_words_of_a_dictation_come_where_the_warm_up_s_terms_end() {
-        let asked = job();
+        let asked = Job {
+            instruction: None,
+            ..job()
+        };
         assert!(!asked.misheard.is_empty() && !asked.known_terms.is_empty());
         let start = warm_up_system(&before_its_dictation(&asked)).expect("a start to read");
         let up_to_the_terms = start
