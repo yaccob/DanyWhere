@@ -636,6 +636,20 @@
       "postProcessHint": "Un dictat que acaba d'aquesta manera es postprocessa, com després d'una drecera d'instrucció. Compta mentre el postprocessament està a «A petició».",
       "postProcessNever": "Aquí el postprocessament està a «Mai», així que no s'envia res a cap proveïdor.",
       "postProcessAlways": "Aquí el postprocessament està a «Sempre», així que cada dictat es postprocessa.",
+      "steps": {
+        "postProcess": "Posprocessa",
+        "postProcessWith": "Posprocessa: {{prompt}}",
+        "promptMissing": "Posprocessa (falta la indicació)",
+        "promptEmpty": "Posprocessa: {{prompt}} (buida, s'omet)",
+        "insert": "Insereix",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Indicació",
+        "profileOnly": "Només les indicacions del perfil",
+        "missing": "Falta la indicació",
+        "hint": "S'afegeix a les indicacions del perfil, al lloc d'una instrucció dita; on es contradiuen, guanya aquesta. Triar-ne una marca «Posprocessa»."
+      },
       "sendContext": "Envia el context",
       "contextShort": "Context",
       "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app i el text seleccionat en començar s'envien com a context. Només compta quan el dictat es posprocessa.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Envia Maj+Enter"
       },
       "linuxNoShortcuts": "A Linux, les combinacions de les dreceres de final no s'ocupen mentre es grava. Allà una gravació acaba quan es deixa anar una drecera de pulsació llarga, o quan es torna a tocar una drecera d'inici la combinació de la qual té una drecera de final.",
+      "linuxNotTaken": "No funciona a Linux: aquesta combinació no s'ocupa durant una gravació i cap drecera d'inici o de pulsació llarga la té.",
       "errors": {
         "save": "No s'han pogut desar les dreceres de final: {{error}}",
         "needsShortcut": "Cada drecera de final necessita una combinació de tecles.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Sense accessibilitat no s'envien tecles; el text s'afegeix igualment.",
         "keyNone": "Cap tecla",
         "keyKept": "Conservat d'abans; no s'ofereix en aquest sistema",
+        "thenKey": "Després, una tecla…",
         "preview": {
           "nothing": "No s'afegeix res",
           "space": "espai",

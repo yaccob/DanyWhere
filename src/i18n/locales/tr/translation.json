@@ -636,6 +636,20 @@
       "postProcessHint": "Bu şekilde biten bir dikte, bir talimat kısayolundan sonraki gibi son işlemden geçer. Son işlem \"İstek üzerine\" olarak ayarlı olduğu sürece geçerlidir.",
       "postProcessNever": "Son işlem burada \"Asla\" olarak ayarlı, bu yüzden hiçbir sağlayıcıya bir şey gönderilmez.",
       "postProcessAlways": "Son işlem burada \"Her zaman\" olarak ayarlı, bu yüzden her dikte son işlemden geçer.",
+      "steps": {
+        "postProcess": "Son işle",
+        "postProcessWith": "Son işle: {{prompt}}",
+        "promptMissing": "Son işle (prompt eksik)",
+        "promptEmpty": "Son işle: {{prompt}} (boş, atlandı)",
+        "insert": "Ekle",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Yalnızca profilin promptları",
+        "missing": "Prompt eksik",
+        "hint": "Profilin promptlarına eklenir ve sesli bir talimatın yerini alır; çeliştikleri yerde bu kazanır. Birini seçmek \"Son işle\" kutusunu işaretler."
+      },
       "sendContext": "Bağlam Gönder",
       "contextShort": "Bağlam",
       "sendContextHint": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler ve başlangıçta seçili olan metin bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Shift+Enter gönder"
       },
       "linuxNoShortcuts": "Linux'ta bitirme kısayollarının tuş kombinasyonları kayıt sırasında kullanılmaz. Orada kayıt, bir basılı tutma kısayolu bırakıldığında ya da tuş kombinasyonu bir bitirme kısayolunda da bulunan bir başlatma kısayoluna yeniden dokunulduğunda biter.",
+      "linuxNotTaken": "Linux'ta çalışmaz: bu kombinasyon kayıt sırasında kullanılmaz ve hiçbir başlatma veya basılı tutma kısayolunda yoktur.",
       "errors": {
         "save": "Bitirme kısayolları kaydedilemedi: {{error}}",
         "needsShortcut": "Her bitirme kısayolunun bir tuş kombinasyonu olmalı.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Erişilebilirlik olmadan tuş gönderilmez; metin yine de eklenir.",
         "keyNone": "Tuş yok",
         "keyKept": "Önceki ayardan korundu; bu sistemde sunulmuyor",
+        "thenKey": "Sonra bir tuş…",
         "preview": {
           "nothing": "Hiçbir şey eklenmez",
           "space": "boşluk",

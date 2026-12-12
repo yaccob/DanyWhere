@@ -1,4 +1,4 @@
-import type { AppendChoice, AppendKey, AppendPart } from "../bindings";
+import type { AppendKey, AppendPart } from "../bindings";
 import type { DropdownOption } from "../components/ui/Dropdown";
 import { keycapLabel, type OSType } from "./utils/keyboard";
 
@@ -15,8 +15,6 @@ const PREFIX = "settings.advanced.appendText";
 
 /** The selection's entry for no key press. */
 export const NO_KEY = "none";
-/** The selection's entry for stored key presses it doesn't offer. */
-export const KEPT_KEYS = "kept";
 
 /** Each key press as a shortcut binding, for the app's keycap labels. */
 const BINDINGS: Record<AppendKey, string> = {
@@ -37,13 +35,12 @@ export const appendKeyLabel = (
   t: Translate,
 ): string => keycapLabel(BINDINGS[key], os, t);
 
-/** Several key presses in their order: "Tab, then Enter". */
-const keysLabel = (keys: AppendKey[], t: Translate, os: OSType): string =>
-  keys
-    .map((key) => appendKeyLabel(key, os, t))
-    .reduce((first, next) => t(`${PREFIX}.preview.then`, { first, next }));
-
-const partWords = (part: AppendPart, t: Translate, os: OSType): string => {
+/** One part in words, as the preview names it: "space", "the ↩ key". */
+export const partWords = (
+  part: AppendPart,
+  t: Translate,
+  os: OSType,
+): string => {
   switch (part.kind) {
     case "text":
       return t(`${PREFIX}.preview.text`, { text: part.text });
@@ -78,13 +75,17 @@ export const describeAppend = (
 };
 
 /**
- * The selection's entries: no key press, then the ones `offered` here, and
- * for stored key presses it can't show (`choice.kept`) an extra entry at
- * the end, which keeps them until another is chosen.
+ * The entries of the selection for key press `index` of `keys` (one past
+ * the last for the selection that adds one): no key press, then the ones
+ * `offered` here, and for a stored key press this system doesn't offer an
+ * extra entry at the end, which keeps it until another is chosen. Each key
+ * press has a selection of its own, so several follow each other: "Tab,
+ * then Enter" (user, 2026-12-11, 271 a).
  */
-export const keyOptions = (
+export const keySlotOptions = (
   offered: AppendKey[],
-  choice: AppendChoice,
+  keys: AppendKey[],
+  index: number,
   t: Translate,
   os: OSType,
 ): DropdownOption[] => {
@@ -95,28 +96,28 @@ export const keyOptions = (
       label: appendKeyLabel(key, os, t),
     })),
   ];
-  if (choice.kept) {
+  const stored = keys[index];
+  if (stored !== undefined && !offered.includes(stored)) {
     options.push({
-      value: KEPT_KEYS,
-      label: keysLabel(choice.keys, t, os),
+      value: stored,
+      label: appendKeyLabel(stored, os, t),
       description: t(`${PREFIX}.keyKept`),
     });
   }
   return options;
 };
 
-/** The entry that shows the stored key presses. */
-export const selectedKeyOption = (choice: AppendChoice): string => {
-  if (choice.keys.length === 0) return NO_KEY;
-  return choice.kept ? KEPT_KEYS : choice.keys[0];
-};
-
-/** The key presses an entry stands for. */
-export const keysOfOption = (
+/** The key presses once `value` is chosen in the selection of key press
+ * `index`: it takes that one's place, or, one past the last, follows them;
+ * no key press takes that one out, and the others keep their order. */
+export const keysWithChoice = (
+  keys: AppendKey[],
+  index: number,
   value: string,
-  choice: AppendChoice,
 ): AppendKey[] => {
-  if (value === NO_KEY) return [];
-  if (value === KEPT_KEYS) return choice.keys;
-  return [value as AppendKey];
+  if (value === NO_KEY) return keys.filter((_, at) => at !== index);
+  const key = value as AppendKey;
+  return index < keys.length
+    ? keys.map((old, at) => (at === index ? key : old))
+    : [...keys, key];
 };

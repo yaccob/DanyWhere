@@ -31,6 +31,9 @@ pub mod dictation_snapshot;
 pub mod dictation_start;
 pub mod dictation_state;
 pub mod end_keys;
+// DanyWhere: what follows an end or hold shortcut, as steps (stage 1 of
+// the workflows), and its prompt in a post-processing.
+pub mod end_steps;
 pub mod env_vars;
 pub mod events;
 // DanyWhere: the factory prompt's translations, as data.

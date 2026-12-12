@@ -666,11 +666,25 @@ async fn finish_transcribed<P: DictationPorts>(
     // DanyWhere: with the snapshot's settings; a
     // change made meanwhile applies from the next
     // dictation on.
+    // DanyWhere: the end's prompt goes in a spoken instruction's place,
+    // before what was spoken (`end_steps`, stage 1 of the workflows);
+    // History keeps only what was spoken. A dictation that doesn't
+    // post-process sends nothing, and passes on what was spoken as before.
+    let request_instruction = if snapshot.post_process {
+        crate::end_steps::request_instruction(
+            &snapshot.end,
+            &snapshot.settings.post_process_prompts,
+            &transcription,
+            spoken_instruction,
+        )
+    } else {
+        spoken_instruction.map(str::to_string)
+    };
     let Some(processed) = complete_unless_cancelled(
         ports.post_process(
             &snapshot.settings,
             &transcription,
-            spoken_instruction,
+            request_instruction.as_deref(),
             snapshot.post_process,
             &context_query,
         ),

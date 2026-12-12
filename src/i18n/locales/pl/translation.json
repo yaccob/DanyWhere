@@ -636,6 +636,20 @@
       "postProcessHint": "Dyktowanie, które kończy się w ten sposób, przechodzi postproces, jak po skrócie instrukcji. Obowiązuje, dopóki postprocess jest ustawiony na „Na żądanie”.",
       "postProcessNever": "Postprocess jest tu ustawiony na „Nigdy”, więc nic nie trafia do dostawcy.",
       "postProcessAlways": "Postprocess jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
+      "steps": {
+        "postProcess": "Przetwórz",
+        "postProcessWith": "Przetwórz: {{prompt}}",
+        "promptMissing": "Przetwórz (brak promptu)",
+        "promptEmpty": "Przetwórz: {{prompt}} (pusty, pominięty)",
+        "insert": "Wstaw",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Tylko prompty profilu",
+        "missing": "Brak promptu",
+        "hint": "Dochodzi do promptów profilu, w miejscu wypowiedzianej instrukcji; gdzie się sprzeczają, wygrywa ten. Wybranie promptu zaznacza „Przetwórz”."
+      },
       "sendContext": "Wysyłaj kontekst",
       "contextShort": "Kontekst",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji i tekst zaznaczony na starcie są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Wyślij Shift+Enter"
       },
       "linuxNoShortcuts": "W Linuksie kombinacje klawiszy skrótów kończących nie są zajmowane podczas nagrywania. Nagranie kończy się tam po puszczeniu skrótu przytrzymywanego albo po ponownym dotknięciu skrótu rozpoczynającego, którego kombinację ma któryś skrót kończący.",
+      "linuxNotTaken": "Nie działa w systemie Linux: ta kombinacja nie jest zajęta podczas nagrywania i nie ma jej żaden skrót rozpoczynający ani przytrzymywany.",
       "errors": {
         "save": "Nie udało się zapisać skrótów kończących: {{error}}",
         "needsShortcut": "Każdy skrót kończący potrzebuje kombinacji klawiszy.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Bez dostępności klawisze nie są wysyłane; tekst i tak zostanie dołączony.",
         "keyNone": "Bez klawisza",
         "keyKept": "Zachowane z wcześniej; niedostępne w tym systemie",
+        "thenKey": "Potem klawisz…",
         "preview": {
           "nothing": "Nic nie jest dołączane",
           "space": "spacja",

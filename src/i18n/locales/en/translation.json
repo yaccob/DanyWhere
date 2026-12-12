@@ -636,6 +636,20 @@
       "postProcessHint": "A dictation that ends this way is post-processed, as after an instruction shortcut. It counts while Post Processing is set to On Request.",
       "postProcessNever": "Post Processing is set to Never here, so nothing goes to a provider.",
       "postProcessAlways": "Post Processing is set to Always here, so every dictation is post-processed.",
+      "steps": {
+        "postProcess": "Post-process",
+        "postProcessWith": "Post-process: {{prompt}}",
+        "promptMissing": "Post-process (prompt missing)",
+        "promptEmpty": "Post-process: {{prompt}} (empty, skipped)",
+        "insert": "Insert",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Only the profile's prompts",
+        "missing": "Prompt missing",
+        "hint": "Goes beside the profile's prompts, in the place of a spoken instruction; where they disagree, it wins. Choosing one ticks Post-process."
+      },
       "sendContext": "Send Context",
       "contextShort": "Context",
       "sendContextHint": "Earlier dictations from the same window or the same app and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "On Linux, the combinations of end shortcuts aren't taken while recording. A recording ends there when a hold shortcut is released, or when a start shortcut is tapped again whose combination an end shortcut has.",
+      "linuxNotTaken": "Doesn't work on Linux: this combination isn't taken during a recording, and no start or hold shortcut has it.",
       "errors": {
         "save": "Couldn't save the end shortcuts: {{error}}",
         "needsShortcut": "Every end shortcut needs a key combination.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Without Accessibility, key presses aren't sent; the text is still appended.",
         "keyNone": "No key press",
         "keyKept": "Kept from before; not offered on this system",
+        "thenKey": "Then a key press…",
         "preview": {
           "nothing": "Nothing is appended",
           "space": "space",

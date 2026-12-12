@@ -636,6 +636,20 @@
       "postProcessHint": "以這種方式結束的聽寫會像按過指令快捷鍵後一樣進行後處理。僅在後處理設為「依需求」時有效。",
       "postProcessNever": "此處後處理設為「從不」，因此不會向任何供應商傳送內容。",
       "postProcessAlways": "此處後處理設為「一律」，因此每次聽寫都會進行後處理。",
+      "steps": {
+        "postProcess": "後處理",
+        "postProcessWith": "後處理：{{prompt}}",
+        "promptMissing": "後處理（提示詞遺失）",
+        "promptEmpty": "後處理：{{prompt}}（為空，已略過）",
+        "insert": "插入",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "提示詞",
+        "profileOnly": "僅設定檔的提示詞",
+        "missing": "提示詞遺失",
+        "hint": "在設定檔的提示詞之外使用，取代口述指令的位置；兩者衝突時以它為準。選擇一個提示詞會勾選「後處理」。"
+      },
       "sendContext": "傳送上下文",
       "contextShort": "上下文",
       "sendContextHint": "同一視窗或同一 App 中先前的聽寫和開始時選取的文字會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
@@ -656,6 +670,7 @@
         "shiftEnter": "傳送 Shift+Enter"
       },
       "linuxNoShortcuts": "在 Linux 上，錄音時不會佔用結束快捷鍵的按鍵組合。在那裡，放開按住快捷鍵，或再次輕按某個與結束快捷鍵按鍵組合相同的開始快捷鍵時，錄音才會結束。",
+      "linuxNotTaken": "在 Linux 上無法運作：錄音期間不會占用此組合，也沒有任何開始快捷鍵或按住快捷鍵使用它。",
       "errors": {
         "save": "無法儲存結束快捷鍵：{{error}}",
         "needsShortcut": "每個結束快捷鍵都需要按鍵組合。",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "沒有輔助使用權限時不傳送按鍵；文字仍會附加。",
         "keyNone": "無按鍵",
         "keyKept": "沿用先前的設定；此系統不提供",
+        "thenKey": "然後按鍵…",
         "preview": {
           "nothing": "不附加任何內容",
           "space": "空格",

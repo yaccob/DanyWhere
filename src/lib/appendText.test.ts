@@ -2,15 +2,13 @@
 //   bun src/lib/appendText.test.ts
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import type { AppendChoice, AppendKey, AppendPart } from "../bindings";
+import type { AppendKey, AppendPart } from "../bindings";
 import {
-  KEPT_KEYS,
   NO_KEY,
   appendKeyLabel,
   describeAppend,
-  keyOptions,
-  keysOfOption,
-  selectedKeyOption,
+  keySlotOptions,
+  keysWithChoice,
 } from "./appendText";
 import en from "../i18n/locales/en/translation.json";
 import de from "../i18n/locales/de/translation.json";
@@ -49,12 +47,6 @@ const MAC_KEYS: AppendKey[] = [
   "tab",
 ];
 const PC_KEYS: AppendKey[] = ["enter", "shift_enter", "ctrl_enter", "tab"];
-
-const choice = (keys: AppendKey[], kept = false): AppendChoice => ({
-  text: "",
-  keys,
-  kept,
-});
 
 const cases: Array<[string, () => void]> = [
   [
@@ -136,10 +128,13 @@ const cases: Array<[string, () => void]> = [
       );
     },
   ],
+  // DanyWhere: each key press of the field has a selection of its own, so
+  // "Tab, then Enter" can be chosen (user, 2026-12-11, 271 a: "Tab, dann
+  // Enter"); one more after the last adds a key press.
   [
-    "the selection offers no key press first, then this system's",
+    "each key press's selection offers no key press first, then this system's",
     () => {
-      const mac = keyOptions(MAC_KEYS, choice([]), t, "macos");
+      const mac = keySlotOptions(MAC_KEYS, [], 0, t, "macos");
       assert.deepEqual(
         mac.map((option) => option.value),
         [NO_KEY, ...MAC_KEYS],
@@ -148,7 +143,7 @@ const cases: Array<[string, () => void]> = [
         mac.map((option) => option.label),
         ["No key press", "↩", "⇧↩", "⌘↩", "⌃↩", "⇥"],
       );
-      const windows = keyOptions(PC_KEYS, choice([]), tDe, "windows");
+      const windows = keySlotOptions(PC_KEYS, ["tab"], 1, tDe, "windows");
       assert.deepEqual(
         windows.map((option) => option.label),
         ["Keine Taste", "Eingabe", "Umschalt+Eingabe", "Strg+Eingabe", "Tab"],
@@ -157,34 +152,43 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
-    "none or one offered key press selects its own entry",
+    "a stored key press this system doesn't offer stays as an extra entry of its own selection",
     () => {
-      assert.equal(selectedKeyOption(choice([])), NO_KEY);
-      assert.equal(selectedKeyOption(choice(["enter"])), "enter");
-      assert.equal(selectedKeyOption(choice(["cmd_enter"])), "cmd_enter");
-      assert.deepEqual(keysOfOption(NO_KEY, choice(["enter"])), []);
-      assert.deepEqual(keysOfOption("shift_enter", choice([])), [
+      const keys: AppendKey[] = ["tab", "cmd_enter"];
+      const second = keySlotOptions(PC_KEYS, keys, 1, tDe, "windows");
+      assert.equal(second.length, PC_KEYS.length + 2);
+      const kept = second[second.length - 1];
+      assert.equal(kept.value, "cmd_enter");
+      assert.equal(kept.label, "Win+Eingabe");
+      assert.ok(kept.description && !kept.description.startsWith("MISSING"));
+      // The first one is offered here: no extra entry.
+      assert.equal(
+        keySlotOptions(PC_KEYS, keys, 0, tDe, "windows").length,
+        PC_KEYS.length + 1,
+      );
+    },
+  ],
+  [
+    "a chosen key press takes its place; one after the last is added",
+    () => {
+      assert.deepEqual(keysWithChoice([], 0, "enter"), ["enter"]);
+      assert.deepEqual(keysWithChoice(["tab"], 1, "enter"), ["tab", "enter"]);
+      assert.deepEqual(keysWithChoice(["tab", "enter"], 0, "shift_enter"), [
         "shift_enter",
+        "enter",
       ]);
     },
   ],
   [
-    "stored key presses the selection doesn't offer are an extra entry",
+    "no key press takes that one out, and the others keep their order",
     () => {
-      const several = choice(["tab", "enter"], true);
-      const options = keyOptions(PC_KEYS, several, t, "linux");
-      assert.equal(options.length, PC_KEYS.length + 2);
-      const kept = options[options.length - 1];
-      assert.equal(kept.value, KEPT_KEYS);
-      assert.equal(kept.label, "Tab, then Enter");
-      assert.ok(kept.description && !kept.description.startsWith("MISSING"));
-      assert.equal(selectedKeyOption(several), KEPT_KEYS);
-      assert.deepEqual(keysOfOption(KEPT_KEYS, several), ["tab", "enter"]);
-
-      const win = choice(["cmd_enter"], true);
-      const winOptions = keyOptions(PC_KEYS, win, tDe, "windows");
-      assert.equal(winOptions[winOptions.length - 1].label, "Win+Eingabe");
-      assert.equal(selectedKeyOption(win), KEPT_KEYS);
+      assert.deepEqual(
+        keysWithChoice(["tab", "enter", "ctrl_enter"], 1, NO_KEY),
+        ["tab", "ctrl_enter"],
+      );
+      assert.deepEqual(keysWithChoice(["enter"], 0, NO_KEY), []);
+      // The empty selection after the last one adds nothing.
+      assert.deepEqual(keysWithChoice(["tab"], 1, NO_KEY), ["tab"]);
     },
   ],
   [
@@ -208,7 +212,12 @@ const cases: Array<[string, () => void]> = [
           /\{[A-Za-z+]+\}|\\\{|\\\}|\{\{|MISSING/,
           locale,
         );
-        for (const key of ["keyNone", "keyKept", "noAccessibility"]) {
+        for (const key of [
+          "keyNone",
+          "keyKept",
+          "noAccessibility",
+          "thenKey",
+        ]) {
           const text = translate(`settings.advanced.appendText.${key}`);
           assert.ok(
             text.trim() && !text.startsWith("MISSING"),

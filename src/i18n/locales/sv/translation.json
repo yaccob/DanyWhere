@@ -636,6 +636,20 @@
       "postProcessHint": "En diktering som slutar på det här sättet efterbearbetas, som efter ett instruktionskortkommando. Det gäller så länge efterbearbetningen står på ”På begäran”.",
       "postProcessNever": "Efterbearbetningen står här på ”Aldrig”, så inget skickas till en leverantör.",
       "postProcessAlways": "Efterbearbetningen står här på ”Alltid”, så varje diktering efterbearbetas.",
+      "steps": {
+        "postProcess": "Efterbearbeta",
+        "postProcessWith": "Efterbearbeta: {{prompt}}",
+        "promptMissing": "Efterbearbeta (prompt saknas)",
+        "promptEmpty": "Efterbearbeta: {{prompt}} (tom, hoppas över)",
+        "insert": "Infoga",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Bara profilens prompter",
+        "missing": "Prompt saknas",
+        "hint": "Läggs till profilens prompter, i stället för en talad instruktion; där de säger emot varandra vinner den. Väljer du en kryssas ”Efterbearbeta” i."
+      },
       "sendContext": "Skicka kontext",
       "contextShort": "Kontext",
       "sendContextHint": "Tidigare dikteringar från samma fönster eller samma app och texten som är markerad vid start skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Skicka Shift+Enter"
       },
       "linuxNoShortcuts": "På Linux tas avslutningskortkommandonas tangentkombinationer inte upp under en inspelning. Där slutar en inspelning när ett hållkortkommando släpps, eller när man åter trycker kort på ett startkortkommando vars tangentkombination ett avslutningskortkommando har.",
+      "linuxNotTaken": "Fungerar inte på Linux: den här kombinationen tas inte upp under en inspelning, och inget start- eller hållkortkommando har den.",
       "errors": {
         "save": "Avslutningskortkommandona kunde inte sparas: {{error}}",
         "needsShortcut": "Varje avslutningskortkommando behöver en tangentkombination.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Utan hjälpmedel skickas inga tangenttryck; texten läggs ändå till.",
         "keyNone": "Ingen tangent",
         "keyKept": "Behållet från tidigare; erbjuds inte på det här systemet",
+        "thenKey": "Sedan en tangent…",
         "preview": {
           "nothing": "Inget läggs till",
           "space": "mellanslag",

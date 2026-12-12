@@ -486,6 +486,7 @@ mod tests {
             append_text: "{Enter}".to_string(),
             send_context: false,
             post_processes: false,
+            prompt_id: String::new(),
         }
     }
 

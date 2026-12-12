@@ -636,6 +636,20 @@
       "postProcessHint": "Dikte yang berakhir dengan cara ini dipascaproses, seperti setelah pintasan instruksi. Ini berlaku selama pascaproses diatur ke \"Sesuai permintaan\".",
       "postProcessNever": "Pascaproses di sini diatur ke \"Tidak pernah\", jadi tidak ada yang dikirim ke penyedia.",
       "postProcessAlways": "Pascaproses di sini diatur ke \"Selalu\", jadi setiap dikte dipascaproses.",
+      "steps": {
+        "postProcess": "Pascaproses",
+        "postProcessWith": "Pascaproses: {{prompt}}",
+        "promptMissing": "Pascaproses (prompt hilang)",
+        "promptEmpty": "Pascaproses: {{prompt}} (kosong, dilewati)",
+        "insert": "Sisipkan",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Hanya prompt profil",
+        "missing": "Prompt hilang",
+        "hint": "Ditambahkan ke prompt profil, di tempat instruksi lisan; jika bertentangan, prompt ini yang menang. Memilih satu akan mencentang Pascaproses."
+      },
       "sendContext": "Kirim Konteks",
       "contextShort": "Konteks",
       "sendContextHint": "Dikte sebelumnya dari jendela atau aplikasi yang sama dan teks yang dipilih saat mulai ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
@@ -656,6 +670,7 @@
         "shiftEnter": "Kirim Shift+Enter"
       },
       "linuxNoShortcuts": "Di Linux, kombinasi tombol pintasan akhir tidak dipakai selama merekam. Di sana rekaman berakhir saat pintasan tahan dilepas, atau saat pintasan mulai yang kombinasinya juga dimiliki sebuah pintasan akhir diketuk lagi.",
+      "linuxNotTaken": "Tidak berfungsi di Linux: kombinasi ini tidak dipakai selama perekaman, dan tidak ada pintasan mulai atau pintasan tahan yang memilikinya.",
       "errors": {
         "save": "Pintasan akhir tidak dapat disimpan: {{error}}",
         "needsShortcut": "Setiap pintasan akhir memerlukan kombinasi tombol.",
@@ -1114,6 +1129,7 @@
         "noAccessibility": "Tanpa Aksesibilitas, tombol tidak dikirim; teks tetap ditambahkan.",
         "keyNone": "Tanpa tombol",
         "keyKept": "Dipertahankan dari sebelumnya; tidak ditawarkan di sistem ini",
+        "thenKey": "Lalu tombol…",
         "preview": {
           "nothing": "Tidak ada yang ditambahkan",
           "space": "spasi",
