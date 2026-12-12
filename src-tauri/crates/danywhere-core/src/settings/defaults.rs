@@ -107,6 +107,12 @@ pub(super) fn default_server_enabled() -> bool {
     true
 }
 
+/// DanyWhere: the switch to the server's speech model is due as it comes,
+/// and in a store from before there was one (`server_model_switch_due`).
+pub(super) fn default_server_model_switch_due() -> bool {
+    true
+}
+
 /// DanyWhere: the Sharplight server's base address as it comes, and in a
 /// store from before there was one.
 pub(super) fn default_sharplight_address() -> String {
@@ -781,6 +787,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         server_post_processing: crate::post_process_place::ServerPostProcessing::Off,
         server_post_processing_chosen: false,
         server_post_processing_fallback: crate::post_process_place::ServerFallback::KeepText,
+        server_model_switch_due: default_server_model_switch_due(),
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),
         vad_backend: VadBackend::default(),

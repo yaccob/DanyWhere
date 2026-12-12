@@ -261,7 +261,9 @@ pub async fn set_active_model(
     _transcription_manager: State<'_, Arc<TranscriptionManager>>,
     model_id: String,
 ) -> Result<(), String> {
-    switch_active_model(&app_handle, &model_id)
+    switch_active_model(&app_handle, &model_id)?;
+    crate::server_model_choice::chosen_by_person(&app_handle);
+    Ok(())
 }
 
 /// DanyWhere: chooses the speech model the Sharplight server in use writes
@@ -287,6 +289,7 @@ pub async fn use_server_model(app_handle: AppHandle, catalog_id: String) -> Resu
     let model_id = danywhere_core::catalog::app_model_id(&catalog_id)
         .ok_or_else(|| format!("No model of the catalog: {catalog_id}"))?;
     switch_active_model(&app_handle, model_id)?;
+    crate::server_model_choice::chosen_by_person(&app_handle);
     Ok(model_id.to_string())
 }
 

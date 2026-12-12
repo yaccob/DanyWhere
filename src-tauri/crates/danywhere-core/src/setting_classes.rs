@@ -80,6 +80,9 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("server_post_processing", AppPage::Server),
     ("server_post_processing_chosen", AppPage::Server),
     ("server_post_processing_fallback", AppPage::Server),
+    // DanyWhere: whether the switch to a Sharplight server's speech model is
+    // due (`server_model_choice`); no control of its own.
+    ("server_model_switch_due", AppPage::Server),
     ("update_checks_enabled", AppPage::Updates),
     ("show_whats_new_on_update", AppPage::Updates),
     ("recording_storage_limit", AppPage::Storage),

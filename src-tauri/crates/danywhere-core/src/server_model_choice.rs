@@ -136,6 +136,25 @@ fn can_write(map: &SpeechModelMap, catalog_id: &str, language: &str) -> bool {
     named || speaks(catalog_id, language)
 }
 
+/// Whether the server behind `map` writes every language of the person's
+/// with the chosen model (`selected_model`): it lists the model as one that
+/// writes text, and each language's own entry names it or the catalog says
+/// it speaks the language.
+fn server_writes_choice(settings: &AppSettings, map: &SpeechModelMap) -> bool {
+    let Some(catalog_id) = crate::catalog::catalog_id(&settings.selected_model) else {
+        return false;
+    };
+    let written = map
+        .models
+        .iter()
+        .any(|model| model.catalog_id == catalog_id && model.whole);
+    written
+        && settings
+            .spoken_languages
+            .iter()
+            .all(|language| can_write(map, catalog_id, language))
+}
+
 /// The model the app chooses for the dictation now, by the id the app
 /// knows it under (`catalog::app_model_id`), or `None` to leave the choice
 /// as it is. Only while the settings use a Sharplight server
@@ -146,6 +165,12 @@ fn can_write(map: &SpeechModelMap, catalog_id: &str, language: &str) -> bool {
 /// (`spoken_languages`). A choice of his that can run stays: a model with
 /// files here whatever the languages say, and another model the server
 /// writes his languages with (the coordinator's condition of 16:12).
+///
+/// While the switch is due (`server_model_switch_due`: a sign-in just
+/// ended well, or the first link after the update to 0.9.8), a model with
+/// files here no longer keeps the choice: the person signed in to dictate
+/// on the server (298 b, point 1). A model the server writes his languages
+/// with still stays.
 pub fn model_to_choose(
     settings: &AppSettings,
     map: Option<&SpeechModelMap>,
@@ -155,27 +180,36 @@ pub fn model_to_choose(
     let map = map?;
     let selected = settings.selected_model.as_str();
     if !selected.is_empty() {
-        if selected_has_files {
+        if selected_has_files && !settings.server_model_switch_due {
             return None;
         }
-        if let Some(catalog_id) = crate::catalog::catalog_id(selected) {
-            let written = map
-                .models
-                .iter()
-                .any(|model| model.catalog_id == catalog_id && model.whole);
-            if written
-                && settings
-                    .spoken_languages
-                    .iter()
-                    .all(|language| can_write(map, catalog_id, language))
-            {
-                return None;
-            }
+        if server_writes_choice(settings, map) {
+            return None;
         }
     }
     let pick = writer_for(&settings.spoken_languages, map);
     let app_id = crate::catalog::app_model_id(pick.model.as_deref()?)?;
     (app_id != selected).then(|| app_id.to_string())
+}
+
+/// Whether the switch the settings hold as due (`server_model_switch_due`)
+/// has come about: a Sharplight server is in use, its link is open (`map`),
+/// and the chosen model is one it writes every language of the person's
+/// with.
+pub fn switch_settled(settings: &AppSettings, map: Option<&SpeechModelMap>) -> bool {
+    crate::sharplight_server::sharplight_in_use(settings).is_some()
+        && map.is_some_and(|map| server_writes_choice(settings, map))
+}
+
+/// A sign-in to a Sharplight server has ended well: the next open link
+/// puts the person on its model, over a model with files here.
+pub fn signed_in(settings: &mut AppSettings) {
+    settings.server_model_switch_due = true;
+}
+
+/// The person chose a speech model themselves: a switch still due is off.
+pub fn chosen_by_person(settings: &mut AppSettings) {
+    settings.server_model_switch_due = false;
 }
 
 #[cfg(test)]
@@ -228,6 +262,17 @@ mod tests {
         settings.sharplight_address = "https://api.danywhere.net/v1".to_string();
         settings.spoken_languages = languages(codes);
         settings.selected_model = selected.to_string();
+        // The switch came about before, as in a store of 0.9.7 that was
+        // read once by this version and dictates on the server.
+        settings.server_model_switch_due = false;
+        settings
+    }
+
+    /// The same, with the switch due (a sign-in just ended well, or the
+    /// first start of this version).
+    fn due(codes: &[&str], selected: &str) -> AppSettings {
+        let mut settings = on_the_server(codes, selected);
+        settings.server_model_switch_due = true;
         settings
     }
 
@@ -364,5 +409,107 @@ mod tests {
             model_to_choose(&japanese, Some(&listed(&["parakeet-ultra"])), false),
             None
         );
+    }
+
+    #[test]
+    fn a_due_switch_replaces_a_local_model_with_files() {
+        // 298 b, point 1: a tester of 0.9.7 with Whisper downloaded signs in;
+        // the files here no longer keep the choice.
+        let settings = due(&["de"], &app_id("whisper-large-v3-turbo"));
+        assert_eq!(
+            model_to_choose(&settings, Some(&listed(&ROOM)), true),
+            Some(app_id("parakeet-ultra"))
+        );
+        let settings = due(&["ja"], &app_id("whisper-large-v3-turbo"));
+        assert_eq!(
+            model_to_choose(&settings, Some(&listed(&ROOM)), true),
+            Some(app_id("Qwen3-ASR-1.7B"))
+        );
+        // Not due: the local model stays, as before.
+        let settings = on_the_server(&["de"], &app_id("whisper-large-v3-turbo"));
+        assert_eq!(model_to_choose(&settings, Some(&listed(&ROOM)), true), None);
+    }
+
+    #[test]
+    fn a_due_switch_keeps_a_server_model_he_chose() {
+        // Qwen, chosen by him for German and listed, stays also while due.
+        let settings = due(&["de"], &app_id("Qwen3-ASR-1.7B"));
+        assert_eq!(
+            model_to_choose(&settings, Some(&listed(&ROOM)), false),
+            None
+        );
+        assert_eq!(model_to_choose(&settings, Some(&listed(&ROOM)), true), None);
+    }
+
+    #[test]
+    fn a_due_switch_waits_for_the_link_and_for_a_writer() {
+        let settings = due(&["de"], &app_id("whisper-large-v3-turbo"));
+        assert_eq!(model_to_choose(&settings, None, true), None);
+        let mut off = settings.clone();
+        off.server_enabled = false;
+        assert_eq!(model_to_choose(&off, Some(&listed(&ROOM)), true), None);
+        let japanese = due(&["ja"], &app_id("whisper-large-v3-turbo"));
+        assert_eq!(
+            model_to_choose(&japanese, Some(&listed(&["parakeet-ultra"])), true),
+            None
+        );
+    }
+
+    #[test]
+    fn the_switch_settles_once_a_model_the_server_writes_is_chosen() {
+        let map = listed(&ROOM);
+        assert!(switch_settled(
+            &due(&["de"], &app_id("parakeet-ultra")),
+            Some(&map)
+        ));
+        assert!(switch_settled(
+            &due(&["de"], &app_id("Qwen3-ASR-1.7B")),
+            Some(&map)
+        ));
+        assert!(switch_settled(
+            &due(&["ja"], &app_id("Qwen3-ASR-1.7B")),
+            Some(&map)
+        ));
+        // A model the server doesn't write, a language it doesn't write
+        // with the chosen model, nothing chosen, no link, no server.
+        assert!(!switch_settled(
+            &due(&["de"], &app_id("whisper-large-v3-turbo")),
+            Some(&map)
+        ));
+        assert!(!switch_settled(
+            &due(&["ja"], &app_id("parakeet-ultra")),
+            Some(&map)
+        ));
+        assert!(!switch_settled(&due(&["de"], ""), Some(&map)));
+        assert!(!switch_settled(
+            &due(&["de"], &app_id("parakeet-ultra")),
+            None
+        ));
+        let mut off = due(&["de"], &app_id("parakeet-ultra"));
+        off.server_enabled = false;
+        assert!(!switch_settled(&off, Some(&map)));
+    }
+
+    #[test]
+    fn a_sign_in_makes_the_switch_due_and_a_choice_of_his_ends_it() {
+        let mut settings = on_the_server(&["de"], &app_id("whisper-large-v3-turbo"));
+        signed_in(&mut settings);
+        assert!(settings.server_model_switch_due);
+        chosen_by_person(&mut settings);
+        assert!(!settings.server_model_switch_due);
+    }
+
+    #[test]
+    fn a_store_from_before_reads_with_the_switch_due() {
+        // So an app of 0.9.7 that dictated here although it was signed in
+        // moves over once, at its first link after the update.
+        let mut stored = serde_json::to_value(on_the_server(&["de"], "")).unwrap();
+        stored
+            .as_object_mut()
+            .unwrap()
+            .remove("server_model_switch_due");
+        let settings: AppSettings = serde_json::from_value(stored).unwrap();
+        assert!(settings.server_model_switch_due);
+        assert!(crate::settings::get_default_settings().server_model_switch_due);
     }
 }

@@ -2641,7 +2641,18 @@ server_post_processing_chosen?: boolean;
  * switched on, the profile's provider takes over from this computer,
  * with a warning.
  */
-server_post_processing_fallback?: ServerFallback; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+server_post_processing_fallback?: ServerFallback; 
+/**
+ * DanyWhere: whether the app is to put the person on the speech model
+ * a Sharplight server writes their languages with the next time its
+ * link is open, even over a model with files here
+ * (`server_model_choice::model_to_choose`; the user's 298 b, point 1).
+ * Set by every sign-in to that server, and in a store from before there
+ * was one, so an app that dictated on this computer although it was
+ * signed in moves over once; cleared once the person dictates with a
+ * model the server writes, or chose a model themselves.
+ */
+server_model_switch_due?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Experimental detector implementation. Silero remains the stable default.
  */

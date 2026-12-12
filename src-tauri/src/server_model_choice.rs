@@ -7,6 +7,15 @@
 //! qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md, findings 1 and
 //! 2). The onboarding asks it too, through `choose_server_model`, the
 //! moment it sees the person let in.
+//!
+//! A sign-in that ends well makes the switch due ([`signed_in`]), so a
+//! person who has a model with files here moves to the server's model once
+//! the server lets them in (298 b, point 1); a store from before 0.9.8 reads
+//! with it due, so an app that was signed in and dictated here moves over at
+//! its first link after the update. Once the person dictates with a model
+//! the server writes, the switch is settled and off; a model the person
+//! chooses themselves ends it too ([`chosen_by_person`]), so a local model
+//! chosen after that stays and the choice doesn't jump back at every link.
 
 use std::sync::Arc;
 
@@ -50,6 +59,7 @@ pub fn choose_now(app: &AppHandle) -> Result<Option<String>, String> {
     let Some(model_id) =
         danywhere_core::server_model_choice::model_to_choose(&settings, map.as_ref(), has_files)
     else {
+        settle(app, map.as_ref());
         return Ok(None);
     };
     log::info!(
@@ -57,5 +67,67 @@ pub fn choose_now(app: &AppHandle) -> Result<Option<String>, String> {
         settings.spoken_languages
     );
     crate::commands::models::switch_active_model(app, &model_id)?;
+    settle(app, map.as_ref());
     Ok(Some(model_id))
+}
+
+/// Ends a switch that is due once it has come about
+/// (`server_model_choice::switch_settled`); a failure to write is logged,
+/// and the next change of the link tries again.
+fn settle(app: &AppHandle, map: Option<&danywhere_core::speech_model_map::SpeechModelMap>) {
+    let settings = crate::settings_store::get_settings(app);
+    if !settings.server_model_switch_due
+        || !danywhere_core::server_model_choice::switch_settled(&settings, map)
+    {
+        return;
+    }
+    match crate::settings_store::update_settings(app, |settings| {
+        if danywhere_core::server_model_choice::switch_settled(settings, map) {
+            settings.server_model_switch_due = false;
+        }
+        Ok(())
+    }) {
+        Ok(_) => log::info!(
+            "The person dictates with '{}', which the server writes; the switch to it is done",
+            settings.selected_model
+        ),
+        Err(error) => {
+            log::warn!("Cannot note that the switch to the server's model is done: {error}")
+        }
+    }
+}
+
+/// A sign-in to a Sharplight server ended well: makes the switch to its
+/// model due and asks for it at once, so a link that is already open needn't
+/// change first. Blocks while a model loads; called off the sign-in's
+/// thread's way.
+pub fn signed_in(app: &AppHandle) {
+    if let Err(error) = crate::settings_store::update_settings(app, |settings| {
+        danywhere_core::server_model_choice::signed_in(settings);
+        Ok(())
+    }) {
+        log::warn!("Cannot note that the switch to the server's model is due: {error}");
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(error) = choose_now(&app) {
+            log::warn!("Choosing the server's speech model after the sign-in failed: {error}");
+        }
+    });
+}
+
+/// The person chose a speech model themselves (the settings' model list,
+/// the tray, the page Server): a switch still due is off, so the choice
+/// stays.
+pub fn chosen_by_person(app: &AppHandle) {
+    if !crate::settings_store::get_settings(app).server_model_switch_due {
+        return;
+    }
+    if let Err(error) = crate::settings_store::update_settings(app, |settings| {
+        danywhere_core::server_model_choice::chosen_by_person(settings);
+        Ok(())
+    }) {
+        log::warn!("Cannot note that the person chose the speech model: {error}");
+    }
 }

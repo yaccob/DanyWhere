@@ -412,6 +412,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     match commands::models::switch_active_model(&app_clone, &model_id) {
                         Ok(()) => {
                             log::info!("Model switched to {} via tray.", model_id);
+                            crate::server_model_choice::chosen_by_person(&app_clone);
                         }
                         Err(e) => {
                             log::error!("Failed to switch model via tray: {}", e);
