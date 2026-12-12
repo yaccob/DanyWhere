@@ -1,12 +1,21 @@
 //! Which language DanyWhere's factory prompt goes out in, per dictation
 //! (user, 2026-12-04 19:34, question 1 of the pilot's report, answer "a"):
-//! a local model gets it in the dictation's language where the catalog's
-//! numbers say that model did better with the translation than with the
-//! English text; everything else keeps the English text.
+//! one of DanyWhere's own models gets it in the dictation's language where
+//! the catalog's numbers say that model did better with the translation
+//! than with the English text; everything else keeps the English text.
+//!
+//! What was measured goes with the model that computes, on every way to it
+//! (user, 2026-12-12, on 303, and 312 a): the local model on this computer,
+//! and a server's own model, which a tester signed in to DanyWhere's server
+//! is post-processed with whatever the profile's provider is
+//! (`post_process_place::own_model`).
 //!
 //! The translation goes out only when all of this holds:
 //!
-//! - the provider is DanyWhere's local model, not a cloud provider;
+//! - the model that computes is one of DanyWhere's own, not a provider's
+//!   (a cloud provider, or one a server hands the job on to); a server's
+//!   model counts as the catalog's model of the same id, a model of the
+//!   catalog's or one of its server models (`Catalog::server_models`);
 //! - a prompt of the request is the factory prompt as it came
 //!   (`factory_prompts::is_factory`); a prompt the user changed or wrote
 //!   stays as it is;
@@ -24,6 +33,7 @@
 
 use super::languages::{normalize_language, ENGLISH};
 use super::{Catalog, Measurement};
+use crate::post_process_place::OwnModel;
 use crate::settings::{AppSettings, LOCAL_MODEL_PROVIDER_ID};
 use std::borrow::Cow;
 use std::fmt;
@@ -47,8 +57,8 @@ impl Shares {
 /// Why the factory prompt goes out in the language it does.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Why {
-    /// The provider is not DanyWhere's local model.
-    NotLocal,
+    /// The model that computes is a provider's, not one of DanyWhere's own.
+    NotOwnModel,
     /// No prompt of the request is the factory prompt as it came.
     NoFactoryPrompt,
     /// The speech recognition named no language for the dictation.
@@ -70,7 +80,8 @@ pub enum Why {
 pub struct PromptChoice {
     /// A normalized code; `en` for the English text.
     pub language: String,
-    /// The local model the request goes to, when it goes to one.
+    /// The model of DanyWhere's own the request goes to, when it goes to
+    /// one: the local model's id, or the server's model's.
     pub model: Option<String>,
     /// The dictation's language, normalized, when known.
     pub dictation: Option<String>,
@@ -160,27 +171,32 @@ pub fn factory_prompt_language(
 }
 
 /// The choice for one dictation with `settings` (its profile's values):
-/// [`factory_prompt_language`] for the local model the settings choose,
-/// when they post-process with it and a prompt of theirs is the factory
-/// prompt as it came; English otherwise.
+/// [`factory_prompt_language`] for the model of DanyWhere's own that
+/// post-processes it (`post_process_place::own_model`: the local model the
+/// settings choose, or the server's model), when a prompt of theirs is the
+/// factory prompt as it came; English otherwise.
 pub fn for_dictation(
     settings: &AppSettings,
     catalog: &Catalog,
     dictation: Option<&str>,
 ) -> PromptChoice {
-    if settings.post_process_provider_id != LOCAL_MODEL_PROVIDER_ID {
-        let dictation = dictation.and_then(normalize_language);
-        return PromptChoice::english(None, dictation, Why::NotLocal);
-    }
-    let model = catalog
-        .chosen(
-            settings
-                .post_process_models
-                .get(LOCAL_MODEL_PROVIDER_ID)
-                .map(String::as_str),
-        )
-        .id
-        .as_str();
+    let model = match crate::post_process_place::own_model(settings) {
+        None => {
+            let dictation = dictation.and_then(normalize_language);
+            return PromptChoice::english(None, dictation, Why::NotOwnModel);
+        }
+        Some(OwnModel::Local) => catalog
+            .chosen(
+                settings
+                    .post_process_models
+                    .get(LOCAL_MODEL_PROVIDER_ID)
+                    .map(String::as_str),
+            )
+            .id
+            .clone(),
+        Some(OwnModel::Server { id }) => id,
+    };
+    let model = model.as_str();
     let has_factory_prompt = crate::prompt_library::requested(settings)
         .iter()
         .any(|prompt| crate::factory_prompts::is_factory(&prompt.prompt));
@@ -232,7 +248,10 @@ impl fmt::Display for PromptChoice {
             )
         };
         match &self.why {
-            Why::NotLocal => write!(f, "factory prompt in en: not the local model"),
+            Why::NotOwnModel => write!(
+                f,
+                "factory prompt in en: a provider's model, not one of DanyWhere's own"
+            ),
             Why::NoFactoryPrompt => write!(
                 f,
                 "factory prompt in en: no prompt is the factory prompt as it came"
@@ -576,8 +595,69 @@ mod tests {
     fn a_cloud_provider_gets_the_english_text() {
         let settings = with("openai", "gpt-5-mini");
         let choice = for_dictation(&settings, bundled(), Some("es"));
-        assert_eq!((language(&choice), &choice.why), ("en", &Why::NotLocal));
+        assert_eq!((language(&choice), &choice.why), ("en", &Why::NotOwnModel));
         assert!(matches!(localized(&settings, &choice), Cow::Borrowed(_)));
+        // Nor through a server that hands the job on to it.
+        let mut forwarded = with("openai", "gpt-5-mini");
+        forwarded.server_address = "wss://server.example:8443".to_string();
+        forwarded.server_post_processing =
+            crate::post_process_place::ServerPostProcessing::Forward;
+        let choice = for_dictation(&forwarded, bundled(), Some("es"));
+        assert_eq!((language(&choice), &choice.why), ("en", &Why::NotOwnModel));
+    }
+
+    /// A tester signed in to DanyWhere's Sharplight server, with the
+    /// factory's provider in the profile, post-processed by `model` there.
+    fn on_sharplight(model: &str) -> AppSettings {
+        let mut settings = with("openai", "gpt-5-mini");
+        settings.server_kind = crate::sharplight_server::ServerKind::Sharplight;
+        settings.server_post_processing =
+            crate::post_process_place::ServerPostProcessing::Model {
+                id: model.to_string(),
+            };
+        settings
+    }
+
+    // User, 2026-12-12, on 303 and 312 a: what was measured goes with the
+    // model that computes, on the server's way as on this computer's.
+    #[test]
+    fn the_server_s_model_gets_the_translation_its_numbers_call_for() {
+        // Gemma 4 26B-A4B, measured at the server: Spanish and Japanese
+        // with their own text, cleaned up reliably only with it in Japanese.
+        for (code, why_english) in [("es", shares(0.875, 0.8333)), ("ja", shares(0.75, 1.0))] {
+            let settings = on_sharplight("gemma-4-26b-a4b");
+            let choice = for_dictation(&settings, bundled(), Some(code));
+            assert_eq!(language(&choice), code, "{choice}");
+            assert_eq!(choice.model.as_deref(), Some("gemma-4-26b-a4b"));
+            assert!(
+                matches!(&choice.why, Why::TranslationBetter { english, .. } if *english == why_english),
+                "{choice}"
+            );
+            let text = factory_prompts::in_language(code).expect("translated");
+            assert_eq!(sent_texts(&localized(&settings, &choice)), [text]);
+        }
+        // Not measured there in German: the English text, no guess from 12B.
+        let choice = for_dictation(&on_sharplight("gemma-4-26b-a4b"), bundled(), Some("de"));
+        assert_eq!((language(&choice), &choice.why), ("en", &Why::NotMeasured));
+        // Gemma 4 12B at the server is the catalog's 12B: its numbers.
+        let at_server = for_dictation(&on_sharplight("gemma-4-12b"), bundled(), Some("es"));
+        let here = for_dictation(
+            &with(LOCAL_MODEL_PROVIDER_ID, "gemma-4-12b"),
+            bundled(),
+            Some("es"),
+        );
+        assert_eq!(at_server, here);
+        // A model the catalog doesn't know: nothing measured.
+        let choice = for_dictation(&on_sharplight("qwen-3.5-9b"), bundled(), Some("es"));
+        assert_eq!(
+            (language(&choice), choice.model.as_deref(), &choice.why),
+            ("en", Some("qwen-3.5-9b"), &Why::NotMeasured)
+        );
+        // With the server switched off the profile's provider computes.
+        let mut off = on_sharplight("gemma-4-26b-a4b");
+        off.server_enabled = false;
+        let choice = for_dictation(&off, bundled(), Some("es"));
+        assert_eq!((language(&choice), &choice.why), ("en", &Why::NotOwnModel));
     }
 
     /// Hungarian with a prompt of one's own: it goes out as it is.
@@ -668,7 +748,7 @@ mod tests {
         let cloud = for_dictation(&with("openai", "gpt-5-mini"), bundled(), Some("es"));
         assert_eq!(
             cloud.to_string(),
-            "factory prompt in en: not the local model"
+            "factory prompt in en: a provider's model, not one of DanyWhere's own"
         );
     }
 

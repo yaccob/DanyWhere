@@ -46,8 +46,24 @@ pub struct Catalog {
     /// in it, and the first is the one a blank or unknown stored id means.
     #[serde(rename = "model", default)]
     pub models: Vec<ModelEntry>,
+    /// Models measured as a server runs them, which this computer never
+    /// downloads: what was measured of them goes with them on a server's
+    /// way (`post_process_place::own_model`), and no offer lists them.
+    #[serde(rename = "server_model", default)]
+    pub server_models: Vec<ServerModelEntry>,
     #[serde(rename = "measurement", default)]
     pub measurements: Vec<Measurement>,
+}
+
+/// A model a server runs under this id, measured there.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ServerModelEntry {
+    /// The id the server lists it by, which the setting
+    /// `server_post_processing` stores.
+    pub id: String,
+    /// The model's own name.
+    pub name: String,
 }
 
 /// A model file on Hugging Face, pinned to one revision and its checksum,
@@ -158,6 +174,18 @@ fn problems_of(catalog: &Catalog) -> Vec<String> {
             problems.push(format!("file '{}' twice", model.file));
         }
     }
+    for model in &catalog.server_models {
+        let id = &model.id;
+        if id.trim().is_empty() || id.trim() != id {
+            problems.push(format!("server model id '{id}' is blank or not trimmed"));
+        }
+        if model.name.trim().is_empty() {
+            problems.push(format!("server model '{id}': no name"));
+        }
+        if !ids.insert(id.as_str()) {
+            problems.push(format!("model '{id}' twice"));
+        }
+    }
     let mut pairs = HashSet::new();
     for measurement in &catalog.measurements {
         problems.extend(measurement_problems(catalog, measurement));
@@ -244,7 +272,11 @@ fn measurement_problems(catalog: &Catalog, measurement: &Measurement) -> Vec<Str
         measurement.model, measurement.dictation, measurement.prompt
     );
     let mut problems = Vec::new();
-    if catalog.model(&measurement.model).is_none() {
+    let server_model = catalog
+        .server_models
+        .iter()
+        .any(|model| model.id == measurement.model);
+    if catalog.model(&measurement.model).is_none() && !server_model {
         problems.push(format!("{what}: no such model"));
     }
     for (field, code) in [
@@ -355,6 +387,58 @@ source = "a test"
     /// dictation language, 12 spoken instructions and 16 dictations to clean
     /// up each. Gemma 4 E2B and Ministral 3 3B were measured too, but are not
     /// offered (user, 2026-12-04 23:14), so their numbers aren't here.
+    /// Gemma 4 26B-A4B as DanyWhere's Sharplight server runs it, measured
+    /// there on 2026-12-12 in Spanish and Japanese (sidecar note
+    /// `2026-12-12_2050_auftrag-weichen-nach-dem-rechnenden-modell.md`):
+    /// a model of the server's, which no offer lists.
+    #[test]
+    fn the_bundled_catalog_has_the_server_s_model_with_its_numbers() {
+        let catalog = bundled();
+        assert_eq!(
+            catalog
+                .server_models
+                .iter()
+                .map(|model| model.id.as_str())
+                .collect::<Vec<_>>(),
+            ["gemma-4-26b-a4b"]
+        );
+        assert!(catalog.model("gemma-4-26b-a4b").is_none(), "never downloaded");
+        let share = |dictation, prompt| {
+            let m = catalog
+                .measurement("gemma-4-26b-a4b", dictation, prompt)
+                .unwrap_or_else(|| panic!("{dictation}/{prompt}"));
+            assert!(m.source.starts_with("server series 2026-12-12"));
+            (m.instructions, m.cleanup)
+        };
+        assert_eq!(share("es", "en"), (0.8333, 0.875));
+        assert_eq!(share("es", "es"), (0.9167, 1.0));
+        assert_eq!(share("ja", "en"), (1.0, 0.75));
+        assert_eq!(share("ja", "ja"), (0.9167, 0.9063));
+        assert!(catalog.measurement("gemma-4-26b-a4b", "de", "de").is_none());
+    }
+
+    #[test]
+    fn a_measurement_needs_a_model_of_either_kind() {
+        let measured_by = |model: &str| {
+            VALID.replacen("model = \"test-a\"\ndictation", &format!("model = \"{model}\"\ndictation"), 1)
+        };
+        let problems = parse(&measured_by("big")).expect_err("refused");
+        assert!(
+            problems.contains("measurement of 'big' with dictation 'de' and prompt 'en': no such model"),
+            "{problems}"
+        );
+        // A model a server runs, measured there.
+        let server_model = |id: &str| format!("\n[[server_model]]\nid = \"{id}\"\nname = \"Big\"\n");
+        let catalog = parse(&(measured_by("big") + &server_model("big"))).expect("valid");
+        assert_eq!(catalog.measurement("big", "de", "en").map(|m| m.cleanup), Some(1.0));
+        assert!(catalog.model("big").is_none(), "no download");
+        // An id is one model's, whichever kind.
+        let problems = parse(&(VALID.to_string() + &server_model("test-a"))).expect_err("refused");
+        assert!(problems.contains("model 'test-a' twice"), "{problems}");
+        let problems = parse(&(VALID.to_string() + &server_model(" big"))).expect_err("refused");
+        assert!(problems.contains("server model id ' big' is blank or not trimmed"), "{problems}");
+    }
+
     #[test]
     fn the_bundled_catalog_has_the_full_series_numbers() {
         let catalog = bundled();
@@ -379,7 +463,14 @@ source = "a test"
                 }
             }
         }
-        assert_eq!(catalog.measurements.len(), 2 * (14 + 13));
+        assert_eq!(
+            catalog
+                .measurements
+                .iter()
+                .filter(|measured| catalog.model(&measured.model).is_some())
+                .count(),
+            2 * (14 + 13)
+        );
         let share = |model, dictation, prompt| {
             let m = catalog.measurement(model, dictation, prompt).unwrap();
             (m.instructions, m.cleanup)
