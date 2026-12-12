@@ -1239,6 +1239,15 @@ async getServerState() : Promise<ServerState> {
     return await TAURI_INVOKE("get_server_state");
 },
 /**
+ * DanyWhere: where a dictation with the selected model is transcribed now
+ * (`danywhere_core::dictation_place`), for the main window's footer when
+ * it opens; each change after that comes as `DictationPlaceChanged`.
+ * `None` while there is nothing to say.
+ */
+async getDictationPlace() : Promise<DictationPlace | null> {
+    return await TAURI_INVOKE("get_dictation_place");
+},
+/**
  * DanyWhere: who post-processes while a DanyWhere server is set
  * (`danywhere_core::post_process_place`), the application's: each
  * profile's provider from this computer, as it comes; a model of the
@@ -2344,6 +2353,7 @@ async openLicenseNotices() : Promise<Result<null, string>> {
 
 
 export const events = __makeEvents__<{
+dictationPlaceChanged: DictationPlaceChanged,
 fieldDictation: FieldDictation,
 historyUpdatePayload: HistoryUpdatePayload,
 localModelActivityChanged: LocalModelActivityChanged,
@@ -2357,6 +2367,7 @@ streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob
 }>({
+dictationPlaceChanged: "dictation-place-changed",
 fieldDictation: "field-dictation",
 historyUpdatePayload: "history-update-payload",
 localModelActivityChanged: "local-model-activity-changed",
@@ -2950,6 +2961,53 @@ excluded_apps?: string[];
  * Which earlier dictations count as made in the same place.
  */
 scope?: ContextScope }
+/**
+ * Where a dictation with the selected model is transcribed now.
+ */
+export type DictationPlace = 
+/**
+ * DanyWhere's own server transcribes it.
+ */
+{ kind: "danywhere_server" } | 
+/**
+ * Another server transcribes it; its name, as its operator set it (a
+ * DanyWhere server's) or its host (a Sharplight server's).
+ */
+{ kind: "server"; name: string } | 
+/**
+ * This computer transcribes it, with the model of this shown name.
+ */
+{ kind: "local"; model: string } | 
+/**
+ * This computer transcribes it, since no session with the server in
+ * use is open.
+ */
+{ kind: "local_server_not_connected"; model: string } | 
+/**
+ * Nothing transcribes it now: the server doesn't offer the model of
+ * this shown name, and its files aren't on this computer.
+ */
+{ kind: "server_does_not_offer_no_files"; model: string } | 
+/**
+ * Nothing transcribes it now: no session with the server is open, and
+ * the model's files aren't on this computer.
+ */
+{ kind: "server_not_connected_no_files" } | 
+/**
+ * Nothing transcribes it now: no server is in use, and the files of
+ * the model of this shown name aren't on this computer.
+ */
+{ kind: "no_server_no_files"; model: string }
+/**
+ * DanyWhere: where a dictation with the selected model is transcribed now
+ * changed (`danywhere_core::dictation_place`); the main window's footer
+ * shows it (`src/components/footer/DictationPlace.tsx`).
+ */
+export type DictationPlaceChanged = { 
+/**
+ * `None` while there is nothing to say.
+ */
+place: DictationPlace | null }
 /**
  * What a dictation's entry keeps of its making and delivery; every part
  * `None` when it wasn't recorded.
@@ -4531,7 +4589,7 @@ shortcut: string;
  * written, as the frontend's type has it; a record from before reads
  * as none.
  */
-prompt_id: string }
+prompt_id?: string }
 /**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */

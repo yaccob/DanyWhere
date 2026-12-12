@@ -480,6 +480,18 @@ pub fn get_server_state(app: AppHandle) -> ServerState {
     }
 }
 
+/// DanyWhere: where a dictation with the selected model is transcribed now
+/// (`danywhere_core::dictation_place`), for the main window's footer when
+/// it opens; each change after that comes as `DictationPlaceChanged`.
+/// `None` while there is nothing to say.
+#[tauri::command]
+#[specta::specta]
+pub fn get_dictation_place(
+    app: AppHandle,
+) -> Option<danywhere_core::dictation_place::DictationPlace> {
+    crate::dictation_place::now(&app, &crate::settings_store::get_settings(&app))
+}
+
 /// DanyWhere: who post-processes while a DanyWhere server is set
 /// (`danywhere_core::post_process_place`), the application's: each
 /// profile's provider from this computer, as it comes; a model of the

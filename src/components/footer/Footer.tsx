@@ -4,6 +4,8 @@ import { getVersion } from "@tauri-apps/api/app";
 import ModelSelector from "../model-selector";
 import UpdateChecker from "../update-checker";
 import NoticeChip from "./NoticeChip";
+// DanyWhere: where a dictation is transcribed, beside the model.
+import DictationPlace from "./DictationPlace";
 import TranscriptionStatus from "./TranscriptionStatus";
 // DanyWhere: names a test build (Dev, NoAX) next to the version.
 import VariantBadge from "../VariantBadge";
@@ -32,8 +34,9 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
   return (
     <div className="w-full border-t border-line pt-3">
       <div className="flex justify-between items-center text-xs px-4 pb-3 text-ink-2">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <ModelSelector />
+          <DictationPlace />
           <TranscriptionStatus onShowHistory={onShowHistory} />
         </div>
 
