@@ -855,6 +855,14 @@ pub fn run(cli_args: CliArgs) {
                 .level(log::LevelFilter::Trace) // Set to most verbose level globally
                 .max_file_size(500_000)
                 .rotation_strategy(RotationStrategy::KeepOne)
+                // DanyWhere (user, 2026-12-12, 284 a): the plugin's lines,
+                // in UTC as before, with the time to the millisecond.
+                .format(|out, message, record| {
+                    out.finish(format_args!(
+                        "{}",
+                        logging::line(chrono::Utc::now(), record.level(), record.target(), message)
+                    ))
+                })
                 .clear_targets()
                 .targets([
                     // Console output respects RUST_LOG environment variable. In

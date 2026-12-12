@@ -76,6 +76,7 @@ use danywhere_core::history_versions::SentRequest;
 // DanyWhere: a DanyWhere server may post-process a dictation instead of the
 // profile's provider (`post_process_place`); `on_server` hands it the job.
 mod on_server;
+mod timing;
 // For the warm-up at a dictation's start (`model_warmup`).
 use danywhere_core::history_versions::StepServer;
 use danywhere_core::post_process_place::ServerPostProcess;
@@ -626,7 +627,13 @@ async fn post_process_outcome(
     let _tier_check =
         crate::post_process_signin::openrouter_tier::AfterRequest::new(settings, &provider.id);
 
-    match danywhere_llm::flow::ask(&request, &asked).await {
+    let asked_at = Instant::now();
+    let answer = danywhere_llm::flow::ask(&request, &asked).await;
+    log::info!(
+        "{}",
+        timing::from_here(&provider.id, &model, asked_at.elapsed(), &answer)
+    );
+    match answer {
         Ok(Some(answered)) => {
             beyond.effort_refused = answered.effort_refused;
             PostProcessOutcome::Done {

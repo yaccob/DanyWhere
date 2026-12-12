@@ -62,6 +62,14 @@ pub use live::{SharplightStreams, OPEN_LIMIT};
 /// the server whatever the list said last.
 pub const POLL_EVERY: Duration = Duration::from_secs(15);
 
+/// How long the link keeps a connection to the server open that has
+/// nothing to do: longer than [`POLL_EVERY`], so the model list keeps one
+/// open, and a dictation's pieces and its post-processing
+/// ([`ChatAccess::connections`]) find it open instead of paying a new TCP
+/// and TLS handshake (0.1 to 0.2 s, measured 2026-12-11). reqwest's own
+/// default, named here because the link relies on it.
+pub const KEEP_OPEN: Duration = Duration::from_secs(90);
+
 /// How often it asks while it reaches no server: a server that comes back
 /// is used again within this time.
 pub const POLL_DOWN_EVERY: Duration = Duration::from_secs(5);
@@ -205,8 +213,9 @@ impl SharplightTarget {
     }
 }
 
-/// Where a chat request to the server goes, and what it asks with.
-#[derive(Clone, PartialEq, Eq)]
+/// Where a chat request to the server goes, what it asks with, and over
+/// which connections.
+#[derive(Clone)]
 pub struct ChatAccess {
     /// The server's base address, under which the providers' client finds
     /// `/chat/completions`.
@@ -214,6 +223,11 @@ pub struct ChatAccess {
     /// What the request carries as `Authorization: Bearer`; `None` without
     /// a key or a sign-in.
     pub bearer: Option<String>,
+    /// The link's own connections, which its model list keeps open
+    /// ([`KEEP_OPEN`]): a chat request sent over them finds one open. Run
+    /// such a request on the link's runtime ([`SharplightClient::on_link`]),
+    /// so that a connection it opens is the link's too.
+    pub connections: reqwest::Client,
 }
 
 impl std::fmt::Debug for ChatAccess {
@@ -322,6 +336,7 @@ impl SharplightClient {
             map: no_map(),
         });
         let http = reqwest::Client::builder()
+            .pool_idle_timeout(KEEP_OPEN)
             .build()
             .unwrap_or_else(|_| reqwest::Client::new());
         let client = Self(Arc::new(Shared {
@@ -462,14 +477,29 @@ impl SharplightClient {
     ) -> impl std::future::Future<Output = Result<ChatAccess, ChatAccessFault>> + Send + 'static
     {
         let target = self.target();
+        let connections = self.0.http.clone();
         async move {
             let target = target.ok_or(ChatAccessFault::NoServer)?;
             let bearer = target.bearer().await.map_err(ChatAccessFault::SignIn)?;
             Ok(ChatAccess {
                 base: target.endpoint.base().to_string(),
                 bearer,
+                connections,
             })
         }
+    }
+
+    /// Runs `task` on the link's runtime, where its polls and its runs
+    /// keep their connections, and gives what it gives; `None` when it
+    /// ended without (the link's runtime went). A connection the task opens
+    /// is then driven by the link's thread, which no thread of the app's
+    /// runtime that waits for a text holds up. Whoever stops waiting ends
+    /// the task, and with it any request it has running.
+    pub fn on_link<T: Send + 'static>(
+        &self,
+        task: impl std::future::Future<Output = T> + Send + 'static,
+    ) -> OnLink<T> {
+        OnLink(self.0.tasks.spawn(task))
     }
 
     fn target(&self) -> Option<SharplightTarget> {
@@ -487,6 +517,28 @@ impl SharplightClient {
             let _ = done.send(task.await);
         });
         answer.recv().ok()
+    }
+}
+
+/// A task on the link's runtime ([`SharplightClient::on_link`]), and what
+/// it gives once it has ended.
+pub struct OnLink<T>(tokio::task::JoinHandle<T>);
+
+impl<T> std::future::Future for OnLink<T> {
+    type Output = Option<T>;
+
+    fn poll(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<T>> {
+        std::pin::Pin::new(&mut self.0).poll(cx).map(Result::ok)
+    }
+}
+
+impl<T> Drop for OnLink<T> {
+    /// Whoever waited goes: the task ends too (nothing, once it has ended).
+    fn drop(&mut self) {
+        self.0.abort();
     }
 }
 
