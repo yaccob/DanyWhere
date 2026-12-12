@@ -29,12 +29,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: "macos-26" # for Arm based macs (M1 and above). Uses macOS 26 for Apple Intelligence SDK.
-            args: "--target aarch64-apple-darwin"
-            target: "aarch64-apple-darwin"
-          - platform: "macos-latest" # for Intel based macs.
-            args: "--target x86_64-apple-darwin"
-            target: "x86_64-apple-darwin"
+          # No macOS here: both macOS packages (Apple silicon and Intel) are
+          # built and checked on the maintainers' rented Mac, which is faster
+          # than GitHub's macOS runners and never waits for one.
           # The AppImage is built on Ubuntu 22.04 for both architectures: it
           # carries the libraries of the system it is built on and starts
           # only where the C library is at least that system's
