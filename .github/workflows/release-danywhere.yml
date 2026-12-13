@@ -3,11 +3,13 @@ name: "Release (DanyWhere)"
 # DanyWhere releases for every platform, into one draft release: macOS (signed
 # with the Developer ID, app and disk image notarized), Windows and Linux.
 #
-# Until 0.9.5 the macOS builds were made on the maintainer's Mac and uploaded
-# into the same draft. That way stays as the way back: started with the input
-# `macos` switched off, this workflow builds Windows and Linux only, as it
-# did, and the local release script brings the macOS files. Never both for
-# one release: they would replace each other's files under the same names.
+# The macOS files are compiled on the maintainers' rented Mac and signed,
+# notarized and uploaded into the same draft from the maintainer's Mac by the
+# local release script, so by default this workflow builds Windows and Linux
+# only. Its macOS jobs stay as the way back: started with the input `macos`
+# switched on, it builds and signs macOS here too, as it did from 0.9.6 to
+# 0.9.7. Never both for one release: they would replace each other's files
+# under the same names.
 #
 # No job here writes the release's latest.json itself, the list an installed
 # app reads to find an update: scripts/latest-json.ts is its only writer and
@@ -17,6 +19,18 @@ name: "Release (DanyWhere)"
 # job. The local macOS upload runs it after each architecture. Handy's
 # release.yml is disabled in the repository settings; it has no such job and
 # would leave a release without the list.
+#
+# The Linux packages likewise come from the maintainers' own build machines
+# (ARM64 and x64), signed for the updater and uploaded from the maintainer's
+# Mac. The input `linux` says which Linux forms this workflow builds: all of
+# them (the default, as before), none, or one architecture whose machine could
+# not be had for a release. Never both for one form: they would replace each
+# other's files under the same names.
+#
+# The Windows packages (x64 built natively, ARM64 cross-compiled) come from a
+# Windows build machine of the maintainers' own in the same way. The input
+# `windows` says whether this workflow builds them: on, the default, as
+# before; off when they came from that machine.
 #
 # Tags are `danywhere-v<version>`: the clone also holds Handy's `v*` tags
 # (fetched from upstream), and DanyWhere's own version numbers would collide
@@ -28,7 +42,20 @@ on:
   workflow_dispatch:
     inputs:
       macos:
-        description: "Build macOS here too (off: Windows and Linux only; the macOS files then come from the local release script)"
+        description: "Build macOS here too (off, the default: Windows and Linux only; the macOS files come from the local release script, compiled on the rented Mac)"
+        type: boolean
+        default: false
+      linux:
+        description: "Which Linux packages to build here: all (the default), none, x86_64 or aarch64 (the others come from the maintainers' own build machines)"
+        type: choice
+        options:
+          - all
+          - none
+          - x86_64
+          - aarch64
+        default: all
+      windows:
+        description: "Build the Windows packages here (on, the default; off when they come from the maintainers' own Windows build machine)"
         type: boolean
         default: true
       llm-host-publish:
@@ -213,7 +240,10 @@ jobs:
             --release-id "$RELEASE_ID" --tag "danywhere-v$VERSION" --version "$VERSION" \
             ${require[@]+"${require[@]}"}
 
-  publish-tauri:
+  # Windows, both architectures, only when the input `windows` asks for it:
+  # off, the packages came from the maintainers' own Windows build machine.
+  publish-windows:
+    if: ${{ inputs.windows }}
     permissions:
       contents: write
     needs: create-release
@@ -227,16 +257,67 @@ jobs:
           - platform: "windows-11-arm"
             args: "--target aarch64-pc-windows-msvc"
             target: "aarch64-pc-windows-msvc"
-          # .deb and AppImage on 22.04, so they run on older distributions.
-          # The AppImage for both architectures: it carries the libraries of
-          # the system it is built on and starts only where the C library is
-          # at least that system's (scripts/appimage-build-host.test.ts).
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: ${{ matrix.platform }}
+      target: ${{ matrix.target }}
+      build-args: ${{ matrix.args }}
+      sign-binaries: true
+      asset-prefix: "danywhere"
+      upload-artifacts: false
+      release-id: ${{ needs.create-release.outputs.release-id }}
+      llm-host-publish: ${{ inputs.llm-host-publish != 'default' && inputs.llm-host-publish || '' }}
+      # Releases always build from scratch — never restore the Rust cache, so a
+      # stale cached native lib can never be linked into a shipped artifact.
+      no-cache: true
+    secrets: inherit
+
+  # Linux, one job per architecture, so that the input `linux` can leave out
+  # the forms that came from the maintainers' own build machines and build
+  # only the one whose machine could not be had.
+  # .deb and AppImage on 22.04, so they run on older distributions.
+  # The AppImage for both architectures: it carries the libraries of
+  # the system it is built on and starts only where the C library is
+  # at least that system's (scripts/appimage-build-host.test.ts).
+  publish-linux-x64:
+    if: ${{ inputs.linux == 'all' || inputs.linux == 'x86_64' }}
+    permissions:
+      contents: write
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - platform: "ubuntu-22.04"
             args: "--bundles deb,appimage"
             target: "x86_64-unknown-linux-gnu"
           - platform: "ubuntu-24.04"
             args: "--bundles rpm"
             target: "x86_64-unknown-linux-gnu"
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: ${{ matrix.platform }}
+      target: ${{ matrix.target }}
+      build-args: ${{ matrix.args }}
+      sign-binaries: true
+      asset-prefix: "danywhere"
+      upload-artifacts: false
+      release-id: ${{ needs.create-release.outputs.release-id }}
+      llm-host-publish: ${{ inputs.llm-host-publish != 'default' && inputs.llm-host-publish || '' }}
+      # Releases always build from scratch — never restore the Rust cache, so a
+      # stale cached native lib can never be linked into a shipped artifact.
+      no-cache: true
+    secrets: inherit
+
+  publish-linux-arm64:
+    if: ${{ inputs.linux == 'all' || inputs.linux == 'aarch64' }}
+    permissions:
+      contents: write
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - platform: "ubuntu-22.04-arm"
             args: "--bundles appimage"
             target: "aarch64-unknown-linux-gnu"
@@ -265,10 +346,20 @@ jobs:
   # get their entries: the run is red anyway, and re-running the failed job
   # runs this again. The job after the macOS jobs and the local macOS upload
   # run the same script, and two runs at the same moment can't lose each
-  # other's entries (how: the top of the script). With macOS switched off,
-  # the macOS jobs are skipped and this asks for no macOS entry.
+  # other's entries (how: the top of the script). A job that was skipped
+  # (macOS or Windows switched off, a Linux form left to the maintainers' own
+  # build machines) asks for no entries here; the packages uploaded from
+  # elsewhere are in the list all the same, since the writer lists every
+  # signature the release holds.
   latest-json:
-    needs: [create-release, publish-macos, publish-tauri]
+    needs:
+      [
+        create-release,
+        publish-macos,
+        publish-windows,
+        publish-linux-x64,
+        publish-linux-arm64,
+      ]
     if: ${{ !cancelled() && needs.create-release.result == 'success' }}
     permissions:
       contents: write
@@ -287,7 +378,9 @@ jobs:
           RELEASE_ID: ${{ needs.create-release.outputs.release-id }}
           VERSION: ${{ needs.create-release.outputs.version }}
           MACOS_BUILT: ${{ needs.publish-macos.result == 'success' }}
-          ALL_BUILT: ${{ needs.publish-tauri.result == 'success' }}
+          WINDOWS_BUILT: ${{ needs.publish-windows.result == 'success' }}
+          LINUX_X64_BUILT: ${{ needs.publish-linux-x64.result == 'success' }}
+          LINUX_ARM64_BUILT: ${{ needs.publish-linux-arm64.result == 'success' }}
         run: |
           set -euo pipefail
           # With every job of a kind green, each of its entries must be in
@@ -297,8 +390,14 @@ jobs:
           if [ "$MACOS_BUILT" = true ]; then
             require+=(--require darwin-)
           fi
-          if [ "$ALL_BUILT" = true ]; then
-            require+=(--require windows- --require linux-)
+          if [ "$WINDOWS_BUILT" = true ]; then
+            require+=(--require windows-)
+          fi
+          if [ "$LINUX_X64_BUILT" = true ]; then
+            require+=(--require linux-x86_64)
+          fi
+          if [ "$LINUX_ARM64_BUILT" = true ]; then
+            require+=(--require linux-aarch64)
           fi
           bun scripts/latest-json.ts --repo "$GITHUB_REPOSITORY" \
             --release-id "$RELEASE_ID" --tag "danywhere-v$VERSION" --version "$VERSION" \

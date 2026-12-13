@@ -1939,6 +1939,7 @@ mod tests {
             append_text: String::new(),
             send_context,
             post_processes: false,
+            prompt_id: String::new(),
         }
     }
 

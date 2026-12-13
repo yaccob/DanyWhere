@@ -36,6 +36,7 @@ fn end(id: &str, name: &str, shortcut: &str, append: &str, ctx: bool) -> EndKey 
         append_text: append.to_string(),
         send_context: ctx,
         post_processes: false,
+        prompt_id: String::new(),
     }
 }
 

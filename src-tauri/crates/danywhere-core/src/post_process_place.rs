@@ -218,6 +218,59 @@ pub fn needs_no_provider(settings: &AppSettings) -> bool {
         )
 }
 
+/// One of DanyWhere's own models, the one that computes a dictation's
+/// post-processing: what was measured of a model, and what it needs, goes
+/// with the model that computes, not with the way the request takes there
+/// (user, 2026-12-12, on 303: "dass das, was wir getestet haben, dann über
+/// jeden Weg auch zur Verfügung steht").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OwnModel {
+    /// The local model on this computer: the one the settings store for
+    /// the local provider.
+    Local,
+    /// A model of a server's own, a DanyWhere server's or a Sharplight
+    /// server's, by its id there.
+    Server { id: String },
+}
+
+/// Which of DanyWhere's own models post-processes a dictation with
+/// `settings` (its profile's values over the application's); `None` for a
+/// provider's model: a cloud provider, Apple Intelligence, an address the
+/// user entered, or a provider a server hands the job on to.
+///
+/// It goes by what the settings name, as [`place_for`] does without asking
+/// the offer: a server in use that is to post-process with a model of its
+/// own computes with that model, whatever the profile's provider is (a
+/// tester signed in to DanyWhere's server keeps the factory's provider,
+/// `openai`, and is post-processed by Gemma on the server). When the server
+/// doesn't run it after all, the text stays as dictated as it comes
+/// (`ServerFallback::KeepText`), so nothing computes with what was chosen
+/// for the server's model; only with the way back switched on does the
+/// profile's provider take it, with what was chosen for the server's model.
+pub fn own_model(settings: &AppSettings) -> Option<OwnModel> {
+    if server_set(settings) {
+        if let ServerPostProcessing::Model { id } = &settings.server_post_processing {
+            return Some(OwnModel::Server { id: id.clone() });
+        }
+    }
+    // Handed on or asked from here, it is the profile's provider; this
+    // computer's own model is never handed on (`stays_here`).
+    (settings.post_process_provider_id == LOCAL_MODEL_PROVIDER_ID).then_some(OwnModel::Local)
+}
+
+/// Whether a request to the provider `provider_id` goes to one of
+/// DanyWhere's own models: the local model's helper (on this computer, and
+/// at a DanyWhere server, which asks its own models as the local provider)
+/// or a Sharplight server's chat model
+/// (`sharplight_server::POST_PROCESS_PROVIDER_ID`). Such a model gets the
+/// answer limit that grows with the dictation (`flow::answer_limit`): a
+/// Sharplight server, asked for none, ends every answer at 1024 tokens
+/// (measured 2026-12-12).
+pub fn asks_own_model(provider_id: &str) -> bool {
+    provider_id == LOCAL_MODEL_PROVIDER_ID
+        || provider_id == crate::sharplight_server::POST_PROCESS_PROVIDER_ID
+}
+
 /// How long a dictation's post-processing waits for a session with a server
 /// that is to post-process it and has none open: as long as a run of a
 /// whole recording waits for one (user, 2026-12-08).
@@ -755,6 +808,62 @@ mod tests {
             .insert(id.to_string(), api_key.to_string());
         settings.server_post_processing = setting;
         settings
+    }
+
+    // User, 2026-12-12, on 303: what was measured goes with the model
+    // that computes, on every way to it.
+    #[test]
+    fn the_model_that_computes_is_the_server_s_own_whatever_the_profile_s_provider() {
+        let server_model = || {
+            Some(OwnModel::Server {
+                id: "gemma-4-26b-a4b".to_string(),
+            })
+        };
+        // A tester signed in to the Sharplight server keeps the factory's
+        // provider and is post-processed by the server's model.
+        let mut sharplight = with_a_sharplight_server();
+        assert_ne!(sharplight.post_process_provider_id, LOCAL_MODEL_PROVIDER_ID);
+        sharplight.server_post_processing = own("gemma-4-26b-a4b");
+        assert_eq!(own_model(&sharplight), server_model());
+        // A DanyWhere server's own model, with any provider of the
+        // profile's, this computer's own model included.
+        for provider in ["openai", "anthropic", LOCAL_MODEL_PROVIDER_ID] {
+            let settings = dictation(own("gemma-4-26b-a4b"), provider, "m", "sk-key");
+            assert_eq!(own_model(&settings), server_model(), "{provider}");
+        }
+        // With the server switched off, the profile's provider computes.
+        let mut off = dictation(own("gemma-4-26b-a4b"), LOCAL_MODEL_PROVIDER_ID, "m", "");
+        off.server_enabled = false;
+        assert_eq!(own_model(&off), Some(OwnModel::Local));
+        off.post_process_provider_id = "openai".to_string();
+        assert_eq!(own_model(&off), None);
+        sharplight.server_enabled = false;
+        assert_eq!(own_model(&sharplight), None);
+    }
+
+    #[test]
+    fn a_provider_s_model_is_none_of_danywhere_s_own() {
+        // Handed on by the server, or asked from here.
+        for setting in [ServerPostProcessing::Forward, ServerPostProcessing::Off] {
+            for provider in [
+                "openai",
+                "anthropic",
+                "openrouter",
+                APPLE_INTELLIGENCE_PROVIDER_ID,
+            ] {
+                let settings = dictation(setting.clone(), provider, "m", "sk-key");
+                assert_eq!(own_model(&settings), None, "{setting:?} {provider}");
+            }
+            // This computer's own model is never handed on.
+            let settings = dictation(setting.clone(), LOCAL_MODEL_PROVIDER_ID, "m", "");
+            assert_eq!(own_model(&settings), Some(OwnModel::Local), "{setting:?}");
+        }
+        // Without a server, as before: only the local provider.
+        let mut settings = get_default_settings();
+        settings.post_process_provider_id = LOCAL_MODEL_PROVIDER_ID.to_string();
+        assert_eq!(own_model(&settings), Some(OwnModel::Local));
+        settings.post_process_provider_id = "openai".to_string();
+        assert_eq!(own_model(&settings), None);
     }
 
     #[test]

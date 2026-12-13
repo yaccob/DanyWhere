@@ -17,8 +17,12 @@
     "defaultSettings": "Pengaturan dasar",
     "profileAutoByApp": "Pilih profil menurut aplikasi",
     "serverTranscribes": "Server {{server}} Mentranskripsi",
-    "serverDoesNotOffer": "Server Tidak Menawarkan {{model}}: Komputer Ini Mentranskripsi",
-    "serverNotConnected": "⚠ Server Tidak Terhubung: Komputer Ini Mentranskripsi",
+    "dictationOnDanywhereServer": "Dikte Melalui Server DanyWhere",
+    "dictationLocal": "Dikte Lokal (Model {{model}})",
+    "serverNotConnectedLocal": "⚠ Server Tidak Terhubung: Dikte Lokal (Model {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Server Tidak Menawarkan {{model}}: Dikte Menunggu di Riwayat",
+    "serverNotConnectedNoFiles": "⚠ Server Tidak Terhubung: Dikte Menunggu di Riwayat",
+    "noServerNoFiles": "⚠ {{model}} Tidak Ada di Komputer Ini: Dikte Menunggu di Riwayat",
     "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk.",
     "serverWillTellYou": "DanyWhere akan memberi tahu Anda di sini segera setelah Anda bisa mendikte."
   },
@@ -201,6 +205,12 @@
         "title": "Anda sudah diterima",
         "line": "Server DanyWhere menulis teks Anda dan menampilkan kata-kata saat Anda berbicara."
       }
+    },
+    "serverOffer": {
+      "title": "Dikte lewat server DanyWhere",
+      "remove": "Hapus model ucapan yang sudah diunduh (membebaskan {{size}})",
+      "removeWhen": "Baru setelah Anda mendikte lewat server.",
+      "laterHint": "Anda dapat masuk nanti di {{place}}."
     },
     "download": {
       "checking": "Memeriksa unduhan…",
@@ -636,6 +646,20 @@
       "postProcessHint": "Dikte yang berakhir dengan cara ini dipascaproses, seperti setelah pintasan instruksi. Ini berlaku selama pascaproses diatur ke \"Sesuai permintaan\".",
       "postProcessNever": "Pascaproses di sini diatur ke \"Tidak pernah\", jadi tidak ada yang dikirim ke penyedia.",
       "postProcessAlways": "Pascaproses di sini diatur ke \"Selalu\", jadi setiap dikte dipascaproses.",
+      "steps": {
+        "postProcess": "Pascaproses",
+        "postProcessWith": "Pascaproses: {{prompt}}",
+        "promptMissing": "Pascaproses (prompt hilang)",
+        "promptEmpty": "Pascaproses: {{prompt}} (kosong, dilewati)",
+        "insert": "Sisipkan",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Hanya prompt profil",
+        "missing": "Prompt hilang",
+        "hint": "Ditambahkan ke prompt profil, di tempat instruksi lisan; jika bertentangan, prompt ini yang menang. Memilih satu akan mencentang Pascaproses."
+      },
       "sendContext": "Kirim Konteks",
       "contextShort": "Konteks",
       "sendContextHint": "Dikte sebelumnya dari jendela atau aplikasi yang sama dan teks yang dipilih saat mulai ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
@@ -656,6 +680,7 @@
         "shiftEnter": "Kirim Shift+Enter"
       },
       "linuxNoShortcuts": "Di Linux, kombinasi tombol pintasan akhir tidak dipakai selama merekam. Di sana rekaman berakhir saat pintasan tahan dilepas, atau saat pintasan mulai yang kombinasinya juga dimiliki sebuah pintasan akhir diketuk lagi.",
+      "linuxNotTaken": "Tidak berfungsi di Linux: kombinasi ini tidak dipakai selama perekaman, dan tidak ada pintasan mulai atau pintasan tahan yang memilikinya.",
       "errors": {
         "save": "Pintasan akhir tidak dapat disimpan: {{error}}",
         "needsShortcut": "Setiap pintasan akhir memerlukan kombinasi tombol.",
@@ -1114,6 +1139,7 @@
         "noAccessibility": "Tanpa Aksesibilitas, tombol tidak dikirim; teks tetap ditambahkan.",
         "keyNone": "Tanpa tombol",
         "keyKept": "Dipertahankan dari sebelumnya; tidak ditawarkan di sistem ini",
+        "thenKey": "Lalu tombol…",
         "preview": {
           "nothing": "Tidak ada yang ditambahkan",
           "space": "spasi",

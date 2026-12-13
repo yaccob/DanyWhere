@@ -158,6 +158,9 @@ struct ServerHeld {
     /// the model back; without them the server alone holds it
     /// (`danywhere_core::server_dictation`).
     files_here: bool,
+    /// The server wants the model told the language wherever the app can
+    /// tell it (`danywhere_core::recognition::Loaded::needs_language`).
+    needs_language: bool,
 }
 
 /// How a run that began with the model in a server ended.
@@ -485,6 +488,7 @@ impl TranscriptionManager {
                     model: model.clone(),
                     name: server.name(),
                     files_here,
+                    needs_language: loaded.needs_language,
                 });
                 // The server transcribes again: what was said of it ends.
                 self.host.notices.clear_matching(
@@ -516,6 +520,16 @@ impl TranscriptionManager {
                 Err(None)
             }
         }
+    }
+
+    /// DanyWhere: whether a server holds the model loaded now and wants it
+    /// told the language wherever the app can tell it
+    /// (`danywhere_core::recognition::Loaded::needs_language`): the language
+    /// is then planned for as with "Always" (`language_detection::policy`).
+    pub(super) fn server_needs_language(&self) -> bool {
+        lock(&self.sharplight.server)
+            .as_ref()
+            .is_some_and(|held| held.needs_language)
     }
 
     /// DanyWhere: whether the model loaded now is one the server alone
@@ -971,6 +985,9 @@ mod tests {
     // DanyWhere: a model without files on this computer, which only a
     // server holds (`danywhere_core::server_dictation`).
     mod without_files;
+    // DanyWhere: a model a server holds that is to be told the language
+    // (`danywhere_core::recognition::Loaded::needs_language`).
+    mod needs_language;
 
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -1997,6 +2014,7 @@ mod tests {
             device: "a test".to_string(),
             takes_vocabulary: true,
             translates,
+            needs_language: false,
         }
     }
 

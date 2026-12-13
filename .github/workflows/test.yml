@@ -61,6 +61,9 @@ jobs:
   # Every system the app ships for runs its own tests: a good part of them is
   # compiled only for macOS (input method, window titles, the selection) or
   # only for Windows, and Clippy sees only the code of the system it runs on.
+  # macOS runs on the maintainers' rented Mac instead of here: the same
+  # `cargo test --workspace --no-fail-fast` and both Clippy passes, with every
+  # other macOS check, in one run per commit, which the release check reads.
   rust-tests:
     name: Rust tests (${{ matrix.name }})
     strategy:
@@ -69,8 +72,6 @@ jobs:
         include:
           - name: Linux
             runner: ubuntu-24.04
-          - name: macOS
-            runner: macos-26
           - name: Windows
             runner: windows-latest
     runs-on: ${{ matrix.runner }}

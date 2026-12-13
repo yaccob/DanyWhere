@@ -875,6 +875,7 @@ mod tests {
             append_text: "{Enter}".to_string(),
             send_context: true,
             post_processes: false,
+            prompt_id: String::new(),
         });
         s.bindings
             .get_mut("copy_last_transcript")

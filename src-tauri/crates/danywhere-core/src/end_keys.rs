@@ -71,6 +71,14 @@ pub struct EndKey {
     /// b (2026-11-26) and never rewritten still hold that box, some of it
     /// set, and it must not come back to life.
     pub post_processes: bool,
+    /// The prompt of the library this end post-processes with, by its id;
+    /// empty: the profile's prompts alone (user, 2026-12-11, questions
+    /// 271 a and 272 a). It goes along with the box above: where the
+    /// dictation post-processes, its text takes the place of a spoken
+    /// instruction, beside the profile's prompts, and wins where they
+    /// disagree (`end_steps::request_instruction`). A prompt deleted from
+    /// the library since is skipped.
+    pub prompt_id: String,
 }
 
 /// The two ends Windows and Linux start with, `plain` and `post_process`,
@@ -85,6 +93,7 @@ pub fn builtin_for_keys(keys: (&str, &str), append_text: &str, send_context: boo
             append_text: append_text.to_string(),
             send_context,
             post_processes: false,
+            prompt_id: String::new(),
         })
         .collect()
 }
@@ -192,6 +201,7 @@ fn factory_end(id: &str, shortcut: &str, append_text: &str, name: &str) -> EndKe
         append_text: append_text.to_string(),
         send_context: true,
         post_processes: false,
+        prompt_id: String::new(),
     }
 }
 

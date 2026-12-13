@@ -21,7 +21,7 @@ pub mod testing;
 mod transport;
 
 pub use transport::{
-    build_headers, report_reqwest_error, sanitized_url_for_log, shared_client,
+    build_headers, over_connections, report_reqwest_error, sanitized_url_for_log, shared_client,
     without_providers_words_in_the_log, DANYWHERE_SITE, DANYWHERE_USER_AGENT, WORDS_KEPT_OUT,
 };
 

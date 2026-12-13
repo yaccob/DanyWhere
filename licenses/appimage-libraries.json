@@ -1,14 +1,14 @@
 {
   "$comment": "Input of scripts/licenses.ts: the files that linuxdeploy bundles into the Linux AppImage, with the Ubuntu package each comes from (matched by ELF build id or SHA-256 against every version in the archive), plus the AppImage runtime and linuxdeploy's own files. Texts in licenses/appimage/. Written from a build's AppImages by the DanyWhere sidecar's qa/skripte/2026-11-29_2335_appimage-bibliotheken_zuordnen.sh and _eintragen.py; make it again when pinnedBy no longer holds or for a release whose libraries changed. \"release\" is the version the AppImages carry; \"build\", where it stands, is the workflow run that built them and its commit, for AppImages that no release published. Files of DanyWhere's own (usr/bin/danywhere, libtranscribe, libggml*) are covered by the Rust crates' section.",
-  "release": "0.9.5",
+  "release": "0.9.6",
   "build": {
     "workflow": "Build Test",
-    "run": 48183929940,
-    "commit": "61383a2a488d746a93661af1db45369bf1ea7ac7"
+    "run": 48821789130,
+    "commit": "abd3865a4cd306f61378563f5cb22203ab9e40c3"
   },
   "appimages": {
-    "arm64": "DanyWhere_0.9.5_aarch64.AppImage",
-    "amd64": "DanyWhere_0.9.5_amd64.AppImage"
+    "arm64": "DanyWhere_0.9.6_aarch64.AppImage",
+    "amd64": "DanyWhere_0.9.6_amd64.AppImage"
   },
   "distribution": "Ubuntu 22.04 LTS (jammy)",
   "pinnedBy": [
@@ -581,8 +581,8 @@
       "sourceVersion": "1.20.1-1ubuntu0.10",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-security",
-        "arm64": "jammy-security"
+        "amd64": "jammy-updates",
+        "arm64": "jammy-updates"
       },
       "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
       "licenses": [
@@ -607,8 +607,8 @@
       "sourceVersion": "1.20.1-1ubuntu0.10",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-security",
-        "arm64": "jammy-security"
+        "amd64": "jammy-updates",
+        "arm64": "jammy-updates"
       },
       "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
       "licenses": [
@@ -866,8 +866,8 @@
       "sourceVersion": "1.20.1-1ubuntu0.10",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-security",
-        "arm64": "jammy-security"
+        "amd64": "jammy-updates",
+        "arm64": "jammy-updates"
       },
       "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
       "licenses": [
@@ -1430,13 +1430,13 @@
     },
     {
       "package": "libdbus-1-3",
-      "version": "1.12.20-2ubuntu4.2",
+      "version": "1.12.20-2ubuntu4.3",
       "source": "dbus",
-      "sourceVersion": "1.12.20-2ubuntu4.2",
+      "sourceVersion": "1.12.20-2ubuntu4.3",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-updates",
-        "arm64": "jammy-updates"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "GPL-2+ or AFL-2.1, GPL-2+, Expat, BSD-3-clause, BSD-3-clause-generic, GPL-2+ or AFL-2.1, and Tcl-BSDish, g10-permissive",
       "licenses": [
@@ -1448,7 +1448,7 @@
         "GPL-2+ or AFL-2.1, and Tcl-BSDish",
         "g10-permissive"
       ],
-      "copyright": "copyright/libdbus-1-3_1.12.20-2ubuntu4.2",
+      "copyright": "copyright/libdbus-1-3_1.12.20-2ubuntu4.3",
       "commonLicenses": ["GPL-2"],
       "files": {
         "amd64": ["usr/lib/libdbus-1.so.3"],
@@ -1974,8 +1974,8 @@
       "sourceVersion": "1.20.1-1ubuntu0.10",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-security",
-        "arm64": "jammy-security"
+        "amd64": "jammy-updates",
+        "arm64": "jammy-updates"
       },
       "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
       "licenses": [
@@ -2000,8 +2000,8 @@
       "sourceVersion": "1.20.1-1ubuntu0.10",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-security",
-        "arm64": "jammy-security"
+        "amd64": "jammy-updates",
+        "arm64": "jammy-updates"
       },
       "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
       "licenses": [
@@ -2342,17 +2342,17 @@
     },
     {
       "package": "libicu70",
-      "version": "70.1-2",
+      "version": "70.1-2ubuntu1.2",
       "source": "icu",
-      "sourceVersion": "70.1-2",
+      "sourceVersion": "70.1-2ubuntu1.2",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy",
-        "arm64": "jammy"
+        "amd64": "jammy-updates",
+        "arm64": "jammy-updates"
       },
       "license": "MIT, GPL-3",
       "licenses": ["MIT", "GPL-3"],
-      "copyright": "copyright/libicu70_70.1-2",
+      "copyright": "copyright/libicu70_70.1-2ubuntu1.2",
       "commonLicenses": ["GPL-3"],
       "files": {
         "amd64": [
@@ -2793,9 +2793,9 @@
     },
     {
       "package": "libncurses6",
-      "version": "6.3-2ubuntu0.3",
+      "version": "6.3-2ubuntu0.4",
       "source": "ncurses",
-      "sourceVersion": "6.3-2ubuntu0.3",
+      "sourceVersion": "6.3-2ubuntu0.4",
       "architectures": ["amd64", "arm64"],
       "suite": {
         "amd64": "jammy-updates",
@@ -2803,7 +2803,7 @@
       },
       "license": "MIT/X11, X11, BSD-3-clause",
       "licenses": ["MIT/X11", "X11", "BSD-3-clause"],
-      "copyright": "copyright/libncurses6_6.3-2ubuntu0.3",
+      "copyright": "copyright/libncurses6_6.3-2ubuntu0.4",
       "commonLicenses": [],
       "files": {
         "amd64": ["usr/lib/libncurses.so.6"],
@@ -2813,9 +2813,9 @@
     },
     {
       "package": "libncursesw6",
-      "version": "6.3-2ubuntu0.3",
+      "version": "6.3-2ubuntu0.4",
       "source": "ncurses",
-      "sourceVersion": "6.3-2ubuntu0.3",
+      "sourceVersion": "6.3-2ubuntu0.4",
       "architectures": ["amd64", "arm64"],
       "suite": {
         "amd64": "jammy-updates",
@@ -2823,7 +2823,7 @@
       },
       "license": "MIT/X11, X11, BSD-3-clause",
       "licenses": ["MIT/X11", "X11", "BSD-3-clause"],
-      "copyright": "copyright/libncursesw6_6.3-2ubuntu0.3",
+      "copyright": "copyright/libncursesw6_6.3-2ubuntu0.4",
       "commonLicenses": [],
       "files": {
         "amd64": ["usr/lib/libncursesw.so.6"],
@@ -3476,17 +3476,17 @@
     },
     {
       "package": "libslang2",
-      "version": "2.3.2-5build4",
+      "version": "2.3.2-5ubuntu0.1",
       "source": "slang2",
-      "sourceVersion": "2.3.2-5build4",
+      "sourceVersion": "2.3.2-5ubuntu0.1",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy",
-        "arm64": "jammy"
+        "amd64": "jammy-updates",
+        "arm64": "jammy-updates"
       },
       "license": "GPL-2+",
       "licenses": ["GPL-2+"],
-      "copyright": "copyright/libslang2_2.3.2-5build4",
+      "copyright": "copyright/libslang2_2.3.2-5ubuntu0.1",
       "commonLicenses": ["GPL-2"],
       "files": {
         "amd64": ["usr/lib/libslang.so.2"],
@@ -3566,9 +3566,9 @@
     },
     {
       "package": "libsqlite3-0",
-      "version": "3.37.2-2ubuntu0.8",
+      "version": "3.37.2-2ubuntu0.10",
       "source": "sqlite3",
-      "sourceVersion": "3.37.2-2ubuntu0.8",
+      "sourceVersion": "3.37.2-2ubuntu0.10",
       "architectures": ["amd64", "arm64"],
       "suite": {
         "amd64": "jammy-updates",
@@ -3576,7 +3576,7 @@
       },
       "license": "public-domain, GPL-2+",
       "licenses": ["public-domain", "GPL-2+"],
-      "copyright": "copyright/libsqlite3-0_3.37.2-2ubuntu0.8",
+      "copyright": "copyright/libsqlite3-0_3.37.2-2ubuntu0.10",
       "commonLicenses": ["GPL-2"],
       "files": {
         "amd64": ["usr/lib/libsqlite3.so.0"],
@@ -3586,9 +3586,9 @@
     },
     {
       "package": "libssl3",
-      "version": "3.0.2-0ubuntu1.30",
+      "version": "3.0.2-0ubuntu1.31",
       "source": "openssl",
-      "sourceVersion": "3.0.2-0ubuntu1.30",
+      "sourceVersion": "3.0.2-0ubuntu1.31",
       "architectures": ["amd64", "arm64"],
       "suite": {
         "amd64": "jammy-updates",
@@ -3596,7 +3596,7 @@
       },
       "license": "Apache-2.0, Artistic or GPL-1+",
       "licenses": ["Apache-2.0", "Artistic or GPL-1+"],
-      "copyright": "copyright/libssl3_3.0.2-0ubuntu1.30",
+      "copyright": "copyright/libssl3_3.0.2-0ubuntu1.31",
       "commonLicenses": ["Apache-2.0", "Artistic", "GPL-1"],
       "files": {
         "amd64": ["usr/lib/libcrypto.so.3", "usr/lib/libssl.so.3"],
@@ -3722,9 +3722,9 @@
     },
     {
       "package": "libtiff5",
-      "version": "4.3.0-6ubuntu0.14",
+      "version": "4.3.0-6ubuntu0.15",
       "source": "tiff",
-      "sourceVersion": "4.3.0-6ubuntu0.14",
+      "sourceVersion": "4.3.0-6ubuntu0.15",
       "architectures": ["amd64", "arm64"],
       "suite": {
         "amd64": "jammy-updates",
@@ -3732,7 +3732,7 @@
       },
       "license": "Hylafax",
       "licenses": ["Hylafax"],
-      "copyright": "copyright/libtiff5_4.3.0-6ubuntu0.14",
+      "copyright": "copyright/libtiff5_4.3.0-6ubuntu0.15",
       "commonLicenses": [],
       "files": {
         "amd64": ["usr/lib/libtiff.so.5"],
@@ -3742,9 +3742,9 @@
     },
     {
       "package": "libtinfo6",
-      "version": "6.3-2ubuntu0.3",
+      "version": "6.3-2ubuntu0.4",
       "source": "ncurses",
-      "sourceVersion": "6.3-2ubuntu0.3",
+      "sourceVersion": "6.3-2ubuntu0.4",
       "architectures": ["amd64", "arm64"],
       "suite": {
         "amd64": "jammy-updates",
@@ -3752,7 +3752,7 @@
       },
       "license": "MIT/X11, X11, BSD-3-clause",
       "licenses": ["MIT/X11", "X11", "BSD-3-clause"],
-      "copyright": "copyright/libtinfo6_6.3-2ubuntu0.3",
+      "copyright": "copyright/libtinfo6_6.3-2ubuntu0.4",
       "commonLicenses": [],
       "files": {
         "amd64": ["usr/lib/libtinfo.so.6"],
@@ -4441,17 +4441,17 @@
     },
     {
       "package": "libxi6",
-      "version": "2:1.8-1ubuntu0.1",
+      "version": "2:1.8-1ubuntu0.2",
       "source": "libxi",
-      "sourceVersion": "2:1.8-1ubuntu0.1",
+      "sourceVersion": "2:1.8-1ubuntu0.2",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-updates",
-        "arm64": "jammy-updates"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "MIT/X11",
       "licenses": ["MIT/X11"],
-      "copyright": "copyright/libxi6_2_1.8-1ubuntu0.1",
+      "copyright": "copyright/libxi6_2_1.8-1ubuntu0.2",
       "commonLicenses": [],
       "files": {
         "amd64": ["usr/lib/libXi.so.6"],

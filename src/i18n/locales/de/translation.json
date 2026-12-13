@@ -17,8 +17,12 @@
     "defaultSettings": "Grundeinstellungen",
     "profileAutoByApp": "Profil nach Anwendung wählen",
     "serverTranscribes": "Server {{server}} transkribiert",
-    "serverDoesNotOffer": "Server bietet {{model}} nicht an: Dieser Computer transkribiert",
-    "serverNotConnected": "⚠ Server nicht verbunden: Dieser Computer transkribiert",
+    "dictationOnDanywhereServer": "Diktat über den Server von DanyWhere",
+    "dictationLocal": "Diktat lokal (Modell {{model}})",
+    "serverNotConnectedLocal": "⚠ Server nicht verbunden: Diktat lokal (Modell {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Server bietet {{model}} nicht an: Diktate warten im Verlauf",
+    "serverNotConnectedNoFiles": "⚠ Server nicht verbunden: Diktate warten im Verlauf",
+    "noServerNoFiles": "⚠ {{model}} ist nicht auf diesem Computer: Diktate warten im Verlauf",
     "serverLetYouIn": "Du kannst jetzt diktieren. Der Server von DanyWhere hat dich freigeschaltet.",
     "serverWillTellYou": "DanyWhere sagt dir hier Bescheid, sobald du diktieren kannst."
   },
@@ -201,6 +205,12 @@
         "title": "Du bist drin",
         "line": "Der Server von DanyWhere schreibt deinen Text und zeigt die Wörter schon beim Sprechen."
       }
+    },
+    "serverOffer": {
+      "title": "Diktieren über den Server von DanyWhere",
+      "remove": "Heruntergeladene Sprachmodelle löschen (gibt {{size}} frei)",
+      "removeWhen": "Erst, wenn du über den Server diktierst.",
+      "laterHint": "Anmelden kannst du dich auch später, unter {{place}}."
     },
     "download": {
       "checking": "Download wird geprüft…",
@@ -636,6 +646,20 @@
       "postProcessHint": "Ein Diktat, das so endet, wird nachbearbeitet, wie nach einer Anweisungstaste. Das zählt, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
       "postProcessNever": "Die Nachbearbeitung steht hier auf „Nie“: Es geht nichts an einen Anbieter.",
       "postProcessAlways": "Die Nachbearbeitung steht hier auf „Immer“: Jedes Diktat wird nachbearbeitet.",
+      "steps": {
+        "postProcess": "Nachbearbeiten",
+        "postProcessWith": "Nachbearbeiten: {{prompt}}",
+        "promptMissing": "Nachbearbeiten (Prompt fehlt)",
+        "promptEmpty": "Nachbearbeiten: {{prompt}} (leer, übersprungen)",
+        "insert": "Einfügen",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Nur die Prompts des Profils",
+        "missing": "Prompt fehlt",
+        "hint": "Kommt zu den Prompts des Profils, an der Stelle einer gesprochenen Anweisung; wo sie sich widersprechen, gewinnt er. Wer einen wählt, setzt „Nachbearbeiten“."
+      },
       "sendContext": "Kontext senden",
       "contextShort": "Kontext",
       "sendContextHint": "Frühere Diktate aus demselben Fenster oder derselben App und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
@@ -656,6 +680,7 @@
         "shiftEnter": "Shift-Enter senden"
       },
       "linuxNoShortcuts": "Unter Linux werden die Tastenkombinationen der Endtasten während einer Aufnahme nicht belegt. Eine Aufnahme endet dort, wenn man eine Haltetaste loslässt oder eine Starttaste erneut antippt, deren Tastenkombination eine Endtaste hat.",
+      "linuxNotTaken": "Wirkt unter Linux nicht: Diese Tastenkombination ist während einer Aufnahme nicht belegt, und keine Start- oder Haltetaste hat sie.",
       "errors": {
         "save": "Die Endtasten konnten nicht gespeichert werden: {{error}}",
         "needsShortcut": "Jede Endtaste braucht eine Tastenkombination.",
@@ -1114,6 +1139,7 @@
         "noAccessibility": "Ohne Bedienungshilfen werden keine Tastendrücke gesendet; der Text wird trotzdem angehängt.",
         "keyNone": "Keine Taste",
         "keyKept": "Von früher übernommen; auf diesem System nicht angeboten",
+        "thenKey": "Dann eine Taste …",
         "preview": {
           "nothing": "Es wird nichts angehängt",
           "space": "Leerzeichen",

@@ -2315,6 +2315,7 @@ mod tests {
             append_text: String::new(),
             send_context: true,
             post_processes: false,
+            prompt_id: String::new(),
         }];
         let mut on_tab = defaults(&s).bindings["copy_last_transcript"].clone();
         on_tab.current_binding = "tab".to_string();
@@ -2340,6 +2341,7 @@ mod tests {
             append_text: "{Enter}".to_string(),
             send_context: false,
             post_processes: false,
+            prompt_id: String::new(),
         };
         set_entry(
             &mut s,

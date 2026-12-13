@@ -8,15 +8,15 @@
 #   pack      packed here from the commit, under a version of its own so that nothing takes it for Sharplight's.
 #
 # Lines: "<key> <value>", and "package <sha256> <id>" for each package the helper needs. The checksums are those of
-# the .nupkg files as nuget.org served them on 2026-12-11.
-commit bde653fd8f262720c480c8af56f63ffeeb39773c
-version 0.6.0-alpha.1706
-packed-version 0.6.0-danywhere.1706
+# the .nupkg files as nuget.org served them on 2026-12-12.
+commit d55c8e773b79a7e860ee73cb41e7936d86787335
+version 0.6.0-alpha.1721
+packed-version 0.6.0-danywhere.1721
 repository infernitytech/sharplight
 nuget https://api.nuget.org/v3-flatcontainer
-package fd3afea840387e097d3791b77bccb920faa58bcbbce87845e3a978bdf60b3483 Sharplight.Core
-package e6e4f5d71c9562e06d27e02503d240d94bef2e00f718a28dd39a79615e8fee31 Sharplight.Shaders
-package 791bc4b379dc3deac9b47e86085bf3eb4d0f3e3f2c5271c7af2031796b58930f Sharplight.Cpu
-package 704c66fa3485884ed6f2504d2e0c3c1db52c92889149a499de18f6abee196bfe Sharplight.Import.Gguf
-package 6c398efc08fa95f931b6113fbf0a6c526a7153cde595877066a5ee0cb398ab20 Sharplight.Metal
-package 9276bdd66bec1ccce13f9f7a7eeee673fca51b9c04fc2c33d967b4e3bfc3c142 Sharplight.Vulkan
+package b8a55edee3873a7aac9b26de021dc3e62cd6e6d0ecf05d61d9dad3c1c5b3a535 Sharplight.Core
+package a055d31d8753b6b439412c061ea85191b97aaf5f7128c5558ed817b87302f682 Sharplight.Shaders
+package 2a476993590a103c5d38a686373bf981dbe95858efe6c3fd4ac16bb576338d5d Sharplight.Cpu
+package aadb0e3678abe39e61fd72741759c44d557ae3af0a4ff6fef017a77181ac0a0a Sharplight.Import.Gguf
+package 95af8a738157f5b1bf1296b1fc3ac7cb6e93f85c34b2fc657210e1b44ce5298f Sharplight.Metal
+package f3310f37db8ffaf3a013f3f33443e88bb823a9ded474210eacf567c3e4a4dd6c Sharplight.Vulkan

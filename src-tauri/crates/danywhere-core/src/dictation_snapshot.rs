@@ -204,6 +204,7 @@ mod tests {
             append_text: append_text.to_string(),
             send_context,
             post_processes: false,
+            prompt_id: String::new(),
         }
     }
 

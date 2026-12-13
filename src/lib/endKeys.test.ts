@@ -10,12 +10,15 @@
 // "Post-process" of the end or hold shortcut it ends with asks for it
 // (sidecar qa 2026-12-06_0545).
 import assert from "node:assert/strict";
-import type { EndKey } from "../bindings";
+import type { AppendPart, EndKey, LLMPrompt } from "../bindings";
 import {
   canRemove,
   endKeyErrorKey,
   endKeyName,
   endKeyPostProcesses,
+  endStepWords,
+  endSteps,
+  endStepsLine,
   nameToStore,
   newEndKey,
   postProcessBox,
@@ -25,6 +28,7 @@ import {
   updateEndKey,
 } from "./endKeys";
 import { formatKeyCombination } from "./utils/keyboard";
+import { readdirSync, readFileSync } from "node:fs";
 import en from "../i18n/locales/en/translation.json";
 import de from "../i18n/locales/de/translation.json";
 
@@ -66,6 +70,7 @@ const end = (id: string, shortcut: string, name = ""): EndKey => ({
   append_text: "",
   send_context: false,
   post_processes: false,
+  prompt_id: "",
 });
 
 /** Out of the box: both ends nameless, with the start shortcuts' keys. */
@@ -137,6 +142,7 @@ const cases: Array<[string, () => void]> = [
         append_text: "",
         send_context: false,
         post_processes: false,
+        prompt_id: "",
       });
       const first = newEndKey(factory, "ctrl+enter", 1000);
       assert.deepEqual(first, {
@@ -146,6 +152,7 @@ const cases: Array<[string, () => void]> = [
         append_text: "",
         send_context: false,
         post_processes: false,
+        prompt_id: "",
       });
       const second = newEndKey([...factory, first], "ctrl+alt+enter", 1000);
       assert.equal(second.id, "end_1000_2");
@@ -472,6 +479,198 @@ cases.push([
     }
   },
 ]);
+
+// DanyWhere: what follows an end as a sequence of steps, as its row shows
+// it (user, 2026-12-11, questions 271 a and 272 a, stage 1 of the
+// workflows): post-processing, with the end's prompt of the library in a
+// spoken instruction's place, then the insertion, then what is appended,
+// in the one order the delivery runs (276 a). The same rule as the
+// backend's `end_steps::steps_of`.
+const ENGLISH = "prompt_1797000000001";
+const LIBRARY: LLMPrompt[] = [
+  { id: "diktat_de", name: "Diktat (DE/EN)", prompt: "Fix the dictation." },
+  { id: ENGLISH, name: "Auf Englisch", prompt: "Translate into English." },
+  { id: "prompt_1797000000003", name: "Leer", prompt: "  " },
+];
+const withPrompt = (post_processes: boolean, prompt_id: string): EndKey => ({
+  ...end("end_1797000000002", "ctrl+e"),
+  post_processes,
+  prompt_id,
+});
+const ENTER: AppendPart = { kind: "key", key: "enter" };
+const TAB: AppendPart = { kind: "key", key: "tab" };
+const ON_REQUEST = "with_instruction_key" as const;
+
+cases.push(
+  [
+    "an end that sends Enter inserts, then presses it",
+    () =>
+      assert.deepEqual(
+        endSteps(ON_REQUEST, withPrompt(false, ""), [ENTER], LIBRARY),
+        [{ kind: "insert" }, { kind: "part", part: ENTER }],
+      ),
+  ],
+  [
+    "the box post-processes first, with the end's prompt by its name",
+    () => {
+      assert.deepEqual(
+        endSteps(ON_REQUEST, withPrompt(true, ENGLISH), [], LIBRARY),
+        [
+          {
+            kind: "post_process",
+            prompt: { kind: "library", name: "Auf Englisch" },
+          },
+          { kind: "insert" },
+        ],
+      );
+      assert.deepEqual(
+        endSteps(ON_REQUEST, withPrompt(true, ""), [], LIBRARY)[0],
+        { kind: "post_process", prompt: { kind: "profile" } },
+      );
+    },
+  ],
+  [
+    "the profile's mode decides whether it post-processes; a prompt goes only with the box",
+    () => {
+      assert.deepEqual(
+        endSteps("never", withPrompt(true, ENGLISH), [], LIBRARY),
+        [{ kind: "insert" }],
+      );
+      assert.deepEqual(
+        endSteps("always", withPrompt(false, ENGLISH), [], LIBRARY),
+        [
+          { kind: "post_process", prompt: { kind: "profile" } },
+          { kind: "insert" },
+        ],
+      );
+    },
+  ],
+  [
+    "a deleted prompt is missing, an empty one is named as empty",
+    () => {
+      assert.deepEqual(
+        endSteps(ON_REQUEST, withPrompt(true, "prompt_gone"), [], LIBRARY)[0],
+        { kind: "post_process", prompt: { kind: "missing" } },
+      );
+      assert.deepEqual(
+        endSteps(
+          ON_REQUEST,
+          withPrompt(true, "prompt_1797000000003"),
+          [],
+          LIBRARY,
+        )[0],
+        { kind: "post_process", prompt: { kind: "empty", name: "Leer" } },
+      );
+    },
+  ],
+  [
+    "the row's line names each step, in English and German",
+    () => {
+      const steps = endSteps(
+        ON_REQUEST,
+        withPrompt(true, ENGLISH),
+        [ENTER],
+        LIBRARY,
+      );
+      assert.equal(
+        endStepsLine(steps, t, "macos", "en"),
+        "Post-process: Auf Englisch ▸ Insert ▸ The ↩ key",
+      );
+      assert.equal(
+        endStepsLine(steps, tDe, "macos", "de"),
+        "Nachbearbeiten: Auf Englisch ▸ Einfügen ▸ Taste ↩",
+      );
+      assert.equal(
+        endStepsLine(
+          endSteps(ON_REQUEST, withPrompt(false, ""), [TAB, ENTER], LIBRARY),
+          t,
+          "windows",
+          "en",
+        ),
+        "Insert ▸ The Tab key ▸ The Enter key",
+      );
+    },
+  ],
+  [
+    "appended text is a step of its own, each part named as the Append field's preview does",
+    () => {
+      const steps = endSteps(
+        "always",
+        withPrompt(false, ""),
+        [
+          { kind: "text", text: "MfG" },
+          { kind: "new_line" },
+          { kind: "space" },
+        ],
+        LIBRARY,
+      );
+      assert.equal(
+        endStepsLine(steps, t, "macos", "en"),
+        "Post-process ▸ Insert ▸ “MfG” ▸ New line ▸ Space",
+      );
+      assert.deepEqual(
+        steps.map((step) => endStepWords(step, tDe, "macos", "de")),
+        ["Nachbearbeiten", "Einfügen", "„MfG“", "Zeilenumbruch", "Leerzeichen"],
+      );
+    },
+  ],
+  [
+    "a missing or empty prompt says so in the row",
+    () => {
+      const words = (prompt_id: string, tr = t, locale = "en") =>
+        endStepWords(
+          endSteps(ON_REQUEST, withPrompt(true, prompt_id), [], LIBRARY)[0],
+          tr,
+          "macos",
+          locale,
+        );
+      assert.equal(words("prompt_gone"), "Post-process (prompt missing)");
+      assert.equal(
+        words("prompt_1797000000003"),
+        "Post-process: Leer (empty, skipped)",
+      );
+      assert.equal(
+        words("prompt_gone", tDe, "de"),
+        "Nachbearbeiten (Prompt fehlt)",
+      );
+    },
+  ],
+  [
+    "every locale has the steps' words, and right-to-left ones point their arrow left",
+    () => {
+      const dir = new URL("../i18n/locales/", import.meta.url);
+      const locales = readdirSync(dir);
+      assert.equal(locales.length, 28);
+      for (const locale of locales) {
+        const tree = JSON.parse(
+          readFileSync(new URL(`${locale}/translation.json`, dir), "utf8"),
+        ) as Tree;
+        for (const key of [
+          "postProcess",
+          "postProcessWith",
+          "promptMissing",
+          "promptEmpty",
+          "insert",
+          "separator",
+        ]) {
+          const text = lookup(tree, `settings.endKeys.steps.${key}`);
+          assert.equal(typeof text, "string", `${locale} ${key}`);
+        }
+        const separator = lookup(tree, "settings.endKeys.steps.separator");
+        assert.equal(
+          separator,
+          locale === "ar" || locale === "he" ? " ◂ " : " ▸ ",
+          locale,
+        );
+        assert.match(
+          String(lookup(tree, "settings.endKeys.steps.postProcessWith")),
+          /\{\{prompt\}\}/,
+          locale,
+        );
+      }
+    },
+  ],
+);
 
 let failed = 0;
 for (const [name, check] of cases) {

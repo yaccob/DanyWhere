@@ -17,8 +17,12 @@
     "defaultSettings": "Impostazioni di base",
     "profileAutoByApp": "Scegli il profilo in base all'applicazione",
     "serverTranscribes": "Il server {{server}} trascrive",
-    "serverDoesNotOffer": "Il server non offre {{model}}: trascrive questo computer",
-    "serverNotConnected": "⚠ Server non collegato: trascrive questo computer",
+    "dictationOnDanywhereServer": "Dettatura tramite il server di DanyWhere",
+    "dictationLocal": "Dettatura locale (modello {{model}})",
+    "serverNotConnectedLocal": "⚠ Server non collegato: dettatura locale (modello {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Il server non offre {{model}}: le dettature attendono nella Cronologia",
+    "serverNotConnectedNoFiles": "⚠ Server non collegato: le dettature attendono nella Cronologia",
+    "noServerNoFiles": "⚠ {{model}} non è su questo computer: le dettature attendono nella Cronologia",
     "serverLetYouIn": "Ora puoi dettare. Il server di DanyWhere ti ha abilitato.",
     "serverWillTellYou": "DanyWhere ti avviserà qui appena potrai dettare."
   },
@@ -201,6 +205,12 @@
         "title": "Sei dentro",
         "line": "Il server di DanyWhere scrive il tuo testo e mostra le parole mentre parli."
       }
+    },
+    "serverOffer": {
+      "title": "Detta tramite il server di DanyWhere",
+      "remove": "Elimina i modelli vocali scaricati (libera {{size}})",
+      "removeWhen": "Solo quando detti già tramite il server.",
+      "laterHint": "Puoi accedere più tardi in {{place}}."
     },
     "download": {
       "checking": "Controllo del download…",
@@ -636,6 +646,20 @@
       "postProcessHint": "Una dettatura che termina in questo modo viene post-elaborata, come dopo una scorciatoia di istruzione. Vale finché la post-elaborazione è impostata su «Su richiesta».",
       "postProcessNever": "Qui la post-elaborazione è impostata su «Mai», quindi nulla va a un provider.",
       "postProcessAlways": "Qui la post-elaborazione è impostata su «Sempre», quindi ogni dettatura viene post-elaborata.",
+      "steps": {
+        "postProcess": "Post-elabora",
+        "postProcessWith": "Post-elabora: {{prompt}}",
+        "promptMissing": "Post-elabora (prompt mancante)",
+        "promptEmpty": "Post-elabora: {{prompt}} (vuoto, saltato)",
+        "insert": "Inserisci",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Solo i prompt del profilo",
+        "missing": "Prompt mancante",
+        "hint": "Si aggiunge ai prompt del profilo, al posto di un'istruzione detta a voce; dove si contraddicono, vince questo. Sceglierne uno spunta «Post-elabora»."
+      },
       "sendContext": "Invia contesto",
       "contextShort": "Contesto",
       "sendContextHint": "Le dettature precedenti della stessa finestra o della stessa app e il testo selezionato all'avvio vengono inviati come contesto. Conta solo quando la dettatura viene post-elaborata.",
@@ -656,6 +680,7 @@
         "shiftEnter": "Invia Maiusc+Invio"
       },
       "linuxNoShortcuts": "Su Linux le combinazioni delle scorciatoie di fine non vengono occupate durante la registrazione. Lì una registrazione termina quando si rilascia una scorciatoia da tenere premuta, o quando si tocca di nuovo una scorciatoia di avvio la cui combinazione appartiene anche a una scorciatoia di fine.",
+      "linuxNotTaken": "Non funziona su Linux: questa combinazione non è occupata durante una registrazione e nessuna scorciatoia di avvio o da tenere premuta ce l'ha.",
       "errors": {
         "save": "Impossibile salvare le scorciatoie di fine: {{error}}",
         "needsShortcut": "Ogni scorciatoia di fine ha bisogno di una combinazione di tasti.",
@@ -1114,6 +1139,7 @@
         "noAccessibility": "Senza Accessibilità i tasti non vengono inviati; il testo viene comunque aggiunto.",
         "keyNone": "Nessun tasto",
         "keyKept": "Mantenuto da prima; non disponibile su questo sistema",
+        "thenKey": "Poi un tasto…",
         "preview": {
           "nothing": "Non viene aggiunto nulla",
           "space": "spazio",

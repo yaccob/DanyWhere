@@ -76,6 +76,7 @@ use danywhere_core::history_versions::SentRequest;
 // DanyWhere: a DanyWhere server may post-process a dictation instead of the
 // profile's provider (`post_process_place`); `on_server` hands it the job.
 mod on_server;
+mod timing;
 // For the warm-up at a dictation's start (`model_warmup`).
 use danywhere_core::history_versions::StepServer;
 use danywhere_core::post_process_place::ServerPostProcess;
@@ -626,7 +627,13 @@ async fn post_process_outcome(
     let _tier_check =
         crate::post_process_signin::openrouter_tier::AfterRequest::new(settings, &provider.id);
 
-    match danywhere_llm::flow::ask(&request, &asked).await {
+    let asked_at = Instant::now();
+    let answer = danywhere_llm::flow::ask(&request, &asked).await;
+    log::info!(
+        "{}",
+        timing::from_here(&provider.id, &model, asked_at.elapsed(), &answer)
+    );
+    match answer {
         Ok(Some(answered)) => {
             beyond.effort_refused = answered.effort_refused;
             PostProcessOutcome::Done {
@@ -835,11 +842,8 @@ pub(crate) async fn process_transcription_through(
                 context_for(&instructions)
             };
         // DanyWhere: the spoken instruction's block as the request carries
-        // it, for History (vid on the local models).
+        // it, for History (the same for every provider).
         let framing = danywhere_core::prompt_frame::instruction_framing(
-            settings
-                .active_post_process_provider()
-                .map_or("", |provider| provider.id.as_str()),
             &instructions,
             spoken_instruction,
             context_block
@@ -3006,11 +3010,32 @@ mod tests {
 
     const SAID: &str = "übersetze das ins Polnische";
 
-    /// The block [`SAID`] gives.
+    /// The block [`SAID`] gives in a request of another kind than a
+    /// dictation's (an empty dictation, a rework).
     fn said_block() -> String {
         danywhere_core::prompt_frame::with_spoken_instruction("", Some(SAID))
             .trim_start()
             .to_string()
+    }
+
+    /// The block [`SAID`] gives with a dictation, on every provider: the
+    /// instruction alone, its precedence after the frame (303 a).
+    fn precedence_block() -> String {
+        danywhere_core::prompt_frame::with_spoken_instruction_as(
+            "",
+            Some(SAID),
+            danywhere_core::prompt_frame::InstructionFraming::PrecedenceAndLabel,
+        )
+        .trim_start()
+        .to_string()
+    }
+
+    /// [`SAID`] once more after the transcript, after its label.
+    fn said_again() -> String {
+        format!(
+            "{} {SAID}",
+            danywhere_core::prompt_frame::SPOKEN_INSTRUCTION_LABEL
+        )
     }
 
     /// The messages of a request sent for `settings`, as (role, content).
@@ -3069,7 +3094,9 @@ mod tests {
 
     // The LLM probe (qa note 2026-11-26_1810) put the block right before the
     // transcript: there the dictation stayed material (3 of 3) where after
-    // the prompts a sentence of it was dropped (3 of 3).
+    // the prompts a sentence of it was dropped (3 of 3). Since 303 a its
+    // precedence stands after the frame, and the instruction follows the
+    // transcript once more.
     #[test]
     fn in_one_message_the_spoken_instruction_comes_after_terms_and_context_before_the_transcript() {
         let messages = messages_of_the_example(false);
@@ -3080,6 +3107,7 @@ mod tests {
             content,
             &[
                 danywhere_core::prompt_frame::FRAME_TEXT,
+                danywhere_core::prompt_frame::SPOKEN_PRECEDENCE_TEXT,
                 "<instructions name=\"Diktat\">",
                 "<instructions name=\"Absätze\">",
                 "</instructions>\n\n<known_terms>",
@@ -3090,13 +3118,14 @@ mod tests {
             ],
         );
         assert!(content.ends_with(&format!(
-            "LEGACY-MARKER\n\n{}\n\n<transcript>\nhallo Marek\n</transcript>",
-            said_block()
+            "LEGACY-MARKER\n\n{}\n\n<transcript>\nhallo Marek\n</transcript>\n\n{}",
+            precedence_block(),
+            said_again()
         )));
     }
 
     #[test]
-    fn with_a_system_prompt_the_spoken_instruction_ends_it_the_transcript_alone_after_it() {
+    fn with_a_system_prompt_the_spoken_instruction_ends_it_and_follows_the_transcript_again() {
         let messages = messages_of_the_example(true);
         assert_eq!(messages.len(), 2, "{messages:?}");
         let (role, system) = &messages[0];
@@ -3105,42 +3134,47 @@ mod tests {
             system,
             &[
                 danywhere_core::prompt_frame::FRAME_TEXT,
+                danywhere_core::prompt_frame::SPOKEN_PRECEDENCE_TEXT,
                 "</instructions>\n\n<known_terms>",
                 "SYSTEM-MARKER\n\n<spoken_instruction>\n",
                 SAID,
             ],
         );
-        assert!(system.ends_with(&format!("SYSTEM-MARKER\n\n{}", said_block())));
+        assert!(system.ends_with(&format!("SYSTEM-MARKER\n\n{}", precedence_block())));
         assert_eq!(
             messages[1],
-            message("user", "<transcript>\nhallo Marek\n</transcript>")
+            message(
+                "user",
+                &format!(
+                    "<transcript>\nhallo Marek\n</transcript>\n\n{}",
+                    said_again()
+                )
+            )
         );
     }
 
-    // DanyWhere: vid on the local models (`prompt_frame::instruction_framing`),
-    // the request with a system prompt as it leaves for the helper.
+    // DanyWhere: a spoken instruction's precedence (`prompt_frame::instruction_framing`),
+    // the request with a system prompt as it leaves for any provider: the
+    // same for this computer's model and a cloud provider (303 a).
     #[test]
-    fn on_the_local_model_the_spoken_instruction_follows_the_transcript_again() {
+    fn the_spoken_instruction_goes_first_and_again_after_the_transcript_on_every_provider() {
         use danywhere_core::prompt_frame::{
-            instruction_framing, SPOKEN_COMMAND_TEXT, SPOKEN_INSTRUCTION_LABEL,
+            instruction_framing, FRAME_TEXT, SPOKEN_INSTRUCTION_LABEL, SPOKEN_PRECEDENCE_TEXT,
         };
-        let request = |provider: &str| {
-            let framing = instruction_framing(provider, "Fix it.", Some(SAID), None, "hallo Marek");
-            crate::actions::structured_request(
-                "Fix it.",
-                Some("CTX"),
-                Some(SAID),
-                None,
-                "hallo Marek",
-                framing,
+        let framing = instruction_framing("Fix it.", Some(SAID), None, "hallo Marek");
+        let (system, user) = crate::actions::structured_request(
+            "Fix it.",
+            Some("CTX"),
+            Some(SAID),
+            None,
+            "hallo Marek",
+            framing,
+        );
+        assert_eq!(
+            system,
+            format!(
+                "{FRAME_TEXT}\n\n{SPOKEN_PRECEDENCE_TEXT}\n\nInstructions:\nFix it.\n\nCTX\n\n<spoken_instruction>\n{SAID}\n</spoken_instruction>"
             )
-        };
-        let (system, user) = request(danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID);
-        assert!(
-            system.ends_with(&format!(
-                "CTX\n\n<spoken_instruction>\n{SPOKEN_COMMAND_TEXT}\n{SAID}\n</spoken_instruction>"
-            )),
-            "{system}"
         );
         assert_eq!(
             user,
@@ -3148,13 +3182,6 @@ mod tests {
                 "<transcript>\nhallo Marek\n</transcript>\n\n{SPOKEN_INSTRUCTION_LABEL} {SAID}"
             )
         );
-        // A cloud provider: as before.
-        let (system, user) = request("openrouter");
-        assert!(
-            system.ends_with(&format!("CTX\n\n{}", said_block())),
-            "{system}"
-        );
-        assert_eq!(user, "<transcript>\nhallo Marek\n</transcript>");
     }
 
     #[test]
@@ -3308,14 +3335,15 @@ mod tests {
 
     #[test]
     fn without_an_active_prompt_a_spoken_instruction_goes_alone_in_one_message() {
-        use danywhere_core::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::{FRAME_TEXT, SPOKEN_PRECEDENCE_TEXT};
         assert_eq!(
             instructed_messages(false, "hello"),
             vec![message(
                 "user",
                 &format!(
-                    "{FRAME_TEXT}\n\n{}\n\n<transcript>\nhello\n</transcript>",
-                    said_block()
+                    "{FRAME_TEXT}\n\n{SPOKEN_PRECEDENCE_TEXT}\n\n{}\n\n<transcript>\nhello\n</transcript>\n\n{}",
+                    precedence_block(),
+                    said_again()
                 )
             )]
         );
@@ -3323,12 +3351,21 @@ mod tests {
 
     #[test]
     fn without_an_active_prompt_a_spoken_instruction_ends_the_system_prompt_alone() {
-        use danywhere_core::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::{FRAME_TEXT, SPOKEN_PRECEDENCE_TEXT};
         assert_eq!(
             instructed_messages(true, "hello"),
             vec![
-                message("system", &format!("{FRAME_TEXT}\n\n{}", said_block())),
-                message("user", "<transcript>\nhello\n</transcript>"),
+                message(
+                    "system",
+                    &format!(
+                        "{FRAME_TEXT}\n\n{SPOKEN_PRECEDENCE_TEXT}\n\n{}",
+                        precedence_block()
+                    )
+                ),
+                message(
+                    "user",
+                    &format!("<transcript>\nhello\n</transcript>\n\n{}", said_again())
+                ),
             ]
         );
     }
@@ -3368,7 +3405,7 @@ mod tests {
             process_with_instruction(&settings, "hello", Some(SAID), true, None);
         assert_eq!(processed.final_text, "polished");
         assert_eq!(processed.post_process_failure, None);
-        assert_eq!(processed.post_process_prompt, Some(said_block()));
+        assert_eq!(processed.post_process_prompt, Some(precedence_block()));
         assert_eq!(processed.post_process_prompt_name, None);
         assert_eq!(asked, vec![String::new()], "the context for no prompts");
     }
@@ -3385,7 +3422,11 @@ mod tests {
         );
         assert_eq!(
             processed.post_process_prompt,
-            Some(format!("{}\n\n{}", instructions.trim_end(), said_block()))
+            Some(format!(
+                "{}\n\n{}",
+                instructions.trim_end(),
+                precedence_block()
+            ))
         );
         // The context is built for the prompts; the instruction never goes
         // into it.
@@ -3457,7 +3498,6 @@ mod tests {
             &[],
         );
         let framing = danywhere_core::prompt_frame::instruction_framing(
-            &settings.post_process_provider_id,
             &prompt,
             Some(SAID),
             None,
@@ -3502,16 +3542,23 @@ mod tests {
             system,
             &[
                 danywhere_core::prompt_frame::FRAME_TEXT,
+                danywhere_core::prompt_frame::SPOKEN_PRECEDENCE_TEXT,
                 "<instructions name=\"Diktat\">",
                 "<instructions name=\"Absätze\">",
                 "<known_terms>",
                 "BeThLi",
                 "SYSTEM-MARKER",
-                "<spoken_instruction>",
+                "\n<spoken_instruction>\n",
                 SAID,
             ],
         );
-        assert_eq!(sent.user, "<transcript>\nhallo Marek\n</transcript>");
+        assert_eq!(
+            sent.user,
+            format!(
+                "<transcript>\nhallo Marek\n</transcript>\n\n{}",
+                said_again()
+            )
+        );
         // And as it went out.
         assert_eq!(
             messages_in(&request.recv_timeout(Duration::from_secs(5)).unwrap()),

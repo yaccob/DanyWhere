@@ -17,6 +17,7 @@ const key = (id: string, shortcut: string): EndKey => ({
   append_text: "",
   send_context: false,
   post_processes: false,
+  prompt_id: "",
 });
 const start = (id: string, shortcut: string): StartKey => ({ id, shortcut });
 
@@ -182,6 +183,26 @@ const cases: Array<[string, () => void]> = [
         codes("instruction", "instruction_tab", lists, "windows"),
         [],
       );
+    },
+  ],
+  // DanyWhere: on Linux an end shortcut's own combination isn't taken
+  // during a recording (`profile_sync.rs`, `END_KEYS_WHILE_RECORDING`), so
+  // its row says it doesn't work there; one with a start or hold
+  // shortcut's combination ends through that one's press.
+  [
+    "on Linux an end shortcut no start or hold shortcut has is a warning",
+    () => {
+      const lists = factory();
+      lists.end.push(key("end_1795307844444", "return"));
+      assert.deepEqual(codes("end", "end_1795307844444", lists, "linux"), [
+        "warning end-key-needs-start-or-hold:end_1795307844444",
+      ]);
+      assert.deepEqual(codes("end", "plain", lists, "linux"), []);
+      lists.end.push(key("end_1795307855555", "ctrl+shift+space"));
+      assert.deepEqual(codes("end", "end_1795307855555", lists, "linux"), []);
+      // Elsewhere it is taken during a recording on its own.
+      assert.deepEqual(codes("end", "end_1795307844444", lists), []);
+      assert.deepEqual(codes("end", "end_1795307844444", lists, "windows"), []);
     },
   ],
 ];

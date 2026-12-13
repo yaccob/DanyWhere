@@ -17,6 +17,7 @@ mod chosen_server;
 pub mod cli;
 mod commands;
 mod coordinator_effects;
+mod dictation_place;
 #[cfg(test)]
 mod dictation_tests;
 mod headless;
@@ -133,10 +134,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             sign_ins.as_ref().map(|state| state.inner()),
         ));
     }
-    // DanyWhere: the tray's menu says whether the server transcribes
-    // (`tray::ServerLine`), so it follows every change of either link's
+    // DanyWhere: the tray's menu says where a dictation is transcribed
+    // (`dictation_place`), so it follows every change of either link's
     // state: the kind the settings choose is the one it names
-    // (`chosen_server`).
+    // (`chosen_server`); each of its looks tells the main window too.
     {
         let app = app_handle.clone();
         server.when_state_changes(move || tray::update_tray_menu(&app));
@@ -247,6 +248,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(sharplight);
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
+    // DanyWhere: what the main window was last told of where a dictation is
+    // transcribed (`dictation_place::announce`, on the tray's looks).
+    app_handle.manage(dictation_place::Announced::default());
     app_handle.manage(
         danywhere_transcription::transcription_jobs::TranscriptionJobManager::new(
             app_managers::job_host(
@@ -412,6 +416,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     match commands::models::switch_active_model(&app_clone, &model_id) {
                         Ok(()) => {
                             log::info!("Model switched to {} via tray.", model_id);
+                            crate::server_model_choice::chosen_by_person(&app_clone);
                         }
                         Err(e) => {
                             log::error!("Failed to switch model via tray: {}", e);
@@ -675,6 +680,9 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_server_kind_setting,
             commands::transcription_settings::change_sharplight_address_setting,
             commands::server_sign_in::get_server_sign_in,
+            commands::server_offer::get_server_offer,
+            commands::server_offer::server_offer_shown,
+            commands::server_offer::remove_models_once_on_server,
             commands::server_sign_in::start_server_sign_in,
             commands::server_sign_in::announce_server_notifications,
             commands::server_sign_in::reopen_server_sign_in,
@@ -683,6 +691,7 @@ pub fn run(cli_args: CliArgs) {
             commands::server_sign_in::set_sharplight_access_key,
             commands::transcription_settings::get_server_models,
             commands::transcription_settings::get_server_state,
+            commands::transcription_settings::get_dictation_place,
             commands::transcription_settings::change_server_post_processing_setting,
             commands::transcription_settings::change_server_post_processing_fallback_setting,
             commands::transcription_settings::change_vad_backend_setting,
@@ -823,6 +832,7 @@ pub fn run(cli_args: CliArgs) {
             server_signin::commands::ServerSignInFinished,
             app_events::LocalModelActivityChanged,
             app_events::ShowSettingsPage,
+            app_events::DictationPlaceChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
@@ -855,6 +865,14 @@ pub fn run(cli_args: CliArgs) {
                 .level(log::LevelFilter::Trace) // Set to most verbose level globally
                 .max_file_size(500_000)
                 .rotation_strategy(RotationStrategy::KeepOne)
+                // DanyWhere (user, 2026-12-12, 284 a): the plugin's lines,
+                // in UTC as before, with the time to the millisecond.
+                .format(|out, message, record| {
+                    out.finish(format_args!(
+                        "{}",
+                        logging::line(chrono::Utc::now(), record.level(), record.target(), message)
+                    ))
+                })
                 .clear_targets()
                 .targets([
                     // Console output respects RUST_LOG environment variable. In

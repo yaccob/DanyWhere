@@ -26,11 +26,17 @@ pub mod dictation_context;
 pub mod dictation_flow;
 pub mod dictation_key_inserts;
 pub mod dictation_microphone;
+// DanyWhere: where a dictation with the selected model is transcribed now,
+// for the tray's line and the main window (298 b, point 3).
+pub mod dictation_place;
 pub mod dictation_snapshot;
 // DanyWhere: what the end of a dictation runs with, read once.
 pub mod dictation_start;
 pub mod dictation_state;
 pub mod end_keys;
+// DanyWhere: what follows an end or hold shortcut, as steps (stage 1 of
+// the workflows), and its prompt in a post-processing.
+pub mod end_steps;
 pub mod env_vars;
 pub mod events;
 // DanyWhere: the factory prompt's translations, as data.
@@ -112,6 +118,7 @@ pub mod server_choice;
 pub mod server_dictation;
 pub mod server_let_in;
 pub mod server_model_choice;
+pub mod server_offer;
 pub mod server_post_process_choice;
 pub mod server_protocol;
 pub mod setting_choices;

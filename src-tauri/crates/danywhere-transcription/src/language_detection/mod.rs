@@ -24,24 +24,37 @@ fn detector_labels() -> &'static [String] {
         .unwrap_or_default()
 }
 
-fn model_languages(model: Option<&ModelInfo>, streaming: bool) -> ModelLanguages<'_> {
+fn model_languages(
+    model: Option<&ModelInfo>,
+    streaming: bool,
+    needs_language: bool,
+) -> ModelLanguages<'_> {
     ModelLanguages {
         languages: model
             .map(|m| m.supported_languages.as_slice())
             .unwrap_or_default(),
         detects: model.is_some_and(|m| m.supports_language_detection),
         streaming,
+        needs_language,
     }
 }
 
 /// How a transcription on `model` picks its language (`None`: a model the
 /// registry doesn't know). Computed fresh each time and never written back
 /// to settings, so the persisted intent survives switching models and back.
-pub fn plan_for(settings: &AppSettings, model: Option<&ModelInfo>, streaming: bool) -> Plan {
+/// `needs_language`: the engine that holds the model wants it told the
+/// language wherever the app can tell it (DanyWhere: a server's map says so,
+/// `danywhere_core::recognition::Loaded::needs_language`).
+pub fn plan_for(
+    settings: &AppSettings,
+    model: Option<&ModelInfo>,
+    streaming: bool,
+    needs_language: bool,
+) -> Plan {
     policy::plan(
         &settings.selected_language,
         &settings.spoken_languages,
-        &model_languages(model, streaming),
+        &model_languages(model, streaming, needs_language),
         settings.language_detection,
         detector_labels(),
     )
@@ -56,7 +69,7 @@ pub fn status_for(
     policy::status(
         &settings.selected_language,
         &settings.spoken_languages,
-        &model_languages(model, model.is_some_and(|m| m.supports_streaming)),
+        &model_languages(model, model.is_some_and(|m| m.supports_streaming), false),
         settings.language_detection,
         detector_labels(),
         detector_ready,

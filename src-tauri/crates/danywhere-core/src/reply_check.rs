@@ -235,7 +235,7 @@ fn echoes_the_frame(normal: &str) -> bool {
     [
         prompt_frame::FRAME_TEXT,
         prompt_frame::SPOKEN_INSTRUCTION_TEXT,
-        prompt_frame::SPOKEN_COMMAND_TEXT,
+        prompt_frame::SPOKEN_PRECEDENCE_TEXT,
         prompt_frame::SPOKEN_INSTRUCTION_LABEL,
         prompt_frame::SELECTED_TEXT_CONTEXT_TEXT,
         prompt_frame::SELECTED_TEXT_REWORK_TEXT,
@@ -550,9 +550,10 @@ mod tests {
     }
 
     #[test]
-    fn an_echo_of_the_local_models_instruction_framing_is_no_text() {
-        // The local models get vid's command block and the label after the
-        // transcript (prompt_frame::InstructionFraming::CommandAndLabel).
+    fn an_echo_of_the_spoken_instructions_precedence_is_no_text() {
+        // A dictation with a spoken instruction gets the precedence after the
+        // frame and the label after the transcript, on every way
+        // (prompt_frame::InstructionFraming::PrecedenceAndLabel).
         assert_eq!(
             rejected("not part of the dictation", dictated(INVOICE_REPLY, None)),
             Implausible::PromptEcho
@@ -566,6 +567,13 @@ mod tests {
         );
         assert_eq!(
             rejected("Carry it out.", dictated(INVOICE_REPLY, None)),
+            Implausible::PromptEcho
+        );
+        assert_eq!(
+            rejected(
+                "A <spoken_instruction> block follows",
+                dictated(INVOICE_REPLY, None)
+            ),
             Implausible::PromptEcho
         );
     }

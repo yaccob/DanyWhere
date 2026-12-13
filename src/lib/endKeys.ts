@@ -1,4 +1,12 @@
-import type { EndKey, EndKeyInsertion, PostProcessMode } from "../bindings";
+import type {
+  AppendPart,
+  EndKey,
+  EndKeyInsertion,
+  LLMPrompt,
+  PostProcessMode,
+} from "../bindings";
+import { partWords } from "./appendText";
+import type { OSType } from "./utils/keyboard";
 
 /**
  * DanyWhere: the end shortcuts (end_keys.rs, qa 2026-11-22_2134). A
@@ -51,6 +59,7 @@ export const newEndKey = (
     append_text: "",
     send_context: false,
     post_processes: false,
+    prompt_id: "",
   };
 };
 
@@ -172,3 +181,108 @@ export const endKeyInsertionKey = (
       return null;
   }
 };
+
+/** The prompt a step "Post-process" goes with: only the profile's, one of
+ * the library by its name, one that was deleted since, or one whose text is
+ * empty, which the backend skips as a deleted one (`end_steps::key_prompt`). */
+export type StepPrompt =
+  | { kind: "profile" }
+  | { kind: "library"; name: string }
+  | { kind: "missing" }
+  | { kind: "empty"; name: string };
+
+/** One step of what follows an end, as its row shows it. */
+export type EndStepShown =
+  | { kind: "post_process"; prompt: StepPrompt }
+  | { kind: "insert" }
+  | { kind: "part"; part: AppendPart };
+
+/** The prompt of `library` that `entry` post-processes with, as a step
+ * says it: only with its box "Post-process" and an id (`key_prompt`). */
+const stepPrompt = (
+  entry: Pick<EndKey, "post_processes" | "prompt_id">,
+  library: readonly LLMPrompt[],
+): StepPrompt => {
+  const id = (entry.prompt_id ?? "").trim();
+  if (!entry.post_processes || id === "") return { kind: "profile" };
+  const found = library.find((prompt) => prompt.id === id);
+  if (!found) return { kind: "missing" };
+  return found.prompt.trim() === ""
+    ? { kind: "empty", name: found.name }
+    : { kind: "library", name: found.name };
+};
+
+/**
+ * DanyWhere: what follows `entry`, an end or hold shortcut, under a
+ * level's `mode`, as a sequence of steps (user, 2026-12-11, questions 271 a
+ * and 272 a, stage 1 of the workflows): post-processing where
+ * [`endKeyPostProcesses`] says so, with the end's prompt of `library` in a
+ * spoken instruction's place; then the insertion; then each part of what
+ * is appended (`parts`, as Rust composes the "Append" value), the text
+ * before the key presses. The one order the delivery runs (276 a); the
+ * same rule as the backend's `end_steps::steps_of`, kept in step by hand.
+ */
+export const endSteps = (
+  mode: PostProcessMode | null | undefined,
+  entry: Pick<EndKey, "post_processes" | "prompt_id">,
+  parts: readonly AppendPart[],
+  library: readonly LLMPrompt[],
+): EndStepShown[] => [
+  ...(endKeyPostProcesses(mode, entry)
+    ? [
+        {
+          kind: "post_process" as const,
+          prompt: stepPrompt(entry, library),
+        },
+      ]
+    : []),
+  { kind: "insert" as const },
+  ...parts.map((part) => ({ kind: "part" as const, part })),
+];
+
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+/** One step in words, with a capital letter (`locale`): "Post-process:
+ * Auf Englisch", "Insert", "The ↩ key". */
+export const endStepWords = (
+  step: EndStepShown,
+  t: Translate,
+  os: OSType,
+  locale?: string,
+): string => {
+  switch (step.kind) {
+    case "insert":
+      return t("settings.endKeys.steps.insert");
+    case "part": {
+      const words = partWords(step.part, t, os);
+      return words.charAt(0).toLocaleUpperCase(locale) + words.slice(1);
+    }
+    case "post_process":
+      switch (step.prompt.kind) {
+        case "profile":
+          return t("settings.endKeys.steps.postProcess");
+        case "library":
+          return t("settings.endKeys.steps.postProcessWith", {
+            prompt: step.prompt.name,
+          });
+        case "missing":
+          return t("settings.endKeys.steps.promptMissing");
+        case "empty":
+          return t("settings.endKeys.steps.promptEmpty", {
+            prompt: step.prompt.name,
+          });
+      }
+  }
+};
+
+/** The steps in words in one line, joined by the language's arrow:
+ * "Post-process: Auf Englisch ▸ Insert ▸ The ↩ key". */
+export const endStepsLine = (
+  steps: EndStepShown[],
+  t: Translate,
+  os: OSType,
+  locale?: string,
+): string =>
+  steps
+    .map((step) => endStepWords(step, t, os, locale))
+    .join(t("settings.endKeys.steps.separator"));

@@ -49,7 +49,7 @@ pub fn build_headers(provider: &PostProcessProvider, api_key: &str) -> Result<He
 /// request, so every instance can share one connection pool and consecutive
 /// requests reuse an open connection instead of a new TCP + TLS handshake.
 pub(super) struct ProviderClient {
-    client: &'static reqwest::Client,
+    client: reqwest::Client,
     headers: HeaderMap,
 }
 
@@ -88,13 +88,43 @@ pub fn shared_client(url: &str) -> Result<&'static reqwest::Client, String> {
     Ok(shared.get_or_init(|| client))
 }
 
-/// Create an HTTP client with provider-specific headers
+tokio::task_local! {
+    /// The connections the requests run inside [`over_connections`] take.
+    static CONNECTIONS: reqwest::Client;
+}
+
+/// Runs `requests` over `connections` instead of the clients every other
+/// request shares ([`shared_client`]).
+///
+/// A server that the app also asks for other things, as its link to a
+/// Sharplight server does every few seconds, keeps a connection open with
+/// it; a post-processing sent over the same connections finds that one open
+/// and saves a new TCP + TLS handshake, which costs 0.1 to 0.2 s after a
+/// pause of more than the shared clients' idle time. The requests take the
+/// connections' own way past a proxy or through it.
+///
+/// The mark is the future's, as in [`without_providers_words_in_the_log`]:
+/// requests of others that run meanwhile keep the shared clients.
+pub async fn over_connections<F: std::future::Future>(
+    connections: reqwest::Client,
+    requests: F,
+) -> F::Output {
+    CONNECTIONS.scope(connections, requests).await
+}
+
+/// Create an HTTP client with provider-specific headers: over the
+/// connections [`over_connections`] gives the request, else over the shared
+/// ones for its way ([`shared_client`]).
 pub(super) fn create_client(
     provider: &PostProcessProvider,
     api_key: &str,
 ) -> Result<ProviderClient, String> {
+    let client = match CONNECTIONS.try_with(reqwest::Client::clone) {
+        Ok(given) => given,
+        Err(_) => shared_client(&provider.base_url)?.clone(),
+    };
     Ok(ProviderClient {
-        client: shared_client(&provider.base_url)?,
+        client,
         headers: build_headers(provider, api_key)?,
     })
 }
@@ -281,6 +311,42 @@ mod tests {
         // words are the app's to log again.
         assert_eq!(without_providers_words_in_the_log(async { 7 }).await, 7);
         assert_eq!(providers_words_for_the_log(words), words);
+    }
+
+    /// DanyWhere (user, 2026-12-12, 284 a): a request inside
+    /// `over_connections` goes over the connections it was given, one
+    /// outside it over the shared ones, as before.
+    #[tokio::test]
+    async fn requests_inside_over_connections_take_those_connections() {
+        use crate::http_stub::{HttpStub, Reply};
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::completion("inside"));
+        stub.exchange().reply(Reply::completion("outside"));
+        let mut marked = HeaderMap::new();
+        marked.insert("x-connections", HeaderValue::from_static("the link's"));
+        let link = reqwest::Client::builder()
+            .default_headers(marked)
+            .build()
+            .unwrap();
+        let provider = provider("sharplight", &stub.base_url());
+        let reasoning = super::super::ReasoningRequest::default();
+        let ask = || {
+            super::super::send_chat_completion(
+                &provider,
+                String::new(),
+                "gemma-4-12b",
+                "Hallo".to_string(),
+                &reasoning,
+            )
+        };
+
+        over_connections(link, ask()).await.unwrap();
+        ask().await.unwrap();
+
+        let asked = stub.exchange().asked();
+        assert_eq!(asked.len(), 2, "{asked:?}");
+        assert_eq!(asked[0].header("x-connections"), Some("the link's"));
+        assert_eq!(asked[1].header("x-connections"), None);
     }
 
     #[derive(Debug)]

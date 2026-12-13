@@ -17,8 +17,12 @@
     "defaultSettings": "Defaults",
     "profileAutoByApp": "Choose Profile by Application",
     "serverTranscribes": "Server {{server}} transcribes",
-    "serverDoesNotOffer": "Server doesn't offer {{model}}: this computer transcribes",
-    "serverNotConnected": "⚠ Server not connected: this computer transcribes",
+    "dictationOnDanywhereServer": "Dictation via DanyWhere's server",
+    "dictationLocal": "Local dictation (model {{model}})",
+    "serverNotConnectedLocal": "⚠ Server not connected: local dictation (model {{model}})",
+    "serverDoesNotOfferNoFiles": "⚠ Server doesn't offer {{model}}: dictations wait in History",
+    "serverNotConnectedNoFiles": "⚠ Server not connected: dictations wait in History",
+    "noServerNoFiles": "⚠ {{model}} isn't on this computer: dictations wait in History",
     "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in.",
     "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate."
   },
@@ -201,6 +205,12 @@
         "title": "You're in",
         "line": "DanyWhere's server writes your text and shows the words while you talk."
       }
+    },
+    "serverOffer": {
+      "title": "Dictate on DanyWhere's server",
+      "remove": "Delete the downloaded speech models (frees {{size}})",
+      "removeWhen": "Only once you dictate on the server.",
+      "laterHint": "You can sign in later under {{place}}."
     },
     "download": {
       "checking": "Checking the download…",
@@ -636,6 +646,20 @@
       "postProcessHint": "A dictation that ends this way is post-processed, as after an instruction shortcut. It counts while Post Processing is set to On Request.",
       "postProcessNever": "Post Processing is set to Never here, so nothing goes to a provider.",
       "postProcessAlways": "Post Processing is set to Always here, so every dictation is post-processed.",
+      "steps": {
+        "postProcess": "Post-process",
+        "postProcessWith": "Post-process: {{prompt}}",
+        "promptMissing": "Post-process (prompt missing)",
+        "promptEmpty": "Post-process: {{prompt}} (empty, skipped)",
+        "insert": "Insert",
+        "separator": " ▸ "
+      },
+      "prompt": {
+        "label": "Prompt",
+        "profileOnly": "Only the profile's prompts",
+        "missing": "Prompt missing",
+        "hint": "Goes beside the profile's prompts, in the place of a spoken instruction; where they disagree, it wins. Choosing one ticks Post-process."
+      },
       "sendContext": "Send Context",
       "contextShort": "Context",
       "sendContextHint": "Earlier dictations from the same window or the same app and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
@@ -656,6 +680,7 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "On Linux, the combinations of end shortcuts aren't taken while recording. A recording ends there when a hold shortcut is released, or when a start shortcut is tapped again whose combination an end shortcut has.",
+      "linuxNotTaken": "Doesn't work on Linux: this combination isn't taken during a recording, and no start or hold shortcut has it.",
       "errors": {
         "save": "Couldn't save the end shortcuts: {{error}}",
         "needsShortcut": "Every end shortcut needs a key combination.",
@@ -1114,6 +1139,7 @@
         "noAccessibility": "Without Accessibility, key presses aren't sent; the text is still appended.",
         "keyNone": "No key press",
         "keyKept": "Kept from before; not offered on this system",
+        "thenKey": "Then a key press…",
         "preview": {
           "nothing": "Nothing is appended",
           "space": "space",

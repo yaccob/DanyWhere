@@ -1888,6 +1888,7 @@ impl ModelManager {
             languages: &model.supported_languages,
             detects: model.supports_language_detection,
             streaming: model.supports_streaming,
+            needs_language: false,
         };
         if !crate::language_detection::policy::requires_language_detector(&languages)
             || self.language_detector_path().is_some()

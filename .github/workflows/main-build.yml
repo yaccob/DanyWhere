@@ -24,12 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: "macos-26"
-            args: "--target aarch64-apple-darwin"
-            target: "aarch64-apple-darwin"
-          - platform: "macos-latest"
-            args: "--target x86_64-apple-darwin"
-            target: "x86_64-apple-darwin"
+          # No macOS here: the maintainers' rented Mac builds and checks both
+          # macOS packages (see build-test.yml).
           # The AppImage on Ubuntu 22.04 for both architectures, as in the
           # release (scripts/appimage-build-host.test.ts says why).
           - platform: "ubuntu-22.04"

@@ -155,6 +155,11 @@ impl ServerSignInHost for TauriHost {
     }
 
     fn finished(&self, event: ServerSignInFinished) {
+        // Before the event: the onboarding and the page Server, told of it,
+        // find the switch due when they ask for the server's model.
+        if event.error.is_none() {
+            crate::server_model_choice::signed_in(&self.app);
+        }
         if let Err(error) = event.emit(&self.app) {
             log::warn!("Failed to send the server sign-in's end: {error}");
         }

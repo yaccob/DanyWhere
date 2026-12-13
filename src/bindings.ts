@@ -1156,6 +1156,37 @@ async getServerSignIn() : Promise<ServerSignInState> {
     return await TAURI_INVOKE("get_server_sign_in");
 },
 /**
+ * The offer, where it is due at this start (`server_offer::due`); `None`
+ * otherwise. Asking doesn't mark it shown.
+ */
+async getServerOffer() : Promise<ServerOffer | null> {
+    return await TAURI_INVOKE("get_server_offer");
+},
+/**
+ * The offer is on screen: never again by itself.
+ */
+async serverOfferShown() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("server_offer_shown") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The box's choice, sent when the person starts the sign-in from the offer
+ * or leaves it: `true` deletes the downloaded speech models once the person
+ * dictates with the server's model.
+ */
+async removeModelsOnceOnServer(remove: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_models_once_on_server", { remove }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Starts signing in with the server's provider `provider` (`google`,
  * `github`, …) in the browser. `page`: the two short texts the browser
  * shows after the callback, in the app's language. `server-sign-in-finished`
@@ -1168,6 +1199,17 @@ async startServerSignIn(provider: string, page: CallbackPage) : Promise<Result<n
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * DanyWhere: has the system say once that DanyWhere tells the person by a
+ * notification as soon as the server lets them in. The onboarding asks it
+ * on "Almost there", so that macOS, which asks whether the app may notify
+ * at its first notification and then shows only that question, asks while
+ * the person looks, and the notice at the unlock gets through (finding 3
+ * of the sidecar's qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
+ */
+async announceServerNotifications() : Promise<void> {
+    await TAURI_INVOKE("announce_server_notifications");
 },
 /**
  * Opens the page of the sign-in in progress in the browser again.
@@ -1226,6 +1268,15 @@ async getServerModels() : Promise<ServerModel[]> {
  */
 async getServerState() : Promise<ServerState> {
     return await TAURI_INVOKE("get_server_state");
+},
+/**
+ * DanyWhere: where a dictation with the selected model is transcribed now
+ * (`danywhere_core::dictation_place`), for the main window's footer when
+ * it opens; each change after that comes as `DictationPlaceChanged`.
+ * `None` while there is nothing to say.
+ */
+async getDictationPlace() : Promise<DictationPlace | null> {
+    return await TAURI_INVOKE("get_dictation_place");
 },
 /**
  * DanyWhere: who post-processes while a DanyWhere server is set
@@ -1759,10 +1810,11 @@ async chooseServerModel() : Promise<Result<string | null, string>> {
 }
 },
 /**
- * DanyWhere: dictates with the server's speech model `catalogId` (an id of
+ * DanyWhere: dictates with the server's speech model `catalog_id` (an id of
  * the catalog, as the server's offer names it), whose files need not be on
- * this computer: the id the app knows it under, once it is chosen. The page
- * Server offers it (finding 5 b of the sidecar's
+ * this computer: the id the app knows it under, once it is chosen. The
+ * page Server offers it, so that a person has a way to the server's models
+ * besides the onboarding (finding 5 b of the sidecar's
  * qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
  */
 async useServerModel(catalogId: string) : Promise<Result<string, string>> {
@@ -1772,16 +1824,6 @@ async useServerModel(catalogId: string) : Promise<Result<string, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
-},
-/**
- * DanyWhere: has the system say once that DanyWhere tells the person by a
- * notification as soon as the server lets them in. Shown while they look at
- * "Almost there", so that macOS asks whether the app may notify then, and
- * not at the unlock (finding 3 of the sidecar's
- * qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md).
- */
-async announceServerNotifications() : Promise<null> {
-    return await TAURI_INVOKE("announce_server_notifications");
 },
 async getCurrentModel() : Promise<Result<string, string>> {
     try {
@@ -2342,6 +2384,7 @@ async openLicenseNotices() : Promise<Result<null, string>> {
 
 
 export const events = __makeEvents__<{
+dictationPlaceChanged: DictationPlaceChanged,
 fieldDictation: FieldDictation,
 historyUpdatePayload: HistoryUpdatePayload,
 localModelActivityChanged: LocalModelActivityChanged,
@@ -2355,6 +2398,7 @@ streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob
 }>({
+dictationPlaceChanged: "dictation-place-changed",
 fieldDictation: "field-dictation",
 historyUpdatePayload: "history-update-payload",
 localModelActivityChanged: "local-model-activity-changed",
@@ -2639,7 +2683,33 @@ server_post_processing_chosen?: boolean;
  * switched on, the profile's provider takes over from this computer,
  * with a warning.
  */
-server_post_processing_fallback?: ServerFallback; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+server_post_processing_fallback?: ServerFallback; 
+/**
+ * DanyWhere: whether the app is to put the person on the speech model
+ * a Sharplight server writes their languages with the next time its
+ * link is open, even over a model with files here
+ * (`server_model_choice::model_to_choose`; the user's 298 b, point 1).
+ * Set by every sign-in to that server, and in a store from before there
+ * was one, so an app that dictated on this computer although it was
+ * signed in moves over once; cleared once the person dictates with a
+ * model the server writes, or chose a model themselves.
+ */
+server_model_switch_due?: boolean; 
+/**
+ * DanyWhere: whether the one-time offer to dictate on DanyWhere's
+ * server was shown (`server_offer`; the user's 298 b, point 2). A new
+ * installation has it shown, since its onboarding offers the server's
+ * way; a store from before reads as not shown, so an installation of
+ * 0.9.7 or older sees it once at its first start with it.
+ */
+server_offer_seen?: boolean; 
+/**
+ * DanyWhere: the person ticked the offer's box to delete the speech
+ * models downloaded here (298 b, point 4); they go once the person
+ * dictates with the server's model, and this is cleared then, or when
+ * the person chooses a model themselves.
+ */
+remove_models_on_server?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Experimental detector implementation. Silero remains the stable default.
  */
@@ -2949,6 +3019,53 @@ excluded_apps?: string[];
  */
 scope?: ContextScope }
 /**
+ * Where a dictation with the selected model is transcribed now.
+ */
+export type DictationPlace = 
+/**
+ * DanyWhere's own server transcribes it.
+ */
+{ kind: "danywhere_server" } | 
+/**
+ * Another server transcribes it; its name, as its operator set it (a
+ * DanyWhere server's) or its host (a Sharplight server's).
+ */
+{ kind: "server"; name: string } | 
+/**
+ * This computer transcribes it, with the model of this shown name.
+ */
+{ kind: "local"; model: string } | 
+/**
+ * This computer transcribes it, since no session with the server in
+ * use is open.
+ */
+{ kind: "local_server_not_connected"; model: string } | 
+/**
+ * Nothing transcribes it now: the server doesn't offer the model of
+ * this shown name, and its files aren't on this computer.
+ */
+{ kind: "server_does_not_offer_no_files"; model: string } | 
+/**
+ * Nothing transcribes it now: no session with the server is open, and
+ * the model's files aren't on this computer.
+ */
+{ kind: "server_not_connected_no_files" } | 
+/**
+ * Nothing transcribes it now: no server is in use, and the files of
+ * the model of this shown name aren't on this computer.
+ */
+{ kind: "no_server_no_files"; model: string }
+/**
+ * DanyWhere: where a dictation with the selected model is transcribed now
+ * changed (`danywhere_core::dictation_place`); the main window's footer
+ * shows it (`src/components/footer/DictationPlace.tsx`).
+ */
+export type DictationPlaceChanged = { 
+/**
+ * `None` while there is nothing to say.
+ */
+place: DictationPlace | null }
+/**
  * What a dictation's entry keeps of its making and delivery; every part
  * `None` when it wasn't recorded.
  */
@@ -3059,7 +3176,17 @@ send_context: boolean;
  * b (2026-11-26) and never rewritten still hold that box, some of it
  * set, and it must not come back to life.
  */
-post_processes: boolean }
+post_processes: boolean; 
+/**
+ * The prompt of the library this end post-processes with, by its id;
+ * empty: the profile's prompts alone (user, 2026-12-11, questions
+ * 271 a and 272 a). It goes along with the box above: where the
+ * dictation post-processes, its text takes the place of a spoken
+ * instruction, beside the profile's prompts, and wins where they
+ * disagree (`end_steps::request_instruction`). A prompt deleted from
+ * the library since is skipped.
+ */
+prompt_id: string }
 /**
  * How the text of a dictation that ends with an end shortcut gets into the
  * app in front on macOS without Accessibility (sidecar note
@@ -4511,7 +4638,15 @@ name: string;
 /**
  * Its key combination, as the settings store it.
  */
-shortcut: string }
+shortcut: string; 
+/**
+ * The prompt of the library it post-processed with, by its id
+ * (`end_steps::recorded_prompt_id`), so that History transcribes and
+ * post-processes it again with that prompt; empty: none. Always
+ * written, as the frontend's type has it; a record from before reads
+ * as none.
+ */
+prompt_id?: string }
 /**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */
@@ -4754,6 +4889,18 @@ export type ServerModelPlace =
  * the catalog (a file of the user's).
  */
 "not_asked"
+/**
+ * The offer as the start screen shows it.
+ */
+export type ServerOffer = { 
+/**
+ * How many speech models the box deletes; none: no box.
+ */
+models: number; 
+/**
+ * What they take on disk now, in MB (1024 × 1024 bytes), rounded up.
+ */
+size_mb: number }
 /**
  * DanyWhere: a DanyWhere server's part in a step.
  */

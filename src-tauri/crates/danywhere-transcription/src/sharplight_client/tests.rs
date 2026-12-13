@@ -934,6 +934,53 @@ fn a_map_beside_the_api_brings_a_model_the_apps_table_doesnt_know() {
     assert_eq!(sent[0].field("prompt").as_deref(), Some("DanyWhere"));
 }
 
+/// The map as it stands beside api.danywhere.net (read 2026-12-11 19:18):
+/// Qwen3-ASR is to be told the language.
+const MAP_WITH_NEEDS_LANGUAGE: &str = r#"{
+  "format": 1,
+  "models": {
+    "parakeet-ultra": {"catalog_id": "parakeet-ultra", "whole": true},
+    "qwen3-asr-1.7b": {"catalog_id": "Qwen3-ASR-1.7B", "whole": true, "needs_language": true}
+  },
+  "default": {"whole": ["parakeet-ultra"]},
+  "languages": {"ja": {"whole": ["qwen3-asr-1.7b"]}}
+}"#;
+
+#[test]
+fn a_model_the_map_marks_says_at_its_load_that_it_needs_its_language_told() {
+    let stub = Stub::start();
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(
+            200,
+            r#"{"object":"list","data":[{"id":"qwen3-asr-1.7b"},{"id":"parakeet-ultra"}]}"#,
+        )],
+    );
+    stub.answer(MAP_PATH, vec![Answer::json(200, MAP_WITH_NEEDS_LANGUAGE)]);
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"你好"}"#)],
+    );
+    let client = client_at(&stub);
+    until("connected", || connected(&client));
+
+    let runs = client.runs();
+    let parakeet = runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
+    assert!(!parakeet.needs_language, "the map doesn't mark Parakeet");
+    let qwen = runs.load(&file_of("Qwen3-ASR-1.7B"), LIMIT).unwrap();
+    assert!(qwen.needs_language, "the map marks Qwen");
+
+    // The language the app plans for it goes out with the run.
+    let chinese = RunRequest {
+        language: Some("zh".to_string()),
+        ..Default::default()
+    };
+    runs.run(&[0.0; 160], &chinese, LIMIT).unwrap();
+    let sent = stub.seen_at("/v1/audio/transcriptions");
+    assert_eq!(sent[0].field("model").as_deref(), Some("qwen3-asr-1.7b"));
+    assert_eq!(sent[0].field("language").as_deref(), Some("zh"));
+}
+
 #[test]
 fn without_a_map_the_apps_own_applies_with_parakeet_writing() {
     let stub = Stub::start();
@@ -1142,4 +1189,45 @@ fn a_chat_goes_to_the_servers_base_with_the_key_or_the_token_the_sign_in_gives_n
         danywhere_core::runtime::block_on(unset.chat_access()).err(),
         Some(ChatAccessFault::NoServer)
     );
+}
+
+/// DanyWhere (user, 2026-12-12, 284 a): the model list keeps the link's
+/// connection open between dictations, so a dictation's pieces and its
+/// post-processing find it open.
+#[test]
+fn the_link_keeps_a_connection_open_longer_than_it_polls() {
+    assert!(KEEP_OPEN > POLL_EVERY);
+}
+
+/// A task on the link's runtime gives what it gives.
+#[test]
+fn a_task_on_the_link_gives_what_it_gives() {
+    let client = SharplightClient::start_polling_every(Duration::from_secs(60));
+    assert_eq!(
+        danywhere_core::runtime::block_on(client.on_link(async { 7 })),
+        Some(7)
+    );
+}
+
+/// Whoever stops waiting for a task on the link's runtime ends it, as a
+/// post-processing whose time ran out drops its request at the server.
+#[test]
+fn whoever_stops_waiting_for_a_task_on_the_link_ends_it() {
+    struct Ended(Arc<AtomicBool>);
+    impl Drop for Ended {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+    let client = SharplightClient::start_polling_every(Duration::from_secs(60));
+    let ended = Arc::new(AtomicBool::new(false));
+    let guard = Ended(Arc::clone(&ended));
+    let waiting = client.on_link(async move {
+        let _guard = guard;
+        std::future::pending::<()>().await;
+    });
+    // The task has begun before its waiter goes.
+    std::thread::sleep(Duration::from_millis(50));
+    drop(waiting);
+    until("the task has ended", || ended.load(Ordering::SeqCst));
 }

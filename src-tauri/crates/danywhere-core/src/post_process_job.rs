@@ -222,10 +222,12 @@ pub struct JobDone {
     /// The model refused the effort asked for and answered at its default.
     #[serde(default, skip_serializing_if = "is_false")]
     pub effort_refused: bool,
-    /// How long the job waited for its turn, in milliseconds.
+    /// How long the job waited for its turn, in milliseconds, as the server
+    /// that ran it reports; 0 where it reports none (a Sharplight server).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub waited_ms: u64,
-    /// How long it ran, in milliseconds.
+    /// How long it ran, in milliseconds, as the server that ran it reports;
+    /// 0 where it reports none (a Sharplight server).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub ms: u64,
 }

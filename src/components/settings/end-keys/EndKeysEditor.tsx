@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Trash2 } from "lucide-react";
-import type { EndKey } from "@/bindings";
+import type { EndKey, LLMPrompt, PostProcessMode } from "@/bindings";
 import { Input } from "../../ui/Input";
-import { AppendTextInput, useAppendWords } from "../AppendText";
+import { Dropdown } from "../../ui/Dropdown";
+import { AppendTextInput, useAppendParts, useAppendWords } from "../AppendText";
 import { EndKeyShortcut } from "./EndKeyShortcut";
 import { AddKeyButton } from "./AddKeyButton";
 import {
@@ -24,7 +25,8 @@ import { useAccessibility } from "@/hooks/useAccessibility";
 import { useSettings } from "@/hooks/useSettings";
 import {
   canRemove,
-  endKeyPostProcesses,
+  endStepWords,
+  endSteps,
   nameToStore,
   newEndKey,
   postProcessBox,
@@ -128,13 +130,17 @@ interface EndKeysEditorProps {
  *
  * Each entry is one compact row (sidecar qa
  * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): its name, what
- * follows in words, its combination, its marks and rightmost its delete
- * button, as in every list (sidecar qa 2026-12-06_0545, question 3). The
- * marks say what a dictation that ends with it gets (user, 2026-12-06):
- * "Post-process" where it is post-processed without an instruction
- * shortcut (`endKeyPostProcesses`; never in an instruction shortcut's row,
- * which always asks for it), and under it "Context", greyed where the mode
- * is "Never". A click on the
+ * follows, its combination, its mark and rightmost its delete button, as
+ * in every list (sidecar qa 2026-12-06_0545, question 3). What follows an
+ * end or hold shortcut is the sequence of its steps (user, 2026-12-11,
+ * 271 a): "Post-process: Auf Englisch ▸ Insert ▸ The ↩ key", the first
+ * where it is post-processed without an instruction shortcut
+ * (`endKeyPostProcesses`, which a mark said before); an instruction
+ * shortcut's row says only what is appended, since it always asks for
+ * post-processing. The mark "Context" is greyed where the mode is "Never"
+ * (user, 2026-12-06). An end or hold shortcut's editor has, beside its box
+ * "Post-process", the prompt of the library it post-processes with
+ * (272 a), and "Append" takes several key presses. A click on the
  * row opens its editor below it, one at a time; a second click or Escape
  * closes it. A new entry opens with its name field focused. Hints wait
  * behind the row's info icon; problems show under the row even while it
@@ -161,6 +167,8 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
   // have none.
   const mode = getSetting("post_process_mode");
   const box = texts.postProcessBox ? postProcessBox(mode) : null;
+  // The prompt library all profiles share, for an end's own prompt.
+  const library = getSetting("post_process_prompts") ?? [];
   // Context goes along only with post-processing, so with "Never" never.
   const contextCounts = postProcessingOn({ post_process_mode: mode });
   const format = useCallback<FormatShortcut>(
@@ -222,7 +230,8 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
               contextHint={contextHint}
               contextCounts={contextCounts}
               box={box}
-              postProcesses={box !== null && endKeyPostProcesses(mode, entry)}
+              mode={mode}
+              library={library}
               open={openId === entry.id}
               focusName={focusNameOf === entry.id}
               onNameFocused={() => setFocusNameOf(null)}
@@ -282,10 +291,11 @@ interface KeyRowProps {
   /** What its box "Post-process" does under the level's mode; none for an
    * instruction shortcut. */
   box: PostProcessBox | null;
-  /** A dictation that ends with it is post-processed without an
-   * instruction shortcut (`endKeyPostProcesses`): its row says so. Never
-   * for an instruction shortcut, which always asks for it. */
-  postProcesses: boolean;
+  /** The level's post-processing mode, which decides with the box whether
+   * a dictation that ends with it is post-processed (`endSteps`). */
+  mode: PostProcessMode | null | undefined;
+  /** The prompt library, for its own prompt's name. */
+  library: readonly LLMPrompt[];
   open: boolean;
   /** Its name field takes the focus when it shows (a new entry). */
   focusName: boolean;
@@ -312,7 +322,8 @@ const KeyRow: React.FC<KeyRowProps> = ({
   contextHint,
   contextCounts,
   box,
-  postProcesses,
+  mode,
+  library,
   open,
   focusName,
   onNameFocused,
@@ -331,7 +342,6 @@ const KeyRow: React.FC<KeyRowProps> = ({
   const marksId = `${ids}-marks`;
   const editorId = `${kind}-key-editor-${entry.id}`;
   const shownName = entry.name.trim() !== "" ? entry.name : followed;
-  const words = useAppendWords(entry.append_text);
   const texts = KINDS[kind];
   const deleteLabel = t("settings.endKeys.delete", { name: shownName });
 
@@ -360,30 +370,29 @@ const KeyRow: React.FC<KeyRowProps> = ({
             <span id={labelId} className="truncate text-sm font-medium">
               {shownName}
             </span>
-            <span
-              id={wordsId}
-              className="min-h-4 truncate text-xs text-ink-3"
-              title={words ?? undefined}
-            >
-              {words ?? ""}
-            </span>
+            {box ? (
+              <StepsLine
+                id={wordsId}
+                entry={entry}
+                mode={mode}
+                library={library}
+                why={t(box.hint ?? "settings.endKeys.postProcessHint")}
+              />
+            ) : (
+              <AppendWordsLine id={wordsId} value={entry.append_text} />
+            )}
           </span>
           <KeyCap keys={keys} />
-          {/* DanyWhere: what a dictation that ends this way gets, the more
-              important first: post-processing, then context, which counts
-              only with it (user, 2026-12-06). An end without the first
-              keeps the second: it counts after an instruction shortcut. */}
+          {/* DanyWhere: whether context goes along, which counts only with
+              post-processing (user, 2026-12-06). Whether it is
+              post-processed says the first step of its sequence, since
+              stage 1 of the workflows (user, 2026-12-11, 271 a); an end
+              without it keeps the mark: it counts after an instruction
+              shortcut. */}
           <span
             id={marksId}
             className="flex min-w-0 flex-col gap-0.5 text-xs text-ink-2"
           >
-            {postProcesses && (
-              <RowMark
-                name="post-process"
-                label={t("settings.endKeys.postProcess")}
-                title={t(box?.hint ?? "settings.endKeys.postProcessHint")}
-              />
-            )}
             {entry.send_context && (
               <RowMark
                 name="context"
@@ -442,6 +451,8 @@ const KeyRow: React.FC<KeyRowProps> = ({
           hints={hints}
           contextHint={contextHint}
           box={box}
+          mode={mode}
+          library={library}
           focusName={focusName}
           onNameFocused={onNameFocused}
           onCapturingChange={onCapturingChange}
@@ -468,6 +479,10 @@ interface EndKeyEditorProps {
   contextHint: string;
   /** What its box "Post-process" does; none for an instruction shortcut. */
   box: PostProcessBox | null;
+  /** The level's post-processing mode: with "Never" no prompt is chosen. */
+  mode: PostProcessMode | null | undefined;
+  /** The prompt library, whose prompts an end may post-process with. */
+  library: readonly LLMPrompt[];
   focusName: boolean;
   onNameFocused: () => void;
   onCapturingChange: (capturing: boolean) => void;
@@ -488,6 +503,8 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
   hints,
   contextHint,
   box,
+  mode,
+  library,
   focusName,
   onNameFocused,
   onCapturingChange,
@@ -582,11 +599,26 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
               checked={entry.post_processes}
               disabled={disabled || !box.counts}
               onChange={(event) =>
-                void onChange({ post_processes: event.target.checked })
+                // The prompt goes only with the box, so unticking it takes
+                // the prompt off too: nothing stays stored unseen.
+                void onChange(
+                  event.target.checked
+                    ? { post_processes: true }
+                    : { post_processes: false, prompt_id: "" },
+                )
               }
             />
             {t("settings.endKeys.postProcess")}
           </label>
+        )}
+        {box && (
+          <PromptChoice
+            entry={entry}
+            library={library}
+            usable={postProcessingOn({ post_process_mode: mode })}
+            onChange={onChange}
+            disabled={disabled}
+          />
         )}
         <label
           className="flex items-center gap-2 cursor-pointer"
@@ -610,6 +642,129 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
           {hint}
         </p>
       ))}
+    </div>
+  );
+};
+
+/** The value of the choice "Only the profile's prompts". */
+const PROFILE_ONLY = "";
+
+/**
+ * DanyWhere: what follows an end or hold shortcut, as the steps of its
+ * sequence in one line (user, 2026-12-11, 271 a: "die Zeile einer Taste
+ * zeigt ihre Folge"): "Post-process: Auf Englisch ▸ Insert ▸ The ↩ key".
+ * The step "Post-process" says in its tooltip why (`why`: its box with
+ * "On Request", the mode with "Always"), as the mark did before it. Rust
+ * splits what is appended into its parts; until it has answered, the line
+ * shows the steps before them.
+ */
+const StepsLine: React.FC<{
+  id: string;
+  entry: EndKey;
+  mode: PostProcessMode | null | undefined;
+  library: readonly LLMPrompt[];
+  why: string;
+}> = ({ id, entry, mode, library, why }) => {
+  const { t, i18n } = useTranslation();
+  const os = useOsType();
+  const parts = useAppendParts(entry.append_text);
+  const steps = endSteps(mode, entry, parts ?? [], library);
+  const words = steps.map((step) => endStepWords(step, t, os, i18n.language));
+  const separator = t("settings.endKeys.steps.separator");
+  return (
+    <span
+      id={id}
+      className="min-h-4 truncate text-xs text-ink-3"
+      title={words.join(separator)}
+    >
+      {steps.map((step, index) => (
+        <React.Fragment key={index}>
+          {index > 0 && separator}
+          <span
+            data-step={step.kind}
+            title={step.kind === "post_process" ? why : undefined}
+          >
+            {words[index]}
+          </span>
+        </React.Fragment>
+      ))}
+    </span>
+  );
+};
+
+/** What is appended in words, for an instruction shortcut's row, which
+ * always asks for post-processing and ends only when held. */
+const AppendWordsLine: React.FC<{ id: string; value: string }> = ({
+  id,
+  value,
+}) => {
+  const words = useAppendWords(value);
+  return (
+    <span
+      id={id}
+      className="min-h-4 truncate text-xs text-ink-3"
+      title={words ?? undefined}
+    >
+      {words ?? ""}
+    </span>
+  );
+};
+
+/**
+ * DanyWhere: the prompt an end or hold shortcut post-processes with, beside
+ * its box (user, 2026-12-11, 272 a): only the profile's prompts, or one of
+ * the library on top of them, in a spoken instruction's place. Choosing a
+ * prompt ticks the box, since the prompt goes only with it; with "Always"
+ * the box is greyed and still counts for the prompt. With "Never" nothing
+ * is chosen (`usable`). A prompt deleted since shows as "Prompt missing"
+ * until another is chosen.
+ */
+const PromptChoice: React.FC<{
+  entry: EndKey;
+  library: readonly LLMPrompt[];
+  usable: boolean;
+  onChange: (part: Partial<EndKey>) => Promise<void> | void;
+  disabled: boolean;
+}> = ({ entry, library, usable, onChange, disabled }) => {
+  const { t } = useTranslation();
+  const id = (entry.prompt_id ?? "").trim();
+  const chosen = entry.post_processes ? id : PROFILE_ONLY;
+  const options = [
+    {
+      value: PROFILE_ONLY,
+      label: t("settings.endKeys.prompt.profileOnly"),
+    },
+    ...library.map((prompt) => ({ value: prompt.id, label: prompt.name })),
+  ];
+  if (chosen !== PROFILE_ONLY && !library.some((p) => p.id === chosen)) {
+    options.push({
+      value: chosen,
+      label: t("settings.endKeys.prompt.missing"),
+    });
+  }
+  return (
+    <div
+      className="flex min-w-0 items-center gap-2"
+      title={t("settings.endKeys.prompt.hint")}
+    >
+      <span className={`text-xs ${usable ? "text-ink-3" : "text-ink-3/60"}`}>
+        {t("settings.endKeys.prompt.label")}
+      </span>
+      <Dropdown
+        compact
+        className="w-52 min-w-0"
+        options={options}
+        selectedValue={chosen}
+        onSelect={(value) => {
+          if (value === chosen) return;
+          void onChange(
+            value === PROFILE_ONLY
+              ? { prompt_id: PROFILE_ONLY }
+              : { prompt_id: value, post_processes: true },
+          );
+        }}
+        disabled={disabled || !usable}
+      />
     </div>
   );
 };

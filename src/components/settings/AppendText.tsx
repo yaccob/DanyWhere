@@ -11,25 +11,23 @@ import { Input } from "../ui/Input";
 import { useAccessibility } from "../../hooks/useAccessibility";
 import { useOsType } from "../../hooks/useOsType";
 import {
+  NO_KEY,
   describeAppend,
-  keyOptions,
-  keysOfOption,
-  selectedKeyOption,
+  keySlotOptions,
+  keysWithChoice,
 } from "@/lib/appendText";
 
 /** How long typing pauses before the preview follows the text. */
 const PREVIEW_DELAY_MS = 250;
 
 /**
- * DanyWhere: a stored "Append" value in words, as the field's preview says
- * it ("Space", "New line, then new line", "The ↩ key"), for a collapsed
- * shortcut row (sidecar qa 2026-12-02_2350_einstellungen-struktur-
- * vorschlaege, V2). Rust splits and composes the value, as for the field;
+ * DanyWhere: a stored "Append" value as its parts in their order, for a
+ * collapsed shortcut row (sidecar qa 2026-12-02_2350_einstellungen-
+ * struktur-vorschlaege, V2; since stage 1 of the workflows the steps of
+ * its sequence). Rust splits and composes the value, as for the field;
  * null until it has answered.
  */
-export const useAppendWords = (value: string): string | null => {
-  const { t, i18n } = useTranslation();
-  const os = useOsType();
+export const useAppendParts = (value: string): AppendPart[] | null => {
   const [parts, setParts] = useState<AppendPart[] | null>(null);
 
   useEffect(() => {
@@ -48,6 +46,15 @@ export const useAppendWords = (value: string): string | null => {
     };
   }, [value]);
 
+  return parts;
+};
+
+/** The same value in words, as the field's preview says it ("Space", "New
+ * line, then new line", "The ↩ key"); null until Rust has answered. */
+export const useAppendWords = (value: string): string | null => {
+  const { t, i18n } = useTranslation();
+  const os = useOsType();
+  const parts = useAppendParts(value);
   return parts ? describeAppend(parts, t, os, i18n.language) : null;
 };
 
@@ -61,11 +68,13 @@ interface AppendTextInputProps {
 
 /**
  * DanyWhere: an "Append" field (append_text.rs), since 2026-11-19 one per
- * end shortcut (end_keys.rs): a text field and a selection of the key press
- * after the text, neither of which can show an error. Rust splits the stored
- * value into both and composes it again; the preview in words under them
- * says what a dictation gets. Controlled: the value comes in, a changed one
- * goes out.
+ * end shortcut (end_keys.rs): a text field and a selection for each key
+ * press after the text, none of which can show an error. Since stage 1 of
+ * the workflows (user, 2026-12-11, 271 a: "Tab, dann Enter") one more
+ * selection after the last adds a key press, and "No key press" takes one
+ * out. Rust splits the stored value into both and composes it again; the
+ * preview in words under them says what a dictation gets. Controlled: the
+ * value comes in, a changed one goes out.
  */
 export const AppendTextInput: React.FC<AppendTextInputProps> = React.memo(
   ({ value, onChange, disabled = false }) => {
@@ -132,12 +141,17 @@ export const AppendTextInput: React.FC<AppendTextInputProps> = React.memo(
       await onChange(composed.value);
     };
 
+    const keys = choice?.keys ?? [];
+    // A selection per key press, and one more that adds a key press after
+    // them; without Accessibility none is sent, so none can be chosen.
+    const slots = keys.length === 0 ? [0] : [...keys.keys(), keys.length];
+
     return (
       <div className="flex w-full flex-col gap-1">
-        <div className="flex w-full items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2">
           <Input
             variant="compact"
-            className="min-w-0 flex-1 font-mono"
+            className="min-w-40 flex-1 font-mono"
             value={draft}
             spellCheck={false}
             autoCorrect="off"
@@ -150,16 +164,24 @@ export const AppendTextInput: React.FC<AppendTextInputProps> = React.memo(
             }}
             disabled={disabled || choice === null}
           />
-          <Dropdown
-            compact
-            className="w-40 shrink-0"
-            options={choice ? keyOptions(offered, choice, t, os) : []}
-            selectedValue={choice ? selectedKeyOption(choice) : null}
-            onSelect={(option) => {
-              if (choice) save(draft, keysOfOption(option, choice));
-            }}
-            disabled={disabled || choice === null || withoutAccessibility}
-          />
+          {slots.map((index) => (
+            <Dropdown
+              key={index}
+              compact
+              className="w-40 shrink-0"
+              options={
+                choice ? keySlotOptions(offered, keys, index, t, os) : []
+              }
+              selectedValue={
+                index < keys.length ? keys[index] : keys.length ? null : NO_KEY
+              }
+              placeholder={t("settings.advanced.appendText.thenKey")}
+              onSelect={(option) => {
+                if (choice) save(draft, keysWithChoice(keys, index, option));
+              }}
+              disabled={disabled || choice === null || withoutAccessibility}
+            />
+          ))}
         </div>
         {parts && (
           <p className="text-xs text-text/70">

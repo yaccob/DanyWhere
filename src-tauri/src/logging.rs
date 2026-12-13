@@ -45,6 +45,22 @@ pub(crate) fn file_takes(metadata: &log::Metadata) -> bool {
     )
 }
 
+/// DanyWhere (user, 2026-12-12, 284 a): a line of the log as the log
+/// plugin writes it, `[date][time][target][LEVEL] message`, in UTC as
+/// before, its time to the millisecond, so that the steps of one dictation
+/// can be told apart.
+pub(crate) fn line(
+    at: chrono::DateTime<chrono::Utc>,
+    level: log::Level,
+    target: &str,
+    message: &std::fmt::Arguments,
+) -> String {
+    format!(
+        "{}[{target}][{level}] {message}",
+        at.format("[%Y-%m-%d][%H:%M:%S%.3f]")
+    )
+}
+
 pub(crate) fn level_filter_from_u8(value: u8) -> log::LevelFilter {
     match value {
         0 => log::LevelFilter::Off,
@@ -83,6 +99,25 @@ pub(crate) fn build_console_filter() -> env_filter::Filter {
 mod tests {
     use super::*;
     use log::{Level, MetadataBuilder};
+
+    /// DanyWhere (user, 2026-12-12, 284 a): the time to the millisecond.
+    #[test]
+    fn a_line_says_its_time_to_the_millisecond() {
+        use chrono::TimeZone;
+        let at = chrono::Utc
+            .with_ymd_and_hms(2026, 12, 12, 12, 5, 7)
+            .unwrap()
+            + chrono::Duration::milliseconds(45);
+        assert_eq!(
+            line(
+                at,
+                log::Level::Info,
+                "danywhere_app_lib::actions",
+                &format_args!("Post-processing answered after {} ms", 5676)
+            ),
+            "[2026-12-12][12:05:07.045][danywhere_app_lib::actions][INFO] Post-processing answered after 5676 ms"
+        );
+    }
 
     fn metadata(level: Level, target: &str) -> log::Metadata<'_> {
         MetadataBuilder::new().level(level).target(target).build()

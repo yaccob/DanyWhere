@@ -106,6 +106,7 @@ pub fn factory_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
         append_text: if macos { append_text } else { "" }.to_string(),
         send_context: macos,
         post_processes: false,
+        prompt_id: String::new(),
     };
     vec![
         hold(HOLD_SPACE_ID, first, " "),
@@ -126,6 +127,7 @@ fn old_factory_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
         append_text: if macos { " " } else { "" }.to_string(),
         send_context,
         post_processes: false,
+        prompt_id: String::new(),
     };
     vec![
         hold(HOLD_DIRECT_ID, direct, false),
@@ -894,6 +896,7 @@ pub fn from_old(
             append_text: old.append_text.clone(),
             send_context: old.send_context,
             post_processes: false,
+            prompt_id: String::new(),
         };
         hold_keys.push(hold(HOLD_DIRECT_ID, &first, &holds[0]));
         if has_second {
@@ -1110,6 +1113,7 @@ mod tests {
             append_text: String::new(),
             send_context: false,
             post_processes: false,
+            prompt_id: String::new(),
         }
     }
 

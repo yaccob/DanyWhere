@@ -2478,6 +2478,53 @@ fn two_presses_of_the_shortcut_dictate_and_deliver() {
 }
 
 #[test]
+fn an_end_shortcuts_prompt_goes_to_the_post_processing_as_its_instruction() {
+    // Stage 1 of the workflows (user, 2026-12-11, 271 a and 272 a): ⌃E ends
+    // and post-processes with "Auf Englisch" of the library, in a spoken
+    // instruction's place, beside the profile's prompts.
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let ports = FakePorts::new(Script::default());
+    let mut settings = post_process_settings(&url);
+    settings
+        .post_process_prompts
+        .push(danywhere_core::settings::LLMPrompt {
+            id: "prompt_1797000000001".to_string(),
+            name: "Auf Englisch".to_string(),
+            prompt: "Translate into English.".to_string(),
+        });
+    let end = settings
+        .end_keys
+        .iter_mut()
+        .find(|end| end.id == POST_PROCESS_ID)
+        .expect("a default end shortcut");
+    end.post_processes = true;
+    end.prompt_id = "prompt_1797000000001".to_string();
+    let coordinator = coordinator_with(&ports, settings);
+    toggle_press(&coordinator);
+    coordinator.finish_with_end_key(POST_PROCESS_ID);
+    assert!(ports.wait_finished(Duration::from_secs(10)));
+
+    let events = ports.take_events();
+    assert!(
+        events.contains(&Event::SpokenInstruction(
+            "Translate into English.".to_string()
+        )),
+        "{events:?}"
+    );
+    let request = requests
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .to_string();
+    assert!(request.contains("Translate into English."), "{request}");
+    assert!(request.contains("hello"), "{request}");
+    // History keeps what was spoken: nothing.
+    assert_eq!(
+        ports.entries()[0].post_processed_text.as_deref(),
+        Some("polished")
+    );
+}
+
+#[test]
 fn a_profile_that_always_post_processes_post_processes_an_end_shortcuts_dictation() {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
     let ports = FakePorts::new(Script::default());

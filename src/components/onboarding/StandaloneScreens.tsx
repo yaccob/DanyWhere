@@ -8,9 +8,11 @@ import { downloadPick } from "./downloadPick";
 import { Permissions } from "./screens/Permissions";
 import { Model } from "./screens/Model";
 import { InsertDirectly } from "./screens/InsertDirectly";
+import { ServerOffer } from "./screens/ServerOffer";
+import type { ServerOffer as Offer } from "@/bindings";
 
 /** Onboarding screens reused later: a revoked permission, a retired model,
- * DanyWhere's input method. */
+ * DanyWhere's input method, DanyWhere's server. */
 
 export const ReturningPermissions: React.FC<{ onComplete: () => void }> = ({
   onComplete,
@@ -26,6 +28,16 @@ export const ReturningPermissions: React.FC<{ onComplete: () => void }> = ({
 export const ReturningInputMethodGuide: React.FC<{
   onComplete: () => void;
 }> = ({ onComplete }) => <InsertDirectly onLeave={onComplete} />;
+
+/** DanyWhere: the one-time offer to dictate on DanyWhere's server, for an
+ * installation from before it that dictates on this computer (the user's
+ * 298 b, points 2 and 4): the onboarding's sign-in on its own. */
+export const ReturningServerOffer: React.FC<{
+  offer: Offer;
+  onComplete: () => void;
+}> = ({ offer, onComplete }) => (
+  <ServerOffer offer={offer} onDone={onComplete} />
+);
 
 export const ReplaceModel: React.FC<{
   onBack: () => void;

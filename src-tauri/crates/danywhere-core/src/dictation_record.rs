@@ -85,6 +85,13 @@ pub struct RecordedEnd {
     pub name: String,
     /// Its key combination, as the settings store it.
     pub shortcut: String,
+    /// The prompt of the library it post-processed with, by its id
+    /// (`end_steps::recorded_prompt_id`), so that History transcribes and
+    /// post-processes it again with that prompt; empty: none. Always
+    /// written, as the frontend's type has it; a record from before reads
+    /// as none.
+    #[serde(default)]
+    pub prompt_id: String,
 }
 
 impl RecordedEnd {
@@ -93,6 +100,7 @@ impl RecordedEnd {
             id: end.id.clone(),
             name: end.name.clone(),
             shortcut: end.shortcut.clone(),
+            prompt_id: crate::end_steps::recorded_prompt_id(end),
         }
     }
 }
@@ -169,6 +177,7 @@ mod tests {
             append_text: "{enter}".to_string(),
             send_context: true,
             post_processes: false,
+            prompt_id: String::new(),
         }
     }
 
@@ -198,6 +207,7 @@ mod tests {
                 id: "end_1795307930035".to_string(),
                 name: "Senden".to_string(),
                 shortcut: "ctrl+enter".to_string(),
+                prompt_id: String::new(),
             })
         );
         assert_eq!(record.post_process_failure, None);
@@ -258,5 +268,38 @@ mod tests {
         assert!(!json.contains("paste_method") && !json.contains("app_name"));
         assert!(!DeliveryWay::Kept.inserted());
         assert!(DeliveryWay::InputMethod.inserted());
+    }
+
+    // Stage 1 of the workflows, session 3: the end's prompt goes into the
+    // record, so History can use it again.
+
+    #[test]
+    fn a_dictation_keeps_the_prompt_its_end_post_processed_with() {
+        let english = EndKey {
+            post_processes: true,
+            prompt_id: "prompt_1797000000001".to_string(),
+            ..end()
+        };
+        assert_eq!(RecordedEnd::of(&english).prompt_id, "prompt_1797000000001");
+        let json = serde_json::to_string(&RecordedEnd::of(&english)).unwrap();
+        assert!(
+            json.contains(r#""prompt_id":"prompt_1797000000001""#),
+            "{json}"
+        );
+        // Without the box the prompt doesn't apply, and isn't kept.
+        let without_box = EndKey {
+            post_processes: false,
+            ..english
+        };
+        assert_eq!(RecordedEnd::of(&without_box).prompt_id, "");
+    }
+
+    #[test]
+    fn a_record_from_before_reads_without_a_prompt() {
+        let before = r#"{"id":"end_1795307930035","name":"Senden","shortcut":"ctrl+enter"}"#;
+        let read: RecordedEnd = serde_json::from_str(before).unwrap();
+        assert_eq!(read, RecordedEnd::of(&end()));
+        let json = serde_json::to_string(&read).unwrap();
+        assert!(json.ends_with(r#","prompt_id":""}"#), "{json}");
     }
 }

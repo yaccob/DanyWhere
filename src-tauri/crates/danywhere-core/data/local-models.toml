@@ -577,3 +577,59 @@ instructions = 0.6667 # 8 of 12
 cleanup = 0.875 # 14 of 16
 seconds = 0.9 # median of 28 requests
 source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+# ---------------------------------------------------------------------------
+# Models a server runs and this computer never downloads, measured as the
+# server runs them (DanyWhere's Sharplight server): a dictation that server
+# post-processes with one of them gets what its numbers say, as a local
+# model does (`post_process_place::own_model`). No offer lists them.
+#
+#   id    the id the server lists it by (its alias at Sharplight), which the
+#         setting `server_post_processing` stores
+#   name  the model's own name
+# ---------------------------------------------------------------------------
+
+# Google's Gemma 4 26B-A4B, the server's post-processing model as it comes.
+[[server_model]]
+id = "gemma-4-26b-a4b"
+name = "Gemma 4 26B-A4B"
+
+# Source: sidecar note 2026-12-12_2050_auftrag-weichen-nach-dem-rechnenden-modell.md,
+# Spanish and Japanese only, the full series' material, each case twice
+# (24 instructions and 32 clean-ups per table).
+
+[[measurement]]
+model = "gemma-4-26b-a4b"
+dictation = "es"
+prompt = "en"
+instructions = 0.8333 # 20 of 24
+cleanup = 0.875 # 28 of 32
+seconds = 0.62 # median of 56 requests
+source = "server series 2026-12-12, gemma-4-26b-a4b on the Sharplight server of DanyWhere (DGX Spark), instructions with the precedence paragraph and the repetition, two runs, judged blind by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-26b-a4b"
+dictation = "es"
+prompt = "es"
+instructions = 0.9167 # 22 of 24
+cleanup = 1.0 # 32 of 32
+seconds = 0.65 # median of 56 requests
+source = "server series 2026-12-12, gemma-4-26b-a4b on the Sharplight server of DanyWhere (DGX Spark), instructions with the precedence paragraph and the repetition, two runs, judged blind by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-26b-a4b"
+dictation = "ja"
+prompt = "en"
+instructions = 1.0 # 24 of 24
+cleanup = 0.75 # 24 of 32
+seconds = 0.63 # median of 56 requests
+source = "server series 2026-12-12, gemma-4-26b-a4b on the Sharplight server of DanyWhere (DGX Spark), instructions with the precedence paragraph and the repetition, two runs, judged blind by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-26b-a4b"
+dictation = "ja"
+prompt = "ja"
+instructions = 0.9167 # 22 of 24
+cleanup = 0.9063 # 29 of 32
+seconds = 0.67 # median of 56 requests
+source = "server series 2026-12-12, gemma-4-26b-a4b on the Sharplight server of DanyWhere (DGX Spark), instructions with the precedence paragraph and the repetition, two runs, judged blind by Claude Opus 5.5"

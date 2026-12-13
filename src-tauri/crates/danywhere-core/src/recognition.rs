@@ -358,6 +358,14 @@ pub struct Loaded {
     /// The model translates into English ([`RunRequest::translate`]), and
     /// the engine passes that wish on.
     pub translates: bool,
+    /// DanyWhere: the model is to be told the language of a run
+    /// ([`RunRequest::language`]) wherever the app can tell it, although the
+    /// catalog says it finds the language itself: its own finding gets
+    /// languages wrong (Qwen3-ASR on a Sharplight server took Chinese for
+    /// English). Said by a server's map of its models
+    /// (`crate::speech_model_map`); an engine that says nothing leaves the
+    /// catalog's word.
+    pub needs_language: bool,
 }
 
 /// What a whole recording is run with (the worker's `Run`).

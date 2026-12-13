@@ -62,7 +62,12 @@ const pasted = (fields: Partial<RecordedDelivery> = {}): RecordedDelivery => ({
 
 const record = (fields: Partial<DictationRecord> = {}): DictationRecord => ({
   profile: { id: "profile_1795300000001", name: "Arbeit" },
-  end: { id: "end_1795307930035", name: "", shortcut: "ctrl+space" },
+  end: {
+    id: "end_1795307930035",
+    name: "",
+    shortcut: "ctrl+space",
+    prompt_id: "",
+  },
   post_process_failure: null,
   delivered: pasted(),
   ...fields,
@@ -129,7 +134,12 @@ describe("the post-processing line with the dictation's record", () => {
     setOsType("windows");
     madeLine({
       dictation: record({
-        end: { id: "end_1", name: "Senden", shortcut: "ctrl+enter" },
+        end: {
+          id: "end_1",
+          name: "Senden",
+          shortcut: "ctrl+enter",
+          prompt_id: "",
+        },
       }),
     });
     expect(visibleText(document.body)).toContain(
