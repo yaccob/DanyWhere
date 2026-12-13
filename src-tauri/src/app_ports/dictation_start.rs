@@ -253,7 +253,19 @@ impl StartReport for AppReport {
     }
 
     fn mute(&self) {
-        self.rm.apply_mute();
+        self.rm.mute_for_recording();
+    }
+
+    fn unmute(&self) {
+        self.rm.remove_mute();
+    }
+
+    fn lift_mute(&self) {
+        self.rm.lift_mute();
+    }
+
+    fn put_mute_back(&self) {
+        self.rm.put_mute_back();
     }
 
     fn notice(&self, notice: StartNotice) {

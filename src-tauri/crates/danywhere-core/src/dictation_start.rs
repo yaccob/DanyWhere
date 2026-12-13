@@ -384,8 +384,20 @@ pub trait StartReport: Send + Sync {
     /// The start sound, as the dictation's `settings` say; returns once it
     /// has played.
     fn start_sound(&self, settings: &AppSettings);
-    /// Mutes the system's sound while recording, if the profile says so.
+    /// Mutes the system's sound for the recording that starts, before its
+    /// microphone opens; asked only when the dictation's settings mute
+    /// while recording.
     fn mute(&self);
+    /// DanyWhere: takes back the mute of a start that doesn't go on
+    /// recording (`mute`); nothing when nothing was muted.
+    fn unmute(&self);
+    /// DanyWhere: lifts the start's mute for the start sound, which the
+    /// user hears although the output is muted (user, 2026-12-11, question
+    /// 266); [`put_mute_back`](Self::put_mute_back) after it.
+    fn lift_mute(&self);
+    /// DanyWhere: mutes again after [`lift_mute`](Self::lift_mute), unless
+    /// the recording ended meanwhile.
+    fn put_mute_back(&self);
     fn notice(&self, notice: StartNotice);
 }
 
@@ -434,7 +446,7 @@ pub enum StartOutcome {
     /// The microphone didn't start; the start was taken back.
     RecordingFailed,
     /// It records. The thread waits for the microphone's first audio and
-    /// then gives the cues (ready, start sound, mute); tests wait for it,
+    /// then gives the cues (ready, start sound); tests wait for it,
     /// the app lets it run.
     Recording(#[cfg_attr(not(test), allow(dead_code))] JoinHandle<()>),
 }
@@ -480,6 +492,8 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
             return StartOutcome::NoModel;
         }
     };
+
+    let muted = mute_before_the_microphone(settings, &*ports.report);
 
     // DanyWhere: the dictation's window is captured when its recording ends
     // (`stop_transcription`), as its profile is chosen then.
@@ -559,6 +573,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                     Arc::clone(&ports.microphone),
                     Arc::clone(&ports.report),
                     settings.clone(),
+                    muted,
                 );
                 ports.session.register_cancel_shortcut();
                 // DanyWhere: a post-processing model on this computer starts
@@ -584,6 +599,9 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                 if !ports.microphone.is_recording() {
                     debug!("The recording was cancelled while it started; its keys go again");
                     ports.session.unregister_cancel_shortcut();
+                    if muted {
+                        ports.report.unmute();
+                    }
                 }
                 StartOutcome::Recording(cues)
             }
@@ -592,6 +610,9 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                 // permissions). Revert UI state so we don't stay stuck in the
                 // recording overlay.
                 debug!("Failed to start recording: {}", failure);
+                if muted {
+                    ports.report.unmute();
+                }
                 ports.model.cancel_stream();
                 ports.profile.end();
                 ports.report.tray(TrayIconState::Idle);
@@ -695,6 +716,8 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
         }
     };
 
+    let muted = mute_before_the_microphone(settings, &*ports.report);
+
     ports.session.begin();
     ports.report.tray(TrayIconState::Recording);
     if plan.live_decode {
@@ -734,10 +757,14 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
                 Arc::clone(&ports.microphone),
                 Arc::clone(&ports.report),
                 settings.clone(),
+                muted,
             ))
         }
         Err(failure) => {
             debug!("Failed to start recording at the reveal: {}", failure);
+            if muted {
+                ports.report.unmute();
+            }
             ports.model.cancel_stream();
             ports.profile.end();
             ports.report.tray(TrayIconState::Idle);
@@ -765,15 +792,36 @@ pub fn discard_secret_start(secret: SecretStart, ports: &StartPorts) {
     ports.profile.end();
 }
 
+/// DanyWhere: mutes the system's sound as soon as the dictation's key is
+/// known and a recording follows, before the microphone opens, when the
+/// dictation's `settings` mute while recording (user, 2026-12-11, question
+/// 262: "Genau ab dem Moment soll der Lautsprecher stumm sein"), so nothing
+/// from the speaker reaches the recording. Until then it muted only after
+/// the microphone's first audio and the start sound. A hold shortcut whose
+/// short press reaches the app mutes at the reveal, once its press is a
+/// hold: a tapped key never mutes. Whether it muted, so a start that
+/// doesn't record takes it back.
+fn mute_before_the_microphone(settings: &AppSettings, report: &dyn StartReport) -> bool {
+    if settings.mute_while_recording {
+        report.mute();
+    }
+    settings.mute_while_recording
+}
+
 /// Waits on its own thread for the microphone's first audio, then gives the
-/// cues: ready, the start sound (as the dictation's `settings` say),
-/// muting. Each only while the recording that got `readiness` still runs,
-/// so a stop before it gets none.
+/// cues: ready, the start sound (as the dictation's `settings` say). Each
+/// only while the recording that got `readiness` still runs, so a stop
+/// before it gets none. When the start `muted` the output
+/// ([`mute_before_the_microphone`]), the mute is lifted for the start
+/// sound and comes back after it (user, 2026-12-11, question 266: "Der
+/// Startton, na, der sollte nicht stumm sein"), and only when a sound
+/// plays.
 fn give_cues_when_ready(
     readiness: RecordingReadiness,
     microphone: Arc<dyn Microphone>,
     report: Arc<dyn StartReport>,
     settings: AppSettings,
+    muted: bool,
 ) -> JoinHandle<()> {
     let generation = readiness.generation();
     std::thread::spawn(move || {
@@ -807,13 +855,16 @@ fn give_cues_when_ready(
 
         // The start chime is a readiness cue, so it must follow the first
         // real input callback rather than Stream::play() or a fixed delay.
-        // The helper returns immediately when feedback is disabled; mute
-        // still follows the same readiness point.
+        // The helper returns immediately when feedback is disabled.
         if microphone.readiness_current(generation) {
+            let heard = muted && settings.audio_feedback;
+            if heard {
+                report.lift_mute();
+            }
             report.start_sound(&settings);
-        }
-        if microphone.readiness_current(generation) {
-            report.mute();
+            if heard {
+                report.put_mute_back();
+            }
         }
     })
 }

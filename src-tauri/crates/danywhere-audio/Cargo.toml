@@ -60,6 +60,12 @@ transcribe-cpp = { version = "0.4.2", default-features = false }
 cpal = { version = "0.18.2", features = ["custom"], optional = true }
 
 # The recorder mutes and unmutes the system's output while recording.
+[target.'cfg(target_os = "macos")'.dependencies]
+# DanyWhere: the output's mute read and set through Core Audio at once, before
+# a dictation's microphone opens, instead of two osascript calls; the version
+# rodio's cpal already brings.
+objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware"] }
+
 [target.'cfg(windows)'.dependencies]
 # IMMDevice::Activate needs Win32_System_Com_StructuredStorage and
 # Win32_System_Variant. Until Tauri 2.12 the app crate's windows 0.61 turned

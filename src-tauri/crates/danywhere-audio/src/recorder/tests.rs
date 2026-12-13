@@ -50,7 +50,7 @@ fn a_new_mute_forgets_a_lift_of_the_recording_before() {
     let mut state = muted();
     assert!(state.lift());
     assert!(!state.end());
-    // The next recording mutes (`apply_mute`); the old sound's put back
+    // The next recording mutes (`mute_for_recording`); the old sound's put back
     // comes late.
     state.did_mute = true;
     state.lifted = false;
@@ -1041,3 +1041,76 @@ mod split {
 }
 
 mod late_start;
+
+// DanyWhere: the mute of a dictation comes before its microphone opens
+// (`dictation_start`, user 2026-12-11, question 262) and lasts until the
+// recording ends.
+
+/// A manager over `mic` whose system output is `output`; muting while
+/// recording switched on.
+fn muting_manager(mic: &FakeMic, output: &fake_microphone::FakeOutput) -> AudioRecordingManager {
+    let mut settings = fake_microphone::settings();
+    settings.mute_while_recording = true;
+    let host = AudioHost {
+        output_mute: output.port(),
+        ..fake_microphone::host(mic, settings)
+    };
+    AudioRecordingManager::with_host(host, Arc::new(|_| {})).expect("a manager")
+}
+
+#[test]
+fn a_mute_before_the_microphone_opens_lasts_until_the_recording_ends() {
+    let mic = fake_microphone::mic();
+    let output = fake_microphone::FakeOutput::default();
+    let rm = muting_manager(&mic, &output);
+    rm.mute_for_recording();
+    assert!(output.is_muted(), "muted with the microphone still closed");
+    rm.try_start_recording("transcribe", VadPolicy::Disabled, None)
+        .expect("the recording starts");
+    assert!(output.is_muted(), "opening the microphone keeps the mute");
+    // Over a second, so the recording comes back unpadded.
+    let speech = fake_microphone::speech(24_000);
+    fake_microphone::play(&mic, &speech);
+    assert_eq!(fake_microphone::stop(&rm, &mic, "transcribe"), Some(speech));
+    assert_eq!(
+        output.changes(),
+        vec![true, false],
+        "muted once, restored once"
+    );
+}
+
+#[test]
+fn a_mute_taken_back_before_the_microphone_opened_restores_the_sound() {
+    let mic = fake_microphone::mic();
+    let output = fake_microphone::FakeOutput::default();
+    let rm = muting_manager(&mic, &output);
+    rm.mute_for_recording();
+    rm.remove_mute();
+    assert_eq!(output.changes(), vec![true, false]);
+}
+
+#[test]
+fn a_mute_of_an_output_muted_before_leaves_it_muted() {
+    let mic = fake_microphone::mic();
+    let output = fake_microphone::FakeOutput::muted_before();
+    let rm = muting_manager(&mic, &output);
+    rm.mute_for_recording();
+    rm.try_start_recording("transcribe", VadPolicy::Disabled, None)
+        .expect("the recording starts");
+    fake_microphone::play(&mic, &fake_microphone::speech(12_000));
+    let _ = fake_microphone::stop(&rm, &mic, "transcribe");
+    rm.remove_mute();
+    assert!(output.is_muted(), "the user's own mute stays");
+    assert_eq!(output.changes(), vec![true]);
+}
+
+#[test]
+fn a_second_mute_of_the_same_recording_changes_nothing() {
+    let mic = fake_microphone::mic();
+    let output = fake_microphone::FakeOutput::default();
+    let rm = muting_manager(&mic, &output);
+    rm.mute_for_recording();
+    rm.mute_for_recording();
+    rm.remove_mute();
+    assert_eq!(output.changes(), vec![true, false]);
+}

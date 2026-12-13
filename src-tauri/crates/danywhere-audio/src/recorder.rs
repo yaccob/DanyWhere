@@ -25,6 +25,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
+mod core_audio_mute;
+
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const SILERO_VAD_THRESHOLD: f32 = 0.3;
 const EARSHOT_VAD_THRESHOLD: f32 = 0.5;
@@ -34,7 +37,8 @@ fn set_mute(mute: bool) {
     // - Windows: works on most systems using standard audio drivers.
     // - Linux: works on many systems (PipeWire, PulseAudio, ALSA),
     //   but some distros may lack the tools used.
-    // - macOS: works on most standard setups via AppleScript.
+    // - macOS: through Core Audio where the default output has a main
+    //   mute (DanyWhere), else via AppleScript.
     // If unsupported, fails silently.
 
     #[cfg(target_os = "windows")]
@@ -109,6 +113,11 @@ fn set_mute(mute: bool) {
 
     #[cfg(target_os = "macos")]
     {
+        // DanyWhere: through Core Audio at once where the output has a main
+        // mute; else osascript, about 0.22 s.
+        if core_audio_mute::set(mute) {
+            return;
+        }
         use std::process::Command;
         let script = format!(
             "set volume output muted {}",
@@ -207,6 +216,10 @@ fn get_mute() -> Option<bool> {
 
 #[cfg(target_os = "macos")]
 fn get_mute() -> Option<bool> {
+    // DanyWhere: as `set_mute`, Core Audio first.
+    if let Some(muted) = core_audio_mute::read() {
+        return Some(muted);
+    }
     use std::process::Command;
 
     let out = Command::new("osascript")
@@ -226,17 +239,6 @@ fn get_mute() -> Option<bool> {
 #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 fn get_mute() -> Option<bool> {
     None
-}
-
-/// Restores the system mute state after our forced mute, given the state
-/// captured just before we muted. We only ever need to unmute — and only when
-/// the system was NOT already muted beforehand. If the prior state was muted,
-/// we leave it muted (the user's own state). If it's unknown (`None`), we
-/// default to unmuting so audio is never left stranded muted by us.
-fn restore_mute(prev_muted: Option<bool>) {
-    if prev_muted != Some(true) {
-        set_mute(false);
-    }
 }
 
 const WHISPER_SAMPLE_RATE: usize = 16000;
@@ -548,6 +550,40 @@ pub struct AudioHost {
     pub is_clamshell: Arc<dyn Fn() -> bool + Send + Sync>,
     /// Spectrum levels for the overlay.
     pub on_levels: LevelCallback,
+    /// DanyWhere: the system's output mute ([`OutputMute::system`]); a
+    /// test's fake, so no test touches the sound of the computer it runs
+    /// on.
+    pub output_mute: OutputMute,
+}
+
+/// DanyWhere: the system's output mute as the manager uses it while
+/// recording: `read` it (`None`: unknown) and `set` it.
+#[derive(Clone)]
+pub struct OutputMute {
+    pub read: Arc<dyn Fn() -> Option<bool> + Send + Sync>,
+    pub set: Arc<dyn Fn(bool) + Send + Sync>,
+}
+
+impl OutputMute {
+    /// This computer's output (`set_mute`, `get_mute`).
+    pub fn system() -> Self {
+        Self {
+            read: Arc::new(get_mute),
+            set: Arc::new(set_mute),
+        }
+    }
+
+    /// Restores the system mute state after our forced mute, given the
+    /// state captured just before we muted. We only ever need to unmute —
+    /// and only when the system was NOT already muted beforehand. If the
+    /// prior state was muted, we leave it muted (the user's own state). If
+    /// it's unknown (`None`), we default to unmuting so audio is never left
+    /// stranded muted by us.
+    fn restore(&self, prev_muted: Option<bool>) {
+        if prev_muted != Some(true) {
+            (self.set)(false);
+        }
+    }
 }
 
 /// Keep persisted settings and the UI aligned with a successful runtime
@@ -686,6 +722,7 @@ impl AudioRecordingManager {
             list_microphones: Arc::new(crate::audio_toolkit::audio::list_microphones),
             is_clamshell: Arc::new(|| clamshell::is_clamshell().unwrap_or(false)),
             on_levels: Arc::new(move |levels| surface.show_levels(&levels)),
+            output_mute: OutputMute::system(),
         };
         Self::with_host(host, Arc::new(move |frame| live_frames.feed(frame)))
     }
@@ -972,7 +1009,10 @@ impl AudioRecordingManager {
 
     /// DanyWhere: whether the system's sound is muted while recording: the
     /// switch of the recording's own profile, if it has one, else the
-    /// stored one.
+    /// stored one. The start decides it from the dictation's settings now
+    /// (`dictation_start`); the tests read here which values the recording
+    /// keeps.
+    #[cfg(test)]
     fn mutes_while_recording(&self) -> bool {
         danywhere_core::app_profiles::with_values(
             &(self.host.settings)(),
@@ -981,30 +1021,22 @@ impl AudioRecordingManager {
         .mute_while_recording
     }
 
-    /// Applies mute if mute_while_recording is enabled and stream is open.
-    /// Snapshots the system's prior mute state first so `remove_mute` can
-    /// restore it instead of unconditionally unmuting.
-    pub fn apply_mute(&self) {
-        if !self.mutes_while_recording() {
-            return;
-        }
-
-        // Lock order: is_open before mute_state (matches stop_microphone_stream).
-        let is_open = self.is_open.lock().unwrap();
+    /// DanyWhere: mutes the system's sound for the recording that starts,
+    /// before its microphone opens, as the dictation's start decided from
+    /// its settings (`dictation_start`); the stop, a cancel or a start that
+    /// doesn't record ends it ([`remove_mute`](Self::remove_mute)).
+    pub fn mute_for_recording(&self) {
         let mut mute_guard = self.mute_state.lock().unwrap();
-        // Already muted this session — don't re-snapshot, or a duplicate/late
-        // apply would overwrite prev_muted with our own forced-muted state and
-        // strand audio muted on stop.
+        // Already muted for this recording: don't re-snapshot, or the
+        // snapshot would hold our own mute and strand the sound muted.
         if mute_guard.did_mute {
             return;
         }
-        if *is_open {
-            mute_guard.prev_muted = get_mute();
-            set_mute(true);
-            mute_guard.did_mute = true;
-            mute_guard.lifted = false;
-            debug!("Mute applied (prev_muted={:?})", mute_guard.prev_muted);
-        }
+        mute_guard.prev_muted = (self.host.output_mute.read)();
+        (self.host.output_mute.set)(true);
+        mute_guard.did_mute = true;
+        mute_guard.lifted = false;
+        debug!("Mute applied (prev_muted={:?})", mute_guard.prev_muted);
     }
 
     /// Removes mute if it was applied, restoring the system's prior mute state
@@ -1012,7 +1044,7 @@ impl AudioRecordingManager {
     pub fn remove_mute(&self) {
         let mut mute_guard = self.mute_state.lock().unwrap();
         if mute_guard.end() {
-            restore_mute(mute_guard.prev_muted);
+            self.host.output_mute.restore(mute_guard.prev_muted);
             debug!(
                 "Mute removed (restored prev_muted={:?})",
                 mute_guard.prev_muted
@@ -1021,12 +1053,12 @@ impl AudioRecordingManager {
     }
 
     /// DanyWhere: lifts the mute while recording for a feedback sound in
-    /// the middle of the recording, as the start sound plays before the
-    /// mute; [`put_mute_back`](Self::put_mute_back) after it.
+    /// the middle of the recording (the instruction sound);
+    /// [`put_mute_back`](Self::put_mute_back) after it.
     pub fn lift_mute(&self) {
         let mut mute_guard = self.mute_state.lock().unwrap();
         if mute_guard.lift() {
-            restore_mute(mute_guard.prev_muted);
+            self.host.output_mute.restore(mute_guard.prev_muted);
             debug!("Mute lifted for a feedback sound");
         }
     }
@@ -1036,7 +1068,7 @@ impl AudioRecordingManager {
     pub fn put_mute_back(&self) {
         let mut mute_guard = self.mute_state.lock().unwrap();
         if mute_guard.put_back() {
-            set_mute(true);
+            (self.host.output_mute.set)(true);
             debug!("Mute put back after a feedback sound");
         }
     }
@@ -1075,13 +1107,9 @@ impl AudioRecordingManager {
             }
 
             // Torn down inline rather than via stop_microphone_stream(), which
-            // takes the `is_open` lock we are already holding.
-            {
-                let mut mute_guard = self.mute_state.lock().unwrap();
-                if mute_guard.end() {
-                    restore_mute(mute_guard.prev_muted);
-                }
-            }
+            // takes the `is_open` lock we are already holding. DanyWhere:
+            // the output's mute stays: it is the recording's that starts,
+            // taken before its microphone opens (`mute_for_recording`).
             let failed = self.recorder.lock().unwrap().take();
             if let Some(microphone) = failed {
                 self.close_microphone(microphone);
@@ -1094,16 +1122,9 @@ impl AudioRecordingManager {
 
         let start_time = Instant::now();
 
-        // Don't mute immediately - caller will handle muting after audio feedback.
-        // The previous stream restored audio on close, so did_mute should already
-        // be false here; if it somehow isn't, restore rather than just clearing the
-        // flag, which would strand system audio muted.
-        {
-            let mut mute_guard = self.mute_state.lock().unwrap();
-            if mute_guard.end() {
-                restore_mute(mute_guard.prev_muted);
-            }
-        }
+        // DanyWhere: a mute in place is the recording's that starts, taken
+        // before its microphone opens (`mute_for_recording`), and stays; the
+        // previous stream restored its own on close.
 
         // Get the selected device from settings, considering clamshell mode.
         // No pre-flight enumeration here: when nothing is configured the
@@ -1179,7 +1200,7 @@ impl AudioRecordingManager {
         {
             let mut mute_guard = self.mute_state.lock().unwrap();
             if mute_guard.end() {
-                restore_mute(mute_guard.prev_muted);
+                self.host.output_mute.restore(mute_guard.prev_muted);
             }
         }
 
