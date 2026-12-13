@@ -16,6 +16,13 @@
 // mixes Linux with Windows or the two architectures (one condition could not
 // tell them apart), or the last job asking for Linux entries of a form that
 // was not built here.
+//
+// Windows the same way, with the input `windows` (a boolean, on by default):
+// the maintainers build both Windows packages on a Windows machine of their
+// own and upload them from their Mac, and the workflow builds Windows only
+// when that machine could not be had. So every Windows row hangs on the
+// input, no other row does, and the last job asks for the Windows entries
+// only when the Windows job built them.
 import assert from "node:assert/strict";
 import { YAML } from "bun";
 import { readFileSync } from "fs";
@@ -166,3 +173,101 @@ for (const row of rows.filter((row) => row.system !== "linux")) {
 }
 
 console.log("release-workflow-linux-switch: all checks passed");
+
+// --- Windows: the input `windows` ---------------------------------------------
+
+/** A job's condition without the `${{ }}` around it. */
+const bare = (condition: string): string =>
+  condition
+    .trim()
+    .replace(/^\$\{\{\s*/, "")
+    .replace(/\s*\}\}$/, "")
+    .trim();
+
+// the input
+{
+  const on = doc["on"];
+  const dispatch = isMap(on) ? on["workflow_dispatch"] : null;
+  const inputs = isMap(dispatch) ? dispatch["inputs"] : null;
+  const windows = isMap(inputs) ? inputs["windows"] : null;
+  assert.ok(isMap(windows), `${WORKFLOW} has no input \`windows\``);
+  assert.equal(windows["type"], "boolean", "the input `windows` is a boolean");
+  // Until the maintainers' own Windows packages are the rule in every release,
+  // a run without the input builds what it always built.
+  assert.equal(
+    windows["default"],
+    true,
+    "the input `windows` defaults to true",
+  );
+}
+
+// the Windows jobs
+const windowsJobs = new Set<string>();
+{
+  const windowsRows = rows.filter((row) => row.system === "windows");
+  assert.deepEqual(
+    [...new Set(windowsRows.map((row) => row.arch))].sort(),
+    ["aarch64", "x86_64"],
+    "the workflow still builds Windows for both architectures",
+  );
+  for (const job of new Set(windowsRows.map((row) => row.job))) {
+    const inJob = rows.filter((row) => row.job === job);
+    assert.ok(
+      inJob.every((row) => row.system === "windows"),
+      `job ${job} mixes Windows with other systems`,
+    );
+    const condition = String((jobs[job] as JsonMap)["if"] ?? "");
+    assert.equal(
+      bare(condition),
+      "inputs.windows",
+      `job ${job} runs on "${condition}", not on inputs.windows alone`,
+    );
+    windowsJobs.add(job);
+  }
+}
+
+// Linux and macOS do not hang on the input, and neither does a job that
+// builds nothing (the release itself, the updater's list)
+for (const [job, definition] of Object.entries(jobs)) {
+  if (windowsJobs.has(job)) continue;
+  const condition = isMap(definition) ? String(definition["if"] ?? "") : "";
+  assert.ok(
+    !condition.includes("inputs.windows"),
+    `job ${job} hangs on inputs.windows`,
+  );
+}
+
+// the last job asks for the Windows entries only when Windows was built here
+{
+  const last = jobs["latest-json"] as JsonMap;
+  const needs = (last["needs"] as string[]) ?? [];
+  const steps = (last["steps"] as JsonMap[]) ?? [];
+  const writer = steps.find((step) =>
+    String(step["run"] ?? "").includes("scripts/latest-json.ts"),
+  ) as JsonMap;
+  const run = String(writer["run"]);
+  const env = (writer["env"] as JsonMap) ?? {};
+  assert.equal(
+    (run.match(/--require windows-/g) ?? []).length,
+    windowsJobs.size,
+    "latest-json asks for the Windows entries once per Windows job",
+  );
+  for (const job of windowsJobs) {
+    assert.ok(needs.includes(job), `latest-json does not wait for ${job}`);
+    const variable = Object.entries(env).find(
+      ([, value]) =>
+        String(value).replace(/\s+/g, " ") ===
+        `\${{ needs.${job}.result == 'success' }}`,
+    )?.[0];
+    assert.ok(variable, `latest-json has no variable for whether ${job} built`);
+    const guarded = new RegExp(
+      `if \\[ "\\$${variable}" = true \\]; then\\s+require\\+=\\(--require windows-\\)`,
+    );
+    assert.ok(
+      guarded.test(run),
+      `latest-json does not ask for windows- exactly when ${job} built`,
+    );
+  }
+}
+
+console.log("release-workflow-linux-switch: Windows checks passed");
