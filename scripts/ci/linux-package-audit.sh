@@ -234,14 +234,17 @@ if compgen -G "${BUNDLE_DIR}/deb/*.deb" > /dev/null; then
     echo "Auditing deb package: ${deb}"
     package_size "$deb"
     depends="$(dpkg-deb -f "$deb" Depends)"
-    if ! printf '%s\n' "$depends" | grep -Eq '(^|,)[[:space:]]*libssl3t64[[:space:]]*\|[[:space:]]*libssl3[[:space:]]*(,|$)'; then
+    # grep reads the value from a here-string, not from a pipe: under
+    # pipefail a printf that still writes when grep has its match and
+    # quits fails the pipeline, and the check said the entry was missing.
+    if ! grep -Eq '(^|,)[[:space:]]*libssl3t64[[:space:]]*\|[[:space:]]*libssl3[[:space:]]*(,|$)' <<< "$depends"; then
       echo "ERROR: ${deb} must declare 'libssl3t64 | libssl3' in bundle.linux.deb.depends for OpenSSL 3 runtime libraries. Depends: ${depends}" >&2
       exit 1
     fi
     # libggml-vulkan.so needs libvulkan.so.1. Without it the module
     # is skipped and the app computes on the CPU without a word, and
     # on a lean Ubuntu 22.04 no other dependency pulls it in.
-    if ! printf '%s\n' "$depends" | grep -Eq '(^|,)[[:space:]]*libvulkan1[[:space:]]*(,|$)'; then
+    if ! grep -Eq '(^|,)[[:space:]]*libvulkan1[[:space:]]*(,|$)' <<< "$depends"; then
       echo "ERROR: ${deb} must declare 'libvulkan1' in bundle.linux.deb.depends: libggml-vulkan.so needs libvulkan.so.1. Depends: ${depends}" >&2
       exit 1
     fi
@@ -361,12 +364,15 @@ if compgen -G "${BUNDLE_DIR}/appimage/*.AppImage" > /dev/null; then
       fi
       # The SONAME (libtranscribe.so.N) is the name the loader
       # resolves; the bare .so alias may or may not be present.
-      if ! find "squashfs-root/usr/lib" -name 'libtranscribe.so*' | grep -q .; then
+      # find stops at the first match and nothing reads it through a
+      # pipe: `find … | grep -q .` under pipefail failed when find still
+      # had names to write after grep had quit, and said none was there.
+      if [ -z "$(find "squashfs-root/usr/lib" -name 'libtranscribe.so*' -print -quit)" ]; then
         echo "ERROR: missing AppImage transcribe runtime library" >&2
         find "squashfs-root/usr/lib" -maxdepth 1 -type f >&2
         exit 1
       fi
-      if ! find "squashfs-root/usr/lib" -name 'libggml-cpu*.so*' | grep -q .; then
+      if [ -z "$(find "squashfs-root/usr/lib" -name 'libggml-cpu*.so*' -print -quit)" ]; then
         echo "ERROR: missing AppImage ggml CPU backend module" >&2
         find "squashfs-root/usr/lib" -maxdepth 1 -type f >&2
         exit 1
