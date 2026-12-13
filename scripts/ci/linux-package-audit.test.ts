@@ -19,6 +19,10 @@
 // - the values it needs are named before anything runs;
 // - its last line is the verdict, passed with the packages or FAILED, since
 //   it is the release's gate for the packages built outside GitHub;
+// - a check never reports something missing that is there because the
+//   command before grep had more to write than grep read (pipefail and
+//   SIGPIPE, shellcheck SC2337): many ggml CPU modules or transcribe
+//   libraries in an AppImage, a Depends value longer than a pipe holds;
 // - the workflow's step calls the script and hands it every value it needs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -64,6 +68,14 @@ type Deb = {
   names?: string;
 };
 
+type AppImage = {
+  /** How many libtranscribe.so.* and libggml-cpu-*.so files it holds. Each
+   * has a long name, so that find lists far more than a pipe holds when
+   * there are thousands. It never holds libggml-vulkan.so. */
+  transcribe: number;
+  cpuModules: number;
+};
+
 type Run = { code: number | null; output: string; stdout: string };
 
 function lastLine(output: string): string {
@@ -71,9 +83,42 @@ function lastLine(output: string): string {
   return lines[lines.length - 1] ?? "";
 }
 
-/** Writes stand-ins for dpkg-deb and xvfb-run, a made-up deb in a bundle
- * folder, and runs the script with `env` over a plain environment. */
-function audit(deb: Deb | null, env: Record<string, string | undefined>): Run {
+/** A run's errors and verdict, each line cut short: a failure message that
+ * holds a Depends value of a megabyte stays readable. */
+function brief(run: Run): string {
+  const lines = run.output
+    .split("\n")
+    .filter((line) => line.startsWith("ERROR") || line.startsWith("RESULT"))
+    .map((line) => (line.length > 200 ? `${line.slice(0, 200)}…` : line));
+  return [`exit ${run.code}`, ...lines].join("\n");
+}
+
+/** A made-up AppImage: a script that, called with --appimage-extract, writes
+ * squashfs-root with the program, the desktop entry and the libraries. */
+function appImageStandIn(image: AppImage): string {
+  const long = "x".repeat(180);
+  return `#!/usr/bin/env bash
+set -euo pipefail
+case "$*" in --appimage-extract) ;; *) exit 1 ;; esac
+lib=squashfs-root/usr/lib
+mkdir -p squashfs-root/usr/bin "$lib"
+printf '[Desktop Entry]\\nName=DanyWhere\\nX-AppImage-Version=0.9.8\\n' > squashfs-root/DanyWhere.desktop
+: > squashfs-root/usr/bin/danywhere
+i=0
+while [ "$i" -lt ${image.transcribe} ]; do : > "$lib/libtranscribe.so.0.$i-${long}"; i=$((i + 1)); done
+i=0
+while [ "$i" -lt ${image.cpuModules} ]; do : > "$lib/libggml-cpu-${long}-$i.so"; i=$((i + 1)); done
+`;
+}
+
+/** Writes stand-ins for dpkg-deb and xvfb-run, a made-up deb (and AppImage)
+ * in a bundle folder, and runs the script with `env` over a plain
+ * environment. */
+function audit(
+  deb: Deb | null,
+  env: Record<string, string | undefined>,
+  appimage?: AppImage,
+): Run {
   const dir = mkdtempSync(join(tmpdir(), "linux-package-audit-"));
   try {
     const bin = join(dir, "bin");
@@ -130,15 +175,23 @@ exec "$@"
         "usr/lib/DanyWhere/libtranscribe.so.0",
         "usr/lib/DanyWhere/libggml-cpu-armv8.so",
       ];
+      // A Depends value of several lines gives one "depends" line each.
+      const depends = (deb.depends ?? GOOD_DEPENDS).split("\n");
       writeFileSync(
         join(bundle, "deb", "DanyWhere_0.9.8_arm64.deb"),
         [
-          `depends ${deb.depends ?? GOOD_DEPENDS}`,
+          ...depends.map((line) => `depends ${line}`),
           `names ${deb.names ?? COMMIT}`,
           ...files.map((file) => `file ${file}`),
           "",
         ].join("\n"),
       );
+    }
+    if (appimage) {
+      mkdirSync(join(bundle, "appimage"), { recursive: true });
+      const image = join(bundle, "appimage", "DanyWhere_0.9.8.AppImage");
+      writeFileSync(image, appImageStandIn(appimage));
+      chmodSync(image, 0o755);
     }
 
     const base: Record<string, string> = {
@@ -287,6 +340,53 @@ check("no package at all fails: there is nothing to audit", () => {
   const run = audit(null, {});
   assert.equal(run.code, 1, run.output);
   assert.match(run.output, /no deb, rpm or AppImage/);
+});
+
+// Where a made-up AppImage stops: it holds no libggml-vulkan.so, so an audit
+// that got past its checks for libtranscribe and the ggml CPU module ends at
+// that one. A real AppImage goes on to start its program, which needs Mesa's
+// Vulkan ICD and a display.
+const PAST_LIBRARY_CHECKS =
+  /ERROR: missing AppImage ggml Vulkan backend module/;
+
+check("an AppImage gets past its library checks", () => {
+  const run = audit(null, {}, { transcribe: 1, cpuModules: 1 });
+  assert.equal(run.code, 1, brief(run));
+  assert.match(run.output, PAST_LIBRARY_CHECKS, brief(run));
+});
+
+// Under pipefail, `find … | grep -q .` fails when grep has its line and quits
+// while find still has names to write: find dies of SIGPIPE (or fails to
+// write), the pipeline fails, and the audit reports a library missing that is
+// there (shellcheck SC2337). Thousands of long names make find write far more
+// than a pipe holds, so it always has more to write.
+check("many transcribe libraries are not taken for none", () => {
+  const run = audit(null, {}, { transcribe: 4000, cpuModules: 1 });
+  assert.doesNotMatch(
+    run.output,
+    /missing AppImage transcribe runtime library/,
+    brief(run),
+  );
+  assert.match(run.output, PAST_LIBRARY_CHECKS, brief(run));
+});
+
+check("many ggml CPU modules are not taken for none", () => {
+  const run = audit(null, {}, { transcribe: 1, cpuModules: 4000 });
+  assert.doesNotMatch(
+    run.output,
+    /missing AppImage ggml CPU backend module/,
+    brief(run),
+  );
+  assert.match(run.output, PAST_LIBRARY_CHECKS, brief(run));
+});
+
+// The same with `printf … | grep -Eq`: a Depends value whose first line
+// matches and that is longer than a pipe holds, so printf still writes when
+// grep has quit.
+check("a deb whose Depends outlasts grep's match passes", () => {
+  const filler = Array.from({ length: 60_000 }, (_, i) => `libfiller${i}`);
+  const run = audit({ depends: [GOOD_DEPENDS, ...filler].join("\n") }, {});
+  assert.equal(run.code, 0, brief(run));
 });
 
 check(`the workflow's step "${STEP}" runs the script`, () => {
