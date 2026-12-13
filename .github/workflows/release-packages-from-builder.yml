@@ -1,0 +1,170 @@
+name: "Release packages from a build machine"
+
+# Puts a release's packages that a build machine of the maintainers' own built
+# into the release, without their passing the maintainer's line.
+#
+# The maintainers build the Linux and Windows packages of a release on
+# machines of their own (the release workflow's inputs `linux` and `windows`
+# leave those forms out there). The updater key never leaves the
+# maintainer's Mac, so the packages used to go down to that Mac to be signed
+# and up again to GitHub: half a gigabyte each way over a home line, about
+# twenty minutes per release. Tauri's updater signature is a minisign
+# signature over the package's BLAKE2b-512 hash, so the Mac needs only the
+# hash: it signs the hashes the build machine's manifest names, uploads each
+# package's .sig into the release (without the packages, and without writing
+# the updater's list yet) and starts this workflow. Meanwhile the build
+# machine serves the packages read-only over HTTP, under a random path, for
+# the minutes this takes.
+#
+# This workflow fetches the packages from there and uploads them only when
+# every one of them has the size and the SHA-256 the Mac names and carries
+# the Mac's signature, checked against the public key of the release commit.
+# A package that differs in any way is not uploaded, and neither is any other
+# of the run: the run fails and says why. No key and no account goes onto a
+# build machine; the token that uploads is this run's own.
+#
+# Every package carries its own address, since one release's packages may
+# come from several machines (Linux x64 from two at once: Ubuntu 22.04 for
+# the deb and the AppImage, 24.04 for the rpm).
+#
+# The steps are scripts/ci/release-packages-from-builder.ts (which says what
+# each checks); the inputs reach them only through `env:`, never pasted into
+# a script. The rules for the release are those of the maintainers' local
+# upload tools: all packages of a release come from one commit (its tag's,
+# or a draft's target), and the files of a published release are replaced
+# only when `replace_published` says so; adding a platform it lacks needs no
+# switch. Afterwards the release commit's scripts/latest-json.ts, the one
+# writer of the updater's list, writes the list again and requires the
+# platforms' entries in it.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag, danywhere-v<version>"
+        required: true
+        type: string
+      commit:
+        description: "The release commit, the full commit id the packages were built from"
+        required: true
+        type: string
+      assets:
+        description: 'The packages as a JSON list: [{"url": "http://<host>:<port>/<random path>/<file>", "name": "<name in the release>", "size": <bytes>, "sha256": "<hex>"}]'
+        required: true
+        type: string
+      platforms:
+        description: "The updater platforms these packages make whole, separated by spaces (e.g. linux-x86_64 linux-aarch64, windows-x86_64)"
+        required: true
+        type: string
+      replace_published:
+        description: "Replace packages a published release already holds (off: only a draft's are replaced, and a platform a published release lacks is added)"
+        type: boolean
+        default: false
+
+# The token only reads, unless a job says what it writes.
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      # The public key, the version and the writer of the updater's list are
+      # the release commit's, not this workflow's: the packages were built
+      # from it, and its tauri.conf.json holds the key the installed apps
+      # check updates with.
+      - name: Take the release commit's public key, version and writer
+        shell: bash
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "commit must be a full commit id (40 lower-case hex digits)" >&2
+            exit 1
+          fi
+          git fetch --no-tags --depth=1 origin "$COMMIT"
+          mkdir -p "$RUNNER_TEMP/release-commit"
+          git show "$COMMIT:src-tauri/tauri.conf.json" >"$RUNNER_TEMP/release-commit/tauri.conf.json"
+          git show "$COMMIT:scripts/latest-json.ts" >"$RUNNER_TEMP/release-commit/latest-json.ts"
+
+      - name: Check the inputs against the release commit
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
+          ASSETS: ${{ inputs.assets }}
+          PLATFORMS: ${{ inputs.platforms }}
+          REPLACE_PUBLISHED: ${{ inputs.replace_published }}
+        run: |
+          set -euo pipefail
+          bun scripts/ci/release-packages-from-builder.ts plan \
+            --writer "$RUNNER_TEMP/release-commit/latest-json.ts" \
+            --tauri-conf "$RUNNER_TEMP/release-commit/tauri.conf.json" \
+            --out "$RUNNER_TEMP/plan.json"
+
+      - name: Check the release and take the Mac's signatures
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bun scripts/ci/release-packages-from-builder.ts release \
+            --plan "$RUNNER_TEMP/plan.json" --repo "$GITHUB_REPOSITORY" \
+            --sigs "$RUNNER_TEMP/sigs" --out "$RUNNER_TEMP/release-state.json"
+
+      - name: Fetch the packages from the build machine
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun scripts/ci/release-packages-from-builder.ts fetch \
+            --plan "$RUNNER_TEMP/plan.json" --dir "$RUNNER_TEMP/packages"
+
+      - name: Check every package against its size, SHA-256 and the Mac's signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun scripts/ci/release-packages-from-builder.ts verify \
+            --plan "$RUNNER_TEMP/plan.json" \
+            --tauri-conf "$RUNNER_TEMP/release-commit/tauri.conf.json" \
+            --packages "$RUNNER_TEMP/packages" --sigs "$RUNNER_TEMP/sigs"
+
+      - name: Upload the packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bun scripts/ci/release-packages-from-builder.ts upload \
+            --plan "$RUNNER_TEMP/plan.json" --state "$RUNNER_TEMP/release-state.json" \
+            --repo "$GITHUB_REPOSITORY" --packages "$RUNNER_TEMP/packages"
+
+      # Every platform named must be in the list afterwards: a missing one
+      # means a package got another name than the writer's table knows. The
+      # values come from the checked plan, not from the inputs.
+      - name: Write the updater's list from the release's signatures
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          plan="$RUNNER_TEMP/plan.json"
+          tag=$(jq -r .tag "$plan")
+          version=$(jq -r .version "$plan")
+          release_id=$(jq -r .releaseId "$RUNNER_TEMP/release-state.json")
+          require=()
+          while IFS= read -r platform; do
+            require+=(--require "$platform")
+          done < <(jq -r '.platforms[]' "$plan")
+          bun "$RUNNER_TEMP/release-commit/latest-json.ts" --repo "$GITHUB_REPOSITORY" \
+            --release-id "$release_id" --tag "$tag" --version "$version" "${require[@]}"
