@@ -182,7 +182,9 @@
         "download": "Download a speech model ({{name}}, {{size}}).",
         "downloadAny": "Download a speech model.",
         "stays": "Your recordings stay on this computer.",
-        "noLive": "No live words on this computer"
+        "noLive": "No live words on this computer",
+        "intelMac": "DanyWhere's speech models don't run on a Mac with an Intel processor.",
+        "withoutAvx2": "DanyWhere's speech models need a processor with AVX2, which this computer lacks."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Dictate on DanyWhere's server",
       "remove": "Delete the downloaded speech models (frees {{size}})",
       "removeWhen": "Only once you dictate on the server.",
-      "laterHint": "You can sign in later under {{place}}."
+      "laterHint": "You can sign in later under {{place}}.",
+      "serverOnly": "Coming versions of DanyWhere will turn speech into text on a server only. The speech models already here keep working until then."
     },
     "download": {
       "checking": "Checking the download…",
@@ -795,6 +798,8 @@
     "models": {
       "title": "Models",
       "changeLanguages": "Change languages",
+      "serverOnlyTitle": "This computer turns speech into text on a server",
+      "serverOnlyKeep": "The speech models already on this computer keep working for now.",
       "livePreviewOverlay": {
         "text": "{{model}} shows your words while you talk, but only in the Live overlay. Here the overlay is set to {{style}}.",
         "open": "Open Overlay Setting"

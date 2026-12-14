@@ -9,7 +9,8 @@
 //                                                              new Sharplight or a new system takes long for (it compiles its kernels
 //                                                              and keeps them), done ahead of any dictation; --no-live leaves out the
 //                                                              live path, for a model that only transcribes whole recordings
-//   danywhere-live-host --info                                 the Sharplight build and each provider's devices as one JSON line
+//   danywhere-live-host --info                                 the Sharplight build and each provider's devices as one JSON line:
+//                                                              "providers" as text per device, "devices" as objects (DeviceList)
 //
 // The requests follow the contract of DanyWhere's transcription worker (Hello, Load, Run, StreamBegin, Feed, Finalize, StreamReset),
 // so that the live preview and the recognition after a recording fit behind the same program. Standard input, binary frames,
@@ -193,6 +194,7 @@ internal static class Program
             w.WriteNumber("protocol", Protocol);
             w.WriteString("sharplight", SharplightVersion());
             w.WriteString("os", RuntimeInformation.RuntimeIdentifier);
+            var listed = new List<ListedDevice>();
             w.WriteStartObject("providers");
             foreach (string name in new[] { GpuProvider, "cpu" })
             {
@@ -208,6 +210,7 @@ internal static class Program
                     foreach (var info in provider.GetDevices())
                     {
                         w.WriteStringValue(info.ToString());
+                        listed.Add(new ListedDevice(name, info.Index, info.Name, info.Kind.ToString(), info.TotalMemory));
                     }
 
                     w.WriteEndArray();
@@ -220,6 +223,9 @@ internal static class Program
             }
 
             w.WriteEndObject();
+
+            // The same devices once more, one object each, as the app reads them (DeviceList).
+            DeviceList.Write(w, listed);
         });
         return 0;
     }

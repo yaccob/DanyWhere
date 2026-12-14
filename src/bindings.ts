@@ -1429,6 +1429,16 @@ async getAvailableAccelerators() : Promise<AvailableAccelerators> {
     return await TAURI_INVOKE("get_available_accelerators");
 },
 /**
+ * DanyWhere: the compute devices the speech helper sees, and whether this
+ * computer has a GPU for speech: the machine's tier, which the models'
+ * recommendations and the onboarding's first choice follow
+ * (`src/hooks/useMachineTier.ts`). Without transcribe.cpp: the list comes
+ * from the helper's `--info`, read once, on the blocking pool.
+ */
+async getSpeechDevices() : Promise<SpeechDevices> {
+    return await TAURI_INVOKE("get_speech_devices");
+},
+/**
  * Start key recording mode
  */
 async startHandyKeysRecording(bindingId: string) : Promise<Result<null, string>> {
@@ -1667,6 +1677,14 @@ async getModelInfo(modelId: string) : Promise<Result<ModelInfo | null, string>> 
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * DanyWhere: whether speech models run on this computer, and if not, why
+ * (`danywhere_core::speech_here`, the user's 172 a): an Intel Mac or an
+ * x86_64 processor without AVX2 dictates on a server.
+ */
+async getSpeechHere() : Promise<SpeechHere> {
+    return await TAURI_INVOKE("get_speech_here");
 },
 async downloadModel(modelId: string) : Promise<Result<null, string>> {
     try {
@@ -2721,6 +2739,15 @@ server_model_switch_due?: boolean;
  * 0.9.7 or older sees it once at its first start with it.
  */
 server_offer_seen?: boolean; 
+/**
+ * DanyWhere: whether the same offer was shown on a computer that runs
+ * no speech models (`speech_here`: an Intel Mac, x86_64 without AVX2;
+ * the user's 172 a), saying why. Such a computer sees it once more
+ * although it saw the first offer. A new installation has it shown, as
+ * its onboarding goes the server's way; a store from before reads as
+ * not shown.
+ */
+server_only_offer_seen?: boolean; 
 /**
  * DanyWhere: the person ticked the offer's box to delete the speech
  * models downloaded here (298 b, point 4); they go once the person
@@ -4936,7 +4963,12 @@ models: number;
 /**
  * What they take on disk now, in MB (1024 × 1024 bytes), rounded up.
  */
-size_mb: number }
+size_mb: number; 
+/**
+ * Whether speech models run on this computer, and if not, why: the
+ * offer says so there (the user's 172 a).
+ */
+speech_here: SpeechHere }
 /**
  * DanyWhere: a DanyWhere server's part in a step.
  */
@@ -5310,6 +5342,61 @@ export type SignInProvider = "openrouter" | "chatgpt"
  */
 export type SignInStarted = { auth_url: string }
 export type SoundTheme = "marimba" | "pop" | "custom"
+/**
+ * One device as the helper lists it.
+ */
+export type SpeechDevice = { 
+/**
+ * The provider that lists it ("metal", "vulkan", "cpu"): the name a
+ * load asks the helper for.
+ */
+provider: string; 
+/**
+ * Its position in that provider's list.
+ */
+index: number; name: string; kind: SpeechDeviceKind; 
+/**
+ * Its own memory in MiB (the system's memory for a CPU); 0 when the
+ * driver doesn't say.
+ */
+memory_mb: number }
+/**
+ * Sharplight's device kinds (`Sharplight.Runtime.DeviceKind`); a kind this
+ * app doesn't know yet is `Other`.
+ */
+export type SpeechDeviceKind = "DiscreteGpu" | "IntegratedGpu" | "VirtualGpu" | "Cpu" | "Other"
+/**
+ * What the app tells the frontend of the speech devices.
+ */
+export type SpeechDevices = { 
+/**
+ * Every device the helper lists, in its order.
+ */
+devices: SpeechDevice[]; 
+/**
+ * Whether this computer has a GPU that computes speech. Never on a
+ * host whose GPU the app doesn't use (`gpu_disabled`: a Windows x64
+ * build emulated on ARM64).
+ */
+gpu: boolean }
+/**
+ * Whether speech models run on this computer, and if not, why.
+ */
+export type SpeechHere = 
+/**
+ * The helpers run here: speech models are offered as before.
+ */
+"yes" | 
+/**
+ * A Mac with an Intel processor: there is no Sharplight for it.
+ */
+"intel_mac" | 
+/**
+ * An x86_64 processor without the x86-64-v3 instructions (AVX2) the
+ * helpers are built for. Named by hand: specta would spell the digit
+ * apart (`without_avx_2`), serde doesn't.
+ */
+"without_avx2"
 /**
  * Which model writes and shows which language on a Sharplight server.
  */

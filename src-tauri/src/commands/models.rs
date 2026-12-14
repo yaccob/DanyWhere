@@ -7,6 +7,7 @@ use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeSource;
 use danywhere_core::settings::ModelUnloadTimeout;
+use danywhere_core::speech_here::{self, SpeechHere};
 use danywhere_transcription::model::{
     DroppedModel, ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID,
 };
@@ -46,6 +47,15 @@ pub async fn rescan_local_models(
         .map_err(|e| e.to_string())
 }
 
+/// DanyWhere: whether speech models run on this computer, and if not, why
+/// (`danywhere_core::speech_here`, the user's 172 a): an Intel Mac or an
+/// x86_64 processor without AVX2 dictates on a server.
+#[tauri::command]
+#[specta::specta]
+pub fn get_speech_here() -> SpeechHere {
+    crate::local_llm::engine::speech_here()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn download_model(
@@ -53,10 +63,14 @@ pub async fn download_model(
     model_manager: State<'_, Arc<ModelManager>>,
     model_id: String,
 ) -> Result<(), String> {
-    let result = model_manager
-        .download_model(&model_id)
-        .await
-        .map_err(|e| e.to_string());
+    // DanyWhere (172 a): no speech model downloads where none runs.
+    let result = match speech_here::download_refused(crate::local_llm::engine::speech_here()) {
+        Some(refusal) => Err(refusal.to_string()),
+        None => model_manager
+            .download_model(&model_id)
+            .await
+            .map_err(|e| e.to_string()),
+    };
 
     if let Err(ref error) = result {
         // Log as well as emit: failed downloads have historically been

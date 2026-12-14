@@ -152,8 +152,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         server_post_process_choice::follow(app_handle, &sharplight);
     }
     transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
-    let (preview, preview_preparation) =
-        app_managers::live_preview(&speech_helper, &model_manager, &server, &sharplight);
+    let (preview, preview_preparation) = app_managers::live_preview(
+        &speech_helper,
+        &model_manager,
+        &server,
+        &sharplight,
+        settings.clone(),
+    );
     // DanyWhere: loading the local post-processing model pages the idle
     // preview's model out on a computer short of memory. Once it is loaded,
     // the preview has its model run once (`PreviewEngine::rewarm`), so the
@@ -708,6 +713,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_transcribe_accelerator_setting,
             commands::transcription_settings::change_transcribe_gpu_device,
             commands::transcription_settings::get_available_accelerators,
+            commands::transcription_settings::get_speech_devices,
             commands::shortcuts::start_handy_keys_recording,
             commands::shortcuts::stop_handy_keys_recording,
             commands::system::get_secure_input_status,
@@ -737,6 +743,7 @@ pub fn run(cli_args: CliArgs) {
             commands::input_method::set_input_method_guide_seen,
             commands::models::get_available_models,
             commands::models::get_model_info,
+            commands::models::get_speech_here,
             commands::models::download_model,
             commands::local_llm::get_local_model_status,
             commands::local_llm::list_local_models,
@@ -1033,6 +1040,13 @@ pub fn run(cli_args: CliArgs) {
                     )
                     .expect("Failed to initialize model manager"),
                 );
+                // DanyWhere: the speech helper, for the transcription host and
+                // for `--list-devices`, which lists the devices it sees.
+                let speech_helper = app_managers::speech_helper(
+                    &paths,
+                    &*app_managers::settings_file(&app_handle),
+                );
+                app_handle.manage(speech_helper.clone());
                 let transcription_manager = Arc::new(
                     danywhere_transcription::transcription::TranscriptionManager::new(
                         model_manager.clone(),
@@ -1042,10 +1056,7 @@ pub fn run(cli_args: CliArgs) {
                         app_managers::transcription_host(
                             &app_handle,
                             &paths,
-                            &app_managers::speech_helper(
-                                &paths,
-                                &*app_managers::settings_file(&app_handle),
-                            ),
+                            &speech_helper,
                             &model_manager,
                         ),
                     )
@@ -1246,6 +1257,12 @@ pub fn run(cli_args: CliArgs) {
             // use the GPU (CPU-only workers can't see it).
             let devices_app_handle = app_handle.clone();
             std::thread::spawn(move || {
+                // DanyWhere: the devices the speech helper sees, which say
+                // whether this computer has a GPU for speech without
+                // transcribe.cpp (`speech_devices`).
+                if let Some(speech) = devices_app_handle.try_state::<app_managers::SpeechHelper>() {
+                    app_managers::report_speech_devices(&speech);
+                }
                 let tm = devices_app_handle.state::<Arc<TranscriptionManager>>();
                 danywhere_transcription::transcription::report_compute_devices(&tm);
                 let _ = danywhere_transcription::transcription::get_available_accelerators(&tm);

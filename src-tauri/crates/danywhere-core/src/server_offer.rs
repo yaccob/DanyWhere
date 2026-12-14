@@ -10,6 +10,7 @@
 
 use crate::server_dictation::ServerCredential;
 use crate::settings::AppSettings;
+use crate::speech_here::SpeechHere;
 
 /// A speech model with files here, as the model list knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,11 +26,19 @@ pub struct Downloaded {
 /// before it), and the person doesn't dictate on a server: neither a
 /// DanyWhere server in use nor a Sharplight server chosen that the app
 /// signed in to or holds a key for (`credential`, as the link asks it).
-pub fn due(settings: &AppSettings, credential: ServerCredential) -> bool {
+/// On a computer that runs no speech models (`here`, the user's 172 a) the
+/// offer, which then says why, is due once more although the first one was
+/// shown (`server_only_offer_seen`).
+pub fn due(settings: &AppSettings, credential: ServerCredential, here: SpeechHere) -> bool {
     let signed_in = settings.server_kind == crate::sharplight_server::ServerKind::Sharplight
         && !matches!(credential, ServerCredential::Nothing);
+    let shown = if here.runs_here() {
+        settings.server_offer_seen
+    } else {
+        settings.server_only_offer_seen
+    };
     settings.onboarding_completed
-        && !settings.server_offer_seen
+        && !shown
         && !signed_in
         && crate::speech_server::server_in_use(settings).is_none()
 }
@@ -37,6 +46,7 @@ pub fn due(settings: &AppSettings, credential: ServerCredential) -> bool {
 /// The offer was shown: never again by itself.
 pub fn seen(settings: &mut AppSettings) {
     settings.server_offer_seen = true;
+    settings.server_only_offer_seen = true;
 }
 
 /// The models the offer's box deletes, in the model list's order: those
@@ -102,23 +112,27 @@ mod tests {
 
     #[test]
     fn a_returning_installation_without_a_server_gets_the_offer() {
-        assert!(due(&returning(), ServerCredential::Nothing));
+        assert!(due(
+            &returning(),
+            ServerCredential::Nothing,
+            SpeechHere::Yes
+        ));
         // The factory's kind with an access key nobody uses, or a Sharplight
         // server chosen without a sign-in: not on a server either.
         let mut sharplight = returning();
         sharplight.server_kind = ServerKind::Sharplight;
-        assert!(due(&sharplight, ServerCredential::Nothing));
+        assert!(due(&sharplight, ServerCredential::Nothing, SpeechHere::Yes));
     }
 
     #[test]
     fn the_offer_skips_the_onboarding_a_shown_offer_and_a_server_in_use() {
         let mut fresh = returning();
         fresh.onboarding_completed = false;
-        assert!(!due(&fresh, ServerCredential::Nothing));
+        assert!(!due(&fresh, ServerCredential::Nothing, SpeechHere::Yes));
         let mut shown = returning();
         seen(&mut shown);
         assert!(shown.server_offer_seen);
-        assert!(!due(&shown, ServerCredential::Nothing));
+        assert!(!due(&shown, ServerCredential::Nothing, SpeechHere::Yes));
         for credential in [
             ServerCredential::SignedIn,
             ServerCredential::NotUnlocked,
@@ -126,15 +140,25 @@ mod tests {
         ] {
             let mut signed_in = returning();
             signed_in.server_kind = ServerKind::Sharplight;
-            assert!(!due(&signed_in, credential), "{credential:?}");
+            assert!(
+                !due(&signed_in, credential, SpeechHere::Yes),
+                "{credential:?}"
+            );
             // Switched off, the sign-in is still his: no offer to sign in.
             signed_in.server_enabled = false;
-            assert!(!due(&signed_in, credential), "{credential:?} off");
+            assert!(
+                !due(&signed_in, credential, SpeechHere::Yes),
+                "{credential:?} off"
+            );
         }
         let mut own_server = returning();
         own_server.server_kind = ServerKind::Danywhere;
         own_server.server_address = "wss://example.org:8443".to_string();
-        assert!(!due(&own_server, ServerCredential::AccessKey));
+        assert!(!due(
+            &own_server,
+            ServerCredential::AccessKey,
+            SpeechHere::Yes
+        ));
     }
 
     #[test]
@@ -145,6 +169,58 @@ mod tests {
         assert!(!settings.server_offer_seen);
         // A new installation sees the server's way in its onboarding.
         assert!(crate::settings::get_default_settings().server_offer_seen);
+    }
+
+    /// 172 a: a computer that runs no speech models sees the offer once
+    /// more, saying why, although it saw the first one.
+    #[test]
+    fn a_computer_without_speech_models_gets_the_offer_once_more() {
+        for here in [SpeechHere::IntelMac, SpeechHere::WithoutAvx2] {
+            let mut later = returning();
+            seen(&mut later);
+            later.server_only_offer_seen = false;
+            assert!(due(&later, ServerCredential::Nothing, here), "{here:?}");
+            // Where speech models run, the first offer stays the only one.
+            assert!(!due(&later, ServerCredential::Nothing, SpeechHere::Yes));
+            seen(&mut later);
+            assert!(later.server_only_offer_seen, "{here:?}");
+            assert!(!due(&later, ServerCredential::Nothing, here), "{here:?}");
+        }
+    }
+
+    #[test]
+    fn the_second_offer_skips_a_server_in_use_and_the_onboarding() {
+        let mut signed_in = returning();
+        signed_in.server_kind = ServerKind::Sharplight;
+        assert!(!due(
+            &signed_in,
+            ServerCredential::SignedIn,
+            SpeechHere::IntelMac
+        ));
+        let mut fresh = returning();
+        fresh.onboarding_completed = false;
+        assert!(!due(
+            &fresh,
+            ServerCredential::Nothing,
+            SpeechHere::WithoutAvx2
+        ));
+    }
+
+    #[test]
+    fn a_store_from_before_owes_the_second_offer_and_a_new_one_doesnt() {
+        let mut stored = serde_json::to_value(returning()).unwrap();
+        stored
+            .as_object_mut()
+            .unwrap()
+            .remove("server_only_offer_seen");
+        let settings: AppSettings = serde_json::from_value(stored).unwrap();
+        assert!(!settings.server_only_offer_seen);
+        // A new installation's onboarding goes the server's way there.
+        let new = crate::settings::get_default_settings();
+        assert!(new.server_only_offer_seen);
+        let mut done = new;
+        done.onboarding_completed = true;
+        assert!(!due(&done, ServerCredential::Nothing, SpeechHere::IntelMac));
     }
 
     #[test]

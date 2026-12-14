@@ -42,7 +42,7 @@ use std::time::{Duration, Instant, SystemTime};
 use transcribe_cpp::{Backend, RunOptions, Task};
 
 mod chunked;
-mod emulation;
+pub(crate) mod emulation;
 mod job;
 mod live;
 pub mod policy;

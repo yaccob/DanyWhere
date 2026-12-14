@@ -182,7 +182,9 @@
         "download": "下載一個語音模型（{{name}}，{{size}}）。",
         "downloadAny": "下載一個語音模型。",
         "stays": "您的錄音會留在這台電腦上。",
-        "noLive": "在這台電腦上無法邊說邊顯示"
+        "noLive": "在這台電腦上無法邊說邊顯示",
+        "intelMac": "DanyWhere 的語音模型無法在搭載 Intel 處理器的 Mac 上執行。",
+        "withoutAvx2": "DanyWhere 的語音模型需要支援 AVX2 的處理器，而這台電腦的處理器不支援。"
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "透過 DanyWhere 的伺服器聽寫",
       "remove": "刪除已下載的語音模型（釋放 {{size}}）",
       "removeWhen": "等您透過伺服器聽寫後才刪除。",
-      "laterHint": "您可以稍後在「{{place}}」中登入。"
+      "laterHint": "您可以稍後在「{{place}}」中登入。",
+      "serverOnly": "之後的 DanyWhere 版本只會在伺服器上把語音轉成文字。在那之前，這裡已有的語音模型仍可繼續使用。"
     },
     "download": {
       "checking": "正在檢查下載內容…",
@@ -795,6 +798,8 @@
     "models": {
       "title": "模型",
       "changeLanguages": "變更語言",
+      "serverOnlyTitle": "這台電腦在伺服器上把語音轉成文字",
+      "serverOnlyKeep": "這台電腦上已有的語音模型暫時仍可繼續使用。",
       "livePreviewOverlay": {
         "text": "{{model}} 會在您說話時顯示您的文字，但僅在「即時」懸浮窗中顯示。此處懸浮窗設為「{{style}}」。",
         "open": "開啟懸浮窗設定"

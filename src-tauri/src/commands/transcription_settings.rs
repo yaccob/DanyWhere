@@ -549,3 +549,31 @@ pub async fn get_available_accelerators(
     .await
     .expect("get_available_accelerators panicked")
 }
+
+/// DanyWhere: the compute devices the speech helper sees, and whether this
+/// computer has a GPU for speech: the machine's tier, which the models'
+/// recommendations and the onboarding's first choice follow
+/// (`src/hooks/useMachineTier.ts`). Without transcribe.cpp: the list comes
+/// from the helper's `--info`, read once, on the blocking pool.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_speech_devices(
+    app: AppHandle,
+) -> danywhere_transcription::speech_devices::SpeechDevices {
+    danywhere_core::runtime::spawn_blocking(move || {
+        let devices = app
+            .try_state::<crate::app_managers::SpeechHelper>()
+            .map(|speech| speech.devices().get())
+            .unwrap_or_else(|| Err("no speech helper in this run".to_string()))
+            .unwrap_or_else(|error| {
+                log::info!("Speech devices: none listed ({error})");
+                Vec::new()
+            });
+        danywhere_transcription::speech_devices::report(
+            devices,
+            danywhere_transcription::speech_devices::gpu_disabled_for_host(),
+        )
+    })
+    .await
+    .expect("get_speech_devices panicked")
+}
