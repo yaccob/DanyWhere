@@ -182,7 +182,9 @@
         "download": "Pobierz model mowy ({{name}}, {{size}}).",
         "downloadAny": "Pobierz model mowy.",
         "stays": "Nagrania zostają na tym komputerze.",
-        "noLive": "Bez słów na żywo na tym komputerze"
+        "noLive": "Bez słów na żywo na tym komputerze",
+        "intelMac": "Modele mowy DanyWhere nie działają na Macu z procesorem Intel.",
+        "withoutAvx2": "Modele mowy DanyWhere wymagają procesora z AVX2, którego ten komputer nie ma."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Dyktuj przez serwer DanyWhere",
       "remove": "Usuń pobrane modele mowy (zwolni {{size}})",
       "removeWhen": "Dopiero gdy już dyktujesz przez serwer.",
-      "laterHint": "Możesz zalogować się później w: {{place}}."
+      "laterHint": "Możesz zalogować się później w: {{place}}.",
+      "serverOnly": "Kolejne wersje DanyWhere będą zamieniać mowę na tekst już tylko na serwerze. Modele mowy, które już tu są, działają do tego czasu."
     },
     "download": {
       "checking": "Sprawdzanie pobierania…",
@@ -795,6 +798,8 @@
     "models": {
       "title": "Modele",
       "changeLanguages": "Zmień języki",
+      "serverOnlyTitle": "Ten komputer zamienia mowę na tekst na serwerze",
+      "serverOnlyKeep": "Modele mowy, które już są na tym komputerze, na razie działają dalej.",
       "livePreviewOverlay": {
         "text": "{{model}} pokazuje Twoje słowa podczas mówienia, ale tylko w nakładce Na żywo. Tutaj nakładka jest ustawiona na „{{style}}”.",
         "open": "Otwórz ustawienie nakładki"

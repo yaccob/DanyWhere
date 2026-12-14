@@ -6,6 +6,7 @@ import {
   type PreviewUnavailable,
 } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
+import { useSpeechHere } from "@/hooks/useSpeechHere";
 import {
   clearOnboardingProgress,
   stepsOf,
@@ -37,8 +38,11 @@ import { SignIn } from "./screens/SignIn";
 import { ServerStatus } from "./ServerStatus";
 import { SERVER_RECHECK_MS, useServerAccess } from "./useServerAccess";
 import {
+  chosenWayOf,
   localModelRunsHere,
+  noSpeechReasonKey,
   preselectedWay,
+  speechModelsRunHere,
   serverModelFor,
   type Way,
 } from "./serverWay";
@@ -132,17 +136,26 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     serverPick && !serverPick.model
       ? languageList(serverPick.missing, i18n.language)
       : null;
+  // DanyWhere (172 a): an Intel Mac, or a processor without AVX2, runs no
+  // speech models; there the server's way is the only one.
+  const speechHere = useSpeechHere();
+  const speechRunsHere = speechModelsRunHere(speechHere);
+  const noSpeechReason = noSpeechReasonKey(speechHere);
   /** The way the choice starts on (230 b). */
   const recommendedWay = preselectedWay({
     tier: models.tier,
     localModelRunsHere: localModelRunsHere(settings?.post_process_providers),
     serverMissing: serverPick?.model ? [] : (serverPick?.missing ?? []),
+    speechHere: speechRunsHere,
   });
   /** A card clicked on the choice, until it is continued. */
   const [picked, setPicked] = useState<Way | null>(null);
   const wanted = picked ?? store.way ?? recommendedWay;
-  const chosenWay: Way =
-    serverLacks !== null && wanted === "server" ? "local" : wanted;
+  const chosenWay: Way = chosenWayOf({
+    wanted,
+    serverLacks,
+    speechHere: speechRunsHere,
+  });
 
   // DanyWhere: whether the live preview can show words on this computer,
   // for the choice's card of this computer. Asked on the choice.
@@ -415,6 +428,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               : !(previewReason && NO_LIVE_HERE.includes(previewReason))
           }
           ownModelHere={localModelRunsHere(settings?.post_process_providers)}
+          computerLacks={noSpeechReason ? t(noSpeechReason) : null}
           onChoose={setPicked}
           onBack={back}
           onContinue={() => void chooseWay(chosenWay)}
@@ -430,7 +444,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           preview={preview}
           onBack={back}
           onContinue={onward}
-          onUseComputer={() => void useComputer(null)}
+          onUseComputer={
+            speechRunsHere ? () => void useComputer(null) : undefined
+          }
         />
       );
     case "welcome":
@@ -515,7 +531,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           }
           waiting={
             onServerWay && !letIn
-              ? { onUseComputer: () => void useComputer("try") }
+              ? {
+                  onUseComputer: speechRunsHere
+                    ? () => void useComputer("try")
+                    : undefined,
+                }
               : undefined
           }
           // DanyWhere: the server's way has no model step; its choice does.

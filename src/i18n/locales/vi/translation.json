@@ -182,7 +182,9 @@
         "download": "Tải xuống một mô hình giọng nói ({{name}}, {{size}}).",
         "downloadAny": "Tải xuống một mô hình giọng nói.",
         "stays": "Bản ghi âm của bạn ở lại trên máy tính này.",
-        "noLive": "Không hiện chữ trong lúc bạn nói"
+        "noLive": "Không hiện chữ trong lúc bạn nói",
+        "intelMac": "Các mô hình giọng nói của DanyWhere không chạy trên máy Mac dùng bộ xử lý Intel.",
+        "withoutAvx2": "Các mô hình giọng nói của DanyWhere cần bộ xử lý có AVX2, mà máy tính này không có."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Đọc chính tả qua máy chủ của DanyWhere",
       "remove": "Xóa các mô hình giọng nói đã tải về (giải phóng {{size}})",
       "removeWhen": "Chỉ khi bạn đã đọc chính tả qua máy chủ.",
-      "laterHint": "Bạn có thể đăng nhập sau trong {{place}}."
+      "laterHint": "Bạn có thể đăng nhập sau trong {{place}}.",
+      "serverOnly": "Các phiên bản DanyWhere sắp tới sẽ chỉ chuyển giọng nói thành văn bản trên máy chủ. Các mô hình giọng nói đã có ở đây vẫn hoạt động đến lúc đó."
     },
     "download": {
       "checking": "Đang kiểm tra bản tải xuống…",
@@ -795,6 +798,8 @@
     "models": {
       "title": "Mô hình",
       "changeLanguages": "Đổi ngôn ngữ",
+      "serverOnlyTitle": "Máy tính này chuyển giọng nói thành văn bản trên máy chủ",
+      "serverOnlyKeep": "Các mô hình giọng nói đã có trên máy tính này tạm thời vẫn hoạt động.",
       "livePreviewOverlay": {
         "text": "{{model}} hiển thị lời bạn nói khi bạn nói, nhưng chỉ trong lớp phủ Trực tiếp. Ở đây lớp phủ được đặt là '{{style}}'.",
         "open": "Mở cài đặt lớp phủ"

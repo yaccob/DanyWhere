@@ -57,6 +57,16 @@ pub fn runs_here() -> bool {
     offered_here() && processor_runs_helper_here()
 }
 
+/// Whether speech models run on this computer, by the same facts as the
+/// local model: the speech helper is a Native AOT program on Sharplight
+/// too (`danywhere_core::speech_here`, the user's 172 a).
+pub fn speech_here() -> danywhere_core::speech_here::SpeechHere {
+    danywhere_core::speech_here::of(
+        danywhere_core::recognition::Computer::this(),
+        processor_runs_helper_here(),
+    )
+}
+
 /// Whether this processor has the x86-64-v3 instructions .NET checks for a
 /// Native AOT program built for them.
 #[cfg(target_arch = "x86_64")]
@@ -141,6 +151,27 @@ mod tests {
             "no AVX2: the helper would end at its start"
         );
         assert!(processor_runs_helper("aarch64", false));
+    }
+
+    /// 172 a: speech models run on the computers the local model runs on,
+    /// by the same facts, since both helpers are Native AOT on Sharplight.
+    #[test]
+    fn speech_models_run_where_the_local_model_runs() {
+        use danywhere_core::recognition::Computer;
+        use danywhere_core::speech_here;
+        for os in ["macos", "windows", "linux"] {
+            for arch in ["x86_64", "aarch64"] {
+                for v3 in [true, false] {
+                    let helper = processor_runs_helper(arch, v3);
+                    let here = speech_here::of(Computer { os, arch }, helper);
+                    assert_eq!(
+                        here.runs_here(),
+                        offered_on(os, arch) && helper,
+                        "{os} {arch}, x86-64-v3: {v3}: {here:?}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

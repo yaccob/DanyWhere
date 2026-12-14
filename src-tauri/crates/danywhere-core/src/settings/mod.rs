@@ -358,6 +358,14 @@ pub struct AppSettings {
     /// 0.9.7 or older sees it once at its first start with it.
     #[serde(default)]
     pub server_offer_seen: bool,
+    /// DanyWhere: whether the same offer was shown on a computer that runs
+    /// no speech models (`speech_here`: an Intel Mac, x86_64 without AVX2;
+    /// the user's 172 a), saying why. Such a computer sees it once more
+    /// although it saw the first offer. A new installation has it shown, as
+    /// its onboarding goes the server's way; a store from before reads as
+    /// not shown.
+    #[serde(default)]
+    pub server_only_offer_seen: bool,
     /// DanyWhere: the person ticked the offer's box to delete the speech
     /// models downloaded here (298 b, point 4); they go once the person
     /// dictates with the server's model, and this is cleared then, or when

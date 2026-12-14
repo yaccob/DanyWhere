@@ -182,7 +182,9 @@
         "download": "Unduh model ucapan ({{name}}, {{size}}).",
         "downloadAny": "Unduh model ucapan.",
         "stays": "Rekaman Anda tetap di komputer ini.",
-        "noLive": "Kata tidak muncul saat Anda berbicara"
+        "noLive": "Kata tidak muncul saat Anda berbicara",
+        "intelMac": "Model ucapan DanyWhere tidak berjalan di Mac dengan prosesor Intel.",
+        "withoutAvx2": "Model ucapan DanyWhere memerlukan prosesor dengan AVX2, dan prosesor komputer ini tidak memilikinya."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Dikte lewat server DanyWhere",
       "remove": "Hapus model ucapan yang sudah diunduh (membebaskan {{size}})",
       "removeWhen": "Baru setelah Anda mendikte lewat server.",
-      "laterHint": "Anda dapat masuk nanti di {{place}}."
+      "laterHint": "Anda dapat masuk nanti di {{place}}.",
+      "serverOnly": "Versi DanyWhere berikutnya hanya akan mengubah ucapan menjadi teks di server. Model ucapan yang sudah ada di sini tetap berfungsi sampai saat itu."
     },
     "download": {
       "checking": "Memeriksa unduhan…",
@@ -795,6 +798,8 @@
     "models": {
       "title": "Model",
       "changeLanguages": "Ubah bahasa",
+      "serverOnlyTitle": "Komputer ini mengubah ucapan menjadi teks di server",
+      "serverOnlyKeep": "Model ucapan yang sudah ada di komputer ini tetap berfungsi untuk saat ini.",
       "livePreviewOverlay": {
         "text": "{{model}} menampilkan kata-kata Anda saat Anda berbicara, tetapi hanya di overlay Waktu Nyata. Di sini overlay diatur ke '{{style}}'.",
         "open": "Buka pengaturan overlay"

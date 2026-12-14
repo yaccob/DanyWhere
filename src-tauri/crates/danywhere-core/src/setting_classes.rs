@@ -86,6 +86,9 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     // DanyWhere: the one-time offer to dictate on DanyWhere's server, and
     // its box to delete the models downloaded here (`server_offer`).
     ("server_offer_seen", AppPage::Server),
+    // DanyWhere: the same offer once more where no speech model runs
+    // (`speech_here`).
+    ("server_only_offer_seen", AppPage::Server),
     ("remove_models_on_server", AppPage::Server),
     ("update_checks_enabled", AppPage::Updates),
     ("show_whats_new_on_update", AppPage::Updates),

@@ -789,6 +789,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         server_post_processing_fallback: crate::post_process_place::ServerFallback::KeepText,
         server_model_switch_due: default_server_model_switch_due(),
         server_offer_seen: true,
+        server_only_offer_seen: true,
         remove_models_on_server: false,
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),

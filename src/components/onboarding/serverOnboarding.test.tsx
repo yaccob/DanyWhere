@@ -15,6 +15,7 @@ import type {
   ServerKind,
   ServerSignInState,
   ServerState,
+  SpeechHere,
   SpeechModelMap,
 } from "@/bindings";
 import { OnboardingFlow } from "./OnboardingFlow";
@@ -99,6 +100,11 @@ const SERVER_READY = "DanyWhere's server is ready";
 const WAITING_FOR_APPROVAL = "Waiting for approval";
 const NOT_LET_IN = "DanyWhere's server doesn't let you in yet.";
 const WAITING_FOR_BROWSER = "Waiting for the browser …";
+// 172 a: why this computer runs no speech models.
+const INTEL_MAC =
+  "DanyWhere's speech models don't run on a Mac with an Intel processor.";
+const WITHOUT_AVX2 =
+  "DanyWhere's speech models need a processor with AVX2, which this computer lacks.";
 
 const LOCAL_PROVIDER = {
   id: "local",
@@ -191,6 +197,8 @@ interface Setup {
   microphone?: boolean;
   /** Further settings of the application. */
   app?: Partial<AppSettings>;
+  /** Whether speech models run here (`get_speech_here`). */
+  speechHere?: SpeechHere;
 }
 
 /**
@@ -212,6 +220,7 @@ const renderFlow = async ({
   models = [parakeet(), turbo()],
   microphone = true,
   app = {},
+  speechHere = "yes",
 }: Setup) => {
   let signInNow = signIn;
   let stateNow = state;
@@ -240,6 +249,7 @@ const renderFlow = async ({
     gpu_devices: [{ id: "0", name: "GPU", total_vram_mb: 8192 }],
   }));
   mockCommand("getLivePreviewUnavailable", async () => preview);
+  mockCommand("getSpeechHere", async () => speechHere);
   mockCommand("getLivePreviewModelId", async () => NEMOTRON);
   mockCommand("getServerSignIn", async () => signInNow);
   mockCommand("getServerState", async () => stateNow);
@@ -641,6 +651,101 @@ describe("onboarding › signing in to DanyWhere's server", () => {
     await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
     expect(button(USE_COMPUTER)).not.toBeNull();
     expect(callsOf("chooseServerModel").length).toBe(0);
+  });
+});
+
+// 172 a and his words of 2026-12-07: an Intel Mac, and a processor without
+// AVX2, run no speech models; they dictate on a server, so the onboarding
+// goes the server's way there and says why this computer's way is closed.
+describe("onboarding › a computer that runs no speech models", () => {
+  const computer = () =>
+    screen.getByRole("radio", { name: new RegExp(ON_COMPUTER) });
+  const server = () =>
+    screen.getByRole("radio", { name: new RegExp(ON_SERVER) });
+
+  test("an Intel Mac: this computer's card is greyed out with the reason, and the server is chosen and recommended", async () => {
+    await renderFlow({ at: "where", speechHere: "intel_mac" });
+    await waitFor(() => expect(visibleText()).toContain(INTEL_MAC));
+    expect(computer().getAttribute("aria-disabled")).toBe("true");
+    expect(server().getAttribute("aria-checked")).toBe("true");
+    expect(server().textContent).toContain(RECOMMENDED);
+    expect(computer().textContent).not.toContain(RECOMMENDED);
+    expect(visibleText()).not.toContain(STAYS);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a processor without AVX2: the same, with its own reason", async () => {
+    await renderFlow({ at: "where", speechHere: "without_avx2" });
+    await waitFor(() => expect(visibleText()).toContain(WITHOUT_AVX2));
+    expect(computer().getAttribute("aria-disabled")).toBe("true");
+    expect(server().getAttribute("aria-checked")).toBe("true");
+  });
+
+  test("a click on this computer's card leaves the server chosen", async () => {
+    await renderFlow({ at: "where", speechHere: "intel_mac" });
+    await waitFor(() => expect(visibleText()).toContain(INTEL_MAC));
+    await press(computer());
+    expect(server().getAttribute("aria-checked")).toBe("true");
+    await press(button("Continue")!);
+    expect(step()).toBe("signIn");
+    expect(way()).toBe("server");
+  });
+
+  test("a server that lacks a language stays the way: it says so and can be chosen", async () => {
+    await renderFlow({
+      at: "where",
+      speechHere: "intel_mac",
+      languages: ["ja"],
+      kind: "sharplight",
+      signIn: letIn(),
+      state: link("connected", [PARAKEET]),
+    });
+    await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
+    expect(server().getAttribute("aria-disabled")).not.toBe("true");
+    expect(server().getAttribute("aria-checked")).toBe("true");
+    expect(computer().getAttribute("aria-disabled")).toBe("true");
+  });
+
+  test("the sign-in offers no way to this computer, not let in yet", async () => {
+    await renderFlow({
+      at: "signIn",
+      way: "server",
+      kind: "sharplight",
+      state: link("unknown_key"),
+      signIn: notLetIn(),
+      speechHere: "without_avx2",
+    });
+    await waitFor(() => expect(visibleText()).toContain(ALMOST));
+    expect(button(CONTINUE_MEANWHILE)).not.toBeNull();
+    expect(button(USE_COMPUTER)).toBeNull();
+  });
+
+  test("the sign-in offers no way to this computer where the server lacks a language", async () => {
+    await renderFlow({
+      at: "signIn",
+      way: "server",
+      kind: "sharplight",
+      languages: ["ja"],
+      signIn: letIn(),
+      state: link("connected", [PARAKEET]),
+      speechHere: "intel_mac",
+    });
+    await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
+    expect(button(USE_COMPUTER)).toBeNull();
+  });
+
+  test("Try it, not let in yet, keeps its box and Finish but no way to this computer", async () => {
+    await renderFlow({
+      at: "try",
+      way: "server",
+      kind: "sharplight",
+      signIn: notLetIn(),
+      state: link("unknown_key"),
+      speechHere: "intel_mac",
+    });
+    await waitFor(() => expect(visibleText()).toContain(NOT_LET_IN));
+    expect(button("Finish")).not.toBeNull();
+    expect(button(USE_COMPUTER)).toBeNull();
   });
 });
 

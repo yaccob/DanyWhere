@@ -1678,6 +1678,14 @@ async getModelInfo(modelId: string) : Promise<Result<ModelInfo | null, string>> 
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: whether speech models run on this computer, and if not, why
+ * (`danywhere_core::speech_here`, the user's 172 a): an Intel Mac or an
+ * x86_64 processor without AVX2 dictates on a server.
+ */
+async getSpeechHere() : Promise<SpeechHere> {
+    return await TAURI_INVOKE("get_speech_here");
+},
 async downloadModel(modelId: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("download_model", { modelId }) };
@@ -2731,6 +2739,15 @@ server_model_switch_due?: boolean;
  * 0.9.7 or older sees it once at its first start with it.
  */
 server_offer_seen?: boolean; 
+/**
+ * DanyWhere: whether the same offer was shown on a computer that runs
+ * no speech models (`speech_here`: an Intel Mac, x86_64 without AVX2;
+ * the user's 172 a), saying why. Such a computer sees it once more
+ * although it saw the first offer. A new installation has it shown, as
+ * its onboarding goes the server's way; a store from before reads as
+ * not shown.
+ */
+server_only_offer_seen?: boolean; 
 /**
  * DanyWhere: the person ticked the offer's box to delete the speech
  * models downloaded here (298 b, point 4); they go once the person
@@ -4946,7 +4963,12 @@ models: number;
 /**
  * What they take on disk now, in MB (1024 × 1024 bytes), rounded up.
  */
-size_mb: number }
+size_mb: number; 
+/**
+ * Whether speech models run on this computer, and if not, why: the
+ * offer says so there (the user's 172 a).
+ */
+speech_here: SpeechHere }
 /**
  * DanyWhere: a DanyWhere server's part in a step.
  */
@@ -5357,6 +5379,24 @@ devices: SpeechDevice[];
  * build emulated on ARM64).
  */
 gpu: boolean }
+/**
+ * Whether speech models run on this computer, and if not, why.
+ */
+export type SpeechHere = 
+/**
+ * The helpers run here: speech models are offered as before.
+ */
+"yes" | 
+/**
+ * A Mac with an Intel processor: there is no Sharplight for it.
+ */
+"intel_mac" | 
+/**
+ * An x86_64 processor without the x86-64-v3 instructions (AVX2) the
+ * helpers are built for. Named by hand: specta would spell the digit
+ * apart (`without_avx_2`), serde doesn't.
+ */
+"without_avx2"
 /**
  * Which model writes and shows which language on a Sharplight server.
  */

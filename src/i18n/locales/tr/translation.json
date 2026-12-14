@@ -182,7 +182,9 @@
         "download": "Bir konuşma modeli indirin ({{name}}, {{size}}).",
         "downloadAny": "Bir konuşma modeli indirin.",
         "stays": "Kayıtlarınız bu bilgisayarda kalır.",
-        "noLive": "Konuşurken kelimeler görünmez"
+        "noLive": "Konuşurken kelimeler görünmez",
+        "intelMac": "DanyWhere'in konuşma modelleri Intel işlemcili bir Mac'te çalışmaz.",
+        "withoutAvx2": "DanyWhere'in konuşma modelleri AVX2 destekli bir işlemci ister; bu bilgisayarın işlemcisinde bu yok."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "DanyWhere sunucusu üzerinden dikte edin",
       "remove": "İndirilen konuşma modellerini sil ({{size}} yer açar)",
       "removeWhen": "Yalnızca sunucu üzerinden dikte etmeye başladığınızda.",
-      "laterHint": "Daha sonra {{place}} altında oturum açabilirsiniz."
+      "laterHint": "Daha sonra {{place}} altında oturum açabilirsiniz.",
+      "serverOnly": "DanyWhere'in gelecek sürümleri konuşmayı yalnızca bir sunucuda metne dönüştürecek. Burada zaten bulunan konuşma modelleri o zamana kadar çalışmaya devam eder."
     },
     "download": {
       "checking": "İndirme denetleniyor…",
@@ -795,6 +798,8 @@
     "models": {
       "title": "Modeller",
       "changeLanguages": "Dilleri değiştir",
+      "serverOnlyTitle": "Bu bilgisayar konuşmayı bir sunucuda metne dönüştürür",
+      "serverOnlyKeep": "Bu bilgisayarda zaten bulunan konuşma modelleri şimdilik çalışmaya devam eder.",
       "livePreviewOverlay": {
         "text": "{{model}} siz konuşurken sözcüklerinizi gösterir, ancak yalnızca Canlı ekran katmanında. Burada ekran katmanı '{{style}}' olarak ayarlı.",
         "open": "Ekran katmanı ayarını aç"

@@ -3,7 +3,7 @@
 // qa/2026-12-11_1340_onboarding-mit-server-skizze.md, the user's answers
 // 229 a, 230 b, 231 b, 232 and 233 a). The rules without a component.
 import { languageIdentity, modelMatchesLanguage } from "@handy-computer/models";
-import type { SpeechModelMap } from "@/bindings";
+import type { SpeechHere, SpeechModelMap } from "@/bindings";
 import {
   CURATED_ASR,
   type CatalogModel,
@@ -80,19 +80,63 @@ export const serverModelFor = (
  * What the choice starts on (230 b): the server where this computer has no
  * GPU or doesn't run DanyWhere's own post-processing model, else this
  * computer; this computer wherever the server is known not to write a
- * language chosen (232, for now).
+ * language chosen (232, for now). Where speech models don't run here (172
+ * a), always the server.
  */
 export const preselectedWay = ({
   tier,
   localModelRunsHere,
   serverMissing,
+  speechHere = true,
 }: {
   tier: MachineTier;
   localModelRunsHere: boolean;
   serverMissing: string[];
+  /** Speech models run on this computer (`speechModelsRunHere`). */
+  speechHere?: boolean;
 }): Way => {
+  if (!speechHere) return "server";
   if (serverMissing.length > 0) return "local";
   return tier === "cpu" || !localModelRunsHere ? "server" : "local";
+};
+
+/**
+ * Whether speech models run on this computer (`get_speech_here`, the
+ * user's 172 a): not on an Intel Mac nor on a processor without AVX2.
+ * While it isn't known yet (null), as before.
+ */
+export const speechModelsRunHere = (here: SpeechHere | null): boolean =>
+  here !== "intel_mac" && here !== "without_avx2";
+
+/** The text that says why no speech model runs here; null where they do. */
+export const noSpeechReasonKey = (here: SpeechHere | null): string | null => {
+  switch (here) {
+    case "intel_mac":
+      return "onboarding.where.local.intelMac";
+    case "without_avx2":
+      return "onboarding.where.local.withoutAvx2";
+    default:
+      return null;
+  }
+};
+
+/**
+ * The way the choice goes: the one `wanted` (clicked, saved or
+ * recommended), but this computer's where the server is known not to
+ * write a language chosen (`serverLacks`), and always the server's where
+ * speech models don't run here (172 a), also when it lacks a language.
+ */
+export const chosenWayOf = ({
+  wanted,
+  serverLacks,
+  speechHere,
+}: {
+  wanted: Way;
+  serverLacks: string | null;
+  speechHere: boolean;
+}): Way => {
+  if (!speechHere) return "server";
+  return serverLacks !== null && wanted === "server" ? "local" : wanted;
 };
 
 /** The provider of DanyWhere's own post-processing model
