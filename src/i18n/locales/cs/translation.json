@@ -415,8 +415,7 @@
     "missingLanguage": "Chybí jazyk",
     "allLanguages": "Vše",
     "downloadingLine": "Stahuje se {{percent}} % z {{total}}",
-    "customLine": "Přidáno z vaší složky modelů. Nehodnoceno.",
-    "legacyLine": "Starší stažená verze. Nehodnoceno."
+    "customLine": "Přidáno z vaší složky modelů. Nehodnoceno."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -838,6 +837,10 @@
         "description": "Zabírají {{size}} na vašem počítači.",
         "delete": "Smazat modely",
         "deleteFailed": "Některé staré modely se nepodařilo smazat. Podrobnosti najdete v protokolu."
+      },
+      "droppedNotice": {
+        "title": "Některé modely už s DanyWhere nefungují",
+        "description": "{{models}}: DanyWhere už nepodporuje některé rodiny modelů a soubory Whisper ve starém formátu .bin. Zabírají na počítači {{size}}."
       },
       "rescan": {
         "label": "Znovu prohledat",
@@ -2405,6 +2408,8 @@
     "serverDidNotTranscribeOpen": "Otevřít nastavení serveru",
     "serverNeededForDictationTitle": "K diktování je potřeba server",
     "serverNeededForDictation": "Tento počítač nemá vlastní model řeči, a proto teď tento diktát nelze přepsat. Nahrávka zůstává v Historii: přepište ji tam znovu, až bude server fungovat, nebo si stáhněte model řeči v části Modely.",
+    "modelNoLongerSupportedTitle": "Řečový model už není podporován",
+    "modelNoLongerSupported": "DanyWhere už nespouští {{models}}, který jste zvolili: některé rodiny modelů a soubory Whisper ve starém formátu .bin už nepodporuje. Zkontrolujte svou volbu v části Modely.",
     "serverNeededReason": {
       "noServer": "Není nastaven žádný server.",
       "notSignedIn": "Nejste přihlášeni k serveru.",

@@ -8,10 +8,6 @@ import {
 } from "@/lib/utils/modelTranslation";
 import type { TableModel } from "./context";
 
-// Legacy .bin models still run from disk but can't be downloaded.
-export const isLegacyModel = (model: ModelInfo): boolean =>
-  model.source === "Legacy";
-
 // Extract a GGUF quantization label from a filename, if present (e.g. "Q8_0").
 const quantOf = (filename: string): string | null => {
   const match = filename.match(
@@ -41,13 +37,7 @@ export const toTableModel = (info: ModelInfo, t: TFunction): TableModel => {
     sizeMb: Number(info.size_mb),
     // The file's own, so a different quant found on disk says so.
     quant: quantOf(info.filename) ?? model?.quant ?? null,
-    kind: info.is_custom
-      ? "custom"
-      : isLegacyModel(info)
-        ? "legacy"
-        : model?.curated
-          ? "curated"
-          : "catalog",
+    kind: info.is_custom ? "custom" : model?.curated ? "curated" : "catalog",
     model,
   };
 };
