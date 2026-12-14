@@ -1429,6 +1429,16 @@ async getAvailableAccelerators() : Promise<AvailableAccelerators> {
     return await TAURI_INVOKE("get_available_accelerators");
 },
 /**
+ * DanyWhere: the compute devices the speech helper sees, and whether this
+ * computer has a GPU for speech: the machine's tier, which the models'
+ * recommendations and the onboarding's first choice follow
+ * (`src/hooks/useMachineTier.ts`). Without transcribe.cpp: the list comes
+ * from the helper's `--info`, read once, on the blocking pool.
+ */
+async getSpeechDevices() : Promise<SpeechDevices> {
+    return await TAURI_INVOKE("get_speech_devices");
+},
+/**
  * Start key recording mode
  */
 async startHandyKeysRecording(bindingId: string) : Promise<Result<null, string>> {
@@ -5274,6 +5284,43 @@ export type SignInProvider = "openrouter" | "chatgpt"
  */
 export type SignInStarted = { auth_url: string }
 export type SoundTheme = "marimba" | "pop" | "custom"
+/**
+ * One device as the helper lists it.
+ */
+export type SpeechDevice = { 
+/**
+ * The provider that lists it ("metal", "vulkan", "cpu"): the name a
+ * load asks the helper for.
+ */
+provider: string; 
+/**
+ * Its position in that provider's list.
+ */
+index: number; name: string; kind: SpeechDeviceKind; 
+/**
+ * Its own memory in MiB (the system's memory for a CPU); 0 when the
+ * driver doesn't say.
+ */
+memory_mb: number }
+/**
+ * Sharplight's device kinds (`Sharplight.Runtime.DeviceKind`); a kind this
+ * app doesn't know yet is `Other`.
+ */
+export type SpeechDeviceKind = "DiscreteGpu" | "IntegratedGpu" | "VirtualGpu" | "Cpu" | "Other"
+/**
+ * What the app tells the frontend of the speech devices.
+ */
+export type SpeechDevices = { 
+/**
+ * Every device the helper lists, in its order.
+ */
+devices: SpeechDevice[]; 
+/**
+ * Whether this computer has a GPU that computes speech. Never on a
+ * host whose GPU the app doesn't use (`gpu_disabled`: a Windows x64
+ * build emulated on ARM64).
+ */
+gpu: boolean }
 /**
  * Which model writes and shows which language on a Sharplight server.
  */
