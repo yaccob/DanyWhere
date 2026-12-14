@@ -128,6 +128,8 @@ const DEFAULT_ANSWERS: Partial<
   // Linux, an Intel Mac), nothing downloaded; one, as the catalog has it.
   getLocalModelStatus: () => UNAVAILABLE_LOCAL_MODEL,
   listLocalModels: () => [UNAVAILABLE_LOCAL_MODEL],
+  // A computer that runs speech models (`speech_here`, the user's 172 a).
+  getSpeechHere: () => "yes",
   // A build without an input method (`input_method::NotAvailable`).
   getInputMethodStatus: () => ({
     available: false,

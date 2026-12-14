@@ -182,7 +182,9 @@
         "download": "Download en talemodel ({{name}}, {{size}}).",
         "downloadAny": "Download en talemodel.",
         "stays": "Dine optagelser bliver på denne computer.",
-        "noLive": "Ordene vises ikke, mens du taler"
+        "noLive": "Ordene vises ikke, mens du taler",
+        "intelMac": "DanyWheres talemodeller kører ikke på en Mac med Intel-processor.",
+        "withoutAvx2": "DanyWheres talemodeller kræver en processor med AVX2, og den har denne computer ikke."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Diktér via DanyWheres server",
       "remove": "Slet de downloadede talemodeller (frigør {{size}})",
       "removeWhen": "Først når du dikterer via serveren.",
-      "laterHint": "Du kan logge ind senere under {{place}}."
+      "laterHint": "Du kan logge ind senere under {{place}}.",
+      "serverOnly": "Kommende versioner af DanyWhere gør kun tale til tekst på en server. Talemodellerne, der allerede er her, virker indtil da."
     },
     "download": {
       "checking": "Kontrollerer download…",
@@ -795,6 +798,8 @@
     "models": {
       "title": "Modeller",
       "changeLanguages": "Skift sprog",
+      "serverOnlyTitle": "Denne computer gør tale til tekst på en server",
+      "serverOnlyKeep": "Talemodellerne, der allerede er på denne computer, virker indtil videre.",
       "livePreviewOverlay": {
         "text": "{{model}} viser dine ord, mens du taler, men kun i Live-overlayet. Her står overlayet på »{{style}}«.",
         "open": "Åbn overlay-indstillingen"

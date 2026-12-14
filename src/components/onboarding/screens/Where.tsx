@@ -20,6 +20,10 @@ interface WhereProps {
   liveHere: boolean | null;
   /** DanyWhere's own post-processing model runs on this computer. */
   ownModelHere: boolean;
+  /** Why no speech model runs on this computer (172 a), as a text: this
+   * computer's card is greyed out and says so, and the server's stays
+   * open even where it lacks a language. Null: speech models run here. */
+  computerLacks: string | null;
   onChoose: (way: Way) => void;
   onBack: () => void;
   onContinue: () => void;
@@ -40,12 +44,15 @@ export const Where: React.FC<WhereProps> = ({
   download,
   liveHere,
   ownModelHere,
+  computerLacks,
   onChoose,
   onBack,
   onContinue,
 }) => {
   const { t } = useTranslation();
-  const serverOff = serverLacks !== null;
+  const computerOff = computerLacks !== null;
+  // With no speech model here the server is the only way, lacking or not.
+  const serverOff = serverLacks !== null && !computerOff;
 
   const features = (live: boolean, improves: boolean) => {
     const words = [
@@ -107,6 +114,11 @@ export const Where: React.FC<WhereProps> = ({
         <span className="text-ink-3">
           {t("onboarding.where.server.testers")}
         </span>
+        {serverLacks !== null && (
+          <span className="text-small text-warning">
+            {t("onboarding.where.server.missing", { languages: serverLacks })}
+          </span>
+        )}
       </>
     ),
     serverOff,
@@ -115,18 +127,25 @@ export const Where: React.FC<WhereProps> = ({
   const local = card(
     "local",
     t("onboarding.where.local.name"),
-    <>
-      <span className="text-ink-2">
-        {download
-          ? t("onboarding.where.local.download", download)
-          : t("onboarding.where.local.downloadAny")}{" "}
-        {t("onboarding.where.local.stays")}
-      </span>
-      {features(liveHere === true, ownModelHere)}
-      {liveHere === false && (
-        <span className="text-ink-3">{t("onboarding.where.local.noLive")}</span>
-      )}
-    </>,
+    computerOff ? (
+      <span className="text-ink-2">{computerLacks}</span>
+    ) : (
+      <>
+        <span className="text-ink-2">
+          {download
+            ? t("onboarding.where.local.download", download)
+            : t("onboarding.where.local.downloadAny")}{" "}
+          {t("onboarding.where.local.stays")}
+        </span>
+        {features(liveHere === true, ownModelHere)}
+        {liveHere === false && (
+          <span className="text-ink-3">
+            {t("onboarding.where.local.noLive")}
+          </span>
+        )}
+      </>
+    ),
+    computerOff,
   );
 
   return (

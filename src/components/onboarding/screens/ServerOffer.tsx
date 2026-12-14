@@ -13,7 +13,7 @@ import {
   callbackPage,
   providerButtonText,
 } from "../../settings/application/serverSignInWords";
-import { serverModelFor } from "../serverWay";
+import { noSpeechReasonKey, serverModelFor } from "../serverWay";
 import { SERVER_RECHECK_MS, useServerAccess } from "../useServerAccess";
 import { SignIn } from "./SignIn";
 
@@ -106,6 +106,10 @@ export const ServerOffer: React.FC<ServerOfferProps> = ({
       .catch((error: unknown) => failed(String(error)));
   }, [letIn]);
 
+  // DanyWhere (172 a): on a computer that runs no speech models the offer
+  // says why, and has no way back to this computer's models.
+  const noSpeechReason = noSpeechReasonKey(offer.speech_here);
+
   const providers = access.signIn?.providers ?? [];
   const account = access.signIn?.account ?? null;
   const provider = providers[0] ?? null;
@@ -159,7 +163,7 @@ export const ServerOffer: React.FC<ServerOfferProps> = ({
         preview={false}
         onBack={() => setPhase("offer")}
         onContinue={onDone}
-        onUseComputer={() => void leave()}
+        onUseComputer={noSpeechReason ? undefined : () => void leave()}
       />
     );
   }
@@ -202,6 +206,11 @@ export const ServerOffer: React.FC<ServerOfferProps> = ({
         }
       >
         <div className="flex w-full flex-col gap-[12px] rounded-panel border border-line-strong px-[22px] py-[18px] text-start text-small leading-[1.45]">
+          {noSpeechReason && (
+            <p className="m-0 text-text text-pretty">
+              {t(noSpeechReason)} {t("onboarding.serverOffer.serverOnly")}
+            </p>
+          )}
           <p className="m-0 text-ink-2 text-pretty">
             {t("onboarding.where.server.testers")}
           </p>

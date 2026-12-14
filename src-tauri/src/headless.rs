@@ -41,8 +41,23 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
     use std::time::Instant;
 
     // --list-devices: print registered compute devices (with indices) and exit.
-    // Useful on multi-GPU machines to discover the index for --device-index.
+    // DanyWhere: first the speech helper's, which the app reads its GPU from
+    // without transcribe.cpp (a computer without the helper says so and goes
+    // on), then transcribe.cpp's, whose indices --device-index takes.
     if args.list_devices {
+        match app
+            .try_state::<crate::app_managers::SpeechHelper>()
+            .map(|speech| speech.devices().get())
+        {
+            Some(Ok(devices)) => {
+                println!("Speech helper compute devices:");
+                for device in &devices {
+                    println!("  {}", device.list_line());
+                }
+            }
+            Some(Err(error)) => println!("No speech helper compute devices: {error}"),
+            None => println!("No speech helper compute devices: no helper in this run"),
+        }
         let tm = app.state::<Arc<TranscriptionManager>>();
         let devices = match danywhere_transcription::transcription::describe_compute_devices(&tm) {
             Ok(devices) => devices,
