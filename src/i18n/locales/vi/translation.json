@@ -418,8 +418,7 @@
     "missingLanguage": "Thiếu một ngôn ngữ",
     "allLanguages": "Tất cả",
     "downloadingLine": "Đang tải xuống {{percent}}% của {{total}}",
-    "customLine": "Được thêm từ thư mục mô hình của bạn. Không xếp hạng.",
-    "legacyLine": "Một bản tải xuống cũ. Không xếp hạng."
+    "customLine": "Được thêm từ thư mục mô hình của bạn. Không xếp hạng."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -843,6 +842,10 @@
         "description": "Chúng đang chiếm {{size}} trên máy tính của bạn.",
         "delete": "Xóa mô hình",
         "deleteFailed": "Không thể xóa một số mô hình cũ. Hãy kiểm tra nhật ký để biết chi tiết."
+      },
+      "droppedNotice": {
+        "title": "Một số mô hình không còn hoạt động với DanyWhere",
+        "description": "{{models}}: DanyWhere không còn hỗ trợ một số họ mô hình và tệp Whisper ở định dạng .bin cũ. Chúng đang chiếm {{size}} trên máy tính của bạn."
       },
       "rescan": {
         "label": "Quét lại",
@@ -2410,6 +2413,8 @@
     "serverDidNotTranscribeOpen": "Mở cài đặt máy chủ",
     "serverNeededForDictationTitle": "Cần máy chủ để đọc chính tả",
     "serverNeededForDictation": "Máy tính này không có mô hình giọng nói riêng, nên lần đọc chính tả này hiện không thể phiên âm. Bản ghi âm được giữ trong Lịch sử: hãy phiên âm lại ở đó khi máy chủ hoạt động, hoặc tải xuống một mô hình giọng nói trong Mô hình.",
+    "modelNoLongerSupportedTitle": "Mô hình giọng nói không còn được hỗ trợ",
+    "modelNoLongerSupported": "DanyWhere không còn chạy {{models}} mà bạn đã chọn: một số họ mô hình và tệp Whisper ở định dạng .bin cũ không còn được hỗ trợ. Hãy kiểm tra lựa chọn của bạn trong Mô hình.",
     "serverNeededReason": {
       "noServer": "Chưa thiết lập máy chủ nào.",
       "notSignedIn": "Bạn chưa đăng nhập vào máy chủ.",

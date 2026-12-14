@@ -1786,6 +1786,24 @@ async deleteRetiredModel(modelId: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: the files in the models folder DanyWhere doesn't run any more
+ * (the user's 173 a), for the Models page.
+ */
+async getDroppedModels() : Promise<DroppedModel[]> {
+    return await TAURI_INVOKE("get_dropped_models");
+},
+/**
+ * DanyWhere: deletes the file of a model DanyWhere doesn't run any more.
+ */
+async deleteDroppedModel(modelId: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_dropped_model", { modelId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async cancelDownload(modelId: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("cancel_download", { modelId }) };
@@ -3130,6 +3148,22 @@ export type DisconnectOutcome = {
  */
 revoke_confirmed: boolean | null }
 /**
+ * A speech model file DanyWhere doesn't run any more.
+ */
+export type DroppedModel = { 
+/**
+ * The id DanyWhere listed it under before: an old Whisper file's own
+ * (`small`), a file's name without its extension, or `repo/file` for a
+ * file in the Hugging Face cache.
+ */
+id: string; name: string; filename: string; size_mb: number; 
+/**
+ * In DanyWhere's models folder, where the Models page deletes it; a
+ * file in the shared Hugging Face cache is left to the tools that
+ * share it.
+ */
+in_models_folder: boolean }
+/**
  * What the settings page offers for a provider's model.
  */
 export type EffortOptions = { 
@@ -3935,12 +3969,6 @@ export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null
  */
 export type ModelSource = 
 /**
- * A Whisper GGML file from before the catalog, which Handy's own server
- * once served. DanyWhere never downloads one; a file already in the
- * models dir still runs under its old id.
- */
-"Legacy" | 
-/**
  * A file inside a Hugging Face Hub repo, fetched via hf-hub into the shared
  * HF cache (so other tools reuse it). The file within the repo is
  * [`ModelInfo::filename`].
@@ -4122,7 +4150,15 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * `TranscriptionFailed`. Detail: why, as an id
  * (`server_dictation::ServerNeeded::id`).
  */
-"ServerNeededForDictation"
+"ServerNeededForDictation" | 
+/**
+ * DanyWhere: a speech model chosen in the settings is a file DanyWhere
+ * doesn't run any more (the user's 173 a, `model_families`): a Whisper
+ * file in GGML's old format or a model of another family, placed by
+ * hand. Raised at the start, once the choice has been given up. Detail:
+ * the models' names.
+ */
+"ModelNoLongerSupported"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

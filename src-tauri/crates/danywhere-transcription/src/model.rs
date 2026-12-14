@@ -17,7 +17,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub mod download;
+mod dropped;
 mod hf_check;
+
+pub use dropped::DroppedModel;
 
 use download::{
     HttpDownloadOutcome, RateMeter, DOWNLOAD_STALL_TIMEOUT, PROGRESS_THROTTLE, PROGRESS_TICK,
@@ -740,160 +743,15 @@ pub struct ModelManager {
     detector_download: tokio::sync::Mutex<()>,
     /// Where Hugging Face downloads come from and go to.
     hf_origin: hf_check::HfOrigin,
+    /// DanyWhere: the speech model files found that DanyWhere doesn't run
+    /// any more (`dropped`).
+    dropped: Mutex<Vec<DroppedModel>>,
+    /// DanyWhere: the names of the dropped models the settings chose at the
+    /// start, until the app has told the user.
+    dropped_choices: Mutex<Vec<String>>,
 }
 
 impl ModelManager {
-    /// The Whisper GGML files from before the catalog (`.bin`, by fixed id).
-    /// They still run from the models dir; the UI shows one only while its
-    /// file is there.
-    fn legacy_whisper_models() -> HashMap<String, ModelInfo> {
-        let mut available_models = HashMap::new();
-
-        // Whisper supported languages (99 languages from tokenizer)
-        let whisper_languages: Vec<String> = vec![
-            "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar",
-            "sv", "it", "id", "hi", "fi", "vi", "he", "uk", "el", "ms", "cs", "ro", "da", "hu",
-            "ta", "no", "th", "ur", "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk", "te", "fa",
-            "lv", "bn", "sr", "az", "sl", "kn", "et", "mk", "br", "eu", "is", "hy", "ne", "mn",
-            "bs", "kk", "sq", "sw", "gl", "mr", "pa", "si", "km", "sn", "yo", "so", "af", "oc",
-            "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo", "ht", "ps", "tk", "nn",
-            "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha", "ba", "jw",
-            "su", "yue",
-        ]
-        .into_iter()
-        .map(String::from)
-        .collect();
-
-        available_models.insert(
-            "small".to_string(),
-            ModelInfo {
-                id: "small".to_string(),
-                name: "Whisper Small".to_string(),
-                description: "Fast and fairly accurate.".to_string(),
-                filename: "ggml-small.bin".to_string(),
-                source: ModelSource::Legacy,
-                size_mb: 465,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.60,
-                speed_score: 0.85,
-                supports_translation: true,
-                is_recommended: false,
-                supported_languages: whisper_languages.clone(),
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-                supports_vocabulary: true,
-            },
-        );
-
-        // Add downloadable models
-        available_models.insert(
-            "medium".to_string(),
-            ModelInfo {
-                id: "medium".to_string(),
-                name: "Whisper Medium".to_string(),
-                description: "Good accuracy, medium speed".to_string(),
-                filename: "whisper-medium-q4_1.bin".to_string(),
-                source: ModelSource::Legacy,
-                size_mb: 469,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.75,
-                speed_score: 0.60,
-                supports_translation: true,
-                is_recommended: false,
-                supported_languages: whisper_languages.clone(),
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-                supports_vocabulary: true,
-            },
-        );
-
-        available_models.insert(
-            "turbo".to_string(),
-            ModelInfo {
-                id: "turbo".to_string(),
-                name: "Whisper Turbo".to_string(),
-                description: "Balanced accuracy and speed.".to_string(),
-                filename: "ggml-large-v3-turbo.bin".to_string(),
-                source: ModelSource::Legacy,
-                size_mb: 1549,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.80,
-                speed_score: 0.40,
-                supports_translation: false, // Turbo doesn't support translation
-                is_recommended: false,
-                supported_languages: whisper_languages.clone(),
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-                supports_vocabulary: true,
-            },
-        );
-
-        available_models.insert(
-            "large".to_string(),
-            ModelInfo {
-                id: "large".to_string(),
-                name: "Whisper Large".to_string(),
-                description: "Good accuracy, but slow.".to_string(),
-                filename: "ggml-large-v3-q5_0.bin".to_string(),
-                source: ModelSource::Legacy,
-                size_mb: 1031,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.85,
-                speed_score: 0.30,
-                supports_translation: true,
-                is_recommended: false,
-                supported_languages: whisper_languages.clone(),
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-                supports_vocabulary: true,
-            },
-        );
-
-        available_models.insert(
-            "breeze-asr".to_string(),
-            ModelInfo {
-                id: "breeze-asr".to_string(),
-                name: "Breeze ASR".to_string(),
-                description: "Optimized for Taiwanese Mandarin. Code-switching support."
-                    .to_string(),
-                filename: "breeze-asr-q5_k.bin".to_string(),
-                source: ModelSource::Legacy,
-                size_mb: 1030,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.85,
-                speed_score: 0.35,
-                supports_translation: false,
-                is_recommended: false,
-                supported_languages: whisper_languages,
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-                supports_vocabulary: true,
-            },
-        );
-
-        available_models
-    }
-
     /// The models in the app's folders (`paths`): their state and downloads
     /// go to `events`, the selected model is read from and written to
     /// `settings`. Needs no app (layer rework, step 1e-a).
@@ -911,7 +769,10 @@ impl ModelManager {
             fs::create_dir_all(&models_dir)?;
         }
 
-        let mut available_models = Self::legacy_whisper_models();
+        // DanyWhere: no entries for the Whisper files in GGML's old format
+        // any more (the user's 173 a); one found on disk falls away with
+        // the other files DanyWhere doesn't run (`dropped`).
+        let mut available_models = HashMap::new();
 
         // Seed the bundled offline catalog before the on-disk scans, so a model
         // already in the HF cache dedups onto its richer catalog entry (the scans
@@ -920,13 +781,17 @@ impl ModelManager {
         Self::seed_catalog_models(&mut available_models);
 
         // Auto-discover custom transcribe-cpp models (.bin / .gguf) in the models directory
-        if let Err(e) = Self::discover_custom_transcribe_models(&models_dir, &mut available_models)
-        {
-            warn!("Failed to discover custom models: {}", e);
-        }
+        let mut dropped =
+            match Self::discover_custom_transcribe_models(&models_dir, &mut available_models) {
+                Ok(dropped) => dropped,
+                Err(e) => {
+                    warn!("Failed to discover custom models: {}", e);
+                    Vec::new()
+                }
+            };
 
         // Auto-discover transcribe-cpp GGUF models already in the shared HF cache.
-        Self::discover_hf_cache_models(paths, &mut available_models);
+        dropped.extend(Self::discover_hf_cache_models(paths, &mut available_models));
 
         let manager = Self {
             settings,
@@ -938,13 +803,16 @@ impl ModelManager {
             is_rescanning: Arc::new(AtomicBool::new(false)),
             detector_download: tokio::sync::Mutex::new(()),
             hf_origin: hf_check::HfOrigin::default(),
+            dropped: Mutex::new(dropped),
+            dropped_choices: Mutex::new(Vec::new()),
         };
-
-        // Migrate any bundled models to user directory
-        manager.migrate_bundled_models()?;
 
         // Check which models are already downloaded
         manager.update_download_status()?;
+
+        // DanyWhere: which of the dropped files the settings chose, before
+        // the choice is given up below, so the app can say so.
+        manager.note_dropped_choices();
 
         // Auto-select a model if none is currently selected
         manager.auto_select_model_if_needed()?;
@@ -975,11 +843,8 @@ impl ModelManager {
     /// Seed every bundled catalog default into the registry (additive).
     /// Alternate quants are discovered from disk instead.
     ///
-    /// Catalog (`.gguf`, `HuggingFace`) and legacy (`.bin`, `Legacy`) entries
-    /// stay SEPARATE — different files, ids, and runtimes. Nothing is merged or
-    /// removed; the UI just hides not-on-disk `Legacy` entries, which can't be
-    /// downloaded, while files already on disk stay runnable. Runs before the
-    /// on-disk scans so a cached model dedups onto its catalog entry.
+    /// Runs before the on-disk scans so a cached model dedups onto its
+    /// catalog entry.
     fn seed_catalog_models(available_models: &mut HashMap<String, ModelInfo>) {
         use std::collections::hash_map::Entry;
         let mut added = 0usize;
@@ -1029,10 +894,18 @@ impl ModelManager {
         // The discover_* helpers are purely additive (they skip ids already in
         // the map), so the snapshot ends up as {current} ∪ {newly-found}.
         let mut snapshot = self.available_models.lock().unwrap().clone();
-        if let Err(e) = Self::discover_custom_transcribe_models(&self.models_dir, &mut snapshot) {
-            warn!("Rescan: failed to discover custom models: {}", e);
-        }
-        Self::discover_hf_cache_models(&self.paths, &mut snapshot);
+        // DanyWhere: what fell away is never in the registry, so each scan
+        // finds all of it again.
+        let mut dropped =
+            match Self::discover_custom_transcribe_models(&self.models_dir, &mut snapshot) {
+                Ok(dropped) => dropped,
+                Err(e) => {
+                    warn!("Rescan: failed to discover custom models: {}", e);
+                    Vec::new()
+                }
+            };
+        dropped.extend(Self::discover_hf_cache_models(&self.paths, &mut snapshot));
+        *self.dropped.lock().unwrap() = dropped;
 
         // Merge only the genuinely-new ids back into the live registry. `or_insert`
         // leaves every existing entry exactly as it was.
@@ -1118,32 +991,6 @@ impl ModelManager {
                 model.supported_languages = supported_languages;
             }
         }
-    }
-
-    fn migrate_bundled_models(&self) -> Result<()> {
-        // Check for bundled models and copy them to user directory
-        let bundled_models = ["ggml-small.bin"]; // Add other bundled models here if any
-
-        for filename in &bundled_models {
-            let bundled_path = self
-                .paths
-                .resource(format!("resources/models/{}", filename));
-
-            if let Ok(bundled_path) = bundled_path {
-                if bundled_path.exists() {
-                    let user_path = self.models_dir.join(filename);
-
-                    // Only copy if user doesn't already have the model
-                    if !user_path.exists() {
-                        info!("Migrating bundled model {} to user directory", filename);
-                        fs::copy(&bundled_path, &user_path)?;
-                        info!("Successfully migrated {}", filename);
-                    }
-                }
-            }
-        }
-
-        Ok(())
     }
 
     fn is_retired_on_disk(&self, model: &RetiredOnnxModel) -> bool {
@@ -1469,15 +1316,19 @@ impl ModelManager {
         Ok(())
     }
 
-    /// Discover custom Whisper-family models in the models directory: legacy
-    /// GGML `.bin` files and `.gguf` files (both load through transcribe-cpp).
-    /// Skips files that match predefined model filenames.
+    /// Discover the models placed in the models directory: `.gguf` files of
+    /// a family DanyWhere still runs. Skips files that match predefined model
+    /// filenames. DanyWhere: the user's 173 a; `.bin` files (GGML's old
+    /// Whisper format) and GGUF files of other families are no models any
+    /// more, and come back as what fell away
+    /// (`danywhere_core::model_families`).
     fn discover_custom_transcribe_models(
         models_dir: &Path,
         available_models: &mut HashMap<String, ModelInfo>,
-    ) -> Result<()> {
+    ) -> Result<Vec<DroppedModel>> {
+        let mut dropped = Vec::new();
         if !models_dir.exists() {
-            return Ok(());
+            return Ok(dropped);
         }
 
         // Collect filenames of predefined models to skip
@@ -1513,11 +1364,11 @@ impl ModelManager {
                 continue;
             }
 
-            // Only process Whisper-family model files: legacy GGML `.bin` or
-            // GGUF `.gguf` (both load through transcribe-cpp). Anything else —
-            // including `.partial` downloads like "model.bin.partial" — is
-            // skipped, since it ends in neither extension. The model ID is the
-            // filename with its extension removed.
+            // Only model files: GGUF `.gguf`, and GGML's old Whisper `.bin`,
+            // which falls away below. Anything else — including `.partial`
+            // downloads like "model.bin.partial" — is skipped, since it ends
+            // in neither extension. The model ID is the filename with its
+            // extension removed.
             let (model_id, is_gguf) = if let Some(stem) = filename.strip_suffix(".bin") {
                 (stem.to_string(), false)
             } else if let Some(stem) = filename.strip_suffix(".gguf") {
@@ -1565,20 +1416,6 @@ impl ModelManager {
                 continue;
             }
 
-            // Generate display name: replace - and _ with space, capitalize words
-            let fallback_display_name = model_id
-                .replace(['-', '_'], " ")
-                .split_whitespace()
-                .map(|word| {
-                    let mut chars = word.chars();
-                    match chars.next() {
-                        None => String::new(),
-                        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join(" ");
-
             // Get file size in MB
             let size_mb = match path.metadata() {
                 Ok(meta) => meta.len() / (1024 * 1024),
@@ -1590,15 +1427,30 @@ impl ModelManager {
 
             // Probe GGUF headers for advertised capabilities so a dropped-in
             // model surfaces streaming / translation / languages just like a
-            // Handy-downloaded one. Legacy `.bin` files have no GGUF header, so
-            // they stay "unknown" until transcribe-cpp reconciles them at load.
+            // Handy-downloaded one, and for its family, which decides whether
+            // DanyWhere still runs it (a `.bin` never).
             let probe = if is_gguf {
                 GgufHeaderProber.probe_file(&path)
             } else {
                 CapabilityProbe::default()
             };
+            if let Some(reason) = danywhere_core::model_families::drop_reason(
+                &filename,
+                probe.architecture.as_deref(),
+                probe.parakeet_head.as_deref(),
+            ) {
+                dropped.push(dropped::in_models_folder(
+                    &filename,
+                    &model_id,
+                    probed_display_name(&probe),
+                    size_mb,
+                    &reason,
+                ));
+                continue;
+            }
             let caps = local_caps(&probe);
-            let display_name = probed_display_name(&probe).unwrap_or(fallback_display_name);
+            let display_name =
+                probed_display_name(&probe).unwrap_or_else(|| dropped::name_from_file(&model_id));
 
             info!(
                 "Discovered custom transcribe-cpp model: {} ({}, {} MB, streaming={})",
@@ -1631,7 +1483,7 @@ impl ModelManager {
             );
         }
 
-        Ok(())
+        Ok(dropped)
     }
 
     /// Discover transcribe-cpp-compatible GGUF models already present in the
@@ -1642,10 +1494,11 @@ impl ModelManager {
     fn discover_hf_cache_models(
         paths: &AppPaths,
         available_models: &mut HashMap<String, ModelInfo>,
-    ) {
-        for cache in hf_caches(paths) {
-            Self::discover_hf_cache_models_in(cache.path(), available_models);
-        }
+    ) -> Vec<DroppedModel> {
+        hf_caches(paths)
+            .iter()
+            .flat_map(|cache| Self::discover_hf_cache_models_in(cache.path(), available_models))
+            .collect()
     }
 
     /// Scan a Hugging Face cache root (`<cache>/models--*`) for GGUF snapshots.
@@ -1654,9 +1507,10 @@ impl ModelManager {
     fn discover_hf_cache_models_in(
         cache_root: &Path,
         available_models: &mut HashMap<String, ModelInfo>,
-    ) {
+    ) -> Vec<DroppedModel> {
+        let mut dropped = Vec::new();
         if !cache_root.is_dir() {
-            return;
+            return dropped;
         }
 
         // Repo+file pairs already represented (e.g. recommended/added models) so
@@ -1675,7 +1529,7 @@ impl ModelManager {
 
         let entries = match fs::read_dir(cache_root) {
             Ok(entries) => entries,
-            Err(_) => return,
+            Err(_) => return dropped,
         };
 
         for entry in entries.flatten() {
@@ -1745,6 +1599,27 @@ impl ModelManager {
                         .unwrap_or(0);
                     let display = probed_display_name(&probe)
                         .unwrap_or_else(|| fname.trim_end_matches(".gguf").to_string());
+                    // DanyWhere (the user's 173 a): a model of a family
+                    // DanyWhere doesn't run any more isn't listed; the file
+                    // stays to the tools that share the cache.
+                    if let Some(reason) = danywhere_core::model_families::drop_reason(
+                        &fname,
+                        probe.architecture.as_deref(),
+                        probe.parakeet_head.as_deref(),
+                    ) {
+                        info!(
+                            "Not listing {model_id} from the HF cache: {}, which DanyWhere doesn't run any more",
+                            reason.describe()
+                        );
+                        dropped.push(DroppedModel {
+                            id: model_id,
+                            name: display,
+                            filename: fname,
+                            size_mb,
+                            in_models_folder: false,
+                        });
+                        continue;
+                    }
 
                     info!("Discovered HF cache model: {} ({})", model_id, repo_id);
                     available_models.insert(
@@ -1777,6 +1652,7 @@ impl ModelManager {
                 }
             }
         }
+        dropped
     }
 
     /// Download a Hugging Face-sourced model into the shared HF cache via
@@ -2227,18 +2103,6 @@ impl ModelManager {
             ModelSource::HuggingFace { repo_id, revision } => {
                 self.download_hf_model(&model_info, repo_id.clone(), revision.clone())
                     .await
-            }
-            // A legacy file is only ever used where it already is: nothing to
-            // fetch when it's there, and nowhere to fetch it from when not.
-            ModelSource::Legacy => {
-                if self.models_dir.join(&model_info.filename).exists() {
-                    self.update_download_status()
-                } else {
-                    Err(anyhow::anyhow!(
-                        "Legacy model files are no longer downloaded: {}",
-                        model_id
-                    ))
-                }
             }
             ModelSource::Local => Err(anyhow::anyhow!("No download source for model")),
         }
@@ -3317,39 +3181,47 @@ mod tests {
         let temp_dir = TempDir::new().unwrap();
         let models_dir = temp_dir.path().to_path_buf();
 
-        // Create test .bin files
-        let mut custom_file = File::create(models_dir.join("my-custom-model.bin")).unwrap();
-        custom_file.write_all(b"fake model data").unwrap();
-
-        let mut another_file = File::create(models_dir.join("whisper_medical_v2.bin")).unwrap();
-        another_file.write_all(b"another fake model").unwrap();
-
-        // Custom GGUF model (also supported by transcribe-cpp)
-        let mut gguf_file = File::create(models_dir.join("my-gguf-model.gguf")).unwrap();
-        gguf_file
+        // GGUF files of a family DanyWhere runs (Whisper), placed by hand.
+        let whisper = |name: &str| {
+            build_test_gguf_string_metadata(&[
+                ("general.architecture", "whisper"),
+                ("general.name", name),
+            ])
+        };
+        let mut custom_file = File::create(models_dir.join("my-custom-model.gguf")).unwrap();
+        custom_file
             .write_all(&build_test_gguf_string_metadata(&[(
-                "general.name",
-                "Friendly GGUF Name",
+                "general.architecture",
+                "whisper",
             )]))
             .unwrap();
+        let mut another_file = File::create(models_dir.join("whisper_medical_v2.gguf")).unwrap();
+        another_file
+            .write_all(&build_test_gguf_string_metadata(&[(
+                "general.architecture",
+                "whisper",
+            )]))
+            .unwrap();
+        let mut gguf_file = File::create(models_dir.join("my-gguf-model.gguf")).unwrap();
+        gguf_file.write_all(&whisper("Friendly GGUF Name")).unwrap();
 
         // Create files that should be ignored
-        File::create(models_dir.join(".hidden-model.bin")).unwrap(); // Hidden file
+        File::create(models_dir.join(".hidden-model.gguf")).unwrap(); // Hidden file
         File::create(models_dir.join("readme.txt")).unwrap(); // Non-model file
-        File::create(models_dir.join("ggml-small.bin")).unwrap(); // Predefined filename
-        File::create(models_dir.join("download.bin.partial")).unwrap(); // Partial download
-        fs::create_dir(models_dir.join("some-directory.bin")).unwrap(); // Directory
+        File::create(models_dir.join("predefined.gguf")).unwrap(); // Predefined filename
+        File::create(models_dir.join("download.gguf.partial")).unwrap(); // Partial download
+        fs::create_dir(models_dir.join("some-directory.gguf")).unwrap(); // Directory
 
-        // Set up available_models with a predefined Whisper model
+        // Set up available_models with a predefined model
         let mut models = HashMap::new();
         models.insert(
-            "small".to_string(),
+            "predefined".to_string(),
             ModelInfo {
-                id: "small".to_string(),
-                name: "Whisper Small".to_string(),
+                id: "predefined".to_string(),
+                name: "Predefined".to_string(),
                 description: "Test".to_string(),
-                filename: "ggml-small.bin".to_string(),
-                source: ModelSource::Legacy,
+                filename: "predefined.gguf".to_string(),
+                source: ModelSource::Local,
                 size_mb: 100,
                 is_downloaded: false,
                 is_downloading: false,
@@ -3362,24 +3234,24 @@ mod tests {
                 supports_language_selection: true,
                 is_custom: false,
                 supports_streaming: false,
-                // Legacy entry: preserve the historical "Auto offered" behavior.
-                // (Catalog GGUFs and on-disk probes derive this from metadata.)
                 supports_language_detection: true,
                 supports_vocabulary: true,
             },
         );
 
         // Discover custom models
-        ModelManager::discover_custom_transcribe_models(&models_dir, &mut models).unwrap();
+        let dropped =
+            ModelManager::discover_custom_transcribe_models(&models_dir, &mut models).unwrap();
+        assert!(dropped.is_empty(), "{dropped:?}");
 
-        // Should have discovered 2 custom models (my-custom-model and whisper_medical_v2)
+        // Should have discovered 3 custom models
         assert!(models.contains_key("my-custom-model"));
         assert!(models.contains_key("whisper_medical_v2"));
 
         // Verify custom model properties
         let custom = models.get("my-custom-model").unwrap();
         assert_eq!(custom.name, "My Custom Model");
-        assert_eq!(custom.filename, "my-custom-model.bin");
+        assert_eq!(custom.filename, "my-custom-model.gguf");
         assert!(matches!(custom.source, ModelSource::Local)); // Custom models have no remote source
         assert!(custom.is_downloaded);
         assert!(custom.is_custom);
@@ -3392,8 +3264,7 @@ mod tests {
         let medical = models.get("whisper_medical_v2").unwrap();
         assert_eq!(medical.name, "Whisper Medical V2");
 
-        // Verify .gguf models are discovered too (extension stripped for the id)
-        assert!(models.contains_key("my-gguf-model"));
+        // The header's name wins over the file's (extension stripped for the id)
         let gguf = models.get("my-gguf-model").unwrap();
         assert_eq!(gguf.filename, "my-gguf-model.gguf");
         assert_eq!(gguf.name, "Friendly GGUF Name");
@@ -3402,8 +3273,9 @@ mod tests {
         // Should NOT have discovered hidden, non-model, predefined, partial, or directories
         assert!(!models.contains_key(".hidden-model"));
         assert!(!models.contains_key("readme"));
-        assert!(!models.contains_key("download.bin"));
+        assert!(!models.contains_key("download.gguf"));
         assert!(!models.contains_key("some-directory"));
+        assert_eq!(models.len(), 4, "{:?}", models.keys());
     }
 
     #[test]
@@ -3689,6 +3561,13 @@ mod tests {
         let dir = TempDir::new().unwrap();
         write_synthetic_gguf(&dir.path().join("my-whisper.gguf"), "whisper", &["de"]);
         write_synthetic_gguf(&dir.path().join("my-parakeet.gguf"), "parakeet", &["de"]);
+        // A Parakeet file stays only with a transducer head (173 a).
+        let mut head = fs::read(dir.path().join("my-parakeet.gguf")).unwrap();
+        head[16..24].copy_from_slice(&3u64.to_le_bytes()); // kv_count
+        push_gguf_str(&mut head, "stt.parakeet.head_kind");
+        head.extend_from_slice(&8u32.to_le_bytes()); // STRING
+        push_gguf_str(&mut head, "tdt");
+        fs::write(dir.path().join("my-parakeet.gguf"), head).unwrap();
         let mut models = HashMap::new();
         ModelManager::discover_custom_transcribe_models(dir.path(), &mut models).unwrap();
         assert!(models["my-whisper"].supports_vocabulary);
@@ -3709,65 +3588,6 @@ mod tests {
             .find(|m| m.filename == "whisper-x.gguf")
             .expect("cached file is listed");
         assert!(info.supports_vocabulary);
-    }
-
-    // DanyWhere downloads no model from Handy's server: the legacy Whisper
-    // entries keep their ids and files but carry no address to fetch from.
-    #[test]
-    fn legacy_whisper_models_carry_no_download_address() {
-        let models = ModelManager::legacy_whisper_models();
-        assert_eq!(models.len(), 5);
-        let mut with_address: Vec<String> = models
-            .values()
-            .filter_map(|m| {
-                let source = serde_json::to_string(&m.source).unwrap();
-                source
-                    .contains("://")
-                    .then(|| format!("{}: {}", m.id, source))
-            })
-            .collect();
-        with_address.sort();
-        assert!(
-            with_address.is_empty(),
-            "{} of {} legacy entries name a download address:\n{}",
-            with_address.len(),
-            models.len(),
-            with_address.join("\n")
-        );
-    }
-
-    // A legacy file already in the models dir keeps working: it is found
-    // under its old id (not as a custom model of its own) and reads as
-    // downloaded; the legacy entries without a file stay known but absent.
-    #[test]
-    fn legacy_whisper_file_on_disk_is_still_found_and_used() {
-        let dir = TempDir::new().unwrap();
-        File::create(dir.path().join("ggml-small.bin"))
-            .unwrap()
-            .write_all(b"ggml")
-            .unwrap();
-        let mut models = ModelManager::legacy_whisper_models();
-        ModelManager::discover_custom_transcribe_models(dir.path(), &mut models).unwrap();
-        ModelManager::refresh_download_status(
-            &AppPaths::new(Default::default(), None, None),
-            dir.path(),
-            &mut models,
-            &HashSet::new(),
-        );
-
-        let small = &models["small"];
-        assert!(small.is_downloaded);
-        assert!(!small.is_custom);
-        assert_eq!(small.filename, "ggml-small.bin");
-        assert!(!ModelManager::disappears_when_missing(small));
-        assert!(
-            !models.contains_key("ggml-small"),
-            "no second, custom entry"
-        );
-        for id in ["medium", "turbo", "large", "breeze-asr"] {
-            assert!(!models[id].is_downloaded, "{id}");
-        }
-        assert_eq!(models.len(), 5);
     }
 
     fn rust_files_under(dir: &Path, files: &mut Vec<PathBuf>) {

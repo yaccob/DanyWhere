@@ -418,8 +418,7 @@
     "missingLanguage": "لغة ناقصة",
     "allLanguages": "الكل",
     "downloadingLine": "جارٍ تنزيل {{percent}}% من {{total}}",
-    "customLine": "أُضيف من مجلد نماذجك. غير مُقيَّم.",
-    "legacyLine": "تنزيل أقدم. غير مُقيَّم."
+    "customLine": "أُضيف من مجلد نماذجك. غير مُقيَّم."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -843,6 +842,10 @@
         "description": "إنها تشغل {{size}} على جهاز الكمبيوتر الخاص بك.",
         "delete": "حذف النماذج",
         "deleteFailed": "تعذّر حذف بعض النماذج القديمة. تحقق من السجل لمزيد من التفاصيل."
+      },
+      "droppedNotice": {
+        "title": "بعض النماذج لم تعد تعمل مع DanyWhere",
+        "description": "{{models}}: لم يعد DanyWhere يدعم بعض عائلات النماذج ولا ملفات Whisper بتنسيق ‎.bin القديم. إنها تشغل {{size}} على جهازك."
       },
       "rescan": {
         "label": "إعادة الفحص",
@@ -2410,6 +2413,8 @@
     "serverDidNotTranscribeOpen": "فتح إعدادات الخادم",
     "serverNeededForDictationTitle": "يلزم خادم للإملاء",
     "serverNeededForDictation": "لا يملك هذا الكمبيوتر نموذج كلام خاصًا به، لذا لا يمكن تفريغ هذا الإملاء الآن. يبقى التسجيل محفوظًا في السجل: أعد تفريغه هناك عندما يعمل الخادم، أو نزّل نموذج كلام من النماذج.",
+    "modelNoLongerSupportedTitle": "نموذج الكلام لم يعد مدعومًا",
+    "modelNoLongerSupported": "لم يعد DanyWhere يشغّل {{models}} الذي اخترته: لم يعد يدعم بعض عائلات النماذج ولا ملفات Whisper بتنسيق ‎.bin القديم. راجع اختيارك في النماذج.",
     "serverNeededReason": {
       "noServer": "لم يتم إعداد أي خادم.",
       "notSignedIn": "لم تسجّل الدخول إلى الخادم.",

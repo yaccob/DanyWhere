@@ -418,8 +418,7 @@
     "missingLanguage": "Manjka jezik",
     "allLanguages": "Vsi jeziki",
     "downloadingLine": "Prenašanje: {{percent}} % od {{total}}",
-    "customLine": "Dodano iz vaše mape z modeli. Brez ocene.",
-    "legacyLine": "Starejši prenos. Brez ocene."
+    "customLine": "Dodano iz vaše mape z modeli. Brez ocene."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -843,6 +842,10 @@
         "description": "Na vašem računalniku zasedajo {{size}}.",
         "delete": "Izbriši modele",
         "deleteFailed": "Nekaterih starih modelov ni bilo mogoče izbrisati. Podrobnosti so v dnevniku."
+      },
+      "droppedNotice": {
+        "title": "Nekateri modeli ne delujejo več z DanyWhere",
+        "description": "{{models}}: DanyWhere ne podpira več nekaterih družin modelov in datotek Whisper v starem formatu .bin. V računalniku zasedajo {{size}}."
       },
       "rescan": {
         "label": "Znova preišči",
@@ -2410,6 +2413,8 @@
     "serverDidNotTranscribeOpen": "Odpri nastavitve strežnika",
     "serverNeededForDictationTitle": "Za narek je potreben strežnik",
     "serverNeededForDictation": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval, ali prenesite model za govor v razdelku Modeli.",
+    "modelNoLongerSupportedTitle": "Govorni model ni več podprt",
+    "modelNoLongerSupported": "DanyWhere ne izvaja več modela {{models}}, ki ste ga izbrali: nekaterih družin modelov in datotek Whisper v starem formatu .bin ne podpira več. Preverite izbiro v razdelku Modeli.",
     "serverNeededReason": {
       "noServer": "Nastavljen ni noben strežnik.",
       "notSignedIn": "V strežnik niste prijavljeni.",

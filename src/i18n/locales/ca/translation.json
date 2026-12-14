@@ -418,8 +418,7 @@
     "missingLanguage": "Falta una llengua",
     "allLanguages": "Totes",
     "downloadingLine": "S'està baixant el {{percent}} % de {{total}}",
-    "customLine": "Afegit des de la carpeta de models. Sense puntuar.",
-    "legacyLine": "Una baixada antiga. Sense puntuar."
+    "customLine": "Afegit des de la carpeta de models. Sense puntuar."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -843,6 +842,10 @@
         "description": "Ocupen {{size}} a l'ordinador.",
         "delete": "Suprimeix els models",
         "deleteFailed": "No s'han pogut suprimir alguns models antics. Consulteu el registre per a més detalls."
+      },
+      "droppedNotice": {
+        "title": "Alguns models ja no funcionen amb DanyWhere",
+        "description": "{{models}}: DanyWhere ja no admet algunes famílies de models ni els fitxers de Whisper en l'antic format .bin. Ocupen {{size}} a l'ordinador."
       },
       "rescan": {
         "label": "Torna a cercar",
@@ -2410,6 +2413,8 @@
     "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
     "serverNeededForDictationTitle": "Cal un servidor per dictar",
     "serverNeededForDictation": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. L'enregistrament es conserva a l'Historial: torna'l a transcriure allà quan el servidor funcioni, o baixa un model de veu a Models.",
+    "modelNoLongerSupportedTitle": "Model de veu ja no compatible",
+    "modelNoLongerSupported": "DanyWhere ja no executa {{models}}, que havies triat: ja no admet algunes famílies de models ni els fitxers de Whisper en l'antic format .bin. Revisa la teva tria a Models.",
     "serverNeededReason": {
       "noServer": "No hi ha cap servidor configurat.",
       "notSignedIn": "No has iniciat la sessió al servidor.",

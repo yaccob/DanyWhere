@@ -418,8 +418,7 @@
     "missingLanguage": "Een taal ontbreekt",
     "allLanguages": "Alle",
     "downloadingLine": "{{percent}}% van {{total}} gedownload",
-    "customLine": "Toegevoegd vanuit je modellenmap. Niet beoordeeld.",
-    "legacyLine": "Een oudere download. Niet beoordeeld."
+    "customLine": "Toegevoegd vanuit je modellenmap. Niet beoordeeld."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -843,6 +842,10 @@
         "description": "Ze nemen {{size}} in beslag op je computer.",
         "delete": "Modellen verwijderen",
         "deleteFailed": "Sommige oude modellen konden niet worden verwijderd. Bekijk het logboek voor details."
+      },
+      "droppedNotice": {
+        "title": "Sommige modellen werken niet meer met DanyWhere",
+        "description": "{{models}}: DanyWhere ondersteunt sommige modelfamilies en Whisper-bestanden in het oude .bin-formaat niet meer. Ze nemen {{size}} in beslag op je computer."
       },
       "rescan": {
         "label": "Opnieuw scannen",
@@ -2410,6 +2413,8 @@
     "serverDidNotTranscribeOpen": "Serverinstellingen openen",
     "serverNeededForDictationTitle": "Server nodig om te dicteren",
     "serverNeededForDictation": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. De opname blijft bewaard in Geschiedenis: transcribeer hem daar opnieuw zodra de server werkt, of download een spraakmodel via Modellen.",
+    "modelNoLongerSupportedTitle": "Spraakmodel niet meer ondersteund",
+    "modelNoLongerSupported": "DanyWhere voert {{models}}, dat je had gekozen, niet meer uit: sommige modelfamilies en Whisper-bestanden in het oude .bin-formaat worden niet meer ondersteund. Controleer je keuze onder Modellen.",
     "serverNeededReason": {
       "noServer": "Er is geen server ingesteld.",
       "notSignedIn": "Je bent niet aangemeld bij de server.",

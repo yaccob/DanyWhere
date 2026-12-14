@@ -418,8 +418,7 @@
     "missingLanguage": "Missing a language",
     "allLanguages": "All",
     "downloadingLine": "Downloading {{percent}}% of {{total}}",
-    "customLine": "Added from your models folder. Not graded.",
-    "legacyLine": "An older download. Not graded."
+    "customLine": "Added from your models folder. Not graded."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -843,6 +842,10 @@
         "description": "They're taking up {{size}} on your computer.",
         "delete": "Delete models",
         "deleteFailed": "Some old models couldn't be deleted. Check the log for details."
+      },
+      "droppedNotice": {
+        "title": "Some models no longer work with DanyWhere",
+        "description": "{{models}}: DanyWhere no longer supports some model families or Whisper files in the old .bin format. They're taking up {{size}} on your computer."
       },
       "rescan": {
         "label": "Rescan",
@@ -2410,6 +2413,8 @@
     "serverDidNotTranscribeOpen": "Open Server Settings",
     "serverNeededForDictationTitle": "Server Needed for Dictation",
     "serverNeededForDictation": "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.",
+    "modelNoLongerSupportedTitle": "Speech Model No Longer Supported",
+    "modelNoLongerSupported": "DanyWhere no longer runs {{models}}, which you had chosen: it no longer supports some model families or Whisper files in the old .bin format. Check your choice under Models.",
     "serverNeededReason": {
       "noServer": "No server is set up.",
       "notSignedIn": "You aren't signed in to the server.",

@@ -418,8 +418,7 @@
     "missingLanguage": "Bahasa tidak ada",
     "allLanguages": "Semua",
     "downloadingLine": "Mengunduh {{percent}}% dari {{total}}",
-    "customLine": "Ditambahkan dari folder model Anda. Tidak dinilai.",
-    "legacyLine": "Unduhan lama. Tidak dinilai."
+    "customLine": "Ditambahkan dari folder model Anda. Tidak dinilai."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -843,6 +842,10 @@
         "description": "Model tersebut memakan {{size}} di komputer Anda.",
         "delete": "Hapus model",
         "deleteFailed": "Beberapa model lama tidak dapat dihapus. Periksa log untuk detailnya."
+      },
+      "droppedNotice": {
+        "title": "Beberapa model tidak lagi berfungsi dengan DanyWhere",
+        "description": "{{models}}: DanyWhere tidak lagi mendukung beberapa keluarga model dan file Whisper dalam format .bin lama. Model ini memakan {{size}} di komputer Anda."
       },
       "rescan": {
         "label": "Pindai Ulang",
@@ -2410,6 +2413,8 @@
     "serverDidNotTranscribeOpen": "Buka Pengaturan Server",
     "serverNeededForDictationTitle": "Perlu Server untuk Dikte",
     "serverNeededForDictation": "Komputer ini tidak punya model ucapan sendiri, jadi dikte ini tidak dapat ditranskripsi sekarang. Rekamannya disimpan di Riwayat: transkripsikan ulang di sana setelah server berfungsi, atau unduh model ucapan di Model.",
+    "modelNoLongerSupportedTitle": "Model ucapan tidak lagi didukung",
+    "modelNoLongerSupported": "DanyWhere tidak lagi menjalankan {{models}} yang Anda pilih: beberapa keluarga model dan file Whisper dalam format .bin lama tidak lagi didukung. Periksa pilihan Anda di Model.",
     "serverNeededReason": {
       "noServer": "Belum ada server yang disiapkan.",
       "notSignedIn": "Anda belum masuk ke server.",
