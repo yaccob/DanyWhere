@@ -397,4 +397,54 @@ mod tests {
         assert!(manager.delete_dropped_model("my-whisper").is_err());
         assert!(dir.join("my-whisper.gguf").exists());
     }
+
+    /// Stage A1 keeps the new language detector in a folder of its own in
+    /// the models folder (`.ckpt`, `.yaml`, `.txt`), and the local
+    /// post-processing models sit in one too: what lies in a subfolder is
+    /// never listed as fallen away and never deleted.
+    #[test]
+    fn files_in_a_subfolder_of_the_models_folder_are_neither_listed_nor_deleted() {
+        let data = TempDir::new().unwrap();
+        let dir = models_dir(&data);
+        let sub = dir.join("voxlingua107-ecapa-0253049ae131");
+        fs::create_dir_all(&sub).unwrap();
+        gguf_of(&sub.join("inside.gguf"), "moonshine");
+        fs::write(sub.join("inside.bin"), b"ggml").unwrap();
+        fs::write(sub.join("classifier.ckpt"), b"ckpt").unwrap();
+        fs::write(dir.join("ggml-small.bin"), b"ggml").unwrap();
+        let manager = manager(&data, settings_with(|_| {}));
+
+        assert_eq!(ids(&manager.get_dropped_models()), ["small"]);
+        assert!(manager.delete_dropped_model("inside").is_err());
+        manager.delete_dropped_model("small").unwrap();
+
+        for file in ["inside.gguf", "inside.bin", "classifier.ckpt"] {
+            assert!(sub.join(file).exists(), "{file} was deleted");
+        }
+        assert!(!dir.join("ggml-small.bin").exists());
+        assert!(manager
+            .get_available_models()
+            .iter()
+            .all(|m| m.id != "inside"));
+    }
+
+    /// The old language detector's GGUF file lies in the models folder
+    /// itself (a mirror download), and stays until transcribe.cpp leaves
+    /// the build (stage D): it is no model, and nothing that fell away.
+    #[test]
+    fn the_old_language_detector_is_not_in_the_list_of_dropped_files() {
+        let detector = danywhere_core::catalog::LANGUAGE_DETECTOR.as_ref().unwrap();
+        let data = TempDir::new().unwrap();
+        let dir = models_dir(&data);
+        fs::write(dir.join(&detector.filename), b"gguf").unwrap();
+
+        let mut models = HashMap::new();
+        let dropped = ModelManager::discover_custom_transcribe_models(&dir, &mut models).unwrap();
+        assert!(models.is_empty(), "listed: {:?}", models.keys());
+        assert!(dropped.is_empty(), "fallen away: {dropped:?}");
+
+        let manager = manager(&data, settings_with(|_| {}));
+        assert!(manager.get_dropped_models().is_empty());
+        assert!(dir.join(&detector.filename).exists());
+    }
 }
