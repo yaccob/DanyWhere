@@ -89,15 +89,25 @@ pub struct Row {
 ///   German, in DanyWhere's pieces of at most 30 s): no word lost against
 ///   the worker, 85 to 89 % (1B) and 75 to 80 % (180M) of its time on
 ///   Metal; the worker made up a name in the pauses four times with 180M.
+/// - DanyWhere: Nemotron 3.5 on Apple silicon, its own stream in the helper
+///   ([`OWN_STREAM_IN_HELPER`]), measured on `macrental-m6` (Apple M6,
+///   Sharplight 0.6.0-alpha.1721) with 26 recordings in German and English
+///   (sidecar note
+///   `qa/2026-12-14_2305_auftrag-transcribe-cpp-ausbau-ergebnis-a2.md`): a
+///   word error rate of 0.99 % against the worker's 1.65 %, 24 of 26 texts
+///   the same and both others nearer the script, the text 30 ms after the
+///   last frame against 75.5 ms (medians), no word lost at the end.
 ///
-/// Not here, each for its reason: Parakeet Unified and Nemotron (their
-/// stream writes the inserted text; it runs in the helper too,
-/// [`OWN_STREAM_IN_HELPER`], and they come here once that stream is
-/// measured to be at least as good), Whisper (slower on the M1 Pro it was
-/// measured on and leaves out part of a long recording; it has a setting of
-/// its own, [`WHISPER_MODELS`]), and everything on Windows and Linux (slower
-/// on the CPU, never measured on a GPU there).
-pub const SHARPLIGHT_RECOGNIZES: [Row; 3] = [
+/// Not here, each for its reason: Parakeet Unified (its own stream in the
+/// helper lost words at the seams of its pieces at the helper's update
+/// interval of 320 ms, a word error rate of 3.40 % against the worker's
+/// 1.83 %; at 1040 ms, [`OWN_STREAM_UPDATE_MS`], it wrote the worker's text
+/// for all 13 recordings, but showed its first word only after 2.14 s of
+/// audio instead of 0.64 s; not decided yet), Whisper (slower on the M1 Pro
+/// it was measured on and leaves out part of a long recording; it has a
+/// setting of its own, [`WHISPER_MODELS`]), and everything on Windows and
+/// Linux (slower on the CPU, never measured on a GPU there).
+pub const SHARPLIGHT_RECOGNIZES: [Row; 4] = [
     Row {
         model: "parakeet-ultra",
         computer: APPLE_SILICON,
@@ -108,6 +118,10 @@ pub const SHARPLIGHT_RECOGNIZES: [Row; 3] = [
     },
     Row {
         model: "canary-180m-flash",
+        computer: APPLE_SILICON,
+    },
+    Row {
+        model: "nemotron-3.5-asr-streaming-0.6b",
         computer: APPLE_SILICON,
     },
 ];
@@ -136,6 +150,7 @@ pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
 /// `Finalize` does. Who holds them follows [`SHARPLIGHT_RECOGNIZES`] alone:
 /// without a row there they stay with the worker, stream and all, unless one
 /// run without a window names Sharplight for measuring (`--engine`).
+/// Nemotron 3.5 has a row on Apple silicon, Parakeet Unified none.
 pub const OWN_STREAM_IN_HELPER: [&str; 2] = [
     "parakeet-unified-en-0.6b",
     "nemotron-3.5-asr-streaming-0.6b",
@@ -147,6 +162,34 @@ pub const OWN_STREAM_IN_HELPER: [&str; 2] = [
 /// that isn't the catalog's (`None`) doesn't.
 pub fn streams_in_helper(catalog_id: Option<&str>) -> bool {
     catalog_id.is_some_and(|id| OWN_STREAM_IN_HELPER.contains(&id))
+}
+
+/// DanyWhere: the update interval, in ms, of a model's own stream in the
+/// helper where it isn't the one the helper was started with (its
+/// `--update-ms`, 320 ms): each a model of [`OWN_STREAM_IN_HELPER`], by its
+/// catalog id. How much new audio makes Sharplight decode, and which of a
+/// streaming model's trained chunks it takes. The load of the model for
+/// whole recordings asks for it (`"update_ms"`), and its preparation warms
+/// the live path up at it; the live preview's process keeps its own.
+///
+/// - Parakeet Unified: 1040 ms, a placeholder until the measurement of the
+///   intervals between. Measured on `macrental-m6` with the 13 English
+///   recordings (sidecar note
+///   `qa/2026-12-14_2305_auftrag-transcribe-cpp-ausbau-ergebnis-a2.md`): at
+///   320 ms a word error rate of 3.40 % against the worker's 1.83 %, words
+///   lost at the seams of its pieces; at 1040 ms all 13 texts the worker's,
+///   the first word shown after 2.14 s of audio instead of 0.64 s.
+pub const OWN_STREAM_UPDATE_MS: [(&str, u32); 1] = [("parakeet-unified-en-0.6b", 1040)];
+
+/// The update interval of the catalog's model `catalog_id`'s own stream in
+/// the helper ([`OWN_STREAM_UPDATE_MS`]); `None`: the one the helper was
+/// started with. A model that isn't the catalog's (`None`) has none.
+pub fn own_stream_update_ms(catalog_id: Option<&str>) -> Option<u32> {
+    let id = catalog_id?;
+    OWN_STREAM_UPDATE_MS
+        .iter()
+        .find(|(model, _)| *model == id)
+        .map(|(_, ms)| *ms)
 }
 
 /// The setting that hands a model to Sharplight.
@@ -889,8 +932,46 @@ mod tests {
                     model: "canary-180m-flash",
                     computer: apple,
                 },
+                // DanyWhere: its own stream through the helper, measured on
+                // an Apple M6 (sidecar note
+                // `qa/2026-12-14_2305_auftrag-transcribe-cpp-ausbau-ergebnis-a2.md`).
+                Row {
+                    model: "nemotron-3.5-asr-streaming-0.6b",
+                    computer: apple,
+                },
             ]
         );
+    }
+
+    #[test]
+    fn with_the_setting_sharplight_takes_nemotron_on_apple_silicon_and_nowhere_else() {
+        const NEMOTRON: Option<&str> = Some("nemotron-3.5-asr-streaming-0.6b");
+        for (os, arch) in COMPUTERS {
+            let (recognition, engine, host) = recognition();
+            host.on(os, arch);
+            let apple = (os, arch) == ("macos", "aarch64");
+            assert_eq!(
+                engine_for(&recognition, MEASURED, NEMOTRON),
+                if apple {
+                    Engine::Sharplight
+                } else {
+                    Engine::Worker
+                },
+                "{os} {arch}"
+            );
+            assert_eq!(
+                switch_of(NEMOTRON, Computer { os, arch }),
+                apple.then_some(Switch::Measured),
+                "{os} {arch}"
+            );
+            // Without the setting it stays with the worker everywhere.
+            assert_eq!(
+                engine_for(&recognition, NEITHER, NEMOTRON),
+                Engine::Worker,
+                "{os} {arch}"
+            );
+            assert!(engine.loads().is_empty());
+        }
     }
 
     #[test]
@@ -942,7 +1023,6 @@ mod tests {
             Some("parakeet-unified-en-0.6b"),
             Some("whisper-large-v3-turbo"),
             Some("whisper-small"),
-            Some("nemotron-3.5-asr-streaming-0.6b"),
             // A file of the user's own, which the catalog doesn't know.
             None,
         ] {
@@ -1351,6 +1431,12 @@ mod tests {
                     key: "recognition-canary-180m-flash".to_string(),
                     model_id: "handy-computer/canary-180m-flash-gguf/canary-180m-flash-Q8_0.gguf",
                 },
+                // DanyWhere: prepared with its live path, which the app
+                // knows by `streams_in_helper`.
+                PreparedModel {
+                    key: "recognition-nemotron-3.5-asr-streaming-0.6b".to_string(),
+                    model_id: "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+                },
             ]
         );
         for (os, arch) in [
@@ -1433,14 +1519,44 @@ mod tests {
         for model in [ULTRA, CANARY, TURBO, None] {
             assert!(!streams_in_helper(model), "{model:?}");
         }
-        // Who holds them is the table's to say: no row, no Sharplight, as
-        // long as their stream there isn't measured.
+        // Who holds them is the table's to say: Nemotron's stream there was
+        // measured to be at least as good as the worker's on Apple silicon,
+        // Parakeet Unified's not with the helper's update interval.
         let apple = Computer {
             os: "macos",
             arch: "aarch64",
         };
-        for model in OWN_STREAM_IN_HELPER {
-            assert!(!has_row(Some(model), apple), "{model} has no row yet");
+        assert!(has_row(Some("nemotron-3.5-asr-streaming-0.6b"), apple));
+        assert!(!has_row(Some("parakeet-unified-en-0.6b"), apple));
+    }
+
+    #[test]
+    fn a_models_own_stream_in_the_helper_has_an_update_interval_of_its_own_where_one_was_measured()
+    {
+        // A new entry needs its measurement: this test is the place that
+        // asks for it.
+        assert_eq!(
+            OWN_STREAM_UPDATE_MS.to_vec(),
+            vec![("parakeet-unified-en-0.6b", 1040)]
+        );
+        assert_eq!(
+            own_stream_update_ms(Some("parakeet-unified-en-0.6b")),
+            Some(1040)
+        );
+        // The interval the helper was started with: Nemotron, every other
+        // model, and a file that isn't the catalog's.
+        for model in [
+            Some("nemotron-3.5-asr-streaming-0.6b"),
+            ULTRA,
+            CANARY,
+            TURBO,
+            None,
+        ] {
+            assert_eq!(own_stream_update_ms(model), None, "{model:?}");
+        }
+        // Only a model whose own stream runs in the helper has one.
+        for (model, _) in OWN_STREAM_UPDATE_MS {
+            assert!(streams_in_helper(Some(model)), "{model}");
         }
     }
 

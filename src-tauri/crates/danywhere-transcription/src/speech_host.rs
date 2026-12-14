@@ -9,7 +9,8 @@
 //!   length as a little-endian `i32`, the payload. `L` loads a model (a JSON
 //!   object with its path and its compute device; `"live": false` in it
 //!   leaves out the live path's warm-up, for a model that only runs whole
-//!   recordings), `B` begins a stream (a JSON object with its language), `A`
+//!   recordings, and `"update_ms"` sets its streams' update interval),
+//!   `B` begins a stream (a JSON object with its language), `A`
 //!   carries audio (little-endian `f32` samples, 16 kHz mono), `X` drops the
 //!   stream, `E` ends it once the helper has decoded all its audio (sent
 //!   only to warm the model up again, [`SpeechEngine::rewarm`]), `R` runs a
@@ -123,16 +124,31 @@ pub fn stream_load_payload(model: &Path, cpu: bool) -> Vec<u8> {
 /// `request`'s model, on the CPU when it says so and else on the compute
 /// device the helper picks, without the live path, which only a stream
 /// needs, unless the request asks for it (a model whose own stream writes
-/// the text, `LoadRequest::live`).
+/// the text, `LoadRequest::live`). DanyWhere: with the live path, the update
+/// interval of the model's streams where the core's rule names one other
+/// than the helper's (`danywhere_core::recognition::own_stream_update_ms`,
+/// the model known by its file's name).
 pub fn run_load_payload(request: &LoadRequest) -> Vec<u8> {
     let provider = if request.cpu_only { "cpu" } else { "auto" };
-    serde_json::json!({
+    let mut load = serde_json::json!({
         "model": request.model.to_string_lossy(),
         "provider": provider,
         "live": request.live,
-    })
-    .to_string()
-    .into_bytes()
+    });
+    let update_ms = if request.live {
+        let model = request
+            .model
+            .file_name()
+            .and_then(|name| name.to_str())
+            .and_then(danywhere_core::catalog::catalog_id_of_file);
+        danywhere_core::recognition::own_stream_update_ms(model)
+    } else {
+        None
+    };
+    if let Some(update_ms) = update_ms {
+        load["update_ms"] = update_ms.into();
+    }
+    load.to_string().into_bytes()
 }
 
 /// A begin frame's payload: the stream's language, when it has one.
@@ -195,6 +211,9 @@ pub enum HostEvent {
         /// The model translates into English, and the helper passes a
         /// run's wish for it on; an older helper says nothing of it.
         translate: bool,
+        /// DanyWhere: the update interval of the model's streams in ms, the
+        /// load's own or the process's; an older helper says nothing of it.
+        update_ms: Option<f64>,
     },
     /// Text of the stream numbered `stream` (the helper counts its streams
     /// from 1).
@@ -248,6 +267,7 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
             // says nothing, and gets neither word lists nor a translation.
             vocabulary: value.get("vocabulary").and_then(|v| v.as_bool()) == Some(true),
             translate: value.get("translate").and_then(|v| v.as_bool()) == Some(true),
+            update_ms: value.get("update_ms").and_then(|v| v.as_f64()),
         },
         "update" => {
             let shown = text("text")?;
@@ -286,6 +306,15 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// DanyWhere: what the log's line for a loaded model says of its streams'
+/// update interval (`HostEvent::Loaded::update_ms`), so that a run shows
+/// it; nothing for a helper that doesn't say.
+fn update_note(update_ms: Option<f64>) -> String {
+    update_ms
+        .map(|ms| format!(", its streams update every {ms:.0} ms"))
+        .unwrap_or_default()
 }
 
 /// A moment of a stream: the audio fed until then and the time since the
@@ -530,6 +559,7 @@ fn read_events(
                 footprint_mb,
                 vocabulary,
                 translate,
+                update_ms,
             }) => {
                 loaded = true;
                 if !answers.whole {
@@ -538,7 +568,8 @@ fn read_events(
                 info!(
                     "Speech host: process {process} is ready on {provider} ({device}): model \
                      loaded in {load_ms:.0} ms, warmed up in {prepare_ms:.0} ms, its live path \
-                     in {live_ms:.0} ms, footprint {footprint_mb:.0} MB"
+                     in {live_ms:.0} ms, footprint {footprint_mb:.0} MB{}",
+                    update_note(update_ms)
                 );
                 answers.loaded(Ok(Loaded {
                     provider,
@@ -1094,8 +1125,40 @@ mod tests {
                 // translating, and gets neither.
                 vocabulary: false,
                 translate: false,
+                // Nor of its streams' update interval.
+                update_ms: None,
             })
         );
+    }
+
+    #[test]
+    fn a_loaded_line_names_its_streams_update_interval_where_the_helper_says_it() {
+        let loaded = |more: &str| {
+            let line = format!(
+                r#"{{"event":"loaded","provider":"metal","device":"Apple M6","recognizer":"FrameSpeechRecognizer","load_ms":1,"prepare_ms":1,"live_ms":1,"footprint_mb":1{more}}}"#
+            );
+            match parse_event(&line) {
+                Some(HostEvent::Loaded { update_ms, .. }) => update_ms,
+                other => panic!("{line}: {other:?}"),
+            }
+        };
+        assert_eq!(loaded(r#","update_ms":1040"#), Some(1040.0));
+        assert_eq!(loaded(r#","update_ms":320"#), Some(320.0));
+        assert_eq!(loaded(""), None);
+        assert_eq!(loaded(r#","update_ms":"1040""#), None);
+    }
+
+    #[test]
+    fn the_ready_line_names_the_streams_update_interval_where_the_helper_said_it() {
+        assert_eq!(
+            update_note(Some(1040.0)),
+            ", its streams update every 1040 ms"
+        );
+        assert_eq!(
+            update_note(Some(320.0)),
+            ", its streams update every 320 ms"
+        );
+        assert_eq!(update_note(None), "");
     }
 
     #[test]
@@ -1238,7 +1301,8 @@ mod tests {
 
     #[test]
     fn a_load_for_a_model_whose_own_stream_writes_the_text_warms_its_live_path_up() {
-        let model = "/models/parakeet-unified-en-0.6b-Q8_0.gguf";
+        // Nemotron 3.5 streams at the interval the helper was started with.
+        let model = "/models/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf";
         for (cpu_only, provider) in [(false, "auto"), (true, "cpu")] {
             let request = LoadRequest {
                 model: PathBuf::from(model),
@@ -1250,6 +1314,50 @@ mod tests {
                 serde_json::json!({ "model": model, "provider": provider, "live": true })
             );
         }
+    }
+
+    #[test]
+    fn a_load_with_its_live_path_asks_for_the_models_own_update_interval() {
+        // Parakeet Unified's own stream updates every 1040 ms
+        // (`danywhere_core::recognition::OWN_STREAM_UPDATE_MS`).
+        let model = "/models/parakeet-unified-en-0.6b-Q8_0.gguf";
+        let with_live = LoadRequest {
+            model: PathBuf::from(model),
+            cpu_only: false,
+            live: true,
+        };
+        assert_eq!(
+            json(&run_load_payload(&with_live)),
+            serde_json::json!({
+                "model": model,
+                "provider": "auto",
+                "live": true,
+                "update_ms": 1040,
+            })
+        );
+        // Without its live path it streams nothing, and asks for nothing.
+        let whole = LoadRequest {
+            live: false,
+            ..with_live
+        };
+        assert_eq!(
+            json(&run_load_payload(&whole)),
+            serde_json::json!({ "model": model, "provider": "auto", "live": false })
+        );
+        // The live preview's process keeps the interval it was started with.
+        for payload in [
+            load_payload(Path::new(model)),
+            stream_load_payload(Path::new(model), true),
+        ] {
+            assert!(json(&payload).get("update_ms").is_none(), "{payload:?}");
+        }
+        // A file the catalog doesn't know is no model with an interval.
+        let unknown = LoadRequest {
+            model: PathBuf::from("/models/parakeet-unified-en-0.6b-F32.gguf"),
+            cpu_only: false,
+            live: true,
+        };
+        assert!(json(&run_load_payload(&unknown)).get("update_ms").is_none());
     }
 
     #[test]

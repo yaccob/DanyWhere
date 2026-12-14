@@ -320,7 +320,9 @@ struct Loaded<'a> {
 /// loaded now (`TranscriptionManager::stream_file`), at the pace of a
 /// recording, `--repeat` times; prints the text, the engine whose stream
 /// wrote it in each run (`null`: none did, the recording was run as a
-/// whole) and the time from the last frame to the text. Exit codes as for
+/// whole), the time from the last frame to the text, and the seconds of
+/// audio handed over when the model's own stream first showed text, in the
+/// worker or in the helper (`null`: it showed none). Exit codes as for
 /// `--transcribe-file`.
 fn stream_runs(
     app: &AppHandle,
@@ -336,6 +338,8 @@ fn stream_runs(
     let runs = args.repeat.unwrap_or(1).max(1);
     let mut after_ms = Vec::new();
     let mut streamed_by = Vec::new();
+    // Seconds of audio, to the millisecond, before the first text showed.
+    let mut first_text_s: Vec<Option<f64>> = Vec::new();
     let mut text = String::new();
     for i in 0..runs {
         // As for --transcribe-file: a model that unloads right after use
@@ -350,6 +354,10 @@ fn stream_runs(
             Ok(out) => {
                 after_ms.push(out.after_last_frame.as_millis() as u64);
                 streamed_by.push(out.streamed_by);
+                first_text_s.push(
+                    out.first_text_after_audio
+                        .map(|audio| audio.as_millis() as f64 / 1000.0),
+                );
                 text = out.text;
             }
             Err(e) => {
@@ -374,13 +382,24 @@ fn stream_runs(
                 "load_ms": loaded.load_ms,
                 "after_last_frame_ms": after_ms,
                 "best_after_last_frame_ms": best_ms,
+                // Per run, the seconds of audio handed over when the
+                // model's own stream first showed text; null: it showed
+                // none.
+                "first_text_after_audio_s": first_text_s,
                 "text": text,
             })
         );
     } else {
         println!(
-            "model={} engine={:?} streamed_by={:?} audio={:.2}s load={}ms best_after_last_frame={}ms",
-            loaded.model_id, engine, streamed_by, audio_secs, loaded.load_ms, best_ms
+            "model={} engine={:?} streamed_by={:?} audio={:.2}s load={}ms best_after_last_frame={}ms \
+             first_text_after_audio_s={:?}",
+            loaded.model_id,
+            engine,
+            streamed_by,
+            audio_secs,
+            loaded.load_ms,
+            best_ms,
+            first_text_s
         );
         println!("text: {}", text);
     }

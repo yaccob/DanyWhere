@@ -31,5 +31,7 @@
     <Compile Include="../src-live-host/DeviceList.cs" Link="Helper/DeviceList.cs" />
     <Compile Include="../src-live-host/RunHead.cs" Link="Helper/RunHead.cs" />
     <Compile Include="../src-live-host/VocabularyPrompt.cs" Link="Helper/VocabularyPrompt.cs" />
+    <!-- What a load asks for: its model, provider, live path and the update interval of its streams (LoadHead). -->
+    <Compile Include="../src-live-host/LoadHead.cs" Link="Helper/LoadHead.cs" />
   </ItemGroup>
 </Project>

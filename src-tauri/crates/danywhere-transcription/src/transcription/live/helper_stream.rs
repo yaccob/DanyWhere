@@ -52,6 +52,8 @@ impl<'a> HelperStream<'a> {
         let output_language = setup.output_language(settings, None);
         let script = PreviewScript::new(settings.chinese_script, &output_language);
         let events = Arc::clone(&tm.events);
+        // For `--stream-file`: when its first text showed.
+        let first_text = Arc::clone(&tm.first_live_text);
         let shown = Mutex::new(Shown::default());
         let updates = Box::new(move |update: StreamUpdate| {
             let mut shown = shown.lock().unwrap_or_else(PoisonError::into_inner);
@@ -63,6 +65,7 @@ impl<'a> HelperStream<'a> {
                 StreamUpdate::Partial(text) => shown.tentative = text,
             }
             let (committed, tentative) = script.convert(&shown.confirmed, &shown.tentative);
+            first_text.note(&committed, &tentative);
             // A model's own stream confirms at the end.
             emit_stream_text(events.as_ref(), &committed, &tentative, false);
         });

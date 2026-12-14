@@ -20,6 +20,7 @@ use danywhere_core::decode_policy::{live_decode, LiveDecode};
 use danywhere_core::recognition::Engine;
 use danywhere_core::settings::AppSettings;
 use helper_stream::HelperStream;
+pub(super) use stream_file::FirstText;
 pub use stream_file::{StreamedFile, FRAME_SAMPLES, RECORDING_PACE};
 
 // DanyWhere: the own stream of a model the helper holds
@@ -261,6 +262,8 @@ impl<'a> StreamSession<'a> {
         let on_progress = {
             let perf = Arc::clone(&perf);
             let events = Arc::clone(&tm.events);
+            // DanyWhere: for `--stream-file`, when its first text showed.
+            let first_text = Arc::clone(&tm.first_live_text);
             let preview_script = PreviewScript::new(settings.chinese_script, &output_language);
             move |progress: StreamProgress| {
                 let mut perf = lock_perf(&perf);
@@ -270,6 +273,7 @@ impl<'a> StreamSession<'a> {
                     perf.record_emit();
                     let (committed, tentative) =
                         preview_script.convert(&text.committed, &text.tentative);
+                    first_text.note(&committed, &tentative);
                     // A model's own stream confirms at the end.
                     emit_stream_text(events.as_ref(), &committed, &tentative, false);
                 }

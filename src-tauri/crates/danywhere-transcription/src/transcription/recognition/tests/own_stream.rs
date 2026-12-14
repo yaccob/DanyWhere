@@ -3,7 +3,9 @@
 //! with its live path, reads as streaming, and a recording's stream runs in
 //! the helper, shows its words as the worker's stream does and ends with
 //! the recording's text. Without a text the recording is run as a whole, in
-//! the helper as before.
+//! the helper as before. Nemotron 3.5 goes there by the setting, as a row
+//! of the rule's on Apple silicon; Parakeet Unified only when a run names
+//! Sharplight.
 
 use super::*;
 use danywhere_core::audio_stream::LiveFrames;
@@ -15,7 +17,7 @@ const FRAME: [f32; 512] = [0.25; 512];
 
 /// English dictations with the model whose id begins with `prefix`, held by
 /// the helper: one run without a window names Sharplight (`--engine`), as no
-/// row of the table hands these models over yet.
+/// row of the table hands Parakeet Unified over.
 fn held_by_the_helper(prefix: &str) -> (Setup, Fakes) {
     let mut settings = settings(false);
     settings.selected_model = id(prefix);
@@ -55,7 +57,7 @@ fn record(test: &Setup, frames: usize) {
 
 #[test]
 fn a_model_whose_stream_runs_in_the_helper_loads_there_with_its_live_path_and_streams() {
-    for prefix in [UNIFIED, OTHER] {
+    for prefix in [UNIFIED, NEMOTRON] {
         let (test, _fakes) = held_by_the_helper(prefix);
         assert_eq!(
             test.runs.loads(),
@@ -203,6 +205,7 @@ fn a_file_whose_stream_gives_no_text_says_that_no_stream_wrote_it() {
         .unwrap();
     assert_eq!(streamed.text, RecordingRuns::TEXT);
     assert_eq!(streamed.streamed_by, None);
+    assert_eq!(streamed.first_text_after_audio, None, "no text showed");
     // A second file waits for the first one's live decode to end.
     test.runs.streams().answer_finish(Some("Heute"));
     let again = test
@@ -211,4 +214,99 @@ fn a_file_whose_stream_gives_no_text_says_that_no_stream_wrote_it() {
         .unwrap();
     assert_eq!(again.text, "Heute");
     assert_eq!(again.streamed_by, Some(Engine::Sharplight));
+}
+
+#[test]
+fn a_file_streamed_in_the_helper_says_after_how_much_audio_its_first_text_showed() {
+    let (test, _fakes) = held_by_the_helper(UNIFIED);
+    let streams = test.runs.streams().clone();
+    streams.answer_finish(Some("Heute prüfen wir"));
+    let manager = test.manager.clone();
+    let settings = test.settings.clone();
+    // Six frames, one every 150 ms, as a recording hands them out slowed
+    // down.
+    let pace = Duration::from_millis(150);
+    let streaming =
+        std::thread::spawn(move || manager.stream_file(&[0.25; 6 * FRAME.len()], &settings, pace));
+
+    // Blank text shows nothing.
+    assert!(wait_until(|| streams.samples() >= 2 * FRAME.len()));
+    assert!(streams.report(StreamUpdate::Partial("  ".to_string())));
+    // The first text, once three frames are in.
+    assert!(wait_until(|| streams.samples() >= 3 * FRAME.len()));
+    assert!(streams.report(StreamUpdate::Partial(" Heute".to_string())));
+    // A later one moves nothing.
+    assert!(wait_until(|| streams.samples() >= 5 * FRAME.len()));
+    assert!(streams.report(StreamUpdate::Final(" Heute prüfen".to_string())));
+
+    let streamed = streaming.join().unwrap().unwrap();
+    assert_eq!(streamed.text, "Heute prüfen wir");
+    assert_eq!(streamed.streamed_by, Some(Engine::Sharplight));
+    let first = streamed
+        .first_text_after_audio
+        .expect("the stream showed text while the file went");
+    // Three frames of 32 ms had been handed over then, a fourth at most.
+    let frame = Duration::from_millis(32);
+    assert!(first >= 3 * frame && first <= 4 * frame, "{first:?}");
+}
+
+/// English dictations with Nemotron 3.5 and the setting on: the rule hands
+/// it to the helper, and no run names an engine.
+fn nemotron_by_the_setting() -> (Setup, Fakes) {
+    let mut settings = settings(true);
+    settings.selected_model = id(NEMOTRON);
+    settings.selected_language = "en".to_string();
+    let (test, fakes) = setup_on(settings, None, Journal::default());
+    test.manager.load_model(&id(NEMOTRON)).unwrap();
+    (test, fakes)
+}
+
+#[test]
+fn with_the_setting_nemotron_is_held_by_the_helper_with_its_live_path() {
+    let (test, _fakes) = nemotron_by_the_setting();
+    assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
+    assert_eq!(
+        test.runs.loads(),
+        vec![LoadRequest {
+            model: test.file(NEMOTRON),
+            cpu_only: false,
+            live: true,
+        }]
+    );
+    assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
+    let info = test.manager.loaded_info().expect("a model is loaded");
+    assert!(info.capabilities.supports_streaming);
+}
+
+#[test]
+fn with_the_setting_a_recording_with_nemotron_streams_in_the_helper_and_its_end_is_the_text() {
+    let (test, _fakes) = nemotron_by_the_setting();
+    let streams = test.runs.streams();
+    streams.answer_finish(Some(" Today we check"));
+    record(&test, 3);
+    assert!(
+        wait_until(|| streams.samples() == 3 * FRAME.len()),
+        "the stream in the helper hears the recording: {:?} begun, {} samples",
+        streams.requests(),
+        streams.samples()
+    );
+    let text = test
+        .manager
+        .transcribe_recording(vec![0.25; 3 * FRAME.len()], &test.settings)
+        .unwrap()
+        .text;
+    assert_eq!(text, "Today we check");
+    assert!(test.runs.runs().is_empty(), "no run of the whole recording");
+    assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
+}
+
+#[test]
+fn with_the_setting_parakeet_unified_has_no_row_and_stays_with_the_worker() {
+    let mut settings = settings(true);
+    settings.selected_model = id(UNIFIED);
+    settings.selected_language = "en".to_string();
+    let (test, _fakes) = setup_on(settings, None, Journal::default());
+    test.manager.load_model(&id(UNIFIED)).unwrap();
+    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+    assert!(test.runs.loads().is_empty(), "{:?}", test.runs.loads());
 }

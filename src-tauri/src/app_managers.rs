@@ -393,6 +393,19 @@ fn prepares_live_path(model: &PreparedModel) -> bool {
     ))
 }
 
+/// The update interval `model`'s live path is prepared at, where its own
+/// stream in the helper has one other than the helper's
+/// (`danywhere_core::recognition::own_stream_update_ms`), so that its
+/// streams compile nothing either.
+fn prepared_update_ms(model: &PreparedModel) -> Option<u32> {
+    if !prepares_live_path(model) {
+        return None;
+    }
+    danywhere_core::recognition::own_stream_update_ms(danywhere_core::catalog::catalog_id(
+        model.model_id,
+    ))
+}
+
 /// The models of [`recognition_to_prepare`] on `computer`: the name of each
 /// one's file, and the name of its marker among the helper's preparations.
 fn recognition_files(computer: Computer) -> Vec<(String, String)> {
@@ -585,6 +598,8 @@ impl LivePreviewPreparation {
             model: Box::new(move || preview_model(&models)),
             wanted: Box::new(wanted),
             live: true,
+            // The preview's process streams at the helper's own interval.
+            update_ms: None,
             on_prepared: Box::new(|| {}),
         }];
         // … and each model Sharplight recognizes whole recordings with
@@ -595,6 +610,7 @@ impl LivePreviewPreparation {
             let wanted = Arc::clone(&recognition.wanted);
             let prepared = Arc::clone(&recognition.prepared);
             let live = prepares_live_path(&model);
+            let update_ms = prepared_update_ms(&model);
             items.push(Item {
                 key: model.key,
                 model: Box::new(move || {
@@ -605,6 +621,7 @@ impl LivePreviewPreparation {
                 }),
                 wanted: Box::new(move || wanted(switch)),
                 live,
+                update_ms,
                 on_prepared: Box::new(move || prepared()),
             });
         }
@@ -1115,6 +1132,10 @@ mod tests {
                     Switch::Measured
                 ),
                 (
+                    "recognition-nemotron-3.5-asr-streaming-0.6b".to_string(),
+                    Switch::Measured
+                ),
+                (
                     "recognition-whisper-large-v3-turbo".to_string(),
                     Switch::Whisper
                 ),
@@ -1146,13 +1167,40 @@ mod tests {
         ] {
             assert!(prepares_live_path(&prepared(streams)), "{streams}");
         }
-        // The table's models today transcribe whole recordings only.
+        // Of the models prepared on Apple silicon, only Nemotron 3.5 streams
+        // there; the others transcribe whole recordings only.
         let apple = Computer {
             os: "macos",
             arch: "aarch64",
         };
-        for (model, _) in recognition_to_prepare(apple) {
-            assert!(!prepares_live_path(&model), "{}", model.key);
+        let live: Vec<String> = recognition_to_prepare(apple)
+            .into_iter()
+            .filter(|(model, _)| prepares_live_path(model))
+            .map(|(model, _)| model.key)
+            .collect();
+        assert_eq!(live, ["recognition-nemotron-3.5-asr-streaming-0.6b"]);
+    }
+
+    #[test]
+    fn a_model_whose_stream_has_an_update_interval_of_its_own_is_prepared_at_it() {
+        let prepared = |catalog_id: &str| PreparedModel {
+            key: danywhere_core::recognition::prepared_key(catalog_id),
+            model_id: danywhere_core::catalog::app_model_id(catalog_id)
+                .expect("the catalog's model"),
+        };
+        assert_eq!(
+            prepared_update_ms(&prepared("parakeet-unified-en-0.6b")),
+            Some(1040)
+        );
+        // At the helper's own: Nemotron, and every model of this computer.
+        assert_eq!(
+            prepared_update_ms(&prepared("nemotron-3.5-asr-streaming-0.6b")),
+            None
+        );
+        for (model, _) in recognition_to_prepare(Computer::this()) {
+            if model.key != "recognition-parakeet-unified-en-0.6b" {
+                assert_eq!(prepared_update_ms(&model), None, "{}", model.key);
+            }
         }
     }
 
