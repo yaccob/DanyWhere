@@ -343,6 +343,16 @@ fn recognition_to_prepare(computer: Computer) -> Vec<(PreparedModel, Switch)> {
     measured.chain(whisper).collect()
 }
 
+/// Whether the helper's preparation of `model` for whole recordings takes
+/// its live path along: for a model whose own stream writes the text and
+/// streams in the helper (`danywhere_core::recognition::streams_in_helper`),
+/// whose first stream should compile nothing either.
+fn prepares_live_path(model: &PreparedModel) -> bool {
+    danywhere_core::recognition::streams_in_helper(danywhere_core::catalog::catalog_id(
+        model.model_id,
+    ))
+}
+
 /// The models of [`recognition_to_prepare`] on `computer`: the name of each
 /// one's file, and the name of its marker among the helper's preparations.
 fn recognition_files(computer: Computer) -> Vec<(String, String)> {
@@ -538,11 +548,13 @@ impl LivePreviewPreparation {
             on_prepared: Box::new(|| {}),
         }];
         // … and each model Sharplight recognizes whole recordings with
-        // here, without its live path, while its own setting is on.
+        // here, without its live path unless its own stream runs there,
+        // while its own setting is on.
         for (model, switch) in recognition_to_prepare(Computer::this()) {
             let models = Arc::clone(&self.models);
             let wanted = Arc::clone(&recognition.wanted);
             let prepared = Arc::clone(&recognition.prepared);
+            let live = prepares_live_path(&model);
             items.push(Item {
                 key: model.key,
                 model: Box::new(move || {
@@ -552,7 +564,7 @@ impl LivePreviewPreparation {
                         .filter(|path| path.is_file())
                 }),
                 wanted: Box::new(move || wanted(switch)),
-                live: false,
+                live,
                 on_prepared: Box::new(move || prepared()),
             });
         }
@@ -1041,6 +1053,30 @@ mod tests {
             .iter()
             .all(|(_, switch)| *switch == Switch::Whisper));
         assert_eq!(recognition_to_prepare(linux).len(), 2);
+    }
+
+    #[test]
+    fn a_model_whose_own_stream_runs_in_the_helper_is_prepared_with_its_live_path() {
+        // As its row would name it once its stream there is measured.
+        let prepared = |catalog_id: &str| PreparedModel {
+            key: danywhere_core::recognition::prepared_key(catalog_id),
+            model_id: danywhere_core::catalog::app_model_id(catalog_id)
+                .expect("the catalog's model"),
+        };
+        for streams in [
+            "parakeet-unified-en-0.6b",
+            "nemotron-3.5-asr-streaming-0.6b",
+        ] {
+            assert!(prepares_live_path(&prepared(streams)), "{streams}");
+        }
+        // The table's models today transcribe whole recordings only.
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        for (model, _) in recognition_to_prepare(apple) {
+            assert!(!prepares_live_path(&model), "{}", model.key);
+        }
     }
 
     #[test]

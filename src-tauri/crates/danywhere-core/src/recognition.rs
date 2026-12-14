@@ -17,6 +17,9 @@
 //! Sharplight can't take a model now ([`Unavailable`]) and holds the port
 //! for whole recordings ([`RunEngine`]), beside the port for streams
 //! ([`crate::speech_engine`]): the transcription worker's `Load` and `Run`.
+//! A model that streams its own text ([`OWN_STREAM_IN_HELPER`]) streams in
+//! the same process while the helper holds it ([`RunEngine::begin_stream`]),
+//! and the end of its stream is the recording's text.
 //!
 //! Only one engine holds a model at a time, so the memory a dictation needs
 //! doesn't grow. The way back is silent: a model Sharplight can't take is
@@ -30,6 +33,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
+
+use crate::speech_engine::{SpeechStream, StreamRequest, StreamSink};
 
 /// The engine that holds a dictation's model and runs its recordings. The
 /// settings and a run without a window name it (`worker`, `sharplight`,
@@ -86,11 +91,12 @@ pub struct Row {
 ///   Metal; the worker made up a name in the pauses four times with 180M.
 ///
 /// Not here, each for its reason: Parakeet Unified and Nemotron (their
-/// stream writes the inserted text, which needs the stream in Sharplight
-/// too), Whisper (slower on the M1 Pro it was measured on and leaves out
-/// part of a long recording; it has a setting of its own,
-/// [`WHISPER_MODELS`]), and everything on Windows and Linux (slower on the
-/// CPU, never measured on a GPU there).
+/// stream writes the inserted text; it runs in the helper too,
+/// [`OWN_STREAM_IN_HELPER`], and they come here once that stream is
+/// measured to be at least as good), Whisper (slower on the M1 Pro it was
+/// measured on and leaves out part of a long recording; it has a setting of
+/// its own, [`WHISPER_MODELS`]), and everything on Windows and Linux (slower
+/// on the CPU, never measured on a GPU there).
 pub const SHARPLIGHT_RECOGNIZES: [Row; 3] = [
     Row {
         model: "parakeet-ultra",
@@ -121,6 +127,26 @@ pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
             .iter()
             .any(|row| row.model == id && row.computer == computer)
     })
+}
+
+/// The catalog's models whose own stream writes a dictation's text
+/// (`danywhere_core::decode_policy::LiveDecode::Stream`), and which stream
+/// in the helper too while it holds them, each by its catalog id: the
+/// helper confirms the rest of a stream when it ends (`E`), as the worker's
+/// `Finalize` does. Who holds them follows [`SHARPLIGHT_RECOGNIZES`] alone:
+/// without a row there they stay with the worker, stream and all, unless one
+/// run without a window names Sharplight for measuring (`--engine`).
+pub const OWN_STREAM_IN_HELPER: [&str; 2] = [
+    "parakeet-unified-en-0.6b",
+    "nemotron-3.5-asr-streaming-0.6b",
+];
+
+/// Whether the catalog's model `catalog_id` streams in the helper while the
+/// helper holds it ([`OWN_STREAM_IN_HELPER`]): it is loaded there with its
+/// live path warm ([`LoadRequest::live`]) and prepared with it. A model
+/// that isn't the catalog's (`None`) doesn't.
+pub fn streams_in_helper(catalog_id: Option<&str>) -> bool {
+    catalog_id.is_some_and(|id| OWN_STREAM_IN_HELPER.contains(&id))
 }
 
 /// The setting that hands a model to Sharplight.
@@ -341,6 +367,10 @@ pub struct LoadRequest {
     /// The user chose the CPU for speech recognition; else the engine takes
     /// its system's GPU, and the CPU where that has no device.
     pub cpu_only: bool,
+    /// Warm the model's live path up as well: its own stream writes the
+    /// text ([`streams_in_helper`], [`RunEngine::begin_stream`]). Without
+    /// it the engine leaves the live path out, which only a stream needs.
+    pub live: bool,
 }
 
 /// What an engine loaded a model on (the worker's `Loaded`), and what it
@@ -435,6 +465,22 @@ pub trait RunEngine: Send + Sync {
     /// Whether the engine keeps failing: asking it again would only make a
     /// dictation wait for nothing. It says so until the app ends.
     fn failing(&self) -> bool;
+
+    /// `StreamBegin` on the model the engine holds, for a model whose own
+    /// stream writes the text ([`OWN_STREAM_IN_HELPER`]): `updates` gets
+    /// every change of its text, and its end
+    /// ([`SpeechStream::finish`](crate::speech_engine::SpeechStream::finish))
+    /// gives the recording's text. Never waits: its audio is queued while
+    /// the model loads. `None` when the engine holds no model or begins no
+    /// stream; the default, for an engine that only runs whole recordings.
+    fn begin_stream(
+        &self,
+        request: &StreamRequest,
+        updates: StreamSink,
+    ) -> Option<Box<dyn SpeechStream>> {
+        let _ = (request, updates);
+        None
+    }
 }
 
 /// Sharplight's recognition of whole recordings: its engine, and what says
@@ -563,6 +609,8 @@ pub mod testing {
     use super::{
         Computer, LoadRequest, Loaded, RecognitionHost, RunEngine, RunError, RunRequest, RunText,
     };
+    use crate::speech_engine::testing::RecordingEngine;
+    use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest, StreamSink};
     use std::collections::VecDeque;
     use std::path::Path;
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -583,9 +631,10 @@ pub mod testing {
     }
 
     /// A run engine that keeps what it was asked and answers what a test
-    /// told it to.
+    /// told it to. Its streams are a [`RecordingEngine`]'s
+    /// ([`Self::streams`]), begun on the model it holds.
     #[derive(Clone, Default)]
-    pub struct RecordingRuns(Arc<Mutex<Seen>>);
+    pub struct RecordingRuns(Arc<Mutex<Seen>>, RecordingEngine);
 
     impl RecordingRuns {
         /// What a run answers unless a test said otherwise.
@@ -593,6 +642,12 @@ pub mod testing {
 
         fn seen(&self) -> MutexGuard<'_, Seen> {
             self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        }
+
+        /// The engine of its streams: what they were begun with, what a
+        /// test reports into them and what their finish gives.
+        pub fn streams(&self) -> &RecordingEngine {
+            &self.1
         }
 
         /// Every load, in order.
@@ -672,6 +727,14 @@ pub mod testing {
 
         fn failing(&self) -> bool {
             self.seen().failing
+        }
+
+        fn begin_stream(
+            &self,
+            request: &StreamRequest,
+            updates: StreamSink,
+        ) -> Option<Box<dyn SpeechStream>> {
+            self.1.begin_stream(request, updates)
         }
     }
 
@@ -1317,6 +1380,7 @@ mod tests {
         let load = LoadRequest {
             model: PathBuf::from(MODEL),
             cpu_only: false,
+            live: false,
         };
         let limit = Duration::from_secs(1);
         engine.answer_load(Err("no device".to_string()));
@@ -1351,5 +1415,73 @@ mod tests {
         );
         assert_eq!(engine.cancels(), 1);
         assert_eq!(engine.unloads(), 1);
+    }
+
+    #[test]
+    fn the_two_models_whose_own_stream_writes_the_text_stream_in_the_helper_too() {
+        for model in [
+            "parakeet-unified-en-0.6b",
+            "nemotron-3.5-asr-streaming-0.6b",
+        ] {
+            assert!(streams_in_helper(Some(model)), "{model}");
+            assert!(
+                crate::catalog::app_model_id(model).is_some(),
+                "{model} is the catalog's"
+            );
+        }
+        // Models that don't stream, and a file that isn't the catalog's.
+        for model in [ULTRA, CANARY, TURBO, None] {
+            assert!(!streams_in_helper(model), "{model:?}");
+        }
+        // Who holds them is the table's to say: no row, no Sharplight, as
+        // long as their stream there isn't measured.
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        for model in OWN_STREAM_IN_HELPER {
+            assert!(!has_row(Some(model), apple), "{model} has no row yet");
+        }
+    }
+
+    #[test]
+    fn an_engine_that_only_runs_whole_recordings_begins_no_stream() {
+        /// Runs whole recordings and says nothing of streams.
+        struct WholeOnly;
+        impl RunEngine for WholeOnly {
+            fn load(&self, _: &LoadRequest, _: Duration) -> Result<Loaded, String> {
+                Ok(Loaded::default())
+            }
+            fn run(&self, _: &[f32], _: &RunRequest, _: Duration) -> Result<RunText, RunError> {
+                Err(RunError::Failed("not here".to_string()))
+            }
+            fn cancel(&self) {}
+            fn unload(&self) {}
+            fn failing(&self) -> bool {
+                false
+            }
+        }
+        let request = StreamRequest::default();
+        assert!(WholeOnly.begin_stream(&request, Box::new(|_| {})).is_none());
+    }
+
+    #[test]
+    fn the_recording_runs_begin_streams_on_their_model_whose_finish_a_test_sets() {
+        let (_, engine, _) = recognition();
+        let english = StreamRequest {
+            language: Some("en".to_string()),
+        };
+        engine.streams().answer_finish(Some(" Heute"));
+        let mut stream = engine
+            .begin_stream(&english, Box::new(|_| {}))
+            .expect("the fake begins");
+        stream.feed(&[0.0; 512]);
+        assert_eq!(
+            stream.finish(Duration::from_secs(3)).as_deref(),
+            Some(" Heute")
+        );
+        assert_eq!(engine.streams().requests(), vec![english]);
+        assert_eq!(engine.streams().samples(), 512);
+        assert!(engine.runs().is_empty(), "a stream is no run");
     }
 }

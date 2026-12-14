@@ -1,6 +1,7 @@
 //! The one-shot runs without a window: `--transcribe-file` and
 //! `--list-devices` drive the app's transcription and print the result
-//! (moved out of lib.rs, phase 4 of the backend rework).
+//! (moved out of lib.rs, phase 4 of the backend rework). DanyWhere:
+//! `--stream-file` sends a file through a dictation's live path instead.
 
 use crate::cli::CliArgs;
 use crate::settings_store::get_settings;
@@ -58,7 +59,7 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
                 println!("  {}", d);
             }
         }
-        if args.transcribe_file.is_none() {
+        if args.transcribe_file.is_none() && args.stream_file.is_none() {
             return 0;
         }
     }
@@ -99,12 +100,17 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
                 );
             }
         }
-        if args.transcribe_file.is_none() {
+        if args.transcribe_file.is_none() && args.stream_file.is_none() {
             return 0;
         }
     }
 
-    let Some(wav) = args.transcribe_file.clone() else {
+    // DanyWhere: --stream-file reads its WAV as --transcribe-file does.
+    let Some(wav) = args
+        .transcribe_file
+        .clone()
+        .or_else(|| args.stream_file.clone())
+    else {
         return 0;
     };
 
@@ -174,6 +180,15 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         return 1;
     }
     let load_ms = load_start.elapsed().as_millis() as u64;
+    // DanyWhere: --stream-file goes through the live path instead.
+    if args.stream_file.is_some() {
+        let loaded = Loaded {
+            model_id: &model_id,
+            device_index,
+            load_ms,
+        };
+        return stream_runs(app, &tm, args, &loaded, &samples);
+    }
     let mut bound_backend = tm.current_backend();
     // DanyWhere: the engine that holds the model. Read again after each run:
     // a run Sharplight fails gives the model to the worker.
@@ -196,7 +211,7 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         }
         let t = Instant::now();
         // The stored settings: no dictation runs in a headless run.
-        match tm.transcribe_batch(samples.clone(), &crate::settings_store::get_settings(app)) {
+        match tm.transcribe_batch(samples.clone(), &run_settings(app, args)) {
             Ok(out) => {
                 text = out.text;
                 language = out.language;
@@ -263,6 +278,94 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
             load_ms,
             best_ms,
             rtf,
+        );
+        println!("text: {}", text);
+    }
+    0
+}
+
+/// DanyWhere: the stored settings with `--language` over their language, for
+/// the runs of a file; nothing is stored.
+fn run_settings(app: &AppHandle, args: &CliArgs) -> danywhere_core::settings::AppSettings {
+    let mut settings = get_settings(app);
+    if let Some(language) = &args.language {
+        settings.selected_language = language.clone();
+    }
+    settings
+}
+
+/// DanyWhere: the model of a run of `--stream-file`, as it was loaded.
+struct Loaded<'a> {
+    model_id: &'a str,
+    device_index: Option<usize>,
+    load_ms: u64,
+}
+
+/// DanyWhere: `--stream-file`: `samples` through the live path of the model
+/// loaded now (`TranscriptionManager::stream_file`), at the pace of a
+/// recording, `--repeat` times; prints the text, the engine whose stream
+/// wrote it in each run (`null`: none did, the recording was run as a
+/// whole) and the time from the last frame to the text. Exit codes as for
+/// `--transcribe-file`.
+fn stream_runs(
+    app: &AppHandle,
+    tm: &TranscriptionManager,
+    args: &CliArgs,
+    loaded: &Loaded,
+    samples: &[f32],
+) -> i32 {
+    use danywhere_transcription::transcription::RECORDING_PACE;
+    let mut settings = run_settings(app, args);
+    settings.selected_model = loaded.model_id.to_string();
+    let audio_secs = samples.len() as f64 / 16_000.0;
+    let runs = args.repeat.unwrap_or(1).max(1);
+    let mut after_ms = Vec::new();
+    let mut streamed_by = Vec::new();
+    let mut text = String::new();
+    for i in 0..runs {
+        // As for --transcribe-file: a model that unloads right after use
+        // is loaded again, untimed.
+        if !tm.is_model_loaded() {
+            if let Err(e) = tm.load_model_with_device(loaded.model_id, loaded.device_index) {
+                eprintln!("error: reload before run {} failed: {}", i + 1, e);
+                return 1;
+            }
+        }
+        match tm.stream_file(samples, &settings, RECORDING_PACE) {
+            Ok(out) => {
+                after_ms.push(out.after_last_frame.as_millis() as u64);
+                streamed_by.push(out.streamed_by);
+                text = out.text;
+            }
+            Err(e) => {
+                eprintln!("error: streaming failed: {}", e);
+                return 1;
+            }
+        }
+    }
+    let best_ms = after_ms.iter().copied().min().unwrap_or(0);
+    let engine = tm.holding_engine();
+    if args.json {
+        println!(
+            "{}",
+            serde_json::json!({
+                "model": loaded.model_id,
+                "language": settings.selected_language,
+                // Who held the model in the end.
+                "engine": engine,
+                // Whose stream wrote each run's text; null: none did.
+                "streamed_by": streamed_by,
+                "audio_secs": audio_secs,
+                "load_ms": loaded.load_ms,
+                "after_last_frame_ms": after_ms,
+                "best_after_last_frame_ms": best_ms,
+                "text": text,
+            })
+        );
+    } else {
+        println!(
+            "model={} engine={:?} streamed_by={:?} audio={:.2}s load={}ms best_after_last_frame={}ms",
+            loaded.model_id, engine, streamed_by, audio_secs, loaded.load_ms, best_ms
         );
         println!("text: {}", text);
     }

@@ -54,6 +54,9 @@ use danywhere_core::speech_engine::{
 };
 use log::{debug, info, warn};
 
+// DanyWhere: a stream's end with its text (`SpeechStream::finish`), and a
+// stream on the model for whole recordings (`RunEngine::begin_stream`).
+mod stream;
 mod whole;
 
 /// The rate of the audio the helper is sent: what the recorder hands out.
@@ -111,13 +114,14 @@ pub fn load_payload(model: &Path) -> Vec<u8> {
 /// A load frame's payload for a model that runs whole recordings:
 /// `request`'s model, on the CPU when it says so and else on the compute
 /// device the helper picks, without the live path, which only a stream
-/// needs.
+/// needs, unless the request asks for it (a model whose own stream writes
+/// the text, `LoadRequest::live`).
 pub fn run_load_payload(request: &LoadRequest) -> Vec<u8> {
     let provider = if request.cpu_only { "cpu" } else { "auto" };
     serde_json::json!({
         "model": request.model.to_string_lossy(),
         "provider": provider,
-        "live": false,
+        "live": request.live,
     })
     .to_string()
     .into_bytes()
@@ -333,6 +337,22 @@ struct Current {
     /// The samples fed to it, counted without the lock ([`HostStream`]).
     fed: Arc<AtomicU64>,
     marks: Marks,
+    /// DanyWhere: told once the stream has ended with all its audio decoded
+    /// (`Ok`) or failed (`Err`, the helper's message), for its finish
+    /// (`stream.rs`); dropped with its process, so that a finish learns that
+    /// no end comes.
+    ends: Option<mpsc::Sender<Result<(), String>>>,
+}
+
+/// Tells `stream` of helper process `process` that it has ended (`how`),
+/// unless that stream is no longer the one running or was told already.
+fn end_of(current: &Mutex<Current>, process: u64, stream: u64, how: Result<(), String>) {
+    let mut current = lock(current);
+    if (current.process, current.stream) == (process, stream) {
+        if let Some(ends) = current.ends.take() {
+            let _ = ends.send(how);
+        }
+    }
 }
 
 /// The rewarm the helper hasn't said it has finished ([`SpeechEngine::rewarm`]).
@@ -561,6 +581,7 @@ fn read_events(
                     });
                 } else if let Some(stream) = stream {
                     warn!("speech host: stream {stream} failed: {message}");
+                    end_of(current, process, stream, Err(message));
                 } else {
                     warn!("speech host: {message}");
                 }
@@ -575,12 +596,20 @@ fn read_events(
                         rewarm.asked.elapsed().as_secs_f64()
                     );
                 }
+                end_of(current, process, stream, Ok(()));
             }
             Some(HostEvent::Other) => {}
             None => debug!("speech host: a line that is no event: {line}"),
         }
     }
     debug!("speech host: process {process} closed its output");
+    // A stream of it that hasn't ended never will.
+    {
+        let mut current = lock(current);
+        if current.process == process {
+            current.ends = None;
+        }
+    }
     let on_purpose = answers.note(|heard| {
         heard.ended = true;
         heard.cancelled || heard.let_go
@@ -817,39 +846,9 @@ impl SpeechEngine for HostEngine {
         request: &StreamRequest,
         updates: StreamSink,
     ) -> Option<Box<dyn SpeechStream>> {
-        let mut host = lock(&self.host);
-        let running = host.running.as_mut()?;
-        running.streams += 1;
-        let (process, stream) = (running.process, running.streams);
-        let frames = running.frames.clone();
-        let fed = Arc::new(AtomicU64::new(0));
-        *lock(&self.current) = Current {
-            process,
-            stream,
-            sink: Some(updates),
-            fed: Arc::clone(&fed),
-            marks: Marks {
-                begun: Some(Instant::now()),
-                ..Marks::default()
-            },
-        };
-        if frames
-            .send(encode_frame(TAG_BEGIN, &begin_payload(request)))
-            .is_err()
-        {
-            // The writer is gone: the helper's input closed under it.
-            warn!("Speech host: the helper process takes no frames");
-            lock(&self.current).sink = None;
-            host.running = None;
-            return None;
-        }
-        Some(Box::new(HostStream {
-            process,
-            stream,
-            frames,
-            fed,
-            current: Arc::clone(&self.current),
-        }))
+        // DanyWhere: in `stream.rs`, which the process for whole recordings
+        // begins its streams with too.
+        self.begin_in(&mut lock(&self.host), request, updates)
     }
 
     fn rewarm(&self) -> Rewarm {
@@ -918,6 +917,12 @@ struct HostStream {
     /// The samples fed, read where the first words are noted.
     fed: Arc<AtomicU64>,
     current: Arc<Mutex<Current>>,
+    /// DanyWhere: its text so far and how it ended, for its finish
+    /// (`stream.rs`).
+    text: Arc<Mutex<stream::Collected>>,
+    ended: mpsc::Receiver<Result<(), String>>,
+    /// The helper has ended the stream itself: nothing drops it.
+    finished: bool,
 }
 
 impl SpeechStream for HostStream {
@@ -929,11 +934,17 @@ impl SpeechStream for HostStream {
             .send(encode_frame(TAG_AUDIO, &audio_payload(pcm)));
         self.fed.fetch_add(pcm.len() as u64, Ordering::Relaxed);
     }
+
+    fn finish(mut self: Box<Self>, limit: Duration) -> Option<String> {
+        self.finish_within(limit)
+    }
 }
 
 impl Drop for HostStream {
     fn drop(&mut self) {
-        let _ = self.frames.send(encode_frame(TAG_RESET, &[]));
+        if !self.finished {
+            let _ = self.frames.send(encode_frame(TAG_RESET, &[]));
+        }
         let mut current = lock(&self.current);
         if (current.process, current.stream) != (self.process, self.stream) {
             return;
@@ -1182,10 +1193,27 @@ mod tests {
             let request = LoadRequest {
                 model: PathBuf::from(model),
                 cpu_only,
+                live: false,
             };
             assert_eq!(
                 json(&run_load_payload(&request)),
                 serde_json::json!({ "model": model, "provider": provider, "live": false })
+            );
+        }
+    }
+
+    #[test]
+    fn a_load_for_a_model_whose_own_stream_writes_the_text_warms_its_live_path_up() {
+        let model = "/models/parakeet-unified-en-0.6b-Q8_0.gguf";
+        for (cpu_only, provider) in [(false, "auto"), (true, "cpu")] {
+            let request = LoadRequest {
+                model: PathBuf::from(model),
+                cpu_only,
+                live: true,
+            };
+            assert_eq!(
+                json(&run_load_payload(&request)),
+                serde_json::json!({ "model": model, "provider": provider, "live": true })
             );
         }
     }
@@ -1424,7 +1452,7 @@ mod tests {
 
         /// The bytes of the load frame for [`MODEL`] and of a begin frame's
         /// head: a script that reads so many has seen a stream begin.
-        fn until_a_stream_begins() -> usize {
+        pub(crate) fn until_a_stream_begins() -> usize {
             encode_frame(TAG_LOAD, &load_payload(Path::new(MODEL))).len() + 5
         }
 
@@ -1473,13 +1501,13 @@ mod tests {
 
         /// A helper that says it runs and has loaded, then keeps every
         /// byte it is sent in the file `<helper>.frames`.
-        fn keeps_frames(folder: &Path) -> PathBuf {
+        pub(crate) fn keeps_frames(folder: &Path) -> PathBuf {
             helper(folder, &format!("{HELLO}\n{LOADED}\ncat > \"$0.frames\""))
         }
 
         /// The whole frames `helper` has kept so far, each with its tag
         /// and its payload.
-        fn kept(helper: &Path) -> Vec<(u8, Vec<u8>)> {
+        pub(crate) fn kept(helper: &Path) -> Vec<(u8, Vec<u8>)> {
             let bytes = std::fs::read(format!("{}.frames", helper.display())).unwrap_or_default();
             let mut frames = Vec::new();
             let mut at = 0;
@@ -1500,7 +1528,7 @@ mod tests {
         }
 
         /// The tags of the frames `helper` has kept, in order.
-        fn tags(helper: &Path) -> String {
+        pub(crate) fn tags(helper: &Path) -> String {
             kept(helper).iter().map(|(tag, _)| *tag as char).collect()
         }
 

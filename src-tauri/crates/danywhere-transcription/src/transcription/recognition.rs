@@ -470,6 +470,7 @@ impl TranscriptionManager {
         let request = LoadRequest {
             model: spec.path.clone(),
             cpu_only: false,
+            live: false,
         };
         match server.engine().load(&request, LOAD_LIMIT) {
             Ok(loaded) => {
@@ -732,6 +733,9 @@ impl TranscriptionManager {
         let request = LoadRequest {
             model: spec.path.clone(),
             cpu_only: spec.backend == Backend::Cpu,
+            // DanyWhere: a model whose own stream writes the text streams
+            // here too, so its live path is warmed up with it.
+            live: danywhere_core::recognition::streams_in_helper(catalog_id),
         };
         match recognition.engine().load(&request, limit) {
             Ok(loaded) => {
@@ -935,13 +939,18 @@ fn server_info(catalog_id: &str, model: &ModelInfo, loaded: &Loaded) -> LoadedIn
     info.backend = "server".to_string();
     info.supports_vocabulary = false;
     info.capabilities.supports_translate = false;
+    // DanyWhere: a server's streams show words only; its text is a run's.
+    info.capabilities.supports_streaming = false;
     info
 }
 
 /// What a model reads as while the helper holds it: what the models'
 /// registry says of it (`model`), on what the helper loaded it (`loaded`).
 ///
-/// Never as streaming, whatever the registry says: a stream would go to the
+/// As streaming only where the registry says the model streams and its own
+/// stream runs in the helper too
+/// (`danywhere_core::recognition::streams_in_helper`): the dictation's stream
+/// then goes to the helper (`live.rs`); any other stream would go to the
 /// worker, which holds nothing. As taking the word lists only where the
 /// helper says it passes them on and the model is one that decodes with a
 /// prompt ([`WHISPER`]); as translating only where the registry says the
@@ -969,7 +978,8 @@ fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded)
             max_timestamp_kind: Default::default(),
             supports_language_detect: model.supports_language_detection,
             supports_translate: model.supports_translation && loaded.translates,
-            supports_streaming: false,
+            supports_streaming: model.supports_streaming
+                && danywhere_core::recognition::streams_in_helper(catalog_id),
             supports_spec_decode: false,
             max_audio_ms: 0,
         },
@@ -988,6 +998,9 @@ mod tests {
     // DanyWhere: a model a server holds that is to be told the language
     // (`danywhere_core::recognition::Loaded::needs_language`).
     mod needs_language;
+    // DanyWhere: the own stream of a model the helper holds
+    // (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`).
+    mod own_stream;
 
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -1004,6 +1017,7 @@ mod tests {
         SharplightRecognition, Unavailable,
     };
     use danywhere_core::settings::{AppSettings, VadBackend};
+    use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink};
     use danywhere_core::speech_server::testing::{offered, FakeLink};
     use danywhere_core::speech_server::ServerRecognition;
     use tempfile::TempDir;
@@ -1210,6 +1224,14 @@ mod tests {
 
         fn failing(&self) -> bool {
             self.runs.failing()
+        }
+
+        fn begin_stream(
+            &self,
+            request: &StreamRequest,
+            updates: StreamSink,
+        ) -> Option<Box<dyn SpeechStream>> {
+            self.runs.begin_stream(request, updates)
         }
     }
 
@@ -1510,7 +1532,8 @@ mod tests {
             test.runs.loads(),
             vec![LoadRequest {
                 model: test.file(ULTRA),
-                cpu_only: false
+                cpu_only: false,
+                live: false
             }]
         );
         assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
@@ -1893,7 +1916,9 @@ mod tests {
             test.runs.loads(),
             vec![LoadRequest {
                 model: test.file(OTHER),
-                cpu_only: false
+                cpu_only: false,
+                // DanyWhere: Nemotron's own stream runs in the helper too.
+                live: true
             }]
         );
 
@@ -1942,7 +1967,8 @@ mod tests {
             test.runs.loads(),
             vec![LoadRequest {
                 model: test.file(ULTRA),
-                cpu_only: true
+                cpu_only: true,
+                live: false
             }]
         );
     }
@@ -1963,8 +1989,12 @@ mod tests {
         );
     }
 
+    // DanyWhere: since its own stream runs in the helper too
+    // (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`), Parakeet
+    // Unified reads as streaming there; a model that doesn't stream there
+    // never does (`tests/own_stream.rs`).
     #[test]
-    fn a_model_sharplight_holds_never_reads_as_streaming() {
+    fn a_model_sharplight_holds_reads_as_streaming_where_its_own_stream_runs_there() {
         let test = setup(false);
         let unified = id(UNIFIED);
         let streams = |manager: &TranscriptionManager| {
@@ -1980,7 +2010,7 @@ mod tests {
         test.manager.load_model(&unified).unwrap();
 
         let info = test.manager.loaded_info().unwrap();
-        assert!(!info.capabilities.supports_streaming);
+        assert!(info.capabilities.supports_streaming);
         assert!(!info.supports_long_form && !info.supports_vocabulary);
         assert_eq!(
             (info.arch.as_str(), info.variant.as_str()),
@@ -2316,7 +2346,8 @@ mod tests {
             test.runs.loads(),
             vec![LoadRequest {
                 model: test.file(TURBO),
-                cpu_only: false
+                cpu_only: false,
+                live: false
             }]
         );
         assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
@@ -2408,7 +2439,8 @@ mod tests {
             with.remote.loads(),
             vec![LoadRequest {
                 model: with.test.file(ULTRA),
-                cpu_only: false
+                cpu_only: false,
+                live: false
             }]
         );
         let test = &with.test;

@@ -9,11 +9,14 @@
 //! model ([`crate::live_preview`]).
 //!
 //! The port has what a preview needs: load a model, begin a stream, feed it,
-//! drop it, let the model go. A whole recording (`Run`) and a stream whose
-//! end gives the inserted text (`Finalize`) come with the recognition after
-//! a recording; they add to the port and change nothing here.
+//! drop it, let the model go. A whole recording (`Run`) comes with the
+//! recognition after a recording (`crate::recognition::RunEngine`). A stream
+//! whose end gives the inserted text (`Finalize`) is
+//! [`SpeechStream::finish`]: an engine that can't end a stream with its text
+//! keeps the default, which drops it and gives none.
 
 use std::path::Path;
+use std::time::Duration;
 
 /// What a stream is begun with (the worker's `StreamBegin`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -89,6 +92,20 @@ pub trait SpeechStream: Send {
     /// `Feed`: takes the next samples (16 kHz mono). Never waits for the
     /// engine.
     fn feed(&mut self, pcm: &[f32]);
+
+    /// `Finalize`: ends the stream once the engine has decoded everything
+    /// it was fed, and gives the stream's whole text: what it confirmed,
+    /// then what was still tentative, as the engine wrote it. Waits `limit`
+    /// at most. `None`: no text came of it (the engine can't end a stream
+    /// with its text, failed the stream, ended, or took longer), and the
+    /// recording is transcribed as a whole instead.
+    ///
+    /// The default drops the stream (`StreamReset`) and gives `None`, as
+    /// for an engine whose streams only show words.
+    fn finish(self: Box<Self>, limit: Duration) -> Option<String> {
+        let _ = limit;
+        None
+    }
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -96,6 +113,7 @@ pub mod testing {
     use super::{Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate};
     use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+    use std::time::Duration;
 
     #[derive(Default)]
     struct Seen {
@@ -110,6 +128,10 @@ pub mod testing {
         sink: Option<StreamSink>,
         refuses_to_start: bool,
         failing: bool,
+        /// The limit of every finish, in order.
+        finishes: Vec<Duration>,
+        /// What the next finish gives; `None` until a test says.
+        finish_answer: Option<String>,
     }
 
     /// A speech engine that keeps what it was asked, and reports text
@@ -160,6 +182,16 @@ pub mod testing {
         /// From now on the engine says it keeps failing.
         pub fn fail(&self) {
             self.seen().failing = true;
+        }
+
+        /// The next finished stream gives `text`; `None` gives none.
+        pub fn answer_finish(&self, text: Option<&str>) {
+            self.seen().finish_answer = text.map(str::to_string);
+        }
+
+        /// The limit every finished stream was given, in order.
+        pub fn finishes(&self) -> Vec<Duration> {
+            self.seen().finishes.clone()
         }
 
         /// Reports `update` as the running stream's engine would; whether a
@@ -231,6 +263,12 @@ pub mod testing {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .samples += pcm.len();
+        }
+
+        fn finish(self: Box<Self>, limit: Duration) -> Option<String> {
+            let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            seen.finishes.push(limit);
+            seen.finish_answer.take()
         }
     }
 
@@ -307,6 +345,49 @@ mod tests {
         engine.unload();
         assert_eq!(engine.rewarm(), Rewarm::NotLoaded, "the model was let go");
         assert_eq!(engine.rewarms(), 1);
+    }
+
+    /// A stream of an engine that can't end a stream with its text: it
+    /// only says when it is dropped.
+    struct OnlyShows(Arc<Mutex<bool>>);
+
+    impl SpeechStream for OnlyShows {
+        fn feed(&mut self, _pcm: &[f32]) {}
+    }
+
+    impl Drop for OnlyShows {
+        fn drop(&mut self) {
+            *self.0.lock().unwrap() = true;
+        }
+    }
+
+    #[test]
+    fn a_stream_that_cannot_end_with_its_text_is_dropped_by_its_finish_and_gives_none() {
+        let dropped = Arc::new(Mutex::new(false));
+        let stream: Box<dyn SpeechStream> = Box::new(OnlyShows(Arc::clone(&dropped)));
+        assert_eq!(stream.finish(std::time::Duration::from_secs(5)), None);
+        assert!(*dropped.lock().unwrap(), "the finish dropped the stream");
+    }
+
+    #[test]
+    fn the_recording_engine_finishes_a_stream_with_the_text_a_test_gave_once() {
+        let engine = RecordingEngine::default();
+        assert!(engine.load(Path::new("/models/unified.gguf")));
+        let limit = std::time::Duration::from_secs(7);
+        engine.answer_finish(Some(" Heute prüfen wir."));
+        let stream = engine
+            .begin_stream(&StreamRequest::default(), Box::new(|_| {}))
+            .expect("the fake always begins");
+        assert_eq!(stream.finish(limit).as_deref(), Some(" Heute prüfen wir."));
+        assert_eq!(engine.finishes(), vec![limit]);
+        assert_eq!(engine.ended(), 1, "a finished stream has ended");
+        assert!(!engine.report(StreamUpdate::Partial("too late".to_string())));
+        // The answer was for that one stream: the next gives none.
+        let stream = engine
+            .begin_stream(&StreamRequest::default(), Box::new(|_| {}))
+            .expect("the fake always begins");
+        assert_eq!(stream.finish(limit), None);
+        assert_eq!(engine.finishes(), vec![limit, limit]);
     }
 
     #[test]

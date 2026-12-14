@@ -15,11 +15,17 @@
 //! its load was given, and for its text as long as the run is given, one
 //! after the other: a helper that hangs on the model keeps the run no longer
 //! than it would have kept the load.
+//!
+//! DanyWhere: a model whose own stream writes the text streams in the same
+//! process (`RunEngine::begin_stream`, `stream.rs`), loaded with its live
+//! path (`LoadRequest::live`); the helper refuses a run while a stream runs,
+//! so a stream is ended or dropped before its recording is run as a whole.
 
 use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
 use danywhere_core::recognition::{LoadRequest, Loaded, RunError, RunRequest, RunText};
+use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink};
 use log::{debug, info, warn};
 
 use super::{
@@ -308,6 +314,23 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
     fn failing(&self) -> bool {
         lock(&self.health).failures >= FAILURES_BEFORE_GIVING_UP
     }
+
+    fn begin_stream(
+        &self,
+        request: &StreamRequest,
+        updates: StreamSink,
+    ) -> Option<Box<dyn SpeechStream>> {
+        let mut host = lock(&self.host);
+        let load = host.remembered.clone()?;
+        // A process that is gone (a cancel ended it, or it ended by itself)
+        // is started again and loads the model again, as for a run; the
+        // stream's audio waits for it in the pipe.
+        if let Some(reason) = self.hold(&mut host, &load.request).err() {
+            warn!("Speech host: no stream on the model for whole recordings ({reason})");
+            return None;
+        }
+        self.begin_in(&mut host, request, updates)
+    }
 }
 
 #[cfg(test)]
@@ -329,7 +352,14 @@ mod tests {
             let engine = HostEngine::new(PathBuf::from("/no/such/danywhere-live-host"), None);
             let model = PathBuf::from("/no/such/model.gguf");
             let cpu_only = false;
-            (engine, LoadRequest { model, cpu_only })
+            (
+                engine,
+                LoadRequest {
+                    model,
+                    cpu_only,
+                    live: false,
+                },
+            )
         }
 
         #[test]
@@ -414,6 +444,7 @@ mod tests {
             LoadRequest {
                 model: PathBuf::from(MODEL),
                 cpu_only: false,
+                live: false,
             }
         }
 

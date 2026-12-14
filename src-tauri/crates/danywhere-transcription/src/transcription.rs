@@ -54,6 +54,8 @@ mod without_files;
 
 use danywhere_core::events::{StreamPhase, StreamWorkKind};
 pub use job::ChunkControl;
+// DanyWhere: a file through the live path without a window (`--stream-file`).
+pub use live::{StreamedFile, FRAME_SAMPLES, RECORDING_PACE};
 pub use recognition::RecognitionState;
 
 const STREAM_PERF_LOG_INTERVAL: Duration = Duration::from_secs(5);

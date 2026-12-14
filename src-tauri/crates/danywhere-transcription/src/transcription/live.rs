@@ -1,5 +1,7 @@
 //! A recording's live decode: a stream the model decodes as audio arrives,
-//! or long-form chunks decoded as the recording goes.
+//! or long-form chunks decoded as the recording goes. DanyWhere: the stream
+//! runs in the worker, or in the helper where the helper holds the model
+//! (`helper_stream.rs`).
 
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -15,7 +17,16 @@ use super::{
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
 use danywhere_audio::audio_toolkit::OutputLanguageEvidence;
 use danywhere_core::decode_policy::{live_decode, LiveDecode};
+use danywhere_core::recognition::Engine;
 use danywhere_core::settings::AppSettings;
+use helper_stream::HelperStream;
+pub use stream_file::{StreamedFile, FRAME_SAMPLES, RECORDING_PACE};
+
+// DanyWhere: the own stream of a model the helper holds
+// (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`).
+mod helper_stream;
+// DanyWhere: a file through the live path without a window (`--stream-file`).
+mod stream_file;
 
 /// One recording's live decode.
 pub(super) struct LiveSession<'a> {
@@ -66,6 +77,9 @@ impl TranscriptionManager {
 enum LiveDecoder<'a> {
     /// With the run setup its result finishes with.
     Stream(StreamSession<'a>, Box<RunSetup>),
+    /// DanyWhere: the model's own stream in the helper, which holds the
+    /// model; with the run setup its result finishes with.
+    Helper(HelperStream<'a>, Box<RunSetup>),
     /// Its setup is resolved by its first chunk.
     Chunked(Box<ChunkedDecode<'a>>),
 }
@@ -98,8 +112,14 @@ impl<'a> LiveSession<'a> {
                 // A stream's language is fixed before any audio, so it can't
                 // be detected; a detect plan falls back.
                 let setup = tm.setup_for(info, &settings, &plan, &[]);
-                let stream = StreamSession::begin(tm, info, &settings, &setup, model_id)?;
-                LiveDecoder::Stream(stream, Box::new(setup))
+                // DanyWhere: the helper streams a model it holds itself.
+                if tm.holding_engine() == Some(Engine::Sharplight) {
+                    let stream = HelperStream::begin(tm, info, &settings, &setup, model_id)?;
+                    LiveDecoder::Helper(stream, Box::new(setup))
+                } else {
+                    let stream = StreamSession::begin(tm, info, &settings, &setup, model_id)?;
+                    LiveDecoder::Stream(stream, Box::new(setup))
+                }
             }
             LiveDecode::Chunked => {
                 info!("Live long-form chunking started (model '{}')", model_id);
@@ -123,6 +143,7 @@ impl<'a> LiveSession<'a> {
     pub(super) fn feed(&mut self, pcm: Vec<f32>) {
         match &mut self.decoder {
             LiveDecoder::Stream(stream, _) => stream.feed(pcm),
+            LiveDecoder::Helper(stream, _) => stream.feed(pcm),
             LiveDecoder::Chunked(chunks) => chunks.push(pcm),
         }
     }
@@ -147,6 +168,18 @@ impl<'a> LiveSession<'a> {
                         // this computer wrote it is `complete_with`.
                         server: None,
                     }))
+            }
+            LiveDecoder::Helper(stream, setup) => {
+                let model_id = stream.model_id().to_string();
+                Ok(stream.finish()?.map(|text| RunOutcome {
+                    setup: *setup,
+                    text,
+                    // The helper's stream says no language at its end.
+                    model_detected_language: None,
+                    model_id,
+                    cut_short: None,
+                    server: None,
+                }))
             }
             LiveDecoder::Chunked(chunks) => finish_chunks(*chunks, recorded_samples),
         }

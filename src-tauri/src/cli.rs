@@ -15,7 +15,9 @@ pub enum CliEngine {
 #[command(
     name = "danywhere",
     about = "DanyWhere - Speech to Text",
-    version = crate::build_info::VERSION_WITH_COMMIT.as_str()
+    version = crate::build_info::VERSION_WITH_COMMIT.as_str(),
+    // DanyWhere: one file per run, transcribed or streamed.
+    group(clap::ArgGroup::new("file").args(["transcribe_file", "stream_file"]))
 )]
 pub struct CliArgs {
     /// Start with the main window hidden
@@ -76,17 +78,41 @@ pub struct CliArgs {
     #[arg(long)]
     pub json: bool,
 
-    /// DanyWhere: the engine that recognizes the speech of --transcribe-file,
-    /// whatever the setting and the rule for it say: the transcription
-    /// worker (transcribe.cpp) or the helper on Sharplight. For measuring
-    /// one against the other; the result names the engine that held the
-    /// model in the end, which is the worker's after a run Sharplight
-    /// failed.
-    #[arg(long, value_enum, value_name = "ENGINE", requires = "transcribe_file")]
+    /// DanyWhere: the engine that recognizes the speech of --transcribe-file
+    /// or --stream-file, whatever the setting and the rule for it say: the
+    /// transcription worker (transcribe.cpp) or the helper on Sharplight. For
+    /// measuring one against the other; the result names the engine that
+    /// held the model in the end, which is the worker's after a run
+    /// Sharplight failed.
+    #[arg(long, value_enum, value_name = "ENGINE", requires = "file")]
     pub engine: Option<CliEngine>,
+
+    /// DanyWhere: stream this WAV (16 kHz mono) headlessly through a
+    /// dictation's live path and exit: in the recorder's 32 ms frames at
+    /// the pace of a recording, then ended as a dictation ends. For a model
+    /// whose own stream writes the text; prints the text, the engine whose
+    /// stream wrote it and the time from the last frame to the text. Takes
+    /// --model, --engine, --repeat and --json as --transcribe-file does.
+    #[arg(long, value_name = "WAV")]
+    pub stream_file: Option<PathBuf>,
+
+    /// DanyWhere: the language of --transcribe-file or --stream-file, as the
+    /// settings name it (`de`, `en`, `auto`), over the stored one; nothing
+    /// is stored.
+    #[arg(long, value_name = "CODE", requires = "file")]
+    pub language: Option<String>,
 }
 
 impl CliArgs {
+    /// Whether this run is one of the windowless one-shots, which runs as
+    /// an instance of its own even while the app is open.
+    pub fn runs_headless(&self) -> bool {
+        self.transcribe_file.is_some()
+            || self.stream_file.is_some()
+            || self.list_devices
+            || self.list_models
+    }
+
     /// The engine `--engine` names for this run; `None` leaves it to the
     /// setting and the rule (`danywhere_core::recognition`).
     pub fn engine(&self) -> Option<danywhere_core::recognition::Engine> {
@@ -177,6 +203,72 @@ mod tests {
                 Ok(_) => panic!("{bad:?} was taken"),
                 Err(error) => assert_eq!(error.exit_code(), 2, "{bad:?}"),
             }
+        }
+    }
+
+    /// DanyWhere: `--stream-file` streams a file through the live path, to
+    /// measure a model's own stream in one engine against the other.
+    #[test]
+    fn a_file_to_stream_takes_the_flags_of_a_measurement_and_runs_without_a_window() {
+        use danywhere_core::recognition::Engine;
+        let args = CliArgs::try_parse_from([
+            "danywhere",
+            "--stream-file",
+            "a.wav",
+            "--model",
+            "parakeet-unified-en-0.6b",
+            "--engine",
+            "sharplight",
+            "--repeat",
+            "3",
+            "--json",
+        ])
+        .expect("a measurement's flags");
+        assert_eq!(args.stream_file, Some(PathBuf::from("a.wav")));
+        assert_eq!(args.transcribe_file, None);
+        assert_eq!(args.model.as_deref(), Some("parakeet-unified-en-0.6b"));
+        assert_eq!(args.engine(), Some(Engine::Sharplight));
+        assert_eq!(args.repeat, Some(3));
+        assert!(args.json);
+        assert!(args.runs_headless());
+
+        let worker =
+            CliArgs::try_parse_from(["danywhere", "--stream-file", "a.wav", "--engine", "worker"]);
+        assert_eq!(worker.unwrap().engine(), Some(Engine::Worker));
+        // Without a file nothing runs headless.
+        assert!(!CliArgs::try_parse_from(["danywhere"])
+            .unwrap()
+            .runs_headless());
+    }
+
+    /// The language of a file's runs, over the stored one; only with a
+    /// file.
+    #[test]
+    fn the_language_flag_names_the_language_of_a_files_runs() {
+        for file in ["--stream-file", "--transcribe-file"] {
+            let args = CliArgs::try_parse_from(["danywhere", file, "a.wav", "--language", "de"])
+                .expect("a file in German");
+            assert_eq!(args.language.as_deref(), Some("de"), "{file}");
+        }
+        match CliArgs::try_parse_from(["danywhere", "--language", "de"]) {
+            Ok(_) => panic!("a language without a file was taken"),
+            Err(error) => assert_eq!(error.exit_code(), 2),
+        }
+    }
+
+    /// One file per run: streamed or transcribed, not both.
+    #[test]
+    fn a_file_is_streamed_or_transcribed_not_both() {
+        let both = [
+            "danywhere",
+            "--stream-file",
+            "a.wav",
+            "--transcribe-file",
+            "b.wav",
+        ];
+        match CliArgs::try_parse_from(both) {
+            Ok(_) => panic!("both files were taken"),
+            Err(error) => assert_eq!(error.exit_code(), 2),
         }
     }
 
