@@ -496,11 +496,7 @@ mod tests {
             "--appimage-extract".to_string(),
         ];
         if let Some(build) = data["build"].as_object() {
-            let run = build["run"].as_u64().expect("build.run, a number");
-            let commit = text_of(&build["commit"]);
-            assert!(commit.len() >= 8, "build.commit is no commit: {commit:?}");
-            needles.push(run.to_string());
-            needles.push(commit[..8].to_string());
+            needles.extend(build_needles(build));
         }
         for needle in &needles {
             assert!(
@@ -508,6 +504,61 @@ mod tests {
                 "the notices don't say {needle:?} (run `bun scripts/licenses.ts`)"
             );
         }
+    }
+
+    /// What the notices must name of the build the AppImage list was made
+    /// from: a workflow run on GitHub (`run`, a number), or a build on the
+    /// project's own machines (`runs`, one run id per architecture), and its
+    /// commit.
+    fn build_needles(build: &serde_json::Map<String, Value>) -> Vec<String> {
+        let commit = text_of(&build["commit"]);
+        assert!(commit.len() >= 8, "build.commit is no commit: {commit:?}");
+        let mut needles: Vec<String> = match build.get("runs").and_then(Value::as_object) {
+            Some(runs) => runs.values().map(|run| text_of(run).to_string()).collect(),
+            None => vec![build["run"]
+                .as_u64()
+                .expect("build.run, a number")
+                .to_string()],
+        };
+        assert!(
+            !needles.is_empty() && needles.iter().all(|run| !run.is_empty()),
+            "build names no run: {build:?}"
+        );
+        needles.push(commit[..8].to_string());
+        needles
+    }
+
+    #[test]
+    fn a_workflow_build_is_named_by_its_run_and_its_commit() {
+        let build = serde_json::json!({
+            "workflow": "Build Test",
+            "run": 48821789130_u64,
+            "commit": "abd3865a4cd306f61378563f5cb22203ab9e40c3"
+        });
+        let needles = build_needles(build.as_object().expect("an object"));
+        assert_eq!(needles, ["48821789130", "abd3865a"]);
+    }
+
+    /// Since 0.9.9 the AppImages come from the project's own build machines:
+    /// a list made from such a build names one run per architecture, as text.
+    #[test]
+    fn a_build_on_the_projects_own_machines_is_named_by_each_run_and_its_commit() {
+        let build = serde_json::json!({
+            "runs": {
+                "amd64": "20261214-110000-release-linux",
+                "arm64": "20261214-095026-release-linux"
+            },
+            "commit": "2c49d074e47a4d5a15bbfdd0f99c8b2e33a40f6f"
+        });
+        let needles = build_needles(build.as_object().expect("an object"));
+        assert_eq!(
+            needles,
+            [
+                "20261214-110000-release-linux",
+                "20261214-095026-release-linux",
+                "2c49d074"
+            ]
+        );
     }
 
     /// Each native part `licenses/config.json` names (the VAD model, the

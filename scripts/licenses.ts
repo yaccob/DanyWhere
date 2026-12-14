@@ -50,6 +50,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
+import {
+  appImageListSentence,
+  type AppImageBuild,
+} from "./appimage-provenance";
 
 const ROOT = join(import.meta.dir, "..");
 const SRC_TAURI = join(ROOT, "src-tauri");
@@ -116,14 +120,6 @@ interface AppImageComponent extends Component {
   source: string;
   /** Relative to licenses/appimage/. */
   files: string[];
-}
-
-/** The workflow run that built the AppImages the list was made from, when
- * no release published them. */
-interface AppImageBuild {
-  workflow: string;
-  run: number;
-  commit: string;
 }
 
 interface AppImageData {
@@ -748,14 +744,9 @@ function appImageEntries(data: AppImageData): Entry[] {
  * with where their source code is. */
 function appImageIntro(data: AppImageData): string[] {
   const archs = Object.keys(data.appimages).sort().join(" and ");
-  // A release's AppImages, or the ones a workflow run built: the list may be
-  // made before the release whose AppImages it describes.
-  const madeFrom = data.build
-    ? `AppImages that a test build of DanyWhere ${data.release} produced (run ${data.build.run} of the workflow "${data.build.workflow}" in DanyWhere's repository on GitHub, at commit ${data.build.commit.slice(0, 8)})`
-    : `the AppImages of DanyWhere ${data.release}`;
   return [
     ...wrapWords(
-      `Only the Linux AppImage (${archs}) carries these. linuxdeploy copied them from the build machine, ${data.distribution}, into the AppImage, with what they need to run; the macOS, Windows, deb and rpm packages use the system's own libraries instead. This list was made from ${madeFrom}; a later AppImage may hold newer Ubuntu updates of the same packages until the list is made again.`,
+      `Only the Linux AppImage (${archs}) carries these. linuxdeploy copied them from the build machine, ${data.distribution}, into the AppImage, with what they need to run; the macOS, Windows, deb and rpm packages use the system's own libraries instead. ${appImageListSentence(data.release, data.build)}`,
     ),
     "",
     "Each entry names an Ubuntu package with its version, its files in the",

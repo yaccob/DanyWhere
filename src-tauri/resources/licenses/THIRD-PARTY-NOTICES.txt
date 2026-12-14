@@ -816,9 +816,9 @@ them from the build machine, Ubuntu 22.04 LTS (jammy), into the AppImage,
 with what they need to run; the macOS, Windows, deb and rpm packages use the
 system's own libraries instead. This list was made from AppImages that a
 test build of DanyWhere 0.9.6 produced (run 48821789130 of the workflow
-"Build Test" in DanyWhere's repository on GitHub, at commit abd3865a); a
-later AppImage may hold newer Ubuntu updates of the same packages until the
-list is made again.
+"Build Test" in DanyWhere's repository on GitHub, at commit abd3865a); an
+AppImage built at another time or on another machine may hold other Ubuntu
+updates of the same packages until the list is made again.
 
 Each entry names an Ubuntu package with its version, its files in the
 AppImage and the licenses its copyright file names, the one for all files
