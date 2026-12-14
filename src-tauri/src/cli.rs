@@ -53,13 +53,15 @@ pub struct CliArgs {
     #[arg(long)]
     pub model: Option<String>,
 
-    /// Hard-select the compute device for --transcribe-file by its registry
-    /// index (see --list-devices). Omit to use the persisted accelerator
-    /// setting. transcribe-cpp (whisper-family) models only.
+    /// Run --transcribe-file on one of the speech helper's GPUs, by its index
+    /// in the helper's part of --list-devices; transcribe.cpp's worker gets
+    /// the same GPU by its name. Omit to use the persisted accelerator
+    /// setting.
     #[arg(long, value_name = "N")]
     pub device_index: Option<usize>,
 
-    /// List the transcribe-cpp compute devices (with indices) and exit.
+    /// List the speech helper's compute devices, then transcribe-cpp's
+    /// (with indices), and exit.
     #[arg(long)]
     pub list_devices: bool,
 

@@ -64,6 +64,23 @@ pub enum DeviceSelector {
     Key(String),
     /// Registry index from `--list-devices`. Fails if not a usable device.
     Index(usize),
+    /// A GPU by its name, as the speech helper lists it: the choice of the
+    /// Debug page, kept by its name, and `--device-index`.
+    Name(String),
+}
+
+impl DeviceSelector {
+    /// Whether this selector names the GPU `info` (a key or a name picks a
+    /// GPU only; an index is the worker's own business, [`Self::Index`]).
+    /// A name is the speech helper's for the device, which transcribe.cpp
+    /// gives as its label ([`DeviceInfo::label`]).
+    pub fn picks(&self, info: &DeviceInfo) -> bool {
+        match self {
+            Self::Key(key) => info.is_gpu() && info.key == *key,
+            Self::Name(name) => info.is_gpu() && info.label().trim() == name.trim(),
+            Self::Auto | Self::Index(_) => false,
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -308,6 +325,33 @@ mod tests {
         assert!(check_section_len(MAX_SECTION_BYTES).is_ok());
         assert!(check_section_len(MAX_SECTION_BYTES + 1).is_err());
         assert!(MAX_SECTION_BYTES <= u32::MAX as usize);
+    }
+
+    fn vulkan(description: &str, device_type: DeviceType) -> DeviceInfo {
+        DeviceInfo {
+            name: "Vulkan1".to_string(),
+            description: description.to_string(),
+            kind: "vulkan".to_string(),
+            device_type,
+            device_id: Some("0000:01:00.0".to_string()),
+            memory_total: 8 << 30,
+            index: Some(2),
+            key: device_key("vulkan", Some("0000:01:00.0"), "Vulkan1"),
+        }
+    }
+
+    #[test]
+    fn a_gpu_is_picked_by_the_name_the_speech_helper_gives_it() {
+        let nvidia = vulkan("NVIDIA GeForce RTX 4060 Laptop GPU", DeviceType::Gpu);
+        let name = |name: &str| DeviceSelector::Name(name.to_string());
+        assert!(name("NVIDIA GeForce RTX 4060 Laptop GPU").picks(&nvidia));
+        assert!(!name("AMD Radeon RX 7600").picks(&nvidia));
+        // Only a GPU: a CPU device of the same name is none to pick.
+        let cpu = vulkan("NVIDIA GeForce RTX 4060 Laptop GPU", DeviceType::Cpu);
+        assert!(!name("NVIDIA GeForce RTX 4060 Laptop GPU").picks(&cpu));
+        // The key stored before goes on picking its device.
+        assert!(DeviceSelector::Key(nvidia.key.clone()).picks(&nvidia));
+        assert!(!DeviceSelector::Auto.picks(&nvidia));
     }
 
     #[test]

@@ -1418,12 +1418,11 @@ async changeTranscribeGpuDevice(device: string | null) : Promise<Result<null, st
 }
 },
 /**
- * Return which accelerators and GPU devices are available for this build.
- * 
- * First-call cost is dominated by enumerating GPU devices through the
- * transcribe.cpp Metal/Vulkan backend, which loads dynamic libraries and
- * probes hardware. Run it on the blocking pool so the webview thread
- * stays responsive — see also the startup pre-warm in `lib.rs`.
+ * What the choice "Hardware Acceleration" on the Debug page offers:
+ * "Auto", the speech helper's GPUs and "CPU" (`speech_devices::accelerators`).
+ * The GPUs come from the helper's `--info`, read once and kept; the first
+ * read opens the GPU's driver, so it runs on the blocking pool (and the
+ * app reads them at its start already, `lib.rs`).
  */
 async getAvailableAccelerators() : Promise<AvailableAccelerators> {
     return await TAURI_INVOKE("get_available_accelerators");
@@ -2951,6 +2950,9 @@ export type AutomationStatus = "allowed" |
  * The app isn't running, so macOS can't tell.
  */
 "not_running" | "unknown"
+/**
+ * What the choice "Hardware Acceleration" offers on this host.
+ */
 export type AvailableAccelerators = { transcribe: string[]; gpu_devices: GpuDeviceOption[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**
@@ -3426,6 +3428,12 @@ export type FieldKind =
  * A map whose entries are told apart by their keys, entry by entry.
  */
 { kind: "map" }
+/**
+ * A GPU the choice "Hardware Acceleration" offers: one of the speech
+ * helper's (`speech_devices::accelerators`). `id` is what the setting
+ * `transcribe_gpu_device` stores for it (`speech_devices::choice_key`);
+ * `total_vram_mb` is 0 where the driver doesn't say.
+ */
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
 /**
  * The two kinds of entry that have a height of their own.

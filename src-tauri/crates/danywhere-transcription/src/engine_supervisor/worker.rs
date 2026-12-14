@@ -309,15 +309,14 @@ fn load(
 ) -> Result<(Session, LoadedInfo), String> {
     let device = match selector {
         DeviceSelector::Auto => None,
-        DeviceSelector::Key(key) => {
-            let found = transcribe_cpp::devices().into_iter().find(|d| {
-                let info = DeviceInfo::from_device(d);
-                info.is_gpu() && info.key == key
-            });
+        DeviceSelector::Key(_) | DeviceSelector::Name(_) => {
+            let found = transcribe_cpp::devices()
+                .into_iter()
+                .find(|d| selector.picks(&DeviceInfo::from_device(d)));
             if found.is_none() {
                 warn!(
-                    "Stored transcribe GPU device '{}' is no longer available; using automatic device selection",
-                    key
+                    "Stored transcribe GPU device {:?} is no longer available; using automatic device selection",
+                    selector
                 );
             }
             found

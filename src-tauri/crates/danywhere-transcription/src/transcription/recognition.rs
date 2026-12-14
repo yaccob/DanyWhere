@@ -369,7 +369,8 @@ impl TranscriptionManager {
     /// Loads `spec`, the file of the model `model_id`: in a DanyWhere server
     /// that is set and offers it, else in Sharplight where the rule says so
     /// and the helper does it, else in the worker; says which. `pinned`: the
-    /// load names its compute device, which only the worker knows.
+    /// load names its GPU (`--device-index`), so it is this computer's and
+    /// no server is asked; the helper and the worker each take that GPU.
     /// DanyWhere: without the model's files here (`files_here`), only the
     /// server loads it; where it doesn't, the load fails with
     /// `EngineError::ServerNeeded`, nothing of this computer's holds a model
@@ -400,7 +401,7 @@ impl TranscriptionManager {
                         server.engine().unload();
                     }
                 }
-                if let Some(info) = self.load_in_sharplight(model_id, model, &spec, pinned) {
+                if let Some(info) = self.load_in_sharplight(model_id, model, &spec) {
                     return Ok((info, Engine::Sharplight));
                 }
                 // The worker loads: a helper that still holds a model, an
@@ -692,7 +693,7 @@ impl TranscriptionManager {
         // This computer's engines, by the rule they had before there were
         // servers.
         if self
-            .load_in_sharplight(&held.model_id, &held.model, &held.spec, false)
+            .load_in_sharplight(&held.model_id, &held.model, &held.spec)
             .is_none()
         {
             if let Err(error) = self.worker.load(held.spec) {
@@ -709,7 +710,6 @@ impl TranscriptionManager {
         model_id: &str,
         model: &ModelInfo,
         spec: &LoadSpec,
-        pinned: bool,
     ) -> Option<LoadedInfo> {
         let recognition = self.host.recognition.as_ref()?;
         let (wish, limit) = match *lock(&self.sharplight.forced) {
@@ -723,7 +723,7 @@ impl TranscriptionManager {
             ),
         };
         let catalog_id = danywhere_core::catalog::catalog_id(model_id);
-        if recognition.engine_for(wish, catalog_id, &spec.path, pinned) != Engine::Sharplight {
+        if recognition.engine_for(wish, catalog_id, &spec.path) != Engine::Sharplight {
             return None;
         }
         // Only one engine holds a model: the worker's has gone before the
@@ -1015,7 +1015,7 @@ mod tests {
         lock, RecognitionState, WorkerEngine, LOAD_LIMIT, MAX_RUN_SAMPLES, PREPARED_LOAD_LIMIT,
     };
     use crate::engine_supervisor::{
-        CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading,
+        CancelMark, Decoded, DeviceSelector, EngineError, LoadSpec, LoadedInfo, Unloading,
     };
 
     /// A model of the rule's rows.
@@ -1063,6 +1063,15 @@ mod tests {
                 .loads
                 .iter()
                 .map(|spec| spec.path.clone())
+                .collect()
+        }
+
+        /// The device each load was given.
+        fn devices(&self) -> Vec<DeviceSelector> {
+            lock(&self.seen)
+                .loads
+                .iter()
+                .map(|spec| spec.device.clone())
                 .collect()
         }
 
@@ -1910,22 +1919,52 @@ mod tests {
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
     }
 
+    /// A GPU as the speech helper names it (`--device-index`, the Debug
+    /// page's choice).
+    const GPU: &str = "NVIDIA GeForce RTX 4060 Laptop GPU";
+
     #[test]
-    fn a_load_that_names_its_device_and_a_model_without_a_row_stay_with_the_worker() {
+    fn a_load_that_names_its_gpu_goes_where_the_rule_says_and_a_model_without_a_row_stays_with_the_worker() {
         let test = setup(true);
 
+        // The helper knows the GPU now: the rule decides, as without one.
         test.manager
-            .load_model_with_device(&id(ULTRA), Some(0))
+            .load_model_with_device(&id(ULTRA), Some(GPU))
+            .unwrap();
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
+        assert_eq!(
+            test.runs.loads(),
+            vec![LoadRequest {
+                model: test.file(ULTRA),
+                cpu_only: false
+            }]
+        );
+
+        test.manager
+            .load_model_with_device(&id(OTHER), Some(GPU))
             .unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+        assert_eq!(test.worker.loads(), vec![test.file(OTHER)]);
+        // The worker gets the same GPU by its name.
+        assert_eq!(
+            test.worker.devices(),
+            vec![DeviceSelector::Name(GPU.to_string())]
+        );
+    }
+
+    #[test]
+    fn the_worker_gets_the_gpu_chosen_on_the_debug_page_by_its_name() {
+        let mut settings = settings(false);
+        settings.transcribe_accelerator =
+            danywhere_core::settings::TranscribeAcceleratorSetting::Gpu;
+        settings.transcribe_gpu_device = Some(format!(r#"{{"name":"{GPU}"}}"#));
+        let test = setup_with(settings);
 
         test.manager.load_model(&id(OTHER)).unwrap();
-        assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
 
-        assert!(test.runs.loads().is_empty(), "{:?}", test.runs.loads());
         assert_eq!(
-            test.worker.loads(),
-            vec![test.file(ULTRA), test.file(OTHER)]
+            test.worker.devices(),
+            vec![DeviceSelector::Name(GPU.to_string())]
         );
     }
 
@@ -2659,8 +2698,9 @@ mod tests {
         with.server_is_there();
         let manager = &with.test.manager;
 
-        manager.load_model_with_device(&id(ULTRA), Some(0)).unwrap();
-        assert_eq!(manager.holding_engine(), Some(Engine::Worker));
+        manager.load_model_with_device(&id(ULTRA), Some(GPU)).unwrap();
+        assert_ne!(manager.holding_engine(), Some(Engine::Server));
+        assert!(with.remote.loads().is_empty(), "{:?}", with.remote.loads());
 
         manager.force_engine(Some(Engine::Worker));
         manager.load_model(&id(ULTRA)).unwrap();
@@ -2942,7 +2982,7 @@ mod tests {
         with.server_is_there();
         with.test
             .manager
-            .load_model_with_device(&id(ULTRA), Some(0))
+            .load_model_with_device(&id(ULTRA), Some(GPU))
             .unwrap();
 
         assert_eq!(

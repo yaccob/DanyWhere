@@ -225,6 +225,18 @@ mod tests {
     }
 
     #[test]
+    fn a_change_of_the_hardware_acceleration_lets_the_previews_model_go() {
+        // So that the next recording loads it on the device chosen now, as
+        // the dictation's model is loaded again at its next use.
+        let data = tempfile::tempdir().unwrap();
+        let preview = RecordingPreview::default();
+        let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+        assert_eq!(preview.unloads(), 0);
+        manager.reload_preview_on_next_use();
+        assert_eq!(preview.unloads(), 1);
+    }
+
+    #[test]
     fn without_the_setting_no_dictation_is_previewed_beside_its_model() {
         let data = tempfile::tempdir().unwrap();
         let preview = RecordingPreview::default();

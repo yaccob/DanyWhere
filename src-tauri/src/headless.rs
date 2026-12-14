@@ -32,6 +32,18 @@ where
     }
 }
 
+/// Pins every load of the speech helper's in this run to its GPU `index`
+/// (`--device-index`) and gives that GPU's name, by which the worker gets it.
+fn pin_helper_gpu(app: &AppHandle, index: usize) -> Result<String, String> {
+    let speech = app
+        .try_state::<crate::app_managers::SpeechHelper>()
+        .ok_or_else(|| "no speech helper in this run".to_string())?;
+    let devices = speech.devices().get()?;
+    let gpu = danywhere_transcription::speech_devices::pinned_gpu(&devices, index)?;
+    speech.pin_gpu(gpu.index);
+    Ok(gpu.name.clone())
+}
+
 /// Headless one-shot transcription for the `--transcribe-file` / `--list-devices`
 /// path. Drives the same `TranscriptionManager::transcribe` the app uses; no
 /// mic, no VAD, no download. Returns a process exit code (0 ok, 1 runtime
@@ -41,8 +53,8 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
 
     // --list-devices: print registered compute devices (with indices) and exit.
     // DanyWhere: first the speech helper's, which the app reads its GPU from
-    // without transcribe.cpp (a computer without the helper says so and goes
-    // on), then transcribe.cpp's, whose indices --device-index takes.
+    // without transcribe.cpp and whose GPU indices --device-index takes (a
+    // computer without the helper says so and goes on), then transcribe.cpp's.
     if args.list_devices {
         match app
             .try_state::<crate::app_managers::SpeechHelper>()
@@ -167,13 +179,23 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         return 2;
     }
 
-    // --device-index hard-selects a compute device by its --list-devices registry
-    // index (transcribe-cpp / whisper-family models only; not persisted). Omit it
-    // to use the persisted accelerator setting.
-    let device_index = args.device_index;
-    let requested_device = match device_index {
-        Some(idx) => format!("index {}", idx),
-        None => "settings".to_string(),
+    // --device-index names one of the speech helper's GPUs by its index in
+    // --list-devices (not persisted): every load of the helper's takes it,
+    // and the worker gets the same GPU by its name. Omit it to use the
+    // persisted accelerator setting.
+    let gpu = match args.device_index {
+        Some(index) => match pin_helper_gpu(app, index) {
+            Ok(name) => Some(name),
+            Err(error) => {
+                eprintln!("error: --device-index {index}: {error}");
+                return 2;
+            }
+        },
+        None => None,
+    };
+    let requested_device = match (args.device_index, &gpu) {
+        (Some(index), Some(name)) => format!("index {index} ({name})"),
+        _ => "settings".to_string(),
     };
 
     // DanyWhere: `--engine` names who recognizes this file's speech, whatever
@@ -184,7 +206,7 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
 
     // Cold load (timed).
     let load_start = Instant::now();
-    if let Err(e) = tm.load_model_with_device(&model_id, device_index) {
+    if let Err(e) = tm.load_model_with_device(&model_id, gpu.as_deref()) {
         eprintln!("error: load_model('{}') failed: {}", model_id, e);
         return 1;
     }
@@ -204,7 +226,7 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         // the engine after each run; reload (untimed) so repeats keep working
         // and the inference timing below stays clean.
         if !tm.is_model_loaded() {
-            if let Err(e) = tm.load_model_with_device(&model_id, device_index) {
+            if let Err(e) = tm.load_model_with_device(&model_id, gpu.as_deref()) {
                 eprintln!("error: reload before run {} failed: {}", i + 1, e);
                 return 1;
             }

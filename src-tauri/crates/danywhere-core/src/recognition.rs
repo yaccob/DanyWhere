@@ -528,18 +528,13 @@ impl SharplightRecognition {
     }
 
     /// The engine that loads the model at `model`, the catalog's
-    /// `catalog_id`. `pinned_device`: the load names its compute device
-    /// (`--device-index`), which only the worker knows.
+    /// `catalog_id`. A load that names its GPU (`--device-index`) goes the
+    /// same way: the helper knows the GPU by its index, the worker by its
+    /// name.
     ///
     /// Sharplight only where everything holds; whatever is missing leaves
     /// the load as it was without the settings.
-    pub fn engine_for(
-        &self,
-        wish: Wish,
-        catalog_id: Option<&str>,
-        model: &Path,
-        pinned_device: bool,
-    ) -> Engine {
+    pub fn engine_for(&self, wish: Wish, catalog_id: Option<&str>, model: &Path) -> Engine {
         let switches = match wish {
             // A run that names the server and doesn't get it is the
             // worker's: it measures the server, not Sharplight.
@@ -548,9 +543,6 @@ impl SharplightRecognition {
             Wish::Settings(switches) if switches == Switches::default() => return Engine::Worker,
             Wish::Settings(switches) => Some(switches),
         };
-        if pinned_device {
-            return Engine::Worker;
-        }
         match self.ready_with(catalog_id, model, switches) {
             Ok(()) => Engine::Sharplight,
             Err(_) => Engine::Worker,
@@ -800,7 +792,7 @@ mod tests {
     }
 
     fn engine_for(recognition: &SharplightRecognition, wish: Wish, model: Option<&str>) -> Engine {
-        recognition.engine_for(wish, model, Path::new(MODEL), false)
+        recognition.engine_for(wish, model, Path::new(MODEL))
     }
 
     #[test]
@@ -942,24 +934,6 @@ mod tests {
         assert_eq!(
             engine_for(&recognition, MEASURED, ULTRA),
             Engine::Sharplight
-        );
-    }
-
-    #[test]
-    fn a_load_that_names_its_device_stays_with_the_worker() {
-        let (recognition, _engine, _host) = recognition();
-        assert_eq!(
-            recognition.engine_for(MEASURED, ULTRA, Path::new(MODEL), true),
-            Engine::Worker
-        );
-        assert_eq!(
-            recognition.engine_for(
-                Wish::Forced(Engine::Sharplight),
-                ULTRA,
-                Path::new(MODEL),
-                true
-            ),
-            Engine::Worker
         );
     }
 
@@ -1133,16 +1107,12 @@ mod tests {
     }
 
     #[test]
-    fn whisper_waits_for_its_preparation_and_a_named_device_keeps_it_with_the_worker() {
+    fn whisper_waits_for_its_preparation() {
         let (recognition, _engine, host) = recognition();
         host.not_prepared();
         assert_eq!(engine_for(&recognition, WHISPER, TURBO), Engine::Worker);
         host.prepared_now();
         assert_eq!(engine_for(&recognition, WHISPER, TURBO), Engine::Sharplight);
-        assert_eq!(
-            recognition.engine_for(WHISPER, TURBO, Path::new(MODEL), true),
-            Engine::Worker
-        );
     }
 
     #[test]

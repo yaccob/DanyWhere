@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace DanyWhere.LiveHost;
 
 /// <summary>Which of a provider's devices a load may try.</summary>
@@ -19,4 +21,30 @@ internal static class DeviceChoice
     /// </summary>
     public static IReadOnlyList<T> Candidates<T>(string wanted, string provider, IEnumerable<T> devices, Func<T, bool> isSoftware)
         => wanted == "auto" && provider != "cpu" ? [.. devices.Where(device => !isSoftware(device))] : [.. devices];
+
+    /// <summary>
+    /// The devices of <paramref name="provider"/> that a load may try when it names <paramref name="device"/>, the index of a
+    /// device in the GPU provider's list as <c>--info</c> gives it (<paramref name="index"/>): DanyWhere's choice of one GPU.
+    /// A GPU provider then tries that device alone, whatever its kind, and none when it lists no device of that index. The CPU
+    /// provider keeps its device: under "auto" it stands in for a named GPU that fails, as it does for any GPU. Without a named
+    /// device the choice is <see cref="Candidates{T}(string, string, IEnumerable{T}, Func{T, bool})"/>'s.
+    /// </summary>
+    public static IReadOnlyList<T> Candidates<T>(string wanted, string provider, IEnumerable<T> devices, Func<T, bool> isSoftware,
+        Func<T, int> index, int? device)
+        => device is { } named && provider != "cpu"
+            ? [.. devices.Where(d => index(d) == named)]
+            : Candidates(wanted, provider, devices, isSoftware);
+
+    /// <summary>The device a load frame names in its field "device": an index, or none when the field is missing or null.
+    /// Anything else fails the load.</summary>
+    public static int? Asked(JsonElement load)
+    {
+        if (!load.TryGetProperty("device", out var device) || device.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        int named = device.GetInt32();
+        return named >= 0 ? named : throw new InvalidDataException($"device {named} is no index");
+    }
 }

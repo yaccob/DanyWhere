@@ -36,7 +36,7 @@ use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
 use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
-use danywhere_transcription::speech_devices::HelperDevices;
+use danywhere_transcription::speech_devices::{self, HelperDevice, HelperDevices};
 use danywhere_transcription::speech_host::HostEngine;
 use danywhere_transcription::speech_prepare::{Background, HelperJob, Item, Place, Timing};
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
@@ -123,7 +123,7 @@ pub fn transcription_host(
         // Always there, so that it can say why Sharplight doesn't take a
         // model (no helper in this build, not prepared, …); nothing starts
         // before a model the rule names is loaded with the setting on.
-        recognition: Some(sharplight_recognition(speech)),
+        recognition: Some(sharplight_recognition(speech, settings_file(app))),
         // The windowed app adds its link to a DanyWhere server
         // ([`server_recognition`]); a run without a window is this
         // computer's.
@@ -214,6 +214,9 @@ pub struct SpeechHelper {
     /// when first asked (`danywhere_transcription::speech_devices`): none
     /// where no helper runs.
     devices: Arc<HelperDevices>,
+    /// The helper's GPU a run without a window names (`--device-index`),
+    /// which its loads take whatever the settings say; never in the app.
+    pinned_gpu: Arc<OnceLock<u32>>,
 }
 
 impl SpeechHelper {
@@ -236,6 +239,34 @@ impl SpeechHelper {
     /// computer has a GPU for speech, without transcribe.cpp.
     pub fn devices(&self) -> &Arc<HelperDevices> {
         &self.devices
+    }
+
+    /// Has every load of this run ask the helper for its GPU `index`
+    /// (`--device-index`), whatever the settings say.
+    pub fn pin_gpu(&self, index: u32) {
+        let _ = self.pinned_gpu.set(index);
+    }
+
+    /// The compute device a load asks the helper for, read at each load
+    /// from the application's choice "Hardware Acceleration" in `settings`
+    /// (`speech_devices::helper_device`): the same for the live preview,
+    /// a dictation's own stream and its whole recordings.
+    pub fn device_for_loads(
+        &self,
+        settings: Arc<dyn SettingsFile + Send + Sync>,
+    ) -> impl Fn() -> HelperDevice + Send + Sync + 'static {
+        let devices = Arc::clone(&self.devices);
+        let pinned = Arc::clone(&self.pinned_gpu);
+        move || {
+            let settings = danywhere_core::settings::load(&*settings);
+            speech_devices::helper_device(
+                settings.transcribe_accelerator,
+                settings.transcribe_gpu_device.as_deref(),
+                speech_devices::gpu_disabled_for_host(),
+                pinned.get().copied(),
+                || devices.get().unwrap_or_default(),
+            )
+        }
     }
 }
 
@@ -277,6 +308,37 @@ pub fn report_speech_devices(speech: &SpeechHelper) {
     }
 }
 
+/// Keeps a GPU chosen while the choice "Hardware Acceleration" listed
+/// transcribe.cpp's devices: its stored key becomes the GPU's name, which
+/// the speech helper's list and the worker both know
+/// (`speech_devices::adopted_choice`). Asks the worker for its devices, so
+/// the app calls it off its start's path. A key the worker doesn't list now
+/// stays as it is: the worker goes on finding it, the helper picks.
+pub fn adopt_gpu_choice(app: &AppHandle, tm: &TranscriptionManager) {
+    let settings = crate::settings_store::get_settings(app);
+    if settings.transcribe_accelerator != danywhere_core::settings::TranscribeAcceleratorSetting::Gpu {
+        return;
+    }
+    let Some(stored) = settings.transcribe_gpu_device else {
+        return;
+    };
+    let Some(adopted) = danywhere_transcription::transcription::adopted_gpu_choice(tm, &stored)
+    else {
+        return;
+    };
+    let changed = crate::settings_store::update_settings(app, |settings| {
+        // Only the choice that was read: one made meanwhile stays.
+        if settings.transcribe_gpu_device.as_deref() == Some(stored.as_str()) {
+            settings.transcribe_gpu_device = Some(adopted.clone());
+        }
+        Ok(())
+    });
+    match changed {
+        Ok(_) => log::info!("Hardware acceleration: the GPU chosen before is kept by its name"),
+        Err(error) => log::warn!("Hardware acceleration: the GPU chosen before wasn't kept ({error})"),
+    }
+}
+
 fn speech_helper_from(found: Found) -> SpeechHelper {
     let worker_here = found.worker.is_some();
     // Always the helper's, whichever program holds the speech models: it is
@@ -315,6 +377,7 @@ fn speech_helper_from(found: Found) -> SpeechHelper {
         place,
         background: Arc::new(OnceLock::new()),
         devices,
+        pinned_gpu: Arc::new(OnceLock::new()),
     }
 }
 
@@ -448,11 +511,16 @@ impl RecognitionHost for AppRecognitionHost {
 /// `danywhere-live-host`, which holds a dictation's model where the core's
 /// rule says so. Always there, so that it can say why it doesn't take a
 /// model; nothing starts before the first model it takes.
-pub fn sharplight_recognition(speech: &SpeechHelper) -> Arc<SharplightRecognition> {
-    let engine: Arc<dyn danywhere_core::recognition::RunEngine> = Arc::new(HostEngine::new(
-        speech.helper.clone().unwrap_or_default(),
-        speech.home.clone(),
-    ));
+/// It computes where the application's choice "Hardware Acceleration" in
+/// `settings` says ([`SpeechHelper::device_for_loads`]).
+pub fn sharplight_recognition(
+    speech: &SpeechHelper,
+    settings: Arc<dyn SettingsFile + Send + Sync>,
+) -> Arc<SharplightRecognition> {
+    let engine: Arc<dyn danywhere_core::recognition::RunEngine> = Arc::new(
+        HostEngine::new(speech.helper.clone().unwrap_or_default(), speech.home.clone())
+            .on_device_when(speech.device_for_loads(settings)),
+    );
     Arc::new(SharplightRecognition::new(
         engine,
         Arc::new(AppRecognitionHost {
@@ -628,19 +696,14 @@ pub fn live_preview(
     sharplight: &SharplightClient,
     settings: Arc<dyn SettingsFile + Send + Sync>,
 ) -> (Arc<dyn PreviewEngine>, LivePreviewPreparation) {
-    // The preview computes where the application's setting says, as a
-    // dictation's whole recordings do (`speech_devices::helper_on_cpu`).
+    // The preview computes where the application's choice says, as a
+    // dictation's whole recordings do ([`SpeechHelper::device_for_loads`]).
     let engine = Arc::new(
         HostEngine::new(
             speech.helper.clone().unwrap_or_default(),
             speech.home.clone(),
         )
-        .streams_on_cpu_when(move || {
-            danywhere_transcription::speech_devices::helper_on_cpu(
-                danywhere_core::settings::load(&*settings).transcribe_accelerator,
-                danywhere_transcription::speech_devices::gpu_disabled_for_host(),
-            )
-        }),
+        .on_device_when(speech.device_for_loads(settings)),
     );
     let preview: Arc<dyn PreviewEngine> = Arc::new(ModelPreview::new(
         engine,
@@ -1027,6 +1090,7 @@ mod tests {
             }),
             background: Arc::new(OnceLock::new()),
             devices: Arc::new(HelperDevices::new(None, None)),
+            pinned_gpu: Arc::new(OnceLock::new()),
         }
     }
 
@@ -1177,7 +1241,10 @@ mod tests {
         assert!(!host.prepared(Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")));
 
         // The recognition is there all the same and says why it can't.
-        let recognition = sharplight_recognition(&speech);
+        let recognition = sharplight_recognition(
+            &speech,
+            Arc::new(danywhere_core::settings::testing::MemoryFile::default()),
+        );
         assert_eq!(
             recognition.ready(
                 Some("parakeet-ultra"),

@@ -245,8 +245,11 @@ pub fn change_transcribe_accelerator_setting(
     accelerator: settings::TranscribeAcceleratorSetting,
 ) -> Result<(), String> {
     save_accelerator_and_reload_next_use(&app, |s| s.transcribe_accelerator = accelerator)?;
-    app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
-        .retry_transcribe_gpu("the transcribe.cpp accelerator setting changed");
+    let tm =
+        app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>();
+    tm.retry_transcribe_gpu("the transcribe.cpp accelerator setting changed");
+    // DanyWhere: the live preview follows the choice as the dictation does.
+    tm.reload_preview_on_next_use();
     Ok(())
 }
 
@@ -254,8 +257,11 @@ pub fn change_transcribe_accelerator_setting(
 #[specta::specta]
 pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> Result<(), String> {
     save_accelerator_and_reload_next_use(&app, |s| s.transcribe_gpu_device = device)?;
-    app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
-        .retry_transcribe_gpu("the transcribe.cpp GPU device setting changed");
+    let tm =
+        app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>();
+    tm.retry_transcribe_gpu("the transcribe.cpp GPU device setting changed");
+    // DanyWhere: the live preview follows the choice as the dictation does.
+    tm.reload_preview_on_next_use();
     Ok(())
 }
 
@@ -529,22 +535,29 @@ pub fn change_server_post_processing_fallback_setting(
     Ok(())
 }
 
-/// Return which accelerators and GPU devices are available for this build.
-///
-/// First-call cost is dominated by enumerating GPU devices through the
-/// transcribe.cpp Metal/Vulkan backend, which loads dynamic libraries and
-/// probes hardware. Run it on the blocking pool so the webview thread
-/// stays responsive — see also the startup pre-warm in `lib.rs`.
+/// What the choice "Hardware Acceleration" on the Debug page offers:
+/// "Auto", the speech helper's GPUs and "CPU" (`speech_devices::accelerators`).
+/// The GPUs come from the helper's `--info`, read once and kept; the first
+/// read opens the GPU's driver, so it runs on the blocking pool (and the
+/// app reads them at its start already, `lib.rs`).
 #[tauri::command]
 #[specta::specta]
 pub async fn get_available_accelerators(
     app: AppHandle,
 ) -> danywhere_transcription::transcription::AvailableAccelerators {
     danywhere_core::runtime::spawn_blocking(move || {
-        let tm = app
-            .state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>(
-            );
-        danywhere_transcription::transcription::get_available_accelerators(&tm)
+        let devices = app
+            .try_state::<crate::app_managers::SpeechHelper>()
+            .map(|speech| speech.devices().get())
+            .unwrap_or_else(|| Err("no speech helper in this run".to_string()))
+            .unwrap_or_else(|error| {
+                log::info!("Hardware acceleration: no GPUs listed ({error})");
+                Vec::new()
+            });
+        danywhere_transcription::speech_devices::accelerators(
+            &devices,
+            danywhere_transcription::speech_devices::gpu_disabled_for_host(),
+        )
     })
     .await
     .expect("get_available_accelerators panicked")

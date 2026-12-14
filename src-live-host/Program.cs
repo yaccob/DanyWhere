@@ -14,9 +14,11 @@
 // The requests follow the contract of DanyWhere's transcription worker (Hello, Load, Run, StreamBegin, Feed, Finalize, StreamReset),
 // so that the live preview and the recognition after a recording fit behind the same program. Standard input, binary frames,
 // little-endian: one byte tag, a 32-bit length, the payload.
-//   'L'  Load: a JSON object {"model": <path>, "provider": "auto"|"metal"|"vulkan"|"cpu", "live": true|false}; a model loaded before
-//        is dropped. "auto" takes this system's GPU provider (Metal on macOS, Vulkan elsewhere) and the CPU when that has no device
-//        or fails. A software renderer (llvmpipe) is no device for "auto": such a system goes to the CPU provider (DeviceChoice).
+//   'L'  Load: a JSON object {"model": <path>, "provider": "auto"|"metal"|"vulkan"|"cpu", "live": true|false, "device": n}; a model
+//        loaded before is dropped. "auto" takes this system's GPU provider (Metal on macOS, Vulkan elsewhere) and the CPU when that
+//        has no device or fails. A software renderer (llvmpipe) is no device for "auto": such a system goes to the CPU provider
+//        (DeviceChoice). "device" names one device of the GPU provider by its index in --info's "devices": the GPU provider then
+//        tries that device alone, and under "auto" the CPU still stands in when it fails; without the field the provider picks.
 //        "live": false leaves out the warm-up of the live path, for a model that only transcribes whole recordings; without
 //        the field the live path is warmed up.
 //   'B'  StreamBegin: a JSON object {"language": <code>}; without a language the model's default (it detects, where it can)
@@ -271,10 +273,12 @@ internal static class Program
     }
 
     /// <summary>Loads <paramref name="path"/> on <paramref name="wanted"/> and warms it up, with <paramref name="warmLive"/> its live
-    /// path included (without it <see cref="Loaded.LiveMs"/> is 0). "auto" tries this system's GPU provider and then the CPU:
+    /// path included (without it <see cref="Loaded.LiveMs"/> is 0), on the GPU provider's device <paramref name="named"/> when the
+    /// load names one. "auto" tries this system's GPU provider and then the CPU:
     /// Sharplight never falls back by itself. Which of a provider's devices it tries is
     /// <see cref="DeviceChoice.Candidates"/>'s: "auto" passes over a software renderer.</summary>
-    private static async Task<Loaded> LoadAsync(ServiceProvider services, string path, string wanted, LiveTranscriptionOptions live, bool warmLive)
+    private static async Task<Loaded> LoadAsync(ServiceProvider services, string path, string wanted, LiveTranscriptionOptions live, bool warmLive,
+        int? named = null)
     {
         var catalog = services.GetRequiredService<ExecutionProviderCatalog>();
         string[] names = wanted == "auto" ? [GpuProvider, "cpu"] : [wanted];
@@ -290,7 +294,8 @@ internal static class Program
             try
             {
                 var devices = DevicePreference.Order(provider.GetDevices());
-                foreach (var info in DeviceChoice.Candidates(wanted, name, devices, device => device.Kind == DeviceKind.Cpu))
+                foreach (var info in DeviceChoice.Candidates(wanted, name, devices, device => device.Kind == DeviceKind.Cpu,
+                    device => device.Index, named))
                 {
                     var started = Clock.Elapsed;
                     var device = provider.OpenDevice(info);
@@ -347,7 +352,7 @@ internal static class Program
                     }
                 }
 
-                problems.Add(name + ": no device");
+                problems.Add(name + (named is { } index && name != "cpu" ? ": no device " + index : ": no device"));
             }
             catch (Exception e)
             {
@@ -417,7 +422,7 @@ internal static class Program
                             bool warmLive = !request.RootElement.TryGetProperty("live", out var asked)
                                 || asked.ValueKind == JsonValueKind.Null
                                 || asked.GetBoolean();
-                            loaded = await LoadAsync(services, model, provider, live, warmLive);
+                            loaded = await LoadAsync(services, model, provider, live, warmLive, DeviceChoice.Asked(request.RootElement));
                             var now = loaded;
                             Emit("loaded", w => now.Describe(w));
                         }

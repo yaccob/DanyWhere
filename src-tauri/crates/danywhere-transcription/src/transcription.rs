@@ -465,6 +465,21 @@ impl TranscriptionManager {
         self.reload_model_on_next_use.store(true, Ordering::Release);
     }
 
+    /// A change of the choice "Hardware Acceleration": the preview's model
+    /// goes too, so that the next recording loads it on the device chosen
+    /// now, as the dictation's model is loaded again at its next use
+    /// ([`Self::reload_model_on_next_use`]). Not while a recording runs: its
+    /// preview goes on where it began, and takes the new device at its next
+    /// load.
+    pub fn reload_preview_on_next_use(&self) {
+        if (self.host.is_recording)() {
+            return;
+        }
+        if let Some(preview) = &self.host.preview {
+            preview.unload();
+        }
+    }
+
     /// An explicit transcribe.cpp accelerator or GPU device change is the
     /// user's way of trying the GPU again: forget every GPU failure so far,
     /// so the next load may use (and list) the GPU.
@@ -603,16 +618,13 @@ impl TranscriptionManager {
         self.load_model_with_device(model_id, None)
     }
 
-    /// Like [`load_model`](Self::load_model), but lets a caller hard-select the
-    /// compute device for this one load by its transcribe-cpp device
-    /// registry index (the index shown by `--list-devices`). `None` keeps the
-    /// persisted accelerator setting (which may be Auto). Only affects
-    /// transcribe-cpp (whisper-family) models; the selection is not persisted.
-    pub fn load_model_with_device(
-        &self,
-        model_id: &str,
-        device_index: Option<usize>,
-    ) -> Result<()> {
+    /// Like [`load_model`](Self::load_model), but on the GPU named `gpu`
+    /// for this one load (`--device-index`: one of the speech helper's GPUs
+    /// by its name; not persisted). The caller pins the helper's loads to
+    /// it (`SpeechHelper::pin_gpu` in the app); the worker gets it by its
+    /// name. `None` keeps the persisted accelerator setting (which may be
+    /// Auto). The load stays this computer's: no server is asked.
+    pub fn load_model_with_device(&self, model_id: &str, gpu: Option<&str>) -> Result<()> {
         let load_start = std::time::Instant::now();
         debug!("Starting to load model: {}", model_id);
 
@@ -663,25 +675,29 @@ impl TranscriptionManager {
             *current_model = None;
         }
 
-        // The backend is chosen at load time. With an explicit
-        // `device_index` (the --device-index flag) hard-select that
-        // registered device; otherwise re-read the persisted
-        // accelerator preference (so an accelerator change marked for
-        // reload takes effect here). The worker resolves the selector
-        // to a device handle, and rejects an index that isn't a
-        // loadable device (a host without GPU access lists none).
-        let (backend, device) = match device_index {
-            Some(index) => (Backend::Auto, DeviceSelector::Index(index)),
+        // The backend is chosen at load time. With a GPU named for this
+        // load (the --device-index flag) the worker looks for it by its
+        // name; otherwise re-read the persisted accelerator preference (so
+        // an accelerator change marked for reload takes effect here). The
+        // worker resolves the selector to a device handle and falls back to
+        // automatic selection when the GPU isn't there.
+        let (backend, device) = match gpu {
+            Some(name) => (Backend::Auto, DeviceSelector::Name(name.to_string())),
             None => {
                 let settings = self.stored_settings();
                 let accelerator = settings.transcribe_accelerator;
-                match resolve_gpu_device(accelerator, settings.transcribe_gpu_device.as_deref()) {
+                match worker_device_for_host(
+                    accelerator,
+                    settings.transcribe_gpu_device.as_deref(),
+                    transcribe_gpu_disabled_for_host(),
+                ) {
+                    // Without an exact device, backend selection handles
+                    // the retired generic GPU state and host CPU guard.
+                    DeviceSelector::Auto => {
+                        (select_transcribe_backend(accelerator), DeviceSelector::Auto)
+                    }
                     // Backend::Auto accepts an exact GPU device.
-                    Some(key) => (Backend::Auto, DeviceSelector::Key(key)),
-                    // Without a valid exact device, backend selection
-                    // handles the retired generic GPU state and host
-                    // CPU guard.
-                    None => (select_transcribe_backend(accelerator), DeviceSelector::Auto),
+                    chosen => (Backend::Auto, chosen),
                 }
             }
         };
@@ -697,7 +713,7 @@ impl TranscriptionManager {
                     backend,
                     device,
                 },
-                device_index.is_some(),
+                gpu.is_some(),
                 files_here,
             )
             .map_err(|e| {
@@ -2249,21 +2265,35 @@ fn select_transcribe_backend_for_host(
     }
 }
 
-/// Resolve the user's persisted GPU choice to the device key the worker
-/// should load on. Registry indices and handles are process-local, so
-/// settings store a key based on the backend's stable `device_id` (falling
-/// back to name for backends such as Metal that do not report one). The
-/// worker falls back to automatic selection if that device is gone.
-fn resolve_gpu_device(
+/// The device the worker loads on for the user's persisted GPU choice
+/// (`stored`, with the setting `Gpu`): a GPU chosen from the speech helper's
+/// list by its name (`speech_devices::chosen_name`), or transcribe.cpp's own
+/// key as releases up to 0.9.9 stored it, until the app adopts its name
+/// (`speech_devices::adopted_choice`). Registry indices and handles are
+/// process-local, so neither is ever stored. The worker falls back to
+/// automatic selection if that device is gone; a host whose GPU the app
+/// leaves alone (`gpu_disabled`) gets none.
+fn worker_device_for_host(
     setting: TranscribeAcceleratorSetting,
-    gpu_device: Option<&str>,
-) -> Option<String> {
-    if transcribe_gpu_disabled_for_host() || setting != TranscribeAcceleratorSetting::Gpu {
-        return None;
+    stored: Option<&str>,
+    gpu_disabled: bool,
+) -> DeviceSelector {
+    if gpu_disabled || setting != TranscribeAcceleratorSetting::Gpu {
+        return DeviceSelector::Auto;
     }
-    gpu_device.map(str::to_string)
+    match stored {
+        None => DeviceSelector::Auto,
+        Some(stored) => match crate::speech_devices::chosen_name(stored) {
+            Some(name) => DeviceSelector::Name(name),
+            None => DeviceSelector::Key(stored.to_string()),
+        },
+    }
 }
 
+/// A GPU the choice "Hardware Acceleration" offers: one of the speech
+/// helper's (`speech_devices::accelerators`). `id` is what the setting
+/// `transcribe_gpu_device` stores for it (`speech_devices::choice_key`);
+/// `total_vram_mb` is 0 where the driver doesn't say.
 #[derive(Serialize, Clone, Debug, Type)]
 pub struct GpuDeviceOption {
     pub id: String,
@@ -2294,7 +2324,17 @@ fn transcribe_compute_devices(engine: &EngineSupervisor) -> Result<Vec<DeviceInf
         .ok_or_else(|| anyhow::anyhow!("compute devices could not be listed (see the log for why)"))
 }
 
-fn available_transcribe_accelerators(gpu_disabled: bool) -> Vec<String> {
+/// The user's GPU choice `stored` as the name of the GPU that
+/// transcribe.cpp's own key names, among the devices the latest worker
+/// listed (`speech_devices::adopted_choice`): how a choice made before the
+/// list came from the speech helper is kept. `None` where there is nothing
+/// to adopt, or the worker doesn't list that GPU now.
+pub fn adopted_gpu_choice(tm: &TranscriptionManager, stored: &str) -> Option<String> {
+    let devices = transcribe_compute_devices(&tm.engine).ok()?;
+    crate::speech_devices::adopted_choice(stored, &devices)
+}
+
+pub(crate) fn available_transcribe_accelerators(gpu_disabled: bool) -> Vec<String> {
     if gpu_disabled {
         vec!["cpu".to_string()]
     } else {
@@ -2302,38 +2342,11 @@ fn available_transcribe_accelerators(gpu_disabled: bool) -> Vec<String> {
     }
 }
 
-fn gpu_device_options(engine: &EngineSupervisor) -> Vec<GpuDeviceOption> {
-    // GPU compute devices as the latest worker listed them, so a GPU that
-    // comes back is picked up. `id` is a persistent identity key, never the
-    // process-local registry index. It uses the backend's device_id where
-    // available and its name otherwise (Metal). `total_vram_mb` is 0 when the
-    // backend does not report capacity. Empty if listing failed.
-    transcribe_compute_devices(engine)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(DeviceInfo::is_gpu)
-        .map(|d| GpuDeviceOption {
-            id: d.key.clone(),
-            name: d.label().to_string(),
-            total_vram_mb: (d.memory_total / (1024 * 1024)) as usize,
-        })
-        .collect()
-}
-
+/// What the choice "Hardware Acceleration" offers on this host.
 #[derive(Serialize, Clone, Debug, Type)]
 pub struct AvailableAccelerators {
     pub transcribe: Vec<String>,
     pub gpu_devices: Vec<GpuDeviceOption>,
-}
-
-/// Return the accelerators available to this process on its current host.
-pub fn get_available_accelerators(tm: &TranscriptionManager) -> AvailableAccelerators {
-    let transcribe_options = available_transcribe_accelerators(transcribe_gpu_disabled_for_host());
-
-    AvailableAccelerators {
-        transcribe: transcribe_options,
-        gpu_devices: gpu_device_options(&tm.engine),
-    }
 }
 
 #[cfg(test)]
@@ -2481,6 +2494,26 @@ mod tests {
             select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Gpu, false),
             Backend::Auto
         );
+    }
+
+    #[test]
+    fn the_worker_gets_the_gpu_chosen_from_the_helpers_list_by_its_name() {
+        use TranscribeAcceleratorSetting::*;
+        let chosen = r#"{"name":"NVIDIA GeForce RTX 4060 Laptop GPU"}"#;
+        assert_eq!(
+            worker_device_for_host(Gpu, Some(chosen), false),
+            DeviceSelector::Name("NVIDIA GeForce RTX 4060 Laptop GPU".to_string())
+        );
+        // transcribe.cpp's own key, stored before and not adopted yet.
+        let older = r#"["vulkan","id","0000:01:00.0"]"#;
+        assert_eq!(
+            worker_device_for_host(Gpu, Some(older), false),
+            DeviceSelector::Key(older.to_string())
+        );
+        assert_eq!(worker_device_for_host(Auto, Some(chosen), false), DeviceSelector::Auto);
+        assert_eq!(worker_device_for_host(Cpu, Some(chosen), false), DeviceSelector::Auto);
+        assert_eq!(worker_device_for_host(Gpu, None, false), DeviceSelector::Auto);
+        assert_eq!(worker_device_for_host(Gpu, Some(chosen), true), DeviceSelector::Auto);
     }
 
     #[test]

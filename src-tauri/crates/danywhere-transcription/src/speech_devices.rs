@@ -13,10 +13,19 @@
 //! virtual one, such as Mesa's llvmpipe on a system without a graphics
 //! driver, computes on the CPU and is no GPU.
 //!
-//! Which provider a load asks the helper for follows the application's
-//! setting `transcribe_accelerator` ([`helper_on_cpu`]): "CPU" asks for the
-//! CPU, everything else leaves the choice to the helper.
+//! Which device a load asks the helper for follows the application's
+//! choice "Hardware Acceleration" on the Debug page ([`helper_device`]):
+//! "Auto" leaves it to the helper, "CPU" asks for the CPU, and a GPU of the
+//! helper's ([`accelerators`]) is asked for by its index and kept in the
+//! setting `transcribe_gpu_device` by its name ([`choice_key`]), so that a
+//! GPU chosen before, with transcribe.cpp's list, is kept as well
+//! ([`adopted_choice`]). The same for the live preview, a dictation's own
+//! stream and its whole recordings; transcribe.cpp's worker gets the same
+//! GPU by its name until it leaves the package.
 
+use crate::engine_supervisor::DeviceInfo;
+pub use crate::speech_host::HelperDevice;
+use crate::transcription::{AvailableAccelerators, GpuDeviceOption};
 use danywhere_core::settings::TranscribeAcceleratorSetting;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -114,11 +123,116 @@ pub fn report(devices: Vec<SpeechDevice>, gpu_disabled: bool) -> SpeechDevices {
     SpeechDevices { devices, gpu }
 }
 
-/// Whether a load asks the helper for the CPU: with the setting "CPU", and
-/// on a host whose GPU the app doesn't use. "Auto" and a GPU leave the
-/// device to the helper.
-pub fn helper_on_cpu(setting: TranscribeAcceleratorSetting, gpu_disabled: bool) -> bool {
-    gpu_disabled || setting == TranscribeAcceleratorSetting::Cpu
+/// What the setting `transcribe_gpu_device` stores for `device`, a GPU of
+/// the helper's: its name, as `{"name": …}`. A name, since the helper's
+/// index may change with a driver or a GPU plugged in; a JSON object, so
+/// that it never reads as the key transcribe.cpp stored up to 0.9.9
+/// (`["vulkan","id","0000:01:00.0"]`, an array).
+pub fn choice_key(device: &SpeechDevice) -> String {
+    serde_json::json!({ "name": device.name }).to_string()
+}
+
+/// The name of the GPU the stored choice `stored` names ([`choice_key`]);
+/// `None` for transcribe.cpp's older key or anything else.
+pub fn chosen_name(stored: &str) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Chosen {
+        name: String,
+    }
+    serde_json::from_str::<Chosen>(stored)
+        .ok()
+        .map(|chosen| chosen.name)
+}
+
+/// The compute device a load asks the helper for, by the application's
+/// choice "Hardware Acceleration" (`setting` and the GPU `stored` for it):
+///
+/// - the CPU on a host whose GPU the app leaves alone (`gpu_disabled`);
+/// - the GPU `pinned` for a run without a window (`--device-index`),
+///   whatever the settings say;
+/// - the CPU with the setting "CPU";
+/// - with a GPU chosen, the helper's GPU of that name (the first, should
+///   two share it), by its index; a name the helper doesn't list as a GPU
+///   counts as "Auto", as transcribe.cpp's older key does until its name
+///   is adopted ([`adopted_choice`]);
+/// - else "Auto": the helper picks.
+///
+/// `devices` is asked only with a GPU chosen: reading them may start the
+/// helper once.
+pub fn helper_device(
+    setting: TranscribeAcceleratorSetting,
+    stored: Option<&str>,
+    gpu_disabled: bool,
+    pinned: Option<u32>,
+    devices: impl FnOnce() -> Vec<SpeechDevice>,
+) -> HelperDevice {
+    if gpu_disabled {
+        return HelperDevice::Cpu;
+    }
+    if let Some(index) = pinned {
+        return HelperDevice::Gpu(index);
+    }
+    match setting {
+        TranscribeAcceleratorSetting::Cpu => HelperDevice::Cpu,
+        TranscribeAcceleratorSetting::Auto => HelperDevice::Auto,
+        TranscribeAcceleratorSetting::Gpu => {
+            let Some(name) = stored.and_then(chosen_name) else {
+                return HelperDevice::Auto;
+            };
+            devices()
+                .iter()
+                .find(|device| device.is_gpu() && device.name.trim() == name.trim())
+                .map_or(HelperDevice::Auto, |device| HelperDevice::Gpu(device.index))
+        }
+    }
+}
+
+/// What the choice "Hardware Acceleration" offers: "Auto", the helper's
+/// GPUs and "CPU", or the CPU alone on a host whose GPU the app leaves
+/// alone. A virtual GPU and the CPU are no GPU to choose.
+pub fn accelerators(devices: &[SpeechDevice], gpu_disabled: bool) -> AvailableAccelerators {
+    let gpu_devices = if gpu_disabled {
+        Vec::new()
+    } else {
+        devices
+            .iter()
+            .filter(|device| device.is_gpu())
+            .map(|device| GpuDeviceOption {
+                id: choice_key(device),
+                name: device.name.clone(),
+                total_vram_mb: usize::try_from(device.memory_mb).unwrap_or(usize::MAX),
+            })
+            .collect()
+    };
+    AvailableAccelerators {
+        transcribe: crate::transcription::available_transcribe_accelerators(gpu_disabled),
+        gpu_devices,
+    }
+}
+
+/// A GPU chosen before the list came from the helper, by the name of the
+/// device that transcribe.cpp's key `stored` names among the worker's
+/// devices `worker` (its label: the name a GPU's driver gives it, as the
+/// helper does). `None` where there is nothing to adopt: a choice that is
+/// the helper's already, a key the worker doesn't list now, or no GPU's.
+pub fn adopted_choice(stored: &str, worker: &[DeviceInfo]) -> Option<String> {
+    if chosen_name(stored).is_some() {
+        return None;
+    }
+    worker
+        .iter()
+        .find(|device| device.is_gpu() && device.key == stored)
+        .map(|device| serde_json::json!({ "name": device.label().trim() }).to_string())
+}
+
+/// The helper's GPU of index `index` among `devices`, for `--device-index`.
+pub fn pinned_gpu(devices: &[SpeechDevice], index: usize) -> Result<&SpeechDevice, String> {
+    devices
+        .iter()
+        .find(|device| device.is_gpu() && usize::try_from(device.index).ok() == Some(index))
+        .ok_or_else(|| {
+            format!("the speech helper lists no GPU with index {index} (see --list-devices)")
+        })
 }
 
 /// Whether the app leaves this host's GPU alone: a Windows x64 build
@@ -353,15 +467,206 @@ mod tests {
         assert_eq!(on_llvmpipe.devices, llvmpipe);
     }
 
+    // The choice "Hardware Acceleration" of the Debug page: a GPU of the
+    // helper's, kept by its name.
+
+    fn two_gpus() -> Vec<SpeechDevice> {
+        vec![
+            device(
+                "vulkan",
+                0,
+                "Intel(R) UHD Graphics 770",
+                SpeechDeviceKind::IntegratedGpu,
+                8000,
+            ),
+            device(
+                "vulkan",
+                1,
+                "NVIDIA GeForce RTX 4060 Laptop GPU",
+                SpeechDeviceKind::DiscreteGpu,
+                8188,
+            ),
+            device(
+                "vulkan",
+                2,
+                "llvmpipe (LLVM 20.1.2, 256 bits)",
+                SpeechDeviceKind::VirtualGpu,
+                15701,
+            ),
+            device("cpu", 0, "X64 CPU", SpeechDeviceKind::Cpu, 16378),
+        ]
+    }
+
     #[test]
-    fn only_the_setting_cpu_or_a_host_without_gpu_sends_a_load_to_the_cpu() {
+    fn a_chosen_gpu_is_kept_by_its_name_and_an_older_key_names_none() {
+        let gpus = two_gpus();
+        let key = choice_key(&gpus[1]);
+        assert_eq!(
+            chosen_name(&key).as_deref(),
+            Some("NVIDIA GeForce RTX 4060 Laptop GPU")
+        );
+        // transcribe.cpp's keys, as releases up to 0.9.9 stored them.
+        assert_eq!(chosen_name(r#"["vulkan","id","0000:01:00.0"]"#), None);
+        assert_eq!(chosen_name(r#"["metal","name","MTL0"]"#), None);
+        assert_eq!(chosen_name(""), None);
+    }
+
+    #[test]
+    fn the_choice_offers_the_helpers_gpus_by_name_and_memory() {
+        let gpus = two_gpus();
+        let offered = accelerators(&gpus, false);
+        assert_eq!(offered.transcribe, ["auto", "cpu", "gpu"]);
+        let names: Vec<_> = offered
+            .gpu_devices
+            .iter()
+            .map(|gpu| (gpu.name.as_str(), gpu.total_vram_mb))
+            .collect();
+        // Neither the software renderer nor the CPU is a GPU to choose.
+        assert_eq!(
+            names,
+            [
+                ("Intel(R) UHD Graphics 770", 8000),
+                ("NVIDIA GeForce RTX 4060 Laptop GPU", 8188)
+            ]
+        );
+        assert_eq!(offered.gpu_devices[1].id, choice_key(&gpus[1]));
+        // A host whose GPU the app leaves alone offers the CPU only.
+        let emulated = accelerators(&gpus, true);
+        assert_eq!(emulated.transcribe, ["cpu"]);
+        assert!(emulated.gpu_devices.is_empty());
+    }
+
+    #[test]
+    fn a_load_asks_the_helper_for_the_chosen_gpu_by_its_index() {
         use TranscribeAcceleratorSetting::*;
-        assert!(!helper_on_cpu(Auto, false));
-        assert!(!helper_on_cpu(Gpu, false));
-        assert!(helper_on_cpu(Cpu, false));
+        let gpus = two_gpus();
+        let nvidia = choice_key(&gpus[1]);
+        let intel = choice_key(&gpus[0]);
+        let ask = |setting, stored: Option<&str>| {
+            helper_device(setting, stored, false, None, || two_gpus())
+        };
+        assert_eq!(ask(Gpu, Some(&nvidia)), HelperDevice::Gpu(1));
+        assert_eq!(ask(Gpu, Some(&intel)), HelperDevice::Gpu(0));
+        assert_eq!(ask(Auto, None), HelperDevice::Auto);
+        assert_eq!(ask(Cpu, None), HelperDevice::Cpu);
+    }
+
+    #[test]
+    fn a_gpu_the_helper_doesnt_list_counts_as_auto() {
+        use TranscribeAcceleratorSetting::*;
+        let ask = |stored: &str| helper_device(Gpu, Some(stored), false, None, || two_gpus());
+        assert_eq!(
+            ask(r#"{"name":"AMD Radeon RX 7600"}"#),
+            HelperDevice::Auto
+        );
+        // The software renderer is listed, but no GPU to choose.
+        assert_eq!(
+            ask(&choice_key(&two_gpus()[2])),
+            HelperDevice::Auto
+        );
+        // An older key whose name was never adopted.
+        assert_eq!(
+            ask(r#"["vulkan","id","0000:01:00.0"]"#),
+            HelperDevice::Auto
+        );
+        assert_eq!(
+            helper_device(Gpu, None, false, None, || two_gpus()),
+            HelperDevice::Auto
+        );
+    }
+
+    #[test]
+    fn the_devices_are_asked_for_only_when_a_gpu_is_chosen() {
+        use TranscribeAcceleratorSetting::*;
+        let asked = std::cell::Cell::new(0);
+        let devices = || {
+            asked.set(asked.get() + 1);
+            two_gpus()
+        };
+        helper_device(Auto, Some(r#"{"name":"X"}"#), false, None, devices);
+        helper_device(Cpu, Some(r#"{"name":"X"}"#), false, None, devices);
+        assert_eq!(asked.get(), 0);
+        helper_device(Gpu, Some(r#"{"name":"X"}"#), false, None, devices);
+        assert_eq!(asked.get(), 1);
+    }
+
+    #[test]
+    fn a_host_without_gpu_loads_on_the_cpu_and_a_pinned_gpu_wins_over_the_setting() {
+        use TranscribeAcceleratorSetting::*;
+        let nvidia = choice_key(&two_gpus()[1]);
         for setting in [Auto, Cpu, Gpu] {
-            assert!(helper_on_cpu(setting, true), "{setting:?}");
+            assert_eq!(
+                helper_device(setting, Some(&nvidia), true, Some(0), || two_gpus()),
+                HelperDevice::Cpu,
+                "{setting:?}"
+            );
+            // `--device-index`, for one run without a window.
+            assert_eq!(
+                helper_device(setting, Some(&nvidia), false, Some(0), || two_gpus()),
+                HelperDevice::Gpu(0),
+                "{setting:?}"
+            );
         }
+    }
+
+    #[test]
+    fn device_index_takes_a_gpu_of_the_helpers_by_its_index() {
+        let gpus = two_gpus();
+        assert_eq!(
+            pinned_gpu(&gpus, 1).unwrap().name,
+            "NVIDIA GeForce RTX 4060 Laptop GPU"
+        );
+        // The software renderer and an index nobody lists are refused, each
+        // with a word on --list-devices.
+        for index in [2, 7] {
+            let error = pinned_gpu(&gpus, index).unwrap_err();
+            assert!(error.contains("--list-devices"), "{error}");
+        }
+    }
+
+    fn worker_device(
+        description: &str,
+        device_type: transcribe_cpp::DeviceType,
+        device_id: Option<&str>,
+    ) -> DeviceInfo {
+        DeviceInfo {
+            name: "Vulkan0".to_string(),
+            description: description.to_string(),
+            kind: "vulkan".to_string(),
+            device_type,
+            device_id: device_id.map(str::to_string),
+            memory_total: 8 << 30,
+            index: Some(1),
+            key: crate::engine_supervisor::device_key(
+                "vulkan",
+                device_id,
+                "Vulkan0",
+            ),
+        }
+    }
+
+    #[test]
+    fn a_gpu_chosen_before_is_adopted_by_the_name_transcribe_cpp_gave_it() {
+        use transcribe_cpp::DeviceType;
+        let worker = vec![
+            worker_device(
+                "NVIDIA GeForce RTX 4060 Laptop GPU",
+                DeviceType::Gpu,
+                Some("0000:01:00.0"),
+            ),
+            worker_device("X64 CPU", DeviceType::Cpu, None),
+        ];
+        let stored = r#"["vulkan","id","0000:01:00.0"]"#;
+        let adopted = adopted_choice(stored, &worker).unwrap();
+        assert_eq!(
+            chosen_name(&adopted).as_deref(),
+            Some("NVIDIA GeForce RTX 4060 Laptop GPU")
+        );
+        // A key the worker doesn't list now, a key of no GPU, and a choice
+        // that is the helper's already are left as they are.
+        assert_eq!(adopted_choice(r#"["vulkan","id","0000:02:00.0"]"#, &worker), None);
+        assert_eq!(adopted_choice(&worker[1].key, &worker), None);
+        assert_eq!(adopted_choice(&adopted, &worker), None);
     }
 
     #[cfg(unix)]

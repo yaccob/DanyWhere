@@ -100,35 +100,73 @@ pub fn audio_payload(pcm: &[f32]) -> Vec<u8> {
     pcm.iter().flat_map(|sample| sample.to_le_bytes()).collect()
 }
 
+/// What a load asks the helper to compute on: the application's choice
+/// "Hardware Acceleration" as `speech_devices::helper_device` resolves it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HelperDevice {
+    /// The helper picks: its system's GPU, else the CPU.
+    #[default]
+    Auto,
+    /// The CPU.
+    Cpu,
+    /// The GPU of this index in the helper's list (`--info`'s `devices`),
+    /// with the CPU standing in where that GPU fails, as under `Auto`.
+    Gpu(u32),
+}
+
 /// A load frame's payload: `model`, on the compute device the helper picks
 /// (its system's GPU, else the CPU).
 pub fn load_payload(model: &Path) -> Vec<u8> {
-    stream_load_payload(model, false)
+    stream_load_payload(model, HelperDevice::Auto)
 }
 
-/// A load frame's payload for streams: `model`, on the CPU when `cpu` says
-/// so (the application's setting, `speech_devices::helper_on_cpu`) and else
-/// on the compute device the helper picks.
-pub fn stream_load_payload(model: &Path, cpu: bool) -> Vec<u8> {
-    let provider = if cpu { "cpu" } else { "auto" };
-    serde_json::json!({ "model": model.to_string_lossy(), "provider": provider })
+/// The fields of a load frame that name `model` and the device it is
+/// loaded on: the provider, and a GPU's index (`"device"`) where one is
+/// chosen. A helper from before that field ignores it and picks.
+fn load_fields(
+    model: &Path,
+    device: HelperDevice,
+) -> serde_json::Map<String, serde_json::Value> {
+    let provider = if device == HelperDevice::Cpu {
+        "cpu"
+    } else {
+        "auto"
+    };
+    let mut fields = serde_json::Map::new();
+    fields.insert("model".to_string(), model.to_string_lossy().into());
+    fields.insert("provider".to_string(), provider.into());
+    if let HelperDevice::Gpu(index) = device {
+        fields.insert("device".to_string(), index.into());
+    }
+    fields
+}
+
+/// A load frame's payload for streams: `model`, on `device`.
+pub fn stream_load_payload(model: &Path, device: HelperDevice) -> Vec<u8> {
+    serde_json::Value::Object(load_fields(model, device))
         .to_string()
         .into_bytes()
 }
 
 /// A load frame's payload for a model that runs whole recordings:
+/// `request`'s model, on the CPU when it says so and else on `device`,
+/// without the live path, which only a stream needs.
+pub fn run_load_payload_on(request: &LoadRequest, device: HelperDevice) -> Vec<u8> {
+    let device = if request.cpu_only {
+        HelperDevice::Cpu
+    } else {
+        device
+    };
+    let mut fields = load_fields(&request.model, device);
+    fields.insert("live".to_string(), false.into());
+    serde_json::Value::Object(fields).to_string().into_bytes()
+}
+
+/// A load frame's payload for a model that runs whole recordings:
 /// `request`'s model, on the CPU when it says so and else on the compute
-/// device the helper picks, without the live path, which only a stream
-/// needs.
+/// device the helper picks ([`run_load_payload_on`]).
 pub fn run_load_payload(request: &LoadRequest) -> Vec<u8> {
-    let provider = if request.cpu_only { "cpu" } else { "auto" };
-    serde_json::json!({
-        "model": request.model.to_string_lossy(),
-        "provider": provider,
-        "live": false,
-    })
-    .to_string()
-    .into_bytes()
+    run_load_payload_on(request, HelperDevice::Auto)
 }
 
 /// A begin frame's payload: the stream's language, when it has one.
@@ -671,9 +709,9 @@ pub struct HostEngine {
     current: Arc<Mutex<Current>>,
     health: Arc<Mutex<Health>>,
     rewarming: Arc<Mutex<Option<Rewarming>>>,
-    /// Whether a load for streams asks the helper for the CPU, asked at each
-    /// load; `None`: never.
-    streams_on_cpu: Option<Box<dyn Fn() -> bool + Send + Sync>>,
+    /// The compute device a load asks the helper for, asked at each load;
+    /// `None`: the one the helper picks.
+    device: Option<Box<dyn Fn() -> HelperDevice + Send + Sync>>,
 }
 
 impl HostEngine {
@@ -687,16 +725,26 @@ impl HostEngine {
             current: Arc::default(),
             health: Arc::default(),
             rewarming: Arc::default(),
-            streams_on_cpu: None,
+            device: None,
         }
     }
 
-    /// The same engine, whose loads for streams ask the helper for the CPU
-    /// whenever `cpu` says so at the load: the application's setting, which
-    /// a load for whole recordings follows too (`LoadRequest::cpu_only`).
-    pub fn streams_on_cpu_when(mut self, cpu: impl Fn() -> bool + Send + Sync + 'static) -> Self {
-        self.streams_on_cpu = Some(Box::new(cpu));
+    /// The same engine, whose loads ask the helper for the compute device
+    /// `device` gives at the load: the application's choice "Hardware
+    /// Acceleration" (`speech_devices::helper_device`), the same for streams
+    /// and whole recordings. A load for whole recordings that asks for the
+    /// CPU itself (`LoadRequest::cpu_only`) gets the CPU.
+    pub fn on_device_when(
+        mut self,
+        device: impl Fn() -> HelperDevice + Send + Sync + 'static,
+    ) -> Self {
+        self.device = Some(Box::new(device));
         self
+    }
+
+    /// The compute device a load asks for now.
+    fn device_now(&self) -> HelperDevice {
+        self.device.as_ref().map_or(HelperDevice::Auto, |device| device())
     }
 
     /// Starts helper process `process`, with the threads that write its
@@ -768,10 +816,8 @@ impl HostEngine {
             model.display()
         );
         let load = match whole {
-            Some(request) => run_load_payload(request),
-            None => {
-                stream_load_payload(model, self.streams_on_cpu.as_ref().is_some_and(|cpu| cpu()))
-            }
+            Some(request) => run_load_payload_on(request, self.device_now()),
+            None => stream_load_payload(model, self.device_now()),
         };
         let _ = frames.send(encode_frame(TAG_LOAD, &load));
         Some(Running {
@@ -1017,13 +1063,39 @@ mod tests {
     #[test]
     fn a_load_for_streams_asks_for_the_cpu_when_the_setting_says_so() {
         let model = "/models/Nemotron \"3.5\".gguf";
-        for (cpu, provider) in [(false, "auto"), (true, "cpu")] {
+        for (device, provider) in [(HelperDevice::Auto, "auto"), (HelperDevice::Cpu, "cpu")] {
             assert_eq!(
-                json(&stream_load_payload(Path::new(model), cpu)),
+                json(&stream_load_payload(Path::new(model), device)),
                 serde_json::json!({ "model": model, "provider": provider }),
-                "cpu: {cpu}"
+                "{device:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_load_names_the_chosen_gpu_by_its_index_and_leaves_the_cpu_to_stand_in() {
+        let model = "/models/Nemotron \"3.5\".gguf";
+        assert_eq!(
+            json(&stream_load_payload(Path::new(model), HelperDevice::Gpu(1))),
+            serde_json::json!({ "model": model, "provider": "auto", "device": 1 })
+        );
+        let request = LoadRequest {
+            model: PathBuf::from(model),
+            cpu_only: false,
+        };
+        assert_eq!(
+            json(&run_load_payload_on(&request, HelperDevice::Gpu(0))),
+            serde_json::json!({ "model": model, "provider": "auto", "live": false, "device": 0 })
+        );
+        // A load that asks for the CPU itself names no GPU.
+        let on_cpu = LoadRequest {
+            cpu_only: true,
+            ..request
+        };
+        assert_eq!(
+            json(&run_load_payload_on(&on_cpu, HelperDevice::Gpu(0))),
+            serde_json::json!({ "model": model, "provider": "cpu", "live": false })
+        );
     }
 
     #[test]
@@ -1463,16 +1535,57 @@ mod tests {
         }
 
         #[test]
+        fn streams_and_whole_recordings_load_on_the_chosen_gpu() {
+            use danywhere_core::recognition::{LoadRequest, RunEngine};
+            let written = |frames: &Path| {
+                String::from_utf8_lossy(&std::fs::read(frames).unwrap_or_default()).into_owned()
+            };
+            // For streams.
+            let folder = tempfile::tempdir().unwrap();
+            let frames = folder.path().join("frames");
+            let script = format!("{HELLO}\n{LOADED}\ncat > '{}'", frames.display());
+            let engine = HostEngine::new(helper(folder.path(), &script), None)
+                .on_device_when(|| HelperDevice::Gpu(1));
+            assert!(SpeechEngine::load(&engine, Path::new(MODEL)));
+            assert!(
+                wait_until(|| written(&frames).contains(r#""device":1"#)),
+                "the load frame for streams: {:?}",
+                written(&frames)
+            );
+            // For whole recordings, in a process of its own.
+            let folder = tempfile::tempdir().unwrap();
+            let frames = folder.path().join("frames");
+            let script = format!("{HELLO}\n{LOADED}\ncat > '{}'", frames.display());
+            let engine = HostEngine::new(helper(folder.path(), &script), None)
+                .on_device_when(|| HelperDevice::Gpu(1));
+            let request = LoadRequest {
+                model: PathBuf::from(MODEL),
+                cpu_only: false,
+            };
+            RunEngine::load(&engine, &request, Duration::from_secs(5)).expect("the helper loads");
+            assert!(
+                wait_until(|| written(&frames).contains(r#""device":1"#)),
+                "the load frame for whole recordings: {:?}",
+                written(&frames)
+            );
+        }
+
+        #[test]
         fn a_load_for_streams_follows_the_setting_at_each_load() {
             let folder = tempfile::tempdir().unwrap();
             let frames = folder.path().join("frames");
             let script = format!("{HELLO}\n{LOADED}\ncat > '{}'", frames.display());
             let cpu = Arc::new(std::sync::atomic::AtomicBool::new(true));
-            let engine =
-                HostEngine::new(helper(folder.path(), &script), None).streams_on_cpu_when({
-                    let cpu = Arc::clone(&cpu);
-                    move || cpu.load(std::sync::atomic::Ordering::SeqCst)
-                });
+            let engine = HostEngine::new(helper(folder.path(), &script), None).on_device_when({
+                let cpu = Arc::clone(&cpu);
+                move || {
+                    if cpu.load(std::sync::atomic::Ordering::SeqCst) {
+                        HelperDevice::Cpu
+                    } else {
+                        HelperDevice::Auto
+                    }
+                }
+            });
             assert!(engine.load(Path::new(MODEL)));
             let written = || {
                 String::from_utf8_lossy(&std::fs::read(&frames).unwrap_or_default()).into_owned()
