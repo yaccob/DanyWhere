@@ -10,10 +10,7 @@ import { averageError, type Grading } from "@/lib/models/grading";
 import { downloadStateOf } from "@/lib/models/downloadState";
 import { serverIsSet } from "@/lib/serverIsSet";
 import type { TableModel } from "@/components/shared/modelTable/context";
-import {
-  isLegacyModel,
-  toTableModel,
-} from "@/components/shared/modelTable/tableModel";
+import { toTableModel } from "@/components/shared/modelTable/tableModel";
 import { suggestedLanguages } from "@/lib/utils/languageSuggestions";
 // DanyWhere (strand E2): on a page of the defaults or of a profile, the
 // model chosen there, not the one in use.
@@ -49,7 +46,7 @@ export interface Lists {
   untested: Entry[];
 }
 
-const KIND_ORDER = { curated: 0, catalog: 0, custom: 1, legacy: 2 } as const;
+const KIND_ORDER = { curated: 0, catalog: 0, custom: 1 } as const;
 
 /** Every model on the page, graded for `spoken_languages`, in sections. */
 export const useModelEntries = () => {
@@ -62,11 +59,7 @@ export const useModelEntries = () => {
   const current = useChosenModel();
 
   const entries = useMemo(
-    () =>
-      infos
-        // Old .bin downloads only while they're still on disk.
-        .filter((info) => !isLegacyModel(info) || info.is_downloaded)
-        .map((info) => toTableModel(info, t)),
+    () => infos.map((info) => toTableModel(info, t)),
     [infos, t],
   );
 

@@ -755,6 +755,8 @@ pub fn run(cli_args: CliArgs) {
             commands::models::delete_model,
             commands::models::get_retired_models,
             commands::models::delete_retired_model,
+            commands::models::get_dropped_models,
+            commands::models::delete_dropped_model,
             commands::models::cancel_download,
             commands::models::set_active_model,
             commands::models::choose_server_model,
@@ -1208,6 +1210,9 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: what opening the settings file found (a file set
             // aside, settings from a backup or the factory), as a notice.
             settings_store::report_opened(&app_handle);
+            // DanyWhere: a chosen speech model DanyWhere doesn't run any
+            // more (the user's 173 a), as a notice.
+            commands::models::report_dropped_choices(&app_handle);
 
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates

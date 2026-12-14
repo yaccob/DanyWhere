@@ -36,8 +36,12 @@ const KEY_CAP_TRANSLATE: &str = "stt.capability.translate";
 const KEY_CAP_LANG_DETECT: &str = "stt.capability.lang_detect";
 // DanyWhere: Granite Speech writes whether it takes a vocabulary.
 const KEY_CAP_VOCABULARY: &str = "stt.capability.vocabulary";
+// DanyWhere: a Parakeet file's head, which decides whether Sharplight loads
+// it (`danywhere_core::model_families`).
+const KEY_PARAKEET_HEAD: &str = "stt.parakeet.head_kind";
 const PROBE_KEYS: &[&str] = &[
     KEY_ARCH,
+    KEY_PARAKEET_HEAD,
     KEY_NAME,
     KEY_VARIANT,
     KEY_LANGUAGES,
@@ -66,6 +70,7 @@ pub fn probe_from_metadata(meta: &GgufMetadata) -> CapabilityProbe {
         verdict,
         display_name: meta.get_str(KEY_NAME).map(str::to_string),
         variant: meta.get_str(KEY_VARIANT).map(str::to_string),
+        parakeet_head: meta.get_str(KEY_PARAKEET_HEAD).map(str::to_string),
         languages: meta.get_string_array(KEY_LANGUAGES),
         supports_streaming: meta.get_bool(KEY_CAP_STREAMING),
         supports_translation: meta.get_bool(KEY_CAP_TRANSLATE),

@@ -161,6 +161,12 @@ pub enum NoticeCode {
     /// `TranscriptionFailed`. Detail: why, as an id
     /// (`server_dictation::ServerNeeded::id`).
     ServerNeededForDictation,
+    /// DanyWhere: a speech model chosen in the settings is a file DanyWhere
+    /// doesn't run any more (the user's 173 a, `model_families`): a Whisper
+    /// file in GGML's old format or a model of another family, placed by
+    /// hand. Raised at the start, once the choice has been given up. Detail:
+    /// the models' names.
+    ModelNoLongerSupported,
 }
 
 impl NoticeCode {
@@ -206,7 +212,9 @@ impl NoticeCode {
             | Self::ServerDidNotTranscribe
             // The text came, post-processed by the profile's provider
             // instead of the server.
-            | Self::ServerDidNotPostProcess => NoticeLevel::Warning,
+            | Self::ServerDidNotPostProcess
+            // Another model dictates, or none until the user picks one.
+            | Self::ModelNoLongerSupported => NoticeLevel::Warning,
         }
     }
 
@@ -248,6 +256,7 @@ impl NoticeCode {
             Self::ServerDidNotTranscribe => &strings.server_did_not_transcribe_title,
             Self::ServerDidNotPostProcess => &strings.server_did_not_post_process_title,
             Self::ServerNeededForDictation => &strings.server_needed_for_dictation_title,
+            Self::ModelNoLongerSupported => &strings.model_no_longer_supported_title,
         }
     }
 }
