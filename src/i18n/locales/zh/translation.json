@@ -415,8 +415,7 @@
     "missingLanguage": "缺少某种语言",
     "allLanguages": "全部",
     "downloadingLine": "正在下载 {{percent}}%（共 {{total}}）",
-    "customLine": "从您的模型文件夹添加，未评级。",
-    "legacyLine": "较早下载的版本，未评级。"
+    "customLine": "从您的模型文件夹添加，未评级。"
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -838,6 +837,10 @@
         "description": "它们占用了您电脑上 {{size}} 的空间。",
         "delete": "删除模型",
         "deleteFailed": "部分旧模型无法删除。请查看日志了解详情。"
+      },
+      "droppedNotice": {
+        "title": "部分模型已无法在 DanyWhere 中使用",
+        "description": "{{models}}：DanyWhere 不再支持部分模型系列和旧 .bin 格式的 Whisper 文件。它们占用了你电脑上 {{size}} 的空间。"
       },
       "rescan": {
         "label": "重新扫描",
@@ -2405,6 +2408,8 @@
     "serverDidNotTranscribeOpen": "打开服务器设置",
     "serverNeededForDictationTitle": "听写需要服务器",
     "serverNeededForDictation": "此电脑没有自己的语音模型，因此这次听写现在无法转录。录音保存在 历史记录 中：服务器恢复工作后可在那里重新转录，或在 模型 中下载一个语音模型。",
+    "modelNoLongerSupportedTitle": "语音模型不再受支持",
+    "modelNoLongerSupported": "DanyWhere 不再运行你选择的 {{models}}：部分模型系列和旧 .bin 格式的 Whisper 文件已不再受支持。请在“模型”中检查你的选择。",
     "serverNeededReason": {
       "noServer": "尚未设置服务器。",
       "notSignedIn": "尚未登录服务器。",

@@ -415,8 +415,7 @@
     "missingLanguage": "言語が見つからない場合",
     "allLanguages": "すべて",
     "downloadingLine": "{{total}} のうち {{percent}}% をダウンロード中",
-    "customLine": "モデルフォルダから追加されました。評価対象外です。",
-    "legacyLine": "以前のダウンロードです。評価対象外です。"
+    "customLine": "モデルフォルダから追加されました。評価対象外です。"
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -838,6 +837,10 @@
         "description": "コンピューター上で {{size}} を使用しています。",
         "delete": "モデルを削除",
         "deleteFailed": "一部の古いモデルを削除できませんでした。詳細はログを確認してください。"
+      },
+      "droppedNotice": {
+        "title": "一部のモデルは DanyWhere で使えなくなりました",
+        "description": "{{models}}：一部のモデルファミリーと旧 .bin 形式の Whisper ファイルは DanyWhere でサポートされなくなりました。コンピューター上で {{size}} を使用しています。"
       },
       "rescan": {
         "label": "再スキャン",
@@ -2405,6 +2408,8 @@
     "serverDidNotTranscribeOpen": "サーバー設定を開く",
     "serverNeededForDictationTitle": "音声入力にはサーバーが必要です",
     "serverNeededForDictation": "このコンピュータには独自の音声モデルがないため、この音声入力は今は文字起こしできません。録音は履歴に保存されています。サーバーが動作するようになったら履歴で再文字起こしするか、モデルで音声モデルをダウンロードしてください。",
+    "modelNoLongerSupportedTitle": "音声モデルはサポートされなくなりました",
+    "modelNoLongerSupported": "選択していた {{models}} は DanyWhere で実行できなくなりました。一部のモデルファミリーと旧 .bin 形式の Whisper ファイルはサポートされなくなりました。「モデル」で選択を確認してください。",
     "serverNeededReason": {
       "noServer": "サーバーが設定されていません。",
       "notSignedIn": "サーバーにログインしていません。",

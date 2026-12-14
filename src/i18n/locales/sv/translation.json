@@ -415,8 +415,7 @@
     "missingLanguage": "Saknar ett språk",
     "allLanguages": "Alla",
     "downloadingLine": "Laddar ner {{percent}} % av {{total}}",
-    "customLine": "Tillagd från din modellmapp. Inte betygsatt.",
-    "legacyLine": "En äldre nedladdning. Inte betygsatt."
+    "customLine": "Tillagd från din modellmapp. Inte betygsatt."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -838,6 +837,10 @@
         "description": "De tar upp {{size}} på din dator.",
         "delete": "Ta bort modeller",
         "deleteFailed": "Vissa gamla modeller kunde inte tas bort. Se loggen för mer information."
+      },
+      "droppedNotice": {
+        "title": "Vissa modeller fungerar inte längre med DanyWhere",
+        "description": "{{models}}: DanyWhere stöder inte längre vissa modellfamiljer och Whisper-filer i det gamla .bin-formatet. De tar upp {{size}} på din dator."
       },
       "rescan": {
         "label": "Skanna om",
@@ -2405,6 +2408,8 @@
     "serverDidNotTranscribeOpen": "Öppna serverinställningar",
     "serverNeededForDictationTitle": "Server krävs för diktering",
     "serverNeededForDictation": "Den här datorn har ingen egen talmodell, så den här dikteringen kan inte transkriberas nu. Inspelningen sparas i Historik: transkribera den igen där när servern fungerar, eller ladda ned en talmodell under Modeller.",
+    "modelNoLongerSupportedTitle": "Talmodellen stöds inte längre",
+    "modelNoLongerSupported": "DanyWhere kör inte längre {{models}}, som du hade valt: vissa modellfamiljer och Whisper-filer i det gamla .bin-formatet stöds inte längre. Kontrollera ditt val under Modeller.",
     "serverNeededReason": {
       "noServer": "Ingen server är konfigurerad.",
       "notSignedIn": "Du är inte inloggad på servern.",

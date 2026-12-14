@@ -415,8 +415,7 @@
     "missingLanguage": "חסרה שפה",
     "allLanguages": "הכול",
     "downloadingLine": "מוריד {{percent}}% מתוך {{total}}",
-    "customLine": "נוסף מתיקיית המודלים שלך. לא מדורג.",
-    "legacyLine": "הורדה ישנה יותר. לא מדורג."
+    "customLine": "נוסף מתיקיית המודלים שלך. לא מדורג."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -838,6 +837,10 @@
         "description": "הם תופסים {{size}} במחשב שלך.",
         "delete": "מחיקת מודלים",
         "deleteFailed": "לא ניתן היה למחוק חלק מהמודלים הישנים. פרטים נוספים ביומן."
+      },
+      "droppedNotice": {
+        "title": "חלק מהמודלים כבר לא עובדים עם DanyWhere",
+        "description": "{{models}}: DanyWhere כבר לא תומך בחלק ממשפחות המודלים ובקובצי Whisper בפורמט ‎.bin הישן. הם תופסים {{size}} במחשב שלך."
       },
       "rescan": {
         "label": "סריקה מחדש",
@@ -2405,6 +2408,8 @@
     "serverDidNotTranscribeOpen": "פתח את הגדרות השרת",
     "serverNeededForDictationTitle": "נדרש שרת להכתבה",
     "serverNeededForDictation": "למחשב הזה אין מודל דיבור משלו, ולכן אי אפשר לתמלל את ההכתבה הזו כרגע. ההקלטה נשמרת בהיסטוריה: תמללו אותה שם מחדש כשהשרת יעבוד, או הורידו מודל דיבור במודלים.",
+    "modelNoLongerSupportedTitle": "מודל הדיבור כבר לא נתמך",
+    "modelNoLongerSupported": "DanyWhere כבר לא מריץ את {{models}} שבחרת: הוא כבר לא תומך בחלק ממשפחות המודלים ובקובצי Whisper בפורמט ‎.bin הישן. בדוק את הבחירה שלך במודלים.",
     "serverNeededReason": {
       "noServer": "לא הוגדר שרת.",
       "notSignedIn": "לא התחברתם לשרת.",

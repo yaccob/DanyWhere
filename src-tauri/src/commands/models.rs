@@ -7,7 +7,9 @@ use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeSource;
 use danywhere_core::settings::ModelUnloadTimeout;
-use danywhere_transcription::model::{ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID};
+use danywhere_transcription::model::{
+    DroppedModel, ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID,
+};
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::error;
 use std::sync::Arc;
@@ -117,6 +119,40 @@ pub async fn delete_retired_model(
         error!("Retired model delete failed for {}: {}", model_id, e);
         e.to_string()
     })
+}
+
+/// DanyWhere: the files in the models folder DanyWhere doesn't run any more
+/// (the user's 173 a), for the Models page.
+#[tauri::command]
+#[specta::specta]
+pub fn get_dropped_models(model_manager: State<'_, Arc<ModelManager>>) -> Vec<DroppedModel> {
+    model_manager.get_dropped_models()
+}
+
+/// DanyWhere: deletes the file of a model DanyWhere doesn't run any more.
+#[tauri::command]
+#[specta::specta]
+pub async fn delete_dropped_model(
+    model_manager: State<'_, Arc<ModelManager>>,
+    model_id: String,
+) -> Result<(), String> {
+    model_manager.delete_dropped_model(&model_id).map_err(|e| {
+        error!("Dropped model delete failed for {}: {}", model_id, e);
+        e.to_string()
+    })
+}
+
+/// DanyWhere: tells the user, once at the start, which speech models chosen
+/// in the settings DanyWhere doesn't run any more (the user's 173 a); their
+/// choice was given up as one whose files are gone.
+pub fn report_dropped_choices(app: &AppHandle) {
+    let Some(models) = app.try_state::<Arc<ModelManager>>() else {
+        return;
+    };
+    let names = models.take_dropped_choices();
+    if let Some(notice) = danywhere_core::model_families::dropped_choice_notice(&names) {
+        notices::raise_without_overlay(&AppSide::of(app), notice);
+    }
 }
 
 /// The transcription side of deleting a model ([`model_removal::ModelRemoval`]).
