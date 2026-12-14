@@ -218,9 +218,26 @@ const renderFlow = async ({
   setOsType("macos");
   mockIpc(CHECK_ACCESSIBILITY, () => true);
   mockIpc(CHECK_MICROPHONE, () => microphone);
+  // Whether this computer has a GPU comes from the speech helper's devices
+  // (`speech_devices`), not from transcribe.cpp's list, which still names
+  // one here: the tier must not follow it.
+  mockCommand("getSpeechDevices", async () => ({
+    devices: gpu
+      ? [
+          {
+            provider: "metal",
+            index: 0,
+            name: "Apple M1 Pro",
+            kind: "IntegratedGpu" as const,
+            memory_mb: 21845,
+          },
+        ]
+      : [],
+    gpu,
+  }));
   mockCommand("getAvailableAccelerators", async () => ({
     transcribe: [],
-    gpu_devices: gpu ? [{ id: "0", name: "GPU", total_vram_mb: 8192 }] : [],
+    gpu_devices: [{ id: "0", name: "GPU", total_vram_mb: 8192 }],
   }));
   mockCommand("getLivePreviewUnavailable", async () => preview);
   mockCommand("getLivePreviewModelId", async () => NEMOTRON);

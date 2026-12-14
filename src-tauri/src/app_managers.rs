@@ -36,6 +36,7 @@ use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
 use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
+use danywhere_transcription::speech_devices::HelperDevices;
 use danywhere_transcription::speech_host::HostEngine;
 use danywhere_transcription::speech_prepare::{Background, HelperJob, Item, Place, Timing};
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
@@ -209,6 +210,10 @@ pub struct SpeechHelper {
     /// The background preparation, once the app has started it; never in a
     /// headless run.
     background: Arc<OnceLock<Background>>,
+    /// The compute devices the helper `danywhere-live-host` sees, read once
+    /// when first asked (`danywhere_transcription::speech_devices`): none
+    /// where no helper runs.
+    devices: Arc<HelperDevices>,
 }
 
 impl SpeechHelper {
@@ -225,6 +230,12 @@ impl SpeechHelper {
     /// setting is `wanted` (`danywhere_core::speech_program::row`).
     pub fn row(&self, wanted: bool) -> WorkerRow {
         speech_program::row(wanted, self.kind, self.worker_here, self.runs_here)
+    }
+
+    /// The compute devices the speech helper sees: what tells whether this
+    /// computer has a GPU for speech, without transcribe.cpp.
+    pub fn devices(&self) -> &Arc<HelperDevices> {
+        &self.devices
     }
 }
 
@@ -248,8 +259,36 @@ struct Found {
 /// The speech helper of what was found: the program the core's rule names
 /// (`danywhere_core::speech_program::choose`), its Sharplight folder, and
 /// where it prepares on a computer that runs it.
+/// Says in the log which compute devices the speech helper sees, or why it
+/// sees none. Reading them opens the GPU's driver, so the app calls this off
+/// its start's path.
+pub fn report_speech_devices(speech: &SpeechHelper) {
+    match speech.devices().get() {
+        Ok(devices) => log::info!(
+            "Speech helper: {} compute device(s): [{}]",
+            devices.len(),
+            devices
+                .iter()
+                .map(|d| format!("{}:{} {} ({:?})", d.provider, d.index, d.name, d.kind))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        Err(error) => log::info!("Speech helper: no compute devices listed ({error})"),
+    }
+}
+
 fn speech_helper_from(found: Found) -> SpeechHelper {
     let worker_here = found.worker.is_some();
+    // Always the helper's, whichever program holds the speech models: it is
+    // in every package (the worker in Rust is a trial in none) and the one
+    // whose `--info` lists the devices for the app.
+    let devices = Arc::new(HelperDevices::new(
+        found.helper.clone().filter(|_| found.runs_here),
+        found
+            .data
+            .as_deref()
+            .map(|data| data.join(speech_program::HELPER_HOME)),
+    ));
     let chosen = speech_program::choose(
         found.worker_wanted,
         found.helper,
@@ -275,6 +314,7 @@ fn speech_helper_from(found: Found) -> SpeechHelper {
         home: chosen.home,
         place,
         background: Arc::new(OnceLock::new()),
+        devices,
     }
 }
 
@@ -586,11 +626,22 @@ pub fn live_preview(
     models: &Arc<ModelManager>,
     server: &ServerClient,
     sharplight: &SharplightClient,
+    settings: Arc<dyn SettingsFile + Send + Sync>,
 ) -> (Arc<dyn PreviewEngine>, LivePreviewPreparation) {
-    let engine = Arc::new(HostEngine::new(
-        speech.helper.clone().unwrap_or_default(),
-        speech.home.clone(),
-    ));
+    // The preview computes where the application's setting says, as a
+    // dictation's whole recordings do (`speech_devices::helper_on_cpu`).
+    let engine = Arc::new(
+        HostEngine::new(
+            speech.helper.clone().unwrap_or_default(),
+            speech.home.clone(),
+        )
+        .streams_on_cpu_when(move || {
+            danywhere_transcription::speech_devices::helper_on_cpu(
+                danywhere_core::settings::load(&*settings).transcribe_accelerator,
+                danywhere_transcription::speech_devices::gpu_disabled_for_host(),
+            )
+        }),
+    );
     let preview: Arc<dyn PreviewEngine> = Arc::new(ModelPreview::new(
         engine,
         Arc::new(AppPreviewHost {
@@ -927,6 +978,31 @@ mod tests {
         assert_eq!(nowhere.row(true), WorkerRow::NotThisComputer);
     }
 
+    #[test]
+    fn the_devices_come_from_the_helper_and_only_where_it_runs() {
+        let found = |runs_here, worker_wanted| {
+            speech_helper_from(Found {
+                helper: Some(PathBuf::from("/no/such/danywhere-live-host")),
+                worker: Some(PathBuf::from("/no/such/danywhere-speech-worker")),
+                worker_wanted,
+                data: None,
+                runs_here,
+                system: String::new(),
+            })
+        };
+        // Where no helper runs, none is started.
+        assert_eq!(
+            found(false, false).devices().get().unwrap_err(),
+            "this computer has no speech helper"
+        );
+        // Where it runs, the helper is asked, also when the worker holds
+        // the speech models.
+        for worker_wanted in [false, true] {
+            let error = found(true, worker_wanted).devices().get().unwrap_err();
+            assert!(error.contains("/no/such/danywhere-live-host"), "{error}");
+        }
+    }
+
     // Sharplight's recognition of whole recordings
     // (`danywhere_core::recognition`).
 
@@ -950,6 +1026,7 @@ mod tests {
                 system: "26A123".to_string(),
             }),
             background: Arc::new(OnceLock::new()),
+            devices: Arc::new(HelperDevices::new(None, None)),
         }
     }
 

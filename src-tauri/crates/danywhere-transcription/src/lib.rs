@@ -27,6 +27,8 @@ pub mod server_client;
 // DanyWhere: the app's link to a Sharplight server, the second kind of
 // server beside a DanyWhere server.
 pub mod sharplight_client;
+// DanyWhere: the compute devices the speech helper sees.
+pub mod speech_devices;
 // DanyWhere: the helper process `danywhere-live-host` as a speech engine.
 pub mod speech_host;
 pub mod speech_prepare;
