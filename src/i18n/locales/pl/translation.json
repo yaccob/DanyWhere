@@ -415,8 +415,7 @@
     "missingLanguage": "Brakuje języka",
     "allLanguages": "Wszystkie",
     "downloadingLine": "Pobieranie {{percent}}% z {{total}}",
-    "customLine": "Dodany z Twojego folderu modeli. Bez oceny.",
-    "legacyLine": "Starsza wersja pobrania. Bez oceny."
+    "customLine": "Dodany z Twojego folderu modeli. Bez oceny."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -838,6 +837,10 @@
         "description": "Zajmują {{size}} na Twoim komputerze.",
         "delete": "Usuń modele",
         "deleteFailed": "Nie udało się usunąć niektórych starych modeli. Szczegóły znajdziesz w dzienniku."
+      },
+      "droppedNotice": {
+        "title": "Niektóre modele nie działają już z DanyWhere",
+        "description": "{{models}}: DanyWhere nie obsługuje już niektórych rodzin modeli ani plików Whisper w starym formacie .bin. Zajmują {{size}} na komputerze."
       },
       "rescan": {
         "label": "Skanuj ponownie",
@@ -2405,6 +2408,8 @@
     "serverDidNotTranscribeOpen": "Otwórz ustawienia serwera",
     "serverNeededForDictationTitle": "Do dyktowania potrzebny serwer",
     "serverNeededForDictation": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Nagranie zostaje w Historii: przetranskrybuj je tam ponownie, gdy serwer zacznie działać, albo pobierz model mowy w sekcji Modele.",
+    "modelNoLongerSupportedTitle": "Model mowy nie jest już obsługiwany",
+    "modelNoLongerSupported": "DanyWhere nie uruchamia już modelu {{models}}, który został wybrany: niektóre rodziny modeli i pliki Whisper w starym formacie .bin nie są już obsługiwane. Sprawdź wybór w sekcji Modele.",
     "serverNeededReason": {
       "noServer": "Nie skonfigurowano żadnego serwera.",
       "notSignedIn": "Nie jesteś zalogowany na serwerze.",

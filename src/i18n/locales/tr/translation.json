@@ -415,8 +415,7 @@
     "missingLanguage": "Eksik bir dil var",
     "allLanguages": "Tümü",
     "downloadingLine": "{{total}} içinden %{{percent}} indiriliyor",
-    "customLine": "Modeller klasörünüzden eklendi. Derecelendirilmedi.",
-    "legacyLine": "Eski bir indirme. Derecelendirilmedi."
+    "customLine": "Modeller klasörünüzden eklendi. Derecelendirilmedi."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -838,6 +837,10 @@
         "description": "Bilgisayarınızda {{size}} yer kaplıyorlar.",
         "delete": "Modelleri sil",
         "deleteFailed": "Bazı eski modeller silinemedi. Ayrıntılar için günlüğe bakın."
+      },
+      "droppedNotice": {
+        "title": "Bazı modeller artık DanyWhere ile çalışmıyor",
+        "description": "{{models}}: DanyWhere bazı model ailelerini ve eski .bin biçimindeki Whisper dosyalarını artık desteklemiyor. Bilgisayarınızda {{size}} yer kaplıyorlar."
       },
       "rescan": {
         "label": "Yeniden Tara",
@@ -2405,6 +2408,8 @@
     "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
     "serverNeededForDictationTitle": "Dikte için sunucu gerekli",
     "serverNeededForDictation": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Kayıt Geçmiş'te saklanıyor: sunucu çalıştığında orada yeniden transkribe edin veya Modeller bölümünden bir konuşma modeli indirin.",
+    "modelNoLongerSupportedTitle": "Konuşma modeli artık desteklenmiyor",
+    "modelNoLongerSupported": "DanyWhere, seçtiğiniz {{models}} modelini artık çalıştırmıyor: bazı model aileleri ve eski .bin biçimindeki Whisper dosyaları artık desteklenmiyor. Seçiminizi Modeller bölümünde kontrol edin.",
     "serverNeededReason": {
       "noServer": "Hiçbir sunucu ayarlanmamış.",
       "notSignedIn": "Sunucuda oturum açmadınız.",

@@ -67,6 +67,10 @@ pub struct CapabilityProbe {
     pub architecture: Option<String>,
     /// `stt.variant`, when present.
     pub variant: Option<String>,
+    /// DanyWhere: `stt.parakeet.head_kind` of a `parakeet` file, when
+    /// present: which files of that family Sharplight loads
+    /// (`model_families`).
+    pub parakeet_head: Option<String>,
     /// `general.languages` — transcribable language codes.
     pub languages: Option<Vec<String>>,
     /// `stt.capability.streaming` — native live-streaming support.
@@ -111,10 +115,6 @@ pub fn vocabulary_by_architecture(architecture: &str) -> Option<bool> {
 /// for downloading and on-disk resolution.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub enum ModelSource {
-    /// A Whisper GGML file from before the catalog, which Handy's own server
-    /// once served. DanyWhere never downloads one; a file already in the
-    /// models dir still runs under its old id.
-    Legacy,
     /// A file inside a Hugging Face Hub repo, fetched via hf-hub into the shared
     /// HF cache (so other tools reuse it). The file within the repo is
     /// [`ModelInfo::filename`].

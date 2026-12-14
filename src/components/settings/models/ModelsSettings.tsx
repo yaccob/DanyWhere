@@ -10,6 +10,7 @@ import {
   type TableSection,
 } from "@/components/shared/modelTable/ModelTable";
 import RetiredModelsNotice from "./RetiredModelsNotice";
+import DroppedModelsNotice from "./DroppedModelsNotice";
 import { ModelRow } from "./ModelRow";
 import { Legend } from "./Legend";
 import { LivePreviewOverlayNotice } from "./LivePreviewOverlayNotice";
@@ -165,6 +166,10 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
       </div>
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
         <RetiredModelsNotice />
+      </div>
+      {/* DanyWhere: files of models it no longer runs (the user's 173 a). */}
+      <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
+        <DroppedModelsNotice />
       </div>
       {/* DanyWhere, Linux: the chosen model previews, but no overlay shows it. */}
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">

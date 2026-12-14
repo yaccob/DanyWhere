@@ -415,8 +415,7 @@
     "missingLanguage": "Hiányzik egy nyelv",
     "allLanguages": "Mind",
     "downloadingLine": "Letöltés: {{percent}}%, összesen {{total}}",
-    "customLine": "A modellmappájából hozzáadva. Nincs értékelve.",
-    "legacyLine": "Egy régebbi letöltés. Nincs értékelve."
+    "customLine": "A modellmappájából hozzáadva. Nincs értékelve."
   },
   "speechModels": {
     "nemotronStreaming": {
@@ -838,6 +837,10 @@
         "description": "{{size}} helyet foglalnak a számítógépén.",
         "delete": "Modellek törlése",
         "deleteFailed": "Néhány régi modellt nem sikerült törölni. A részleteket a naplóban találja."
+      },
+      "droppedNotice": {
+        "title": "Néhány modell már nem működik a DanyWhere-rel",
+        "description": "{{models}}: a DanyWhere egyes modellcsaládokat és a régi .bin formátumú Whisper-fájlokat már nem támogatja. {{size}} helyet foglalnak a számítógépeden."
       },
       "rescan": {
         "label": "Újrakeresés",
@@ -2405,6 +2408,8 @@
     "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
     "serverNeededForDictationTitle": "A diktáláshoz szerver kell",
     "serverNeededForDictation": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik, vagy töltsön le egy beszédmodellt a Modellek oldalon.",
+    "modelNoLongerSupportedTitle": "A beszédmodell már nem támogatott",
+    "modelNoLongerSupported": "A DanyWhere már nem futtatja ezt a modellt, amelyet választottál: {{models}}. Egyes modellcsaládokat és a régi .bin formátumú Whisper-fájlokat már nem támogatja. Ellenőrizd a választásodat a Modellek alatt.",
     "serverNeededReason": {
       "noServer": "Nincs beállítva szerver.",
       "notSignedIn": "Nincs bejelentkezve a szerverre.",
