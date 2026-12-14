@@ -103,7 +103,15 @@ pub fn audio_payload(pcm: &[f32]) -> Vec<u8> {
 /// A load frame's payload: `model`, on the compute device the helper picks
 /// (its system's GPU, else the CPU).
 pub fn load_payload(model: &Path) -> Vec<u8> {
-    serde_json::json!({ "model": model.to_string_lossy(), "provider": "auto" })
+    stream_load_payload(model, false)
+}
+
+/// A load frame's payload for streams: `model`, on the CPU when `cpu` says
+/// so (the application's setting, `speech_devices::helper_on_cpu`) and else
+/// on the compute device the helper picks.
+pub fn stream_load_payload(model: &Path, cpu: bool) -> Vec<u8> {
+    let provider = if cpu { "cpu" } else { "auto" };
+    serde_json::json!({ "model": model.to_string_lossy(), "provider": provider })
         .to_string()
         .into_bytes()
 }
@@ -663,6 +671,9 @@ pub struct HostEngine {
     current: Arc<Mutex<Current>>,
     health: Arc<Mutex<Health>>,
     rewarming: Arc<Mutex<Option<Rewarming>>>,
+    /// Whether a load for streams asks the helper for the CPU, asked at each
+    /// load; `None`: never.
+    streams_on_cpu: Option<Box<dyn Fn() -> bool + Send + Sync>>,
 }
 
 impl HostEngine {
@@ -676,7 +687,16 @@ impl HostEngine {
             current: Arc::default(),
             health: Arc::default(),
             rewarming: Arc::default(),
+            streams_on_cpu: None,
         }
+    }
+
+    /// The same engine, whose loads for streams ask the helper for the CPU
+    /// whenever `cpu` says so at the load: the application's setting, which
+    /// a load for whole recordings follows too (`LoadRequest::cpu_only`).
+    pub fn streams_on_cpu_when(mut self, cpu: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        self.streams_on_cpu = Some(Box::new(cpu));
+        self
     }
 
     /// Starts helper process `process`, with the threads that write its
@@ -749,7 +769,9 @@ impl HostEngine {
         );
         let load = match whole {
             Some(request) => run_load_payload(request),
-            None => load_payload(model),
+            None => {
+                stream_load_payload(model, self.streams_on_cpu.as_ref().is_some_and(|cpu| cpu()))
+            }
         };
         let _ = frames.send(encode_frame(TAG_LOAD, &load));
         Some(Running {
@@ -990,6 +1012,18 @@ mod tests {
 
     fn json(payload: &[u8]) -> serde_json::Value {
         serde_json::from_slice(payload).expect("a JSON payload")
+    }
+
+    #[test]
+    fn a_load_for_streams_asks_for_the_cpu_when_the_setting_says_so() {
+        let model = "/models/Nemotron \"3.5\".gguf";
+        for (cpu, provider) in [(false, "auto"), (true, "cpu")] {
+            assert_eq!(
+                json(&stream_load_payload(Path::new(model), cpu)),
+                serde_json::json!({ "model": model, "provider": provider }),
+                "cpu: {cpu}"
+            );
+        }
     }
 
     #[test]
@@ -1426,6 +1460,33 @@ mod tests {
         /// head: a script that reads so many has seen a stream begin.
         fn until_a_stream_begins() -> usize {
             encode_frame(TAG_LOAD, &load_payload(Path::new(MODEL))).len() + 5
+        }
+
+        #[test]
+        fn a_load_for_streams_follows_the_setting_at_each_load() {
+            let folder = tempfile::tempdir().unwrap();
+            let frames = folder.path().join("frames");
+            let script = format!("{HELLO}\n{LOADED}\ncat > '{}'", frames.display());
+            let cpu = Arc::new(std::sync::atomic::AtomicBool::new(true));
+            let engine =
+                HostEngine::new(helper(folder.path(), &script), None).streams_on_cpu_when({
+                    let cpu = Arc::clone(&cpu);
+                    move || cpu.load(std::sync::atomic::Ordering::SeqCst)
+                });
+            assert!(engine.load(Path::new(MODEL)));
+            let written = || {
+                String::from_utf8_lossy(&std::fs::read(&frames).unwrap_or_default()).into_owned()
+            };
+            assert!(
+                wait_until(|| written().contains(r#""provider":"cpu""#)),
+                "the load frame: {:?}",
+                written()
+            );
+            assert!(
+                !written().contains(r#""provider":"auto""#),
+                "{:?}",
+                written()
+            );
         }
 
         #[test]
