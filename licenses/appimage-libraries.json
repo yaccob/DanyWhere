@@ -1,14 +1,16 @@
 {
   "$comment": "Input of scripts/licenses.ts: the files that linuxdeploy bundles into the Linux AppImage, with the Ubuntu package each comes from (matched by ELF build id or SHA-256 against every version in the archive), plus the AppImage runtime and linuxdeploy's own files. Texts in licenses/appimage/. Written from a build's AppImages by the DanyWhere sidecar's qa/skripte/2026-11-29_2335_appimage-bibliotheken_zuordnen.sh and _eintragen.py; make it again when pinnedBy no longer holds or for a release whose libraries changed. \"release\" is the version the AppImages carry; \"build\", where it stands, is the workflow run that built them and its commit, for AppImages that no release published. Files of DanyWhere's own (usr/bin/danywhere, libtranscribe, libggml*) are covered by the Rust crates' section.",
-  "release": "0.9.6",
+  "release": "0.9.9",
   "build": {
-    "workflow": "Build Test",
-    "run": 48821789130,
-    "commit": "abd3865a4cd306f61378563f5cb22203ab9e40c3"
+    "runs": {
+      "amd64": "20261214-104339-release-linux",
+      "arm64": "20261214-095026-release-linux"
+    },
+    "commit": "2c49d074e47a4d5a15bbfdd0f99c8b2e33a40f6f"
   },
   "appimages": {
-    "arm64": "DanyWhere_0.9.6_aarch64.AppImage",
-    "amd64": "DanyWhere_0.9.6_amd64.AppImage"
+    "arm64": "DanyWhere_0.9.9_aarch64.AppImage",
+    "amd64": "DanyWhere_0.9.9_amd64.AppImage"
   },
   "distribution": "Ubuntu 22.04 LTS (jammy)",
   "pinnedBy": [
@@ -427,26 +429,6 @@
       "files": {
         "amd64": ["usr/lib/girepository-1.0/Rsvg-2.0.typelib"],
         "arm64": ["usr/lib/girepository-1.0/Rsvg-2.0.typelib"]
-      },
-      "verifiedBy": ["sha256"]
-    },
-    {
-      "package": "gir1.2-secret-1",
-      "version": "0.20.5-2",
-      "source": "libsecret",
-      "sourceVersion": "0.20.5-2",
-      "architectures": ["amd64", "arm64"],
-      "suite": {
-        "amd64": "jammy",
-        "arm64": "jammy"
-      },
-      "license": "LGPL-2.1+, BSD-3-clause, GPL-2+, Apache-2.0",
-      "licenses": ["LGPL-2.1+", "BSD-3-clause", "GPL-2+", "Apache-2.0"],
-      "copyright": "copyright/gir1.2-secret-1_0.20.5-2",
-      "commonLicenses": ["LGPL-2.1", "Apache-2.0", "GPL-2"],
-      "files": {
-        "amd64": ["usr/lib/girepository-1.0/Secret-1.typelib"],
-        "arm64": ["usr/lib/girepository-1.0/Secret-1.typelib"]
       },
       "verifiedBy": ["sha256"]
     },
@@ -1015,13 +997,13 @@
     },
     {
       "package": "libatomic1",
-      "version": "12.3.0-1ubuntu1~22.04.3",
+      "version": "12.3.0-1ubuntu1~22.04.4",
       "source": "gcc-12",
-      "sourceVersion": "12.3.0-1ubuntu1~22.04.3",
+      "sourceVersion": "12.3.0-1ubuntu1~22.04.4",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-updates",
-        "arm64": "jammy-updates"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat",
       "licenses": [
@@ -1030,7 +1012,7 @@
         "BSD",
         "Expat"
       ],
-      "copyright": "copyright/libatomic1_12.3.0-1ubuntu1~22.04.3",
+      "copyright": "copyright/libatomic1_12.3.0-1ubuntu1~22.04.4",
       "commonLicenses": [
         "Artistic",
         "GFDL-1.2",
@@ -1364,13 +1346,13 @@
     },
     {
       "package": "libcups2",
-      "version": "2.4.1op1-1ubuntu4.21",
+      "version": "2.4.1op1-1ubuntu4.24",
       "source": "cups",
-      "sourceVersion": "2.4.1op1-1ubuntu4.21",
+      "sourceVersion": "2.4.1op1-1ubuntu4.24",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-updates",
-        "arm64": "jammy-updates"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "Apache-2.0-with-GPL2-LGPL2-Exception, FSFUL, Zlib, Apache-2.0, Apache-2.0-with-GPL2-LGPL2-Exception or BSD-2-clause",
       "licenses": [
@@ -1380,7 +1362,7 @@
         "Apache-2.0",
         "Apache-2.0-with-GPL2-LGPL2-Exception or BSD-2-clause"
       ],
-      "copyright": "copyright/libcups2_2.4.1op1-1ubuntu4.21",
+      "copyright": "copyright/libcups2_2.4.1op1-1ubuntu4.24",
       "commonLicenses": ["Apache-2.0"],
       "files": {
         "amd64": ["usr/lib/libcups.so.2"],
@@ -1765,13 +1747,13 @@
     },
     {
       "package": "libgfortran5",
-      "version": "12.3.0-1ubuntu1~22.04.3",
+      "version": "12.3.0-1ubuntu1~22.04.4",
       "source": "gcc-12",
-      "sourceVersion": "12.3.0-1ubuntu1~22.04.3",
+      "sourceVersion": "12.3.0-1ubuntu1~22.04.4",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-updates",
-        "arm64": "jammy-updates"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat",
       "licenses": [
@@ -1780,7 +1762,7 @@
         "BSD",
         "Expat"
       ],
-      "copyright": "copyright/libgfortran5_12.3.0-1ubuntu1~22.04.3",
+      "copyright": "copyright/libgfortran5_12.3.0-1ubuntu1~22.04.4",
       "commonLicenses": [
         "Artistic",
         "GFDL-1.2",
@@ -3269,16 +3251,16 @@
     },
     {
       "package": "libquadmath0",
-      "version": "12.3.0-1ubuntu1~22.04.3",
+      "version": "12.3.0-1ubuntu1~22.04.4",
       "source": "gcc-12",
-      "sourceVersion": "12.3.0-1ubuntu1~22.04.3",
+      "sourceVersion": "12.3.0-1ubuntu1~22.04.4",
       "architectures": ["amd64"],
       "suite": {
-        "amd64": "jammy-updates"
+        "amd64": "jammy-security"
       },
       "license": "LGPL-2+, LGPL-2.1+",
       "licenses": ["LGPL-2+", "LGPL-2.1+"],
-      "copyright": "copyright/libquadmath0_12.3.0-1ubuntu1~22.04.3",
+      "copyright": "copyright/libquadmath0_12.3.0-1ubuntu1~22.04.4",
       "commonLicenses": [
         "Artistic",
         "GFDL-1.2",
@@ -4188,32 +4170,6 @@
       "verifiedBy": ["build-id"]
     },
     {
-      "package": "libwmf-dev",
-      "version": "0.2.12-5ubuntu1",
-      "source": "libwmf",
-      "sourceVersion": "0.2.12-5ubuntu1",
-      "architectures": ["amd64", "arm64"],
-      "suite": {
-        "amd64": "jammy",
-        "arm64": "jammy"
-      },
-      "license": "LGPL-2+, AGPL-3 with Font exception, GD, ISC, public-domain",
-      "licenses": [
-        "LGPL-2+",
-        "AGPL-3 with Font exception",
-        "GD",
-        "ISC",
-        "public-domain"
-      ],
-      "copyright": "copyright/libwmf-dev_0.2.12-5ubuntu1",
-      "commonLicenses": ["LGPL-2"],
-      "files": {
-        "amd64": ["usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/io-wmf.a"],
-        "arm64": ["usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/io-wmf.a"]
-      },
-      "verifiedBy": ["sha256"]
-    },
-    {
       "package": "libwoff1",
       "version": "1.0.2-1build4",
       "source": "woff2",
@@ -4618,24 +4574,6 @@
         "arm64": ["usr/lib/libzstd.so.1"]
       },
       "verifiedBy": ["build-id"]
-    },
-    {
-      "package": "tilix",
-      "version": "1.9.4-2build1",
-      "source": "tilix",
-      "sourceVersion": "1.9.4-2build1",
-      "architectures": ["arm64"],
-      "suite": {
-        "arm64": "jammy"
-      },
-      "license": "MPL-2.0, GPL-3+, CC-BY-SA-3.0",
-      "licenses": ["MPL-2.0", "GPL-3+", "CC-BY-SA-3.0"],
-      "copyright": "copyright/tilix_1.9.4-2build1",
-      "commonLicenses": ["GPL-3"],
-      "files": {
-        "arm64": ["usr/share/glib-2.0/schemas/com.gexperts.Tilix.gschema.xml"]
-      },
-      "verifiedBy": ["sha256"]
     },
     {
       "package": "xdg-utils",
