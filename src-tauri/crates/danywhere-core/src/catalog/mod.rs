@@ -267,6 +267,7 @@ impl From<&CatalogModel> for ModelDescriptor {
                 display_name: None,
                 architecture: Some(m.family.clone()),
                 variant: None,
+                parakeet_head: None,
                 languages: Some(m.languages.clone()),
                 supports_streaming: Some(m.capabilities.streaming),
                 supports_translation: Some(m.capabilities.translate),
@@ -575,6 +576,22 @@ pub fn rank_of(model_id: &str) -> u32 {
 mod tests {
     use super::*;
     use crate::model_spec::KNOWN_ARCHES;
+
+    /// DanyWhere (the user's 173 a): every model DanyWhere offers is of a
+    /// family Sharplight loads, so none falls away.
+    #[test]
+    fn every_offered_model_is_of_a_family_that_stays() {
+        let offered: Vec<&CatalogModel> = transcription_models().filter(|m| m.is_offered()).collect();
+        assert_eq!(offered.len(), crate::model_selection::offered().len());
+        for model in offered {
+            assert!(
+                crate::model_families::KEPT_ARCHITECTURES.contains(&model.family.as_str()),
+                "{} is of the family {}",
+                model.id,
+                model.family
+            );
+        }
+    }
 
     #[test]
     fn catalog_parses_and_offers_models() {

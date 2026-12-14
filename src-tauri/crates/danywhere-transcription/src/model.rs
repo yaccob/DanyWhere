@@ -17,7 +17,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub mod download;
+mod dropped;
 mod hf_check;
+
+pub use dropped::DroppedModel;
 
 use download::{
     HttpDownloadOutcome, RateMeter, DOWNLOAD_STALL_TIMEOUT, PROGRESS_THROTTLE, PROGRESS_TICK,
@@ -740,6 +743,12 @@ pub struct ModelManager {
     detector_download: tokio::sync::Mutex<()>,
     /// Where Hugging Face downloads come from and go to.
     hf_origin: hf_check::HfOrigin,
+    /// DanyWhere: the speech model files found that DanyWhere doesn't run
+    /// any more (`dropped`).
+    dropped: Mutex<Vec<DroppedModel>>,
+    /// DanyWhere: the names of the dropped models the settings chose at the
+    /// start, until the app has told the user.
+    dropped_choices: Mutex<Vec<String>>,
 }
 
 impl ModelManager {
@@ -920,13 +929,17 @@ impl ModelManager {
         Self::seed_catalog_models(&mut available_models);
 
         // Auto-discover custom transcribe-cpp models (.bin / .gguf) in the models directory
-        if let Err(e) = Self::discover_custom_transcribe_models(&models_dir, &mut available_models)
-        {
-            warn!("Failed to discover custom models: {}", e);
-        }
+        let mut dropped =
+            match Self::discover_custom_transcribe_models(&models_dir, &mut available_models) {
+                Ok(dropped) => dropped,
+                Err(e) => {
+                    warn!("Failed to discover custom models: {}", e);
+                    Vec::new()
+                }
+            };
 
         // Auto-discover transcribe-cpp GGUF models already in the shared HF cache.
-        Self::discover_hf_cache_models(paths, &mut available_models);
+        dropped.extend(Self::discover_hf_cache_models(paths, &mut available_models));
 
         let manager = Self {
             settings,
@@ -938,6 +951,8 @@ impl ModelManager {
             is_rescanning: Arc::new(AtomicBool::new(false)),
             detector_download: tokio::sync::Mutex::new(()),
             hf_origin: hf_check::HfOrigin::default(),
+            dropped: Mutex::new(dropped),
+            dropped_choices: Mutex::new(Vec::new()),
         };
 
         // Migrate any bundled models to user directory
@@ -1475,9 +1490,10 @@ impl ModelManager {
     fn discover_custom_transcribe_models(
         models_dir: &Path,
         available_models: &mut HashMap<String, ModelInfo>,
-    ) -> Result<()> {
+    ) -> Result<Vec<DroppedModel>> {
+        let dropped = Vec::new();
         if !models_dir.exists() {
-            return Ok(());
+            return Ok(dropped);
         }
 
         // Collect filenames of predefined models to skip
@@ -1631,7 +1647,7 @@ impl ModelManager {
             );
         }
 
-        Ok(())
+        Ok(dropped)
     }
 
     /// Discover transcribe-cpp-compatible GGUF models already present in the
@@ -1642,10 +1658,11 @@ impl ModelManager {
     fn discover_hf_cache_models(
         paths: &AppPaths,
         available_models: &mut HashMap<String, ModelInfo>,
-    ) {
-        for cache in hf_caches(paths) {
-            Self::discover_hf_cache_models_in(cache.path(), available_models);
-        }
+    ) -> Vec<DroppedModel> {
+        hf_caches(paths)
+            .iter()
+            .flat_map(|cache| Self::discover_hf_cache_models_in(cache.path(), available_models))
+            .collect()
     }
 
     /// Scan a Hugging Face cache root (`<cache>/models--*`) for GGUF snapshots.
@@ -1654,9 +1671,10 @@ impl ModelManager {
     fn discover_hf_cache_models_in(
         cache_root: &Path,
         available_models: &mut HashMap<String, ModelInfo>,
-    ) {
+    ) -> Vec<DroppedModel> {
+        let dropped = Vec::new();
         if !cache_root.is_dir() {
-            return;
+            return dropped;
         }
 
         // Repo+file pairs already represented (e.g. recommended/added models) so
@@ -1675,7 +1693,7 @@ impl ModelManager {
 
         let entries = match fs::read_dir(cache_root) {
             Ok(entries) => entries,
-            Err(_) => return,
+            Err(_) => return dropped,
         };
 
         for entry in entries.flatten() {
@@ -1777,6 +1795,7 @@ impl ModelManager {
                 }
             }
         }
+        dropped
     }
 
     /// Download a Hugging Face-sourced model into the shared HF cache via

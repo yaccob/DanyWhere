@@ -2405,6 +2405,8 @@
     "serverDidNotTranscribeOpen": "Open Server Settings",
     "serverNeededForDictationTitle": "Server Needed for Dictation",
     "serverNeededForDictation": "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.",
+    "modelNoLongerSupportedTitle": "Speech Model No Longer Supported",
+    "modelNoLongerSupported": "DanyWhere no longer runs {{models}}: it was put into the models folder by hand or comes in an old format. Choose another speech model under Models.",
     "serverNeededReason": {
       "noServer": "No server is set up.",
       "notSignedIn": "You aren't signed in to the server.",
