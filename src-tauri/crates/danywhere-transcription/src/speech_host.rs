@@ -15,12 +15,15 @@
 //!   only to warm the model up again, [`SpeechEngine::rewarm`]), `R` runs a
 //!   whole recording (the length of a JSON object as a little-endian `i32`,
 //!   the object with the run's number and its language, then the
-//!   recording's samples like `A`'s);
+//!   recording's samples like `A`'s), `I` identifies a recording's
+//!   spoken language with the identifier the process loaded (laid out like
+//!   `R`, the object with the request's number alone);
 //! - from its standard output, one JSON object per line: `hello`, `loaded`,
 //!   `begun`, `update` (confirmed or tentative text of a stream), `end`,
 //!   `cancelled`, `transcript` (a whole recording's text, with its run's
-//!   number), `error` (of the helper, of a request, of a stream or of a
-//!   run).
+//!   number), `language` (every language of the identifier with its
+//!   probability, with the request's number), `error` (of the helper, of a
+//!   request, of a stream or of a run).
 //!
 //! [`HostEngine`] starts the process with the first model it is asked to
 //! load and keeps it until it is told to let the model go, the app ends or
@@ -54,7 +57,10 @@ use danywhere_core::speech_engine::{
 };
 use log::{debug, info, warn};
 
+mod language;
 mod whole;
+
+pub use language::{identify_payload, TAG_IDENTIFY};
 
 /// The rate of the audio the helper is sent: what the recorder hands out.
 const SAMPLE_RATE: f64 = 16_000.0;
@@ -195,6 +201,13 @@ pub enum HostEvent {
         text: String,
         language: Option<String>,
     },
+    /// The spoken language of the recording sent as request `run`: every
+    /// language of the identifier the process loaded, with its probability
+    /// over all of them, as the helper listed them.
+    Language {
+        run: u64,
+        languages: Vec<(String, f32)>,
+    },
     /// The helper, one of its requests (`request`, its tag), one of its
     /// streams or one of its runs failed.
     Error {
@@ -212,8 +225,8 @@ pub enum HostEvent {
 }
 
 /// Reads one line of the helper's standard output; `None` for a line that
-/// is no event (no JSON object with an `event`, or an update or a
-/// transcript without its values).
+/// is no event (no JSON object with an `event`, or an update, a
+/// transcript or a language without its values).
 pub fn parse_event(line: &str) -> Option<HostEvent> {
     let value: serde_json::Value = serde_json::from_str(line).ok()?;
     let text = |key: &str| value.get(key).and_then(|v| v.as_str()).map(str::to_string);
@@ -254,6 +267,19 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
             // Passed on as it is, its whitespace included.
             text: text("text")?,
             language: text("language").filter(|language| !language.is_empty()),
+        },
+        "language" => HostEvent::Language {
+            run: run?,
+            languages: value
+                .get("languages")?
+                .as_array()?
+                .iter()
+                .map(|language| {
+                    let code = language.get("code")?.as_str()?.to_string();
+                    let p = language.get("p")?.as_f64()? as f32;
+                    Some((code, p))
+                })
+                .collect::<Option<Vec<_>>>()?,
         },
         "error" => HostEvent::Error {
             stream,
@@ -375,6 +401,9 @@ struct Heard {
     loaded: Option<Result<Loaded, String>>,
     /// Its answer to a run, until the run takes it.
     run: Option<RunAnswer>,
+    /// Its answer to a request for the spoken language, until the request
+    /// takes it.
+    language: Option<language::LanguageAnswer>,
     /// A cancel ended the process to stop its run.
     cancelled: bool,
     /// The engine ended the process to let its model go.
@@ -523,6 +552,14 @@ fn read_events(
             Some(HostEvent::Update { stream, update }) => {
                 pass_on(current, process, stream, update);
             }
+            Some(HostEvent::Language { run, languages }) => {
+                answers.note(|heard| {
+                    heard.language = Some(language::LanguageAnswer {
+                        request: Some(run),
+                        result: Ok(languages),
+                    });
+                });
+            }
             Some(HostEvent::Transcript {
                 run,
                 text,
@@ -556,6 +593,18 @@ fn read_events(
                     answers.note(|heard| {
                         heard.run = Some(RunAnswer {
                             run,
+                            result: Err(message),
+                        });
+                    });
+                } else if request.as_deref() == Some("I") {
+                    // Counted by the request that waits for it, as a run's.
+                    warn!(
+                        "Speech host: process {process} couldn't identify a spoken language: \
+                         {message}"
+                    );
+                    answers.note(|heard| {
+                        heard.language = Some(language::LanguageAnswer {
+                            request: run,
                             result: Err(message),
                         });
                     });
@@ -1321,6 +1370,28 @@ mod tests {
         assert_eq!(parse_event(of_a_run), failed(Some(2)));
         let unread = r#"{"event":"error","request":"R","message":"it failed"}"#;
         assert_eq!(parse_event(unread), failed(None));
+    }
+
+    #[test]
+    fn a_language_line_names_every_language_with_its_probability() {
+        let line = r#"{"event":"language","t_ms":80.5,"run":2,"languages":[{"code":"de","p":0.75},{"code":"en","p":0.25}],"ms":12.5}"#;
+        assert_eq!(
+            parse_event(line),
+            Some(HostEvent::Language {
+                run: 2,
+                languages: vec![("de".to_string(), 0.75), ("en".to_string(), 0.25)],
+            })
+        );
+        // Without its number, its languages or a language's values it is
+        // no event.
+        for line in [
+            r#"{"event":"language","languages":[{"code":"de","p":1}]}"#,
+            r#"{"event":"language","run":1}"#,
+            r#"{"event":"language","run":1,"languages":[{"code":"de"}]}"#,
+            r#"{"event":"language","run":1,"languages":[{"p":1}]}"#,
+        ] {
+            assert_eq!(parse_event(line), None, "{line}");
+        }
     }
 
     #[test]

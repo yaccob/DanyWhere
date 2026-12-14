@@ -2,7 +2,9 @@
 //! person's languages for models that can't detect the language themselves
 //! (and, in Always mode, for those that can). It never blocks a transcription.
 
+mod compare;
 mod detector;
+pub mod identifier;
 pub mod policy;
 pub mod speech;
 

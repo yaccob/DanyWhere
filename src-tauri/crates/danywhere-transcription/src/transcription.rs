@@ -3,7 +3,10 @@ use crate::engine_supervisor::{
     LoadedInfo,
 };
 use crate::language_detection::speech::speech_head;
-use crate::language_detection::{IdentifyError, LanguageDetector, Plan};
+use crate::language_detection::identifier::{
+    Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
+};
+use crate::language_detection::Plan;
 use crate::model::ModelManager;
 use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
@@ -298,6 +301,11 @@ pub struct TranscriptionHost {
     /// server that offers it (`danywhere_core::speech_server`); `None`
     /// where the app has none.
     pub server: Option<Arc<ServerRecognition>>,
+    /// DanyWhere: the speech helper's identifier of the spoken language for
+    /// Auto, asked before transcribe.cpp's detector; `None` where the
+    /// helper doesn't identify (no helper here, or a computer that doesn't
+    /// run it).
+    pub language: Option<Arc<dyn LanguageIdentifier>>,
 }
 
 #[derive(Clone)]
@@ -344,9 +352,11 @@ pub struct TranscriptionManager {
     /// True while a background job is queued or running. It holds the model,
     /// so one transcript is never written by two models.
     job_active: Arc<AtomicBool>,
-    /// Handy's spoken-language detector, loaded in this process on first
-    /// use and unloaded with the model.
-    language_detector: Arc<LanguageDetector>,
+    /// What identifies the spoken language for Auto, in the order asked:
+    /// the speech helper's identifier where it runs, then transcribe.cpp's
+    /// detector in this process; each loaded on first use and unloaded with
+    /// the model.
+    identifiers: Arc<Identifiers>,
 }
 
 impl TranscriptionManager {
@@ -358,6 +368,13 @@ impl TranscriptionManager {
         host: TranscriptionHost,
     ) -> Result<Self> {
         let engine = EngineSupervisor::new(!transcribe_gpu_disabled_for_host());
+        let identifiers: Vec<Arc<dyn LanguageIdentifier>> = {
+            let models = Arc::clone(&model_manager);
+            let transcribe_cpp: Arc<dyn LanguageIdentifier> = Arc::new(
+                TranscribeCppIdentifier::new(Arc::new(move || models.language_detector_path())),
+            );
+            host.language.iter().cloned().chain([transcribe_cpp]).collect()
+        };
         let manager = Self {
             worker: Arc::new(engine.clone()),
             engine,
@@ -377,7 +394,7 @@ impl TranscriptionManager {
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
             job_active: Arc::new(AtomicBool::new(false)),
-            language_detector: Arc::new(LanguageDetector::default()),
+            identifiers: Arc::new(Identifiers::new(identifiers)),
         };
 
         // Start the idle watcher
@@ -542,7 +559,7 @@ impl TranscriptionManager {
     fn begin_unload(&self) -> recognition::LettingGo {
         // DanyWhere: the worker and, where it holds the model, Sharplight.
         let unloading = self.let_go();
-        self.language_detector.unload();
+        self.identifiers.unload();
         // DanyWhere: the preview's model goes with the dictation's: after
         // the same time without use, at once after a dictation, or by hand
         // (`live_preview`).
@@ -1351,19 +1368,13 @@ impl TranscriptionManager {
         // No VAD pass when the detector isn't there to use the speech.
         let speech = if !plan.detects() {
             Some(Vec::new())
-        } else if self.model_manager.language_detector_path().is_some() {
+        } else if self.identifiers.ready() {
             Some(self.detection_speech(settings, audio))
         } else {
             None
         };
         let language = plan.decide(speech.as_deref(), |speech, allowed| {
-            let path = self
-                .model_manager
-                .language_detector_path()
-                .ok_or(IdentifyError::Missing)?;
-            self.language_detector
-                .identify(&path, speech, allowed)
-                .map_err(IdentifyError::Failed)
+            self.identifiers.identify(speech, allowed)
         });
         info!(
             "Transcription language: {} ({:?})",
@@ -3229,6 +3240,7 @@ pub(crate) mod testing {
                 preview,
                 recognition,
                 server,
+                language: None,
             },
         )
         .expect("a transcription manager without the app");

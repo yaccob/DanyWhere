@@ -29,11 +29,14 @@
 
   <!--
     Only what a speech model needs: the GGUF importer and the Metal (macOS), Vulkan (Windows, Linux) and CPU providers, as in
-    src-llm-host. All of them are managed code and the same files on every system; Program.cs registers one GPU provider per system.
+    src-llm-host, and the PyTorch checkpoint importer for the spoken-language identifier (SpeechBrain's VoxLingua107 ECAPA-TDNN as
+    its folder; a restricted unpickler that runs no code). All of them are managed code and the same files on every system;
+    Program.cs registers one GPU provider per system.
   -->
   <ItemGroup>
     <PackageReference Include="Sharplight.Core" Version="[$(SharplightVersion)]" />
     <PackageReference Include="Sharplight.Import.Gguf" Version="[$(SharplightVersion)]" />
+    <PackageReference Include="Sharplight.Import.PyTorch" Version="[$(SharplightVersion)]" />
     <PackageReference Include="Sharplight.Metal" Version="[$(SharplightVersion)]" />
     <PackageReference Include="Sharplight.Vulkan" Version="[$(SharplightVersion)]" />
     <PackageReference Include="Sharplight.Cpu" Version="[$(SharplightVersion)]" />

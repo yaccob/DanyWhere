@@ -491,7 +491,7 @@ fn compute_desired(
                 language_menu(
                     &settings,
                     &model,
-                    model_manager.language_detector_path().is_some(),
+                    model_manager.language_detector_ready(),
                 )
             })
     };
