@@ -737,6 +737,7 @@ pub fn run(cli_args: CliArgs) {
             commands::input_method::set_input_method_guide_seen,
             commands::models::get_available_models,
             commands::models::get_model_info,
+            commands::models::get_speech_here,
             commands::models::download_model,
             commands::local_llm::get_local_model_status,
             commands::local_llm::list_local_models,

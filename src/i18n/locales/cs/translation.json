@@ -182,7 +182,9 @@
         "download": "Stáhněte model řeči ({{name}}, {{size}}).",
         "downloadAny": "Stáhněte model řeči.",
         "stays": "Nahrávky zůstávají v tomto počítači.",
-        "noLive": "Slova se během mluvení nezobrazují"
+        "noLive": "Slova se během mluvení nezobrazují",
+        "intelMac": "Řečové modely DanyWhere nefungují na Macu s procesorem Intel.",
+        "withoutAvx2": "Řečové modely DanyWhere potřebují procesor s AVX2, který tento počítač nemá."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Diktování přes server DanyWhere",
       "remove": "Smazat stažené řečové modely (uvolní {{size}})",
       "removeWhen": "Až když už budete diktovat přes server.",
-      "laterHint": "Přihlásit se můžete i později v {{place}}."
+      "laterHint": "Přihlásit se můžete i později v {{place}}.",
+      "serverOnly": "Příští verze DanyWhere budou převádět řeč na text už jen na serveru. Řečové modely, které tu už jsou, do té doby fungují dál."
     },
     "download": {
       "checking": "Kontrola stahování…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Modely",
       "changeLanguages": "Změnit jazyky",
+      "serverOnlyTitle": "Tento počítač převádí řeč na text na serveru",
+      "serverOnlyKeep": "Řečové modely, které už v tomto počítači jsou, zatím fungují dál.",
       "livePreviewOverlay": {
         "text": "{{model}} zobrazuje vaše slova, zatímco mluvíte, ale jen v překryvu Živě. Zde je překryv nastaven na „{{style}}“.",
         "open": "Otevřít nastavení překryvu"

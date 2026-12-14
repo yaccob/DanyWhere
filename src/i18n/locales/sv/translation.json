@@ -182,7 +182,9 @@
         "download": "Ladda ner en talmodell ({{name}}, {{size}}).",
         "downloadAny": "Ladda ner en talmodell.",
         "stays": "Dina inspelningar stannar på den här datorn.",
-        "noLive": "Orden visas inte medan du pratar"
+        "noLive": "Orden visas inte medan du pratar",
+        "intelMac": "DanyWheres talmodeller fungerar inte på en Mac med Intel-processor.",
+        "withoutAvx2": "DanyWheres talmodeller kräver en processor med AVX2, och det har inte den här datorn."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Diktera via DanyWheres server",
       "remove": "Radera de nedladdade talmodellerna (frigör {{size}})",
       "removeWhen": "Först när du dikterar via servern.",
-      "laterHint": "Du kan logga in senare under {{place}}."
+      "laterHint": "Du kan logga in senare under {{place}}.",
+      "serverOnly": "Kommande versioner av DanyWhere gör tal till text bara på en server. Talmodellerna som redan finns här fungerar fram till dess."
     },
     "download": {
       "checking": "Kontrollerar nedladdningen…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Modeller",
       "changeLanguages": "Ändra språk",
+      "serverOnlyTitle": "Den här datorn gör tal till text på en server",
+      "serverOnlyKeep": "Talmodellerna som redan finns på den här datorn fungerar tills vidare.",
       "livePreviewOverlay": {
         "text": "{{model}} visar dina ord medan du talar, men bara i Live-överlägget. Här står överlägget på ”{{style}}”.",
         "open": "Öppna inställningen för överlägget"

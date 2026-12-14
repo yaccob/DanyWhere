@@ -173,8 +173,10 @@ interface TryItProps {
   onLanded?: () => void;
   /** DanyWhere: on the server's way, while the server doesn't let him in
    * yet (sidecar qa 2026-12-11_1340, screen 4): a box says so over the
-   * note, which is greyed out, and Finish goes on without a take. */
-  waiting?: { onUseComputer: () => void };
+   * note, which is greyed out, and Finish goes on without a take. Its
+   * button to this computer's way is left out where no speech model runs
+   * here (172 a). */
+  waiting?: { onUseComputer?: () => void };
 }
 
 /** Screen 5: first real dictation into a note; one take (hold or tap) ends it. */
@@ -651,14 +653,16 @@ export const TryIt: React.FC<TryItProps> = ({
               <p className="mt-[2px] mb-0 text-ink-2">
                 {t("onboarding.try.waitingFinish")}
               </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mt-[12px]"
-                onClick={waiting!.onUseComputer}
-              >
-                {t("onboarding.signIn.useComputer")}
-              </Button>
+              {waiting?.onUseComputer && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-[12px]"
+                  onClick={waiting.onUseComputer}
+                >
+                  {t("onboarding.signIn.useComputer")}
+                </Button>
+              )}
             </div>
           )}
 

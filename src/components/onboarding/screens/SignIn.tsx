@@ -29,8 +29,9 @@ interface SignInProps {
   preview: boolean;
   onBack: () => void;
   onContinue: () => void;
-  /** Go this computer's way instead: its speech model step. */
-  onUseComputer: () => void;
+  /** Go this computer's way instead: its speech model step. None where no
+   * speech model runs here (172 a): there is no such way. */
+  onUseComputer?: () => void;
 }
 
 /**
@@ -120,10 +121,12 @@ export const SignIn: React.FC<SignInProps> = ({
     </div>
   );
 
-  const useComputer = (
+  const useComputer = onUseComputer ? (
     <Button variant="outline" size="lg" onClick={onUseComputer}>
       {t("onboarding.signIn.useComputer")}
     </Button>
+  ) : (
+    ""
   );
 
   /* ---------- let in: "You're in" ---------- */

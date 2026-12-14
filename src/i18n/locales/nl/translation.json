@@ -182,7 +182,9 @@
         "download": "Download een spraakmodel ({{name}}, {{size}}).",
         "downloadAny": "Download een spraakmodel.",
         "stays": "Je opnames blijven op deze computer.",
-        "noLive": "Geen live woorden op deze computer"
+        "noLive": "Geen live woorden op deze computer",
+        "intelMac": "De spraakmodellen van DanyWhere werken niet op een Mac met een Intel-processor.",
+        "withoutAvx2": "De spraakmodellen van DanyWhere hebben een processor met AVX2 nodig, en die heeft deze computer niet."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Dicteren via de server van DanyWhere",
       "remove": "Gedownloade spraakmodellen verwijderen (maakt {{size}} vrij)",
       "removeWhen": "Pas zodra je via de server dicteert.",
-      "laterHint": "Je kunt later inloggen via {{place}}."
+      "laterHint": "Je kunt later inloggen via {{place}}.",
+      "serverOnly": "Komende versies van DanyWhere maken spraak alleen nog op een server tot tekst. De spraakmodellen die hier al staan, blijven tot dan werken."
     },
     "download": {
       "checking": "Download controleren…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Modellen",
       "changeLanguages": "Talen wijzigen",
+      "serverOnlyTitle": "Deze computer maakt spraak op een server tot tekst",
+      "serverOnlyKeep": "De spraakmodellen die al op deze computer staan, blijven voorlopig werken.",
       "livePreviewOverlay": {
         "text": "{{model}} toont je woorden terwijl je praat, maar alleen in de Live-overlay. Hier staat de overlay op '{{style}}'.",
         "open": "Overlay-instelling openen"

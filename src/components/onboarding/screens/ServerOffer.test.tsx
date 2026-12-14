@@ -62,7 +62,14 @@ const link = (status: ServerState["status"]): ServerState => ({
   speech_models: null,
 });
 
-const TWO_MODELS: Offer = { models: 2, size_mb: 1640 };
+const TWO_MODELS: Offer = { models: 2, size_mb: 1640, speech_here: "yes" };
+// 172 a: on a computer that runs no speech models the offer says why.
+const INTEL_MAC =
+  "DanyWhere's speech models don't run on a Mac with an Intel processor.";
+const WITHOUT_AVX2 =
+  "DanyWhere's speech models need a processor with AVX2, which this computer lacks.";
+const SERVER_ONLY =
+  "Coming versions of DanyWhere will turn speech into text on a server only. The speech models already here keep working until then.";
 
 const renderOffer = async ({
   offer = TWO_MODELS,
@@ -166,7 +173,9 @@ describe("the offer to dictate on DanyWhere's server", () => {
   });
 
   test("without downloaded models there is no box", async () => {
-    await renderOffer({ offer: { models: 0, size_mb: 0 } });
+    await renderOffer({
+      offer: { models: 0, size_mb: 0, speech_here: "yes" },
+    });
     expect(box()).toBeNull();
     expect(visibleText()).not.toContain(WHEN);
   });
@@ -220,6 +229,39 @@ describe("the offer to dictate on DanyWhere's server", () => {
     ]);
     expect(callsOf("removeModelsOnceOnServer")).toEqual([[true], [false]]);
     expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  test("on an Intel Mac it says why, and that the models here keep working until then", async () => {
+    await renderOffer({ offer: { ...TWO_MODELS, speech_here: "intel_mac" } });
+    await waitFor(() => expect(visibleText()).toContain(INTEL_MAC));
+    expect(visibleText()).toContain(SERVER_ONLY);
+    expect(visibleText()).toContain(TITLE);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("on a processor without AVX2 it says its own reason", async () => {
+    await renderOffer({
+      offer: { ...TWO_MODELS, speech_here: "without_avx2" },
+    });
+    await waitFor(() => expect(visibleText()).toContain(WITHOUT_AVX2));
+    expect(visibleText()).toContain(SERVER_ONLY);
+  });
+
+  test("where speech models run it says nothing of it", async () => {
+    await renderOffer();
+    await waitFor(() => expect(visibleText()).toContain(TITLE));
+    expect(visibleText()).not.toContain(SERVER_ONLY);
+    expect(visibleText()).not.toContain(INTEL_MAC);
+  });
+
+  test("where no speech model runs, not let in yet, there is no way to this computer", async () => {
+    const { says } = await renderOffer({
+      offer: { ...TWO_MODELS, speech_here: "intel_mac" },
+    });
+    await signIn();
+    says({ signIn: notLetIn() });
+    await waitFor(() => expect(visibleText()).toContain(ALMOST));
+    expect(button(USE_COMPUTER)).toBeNull();
   });
 
   test("let in, it chooses the server's model and Continue ends the offer", async () => {

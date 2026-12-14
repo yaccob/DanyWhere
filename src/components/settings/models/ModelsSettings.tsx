@@ -14,6 +14,9 @@ import { ModelRow } from "./ModelRow";
 import { Legend } from "./Legend";
 import { LivePreviewOverlayNotice } from "./LivePreviewOverlayNotice";
 import { useModelEntries } from "./modelEntries";
+import { ServerOnlyNotice } from "./ServerOnlyNotice";
+import { useSpeechHere } from "@/hooks/useSpeechHere";
+import { noSpeechReasonKey } from "@/components/onboarding/serverWay";
 // DanyWhere (strand E2): the chosen model's chain, or the profiles that
 // deviate from it.
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
@@ -46,14 +49,20 @@ const Rescan: React.FC = () => {
 interface ModelsSettingsProps {
   /** Where the languages are changed (General). */
   onChangeLanguages?: () => void;
+  /** DanyWhere: opens the page Server, where no speech model runs here. */
+  onOpenServer?: () => void;
 }
 
 /** The Models page: onboarding's model table, filling the window. */
 export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   onChangeLanguages,
+  onOpenServer,
 }) => {
   const { t } = useTranslation();
   const loading = useModelStore((s) => s.loading);
+  // DanyWhere (172 a): where no speech model runs, nothing is offered to
+  // download; the models already here stay listed.
+  const noSpeechReason = noSpeechReasonKey(useSpeechHere());
   const { facts, lists } = useModelEntries();
   const { filters, setFilters, searching, matches } = useModelFilters();
   const [more, setMore] = useState(false);
@@ -87,7 +96,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
     </button>
   );
 
-  const sections: TableSection[] = searching
+  const offered: TableSection[] = searching
     ? [
         {
           key: "yours",
@@ -139,6 +148,10 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         },
       ];
 
+  const sections = noSpeechReason
+    ? offered.filter((s) => s.key === "yours")
+    : offered;
+
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
       {/* The title, and across from it where to change the languages the
@@ -163,6 +176,14 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
           </button>
         )}
       </div>
+      {noSpeechReason && (
+        <div className="mx-[12px] mb-[16px] flex-none">
+          <ServerOnlyNotice
+            reason={t(noSpeechReason)}
+            onOpenServer={onOpenServer}
+          />
+        </div>
+      )}
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
         <RetiredModelsNotice />
       </div>
@@ -182,6 +203,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         actionsHead={<Legend tier={facts.tier} />}
         footer={
           !searching &&
+          !noSpeechReason &&
           lists.untested.length > 0 && (
             <Note>
               {t("settings.models.untestedHidden", {

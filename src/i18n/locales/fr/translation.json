@@ -182,7 +182,9 @@
         "download": "Téléchargez un modèle vocal ({{name}}, {{size}}).",
         "downloadAny": "Téléchargez un modèle vocal.",
         "stays": "Vos enregistrements restent sur cet ordinateur.",
-        "noLive": "Pas d'aperçu en direct sur cet ordinateur"
+        "noLive": "Pas d'aperçu en direct sur cet ordinateur",
+        "intelMac": "Les modèles vocaux de DanyWhere ne fonctionnent pas sur un Mac à processeur Intel.",
+        "withoutAvx2": "Les modèles vocaux de DanyWhere exigent un processeur avec AVX2, ce que cet ordinateur n'a pas."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Dictez via le serveur de DanyWhere",
       "remove": "Supprimer les modèles vocaux téléchargés (libère {{size}})",
       "removeWhen": "Seulement une fois que vous dictez via le serveur.",
-      "laterHint": "Vous pourrez vous connecter plus tard dans {{place}}."
+      "laterHint": "Vous pourrez vous connecter plus tard dans {{place}}.",
+      "serverOnly": "Les prochaines versions de DanyWhere ne transformeront plus la voix en texte que sur un serveur. Les modèles vocaux déjà présents ici fonctionnent jusque-là."
     },
     "download": {
       "checking": "Vérification du téléchargement…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Modèles",
       "changeLanguages": "Modifier les langues",
+      "serverOnlyTitle": "Cet ordinateur transforme la voix en texte sur un serveur",
+      "serverOnlyKeep": "Les modèles vocaux déjà présents sur cet ordinateur continuent de fonctionner pour l'instant.",
       "livePreviewOverlay": {
         "text": "{{model}} affiche vos mots pendant que vous parlez, mais uniquement dans l'overlay Live. Ici, l'overlay est réglé sur « {{style}} ».",
         "open": "Ouvrir le réglage de l'overlay"

@@ -182,7 +182,9 @@
         "download": "Prenesite model za govor ({{name}}, {{size}}).",
         "downloadAny": "Prenesite model za govor.",
         "stays": "Posnetki ostanejo na tem računalniku.",
-        "noLive": "Brez sprotnih besed na tem računalniku"
+        "noLive": "Brez sprotnih besed na tem računalniku",
+        "intelMac": "Govorni modeli DanyWhere ne delujejo na Macu s procesorjem Intel.",
+        "withoutAvx2": "Govorni modeli DanyWhere potrebujejo procesor z AVX2, ki ga ta računalnik nima."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Narekujte prek strežnika DanyWhere",
       "remove": "Izbriši prenesene govorne modele (sprosti {{size}})",
       "removeWhen": "Šele ko že narekujete prek strežnika.",
-      "laterHint": "Prijavite se lahko tudi pozneje v razdelku {{place}}."
+      "laterHint": "Prijavite se lahko tudi pozneje v razdelku {{place}}.",
+      "serverOnly": "Prihodnje različice DanyWhere bodo govor pretvarjale v besedilo samo še na strežniku. Govorni modeli, ki so že tukaj, do takrat delujejo naprej."
     },
     "download": {
       "checking": "Preverjanje prenosa…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Modeli",
       "changeLanguages": "Spremeni jezike",
+      "serverOnlyTitle": "Ta računalnik pretvarja govor v besedilo na strežniku",
+      "serverOnlyKeep": "Govorni modeli, ki so že na tem računalniku, zaenkrat delujejo naprej.",
       "livePreviewOverlay": {
         "text": "{{model}} med govorjenjem prikazuje vaše besede, vendar samo v prekrivnem prikazu »V živo«. Tukaj je prekrivni prikaz nastavljen na »{{style}}«.",
         "open": "Odpri nastavitev prekrivnega prikaza"

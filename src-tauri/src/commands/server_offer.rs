@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use danywhere_core::server_dictation::ServerCredential;
 use danywhere_core::server_offer::{self, Downloaded};
+use danywhere_core::speech_here::SpeechHere;
 use danywhere_transcription::model::ModelManager;
 use serde::Serialize;
 use specta::Type;
@@ -22,6 +23,9 @@ pub struct ServerOffer {
     pub models: u32,
     /// What they take on disk now, in MB (1024 × 1024 bytes), rounded up.
     pub size_mb: u64,
+    /// Whether speech models run on this computer, and if not, why: the
+    /// offer says so there (the user's 172 a).
+    pub speech_here: SpeechHere,
 }
 
 /// The offer, where it is due at this start (`server_offer::due`); `None`
@@ -33,7 +37,8 @@ pub fn get_server_offer(app: AppHandle) -> Option<ServerOffer> {
     let credential = crate::server_signin::app::sign_ins(&app)
         .map(|sign_ins| sign_ins.credential_for(&settings.sharplight_address))
         .unwrap_or(ServerCredential::Nothing);
-    if !server_offer::due(&settings, credential) {
+    let here = crate::local_llm::engine::speech_here();
+    if !server_offer::due(&settings, credential, here) {
         return None;
     }
     let models = app.try_state::<Arc<ModelManager>>()?;
@@ -46,6 +51,7 @@ pub fn get_server_offer(app: AppHandle) -> Option<ServerOffer> {
     Some(ServerOffer {
         models: removable.len() as u32,
         size_mb: bytes.div_ceil(1024 * 1024),
+        speech_here: here,
     })
 }
 

@@ -182,7 +182,9 @@
         "download": "Töltsön le egy beszédmodellt ({{name}}, {{size}}).",
         "downloadAny": "Töltsön le egy beszédmodellt.",
         "stays": "A felvételei ezen a számítógépen maradnak.",
-        "noLive": "Beszéd közben nem jelennek meg szavak"
+        "noLive": "Beszéd közben nem jelennek meg szavak",
+        "intelMac": "A DanyWhere beszédmodelljei nem futnak Intel processzoros Macen.",
+        "withoutAvx2": "A DanyWhere beszédmodelljeinek AVX2-t ismerő processzor kell, ennek a számítógépnek a processzora viszont nem ismeri."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Diktálás a DanyWhere szerverén keresztül",
       "remove": "A letöltött beszédmodellek törlése ({{size}} szabadul fel)",
       "removeWhen": "Csak ha már a szerveren keresztül diktál.",
-      "laterHint": "Később is bejelentkezhet itt: {{place}}."
+      "laterHint": "Később is bejelentkezhet itt: {{place}}.",
+      "serverOnly": "A DanyWhere következő verziói már csak szerveren alakítják szöveggé a beszédet. Az itt lévő beszédmodellek addig tovább működnek."
     },
     "download": {
       "checking": "A letöltés ellenőrzése…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Modellek",
       "changeLanguages": "Nyelvek módosítása",
+      "serverOnlyTitle": "Ez a számítógép szerveren alakítja szöveggé a beszédet",
+      "serverOnlyKeep": "Az ezen a számítógépen már meglévő beszédmodellek egyelőre tovább működnek.",
       "livePreviewOverlay": {
         "text": "A(z) {{model}} beszéd közben megjeleníti a szavait, de csak az Élő felvételjelzőben. A felvételjelző itt „{{style}}” értékre van állítva.",
         "open": "A felvételjelző beállításának megnyitása"

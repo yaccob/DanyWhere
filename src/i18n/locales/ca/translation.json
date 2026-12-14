@@ -182,7 +182,9 @@
         "download": "Baixeu un model de veu ({{name}}, {{size}}).",
         "downloadAny": "Baixeu un model de veu.",
         "stays": "Les gravacions es queden en aquest ordinador.",
-        "noLive": "Sense paraules en directe aquí"
+        "noLive": "Sense paraules en directe aquí",
+        "intelMac": "Els models de veu del DanyWhere no funcionen en un Mac amb processador Intel.",
+        "withoutAvx2": "Els models de veu del DanyWhere necessiten un processador amb AVX2, i el d'aquest ordinador no en té."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Dicteu a través del servidor del DanyWhere",
       "remove": "Suprimeix els models de veu baixats (allibera {{size}})",
       "removeWhen": "Només quan ja dicteu a través del servidor.",
-      "laterHint": "Podeu iniciar la sessió més tard a {{place}}."
+      "laterHint": "Podeu iniciar la sessió més tard a {{place}}.",
+      "serverOnly": "Les versions futures del DanyWhere convertiran la veu en text només en un servidor. Els models de veu que ja hi ha aquí funcionen fins aleshores."
     },
     "download": {
       "checking": "S'està comprovant la baixada…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Models",
       "changeLanguages": "Canvia les llengües",
+      "serverOnlyTitle": "Aquest ordinador converteix la veu en text en un servidor",
+      "serverOnlyKeep": "Els models de veu que ja hi ha en aquest ordinador continuen funcionant de moment.",
       "livePreviewOverlay": {
         "text": "{{model}} mostra les vostres paraules mentre parleu, però només a la finestra superposada En directe. Aquí la finestra superposada està a «{{style}}».",
         "open": "Obre la configuració de la finestra superposada"

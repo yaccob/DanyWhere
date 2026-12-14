@@ -182,7 +182,9 @@
         "download": "Descarga un modelo de voz ({{name}}, {{size}}).",
         "downloadAny": "Descarga un modelo de voz.",
         "stays": "Tus grabaciones se quedan en este equipo.",
-        "noLive": "Sin palabras en vivo en este equipo"
+        "noLive": "Sin palabras en vivo en este equipo",
+        "intelMac": "Los modelos de voz de DanyWhere no funcionan en un Mac con procesador Intel.",
+        "withoutAvx2": "Los modelos de voz de DanyWhere necesitan un procesador con AVX2, y el de este equipo no lo tiene."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Dicta a través del servidor de DanyWhere",
       "remove": "Eliminar los modelos de voz descargados (libera {{size}})",
       "removeWhen": "Solo cuando ya dictes a través del servidor.",
-      "laterHint": "Puedes iniciar sesión más tarde en {{place}}."
+      "laterHint": "Puedes iniciar sesión más tarde en {{place}}.",
+      "serverOnly": "Las próximas versiones de DanyWhere convertirán la voz en texto solo en un servidor. Los modelos de voz que ya están aquí funcionan hasta entonces."
     },
     "download": {
       "checking": "Comprobando la descarga…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Modelos",
       "changeLanguages": "Cambiar idiomas",
+      "serverOnlyTitle": "Este equipo convierte la voz en texto en un servidor",
+      "serverOnlyKeep": "Los modelos de voz que ya están en este equipo siguen funcionando por ahora.",
       "livePreviewOverlay": {
         "text": "{{model}} muestra tus palabras mientras hablas, pero solo en la superposición En vivo. Aquí la superposición está en «{{style}}».",
         "open": "Abrir configuración de la superposición"

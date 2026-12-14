@@ -182,7 +182,9 @@
         "download": "음성 모델을 다운로드합니다({{name}}, {{size}}).",
         "downloadAny": "음성 모델을 다운로드합니다.",
         "stays": "녹음은 이 컴퓨터에만 남습니다.",
-        "noLive": "말하는 동안 단어가 표시되지 않음"
+        "noLive": "말하는 동안 단어가 표시되지 않음",
+        "intelMac": "DanyWhere의 음성 모델은 Intel 프로세서가 탑재된 Mac에서 실행되지 않습니다.",
+        "withoutAvx2": "DanyWhere의 음성 모델에는 AVX2를 지원하는 프로세서가 필요한데, 이 컴퓨터의 프로세서는 지원하지 않습니다."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "DanyWhere 서버로 받아쓰기",
       "remove": "다운로드한 음성 모델 삭제({{size}} 확보)",
       "removeWhen": "서버로 받아쓰기를 시작한 뒤에만 삭제합니다.",
-      "laterHint": "나중에 ‘{{place}}’에서 로그인할 수 있습니다."
+      "laterHint": "나중에 ‘{{place}}’에서 로그인할 수 있습니다.",
+      "serverOnly": "앞으로 나올 DanyWhere 버전은 서버에서만 음성을 텍스트로 바꿉니다. 그때까지는 이미 여기에 있는 음성 모델도 계속 작동합니다."
     },
     "download": {
       "checking": "다운로드 확인 중…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "모델",
       "changeLanguages": "언어 변경",
+      "serverOnlyTitle": "이 컴퓨터는 서버에서 음성을 텍스트로 바꿉니다",
+      "serverOnlyKeep": "이 컴퓨터에 이미 있는 음성 모델은 당분간 계속 작동합니다.",
       "livePreviewOverlay": {
         "text": "{{model}}은(는) 말하는 동안 단어를 보여 주지만, 실시간 오버레이에서만 보여 줍니다. 여기서는 오버레이가 '{{style}}'(으)로 설정되어 있습니다.",
         "open": "오버레이 설정 열기"

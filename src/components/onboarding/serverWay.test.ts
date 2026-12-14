@@ -8,10 +8,12 @@
 // the choice starts on (230 b).
 import type { MapModel, ModelChoice, SpeechModelMap } from "@/bindings";
 import {
+  chosenWayOf,
   consoleSite,
   localModelRunsHere,
   preselectedWay,
   serverModelFor,
+  speechModelsRunHere,
 } from "./serverWay";
 
 const WHISPER = "whisper-large-v3-turbo";
@@ -203,6 +205,41 @@ starts("accelerated", false, [], "server");
 starts("cpu", false, [], "server");
 starts("cpu", false, ["ja"], "local");
 starts("accelerated", true, ["ja"], "local");
+
+// 172 a: where speech models don't run (an Intel Mac, no AVX2), the choice
+// starts on the server's way, also where the server lacks a language.
+for (const missing of [[], ["ja"]])
+  check(
+    preselectedWay({
+      tier: "accelerated",
+      localModelRunsHere: true,
+      serverMissing: missing,
+      speechHere: false,
+    }) === "server",
+    `no speech models here, missing [${missing.join(", ")}]: expected server`,
+  );
+check(speechModelsRunHere("yes"), "yes: speech models run here");
+check(!speechModelsRunHere("intel_mac"), "an Intel Mac runs none");
+check(!speechModelsRunHere("without_avx2"), "a processor without AVX2 neither");
+check(speechModelsRunHere(null), "unknown yet: as before");
+
+// The way the choice goes.
+const goes = (
+  wanted: "server" | "local",
+  lacks: string | null,
+  here: boolean,
+  expected: "server" | "local",
+) =>
+  check(
+    chosenWayOf({ wanted, serverLacks: lacks, speechHere: here }) === expected,
+    `wanted ${wanted}, server lacks ${lacks ?? "nothing"}, speech here ${here}: expected ${expected}`,
+  );
+goes("server", null, true, "server");
+goes("local", null, true, "local");
+goes("server", "Japanese", true, "local");
+goes("local", null, false, "server");
+goes("server", "Japanese", false, "server");
+goes("local", "Japanese", false, "server");
 
 // DanyWhere's own model runs here where the settings list its provider.
 check(

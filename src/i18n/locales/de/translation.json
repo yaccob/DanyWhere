@@ -182,7 +182,9 @@
         "download": "Ein Sprachmodell herunterladen ({{name}}, {{size}}).",
         "downloadAny": "Ein Sprachmodell herunterladen.",
         "stays": "Deine Aufnahmen bleiben auf diesem Computer.",
-        "noLive": "Keine Live-Vorschau auf diesem Computer"
+        "noLive": "Keine Live-Vorschau auf diesem Computer",
+        "intelMac": "Die Sprachmodelle von DanyWhere laufen nicht auf einem Mac mit Intel-Prozessor.",
+        "withoutAvx2": "Die Sprachmodelle von DanyWhere brauchen einen Prozessor mit AVX2, den dieser Computer nicht hat."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Diktieren über den Server von DanyWhere",
       "remove": "Heruntergeladene Sprachmodelle löschen (gibt {{size}} frei)",
       "removeWhen": "Erst, wenn du über den Server diktierst.",
-      "laterHint": "Anmelden kannst du dich auch später, unter {{place}}."
+      "laterHint": "Anmelden kannst du dich auch später, unter {{place}}.",
+      "serverOnly": "Künftige Versionen von DanyWhere machen Sprache hier nur noch auf einem Server zu Text. Die Sprachmodelle, die schon hier sind, funktionieren bis dahin weiter."
     },
     "download": {
       "checking": "Download wird geprüft…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Modelle",
       "changeLanguages": "Sprachen ändern",
+      "serverOnlyTitle": "Dieser Computer macht Sprache auf einem Server zu Text",
+      "serverOnlyKeep": "Die Sprachmodelle, die schon auf diesem Computer sind, funktionieren vorerst weiter.",
       "livePreviewOverlay": {
         "text": "{{model}} zeigt deine Worte während des Sprechens, aber nur im Live-Overlay. Hier steht das Overlay auf „{{style}}“.",
         "open": "Overlay-Einstellung öffnen"

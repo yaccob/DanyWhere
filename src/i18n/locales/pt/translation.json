@@ -182,7 +182,9 @@
         "download": "Baixe um modelo de fala ({{name}}, {{size}}).",
         "downloadAny": "Baixe um modelo de fala.",
         "stays": "Suas gravações ficam neste computador.",
-        "noLive": "Sem palavras ao vivo neste computador"
+        "noLive": "Sem palavras ao vivo neste computador",
+        "intelMac": "Os modelos de fala do DanyWhere não funcionam em um Mac com processador Intel.",
+        "withoutAvx2": "Os modelos de fala do DanyWhere precisam de um processador com AVX2, que este computador não tem."
       }
     },
     "signIn": {
@@ -210,7 +212,8 @@
       "title": "Dite pelo servidor do DanyWhere",
       "remove": "Excluir os modelos de fala baixados (libera {{size}})",
       "removeWhen": "Só depois que você já ditar pelo servidor.",
-      "laterHint": "Você pode entrar mais tarde em {{place}}."
+      "laterHint": "Você pode entrar mais tarde em {{place}}.",
+      "serverOnly": "As próximas versões do DanyWhere vão transformar fala em texto só em um servidor. Os modelos de fala que já estão aqui continuam funcionando até lá."
     },
     "download": {
       "checking": "Verificando o download…",
@@ -796,6 +799,8 @@
     "models": {
       "title": "Modelos",
       "changeLanguages": "Alterar idiomas",
+      "serverOnlyTitle": "Este computador transforma fala em texto em um servidor",
+      "serverOnlyKeep": "Os modelos de fala que já estão neste computador continuam funcionando por enquanto.",
       "livePreviewOverlay": {
         "text": "{{model}} mostra suas palavras enquanto você fala, mas só na sobreposição Ao vivo. Aqui a sobreposição está em '{{style}}'.",
         "open": "Abrir ajuste da sobreposição"
