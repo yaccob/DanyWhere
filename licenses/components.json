@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "1279877f065e1ef92368abf2c023dfc5162fe6cab9efe3b622a82f39c200550b"
+    "sha256": "f055c1d96df665506cef128a20e48bb7ea7d0d0a001b9ca0ed8b40b41edb1e21"
   },
   "cargo": {
     "targets": [
@@ -3628,11 +3628,6 @@
       "license": "LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-BY-3.0, CC-zero-waive-1.0-us, OFL-1.1"
     },
     {
-      "name": "gir1.2-secret-1",
-      "version": "0.20.5-2",
-      "license": "LGPL-2.1+, BSD-3-clause, GPL-2+, Apache-2.0"
-    },
-    {
       "name": "gir1.2-soup-3.0",
       "version": "3.0.7-0ubuntu1",
       "license": "LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat"
@@ -3699,7 +3694,7 @@
     },
     {
       "name": "libatomic1",
-      "version": "12.3.0-1ubuntu1~22.04.3",
+      "version": "12.3.0-1ubuntu1~22.04.4",
       "license": "GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat"
     },
     {
@@ -3774,7 +3769,7 @@
     },
     {
       "name": "libcups2",
-      "version": "2.4.1op1-1ubuntu4.21",
+      "version": "2.4.1op1-1ubuntu4.24",
       "license": "Apache-2.0-with-GPL2-LGPL2-Exception, FSFUL, Zlib, Apache-2.0, Apache-2.0-with-GPL2-LGPL2-Exception or BSD-2-clause"
     },
     {
@@ -3859,7 +3854,7 @@
     },
     {
       "name": "libgfortran5",
-      "version": "12.3.0-1ubuntu1~22.04.3",
+      "version": "12.3.0-1ubuntu1~22.04.4",
       "license": "GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat"
     },
     {
@@ -4134,7 +4129,7 @@
     },
     {
       "name": "libquadmath0",
-      "version": "12.3.0-1ubuntu1~22.04.3",
+      "version": "12.3.0-1ubuntu1~22.04.4",
       "license": "LGPL-2+, LGPL-2.1+"
     },
     {
@@ -4328,11 +4323,6 @@
       "license": "BSD-3-clause, Apache-2.0"
     },
     {
-      "name": "libwmf-dev",
-      "version": "0.2.12-5ubuntu1",
-      "license": "LGPL-2+, AGPL-3 with Font exception, GD, ISC, public-domain"
-    },
-    {
       "name": "libwoff1",
       "version": "1.0.2-1build4",
       "license": "Expat"
@@ -4431,11 +4421,6 @@
       "name": "libzstd1",
       "version": "1.4.8+dfsg-3build1",
       "license": "BSD-3-clause and GPL-2, zlib, Expat"
-    },
-    {
-      "name": "tilix",
-      "version": "1.9.4-2build1",
-      "license": "MPL-2.0, GPL-3+, CC-BY-SA-3.0"
     },
     {
       "name": "xdg-utils",
