@@ -581,7 +581,8 @@ mod tests {
     /// family Sharplight loads, so none falls away.
     #[test]
     fn every_offered_model_is_of_a_family_that_stays() {
-        let offered: Vec<&CatalogModel> = transcription_models().filter(|m| m.is_offered()).collect();
+        let offered: Vec<&CatalogModel> =
+            transcription_models().filter(|m| m.is_offered()).collect();
         assert_eq!(offered.len(), crate::model_selection::offered().len());
         for model in offered {
             assert!(

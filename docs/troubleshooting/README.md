@@ -32,7 +32,9 @@ If History has the right text but the app received what you had copied before, t
 
 ## Models of your own
 
-DanyWhere picks up speech models in transcribe.cpp's formats (`.bin` or `.gguf`) that you put into its models folder (the folders are listed in the README under [Networks that block model downloads](../../README.md#networks-that-block-model-downloads)), as well as models already in the shared Hugging Face cache (`~/.cache/huggingface/hub`). Restart DanyWhere if a new file doesn't show up under **Models**. Keep the file names as they are.
+DanyWhere picks up speech models as `.gguf` files that you put into its models folder (the folders are listed in the README under [Networks that block model downloads](../../README.md#networks-that-block-model-downloads)), as well as models already in the shared Hugging Face cache (`~/.cache/huggingface/hub`). Restart DanyWhere if a new file doesn't show up under **Models**. Keep the file names as they are.
+
+Only the model families DanyWhere runs itself are picked up: Whisper, Parakeet with a transducer head (TDT or RNN-T, Nemotron among them), Canary and Qwen3-ASR. Whisper files in the old `.bin` format and models of other families (Moonshine, SenseVoice, GigaAM, Cohere, Granite, Voxtral and others) no longer run. **Models** names those in its folder and deletes them on request; a model of the Hugging Face cache stays there for the tools that share it.
 
 ## Linux: crashes at startup or an unstable window
 

@@ -61,15 +61,30 @@ pub fn drop_reason(
     architecture: Option<&str>,
     parakeet_head: Option<&str>,
 ) -> Option<DropReason> {
-    let _ = (filename, architecture, parakeet_head);
-    None
+    let extension = filename.rsplit_once('.').map(|(_, extension)| extension);
+    if extension.is_some_and(|extension| extension.eq_ignore_ascii_case("bin")) {
+        return Some(DropReason::OldWhisperFormat);
+    }
+    match architecture {
+        Some("parakeet") => match parakeet_head {
+            Some(head) if KEPT_PARAKEET_HEADS.contains(&head) => None,
+            head => Some(DropReason::ParakeetHead(head.map(str::to_string))),
+        },
+        Some(kept) if KEPT_ARCHITECTURES.contains(&kept) => None,
+        other => Some(DropReason::OtherFamily(other.map(str::to_string))),
+    }
 }
 
 /// The notice that the speech models `names` were chosen in the settings
 /// and fell away, so DanyWhere doesn't run them any more; none without one.
 pub fn dropped_choice_notice(names: &[String]) -> Option<Notice> {
-    let _ = names;
-    None
+    if names.is_empty() {
+        return None;
+    }
+    Some(
+        Notice::new(NoticeCode::ModelNoLongerSupported, NoticeSource::Model)
+            .with_detail(names.join(", ")),
+    )
 }
 
 #[cfg(test)]
@@ -173,8 +188,9 @@ mod tests {
         assert_eq!(notice.source, NoticeSource::Model);
         assert_eq!(notice.detail.as_deref(), Some("Whisper Small"));
 
-        let two = dropped_choice_notice(&["Moonshine Base".to_string(), "Whisper Small".to_string()])
-            .unwrap();
+        let two =
+            dropped_choice_notice(&["Moonshine Base".to_string(), "Whisper Small".to_string()])
+                .unwrap();
         assert_eq!(two.detail.as_deref(), Some("Moonshine Base, Whisper Small"));
     }
 }

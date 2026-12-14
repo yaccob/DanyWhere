@@ -115,10 +115,6 @@ pub fn vocabulary_by_architecture(architecture: &str) -> Option<bool> {
 /// for downloading and on-disk resolution.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub enum ModelSource {
-    /// A Whisper GGML file from before the catalog, which Handy's own server
-    /// once served. DanyWhere never downloads one; a file already in the
-    /// models dir still runs under its old id.
-    Legacy,
     /// A file inside a Hugging Face Hub repo, fetched via hf-hub into the shared
     /// HF cache (so other tools reuse it). The file within the repo is
     /// [`ModelInfo::filename`].

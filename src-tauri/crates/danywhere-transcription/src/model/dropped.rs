@@ -122,6 +122,28 @@ impl ModelManager {
         Ok(())
     }
 
+    /// Notes the names of the dropped models the settings choose, in the
+    /// values in use, the defaults or a profile; each once, in order. At the
+    /// start, before a choice whose files are gone is given up.
+    pub(super) fn note_dropped_choices(&self) {
+        let settings = danywhere_core::settings::load(&*self.settings);
+        let chosen = danywhere_core::selected_model::ids(&settings);
+        let mut names: Vec<String> = self
+            .dropped
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|model| chosen.contains(&model.id))
+            .map(|model| model.name.clone())
+            .collect();
+        names.sort();
+        names.dedup();
+        for name in &names {
+            info!("The chosen speech model '{name}' is one DanyWhere doesn't run any more");
+        }
+        *self.dropped_choices.lock().unwrap() = names;
+    }
+
     /// The names of the dropped models the settings chose when the manager
     /// was built, once: the app tells the user
     /// (`danywhere_core::model_families::dropped_choice_notice`).
@@ -230,7 +252,10 @@ mod tests {
         let mut listed: Vec<&str> = models.keys().map(String::as_str).collect();
         listed.sort_unstable();
         assert_eq!(listed, ["my-canary", "my-parakeet", "my-whisper"]);
-        assert_eq!(ids(&dropped), ["moonshine-base", "nameless", "parakeet-ctc"]);
+        assert_eq!(
+            ids(&dropped),
+            ["moonshine-base", "nameless", "parakeet-ctc"]
+        );
         let nameless = dropped.iter().find(|m| m.id == "nameless").unwrap();
         assert_eq!(nameless.name, "X", "the header's name where it has one");
     }
@@ -296,24 +321,26 @@ mod tests {
         let manager = manager(&data, settings_with(|_| {}));
 
         let models = manager.get_available_models();
+        let listed: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
+        for gone in [
+            "small",
+            "medium",
+            "turbo",
+            "large",
+            "breeze-asr",
+            "moonshine-base",
+        ] {
+            assert!(!listed.contains(&gone), "{gone} is listed: {listed:?}");
+        }
         assert!(
-            !models
-                .iter()
-                .any(|m| matches!(m.source, ModelSource::Legacy)),
-            "old Whisper entries: {:?}",
             models
                 .iter()
-                .filter(|m| matches!(m.source, ModelSource::Legacy))
-                .map(|m| &m.id)
-                .collect::<Vec<_>>()
+                .all(|m| matches!(m.source, ModelSource::HuggingFace { .. })),
+            "only the catalog's models: {listed:?}"
         );
-        assert!(!models.iter().any(|m| m.id == "moonshine-base"));
         let dropped = manager.get_dropped_models();
         assert_eq!(ids(&dropped), ["moonshine-base", "small"]);
-        assert_eq!(
-            dropped.iter().find(|m| m.id == "small").unwrap().size_mb,
-            2
-        );
+        assert_eq!(dropped.iter().find(|m| m.id == "small").unwrap().size_mb, 2);
     }
 
     #[test]

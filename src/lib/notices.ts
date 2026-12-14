@@ -163,6 +163,14 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       location: SERVER_PAGE,
     }),
   },
+  // DanyWhere: a chosen speech model DanyWhere no longer runs (the
+  // user's 173 a); the detail is the models' names.
+  ModelNoLongerSupported: {
+    title: "errors.modelNoLongerSupportedTitle",
+    explanation: (t, detail) =>
+      t("errors.modelNoLongerSupported", { models: detail ?? "" }),
+    detailInExplanation: true,
+  },
   // DanyWhere: that server was to post-process the dictation and didn't,
   // and the profile's provider did from this computer, as the setting
   // `server_post_processing_fallback` allows
