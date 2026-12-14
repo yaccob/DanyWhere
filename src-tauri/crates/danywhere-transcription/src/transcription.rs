@@ -2,10 +2,10 @@ use crate::engine_supervisor::{
     CancelMark, Decoded, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec,
     LoadedInfo,
 };
-use crate::language_detection::speech::speech_head;
 use crate::language_detection::identifier::{
     Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
 };
+use crate::language_detection::speech::speech_head;
 use crate::language_detection::Plan;
 use crate::model::ModelManager;
 use anyhow::Result;
@@ -370,10 +370,15 @@ impl TranscriptionManager {
         let engine = EngineSupervisor::new(!transcribe_gpu_disabled_for_host());
         let identifiers: Vec<Arc<dyn LanguageIdentifier>> = {
             let models = Arc::clone(&model_manager);
-            let transcribe_cpp: Arc<dyn LanguageIdentifier> = Arc::new(
-                TranscribeCppIdentifier::new(Arc::new(move || models.language_detector_path())),
-            );
-            host.language.iter().cloned().chain([transcribe_cpp]).collect()
+            let transcribe_cpp: Arc<dyn LanguageIdentifier> =
+                Arc::new(TranscribeCppIdentifier::new(Arc::new(move || {
+                    models.language_detector_path()
+                })));
+            host.language
+                .iter()
+                .cloned()
+                .chain([transcribe_cpp])
+                .collect()
         };
         let manager = Self {
             worker: Arc::new(engine.clone()),

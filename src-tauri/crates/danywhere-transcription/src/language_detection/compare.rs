@@ -87,10 +87,16 @@ mod tests {
             .expect("speech");
 
             let started = Instant::now();
-            let before = old.identify(&speech, &allowed).ok().expect("transcribe.cpp answers");
+            let before = old
+                .identify(&speech, &allowed)
+                .ok()
+                .expect("transcribe.cpp answers");
             let before_ms = started.elapsed().as_secs_f64() * 1000.0;
             let started = Instant::now();
-            let after = new.identify(&speech, &allowed).ok().expect("the helper answers");
+            let after = new
+                .identify(&speech, &allowed)
+                .ok()
+                .expect("the helper answers");
             let after_ms = started.elapsed().as_secs_f64() * 1000.0;
 
             let (before_top, before_p) = top(&before.candidates);

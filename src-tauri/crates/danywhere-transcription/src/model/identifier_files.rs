@@ -166,7 +166,10 @@ impl ModelManager {
             .ok_or_else(|| anyhow::anyhow!("{} of the language detector is missing", file.name))?;
             std::fs::copy(&cached, &target)?;
         }
-        info!("Gathered the language detector's files in {}", local.display());
+        info!(
+            "Gathered the language detector's files in {}",
+            local.display()
+        );
         Ok(())
     }
 }
@@ -244,10 +247,7 @@ mod tests {
         match manager.detector_for_this_computer() {
             Some(DetectorFiles::Folder(found)) => {
                 assert_eq!(found.id, "voxlingua107-ecapa");
-                assert_eq!(
-                    DetectorFiles::Folder(found).size_bytes(),
-                    85_240_633
-                );
+                assert_eq!(DetectorFiles::Folder(found).size_bytes(), 85_240_633);
             }
             _ => panic!("the helper's identifier"),
         }
@@ -277,8 +277,7 @@ mod tests {
         let last = identifier().files.last().unwrap();
         fs::write(folder.join(&last.name), b"x").unwrap();
         let mut models = std::collections::HashMap::new();
-        ModelManager::discover_custom_transcribe_models(manager.models_dir(), &mut models)
-            .unwrap();
+        ModelManager::discover_custom_transcribe_models(manager.models_dir(), &mut models).unwrap();
         assert!(models.is_empty());
     }
 }

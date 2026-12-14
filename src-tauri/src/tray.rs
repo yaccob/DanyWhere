@@ -488,11 +488,7 @@ fn compute_desired(
         model_manager
             .get_model_info(&settings.selected_model)
             .and_then(|model| {
-                language_menu(
-                    &settings,
-                    &model,
-                    model_manager.language_detector_ready(),
-                )
+                language_menu(&settings, &model, model_manager.language_detector_ready())
             })
     };
 

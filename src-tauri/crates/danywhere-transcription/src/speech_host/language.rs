@@ -44,7 +44,9 @@ pub(super) struct LanguageAnswer {
 /// counts its requests and runs together, from 1), then `pcm` as
 /// little-endian `f32` samples.
 pub fn identify_payload(request: u64, pcm: &[f32]) -> Vec<u8> {
-    let head = serde_json::json!({ "run": request }).to_string().into_bytes();
+    let head = serde_json::json!({ "run": request })
+        .to_string()
+        .into_bytes();
     let mut payload = Vec::with_capacity(4 + head.len() + pcm.len() * 4);
     // The helper reads the length as an `i32`; the object is a few bytes.
     payload.extend_from_slice(&(head.len() as i32).to_le_bytes());
@@ -149,10 +151,9 @@ mod tests {
     use super::*;
 
     fn floats(bytes: &[u8]) -> Vec<f32> {
-        bytes
-            .chunks_exact(4)
-            .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-            .collect()
+        let (whole, rest) = bytes.as_chunks::<4>();
+        assert!(rest.is_empty(), "whole floats");
+        whole.iter().map(|b| f32::from_le_bytes(*b)).collect()
     }
 
     #[test]

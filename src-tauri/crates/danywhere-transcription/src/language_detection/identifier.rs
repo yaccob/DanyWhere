@@ -301,7 +301,9 @@ mod tests {
     }
 
     fn top(answer: Result<Identified, IdentifyError>) -> Option<String> {
-        answer.ok().map(|identified| identified.candidates[0].0.clone())
+        answer
+            .ok()
+            .map(|identified| identified.candidates[0].0.clone())
     }
 
     fn chain(first: &Arc<Fake>, second: &Arc<Fake>) -> Identifiers {
