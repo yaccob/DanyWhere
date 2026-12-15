@@ -229,6 +229,7 @@ fn chunks(with: &WithServer) -> ChunkedDecode<'_> {
         setup,
         &id(ULTRA),
         VadBackend::Earshot,
+        manager.piece_limits(),
     )
     .sent_while_spoken(true)
     .cut_by(cuts)

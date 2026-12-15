@@ -138,6 +138,7 @@ impl<'a> LiveSession<'a> {
                     })),
                     model_id,
                     backend,
+                    tm.piece_limits(),
                 );
                 LiveDecoder::Chunked(Box::new(chunks.sent_while_spoken(heard)))
             }

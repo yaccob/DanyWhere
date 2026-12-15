@@ -36,7 +36,7 @@ use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::language_detection::identifier::{
     HelperIdentifier, LanguageIdentifier,
 };
-use danywhere_transcription::model::ModelManager;
+use danywhere_transcription::model::{fetch_after, ModelManager, IDENTIFIER_TRIES};
 use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
 use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
 use danywhere_transcription::speech_devices::HelperDevices;
@@ -160,6 +160,24 @@ pub fn language_identifier(
         Arc::new(move || found.language_identifier_folder()),
     ));
     Some(identifier)
+}
+
+/// Fetches the speech helper's language detector in the background where it
+/// is due (`ModelManager::language_identifier_due`): an installation from
+/// before it would ask transcribe.cpp's until its next model download. A
+/// while after the start, and again after a failure (`IDENTIFIER_TRIES`).
+pub fn fetch_due_language_identifier(models: &Arc<ModelManager>) {
+    let models = Arc::clone(models);
+    let spawned = std::thread::Builder::new()
+        .name("language-identifier".to_string())
+        .spawn(move || {
+            fetch_after(&IDENTIFIER_TRIES, std::thread::sleep, || {
+                tauri::async_runtime::block_on(models.fetch_due_language_identifier())
+            })
+        });
+    if let Err(error) = spawned {
+        log::error!("Cannot look for the speech helper's language detector: {error}");
+    }
 }
 
 /// Where the live preview's helper may be on `os`, in the order DanyWhere

@@ -1785,6 +1785,15 @@ async downloadLanguageDetector() : Promise<Result<null, string>> {
 async isLanguageDetectorDownloaded() : Promise<boolean> {
     return await TAURI_INVOKE("is_language_detector_downloaded");
 },
+/**
+ * How many bytes the language detector this computer fetches for Auto has:
+ * the speech helper's identifier where the helper runs, else
+ * transcribe.cpp's (`ModelManager::language_detector_size_bytes`); 0 where
+ * there is none to fetch.
+ */
+async getLanguageDetectorSizeBytes() : Promise<number> {
+    return await TAURI_INVOKE("get_language_detector_size_bytes");
+},
 async deleteModel(modelId: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("delete_model", { modelId }) };

@@ -94,6 +94,16 @@ pub fn is_language_detector_downloaded(model_manager: State<'_, Arc<ModelManager
     model_manager.language_detector_ready()
 }
 
+/// How many bytes the language detector this computer fetches for Auto has:
+/// the speech helper's identifier where the helper runs, else
+/// transcribe.cpp's (`ModelManager::language_detector_size_bytes`); 0 where
+/// there is none to fetch.
+#[tauri::command]
+#[specta::specta]
+pub fn get_language_detector_size_bytes(model_manager: State<'_, Arc<ModelManager>>) -> u64 {
+    model_manager.language_detector_size_bytes()
+}
+
 /// Download the language detector on its own. Progress, completion,
 /// cancellation and failure use the model download events under
 /// `LANGUAGE_DETECTOR_ID`.

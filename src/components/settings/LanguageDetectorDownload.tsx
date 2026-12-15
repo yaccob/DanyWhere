@@ -4,7 +4,7 @@ import { DownloadMark } from "../shared/DownloadMark";
 import { ProgressRing } from "../shared/ProgressRing";
 import { StopDownloadButton } from "../shared/StopDownloadButton";
 import { Tooltip } from "../ui/Tooltip";
-import { LANGUAGE_DETECTOR_SIZE } from "../../hooks/useLanguageDetector";
+import { useLanguageDetectorSize } from "../../hooks/useLanguageDetector";
 
 interface LanguageDetectorDownloadProps {
   downloading: boolean;
@@ -20,6 +20,7 @@ export const LanguageDetectorDownload: React.FC<
   LanguageDetectorDownloadProps
 > = ({ downloading, percent, hint, onCancel }) => {
   const { t } = useTranslation();
+  const size = useLanguageDetectorSize();
   const state = downloading ? (
     <span
       role="status"
@@ -31,7 +32,7 @@ export const LanguageDetectorDownload: React.FC<
     </span>
   ) : (
     <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-ink-3">
-      {LANGUAGE_DETECTOR_SIZE}
+      {size}
       <DownloadMark accent />
     </span>
   );

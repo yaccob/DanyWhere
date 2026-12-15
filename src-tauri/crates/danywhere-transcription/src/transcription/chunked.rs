@@ -11,6 +11,7 @@ use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadedInfo};
 use crate::language_detection::Plan;
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
+use danywhere_core::decode_policy::PieceLimits;
 use danywhere_core::recognition::RunAhead;
 use danywhere_core::settings::{AppSettings, VadBackend};
 
@@ -61,12 +62,16 @@ pub(super) struct ChunkedDecode<'a> {
 }
 
 impl<'a> ChunkedDecode<'a> {
+    /// DanyWhere: `limits`: how long the pieces are, by the engine that holds
+    /// the model (`recognition`, `TranscriptionManager::piece_limits` and
+    /// `whole_limits`).
     pub(super) fn new(
         tm: &'a TranscriptionManager,
         mark: CancelMark,
         setup: ChunkSetup,
         model_id: &str,
         backend: VadBackend,
+        limits: PieceLimits,
     ) -> Self {
         // The VAD is only loaded if the audio turns out long enough to cut.
         let paths = tm.host.paths.clone();
@@ -75,11 +80,9 @@ impl<'a> ChunkedDecode<'a> {
             mark,
             setup,
             model_id: model_id.to_string(),
-            // DanyWhere: pieces as long as the engine that holds the model
-            // takes whole (`recognition`).
             chunker: Chunker::with_limits(
                 Box::new(move || create_detector(backend, &paths)),
-                tm.piece_limits(),
+                limits,
             ),
             ahead: PieceAhead::when(false),
             transcripts: Vec::new(),
@@ -111,8 +114,9 @@ impl<'a> ChunkedDecode<'a> {
         audio: Vec<f32>,
         model_id: &str,
         backend: VadBackend,
+        limits: PieceLimits,
     ) -> Result<(Vec<Decoded>, RunSetup), EngineError> {
-        let mut decode = Self::new(tm, mark, setup, model_id, backend);
+        let mut decode = Self::new(tm, mark, setup, model_id, backend, limits);
         decode.push(audio);
         decode.finish()
     }

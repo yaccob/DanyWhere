@@ -1421,24 +1421,32 @@ impl TranscriptionManager {
         } = batch;
         // `mark` covers every chunk, so a cancel between two stops the rest.
         // A failed chunk fails the whole transcription.
-        let (transcripts, setup) =
-            match batch_decode(policy::traits_of(&info), settings.long_form_chunking) {
-                BatchDecode::Chunked => ChunkedDecode::decode_clip(
-                    self,
-                    mark,
-                    ChunkSetup::Ready(Box::new(setup)),
-                    audio,
-                    &active_model,
-                    settings.vad_backend,
-                )
-                .map_err(engine_error)?,
-                BatchDecode::Whole => {
-                    let transcript = self
-                        .run_batch(mark, audio, &setup.run_options, &active_model)
-                        .map_err(engine_error)?;
-                    (vec![transcript], setup)
-                }
-            };
+        // DanyWhere: a clip that isn't to be cut is cut all the same where
+        // the engine that holds the model takes no more in one run.
+        let limits = match batch_decode(policy::traits_of(&info), settings.long_form_chunking) {
+            BatchDecode::Chunked => Some(self.piece_limits()),
+            BatchDecode::Whole => self
+                .whole_limits()
+                .filter(|limits| audio.len() > limits.max_samples()),
+        };
+        let (transcripts, setup) = match limits {
+            Some(limits) => ChunkedDecode::decode_clip(
+                self,
+                mark,
+                ChunkSetup::Ready(Box::new(setup)),
+                audio,
+                &active_model,
+                settings.vad_backend,
+                limits,
+            )
+            .map_err(engine_error)?,
+            None => {
+                let transcript = self
+                    .run_batch(mark, audio, &setup.run_options, &active_model)
+                    .map_err(engine_error)?;
+                (vec![transcript], setup)
+            }
+        };
         let Joined {
             text,
             model_detected_language,

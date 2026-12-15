@@ -754,6 +754,7 @@ pub fn run(cli_args: CliArgs) {
             commands::local_llm::delete_local_model,
             commands::models::download_language_detector,
             commands::models::is_language_detector_downloaded,
+            commands::models::get_language_detector_size_bytes,
             commands::models::delete_model,
             commands::models::get_retired_models,
             commands::models::delete_retired_model,
@@ -1219,6 +1220,10 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: a chosen speech model DanyWhere doesn't run any
             // more (the user's 173 a), as a notice.
             commands::models::report_dropped_choices(&app_handle);
+            // DanyWhere: the speech helper's language detector, for an
+            // installation that has only transcribe.cpp's, in a thread of
+            // its own.
+            app_managers::fetch_due_language_identifier(&app_handle.state::<Arc<ModelManager>>());
 
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates

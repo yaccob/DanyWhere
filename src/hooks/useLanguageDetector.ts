@@ -1,17 +1,31 @@
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { commands } from "@/bindings";
-import { LANGUAGE_DETECTION_MODEL, modelFile } from "@handy-computer/models";
 import { useModelStore } from "@/stores/modelStore";
 import { BYTES_PER_MB, formatModelSize } from "@/lib/utils/format";
 
 /** Download id of the language detector (`LANGUAGE_DETECTOR_ID` in Rust). */
 export const LANGUAGE_DETECTOR_ID = "language-detector";
 
-/** The size of the detector file the backend fetches. */
-export const LANGUAGE_DETECTOR_SIZE = formatModelSize(
-  modelFile(LANGUAGE_DETECTION_MODEL).size / BYTES_PER_MB,
-);
+/**
+ * DanyWhere: the size of the detector this computer fetches, which depends
+ * on whether the speech helper runs here; `null` until the backend said it.
+ */
+export const useLanguageDetectorSize = (): string | null => {
+  const [bytes, setBytes] = useState<number | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    commands.getLanguageDetectorSizeBytes().then((size) => {
+      if (current) setBytes(size);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  return bytes ? formatModelSize(bytes / BYTES_PER_MB) : null;
+};
 
 /** The language detector's download state, shared everywhere it's offered. */
 export const useLanguageDetector = () => {
