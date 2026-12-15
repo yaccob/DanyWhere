@@ -1200,15 +1200,29 @@ mod tests {
                 "{os} {arch}"
             );
         }
-        // Elsewhere only Whisper's, which wait for Whisper's setting alone.
+        // On Windows on ARM64 Nemotron 3.5's beside Whisper's.
         let windows_arm = Computer {
             os: "windows",
             arch: "aarch64",
         };
-        assert!(recognition_to_prepare(windows_arm)
+        let measured: Vec<String> = recognition_to_prepare(windows_arm)
+            .into_iter()
+            .filter(|(_, switch)| *switch == Switch::Measured)
+            .map(|(model, _)| model.key)
+            .collect();
+        assert_eq!(
+            measured,
+            vec!["recognition-nemotron-3.5-asr-streaming-0.6b".to_string()]
+        );
+        // Elsewhere only Whisper's, which wait for Whisper's setting alone.
+        let intel_mac = Computer {
+            os: "macos",
+            arch: "x86_64",
+        };
+        assert!(recognition_to_prepare(intel_mac)
             .iter()
             .all(|(_, switch)| *switch == Switch::Whisper));
-        assert_eq!(recognition_to_prepare(windows_arm).len(), 2);
+        assert_eq!(recognition_to_prepare(intel_mac).len(), 2);
     }
 
     #[test]

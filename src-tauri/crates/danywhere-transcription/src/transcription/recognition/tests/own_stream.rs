@@ -349,11 +349,16 @@ fn with_the_setting_on_windows_and_linux_both_are_held_by_the_helper_too() {
     // DanyWhere: both streamed their text through the helper out of a
     // package there, on the CPU (357 c).
     for prefix in [NEMOTRON, UNIFIED] {
-        for (os, arch) in [
+        let mut computers = vec![
             ("windows", "x86_64"),
             ("linux", "x86_64"),
             ("linux", "aarch64"),
-        ] {
+        ];
+        // On Windows on ARM64 only Nemotron 3.5 ran through the helper.
+        if prefix == NEMOTRON {
+            computers.push(("windows", "aarch64"));
+        }
+        for (os, arch) in computers {
             let (test, _fakes) = by_the_setting_on(prefix, |host| host.on(os, arch));
             assert_eq!(
                 test.manager.holding_engine(),
@@ -381,9 +386,13 @@ fn with_the_setting_on_windows_and_linux_both_are_held_by_the_helper_too() {
 #[test]
 fn with_the_setting_on_another_computer_both_stay_with_the_worker() {
     for prefix in [NEMOTRON, UNIFIED] {
-        // DanyWhere: Windows and Linux on x64 and Linux on ARM64 have their
-        // rows since 357 c.
-        for (os, arch) in [("macos", "x86_64"), ("windows", "aarch64")] {
+        // DanyWhere: Windows and Linux have their rows since 357 c, on
+        // Windows on ARM64 Nemotron 3.5's alone.
+        let mut computers = vec![("macos", "x86_64")];
+        if prefix == UNIFIED {
+            computers.push(("windows", "aarch64"));
+        }
+        for (os, arch) in computers {
             let (test, _fakes) = by_the_setting_on(prefix, |host| host.on(os, arch));
             assert_eq!(
                 test.manager.holding_engine(),

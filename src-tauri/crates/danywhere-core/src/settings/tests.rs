@@ -1626,7 +1626,7 @@ const SHARPLIGHT_TRIED: [(&str, &str, bool); 6] = [
     ("macos", "aarch64", true),
     ("macos", "x86_64", false),
     ("windows", "x86_64", true),
-    ("windows", "aarch64", false),
+    ("windows", "aarch64", true),
     ("linux", "x86_64", true),
     ("linux", "aarch64", true),
 ];
@@ -1670,8 +1670,9 @@ fn of_sharplights_settings_only_the_tables_is_on_as_it_comes_and_only_where_it_h
 /// DanyWhere: the kinds of computer whose rows came with stage C of removing
 /// transcribe.cpp (357 c): an installation there stored the old factory
 /// value of `recognition_through_sharplight`, off.
-const STAGE_C_COMPUTERS: [(&str, &str); 3] = [
+const STAGE_C_COMPUTERS: [(&str, &str); 4] = [
     ("windows", "x86_64"),
+    ("windows", "aarch64"),
     ("linux", "x86_64"),
     ("linux", "aarch64"),
 ];
