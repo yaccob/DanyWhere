@@ -53,6 +53,7 @@ bun run check:docs          # every path AGENTS.md, CONTRIBUTING.md and BUILD.md
 bun run check:version       # every place names the version src-tauri/tauri.conf.json names
 bun run check:workflows     # the workflows keep secrets away, pin Bun and keep to the lockfiles
 bun run test:components     # component tests (see Component tests)
+scripts/check-windows/check.sh check -p <crate> --all-targets  # Linux only: compiles, doesn't test, the code for Windows (BUILD.md, "Compile for Windows on Linux")
 ```
 
 **Models:** nothing to download for development. The voice activity detector, Earshot, carries its model in its crate. Speech models are not part of the repository: the app downloads the one the user picks (see [Application Flow](#application-flow)).
