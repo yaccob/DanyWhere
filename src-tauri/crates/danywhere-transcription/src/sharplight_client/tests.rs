@@ -475,6 +475,37 @@ fn a_piece_sent_while_spoken_says_why_it_gave_no_text() {
     );
 }
 
+/// The line goes while the person speaks: what they say after it is taken as
+/// before, the end says at once that nothing came of it instead of waiting
+/// its limit, and the same audio sent whole gets its text.
+#[test]
+fn a_connection_that_breaks_while_spoken_is_known_at_the_end_and_the_whole_piece_still_goes() {
+    let stub = Stub::start();
+    let (_client, runs) = runs_at(&stub, vec![Answer::json(200, r#"{"text":"ganz"}"#)]);
+    stub.hang_up_after(32_000);
+    let mut ahead = runs.begin_run(480_000).expect("audio while it is spoken");
+    ahead.feed(&[0.0; 16_000]);
+    until("the line went after a second", || stub.arrived() >= 32_000);
+    for _ in 0..10 {
+        ahead.feed(&[0.0; 1_600]);
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let started = Instant::now();
+    let answer = ahead.finish(&RunRequest::default(), Duration::from_secs(30));
+    assert!(
+        matches!(answer, Err(RunError::Unreachable { sent: true, .. })),
+        "{answer:?}"
+    );
+    assert!(started.elapsed() < Duration::from_secs(2));
+    assert!(stub.seen_at("/v1/audio/transcriptions").is_empty());
+
+    let text = runs.run(&[0.0; 32_000], &RunRequest::default(), LIMIT);
+    assert_eq!(text.unwrap().text, "ganz");
+    let sent = stub.seen_at("/v1/audio/transcriptions");
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].file().unwrap().len(), 44 + 64_000);
+}
+
 /// Without a model or a server there is nothing to send a piece to, and a
 /// translation goes to an endpoint that is known only at the end.
 #[test]

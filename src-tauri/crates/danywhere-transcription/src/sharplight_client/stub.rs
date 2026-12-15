@@ -116,6 +116,9 @@ struct Script {
     live: Vec<LiveSeen>,
     /// The bytes that came in of bodies sent in chunks, whole or not.
     arrived: usize,
+    /// The next body sent in chunks ends with its connection once this many
+    /// bytes of it are there.
+    hang_up_after: Option<usize>,
 }
 
 /// The stub, listening on a port of its own until the test ends.
@@ -159,6 +162,12 @@ impl Stub {
     /// that are still under way too.
     pub fn arrived(&self) -> usize {
         self.lock().arrived
+    }
+
+    /// The connection of the next body sent in chunks ends in the middle of
+    /// it, once `bytes` of it are there.
+    pub fn hang_up_after(&self, bytes: usize) {
+        self.lock().hang_up_after = Some(bytes);
     }
 
     /// What each WebSocket got so far, in the order they opened.
@@ -302,10 +311,12 @@ fn read_chunks(
             }
             body.extend_from_slice(&data[line + 2..line + 2 + size]);
             data.drain(..line + 2 + size + 2);
-            script
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .arrived += size;
+            let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
+            script.arrived += size;
+            if script.hang_up_after.is_some_and(|after| body.len() >= after) {
+                script.hang_up_after = None;
+                return None;
+            }
         }
         let read = stream.read(&mut buffer).ok()?;
         if read == 0 {

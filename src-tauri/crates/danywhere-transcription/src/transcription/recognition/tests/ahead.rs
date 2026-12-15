@@ -130,6 +130,38 @@ fn a_piece_whose_upload_gave_no_text_goes_out_whole_and_nobody_notices() {
     }
 }
 
+/// Whisper's pieces are up to nine minutes: one of two minutes goes out
+/// while it is spoken as one, and as one again when that gives no text.
+#[test]
+fn a_piece_of_minutes_goes_out_whole_again_too() {
+    let mut whisper = settings(false);
+    whisper.selected_model = id(TURBO);
+    let with = with_server_and(whisper);
+    with.link
+        .connected(vec![offered("whisper-large-v3-turbo", false, true)]);
+    with.remote.take_runs_ahead();
+    with.test.manager.load_model(&id(TURBO)).unwrap();
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+    with.remote.answer_ahead(Err(RunError::Failed(
+        "the Sharplight server answered 429".to_string(),
+    )));
+
+    let mut session = with
+        .test
+        .manager
+        .begin_live_decode(&id(TURBO), with.test.settings.clone(), true)
+        .expect("a live decode");
+    for _ in 0..120 {
+        session.feed(vec![0.0; SECOND]);
+    }
+    let ahead = with.remote.ahead();
+    assert_eq!(ahead.len(), 1, "{ahead:?}");
+    assert_eq!(ahead[0].longest, 540 * SECOND);
+    assert_eq!(ahead[0].samples, 120 * SECOND);
+    assert_eq!(text_of(session, 120 * SECOND), RecordingRuns::TEXT);
+    assert_eq!(whole(&with), vec![120 * SECOND]);
+}
+
 #[test]
 fn a_cancel_while_its_text_is_waited_for_runs_nothing_again() {
     let with = server_that_takes_it_while_spoken();
