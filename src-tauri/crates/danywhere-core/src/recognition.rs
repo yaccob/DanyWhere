@@ -474,8 +474,8 @@ pub fn switched_on_by_stage_c(computer: Computer) -> bool {
 ///   `qa/2026-12-15_0338_auftrag-whisper-umweg-fuer-kurze-aufnahmen-messen.md`).
 ///   The helper's checks notice a Sharplight that drops one of them
 ///   (`scripts/ci/live-host-whisper-check.py`). It was off as it came until
-///   then, so a store from before has it switched on once
-///   (`settings::migrations`).
+///   then, so a store from before has it switched on once, unless the
+///   first setting was switched off there (`settings::migrations`).
 ///
 /// Whoever switches one off or on has chosen; the settings keep that.
 pub fn on_from_the_factory(switch: Switch, computer: Computer) -> bool {

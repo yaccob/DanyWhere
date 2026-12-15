@@ -1742,16 +1742,14 @@ fn a_store_from_before_whisper_came_on_gets_it_once_where_sharplight_has_run() {
             "whisper_through_sharplight".to_string(),
             serde_json::Value::Bool(false),
         );
-        // A choice, which stays: only Whisper's setting is switched.
-        fields.insert(
-            "recognition_through_sharplight".to_string(),
-            serde_json::Value::Bool(false),
-        );
         fields.remove(WHISPER_ON_MARK);
 
         let (settings, changed) = loaded_with(&facts, Some(stored));
         assert_eq!(settings.whisper_through_sharplight, tried, "{os} {arch}");
-        assert!(!settings.recognition_through_sharplight, "{os} {arch}");
+        assert_eq!(
+            settings.recognition_through_sharplight, tried,
+            "{os} {arch}"
+        );
         assert!(changed, "{os} {arch}");
 
         // Once: whoever switches it off afterwards keeps it off.
@@ -1765,6 +1763,58 @@ fn a_store_from_before_whisper_came_on_gets_it_once_where_sharplight_has_run() {
         let (again, changed) = loaded_with(&facts, Some(written));
         assert!(!again.whisper_through_sharplight, "{os} {arch}");
         assert!(!changed, "{os} {arch}");
+    }
+}
+
+#[test]
+fn whoever_switched_sharplights_recognition_off_keeps_whisper_off_it_too() {
+    // That "off" is a choice against Sharplight, so Whisper isn't handed to
+    // it either, and the switch isn't made later.
+    for (os, arch, _) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
+        let fields = stored.as_object_mut().unwrap();
+        for key in SHARPLIGHT_SETTINGS {
+            fields.insert(key.to_string(), serde_json::Value::Bool(false));
+        }
+        fields.remove(WHISPER_ON_MARK);
+
+        let (settings, _) = loaded_with(&facts, Some(stored));
+        assert!(!settings.recognition_through_sharplight, "{os} {arch}");
+        assert!(!settings.whisper_through_sharplight, "{os} {arch}");
+
+        // Switching Sharplight's recognition on again leaves Whisper's
+        // setting to whoever switches it.
+        let mut written = serde_json::to_value(&settings).unwrap();
+        written["recognition_through_sharplight"] = serde_json::Value::Bool(true);
+        let (again, changed) = loaded_with(&facts, Some(written));
+        assert!(!again.whisper_through_sharplight, "{os} {arch}");
+        assert!(!changed, "{os} {arch}");
+    }
+}
+
+#[test]
+fn a_store_from_before_both_switches_gets_both_where_off_was_no_choice() {
+    // From before stage C on Windows and Linux: both settings are "off" as
+    // they came, so stage C's switch goes first and Whisper's follows it. On
+    // Apple silicon the first one was on as it came: "off" is a choice.
+    for (os, arch, _) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
+        let fields = stored.as_object_mut().unwrap();
+        for key in SHARPLIGHT_SETTINGS {
+            fields.insert(key.to_string(), serde_json::Value::Bool(false));
+        }
+        fields.remove(STAGE_C_MARK);
+        fields.remove(WHISPER_ON_MARK);
+
+        let (settings, _) = loaded_with(&facts, Some(stored));
+        let stage_c = STAGE_C_COMPUTERS.contains(&(os, arch));
+        assert_eq!(
+            settings.recognition_through_sharplight, stage_c,
+            "{os} {arch}"
+        );
+        assert_eq!(settings.whisper_through_sharplight, stage_c, "{os} {arch}");
     }
 }
 

@@ -345,10 +345,15 @@ pub(super) fn apply_settings_migrations_with(
     // DanyWhere: the same for Whisper's setting, which was off as it came on
     // every computer until the helper kept Whisper's whole text. So "off" in
     // a store without this mark is the old factory value on Apple silicon
-    // too, and is switched on once where the setting now comes on.
+    // too, and is switched on once where the setting now comes on. Not for
+    // whoever switched Sharplight's recognition off: that is a choice against
+    // Sharplight. This has to follow stage C's switch above, after which
+    // "off" there is a choice on every computer.
     if settings_value.get("whisper_on_applied").is_none() {
         use crate::recognition::{on_from_the_factory, Switch};
-        if on_from_the_factory(Switch::Whisper, facts.computer()) {
+        if settings.recognition_through_sharplight
+            && on_from_the_factory(Switch::Whisper, facts.computer())
+        {
             settings.whisper_through_sharplight = true;
         }
         settings.whisper_on_applied = true;

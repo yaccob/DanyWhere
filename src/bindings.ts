@@ -2689,8 +2689,9 @@ recognition_stage_c_applied?: boolean;
  * as it comes, every store held the old factory value, off, which is no
  * choice: a store without this mark has it switched on once where
  * Sharplight's recognition has run (`recognition::on_from_the_factory`),
- * and whoever switches it off afterwards keeps it off. A new
- * installation has it made.
+ * but not where `recognition_through_sharplight` is off, a choice
+ * against Sharplight. Whoever switches it off afterwards keeps it off. A
+ * new installation has it made.
  */
 whisper_on_applied?: boolean; 
 /**
