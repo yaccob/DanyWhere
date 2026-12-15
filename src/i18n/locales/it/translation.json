@@ -1946,6 +1946,19 @@
         "viaServer": "Inviato al server {{server}} e, tramite questo, a {{provider}}: {{items}}",
         "viaServerUnnamed": "Inviato al server e, tramite questo, a {{provider}}: {{items}}",
         "keyToServer": "Insieme è andata al server anche la chiave API del profilo per {{provider}}.",
+        "failedTo": "Inviato a {{provider}}, senza risultato: {{items}}",
+        "failedMaybeTo": "Forse arrivato a {{provider}}; non è giunta risposta: {{items}}",
+        "failedToUnknown": "Inviato al fornitore della post-elaborazione, senza risultato: {{items}}",
+        "failedMaybeToUnknown": "Forse arrivato al fornitore della post-elaborazione; non è giunta risposta: {{items}}",
+        "failedToServer": "Inviato al server {{server}}, senza risultato: {{items}}",
+        "failedToServerUnnamed": "Inviato al server, senza risultato: {{items}}",
+        "failedMaybeToServer": "Forse arrivato al server {{server}}; non è giunta risposta: {{items}}",
+        "failedMaybeToServerUnnamed": "Forse arrivato al server; non è giunta risposta: {{items}}",
+        "failedPassedOn": "Il server l'ha passato a {{provider}}.",
+        "failedMaybePassedOn": "Il server forse l'ha passato a {{provider}}.",
+        "keyMaybeToServer": "Insieme forse è andata al server anche la chiave API del profilo per {{provider}}.",
+        "fromHistory": "Dalla cronologia: {{sent}}",
+        "unknownWhetherSent": "La post-elaborazione non ha dato risultato. Non si sa se la dettatura sia stata inviata per farla.",
         "forVersion": "Versione {{number}}: {{sent}}",
         "asContext": "Inviata come contesto a {{provider}} ({{times}})",
         "asContextLocal": "Data come contesto a {{provider}} ({{times}}), rimasta su questo computer",
@@ -1969,6 +1982,7 @@
         "deleteKeepsText": "Inviata come contesto di dettature successive: il suo testo resta nelle loro richieste salvate.",
         "item": {
           "dictation": "dettatura",
+          "dictationAndMore": "la dettatura e ciò che l'accompagnava",
           "recording": "registrazione",
           "spokenInstruction": "istruzione vocale",
           "typedInstruction": "la tua istruzione",
@@ -2500,6 +2514,7 @@
     "serverNeededSignIn": "Accedi",
     "modelNoLongerSupportedTitle": "Modello vocale non più supportato",
     "modelNoLongerSupported": "DanyWhere non esegue più {{models}}, che avevi scelto: alcune famiglie di modelli e i file Whisper nel vecchio formato .bin non sono più supportati. Controlla la tua scelta in Modelli.",
+    "wrongPackageTitle": "Versione per un altro processore",
     "serverNeededReason": {
       "noServer": "Nessun server è configurato.",
       "notSignedIn": "Non hai effettuato l'accesso al server: accedi di nuovo.",
@@ -2692,5 +2707,12 @@
     "replaced": "Questa pagina appartiene a un tentativo precedente. Continua nella scheda più recente.",
     "signedIn": "Hai già effettuato l'accesso. Puoi chiudere questa finestra.",
     "ended": "Questo accesso è terminato. Avvialo di nuovo in DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Questa è DanyWhere per Mac con processore Intel, ma questo Mac ha Apple silicon. Con DanyWhere per Apple silicon, questo Mac trasforma da solo la voce in testo.",
+    "windows_arm64": "Questa è DanyWhere per processori Intel e AMD, ma questo computer ha un processore ARM. Con DanyWhere per processori ARM, trasforma la voce in testo molto più velocemente.",
+    "stays": "Impostazioni, modelli e cronologia restano come sono: le due versioni usano le stesse cartelle.",
+    "download": "Scarica la versione giusta",
+    "computerCard": "Non con questa versione di DanyWhere: è quella per un altro processore."
   }
 }

@@ -103,7 +103,7 @@ L'**Historique** dit, pour chaque dictée faite avec un serveur, où son texte a
 
 Une entrée ouverte dit aussi ce qui a quitté cet ordinateur, par exemple **Envoyé au serveur … : enregistrement**. Quand le serveur a interrogé votre fournisseur, l'entrée nomme les deux et dit que la clé API du profil est partie avec vers le serveur. Quand le serveur n'a pas post-traité et que votre fournisseur l'a fait à sa place, l'entrée le dit aussi : le serveur a reçu d'abord le même contenu, et ce qu'il a reçu n'a pas été conservé.
 
-Il reste une lacune. Un post-traitement qui a échoué ne laisse aucune étape dans l'historique : l'entrée dit pourquoi il a échoué, mais pas qui a été interrogé, et elle ne garde pas la requête.
+Un post-traitement qui a échoué ne laisse aucune étape dans l'historique, mais l'entrée nomme à qui sa requête est allée, le serveur et le fournisseur auquel il a transmis la tâche, et si la clé API du profil est partie avec. Si aucune réponse n'est venue, elle dit que la requête est peut-être arrivée. La requête elle-même n'est pas conservée.
 
 ## Ensuite
 

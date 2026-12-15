@@ -1946,6 +1946,19 @@
         "viaServer": "Dikirim ke server {{server}} dan melaluinya ke {{provider}}: {{items}}",
         "viaServerUnnamed": "Dikirim ke server dan melaluinya ke {{provider}}: {{items}}",
         "keyToServer": "Kunci API profil untuk {{provider}} ikut dikirim ke server.",
+        "failedTo": "Dikirim ke {{provider}}, tanpa hasil: {{items}}",
+        "failedMaybeTo": "Mungkin sampai ke {{provider}}; tidak ada jawaban: {{items}}",
+        "failedToUnknown": "Dikirim ke penyedia pascaproses, tanpa hasil: {{items}}",
+        "failedMaybeToUnknown": "Mungkin sampai ke penyedia pascaproses; tidak ada jawaban: {{items}}",
+        "failedToServer": "Dikirim ke server {{server}}, tanpa hasil: {{items}}",
+        "failedToServerUnnamed": "Dikirim ke server, tanpa hasil: {{items}}",
+        "failedMaybeToServer": "Mungkin sampai ke server {{server}}; tidak ada jawaban: {{items}}",
+        "failedMaybeToServerUnnamed": "Mungkin sampai ke server; tidak ada jawaban: {{items}}",
+        "failedPassedOn": "Server meneruskannya ke {{provider}}.",
+        "failedMaybePassedOn": "Server mungkin meneruskannya ke {{provider}}.",
+        "keyMaybeToServer": "Kunci API profil untuk {{provider}} mungkin ikut dikirim ke server.",
+        "fromHistory": "Dari Riwayat: {{sent}}",
+        "unknownWhetherSent": "Pascaproses tidak memberi hasil. Tidak diketahui apakah dikte dikirim untuk itu.",
         "forVersion": "Versi {{number}}: {{sent}}",
         "asContext": "Terkirim sebagai konteks ke {{provider}} ({{times}})",
         "asContextLocal": "Diberikan sebagai konteks ke {{provider}} ({{times}}), tetap di komputer ini",
@@ -1969,6 +1982,7 @@
         "deleteKeepsText": "Terkirim sebagai konteks dikte berikutnya: teksnya tetap ada di permintaan tersimpan dikte tersebut.",
         "item": {
           "dictation": "dikte",
+          "dictationAndMore": "dikte dan apa yang ikut bersamanya",
           "recording": "rekaman",
           "spokenInstruction": "instruksi lisan",
           "typedInstruction": "instruksi Anda",
@@ -2500,6 +2514,7 @@
     "serverNeededSignIn": "Masuk",
     "modelNoLongerSupportedTitle": "Model ucapan tidak lagi didukung",
     "modelNoLongerSupported": "DanyWhere tidak lagi menjalankan {{models}} yang Anda pilih: beberapa keluarga model dan file Whisper dalam format .bin lama tidak lagi didukung. Periksa pilihan Anda di Model.",
+    "wrongPackageTitle": "Versi untuk Prosesor Lain",
     "serverNeededReason": {
       "noServer": "Belum ada server yang disiapkan.",
       "notSignedIn": "Anda belum masuk ke server: masuk lagi.",
@@ -2692,5 +2707,12 @@
     "replaced": "Halaman ini milik percobaan sebelumnya. Lanjutkan di tab yang lebih baru.",
     "signedIn": "Anda sudah masuk. Anda dapat menutup jendela ini.",
     "ended": "Proses masuk ini sudah berakhir. Mulai lagi di DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Ini DanyWhere untuk Mac dengan prosesor Intel, tetapi Mac ini memakai Apple silicon. Dengan DanyWhere untuk Apple silicon, Mac ini mengubah ucapan menjadi teks sendiri.",
+    "windows_arm64": "Ini DanyWhere untuk prosesor Intel dan AMD, tetapi komputer ini memakai prosesor ARM. Dengan DanyWhere untuk prosesor ARM, komputer ini mengubah ucapan menjadi teks jauh lebih cepat.",
+    "stays": "Pengaturan, model, dan riwayat Anda tetap seperti semula: kedua versi memakai folder yang sama.",
+    "download": "Unduh Versi yang Tepat",
+    "computerCard": "Tidak dengan versi DanyWhere ini: ini versi untuk prosesor lain."
   }
 }

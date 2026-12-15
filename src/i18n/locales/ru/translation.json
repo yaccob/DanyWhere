@@ -1946,6 +1946,19 @@
         "viaServer": "Отправлено на сервер {{server}} и через него в {{provider}}: {{items}}",
         "viaServerUnnamed": "Отправлено на сервер и через него в {{provider}}: {{items}}",
         "keyToServer": "API-ключ профиля для {{provider}} отправлен на сервер вместе с этим.",
+        "failedTo": "Отправлено в {{provider}}, без результата: {{items}}",
+        "failedMaybeTo": "Возможно, дошло до {{provider}}; ответа не было: {{items}}",
+        "failedToUnknown": "Отправлено поставщику постобработки, без результата: {{items}}",
+        "failedMaybeToUnknown": "Возможно, дошло до поставщика постобработки; ответа не было: {{items}}",
+        "failedToServer": "Отправлено на сервер {{server}}, без результата: {{items}}",
+        "failedToServerUnnamed": "Отправлено на сервер, без результата: {{items}}",
+        "failedMaybeToServer": "Возможно, дошло до сервера {{server}}; ответа не было: {{items}}",
+        "failedMaybeToServerUnnamed": "Возможно, дошло до сервера; ответа не было: {{items}}",
+        "failedPassedOn": "Сервер передал это в {{provider}}.",
+        "failedMaybePassedOn": "Сервер, возможно, передал это в {{provider}}.",
+        "keyMaybeToServer": "API-ключ профиля для {{provider}}, возможно, отправлен на сервер вместе с этим.",
+        "fromHistory": "Из истории: {{sent}}",
+        "unknownWhetherSent": "Постобработка не дала результата. Неизвестно, была ли для неё отправлена диктовка.",
         "forVersion": "Версия {{number}}: {{sent}}",
         "asContext": "Отправлено как контекст в {{provider}} ({{times}})",
         "asContextLocal": "Передано как контекст в {{provider}} ({{times}}), осталось на этом компьютере",
@@ -1969,6 +1982,7 @@
         "deleteKeepsText": "Отправлено как контекст более поздних диктовок: текст остаётся в их сохранённых запросах.",
         "item": {
           "dictation": "диктовка",
+          "dictationAndMore": "диктовка и то, что ушло вместе с ней",
           "recording": "запись",
           "spokenInstruction": "голосовая инструкция",
           "typedInstruction": "ваша инструкция",
@@ -2500,6 +2514,7 @@
     "serverNeededSignIn": "Войти",
     "modelNoLongerSupportedTitle": "Речевая модель больше не поддерживается",
     "modelNoLongerSupported": "DanyWhere больше не запускает {{models}}, хотя вы выбрали эту модель: некоторые семейства моделей и файлы Whisper в старом формате .bin больше не поддерживаются. Проверьте выбор в разделе «Модели».",
+    "wrongPackageTitle": "Версия для другого процессора",
     "serverNeededReason": {
       "noServer": "Сервер не настроен.",
       "notSignedIn": "Вы не вошли на сервер: войдите снова.",
@@ -2692,5 +2707,12 @@
     "replaced": "Эта страница относится к более ранней попытке. Продолжите в более новой вкладке.",
     "signedIn": "Вы уже вошли. Это окно можно закрыть.",
     "ended": "Этот вход завершён. Начните его заново в DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Это DanyWhere для Mac с процессором Intel, а у этого Mac процессор Apple silicon. С DanyWhere для Apple silicon этот Mac сам превращает речь в текст.",
+    "windows_arm64": "Это DanyWhere для процессоров Intel и AMD, а у этого компьютера процессор ARM. С DanyWhere для процессоров ARM он превращает речь в текст гораздо быстрее.",
+    "stays": "Ваши настройки, модели и история останутся как есть: обе версии используют одни и те же папки.",
+    "download": "Скачать нужную версию",
+    "computerCard": "Не в этой версии DanyWhere: она для другого процессора."
   }
 }

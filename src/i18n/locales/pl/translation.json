@@ -1946,6 +1946,19 @@
         "viaServer": "Wysłano do serwera {{server}}, a przez niego do {{provider}}: {{items}}",
         "viaServerUnnamed": "Wysłano do serwera, a przez niego do {{provider}}: {{items}}",
         "keyToServer": "Klucz API profilu dla {{provider}} trafił razem z tym na serwer.",
+        "failedTo": "Wysłano do {{provider}}, bez wyniku: {{items}}",
+        "failedMaybeTo": "Mogło dotrzeć do {{provider}}; nie przyszła odpowiedź: {{items}}",
+        "failedToUnknown": "Wysłano do dostawcy postprocesu, bez wyniku: {{items}}",
+        "failedMaybeToUnknown": "Mogło dotrzeć do dostawcy postprocesu; nie przyszła odpowiedź: {{items}}",
+        "failedToServer": "Wysłano do serwera {{server}}, bez wyniku: {{items}}",
+        "failedToServerUnnamed": "Wysłano do serwera, bez wyniku: {{items}}",
+        "failedMaybeToServer": "Mogło dotrzeć do serwera {{server}}; nie przyszła odpowiedź: {{items}}",
+        "failedMaybeToServerUnnamed": "Mogło dotrzeć do serwera; nie przyszła odpowiedź: {{items}}",
+        "failedPassedOn": "Serwer przekazał to do {{provider}}.",
+        "failedMaybePassedOn": "Serwer mógł przekazać to do {{provider}}.",
+        "keyMaybeToServer": "Klucz API profilu dla {{provider}} mógł trafić razem z tym na serwer.",
+        "fromHistory": "Z historii: {{sent}}",
+        "unknownWhetherSent": "Postproces nie dał wyniku. Nie wiadomo, czy dyktowanie zostało w tym celu wysłane.",
         "forVersion": "Wersja {{number}}: {{sent}}",
         "asContext": "Wysłane jako kontekst do {{provider}} ({{times}})",
         "asContextLocal": "Przekazane jako kontekst do {{provider}} ({{times}}), zostało na tym komputerze",
@@ -1969,6 +1982,7 @@
         "deleteKeepsText": "Wysłane jako kontekst późniejszych dyktowań: jego tekst zostaje w ich zapisanych żądaniach.",
         "item": {
           "dictation": "dyktowanie",
+          "dictationAndMore": "dyktowanie i to, co z nim poszło",
           "recording": "nagranie",
           "spokenInstruction": "instrukcja głosowa",
           "typedInstruction": "twoja instrukcja",
@@ -2500,6 +2514,7 @@
     "serverNeededSignIn": "Zaloguj się",
     "modelNoLongerSupportedTitle": "Model mowy nie jest już obsługiwany",
     "modelNoLongerSupported": "DanyWhere nie uruchamia już modelu {{models}}, który został wybrany: niektóre rodziny modeli i pliki Whisper w starym formacie .bin nie są już obsługiwane. Sprawdź wybór w sekcji Modele.",
+    "wrongPackageTitle": "Wersja dla innego procesora",
     "serverNeededReason": {
       "noServer": "Nie skonfigurowano żadnego serwera.",
       "notSignedIn": "Nie jesteś zalogowany na serwerze: zaloguj się ponownie.",
@@ -2692,5 +2707,12 @@
     "replaced": "Ta strona należy do wcześniejszej próby. Kontynuuj w nowszej karcie.",
     "signedIn": "Jesteś już zalogowany. Możesz zamknąć to okno.",
     "ended": "To logowanie się zakończyło. Rozpocznij je ponownie w DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "To jest DanyWhere dla Maców z procesorem Intel, ale ten Mac ma Apple silicon. Z DanyWhere dla Apple silicon ten Mac sam zamienia mowę na tekst.",
+    "windows_arm64": "To jest DanyWhere dla procesorów Intel i AMD, ale ten komputer ma procesor ARM. Z DanyWhere dla procesorów ARM zamienia mowę na tekst znacznie szybciej.",
+    "stays": "Twoje ustawienia, modele i historia zostają bez zmian: obie wersje używają tych samych folderów.",
+    "download": "Pobierz właściwą wersję",
+    "computerCard": "Nie w tej wersji DanyWhere: jest ona przeznaczona dla innego procesora."
   }
 }

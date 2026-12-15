@@ -1946,6 +1946,19 @@
         "viaServer": "Enviat al servidor {{server}} i, a través d'ell, a {{provider}}: {{items}}",
         "viaServerUnnamed": "Enviat al servidor i, a través d'ell, a {{provider}}: {{items}}",
         "keyToServer": "La clau de l'API del perfil per a {{provider}} també ha anat al servidor.",
+        "failedTo": "Enviat a {{provider}}, sense resultat: {{items}}",
+        "failedMaybeTo": "Potser ha arribat a {{provider}}; no ha arribat cap resposta: {{items}}",
+        "failedToUnknown": "Enviat al proveïdor del postprocessament, sense resultat: {{items}}",
+        "failedMaybeToUnknown": "Potser ha arribat al proveïdor del postprocessament; no ha arribat cap resposta: {{items}}",
+        "failedToServer": "Enviat al servidor {{server}}, sense resultat: {{items}}",
+        "failedToServerUnnamed": "Enviat al servidor, sense resultat: {{items}}",
+        "failedMaybeToServer": "Potser ha arribat al servidor {{server}}; no ha arribat cap resposta: {{items}}",
+        "failedMaybeToServerUnnamed": "Potser ha arribat al servidor; no ha arribat cap resposta: {{items}}",
+        "failedPassedOn": "El servidor ho ha passat a {{provider}}.",
+        "failedMaybePassedOn": "Potser el servidor ho ha passat a {{provider}}.",
+        "keyMaybeToServer": "Potser la clau de l'API del perfil per a {{provider}} també ha anat al servidor.",
+        "fromHistory": "Des de l'historial: {{sent}}",
+        "unknownWhetherSent": "El postprocessament no ha donat cap resultat. No se sap si s'hi va enviar el dictat.",
         "forVersion": "Versió {{number}}: {{sent}}",
         "asContext": "Enviat com a context a {{provider}} ({{times}})",
         "asContextLocal": "Donat com a context a {{provider}} ({{times}}), s'ha quedat en aquest ordinador",
@@ -1969,6 +1982,7 @@
         "deleteKeepsText": "Enviat com a context de dictats posteriors: el seu text es queda a les seves sol·licituds desades.",
         "item": {
           "dictation": "dictat",
+          "dictationAndMore": "el dictat i el que hi anava",
           "recording": "enregistrament",
           "spokenInstruction": "instrucció parlada",
           "typedInstruction": "la vostra instrucció",
@@ -2500,6 +2514,7 @@
     "serverNeededSignIn": "Inicia la sessió",
     "modelNoLongerSupportedTitle": "Model de veu ja no compatible",
     "modelNoLongerSupported": "DanyWhere ja no executa {{models}}, que havies triat: ja no admet algunes famílies de models ni els fitxers de Whisper en l'antic format .bin. Revisa la teva tria a Models.",
+    "wrongPackageTitle": "Versió per a un altre processador",
     "serverNeededReason": {
       "noServer": "No hi ha cap servidor configurat.",
       "notSignedIn": "No has iniciat la sessió al servidor: torna a iniciar-la.",
@@ -2692,5 +2707,12 @@
     "replaced": "Aquesta pàgina és d'un intent anterior. Continueu a la pestanya més nova.",
     "signedIn": "Ja heu iniciat la sessió. Podeu tancar aquesta finestra.",
     "ended": "Aquest inici de sessió ha acabat. Torneu-lo a començar a DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Aquest és DanyWhere per a Mac amb processador Intel, però aquest Mac té Apple silicon. Amb DanyWhere per a Apple silicon, aquest Mac converteix la veu en text per si mateix.",
+    "windows_arm64": "Aquest és DanyWhere per a processadors Intel i AMD, però aquest ordinador té un processador ARM. Amb DanyWhere per a processadors ARM, converteix la veu en text molt més de pressa.",
+    "stays": "La configuració, els models i l'historial es queden com estan: les dues versions fan servir les mateixes carpetes.",
+    "download": "Baixa la versió correcta",
+    "computerCard": "No amb aquesta versió de DanyWhere: és la d'un altre processador."
   }
 }

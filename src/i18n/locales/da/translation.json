@@ -1946,6 +1946,19 @@
         "viaServer": "Sendt til serveren {{server}} og via den til {{provider}}: {{items}}",
         "viaServerUnnamed": "Sendt til serveren og via den til {{provider}}: {{items}}",
         "keyToServer": "Profilens API-nøgle til {{provider}} gik med til serveren.",
+        "failedTo": "Sendt til {{provider}}, uden resultat: {{items}}",
+        "failedMaybeTo": "Nåede måske frem til {{provider}}; der kom intet svar: {{items}}",
+        "failedToUnknown": "Sendt til udbyderen af efterbehandlingen, uden resultat: {{items}}",
+        "failedMaybeToUnknown": "Nåede måske frem til udbyderen af efterbehandlingen; der kom intet svar: {{items}}",
+        "failedToServer": "Sendt til serveren {{server}}, uden resultat: {{items}}",
+        "failedToServerUnnamed": "Sendt til serveren, uden resultat: {{items}}",
+        "failedMaybeToServer": "Nåede måske frem til serveren {{server}}; der kom intet svar: {{items}}",
+        "failedMaybeToServerUnnamed": "Nåede måske frem til serveren; der kom intet svar: {{items}}",
+        "failedPassedOn": "Serveren gav det videre til {{provider}}.",
+        "failedMaybePassedOn": "Serveren har måske givet det videre til {{provider}}.",
+        "keyMaybeToServer": "Profilens API-nøgle til {{provider}} gik måske med til serveren.",
+        "fromHistory": "Fra historikken: {{sent}}",
+        "unknownWhetherSent": "Efterbehandlingen gav intet resultat. Om dikteringen blev sendt til den, vides ikke.",
         "forVersion": "Version {{number}}: {{sent}}",
         "asContext": "Sendt som kontekst til {{provider}} ({{times}})",
         "asContextLocal": "Givet som kontekst til {{provider}} ({{times}}), blev på denne computer",
@@ -1969,6 +1982,7 @@
         "deleteKeepsText": "Sendt som kontekst til senere dikteringer: teksten bliver i deres gemte forespørgsler.",
         "item": {
           "dictation": "diktering",
+          "dictationAndMore": "dikteringen og det, der fulgte med",
           "recording": "optagelse",
           "spokenInstruction": "talt instruktion",
           "typedInstruction": "din instruktion",
@@ -2500,6 +2514,7 @@
     "serverNeededSignIn": "Log ind",
     "modelNoLongerSupportedTitle": "Talemodel understøttes ikke længere",
     "modelNoLongerSupported": "DanyWhere kører ikke længere {{models}}, som du havde valgt: nogle modelfamilier og Whisper-filer i det gamle .bin-format understøttes ikke længere. Tjek dit valg under Modeller.",
+    "wrongPackageTitle": "Version til en anden processor",
     "serverNeededReason": {
       "noServer": "Der er ikke sat nogen server op.",
       "notSignedIn": "Du er ikke logget ind på serveren: log ind igen.",
@@ -2692,5 +2707,12 @@
     "replaced": "Denne side hører til et tidligere forsøg. Fortsæt i den nyere fane.",
     "signedIn": "Du er allerede logget ind. Du kan lukke dette vindue.",
     "ended": "Dette login er afsluttet. Start det igen i DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Dette er DanyWhere til Mac med Intel-processor, men denne Mac har Apple silicon. Med DanyWhere til Apple silicon laver denne Mac selv tale om til tekst.",
+    "windows_arm64": "Dette er DanyWhere til Intel- og AMD-processorer, men denne computer har en ARM-processor. Med DanyWhere til ARM-processorer laver den tale om til tekst meget hurtigere.",
+    "stays": "Dine indstillinger, modeller og din historik forbliver, som de er: begge versioner bruger de samme mapper.",
+    "download": "Hent den rigtige version",
+    "computerCard": "Ikke med denne version af DanyWhere: den er til en anden processor."
   }
 }

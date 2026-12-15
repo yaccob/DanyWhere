@@ -1946,6 +1946,19 @@
         "viaServer": "サーバー {{server}} に送信し、そこから {{provider}} に送信：{{items}}",
         "viaServerUnnamed": "サーバーに送信し、そこから {{provider}} に送信：{{items}}",
         "keyToServer": "プロファイルの API キー（{{provider}} 用）も一緒にサーバーに送られました。",
+        "failedTo": "{{provider}} に送信、結果なし：{{items}}",
+        "failedMaybeTo": "{{provider}} に届いた可能性あり、応答なし：{{items}}",
+        "failedToUnknown": "後処理のプロバイダーに送信、結果なし：{{items}}",
+        "failedMaybeToUnknown": "後処理のプロバイダーに届いた可能性あり、応答なし：{{items}}",
+        "failedToServer": "サーバー {{server}} に送信、結果なし：{{items}}",
+        "failedToServerUnnamed": "サーバーに送信、結果なし：{{items}}",
+        "failedMaybeToServer": "サーバー {{server}} に届いた可能性あり、応答なし：{{items}}",
+        "failedMaybeToServerUnnamed": "サーバーに届いた可能性あり、応答なし：{{items}}",
+        "failedPassedOn": "サーバーはこれを {{provider}} に渡しました。",
+        "failedMaybePassedOn": "サーバーはこれを {{provider}} に渡した可能性があります。",
+        "keyMaybeToServer": "プロファイルの API キー（{{provider}} 用）も一緒にサーバーに送られた可能性があります。",
+        "fromHistory": "履歴から：{{sent}}",
+        "unknownWhetherSent": "後処理の結果はありませんでした。そのために音声入力が送信されたかどうかは分かりません。",
         "forVersion": "バージョン {{number}}：{{sent}}",
         "asContext": "コンテキストとして {{provider}} に送信（{{times}}）",
         "asContextLocal": "コンテキストとして {{provider}} に渡しました（{{times}}、このコンピュータ上に残りました）",
@@ -1969,6 +1982,7 @@
         "deleteKeepsText": "後の音声入力のコンテキストとして送信済み：そのテキストは、それらの保存されたリクエストに残ります。",
         "item": {
           "dictation": "音声入力",
+          "dictationAndMore": "音声入力と一緒に送られたもの",
           "recording": "録音",
           "spokenInstruction": "音声指示",
           "typedInstruction": "入力した指示",
@@ -2500,6 +2514,7 @@
     "serverNeededSignIn": "ログイン",
     "modelNoLongerSupportedTitle": "音声モデルはサポートされなくなりました",
     "modelNoLongerSupported": "選択していた {{models}} は DanyWhere で実行できなくなりました。一部のモデルファミリーと旧 .bin 形式の Whisper ファイルはサポートされなくなりました。「モデル」で選択を確認してください。",
+    "wrongPackageTitle": "別のプロセッサ用のバージョン",
     "serverNeededReason": {
       "noServer": "サーバーが設定されていません。",
       "notSignedIn": "サーバーにログインしていません。もう一度ログインしてください。",
@@ -2692,5 +2707,12 @@
     "replaced": "このページは以前の試行のものです。新しいタブで続けてください。",
     "signedIn": "すでにサインインしています。このウィンドウは閉じてかまいません。",
     "ended": "このサインインは終了しました。DanyWhere でもう一度始めてください。"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "これは Intel プロセッサ搭載 Mac 用の DanyWhere ですが、この Mac は Apple シリコンです。Apple シリコン用の DanyWhere なら、この Mac 自身が音声をテキストにします。",
+    "windows_arm64": "これは Intel・AMD プロセッサ用の DanyWhere ですが、このコンピュータは ARM プロセッサです。ARM プロセッサ用の DanyWhere なら、音声をはるかに速くテキストにします。",
+    "stays": "設定、モデル、履歴はそのまま残ります。どちらのバージョンも同じフォルダを使います。",
+    "download": "正しいバージョンをダウンロード",
+    "computerCard": "この DanyWhere では使えません。別のプロセッサ用のバージョンです。"
   }
 }

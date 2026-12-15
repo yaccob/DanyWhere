@@ -1946,6 +1946,19 @@
         "viaServer": "सर्भर {{server}} लाई र त्यसमार्फत {{provider}} लाई पठाइयो: {{items}}",
         "viaServerUnnamed": "सर्भरलाई र त्यसमार्फत {{provider}} लाई पठाइयो: {{items}}",
         "keyToServer": "{{provider}} का लागि प्रोफाइलको API कुञ्जी पनि यससँगै सर्भरमा गयो।",
+        "failedTo": "{{provider}} लाई पठाइयो, नतिजा बिना: {{items}}",
+        "failedMaybeTo": "सायद {{provider}} सम्म पुग्यो; कुनै जवाफ आएन: {{items}}",
+        "failedToUnknown": "पोस्ट-प्रोसेसिङ प्रदायकलाई पठाइयो, नतिजा बिना: {{items}}",
+        "failedMaybeToUnknown": "सायद पोस्ट-प्रोसेसिङ प्रदायकसम्म पुग्यो; कुनै जवाफ आएन: {{items}}",
+        "failedToServer": "सर्भर {{server}} लाई पठाइयो, नतिजा बिना: {{items}}",
+        "failedToServerUnnamed": "सर्भरलाई पठाइयो, नतिजा बिना: {{items}}",
+        "failedMaybeToServer": "सायद सर्भर {{server}} सम्म पुग्यो; कुनै जवाफ आएन: {{items}}",
+        "failedMaybeToServerUnnamed": "सायद सर्भरसम्म पुग्यो; कुनै जवाफ आएन: {{items}}",
+        "failedPassedOn": "सर्भरले यसलाई {{provider}} लाई अगाडि पठायो।",
+        "failedMaybePassedOn": "सर्भरले सायद यसलाई {{provider}} लाई अगाडि पठायो।",
+        "keyMaybeToServer": "{{provider}} का लागि प्रोफाइलको API कुञ्जी सायद यससँगै सर्भरमा गयो।",
+        "fromHistory": "हिस्ट्रीबाट: {{sent}}",
+        "unknownWhetherSent": "पोस्ट-प्रोसेसिङले कुनै नतिजा दिएन। यसका लागि डिक्टेसन पठाइयो कि पठाइएन, थाहा छैन।",
         "forVersion": "संस्करण {{number}}: {{sent}}",
         "asContext": "सन्दर्भका रूपमा {{provider}} लाई पठाइयो ({{times}})",
         "asContextLocal": "सन्दर्भका रूपमा {{provider}} लाई दिइयो ({{times}}), यही कम्प्युटरमा रह्यो",
@@ -1969,6 +1982,7 @@
         "deleteKeepsText": "पछिल्ला डिक्टेसनको सन्दर्भका रूपमा पठाइयो: यसको पाठ तिनीहरूका सुरक्षित अनुरोधहरूमा रहन्छ।",
         "item": {
           "dictation": "डिक्टेसन",
+          "dictationAndMore": "डिक्टेसन र त्यससँगै गएको कुरा",
           "recording": "रेकर्डिङ",
           "spokenInstruction": "बोलिएको निर्देशन",
           "typedInstruction": "तपाईंको निर्देशन",
@@ -2500,6 +2514,7 @@
     "serverNeededSignIn": "साइन इन गर्नुहोस्",
     "modelNoLongerSupportedTitle": "स्पिच मोडेल अब समर्थित छैन",
     "modelNoLongerSupported": "तपाईंले छान्नुभएको {{models}} DanyWhere ले अब चलाउँदैन: केही मोडेल परिवार र पुरानो .bin ढाँचाका Whisper फाइलहरू अब समर्थित छैनन्। मोडेलहरूमा आफ्नो छनोट जाँच्नुहोस्।",
+    "wrongPackageTitle": "अर्को प्रोसेसरको संस्करण",
     "serverNeededReason": {
       "noServer": "कुनै सर्भर सेट अप गरिएको छैन।",
       "notSignedIn": "तपाईं सर्भरमा साइन इन हुनुहुन्न: फेरि साइन इन गर्नुहोस्।",
@@ -2692,5 +2707,12 @@
     "replaced": "यो पृष्ठ अघिल्लो प्रयासको हो। नयाँ ट्याबमा अगाडि बढ्नुहोस्।",
     "signedIn": "तपाईं पहिले नै साइन इन हुनुहुन्छ। तपाईं यो विन्डो बन्द गर्न सक्नुहुन्छ।",
     "ended": "यो साइन-इन सकियो। यसलाई DanyWhere मा फेरि सुरु गर्नुहोस्।"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "यो Intel प्रोसेसर भएका Mac का लागि DanyWhere हो, तर यो Mac मा Apple silicon छ। Apple silicon का लागि DanyWhere सँग यो Mac आफैं बोलीलाई पाठमा बदल्छ।",
+    "windows_arm64": "यो Intel र AMD प्रोसेसरका लागि DanyWhere हो, तर यो कम्प्युटरमा ARM प्रोसेसर छ। ARM प्रोसेसरका लागि DanyWhere सँग यसले बोलीलाई धेरै छिटो पाठमा बदल्छ।",
+    "stays": "तपाईंका सेटिङ, मोडेल र इतिहास जस्ताको तस्तै रहन्छन्: दुवै संस्करणले उही फोल्डरहरू प्रयोग गर्छन्।",
+    "download": "सही संस्करण डाउनलोड गर्नुहोस्",
+    "computerCard": "DanyWhere को यो संस्करणमा होइन: यो अर्को प्रोसेसरका लागि हो।"
   }
 }

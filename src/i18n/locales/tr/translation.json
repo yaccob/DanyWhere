@@ -1946,6 +1946,19 @@
         "viaServer": "{{server}} sunucusuna ve onun üzerinden {{provider}} sağlayıcısına gönderildi: {{items}}",
         "viaServerUnnamed": "sunucusuna ve onun üzerinden {{provider}} sağlayıcısına gönderildi: {{items}}",
         "keyToServer": "Profilin {{provider}} sağlayıcısı için API anahtarı da bununla birlikte sunucuya gitti.",
+        "failedTo": "{{provider}} sağlayıcısına gönderildi, sonuç alınamadı: {{items}}",
+        "failedMaybeTo": "{{provider}} sağlayıcısına ulaşmış olabilir; yanıt gelmedi: {{items}}",
+        "failedToUnknown": "Son işlem sağlayıcısına gönderildi, sonuç alınamadı: {{items}}",
+        "failedMaybeToUnknown": "Son işlem sağlayıcısına ulaşmış olabilir; yanıt gelmedi: {{items}}",
+        "failedToServer": "{{server}} sunucusuna gönderildi, sonuç alınamadı: {{items}}",
+        "failedToServerUnnamed": "Sunucuya gönderildi, sonuç alınamadı: {{items}}",
+        "failedMaybeToServer": "{{server}} sunucusuna ulaşmış olabilir; yanıt gelmedi: {{items}}",
+        "failedMaybeToServerUnnamed": "Sunucuya ulaşmış olabilir; yanıt gelmedi: {{items}}",
+        "failedPassedOn": "Sunucu bunu {{provider}} sağlayıcısına iletti.",
+        "failedMaybePassedOn": "Sunucu bunu {{provider}} sağlayıcısına iletmiş olabilir.",
+        "keyMaybeToServer": "Profilin {{provider}} sağlayıcısı için API anahtarı da bununla birlikte sunucuya gitmiş olabilir.",
+        "fromHistory": "Geçmişten: {{sent}}",
+        "unknownWhetherSent": "Son işlem sonuç vermedi. Dikte bunun için gönderildi mi, bilinmiyor.",
         "forVersion": "Sürüm {{number}}: {{sent}}",
         "asContext": "Bağlam olarak {{provider}} sağlayıcısına gönderildi ({{times}})",
         "asContextLocal": "Bağlam olarak {{provider}} sağlayıcısına verildi ({{times}}), bu bilgisayarda kaldı",
@@ -1969,6 +1982,7 @@
         "deleteKeepsText": "Daha sonraki diktelerin bağlamı olarak gönderildi: metni onların kayıtlı isteklerinde kalır.",
         "item": {
           "dictation": "dikte",
+          "dictationAndMore": "dikte ve onunla giden her şey",
           "recording": "ses kaydı",
           "spokenInstruction": "sesli talimat",
           "typedInstruction": "sizin talimatınız",
@@ -2500,6 +2514,7 @@
     "serverNeededSignIn": "Oturum Aç",
     "modelNoLongerSupportedTitle": "Konuşma modeli artık desteklenmiyor",
     "modelNoLongerSupported": "DanyWhere, seçtiğiniz {{models}} modelini artık çalıştırmıyor: bazı model aileleri ve eski .bin biçimindeki Whisper dosyaları artık desteklenmiyor. Seçiminizi Modeller bölümünde kontrol edin.",
+    "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm",
     "serverNeededReason": {
       "noServer": "Hiçbir sunucu ayarlanmamış.",
       "notSignedIn": "Sunucuda oturum açmadınız: yeniden oturum açın.",
@@ -2692,5 +2707,12 @@
     "replaced": "Bu sayfa önceki bir denemeye ait. Daha yeni sekmede devam edin.",
     "signedIn": "Zaten oturum açtınız. Bu pencereyi kapatabilirsiniz.",
     "ended": "Bu oturum açma işlemi sona erdi. DanyWhere uygulamasında yeniden başlatın."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Bu, Intel işlemcili Mac'ler için DanyWhere, ancak bu Mac'te Apple silicon var. Apple silicon için DanyWhere ile bu Mac konuşmayı kendisi metne çevirir.",
+    "windows_arm64": "Bu, Intel ve AMD işlemciler için DanyWhere, ancak bu bilgisayarda ARM işlemci var. ARM işlemciler için DanyWhere ile konuşmayı çok daha hızlı metne çevirir.",
+    "stays": "Ayarların, modellerin ve geçmişin olduğu gibi kalır: iki sürüm de aynı klasörleri kullanır.",
+    "download": "Doğru Sürümü İndir",
+    "computerCard": "DanyWhere'in bu sürümüyle olmaz: bu, başka bir işlemci için olan sürüm."
   }
 }
