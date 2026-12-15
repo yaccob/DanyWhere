@@ -137,6 +137,12 @@ pub trait SelectionPlatform {
     /// Presses →.
     fn press_right_arrow(&self) -> bool;
     fn pause(&self, duration: Duration);
+    /// The title of the application's focused window, as it is known
+    /// without waiting for more than one call; `None` when it isn't. Only
+    /// the reading on request asks it (`on_request`).
+    fn window_title(&self, _pid: i32) -> Option<String> {
+        None
+    }
 }
 
 /// What a read at the start of a recording follows.
@@ -366,7 +372,7 @@ impl Default for PrimaryMemory {
 /// `AXEnhancedUserInterface` (measured with Chrome, 2026-11-29). Other apps
 /// without a focused element (Electron) get `AXManualAccessibility` only:
 /// the enhanced flag slows window managers and animations down.
-const CHROMIUM_BROWSERS: &[&str] = &[
+pub(super) const CHROMIUM_BROWSERS: &[&str] = &[
     "com.google.Chrome",
     "com.google.Chrome.beta",
     "com.google.Chrome.dev",
@@ -448,7 +454,7 @@ pub fn copy_after_cut(
 }
 
 /// A selection an element has, or why it has none.
-enum Lookup<E> {
+pub(super) enum Lookup<E> {
     Found {
         /// Where it was read: the focused element, or the web area above.
         element: E,
@@ -467,7 +473,7 @@ fn is_blank(text: &Option<String>) -> bool {
     text.as_deref().is_none_or(|t| t.trim().is_empty())
 }
 
-fn is_secure<P: SelectionPlatform>(platform: &P, element: &P::Element) -> bool {
+pub(super) fn is_secure<P: SelectionPlatform>(platform: &P, element: &P::Element) -> bool {
     const SECURE: &str = "AXSecureTextField";
     platform.role(element).as_deref() == Some(SECURE)
         || platform.subrole(element).as_deref() == Some(SECURE)
@@ -488,7 +494,10 @@ fn web_area_above<P: SelectionPlatform>(platform: &P, element: &P::Element) -> O
 
 /// The selection of the focused `element`: `AXSelectedText`, else its text
 /// markers, else those of the web area above it.
-fn look_up<P: SelectionPlatform>(platform: &P, element: &P::Element) -> Lookup<P::Element> {
+pub(super) fn look_up<P: SelectionPlatform>(
+    platform: &P,
+    element: &P::Element,
+) -> Lookup<P::Element> {
     let with_length =
         |element: &P::Element| platform.selected_range(element).filter(|r| r.length > 0);
     let selected = platform.selected_text(element);

@@ -121,6 +121,7 @@ pub mod redaction;
 pub mod reply_check;
 pub mod runtime;
 pub mod selected_model;
+pub mod selection_request;
 pub mod send_context;
 // DanyWhere: the server the settings choose, a DanyWhere or a Sharplight
 // server, behind the ports that ask a server.
