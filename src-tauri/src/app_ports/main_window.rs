@@ -4,7 +4,8 @@
 
 #[cfg(target_os = "macos")]
 use crate::cli::CliArgs;
-use tauri::{AppHandle, Manager};
+use danywhere_core::window_fit::{self, Rect, Screen};
+use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalRect, PhysicalSize};
 
 /// Main window's opening and minimum page size, in logical pixels.
 pub const MAIN_WINDOW_SIZE: (f64, f64) = (720.0, 600.0);
@@ -22,10 +23,24 @@ pub fn measure_title_bar(window: &tauri::WebviewWindow) -> f64 {
     (ns_window.frame().size.height - ns_window.contentLayoutRect().size.height).max(0.0)
 }
 
+/// The main window's smallest inner size in logical pixels as setup set it
+/// (on macOS with the title bar it measured), kept in Tauri's state for
+/// `fit_main_window`.
+#[derive(Debug, Clone, Copy)]
+pub struct MainWindowMinSize(pub f64, pub f64);
+
 pub(crate) fn show_main_window(app: &AppHandle) {
     if let Some(main_window) = app.get_webview_window("main") {
+        // DanyWhere: a window the person is looking at stays where it is;
+        // one coming from hidden or minimized is fitted into a screen's free
+        // part first, after `unminimize` gave back its real place.
+        let looked_at = main_window.is_visible().unwrap_or(false)
+            && !main_window.is_minimized().unwrap_or(false);
         if let Err(e) = main_window.unminimize() {
             log::error!("Failed to unminimize webview window: {}", e);
+        }
+        if !looked_at {
+            fit_main_window(app, &main_window);
         }
         if let Err(e) = main_window.show() {
             log::error!("Failed to show webview window: {}", e);
@@ -112,4 +127,315 @@ pub(crate) fn should_force_show_permissions_window(app: &AppHandle) -> bool {
     }
 
     false
+}
+
+/// DanyWhere: whether this system's windows and screens are compared in
+/// physical pixels (Windows, where each screen keeps its own pixels and a
+/// window moves between them as one) or in points (macOS and Linux, where tao
+/// multiplies each screen's origin and size in points by that screen's scale;
+/// see `overlay::monitor_bounds`).
+const PHYSICAL_SPACE: bool = cfg!(target_os = "windows");
+
+/// A screen's free part (`work_area`: without taskbar, Dock, menu bar or
+/// panels, as the system reports it) in the rule's space.
+fn screen_in_space(work_area: &PhysicalRect<i32, u32>, scale: f64, physical: bool) -> Screen {
+    let divisor = if physical || scale <= 0.0 { 1.0 } else { scale };
+    Screen {
+        free: Rect::new(
+            work_area.position.x as f64 / divisor,
+            work_area.position.y as f64 / divisor,
+            work_area.size.width as f64 / divisor,
+            work_area.size.height as f64 / divisor,
+        ),
+        scale: if physical { scale } else { 1.0 },
+    }
+}
+
+/// What the window is now, in the rule's space: its outer place (`None` where
+/// the system doesn't tell it, as on Wayland), its outer size, and the frame
+/// around its inner size in logical pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct WindowNow {
+    place: Option<(f64, f64)>,
+    outer: (f64, f64),
+    frame_logical: (f64, f64),
+}
+
+fn window_in_space(
+    position: Option<PhysicalPosition<i32>>,
+    outer: PhysicalSize<u32>,
+    inner: PhysicalSize<u32>,
+    scale: f64,
+    physical: bool,
+) -> WindowNow {
+    let scale = if scale > 0.0 { scale } else { 1.0 };
+    let divisor = if physical { 1.0 } else { scale };
+    WindowNow {
+        place: position.map(|p| (p.x as f64 / divisor, p.y as f64 / divisor)),
+        outer: (outer.width as f64 / divisor, outer.height as f64 / divisor),
+        frame_logical: (
+            outer.width.saturating_sub(inner.width) as f64 / scale,
+            outer.height.saturating_sub(inner.height) as f64 / scale,
+        ),
+    }
+}
+
+/// What to change about the window, in the rule's space: its outer place
+/// and its inner size, each `None` where it stays.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Fitting {
+    place: Option<(f64, f64)>,
+    inner: Option<(f64, f64)>,
+}
+
+/// Asks `window_fit::fit` with the window as it is now and its smallest inner
+/// size (`min_inner`, logical pixels). A window whose place nobody can tell
+/// (Wayland, where the compositor places it) is fitted by its size alone, as
+/// if it stood in the main screen's upper left corner, and isn't moved.
+fn fitting(now: WindowNow, min_inner: (f64, f64), screens: &[Screen], primary: usize) -> Fitting {
+    let unchanged = Fitting {
+        place: None,
+        inner: None,
+    };
+    let origin = match now.place {
+        Some(place) => place,
+        None => match screens.get(primary).or(screens.first()) {
+            Some(screen) => (screen.free.x, screen.free.y),
+            None => return unchanged,
+        },
+    };
+    let wanted = Rect::new(origin.0, origin.1, now.outer.0, now.outer.1);
+    let min_outer = (
+        min_inner.0 + now.frame_logical.0,
+        min_inner.1 + now.frame_logical.1,
+    );
+    let result = window_fit::fit(wanted, min_outer, screens, primary);
+    let Some(index) = window_fit::screen_for(&wanted, screens, primary) else {
+        return unchanged;
+    };
+    let scale = screens[index].scale;
+    Fitting {
+        place: (now.place.is_some() && (result.x, result.y) != (wanted.x, wanted.y))
+            .then_some((result.x, result.y)),
+        inner: (result.width != wanted.width || result.height != wanted.height).then_some((
+            result.width - now.frame_logical.0 * scale,
+            result.height - now.frame_logical.1 * scale,
+        )),
+    }
+}
+
+/// Fits the main window into the free part of a screen before it is shown
+/// (`danywhere_core::window_fit`): at the start, and when it comes back from
+/// the tray or the Dock. Nothing happens where the system tells no screens.
+fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
+    let monitors = match window.available_monitors() {
+        Ok(monitors) if !monitors.is_empty() => monitors,
+        _ => return,
+    };
+    let (Ok(outer), Ok(inner), Ok(scale)) = (
+        window.outer_size(),
+        window.inner_size(),
+        window.scale_factor(),
+    ) else {
+        return;
+    };
+    let primary_monitor = window.primary_monitor().ok().flatten();
+    let primary = primary_monitor
+        .and_then(|main| {
+            monitors
+                .iter()
+                .position(|m| m.position() == main.position() && m.size() == main.size())
+        })
+        .unwrap_or(0);
+    let screens: Vec<Screen> = monitors
+        .iter()
+        .map(|m| screen_in_space(m.work_area(), m.scale_factor(), PHYSICAL_SPACE))
+        .collect();
+    let now = window_in_space(
+        window.outer_position().ok(),
+        outer,
+        inner,
+        scale,
+        PHYSICAL_SPACE,
+    );
+    let min = app
+        .try_state::<MainWindowMinSize>()
+        .map(|min| (min.0, min.1))
+        .unwrap_or(MAIN_WINDOW_SIZE);
+    let fitting = fitting(now, min, &screens, primary);
+    // Only the numbers of the window and the screens, which hold nothing of
+    // the person's.
+    if fitting
+        != (Fitting {
+            place: None,
+            inner: None,
+        })
+    {
+        log::info!(
+            "Main window fitted into a screen's free part: {:?} of {} screen(s), was {:?}",
+            fitting,
+            screens.len(),
+            now
+        );
+    }
+    if let Some((width, height)) = fitting.inner {
+        let result = if PHYSICAL_SPACE {
+            window.set_size(tauri::PhysicalSize::new(
+                width.round() as u32,
+                height.round() as u32,
+            ))
+        } else {
+            window.set_size(tauri::LogicalSize::new(width, height))
+        };
+        if let Err(e) = result {
+            log::warn!("Failed to fit the main window's size: {e}");
+        }
+    }
+    if let Some((x, y)) = fitting.place {
+        let result = if PHYSICAL_SPACE {
+            window.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32))
+        } else {
+            window.set_position(tauri::LogicalPosition::new(x, y))
+        };
+        if let Err(e) = result {
+            log::warn!("Failed to fit the main window's place: {e}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn work_area(x: i32, y: i32, width: u32, height: u32) -> PhysicalRect<i32, u32> {
+        PhysicalRect {
+            position: PhysicalPosition::new(x, y),
+            size: PhysicalSize::new(width, height),
+        }
+    }
+
+    #[test]
+    fn window_report_from_windows_is_moved_above_the_taskbar_and_not_resized() {
+        // Windows at 1024 × 768, 100 %: the window from x 130, y 129 to x 866,
+        // y 768, the taskbar from y 720 on.
+        let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
+        let now = window_in_space(
+            Some(PhysicalPosition::new(130, 129)),
+            PhysicalSize::new(736, 639),
+            PhysicalSize::new(720, 600),
+            1.0,
+            true,
+        );
+        let fitting = fitting(now, MAIN_WINDOW_SIZE, &screens, 0);
+        assert_eq!(
+            fitting,
+            Fitting {
+                place: Some((130.0, 81.0)),
+                inner: None
+            }
+        );
+    }
+
+    #[test]
+    fn window_that_fits_is_not_touched() {
+        let screens = [screen_in_space(&work_area(0, 0, 1920, 1040), 1.0, true)];
+        let now = window_in_space(
+            Some(PhysicalPosition::new(130, 129)),
+            PhysicalSize::new(736, 639),
+            PhysicalSize::new(720, 600),
+            1.0,
+            true,
+        );
+        assert_eq!(
+            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            Fitting {
+                place: None,
+                inner: None
+            }
+        );
+    }
+
+    #[test]
+    fn window_on_a_retina_screen_is_compared_in_points() {
+        // macOS: a 1440 × 900 point screen at 2, its menu bar 25 points and a
+        // Dock of 70 at the bottom; tao reports both in pixels.
+        let screens = [screen_in_space(&work_area(0, 50, 2880, 1610), 2.0, false)];
+        assert_eq!(screens[0].free, Rect::new(0.0, 25.0, 1440.0, 805.0));
+        assert_eq!(screens[0].scale, 1.0);
+        // The window wants 720 × 628 at (360, 0): under the menu bar.
+        let now = window_in_space(
+            Some(PhysicalPosition::new(720, 0)),
+            PhysicalSize::new(1440, 1256),
+            PhysicalSize::new(1440, 1256),
+            2.0,
+            false,
+        );
+        assert_eq!(
+            fitting(now, (720.0, 628.0), &screens, 0),
+            Fitting {
+                place: Some((360.0, 25.0)),
+                inner: None
+            }
+        );
+    }
+
+    #[test]
+    fn window_too_tall_at_150_percent_is_made_smaller_by_its_inner_size() {
+        // Windows: 1366 × 768 at 150 %, a taskbar of 48 physical pixels; a
+        // window from a larger screen, its frame 16 × 39 logical.
+        let screens = [screen_in_space(&work_area(0, 0, 1366, 720), 1.5, true)];
+        let now = window_in_space(
+            Some(PhysicalPosition::new(100, 40)),
+            PhysicalSize::new(1104, 1000),
+            PhysicalSize::new(1080, 941),
+            1.5,
+            true,
+        );
+        assert_eq!(now.frame_logical, (16.0, 39.333333333333336));
+        let fitting = fitting(now, MAIN_WINDOW_SIZE, &screens, 0);
+        // Its smallest outer height there is (600 + 39⅓) × 1.5 = 959 > 720:
+        // the corner shows, the height is the smallest.
+        assert_eq!(fitting.place, Some((100.0, 0.0)));
+        let (width, height) = fitting.inner.expect("made smaller");
+        assert_eq!(width, 1080.0);
+        assert!((height - 900.0).abs() < 1e-9, "{height}");
+    }
+
+    #[test]
+    fn window_without_a_known_place_is_fitted_by_its_size_alone() {
+        // Wayland: no place, a screen of 1024 × 768 without panels known.
+        let screens = [screen_in_space(&work_area(0, 0, 1024, 768), 1.0, false)];
+        let now = window_in_space(
+            None,
+            PhysicalSize::new(1200, 900),
+            PhysicalSize::new(1200, 900),
+            1.0,
+            false,
+        );
+        assert_eq!(
+            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            Fitting {
+                place: None,
+                inner: Some((1024.0, 768.0))
+            }
+        );
+    }
+
+    #[test]
+    fn window_with_no_screens_told_is_not_touched() {
+        let now = window_in_space(
+            Some(PhysicalPosition::new(-5000, 0)),
+            PhysicalSize::new(736, 639),
+            PhysicalSize::new(720, 600),
+            1.0,
+            true,
+        );
+        assert_eq!(
+            fitting(now, MAIN_WINDOW_SIZE, &[], 0),
+            Fitting {
+                place: None,
+                inner: None
+            }
+        );
+    }
 }
