@@ -1615,6 +1615,7 @@ fn settings_that_are_gone() -> Vec<(&'static str, serde_json::Value)> {
         ("recognition_through_sharplight", serde_json::json!(false)),
         ("whisper_through_sharplight", serde_json::json!(false)),
         ("recognition_stage_c_applied", serde_json::json!(true)),
+        ("whisper_on_applied", serde_json::json!(true)),
     ]
 }
 

@@ -25,11 +25,14 @@ own_server = "https://danywhere.net/models"
 # Onboarding recommends a model per spoken language with the catalog's own
 # logic, limited to this offer; "recommended" marks the general favourites.
 
+# Onboarding recommends it on a computer without a GPU, for every language
+# choice it speaks (offerPicks.ts).
 [[offered]]
 id = "parakeet-ultra"
 recommended = true # fast, 25 European languages; Handy's pick for German + English
 
-# Onboarding recommends it for every language choice (offerPicks.ts).
+# Onboarding recommends it for every language choice, without a GPU only where
+# Parakeet Ultra lacks one of the languages (offerPicks.ts).
 [[offered]]
 id = "whisper-large-v3-turbo"
 recommended = true # 100 languages; cannot translate

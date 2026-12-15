@@ -77,6 +77,8 @@ interface Setup {
   saved?: Partial<{ modelId: string; downloadId: string }>;
   /** The switch of the live preview beside any model (on out of the box). */
   previewSwitch?: boolean;
+  /** Whether this computer has a GPU that computes speech. */
+  gpu?: boolean;
 }
 
 const renderFlow = async ({
@@ -86,8 +88,10 @@ const renderFlow = async ({
   languages = ["de", "en"],
   saved = {},
   previewSwitch = true,
+  gpu = true,
 }: Setup) => {
   setOsType("macos");
+  mockCommand("getSpeechDevices", async () => ({ devices: [], gpu }));
   mockIpc(CHECK_ACCESSIBILITY, () => !permissionsNeeded);
   mockIpc(CHECK_MICROPHONE, () => !permissionsNeeded);
   mockCommand("getAvailableModels", async () => ok(models));
@@ -176,8 +180,8 @@ describe("onboarding › the speech model step asks for a download", () => {
 });
 
 describe("onboarding › Whisper large-v3-turbo out of the box", () => {
-  // The factory's recommendation is Whisper large-v3-turbo (the user,
-  // 2026-12-10), also where Parakeet Ultra is on offer beside it.
+  // With a GPU the factory's recommendation is Whisper large-v3-turbo (the
+  // user, 2026-12-10), also where Parakeet Ultra is on offer beside it.
   test("the recommended download for German is Whisper large-v3-turbo", async () => {
     await renderFlow({
       at: "model",
@@ -185,6 +189,44 @@ describe("onboarding › Whisper large-v3-turbo out of the box", () => {
       models: [parakeet(), turbo()],
     });
     await press(button(DOWNLOAD_RECOMMENDED)!);
+    expect(callsOf("downloadModel")).toEqual([[TURBO]]);
+  });
+});
+
+describe("onboarding › Parakeet Ultra on a computer without a GPU", () => {
+  // Whisper large-v3-turbo takes about as long as the dictation itself there.
+  test("the recommended download for German and English is Parakeet Ultra", async () => {
+    await renderFlow({
+      at: "model",
+      languages: ["de", "en"],
+      models: [parakeet(), turbo()],
+      gpu: false,
+    });
+    await press(button(DOWNLOAD_RECOMMENDED)!);
+    expect(callsOf("downloadModel")).toEqual([[PARAKEET]]);
+  });
+
+  test("with a language it doesn't speak, it stays Whisper large-v3-turbo", async () => {
+    await renderFlow({
+      at: "model",
+      languages: ["de", "ja"],
+      models: [parakeet(), turbo()],
+      gpu: false,
+    });
+    await press(button(DOWNLOAD_RECOMMENDED)!);
+    expect(callsOf("downloadModel")).toEqual([[TURBO]]);
+  });
+
+  test("a model chosen from the list stays chosen", async () => {
+    await renderFlow({
+      at: "model",
+      languages: ["de"],
+      models: [parakeet(), turbo()],
+      saved: { modelId: TURBO },
+      gpu: false,
+    });
+    expect(button(DOWNLOAD_RECOMMENDED)).toBeNull();
+    await press(button(/^Download (?!recommended)/)!);
     expect(callsOf("downloadModel")).toEqual([[TURBO]]);
   });
 });
