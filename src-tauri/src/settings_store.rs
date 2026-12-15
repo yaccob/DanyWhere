@@ -15,7 +15,9 @@ use tauri::{AppHandle, Manager};
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::notices::{self, NoticeSource};
+use danywhere_core::profiles::Profile;
 use danywhere_core::settings;
+use danywhere_core::settings::secrets::{self, WindowMarks};
 use danywhere_core::settings::{AppSettings, SettingsFile, SystemFacts, SETTINGS_STORE_PATH};
 use danywhere_storage::settings_disk::{self, Options, SettingsDisk};
 
@@ -62,6 +64,8 @@ pub struct SettingsFileSlot {
     /// it reads the file and changes nothing on disk.
     passive: bool,
     disk: OnceLock<Arc<SettingsDisk>>,
+    /// What the window got in place of the secrets, for this run.
+    marks: WindowMarks,
 }
 
 impl SettingsFileSlot {
@@ -69,6 +73,7 @@ impl SettingsFileSlot {
         Self {
             passive,
             disk: OnceLock::new(),
+            marks: WindowMarks::new(),
         }
     }
 }
@@ -145,6 +150,10 @@ impl SettingsFile for AppSettingsFile<'_> {
     fn write(&self, value: serde_json::Value) {
         disk(self.0).write(value);
     }
+
+    fn window_marks(&self) -> Option<&WindowMarks> {
+        Some(&self.0.state::<SettingsFileSlot>().inner().marks)
+    }
 }
 
 impl danywhere_core::settings_access::SettingsAccess for crate::app_ports::AppSide {
@@ -156,6 +165,23 @@ impl danywhere_core::settings_access::SettingsAccess for crate::app_ports::AppSi
 /// The app's settings ([`settings::load`] from its [`AppSettingsFile`]).
 pub fn get_settings(app: &AppHandle) -> AppSettings {
     settings::load(&AppSettingsFile(app))
+}
+
+/// The settings as the window may see them: a mark in place of every
+/// stored secret (`danywhere_core::settings::secrets`).
+pub fn settings_for_window(app: &AppHandle) -> AppSettings {
+    secrets::hidden(get_settings(app), &app.state::<SettingsFileSlot>().marks)
+}
+
+/// A profile as the window may see it.
+pub fn profile_for_window(app: &AppHandle, mut profile: Profile) -> Profile {
+    secrets::hide_in_profile(&mut profile, &app.state::<SettingsFileSlot>().marks);
+    profile
+}
+
+/// The access key of the DanyWhere server, for the page Server's eye only.
+pub fn server_access_key(app: &AppHandle) -> String {
+    get_settings(app).server_access_key.expose().to_string()
 }
 
 /// Startup entry point. Same load-or-create/salvage/migrate behavior as
