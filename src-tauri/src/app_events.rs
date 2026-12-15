@@ -41,9 +41,15 @@ pub trait EventSinkExt {
 /// event's name, as most senders did before.
 impl EventSink for AppSide {
     fn send(&self, event: CoreEvent) {
+        // DanyWhere: the menu bar shows the collected context's number and
+        // hears of each change, wherever it was made, as the window does.
+        let collected = matches!(event, CoreEvent::CollectedContextChanged(_));
         let (name, payload) = wire(event);
         if let Err(e) = self.0.emit(name, payload) {
             warn!("Failed to send {name}: {e}");
+        }
+        if collected {
+            crate::tray::sync_tray(&self.0);
         }
     }
 }
@@ -288,6 +294,15 @@ pub struct KeyLockHintChanged {
 pub struct CollectedContextChanged {
     pub pieces: u32,
     pub chars: u32,
+}
+
+/// DanyWhere: what a shortcut of the collected context did
+/// (`danywhere_core::context_keys`), for the overlay's notice
+/// (`src/overlay/collectedNotice.ts`): an application and lengths, never
+/// a text or a window's title.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct CollectedContextNotice {
+    pub notice: danywhere_core::context_keys::CollectedNotice,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]

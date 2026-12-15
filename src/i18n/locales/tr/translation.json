@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Sunucu Hesabın Kilidini Açmadı: Dikteler Geçmiş'te Bekliyor",
     "noServerNoFiles": "⚠ {{model}} Bu Bilgisayarda Yok: Dikteler Geçmiş'te Bekliyor",
     "serverLetYouIn": "Artık dikte edebilirsiniz. DanyWhere sunucusu sizi içeri aldı.",
-    "serverWillTellYou": "Dikte edebildiğiniz anda DanyWhere size burada haber verecek."
+    "serverWillTellYou": "Dikte edebildiğiniz anda DanyWhere size burada haber verecek.",
+    "collectedContextTally": "Toplanan Bağlam: metin {{pieces}}, karakter {{chars}}",
+    "collectedContextEmpty": "Toplanan Bağlam boş",
+    "collectedContextTooltip": "Toplanan Bağlam: {{pieces}}",
+    "removeNewestPiece": "En Yeniyi Kaldır",
+    "removeAllPieces": "Tümünü Kaldır"
   },
   "sidebar": {
     "general": "Genel",
@@ -516,8 +521,8 @@
             "description": "Son transkripti imlecin şu anda bulunduğu yere yapıştırır; örneğin hiçbir metin alanı odakta olmadığı için ulaşmadıysa. Erişilebilirlik olmadan bir macOS hizmeti ekler ve önce süren dikteyi bitirir; zaten açık olan uygulamalar değiştirilen kısayolu ancak yeniden başlatıldıktan sonra uygular."
           },
           "copy_last_transcript": {
-            "name": "Son transkripti kopyala",
-            "description": "Son transkripti panoya kopyalar; örneğin eklenemediği uygulamalar için. Dikte sırasında dikteyi bitirir ve metin hazır olur olmaz panoya koyar."
+            "name": "Eklemeden Bitir",
+            "description": "Son transkripti eklemek yerine panoya koyar, örn. eklenemeyen uygulamalar için. Bir dikte sırasında dikteyi bitirir ve metin hazır olunca panoya koyar. Varsayılan olarak kısayol yok."
           },
           "cycle_word_list": {
             "name": "Kelime Listesini Değiştir",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Profili uygulamaya göre seç",
             "description": "Profilin uygulamaya göre seçilmesini açar veya kapatır. Bir profile uygulama atanmış olduğu sürece çalışır."
+          },
+          "add_collected_context": {
+            "name": "Seçili Metni Ekle",
+            "description": "Öndeki uygulamada seçili metni toplanan bağlama bir metin daha olarak ekler. Her zaman çalışır, dikte sırasında da; dikte, kaydı bittiğinde var olan metinleri alır."
+          },
+          "remove_newest_collected_context": {
+            "name": "En Yeni Metni Kaldır",
+            "description": "Son eklenen metni toplanan bağlamdan kaldırır."
+          },
+          "remove_all_collected_context": {
+            "name": "Tüm Metinleri Kaldır",
+            "description": "Toplanan bağlamdan tüm metinleri kaldırır. Varsayılan olarak kısayol yok."
           }
         },
         "errors": {
           "set": "Kısayol ayarlanamadı: {{error}}"
-        }
+        },
+        "noKeys": "Yok"
       },
       "language": {
         "title": "Dil",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Toplanan Bağlam",
       "description": "Sonraki dikteler için topladığınız metinler. Süreleri dolmaz, yeniden başlatmadan sonra da kalır ve kısayolunda \"Toplanan Bağlamı Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya gönderilir.",
-      "empty": "Hiçbir şey toplanmadı. Burada toplanan metinler, siz kaldırana kadar son işlemden geçen diktelerinizle birlikte profilin sağlayıcısına gönderilir.",
+      "emptyWithKeys": "Hiçbir şey toplanmadı. Herhangi bir uygulamada metin seçin ve eklemek için {{keys}} tuşuna basın. Burada toplanan metinler, siz kaldırana kadar son işlemden geçen diktelerinizle birlikte profilin sağlayıcısına gönderilir.",
+      "emptyWithoutKeys": "Hiçbir şey toplanmadı. Seçili Metni Ekle için kısayol yok; Genel › Diğer Kısayollar altında bir kısayol belirleyin. Burada toplanan metinler, siz kaldırana kadar son işlemden geçen diktelerinizle birlikte profilin sağlayıcısına gönderilir.",
       "setAside": "Toplanan bağlam okunamadı ve dosyası kenara kaldırıldı. \"Tümünü Kaldır\" onu siler.",
       "blocked": "Toplanan bağlamın dosyası açılamıyor, bu yüzden şu anda hiçbir şey toplanamaz. \"Tümünü Kaldır\" onu siler.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Seçili metin ({{length}}) bağlam olarak gönderilir",
     "selectionStays": "Seçili metin ({{length}}) gönderilmez",
     "loadingLocalModel": "Yerel model yükleniyor...",
+    "collected": {
+      "addedFrom": "{{app}} uygulamasından eklendi: {{chars}} · {{pieces}}",
+      "added": "Eklendi: {{chars}} · {{pieces}}",
+      "removedFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · kalan {{pieces}}",
+      "removed": "Kaldırıldı: {{chars}} · kalan {{pieces}}",
+      "removedLastFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · bağlam boş",
+      "removedLast": "Kaldırıldı: {{chars}} · bağlam boş",
+      "removedAll": "{{pieces}} kaldırıldı · bağlam boş",
+      "empty": "Toplanan bağlam boş",
+      "notAdded": "Eklenmedi: koleksiyon kaydedilemiyor",
+      "notRemoved": "Kaldırılmadı: koleksiyon kaydedilemiyor",
+      "nothingSelected": "Eklenmedi: önce metin seçin",
+      "notGivenAway": "Eklenmedi: uygulama seçimini paylaşmıyor",
+      "excludedApp": "Eklenmedi: uygulama bağlamdan hariç",
+      "secretField": "Eklenmedi: parola alanı odakta",
+      "ownApp": "Eklenmedi: DanyWhere'in kendisinden değil",
+      "noAccessibility": "Eklenmedi: Erişilebilirlik'te DanyWhere'e izin verin",
+      "unavailable": "Seçili metni ekleme burada henüz yok"
+    },
     "keyLock": {
       "insert": "Ekle",
       "ends": "Engellendi: {{keys}}. {{start}} ile bitirin.",

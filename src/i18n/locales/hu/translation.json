@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ A szerver még nem oldotta fel a fiókját: a diktálások az Előzményekben várnak",
     "noServerNoFiles": "⚠ A(z) {{model}} nincs ezen a számítógépen: a diktálások az Előzményekben várnak",
     "serverLetYouIn": "Most már diktálhat. A DanyWhere szervere beengedte Önt.",
-    "serverWillTellYou": "A DanyWhere itt szól Önnek, amint diktálhat."
+    "serverWillTellYou": "A DanyWhere itt szól Önnek, amint diktálhat.",
+    "collectedContextTally": "Gyűjtött kontextus: szövegek {{pieces}}, karakterek {{chars}}",
+    "collectedContextEmpty": "A gyűjtött kontextus üres",
+    "collectedContextTooltip": "Gyűjtött kontextus: {{pieces}}",
+    "removeNewestPiece": "A legújabb eltávolítása",
+    "removeAllPieces": "Összes eltávolítása"
   },
   "sidebar": {
     "general": "Általános",
@@ -516,8 +521,8 @@
             "description": "Beilleszti a legutóbbi átiratot oda, ahol most a kurzor áll, például ha nem érkezett meg, mert nem volt aktív szövegmező. A Kisegítő lehetőségek engedély nélkül egy macOS-szolgáltatás szúrja be, és előtte befejezi a folyamatban lévő diktálást; a már megnyitott appok csak újraindítás után veszik át a módosított billentyűparancsot."
           },
           "copy_last_transcript": {
-            "name": "Utolsó átirat másolása",
-            "description": "A vágólapra teszi a legutóbbi átiratot, például olyan appokhoz, amelyekbe nem lehet beszúrni. Diktálás közben befejezi a diktálást, és a szöveget a vágólapra teszi, amint elkészül."
+            "name": "Befejezés beillesztés nélkül",
+            "description": "A legutóbbi átiratot a vágólapra teszi beillesztés helyett, pl. olyan alkalmazásokhoz, ahová nem illeszthető be. Diktálás közben befejezi a diktálást, és a szöveget a vágólapra teszi, amint kész. Alapból nincs billentyűparancs."
           },
           "cycle_word_list": {
             "name": "Szólista váltása",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Profilválasztás alkalmazás szerint",
             "description": "Be- vagy kikapcsolja a profil alkalmazás szerinti kiválasztását. Akkor működik, ha appok vannak profilhoz rendelve."
+          },
+          "add_collected_context": {
+            "name": "Kijelölt szöveg hozzáadása",
+            "description": "Az előtérben lévő alkalmazásban kijelölt szöveget még egy szövegként hozzáadja a gyűjtött kontextushoz. Bármikor működik, diktálás közben is, amely a felvétele végén meglévő szövegeket veszi át."
+          },
+          "remove_newest_collected_context": {
+            "name": "A legújabb szöveg eltávolítása",
+            "description": "Eltávolítja a gyűjtött kontextusból a legutóbb hozzáadott szöveget."
+          },
+          "remove_all_collected_context": {
+            "name": "Az összes szöveg eltávolítása",
+            "description": "Eltávolítja az összes szöveget a gyűjtött kontextusból. Alapból nincs billentyűparancs."
           }
         },
         "errors": {
           "set": "Nem sikerült beállítani a billentyűparancsot: {{error}}"
-        }
+        },
+        "noKeys": "Nincs"
       },
       "language": {
         "title": "Nyelv",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Gyűjtött kontextus",
       "description": "Szövegek, amelyeket későbbi diktálásokhoz gyűjtesz. Nem járnak le, újraindítás után is megmaradnak, és minden utófeldolgozott diktálással elmennek, amelynek billentyűparancsánál be van jelölve a „Gyűjtött kontextus küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ.",
-      "empty": "Nincs összegyűjtve semmi. Az itt gyűjtött szövegek az utófeldolgozott diktálásaiddal mennek a profil szolgáltatójához, amíg el nem távolítod őket.",
+      "emptyWithKeys": "Nincs semmi összegyűjtve. Jelölj ki szöveget bármelyik alkalmazásban, és nyomd meg a(z) {{keys}} billentyűt a hozzáadáshoz. Az itt gyűjtött szövegek az utófeldolgozott diktálásaiddal mennek a profil szolgáltatójához, amíg el nem távolítod őket.",
+      "emptyWithoutKeys": "Nincs semmi összegyűjtve. A Kijelölt szöveg hozzáadásához nincs billentyűparancs; állíts be egyet az Általános › Egyéb billentyűparancsok alatt. Az itt gyűjtött szövegek az utófeldolgozott diktálásaiddal mennek a profil szolgáltatójához, amíg el nem távolítod őket.",
       "setAside": "A gyűjtött kontextust nem sikerült beolvasni, a fájlját félretettük. Az „Összes eltávolítása” törli.",
       "blocked": "A gyűjtött kontextus fájlja nem nyitható meg, ezért most semmit sem lehet gyűjteni. Az „Összes eltávolítása” törli.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "A kijelölt szöveg ({{length}}) kontextusként vele megy",
     "selectionStays": "A kijelölt szöveg ({{length}}) nem megy vele",
     "loadingLocalModel": "Helyi modell betöltése...",
+    "collected": {
+      "addedFrom": "Hozzáadva innen: {{app}}: {{chars}} · {{pieces}}",
+      "added": "Hozzáadva: {{chars}} · {{pieces}}",
+      "removedFrom": "Eltávolítva innen: {{app}}: {{chars}} · maradt {{pieces}}",
+      "removed": "Eltávolítva: {{chars}} · maradt {{pieces}}",
+      "removedLastFrom": "Eltávolítva innen: {{app}}: {{chars}} · üres a kontextus",
+      "removedLast": "Eltávolítva: {{chars}} · üres a kontextus",
+      "removedAll": "Eltávolítva {{pieces}} · üres a kontextus",
+      "empty": "A gyűjtött kontextus üres",
+      "notAdded": "Nem lett hozzáadva semmi: a gyűjtemény nem menthető",
+      "notRemoved": "Nem lett eltávolítva semmi: a gyűjtemény nem menthető",
+      "nothingSelected": "Nem lett hozzáadva semmi: előbb jelölj ki szöveget",
+      "notGivenAway": "Nem lett hozzáadva semmi: az app nem adja át a kijelölést",
+      "excludedApp": "Nem lett hozzáadva semmi: az app ki van zárva",
+      "secretField": "Nem lett hozzáadva semmi: jelszómező a fókuszban",
+      "ownApp": "Nem lett hozzáadva semmi: nem magából a DanyWhere-ből",
+      "noAccessibility": "Nem lett hozzáadva semmi: engedélyezd a DanyWhere-t a Kisegítő lehetőségeknél",
+      "unavailable": "A kijelölt szöveg hozzáadása itt még nem érhető el"
+    },
     "keyLock": {
       "insert": "Beszúrás",
       "ends": "Blokkolva: {{keys}}. Befejezés: {{start}}.",

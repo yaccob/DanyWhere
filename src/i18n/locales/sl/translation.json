@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Strežnik računa še ni odklenil: nareki čakajo v Zgodovini",
     "noServerNoFiles": "⚠ Modela {{model}} ni na tem računalniku: nareki čakajo v Zgodovini",
     "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter.",
-    "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali."
+    "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali.",
+    "collectedContextTally": "Zbrani kontekst: besedil {{pieces}}, znakov {{chars}}",
+    "collectedContextEmpty": "Zbrani kontekst je prazen",
+    "collectedContextTooltip": "Zbrani kontekst: {{pieces}}",
+    "removeNewestPiece": "Odstrani najnovejše",
+    "removeAllPieces": "Odstrani vse"
   },
   "sidebar": {
     "general": "Splošno",
@@ -516,8 +521,8 @@
             "description": "Prilepi zadnji prepis tja, kjer je zdaj kazalec, npr. če ni prispel, ker nobeno besedilno polje ni bilo v fokusu. Brez dovoljenja za Dostopnost ga vstavi storitev macOS, ki pred tem konča tekoče narekovanje; aplikacije, ki so že odprte, spremenjeno bližnjico upoštevajo šele po ponovnem zagonu."
           },
           "copy_last_transcript": {
-            "name": "Kopiraj zadnji prepis",
-            "description": "Zadnji prepis kopira v odložišče, npr. za aplikacije, v katere ga ni mogoče vstaviti. Med narekovanjem ga konča in besedilo kopira v odložišče, ko je pripravljeno."
+            "name": "Končaj brez vstavljanja",
+            "description": "Zadnji prepis da v odložišče namesto vstavljanja, npr. za aplikacije, kamor ga ni mogoče vstaviti. Med narekom narek konča in besedilo da v odložišče, ko je pripravljeno. Privzeto brez bližnjice."
           },
           "cycle_word_list": {
             "name": "Zamenjaj seznam besed",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Izbira profila po aplikaciji",
             "description": "Vklopi ali izklopi izbiro profila po aplikaciji. Deluje, dokler so profilu dodeljene aplikacije."
+          },
+          "add_collected_context": {
+            "name": "Dodaj izbrano besedilo",
+            "description": "V zbrani kontekst doda besedilo, izbrano v aplikaciji v ospredju, kot še eno besedilo. Deluje kadar koli, tudi med narekom, ki vzame besedila, ki so tam, ko se njegov posnetek konča."
+          },
+          "remove_newest_collected_context": {
+            "name": "Odstrani najnovejše besedilo",
+            "description": "Iz zbranega konteksta odstrani nazadnje dodano besedilo."
+          },
+          "remove_all_collected_context": {
+            "name": "Odstrani vsa besedila",
+            "description": "Iz zbranega konteksta odstrani vsa besedila. Privzeto brez bližnjice."
           }
         },
         "errors": {
           "set": "Bližnjice ni bilo mogoče nastaviti: {{error}}"
-        }
+        },
+        "noKeys": "Brez"
       },
       "language": {
         "title": "Jezik",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Zbrani kontekst",
       "description": "Besedila, ki jih zbirate za poznejše nareke. Nikoli ne potečejo, ostanejo tudi po ponovnem zagonu in se pošljejo z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji zbrani kontekst«, ponudniku, ki ga uporablja profil.",
-      "empty": "Nič ni zbrano. Besedila, zbrana tukaj, se pošljejo z vašimi naknadno obdelanimi nareki ponudniku profila, dokler jih ne odstranite.",
+      "emptyWithKeys": "Nič ni zbrano. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate. Besedila, zbrana tukaj, se pošljejo z vašimi naknadno obdelanimi nareki ponudniku profila, dokler jih ne odstranite.",
+      "emptyWithoutKeys": "Nič ni zbrano. Dodaj izbrano besedilo nima bližnjice; nastavite jo v Splošno › Druge bližnjice. Besedila, zbrana tukaj, se pošljejo z vašimi naknadno obdelanimi nareki ponudniku profila, dokler jih ne odstranite.",
       "setAside": "Zbranega konteksta ni bilo mogoče prebrati, njegova datoteka je bila odložena na stran. »Odstrani vse« jo izbriše.",
       "blocked": "Datoteke zbranega konteksta ni mogoče odpreti, zato zdaj ni mogoče ničesar zbirati. »Odstrani vse« jo izbriše.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Označeno besedilo ({{length}}) gre zraven kot kontekst",
     "selectionStays": "Označeno besedilo ({{length}}) ne gre zraven",
     "loadingLocalModel": "Nalaganje lokalnega modela...",
+    "collected": {
+      "addedFrom": "Dodano iz {{app}}: {{chars}} · {{pieces}}",
+      "added": "Dodano: {{chars}} · {{pieces}}",
+      "removedFrom": "Odstranjeno iz {{app}}: {{chars}} · ostane {{pieces}}",
+      "removed": "Odstranjeno: {{chars}} · ostane {{pieces}}",
+      "removedLastFrom": "Odstranjeno iz {{app}}: {{chars}} · kontekst prazen",
+      "removedLast": "Odstranjeno: {{chars}} · kontekst prazen",
+      "removedAll": "Odstranjeno {{pieces}} · kontekst prazen",
+      "empty": "Zbrani kontekst je prazen",
+      "notAdded": "Nič dodano: zbirke ni mogoče shraniti",
+      "notRemoved": "Nič odstranjeno: zbirke ni mogoče shraniti",
+      "nothingSelected": "Nič dodano: najprej izberite besedilo",
+      "notGivenAway": "Nič dodano: aplikacija ne deli izbora",
+      "excludedApp": "Nič dodano: aplikacija je izključena",
+      "secretField": "Nič dodano: fokus je v polju za geslo",
+      "ownApp": "Nič dodano: ne iz samega DanyWhere",
+      "noAccessibility": "Nič dodano: dovolite DanyWhere v Dostopnosti",
+      "unavailable": "Dodajanje izbranega besedila tu še ni na voljo"
+    },
     "keyLock": {
       "insert": "Vstavi",
       "ends": "Blokirano: {{keys}}. Končajte z: {{start}}.",

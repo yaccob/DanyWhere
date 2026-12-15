@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Máy chủ chưa mở khóa tài khoản: bản đọc chính tả chờ trong Lịch sử",
     "noServerNoFiles": "⚠ Mô hình {{model}} không có trên máy tính này: bản đọc chính tả chờ trong Lịch sử",
     "serverLetYouIn": "Bây giờ bạn có thể đọc chính tả. Máy chủ của DanyWhere đã cho bạn vào.",
-    "serverWillTellYou": "DanyWhere sẽ báo cho bạn ở đây ngay khi bạn có thể đọc chính tả."
+    "serverWillTellYou": "DanyWhere sẽ báo cho bạn ở đây ngay khi bạn có thể đọc chính tả.",
+    "collectedContextTally": "Ngữ cảnh đã thu thập: đoạn văn bản {{pieces}}, ký tự {{chars}}",
+    "collectedContextEmpty": "Ngữ cảnh đã thu thập đang trống",
+    "collectedContextTooltip": "Ngữ cảnh đã thu thập: {{pieces}}",
+    "removeNewestPiece": "Xóa mục mới nhất",
+    "removeAllPieces": "Xóa tất cả"
   },
   "sidebar": {
     "general": "Chung",
@@ -516,8 +521,8 @@
             "description": "Dán bản chép gần nhất vào vị trí con trỏ hiện tại, ví dụ khi nó không đến nơi vì không có ô văn bản nào được chọn. Khi không có Trợ năng, một dịch vụ của macOS sẽ chèn nó và kết thúc trước bản đọc chính tả đang chạy; các ứng dụng đang mở chỉ áp dụng phím tắt đã đổi sau khi khởi động lại."
           },
           "copy_last_transcript": {
-            "name": "Sao chép bản chép gần nhất",
-            "description": "Sao chép bản chép gần nhất vào bảng nhớ tạm, ví dụ cho các ứng dụng không thể chèn vào. Trong khi đọc chính tả, phím tắt này kết thúc bản đọc và đưa văn bản vào bảng nhớ tạm ngay khi sẵn sàng."
+            "name": "Kết thúc không chèn",
+            "description": "Đặt bản chép gần nhất vào bộ nhớ tạm thay vì chèn, ví dụ cho các ứng dụng không chèn được. Trong lúc đọc chính tả, nó kết thúc phiên đọc và đặt văn bản vào bộ nhớ tạm khi sẵn sàng. Mặc định không có phím tắt."
           },
           "cycle_word_list": {
             "name": "Đổi danh sách từ",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Chọn hồ sơ theo ứng dụng",
             "description": "Bật hoặc tắt việc chọn hồ sơ theo ứng dụng. Có tác dụng khi có ứng dụng được gán cho một hồ sơ."
+          },
+          "add_collected_context": {
+            "name": "Thêm văn bản đã chọn",
+            "description": "Thêm văn bản đang chọn trong ứng dụng ở phía trước vào ngữ cảnh đã thu thập như thêm một đoạn nữa. Dùng được bất cứ lúc nào, kể cả khi đang đọc chính tả, phiên này lấy các đoạn hiện có khi ghi âm kết thúc."
+          },
+          "remove_newest_collected_context": {
+            "name": "Xóa đoạn mới nhất",
+            "description": "Xóa đoạn được thêm gần nhất khỏi ngữ cảnh đã thu thập."
+          },
+          "remove_all_collected_context": {
+            "name": "Xóa tất cả các đoạn",
+            "description": "Xóa mọi đoạn khỏi ngữ cảnh đã thu thập. Mặc định không có phím tắt."
           }
         },
         "errors": {
           "set": "Không thể đặt phím tắt: {{error}}"
-        }
+        },
+        "noKeys": "Không có"
       },
       "language": {
         "title": "Ngôn ngữ",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Ngữ cảnh đã thu thập",
       "description": "Các đoạn văn bản bạn thu thập cho những lần đọc chính tả sau. Chúng không bao giờ hết hạn, vẫn còn sau khi khởi động lại, và được gửi kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi ngữ cảnh đã thu thập”, tới nhà cung cấp mà hồ sơ dùng.",
-      "empty": "Chưa thu thập gì. Văn bản thu thập ở đây được gửi kèm các bản đọc chính tả được xử lý sau tới nhà cung cấp của hồ sơ, cho đến khi bạn xóa chúng.",
+      "emptyWithKeys": "Chưa thu thập gì. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn {{keys}} để thêm. Văn bản thu thập ở đây được gửi kèm các bản đọc chính tả được xử lý sau tới nhà cung cấp của hồ sơ, cho đến khi bạn xóa chúng.",
+      "emptyWithoutKeys": "Chưa thu thập gì. Thêm văn bản đã chọn chưa có phím tắt; hãy đặt một phím trong Chung › Phím tắt khác. Văn bản thu thập ở đây được gửi kèm các bản đọc chính tả được xử lý sau tới nhà cung cấp của hồ sơ, cho đến khi bạn xóa chúng.",
       "setAside": "Không đọc được ngữ cảnh đã thu thập và tệp của nó đã được để riêng. “Xóa tất cả” sẽ xóa tệp đó.",
       "blocked": "Không mở được tệp ngữ cảnh đã thu thập, nên hiện không thể thu thập gì. “Xóa tất cả” sẽ xóa tệp đó.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Văn bản đã chọn ({{length}}) được gửi làm ngữ cảnh",
     "selectionStays": "Văn bản đã chọn ({{length}}) không được gửi",
     "loadingLocalModel": "Đang tải mô hình cục bộ...",
+    "collected": {
+      "addedFrom": "Đã thêm từ {{app}}: {{chars}} · {{pieces}}",
+      "added": "Đã thêm: {{chars}} · {{pieces}}",
+      "removedFrom": "Đã xóa khỏi {{app}}: {{chars}} · còn {{pieces}}",
+      "removed": "Đã xóa: {{chars}} · còn {{pieces}}",
+      "removedLastFrom": "Đã xóa khỏi {{app}}: {{chars}} · ngữ cảnh trống",
+      "removedLast": "Đã xóa: {{chars}} · ngữ cảnh trống",
+      "removedAll": "Đã xóa {{pieces}} · ngữ cảnh trống",
+      "empty": "Ngữ cảnh đã thu thập đang trống",
+      "notAdded": "Chưa thêm gì: không lưu được bộ sưu tập",
+      "notRemoved": "Chưa xóa gì: không lưu được bộ sưu tập",
+      "nothingSelected": "Chưa thêm gì: hãy chọn văn bản trước",
+      "notGivenAway": "Chưa thêm gì: ứng dụng không chia sẻ vùng chọn",
+      "excludedApp": "Chưa thêm gì: ứng dụng bị loại khỏi ngữ cảnh",
+      "secretField": "Chưa thêm gì: đang ở ô mật khẩu",
+      "ownApp": "Chưa thêm gì: không phải từ chính DanyWhere",
+      "noAccessibility": "Chưa thêm gì: cho phép DanyWhere trong Trợ năng",
+      "unavailable": "Chưa dùng được việc thêm văn bản đã chọn ở đây"
+    },
     "keyLock": {
       "insert": "Chèn",
       "ends": "Bị chặn: {{keys}}. Kết thúc bằng {{start}}.",

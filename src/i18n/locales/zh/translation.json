@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ 服务器尚未允许此账户：听写在历史记录中等待",
     "noServerNoFiles": "⚠ 这台电脑上没有 {{model}}：听写在历史记录中等待",
     "serverLetYouIn": "现在可以口述了。DanyWhere 的服务器已批准您。",
-    "serverWillTellYou": "一旦可以口述，DanyWhere 会在这里通知。"
+    "serverWillTellYou": "一旦可以口述，DanyWhere 会在这里通知。",
+    "collectedContextTally": "收集的上下文：文本 {{pieces}}，字符 {{chars}}",
+    "collectedContextEmpty": "收集的上下文为空",
+    "collectedContextTooltip": "收集的上下文：{{pieces}}",
+    "removeNewestPiece": "移除最新一条",
+    "removeAllPieces": "全部移除"
   },
   "sidebar": {
     "general": "通用",
@@ -516,8 +521,8 @@
             "description": "将最近的转录粘贴到当前光标位置，例如因没有文本框获得焦点而未送达时。没有辅助功能权限时，由 macOS 服务插入，并先结束正在进行的听写；已经打开的应用需要重新启动后才会使用更改后的快捷键。"
           },
           "copy_last_transcript": {
-            "name": "复制最近的转录",
-            "description": "将最近的转录复制到剪贴板，例如用于无法插入的应用。听写过程中按下会结束听写，并在文本准备好后立即放入剪贴板。"
+            "name": "结束但不插入",
+            "description": "把最近的转录放到剪贴板，而不是插入，例如用于无法插入的应用。听写期间会结束听写，并在文本就绪后放到剪贴板。默认没有快捷键。"
           },
           "cycle_word_list": {
             "name": "切换词汇列表",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "按应用选择配置文件",
             "description": "开启或关闭按应用选择配置文件。只要有应用分配给某个配置文件就会生效。"
+          },
+          "add_collected_context": {
+            "name": "添加所选文本",
+            "description": "把最前面应用中所选的文本作为又一段文本添加到收集的上下文。随时可用，听写期间也可以；听写会在录音结束时取走已有的文本。"
+          },
+          "remove_newest_collected_context": {
+            "name": "移除最新文本",
+            "description": "从收集的上下文中移除最后添加的文本。"
+          },
+          "remove_all_collected_context": {
+            "name": "移除所有文本",
+            "description": "从收集的上下文中移除所有文本。默认没有快捷键。"
           }
         },
         "errors": {
           "set": "无法设置快捷键: {{error}}"
-        }
+        },
+        "noKeys": "无"
       },
       "language": {
         "title": "语言",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "收集的上下文",
       "description": "你为之后的听写收集的文本。它们不会过期，重启后仍然保留，并会随每个快捷键勾选了“发送收集的上下文”且进行后处理的听写一起发送给配置文件所用的提供商。",
-      "empty": "尚未收集任何内容。在此收集的文本会随你进行后处理的听写一起发送给配置文件的提供商，直到你将其移除。",
+      "emptyWithKeys": "尚未收集任何内容。在任意应用中选中文本，按 {{keys}} 即可添加。在此收集的文本会随你进行后处理的听写一起发送给配置文件的提供商，直到你将其移除。",
+      "emptyWithoutKeys": "尚未收集任何内容。“添加所选文本”没有快捷键；请在 通用 › 其他快捷键 中设置。在此收集的文本会随你进行后处理的听写一起发送给配置文件的提供商，直到你将其移除。",
       "setAside": "无法读取收集的上下文，其文件已被移到一旁。“全部移除”会删除它。",
       "blocked": "无法打开收集的上下文文件，因此现在无法收集任何内容。“全部移除”会删除它。",
       "tally": "{{pieces}}，{{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "选中的文本（{{length}}）会作为上下文发送",
     "selectionStays": "选中的文本（{{length}}）不会发送",
     "loadingLocalModel": "正在加载本地模型...",
+    "collected": {
+      "addedFrom": "已从 {{app}} 添加：{{chars}} · {{pieces}}",
+      "added": "已添加：{{chars}} · {{pieces}}",
+      "removedFrom": "已从 {{app}} 移除：{{chars}} · 剩余 {{pieces}}",
+      "removed": "已移除：{{chars}} · 剩余 {{pieces}}",
+      "removedLastFrom": "已从 {{app}} 移除：{{chars}} · 上下文已空",
+      "removedLast": "已移除：{{chars}} · 上下文已空",
+      "removedAll": "已移除 {{pieces}} · 上下文已空",
+      "empty": "收集的上下文为空",
+      "notAdded": "未添加：无法保存收集内容",
+      "notRemoved": "未移除：无法保存收集内容",
+      "nothingSelected": "未添加：请先选中文本",
+      "notGivenAway": "未添加：该应用不共享所选内容",
+      "excludedApp": "未添加：该应用已被排除在上下文之外",
+      "secretField": "未添加：焦点在密码框",
+      "ownApp": "未添加：不能来自 DanyWhere 自身",
+      "noAccessibility": "未添加：请在辅助功能中允许 DanyWhere",
+      "unavailable": "此处暂不支持添加所选文本"
+    },
     "keyLock": {
       "insert": "插入",
       "ends": "已被阻止：{{keys}}。请用 {{start}} 结束。",

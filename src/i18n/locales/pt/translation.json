@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ O servidor ainda não liberou sua conta: os ditados aguardam no Histórico",
     "noServerNoFiles": "⚠ {{model}} não está neste computador: os ditados aguardam no Histórico",
     "serverLetYouIn": "Agora você pode ditar. O servidor do DanyWhere liberou você.",
-    "serverWillTellYou": "O DanyWhere avisará você aqui assim que você puder ditar."
+    "serverWillTellYou": "O DanyWhere avisará você aqui assim que você puder ditar.",
+    "collectedContextTally": "Contexto coletado: textos {{pieces}}, caracteres {{chars}}",
+    "collectedContextEmpty": "O contexto coletado está vazio",
+    "collectedContextTooltip": "Contexto coletado: {{pieces}}",
+    "removeNewestPiece": "Remover o Mais Recente",
+    "removeAllPieces": "Remover Tudo"
   },
   "sidebar": {
     "general": "Geral",
@@ -516,8 +521,8 @@
             "description": "Cola a última transcrição onde o cursor está agora, por exemplo se não chegou porque nenhum campo de texto estava em foco. Sem Acessibilidade, um serviço do macOS a insere e termina primeiro o ditado em andamento; os apps que já estão abertos só aplicam um atalho alterado depois de reiniciados."
           },
           "copy_last_transcript": {
-            "name": "Copiar a última transcrição",
-            "description": "Copia a última transcrição para a área de transferência, por exemplo para apps em que não pode ser inserida. Durante um ditado, termina-o e coloca o texto na área de transferência assim que estiver pronto."
+            "name": "Terminar sem Inserir",
+            "description": "Coloca a última transcrição na área de transferência em vez de inseri-la, p. ex. para apps em que não dá para inserir. Durante um ditado, termina o ditado e coloca o texto na área de transferência assim que estiver pronto. Sem atalho por padrão."
           },
           "cycle_word_list": {
             "name": "Trocar Lista de Palavras",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Escolher perfil por aplicativo",
             "description": "Ativa ou desativa a escolha do perfil por aplicativo. Funciona enquanto houver aplicativos atribuídos a um perfil."
+          },
+          "add_collected_context": {
+            "name": "Adicionar Texto Selecionado",
+            "description": "Adiciona o texto selecionado no app em primeiro plano ao contexto coletado, como mais um texto. Funciona a qualquer momento, também durante um ditado, que leva os textos existentes quando sua gravação termina."
+          },
+          "remove_newest_collected_context": {
+            "name": "Remover o Texto Mais Recente",
+            "description": "Remove do contexto coletado o último texto adicionado."
+          },
+          "remove_all_collected_context": {
+            "name": "Remover Todos os Textos",
+            "description": "Remove todos os textos do contexto coletado. Sem atalho por padrão."
           }
         },
         "errors": {
           "set": "Falha ao definir atalho: {{error}}"
-        }
+        },
+        "noKeys": "Nenhum"
       },
       "language": {
         "title": "Idioma",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Contexto coletado",
       "description": "Textos que você coleta para ditados posteriores. Eles nunca expiram, permanecem após reiniciar e são enviados com cada ditado pós-processado cujo atalho tenha “Enviar contexto coletado” marcado, ao provedor que o perfil usa.",
-      "empty": "Nada foi coletado. Os textos coletados aqui são enviados com seus ditados pós-processados ao provedor do perfil, até que você os remova.",
+      "emptyWithKeys": "Nada foi coletado. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo. Os textos coletados aqui são enviados com seus ditados pós-processados ao provedor do perfil, até que você os remova.",
+      "emptyWithoutKeys": "Nada foi coletado. Adicionar Texto Selecionado não tem atalho; defina um em Geral › Outros Atalhos. Os textos coletados aqui são enviados com seus ditados pós-processados ao provedor do perfil, até que você os remova.",
       "setAside": "Não foi possível ler o contexto coletado, e o arquivo dele foi posto de lado. “Remover tudo” o exclui.",
       "blocked": "Não é possível abrir o arquivo do contexto coletado, então nada pode ser coletado agora. “Remover tudo” o exclui.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "O texto selecionado ({{length}}) vai junto como contexto",
     "selectionStays": "O texto selecionado ({{length}}) não vai junto",
     "loadingLocalModel": "Carregando modelo local...",
+    "collected": {
+      "addedFrom": "Adicionado de {{app}}: {{chars}} · {{pieces}}",
+      "added": "Adicionado: {{chars}} · {{pieces}}",
+      "removedFrom": "Removido de {{app}}: {{chars}} · restam {{pieces}}",
+      "removed": "Removido: {{chars}} · restam {{pieces}}",
+      "removedLastFrom": "Removido de {{app}}: {{chars}} · contexto vazio",
+      "removedLast": "Removido: {{chars}} · contexto vazio",
+      "removedAll": "Removidos {{pieces}} · contexto vazio",
+      "empty": "O contexto coletado está vazio",
+      "notAdded": "Nada adicionado: a coleção não pode ser salva",
+      "notRemoved": "Nada removido: a coleção não pode ser salva",
+      "nothingSelected": "Nada adicionado: selecione texto antes",
+      "notGivenAway": "Nada adicionado: o app não compartilha a seleção",
+      "excludedApp": "Nada adicionado: app excluído do contexto",
+      "secretField": "Nada adicionado: campo de senha com foco",
+      "ownApp": "Nada adicionado: não do próprio DanyWhere",
+      "noAccessibility": "Nada adicionado: permita o DanyWhere em Acessibilidade",
+      "unavailable": "Adicionar texto selecionado ainda não está disponível aqui"
+    },
     "keyLock": {
       "insert": "Inserir",
       "ends": "Bloqueados: {{keys}}. Termine com {{start}}.",

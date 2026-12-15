@@ -278,6 +278,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             "The collected context isn't opened, as the app's data folder is unknown: {error}"
         ),
     }
+    // DanyWhere: the thread the shortcuts of the collected context run on,
+    // one press after the other (`app_ports::context_keys`); without a
+    // collection a press says that nothing was added or removed.
+    app_ports::context_keys::start(app_handle);
     app_handle.manage(tray::TrayState::new());
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
@@ -413,6 +417,17 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             "copy_last_transcript" => {
                 tray::copy_last_transcript(app);
+            }
+            // DanyWhere: the collected context's lines
+            // (`danywhere_core::context_keys::tray`).
+            "collected_context" => {
+                app_ports::main_window::show_main_window(app);
+            }
+            "remove_newest_collected" => {
+                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveNewest);
+            }
+            "remove_all_collected" => {
+                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveAll);
             }
             "unload_model" => {
                 let transcription_manager = app.state::<Arc<TranscriptionManager>>();
@@ -863,6 +878,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
             app_events::CollectedContextChanged,
+            app_events::CollectedContextNotice,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

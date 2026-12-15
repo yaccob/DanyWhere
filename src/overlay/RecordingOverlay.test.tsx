@@ -6,7 +6,13 @@ import { describe, expect, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import React from "react";
 import RecordingOverlay from "./RecordingOverlay";
-import type { LocalModelActivityChanged } from "@/bindings";
+import type {
+  CollectedNotice,
+  LocalModelActivityChanged,
+  NotTaken,
+} from "@/bindings";
+import i18n from "@/i18n";
+import { collectedNoticeText } from "./collectedNotice";
 import { emitEvent } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { settle } from "@/test/render";
@@ -434,5 +440,98 @@ describe("the keys that wait for the dictation's text", () => {
     );
     expect(sign()!.textContent).toBe("12");
     expect(document.querySelector(".sctx")!.nextElementSibling).toBe(sign());
+  });
+});
+
+// DanyWhere: what a shortcut of the collected context did
+// (`danywhere_core::context_keys`), in a pill with one label that goes by
+// itself: the application and the length of a piece and how many there
+// are, or why nothing was taken. Never a text or a window's title.
+describe("the collected context's notice", () => {
+  const collected = async (notice: CollectedNotice) => {
+    render(<RecordingOverlay />);
+    await settle();
+    await act(async () => {
+      emitEvent("collectedContextNotice", { notice });
+    });
+    await send("show-overlay", "collected");
+  };
+
+  test("says what was added, from where, and how many there are now", async () => {
+    await collected({ kind: "added", app: "Notes", chars: 245, pieces: 3 });
+    expect(visibleText()).toBe("Added from Notes: 245 characters · 3 pieces");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("one piece, one character, and no application", async () => {
+    await collected({ kind: "added", app: null, chars: 1, pieces: 1 });
+    expect(visibleText()).toBe("Added: 1 character · 1 piece");
+  });
+
+  test("says what was removed and how many are left, or that it is empty", async () => {
+    await collected({ kind: "removed", app: "Mail", chars: 12, pieces: 2 });
+    expect(visibleText()).toBe(
+      "Removed from Mail: 12 characters · 2 pieces left",
+    );
+  });
+
+  test("the last piece removed: empty", async () => {
+    await collected({ kind: "removed", app: "Mail", chars: 1234, pieces: 0 });
+    expect(visibleText()).toBe(
+      "Removed from Mail: 1,234 characters · Collected context is empty",
+    );
+  });
+
+  test("all removed, and nothing to remove", async () => {
+    await collected({ kind: "removed_all", pieces: 12 });
+    expect(visibleText()).toBe(
+      "Removed 12 pieces · Collected context is empty",
+    );
+  });
+
+  test("every reason for nothing taken has its own sentence", async () => {
+    const reasons: NotTaken[] = [
+      "nothing_selected",
+      "not_given_away",
+      "excluded_app",
+      "secret_field",
+      "own_app",
+      "no_accessibility",
+      "unavailable",
+    ];
+    const said = new Set<string>();
+    for (const reason of reasons) {
+      said.add(
+        collectedNoticeText({ kind: "not_taken", reason }, i18n.t, "en"),
+      );
+    }
+    said.add(collectedNoticeText({ kind: "not_added" }, i18n.t, "en"));
+    said.add(collectedNoticeText({ kind: "not_removed" }, i18n.t, "en"));
+    said.add(collectedNoticeText({ kind: "empty" }, i18n.t, "en"));
+    expect(said.size).toBe(reasons.length + 3);
+    for (const text of said) {
+      expect(text).not.toContain("{{");
+      expect(text).not.toContain("overlay.");
+    }
+    await collected({ kind: "not_taken", reason: "unavailable" });
+    expect(visibleText()).toBe("Adding selected text isn't available here yet");
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await collected({ kind: "added", app: "Notizen", chars: 245, pieces: 3 });
+    expect(visibleText()).toBe("Abgelegt aus Notizen: 245 Zeichen · 3 Texte");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("right to left, in Arabic", async () => {
+    await switchTestLanguage("ar");
+    await collected({ kind: "added", app: "Notes", chars: 245, pieces: 3 });
+    expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
+      "rtl",
+    );
+    expect(visibleText()).toContain("Notes");
+    expect(visibleText()).not.toContain("Added");
+    expect(rawTextIn()).toEqual([]);
   });
 });

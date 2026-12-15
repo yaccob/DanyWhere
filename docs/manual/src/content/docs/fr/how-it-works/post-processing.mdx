@@ -121,6 +121,22 @@ Le texte que vous avez sélectionné au début d'un enregistrement part comme co
 
 L'historique garde la sélection avec l'entrée ([Historique](../history/)). La sélection va là où va la dictée : par la voie gratuite, vers un modèle gratuit qui peut la garder.
 
+## Contexte collecté
+
+Parfois, ce qu'une dictée doit savoir se trouve à plusieurs endroits : un paragraphe d'un cahier des charges, une ligne d'un chat, un passage d'un e-mail. Collectez-les d'abord, dictez ensuite. Sélectionnez un texte dans n'importe quelle app et appuyez sur le raccourci **Ajouter le texte sélectionné** : il devient un texte de plus dans le **Contexte collecté**. Toute dictée post-traitée dont le raccourci a **Envoyer le contexte collecté** coché, comme l'ont d'origine tous les raccourcis de fin, de maintien et d'instruction, envoie tous les textes avec elle, jusqu'à ce que vous les retiriez.
+
+| Raccourci | Sur un Mac | Sous Windows et Linux |
+|---|---|---|
+| **Ajouter le texte sélectionné** | <kbd>⌃⇧C</kbd> | <kbd>Alt+Maj+C</kbd> |
+| **Retirer le dernier texte** | <kbd>⌃⇧⌫</kbd> | <kbd>Alt+Maj+Retour arrière</kbd> |
+| **Retirer tous les textes** | aucune d'origine | aucune d'origine |
+
+Vous les trouverez sous **Paramètres de base › Général › Autres raccourcis**, où vous pouvez les changer. Ils agissent à tout moment, pendant une dictée aussi, et n'en démarrent ni n'en terminent jamais ; une dictée envoie les textes présents à la fin de son enregistrement. Après chaque appui, l'overlay dit brièvement ce qui s'est passé : l'app d'où venait le texte, sa longueur et combien de textes il y a, ou pourquoi rien n'a été ajouté, par exemple avec un champ de mot de passe ou une app listée sous **Apps exclues**. Le texte lui-même n'est jamais montré. Tant que des textes sont collectés, la barre système affiche leur nombre à côté de son icône sur un Mac et sur les bureaux Linux qui l'affichent, et dans son infobulle sous Windows ; son menu a une ligne avec les textes et les caractères, ainsi que **Retirer le plus récent** et **Tout retirer**. **Paramètres de base › Post-traitement › Contexte collecté** liste chaque texte en entier, et vous pouvez en retirer un ou tous.
+
+Par exemple : vous répondez à une question sur un contrat. Sélectionnez la clause dans le PDF et appuyez sur <kbd>⌃⇧C</kbd>, sélectionnez la question du client dans Mail et appuyez de nouveau sur <kbd>⌃⇧C</kbd> : l'overlay dit **Ajouté depuis Mail : 312 caractères · 2 textes**. Cliquez dans la réponse, dictez « Oui, le préavis est de trois mois, voir la clause quatre », et le modèle écrit la réponse en connaissant les deux textes. Retirez ensuite les textes, pour que la dictée suivante ne les envoie pas.
+
+L'ajout lit la sélection comme est lu le texte sélectionné comme contexte, il ne fonctionne donc pour l'instant que sur un Mac ; sous Windows et Linux, l'overlay dit que ce n'est pas encore disponible. Les textes vont là où va la dictée, et une dictée qui n'est pas post-traitée n'en envoie aucun. Auparavant, **Copier la dernière transcription** avait <kbd>⌃⇧C</kbd> : il s'appelle désormais **Terminer sans insérer** et n'a pas de combinaison d'origine ; une combinaison que vous avez définie vous-même reste.
+
 ## Ensuite
 
 Une fois le post-traitement configuré, un raccourci d'instruction vous permet de dire au modèle quoi faire d'une seule dictée, par exemple la traduire. [L'instruction orale](../spoken-instruction/) montre comment.

@@ -739,3 +739,231 @@ fn three_pieces_dont_hold_up_the_end_of_a_dictation() {
         "without {without:?}, with {with:?}"
     );
 }
+
+/// A provider that answers [`POLISHED`] to one request only once the test
+/// lets it: the request's body comes at once, the answer when `release`
+/// gets a word. Returns its URL, the body and the release.
+fn held_llm_server() -> (
+    String,
+    std::sync::mpsc::Receiver<serde_json::Value>,
+    std::sync::mpsc::Sender<()>,
+) {
+    use std::io::{Read, Write};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let (bodies, body) = std::sync::mpsc::channel();
+    let (release, released) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = Vec::new();
+        let mut buffer = [0; 8192];
+        loop {
+            let n = stream.read(&mut buffer).unwrap_or(0);
+            if n == 0 {
+                break;
+            }
+            request.extend_from_slice(&buffer[..n]);
+            let text = String::from_utf8_lossy(&request).to_string();
+            let Some(end) = text.find("\r\n\r\n") else {
+                continue;
+            };
+            let length = text[..end]
+                .lines()
+                .find_map(|line| {
+                    line.to_ascii_lowercase()
+                        .strip_prefix("content-length:")
+                        .and_then(|n| n.trim().parse::<usize>().ok())
+                })
+                .unwrap_or(0);
+            if request.len() >= end + 4 + length {
+                let _ = bodies.send(serde_json::from_str(&text[end + 4..]).unwrap_or_default());
+                break;
+            }
+        }
+        let _ = released.recv_timeout(LONG);
+        let response = format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{POLISHED}",
+            POLISHED.len()
+        );
+        let _ = stream.write_all(response.as_bytes());
+    });
+    (format!("http://{address}"), body, release)
+}
+
+/// The app's side of the collected context's shortcuts, made up: the
+/// collection of a test, a selection that holds `selected`'s next text,
+/// and an overlay a dictation has.
+struct PressingHost {
+    collection: std::sync::Arc<ContextCollection>,
+    selected: std::sync::Mutex<Vec<&'static str>>,
+    notices: std::sync::Mutex<usize>,
+}
+
+impl danywhere_core::events::EventSink for PressingHost {
+    fn send(&self, _event: danywhere_core::events::CoreEvent) {}
+}
+
+impl danywhere_core::context_keys::ContextKeyHost for PressingHost {
+    fn collection(&self) -> Option<std::sync::Arc<ContextCollection>> {
+        Some(self.collection.clone())
+    }
+
+    fn read_selection(&self) -> danywhere_core::selection_request::SelectionAnswer {
+        let text = self.selected.lock().unwrap().remove(0);
+        danywhere_core::selection_request::SelectionAnswer::Text(NewPiece {
+            text: text.to_string(),
+            app_name: Some("Notizen".to_string()),
+            ..NewPiece::default()
+        })
+    }
+
+    fn now_ms(&self) -> i64 {
+        1_795_300_010_000
+    }
+
+    fn events(&self) -> &dyn danywhere_core::events::EventSink {
+        self
+    }
+
+    fn overlay_busy(&self) -> bool {
+        true
+    }
+
+    fn show_collected_notice(
+        &self,
+        _notice: &danywhere_core::context_keys::CollectedNotice,
+        _duration: Duration,
+    ) {
+        *self.notices.lock().unwrap() += 1;
+    }
+}
+
+/// What a dictation did, for comparing two: its events, the request's
+/// messages, its entry's texts and the pieces History kept.
+fn dictation_with_presses(
+    collection: std::sync::Arc<ContextCollection>,
+    press_while: &dyn Fn(&str),
+) -> (
+    Vec<Event>,
+    String,
+    (String, Option<String>),
+    Vec<ContextPiece>,
+) {
+    let (url, body, release) = held_llm_server();
+    let settings = with_boxes(post_process_settings(&url), false, true);
+    let gate = Gate::default();
+    let ports = FakePorts::new(Script {
+        hold_transcription: Some(gate.clone()),
+        window: Some(notes_window().into()),
+        ..Script::default()
+    });
+    press_while("recording");
+    let snapshot = taking(settings, post_processing(), collection.as_ref());
+    let running = {
+        let ports = ports.clone();
+        std::thread::spawn(move || finish(&ports, snapshot))
+    };
+    assert!(ports.wait_for(
+        &Event::Transcribe {
+            samples: SAMPLES,
+            load_end_model: false
+        },
+        LONG
+    ));
+    press_while("transcribing");
+    gate.open();
+    let request = body.recv_timeout(LONG).expect("a request");
+    press_while("post-processing");
+    release.send(()).expect("the provider waits");
+    running.join().expect("finished");
+    let entry = ports.entries().pop().expect("an entry");
+    // The provider's address is each run's own.
+    let events = ports
+        .take_events()
+        .into_iter()
+        .map(|event| match event {
+            Event::Paste {
+                text,
+                values: Some(mut values),
+                append_text,
+            } => {
+                values
+                    .post_process_providers
+                    .iter_mut()
+                    .for_each(|provider| provider.base_url.clear());
+                Event::Paste {
+                    text,
+                    values: Some(values),
+                    append_text,
+                }
+            }
+            other => other,
+        })
+        .collect();
+    (
+        events,
+        messages_of(&request),
+        (entry.transcription_text, entry.post_processed_text),
+        kept(&ports, entry.id),
+    )
+}
+
+#[test]
+fn pressing_the_shortcuts_during_a_dictation_leaves_it_as_it_was() {
+    use danywhere_core::context_keys::{press::press, ContextKey};
+
+    // The same dictation without a press, with the pieces a press during
+    // its recording would have added.
+    let dir = tempfile::tempdir().unwrap();
+    let quiet = std::sync::Arc::new(collection_in(dir.path()));
+    quiet
+        .add(
+            NewPiece {
+                text: ADDED_LATER.to_string(),
+                app_name: Some("Notizen".to_string()),
+                ..NewPiece::default()
+            },
+            1_795_300_010_000,
+        )
+        .expect("added");
+    let without = dictation_with_presses(quiet, &|_| {});
+
+    // Now with a press in each phase: one that adds while it records, then
+    // adding and removing while it transcribes and post-processes.
+    let dir = tempfile::tempdir().unwrap();
+    let collection = std::sync::Arc::new(collection_in(dir.path()));
+    let host = PressingHost {
+        collection: collection.clone(),
+        selected: std::sync::Mutex::new(vec![ADDED_LATER, "Fernglas einpacken", "Thermoskanne"]),
+        notices: std::sync::Mutex::new(0),
+    };
+    let with = dictation_with_presses(collection.clone(), &|phase| match phase {
+        "recording" => {
+            press(ContextKey::Add, &host);
+        }
+        "transcribing" => {
+            press(ContextKey::Add, &host);
+            press(ContextKey::RemoveNewest, &host);
+            press(ContextKey::RemoveNewest, &host);
+        }
+        _ => {
+            press(ContextKey::Add, &host);
+            press(ContextKey::RemoveAll, &host);
+        }
+    });
+
+    assert_eq!(with.1, without.1, "the request");
+    assert!(
+        with.1.contains(ADDED_LATER),
+        "the piece of its recording went"
+    );
+    assert!(!with.1.contains("Fernglas") && !with.1.contains("Thermoskanne"));
+    assert_eq!(with.0, without.0, "what the dictation did");
+    assert_eq!(with.2, without.2, "the entry's texts");
+    assert_eq!(with.3, without.3, "the pieces History kept");
+    assert_eq!(with.3.len(), 3);
+    // The presses did what they do, and the overlay stayed the dictation's.
+    assert!(collection.pieces().is_empty());
+    assert_eq!(*host.notices.lock().unwrap(), 0);
+}

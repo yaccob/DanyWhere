@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ 서버가 계정을 아직 승인하지 않음: 받아쓰기가 히스토리에서 대기함",
     "noServerNoFiles": "⚠ {{model}} 모델이 이 컴퓨터에 없음: 받아쓰기가 히스토리에서 대기함",
     "serverLetYouIn": "이제 받아쓰기를 할 수 있습니다. DanyWhere 서버에서 승인되었습니다.",
-    "serverWillTellYou": "받아쓰기를 할 수 있게 되면 DanyWhere가 여기에서 알려 드립니다."
+    "serverWillTellYou": "받아쓰기를 할 수 있게 되면 DanyWhere가 여기에서 알려 드립니다.",
+    "collectedContextTally": "모은 컨텍스트: 텍스트 {{pieces}}, 글자 {{chars}}",
+    "collectedContextEmpty": "모은 컨텍스트가 비어 있습니다",
+    "collectedContextTooltip": "모은 컨텍스트: {{pieces}}",
+    "removeNewestPiece": "최근 항목 제거",
+    "removeAllPieces": "모두 제거"
   },
   "sidebar": {
     "general": "일반",
@@ -516,8 +521,8 @@
             "description": "마지막 받아쓰기를 현재 커서 위치에 붙여넣습니다. 텍스트 필드에 포커스가 없어 전달되지 않았을 때 등에 사용합니다. 접근성 권한이 없으면 macOS 서비스가 삽입하며, 진행 중인 받아쓰기가 있으면 먼저 끝냅니다. 이미 열려 있는 앱은 변경된 단축키를 다시 시작한 뒤에 적용합니다."
           },
           "copy_last_transcript": {
-            "name": "마지막 받아쓰기 복사",
-            "description": "마지막 받아쓰기를 클립보드에 복사합니다. 삽입할 수 없는 앱 등에서 사용합니다. 받아쓰기 중에 누르면 받아쓰기를 끝내고 준비되는 대로 텍스트를 클립보드에 넣습니다."
+            "name": "삽입 없이 종료",
+            "description": "마지막 받아쓰기를 삽입하지 않고 클립보드에 넣습니다. 삽입할 수 없는 앱 등에 쓸 수 있습니다. 받아쓰기 중에는 받아쓰기를 끝내고 텍스트가 준비되면 클립보드에 넣습니다. 기본값은 단축키 없음."
           },
           "cycle_word_list": {
             "name": "단어 목록 전환",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "앱에 따라 프로필 선택",
             "description": "앱에 따른 프로필 선택을 켜거나 끕니다. 프로필에 앱이 지정되어 있는 동안 작동합니다."
+          },
+          "add_collected_context": {
+            "name": "선택한 텍스트 추가",
+            "description": "맨 앞 앱에서 선택한 텍스트를 모은 컨텍스트에 하나 더 추가합니다. 받아쓰기 중에도 언제든 쓸 수 있으며, 받아쓰기는 녹음이 끝날 때 있는 텍스트를 가져갑니다."
+          },
+          "remove_newest_collected_context": {
+            "name": "최근 텍스트 제거",
+            "description": "모은 컨텍스트에서 가장 나중에 추가한 텍스트를 제거합니다."
+          },
+          "remove_all_collected_context": {
+            "name": "모든 텍스트 제거",
+            "description": "모은 컨텍스트에서 모든 텍스트를 제거합니다. 기본값은 단축키 없음."
           }
         },
         "errors": {
           "set": "단축키 설정 실패: {{error}}"
-        }
+        },
+        "noKeys": "없음"
       },
       "language": {
         "title": "언어",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "모은 컨텍스트",
       "description": "나중의 받아쓰기를 위해 모은 텍스트입니다. 만료되지 않고 다시 시작한 뒤에도 남으며, 단축키에 '모은 컨텍스트 보내기'가 선택된 후처리 받아쓰기와 함께 프로필이 사용하는 제공자에게 보내집니다.",
-      "empty": "모은 것이 없습니다. 여기에 모은 텍스트는 삭제할 때까지 후처리되는 받아쓰기와 함께 프로필의 제공자에게 보내집니다.",
+      "emptyWithKeys": "모은 것이 없습니다. 아무 앱에서 텍스트를 선택하고 {{keys}}을(를) 누르면 추가됩니다. 여기에 모은 텍스트는 삭제할 때까지 후처리되는 받아쓰기와 함께 프로필의 제공자에게 보내집니다.",
+      "emptyWithoutKeys": "모은 것이 없습니다. 선택한 텍스트 추가에는 단축키가 없습니다. 일반 › 기타 단축키에서 설정하세요. 여기에 모은 텍스트는 삭제할 때까지 후처리되는 받아쓰기와 함께 프로필의 제공자에게 보내집니다.",
       "setAside": "모은 컨텍스트를 읽을 수 없어 해당 파일을 따로 옮겼습니다. '모두 제거'를 누르면 삭제됩니다.",
       "blocked": "모은 컨텍스트 파일을 열 수 없어 지금은 아무것도 모을 수 없습니다. '모두 제거'를 누르면 삭제됩니다.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "선택한 텍스트({{length}})를 컨텍스트로 보냅니다",
     "selectionStays": "선택한 텍스트({{length}})는 보내지 않습니다",
     "loadingLocalModel": "로컬 모델 로딩 중...",
+    "collected": {
+      "addedFrom": "{{app}}에서 추가: {{chars}} · {{pieces}}",
+      "added": "추가: {{chars}} · {{pieces}}",
+      "removedFrom": "{{app}}에서 제거: {{chars}} · 남음 {{pieces}}",
+      "removed": "제거: {{chars}} · 남음 {{pieces}}",
+      "removedLastFrom": "{{app}}에서 제거: {{chars}} · 컨텍스트 비어 있음",
+      "removedLast": "제거: {{chars}} · 컨텍스트 비어 있음",
+      "removedAll": "{{pieces}} 제거 · 컨텍스트 비어 있음",
+      "empty": "모은 컨텍스트가 비어 있습니다",
+      "notAdded": "추가 안 됨: 컬렉션을 저장할 수 없음",
+      "notRemoved": "제거 안 됨: 컬렉션을 저장할 수 없음",
+      "nothingSelected": "추가 안 됨: 먼저 텍스트를 선택하세요",
+      "notGivenAway": "추가 안 됨: 앱이 선택을 공유하지 않음",
+      "excludedApp": "추가 안 됨: 컨텍스트에서 제외된 앱",
+      "secretField": "추가 안 됨: 비밀번호 입력란에 포커스",
+      "ownApp": "추가 안 됨: DanyWhere 자체에서는 불가",
+      "noAccessibility": "추가 안 됨: 접근성에서 DanyWhere 허용",
+      "unavailable": "선택한 텍스트 추가는 여기서 아직 쓸 수 없습니다"
+    },
     "keyLock": {
       "insert": "삽입",
       "ends": "차단됨: {{keys}}. {{start}}(으)로 끝내세요.",

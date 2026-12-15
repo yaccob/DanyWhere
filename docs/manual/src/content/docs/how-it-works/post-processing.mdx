@@ -121,6 +121,22 @@ Text you've selected when you start a recording goes along as context when the d
 
 The History keeps the selection with the entry ([History](../history/)). The selection goes where the dictation goes: on the free way to a free model that may keep it.
 
+## Collected context
+
+Sometimes what a dictation needs to know lies in several places: a paragraph of a specification, a line of a chat, a passage of an email. Collect them first, then dictate. Select a text in any app and press the shortcut **Add Selected Text**: it becomes one more piece in **Collected Context**. Every post-processed dictation whose shortcut has **Send Collected Context** ticked, as every end, hold and instruction shortcut has out of the box, sends all pieces along, until you remove them.
+
+| Shortcut | On a Mac | On Windows and Linux |
+|---|---|---|
+| **Add Selected Text** | <kbd>⌃⇧C</kbd> | <kbd>Alt+Shift+C</kbd> |
+| **Remove Newest Piece** | <kbd>⌃⇧⌫</kbd> | <kbd>Alt+Shift+Backspace</kbd> |
+| **Remove All Pieces** | none out of the box | none out of the box |
+
+You'll find them under **Defaults › General › Other Shortcuts**, where you can change them. They work at any time, during a dictation too, and never start or end one; a dictation sends the pieces there are when its recording ends. After each press, the overlay says briefly what happened: the app the piece came from, its length and how many pieces there are, or why nothing was added, such as a password field or an app listed in **Excluded Apps**. The text itself is never shown. While pieces are collected, the tray shows their number beside its icon on a Mac and on Linux desktops that show it, and in its tooltip on Windows; its menu has a line with the pieces and characters and **Remove Newest** and **Remove All**. **Defaults › Post Process › Collected Context** lists every piece in full, and you can remove one or all.
+
+For example: you're answering a question about a contract. Select the clause in the PDF and press <kbd>⌃⇧C</kbd>, select the customer's question in Mail and press <kbd>⌃⇧C</kbd> again: the overlay says **Added from Mail: 312 characters · 2 pieces**. Click into the reply, dictate “Yes, the notice period is three months, see clause four”, and the model writes the answer knowing both texts. Then remove the pieces, so the next dictation doesn't send them.
+
+Adding reads the selection the way the selected text as context is read, so it works on a Mac only for now; on Windows and Linux the overlay says it isn't available yet. The pieces go where the dictation goes, and a dictation that isn't post-processed sends none. Earlier **Copy Last Transcript** had <kbd>⌃⇧C</kbd>: it's now called **End Without Inserting** and has no combination out of the box; one you set yourself stays.
+
 ## Next
 
 With post-processing set up, an instruction shortcut lets you tell the model what to do with one dictation, such as translating it. [The spoken instruction](../spoken-instruction/) shows how.

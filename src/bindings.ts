@@ -2432,6 +2432,7 @@ async openLicenseNotices() : Promise<Result<null, string>> {
 
 export const events = __makeEvents__<{
 collectedContextChanged: CollectedContextChanged,
+collectedContextNotice: CollectedContextNotice,
 dictationInProgressChanged: DictationInProgressChanged,
 dictationPlaceChanged: DictationPlaceChanged,
 fieldDictation: FieldDictation,
@@ -2450,6 +2451,7 @@ transcriptionJob: TranscriptionJob,
 waitingKeysChanged: WaitingKeysChanged
 }>({
 collectedContextChanged: "collected-context-changed",
+collectedContextNotice: "collected-context-notice",
 dictationInProgressChanged: "dictation-in-progress-changed",
 dictationPlaceChanged: "dictation-place-changed",
 fieldDictation: "field-dictation",
@@ -3008,6 +3010,48 @@ unreadable: Unreadable | null }
  * (`src/components/settings/collected-context/CollectedContextSettings.tsx`).
  */
 export type CollectedContextChanged = { pieces: number; chars: number }
+/**
+ * DanyWhere: what a shortcut of the collected context did
+ * (`danywhere_core::context_keys`), for the overlay's notice
+ * (`src/overlay/CollectedNotice.tsx`): an application and lengths, never
+ * a text or a window's title.
+ */
+export type CollectedContextNotice = { notice: CollectedNotice }
+/**
+ * What a press came to, as the overlay says it: the application and the
+ * length of a piece, never its text or its window's title.
+ */
+export type CollectedNotice = 
+/**
+ * A piece of `chars` characters from `app` was added; `pieces` there
+ * are now.
+ */
+{ kind: "added"; app: string | null; chars: number; pieces: number } | 
+/**
+ * The newest piece, of `chars` characters from `app`, was removed;
+ * `pieces` are left (0: the collection is empty).
+ */
+{ kind: "removed"; app: string | null; chars: number; pieces: number } | 
+/**
+ * Every piece was removed, `pieces` of them; the collection is empty.
+ */
+{ kind: "removed_all"; pieces: number } | 
+/**
+ * There was nothing to remove: the collection is empty.
+ */
+{ kind: "empty" } | 
+/**
+ * Nothing was taken, for this reason; the collection is unchanged.
+ */
+{ kind: "not_taken"; reason: NotTaken } | 
+/**
+ * The collection couldn't be written: nothing was added.
+ */
+{ kind: "not_added" } | 
+/**
+ * The collection couldn't be written: nothing was removed.
+ */
+{ kind: "not_removed" }
 /**
  * Which earlier dictations count as made in the same place as the current
  * one.
@@ -4209,6 +4253,10 @@ export type NextStep =
  * A language model on this computer.
  */
 "this_computer"
+/**
+ * Why nothing was taken, as the overlay says it (`NoSelection`).
+ */
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable"
 /**
  * A model on this computer with its note.
  */

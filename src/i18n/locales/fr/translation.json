@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Le serveur n'a pas encore débloqué votre compte : les dictées attendent dans l'Historique",
     "noServerNoFiles": "⚠ {{model}} n'est pas sur cet ordinateur : les dictées attendent dans l'Historique",
     "serverLetYouIn": "Vous pouvez dicter maintenant. Le serveur de DanyWhere vous a donné accès.",
-    "serverWillTellYou": "DanyWhere vous préviendra ici dès que vous pourrez dicter."
+    "serverWillTellYou": "DanyWhere vous préviendra ici dès que vous pourrez dicter.",
+    "collectedContextTally": "Contexte collecté : textes {{pieces}}, caractères {{chars}}",
+    "collectedContextEmpty": "Le contexte collecté est vide",
+    "collectedContextTooltip": "Contexte collecté : {{pieces}}",
+    "removeNewestPiece": "Retirer le plus récent",
+    "removeAllPieces": "Tout retirer"
   },
   "sidebar": {
     "general": "Général",
@@ -516,8 +521,8 @@
             "description": "Colle la dernière transcription à l'emplacement actuel du curseur, par exemple si elle n'est pas arrivée parce qu'aucun champ de texte n'avait le focus. Sans l'accessibilité, un service de macOS l'insère et termine d'abord la dictée en cours ; les apps déjà ouvertes tiennent compte d'un raccourci modifié après un redémarrage."
           },
           "copy_last_transcript": {
-            "name": "Copier la dernière transcription",
-            "description": "Copie la dernière transcription dans le presse-papiers, par exemple pour les apps où elle ne peut pas être insérée. Pendant une dictée, celle-ci est terminée et son texte est placé dans le presse-papiers dès qu'il est prêt."
+            "name": "Terminer sans insérer",
+            "description": "Met la dernière transcription dans le presse-papiers au lieu de l'insérer, p. ex. pour les applications où elle ne peut pas l'être. Pendant une dictée, elle la termine et met le texte dans le presse-papiers dès qu'il est prêt. Pas de raccourci par défaut."
           },
           "cycle_word_list": {
             "name": "Changer de liste de mots",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Choisir le profil selon l'application",
             "description": "Active ou désactive le choix du profil selon l'application. Fonctionne tant que des applications sont attribuées à un profil."
+          },
+          "add_collected_context": {
+            "name": "Ajouter le texte sélectionné",
+            "description": "Ajoute au contexte collecté le texte sélectionné dans l'application au premier plan, comme un texte de plus. Fonctionne à tout moment, y compris pendant une dictée, qui prend les textes présents à la fin de son enregistrement."
+          },
+          "remove_newest_collected_context": {
+            "name": "Retirer le dernier texte",
+            "description": "Retire du contexte collecté le dernier texte ajouté."
+          },
+          "remove_all_collected_context": {
+            "name": "Retirer tous les textes",
+            "description": "Retire tous les textes du contexte collecté. Pas de raccourci par défaut."
           }
         },
         "errors": {
           "set": "Échec de la définition du raccourci : {{error}}"
-        }
+        },
+        "noKeys": "Aucun"
       },
       "language": {
         "title": "Langue",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Contexte collecté",
       "description": "Des textes que vous collectez pour des dictées ultérieures. Ils n'expirent jamais et restent après un redémarrage, et ils sont envoyés avec chaque dictée post-traitée dont le raccourci a « Envoyer le contexte collecté » coché, au fournisseur qu'utilise le profil.",
-      "empty": "Rien n'est collecté. Les textes collectés ici sont envoyés avec vos dictées post-traitées au fournisseur du profil, jusqu'à ce que vous les retiriez.",
+      "emptyWithKeys": "Rien n'est collecté. Sélectionnez du texte dans n'importe quelle application et appuyez sur {{keys}} pour l'ajouter. Les textes collectés ici sont envoyés avec vos dictées post-traitées au fournisseur du profil, jusqu'à ce que vous les retiriez.",
+      "emptyWithoutKeys": "Rien n'est collecté. Ajouter le texte sélectionné n'a pas de raccourci ; définissez-en un sous Général › Autres raccourcis. Les textes collectés ici sont envoyés avec vos dictées post-traitées au fournisseur du profil, jusqu'à ce que vous les retiriez.",
       "setAside": "Le contexte collecté n'a pas pu être lu et son fichier a été mis de côté. « Tout retirer » le supprime.",
       "blocked": "Le fichier du contexte collecté ne peut pas être ouvert, donc rien ne peut être collecté pour l'instant. « Tout retirer » le supprime.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Le texte sélectionné ({{length}}) est envoyé comme contexte",
     "selectionStays": "Le texte sélectionné ({{length}}) n'est pas envoyé",
     "loadingLocalModel": "Chargement du modèle local...",
+    "collected": {
+      "addedFrom": "Ajouté depuis {{app}} : {{chars}} · {{pieces}}",
+      "added": "Ajouté : {{chars}} · {{pieces}}",
+      "removedFrom": "Retiré de {{app}} : {{chars}} · {{pieces}} restant",
+      "removed": "Retiré : {{chars}} · {{pieces}} restant",
+      "removedLastFrom": "Retiré de {{app}} : {{chars}} · contexte vide",
+      "removedLast": "Retiré : {{chars}} · contexte vide",
+      "removedAll": "Retirés : {{pieces}} · contexte vide",
+      "empty": "Le contexte collecté est vide",
+      "notAdded": "Rien d'ajouté : collection non enregistrable",
+      "notRemoved": "Rien de retiré : collection non enregistrable",
+      "nothingSelected": "Rien d'ajouté : sélectionnez d'abord du texte",
+      "notGivenAway": "Rien d'ajouté : l'appli ne partage pas sa sélection",
+      "excludedApp": "Rien d'ajouté : appli exclue du contexte",
+      "secretField": "Rien d'ajouté : un champ de mot de passe a le focus",
+      "ownApp": "Rien d'ajouté : pas depuis DanyWhere lui-même",
+      "noAccessibility": "Rien d'ajouté : autorisez DanyWhere dans Accessibilité",
+      "unavailable": "L'ajout du texte sélectionné n'est pas encore disponible ici"
+    },
     "keyLock": {
       "insert": "Insérer",
       "ends": "Bloqués : {{keys}}. Terminez avec {{start}}.",

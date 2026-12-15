@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Not unlocked on the server yet: dictations wait in History",
     "noServerNoFiles": "⚠ {{model}} isn't on this computer: dictations wait in History",
     "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in.",
-    "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate."
+    "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate.",
+    "collectedContextTally": "Collected context: pieces {{pieces}}, characters {{chars}}",
+    "collectedContextEmpty": "Collected context is empty",
+    "collectedContextTooltip": "Collected context: {{pieces}}",
+    "removeNewestPiece": "Remove Newest",
+    "removeAllPieces": "Remove All"
   },
   "sidebar": {
     "general": "General",
@@ -516,8 +521,8 @@
             "description": "Pastes the most recent transcript where the cursor is now, e.g. when it did not arrive because no text field had focus. Without Accessibility a macOS service inserts it and ends a running dictation first; apps that are already open pick up a changed shortcut after a restart."
           },
           "copy_last_transcript": {
-            "name": "Copy Last Transcript",
-            "description": "Puts the most recent transcript on the clipboard, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready."
+            "name": "End Without Inserting",
+            "description": "Puts the most recent transcript on the clipboard instead of inserting it, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready. No shortcut out of the box."
           },
           "cycle_word_list": {
             "name": "Switch Word List",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Choose Profile by Application",
             "description": "Turns choosing the profile by application on or off. Works while applications are assigned to a profile."
+          },
+          "add_collected_context": {
+            "name": "Add Selected Text",
+            "description": "Adds the text selected in the app in front to the collected context, as one more piece. Works at any time, also during a dictation, which takes the pieces there are when its recording ends."
+          },
+          "remove_newest_collected_context": {
+            "name": "Remove Newest Piece",
+            "description": "Removes the piece added last from the collected context."
+          },
+          "remove_all_collected_context": {
+            "name": "Remove All Pieces",
+            "description": "Removes every piece from the collected context. No shortcut out of the box."
           }
         },
         "errors": {
           "set": "Failed to set shortcut: {{error}}"
-        }
+        },
+        "noKeys": "None"
       },
       "language": {
         "title": "Language",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Collected Context",
       "description": "Texts you collect for later dictations. They never expire and stay across restarts, and they go along with every post-processed dictation whose shortcut has “Send Collected Context” ticked, to whatever provider the profile uses.",
-      "empty": "Nothing is collected. Texts collected here go along with your post-processed dictations, to the provider the profile uses, until you remove them.",
+      "emptyWithKeys": "Nothing is collected. Select text in any app and press {{keys}} to add it. Texts collected here go along with your post-processed dictations, to the provider the profile uses, until you remove them.",
+      "emptyWithoutKeys": "Nothing is collected. Add Selected Text has no shortcut; set one under General › Other Shortcuts. Texts collected here go along with your post-processed dictations, to the provider the profile uses, until you remove them.",
       "setAside": "The collected context couldn't be read and its file was set aside. Remove All deletes it.",
       "blocked": "The collected context's file can't be opened, so nothing can be collected now. Remove All deletes it.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Selected text ({{length}}) goes along as context",
     "selectionStays": "Selected text ({{length}}) doesn't go along",
     "loadingLocalModel": "Loading local model...",
+    "collected": {
+      "addedFrom": "Added from {{app}}: {{chars}} · {{pieces}}",
+      "added": "Added: {{chars}} · {{pieces}}",
+      "removedFrom": "Removed from {{app}}: {{chars}} · {{pieces}} left",
+      "removed": "Removed: {{chars}} · {{pieces}} left",
+      "removedLastFrom": "Removed from {{app}}: {{chars}} · Collected context is empty",
+      "removedLast": "Removed: {{chars}} · Collected context is empty",
+      "removedAll": "Removed {{pieces}} · Collected context is empty",
+      "empty": "Collected context is empty",
+      "notAdded": "Nothing added: the collection can't be saved",
+      "notRemoved": "Nothing removed: the collection can't be saved",
+      "nothingSelected": "Nothing added: select text first",
+      "notGivenAway": "Nothing added: the app doesn't share its selection",
+      "excludedApp": "Nothing added: the app is excluded from context",
+      "secretField": "Nothing added: a password field has the focus",
+      "ownApp": "Nothing added: not from DanyWhere itself",
+      "noAccessibility": "Nothing added: allow DanyWhere under Accessibility",
+      "unavailable": "Adding selected text isn't available here yet"
+    },
     "keyLock": {
       "insert": "Insert",
       "ends": "Blocked: {{keys}}. End with {{start}}.",

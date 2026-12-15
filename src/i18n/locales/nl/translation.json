@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ De server heeft je account nog niet vrijgegeven: dictaten wachten in Geschiedenis",
     "noServerNoFiles": "⚠ {{model}} staat niet op deze computer: dictaten wachten in Geschiedenis",
     "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten.",
-    "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren."
+    "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren.",
+    "collectedContextTally": "Verzamelde context: teksten {{pieces}}, tekens {{chars}}",
+    "collectedContextEmpty": "Verzamelde context is leeg",
+    "collectedContextTooltip": "Verzamelde context: {{pieces}}",
+    "removeNewestPiece": "Nieuwste verwijderen",
+    "removeAllPieces": "Alles verwijderen"
   },
   "sidebar": {
     "general": "Algemeen",
@@ -516,8 +521,8 @@
             "description": "Plakt de laatste transcriptie waar de cursor nu staat, bijvoorbeeld als die niet aankwam omdat geen tekstveld focus had. Zonder Toegankelijkheid voegt een macOS-dienst die in en beëindigt eerst een lopend dictaat; apps die al open zijn, nemen een gewijzigde sneltoets pas na een herstart over."
           },
           "copy_last_transcript": {
-            "name": "Laatste transcriptie kopiëren",
-            "description": "Kopieert de laatste transcriptie naar het klembord, bijvoorbeeld voor apps waarin die niet kan worden ingevoegd. Tijdens een dictaat beëindigt de sneltoets het dictaat en zet de tekst op het klembord zodra die klaar is."
+            "name": "Beëindigen zonder invoegen",
+            "description": "Zet de laatste transcriptie op het klembord in plaats van in te voegen, bijv. voor apps waarin invoegen niet kan. Tijdens een dictering beëindigt het die en zet de tekst op het klembord zodra die klaar is. Standaard geen sneltoets."
           },
           "cycle_word_list": {
             "name": "Woordenlijst wisselen",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Profiel kiezen per app",
             "description": "Zet het kiezen van het profiel per app aan of uit. Werkt zolang er apps aan een profiel zijn toegewezen."
+          },
+          "add_collected_context": {
+            "name": "Geselecteerde tekst toevoegen",
+            "description": "Voegt de geselecteerde tekst in de app op de voorgrond als nog een tekst toe aan de verzamelde context. Werkt altijd, ook tijdens een dictering, die de teksten meeneemt die er zijn als de opname eindigt."
+          },
+          "remove_newest_collected_context": {
+            "name": "Nieuwste tekst verwijderen",
+            "description": "Verwijdert de laatst toegevoegde tekst uit de verzamelde context."
+          },
+          "remove_all_collected_context": {
+            "name": "Alle teksten verwijderen",
+            "description": "Verwijdert alle teksten uit de verzamelde context. Standaard geen sneltoets."
           }
         },
         "errors": {
           "set": "Instellen van sneltoets mislukt: {{error}}"
-        }
+        },
+        "noKeys": "Geen"
       },
       "language": {
         "title": "Taal",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Verzamelde context",
       "description": "Teksten die je verzamelt voor latere dicteringen. Ze verlopen nooit, blijven na een herstart bewaard en gaan mee met elk nabewerkt dictaat waarvan de sneltoets ‘Verzamelde context meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt.",
-      "empty": "Er is niets verzameld. Teksten die hier verzameld zijn, gaan mee met je nabewerkte dicteringen naar de aanbieder van het profiel, tot je ze verwijdert.",
+      "emptyWithKeys": "Er is niets verzameld. Selecteer tekst in een willekeurige app en druk op {{keys}} om die toe te voegen. Teksten die hier verzameld zijn, gaan mee met je nabewerkte dicteringen naar de aanbieder van het profiel, tot je ze verwijdert.",
+      "emptyWithoutKeys": "Er is niets verzameld. Geselecteerde tekst toevoegen heeft geen sneltoets; stel er een in onder Algemeen › Overige sneltoetsen. Teksten die hier verzameld zijn, gaan mee met je nabewerkte dicteringen naar de aanbieder van het profiel, tot je ze verwijdert.",
       "setAside": "De verzamelde context kon niet worden gelezen en het bestand is apart gezet. ‘Alles verwijderen’ wist het.",
       "blocked": "Het bestand van de verzamelde context kan niet worden geopend, dus er kan nu niets worden verzameld. ‘Alles verwijderen’ wist het.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Geselecteerde tekst ({{length}}) gaat mee als context",
     "selectionStays": "Geselecteerde tekst ({{length}}) gaat niet mee",
     "loadingLocalModel": "Lokaal model laden...",
+    "collected": {
+      "addedFrom": "Toegevoegd uit {{app}}: {{chars}} · {{pieces}}",
+      "added": "Toegevoegd: {{chars}} · {{pieces}}",
+      "removedFrom": "Verwijderd uit {{app}}: {{chars}} · {{pieces}} over",
+      "removed": "Verwijderd: {{chars}} · {{pieces}} over",
+      "removedLastFrom": "Verwijderd uit {{app}}: {{chars}} · context leeg",
+      "removedLast": "Verwijderd: {{chars}} · context leeg",
+      "removedAll": "{{pieces}} verwijderd · context leeg",
+      "empty": "Verzamelde context is leeg",
+      "notAdded": "Niets toegevoegd: verzameling niet op te slaan",
+      "notRemoved": "Niets verwijderd: verzameling niet op te slaan",
+      "nothingSelected": "Niets toegevoegd: selecteer eerst tekst",
+      "notGivenAway": "Niets toegevoegd: app deelt selectie niet",
+      "excludedApp": "Niets toegevoegd: app is uitgesloten van context",
+      "secretField": "Niets toegevoegd: wachtwoordveld heeft focus",
+      "ownApp": "Niets toegevoegd: niet uit DanyWhere zelf",
+      "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
+      "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet"
+    },
     "keyLock": {
       "insert": "Invoegen",
       "ends": "Geblokkeerd: {{keys}}. Stop met {{start}}.",

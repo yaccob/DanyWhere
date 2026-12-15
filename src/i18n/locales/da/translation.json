@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Serveren har ikke låst din konto op endnu: dikteringer venter i Historik",
     "noServerNoFiles": "⚠ {{model}} er ikke på denne computer: dikteringer venter i Historik",
     "serverLetYouIn": "Du kan diktere nu. DanyWheres server har lukket dig ind.",
-    "serverWillTellYou": "DanyWhere giver dig besked her, så snart du kan diktere."
+    "serverWillTellYou": "DanyWhere giver dig besked her, så snart du kan diktere.",
+    "collectedContextTally": "Indsamlet kontekst: tekster {{pieces}}, tegn {{chars}}",
+    "collectedContextEmpty": "Indsamlet kontekst er tom",
+    "collectedContextTooltip": "Indsamlet kontekst: {{pieces}}",
+    "removeNewestPiece": "Fjern nyeste",
+    "removeAllPieces": "Fjern alle"
   },
   "sidebar": {
     "general": "Generelt",
@@ -516,8 +521,8 @@
             "description": "Indsætter den seneste transskription, der hvor markøren står nu, f.eks. hvis den ikke kom frem, fordi intet tekstfelt havde fokus. Uden tilgængelighed indsætter en macOS-tjeneste den og afslutter først en igangværende diktering; apps, der allerede er åbne, bruger en ændret genvej først efter en genstart."
           },
           "copy_last_transcript": {
-            "name": "Kopiér seneste transskription",
-            "description": "Kopierer den seneste transskription til udklipsholderen, f.eks. til apps hvor den ikke kan indsættes. Under en diktering afslutter den dikteringen og lægger teksten i udklipsholderen, så snart den er klar."
+            "name": "Afslut uden at indsætte",
+            "description": "Lægger den seneste transskription på udklipsholderen i stedet for at indsætte den, f.eks. til apps, hvor den ikke kan indsættes. Under en diktering afslutter den dikteringen og lægger teksten på udklipsholderen, når den er klar. Ingen genvej som standard."
           },
           "cycle_word_list": {
             "name": "Skift ordliste",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Vælg profil efter program",
             "description": "Slår valg af profil efter program til eller fra. Virker, så længe programmer er tildelt en profil."
+          },
+          "add_collected_context": {
+            "name": "Tilføj markeret tekst",
+            "description": "Tilføjer den tekst, der er markeret i appen forrest, til den indsamlede kontekst som endnu en tekst. Virker altid, også under en diktering, som tager de tekster, der er der, når dens optagelse slutter."
+          },
+          "remove_newest_collected_context": {
+            "name": "Fjern nyeste tekst",
+            "description": "Fjerner den senest tilføjede tekst fra den indsamlede kontekst."
+          },
+          "remove_all_collected_context": {
+            "name": "Fjern alle tekster",
+            "description": "Fjerner alle tekster fra den indsamlede kontekst. Ingen genvej som standard."
           }
         },
         "errors": {
           "set": "Kunne ikke indstille genvej: {{error}}"
-        }
+        },
+        "noKeys": "Ingen"
       },
       "language": {
         "title": "Sprog",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Indsamlet kontekst",
       "description": "Tekster, du samler til senere dikteringer. De udløber aldrig og bliver efter en genstart, og de sendes med hver efterbehandlet diktering, hvis genvej har »Send indsamlet kontekst« markeret, til den udbyder, profilen bruger.",
-      "empty": "Intet er indsamlet. Tekster, der er indsamlet her, sendes med dine efterbehandlede dikteringer til profilens udbyder, indtil du fjerner dem.",
+      "emptyWithKeys": "Intet er indsamlet. Markér tekst i en vilkårlig app, og tryk på {{keys}} for at tilføje den. Tekster, der er indsamlet her, sendes med dine efterbehandlede dikteringer til profilens udbyder, indtil du fjerner dem.",
+      "emptyWithoutKeys": "Intet er indsamlet. Tilføj markeret tekst har ingen genvej; angiv en under Generelt › Andre genveje. Tekster, der er indsamlet her, sendes med dine efterbehandlede dikteringer til profilens udbyder, indtil du fjerner dem.",
       "setAside": "Den indsamlede kontekst kunne ikke læses, og dens fil blev lagt til side. »Fjern alle« sletter den.",
       "blocked": "Filen med den indsamlede kontekst kan ikke åbnes, så intet kan indsamles nu. »Fjern alle« sletter den.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Markeret tekst ({{length}}) sendes med som kontekst",
     "selectionStays": "Markeret tekst ({{length}}) sendes ikke med",
     "loadingLocalModel": "Indlæser lokal model...",
+    "collected": {
+      "addedFrom": "Tilføjet fra {{app}}: {{chars}} · {{pieces}}",
+      "added": "Tilføjet: {{chars}} · {{pieces}}",
+      "removedFrom": "Fjernet fra {{app}}: {{chars}} · {{pieces}} tilbage",
+      "removed": "Fjernet: {{chars}} · {{pieces}} tilbage",
+      "removedLastFrom": "Fjernet fra {{app}}: {{chars}} · konteksten er tom",
+      "removedLast": "Fjernet: {{chars}} · konteksten er tom",
+      "removedAll": "Fjernet {{pieces}} · konteksten er tom",
+      "empty": "Indsamlet kontekst er tom",
+      "notAdded": "Intet tilføjet: samlingen kan ikke gemmes",
+      "notRemoved": "Intet fjernet: samlingen kan ikke gemmes",
+      "nothingSelected": "Intet tilføjet: markér tekst først",
+      "notGivenAway": "Intet tilføjet: appen deler ikke sin markering",
+      "excludedApp": "Intet tilføjet: appen er udelukket fra kontekst",
+      "secretField": "Intet tilføjet: et adgangskodefelt har fokus",
+      "ownApp": "Intet tilføjet: ikke fra DanyWhere selv",
+      "noAccessibility": "Intet tilføjet: tillad DanyWhere under Tilgængelighed",
+      "unavailable": "Tilføjelse af markeret tekst er ikke tilgængelig her endnu"
+    },
     "keyLock": {
       "insert": "Indsæt",
       "ends": "Blokeret: {{keys}}. Afslut med {{start}}.",

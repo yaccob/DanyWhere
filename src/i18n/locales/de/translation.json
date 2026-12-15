@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Am Server noch nicht freigeschaltet: Diktate warten im Verlauf",
     "noServerNoFiles": "⚠ {{model}} ist nicht auf diesem Computer: Diktate warten im Verlauf",
     "serverLetYouIn": "Du kannst jetzt diktieren. Der Server von DanyWhere hat dich freigeschaltet.",
-    "serverWillTellYou": "DanyWhere sagt dir hier Bescheid, sobald du diktieren kannst."
+    "serverWillTellYou": "DanyWhere sagt dir hier Bescheid, sobald du diktieren kannst.",
+    "collectedContextTally": "Kontextablage: Texte {{pieces}}, Zeichen {{chars}}",
+    "collectedContextEmpty": "Die Kontextablage ist leer",
+    "collectedContextTooltip": "Kontextablage: {{pieces}}",
+    "removeNewestPiece": "Neuesten entfernen",
+    "removeAllPieces": "Alle entfernen"
   },
   "sidebar": {
     "general": "Allgemein",
@@ -516,8 +521,8 @@
             "description": "Fügt die letzte Transkription dort ein, wo der Cursor gerade steht, z. B. wenn sie nicht angekommen ist, weil kein Textfeld den Fokus hatte. Ohne Bedienungshilfen fügt ein macOS-Dienst sie ein und beendet vorher ein laufendes Diktat; Apps, die schon geöffnet sind, übernehmen eine geänderte Tastenkombination erst nach einem Neustart."
           },
           "copy_last_transcript": {
-            "name": "Letzte Transkription kopieren",
-            "description": "Legt die letzte Transkription in die Zwischenablage, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats wird es beendet und sein Text in die Zwischenablage gelegt, sobald er fertig ist."
+            "name": "Beenden ohne Einfügen",
+            "description": "Legt die letzte Transkription in die Zwischenablage, statt sie einzufügen, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats beendet es das Diktat und legt seinen Text in die Zwischenablage, sobald er fertig ist. Ab Werk ohne Tastenkombination."
           },
           "cycle_word_list": {
             "name": "Wortliste wechseln",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Profil nach Anwendung wählen",
             "description": "Schaltet die Wahl des Profils nach Anwendung ein oder aus. Wirkt, solange einem Profil Anwendungen zugeordnet sind."
+          },
+          "add_collected_context": {
+            "name": "Markierten Text ablegen",
+            "description": "Legt den Text, der in der App im Vordergrund markiert ist, als weiteren Text in die Kontextablage. Geht jederzeit, auch während eines Diktats; das nimmt die Texte mit, die beim Ende seiner Aufnahme abgelegt sind."
+          },
+          "remove_newest_collected_context": {
+            "name": "Neuesten Text entfernen",
+            "description": "Entfernt den zuletzt abgelegten Text aus der Kontextablage."
+          },
+          "remove_all_collected_context": {
+            "name": "Alle Texte entfernen",
+            "description": "Entfernt alle Texte aus der Kontextablage. Ab Werk ohne Tastenkombination."
           }
         },
         "errors": {
           "set": "Tastenkürzel konnte nicht gesetzt werden: {{error}}"
-        }
+        },
+        "noKeys": "Keine"
       },
       "language": {
         "title": "Sprache",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Kontextablage",
       "description": "Texte, die du für spätere Diktate sammelst. Sie verfallen nicht, bleiben über einen Neustart erhalten und gehen mit jedem nachbearbeiteten Diktat mit, dessen Taste „Kontextablage senden“ angehakt hat, an den Anbieter, den das Profil nutzt.",
-      "empty": "Die Kontextablage ist leer. Was hier abgelegt ist, geht mit deinen nachbearbeiteten Diktaten an den Anbieter, den das Profil nutzt, bis du es entfernst.",
+      "emptyWithKeys": "Die Kontextablage ist leer. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn abzulegen. Was hier abgelegt ist, geht mit deinen nachbearbeiteten Diktaten an den Anbieter, den das Profil nutzt, bis du es entfernst.",
+      "emptyWithoutKeys": "Die Kontextablage ist leer. „Markierten Text ablegen“ hat keine Tastenkombination; lege eine unter Allgemein › Weitere Tastenkombinationen fest. Was hier abgelegt ist, geht mit deinen nachbearbeiteten Diktaten an den Anbieter, den das Profil nutzt, bis du es entfernst.",
       "setAside": "Die Kontextablage konnte nicht gelesen werden, ihre Datei wurde beiseitegelegt. „Alle entfernen“ löscht sie.",
       "blocked": "Die Datei der Kontextablage lässt sich nicht öffnen, daher kann jetzt nichts abgelegt werden. „Alle entfernen“ löscht sie.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Markierter Text ({{length}}) geht als Kontext mit",
     "selectionStays": "Markierter Text ({{length}}) geht nicht mit",
     "loadingLocalModel": "Lokales Modell wird geladen...",
+    "collected": {
+      "addedFrom": "Abgelegt aus {{app}}: {{chars}} · {{pieces}}",
+      "added": "Abgelegt: {{chars}} · {{pieces}}",
+      "removedFrom": "Entfernt aus {{app}}: {{chars}} · noch {{pieces}}",
+      "removed": "Entfernt: {{chars}} · noch {{pieces}}",
+      "removedLastFrom": "Entfernt aus {{app}}: {{chars}} · Ablage leer",
+      "removedLast": "Entfernt: {{chars}} · Die Kontextablage ist leer",
+      "removedAll": "{{pieces}} entfernt · Die Kontextablage ist leer",
+      "empty": "Die Kontextablage ist leer",
+      "notAdded": "Nichts abgelegt: Ablage nicht speicherbar",
+      "notRemoved": "Nichts entfernt: Ablage nicht speicherbar",
+      "nothingSelected": "Nichts abgelegt: erst Text markieren",
+      "notGivenAway": "Nichts abgelegt: die App gibt nichts heraus",
+      "excludedApp": "Nichts abgelegt: die App ist ausgenommen",
+      "secretField": "Nichts abgelegt: ein Passwortfeld ist aktiv",
+      "ownApp": "Nichts abgelegt: nicht aus DanyWhere selbst",
+      "noAccessibility": "Nichts abgelegt: Bedienungshilfen erlauben",
+      "unavailable": "Markierten Text ablegen geht hier noch nicht"
+    },
     "keyLock": {
       "insert": "Einfügen",
       "ends": "Gesperrt: {{keys}}. Beende mit {{start}}.",

@@ -10,13 +10,19 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { CollectedContext, ListedPiece } from "@/bindings";
 import { CollectedContextSettings } from "./CollectedContextSettings";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
+import { binding, defaultValues, settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
+import { setOsType } from "@/test/tauri-mock";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 
 const TITLE = "Collected Context";
+/** The sentence of an empty collection, with Add Selected Text's
+ * combination out of the box on macOS. */
 const EMPTY =
-  "Nothing is collected. Texts collected here go along with your post-processed dictations, to the provider the profile uses, until you remove them.";
+  "Nothing is collected. Select text in any app and press ⌃⇧C to add it. Texts collected here go along with your post-processed dictations, to the provider the profile uses, until you remove them.";
+const EMPTY_WITHOUT_KEYS =
+  "Nothing is collected. Add Selected Text has no shortcut; set one under General › Other Shortcuts. Texts collected here go along with your post-processed dictations, to the provider the profile uses, until you remove them.";
 const SET_ASIDE =
   "The collected context couldn't be read and its file was set aside. Remove All deletes it.";
 const BLOCKED =
@@ -84,9 +90,27 @@ const hold = (next: CollectedContext) => {
   });
 };
 
-const renderGroup = async (shown: CollectedContext) => {
+const renderGroup = async (shown: CollectedContext, addKeys?: string) => {
   hold(shown);
-  const result = await renderPage(<CollectedContextSettings />);
+  const bindings = defaultValues().bindings as Record<string, unknown>;
+  const result = await renderPage(<CollectedContextSettings />, {
+    settings: settingsWith(
+      addKeys === undefined
+        ? {}
+        : {
+            defaults: {
+              bindings: {
+                ...bindings,
+                add_collected_context: binding(
+                  "add_collected_context",
+                  addKeys,
+                  { default_binding: "ctrl+shift+c" },
+                ),
+              },
+            },
+          },
+    ),
+  });
   return result;
 };
 
@@ -458,6 +482,52 @@ describe("Remove All", () => {
     expect(visibleText(await asks())).toContain(
       "Remove all 2 pieces of collected context? The file that couldn't be read goes too.",
     );
+  });
+});
+
+describe("the sentence of an empty collection names the shortcut", () => {
+  test("as it comes: ⌃⇧C", async () => {
+    await renderGroup(collection([]));
+    expect(visibleText(group())).toContain(EMPTY);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("as the person set it", async () => {
+    await renderGroup(collection([]), "alt+f12");
+    expect(visibleText(group())).toContain(
+      "Select text in any app and press ⌥F12 to add it.",
+    );
+    expect(visibleText(group())).not.toContain("⌃⇧C");
+  });
+
+  test("on Windows and Linux in their own way", async () => {
+    setOsType("windows");
+    await renderGroup(collection([]), "alt+shift+c");
+    expect(visibleText(group())).toContain(
+      "Select text in any app and press Alt+Shift+C to add it.",
+    );
+  });
+
+  test("and says so when there is none", async () => {
+    await renderGroup(collection([]), "");
+    expect(visibleText(group())).toContain(EMPTY_WITHOUT_KEYS);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("not while there are pieces", async () => {
+    await renderGroup(collection([MAIL]));
+    expect(visibleText(group())).not.toContain("⌃⇧C");
+  });
+
+  test("right to left, in Hebrew: the keys inside the sentence, no raw keys", async () => {
+    await switchTestLanguage("he");
+    await renderGroup(collection([]));
+    const text = visibleText(group());
+    expect(text).toContain("⌃⇧C");
+    expect(text).not.toContain("Nothing is collected");
+    expect(rawTextIn()).toEqual([]);
+    await renderGroup(collection([]), "");
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

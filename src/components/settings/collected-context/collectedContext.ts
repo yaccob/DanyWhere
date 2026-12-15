@@ -4,6 +4,38 @@
 // sentence a question or a file that couldn't be used gets.
 import { useTranslation } from "react-i18next";
 import type { Unreadable } from "@/bindings";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
+import type { OSType } from "@/lib/utils/keyboard";
+import { useSettings } from "@/hooks/useSettings";
+import { useOsType } from "@/hooks/useOsType";
+
+/** The binding of "Add Selected Text" (`danywhere_core::context_keys`). */
+export const ADD_SELECTED_TEXT_BINDING = "add_collected_context";
+
+/** The sentence of an empty collection: it names "Add Selected Text"'s
+ * combination as it is set (`keys`, as the system writes it), or says that
+ * it has none. */
+export const emptySentence = (
+  stored: string | undefined,
+  osType: OSType,
+  t: ReturnType<typeof useTranslation>["t"],
+): string =>
+  stored?.trim()
+    ? t("settings.collectedContext.emptyWithKeys", {
+        keys: formatKeyCombination(stored, osType, t),
+      })
+    : t("settings.collectedContext.emptyWithoutKeys");
+
+/** The sentence of an empty collection, with the shortcut of the settings
+ * in use. */
+export const useEmptySentence = (): string => {
+  const { t } = useTranslation();
+  const { getSetting } = useSettings();
+  const osType = useOsType();
+  const stored =
+    getSetting("bindings")?.[ADD_SELECTED_TEXT_BINDING]?.current_binding;
+  return emptySentence(stored, osType, t);
+};
 
 /** How much of a text the row's line takes: more than any row shows, far
  * less than a text may hold (200,000 characters and more). */

@@ -23,6 +23,9 @@ pub mod catalog;
 pub mod chinese_script;
 pub mod collected_context;
 pub mod context_collection;
+// DanyWhere: the shortcuts of the collected context, their notices and the
+// tray's number.
+pub mod context_keys;
 pub mod decode_policy;
 pub mod delivery;
 pub mod dictation_context;

@@ -74,9 +74,11 @@ pub fn apply_no_accessibility_mode(settings: &mut AppSettings) -> Vec<String> {
         let Some(default) = defaults.get(id) else {
             continue;
         };
-        if KeyboardImplementation::Tauri
-            .check_shortcut(&binding.current_binding)
-            .is_err()
+        // DanyWhere: no combination is valid for every implementation.
+        if !binding.current_binding.trim().is_empty()
+            && KeyboardImplementation::Tauri
+                .check_shortcut(&binding.current_binding)
+                .is_err()
         {
             binding.current_binding = default.current_binding.clone();
             reset.push(id.clone());

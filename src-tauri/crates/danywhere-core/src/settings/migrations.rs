@@ -313,6 +313,13 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
 
+    // DanyWhere: "Copy Last Transcript" gives its factory combination to
+    // "Add Selected Text" of the collected context, once, in every layer
+    // (`context_keys`); after the sides above, so it sees `ctrl+shift+c`.
+    if crate::context_keys::migrate(settings, settings_value, facts.platform()) {
+        updated = true;
+    }
+
     updated
 }
 

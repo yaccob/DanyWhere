@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Il server non ha ancora sbloccato l'account: le dettature attendono nella Cronologia",
     "noServerNoFiles": "⚠ {{model}} non è su questo computer: le dettature attendono nella Cronologia",
     "serverLetYouIn": "Ora puoi dettare. Il server di DanyWhere ti ha abilitato.",
-    "serverWillTellYou": "DanyWhere ti avviserà qui appena potrai dettare."
+    "serverWillTellYou": "DanyWhere ti avviserà qui appena potrai dettare.",
+    "collectedContextTally": "Contesto raccolto: testi {{pieces}}, caratteri {{chars}}",
+    "collectedContextEmpty": "Il contesto raccolto è vuoto",
+    "collectedContextTooltip": "Contesto raccolto: {{pieces}}",
+    "removeNewestPiece": "Rimuovi il più recente",
+    "removeAllPieces": "Rimuovi tutto"
   },
   "sidebar": {
     "general": "Generale",
@@ -516,8 +521,8 @@
             "description": "Incolla l'ultima trascrizione dove si trova ora il cursore, ad esempio se non è arrivata perché nessun campo di testo aveva il focus. Senza Accessibilità la inserisce un servizio di macOS, che prima termina la dettatura in corso; le app già aperte applicano una scorciatoia modificata dopo un riavvio."
           },
           "copy_last_transcript": {
-            "name": "Copia l'ultima trascrizione",
-            "description": "Copia l'ultima trascrizione negli appunti, ad esempio per le app in cui non si può inserire. Durante una dettatura la termina e mette il testo negli appunti non appena è pronto."
+            "name": "Termina senza inserire",
+            "description": "Mette l'ultima trascrizione negli appunti invece di inserirla, ad es. per le app in cui non si può inserire. Durante una dettatura la termina e mette il testo negli appunti quando è pronto. Nessuna scorciatoia di default."
           },
           "cycle_word_list": {
             "name": "Cambia elenco di parole",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Scegli il profilo in base all'applicazione",
             "description": "Attiva o disattiva la scelta del profilo in base all'applicazione. Funziona finché ci sono applicazioni assegnate a un profilo."
+          },
+          "add_collected_context": {
+            "name": "Aggiungi testo selezionato",
+            "description": "Aggiunge al contesto raccolto il testo selezionato nell'app in primo piano, come un testo in più. Funziona sempre, anche durante una dettatura, che prende i testi presenti quando finisce la sua registrazione."
+          },
+          "remove_newest_collected_context": {
+            "name": "Rimuovi il testo più recente",
+            "description": "Rimuove dal contesto raccolto l'ultimo testo aggiunto."
+          },
+          "remove_all_collected_context": {
+            "name": "Rimuovi tutti i testi",
+            "description": "Rimuove ogni testo dal contesto raccolto. Nessuna scorciatoia di default."
           }
         },
         "errors": {
           "set": "Errore nella configurazione della scorciatoia: {{error}}"
-        }
+        },
+        "noKeys": "Nessuna"
       },
       "language": {
         "title": "Lingua",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Contesto raccolto",
       "description": "Testi che raccogli per dettature successive. Non scadono, restano dopo un riavvio e vengono inviati con ogni dettatura post-elaborata la cui scorciatoia ha «Invia contesto raccolto» spuntato, al fornitore che usa il profilo.",
-      "empty": "Non c'è nulla di raccolto. I testi raccolti qui vengono inviati con le tue dettature post-elaborate al fornitore del profilo, finché non li rimuovi.",
+      "emptyWithKeys": "Non c'è nulla di raccolto. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo. I testi raccolti qui vengono inviati con le tue dettature post-elaborate al fornitore del profilo, finché non li rimuovi.",
+      "emptyWithoutKeys": "Non c'è nulla di raccolto. Aggiungi testo selezionato non ha una scorciatoia; impostane una in Generale › Altre scorciatoie. I testi raccolti qui vengono inviati con le tue dettature post-elaborate al fornitore del profilo, finché non li rimuovi.",
       "setAside": "Non è stato possibile leggere il contesto raccolto e il suo file è stato messo da parte. «Rimuovi tutto» lo elimina.",
       "blocked": "Il file del contesto raccolto non si può aprire, quindi ora non si può raccogliere nulla. «Rimuovi tutto» lo elimina.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Il testo selezionato ({{length}}) viene inviato come contesto",
     "selectionStays": "Il testo selezionato ({{length}}) non viene inviato",
     "loadingLocalModel": "Caricamento del modello locale...",
+    "collected": {
+      "addedFrom": "Aggiunto da {{app}}: {{chars}} · {{pieces}}",
+      "added": "Aggiunto: {{chars}} · {{pieces}}",
+      "removedFrom": "Rimosso da {{app}}: {{chars}} · ne restano {{pieces}}",
+      "removed": "Rimosso: {{chars}} · ne restano {{pieces}}",
+      "removedLastFrom": "Rimosso da {{app}}: {{chars}} · contesto vuoto",
+      "removedLast": "Rimosso: {{chars}} · contesto vuoto",
+      "removedAll": "Rimossi {{pieces}} · contesto vuoto",
+      "empty": "Il contesto raccolto è vuoto",
+      "notAdded": "Nulla aggiunto: raccolta non salvabile",
+      "notRemoved": "Nulla rimosso: raccolta non salvabile",
+      "nothingSelected": "Nulla aggiunto: seleziona prima del testo",
+      "notGivenAway": "Nulla aggiunto: l'app non condivide la selezione",
+      "excludedApp": "Nulla aggiunto: app esclusa dal contesto",
+      "secretField": "Nulla aggiunto: il focus è su un campo password",
+      "ownApp": "Nulla aggiunto: non da DanyWhere stesso",
+      "noAccessibility": "Nulla aggiunto: consenti DanyWhere in Accessibilità",
+      "unavailable": "Aggiungere il testo selezionato qui non è ancora disponibile"
+    },
     "keyLock": {
       "insert": "Inserisci",
       "ends": "Bloccati: {{keys}}. Termina con {{start}}.",

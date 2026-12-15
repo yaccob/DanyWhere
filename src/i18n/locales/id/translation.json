@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Akun Belum Dibuka Server: Dikte Menunggu di Riwayat",
     "noServerNoFiles": "⚠ {{model}} Tidak Ada di Komputer Ini: Dikte Menunggu di Riwayat",
     "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk.",
-    "serverWillTellYou": "DanyWhere akan memberi tahu Anda di sini segera setelah Anda bisa mendikte."
+    "serverWillTellYou": "DanyWhere akan memberi tahu Anda di sini segera setelah Anda bisa mendikte.",
+    "collectedContextTally": "Konteks Terkumpul: teks {{pieces}}, karakter {{chars}}",
+    "collectedContextEmpty": "Konteks Terkumpul kosong",
+    "collectedContextTooltip": "Konteks Terkumpul: {{pieces}}",
+    "removeNewestPiece": "Hapus yang Terbaru",
+    "removeAllPieces": "Hapus Semua"
   },
   "sidebar": {
     "general": "Umum",
@@ -516,8 +521,8 @@
             "description": "Menempelkan transkripsi terakhir di posisi kursor saat ini, misalnya jika tidak sampai karena tidak ada kolom teks yang fokus. Tanpa Aksesibilitas, layanan macOS menyisipkannya dan lebih dulu mengakhiri dikte yang sedang berjalan; aplikasi yang sudah terbuka baru menerapkan pintasan yang diubah setelah dimulai ulang."
           },
           "copy_last_transcript": {
-            "name": "Salin transkripsi terakhir",
-            "description": "Menyalin transkripsi terakhir ke papan klip, misalnya untuk aplikasi yang tidak bisa disisipi. Selama dikte, pintasan ini mengakhiri dikte dan menaruh teksnya di papan klip segera setelah siap."
+            "name": "Akhiri Tanpa Menyisipkan",
+            "description": "Menaruh transkripsi terbaru di papan klip alih-alih menyisipkannya, mis. untuk aplikasi yang tidak bisa disisipi. Saat dikte berlangsung, dikte diakhiri dan teks ditaruh di papan klip begitu siap. Tanpa pintasan secara bawaan."
           },
           "cycle_word_list": {
             "name": "Ganti Daftar Kata",
@@ -526,11 +531,24 @@
           "toggle_profile_auto": {
             "name": "Pilih profil menurut aplikasi",
             "description": "Mengaktifkan atau menonaktifkan pemilihan profil menurut aplikasi. Berlaku selama ada aplikasi yang ditetapkan ke suatu profil."
+          },
+          "add_collected_context": {
+            "name": "Tambah Teks Terpilih",
+            "description": "Menambahkan teks yang dipilih di aplikasi paling depan ke konteks terkumpul sebagai satu teks lagi. Berfungsi kapan saja, juga saat dikte, yang mengambil teks yang ada ketika rekamannya berakhir."
+          },
+          "remove_newest_collected_context": {
+            "name": "Hapus Teks Terbaru",
+            "description": "Menghapus teks yang terakhir ditambahkan dari konteks terkumpul."
+          },
+          "remove_all_collected_context": {
+            "name": "Hapus Semua Teks",
+            "description": "Menghapus semua teks dari konteks terkumpul. Tanpa pintasan secara bawaan."
           }
         },
         "errors": {
           "set": "Gagal mengatur pintasan: {{error}}"
-        }
+        },
+        "noKeys": "Tidak ada"
       },
       "language": {
         "title": "Bahasa",
@@ -2298,7 +2316,8 @@
     "collectedContext": {
       "title": "Konteks Terkumpul",
       "description": "Teks yang Anda kumpulkan untuk dikte berikutnya. Teks ini tidak pernah kedaluwarsa, tetap ada setelah aplikasi dimulai ulang, dan ikut dikirim bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Konteks Terkumpul\", ke penyedia yang dipakai profil.",
-      "empty": "Belum ada yang dikumpulkan. Teks yang dikumpulkan di sini ikut dikirim bersama dikte Anda yang diproses lanjut ke penyedia profil, sampai Anda menghapusnya.",
+      "emptyWithKeys": "Belum ada yang dikumpulkan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya. Teks yang dikumpulkan di sini ikut dikirim bersama dikte Anda yang diproses lanjut ke penyedia profil, sampai Anda menghapusnya.",
+      "emptyWithoutKeys": "Belum ada yang dikumpulkan. Tambah Teks Terpilih belum punya pintasan; atur di Umum › Pintasan Lain. Teks yang dikumpulkan di sini ikut dikirim bersama dikte Anda yang diproses lanjut ke penyedia profil, sampai Anda menghapusnya.",
       "setAside": "Konteks terkumpul tidak dapat dibaca dan berkasnya disisihkan. \"Hapus Semua\" menghapusnya.",
       "blocked": "Berkas konteks terkumpul tidak dapat dibuka, jadi saat ini tidak ada yang dapat dikumpulkan. \"Hapus Semua\" menghapusnya.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2568,6 +2587,25 @@
     "selectionGoesAlong": "Teks terpilih ({{length}}) ikut dikirim sebagai konteks",
     "selectionStays": "Teks terpilih ({{length}}) tidak ikut dikirim",
     "loadingLocalModel": "Memuat model lokal...",
+    "collected": {
+      "addedFrom": "Ditambahkan dari {{app}}: {{chars}} · {{pieces}}",
+      "added": "Ditambahkan: {{chars}} · {{pieces}}",
+      "removedFrom": "Dihapus dari {{app}}: {{chars}} · sisa {{pieces}}",
+      "removed": "Dihapus: {{chars}} · sisa {{pieces}}",
+      "removedLastFrom": "Dihapus dari {{app}}: {{chars}} · konteks kosong",
+      "removedLast": "Dihapus: {{chars}} · konteks kosong",
+      "removedAll": "Dihapus {{pieces}} · konteks kosong",
+      "empty": "Konteks terkumpul kosong",
+      "notAdded": "Tidak ada yang ditambahkan: koleksi tak bisa disimpan",
+      "notRemoved": "Tidak ada yang dihapus: koleksi tak bisa disimpan",
+      "nothingSelected": "Tidak ada yang ditambahkan: pilih teks dulu",
+      "notGivenAway": "Tidak ada yang ditambahkan: aplikasi tak membagikan pilihan",
+      "excludedApp": "Tidak ada yang ditambahkan: aplikasi dikecualikan",
+      "secretField": "Tidak ada yang ditambahkan: kolom sandi sedang fokus",
+      "ownApp": "Tidak ada yang ditambahkan: bukan dari DanyWhere sendiri",
+      "noAccessibility": "Tidak ada yang ditambahkan: izinkan DanyWhere di Aksesibilitas",
+      "unavailable": "Menambah teks terpilih belum tersedia di sini"
+    },
     "keyLock": {
       "insert": "Sisipkan",
       "ends": "Diblokir: {{keys}}. Akhiri dengan {{start}}.",

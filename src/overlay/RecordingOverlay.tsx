@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
 import type {
+  CollectedNotice,
   KeyLockHint,
   Notice,
   StreamPhase,
@@ -38,6 +39,7 @@ import type {
 import type { ModelStateEvent } from "@/lib/types/events";
 import { getLanguageDirection } from "@/lib/utils/rtl";
 import { LabelPill } from "./LabelPill";
+import { collectedNoticeText } from "./collectedNotice";
 import { InsertButton, KeyLockLines } from "./KeyLockLines";
 import { ReadyNotice } from "./ReadyNotice";
 
@@ -53,7 +55,8 @@ type OverlayState =
   | "not_ready"
   | "word_list"
   | "profile"
-  | "context";
+  | "context"
+  | "collected";
 
 const isNoticeState = (state: OverlayState) =>
   state === "notice" || state === "live_notice";
@@ -132,6 +135,8 @@ const RecordingOverlay: React.FC = () => {
   // The additional word list the switch shortcut just turned on; null: only
   // the global list.
   const [wordListName, setWordListName] = useState<string | null>(null);
+  // DanyWhere: what a shortcut of the collected context did.
+  const [collected, setCollected] = useState<CollectedNotice | null>(null);
   // DanyWhere: the profile a switch (sidebar, tray, or the shortcut of
   // choosing the profile by application) names, with that switch's state.
   const [noticeProfile, setNoticeProfile] = useState<OverlayProfile | null>(
@@ -202,6 +207,10 @@ const RecordingOverlay: React.FC = () => {
       const unlistenWordList = await listen<{ name: string | null }>(
         "overlay-word-list",
         (event) => setWordListName(event.payload.name),
+      );
+
+      const unlistenCollected = await events.collectedContextNotice.listen(
+        (event) => setCollected(event.payload.notice),
       );
 
       const unlistenProfile = await listen<OverlayProfile>(
@@ -371,6 +380,7 @@ const RecordingOverlay: React.FC = () => {
       return () => {
         unlistenNotice();
         unlistenWordList();
+        unlistenCollected();
         unlistenProfile();
         unlistenDictationProfile();
         unlistenContext();
@@ -967,6 +977,23 @@ const RecordingOverlay: React.FC = () => {
             wordListName
               ? t("overlay.wordList", { name: wordListName })
               : t("overlay.wordListGlobalOnly")
+          }
+        />
+      </div>
+    );
+  }
+
+  // ---- DanyWhere: a shortcut of the collected context: what it added or
+  // removed, or why nothing was taken.
+  if (state === "collected") {
+    return (
+      <div
+        dir={direction}
+        className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
+      >
+        <LabelPill
+          label={
+            collected ? collectedNoticeText(collected, t, i18n.language) : ""
           }
         />
       </div>
