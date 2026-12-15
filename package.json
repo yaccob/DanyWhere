@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.10.1",
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "vite",
     "build": "bun run build:manual && tsc && vite build",
@@ -39,6 +40,8 @@
     "test:workflows": "bun scripts/check-workflows.test.ts",
     "check:docs": "bun scripts/check-doc-paths.ts",
     "test:docs": "bun scripts/check-doc-paths.test.ts",
+    "check:version": "bun scripts/check-version.ts",
+    "test:version": "bun scripts/check-version.test.ts",
     "postinstall": "bun scripts/check-nix-deps.ts"
   },
   "dependencies": {

@@ -4,7 +4,7 @@
 // The rules of scripts/check-workflows.ts on made-up workflows, so each one
 // is seen to fail without a real workflow breaking it.
 import assert from "node:assert/strict";
-import { findViolations } from "./check-workflows";
+import { findScriptViolations, findViolations } from "./check-workflows";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 
@@ -328,6 +328,11 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
       "      - name: Set up",
       `        uses: ${action}`,
     );
+  // what a tauri-action step builds with has tests of its own
+  const violationsOfAction = (action: string) =>
+    violationsOf(withAction(action)).filter(
+      (line) => !line.includes("-- --locked"),
+    );
 
   for (const action of [
     "actions/checkout@v5",
@@ -336,7 +341,7 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
     "tauri-apps/tauri-action@0123456",
     "docker://alpine:3",
   ]) {
-    assert.deepEqual(violationsOf(withAction(action)), [
+    assert.deepEqual(violationsOfAction(action), [
       `job \`build\` step "Set up" uses \`${action}\`, which is not pinned to a full commit`,
     ]);
   }
@@ -345,7 +350,7 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
     `github/codeql-action/init@${SHA}`,
     "./.github/actions/setup",
   ]) {
-    assert.deepEqual(violationsOf(withAction(action)), []);
+    assert.deepEqual(violationsOfAction(action), []);
   }
 
   assert.deepEqual(
@@ -436,6 +441,10 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
       "      - name: Upload to the release",
       `        uses: tauri-apps/tauri-action@${SHA}`,
       "        with:",
+      // a build hands `--locked` to cargo; that rule has tests of its own
+      ...(inputs.some((input) => input.includes("args:"))
+        ? []
+        : ["          args: -- --locked"]),
       ...inputs,
     );
   const writes = [
@@ -463,7 +472,10 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
     [],
   );
   // a build that names no release uploads nothing
-  assert.deepEqual(violationsOf(upload("          args: --bundles deb")), []);
+  assert.deepEqual(
+    violationsOf(upload("          args: --bundles deb -- --locked")),
+    [],
+  );
 
   const script = (...run: string[]) =>
     workflow(
@@ -605,6 +617,263 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
     wrong.length,
     0,
     `${wrong.length} of ${cases.length} cases of the expression limit:\n${wrong.join("\n")}`,
+  );
+}
+
+// Two builds of one commit use one Bun and the dependencies the lockfiles
+// name: every setup-bun reads the version from package.json's
+// `packageManager`, every `bun install` is frozen, and every cargo command
+// that resolves the dependencies is `--locked`, the cargo build that Tauri
+// starts included
+{
+  /** A workflow with one job whose steps are the given lines. */
+  const withSteps = (...lines: string[]) =>
+    workflow(
+      "on: workflow_dispatch",
+      "permissions:",
+      "  contents: read",
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      ...lines,
+    );
+  const setupBun = (...inputs: string[]) =>
+    withSteps(
+      "      - name: Setup Bun",
+      `        uses: oven-sh/setup-bun@${SHA}`,
+      ...(inputs.length > 0 ? ["        with:", ...inputs] : []),
+    );
+  const run = (name: string, ...script: string[]) =>
+    withSteps(
+      `      - name: ${name}`,
+      ...(script.length === 1
+        ? [`        run: ${script[0]}`]
+        : ["        run: |", ...script.map((line) => `          ${line}`)]),
+    );
+  const tauriAction = (...inputs: string[]) =>
+    withSteps(
+      "      - name: Build with Tauri",
+      `        uses: tauri-apps/tauri-action@${SHA}`,
+      "        with:",
+      ...inputs,
+    );
+
+  // the allowed forms
+  assert.deepEqual(
+    violationsOf(setupBun("          bun-version-file: package.json")),
+    [],
+  );
+  assert.deepEqual(
+    violationsOf(
+      run(
+        "Install and test",
+        "bun install --frozen-lockfile",
+        "bun install --frozen-lockfile --cpu=arm64",
+        "cargo build --locked -p danywhere-server",
+        "cargo +nightly test --workspace --locked --no-fail-fast",
+        "cargo clippy --all-targets --locked -- -D warnings",
+        "cargo run --frozen -p danywhere -- --list-models",
+        "cargo tree --locked -e normal",
+        "cargo install cargo-audit --version 0.23.0",
+        "cargo audit --color never",
+        "cargo fmt --all -- --check",
+        "echo \"Or simply run 'bun install' or cargo build yourself\"",
+        "# cargo build and bun install, said in a comment",
+        "bun run tauri build --bundles deb -- --locked",
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    violationsOf(
+      tauriAction(
+        "          args: ${{ inputs.build-args }} --config c.json -- --locked",
+      ),
+    ),
+    [],
+  );
+  // a tauri-action step that runs no Tauri builds nothing
+  assert.deepEqual(
+    violationsOf(
+      tauriAction(
+        "          tauriScript: node -e 0",
+        "          args: ${{ inputs.build-args }}",
+      ),
+    ),
+    [],
+  );
+
+  // one Bun, named in package.json alone
+  const noVersionFile =
+    'job `build` step "Setup Bun" sets up Bun without `bun-version-file: package.json`, whose `packageManager` names the one version of Bun';
+  assert.deepEqual(violationsOf(setupBun()), [noVersionFile]);
+  assert.deepEqual(
+    violationsOf(setupBun("          bun-version-file: .bun-version")),
+    [noVersionFile],
+  );
+  assert.deepEqual(violationsOf(setupBun("          bun-version: latest")), [
+    noVersionFile,
+    'job `build` step "Setup Bun" names a version of Bun of its own (`bun-version: latest`); package.json\'s `packageManager` is the one place for it',
+  ]);
+  assert.deepEqual(
+    violationsOf(
+      setupBun(
+        "          bun-version: 1.4.5",
+        "          bun-version-file: package.json",
+      ),
+    ),
+    [
+      'job `build` step "Setup Bun" names a version of Bun of its own (`bun-version: 1.4.5`); package.json\'s `packageManager` is the one place for it',
+    ],
+  );
+
+  // a frozen lockfile
+  assert.deepEqual(violationsOf(run("Install", "bun install")), [
+    'job `build` step "Install" runs `bun install` without `--frozen-lockfile`',
+  ]);
+  assert.deepEqual(violationsOf(run("Install", "bun install --cpu=arm64")), [
+    'job `build` step "Install" runs `bun install --cpu=arm64` without `--frozen-lockfile`',
+  ]);
+  assert.deepEqual(violationsOf(run("Install", "cd docs && bun i")), [
+    'job `build` step "Install" runs `bun i` without `--frozen-lockfile`',
+  ]);
+
+  // a locked Cargo.lock, each command on its own
+  for (const command of [
+    "cargo build -p danywhere-server",
+    "cargo test --workspace --no-fail-fast",
+    "cargo clippy --workspace --all-targets --keep-going",
+    "cargo run -p danywhere",
+    "cargo tree -e normal",
+    "cargo +stable build",
+  ]) {
+    assert.deepEqual(
+      violationsOf(run("Cargo", command)),
+      [`job \`build\` step "Cargo" runs \`${command}\` without \`--locked\``],
+      command,
+    );
+  }
+  // after `--` the words are the program's or Clippy's, not cargo's
+  assert.deepEqual(
+    violationsOf(
+      run("Clippy", "cargo clippy --all-targets -- -D warnings --locked"),
+    ),
+    [
+      'job `build` step "Clippy" runs `cargo clippy --all-targets -- -D warnings --locked` without `--locked`',
+    ],
+  );
+  // every line of a script, a continued line as one command
+  assert.deepEqual(
+    violationsOf(
+      run(
+        "Rust",
+        "cargo test --locked",
+        "CARGO_BUILD_JOBS=2 cargo clippy \\",
+        "  --all-targets",
+        "if cargo build; then echo ok; fi",
+      ),
+    ),
+    [
+      'job `build` step "Rust" runs `cargo clippy --all-targets` without `--locked`',
+      'job `build` step "Rust" runs `cargo build` without `--locked`',
+    ],
+  );
+  // the cargo build Tauri starts: what follows `--` goes to cargo
+  const tauriUnlocked =
+    'job `build` step "Build with Tauri" builds with tauri-action without `-- --locked` at the end of `args`, which Tauri hands to cargo';
+  assert.deepEqual(violationsOf(tauriAction("          args: --bundles deb")), [
+    tauriUnlocked,
+  ]);
+  assert.deepEqual(violationsOf(tauriAction("          projectPath: .")), [
+    tauriUnlocked,
+  ]);
+  assert.deepEqual(
+    violationsOf(tauriAction("          args: --locked --bundles deb")),
+    [tauriUnlocked],
+  );
+  assert.deepEqual(
+    violationsOf(
+      tauriAction(
+        "          tauriScript: bun tauri",
+        "          args: --bundles deb",
+      ),
+    ),
+    [tauriUnlocked],
+  );
+  assert.deepEqual(
+    violationsOf(run("Build", "bun run tauri build --bundles deb")),
+    [
+      'job `build` step "Build" runs `bun run tauri build --bundles deb` without `-- --locked`, which Tauri hands to cargo',
+    ],
+  );
+}
+
+// the cargo commands of the scripts under scripts/ are `--locked` as well
+{
+  const scriptViolations = (path: string, ...lines: string[]) =>
+    findScriptViolations([{ path, text: lines.join("\n") + "\n" }]);
+
+  // the allowed forms
+  assert.deepEqual(
+    scriptViolations(
+      "scripts/ci/build.sh",
+      "# cargo build, said in a comment",
+      'cargo build ${profile_args[@]+"${profile_args[@]}"} --locked -p danywhere-server \\',
+      "  --bin danywhere-server",
+      'echo "cargo built no $program" >&2',
+      "cargo fmt --all",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    scriptViolations(
+      "scripts/check.ts",
+      'const out = run(["cargo", "tree", "--locked", ...targets.flatMap((t) => ["--target", t])]);',
+      'run(["cargo", "metadata", "--no-deps"]);',
+      "// cargo tree -e normal, said in a comment",
+    ),
+    [],
+  );
+
+  assert.deepEqual(
+    scriptViolations(
+      "scripts/ci/build.sh",
+      "set -e",
+      "cargo build -p danywhere-server \\",
+      "  --bin danywhere-server",
+    ),
+    [
+      "scripts/ci/build.sh:2: runs `cargo build -p danywhere-server --bin danywhere-server` without `--locked`",
+    ],
+  );
+  assert.deepEqual(
+    scriptViolations("scripts/ci/smoke.ps1", "& cargo run -p danywhere-server"),
+    [
+      "scripts/ci/smoke.ps1:1: runs `cargo run -p danywhere-server` without `--locked`",
+    ],
+  );
+  assert.deepEqual(
+    scriptViolations(
+      "scripts/check.ts",
+      "const tree = (name: string) =>",
+      "  run(",
+      "    [",
+      '      "cargo",',
+      '      "tree",',
+      '      "-p",',
+      "      name,",
+      "    ],",
+      "  );",
+    ),
+    ["scripts/check.ts:4: calls `cargo tree` without `--locked`"],
+  );
+  assert.deepEqual(
+    scriptViolations(
+      "scripts/ci/check.py",
+      "subprocess.run(['cargo', 'test', '--', '--locked'])",
+    ),
+    ["scripts/ci/check.py:1: calls `cargo test` without `--locked`"],
   );
 }
 
