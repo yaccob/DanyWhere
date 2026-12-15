@@ -71,7 +71,12 @@ pub struct FakeRedo {
     /// DanyWhere: what a post-processing that runs says became of the
     /// context from earlier dictations.
     pub context_outcome: Option<EntryContextOutcome>,
+    /// DanyWhere: the collected context's pieces every entry keeps
+    /// ([`RedoPorts::entry_pieces`]).
+    pub entry_pieces: Vec<crate::collected_context::ContextPiece>,
     calls: Mutex<Vec<RedoCall>>,
+    /// DanyWhere: the pieces of each post-processing's query.
+    pieces: Mutex<Vec<Vec<crate::collected_context::ContextPiece>>>,
     /// DanyWhere: the dictation language of each post-processing's query.
     languages: Mutex<Vec<Option<String>>>,
     /// DanyWhere: what each transcription stored says of a server.
@@ -96,7 +101,9 @@ impl FakeRedo {
             heard_language: None,
             heard_by: None,
             context_outcome: None,
+            entry_pieces: Vec::new(),
             calls: Mutex::new(Vec::new()),
+            pieces: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
             servers: Mutex::new(Vec::new()),
             outcomes: Mutex::new(Vec::new()),
@@ -126,6 +133,15 @@ impl FakeRedo {
     /// in order.
     pub fn languages_sent(&self) -> Vec<Option<String>> {
         self.languages
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// DanyWhere: the collected context's pieces each post-processing's
+    /// query carried, in order.
+    pub fn pieces_sent(&self) -> Vec<Vec<crate::collected_context::ContextPiece>> {
+        self.pieces
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
@@ -199,6 +215,10 @@ impl RedoPorts for FakeRedo {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(query.dictation_language.clone());
+        self.pieces
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(query.pieces.clone());
         let (text, failure) = match (&self.post_processed, post_process) {
             (_, false) => (None, None),
             (Ok(text), true) => (Some(text.clone()), None),
@@ -217,6 +237,7 @@ impl RedoPorts for FakeRedo {
             selection_sent: None,
             // Context is looked for only when it post-processes.
             context_outcome: self.context_outcome.clone().filter(|_| post_process),
+            pieces_sent: Vec::new(),
         }
     }
 
@@ -262,6 +283,10 @@ impl RedoPorts for FakeRedo {
     fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()> {
         self.push(RedoCall::MarkSelectionSent(entry_id));
         Ok(())
+    }
+
+    fn entry_pieces(&self, _entry_id: i64) -> Vec<crate::collected_context::ContextPiece> {
+        self.entry_pieces.clone()
     }
 
     fn recording_samples(&self, _entry: &HistoryEntry) -> anyhow::Result<Vec<f32>> {

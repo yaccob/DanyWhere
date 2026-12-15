@@ -157,6 +157,8 @@ pub struct Script {
     pub text_language: Option<LanguageDecision>,
     /// Holds the text section's transcription until opened.
     pub hold_text_section: Option<Gate>,
+    /// DanyWhere: holds a dictation's transcription until opened.
+    pub hold_transcription: Option<Gate>,
     /// The spoken instruction as heard, or the error transcribing it gives.
     pub instruction: Result<String, String>,
     /// The language the instruction was transcribed in.
@@ -270,6 +272,7 @@ impl Default for Script {
             split: None,
             text_language: None,
             hold_text_section: None,
+            hold_transcription: None,
             instruction: Ok("translate it into Polish".to_string()),
             instruction_language: None,
             selection: None,
@@ -728,6 +731,10 @@ impl Transcribe for FakePorts {
             load_end_model,
         });
         self.cancel_if(CancelAt::Transcribing);
+        let gate = self.script().hold_transcription.clone();
+        if let Some(gate) = gate {
+            gate.pass();
+        }
         let script = self.script();
         if script.needs_server.is_some() {
             return Err(anyhow::Error::new(
@@ -869,6 +876,7 @@ impl PostProcess for FakePorts {
                     context_entry_ids: Vec::new(),
                     selection_sent: None,
                     context_outcome: None,
+                    pieces_sent: Vec::new(),
                 };
             }
             let processed = post_process_dictation(
@@ -1059,6 +1067,14 @@ impl History for FakePorts {
         selection: &EntrySelection,
     ) -> anyhow::Result<()> {
         self.0.history.record_entry_selection(entry_id, selection)
+    }
+
+    fn record_entry_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &[danywhere_core::collected_context::ContextPiece],
+    ) -> anyhow::Result<()> {
+        self.0.history.record_entry_pieces(entry_id, pieces)
     }
 
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {

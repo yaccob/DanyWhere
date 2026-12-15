@@ -178,6 +178,7 @@ mod tests {
             send_context: true,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         }
     }
 
@@ -278,6 +279,7 @@ mod tests {
         let english = EndKey {
             post_processes: true,
             prompt_id: "prompt_1797000000001".to_string(),
+            send_collected_context: true,
             ..end()
         };
         assert_eq!(RecordedEnd::of(&english).prompt_id, "prompt_1797000000001");
