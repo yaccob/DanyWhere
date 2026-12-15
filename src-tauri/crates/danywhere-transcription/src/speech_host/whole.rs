@@ -9,8 +9,10 @@
 //! ends the process (a cancel, the model let go), the process ends by itself
 //! or the limit passes. A process that failed, hung or ended by itself is
 //! ended and counts as one failure on the device it ran on, whoever notices
-//! it first; a cancel is no failure, and the next run starts the process
-//! again.
+//! it first; a cancel is no failure, unless the run had gone so long without
+//! its text that it hung
+//! (`danywhere_core::helper_rescue::hung_when_cancelled_after`), and the next
+//! run starts the process again.
 //!
 //! A run that has to start the process again waits for the model as long as
 //! its load was given, and for its text as long as the run is given, one
@@ -260,10 +262,14 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
         // its load was given and no more; the run's own time counts from
         // then. One that runs has loaded it: the wait ends at once.
         let loaded_by = began + reload.unwrap_or(limit);
+        // Whether the model is on a GPU and since when the run itself goes,
+        // once it does.
+        let mut runs = None;
         let outcome = answers
             .wait(loaded_by, |heard| heard.loaded.clone())
             .map_err(|stopped| (stopped, TO_LOAD))
-            .and_then(|_| {
+            .and_then(|loaded| {
+                runs = Some((loaded.provider != "cpu", Instant::now()));
                 let deadline = match reload {
                     Some(_) => Instant::now() + limit,
                     None => began + limit,
@@ -298,8 +304,23 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
                 Ok(text)
             }
             // No failure: the process was ended on purpose, and the next
-            // run starts it again.
-            Err((Stopped::Cancelled, _)) => Err(RunError::Cancelled),
+            // run starts it again. Unless the person gave a hung run up.
+            Err((Stopped::Cancelled, _)) => {
+                if let Some((on_gpu, since)) = runs {
+                    let waited = since.elapsed();
+                    if waited >= (self.hung_when_cancelled_after)(on_gpu, pcm.len()) {
+                        warn!(
+                            "Speech host: {:.1} s of audio had no text after {:.1} s when a \
+                             cancel ended process {process}; it counts as hung",
+                            pcm.len() as f64 / SAMPLE_RATE,
+                            waited.as_secs_f64()
+                        );
+                        lock(&self.health).count(&answers);
+                        self.rest_after_a_hang(&answers, &Stopped::TimedOut);
+                    }
+                }
+                Err(RunError::Cancelled)
+            }
             Err((stopped, task)) => {
                 let reason = stopped.reason(task);
                 self.settle(process, &answers, &stopped, &reason);
@@ -893,6 +914,60 @@ mod tests {
             // starts the helper again and gets its text.
             assert_eq!(a_run(&engine), text("nach dem Abbruch"));
             assert_eq!(started(&engine), 2);
+        }
+
+        /// Someone who waits for a hung helper cancels before the limit: the
+        /// next dictation must not wait for the same hang again.
+        #[test]
+        fn a_cancel_after_a_long_wait_makes_the_helper_rest_where_it_ran() {
+            let (_folder, mut engine) = loaded(&silent());
+            engine.hung_when_cancelled_after = |_, _| Duration::ZERO;
+            let engine = Arc::new(engine);
+            cancel_a_waiting_run(&engine);
+            assert!(engine.rests(false), "it hung, the person says");
+            assert!(!engine.rests(true), "nothing was said of the CPU");
+            thread::sleep(A_MOMENT);
+            assert_eq!(failures(&engine), 1, "counted once");
+        }
+
+        /// Without a GPU the helper takes the CPU by itself, where a run may
+        /// take longer.
+        #[test]
+        fn how_long_a_cancelled_run_may_have_taken_goes_by_the_device_the_model_is_on() {
+            for (provider, on_gpu) in [("cpu", false), ("metal", true)] {
+                let on_it = format!(r#""provider":"{provider}""#);
+                let script = silent().replace(r#""provider":"cpu""#, &on_it);
+                let (_folder, mut engine) = loaded(&script);
+                engine.hung_when_cancelled_after = |on_gpu, _| match on_gpu {
+                    true => Duration::ZERO,
+                    false => Duration::MAX,
+                };
+                let engine = Arc::new(engine);
+                cancel_a_waiting_run(&engine);
+                assert_eq!(engine.rests(false), on_gpu, "{provider}");
+            }
+        }
+
+        /// The wait for the model has a limit of its own, and a load may
+        /// well take long: its cancel says nothing of a hang.
+        #[test]
+        fn a_cancel_while_a_run_waits_for_the_model_is_no_hang() {
+            // The first helper loads, the second one never does.
+            let script = format!(
+                "{COUNT_STARTS}\n{HELLO}\n\
+                 if [ \"$n\" = 1 ]; then\n{LOADED}\nfi\n\
+                 {SWALLOW}"
+            );
+            let (_folder, engine) = loaded(&script);
+            let engine = Arc::new(engine);
+            cancel_a_waiting_run(&engine);
+            let mut engine = Arc::into_inner(engine).expect("no run holds it any more");
+            engine.hung_when_cancelled_after = |_, _| Duration::ZERO;
+            let engine = Arc::new(engine);
+            cancel_a_waiting_run(&engine);
+            assert_eq!(started(&engine), 2);
+            assert!(!engine.rests(false));
+            assert_eq!(failures(&engine), 0);
         }
 
         #[test]

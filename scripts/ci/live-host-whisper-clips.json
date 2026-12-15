@@ -1,0 +1,93 @@
+{
+  "about": "Recordings scripts/ci/live-host-whisper-check.py sends through danywhere-live-host with Whisper. Each one lost or gained text with Sharplight 0.6.0-alpha.1721 as it comes, and only one of the helper's three Whisper settings (src-live-host/WhisperDecoding.cs) keeps it whole; which one, 'setting' says. The texts are what transcribe.cpp writes from the same recordings with whisper-large-v3-turbo Q8_0, mishearings included.",
+  "recordings": "Utterances of FLEURS (https://huggingface.co/datasets/google/fleurs) by Google, licensed under CC BY 4.0, fetched when the check runs: none of them is in this repository. 'sha256' is that of the samples as 16-bit PCM.",
+  "source": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/{config}/audio/test.tar.gz",
+  "clips": [
+    {
+      "id": "pl-four-sentences",
+      "language": "pl",
+      "setting": "timestamp tokens (TimestampGranularity.Segment)",
+      "fault": "the third of four sentences is missing, at an ordinary volume",
+      "pause_s": 0.37,
+      "utterances": [
+        {
+          "config": "pl_pl",
+          "member": "test/10047713455444904767.wav",
+          "sha256": "08d3e7b68e37fd6444dac8e12d32f328c66c26e4ec14afeb237db3fe62a8959c"
+        },
+        {
+          "config": "pl_pl",
+          "member": "test/10221011798711138812.wav",
+          "sha256": "8623951f7db57c4d484a60d6c233f9cb08221ade84c9baff74584dc48fd5fead"
+        },
+        {
+          "config": "pl_pl",
+          "member": "test/10128140258686156236.wav",
+          "sha256": "eec3496da376a64e533dcb8c63612f13e4412aa37298544c4c889d5eb5e800bf"
+        },
+        {
+          "config": "pl_pl",
+          "member": "test/10367448033604855133.wav",
+          "sha256": "8d3a9bd35d6b0cd67d8a3434af4300e45e80634b722fdd887613c217d94c438b"
+        }
+      ],
+      "text": "Zgodnie z oświadczeniem Biura Gubernatora wśród ranych było 19 policjantów. Udostępniając wycieczkę terenową w trybie wirtualnym można stymulować refleksję na jej temat i podzielić się doświadczeniami z kolejnymi klasami. Naukowcy zdołali wyciągnąć wniosek, że ciemna materia wpływa na inną ciemną materię tak, jak standardowa materia. Najlepsze widoki Hongkongu oferuje na brzyżek Hulun naprzeciwko miasta."
+    },
+    {
+      "id": "en-quiet-chocolate",
+      "language": "en",
+      "setting": "SPEECH_COMPACT_SILENCE=0",
+      "fault": "quiet speech is cut out as a pause: the whole text is missing",
+      "utterances": [
+        {
+          "config": "en_us",
+          "member": "test/11374239868879585530.wav",
+          "sha256": "8df603b9bd0cd34b760f90e3c0b88e39bfaae073e9f98bda2b53e82ed9676203"
+        }
+      ],
+      "text": "The hot chocolate is up to Belgian standards. Fruit juices are pricey but excellent."
+    },
+    {
+      "id": "en-quiet-smoke",
+      "language": "en",
+      "setting": "SPEECH_COMPACT_SILENCE=0",
+      "fault": "quiet speech is cut out as a pause: the whole text is missing",
+      "utterances": [
+        {
+          "config": "en_us",
+          "member": "test/11665346626937246597.wav",
+          "sha256": "43e4d858651ef7fb9950038ef0fda8f9d1b9e5e552141196bc54ff796d212c6b"
+        }
+      ],
+      "text": "Television reports show white smoke coming from the plant."
+    },
+    {
+      "id": "en-pyramid",
+      "language": "en",
+      "setting": "SPEECH_CONTINUE_END=0",
+      "fault": "\"Thank you.\" hangs on at the end, which nobody said",
+      "utterances": [
+        {
+          "config": "en_us",
+          "member": "test/10903101168349732260.wav",
+          "sha256": "d76dcdc45501411078819f8144e104b789dd95304a9b9679383ad410b80ac594"
+        }
+      ],
+      "text": "The Pyramid Sound and Light Show is one of the most interesting things in the area for kids."
+    },
+    {
+      "id": "ja-parisians",
+      "language": "ja",
+      "setting": "SPEECH_CONTINUE_END=0",
+      "fault": "\"ご視聴ありがとうございました\" (thanks for watching) hangs on at the end, which nobody said",
+      "utterances": [
+        {
+          "config": "ja_jp",
+          "member": "test/10214476888438240131.wav",
+          "sha256": "0caab0ec3676851ed073c7ab73d32e1e7c1f0b8052ae0d02f0c7fa553d7e1642"
+        }
+      ],
+      "text": "パリジャンは自己中心的な王兵で失礼な人が多いと言われています"
+    }
+  ]
+}

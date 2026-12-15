@@ -52,7 +52,7 @@ use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use danywhere_core::helper_rescue::{Rest, FAILURES_BEFORE_A_REST};
+use danywhere_core::helper_rescue::{hung_when_cancelled_after, Rest, FAILURES_BEFORE_A_REST};
 use danywhere_core::recognition::{LoadRequest, Loaded, RunRequest, RunText};
 use danywhere_core::speech_engine::{
     Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate,
@@ -839,6 +839,10 @@ pub struct HostEngine {
     /// Whether a load for streams asks the helper for the CPU, asked at each
     /// load; `None`: never.
     streams_on_cpu: Option<Box<dyn Fn() -> bool + Send + Sync>>,
+    /// How long a run must have gone for its cancel to count as a hang
+    /// (`danywhere_core::helper_rescue::hung_when_cancelled_after`); only a
+    /// test sets another.
+    hung_when_cancelled_after: fn(bool, usize) -> Duration,
 }
 
 impl HostEngine {
@@ -853,6 +857,7 @@ impl HostEngine {
             health: Arc::default(),
             rewarming: Arc::default(),
             streams_on_cpu: None,
+            hung_when_cancelled_after,
         }
     }
 
