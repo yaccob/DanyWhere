@@ -71,7 +71,7 @@ impl TranscriptionManager {
         mut failed: (Failure, String),
         mut attempt: impl FnMut(&LoadRequest, bool) -> Result<T, Ended>,
     ) -> Result<T, Ended> {
-        let worker = self.worker_takes_over();
+        let worker = self.worker_takes_over(&request.model);
         let mut tried = Tried {
             on_cpu,
             retry: false,
@@ -163,7 +163,7 @@ impl TranscriptionManager {
         let engine = recognition.engine();
         let on_cpu = !held.info.on_gpu;
         let request = request_of(&held.info, run);
-        let load_limit = self.helper_load_limit();
+        let load_limit = self.helper_load_limit(&held.spec.path);
         let tried = self.try_again(
             engine,
             held.request.clone(),
@@ -191,7 +191,7 @@ impl TranscriptionManager {
                 Ok(decoded)
             }
             Err(Ended::Cancelled) => Err(EngineError::Cancelled),
-            Err(Ended::Failed { reason, .. }) if self.worker_takes_over() => {
+            Err(Ended::Failed { reason, .. }) if self.worker_takes_over(&held.spec.path) => {
                 self.give_to_worker(recognition, held, &reason, mark, pcm, run)
             }
             Err(Ended::Failed { reason, .. }) => {
@@ -242,15 +242,16 @@ impl TranscriptionManager {
     /// run or the model's own stream hung there, and a cancel came before
     /// another try, which moves the model otherwise. Its next use loads it
     /// where it runs, from the GPU on the CPU and from there in the worker,
-    /// instead of waiting for the same hang. Without the worker it stays on
-    /// the CPU: there is no other place.
+    /// instead of waiting for the same hang. A model the worker doesn't run
+    /// stays on the CPU: there is no other place.
     pub(in crate::transcription) fn helper_rests_where_it_holds(&self) -> bool {
         let held = lock(&self.sharplight.held)
             .as_ref()
-            .map(|held| held.request.cpu_only);
-        let (Some(on_cpu), Some(recognition)) = (held, &self.host.recognition) else {
+            .map(|held| held.request.clone());
+        let (Some(held), Some(recognition)) = (held, &self.host.recognition) else {
             return false;
         };
-        (!on_cpu || self.worker_takes_over()) && recognition.engine().rests(on_cpu)
+        recognition.engine().rests(held.cpu_only)
+            && (!held.cpu_only || self.worker_takes_over(&held.model))
     }
 }

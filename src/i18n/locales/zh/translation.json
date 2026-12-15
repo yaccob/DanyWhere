@@ -930,6 +930,7 @@
         "inServer": "一台 DanyWhere 服务器正在用模型 {{model}} 转录。这台电脑没有加载任何模型。",
         "preparing": "DanyWhere 正在这台电脑上为模型 {{model}} 准备 Sharplight。完成之前，仍由 transcribe.cpp 照常转录。",
         "otherModel": "暂不支持模型 {{model}}：仍由 transcribe.cpp 照常用它转录。",
+        "fileRefused": "Sharplight 无法读取模型 {{model}} 的文件。仍由 transcribe.cpp 照常用它转录。",
         "notThisComputer": "这台电脑无法使用。",
         "noHelper": "此版本的 DanyWhere 不包含用于转录的 Sharplight 辅助程序。",
         "failing": "Sharplight 在这里反复失败。目前由 transcribe.cpp 转录；DanyWhere 稍后会再次尝试 Sharplight。"

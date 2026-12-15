@@ -930,6 +930,7 @@
         "inServer": "Server DanyWhere přepisuje s modelem {{model}}. Tento počítač žádný nenačetl.",
         "preparing": "DanyWhere připravuje Sharplight pro model {{model}} na tomto počítači. Do té doby přepisuje transcribe.cpp jako dosud.",
         "otherModel": "Pro model {{model}} zatím ne: transcribe.cpp s ním přepisuje jako dosud.",
+        "fileRefused": "Sharplight nedokáže přečíst soubor modelu {{model}}. transcribe.cpp s ním přepisuje jako dosud.",
         "notThisComputer": "Na tomto počítači to není možné.",
         "noHelper": "Toto sestavení DanyWhere neobsahuje pomocný program Sharplight pro přepis.",
         "failing": "Sharplight zde opakovaně selhává. Prozatím přepisuje transcribe.cpp; DanyWhere později Sharplight zkusí znovu."

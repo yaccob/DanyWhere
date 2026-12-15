@@ -70,7 +70,7 @@ pub struct CapabilityProbe {
     /// DanyWhere: `stt.parakeet.head_kind` of a `parakeet` file, when
     /// present: which files of that family Sharplight loads
     /// (`model_families`).
-    pub parakeet_head: Option<String>,
+    pub head: Option<String>,
     /// `general.languages` — transcribable language codes.
     pub languages: Option<Vec<String>>,
     /// `stt.capability.streaming` — native live-streaming support.

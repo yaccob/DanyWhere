@@ -55,7 +55,10 @@ files = sorted(os.listdir(os.environ["FAKE_MODELS_DIR"]))
 with open(os.environ["FAKE_CALLS"], "a") as calls:
     calls.write(json.dumps({"args": args, "files": files}) + "\\n")
 if "--list-models" in args:
-    print(json.dumps([{"id": f"org/{name[:-5]}-gguf/{name}", "is_downloaded": True} for name in files]))
+    def known(name):
+        stem = name[:-5]
+        return stem if stem.startswith("own") else f"org/{stem.split('-Q')[0]}-gguf/{name}"
+    print(json.dumps([{"id": known(name), "is_downloaded": True} for name in files]))
     sys.exit(0)
 model, engine = args[args.index("--model") + 1], args[args.index("--engine") + 1]
 with wave.open(args[1]) as wav:
@@ -87,6 +90,8 @@ const REVISION = "0123456789abcdef0123456789abcdef01234567";
 const MODELS = [
   { id: "whole", streaming: false },
   { id: "streaming", streaming: true },
+  // One the catalog lists and DanyWhere doesn't offer.
+  { id: "own", streaming: false },
 ];
 
 function check(
@@ -108,12 +113,20 @@ function check(
   const catalog = join(dir, "catalog.json");
   const models = MODELS.map(({ id, streaming }) => {
     const content = `the model ${id}`;
+    const rounded = `the model ${id}, rounded`;
     const release = join(dir, "mirror", `${id}-${REVISION.slice(0, 12)}`);
-    mkdirSync(release, { recursive: true });
-    writeFileSync(
-      join(release, `${id}.gguf`),
-      setup.wrongFile === id ? content.toUpperCase() : content,
-    );
+    const hub = join(dir, "hub", `org/${id}-gguf`, "resolve", REVISION);
+    if (id !== "own") {
+      mkdirSync(release, { recursive: true });
+      writeFileSync(
+        join(release, `${id}.gguf`),
+        setup.wrongFile === id ? content.toUpperCase() : content,
+      );
+    }
+    mkdirSync(hub, { recursive: true });
+    writeFileSync(join(hub, `${id}-Q4_K_M.gguf`), rounded);
+    const sha256 = (text: string) =>
+      createHash("sha256").update(text).digest("hex");
     return {
       id,
       repository: `org/${id}-gguf`,
@@ -124,12 +137,22 @@ function check(
         Q8_0: {
           filename: `${id}.gguf`,
           size: content.length,
-          sha256: createHash("sha256").update(content).digest("hex"),
+          sha256: sha256(content),
+        },
+        Q4_K_M: {
+          filename: `${id}-Q4_K_M.gguf`,
+          size: rounded.length,
+          sha256: sha256(rounded),
         },
       },
     };
   });
   writeFileSync(catalog, JSON.stringify({ models }));
+  const selection = join(dir, "model_selection.toml");
+  writeFileSync(
+    selection,
+    '[[offered]]\nid = "whole"\n\n[[offered]]\nid = "streaming"\n',
+  );
   const args = {
     "--app": app,
     "--models-dir": modelsDir,
@@ -143,6 +166,8 @@ function check(
     "--summary": join(dir, "summary.md"),
     "--catalog": catalog,
     "--mirror": pathToFileURL(join(dir, "mirror")).href,
+    "--hugging-face": pathToFileURL(join(dir, "hub")).href,
+    "--selection": selection,
     ...setup.args,
   };
   const callsFile = join(dir, "calls.jsonl");
@@ -232,6 +257,28 @@ test("each model runs with both engines, short and long, a streaming one as a st
   ]);
 });
 
+test("another quantization, and a model that isn't offered, come from Hugging Face under the app's own ids", () => {
+  const run = check({
+    args: { "--models": "whole@Q4_K_M own@Q4_K_M", "--long-copies": "0" },
+  });
+  assert.equal(run.code, 0, run.out);
+  const ran = run.calls
+    .filter((call) => call.args[0] !== "--list-models")
+    .map((call) => [call.args[3], call.args[5], call.files]);
+  const rounded = "org/whole-gguf/whole-Q4_K_M.gguf";
+  assert.deepEqual(ran, [
+    [rounded, "worker", ["whole-Q4_K_M.gguf"]],
+    [rounded, "sharplight", ["whole-Q4_K_M.gguf"]],
+    ["own-Q4_K_M", "worker", ["own-Q4_K_M.gguf"]],
+    ["own-Q4_K_M", "sharplight", ["own-Q4_K_M.gguf"]],
+  ]);
+  assert.deepEqual(run.reports, [
+    "own-Q4_K_M-short.json",
+    "whole-Q4_K_M-short.json",
+  ]);
+  assert.match(run.summary, /\| own@Q4_K_M \| short \| sharplight \| ok/);
+});
+
 test("one model at a time is on the disk, and none when the check is through", () => {
   const run = check();
   assert.equal(run.code, 0, run.out);
@@ -296,6 +343,7 @@ test("a file that isn't the catalog's never reaches the app", () => {
 test("bad input ends with 2 and never starts the app", () => {
   for (const args of [
     { "--models": "whole no-such-model" },
+    { "--models": "whole@Q2_K" },
     { "--models": " " },
     { "--app": join(scratch, "no-such-app") },
     { "--wav": join(scratch, "no-such.wav") },

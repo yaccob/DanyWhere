@@ -135,7 +135,7 @@ pub fn stream_load_payload(model: &Path, cpu: bool) -> Vec<u8> {
 /// the text, `LoadRequest::live`). DanyWhere: with the live path, the update
 /// interval of the model's streams where the core's rule names one other
 /// than the helper's (`danywhere_core::recognition::own_stream_update_ms`,
-/// the model known by its file's name).
+/// the model known by its file, `speech_prepare::own_files::model_of`).
 pub fn run_load_payload(request: &LoadRequest) -> Vec<u8> {
     let provider = if request.cpu_only { "cpu" } else { "auto" };
     let mut load = serde_json::json!({
@@ -144,12 +144,9 @@ pub fn run_load_payload(request: &LoadRequest) -> Vec<u8> {
         "live": request.live,
     });
     let update_ms = if request.live {
-        let model = request
-            .model
-            .file_name()
-            .and_then(|name| name.to_str())
-            .and_then(danywhere_core::catalog::catalog_id_of_file);
-        danywhere_core::recognition::own_stream_update_ms(model)
+        danywhere_core::recognition::own_stream_update_ms(
+            crate::speech_prepare::own_files::model_of(&request.model),
+        )
     } else {
         None
     };
@@ -1506,9 +1503,16 @@ mod tests {
         ] {
             assert!(json(&payload).get("update_ms").is_none(), "{payload:?}");
         }
+        // Another quantization is the same model, with the same seams.
+        let other_numbers = LoadRequest {
+            model: PathBuf::from("/models/parakeet-unified-en-0.6b-F32.gguf"),
+            cpu_only: false,
+            live: true,
+        };
+        assert_eq!(json(&run_load_payload(&other_numbers))["update_ms"], 1040);
         // A file the catalog doesn't know is no model with an interval.
         let unknown = LoadRequest {
-            model: PathBuf::from("/models/parakeet-unified-en-0.6b-F32.gguf"),
+            model: PathBuf::from("/models/mine.gguf"),
             cpu_only: false,
             live: true,
         };
