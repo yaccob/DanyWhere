@@ -195,16 +195,17 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         .expect("Failed to initialize recording manager"),
     );
     // DanyWhere: the helper is prepared in the background, never while a
-    // recording runs and only for what a setting has on: the preview's model
+    // dictation is recorded or transcribed and only for what a setting has on: the preview's model
     // for the preview, the models a dictation is written with
     // (`danywhere_transcription::speech_prepare`).
     {
         let recording = recording_manager.clone();
+        let transcription = transcription_manager.clone();
         let preview_settings = settings.clone();
         let recognition_settings = settings.clone();
         let chosen_settings = settings.clone();
         preview_preparation.start(
-            move || recording.is_recording(),
+            move || recording.is_recording() || transcription.helper_at_work(),
             move || {
                 danywhere_core::live_preview::wanted_anywhere(&danywhere_core::settings::load(
                     &*preview_settings,

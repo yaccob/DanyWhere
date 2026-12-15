@@ -5,7 +5,8 @@
 //! kernels: about 16 s on an M1 Pro, against under a second for a later
 //! load. No dictation should wait for that, so the helper's `--prepare` run
 //! does it in the background ([`Background`]): not before the app has settled
-//! after its start, and never while a recording runs.
+//! after its start, and never while a dictation is under way. Ending a run
+//! early loses little: what it compiled by then stays.
 //!
 //! A marker in the helper's Sharplight folder ([`marker_path`]), one per
 //! model the helper runs, records what was prepared: the helper's file, the
@@ -147,7 +148,7 @@ pub enum RunEnd {
     /// The helper ran the model on the CPU because it passed over the GPU, whose
     /// memory was full, say: nothing was compiled for the GPU.
     PassedOver(String),
-    /// Ended early because a recording began.
+    /// Ended early because a dictation began.
     Interrupted,
     /// The helper ran and refused the model's file. [`Job::prepare`] answers
     /// it once the file is noted: it isn't due any more.
@@ -286,7 +287,8 @@ pub fn run(
 pub trait Job: Send + Sync + 'static {
     /// Whether anything wanted is due a preparation.
     fn due(&self) -> bool;
-    /// Whether a recording runs: no preparation starts or goes on then.
+    /// Whether a dictation is under way, its recording or its text: no
+    /// preparation starts or goes on then.
     fn busy(&self) -> bool;
     /// One preparation run, of the first thing that is due; it ends early
     /// when `interrupted` says so, and notes what it prepared.
@@ -397,7 +399,7 @@ pub struct Item {
 /// is wanted, there and not prepared, and notes it in its marker.
 pub struct HelperJob {
     pub place: Place,
-    /// Whether a recording runs.
+    /// Whether a dictation is under way, its recording or its text.
     pub busy: Box<dyn Fn() -> bool + Send + Sync>,
     pub items: Vec<Item>,
     /// The files nobody knows beforehand ([`own_files`]), looked up each
@@ -573,15 +575,19 @@ impl HelperJob {
 pub struct Timing {
     /// From the app's start to its first preparation.
     pub start_delay: Duration,
-    /// How long a preparation waits when a recording runs or a run failed.
+    /// How long a preparation waits when a dictation is under way. Short, since
+    /// the CPU runs the model until the preparation is done.
     pub busy_retry: Duration,
+    /// How long it waits after a run that failed.
+    pub failed_retry: Duration,
 }
 
 impl Timing {
     /// The app's, as the local model's background work has them.
     pub const APP: Timing = Timing {
         start_delay: Duration::from_secs(15),
-        busy_retry: Duration::from_secs(30),
+        busy_retry: Duration::from_secs(5),
+        failed_retry: Duration::from_secs(30),
     };
 }
 
@@ -649,7 +655,7 @@ fn work(job: &dyn Job, timing: Timing, inbox: &mpsc::Receiver<()>, gave_up: &Ato
                     began.elapsed().as_secs_f64()
                 ),
                 RunEnd::Interrupted => {
-                    info!("Live preview: a recording began; the preparation runs again afterwards");
+                    info!("Live preview: a dictation began; the preparation runs again afterwards");
                     thread::sleep(timing.busy_retry);
                 }
                 RunEnd::PassedOver(why) => info!(
@@ -661,7 +667,7 @@ fn work(job: &dyn Job, timing: Timing, inbox: &mpsc::Receiver<()>, gave_up: &Ato
                 }
                 RunEnd::FileFailed(why) => {
                     warn!("Speech helper: the preparation of this model's file failed ({why})");
-                    thread::sleep(timing.busy_retry);
+                    thread::sleep(timing.failed_retry);
                 }
                 RunEnd::Failed(why) => {
                     failures += 1;
@@ -669,7 +675,7 @@ fn work(job: &dyn Job, timing: Timing, inbox: &mpsc::Receiver<()>, gave_up: &Ato
                         gave_up.store(true, Ordering::Relaxed);
                     }
                     warn!("Live preview: the preparation failed ({why}), {failures} time(s) now");
-                    thread::sleep(timing.busy_retry);
+                    thread::sleep(timing.failed_retry);
                 }
             }
         }
@@ -872,6 +878,7 @@ mod tests {
     const QUICK: Timing = Timing {
         start_delay: Duration::from_millis(30),
         busy_retry: Duration::from_millis(20),
+        failed_retry: Duration::from_millis(20),
     };
 
     fn wait_until(what: impl Fn() -> bool) -> bool {

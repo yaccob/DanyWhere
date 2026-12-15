@@ -685,7 +685,7 @@ pub struct RecognitionPreparation {
 }
 
 impl LivePreviewPreparation {
-    /// Starts it. Nothing is prepared while `busy` says a recording runs,
+    /// Starts it. Nothing is prepared while `busy` says a dictation is under way,
     /// nor while `wanted` says no setting has the preview on (for the
     /// preview's model) or `recognition.wanted` says the helper runs on the
     /// CPU alone (for a dictation's models). A build without the helper has

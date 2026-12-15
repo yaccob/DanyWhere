@@ -46,7 +46,7 @@
 //!   run waits for it instead of ending its process.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 use std::thread;
 use std::time::Duration;
 
@@ -147,6 +147,17 @@ impl TranscriptionManager {
         lock(&self.sharplight.held)
             .as_ref()
             .map(|held| held.info.clone())
+    }
+
+    /// Whether the helper loads a model or runs one now, on whichever device:
+    /// what else it could do on this computer, such as preparing the GPU for
+    /// a model, would slow a dictation's text down. Never waits.
+    pub fn helper_at_work(&self) -> bool {
+        // Each load, run and unload holds its turn.
+        matches!(
+            self.sharplight.turn.try_lock(),
+            Err(TryLockError::WouldBlock)
+        )
     }
 
     /// The engine that holds the model now; `None` while no model is loaded.

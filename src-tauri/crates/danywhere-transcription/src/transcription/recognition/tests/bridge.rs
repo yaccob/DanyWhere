@@ -119,3 +119,26 @@ fn where_nothing_is_prepared_in_the_background_the_helper_chooses_the_device() {
         assert!(!next_use(&test), "{preparation:?}");
     }
 }
+
+/// The preparation compiles on the same processor that runs the model
+/// meanwhile, so it pauses while the helper works for a dictation.
+#[test]
+fn the_helper_is_at_work_during_a_load_and_a_run_and_not_between_them() {
+    let test = pending();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let watch = |what: &'static str| -> Option<Box<dyn FnMut() + Send>> {
+        let (manager, seen) = (test.manager.clone(), seen.clone());
+        Some(Box::new(move || {
+            lock(&seen).push((what, manager.helper_at_work()));
+        }))
+    };
+    *lock(&test.helper.during_load) = watch("load");
+    *lock(&test.helper.during_run) = watch("run");
+
+    assert!(!test.manager.helper_at_work());
+    test.manager.load_model(&id(ULTRA)).unwrap();
+    assert!(!test.manager.helper_at_work());
+    test.dictate(2).unwrap();
+    assert!(!test.manager.helper_at_work());
+    assert_eq!(*lock(&seen), [("load", true), ("run", true)]);
+}
