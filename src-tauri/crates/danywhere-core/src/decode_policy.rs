@@ -46,7 +46,8 @@ pub enum BatchDecode {
     /// Cut at pauses into chunks of about 30 s, each decoded in turn; a clip
     /// of 40 s or less is one chunk.
     Chunked,
-    /// One run.
+    /// One run; where the engine takes no more in one, as few pieces as it
+    /// allows ([`whole_limits`]).
     Whole,
 }
 
@@ -99,19 +100,24 @@ impl PieceLimits {
         max_seconds: 30,
     };
 
-    /// Whisper's in Sharplight: as long as the speech helper takes in one
-    /// frame (nine minutes), so that a recording up to that length reaches
-    /// Sharplight whole and Sharplight lays Whisper's windows of 30 s itself.
+    /// As long as the speech helper takes in one frame (nine minutes), in
+    /// the helper as on a server: what a server fails, this computer's
+    /// helper runs. The target keeps its share of the limit, three quarters.
+    pub const SHARPLIGHT_LONGEST: Self = Self {
+        target_seconds: 405.0,
+        max_seconds: 540,
+    };
+
+    /// Whisper's in Sharplight: as long as the speech helper takes
+    /// ([`Self::SHARPLIGHT_LONGEST`]), so that a recording up to that length
+    /// reaches Sharplight whole and Sharplight lays Whisper's windows of 30 s
+    /// itself.
     /// In DanyWhere's pieces of 30 s at most Whisper left out a passage
     /// before the start of a piece's text, 42 words of a piece of 21 s, with
     /// every Sharplight state measured up to engine main of 2026-12-14
     /// (`whisper-text-loss` in the sidecar's watchlist); the worker has
-    /// always given Whisper the whole recording. The target keeps its share
-    /// of the limit, three quarters.
-    pub const SHARPLIGHT_WHISPER: Self = Self {
-        target_seconds: 405.0,
-        max_seconds: 540,
-    };
+    /// always given Whisper the whole recording.
+    pub const SHARPLIGHT_WHISPER: Self = Self::SHARPLIGHT_LONGEST;
 
     /// The longest piece, in samples of 16 kHz audio.
     pub fn max_samples(self) -> usize {
@@ -152,9 +158,37 @@ pub fn piece_limits(engine: Engine, model: PieceModel) -> PieceLimits {
     }
 }
 
+/// How a recording that isn't to be cut ([`BatchDecode::Whole`]) is cut all
+/// the same because `engine` takes no more in one run; `None`: it takes a
+/// recording of any length whole.
+///
+/// Sharplight's are as long as the helper takes: a recording up to nine
+/// minutes stays whole, a longer one is cut at pauses into as few pieces as
+/// that allows and stays with the engine that holds the model. Before, the
+/// worker loaded the model for it, and without transcribe.cpp nothing would.
+pub fn whole_limits(engine: Engine) -> Option<PieceLimits> {
+    match engine {
+        Engine::Worker => None,
+        Engine::Sharplight | Engine::Server => Some(PieceLimits::SHARPLIGHT_LONGEST),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_uncut_recording_is_cut_only_where_the_engine_takes_no_more() {
+        // The worker takes any length in one run.
+        assert_eq!(whole_limits(Engine::Worker), None);
+        // The helper's frame holds less than ten minutes; a server's piece
+        // must fit it too, since this computer runs what the server fails.
+        for engine in [Engine::Sharplight, Engine::Server] {
+            let limits = whole_limits(engine).expect("a limit");
+            assert_eq!(limits.max_samples(), 16_000 * 60 * 9, "{engine:?}");
+            assert!(limits.target_seconds < limits.max_seconds as f64);
+        }
+    }
 
     #[test]
     fn the_workers_pieces_are_what_they_always_were() {

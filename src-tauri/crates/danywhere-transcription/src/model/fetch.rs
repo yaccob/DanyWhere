@@ -219,13 +219,7 @@ impl ModelManager {
     /// The language detector this computer keeps (`identifier_files`), when
     /// `model` needs it for Auto and it isn't on disk.
     fn missing_detector_for(&self, model: &ModelInfo) -> Option<identifier_files::DetectorFiles> {
-        let languages = crate::language_detection::policy::ModelLanguages {
-            languages: &model.supported_languages,
-            detects: model.supports_language_detection,
-            streaming: model.supports_streaming,
-            needs_language: false,
-        };
-        if !crate::language_detection::policy::requires_language_detector(&languages) {
+        if !crate::language_detection::need::model_needs_detector(model) {
             return None;
         }
         self.detector_for_this_computer()

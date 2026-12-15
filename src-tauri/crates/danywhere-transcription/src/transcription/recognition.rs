@@ -41,13 +41,15 @@
 //!   for the worker: an unload asked for during a run waits for it instead of
 //!   ending its process.
 
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 use std::thread;
 use std::time::Duration;
 
 use crate::engine_types::{Accelerator, Capabilities, RunOptions, Task, Transcript};
-use danywhere_core::decode_policy::{piece_limits, PieceLimits, PieceModel};
+use crate::model_capabilities::{CapabilityProber, GgufHeaderProber};
+use danywhere_core::decode_policy::{piece_limits, whole_limits, PieceLimits, PieceModel};
 use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
@@ -90,8 +92,9 @@ const PREPARED_LOAD_LIMIT: Duration = Duration::from_secs(20);
 
 /// The longest piece the helper is asked to run: nine minutes of 16 kHz
 /// audio. It ends its process on a frame of ten minutes or more, header
-/// included, so a longer piece (only a recording whose profile cuts nothing)
-/// goes to the worker without asking.
+/// included, so a longer piece would go to the worker without asking. No
+/// recording comes as one: whatever the engine that holds the model takes no
+/// more of is cut ([`TranscriptionManager::whole_limits`]).
 const MAX_RUN_SAMPLES: usize = 16_000 * 60 * 9;
 
 /// The transcription worker's side of a model: what the manager asks of the
@@ -377,6 +380,13 @@ impl TranscriptionManager {
         }
     }
 
+    /// How a recording that isn't to be cut is cut all the same because the
+    /// engine that holds the model takes no more in one run
+    /// (`danywhere_core::decode_policy::whole_limits`).
+    pub(super) fn whole_limits(&self) -> Option<PieceLimits> {
+        whole_limits(self.holding_engine().unwrap_or(Engine::Worker))
+    }
+
     /// Loads `spec`, the file of the model `model_id`: in a DanyWhere server
     /// that is set and offers it, else in Sharplight where the rule says so
     /// and the helper does it, else in the worker; says which. `pinned`: the
@@ -492,7 +502,7 @@ impl TranscriptionManager {
                         recognition.engine().unload();
                     }
                 }
-                let info = server_info(catalog_id, model, &loaded);
+                let info = server_info(catalog_id, &spec.path, model, &loaded);
                 *lock(&self.sharplight.server) = Some(ServerHeld {
                     info: info.clone(),
                     spec: spec.clone(),
@@ -749,7 +759,7 @@ impl TranscriptionManager {
         };
         match recognition.engine().load(&request, limit) {
             Ok(loaded) => {
-                let info = sharplight_info(catalog_id, model, &loaded);
+                let info = sharplight_info(catalog_id, &spec.path, model, &loaded);
                 *lock(&self.sharplight.held) = Some(Held {
                     info: info.clone(),
                     spec: spec.clone(),
@@ -943,14 +953,26 @@ const WHISPER: &str = "whisper";
 /// server's name as its device. Never as taking a word list or translating,
 /// whatever the server says of its load: the protocol with a server gives a
 /// run its language and nothing else.
-fn server_info(catalog_id: &str, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
-    let mut info = sharplight_info(Some(catalog_id), model, loaded);
+fn server_info(catalog_id: &str, file: &Path, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
+    let mut info = sharplight_info(Some(catalog_id), file, model, loaded);
     info.backend = "server".to_string();
     info.supports_vocabulary = false;
     info.capabilities.supports_translate = false;
     // DanyWhere: a server's streams show words only; its text is a run's.
     info.capabilities.supports_streaming = false;
     info
+}
+
+/// The family of the model in `file`, as the worker reports it for a loaded
+/// one: the catalog's for a model of the catalog's, else what the file's
+/// header names (the person's own file, another quantization); empty where
+/// neither says.
+fn family_of(catalog_id: Option<&str>, file: &Path) -> String {
+    catalog_id
+        .and_then(danywhere_core::catalog::architecture)
+        .map(str::to_string)
+        .or_else(|| GgufHeaderProber.probe_file(file).architecture)
+        .unwrap_or_default()
 }
 
 /// What a model reads as while the helper holds it: what the models'
@@ -966,16 +988,20 @@ fn server_info(catalog_id: &str, model: &ModelInfo, loaded: &Loaded) -> LoadedIn
 /// model translates and the helper says so too. The registry and the helper
 /// have to agree: a helper from before it said either gets neither, and one
 /// that says too much gives a model nothing the app doesn't know of it.
-fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
-    // From the catalog: its family as the architecture, as the worker
-    // reports it, and its id as the variant. The worker reads the variant
-    // from the file and may name it otherwise (Parakeet Ultra:
-    // `tdt-0.6b-ultra`); only a log line shows the two.
-    let arch = catalog_id
-        .and_then(danywhere_core::catalog::architecture)
-        .unwrap_or_default();
+fn sharplight_info(
+    catalog_id: Option<&str>,
+    file: &Path,
+    model: &ModelInfo,
+    loaded: &Loaded,
+) -> LoadedInfo {
+    // Its family as the architecture ([`family_of`]), and the catalog's id
+    // as the variant. The worker reads the variant from the file and may
+    // name it otherwise (Parakeet Ultra: `tdt-0.6b-ultra`); only a log line
+    // shows it.
+    let arch = family_of(catalog_id, file);
+    let supports_vocabulary = loaded.takes_vocabulary && arch == WHISPER;
     LoadedInfo {
-        arch: arch.to_string(),
+        arch,
         variant: catalog_id.unwrap_or_default().to_string(),
         backend: format!("sharplight-{}", loaded.provider),
         device: loaded.device.clone(),
@@ -990,7 +1016,7 @@ fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded)
         supports_initial_prompt: false,
         // Long audio is cut at pauses into pieces the helper takes whole.
         supports_long_form: false,
-        supports_vocabulary: loaded.takes_vocabulary && arch == WHISPER,
+        supports_vocabulary,
     }
 }
 
@@ -1008,6 +1034,12 @@ mod tests {
     // DanyWhere: Whisper in Sharplight gets a recording of up to nine
     // minutes whole (`decode_policy::PieceLimits::SHARPLIGHT_WHISPER`).
     mod whisper_pieces;
+    // DanyWhere: a recording that isn't to be cut and is longer than the
+    // helper takes in one frame (`decode_policy::whole_limits`).
+    mod long_whole;
+    // DanyWhere: a model file that is none of the catalog's default files
+    // (`family_of`).
+    mod own_files;
 
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
