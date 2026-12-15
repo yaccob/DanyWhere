@@ -2526,7 +2526,8 @@
       "fileDamaged": "Uszkodzony model mowy"
     },
     "instructionTranscriptionFailedTitle": "Instrukcja nieudana – tekst gotowy",
-    "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku."
+    "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku.",
+    "wrongPackageTitle": "Wersja dla innego procesora"
   },
   "notices": {
     "errorOne": "{{n}} błąd",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Kliknij zwykłe pole tekstowe w {{name}}.",
     "recorderBlocked": "Nie można teraz nagrać skrótu — Secure Input w macOS blokuje zdarzenia klawiszy. Najpierw rozwiąż ostrzeżenie o Secure Input.",
     "dismiss": "Odrzuć"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "To jest DanyWhere dla Maców z procesorem Intel, ale ten Mac ma Apple silicon. Z DanyWhere dla Apple silicon ten Mac sam zamienia mowę na tekst.",
+    "windows_arm64": "To jest DanyWhere dla procesorów Intel i AMD, ale ten komputer ma procesor ARM. Z DanyWhere dla procesorów ARM zamienia mowę na tekst znacznie szybciej.",
+    "stays": "Twoje ustawienia, modele i historia zostają bez zmian: obie wersje używają tych samych folderów.",
+    "download": "Pobierz właściwą wersję",
+    "computerCard": "Nie w tej wersji DanyWhere: jest ona przeznaczona dla innego procesora."
   }
 }

@@ -2526,7 +2526,8 @@
       "fileDamaged": "음성 모델 손상됨"
     },
     "instructionTranscriptionFailedTitle": "지시 실패 – 텍스트 준비됨",
-    "instructionTranscriptionFailed": "음성 지시를 받아쓰지 못해 아무것도 삽입되지 않았습니다. 그 앞의 텍스트는 준비되어 있습니다. '마지막 받아쓰기 붙여넣기'로 삽입하고, '마지막 받아쓰기 복사'로 클립보드에 넣을 수 있습니다."
+    "instructionTranscriptionFailed": "음성 지시를 받아쓰지 못해 아무것도 삽입되지 않았습니다. 그 앞의 텍스트는 준비되어 있습니다. '마지막 받아쓰기 붙여넣기'로 삽입하고, '마지막 받아쓰기 복사'로 클립보드에 넣을 수 있습니다.",
+    "wrongPackageTitle": "다른 프로세서용 버전"
   },
   "notices": {
     "errorOne": "오류 {{n}}개",
@@ -2592,5 +2593,12 @@
     "clickTextField": "{{name}}의 일반 텍스트 필드를 클릭하세요.",
     "recorderBlocked": "지금은 단축키를 등록할 수 없습니다. macOS Secure Input이 키 이벤트를 차단하고 있습니다. Secure Input 경고를 먼저 해결하세요.",
     "dismiss": "닫기"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "이것은 Intel 프로세서 Mac용 DanyWhere이지만, 이 Mac은 Apple 실리콘입니다. Apple 실리콘용 DanyWhere를 쓰면 이 Mac이 직접 음성을 텍스트로 바꿉니다.",
+    "windows_arm64": "이것은 Intel 및 AMD 프로세서용 DanyWhere이지만, 이 컴퓨터는 ARM 프로세서입니다. ARM 프로세서용 DanyWhere를 쓰면 음성을 훨씬 빠르게 텍스트로 바꿉니다.",
+    "stays": "설정, 모델, 기록은 그대로 유지됩니다. 두 버전 모두 같은 폴더를 사용합니다.",
+    "download": "올바른 버전 다운로드",
+    "computerCard": "이 DanyWhere 버전으로는 안 됩니다. 다른 프로세서용 버전입니다."
   }
 }

@@ -2526,7 +2526,8 @@
       "fileDamaged": "Poškozený model řeči"
     },
     "instructionTranscriptionFailedTitle": "Pokyn selhal – text je připraven",
-    "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky."
+    "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky.",
+    "wrongPackageTitle": "Verze pro jiný procesor"
   },
   "notices": {
     "errorOne": "{{n}} chyba",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Klikněte do běžného textového pole v {{name}}.",
     "recorderBlocked": "Zkratky teď nelze nahrát — Secure Input v macOS blokuje události kláves. Nejprve vyřešte upozornění na Secure Input.",
     "dismiss": "Zavřít"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Toto je DanyWhere pro Macy s procesorem Intel, ale tento Mac má Apple silicon. S DanyWhere pro Apple silicon tento Mac sám převádí řeč na text.",
+    "windows_arm64": "Toto je DanyWhere pro procesory Intel a AMD, ale tento počítač má procesor ARM. S DanyWhere pro procesory ARM převádí řeč na text mnohem rychleji.",
+    "stays": "Vaše nastavení, modely a historie zůstanou, jak jsou: obě verze používají stejné složky.",
+    "download": "Stáhnout správnou verzi",
+    "computerCard": "Ne s touto verzí DanyWhere: je to verze pro jiný procesor."
   }
 }

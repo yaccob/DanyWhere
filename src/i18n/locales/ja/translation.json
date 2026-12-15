@@ -2526,7 +2526,8 @@
       "fileDamaged": "音声モデルの破損"
     },
     "instructionTranscriptionFailedTitle": "指示に失敗 – テキストは準備済み",
-    "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入、「最後の文字起こしをコピー」でクリップボードに入れられます。"
+    "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入、「最後の文字起こしをコピー」でクリップボードに入れられます。",
+    "wrongPackageTitle": "別のプロセッサ用のバージョン"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",
@@ -2592,5 +2593,12 @@
     "clickTextField": "{{name}} の通常のテキストフィールドをクリックしてください。",
     "recorderBlocked": "現在ショートカットを記録できません。macOS の Secure Input がキーイベントをブロックしています。先に Secure Input の警告を解消してください。",
     "dismiss": "閉じる"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "これは Intel プロセッサ搭載 Mac 用の DanyWhere ですが、この Mac は Apple シリコンです。Apple シリコン用の DanyWhere なら、この Mac 自身が音声をテキストにします。",
+    "windows_arm64": "これは Intel・AMD プロセッサ用の DanyWhere ですが、このコンピュータは ARM プロセッサです。ARM プロセッサ用の DanyWhere なら、音声をはるかに速くテキストにします。",
+    "stays": "設定、モデル、履歴はそのまま残ります。どちらのバージョンも同じフォルダを使います。",
+    "download": "正しいバージョンをダウンロード",
+    "computerCard": "この DanyWhere では使えません。別のプロセッサ用のバージョンです。"
   }
 }

@@ -2526,7 +2526,8 @@
       "fileDamaged": "מודל הדיבור פגום"
     },
     "instructionTranscriptionFailedTitle": "ההוראה נכשלה – הטקסט מוכן",
-    "instructionTranscriptionFailed": "לא ניתן היה לתמלל את ההוראה הקולית, ולכן לא הוכנס דבר. הטקסט שלפניה מוכן: „הדבק את התמלול האחרון” מכניס אותו, „העתק את התמלול האחרון” מעתיק אותו ללוח."
+    "instructionTranscriptionFailed": "לא ניתן היה לתמלל את ההוראה הקולית, ולכן לא הוכנס דבר. הטקסט שלפניה מוכן: „הדבק את התמלול האחרון” מכניס אותו, „העתק את התמלול האחרון” מעתיק אותו ללוח.",
+    "wrongPackageTitle": "גרסה למעבד אחר"
   },
   "notices": {
     "errorOne": "{{n}} שגיאה",
@@ -2592,5 +2593,12 @@
     "clickTextField": "לחצו על שדה טקסט רגיל ב-{{name}}.",
     "recorderBlocked": "לא ניתן להקליט קיצורים כרגע — Secure Input של macOS חוסם אירועי מקשים. פתור תחילה את אזהרת Secure Input.",
     "dismiss": "התעלם"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "זוהי DanyWhere למחשבי Mac עם מעבד Intel, אבל ב-Mac הזה יש Apple silicon. עם DanyWhere ל-Apple silicon, ה-Mac הזה הופך דיבור לטקסט בעצמו.",
+    "windows_arm64": "זוהי DanyWhere למעבדי Intel ו-AMD, אבל במחשב הזה יש מעבד ARM. עם DanyWhere למעבדי ARM הוא הופך דיבור לטקסט מהר הרבה יותר.",
+    "stays": "ההגדרות, המודלים וההיסטוריה שלך נשארים כפי שהם: שתי הגרסאות משתמשות באותן תיקיות.",
+    "download": "הורדת הגרסה הנכונה",
+    "computerCard": "לא בגרסה הזו של DanyWhere: היא מיועדת למעבד אחר."
   }
 }

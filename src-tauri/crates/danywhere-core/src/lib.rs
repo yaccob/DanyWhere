@@ -94,6 +94,7 @@ pub mod model_spec;
 pub mod notice_board;
 pub mod notices;
 pub mod own_keys;
+pub mod package_fit;
 // DanyWhere: the way a request to OpenRouter takes by what its key's
 // sign-in was for, and the fields it adds to a request (2026-12-08).
 pub mod openrouter_way;

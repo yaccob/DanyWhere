@@ -2526,7 +2526,8 @@
       "fileDamaged": "نموذج الكلام تالف"
     },
     "instructionTranscriptionFailedTitle": "فشلت التعليمات – النص جاهز",
-    "instructionTranscriptionFailed": "تعذّر تفريغ التعليمات المنطوقة نصيًا، لذا لم يُدرج شيء. النص الذي سبقها جاهز: «لصق آخر نص مفرَّغ» يدرجه، و«نسخ آخر نص مفرَّغ» يضعه في الحافظة."
+    "instructionTranscriptionFailed": "تعذّر تفريغ التعليمات المنطوقة نصيًا، لذا لم يُدرج شيء. النص الذي سبقها جاهز: «لصق آخر نص مفرَّغ» يدرجه، و«نسخ آخر نص مفرَّغ» يضعه في الحافظة.",
+    "wrongPackageTitle": "إصدار لمعالج آخر"
   },
   "notices": {
     "errorOne": "{{n}} خطأ",
@@ -2592,5 +2593,12 @@
     "clickTextField": "انقر على حقل نصي عادي في {{name}}.",
     "recorderBlocked": "لا يمكن تسجيل الاختصارات الآن — يحجب Secure Input في macOS أحداث المفاتيح. عالج تحذير Secure Input أولاً.",
     "dismiss": "تجاهل"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "هذا هو DanyWhere لأجهزة Mac ذات معالج Intel، لكن جهاز Mac هذا يعمل بشريحة Apple silicon. مع DanyWhere لـ Apple silicon يحوّل جهاز Mac هذا الكلام إلى نص بنفسه.",
+    "windows_arm64": "هذا هو DanyWhere لمعالجات Intel وAMD، لكن هذا الكمبيوتر يحتوي على معالج ARM. مع DanyWhere لمعالجات ARM يحوّل الكلام إلى نص بسرعة أكبر بكثير.",
+    "stays": "تبقى إعداداتك ونماذجك وسجلّك كما هي: يستخدم الإصداران المجلدات نفسها.",
+    "download": "تنزيل الإصدار الصحيح",
+    "computerCard": "ليس مع هذا الإصدار من DanyWhere: إنه الإصدار الخاص بمعالج آخر."
   }
 }

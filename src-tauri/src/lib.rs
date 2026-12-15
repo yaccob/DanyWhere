@@ -755,6 +755,7 @@ pub fn run(cli_args: CliArgs) {
             commands::models::get_available_models,
             commands::models::get_model_info,
             commands::models::get_speech_here,
+            commands::models::get_right_package,
             commands::models::download_model,
             commands::local_llm::list_local_models,
             commands::local_llm::get_local_model_offer,
@@ -1222,6 +1223,9 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: a chosen speech model DanyWhere doesn't run any
             // more (the user's 173 a), as a notice.
             commands::models::report_dropped_choices(&app_handle);
+            // DanyWhere: the package for another processor, once per
+            // version, as a notice (`package_fit`).
+            app_ports::package_fit::report_at_start(&app_handle);
             // DanyWhere: the speech helper's language detector, for an
             // installation that has none yet, in a thread of its own.
             app_managers::fetch_due_language_identifier(&app_handle.state::<Arc<ModelManager>>());

@@ -2526,7 +2526,8 @@
       "fileDamaged": "Sprachmodell beschädigt"
     },
     "instructionTranscriptionFailedTitle": "Anweisung gescheitert – Text bereit",
-    "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage."
+    "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage.",
+    "wrongPackageTitle": "Version für einen anderen Prozessor"
   },
   "notices": {
     "errorOne": "{{n}} Fehler",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Klick in {{name}} in ein normales Textfeld.",
     "recorderBlocked": "Tastenkürzel können gerade nicht aufgezeichnet werden — macOS Secure Input blockiert Tastenereignisse. Behebe zuerst die Secure-Input-Warnung.",
     "dismiss": "Ausblenden"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Das ist DanyWhere für Macs mit Intel-Prozessor, dieser Mac hat aber Apple Silicon. Mit DanyWhere für Apple Silicon macht dieser Mac selbst aus Sprache Text.",
+    "windows_arm64": "Das ist DanyWhere für Intel- und AMD-Prozessoren, dieser Computer hat aber einen ARM-Prozessor. Mit DanyWhere für ARM-Prozessoren macht er viel schneller aus Sprache Text.",
+    "stays": "Deine Einstellungen, Modelle und dein Verlauf bleiben, wie sie sind: Beide Versionen verwenden dieselben Ordner.",
+    "download": "Richtige Version herunterladen",
+    "computerCard": "Nicht mit dieser Version von DanyWhere: Sie ist die für einen anderen Prozessor."
   }
 }

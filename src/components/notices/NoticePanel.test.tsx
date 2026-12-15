@@ -4,11 +4,12 @@
 // shows as a sentence after the explanation, never as the detail itself; a
 // notice without one says what it said before, and a raw error still shows.
 import { describe, expect, test } from "bun:test";
-import { act, cleanup } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import type { Notice, NoticeCode, NoticeSource } from "@/bindings";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { switchTestLanguage } from "@/test/i18n";
-import { renderPage } from "@/test/render";
+import { press, renderPage } from "@/test/render";
+import { ipcCalls } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { NoticePanel } from "./NoticePanel";
 
@@ -362,6 +363,63 @@ describe("an interrupted dictation's notice", () => {
     const text = visibleText();
     expect(text).toContain("Dictation Interrupted");
     expect(text).toContain("DanyWhere is ready for the next one");
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: the package for another processor (`package_fit`), raised at a
+// start once per version with the right package's id as its detail.
+describe("the notice of the package for another processor", () => {
+  const openedInBrowser = (): string[] =>
+    ipcCalls()
+      .filter((call) => call.cmd === "plugin:opener|open_url")
+      .map((call) => (call.args as { url: string }).url);
+
+  test("says which package runs and which is right, and downloads it", async () => {
+    await showToast(notice("WrongPackage", "package", "mac_apple_silicon"));
+    const text = visibleText();
+    expect(text).toContain("Version for Another Processor");
+    expect(text).toContain(
+      "This is DanyWhere for Macs with an Intel processor, but this Mac has Apple silicon.",
+    );
+    expect(text).toContain("both versions use the same folders");
+    expect(text).not.toContain("mac_apple_silicon");
+    expect(rawTextIn()).toEqual([]);
+    await press(
+      screen.getByRole("button", { name: "Download the Right Version" }),
+    );
+    expect(openedInBrowser()).toEqual([
+      "https://github.com/yaccob/DanyWhere/releases/download/stable/DanyWhere-mac-apple-silicon.dmg",
+    ]);
+  });
+
+  test("on Windows on ARM names the ARM package", async () => {
+    await showToast(notice("WrongPackage", "package", "windows_arm64"));
+    expect(visibleText()).toContain(
+      "but this computer has an ARM processor. With DanyWhere for ARM processors",
+    );
+    await press(
+      screen.getByRole("button", { name: "Download the Right Version" }),
+    );
+    expect(openedInBrowser()).toEqual([
+      "https://github.com/yaccob/DanyWhere/releases/download/stable/DanyWhere-windows-arm64-setup.exe",
+    ]);
+  });
+
+  test("with a detail it doesn't know, offers no download", async () => {
+    await showToast(notice("WrongPackage", "package", "linux_riscv"));
+    expect(visibleText()).toContain("Version for Another Processor");
+    expect(
+      screen.queryAllByRole("button", { name: "Download the Right Version" }),
+    ).toHaveLength(0);
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(notice("WrongPackage", "package", "mac_apple_silicon"));
+    expect(visibleText()).toContain(
+      "Das ist DanyWhere für Macs mit Intel-Prozessor, dieser Mac hat aber Apple Silicon.",
+    );
     expect(rawTextIn()).toEqual([]);
   });
 });
