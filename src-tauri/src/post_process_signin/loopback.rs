@@ -35,6 +35,9 @@ const MAX_ACCEPT_PER_PASS: usize = 16;
 /// The most connections a runner's listeners answer at once (the newest
 /// try's, or the kept ports'); the rest wait in the system's queue.
 const MAX_OPEN: usize = 16;
+/// What a late callback's wait for its page leaves of the connection's
+/// time, to write the answer.
+const LATE_PAGE_MARGIN: Duration = Duration::from_secs(1);
 /// The most of a request the listener reads.
 const MAX_REQUEST_BYTES: usize = 16 * 1024;
 /// Tries at finding a port that is free on both loopback addresses.
@@ -579,8 +582,12 @@ fn answer(
             });
             let left = deadline.saturating_duration_since(Instant::now());
             if handed.is_err() || took.recv_timeout(left).is_err() {
-                // The try was over: no "done" for a code nobody took.
-                page = match expected.late.by(deadline) {
+                // The try was over: no "done" for a code nobody took. The
+                // wait leaves time to write the failure page.
+                page = match expected
+                    .late
+                    .by(deadline.checked_sub(LATE_PAGE_MARGIN).unwrap_or(deadline))
+                {
                     Some(late) => late.to_string(),
                     None => expected.page_for(&expected.page.failure),
                 };
