@@ -25,6 +25,9 @@
 //!   to translate where the model does, and a second try at what looks
 //!   failed, as whisper.cpp decodes out of the box. Only where the helper
 //!   says it passes these on: an older helper gets a run's language alone.
+//!   And as the worker, it gets the recording whole, up to the nine minutes
+//!   the helper takes in one frame (`PieceLimits::SHARPLIGHT_WHISPER`), here
+//!   as on a server: in DanyWhere's pieces of 30 s it left out a passage.
 //! - **A server set in the settings comes first.** A DanyWhere server that
 //!   offers the model holds it (`danywhere_core::speech_server`), and this
 //!   computer loads nothing. A server that doesn't answer when the model is
@@ -44,7 +47,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::engine_types::{Accelerator, Capabilities, RunOptions, Task, Transcript};
-use danywhere_core::decode_policy::{piece_limits, PieceLimits};
+use danywhere_core::decode_policy::{piece_limits, PieceLimits, PieceModel};
 use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
@@ -355,15 +358,23 @@ impl TranscriptionManager {
     }
 
     /// How long the pieces of a long recording are for the engine that holds
-    /// the model.
+    /// the model, and for the model it holds there: Whisper in Sharplight
+    /// gets a recording of up to nine minutes whole, here as on a server,
+    /// which runs it on Sharplight too.
     pub(super) fn piece_limits(&self) -> PieceLimits {
-        piece_limits(if lock(&self.sharplight.server).is_some() {
-            Engine::Server
-        } else if lock(&self.sharplight.held).is_some() {
-            Engine::Sharplight
-        } else {
-            Engine::Worker
-        })
+        let server = lock(&self.sharplight.server)
+            .as_ref()
+            .map(|held| PieceModel::of_arch(&held.info.arch));
+        if let Some(model) = server {
+            return piece_limits(Engine::Server, model);
+        }
+        let here = lock(&self.sharplight.held)
+            .as_ref()
+            .map(|held| PieceModel::of_arch(&held.info.arch));
+        match here {
+            Some(model) => piece_limits(Engine::Sharplight, model),
+            None => piece_limits(Engine::Worker, PieceModel::Other),
+        }
     }
 
     /// Loads `spec`, the file of the model `model_id`: in a DanyWhere server
@@ -994,6 +1005,9 @@ mod tests {
     // DanyWhere: the own stream of a model the helper holds
     // (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`).
     mod own_stream;
+    // DanyWhere: Whisper in Sharplight gets a recording of up to nine
+    // minutes whole (`decode_policy::PieceLimits::SHARPLIGHT_WHISPER`).
+    mod whisper_pieces;
 
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
