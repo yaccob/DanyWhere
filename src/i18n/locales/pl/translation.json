@@ -825,6 +825,11 @@
       "onServer": "Na serwerze",
       "downloadingThenUse": "{{percent}}% z {{total}}, potem przełączy",
       "loading": "Ładowanie…",
+      "notes": {
+        "preparingForGpu": "DanyWhere przygotowuje ten model mowy dla karty graficznej. Do tego czasu działa na procesorze, co trwa dłużej.",
+        "fileUnreadable": "Nie można odczytać pliku tego modelu mowy. Usuń model i pobierz go ponownie.",
+        "slowWithoutGpu": "Wolny na tym komputerze: bez karty graficznej ten model mowy potrzebuje znacznie więcej czasu niż pozostałe."
+      },
       "deleteAsk": "Usunąć {{name}}? Zwolni to {{size}}.",
       "deleteAskActive": "Usunąć {{name}}? DanyWhere nie będzie mogło transkrybować, dopóki nie wybierzesz innego modelu.",
       "cancel": "Anuluj",

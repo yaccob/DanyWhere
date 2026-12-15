@@ -825,6 +825,11 @@
       "onServer": "Na strežniku",
       "downloadingThenUse": "{{percent}} % od {{total}}, nato preklopi",
       "loading": "Nalaganje…",
+      "notes": {
+        "preparingForGpu": "DanyWhere pripravlja ta govorni model za grafično kartico. Do takrat teče na procesorju, kar traja dlje.",
+        "fileUnreadable": "Datoteke tega govornega modela ni mogoče prebrati. Izbrišite model in ga znova prenesite.",
+        "slowWithoutGpu": "Počasen na tem računalniku: brez grafične kartice ta govorni model potrebuje veliko več časa kot drugi."
+      },
       "deleteAsk": "Želite izbrisati {{name}}? Sprosti se {{size}}.",
       "deleteAskActive": "Želite izbrisati {{name}}? DanyWhere ne bo mogel prepisovati, dokler ne izberete drugega.",
       "cancel": "Prekliči",

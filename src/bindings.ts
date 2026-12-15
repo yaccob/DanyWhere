@@ -1747,6 +1747,14 @@ async getDroppedModels() : Promise<DroppedModel[]> {
     return await TAURI_INVOKE("get_dropped_models");
 },
 /**
+ * DanyWhere: what there is to say of the speech models on this computer whose
+ * dictations take longer than usual or don't work
+ * (`danywhere_core::model_note`), for the Models page.
+ */
+async getModelNotes() : Promise<NotedModel[]> {
+    return await TAURI_INVOKE("get_model_notes");
+},
+/**
  * DanyWhere: deletes the file of a model DanyWhere doesn't run any more.
  */
 async deleteDroppedModel(modelId: string) : Promise<Result<null, string>> {
@@ -3899,6 +3907,25 @@ export type ModelInfo = { id: string; name: string; description: string; filenam
 supports_vocabulary: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
 /**
+ * What there is to say of a model; the page has the words.
+ */
+export type ModelNote = 
+/**
+ * The speech helper refused its file, on the CPU too
+ * (`crate::recognition::Unavailable::FileRefused`).
+ */
+"file_unreadable" | 
+/**
+ * The app prepares the helper for it on the GPU; the CPU runs it until
+ * then (`crate::recognition::Preparation::Pending`).
+ */
+"preparing_for_gpu" | 
+/**
+ * It runs on the CPU, where its family takes most of a dictation's own
+ * length (`crate::recognition::FileFamily::slow_without_gpu`).
+ */
+"slow_without_gpu"
+/**
  * Where a model comes from and how Handy obtains it — the routing discriminant
  * for downloading and on-disk resolution.
  */
@@ -3931,6 +3958,10 @@ export type NextStep =
  * A language model on this computer.
  */
 "this_computer"
+/**
+ * A model on this computer with its note.
+ */
+export type NotedModel = { model_id: string; note: ModelNote }
 export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSource; 
 /**
  * What only Rust knows, such as a model name or a raw error.

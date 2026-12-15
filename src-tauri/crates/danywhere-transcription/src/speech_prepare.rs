@@ -382,9 +382,9 @@ pub struct Item {
     /// helper's own (`danywhere_core::recognition::own_stream_update_ms`);
     /// its live path is prepared at it.
     pub update_ms: Option<u32>,
-    /// Told each time its preparation is noted: what waited for it can go
-    /// on (a model that is loaded elsewhere meanwhile).
-    pub on_prepared: Box<dyn Fn() + Send + Sync>,
+    /// Told each time a run changed how its model stands ([`Standing`]):
+    /// prepared now, or refused.
+    pub on_change: Box<dyn Fn() + Send + Sync>,
 }
 
 /// The worker's job for one helper: each run prepares the first item that
@@ -530,7 +530,7 @@ impl HelperJob {
                 if let Err(error) = write_marker(&marker_path(&place.home, &item.key), &current) {
                     return RunEnd::Failed(format!("couldn't note the preparation: {error}"));
                 }
-                (item.on_prepared)();
+                (item.on_change)();
                 RunEnd::Prepared
             }
             (RunEnd::PassedOver(why), _) => {
@@ -544,6 +544,7 @@ impl HelperJob {
                 place.refuse(&item.key, model, &reason);
                 self.tries
                     .count(&item.key, model, FAILURES_BEFORE_GIVING_UP);
+                (item.on_change)();
                 RunEnd::Refused(reason)
             }
             (RunEnd::Failed(why), Kind::OwnFile) => {
@@ -1047,7 +1048,7 @@ mod tests {
                     }),
                     live,
                     update_ms,
-                    on_prepared: Box::new(move || {
+                    on_change: Box::new(move || {
                         told.fetch_add(1, Ordering::SeqCst);
                     }),
                 }
@@ -1171,7 +1172,7 @@ mod tests {
                             wanted: Box::new(|| true),
                             live: false,
                             update_ms: None,
-                            on_prepared: Box::new(move || {
+                            on_change: Box::new(move || {
                                 told.fetch_add(1, Ordering::SeqCst);
                             }),
                         }
@@ -1268,7 +1269,7 @@ mod tests {
                 setup.job.place.standing(&key, &files[0]),
                 Some(Standing::Refused(reason)) if reason.contains("no provider loads")
             ));
-            assert_eq!(setup.told.load(Ordering::SeqCst), 0);
+            assert_eq!(setup.told.load(Ordering::SeqCst), 1, "the page can say so");
             // The note outlives the app.
             setup.job.tries = Arc::default();
             assert!(!setup.job.due());
@@ -1378,7 +1379,7 @@ mod tests {
         }
 
         #[test]
-        fn an_item_is_told_each_time_its_preparation_is_noted() {
+        fn an_item_is_told_each_time_its_model_is_prepared() {
             let setup = setup(PREPARES);
             std::fs::write(&setup.other, b"other").unwrap();
             assert_eq!(setup.told.load(Ordering::SeqCst), 0);

@@ -825,6 +825,11 @@
       "onServer": "Sul server",
       "downloadingThenUse": "{{percent}}% di {{total}}, poi passa al modello",
       "loading": "Caricamento…",
+      "notes": {
+        "preparingForGpu": "DanyWhere sta preparando questo modello vocale per la scheda grafica. Fino ad allora gira sul processore, che impiega più tempo.",
+        "fileUnreadable": "Il file di questo modello vocale non è leggibile. Elimina il modello e scaricalo di nuovo.",
+        "slowWithoutGpu": "Lento su questo computer: senza scheda grafica questo modello vocale impiega molto più tempo degli altri."
+      },
       "deleteAsk": "Eliminare {{name}}? Libera {{size}}.",
       "deleteAskActive": "Eliminare {{name}}? DanyWhere non potrà trascrivere finché non ne scegli un altro.",
       "cancel": "Annulla",

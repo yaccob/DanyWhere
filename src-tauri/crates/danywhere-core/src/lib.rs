@@ -74,6 +74,7 @@ pub mod local_models;
 pub mod log_origin;
 pub mod machinery;
 pub mod model_families;
+pub mod model_note;
 pub mod model_removal;
 pub mod model_selection;
 pub mod model_spec;

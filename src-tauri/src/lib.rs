@@ -219,7 +219,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                         danywhere_transcription::speech_devices::gpu_disabled_for_host(),
                     )
                 }),
-                prepared: Arc::new(|| {}),
+                // The Models page says which models are being prepared.
+                changed: {
+                    let events = events.clone();
+                    Arc::new(move || events.send(danywhere_core::events::CoreEvent::ModelsUpdated))
+                },
                 chosen: Arc::new(move || {
                     danywhere_core::recognition::chosen_models(&danywhere_core::settings::load(
                         &*chosen_settings,
@@ -753,6 +757,7 @@ pub fn run(cli_args: CliArgs) {
             commands::models::get_retired_models,
             commands::models::delete_retired_model,
             commands::models::get_dropped_models,
+            commands::models::get_model_notes,
             commands::models::delete_dropped_model,
             commands::models::cancel_download,
             commands::models::set_active_model,

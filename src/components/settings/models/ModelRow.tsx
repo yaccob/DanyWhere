@@ -15,6 +15,7 @@ import {
   usePlace,
   type Entry,
 } from "./modelEntries";
+import { MODEL_NOTE_TEXT } from "./modelNote";
 import { useSettingsScope } from "../profiles/scope/SettingsScope";
 
 /** A Models page row: the shared table row plus use, stop and delete. */
@@ -28,6 +29,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const percent = useModelStore(
     (s) => s.downloadProgress[entry.id]?.percentage ?? 0,
   );
+  const noted = useModelStore((s) => s.notes[entry.id]);
   const [asking, setAsking] = useState(false);
   // Pressed while locked: this row says why nothing happened.
   const [told, setTold] = useState(false);
@@ -76,8 +78,11 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
     }
   })();
 
+  // DanyWhere: why its dictations take longer than usual or don't work.
+  const note = onDisk && noted ? t(MODEL_NOTE_TEXT[noted]) : undefined;
+
   // Page-only states; the table handles downloads, custom and old models.
-  const line = asking ? (
+  const state = asking ? (
     <span className="text-text">
       {t(on ? "settings.models.deleteAskActive" : "settings.models.deleteAsk", {
         name: entry.name,
@@ -185,7 +190,8 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
       selected={on || onServer}
       mark={mark}
       download={download}
-      line={line}
+      line={state ?? note}
+      wrapLine={state === undefined && note !== undefined}
       slot={slot}
       tail={ask || undefined}
       inert={inert}

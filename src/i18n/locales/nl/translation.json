@@ -825,6 +825,11 @@
       "onServer": "Op de server",
       "downloadingThenUse": "{{percent}}% van {{total}}, daarna wordt overgeschakeld",
       "loading": "Laden…",
+      "notes": {
+        "preparingForGpu": "DanyWhere maakt dit spraakmodel klaar voor de grafische kaart. Tot dan draait het op de processor, en dat duurt langer.",
+        "fileUnreadable": "Het bestand van dit spraakmodel kan niet worden gelezen. Verwijder het model en download het opnieuw.",
+        "slowWithoutGpu": "Traag op deze computer: zonder grafische kaart doet dit spraakmodel er veel langer over dan de andere."
+      },
       "deleteAsk": "{{name}} verwijderen? Dit maakt {{size}} vrij.",
       "deleteAskActive": "{{name}} verwijderen? DanyWhere kan niet transcriberen totdat je een ander model kiest.",
       "cancel": "Annuleren",

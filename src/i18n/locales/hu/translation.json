@@ -825,6 +825,11 @@
       "onServer": "A szerveren",
       "downloadingThenUse": "{{percent}}% / {{total}}, majd átvált rá",
       "loading": "Betöltés…",
+      "notes": {
+        "preparingForGpu": "A DanyWhere előkészíti ezt a beszédmodellt a videokártyához. Addig a processzoron fut, ami tovább tart.",
+        "fileUnreadable": "Ennek a beszédmodellnek a fájlja nem olvasható. Törölje a modellt, és töltse le újra.",
+        "slowWithoutGpu": "Lassú ezen a számítógépen: videokártya nélkül ez a beszédmodell sokkal tovább dolgozik, mint a többi."
+      },
       "deleteAsk": "{{name}} törlése? {{size}} szabadul fel.",
       "deleteAskActive": "Törli a(z) {{name}} modellt? A DanyWhere addig nem tud átírni, amíg nem választ egy másikat.",
       "cancel": "Mégsem",

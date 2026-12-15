@@ -20,6 +20,7 @@ use danywhere_core::live_preview::{
     ModelPreview, PreviewEngine, PreviewHost, LIVE_HOST, LIVE_HOST_ENV, LIVE_HOST_HOME,
     PREVIEW_MODEL_ID,
 };
+use danywhere_core::model_note::{note_of, ModelFacts, ModelNote, NotedModel};
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{
@@ -271,6 +272,48 @@ impl SpeechHelper {
             .is_some_and(|devices| !devices.is_empty() && !has_gpu(&devices))
     }
 
+    /// What there is to say of the model in the file `model`
+    /// (`danywhere_core::model_note`). `on_cpu`: the settings have the helper
+    /// run on the CPU (`speech_devices::helper_on_cpu`).
+    pub fn note_of(&self, model: &Path, on_cpu: bool) -> Option<ModelNote> {
+        let standing = self.standing(&recognition_files(), model);
+        // What the worker still prepares: not what it gave up, and a file that
+        // is no offered model's only once something asked for it.
+        let will_be_prepared = |key: &str, offered: bool| {
+            self.background
+                .get()
+                .is_some_and(|background| !background.gave_up())
+                && !self.tries.gave_up(key, model)
+                && (offered || self.own.asked().iter().any(|asked| asked == model))
+        };
+        note_of(ModelFacts {
+            refused: matches!(standing, Some((Standing::Refused(_), ..))),
+            preparing: matches!(&standing, Some((Standing::Due, key, offered))
+                if will_be_prepared(key, *offered)),
+            slow_on_the_cpu: self
+                .own
+                .family(model)
+                .is_some_and(|family| family.slow_without_gpu(std::env::consts::ARCH)),
+            cpu_only: on_cpu || self.has_no_gpu(),
+        })
+    }
+
+    /// How the model file `model` stands with the helper, the name of its
+    /// marker, and whether it is one of the `offered` models
+    /// ([`recognition_files`]); `None` where nothing can be told.
+    fn standing(
+        &self,
+        offered: &[(String, String)],
+        model: &Path,
+    ) -> Option<(Standing, String, bool)> {
+        let place = self.place.as_ref()?;
+        let (key, offered) = match offered_marker(offered, model) {
+            Some(key) => (key.to_string(), true),
+            None => (file_key(model), false),
+        };
+        Some((place.standing(&key, model)?, key, offered))
+    }
+
     /// The model file a load asked for last while its preparation was due.
     fn waiting(&self) -> MutexGuard<'_, Option<PathBuf>> {
         self.waiting.lock().unwrap_or_else(PoisonError::into_inner)
@@ -427,7 +470,7 @@ fn own_preparations(own: &OwnFiles, recognition: &RecognitionPreparation) -> Vec
             let model = model_of(&file);
             let live = danywhere_core::recognition::streams_in_helper(model);
             let wanted = Arc::clone(&recognition.wanted);
-            let prepared = Arc::clone(&recognition.prepared);
+            let changed = Arc::clone(&recognition.changed);
             Item {
                 key: file_key(&file),
                 kind: Kind::OwnFile,
@@ -436,8 +479,26 @@ fn own_preparations(own: &OwnFiles, recognition: &RecognitionPreparation) -> Vec
                 live,
                 update_ms: danywhere_core::recognition::own_stream_update_ms(model)
                     .filter(|_| live),
-                on_prepared: Box::new(move || prepared()),
+                on_change: Box::new(move || changed()),
             }
+        })
+        .collect()
+}
+
+/// The speech models on this computer with something to say of them
+/// ([`SpeechHelper::note_of`]).
+pub fn model_notes(speech: &SpeechHelper, models: &ModelManager, on_cpu: bool) -> Vec<NotedModel> {
+    models
+        .get_available_models()
+        .into_iter()
+        .filter(|model| model.is_downloaded)
+        .filter_map(|model| {
+            let file = models.get_model_path(&model.id).ok()?;
+            let note = speech.note_of(&file, on_cpu)?;
+            Some(NotedModel {
+                model_id: model.id,
+                note,
+            })
         })
         .collect()
 }
@@ -448,18 +509,6 @@ struct AppRecognitionHost {
     speech: SpeechHelper,
     /// [`recognition_files`].
     models: Vec<(String, String)>,
-}
-
-impl AppRecognitionHost {
-    /// How the model file `model` stands with the helper, and whether it is
-    /// an offered model's; `None` where nothing can be told.
-    fn standing(&self, model: &Path) -> Option<(Standing, bool)> {
-        let place = self.speech.place.as_ref()?;
-        match offered_marker(&self.models, model) {
-            Some(key) => Some((place.standing(key, model)?, true)),
-            None => Some((place.standing(&file_key(model), model)?, false)),
-        }
-    }
 }
 
 impl RecognitionHost for AppRecognitionHost {
@@ -475,9 +524,9 @@ impl RecognitionHost for AppRecognitionHost {
         if self.speech.has_no_gpu() {
             return Preparation::NoGpu;
         }
-        match self.standing(model) {
-            Some((Standing::Prepared, _)) => Preparation::Done,
-            Some((Standing::Due, offered)) => {
+        match self.speech.standing(&self.models, model) {
+            Some((Standing::Prepared, ..)) => Preparation::Done,
+            Some((Standing::Due, _, offered)) => {
                 // Whoever asks while it is due sets the preparation going.
                 if !offered {
                     self.speech.own.ask(model);
@@ -492,7 +541,7 @@ impl RecognitionHost for AppRecognitionHost {
                 // helper fails on or has no room on.
                 Preparation::Pending
             }
-            Some((Standing::Refused(_), _)) | None => Preparation::AtLoad,
+            Some((Standing::Refused(_), ..)) | None => Preparation::AtLoad,
         }
     }
 
@@ -501,7 +550,10 @@ impl RecognitionHost for AppRecognitionHost {
     }
 
     fn refuses(&self, model: &Path) -> bool {
-        matches!(self.standing(model), Some((Standing::Refused(_), _)))
+        matches!(
+            self.speech.standing(&self.models, model),
+            Some((Standing::Refused(_), ..))
+        )
     }
 
     fn refused(&self, model: &Path, reason: &str) {
@@ -621,8 +673,9 @@ pub struct RecognitionPreparation {
     /// nothing (`speech_devices::helper_on_cpu`). On a computer without a GPU
     /// nothing is prepared whatever this says.
     pub wanted: Arc<dyn Fn() -> bool + Send + Sync>,
-    /// A model's preparation is noted.
-    pub prepared: Arc<dyn Fn() + Send + Sync>,
+    /// How a model stands with the helper changed: it is prepared now, or
+    /// the helper refused its file.
+    pub changed: Arc<dyn Fn() + Send + Sync>,
     /// The models the settings choose now, the profile in use first
     /// (`danywhere_core::recognition::chosen_models`): they are prepared
     /// before the others. A file among them that is no offered model's when the
@@ -667,14 +720,14 @@ impl LivePreviewPreparation {
             live: true,
             // The preview's process streams at the helper's own interval.
             update_ms: None,
-            on_prepared: Box::new(|| {}),
+            on_change: Box::new(|| {}),
         }];
         // … and each model DanyWhere offers, without its live path unless
         // its own stream runs there.
         for model in models_to_prepare() {
             let models = Arc::clone(&models);
             let wanted = Arc::clone(&recognition.wanted);
-            let prepared = Arc::clone(&recognition.prepared);
+            let changed = Arc::clone(&recognition.changed);
             let live = prepares_live_path(&model);
             let update_ms = prepared_update_ms(&model);
             items.push(Item {
@@ -689,7 +742,7 @@ impl LivePreviewPreparation {
                 wanted: Box::new(move || wanted()),
                 live,
                 update_ms,
-                on_prepared: Box::new(move || prepared()),
+                on_change: Box::new(move || changed()),
             });
         }
         // … and the files in use that are no offered model's: those the
@@ -1135,6 +1188,52 @@ mod tests {
     }
 
     #[test]
+    fn the_models_page_hears_what_keeps_a_model_or_slows_it_down() {
+        let folder = tempfile::tempdir().unwrap();
+        let offered = folder.path().join("parakeet-ultra-Q8_0.gguf");
+        std::fs::write(&offered, gguf_of("parakeet")).unwrap();
+        let own = folder.path().join("my-qwen.gguf");
+        std::fs::write(&own, gguf_of("qwen3_asr")).unwrap();
+        let app = SpeechHelper {
+            devices: devices(true),
+            ..speech_with_a_window_in(folder.path())
+        };
+        assert_eq!(
+            app.note_of(&offered, false),
+            Some(ModelNote::PreparingForGpu)
+        );
+        assert_eq!(app.note_of(&offered, true), None, "nobody uses the GPU");
+        // A file of the person's own is prepared once something asks for it.
+        assert_eq!(app.note_of(&own, false), None);
+        app.own.ask(&own);
+        assert_eq!(app.note_of(&own, false), Some(ModelNote::PreparingForGpu));
+        // Qwen3-ASR on the CPU: slow on x64 alone.
+        let slow = (std::env::consts::ARCH == "x86_64").then_some(ModelNote::SlowWithoutGpu);
+        assert_eq!(app.note_of(&own, true), slow);
+        let without_a_gpu = SpeechHelper {
+            devices: devices(false),
+            ..app.clone()
+        };
+        assert_eq!(without_a_gpu.note_of(&own, false), slow);
+        assert_eq!(without_a_gpu.note_of(&offered, false), None);
+        // Nobody prepares anything in a run without a window.
+        assert_eq!(speech_in(folder.path()).note_of(&offered, false), None);
+
+        // The helper refused the file.
+        let host = AppRecognitionHost {
+            speech: app.clone(),
+            models: recognition_files(),
+        };
+        host.refused(&offered, "no provider loads the model (metal: a; cpu: a)");
+        for on_cpu in [false, true] {
+            assert_eq!(
+                app.note_of(&offered, on_cpu),
+                Some(ModelNote::FileUnreadable)
+            );
+        }
+    }
+
+    #[test]
     fn the_model_a_dictation_waits_for_is_prepared_first_then_the_chosen_ones() {
         let file = |model: &str| (model != "deleted").then(|| PathBuf::from(model));
         let chosen = || vec!["a".to_string(), "deleted".to_string(), "b".to_string()];
@@ -1342,7 +1441,7 @@ mod tests {
         let on_the_gpu = Arc::clone(&wanted);
         let recognition = RecognitionPreparation {
             wanted: Arc::new(move || on_the_gpu.load(std::sync::atomic::Ordering::SeqCst)),
-            prepared: Arc::new(|| {}),
+            changed: Arc::new(|| {}),
             chosen: Arc::new(Vec::new),
         };
         let items = own_preparations(&own, &recognition);
@@ -1382,7 +1481,7 @@ mod tests {
         own.ask(Path::new("/nowhere/gone.gguf"));
         let recognition = RecognitionPreparation {
             wanted: Arc::new(|| true),
-            prepared: Arc::new(|| {}),
+            changed: Arc::new(|| {}),
             chosen: Arc::new(Vec::new),
         };
         let items = own_preparations(&own, &recognition);
@@ -1420,7 +1519,7 @@ mod tests {
         }
         let recognition = RecognitionPreparation {
             wanted: Arc::new(|| true),
-            prepared: Arc::new(|| {}),
+            changed: Arc::new(|| {}),
             chosen: Arc::new(Vec::new),
         };
         let prepared: Vec<(bool, Option<u32>)> = own_preparations(&own, &recognition)

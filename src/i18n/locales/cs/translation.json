@@ -825,6 +825,11 @@
       "onServer": "Na serveru",
       "downloadingThenUse": "{{percent}} % z {{total}}, poté se přepne",
       "loading": "Načítání…",
+      "notes": {
+        "preparingForGpu": "DanyWhere připravuje tento model řeči pro grafickou kartu. Do té doby běží na procesoru, což trvá déle.",
+        "fileUnreadable": "Soubor tohoto modelu řeči nelze přečíst. Smažte model a stáhněte ho znovu.",
+        "slowWithoutGpu": "Na tomto počítači pomalý: bez grafické karty trvá tomuto modelu řeči mnohem déle než ostatním."
+      },
       "deleteAsk": "Smazat {{name}}? Uvolní se {{size}}.",
       "deleteAskActive": "Smazat {{name}}? DanyWhere nebude moci přepisovat, dokud nevyberete jiný model.",
       "cancel": "Zrušit",

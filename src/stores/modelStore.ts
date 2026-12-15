@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { produce } from "immer";
 import { listen } from "@tauri-apps/api/event";
-import { commands, type ModelInfo } from "@/bindings";
+import { commands, type ModelInfo, type ModelNote } from "@/bindings";
 import i18n from "@/i18n";
 import { notify, useNoticeStore } from "@/stores/noticeStore";
 import { downloadFailureDetail } from "@/lib/modelDownloadFailure";
@@ -23,6 +23,9 @@ export interface DownloadProgress {
 // Using Record instead of Set/Map for Immer compatibility
 interface ModelsStore {
   models: ModelInfo[];
+  /** DanyWhere: what there is to say of a model on this computer, by its id
+   * (`danywhere_core::model_note`); read with the models. */
+  notes: Record<string, ModelNote>;
   currentModel: string;
   downloadingModels: Record<string, true>;
   verifyingModels: Record<string, true>;
@@ -35,6 +38,7 @@ interface ModelsStore {
   // Actions
   initialize: () => Promise<void>;
   loadModels: () => Promise<void>;
+  loadNotes: () => Promise<void>;
   loadCurrentModel: () => Promise<void>;
   rescanLocalModels: () => Promise<void>;
   selectModel: (modelId: string) => Promise<boolean>;
@@ -56,6 +60,7 @@ interface ModelsStore {
 export const useModelStore = create<ModelsStore>()(
   subscribeWithSelector((set, get) => ({
     models: [],
+    notes: {},
     currentModel: "",
     downloadingModels: {},
     verifyingModels: {},
@@ -71,7 +76,19 @@ export const useModelStore = create<ModelsStore>()(
     setError: (error) => set({ error }),
     setLoading: (loading) => set({ loading }),
 
+    loadNotes: async () => {
+      try {
+        const noted = await commands.getModelNotes();
+        set({
+          notes: Object.fromEntries(noted.map((n) => [n.model_id, n.note])),
+        });
+      } catch (err) {
+        console.error("Failed to load the models' notes:", err);
+      }
+    },
+
     loadModels: async () => {
+      void get().loadNotes();
       try {
         const result = await commands.getAvailableModels();
         if (result.status === "ok") {

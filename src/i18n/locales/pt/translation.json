@@ -825,6 +825,11 @@
       "onServer": "No servidor",
       "downloadingThenUse": "{{percent}}% de {{total}}, depois troca",
       "loading": "Carregando…",
+      "notes": {
+        "preparingForGpu": "O DanyWhere está preparando este modelo de fala para a placa de vídeo. Até lá, ele roda no processador, o que demora mais.",
+        "fileUnreadable": "Não é possível ler o arquivo deste modelo de fala. Exclua o modelo e baixe-o de novo.",
+        "slowWithoutGpu": "Lento neste computador: sem placa de vídeo, este modelo de fala demora muito mais que os outros."
+      },
       "deleteAsk": "Excluir {{name}}? Libera {{size}}.",
       "deleteAskActive": "Excluir {{name}}? O DanyWhere não poderá transcrever até você escolher outro.",
       "cancel": "Cancelar",

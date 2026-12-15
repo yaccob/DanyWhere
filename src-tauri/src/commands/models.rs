@@ -2,6 +2,7 @@ use crate::app_events::EventSinkExt;
 use crate::app_ports::AppSide;
 use crate::settings_store::{get_settings, update_settings, AppSettingsFile};
 use danywhere_core::events::{CoreEvent, DownloadEvent, ModelState, ModelStateKind};
+use danywhere_core::model_note::NotedModel;
 use danywhere_core::model_removal;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
@@ -87,6 +88,28 @@ pub async fn download_model(
     }
 
     result
+}
+
+/// DanyWhere: what there is to say of the speech models on this computer whose
+/// dictations take longer than usual or don't work
+/// (`danywhere_core::model_note`), for the Models page.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn get_model_notes(
+    app_handle: AppHandle,
+    model_manager: State<'_, Arc<ModelManager>>,
+) -> Vec<NotedModel> {
+    let Some(speech) = app_handle.try_state::<crate::app_managers::SpeechHelper>() else {
+        return Vec::new();
+    };
+    crate::app_managers::model_notes(
+        &speech,
+        &model_manager,
+        danywhere_transcription::speech_devices::helper_on_cpu(
+            get_settings(&app_handle).transcribe_accelerator,
+            danywhere_transcription::speech_devices::gpu_disabled_for_host(),
+        ),
+    )
 }
 
 /// Whether the language detector this computer asks for Auto is on disk

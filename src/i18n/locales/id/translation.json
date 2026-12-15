@@ -825,6 +825,11 @@
       "onServer": "Di server",
       "downloadingThenUse": "{{percent}}% dari {{total}}, lalu beralih",
       "loading": "Memuat…",
+      "notes": {
+        "preparingForGpu": "DanyWhere sedang menyiapkan model ucapan ini untuk kartu grafis. Sampai selesai, model berjalan di prosesor, yang memakan waktu lebih lama.",
+        "fileUnreadable": "File model ucapan ini tidak dapat dibaca. Hapus model, lalu unduh lagi.",
+        "slowWithoutGpu": "Lambat di komputer ini: tanpa kartu grafis, model ucapan ini memakan waktu jauh lebih lama daripada yang lain."
+      },
       "deleteAsk": "Hapus {{name}}? Ini membebaskan {{size}}.",
       "deleteAskActive": "Hapus {{name}}? DanyWhere tidak dapat mentranskripsi sampai Anda memilih model lain.",
       "cancel": "Batal",

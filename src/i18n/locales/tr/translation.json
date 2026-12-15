@@ -825,6 +825,11 @@
       "onServer": "Sunucuda",
       "downloadingThenUse": "{{total}} içinden %{{percent}}, sonra geçilir",
       "loading": "Yükleniyor…",
+      "notes": {
+        "preparingForGpu": "DanyWhere bu konuşma modelini ekran kartı için hazırlıyor. O zamana kadar model işlemcide çalışır ve bu daha uzun sürer.",
+        "fileUnreadable": "Bu konuşma modelinin dosyası okunamıyor. Modeli silip yeniden indirin.",
+        "slowWithoutGpu": "Bu bilgisayarda yavaş: ekran kartı olmadan bu konuşma modeli diğerlerinden çok daha uzun sürer."
+      },
       "deleteAsk": "{{name}} silinsin mi? {{size}} yer açılır.",
       "deleteAskActive": "{{name}} silinsin mi? Başka bir model seçene kadar DanyWhere transkripsiyon yapamaz.",
       "cancel": "İptal",

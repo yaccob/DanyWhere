@@ -825,6 +825,11 @@
       "onServer": "På servern",
       "downloadingThenUse": "{{percent}} % av {{total}}, sedan byts modell",
       "loading": "Laddar…",
+      "notes": {
+        "preparingForGpu": "DanyWhere förbereder den här talmodellen för grafikkortet. Till dess körs den på processorn, vilket tar längre tid.",
+        "fileUnreadable": "Den här talmodellens fil kan inte läsas. Radera modellen och ladda ned den igen.",
+        "slowWithoutGpu": "Långsam på den här datorn: utan grafikkort tar den här talmodellen mycket längre tid än de andra."
+      },
       "deleteAsk": "Ta bort {{name}}? Det frigör {{size}}.",
       "deleteAskActive": "Ta bort {{name}}? DanyWhere kan inte transkribera förrän du väljer en annan.",
       "cancel": "Avbryt",

@@ -825,6 +825,11 @@
       "onServer": "På serveren",
       "downloadingThenUse": "{{percent}} % af {{total}}, så skiftes der",
       "loading": "Indlæser…",
+      "notes": {
+        "preparingForGpu": "DanyWhere gør denne talemodel klar til grafikkortet. Indtil da kører den på processoren, og det tager længere tid.",
+        "fileUnreadable": "Denne talemodels fil kan ikke læses. Slet modellen, og download den igen.",
+        "slowWithoutGpu": "Langsom på denne computer: uden grafikkort tager denne talemodel meget længere tid end de andre."
+      },
       "deleteAsk": "Slet {{name}}? Det frigør {{size}}.",
       "deleteAskActive": "Slet {{name}}? DanyWhere kan ikke transskribere, før du vælger en anden.",
       "cancel": "Annuller",

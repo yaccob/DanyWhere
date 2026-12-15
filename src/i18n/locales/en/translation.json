@@ -825,6 +825,11 @@
       "onServer": "On the server",
       "downloadingThenUse": "{{percent}}% of {{total}}, then switches",
       "loading": "Loading…",
+      "notes": {
+        "preparingForGpu": "DanyWhere is preparing this speech model for the graphics card. Until then it runs on the processor, which takes longer.",
+        "fileUnreadable": "This speech model's file can't be read. Delete the model and download it again.",
+        "slowWithoutGpu": "Slow on this computer: without a graphics card, this speech model takes much longer than the others."
+      },
       "deleteAsk": "Delete {{name}}? It frees {{size}}.",
       "deleteAskActive": "Delete {{name}}? DanyWhere can’t transcribe until you pick another.",
       "cancel": "Cancel",

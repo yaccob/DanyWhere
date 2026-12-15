@@ -8,10 +8,12 @@
 //
 // The row needs the table around it, so the test renders the whole page.
 import { describe, expect, test } from "bun:test";
-import type { AppSettings, ModelInfo } from "@/bindings";
+import type { AppSettings, ModelInfo, ModelNote, NotedModel } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { useModelStore } from "@/stores/modelStore";
+import { act } from "@testing-library/react";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { emitTauriEvent } from "@/test/tauri-mock";
 import { modelInfo, settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { rawTextIn } from "@/test/visible";
@@ -53,6 +55,8 @@ const SHARPLIGHT_SERVER: Partial<AppSettings> = {
 };
 
 interface Case {
+  /** What the app says of the models on this computer. */
+  notes?: NotedModel[];
   /** The application's server settings. */
   app?: Partial<AppSettings>;
   /** Whether the selected model's files are on this computer. */
@@ -61,7 +65,11 @@ interface Case {
 
 /** The Models page of the defaults, whose speech model is Parakeet Ultra;
  * Canary 180M Flash is on offer beside it, not downloaded. */
-const renderModels = async ({ app = {}, selectedOnDisk = false }: Case) => {
+const renderModels = async ({
+  app = {},
+  selectedOnDisk = false,
+  notes = [],
+}: Case) => {
   const models = [
     catalogModel(PARAKEET, "Parakeet Ultra", PARAKEET_REPO, {
       is_downloaded: selectedOnDisk,
@@ -70,6 +78,7 @@ const renderModels = async ({ app = {}, selectedOnDisk = false }: Case) => {
   ];
   mockCommand("getAvailableModels", () => ok(models));
   mockCommand("getCurrentModel", () => ok(PARAKEET));
+  mockCommand("getModelNotes", async () => notes);
   await useModelStore.getState().initialize();
   await settle();
   const page = await renderPage(<ModelsSettings />, {
@@ -172,5 +181,68 @@ describe("the selected speech model without files, while no server is set", () =
       },
     });
     expect(shown(PARAKEET)).toEqual({ chosen: "false", hint: DOWNLOAD });
+  });
+});
+
+// DanyWhere: a model on this computer says on its row why its dictations take
+// longer than usual or don't work (`danywhere_core::model_note`): its file
+// can't be read, the CPU runs it until the graphics card is ready, or it is
+// slow without one.
+describe("a speech model on this computer with something to say of it", () => {
+  const TEXTS: [ModelNote, string][] = [
+    [
+      "preparing_for_gpu",
+      "DanyWhere is preparing this speech model for the graphics card. Until then it runs on the processor, which takes longer.",
+    ],
+    [
+      "file_unreadable",
+      "This speech model's file can't be read. Delete the model and download it again.",
+    ],
+    [
+      "slow_without_gpu",
+      "Slow on this computer: without a graphics card, this speech model takes much longer than the others.",
+    ],
+  ];
+  const noted = (note: ModelNote): NotedModel[] => [
+    { model_id: PARAKEET, note },
+  ];
+
+  for (const [note, text] of TEXTS) {
+    test(`says so on its row, in full: ${note}`, async () => {
+      await renderModels({ selectedOnDisk: true, notes: noted(note) });
+      expect(rowOf(PARAKEET).textContent).toContain(text);
+      expect(rowOf(CANARY).textContent).not.toContain(text);
+      // Two sentences don't fit on the row's one line.
+      const line = [...rowOf(PARAKEET).querySelectorAll("span")].find(
+        (span) => span.textContent === text,
+      );
+      expect(line?.className).not.toContain("whitespace-nowrap");
+      expect(rawTextIn()).toEqual([]);
+    });
+  }
+
+  test("says nothing once the model is prepared", async () => {
+    const [[note, text]] = TEXTS;
+    let notes = noted(note);
+    await renderModels({ selectedOnDisk: true });
+    mockCommand("getModelNotes", async () => notes);
+    // What the app sends each time a model's standing changed.
+    await act(async () => {
+      await emitTauriEvent("models-updated");
+    });
+    await settle();
+    expect(rowOf(PARAKEET).textContent).toContain(text);
+    notes = [];
+    await act(async () => {
+      await emitTauriEvent("models-updated");
+    });
+    await settle();
+    expect(rowOf(PARAKEET).textContent).not.toContain(text);
+  });
+
+  test("says nothing of a model that isn't here", async () => {
+    const [[note, text]] = TEXTS;
+    await renderModels({ notes: noted(note) });
+    expect(rowOf(PARAKEET).textContent).not.toContain(text);
   });
 });

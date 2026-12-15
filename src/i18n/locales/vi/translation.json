@@ -825,6 +825,11 @@
       "onServer": "Trên máy chủ",
       "downloadingThenUse": "{{percent}}% của {{total}}, rồi tự chuyển sang",
       "loading": "Đang tải…",
+      "notes": {
+        "preparingForGpu": "DanyWhere đang chuẩn bị mô hình giọng nói này cho card đồ họa. Trong lúc đó, mô hình chạy trên bộ xử lý nên mất nhiều thời gian hơn.",
+        "fileUnreadable": "Không đọc được tệp của mô hình giọng nói này. Hãy xóa mô hình rồi tải xuống lại.",
+        "slowWithoutGpu": "Chậm trên máy tính này: không có card đồ họa, mô hình giọng nói này mất nhiều thời gian hơn hẳn các mô hình khác."
+      },
       "deleteAsk": "Xóa {{name}}? Việc này giải phóng {{size}}.",
       "deleteAskActive": "Xóa {{name}}? DanyWhere không thể chuyển đổi giọng nói cho đến khi bạn chọn mô hình khác.",
       "cancel": "Hủy",

@@ -825,6 +825,11 @@
       "onServer": "Al servidor",
       "downloadingThenUse": "{{percent}} % de {{total}}, i després canvia",
       "loading": "S'està carregant…",
+      "notes": {
+        "preparingForGpu": "El DanyWhere està preparant aquest model de veu per a la targeta gràfica. Mentrestant funciona amb el processador, que triga més.",
+        "fileUnreadable": "No es pot llegir el fitxer d'aquest model de veu. Suprimeix el model i torna'l a baixar.",
+        "slowWithoutGpu": "Lent en aquest ordinador: sense targeta gràfica, aquest model de veu triga molt més que els altres."
+      },
       "deleteAsk": "Voleu suprimir {{name}}? S'alliberen {{size}}.",
       "deleteAskActive": "Voleu suprimir {{name}}? El DanyWhere no podrà transcriure fins que en trieu un altre.",
       "cancel": "Cancel·la",
