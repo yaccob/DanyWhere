@@ -14,7 +14,7 @@ The links below always lead to the newest version of DanyWhere; older ones are o
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-You need macOS 11 (Big Sur) or later, on a Mac with Apple silicon or an Intel processor. **About This Mac**, in the Apple menu, tells you which.
+You need macOS 11 (Big Sur) or later, on a Mac with Apple silicon or an Intel processor. **About This Mac**, in the Apple menu, tells you which. DanyWhere's speech models don't run on an Intel processor: on such a Mac, you dictate through a [server](../how-it-works/danywhere-server/).
 
 <Steps>
 
@@ -24,12 +24,12 @@ You need macOS 11 (Big Sur) or later, on a Mac with Apple silicon or an Intel pr
 
 </Steps>
 
-With [Homebrew](https://brew.sh), `brew install --cask yaccob/tap/danywhere` does the first two steps. On an older Intel Mac, a smaller speech model works best.
+With [Homebrew](https://brew.sh), `brew install --cask yaccob/tap/danywhere` does the first two steps.
 
 </TabItem>
 <TabItem label="Windows">
 
-You need Windows 10 or 11, on an ordinary PC (x64) or one with an ARM processor (ARM64).
+You need Windows 10 or 11, on an ordinary PC (x64) or one with an ARM processor (ARM64). On a PC whose processor lacks AVX2, as some older or low-cost ones do, DanyWhere's speech models don't run, and you dictate through a [server](../how-it-works/danywhere-server/).
 
 <Steps>
 
@@ -45,7 +45,7 @@ You need Windows 10 or 11, on an ordinary PC (x64) or one with an ARM processor 
 </TabItem>
 <TabItem label="Linux">
 
-DanyWhere comes in three packages, each for x64 and ARM64:
+DanyWhere comes in three packages, each for x64 and ARM64. On an x64 processor without AVX2, its speech models don't run, and you dictate through a [server](../how-it-works/danywhere-server/).
 
 | Package                                   | x64                                                                                                                        | ARM64                                                                                                                          |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

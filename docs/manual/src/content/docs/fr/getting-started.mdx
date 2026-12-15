@@ -14,7 +14,7 @@ Les liens ci-dessous mènent toujours à la version la plus récente de DanyWher
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-Il vous faut macOS 11 (Big Sur) ou plus récent, sur un Mac avec puce Apple silicon ou processeur Intel. **À propos de ce Mac**, dans le menu Pomme, vous indique lequel est le vôtre.
+Il vous faut macOS 11 (Big Sur) ou plus récent, sur un Mac avec puce Apple silicon ou processeur Intel. **À propos de ce Mac**, dans le menu Pomme, vous indique lequel est le vôtre. Les modèles vocaux de DanyWhere ne fonctionnent pas sur un processeur Intel : sur un tel Mac, vous dictez via un [serveur](../how-it-works/danywhere-server/).
 
 <Steps>
 
@@ -24,12 +24,12 @@ Il vous faut macOS 11 (Big Sur) ou plus récent, sur un Mac avec puce Apple sili
 
 </Steps>
 
-Avec [Homebrew](https://brew.sh), `brew install --cask yaccob/tap/danywhere` se charge des deux premières étapes. Sur un Mac Intel ancien, un modèle vocal plus petit fonctionne le mieux.
+Avec [Homebrew](https://brew.sh), `brew install --cask yaccob/tap/danywhere` se charge des deux premières étapes.
 
 </TabItem>
 <TabItem label="Windows">
 
-Il vous faut Windows 10 ou 11, sur un PC ordinaire (x64) ou sur un PC à processeur ARM (ARM64).
+Il vous faut Windows 10 ou 11, sur un PC ordinaire (x64) ou sur un PC à processeur ARM (ARM64). Sur un PC dont le processeur ne gère pas AVX2, comme certains modèles anciens ou d'entrée de gamme, les modèles vocaux de DanyWhere ne fonctionnent pas, et vous dictez via un [serveur](../how-it-works/danywhere-server/).
 
 <Steps>
 
@@ -45,7 +45,7 @@ Il vous faut Windows 10 ou 11, sur un PC ordinaire (x64) ou sur un PC à process
 </TabItem>
 <TabItem label="Linux">
 
-DanyWhere existe en trois paquets, chacun pour x64 et ARM64 :
+DanyWhere existe en trois paquets, chacun pour x64 et ARM64. Sur un processeur x64 sans AVX2, ses modèles vocaux ne fonctionnent pas, et vous dictez via un [serveur](../how-it-works/danywhere-server/).
 
 | Paquet                                      | x64                                                                                                                        | ARM64                                                                                                                          |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

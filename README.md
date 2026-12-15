@@ -30,9 +30,9 @@ The download links below are for DanyWhere 0.10.0; all releases are on this repo
 
 ### macOS
 
-You need a Mac with macOS 11 (Big Sur) or later, with Apple silicon or an Intel processor. On Intel Macs, transcription runs on the processor, so older or dual-core Macs work best with the smaller models.
+You need a Mac with macOS 11 (Big Sur) or later, with Apple silicon or an Intel processor. DanyWhere's speech models don't run on a Mac with an Intel processor: there, it dictates only through a server.
 
-1. Download [DanyWhere_0.10.0_aarch64.dmg](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.10.0/DanyWhere_0.10.0_aarch64.dmg) (Apple silicon) or [DanyWhere_0.10.0_x64.dmg](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.10.0/DanyWhere_0.10.0_x64.dmg) (Intel). Both are signed with an Apple Developer ID and notarized by Apple.
+1. Download [DanyWhere_0.10.0_aarch64.dmg](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.10.0/DanyWhere_0.10.0_aarch64.dmg) (Apple silicon) or [DanyWhere_0.10.0_x64.dmg](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.10.0/DanyWhere_0.10.0_x64.dmg) (Intel, needs a server). Both are signed with an Apple Developer ID and notarized by Apple.
 2. Open the DMG and drag DanyWhere into Applications.
 
    Or install it with [Homebrew](https://brew.sh) instead of steps 1 and 2: `brew install --cask yaccob/tap/danywhere`
@@ -42,7 +42,7 @@ You need a Mac with macOS 11 (Big Sur) or later, with Apple silicon or an Intel 
 
 ### Windows
 
-You need Windows 10 or 11 on an x64 or ARM64 PC. On x64, transcription can use the graphics card (Vulkan); on ARM64, it runs on the processor.
+You need Windows 10 or 11 on an x64 or ARM64 PC. On x64, transcription can use the graphics card (Vulkan); on ARM64, it runs on the processor. An x64 processor needs AVX2 for DanyWhere's speech models; without it, DanyWhere dictates only through a server.
 
 1. Download the installer: [DanyWhere_0.10.0_x64-setup.exe](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.10.0/DanyWhere_0.10.0_x64-setup.exe) for x64, [DanyWhere_0.10.0_arm64-setup.exe](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.10.0/DanyWhere_0.10.0_arm64-setup.exe) for ARM64. For deployment with tools that need an MSI, use [DanyWhere_0.10.0_x64_en-US.msi](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.10.0/DanyWhere_0.10.0_x64_en-US.msi) or [DanyWhere_0.10.0_arm64_en-US.msi](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.10.0/DanyWhere_0.10.0_arm64_en-US.msi) instead.
 2. Run the installer. DanyWhere is not signed with a Windows code-signing certificate yet, so Windows SmartScreen warns "Windows protected your PC": click **More info**, then **Run anyway**. On Windows 11 with Smart App Control switched on (Windows Security → App & browser control), Windows blocks unsigned apps without offering this choice.
@@ -54,7 +54,7 @@ You need Windows 10 or 11 on an x64 or ARM64 PC. On x64, transcription can use t
 
 ### Linux
 
-DanyWhere comes for x64 and ARM64 as a `.deb`, an `.rpm` and an AppImage:
+DanyWhere comes for x64 and ARM64 as a `.deb`, an `.rpm` and an AppImage. An x64 processor needs AVX2 for DanyWhere's speech models; without it, DanyWhere dictates only through a server.
 
 | Package                                                                              | x64                                                                                                                                        | ARM64                                                                                                                                          |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
