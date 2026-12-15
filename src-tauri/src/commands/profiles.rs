@@ -130,7 +130,7 @@ pub fn inspect_profile_import(
     path: String,
 ) -> Result<ImportPreview, TransferError> {
     profile_transfer::preview(
-        &profile_transfer::read_file(&path)?,
+        &danywhere_storage::profile_file::read_file(&path)?,
         &crate::settings_store::get_settings(&app),
     )
 }
@@ -151,7 +151,7 @@ pub async fn import_profile(
 ) -> Result<ImportResult, TransferError> {
     let password = password.map(Zeroizing::new);
     danywhere_core::runtime::spawn_blocking(move || {
-        let text = profile_transfer::read_file(&path)?;
+        let text = danywhere_storage::profile_file::read_file(&path)?;
         let now = chrono::Utc::now().timestamp_millis();
         let result = profile_transfer::import_stored(
             &AppSide::of(&app),

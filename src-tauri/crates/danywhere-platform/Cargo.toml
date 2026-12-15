@@ -21,6 +21,8 @@ test-support = ["danywhere-core/test-support"]
 
 [dependencies]
 danywhere-core = { path = "../danywhere-core" }
+# `transcription_hook`: the hook's errors with context.
+anyhow = { workspace = true }
 enigo = "0.6.1"
 log = { workspace = true }
 once_cell = { workspace = true }
@@ -30,6 +32,10 @@ serde_json = { workspace = true }
 specta = { workspace = true, features = ["derive"] }
 # The OS's preferred languages (macOS, Linux; Windows' fallback).
 sys-locale = "0.3"
+# `transcription_hook`: the user's hook runs as a child process, gets its
+# input while its output is read (`tokio::join!`, hence "macros") and is
+# killed after its time limit.
+tokio = { workspace = true, features = ["process", "io-util", "time", "macros"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -74,3 +80,6 @@ webkit2gtk-sys = "2.0"
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
 tempfile = { workspace = true }
+# `transcription_hook`'s tests: their runtime, their turns, and a clock that
+# lets the hook's 30 s pass at once.
+tokio = { workspace = true, features = ["rt", "sync", "test-util"] }
