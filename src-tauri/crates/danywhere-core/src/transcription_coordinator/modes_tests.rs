@@ -261,7 +261,7 @@ fn hold_or_toggle_cancel_clears_locked_session() {
     assert!(state.on_grace_expired().is_none());
     assert!(state.is_locked());
 
-    state.on_cancel(true);
+    state.on_cancel();
     assert_eq!(state.stage, Stage::Idle);
     assert!(!state.is_locked());
     assert!(matches!(

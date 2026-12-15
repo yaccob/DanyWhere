@@ -347,7 +347,7 @@ fn escape_drops_the_text_and_the_instruction() {
     let mut state = CoordinatorState::new();
     let t0 = Instant::now();
     instructing(&mut state, t0);
-    state.on_cancel(true);
+    state.on_cancel();
     assert_eq!(state.stage, Stage::Idle);
     assert!(!state.is_recording_locked());
     assert!(instruction_key(&mut state, false, t0 + ms(2000)).is_none());

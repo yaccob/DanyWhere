@@ -330,6 +330,36 @@ enum Effect {
     /// DanyWhere: the secret recording's key was tapped: dropped without a
     /// trace, no sound, no History entry.
     DiscardSecret { binding_id: String },
+    /// DanyWhere: a cancel was handed in (Escape, the overlay, the tray,
+    /// the command, the remote control): what it found.
+    Cancel(Cancelling),
+}
+
+/// DanyWhere: what a cancel found when the coordinator took it, for the
+/// executor that cleans up after it ([`EffectRunner::cancel`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Cancelling {
+    /// A recording ran, shown or secret; it is dropped, no stop follows.
+    pub recording: bool,
+    /// The dictation flow was working on a stopped recording; it is cut
+    /// short and ends by itself.
+    pub processing: bool,
+    /// That flow had been cancelled before.
+    pub again: bool,
+}
+
+impl Cancelling {
+    /// Whether the cancel ends a dictation the person sees running: it
+    /// sounds, and the output muted while recording comes back. A second
+    /// cancel of a dictation already cancelled doesn't.
+    pub fn ends_a_running_dictation(&self) -> bool {
+        self.recording || (self.processing && !self.again)
+    }
+
+    /// Whether the windows that follow along hear `Cancelled`.
+    fn told(&self) -> bool {
+        self.recording || self.processing
+    }
 }
 
 /// Commands processed sequentially by the coordinator thread.
@@ -341,9 +371,9 @@ enum Command {
         input: InputEvent,
         phase: TapThroughPhase,
     },
-    Cancel {
-        recording_was_active: bool,
-    },
+    /// DanyWhere: every way to cancel hands in this one command; the
+    /// coordinator's [`Effect::Cancel`] cleans up after it.
+    Cancel,
     ProcessingFinished,
     /// DanyWhere: end the running recording, if any (DanyWhere's services,
     /// which then insert its text), with `end`, or as a press of its own
@@ -434,6 +464,8 @@ struct CoordinatorState {
     pending_press: Option<PendingPress>,
     /// DanyWhere: the instruction key's press during `Stage::Instruction`.
     instruction: Option<InstructionPress>,
+    /// DanyWhere: the dictation in `Stage::Processing` was cancelled.
+    cancelled: bool,
 }
 
 impl CoordinatorState {
@@ -445,6 +477,20 @@ impl CoordinatorState {
             pending_release: None,
             pending_press: None,
             instruction: None,
+            cancelled: false,
+        }
+    }
+
+    /// DanyWhere: the dictation's state as the coordinator publishes it
+    /// ([`DictationPhase`]).
+    fn phase(&self) -> DictationPhase {
+        match &self.stage {
+            Stage::Idle => DictationPhase::Idle,
+            Stage::Processing => DictationPhase::Processing,
+            Stage::Recording(_) | Stage::Instruction(_) => DictationPhase::Recording {
+                locked: self.hold.as_ref().is_some_and(|h| h.locked),
+                shown: !self.is_secret(),
+            },
         }
     }
 
@@ -976,34 +1022,34 @@ impl CoordinatorState {
         }
     }
 
-    /// A cancel ran (on its caller's thread, `app_ports::cancel`), which saw
-    /// a recording running when it began, or not (`recording_was_active`).
-    /// DanyWhere: returns the discard of a recording it didn't see (review
-    /// finding 14): one that began after the cancel looked, such as a press
-    /// remembered while the dictation it cancelled was processing, started
-    /// when that dictation finished first. The cancel stopped nothing of it,
-    /// so it is dropped here, as the cancel meant, instead of the machine
-    /// going idle with the microphone still open.
-    fn on_cancel(&mut self, recording_was_active: bool) -> Option<Effect> {
+    /// A cancel was handed in. DanyWhere: it runs here, on the coordinator's
+    /// thread, as an effect ([`Effect::Cancel`]), so it sees what the
+    /// coordinator knows: a recording runs, or a stopped one is worked on,
+    /// or nothing. A recording is dropped and the machine is idle; while
+    /// processing it stays busy until the flow ends.
+    fn on_cancel(&mut self) -> Effect {
         self.pending_release = None;
         // An explicit cancel abandons any remembered start too — the user
         // asked for silence, not a deferred recording.
         self.pending_press = None;
-        if !recording_was_active {
-            if let Some(binding_id) = self.recording_binding().map(str::to_string) {
-                return Some(self.discard(binding_id));
-            }
-        }
-        // Don't reset during processing — wait for the pipeline to finish.
-        if !matches!(self.stage, Stage::Processing)
-            && (recording_was_active || self.recording_binding().is_some())
-        {
+        let recording = self.recording_binding().is_some();
+        let processing = matches!(self.stage, Stage::Processing);
+        let again = processing && self.cancelled;
+        if recording {
             self.stage = Stage::Idle;
             self.hold = None;
             // DanyWhere: the instruction goes with it.
             self.instruction = None;
         }
-        None
+        // Don't reset during processing — wait for the pipeline to finish.
+        if processing {
+            self.cancelled = true;
+        }
+        Effect::Cancel(Cancelling {
+            recording,
+            processing,
+            again,
+        })
     }
 
     /// DanyWhere: the "Insert Last Dictation" service ends the recording, so
@@ -1062,6 +1108,7 @@ impl CoordinatorState {
     fn on_processing_finished(&mut self) -> Option<Effect> {
         self.stage = Stage::Idle;
         self.hold = None;
+        self.cancelled = false;
         let pending = self.pending_press.take()?;
         debug!(
             "Pipeline drained; starting remembered press for '{}'",
@@ -1128,6 +1175,7 @@ impl CoordinatorState {
         self.stage = Stage::Processing;
         self.hold = None;
         self.instruction = None;
+        self.cancelled = false;
         Effect::Stop {
             binding_id,
             hotkey_string,
@@ -1153,6 +1201,8 @@ impl CoordinatorState {
 /// returned [`Effect`]s.
 pub struct TranscriptionCoordinator {
     tx: Sender<Command>,
+    /// DanyWhere: the dictation's phase as the thread last published it.
+    board: PhaseBoard,
 }
 
 impl TranscriptionCoordinator {
@@ -1161,13 +1211,13 @@ impl TranscriptionCoordinator {
     /// records what it was asked to do.
     pub fn with_runner(mut runner: impl EffectRunner) -> Self {
         let (tx, rx) = mpsc::channel();
+        let board = PhaseBoard::default();
+        let thread_board = board.clone();
 
         thread::spawn(move || {
             let mut state = CoordinatorState::new();
-            // DanyWhere: whether a locked recording runs, as last reported
-            // to `dictation_key_inserts`, which releases the dictation
-            // shortcuts meanwhile.
-            let mut reported = Reported::default();
+            // DanyWhere: the phase as last published.
+            let mut reported = Reported::on(thread_board);
 
             loop {
                 let step = if let Some(deadline) = state.grace_deadline() {
@@ -1195,7 +1245,19 @@ impl TranscriptionCoordinator {
             debug!("Transcription coordinator exited");
         });
 
-        Self { tx }
+        Self { tx, board }
+    }
+
+    /// DanyWhere: the dictation's phase now, as the coordinator published
+    /// it last; on any thread.
+    pub fn phase(&self) -> DictationPhase {
+        self.board.now()
+    }
+
+    /// DanyWhere: a reader of the phase that outlives a borrow of the
+    /// coordinator.
+    pub fn phase_board(&self) -> PhaseBoard {
+        self.board.clone()
     }
 
     /// Send a key's edge for a start or hold shortcut (`start_keys`); the
@@ -1259,14 +1321,11 @@ impl TranscriptionCoordinator {
         }
     }
 
-    pub fn notify_cancel(&self, recording_was_active: bool) {
-        if self
-            .tx
-            .send(Command::Cancel {
-                recording_was_active,
-            })
-            .is_err()
-        {
+    /// DanyWhere: cancel the dictation, whatever it does now. Every way to
+    /// cancel hands this in; the coordinator's thread cleans up
+    /// ([`EffectRunner::cancel`]).
+    pub fn cancel(&self) {
+        if self.tx.send(Command::Cancel).is_err() {
             warn!("Transcription coordinator channel closed");
         }
     }
@@ -1355,8 +1414,14 @@ pub trait EffectRunner: Send + 'static {
     fn discard(&mut self, binding_id: &str);
     /// Tell the windows that follow along (onboarding's Try it).
     fn phase(&mut self, phase: RecordingPhase);
-    /// A locked recording began or ended (`dictation_key_inserts`).
-    fn recording_locked_changed(&mut self, locked: bool);
+    /// DanyWhere: the dictation's phase changed from `from` to `to`, told
+    /// once per change and in order, after the step's effects ran
+    /// ([`PhaseChange::between`] says what that means to whom).
+    fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase);
+    /// DanyWhere: clean up after a cancel that found `cancelling`: stop the
+    /// recorder, cut a transcription short, hide what shows. Nothing else
+    /// cleans up beside it.
+    fn cancel(&mut self, cancelling: &Cancelling);
     /// What the combination registered as `binding_id` is in the profile
     /// that applies now (`start_keys::roles_now`).
     fn roles(&mut self, binding_id: &str) -> Roles;
@@ -1390,10 +1455,6 @@ pub trait EffectRunner: Send + 'static {
     fn discard_secret(&mut self, binding_id: &str) {
         self.discard(binding_id);
     }
-    /// DanyWhere: whether a recording shows now: while it does, a hold
-    /// shortcut's press is the shortcut's at once, its tap reaches no app
-    /// (`handy_keys::HotkeyManager::set_tap_through_paused`).
-    fn tap_through_paused(&mut self, _paused: bool) {}
 }
 
 /// DanyWhere: what the coordinator thread waited for. One exists at a
@@ -1422,7 +1483,7 @@ fn handle_step(
             if !was_locked && state.is_recording_locked() {
                 runner.phase(RecordingPhase::Locked);
             }
-            report_recording_locked(runner, state, reported);
+            publish_phase(runner, state, reported);
             return;
         }
     };
@@ -1452,27 +1513,9 @@ fn handle_step(
                 run_effect(runner, state, effect);
             }
         }
-        Command::Cancel {
-            recording_was_active,
-        } => {
-            // A cancel while transcribing ends the take too.
-            let busy = recording_was_active || matches!(state.stage, Stage::Processing);
-            // DanyWhere: a recording dropped before its
-            // stop; a stopped one is the dictation's.
-            let dropped = state.recording_binding().is_some();
-            match state.on_cancel(recording_was_active) {
-                // DanyWhere: a recording the cancel didn't see is dropped
-                // here; the discard reports itself as cancelled.
-                Some(effect) => run_effect(runner, state, effect),
-                None => {
-                    if busy {
-                        runner.phase(RecordingPhase::Cancelled);
-                    }
-                    if dropped {
-                        runner.recording_cancelled();
-                    }
-                }
-            }
+        Command::Cancel => {
+            let effect = state.on_cancel();
+            run_effect(runner, state, effect);
         }
         Command::ProcessingFinished => {
             if let Some(effect) = state.on_processing_finished() {
@@ -1510,7 +1553,7 @@ fn handle_step(
     if !was_locked && state.is_recording_locked() {
         runner.phase(RecordingPhase::Locked);
     }
-    report_recording_locked(runner, state, reported);
+    publish_phase(runner, state, reported);
 }
 
 /// DanyWhere: after a panic while handling a step, the take it was about is
@@ -1533,43 +1576,50 @@ fn recover_after_panic(
         runner.phase(RecordingPhase::Cancelled);
         runner.recording_cancelled();
         runner.panicked();
-        report_recording_locked(runner, state, reported);
+        publish_phase(runner, state, reported);
     }));
     if cleaned.is_err() {
         error!("Transcription coordinator: dropping the take after a panic panicked too");
-        *reported = Reported::default();
+        reported.forget();
     }
 }
 
-/// DanyWhere: tells `dictation_key_inserts` when a locked recording begins
-/// or ends (stopped, cancelled, failed to start), so it releases the
-/// dictation shortcuts only meanwhile.
-/// DanyWhere: what the coordinator thread last told the runner about the
-/// state it keeps in step.
+/// DanyWhere: the phase the coordinator thread published last, and the
+/// board it publishes on.
 #[derive(Debug, Default)]
 struct Reported {
-    /// A locked recording runs (`dictation_key_inserts`).
-    locked: bool,
-    /// Tap-through is paused: a recording shows.
-    tap_through_paused: bool,
+    phase: DictationPhase,
+    board: PhaseBoard,
 }
 
-/// Tells the runner what changed of the state it follows: a locked
-/// recording, and whether a recording shows (tap-through paused).
-fn report_recording_locked(
+impl Reported {
+    fn on(board: PhaseBoard) -> Self {
+        Self {
+            phase: DictationPhase::Idle,
+            board,
+        }
+    }
+
+    /// After a clean-up that panicked: idle, as the machine starts over,
+    /// without telling anyone.
+    fn forget(&mut self) {
+        self.phase = DictationPhase::Idle;
+        self.board.set(DictationPhase::Idle);
+    }
+}
+
+/// DanyWhere: publishes the phase after a step: on the board, and to the
+/// runner once per change ([`EffectRunner::phase_changed`]).
+fn publish_phase(
     runner: &mut impl EffectRunner,
     state: &CoordinatorState,
     reported: &mut Reported,
 ) {
-    let locked = state.is_recording_locked();
-    if locked != reported.locked {
-        reported.locked = locked;
-        runner.recording_locked_changed(locked);
-    }
-    let paused = state.tap_through_paused();
-    if paused != reported.tap_through_paused {
-        reported.tap_through_paused = paused;
-        runner.tap_through_paused(paused);
+    let phase = state.phase();
+    if phase != reported.phase {
+        let from = std::mem::replace(&mut reported.phase, phase);
+        reported.board.set(phase);
+        runner.phase_changed(from, phase);
     }
 }
 
@@ -1620,8 +1670,23 @@ fn run_effect(runner: &mut impl EffectRunner, state: &mut CoordinatorState, effe
             }
         }
         Effect::DiscardSecret { binding_id } => runner.discard_secret(&binding_id),
+        Effect::Cancel(cancelling) => {
+            runner.cancel(&cancelling);
+            // A cancel while transcribing ends the take too.
+            if cancelling.told() {
+                runner.phase(RecordingPhase::Cancelled);
+            }
+            // DanyWhere: a recording dropped before its stop; a stopped
+            // one is the dictation's.
+            if cancelling.recording {
+                runner.recording_cancelled();
+            }
+        }
     }
 }
+
+mod phase;
+pub use phase::{DictationPhase, PhaseBoard, PhaseChange};
 
 mod tap_through;
 pub use tap_through::TapThroughPhase;

@@ -306,7 +306,8 @@ fn drive(events: &[Ev]) -> DriveResult {
                 | Effect::BeginInstruction { .. }
                 | Effect::StartSecret { .. }
                 | Effect::Reveal { .. }
-                | Effect::DiscardSecret { .. },
+                | Effect::DiscardSecret { .. }
+                | Effect::Cancel(_),
             )
             | None => {}
         }
@@ -453,7 +454,7 @@ fn cancel_during_processing_drops_remembered_press() {
     let effect = state.on_input(ptt_input(true), now + Duration::from_millis(200));
     assert!(effect.is_none());
 
-    state.on_cancel(false);
+    state.on_cancel();
     assert_eq!(
         state.stage,
         Stage::Processing,
@@ -1092,6 +1093,8 @@ struct FakeEffects {
     /// While set, a start waits for a word on it before it returns, as a
     /// microphone that takes its time to open.
     start_gate: Option<mpsc::Receiver<()>>,
+    /// Every phase the coordinator published, in order.
+    phases: Arc<std::sync::Mutex<Vec<DictationPhase>>>,
 }
 
 impl EffectRunner for FakeEffects {
@@ -1133,8 +1136,23 @@ impl EffectRunner for FakeEffects {
         let _ = self.did.send(Did::Phase(phase));
     }
 
-    fn recording_locked_changed(&mut self, locked: bool) {
-        let _ = self.did.send(Did::LockedChanged(locked));
+    fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase) {
+        if let Some(locked) = PhaseChange::between(from, to).locked {
+            let _ = self.did.send(Did::LockedChanged(locked));
+        }
+        self.phases
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(to);
+    }
+
+    fn cancel(&mut self, _cancelling: &Cancelling) {
+        self.recorder
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        self.cleanups
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push("cancel");
     }
 
     fn discard(&mut self, binding_id: &str) {
@@ -1180,6 +1198,8 @@ struct Running {
     cleanups: Arc<std::sync::Mutex<Vec<&'static str>>>,
     /// Lets a start held open by [`running_gated`] return.
     open_microphone: Option<mpsc::Sender<()>>,
+    /// The phases published (`FakeEffects::phases`).
+    phases: Arc<std::sync::Mutex<Vec<DictationPhase>>>,
 }
 
 fn running(keys_ends: &[(&str, &str)], start_results: &[bool]) -> Running {
@@ -1232,6 +1252,7 @@ fn running_built(
     let (tx, did) = mpsc::channel();
     let recorder = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let cleanups = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let phases = Arc::new(std::sync::Mutex::new(Vec::new()));
     let (open_microphone, start_gate) = if gated {
         let (open, gate) = mpsc::channel();
         (Some(open), Some(gate))
@@ -1253,6 +1274,7 @@ fn running_built(
         recorder: Arc::clone(&recorder),
         cleanups: Arc::clone(&cleanups),
         start_gate,
+        phases: Arc::clone(&phases),
     });
     Running {
         coordinator,
@@ -1261,6 +1283,7 @@ fn running_built(
         recorder,
         cleanups,
         open_microphone,
+        phases,
     }
 }
 
@@ -1296,17 +1319,17 @@ impl Running {
     }
 
     /// A cancel as the app hands it in (Escape, the overlay, the tray, the
-    /// command): it stops the recorder, cleans up and tells the
-    /// coordinator whether the recorder was recording.
+    /// command): the coordinator cleans up (`FakeEffects::cancel`).
     fn cancel(&self) {
-        let was_recording = self
-            .recorder
-            .swap(false, std::sync::atomic::Ordering::SeqCst);
-        self.cleanups
+        self.coordinator.cancel();
+    }
+
+    /// The phases the coordinator published so far, in order.
+    fn phases(&self) -> Vec<DictationPhase> {
+        self.phases
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push("cancel");
-        self.coordinator.notify_cancel(was_recording);
+            .clone()
     }
 
     /// The clean-ups the cancels ran so far.
@@ -1578,7 +1601,7 @@ fn the_thread_reports_a_cancel_and_starts_afresh() {
     let run = running(&[], &[]);
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
-    run.coordinator.notify_cancel(true);
+    run.cancel();
     assert_eq!(
         run.next(2),
         vec![
@@ -1605,13 +1628,12 @@ fn the_thread_starts_a_press_made_while_processing_once_it_finished() {
     assert_eq!(run.next(4), locked_start());
 }
 
-/// Review finding 14: a cancel runs on its caller's thread and tells the
-/// coordinator last. When the dictation it cancels finishes first, the
-/// press remembered meanwhile starts a recording the cancel never saw
-/// (`recording_was_active` false). The coordinator drops that recording
-/// rather than go idle with the microphone still open.
+/// Review finding 14, now that a cancel runs on the coordinator's thread:
+/// a press remembered while the dictation was worked on starts its
+/// recording when the flow ends, and a cancel after that drops that
+/// recording, once, as any cancel while recording does.
 #[test]
-fn a_late_cancel_drops_the_recording_a_remembered_press_started_meanwhile() {
+fn a_cancel_after_a_remembered_press_started_drops_that_recording_once() {
     let run = running(&[], &[]);
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
@@ -1622,30 +1644,28 @@ fn a_late_cancel_drops_the_recording_a_remembered_press_started_meanwhile() {
     assert_eq!(run.next(0), vec![], "remembered while processing");
     run.coordinator.notify_processing_finished();
     assert_eq!(run.next(4), locked_start());
-    // The cancel looked before that recording began.
-    run.coordinator.notify_cancel(false);
+    run.cancel();
     assert_eq!(
-        run.next(3),
+        run.next(2),
         vec![
-            Did::Discard(TRANSCRIBE.into()),
             Did::Phase(RecordingPhase::Cancelled),
             Did::LockedChanged(false),
         ]
     );
+    assert_eq!(run.cleanups(), vec!["cancel"]);
     // Idle again: the next press starts a recording.
     std::thread::sleep(AFTER_DEBOUNCE);
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
 }
 
-/// A cancel that saw the recording stopped it itself: nothing is
-/// dropped twice.
+/// A cancel cleans up itself: nothing is dropped twice.
 #[test]
-fn a_cancel_that_saw_the_recording_drops_nothing_more() {
+fn a_cancel_drops_nothing_more() {
     let run = running(&[], &[]);
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
-    run.coordinator.notify_cancel(true);
+    run.cancel();
     let did = run.next(2);
     assert!(
         !did.iter().any(|did| matches!(did, Did::Discard(_))),
@@ -2021,3 +2041,6 @@ mod instruction;
 
 #[path = "pinned_tests.rs"]
 mod pinned;
+
+#[path = "one_state_tests.rs"]
+mod one_state;
