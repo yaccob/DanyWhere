@@ -123,16 +123,21 @@ pub struct Row {
 ///   note): 21 of 21 runs on Sharplight's CPU and right, a two-minute
 ///   recording in 2.1 to 4.8 s, Nemotron's stream ending 32 to 33 ms after
 ///   the last frame.
-/// - DanyWhere: Nemotron 3.5 on Windows on ARM64, in GitHub's package check
-///   of c6ccf91b on windows-11-arm (Build Test 49436487168): out of the NSIS
-///   and the MSI package on Sharplight's CPU, the English recording right
-///   word for word. The other four did not run there, so they have no row.
+/// - DanyWhere: the same five on Windows on ARM64, out of the released
+///   installer of 0.9.10 on GitHub's windows-11-arm (4 cores of a Cobalt
+///   100, `.github/workflows/live-host-speech-check.yml` with the input
+///   `app-release`, run 49452824165), here beside the worker (sidecar note
+///   `qa/2026-12-15_0402_auftrag-windows-arm64-restliche-modelle-ueber-sharplight.md`):
+///   an English recording of 11 s, and ten times the same one, right word
+///   for word with both engines; Sharplight took 44 to 56 % of the worker's
+///   time, with Canary 180M Flash 72 to 78 %. The text of their own streams
+///   came 104 ms after the last frame with Nemotron 3.5 (the worker's 287
+///   ms) and 824 ms with Parakeet Unified (2981 ms), one run each.
 ///
 /// Not here, each for its reason: Whisper (slower on the M1 Pro it was
 /// measured on and leaves out part of a long recording; it has a setting of
-/// its own, [`WHISPER_MODELS`]), the other models on Windows on ARM64 (not
-/// run there yet), and Intel Macs, which have no helper.
-pub const SHARPLIGHT_RECOGNIZES: [Row; 21] = [
+/// its own, [`WHISPER_MODELS`]), and Intel Macs, which have no helper.
+pub const SHARPLIGHT_RECOGNIZES: [Row; 25] = [
     Row {
         model: "parakeet-ultra",
         computer: APPLE_SILICON,
@@ -214,7 +219,23 @@ pub const SHARPLIGHT_RECOGNIZES: [Row; 21] = [
         computer: LINUX_ARM64,
     },
     Row {
+        model: "parakeet-ultra",
+        computer: WINDOWS_ARM64,
+    },
+    Row {
+        model: "canary-1b-v2",
+        computer: WINDOWS_ARM64,
+    },
+    Row {
+        model: "canary-180m-flash",
+        computer: WINDOWS_ARM64,
+    },
+    Row {
         model: "nemotron-3.5-asr-streaming-0.6b",
+        computer: WINDOWS_ARM64,
+    },
+    Row {
+        model: "parakeet-unified-en-0.6b",
         computer: WINDOWS_ARM64,
     },
 ];
@@ -243,7 +264,7 @@ const LINUX_ARM64: Computer = Computer {
     arch: "aarch64",
 };
 
-/// Windows on ARM64, where Nemotron 3.5 ran on the CPU.
+/// Windows on ARM64, where the table's models ran on the CPU.
 const WINDOWS_ARM64: Computer = Computer {
     os: "windows",
     arch: "aarch64",
@@ -267,9 +288,8 @@ pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
 /// `Finalize` does. Who holds them follows [`SHARPLIGHT_RECOGNIZES`] alone:
 /// without a row there they stay with the worker, stream and all, unless one
 /// run without a window names Sharplight for measuring (`--engine`).
-/// Nemotron 3.5 and Parakeet Unified each have a row on Apple silicon, on
-/// Windows and Linux on x64 and on Linux on ARM64, Nemotron 3.5 on Windows
-/// on ARM64 too.
+/// Nemotron 3.5 and Parakeet Unified each have a row on Apple silicon and on
+/// Windows and Linux, on x64 and ARM64.
 pub const OWN_STREAM_IN_HELPER: [&str; 2] = [
     "parakeet-unified-en-0.6b",
     "nemotron-3.5-asr-streaming-0.6b",
@@ -403,8 +423,7 @@ pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch>
 ///
 /// DanyWhere: Windows and Linux, on x64 and ARM64, since the runs of the
 /// user's 357 c, out of a package on the CPU (sidecar note
-/// `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`);
-/// on Windows on ARM64 with Nemotron 3.5 alone.
+/// `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`).
 pub const TRIED_ON: [Computer; 5] = [
     APPLE_SILICON,
     WINDOWS_X64,
@@ -1036,24 +1055,17 @@ mod tests {
 
     /// The kinds of computer Sharplight's recognition has run on, as
     /// [`TRIED_ON`] is to say: Apple silicon, then Windows and Linux on x64
-    /// and Linux on ARM64 (sidecar note
-    /// `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`).
-    const TRIED: [(&str, &str); 4] = [
+    /// and ARM64 (sidecar notes
+    /// `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`
+    /// and, for the whole table on Windows on ARM64,
+    /// `qa/2026-12-15_0402_auftrag-windows-arm64-restliche-modelle-ueber-sharplight.md`).
+    const TRIED: [(&str, &str); 5] = [
         ("macos", "aarch64"),
         ("windows", "x86_64"),
         ("linux", "x86_64"),
         ("linux", "aarch64"),
+        ("windows", "aarch64"),
     ];
-
-    /// Windows on ARM64, where only Nemotron 3.5 ran through Sharplight, in
-    /// GitHub's package check (same note): its one row.
-    const WINDOWS_ARM: (&str, &str) = ("windows", "aarch64");
-    const NEMOTRON: &str = "nemotron-3.5-asr-streaming-0.6b";
-
-    /// Whether the table has a row for `model` on `(os, arch)`.
-    fn row_expected(model: &str, os: &str, arch: &str) -> bool {
-        TRIED.contains(&(os, arch)) || ((os, arch) == WINDOWS_ARM && model == NEMOTRON)
-    }
 
     /// The models of the table's rows on each kind of computer of [`TRIED`].
     const TABLES_MODELS: [&str; 5] = [
@@ -1132,7 +1144,11 @@ mod tests {
                 [
                     ("windows", "x86_64"),
                     ("linux", "x86_64"),
-                    ("linux", "aarch64")
+                    ("linux", "aarch64"),
+                    // DanyWhere: out of the released 0.9.10 on GitHub's
+                    // windows-11-arm, beside the worker (sidecar note
+                    // `qa/2026-12-15_0402_auftrag-windows-arm64-restliche-modelle-ueber-sharplight.md`).
+                    ("windows", "aarch64"),
                 ]
                 .into_iter()
                 .flat_map(|(os, arch)| {
@@ -1142,15 +1158,6 @@ mod tests {
                     })
                 })
             )
-            // DanyWhere: Nemotron 3.5 alone on Windows on ARM64, the one
-            // model GitHub's package check ran there through Sharplight.
-            .chain([Row {
-                model: NEMOTRON,
-                computer: Computer {
-                    os: "windows",
-                    arch: "aarch64",
-                },
-            }])
             .collect::<Vec<_>>()
         );
     }
@@ -1164,7 +1171,7 @@ mod tests {
             for (os, arch) in COMPUTERS {
                 let (recognition, engine, host) = recognition();
                 host.on(os, arch);
-                let tried = row_expected(model.unwrap(), os, arch);
+                let tried = TRIED.contains(&(os, arch));
                 assert_eq!(
                     engine_for(&recognition, MEASURED, model),
                     if tried {
@@ -1265,20 +1272,21 @@ mod tests {
 
     #[test]
     fn on_another_system_the_tables_model_stays_with_the_worker() {
-        for (os, arch) in [("macos", "x86_64"), ("windows", "aarch64")] {
+        // An Intel Mac: every other kind of computer has the table's rows.
+        for model in TABLES_MODELS {
             let (recognition, _engine, host) = recognition();
-            host.on(os, arch);
+            host.on("macos", "x86_64");
             assert_eq!(
-                engine_for(&recognition, MEASURED, ULTRA),
+                engine_for(&recognition, MEASURED, Some(model)),
                 Engine::Worker,
-                "{os} {arch}"
+                "{model}"
             );
         }
     }
 
     #[test]
-    fn on_windows_and_linux_on_x64_the_setting_hands_the_tables_models_to_sharplight() {
-        for (os, arch) in [("windows", "x86_64"), ("linux", "x86_64")] {
+    fn on_windows_and_linux_the_setting_hands_the_tables_models_to_sharplight() {
+        for (os, arch) in TRIED.into_iter().filter(|(os, _)| *os != "macos") {
             for model in TABLES_MODELS {
                 let (recognition, engine, host) = recognition();
                 host.on(os, arch);
@@ -1574,14 +1582,12 @@ mod tests {
         assert_eq!(
             TRIED_ON.to_vec(),
             TRIED
-                .iter()
-                .chain([&WINDOWS_ARM])
-                .map(|&(os, arch)| Computer { os, arch })
-                .collect::<Vec<_>>()
+                .map(|(os, arch)| Computer { os, arch })
+                .to_vec()
         );
         for (os, arch) in COMPUTERS {
             let computer = Computer { os, arch };
-            let tried = TRIED.contains(&(os, arch)) || (os, arch) == WINDOWS_ARM;
+            let tried = TRIED.contains(&(os, arch));
             assert_eq!(tried_on(computer), tried, "{os} {arch}");
             assert_eq!(
                 on_from_the_factory(Switch::Measured, computer),
@@ -1606,7 +1612,7 @@ mod tests {
             host.on(os, arch);
             assert_eq!(
                 recognition.tried_here(),
-                TRIED.contains(&(os, arch)) || (os, arch) == WINDOWS_ARM,
+                TRIED.contains(&(os, arch)),
                 "{os} {arch}"
             );
         }
@@ -1696,14 +1702,7 @@ mod tests {
                 "{os} {arch}"
             );
         }
-        // Nemotron 3.5 alone on Windows on ARM64, nothing on an Intel Mac.
-        assert_eq!(
-            models_to_prepare(Computer {
-                os: "windows",
-                arch: "aarch64"
-            }),
-            vec![prepared[3].clone()]
-        );
+        // Nothing on an Intel Mac.
         assert_eq!(
             models_to_prepare(Computer {
                 os: "macos",
@@ -1787,7 +1786,7 @@ mod tests {
         // Who holds them is the table's to say: both streams there were
         // measured to be at least as good as the worker's on Apple silicon,
         // Parakeet Unified's at its own update interval, and both streamed
-        // their text through the helper on Windows and Linux on x64.
+        // their text through the helper on Windows and Linux.
         for (os, arch) in TRIED {
             for model in OWN_STREAM_IN_HELPER {
                 assert!(
@@ -1796,13 +1795,6 @@ mod tests {
                 );
             }
         }
-        // On Windows on ARM64 only Nemotron 3.5 ran through the helper.
-        let windows_arm = Computer {
-            os: "windows",
-            arch: "aarch64",
-        };
-        assert!(has_row(Some(NEMOTRON), windows_arm));
-        assert!(!has_row(Some("parakeet-unified-en-0.6b"), windows_arm));
     }
 
     #[test]
