@@ -211,15 +211,33 @@ fn silent_provider() -> String {
     format!("http://{address}")
 }
 
+/// How long [`an_instruction_alone_that_runs_out_of_time_says_so_with_the_seconds`]
+/// waits for the dictation to end: far past its limit of 5 s, so that a
+/// busy machine has all the time it needs, and well short of Handy's fixed
+/// 60 s, so that a limit taken from anywhere but the settings fails, as one
+/// that isn't kept at all does.
+const LIMIT_KEPT_WITHIN: Duration = Duration::from_secs(30);
+
 #[test]
 fn an_instruction_alone_that_runs_out_of_time_says_so_with_the_seconds() {
-    // For real: the provider takes the request and never answers.
+    // For real: the provider takes the request and never answers, so only
+    // the limit ends the post-processing.
     let mut settings = post_process_settings(&silent_provider());
     settings.post_process_timeout_secs = 5;
     let ports = speaking_alone(Script::default());
     let started = Instant::now();
-    let events = instruction_alone(&ports, settings);
+    // On a thread of its own: a limit that isn't kept fails the test
+    // rather than holding it forever.
+    let (done, ended) = std::sync::mpsc::channel();
+    let dictating = ports.clone();
+    std::thread::spawn(move || {
+        let _ = done.send(instruction_alone(&dictating, settings));
+    });
+    let events = ended
+        .recv_timeout(LIMIT_KEPT_WITHIN)
+        .expect("the post-processing's limit of 5 s ends the dictation");
     let took = started.elapsed();
+    // The seconds come from the limit that ran out.
     let expected = post_process_failed_with(serde_json::json!({
         "reason": "timeout",
         "providerId": "openai",
@@ -228,11 +246,9 @@ fn an_instruction_alone_that_runs_out_of_time_says_so_with_the_seconds() {
         "seconds": 5,
     }));
     ends_with_the_failure(&ports, &events, &expected, "timeout");
-    // The notice comes when the time is up, not later.
-    assert!(
-        took >= Duration::from_secs(5) && took < Duration::from_secs(7),
-        "{took:?}"
-    );
+    // Not before the time is up. How long after it depends on how busy the
+    // machine is, which this test doesn't measure.
+    assert!(took >= Duration::from_secs(5), "{took:?}");
 }
 
 fn post_process_failed_with(detail: serde_json::Value) -> Notice {

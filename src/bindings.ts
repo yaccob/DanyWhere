@@ -1460,6 +1460,14 @@ async getAppSettings() : Promise<Result<AppSettings, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * The DanyWhere server's access key itself, for the page Server's eye: the
+ * settings the window gets hold only a mark in its place
+ * (`danywhere_core::settings::secrets`).
+ */
+async getServerAccessKey() : Promise<string> {
+    return await TAURI_INVOKE("get_server_access_key");
+},
 async getDefaultSettings() : Promise<Result<AppSettings, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_default_settings") };

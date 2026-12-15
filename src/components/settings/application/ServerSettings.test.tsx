@@ -42,6 +42,7 @@ import { modelInfo, settingsWith, type SettingsSpec } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { STORED_SECRET } from "@/lib/storedSecret";
 
 const TITLE = "DanyWhere Server";
 const ABOUT =
@@ -52,6 +53,8 @@ const USE = "Use Server";
 
 const ADDRESS = "wss://studio.example:8443";
 const KEY = "dw-3f9a1c77e2b04d58";
+/** What the window gets in place of a stored key. */
+const MARK = `${STORED_SECRET}5c0d9e7a21b4f630`;
 /** The settings with a server set. */
 const SET = { server_address: ADDRESS, server_access_key: KEY };
 
@@ -336,6 +339,68 @@ describe("the page Server", () => {
       null,
     );
     expect(rawTextIn()).toEqual([]);
+  });
+
+  // The settings the window gets hold a mark in place of the stored key
+  // (`danywhere_core::settings::secrets`); the eye asks for the key itself.
+  test("a stored key the window knows only as a mark: the eye asks for it, and hiding it forgets it", async () => {
+    await backend(state("connecting"));
+    mockCommand("getServerAccessKey", async () => KEY);
+    await renderServer({ server_address: ADDRESS, server_access_key: MARK });
+    expect(keyField().value).toBe(MARK);
+    expect(keyField().type).toBe("password");
+    expect(callsOf("getServerAccessKey")).toEqual([]);
+
+    await press(screen.getByRole("button", { name: "Show Access Key" }));
+    expect(callsOf("getServerAccessKey").length).toBe(1);
+    expect(keyField().type).toBe("text");
+    expect(keyField().value).toBe(KEY);
+
+    // Left as shown: the same key, nothing stored.
+    await leave(keyField());
+    expect(keyWrites()).toEqual([]);
+
+    await press(screen.getByRole("button", { name: "Hide Access Key" }));
+    expect(keyField().type).toBe("password");
+    expect(keyField().value).toBe(MARK);
+    expect(document.body.innerHTML).not.toContain(KEY);
+
+    // Shown again: asked again, as nothing kept it.
+    await press(screen.getByRole("button", { name: "Show Access Key" }));
+    expect(callsOf("getServerAccessKey").length).toBe(2);
+    expect(keyField().value).toBe(KEY);
+    expect(keyWrites()).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a stored key's mark left in its field never overwrites the key", async () => {
+    await backend(state("connecting"));
+    await renderServer({ server_address: ADDRESS, server_access_key: MARK });
+
+    await leave(keyField());
+    await pressEnterIn(keyField());
+    await type(addressField(), "wss://other.example:8443");
+    await leave(addressField());
+    expect(keyWrites()).toEqual([]);
+
+    // A key typed after the dots is that key alone.
+    await type(keyField(), `${MARK}dw-new-key`);
+    await leave(keyField());
+    expect(keyWrites()).toEqual(["dw-new-key"]);
+  });
+
+  test("a key shown and then replaced stores the new key", async () => {
+    await backend(state("connecting"));
+    mockCommand("getServerAccessKey", async () => KEY);
+    await renderServer({ server_address: ADDRESS, server_access_key: MARK });
+    await press(screen.getByRole("button", { name: "Show Access Key" }));
+    await type(keyField(), "dw-replaced");
+    await leave(keyField());
+    expect(keyWrites()).toEqual(["dw-replaced"]);
+
+    await type(keyField(), "");
+    await leave(keyField());
+    expect(keyWrites()).toEqual(["dw-replaced", ""]);
   });
 
   test("leaving the address field stores a new address without the spaces around it, and nothing when it is the same", async () => {

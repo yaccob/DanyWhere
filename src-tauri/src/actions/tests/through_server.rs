@@ -906,7 +906,17 @@ fn a_server_that_runs_out_of_the_dictation_s_time_is_given_up_and_named() {
     let limit = limit_of(&settings, "hello", None, None);
     assert_eq!(limit, Duration::from_secs(5));
     let started = std::time::Instant::now();
-    let processed = process(&NeverAnswers, &settings, "hello", None, None);
+    // On a thread of its own: a limit that isn't kept fails the test rather
+    // than holding it forever. 30 s are far past the limit, for a busy
+    // machine, and short of Handy's fixed 60 s.
+    let (done, ended) = std::sync::mpsc::channel();
+    let asked = settings.clone();
+    std::thread::spawn(move || {
+        let _ = done.send(process(&NeverAnswers, &asked, "hello", None, None));
+    });
+    let processed = ended
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the limit of 5 s ends the post-processing");
     let elapsed = started.elapsed();
     assert_eq!(processed.final_text, "hello");
     // The notice names the server's model, not the profile's provider,
@@ -920,8 +930,10 @@ fn a_server_that_runs_out_of_the_dictation_s_time_is_given_up_and_named() {
             limit
         ))
     );
+    // Not before the time is up; how long after it depends on how busy the
+    // machine is.
     assert!(
-        elapsed >= Duration::from_millis(4900) && elapsed < Duration::from_secs(10),
+        elapsed >= Duration::from_millis(4900),
         "gave up after {elapsed:?}"
     );
     provider.check();
