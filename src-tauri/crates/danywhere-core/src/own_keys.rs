@@ -26,8 +26,9 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::append_text::AppendKey;
+use crate::append_text::{AppendKey, KeyPlatform};
 use crate::key_combo::{Hotkey, Key, Modifiers};
+use crate::settings::KeyboardImplementation;
 
 /// How long after it went out a key DanyWhere sent may still come back as
 /// a shortcut's press. A shortcut hears a key within milliseconds; this
@@ -175,6 +176,92 @@ impl Drop for Outgoing {
             self.settle(Instant::now());
         }
     }
+}
+
+/// What the shortcut backend in use does with a key DanyWhere sends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reach {
+    /// A key with DanyWhere's mark passes every shortcut.
+    Marked,
+    /// The backend never sees a key DanyWhere sends.
+    Unheard,
+    /// A shortcut with its combination takes it from the application.
+    Taken,
+}
+
+impl Reach {
+    /// The reach of `implementation` on `platform`.
+    pub fn of(_implementation: KeyboardImplementation, _platform: KeyPlatform) -> Self {
+        Reach::Taken
+    }
+}
+
+/// The system as a key DanyWhere sends meets it.
+pub trait KeySender {
+    /// Presses and releases `key`; `marked`, with the mark a backend of
+    /// [`Reach::Marked`] lets pass.
+    fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String>;
+    /// The window in front, if the system names one.
+    fn front_window(&mut self) -> Option<String>;
+}
+
+/// What becomes of a key a shortcut of the recording took, once the
+/// recording is over ([`OwnKeys::after_recording`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Held {
+    /// It goes out now.
+    Send(AppendKey),
+    /// Another window is in front than the one it was sent to: it isn't
+    /// sent.
+    OtherWindow(AppendKey),
+    /// The system names no window, so it can't be told the same: it isn't
+    /// sent.
+    WindowUnknown(AppendKey),
+    /// It was taken longer ago than [`HELD_AT_MOST`]: it isn't sent.
+    TooOld(AppendKey),
+}
+
+/// How long a key a shortcut of the recording took waits for the recording
+/// to end before it is given up.
+pub const HELD_AT_MOST: Duration = Duration::from_secs(15 * 60);
+
+impl OwnKeys {
+    /// Sends `keys` in their order, `gap` apart, the way `reach` lets them
+    /// reach the application.
+    pub fn send(
+        &self,
+        keys: &[AppendKey],
+        _reach: Reach,
+        sender: &mut dyn KeySender,
+        gap: Duration,
+    ) -> Result<(), String> {
+        for (index, key) in keys.iter().enumerate() {
+            if index > 0 {
+                std::thread::sleep(gap);
+            }
+            let _outgoing = self.sending(*key);
+            sender.press(*key, false)?;
+        }
+        Ok(())
+    }
+
+    /// [`OwnKeys::is_own`] for a shortcut registered only while a
+    /// recording runs.
+    pub fn is_own_in_recording(&self, combination: &str, edge: Edge, at: Instant) -> bool {
+        self.is_own(combination, edge, at)
+    }
+
+    /// The keys a shortcut of the recording took, once it is over.
+    pub fn after_recording(&self, _window_now: Option<&str>, _at: Instant) -> Vec<Held> {
+        Vec::new()
+    }
+}
+
+/// Whether a shortcut on `combination` hears DanyWhere's `key`.
+pub fn heard_by(combination: &str, key: AppendKey) -> bool {
+    combination
+        .parse::<Hotkey>()
+        .is_ok_and(|bound| heard_as(&bound, &combination_of(key)))
 }
 
 /// Whether a shortcut whose combination is `bound` hears the key press
@@ -368,5 +455,208 @@ mod tests {
         own.clone().sending(AppendKey::Enter).went_out(t0);
         assert!(own.clone().is_own("enter", DOWN, t0));
         assert!(!own.is_own("enter", DOWN, t0));
+    }
+
+    /// The system as the fake sees it: every key reaches the application
+    /// unless a shortcut on its combination takes it.
+    struct Fake {
+        /// Combinations that take an unmarked key (`Reach::Taken`), or no
+        /// key at all (`Reach::Marked` with a mark).
+        taking: Vec<&'static str>,
+        /// Whether a mark lets a key pass.
+        mark_passes: bool,
+        own: OwnKeys,
+        window: Option<String>,
+        app: Vec<AppendKey>,
+        taken: Vec<AppendKey>,
+    }
+
+    impl Fake {
+        fn new(own: &OwnKeys, taking: &[&'static str], mark_passes: bool) -> Self {
+            Self {
+                taking: taking.to_vec(),
+                mark_passes,
+                own: own.clone(),
+                window: Some("editor 1".into()),
+                app: Vec::new(),
+                taken: Vec::new(),
+            }
+        }
+    }
+
+    impl KeySender for Fake {
+        fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String> {
+            let taker = self
+                .taking
+                .iter()
+                .find(|combination| heard_by(combination, key))
+                .filter(|_| !(marked && self.mark_passes));
+            match taker {
+                Some(combination) => {
+                    let now = Instant::now();
+                    if !self.own.is_own_in_recording(combination, DOWN, now) {
+                        self.taken.push(key);
+                    }
+                    self.own.is_own_in_recording(combination, UP, now);
+                }
+                None => self.app.push(key),
+            }
+            Ok(())
+        }
+
+        fn front_window(&mut self) -> Option<String> {
+            self.window.clone()
+        }
+    }
+
+    #[test]
+    fn each_backend_has_its_reach_on_each_system() {
+        use KeyPlatform::{Linux, Macos, Windows};
+        use KeyboardImplementation::{HandyKeys, None as NoShortcuts, Tauri};
+        let table = [
+            (HandyKeys, Macos, Reach::Marked),
+            (HandyKeys, Windows, Reach::Marked),
+            (HandyKeys, Linux, Reach::Unheard),
+            (Tauri, Macos, Reach::Taken),
+            (Tauri, Windows, Reach::Taken),
+            (Tauri, Linux, Reach::Taken),
+            (NoShortcuts, Macos, Reach::Unheard),
+            (NoShortcuts, Windows, Reach::Unheard),
+            (NoShortcuts, Linux, Reach::Unheard),
+        ];
+        for (implementation, platform, reach) in table {
+            assert_eq!(
+                Reach::of(implementation, platform),
+                reach,
+                "{implementation:?} on {platform:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_marked_key_passes_and_nothing_waits_for_it() {
+        let own = OwnKeys::new();
+        let mut fake = Fake::new(&own, &["enter"], true);
+        own.send(
+            &[AppendKey::Enter],
+            Reach::Marked,
+            &mut fake,
+            Duration::ZERO,
+        )
+        .unwrap();
+        assert_eq!(fake.app, vec![AppendKey::Enter], "the application has it");
+        assert!(
+            !own.is_own("enter", DOWN, Instant::now()),
+            "the person's Enter right after is the person's"
+        );
+    }
+
+    #[test]
+    fn an_unheard_key_waits_for_nothing() {
+        let own = OwnKeys::new();
+        let mut fake = Fake::new(&own, &[], true);
+        own.send(
+            &[AppendKey::Enter],
+            Reach::Unheard,
+            &mut fake,
+            Duration::ZERO,
+        )
+        .unwrap();
+        assert_eq!(fake.app, vec![AppendKey::Enter]);
+        assert!(!own.is_own_in_recording("enter", DOWN, Instant::now()));
+    }
+
+    #[test]
+    fn a_key_the_recording_took_goes_out_after_it_into_the_same_window() {
+        let own = OwnKeys::new();
+        let mut fake = Fake::new(&own, &["enter"], false);
+        own.send(&[AppendKey::Enter], Reach::Taken, &mut fake, Duration::ZERO)
+            .unwrap();
+        assert_eq!(fake.app, vec![], "taken by the recording's shortcut");
+        assert_eq!(fake.taken, vec![], "and nobody's press");
+        assert_eq!(
+            own.after_recording(Some("editor 1"), Instant::now()),
+            vec![Held::Send(AppendKey::Enter)]
+        );
+        assert_eq!(
+            own.after_recording(Some("editor 1"), Instant::now()),
+            vec![],
+            "once"
+        );
+    }
+
+    #[test]
+    fn a_key_the_recording_took_is_not_sent_elsewhere() {
+        let own = OwnKeys::new();
+        let mut fake = Fake::new(&own, &["enter", "tab"], false);
+        own.send(
+            &[AppendKey::Enter, AppendKey::Tab],
+            Reach::Taken,
+            &mut fake,
+            Duration::ZERO,
+        )
+        .unwrap();
+        assert_eq!(
+            own.after_recording(Some("browser"), Instant::now()),
+            vec![
+                Held::OtherWindow(AppendKey::Enter),
+                Held::OtherWindow(AppendKey::Tab)
+            ]
+        );
+
+        let own = OwnKeys::new();
+        let mut fake = Fake::new(&own, &["enter"], false);
+        own.send(&[AppendKey::Enter], Reach::Taken, &mut fake, Duration::ZERO)
+            .unwrap();
+        assert_eq!(
+            own.after_recording(None, Instant::now()),
+            vec![Held::WindowUnknown(AppendKey::Enter)],
+            "no window now"
+        );
+
+        let own = OwnKeys::new();
+        let mut fake = Fake::new(&own, &["enter"], false);
+        fake.window = None;
+        own.send(&[AppendKey::Enter], Reach::Taken, &mut fake, Duration::ZERO)
+            .unwrap();
+        assert_eq!(
+            own.after_recording(None, Instant::now()),
+            vec![Held::WindowUnknown(AppendKey::Enter)],
+            "no window then"
+        );
+    }
+
+    #[test]
+    fn a_key_the_recording_took_long_ago_is_given_up() {
+        let own = OwnKeys::new();
+        let mut fake = Fake::new(&own, &["enter"], false);
+        own.send(&[AppendKey::Enter], Reach::Taken, &mut fake, Duration::ZERO)
+            .unwrap();
+        assert_eq!(
+            own.after_recording(Some("editor 1"), Instant::now() + HELD_AT_MOST + ms(1)),
+            vec![Held::TooOld(AppendKey::Enter)]
+        );
+    }
+
+    #[test]
+    fn a_key_another_shortcut_took_is_not_held() {
+        // A shortcut registered also without a recording (a start shortcut
+        // on Tab, say) took it: as before, it is dropped, and nothing waits.
+        let own = sent(AppendKey::Tab, Instant::now());
+        assert!(own.is_own("tab", DOWN, Instant::now()));
+        assert_eq!(
+            own.after_recording(Some("editor 1"), Instant::now()),
+            vec![]
+        );
+    }
+
+    #[test]
+    fn heard_by_follows_the_shortcuts_rule() {
+        assert!(heard_by("enter", AppendKey::Enter));
+        assert!(heard_by("Enter", AppendKey::Enter));
+        assert!(!heard_by("shift+enter", AppendKey::Enter));
+        assert!(heard_by("shift+enter", AppendKey::ShiftEnter));
+        assert!(!heard_by("ctrl+space", AppendKey::Enter));
+        assert!(!heard_by("", AppendKey::Enter));
     }
 }
