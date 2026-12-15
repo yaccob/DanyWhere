@@ -84,6 +84,19 @@ function helperFor(matcher, list) {
   return "expectSame(actual, expected)";
 }
 
+/** Whether the parser handed over the project's types. Without them every
+ * import is `any`, which this rule leaves alone, so it would find nothing.
+ * typescript-eslint hands over none without `projectService`, and in its
+ * single-run mode (inferred from `CI=true` or the eslint binary) it takes a
+ * second parse of the same path in one process for a `--fix` pass and gives
+ * it a program of that file alone (`createIsolatedProgram`: `noResolve`, no
+ * tsconfig). */
+function projectTypes(services) {
+  if (!services?.program || !services.esTreeNodeToTSNodeMap) return false;
+  const options = services.program.getCompilerOptions();
+  return !options.noResolve && typeof options.configFilePath === "string";
+}
+
 /** @type {import("eslint").Rule.RuleModule} */
 export const elementComparisons = {
   meta: {
@@ -97,12 +110,12 @@ export const elementComparisons = {
       element:
         "`expect(…).{{matcher}}` on an element prints the whole window when it fails: use {{helper}} from src/test/same.ts.",
       noTypes:
-        "danywhere/element-comparisons needs type information (parserOptions.projectService).",
+        "danywhere/element-comparisons got no project types for this file (parserOptions.projectService, and one parse of the file per run), so it can't tell elements from other values.",
     },
   },
   create(context) {
     const services = context.sourceCode.parserServices;
-    if (!services?.program || !services.esTreeNodeToTSNodeMap) {
+    if (!projectTypes(services)) {
       return {
         Program(node) {
           context.report({ node, messageId: "noTypes" });

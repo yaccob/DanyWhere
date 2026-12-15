@@ -2694,5 +2694,10 @@
     "clickTextField": "Kattintson egy szokásos szövegmezőbe itt: {{name}}.",
     "recorderBlocked": "A billentyűparancsok most nem rögzíthetők – a macOS Secure Input funkciója blokkolja a billentyűleütéseket. Először hárítsa el a Secure Input figyelmeztetés okát.",
     "dismiss": "Elrejtés"
+  },
+  "signInBrowser": {
+    "replaced": "Ez az oldal egy korábbi próbálkozáshoz tartozik. Folytassa az újabb lapon.",
+    "signedIn": "Már be van jelentkezve. Bezárhatja ezt az ablakot.",
+    "ended": "Ez a bejelentkezés véget ért. Indítsa újra a DanyWhere-ben."
   }
 }

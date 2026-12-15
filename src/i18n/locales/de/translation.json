@@ -2694,5 +2694,10 @@
     "clickTextField": "Klick in {{name}} in ein normales Textfeld.",
     "recorderBlocked": "Tastenkürzel können gerade nicht aufgezeichnet werden — macOS Secure Input blockiert Tastenereignisse. Behebe zuerst die Secure-Input-Warnung.",
     "dismiss": "Ausblenden"
+  },
+  "signInBrowser": {
+    "replaced": "Diese Seite gehört zu einem früheren Versuch. Mach im neueren Tab weiter.",
+    "signedIn": "Du bist schon angemeldet. Du kannst dieses Fenster schließen.",
+    "ended": "Diese Anmeldung ist beendet. Starte sie in DanyWhere neu."
   }
 }

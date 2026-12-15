@@ -168,6 +168,9 @@ windows = { version = "0.62.2", features = [
   "Win32_System_Variant",
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
+  # DanyWhere: DwmGetWindowAttribute, the main window's visible frame
+  # without its invisible borders (`app_ports::main_window`).
+  "Win32_Graphics_Dwm",
   "Win32_UI_WindowsAndMessaging",
 ] }
 winreg = "0.55"

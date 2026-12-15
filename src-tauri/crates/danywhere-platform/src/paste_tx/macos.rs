@@ -135,14 +135,15 @@ fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enig
     // pressing Enter after an unconfirmed paste could submit stale content.
     if !p.append_keys.is_empty() && receipt_seen {
         let own = host.own_keys();
+        let reach = crate::own_keys_out::reach_for(&**host);
         match enigo {
             Some(e) => {
-                let _ = send_keys(e, &p.append_keys, own.as_ref());
+                let _ = send_keys(e, &p.append_keys, own.as_ref(), reach);
             }
             None => {
                 if let Some(enigo_state) = host.enigo() {
                     if let Ok(mut e) = enigo_state.0.lock() {
-                        let _ = send_keys(&mut e, &p.append_keys, own.as_ref());
+                        let _ = send_keys(&mut e, &p.append_keys, own.as_ref(), reach);
                     }
                 }
             }
