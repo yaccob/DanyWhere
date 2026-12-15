@@ -68,3 +68,47 @@ pub fn setup_signal_handler(app_handle: AppHandle) {
         }
     });
 }
+
+/// DanyWhere: how long the app's end after a signal may take before the
+/// process ends without it.
+#[cfg(unix)]
+const END_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// DanyWhere: SIGTERM (a log-out, a shutdown, `kill`), SIGINT (Ctrl+C in a
+/// terminal) and SIGHUP (its terminal closed) end the app as its own Quit
+/// does, instead of the process at once: first what the recorder changed
+/// in the system goes back (a muted output, a raised microphone level),
+/// then the app exits through `RunEvent::Exit`. An end that takes longer
+/// than [`END_WITHIN`], or a second signal, ends the process at once.
+#[cfg(unix)]
+pub fn end_on_signals(app_handle: AppHandle) {
+    use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+    let mut signals = match Signals::new([SIGTERM, SIGINT, SIGHUP]) {
+        Ok(signals) => signals,
+        Err(error) => {
+            warn!("Can't handle the signals that end the app ({error}); they end it at once");
+            return;
+        }
+    };
+    thread::spawn(move || {
+        let mut ending = false;
+        for signal in signals.forever() {
+            if ending {
+                std::process::exit(128 + signal);
+            }
+            ending = true;
+            log::info!("Signal {signal}: the app ends");
+            thread::spawn(move || {
+                thread::sleep(END_WITHIN);
+                warn!("The app's end took too long; the process ends now");
+                std::process::exit(128 + signal);
+            });
+            if let Some(recorder) = app_handle
+                .try_state::<std::sync::Arc<danywhere_audio::recorder::AudioRecordingManager>>()
+            {
+                recorder.put_back_at_exit();
+            }
+            app_handle.exit(0);
+        }
+    });
+}
