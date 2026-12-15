@@ -832,6 +832,10 @@
       },
       "deleteAsk": "Удалить {{name}}? Освободится {{size}}.",
       "deleteAskActive": "Удалить {{name}}? DanyWhere не сможет транскрибировать, пока вы не выберете другую модель.",
+      "deleteAskUsedBy": "Удалить {{name}}? Это модель распознавания речи в: {{users}}. Освободится {{size}}.",
+      "deleteAskUsedByActive": "Удалить {{name}}? Это модель распознавания речи в: {{users}}. DanyWhere не сможет транскрибировать, пока вы не выберете другую модель.",
+      "usedByProfile": "«{{name}}»",
+      "deleteFailed": "{{name}} не удалена",
       "cancel": "Отмена",
       "deleteModel": "Удалить {{name}}",
       "cancelDownload": "Остановить загрузку {{name}}",
@@ -1235,6 +1239,7 @@
       }
     },
     "storage": {
+      "speechModels": "Модели распознавания речи",
       "localModel": {
         "downloaded": "{{size}}, для постобработки на этом компьютере",
         "partial": "Загружено частично: {{done}} из {{total}}",

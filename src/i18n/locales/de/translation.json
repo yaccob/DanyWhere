@@ -832,6 +832,10 @@
       },
       "deleteAsk": "{{name}} löschen? Das gibt {{size}} frei.",
       "deleteAskActive": "{{name}} löschen? DanyWhere kann erst wieder transkribieren, wenn du ein anderes wählst.",
+      "deleteAskUsedBy": "{{name}} löschen? Es ist das Sprachmodell in: {{users}}. Das gibt {{size}} frei.",
+      "deleteAskUsedByActive": "{{name}} löschen? Es ist das Sprachmodell in: {{users}}. DanyWhere kann erst wieder transkribieren, wenn du ein anderes wählst.",
+      "usedByProfile": "„{{name}}“",
+      "deleteFailed": "{{name}} nicht gelöscht",
       "cancel": "Abbrechen",
       "deleteModel": "{{name}} löschen",
       "cancelDownload": "Download von {{name}} abbrechen",
@@ -1235,6 +1239,7 @@
       }
     },
     "storage": {
+      "speechModels": "Sprachmodelle",
       "localModel": {
         "downloaded": "{{size}}, für die Nachbearbeitung auf diesem Computer",
         "partial": "Angefangener Download: {{done}} von {{total}}",
