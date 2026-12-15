@@ -115,7 +115,7 @@ impl HostEngine {
             });
         match outcome {
             Ok(languages) => {
-                lock(&self.health).failures = 0;
+                lock(&self.health).on(answers.on_cpu).worked();
                 debug!(
                     "speech host: request {number} of process {process}: {:.2} s of speech in \
                      {:.0} ms",
@@ -138,13 +138,14 @@ impl HostEngine {
     pub fn let_identifier_go(&self) {
         let mut host = lock(&self.host);
         self.dismiss(&mut host);
-        lock(&self.health).failures = 0;
+        lock(&self.health).cpu.worked();
     }
 
-    /// Whether requests keep failing: two in a row did, and the identifier
-    /// wasn't let go since.
+    /// Whether requests keep failing: two in a row did, the identifier
+    /// wasn't let go since, and its rest isn't over
+    /// (`danywhere_core::helper_rescue::Rest`). It runs on the CPU.
     pub fn identifier_failing(&self) -> bool {
-        lock(&self.health).failures >= super::FAILURES_BEFORE_GIVING_UP
+        lock(&self.health).rests(true)
     }
 }
 
@@ -267,7 +268,7 @@ mod tests {
             let reason = identify(&engine, LIMIT).expect_err("refused");
             assert!(reason.contains("no identifier"), "{reason}");
             assert!(lock(&engine.host).running.is_none(), "the process ended");
-            assert_eq!(lock(&engine.health).failures, 1);
+            assert_eq!(lock(&engine.health).cpu.failures(), 1);
             assert!(!engine.identifier_failing(), "one failure may be chance");
         }
 
@@ -295,7 +296,7 @@ mod tests {
             assert!(identify(&engine, LIMIT).is_ok());
             engine.let_identifier_go();
             assert!(lock(&engine.host).running.is_none());
-            assert_eq!(lock(&engine.health).failures, 0);
+            assert_eq!(lock(&engine.health).cpu.failures(), 0);
         }
 
         #[test]

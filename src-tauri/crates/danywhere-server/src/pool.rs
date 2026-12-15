@@ -328,7 +328,7 @@ mod tests {
     use std::time::Instant;
 
     use danywhere_core::recognition::testing::RecordingRuns;
-    use danywhere_core::recognition::{LoadRequest, Loaded, RunError, RunText};
+    use danywhere_core::recognition::{LoadError, LoadRequest, Loaded, RunError, RunText};
     use danywhere_core::server_protocol::{
         audio_message, AudioHead, AudioKind, ClientMessage, Limits, ServerMessage,
     };
@@ -398,7 +398,7 @@ mod tests {
     }
 
     impl RunEngine for Gated {
-        fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String> {
+        fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, LoadError> {
             self.inner.load(request, limit)
         }
 
@@ -538,7 +538,7 @@ mod tests {
     #[test]
     fn a_model_that_does_not_load_is_named_and_the_pool_is_not_ready() {
         let runs = RecordingRuns::default();
-        runs.answer_load(Err("no such file".to_string()));
+        runs.answer_load(Err("no such file".to_string().into()));
         let pool = Pool::new(Vec::new(), vec![text_model(TEXT, Arc::new(runs))]);
         let failed = pool.load(WAIT).expect_err("the model didn't load");
         assert!(failed.contains(TEXT), "{failed}");

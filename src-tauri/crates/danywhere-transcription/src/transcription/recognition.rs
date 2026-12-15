@@ -8,16 +8,17 @@
 //! - **One engine holds the model.** The worker lets go of its own and has
 //!   exited before the helper loads; a helper that still holds a model ends
 //!   before the worker loads.
-//! - **The way back is silent.** A model the helper doesn't load is loaded by
-//!   the worker as it always was. A run the helper fails is run again by the
-//!   worker with the same audio, and so is every run after it until the model
-//!   is loaded again. Each leaves one line in the log, and no dictation is
-//!   lost.
+//! - **What the helper fails is tried another way, in silence** (`rescue`,
+//!   by the rule `danywhere_core::helper_rescue`): in a fresh helper, then in
+//!   one on the CPU, then in the worker, with the same audio. The model stays
+//!   where that worked until the helper's rest is over or it is loaded
+//!   again. Each step leaves one line in the log, and no dictation is lost.
 //! - **A helper that hangs costs a dictation seconds, not minutes.** The
 //!   rule hands the helper only a model it is prepared for, so that load
 //!   gets a short limit of its own (`PREPARED_LOAD_LIMIT`), and so does the
 //!   model's second load in a run that has to start the helper again. Only a
 //!   load that names its engine (`--engine sharplight`) keeps the worker's.
+//!   A run gets the limit of `danywhere_core::helper_rescue::run_limit`.
 //! - **A cancel is no failure.** It ends the helper's process as it ends the
 //!   worker, the run reports that it was cancelled, and nothing runs it again.
 //! - **Whisper keeps what the worker gives it.** Its runs in the helper carry
@@ -41,28 +42,33 @@
 //!   for the worker: an unload asked for during a run waits for it instead of
 //!   ending its process.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use crate::engine_types::{RunOptions, Task, Transcript};
+use crate::engine_types::RunOptions;
 use danywhere_core::decode_policy::{piece_limits, whole_limits, PieceLimits, PieceModel};
+use danywhere_core::helper_rescue::run_limit;
 use danywhere_core::model_spec::ModelInfo;
-use danywhere_core::recognition::{Engine, RunAhead, RunError, RunRequest, Switch, Unavailable};
-use helper::{MAX_RUN_SAMPLES, WHISPER};
+use danywhere_core::recognition::{
+    Engine, LoadRequest, RunAhead, SharplightRecognition, Switch, Unavailable,
+};
+use helper::{request_of, MAX_RUN_SAMPLES};
 use log::warn;
+use rescue::Ended;
 use serde::Serialize;
 use server::{KeptHere, ServerHeld, ServerRun};
 use specta::Type;
 
 use super::TranscriptionManager;
-use crate::engine_supervisor::{
-    run_deadline, CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading,
-};
+use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading};
 
 // What the speech helper on Sharplight has of it alone.
 mod helper;
+// What follows when the helper fails a load or a run
+// (`danywhere_core::helper_rescue`).
+mod rescue;
 // What a DanyWhere server or a Sharplight server has of it alone.
 mod server;
 
@@ -79,6 +85,8 @@ const LOAD_LIMIT: Duration = Duration::from_secs(180);
 struct Held {
     info: LoadedInfo,
     spec: LoadSpec,
+    /// What the helper was told to load it with.
+    request: LoadRequest,
 }
 
 /// What Sharplight and a server hold for the manager, and whose turn it is
@@ -94,6 +102,13 @@ pub(super) struct SharplightSide {
     /// Why this computer holds the model although a server is set, where
     /// that lasts until the next load; `None` otherwise.
     kept_here: Mutex<Option<KeptHere>>,
+    /// The model isn't where the settings want it because the helper failed
+    /// it or rested: it goes back there once the rest is over
+    /// ([`TranscriptionManager::helper_is_due`]).
+    fell_back: AtomicBool,
+    /// The model's own stream in the helper didn't end in time, and why: the
+    /// recording's run needn't find out again that the helper hangs.
+    stream_hung: Mutex<Option<String>>,
     /// The engine one run without a window names for its loads (`--engine`).
     forced: Mutex<Option<Engine>>,
     /// Held for each load, run and unload of the helper: they come one at a
@@ -214,6 +229,7 @@ impl TranscriptionManager {
         recognition
             .ready(danywhere_core::catalog::catalog_id(model_id), &path, false)
             .err()
+            .or_else(|| self.helper_rests_where_chosen(recognition))
     }
 
     /// Why Sharplight wouldn't take the model `model_id` now, were the
@@ -236,6 +252,17 @@ impl TranscriptionManager {
                 &path,
             )
             .err()
+            .or_else(|| self.helper_rests_where_chosen(recognition))
+    }
+
+    /// Says that the helper keeps failing while it rests on the CPU and the
+    /// settings chose the CPU: the rule counts it as failing only where it
+    /// rests on the GPU too, and the CPU would stand in for that.
+    fn helper_rests_where_chosen(
+        &self,
+        recognition: &SharplightRecognition,
+    ) -> Option<Unavailable> {
+        (self.helper_on_cpu() && recognition.engine().rests(true)).then_some(Unavailable::Failing)
     }
 
     /// How long the pieces of a long recording are for the engine that holds
@@ -284,6 +311,8 @@ impl TranscriptionManager {
         {
             let _turn = lock(&self.sharplight.turn);
             self.sharplight.loads.fetch_add(1, Ordering::SeqCst);
+            self.sharplight.fell_back.store(false, Ordering::SeqCst);
+            *lock(&self.sharplight.stream_hung) = None;
             match self.load_in_server(model_id, model, &spec, pinned, files_here) {
                 Ok(info) => {
                     *lock(&self.sharplight.kept_here) = None;
@@ -299,7 +328,7 @@ impl TranscriptionManager {
                         server.engine().unload();
                     }
                 }
-                if let Some(info) = self.load_in_sharplight(model_id, model, &spec, pinned) {
+                if let Some(info) = self.load_in_sharplight(model_id, model, &spec, pinned)? {
                     return Ok((info, Engine::Sharplight));
                 }
                 // The worker loads: a helper that still holds a model, an
@@ -323,7 +352,7 @@ impl TranscriptionManager {
                 model: model_id.to_string(),
             });
         }
-        self.worker.load(spec).map(|info| (info, Engine::Worker))
+        self.load_in_worker(spec).map(|info| (info, Engine::Worker))
     }
 
     /// One run of a transcription that began at `mark`, by the engine that
@@ -354,6 +383,12 @@ impl TranscriptionManager {
         Ok(decoded)
     }
 
+    /// The model's own stream in the helper didn't end in time (`reason`):
+    /// the recording's run begins with what follows a hang.
+    pub(super) fn stream_hung(&self, reason: &str) {
+        *lock(&self.sharplight.stream_hung) = Some(reason.to_string());
+    }
+
     /// [`run_piece`](Self::run_piece) by this computer's engines: the helper
     /// where it holds the model, else the worker.
     fn run_piece_here(
@@ -363,69 +398,39 @@ impl TranscriptionManager {
         run: &RunOptions,
     ) -> Result<Decoded, EngineError> {
         let Some(recognition) = &self.host.recognition else {
-            return self.worker.transcribe_since(mark, pcm, run.clone());
+            return self.run_in_worker(mark, pcm, run);
         };
         if lock(&self.sharplight.held).is_none() {
-            return self.worker.transcribe_since(mark, pcm, run.clone());
+            return self.run_in_worker(mark, pcm, run);
         }
         let _turn = lock(&self.sharplight.turn);
         // Let go of, or given back to the worker, while this run waited.
         let Some(held) = lock(&self.sharplight.held).clone() else {
-            return self.worker.transcribe_since(mark, pcm, run.clone());
+            return self.run_in_worker(mark, pcm, run);
         };
         if self.engine.cancelled_since(mark) {
             return Err(EngineError::Cancelled);
         }
-        let seconds = pcm.len() as f64 / 16_000.0;
-        let reason = if pcm.len() > MAX_RUN_SAMPLES {
-            "more audio in one piece than the helper takes".to_string()
-        } else {
-            let request = RunRequest {
-                language: run.language.clone(),
-                // Empty unless the model reads as taking them, and
-                // translating only where it reads as doing that
-                // (`sharplight_info`): the run was set up from what it reads
-                // as.
-                vocabulary: run.vocabulary.clone(),
-                translate: matches!(run.task, Task::Translate),
-                // Whisper answers audio without speech with a loop of one
-                // word now and then; whisper.cpp decodes such a window
-                // again out of the box, Sharplight only when asked.
-                retry_failed: held.info.arch == WHISPER,
-            };
-            let limit = run_deadline(held.info.on_gpu, pcm.len());
-            match recognition.engine().run(&pcm, &request, limit) {
-                Ok(text) => {
-                    // A cancel that came too late to stop the run still
-                    // drops its text, as it stops the runs after it.
-                    if self.engine.cancelled_since(mark) {
-                        return Err(EngineError::Cancelled);
-                    }
-                    return Ok(Decoded {
-                        transcript: Transcript {
-                            text: text.text,
-                            language: text.language,
-                        },
-                        cut_short: None,
-                        // What a server had to do with it says `run_piece`.
-                        server: None,
-                    });
-                }
-                Err(RunError::Cancelled) => return Err(EngineError::Cancelled),
-                Err(RunError::Failed(reason) | RunError::Unreachable { reason, .. }) => reason,
+        if pcm.len() > MAX_RUN_SAMPLES {
+            let reason = "more audio in one piece than the helper takes";
+            return self.give_to_worker(recognition, held, reason, mark, pcm, run);
+        }
+        let first = match lock(&self.sharplight.stream_hung).take() {
+            // The model's own stream of this recording hung already.
+            Some(reason) => Err(Ended::timed_out(reason)),
+            None => {
+                let request = request_of(&held.info, run);
+                let limit = run_limit(held.info.on_gpu, pcm.len());
+                self.ask_helper(recognition, mark, &pcm, &request, limit)
             }
         };
-        if self.engine.cancelled_since(mark) {
-            return Err(EngineError::Cancelled);
+        match first {
+            Ok(decoded) => Ok(decoded),
+            Err(Ended::Cancelled) => Err(EngineError::Cancelled),
+            Err(Ended::Failed { how, reason }) => {
+                self.run_another_way(recognition, held, (how, reason), mark, pcm, run)
+            }
         }
-        warn!(
-            "Sharplight didn't run {seconds:.1} s of audio ({reason}); \
-             the transcription worker takes the model and runs the same audio"
-        );
-        *lock(&self.sharplight.held) = None;
-        recognition.engine().unload();
-        self.worker.load(held.spec)?;
-        self.worker.transcribe_since(mark, pcm, run.clone())
     }
 
     /// The engines' part of an unload: the model reads as unloaded at once,

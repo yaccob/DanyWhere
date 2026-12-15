@@ -44,7 +44,7 @@ use std::time::Duration;
 
 use danywhere_core::post_process_place::ServerOffer;
 use danywhere_core::recognition::{
-    LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
+    LoadError, LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
 };
 use danywhere_core::server_protocol::{Limits, OfferedModel, Refused};
 use danywhere_core::sharplight_server::{
@@ -1100,14 +1100,14 @@ impl RunEngine for SharplightRuns {
     /// Asks whether the server offers the model of the file `request` names
     /// for pieces; nothing is loaded anywhere. A server set a moment ago is
     /// given [`FIRST_ANSWER`] to answer its first model list.
-    fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, String> {
+    fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, LoadError> {
         let file = request
             .model
             .file_name()
             .and_then(|name| name.to_str())
             .unwrap_or_default();
         let Some(catalog_id) = danywhere_core::catalog::catalog_id_of_file(file) else {
-            return Err(format!("no model of the catalog has the file '{file}'"));
+            return Err(format!("no model of the catalog has the file '{file}'").into());
         };
         let client = &self.0.client;
         if matches!(client.state(), LinkState::Connecting) {
@@ -1121,7 +1121,7 @@ impl RunEngine for SharplightRuns {
             });
         }
         let LinkState::Connected(hello) = client.state() else {
-            return Err("no Sharplight server answers".to_string());
+            return Err("no Sharplight server answers".to_string().into());
         };
         // The map holds only what the server lists, as the offer does.
         let map = client.map();
@@ -1133,7 +1133,8 @@ impl RunEngine for SharplightRuns {
             return Err(format!(
                 "the server '{}' lists no model that writes the text of {catalog_id}",
                 hello.server
-            ));
+            )
+            .into());
         };
         *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = Some(model.clone());
         Ok(Loaded {

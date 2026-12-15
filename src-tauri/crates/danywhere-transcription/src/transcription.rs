@@ -1,4 +1,4 @@
-use crate::engine_supervisor::EngineSupervisor;
+use crate::engine_supervisor::{EngineSupervisor, LoadSpec};
 use crate::language_detection::identifier::{
     Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
 };
@@ -111,6 +111,12 @@ pub struct TranscriptionManager {
     /// the model in the worker (`worker::WorkerEngine`); a test puts a
     /// fake in its place.
     worker: Arc<dyn worker::WorkerEngine>,
+    /// DanyWhere: what the worker's model was loaded with, for loading it
+    /// on the CPU once the GPU fails it (`worker`).
+    worker_spec: Arc<Mutex<Option<LoadSpec>>>,
+    /// DanyWhere: no worker takes over what the speech helper fails
+    /// (`worker_takes_over`); only a test sets it.
+    without_worker: Arc<AtomicBool>,
     /// DanyWhere: what Sharplight holds instead of the worker
     /// (`recognition`).
     sharplight: Arc<recognition::SharplightSide>,
@@ -179,6 +185,8 @@ impl TranscriptionManager {
         };
         let manager = Self {
             worker: Arc::new(engine.clone()),
+            worker_spec: Arc::default(),
+            without_worker: Arc::default(),
             engine,
             sharplight: Arc::default(),
             model_manager,

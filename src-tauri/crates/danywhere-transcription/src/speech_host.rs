@@ -52,6 +52,7 @@ use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use danywhere_core::helper_rescue::{Rest, FAILURES_BEFORE_A_REST};
 use danywhere_core::recognition::{LoadRequest, Loaded, RunRequest, RunText};
 use danywhere_core::speech_engine::{
     Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate,
@@ -73,8 +74,9 @@ const SAMPLE_RATE: f64 = 16_000.0;
 pub const PROTOCOL: u64 = 1;
 
 /// How many starts, loads or runs in a row may fail before the engine says
-/// it keeps failing ([`SpeechEngine::failing`]).
-pub const FAILURES_BEFORE_GIVING_UP: u32 = 2;
+/// it keeps failing ([`SpeechEngine::failing`]) and rests for a while
+/// (`danywhere_core::helper_rescue::Rest`).
+pub const FAILURES_BEFORE_GIVING_UP: u32 = FAILURES_BEFORE_A_REST;
 
 /// Loads a model; the payload is a JSON object with its path.
 pub const TAG_LOAD: u8 = b'L';
@@ -429,8 +431,13 @@ struct Rewarming {
 /// What the processes told of themselves, for [`SpeechEngine::failing`].
 #[derive(Default)]
 struct Health {
-    /// Starts, loads or runs that failed in a row.
-    failures: u32,
+    /// The loads and runs that failed in a row on the device the helper
+    /// takes by itself (its system's GPU where there is one), and the rest
+    /// after them.
+    own_device: Rest,
+    /// The same on the CPU, where it was told to run there. What works there
+    /// says nothing of the GPU, and the other way round.
+    cpu: Rest,
     /// The process whose load failed or that speaks another protocol: the
     /// next load replaces it.
     broken: u64,
@@ -439,13 +446,37 @@ struct Health {
 }
 
 impl Health {
-    /// Counts one failure of the process whose mark `counted` is, unless
-    /// one was counted for it: whoever notices it first counts it (the
-    /// thread that reads its output, a load or a run that waited for it).
-    fn count(&mut self, counted: &AtomicBool) {
-        if !counted.swap(true, Ordering::Relaxed) {
-            self.failures += 1;
+    /// The failures and the rest on the CPU (`on_cpu`) or on the device the
+    /// helper takes by itself.
+    fn on(&mut self, on_cpu: bool) -> &mut Rest {
+        if on_cpu {
+            &mut self.cpu
+        } else {
+            &mut self.own_device
         }
+    }
+
+    /// Counts one failure of the process `answers` is of, unless one was
+    /// counted for it: whoever notices it first counts it (the thread that
+    /// reads its output, a load or a run that waited for it).
+    fn count(&mut self, answers: &Answers) {
+        if !answers.counted.swap(true, Ordering::Relaxed) {
+            self.on(answers.on_cpu).failed(Instant::now());
+        }
+    }
+
+    /// Counts a process that didn't even start, whatever it was to run on.
+    fn count_start(&mut self) {
+        let now = Instant::now();
+        self.own_device.failed(now);
+        self.cpu.failed(now);
+    }
+
+    /// Whether the helper rests on the CPU (`on_cpu`) or on the device it
+    /// takes by itself.
+    fn rests(&self, on_cpu: bool) -> bool {
+        let rest = if on_cpu { &self.cpu } else { &self.own_device };
+        rest.rests(Instant::now())
     }
 }
 
@@ -490,6 +521,8 @@ struct Answers {
     /// its process and the next one loads the model again, so two runs that
     /// fail in a row would never count as such.
     whole: bool,
+    /// The process was told to run on the CPU.
+    on_cpu: bool,
     /// A failure of the process is counted ([`Health::count`]).
     counted: AtomicBool,
     heard: Mutex<Heard>,
@@ -572,7 +605,7 @@ fn read_events(
                     {
                         let mut health = lock(health);
                         health.broken = process;
-                        health.count(&answers.counted);
+                        health.count(answers);
                     }
                     answers.loaded(Err(format!(
                         "it speaks protocol {protocol}, the app {PROTOCOL}"
@@ -592,7 +625,7 @@ fn read_events(
             }) => {
                 loaded = true;
                 if !answers.whole {
-                    lock(health).failures = 0;
+                    lock(health).on(answers.on_cpu).worked();
                 }
                 info!(
                     "Speech host: process {process} is ready on {provider} ({device}): model \
@@ -642,7 +675,7 @@ fn read_events(
                     {
                         let mut health = lock(health);
                         health.broken = process;
-                        health.count(&answers.counted);
+                        health.count(answers);
                     }
                     answers.loaded(Err(message));
                 } else if request.as_deref() == Some("R") {
@@ -691,24 +724,25 @@ fn read_events(
         }
     }
     debug!("speech host: process {process} closed its output");
-    // A stream of it that hasn't ended never will.
+    let on_purpose = answers.note(|heard| {
+        heard.ended = true;
+        heard.cancelled || heard.let_go
+    });
+    // A stream of it that hasn't ended never will. Told after the process's
+    // end is noted, which says whether that was a failure (`stream.rs`).
     {
         let mut current = lock(current);
         if current.process == process {
             current.ends = None;
         }
     }
-    let on_purpose = answers.note(|heard| {
-        heard.ended = true;
-        heard.cancelled || heard.let_go
-    });
     // A rewarm it never finished is over with it.
     lock(rewarming).take_if(|rewarm| rewarm.process == process);
     // A process that ended before it ever held a model failed to start,
     // unless the engine ended it itself.
     let mut health = lock(health);
     if !loaded && !on_purpose && health.dismissed != process {
-        health.count(&answers.counted);
+        health.count(answers);
     }
 }
 
@@ -850,8 +884,13 @@ impl HostEngine {
         thread::spawn(move || write_frames(input, queued));
         let current = Arc::clone(&self.current);
         let health = Arc::clone(&self.health);
+        let on_cpu = match whole {
+            Some(request) => request.cpu_only,
+            None => self.streams_run_on_cpu(),
+        };
         let answers = Arc::new(Answers {
             whole: whole.is_some(),
+            on_cpu,
             ..Answers::default()
         });
         let noted = Arc::clone(&answers);
@@ -878,9 +917,7 @@ impl HostEngine {
         );
         let load = match whole {
             Some(request) => run_load_payload(request),
-            None => {
-                stream_load_payload(model, self.streams_on_cpu.as_ref().is_some_and(|cpu| cpu()))
-            }
+            None => stream_load_payload(model, on_cpu),
         };
         let _ = frames.send(encode_frame(TAG_LOAD, &load));
         Some(Running {
@@ -893,6 +930,11 @@ impl HostEngine {
             request: whole.cloned(),
             answers,
         })
+    }
+
+    /// Whether a load for streams asks the helper for the CPU now.
+    fn streams_run_on_cpu(&self) -> bool {
+        self.streams_on_cpu.as_ref().is_some_and(|cpu| cpu())
     }
 
     /// Ends the running process, if any, as one the engine ended itself.
@@ -935,7 +977,7 @@ impl SpeechEngine for HostEngine {
             match self.start(process, model, None) {
                 Some(running) => host.running = Some(running),
                 None => {
-                    lock(&self.health).failures += 1;
+                    lock(&self.health).count_start();
                     return false;
                 }
             }
@@ -1007,7 +1049,7 @@ impl SpeechEngine for HostEngine {
     }
 
     fn failing(&self) -> bool {
-        lock(&self.health).failures >= FAILURES_BEFORE_GIVING_UP
+        lock(&self.health).rests(self.streams_run_on_cpu())
     }
 }
 
@@ -1025,6 +1067,11 @@ struct HostStream {
     ended: mpsc::Receiver<Result<(), String>>,
     /// The helper has ended the stream itself: nothing drops it.
     finished: bool,
+    /// What its process answered and what ended it, and what the engine
+    /// knows of its processes: a stream that never ends is a failure of its
+    /// process.
+    answers: Arc<Answers>,
+    health: Arc<Mutex<Health>>,
 }
 
 impl SpeechStream for HostStream {
@@ -1913,7 +1960,7 @@ mod tests {
             let model = Path::new(MODEL);
             assert!(engine.load(model), "the process starts");
             assert!(
-                wait_until(|| lock(&engine.health).failures == 1),
+                wait_until(|| lock(&engine.health).own_device.failures() == 1),
                 "its end before loading is one failure"
             );
             assert!(!engine.failing());
@@ -1925,7 +1972,7 @@ mod tests {
             assert!(
                 wait_until(|| engine.failing()),
                 "processes started: {started}, failures: {}, the process counts as running now: {:?}",
-                lock(&engine.health).failures,
+                lock(&engine.health).own_device.failures(),
                 lock(&engine.host)
                     .running
                     .as_mut()
@@ -1946,7 +1993,7 @@ mod tests {
             let model = Path::new(MODEL);
             assert!(engine.load(model), "the process starts");
             assert!(
-                wait_until(|| lock(&engine.health).failures == 1),
+                wait_until(|| lock(&engine.health).own_device.failures() == 1),
                 "the end of its output before loading is one failure"
             );
             // Nothing is read from it any more, so the next dictation gets a
@@ -1970,14 +2017,16 @@ mod tests {
             let engine = HostEngine::new(helper(folder.path(), &script), None);
             let model = Path::new(MODEL);
             assert!(engine.load(model));
-            assert!(wait_until(|| lock(&engine.health).failures == 1));
+            assert!(wait_until(
+                || lock(&engine.health).own_device.failures() == 1
+            ));
             assert_eq!(lock(&engine.host).started, 1);
             // The broken process is replaced, and its end isn't counted a
             // second time.
             assert!(engine.load(model));
             assert_eq!(lock(&engine.host).started, 2);
             assert!(wait_until(|| engine.failing()));
-            assert_eq!(lock(&engine.health).failures, 2);
+            assert_eq!(lock(&engine.health).own_device.failures(), 2);
         }
 
         #[test]
@@ -1990,9 +2039,11 @@ mod tests {
                 ),
                 None,
             );
-            lock(&engine.health).failures = 1;
+            lock(&engine.health).own_device.failed(Instant::now());
             assert!(engine.load(Path::new(MODEL)));
-            assert!(wait_until(|| lock(&engine.health).failures == 0));
+            assert!(wait_until(
+                || lock(&engine.health).own_device.failures() == 0
+            ));
             // Asked again for the same model, it keeps its process.
             assert!(engine.load(Path::new(MODEL)));
             assert_eq!(lock(&engine.host).started, 1);
@@ -2014,7 +2065,7 @@ mod tests {
                 .begin_stream(&StreamRequest::default(), Box::new(|_| {}))
                 .is_none());
             thread::sleep(Duration::from_millis(100));
-            assert_eq!(lock(&engine.health).failures, 0);
+            assert_eq!(lock(&engine.health).own_device.failures(), 0);
             // The next load starts a new process.
             assert!(engine.load(Path::new(MODEL)));
             assert_eq!(lock(&engine.host).started, 2);
@@ -2027,7 +2078,9 @@ mod tests {
 cat > /dev/null"#;
             let engine = HostEngine::new(helper(folder.path(), script), None);
             assert!(engine.load(Path::new(MODEL)));
-            assert!(wait_until(|| lock(&engine.health).failures == 1));
+            assert!(wait_until(
+                || lock(&engine.health).own_device.failures() == 1
+            ));
             assert!(engine.load(Path::new(MODEL)));
             assert!(wait_until(|| engine.failing()));
         }

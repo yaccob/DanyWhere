@@ -133,7 +133,11 @@ impl TranscriptionManager {
                     return Ok(text);
                 }
                 Err(RunError::Cancelled) => return Err(RunError::Cancelled),
-                Err(RunError::Failed(reason) | RunError::Unreachable { reason, .. }) => info!(
+                Err(
+                    RunError::Failed(reason)
+                    | RunError::TimedOut(reason)
+                    | RunError::Unreachable { reason, .. },
+                ) => info!(
                     "What was sent of the last {seconds:.1} s of audio while they were spoken \
                      gave no text ({reason}); they go out whole"
                 ),

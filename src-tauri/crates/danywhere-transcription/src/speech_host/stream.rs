@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink, StreamUpdate};
 use log::{info, warn};
 
+use super::whole::Stopped;
 use super::{
     begin_payload, encode_frame, lock, Current, Host, HostEngine, HostStream, Marks, TAG_BEGIN,
     TAG_END,
@@ -62,6 +63,7 @@ impl HostEngine {
     ) -> Option<Box<dyn SpeechStream>> {
         let running = host.running.as_mut()?;
         running.streams += 1;
+        let answers = Arc::clone(&running.answers);
         let (process, stream) = (running.process, running.streams);
         let frames = running.frames.clone();
         let fed = Arc::new(AtomicU64::new(0));
@@ -108,6 +110,8 @@ impl HostEngine {
             text,
             ended,
             finished: false,
+            answers,
+            health: Arc::clone(&self.health),
         }))
     }
 }
@@ -152,6 +156,11 @@ impl HostStream {
                      {:.1} s; dropping it, no text",
                     limit.as_secs_f64()
                 );
+                // The process hangs: the next load or run starts another.
+                let mut health = lock(&self.health);
+                health.broken = process;
+                health.count(&self.answers);
+                health.on(self.answers.on_cpu).hung(Instant::now());
                 None
             }
             Err(RecvTimeoutError::Disconnected) => {
@@ -159,6 +168,10 @@ impl HostStream {
                     "Speech host: process {process} ended, or its stream {stream} was \
                      replaced, before the stream ended; no text"
                 );
+                // It ended by itself, not by a cancel or a model let go.
+                if matches!(lock(&self.answers.heard).stopped(), Some(Stopped::Ended)) {
+                    lock(&self.health).count(&self.answers);
+                }
                 None
             }
         }
@@ -436,6 +449,44 @@ mod tests {
             );
             assert_eq!(lock(&engine.host).started, 1, "in the process it had");
             assert!(!engine.failing());
+        }
+
+        /// What the helper is told: a process of its own for the model, and
+        /// whether it rests since.
+        #[test]
+        fn a_stream_that_never_ends_costs_its_process_the_next_run() {
+            let folder = tempfile::tempdir().unwrap();
+            let script = format!("{HELLO}\n{LOADED}\ncat > /dev/null");
+            let engine = HostEngine::new(helper(folder.path(), &script), None);
+            engine.load(&request(), LIMIT).expect("the helper loads");
+            let mut stream = engine
+                .begin_stream(&StreamRequest::default(), Box::new(|_| {}))
+                .expect("a stream begins on the model for whole recordings");
+            stream.feed(&FRAME);
+            assert_eq!(stream.finish(Duration::from_millis(300)), None);
+            assert!(engine.rests(false), "someone waited for it");
+
+            engine.load(&request(), LIMIT).expect("it loads again");
+            assert_eq!(lock(&engine.host).started, 2, "in a fresh process");
+        }
+
+        #[test]
+        fn a_stream_whose_process_ends_by_itself_counts_as_a_failure() {
+            let folder = tempfile::tempdir().unwrap();
+            let script = format!(
+                "{HELLO}\n{LOADED}\nhead -c {} > /dev/null\nexit 1",
+                encode_frame(TAG_LOAD, &run_load_payload(&request())).len()
+                    + a_stream_and_its_end(FRAME.len()),
+            );
+            let engine = HostEngine::new(helper(folder.path(), &script), None);
+            engine.load(&request(), LIMIT).expect("the helper loads");
+            let mut stream = engine
+                .begin_stream(&StreamRequest::default(), Box::new(|_| {}))
+                .expect("a stream begins on the model for whole recordings");
+            stream.feed(&FRAME);
+            assert_eq!(stream.finish(LIMIT), None);
+            assert_eq!(lock(&engine.health).own_device.failures(), 1);
+            assert!(!engine.rests(false), "one may be chance");
         }
 
         #[test]

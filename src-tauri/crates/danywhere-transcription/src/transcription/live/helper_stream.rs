@@ -17,7 +17,8 @@ use super::super::run_setup::RunSetup;
 use super::super::stream::emit_stream_text;
 use super::super::text::PreviewScript;
 use super::super::TranscriptionManager;
-use crate::engine_supervisor::{run_deadline, CancelMark, EngineError, LoadedInfo};
+use crate::engine_supervisor::{CancelMark, EngineError, LoadedInfo};
+use danywhere_core::helper_rescue::run_limit;
 
 /// The text the overlay shows: what the stream confirmed, then what is
 /// tentative after it.
@@ -112,7 +113,7 @@ impl<'a> HelperStream<'a> {
     /// batch. The end may take as long as a run of the whole recording
     /// would; `Err(Cancelled)` when a cancel came meanwhile.
     pub(super) fn finish(self) -> Result<Option<String>, EngineError> {
-        let limit = run_deadline(self.on_gpu, self.fed);
+        let limit = run_limit(self.on_gpu, self.fed);
         let asked = Instant::now();
         let text = self.stream.finish(limit);
         if self.tm.engine.cancelled_since(self.mark) {
@@ -139,6 +140,11 @@ impl<'a> HelperStream<'a> {
                     "Live transcription in the helper gave no text; transcribing the recording \
                      in batch"
                 );
+                // The recording's run needn't wait for the same hang again.
+                if asked.elapsed() >= limit {
+                    self.tm
+                        .stream_hung("the helper took too long to end its stream");
+                }
                 Ok(None)
             }
         }

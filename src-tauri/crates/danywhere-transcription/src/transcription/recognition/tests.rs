@@ -24,6 +24,9 @@ mod long_whole;
 // DanyWhere: a model file that is none of the catalog's default files
 // (`family_of`).
 mod own_files;
+// DanyWhere: what follows when the helper fails a load or a run
+// (`danywhere_core::helper_rescue`).
+mod rescue;
 mod server;
 mod settings_lines;
 mod word_lists;
@@ -33,14 +36,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::engine_types::{Capabilities, RunOptions, Transcript};
+use crate::engine_types::{Accelerator, Capabilities, RunOptions, Transcript};
 use danywhere_core::catalog::CATALOG;
 use danywhere_core::decode_policy::PieceLimits;
+use danywhere_core::helper_rescue::Failure;
 use danywhere_core::notice_board::testing::{NoticeCall, RecordingNotices};
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::testing::{FakeHost, RecordingRuns};
 use danywhere_core::recognition::{
-    Engine, LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
+    Engine, LoadError, LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
     SharplightRecognition, Unavailable,
 };
 use danywhere_core::settings::{AppSettings, VadBackend};
@@ -94,6 +98,15 @@ struct WorkerSeen {
     runs: Vec<(usize, Option<String>)>,
     unloads: usize,
     loaded: Option<LoadedInfo>,
+    /// What the GPU fails from now on.
+    gpu_fails: Option<GpuFails>,
+}
+
+/// What a worker whose GPU has no memory left fails, going on itself.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum GpuFails {
+    Loads,
+    Runs,
 }
 
 /// The transcription worker without a process: keeps what it was asked,
@@ -127,7 +140,7 @@ impl WorkerEngine for FakeWorker {
             variant: "test".to_string(),
             backend: "worker".to_string(),
             device: "a test".to_string(),
-            on_gpu: false,
+            on_gpu: spec.backend != Accelerator::Cpu,
             capabilities: Capabilities {
                 languages: vec!["de".to_string(), "en".to_string()],
                 supports_language_detect: true,
@@ -140,6 +153,9 @@ impl WorkerEngine for FakeWorker {
         };
         let mut seen = lock(&self.seen);
         seen.loads.push(spec);
+        if info.on_gpu && seen.gpu_fails == Some(GpuFails::Loads) {
+            return Err(EngineError::Failed("out of memory".to_string()));
+        }
         seen.loaded = Some(info.clone());
         Ok(info)
     }
@@ -168,6 +184,10 @@ impl WorkerEngine for FakeWorker {
             return Err(EngineError::Failed("no model is loaded".to_string()));
         }
         seen.runs.push((pcm.len(), run.language));
+        let on_gpu = seen.loaded.as_ref().is_some_and(|info| info.on_gpu);
+        if on_gpu && seen.gpu_fails == Some(GpuFails::Runs) {
+            return Err(EngineError::Failed("out of memory".to_string()));
+        }
         Ok(Decoded {
             transcript: Transcript {
                 text: WORKER_TEXT.to_string(),
@@ -189,6 +209,8 @@ struct Helper {
     during_run: Mutex<Option<Box<dyn FnMut() + Send>>>,
     /// The limit each load was given, in order.
     load_limits: Mutex<Vec<Duration>>,
+    /// The limit each run was given, in order.
+    run_limits: Mutex<Vec<Duration>>,
     /// A test said so: every load hangs.
     hangs_on_load: AtomicBool,
     /// How long the loads that hung kept their callers waiting, had the
@@ -216,20 +238,23 @@ impl Helper {
 }
 
 impl RunEngine for Helper {
-    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String> {
+    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, LoadError> {
         lock(&self.journal).push("Sharplight loads");
         lock(&self.load_limits).push(limit);
         if self.hangs_on_load.load(Ordering::SeqCst) {
             *lock(&self.waited) += limit;
             // What the engine says of a load that passed its limit.
-            self.runs
-                .answer_load(Err("the helper took too long to load the model".to_string()));
+            self.runs.answer_load(Err(LoadError::new(
+                Failure::TimedOut,
+                "the helper took too long to load the model",
+            )));
         }
         self.runs.load(request, limit)
     }
 
     fn run(&self, pcm: &[f32], request: &RunRequest, limit: Duration) -> Result<RunText, RunError> {
         lock(&self.journal).push("Sharplight runs");
+        lock(&self.run_limits).push(limit);
         if let Some(happens) = lock(&self.during_run).as_mut() {
             happens();
         }
@@ -248,6 +273,14 @@ impl RunEngine for Helper {
 
     fn failing(&self) -> bool {
         self.runs.failing()
+    }
+
+    fn rests(&self, on_cpu: bool) -> bool {
+        self.runs.rests(on_cpu)
+    }
+
+    fn forget_failures(&self) {
+        self.runs.forget_failures();
     }
 
     fn begin_stream(
@@ -432,7 +465,7 @@ struct Remote {
 }
 
 impl RunEngine for Remote {
-    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String> {
+    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, LoadError> {
         lock(&self.journal).push("the server is asked");
         self.runs.load(request, limit)
     }
@@ -646,7 +679,7 @@ fn without_the_setting_the_worker_does_everything_and_sharplight_nothing() {
 fn a_model_sharplight_does_not_load_is_loaded_by_the_worker() {
     let test = setup(true);
     test.runs
-        .answer_load(Err("it refused the model".to_string()));
+        .answer_load(Err("it refused the model".to_string().into()));
 
     test.manager.load_model(&id(ULTRA)).unwrap();
 
@@ -685,76 +718,6 @@ fn a_load_by_the_settings_gives_the_helper_the_short_limit_and_a_named_one_the_l
         test.helper.load_limits(),
         vec![LOAD_LIMIT, PREPARED_LOAD_LIMIT]
     );
-}
-
-#[test]
-fn a_load_the_helper_hangs_on_costs_a_dictation_the_short_limit_and_the_worker_writes_it() {
-    let test = setup(true);
-    test.helper.hang_on_load();
-
-    // The dictation's model, loaded as its recording starts: the helper
-    // hangs until its limit, then the worker loads the model.
-    test.manager.load_model(&id(ULTRA)).unwrap();
-    // The same dictation gets its text, from the worker.
-    assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
-
-    assert_eq!(
-        test.helper.waited(),
-        PREPARED_LOAD_LIMIT,
-        "what the dictation waited for the helper"
-    );
-    assert_eq!(
-        test.journal(),
-        vec![
-            "the worker lets go",
-            "Sharplight loads",
-            "the worker loads",
-            "the worker runs"
-        ]
-    );
-    assert_eq!(
-        test.worker.runs(),
-        vec![(2 * SECOND, Some("de".to_string()))]
-    );
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
-    assert!(test.runs.runs().is_empty(), "{:?}", test.runs.runs());
-}
-
-#[test]
-fn a_run_sharplight_fails_is_run_by_the_worker_with_the_same_audio_and_so_are_the_next() {
-    let test = setup(true);
-    test.manager.load_model(&id(ULTRA)).unwrap();
-    test.runs
-        .answer_run(Err(RunError::Failed("the helper ended".to_string())));
-
-    // The dictation gets its text all the same, from the worker.
-    assert_eq!(test.dictate(3).unwrap(), WORKER_TEXT);
-
-    assert_eq!(test.runs.runs().len(), 1);
-    assert_eq!(test.runs.unloads(), 1);
-    assert_eq!(test.worker.loads(), vec![test.file(ULTRA)]);
-    assert_eq!(
-        test.worker.runs(),
-        vec![(3 * SECOND, Some("de".to_string()))]
-    );
-    assert_eq!(
-        test.journal(),
-        vec![
-            "the worker lets go",
-            "Sharplight loads",
-            "Sharplight runs",
-            "Sharplight lets go",
-            "the worker loads",
-            "the worker runs"
-        ]
-    );
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
-    assert!(test.manager.is_model_loaded());
-
-    // Until the model is loaded again, Sharplight is not asked.
-    assert_eq!(test.dictate(1).unwrap(), WORKER_TEXT);
-    assert_eq!(test.runs.runs().len(), 1);
-    assert_eq!(test.worker.runs().len(), 2);
 }
 
 #[test]

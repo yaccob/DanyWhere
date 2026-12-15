@@ -68,6 +68,10 @@ impl TranscriptionManager {
     /// so the next load may use (and list) the GPU.
     pub fn retry_transcribe_gpu(&self, reason: &str) {
         self.engine.retry_gpu(reason);
+        // DanyWhere: and the speech helper's, with its rest.
+        if let Some(recognition) = &self.host.recognition {
+            recognition.engine().forget_failures();
+        }
     }
 
     /// The engine gives up on a model by itself when its worker can't be
@@ -360,6 +364,12 @@ impl TranscriptionManager {
             return false;
         }
 
+        // DanyWhere: a model that fell back while the speech helper rested
+        // goes back to it once the rest is over (`recognition`).
+        if self.helper_is_due() && !self.job_active() {
+            info!("The speech helper's rest is over: the model is loaded there again");
+            self.reload_model_on_next_use();
+        }
         let reload_pending = self.reload_model_on_next_use.load(Ordering::Acquire);
         let wanted = model.to_string();
         if !needs_model_load(
