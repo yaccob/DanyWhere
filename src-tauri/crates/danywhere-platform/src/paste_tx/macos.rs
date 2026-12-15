@@ -23,7 +23,7 @@ use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::{NSArray, NSInteger, NSObject, NSString};
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
-use crate::clipboard::{restore_clipboard, save_clipboard, send_keys, SavedClipboard};
+use crate::clipboard::{restore_clipboard, save_clipboard, SavedClipboard};
 use crate::platform_host::Host;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::settings::{ClipboardHandling, PasteMethod};
@@ -134,16 +134,20 @@ fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enig
     // Auto-submit only once the target demonstrably read the transcript;
     // pressing Enter after an unconfirmed paste could submit stale content.
     if !p.append_keys.is_empty() && receipt_seen {
-        let own = host.own_keys();
-        let reach = crate::own_keys_out::reach_for(&**host);
+        // DanyWhere: on the main thread, where no shortcut can step aside
+        // (`own_keys_out::send_on_main_thread`).
         match enigo {
             Some(e) => {
-                let _ = send_keys(e, &p.append_keys, own.as_ref(), reach);
+                let _ = crate::own_keys_out::send_on_main_thread(e, &**host, &p.append_keys);
             }
             None => {
                 if let Some(enigo_state) = host.enigo() {
                     if let Ok(mut e) = enigo_state.0.lock() {
-                        let _ = send_keys(&mut e, &p.append_keys, own.as_ref(), reach);
+                        let _ = crate::own_keys_out::send_on_main_thread(
+                            &mut e,
+                            &**host,
+                            &p.append_keys,
+                        );
                     }
                 }
             }

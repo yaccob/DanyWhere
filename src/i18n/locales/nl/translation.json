@@ -2511,6 +2511,8 @@
     "modelNoLongerSupportedTitle": "Spraakmodel niet meer ondersteund",
     "modelNoLongerSupported": "DanyWhere voert {{models}}, dat je had gekozen, niet meer uit: sommige modelfamilies en Whisper-bestanden in het oude .bin-formaat worden niet meer ondersteund. Controleer je keuze onder Modellen.",
     "wrongPackageTitle": "Versie voor een andere processor",
+    "keyNotSentTitle": "Tekst ingevoegd, toets niet verstuurd",
+    "keyNotSent": "De tekst staat erin, maar DanyWhere kon de toets erna niet indrukken, dus een bericht is misschien niet verstuurd. Druk zelf op de toets.",
     "serverNeededReason": {
       "noServer": "Er is geen server ingesteld.",
       "notSignedIn": "Je bent niet aangemeld bij de server.",

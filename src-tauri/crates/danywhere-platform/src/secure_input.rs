@@ -126,6 +126,24 @@ pub fn reconcile_fallback(monitor: &SecureInput) {
     imp::reconcile_fallback(&monitor.0)
 }
 
+/// DanyWhere: whether the fallback holds shortcuts as Carbon hot keys now,
+/// which take a key whatever its mark (`own_keys`). They stay registered
+/// after Secure Input ends until the monitor's next look, up to a second.
+pub fn holds_hot_keys(monitor: &SecureInput) -> bool {
+    imp::holds_hot_keys(&monitor.0)
+}
+
+/// DanyWhere: takes off the Carbon hot keys whose combination `hears`, for
+/// the moment of a key of DanyWhere's (`own_keys::StepAside`);
+/// [`reconcile_fallback`] puts back what is wanted then. An error names
+/// the first that couldn't be taken off; those before it are off.
+pub fn take_off_hot_keys(
+    monitor: &SecureInput,
+    hears: &dyn Fn(&str) -> bool,
+) -> Result<(), String> {
+    imp::take_off_hot_keys(&monitor.0, hears)
+}
+
 /// The monitor's state, its monitor started. On non-macOS platforms the
 /// state exists but the monitor never runs and everything reports disabled.
 /// `host` is the app as the monitor needs it; the app keeps the result.
@@ -235,6 +253,12 @@ mod imp {
         #[cfg(test)]
         pub fn held_by_for_test(&mut self, lookup: fn() -> Option<Culprit>) {
             self.lookup = lookup;
+        }
+
+        /// Secure Input ended, and the monitor hasn't looked yet.
+        #[cfg(test)]
+        pub fn release_for_test(&self) {
+            self.sustained.store(false, Ordering::SeqCst);
         }
 
         /// A recording runs, or no longer does.
@@ -656,6 +680,46 @@ mod imp {
         emit_status(state);
     }
 
+    pub fn holds_hot_keys(state: &Arc<SecureInputState>) -> bool {
+        !state.fallback.lock().unwrap().registered.is_empty()
+    }
+
+    /// See `super::take_off_hot_keys`. Under the operation mutex, the
+    /// fallback state unlocked around the plugin's calls as in
+    /// [`reconcile_fallback`]; one that couldn't be taken off stays known.
+    pub fn take_off_hot_keys(
+        state: &Arc<SecureInputState>,
+        hears: &dyn Fn(&str) -> bool,
+    ) -> Result<(), String> {
+        let _operation = state.fallback_operation.lock().unwrap();
+        let off: Vec<ShortcutBinding> = {
+            let mut fallback = state.fallback.lock().unwrap();
+            let (off, kept) = std::mem::take(&mut fallback.registered)
+                .into_iter()
+                .partition(|binding| hears(&binding.current_binding));
+            fallback.registered = kept;
+            off
+        };
+        let mut result = Ok(());
+        for binding in off {
+            if result.is_err() {
+                state.fallback.lock().unwrap().registered.push(binding);
+                continue;
+            }
+            match state.host.unregister(&binding) {
+                Ok(()) => debug!(
+                    "SecureInput fallback: '{}' off for a key of DanyWhere's",
+                    binding.id
+                ),
+                Err(e) => {
+                    result = Err(format!("'{}': {e}", binding.current_binding));
+                    state.fallback.lock().unwrap().registered.push(binding);
+                }
+            }
+        }
+        result
+    }
+
     fn schedule_reconcile(state: &Arc<SecureInputState>) {
         let state = state.clone();
         danywhere_core::runtime::spawn(async move {
@@ -740,6 +804,7 @@ mod fallback_tests {
     use super::imp::SecureInputState;
     use super::*;
     use crate::platform_host::testing::FakeHost;
+    use danywhere_core::append_text::AppendKey;
     use danywhere_core::settings::{get_default_settings, SettingsFile};
     use danywhere_core::settings_access::SettingsAccess;
     use std::sync::Mutex;
@@ -889,6 +954,43 @@ mod fallback_tests {
     }
 
     #[test]
+    fn the_hot_keys_count_until_the_monitor_lets_go_of_them() {
+        let (state, _) = held("");
+        assert!(!imp::holds_hot_keys(&state), "nothing registered yet");
+        imp::reconcile_fallback(&state);
+        assert!(imp::holds_hot_keys(&state));
+        // Secure Input ended; the Carbon hot keys are still there until the
+        // monitor's next look, and still take a key.
+        state.release_for_test();
+        assert!(imp::holds_hot_keys(&state), "until the monitor looks");
+        imp::reconcile_fallback(&state);
+        assert!(!imp::holds_hot_keys(&state));
+    }
+
+    #[test]
+    fn the_hot_keys_on_a_key_step_aside_and_come_back() {
+        let (state, calls) = held("");
+        state.record_for_test(true);
+        imp::reconcile_fallback(&state);
+        taken(&calls);
+        let hears_return =
+            |combination: &str| danywhere_core::own_keys::heard_by(combination, AppendKey::Enter);
+        assert_eq!(imp::take_off_hot_keys(&state, &hears_return), Ok(()));
+        assert_eq!(taken(&calls), ["-end_key:return"], "only Return's");
+        imp::reconcile_fallback(&state);
+        assert_eq!(taken(&calls), ["+end_key:return return"], "back");
+
+        // The recording ended in the moment: it stays off.
+        assert_eq!(imp::take_off_hot_keys(&state, &hears_return), Ok(()));
+        assert_eq!(taken(&calls), ["-end_key:return"]);
+        state.record_for_test(false);
+        imp::reconcile_fallback(&state);
+        let mut after = taken(&calls);
+        after.sort();
+        assert_eq!(after, ["-cancel", "-end_key:space"], "Return stays off");
+    }
+
+    #[test]
     fn an_end_shortcut_carbon_refuses_counts_as_uncovered() {
         let (state, _) = held("end_key:return");
         state.record_for_test(true);
@@ -944,6 +1046,17 @@ mod imp {
     pub fn unregister_cancel_fallback(_state: &Arc<SecureInputState>) {}
 
     pub fn reconcile_fallback(_state: &Arc<SecureInputState>) {}
+
+    pub fn holds_hot_keys(_state: &Arc<SecureInputState>) -> bool {
+        false
+    }
+
+    pub fn take_off_hot_keys(
+        _state: &Arc<SecureInputState>,
+        _hears: &dyn Fn(&str) -> bool,
+    ) -> Result<(), String> {
+        Ok(())
+    }
 
     pub async fn run_diagnostic(_duration_secs: u32) -> Result<KeyboardDiagnosticReport, String> {
         Err("The keyboard diagnostic is only supported on macOS".to_string())

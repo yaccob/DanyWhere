@@ -2511,6 +2511,8 @@
     "modelNoLongerSupportedTitle": "Sprachmodell nicht mehr unterstützt",
     "modelNoLongerSupported": "Dein gewähltes Sprachmodell {{models}} führt DanyWhere nicht mehr aus: Manche Modellfamilien und Whisper-Dateien im alten .bin-Format werden nicht mehr unterstützt. Prüfe deine Wahl unter Modelle.",
     "wrongPackageTitle": "Version für einen anderen Prozessor",
+    "keyNotSentTitle": "Text eingefügt, Taste nicht gesendet",
+    "keyNotSent": "Der Text steht drin, aber DanyWhere konnte die Taste danach nicht drücken, also ist eine Nachricht vielleicht nicht abgeschickt. Drück die Taste selbst.",
     "serverNeededReason": {
       "noServer": "Es ist kein Server eingerichtet.",
       "notSignedIn": "Du bist beim Server nicht angemeldet.",

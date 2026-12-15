@@ -216,6 +216,10 @@ pub fn plan(registered: &Registered, desired: &Registered, frozen: &[String]) ->
 pub(crate) struct Following {
     registered: Registered,
     suspended: bool,
+    /// The ids taken off for the moment of a key of DanyWhere's
+    /// ([`Following::take_off`]): no pass registers them until
+    /// [`Following::put_back`].
+    aside: Vec<String>,
 }
 
 /// Where a pass of [`Following::sync`] is to arrive.
@@ -233,6 +237,7 @@ impl Following {
         Self {
             registered: BTreeMap::new(),
             suspended: false,
+            aside: Vec::new(),
         }
     }
 
@@ -260,7 +265,8 @@ impl Following {
         if self.suspended || backend.implementation() == KeyboardImplementation::None {
             return None;
         }
-        let target = target();
+        let mut target = target();
+        target.frozen.extend(self.aside.iter().cloned());
         let plan = plan(&self.registered, &target.wanted, &target.frozen);
         if plan == Plan::default() {
             return None;
@@ -295,6 +301,38 @@ impl Following {
                 .map(|(binding, err)| (binding.id, err))
                 .collect(),
         )
+    }
+
+    /// DanyWhere: takes off every registered shortcut whose combination
+    /// `hears` a key of DanyWhere's (`own_keys::StepAside`), and keeps
+    /// every pass from registering it again until [`Following::put_back`].
+    /// An error names the first the backend refused to take off; those
+    /// before it are off.
+    pub fn take_off(
+        &mut self,
+        backend: &dyn ShortcutBackend,
+        hears: impl Fn(&ShortcutBinding) -> bool,
+    ) -> Result<(), String> {
+        let off: Vec<ShortcutBinding> = self
+            .registered
+            .values()
+            .filter(|binding| hears(binding))
+            .cloned()
+            .collect();
+        for binding in off {
+            backend
+                .unregister(&binding)
+                .map_err(|err| format!("{}: {err}", binding.id))?;
+            self.registered.remove(&binding.id);
+            self.aside.push(binding.id);
+        }
+        Ok(())
+    }
+
+    /// DanyWhere: the next pass registers what [`Following::take_off`]
+    /// took off, where it is still wanted.
+    pub fn put_back(&mut self) {
+        self.aside.clear();
     }
 
     /// A shortcut is being recorded in the settings: unregisters everything
@@ -393,14 +431,27 @@ pub fn set_recording(app: &AppHandle, recording: bool) {
     let app = app.clone();
     danywhere_core::runtime::spawn(async move {
         sync_now(&app);
-        // DanyWhere: once the recording's shortcuts are gone, Escape too,
-        // the keys DanyWhere sent that one of them took go out
-        // (`own_keys`), unless the next recording already began.
-        if !recording && !RECORDING.load(Ordering::SeqCst) {
-            super::reconcile_cancel_shortcut(&app);
-            super::handler::send_held_keys(&app);
-        }
     });
+}
+
+/// DanyWhere: takes off the shortcuts registered now that would hear `key`,
+/// for the moment of a key of DanyWhere's (`shortcut::step_aside`).
+pub fn take_off(
+    app: &AppHandle,
+    key: danywhere_core::append_text::AppendKey,
+) -> Result<(), String> {
+    let backend = super::backend::active(app);
+    following_lock().take_off(backend.as_ref(), |binding| {
+        danywhere_core::own_keys::heard_by(&binding.current_binding, key)
+    })
+}
+
+/// DanyWhere: registers what [`take_off`] took off, where it is still
+/// wanted now: not an end shortcut whose recording ended meanwhile, and as
+/// the settings are now.
+pub fn put_back(app: &AppHandle) {
+    following_lock().put_back();
+    sync_now(app);
 }
 
 /// While a shortcut is recorded in the settings, nothing is registered.
@@ -1180,5 +1231,108 @@ mod tests {
         let taken = following.take_all();
         assert_eq!(taken, vec![binding("transcribe", "ctrl+space")]);
         assert!(following.take_all().is_empty());
+    }
+
+    // ---- stepping aside for a key of DanyWhere's (`own_keys`) ----
+
+    fn hears_enter(binding: &ShortcutBinding) -> bool {
+        danywhere_core::own_keys::heard_by(
+            &binding.current_binding,
+            danywhere_core::append_text::AppendKey::Enter,
+        )
+    }
+
+    /// B records: its end shortcut on Enter, a start shortcut on ⌃Space.
+    fn b_records() -> (CallLog, Following) {
+        let log = CallLog::default();
+        let following = following(&[("transcribe", "ctrl+space"), ("end_key:send", "enter")]);
+        (log, following)
+    }
+
+    const B: [(&str, &str); 2] = [("transcribe", "ctrl+space"), ("end_key:send", "enter")];
+
+    #[test]
+    fn only_the_shortcuts_on_the_key_step_aside_and_no_pass_brings_them_back_meanwhile() {
+        let (log, mut following) = b_records();
+        let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
+        assert_eq!(following.take_off(&backend, hears_enter), Ok(()));
+        assert_eq!(log.lines(), ["tauri: unregister end_key:send enter"]);
+        // The observer's pass in the moment, say: Enter stays off.
+        assert_eq!(following.sync(&backend, || target(&B)), None);
+        assert_eq!(log.lines(), ["tauri: unregister end_key:send enter"]);
+
+        following.put_back();
+        assert_eq!(following.sync(&backend, || target(&B)), Some(Vec::new()));
+        assert_eq!(
+            log.lines(),
+            [
+                "tauri: unregister end_key:send enter",
+                "tauri: register end_key:send enter",
+            ]
+        );
+        assert_eq!(
+            registered_keys(&mut following),
+            [
+                ("end_key:send".to_string(), "enter".to_string()),
+                ("transcribe".to_string(), "ctrl+space".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_shortcut_whose_recording_ended_in_the_moment_stays_off() {
+        let (log, mut following) = b_records();
+        let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
+        following.take_off(&backend, hears_enter).unwrap();
+        following.put_back();
+        // The recording ended: only the start shortcut is wanted.
+        following.sync(&backend, || target(&B[..1]));
+        assert_eq!(log.lines(), ["tauri: unregister end_key:send enter"]);
+        assert_eq!(
+            registered_keys(&mut following),
+            [("transcribe".to_string(), "ctrl+space".to_string())]
+        );
+    }
+
+    #[test]
+    fn a_shortcut_changed_in_the_moment_comes_back_as_it_is_now() {
+        let (log, mut following) = b_records();
+        let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
+        following.take_off(&backend, hears_enter).unwrap();
+        following.put_back();
+        following.sync(&backend, || {
+            target(&[("transcribe", "ctrl+space"), ("end_key:send", "ctrl+enter")])
+        });
+        assert_eq!(
+            log.lines(),
+            [
+                "tauri: unregister end_key:send enter",
+                "tauri: register end_key:send ctrl+enter",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_shortcut_that_cant_be_taken_off_is_an_error_and_the_others_come_back() {
+        let log = CallLog::default();
+        let mut following = following(&[("end_key:send", "enter"), ("transcribe", "enter")]);
+        let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log)
+            .refusing_unregister("transcribe");
+        assert_eq!(
+            following.take_off(&backend, hears_enter),
+            Err("transcribe: transcribe refused".to_string())
+        );
+        following.put_back();
+        following.sync(&backend, || {
+            target(&[("end_key:send", "enter"), ("transcribe", "enter")])
+        });
+        assert_eq!(
+            log.lines(),
+            [
+                "tauri: unregister end_key:send enter",
+                "tauri: unregister transcribe enter",
+                "tauri: register end_key:send enter",
+            ]
+        );
     }
 }

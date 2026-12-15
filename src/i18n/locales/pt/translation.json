@@ -2511,6 +2511,8 @@
     "modelNoLongerSupportedTitle": "Modelo de voz não é mais compatível",
     "modelNoLongerSupported": "O DanyWhere não executa mais {{models}}, que você tinha escolhido: algumas famílias de modelos e os arquivos do Whisper no antigo formato .bin não são mais compatíveis. Confira sua escolha em Modelos.",
     "wrongPackageTitle": "Versão para outro processador",
+    "keyNotSentTitle": "Texto inserido, tecla não enviada",
+    "keyNotSent": "O texto foi inserido, mas o DanyWhere não conseguiu premir a tecla que o segue, por isso uma mensagem pode não ter sido enviada. Prima a tecla você mesmo.",
     "serverNeededReason": {
       "noServer": "Nenhum servidor está configurado.",
       "notSignedIn": "Você não entrou no servidor.",

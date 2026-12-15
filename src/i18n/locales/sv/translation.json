@@ -2511,6 +2511,8 @@
     "modelNoLongerSupportedTitle": "Talmodellen stöds inte längre",
     "modelNoLongerSupported": "DanyWhere kör inte längre {{models}}, som du hade valt: vissa modellfamiljer och Whisper-filer i det gamla .bin-formatet stöds inte längre. Kontrollera ditt val under Modeller.",
     "wrongPackageTitle": "Version för en annan processor",
+    "keyNotSentTitle": "Text infogad, tangent inte skickad",
+    "keyNotSent": "Texten är infogad, men DanyWhere kunde inte trycka på tangenten efter den, så ett meddelande kanske inte har skickats. Tryck på tangenten själv.",
     "serverNeededReason": {
       "noServer": "Ingen server är konfigurerad.",
       "notSignedIn": "Du är inte inloggad på servern.",

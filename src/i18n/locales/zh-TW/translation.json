@@ -2511,6 +2511,8 @@
     "modelNoLongerSupportedTitle": "語音模型不再受支援",
     "modelNoLongerSupported": "DanyWhere 不再執行你選擇的 {{models}}：部分模型系列和舊 .bin 格式的 Whisper 檔案已不再受支援。請在「模型」中檢查你的選擇。",
     "wrongPackageTitle": "適用於其他處理器的版本",
+    "keyNotSentTitle": "文字已插入，按鍵未送出",
+    "keyNotSent": "文字已插入，但 DanyWhere 無法按下其後的按鍵，因此訊息可能未送出。請自行按下該鍵。",
     "serverNeededReason": {
       "noServer": "尚未設定伺服器。",
       "notSignedIn": "尚未登入伺服器。",

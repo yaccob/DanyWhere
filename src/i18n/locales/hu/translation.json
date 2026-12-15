@@ -2511,6 +2511,8 @@
     "modelNoLongerSupportedTitle": "A beszédmodell már nem támogatott",
     "modelNoLongerSupported": "A DanyWhere már nem futtatja ezt a modellt, amelyet választottál: {{models}}. Egyes modellcsaládokat és a régi .bin formátumú Whisper-fájlokat már nem támogatja. Ellenőrizd a választásodat a Modellek alatt.",
     "wrongPackageTitle": "Másik processzorhoz készült verzió",
+    "keyNotSentTitle": "Szöveg beillesztve, billentyű nem ment el",
+    "keyNotSent": "A szöveg bekerült, de a DanyWhere nem tudta lenyomni az utána következő billentyűt, így lehet, hogy az üzenet nem ment el. Nyomja le a billentyűt saját maga.",
     "serverNeededReason": {
       "noServer": "Nincs beállítva szerver.",
       "notSignedIn": "Nincs bejelentkezve a szerverre.",

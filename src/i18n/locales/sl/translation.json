@@ -2511,6 +2511,8 @@
     "modelNoLongerSupportedTitle": "Govorni model ni več podprt",
     "modelNoLongerSupported": "DanyWhere ne izvaja več modela {{models}}, ki ste ga izbrali: nekaterih družin modelov in datotek Whisper v starem formatu .bin ne podpira več. Preverite izbiro v razdelku Modeli.",
     "wrongPackageTitle": "Različica za drug procesor",
+    "keyNotSentTitle": "Besedilo vstavljeno, tipka ni poslana",
+    "keyNotSent": "Besedilo je vstavljeno, vendar DanyWhere ni mogel pritisniti tipke za njim, zato sporočilo morda ni bilo poslano. Tipko pritisnite sami.",
     "serverNeededReason": {
       "noServer": "Nastavljen ni noben strežnik.",
       "notSignedIn": "V strežnik niste prijavljeni.",
