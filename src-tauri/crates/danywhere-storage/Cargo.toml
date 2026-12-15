@@ -40,3 +40,7 @@ specta = { workspace = true, features = ["derive"] }
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
 tempfile = { workspace = true }
+
+# `context_file`'s tests: the umask a new file is created under.
+[target.'cfg(unix)'.dev-dependencies]
+libc = "0.2"
