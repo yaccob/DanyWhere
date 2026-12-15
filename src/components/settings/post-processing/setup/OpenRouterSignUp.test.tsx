@@ -23,6 +23,7 @@ import {
   setupSettings,
   signInStarts,
 } from "@/test/postProcessSetupFixtures";
+import { expectSame } from "@/test/same";
 
 const FREE = /^Also to free services\./;
 const NOT_KEPT =
@@ -140,7 +141,7 @@ describe("post-processing setup: an OpenRouter account first", () => {
     expect(text).not.toContain(EMAIL_CODE);
     expect(button("Continue")).not.toBeNull();
     expect(button("Cancel")).not.toBeNull();
-    expect(button("Open the page again")).toBeNull();
+    expectSame(button("Open the page again"), null);
     for (const quote of QUOTES) expect(text).not.toContain(quote);
     expect(rawTextIn()).toEqual([]);
   });
@@ -192,7 +193,7 @@ describe("post-processing setup: an OpenRouter account first", () => {
     // The first step stays named, done.
     expect(text).toContain(STEP_1);
     // Enter goes on at once.
-    expect(document.activeElement).toBe(button("Continue"));
+    expectSame(document.activeElement, button("Continue"));
     expect(callsOf("reopenPostProcessSignIn")).toEqual([]);
   });
 

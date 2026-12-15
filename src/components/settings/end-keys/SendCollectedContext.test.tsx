@@ -14,6 +14,7 @@ import { callsOf } from "@/test/bindings-mock";
 import { endKey, settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const SEND_COLLECTED = "Send Collected Context";
 const SEND_CONTEXT = "Send Context";
@@ -67,7 +68,8 @@ describe("Send Collected Context on each kind of shortcut", () => {
       expect(collected.disabled).toBe(false);
       expect(collected.closest("label")?.getAttribute("title")).toBe(HINT);
       // Beside it: the same row of boxes.
-      expect(collected.closest("label")?.parentElement).toBe(
+      expectSame(
+        collected.closest("label")?.parentElement,
         context.closest("label")?.parentElement ?? null,
       );
       expect(rawTextIn()).toEqual([]);

@@ -13,6 +13,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, settle } from "@/test/render";
 import { emitTauriEvent } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const CHROME: KeyLock = {
   holder: "Google Chrome",
@@ -54,7 +55,7 @@ describe("the overlay while another app holds the keys", () => {
   test("says which end shortcuts are blocked and how to end", async () => {
     await recording();
     expect(lines()).toEqual([]);
-    expect(insert()).toBeNull();
+    expectSame(insert(), null);
 
     await hint({ kind: "ends", ...CHROME });
 
@@ -91,7 +92,7 @@ describe("the overlay while another app holds the keys", () => {
       "Holding doesn't work right now with: Space, ⇧ Space",
       "Probably blocked by Google Chrome: click a text field there.",
     ]);
-    expect(insert()).toBeNull();
+    expectSame(insert(), null);
   });
 
   test("names the step that helps with each app", async () => {
@@ -150,7 +151,7 @@ describe("the overlay while another app holds the keys", () => {
     await hint({ kind: "ends", ...CHROME });
     await show("transcribing");
     expect(lines()).toEqual([]);
-    expect(insert()).toBeNull();
+    expectSame(insert(), null);
   });
 
   test("stays for a recording that follows at once", async () => {

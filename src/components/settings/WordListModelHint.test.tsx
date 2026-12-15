@@ -18,6 +18,7 @@ import { modelInfo, settingsWith, type SettingsSpec } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const WORK = "profile_1795300000001";
 const TURBO_ID = "whisper-large-v3-turbo";
@@ -133,9 +134,9 @@ describe("the line under the word lists' heading", () => {
     });
 
     expect(visibleText()).toContain(LINE_USES);
-    expect(llmSwitch()).toBeNull();
-    expect(button(SET_UP)).toBeNull();
-    expect(button(TO_TURBO)).toBeNull();
+    expectSame(llmSwitch(), null);
+    expectSame(button(SET_UP), null);
+    expectSame(button(TO_TURBO), null);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -149,7 +150,7 @@ describe("the line under the word lists' heading", () => {
     expect(text).toContain(SWITCH_ABOUT);
     expect(button(TO_TURBO)).not.toBeNull();
     expect(text).toContain(TURBO_NOTE);
-    expect(button(SET_UP)).toBeNull();
+    expectSame(button(SET_UP), null);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -432,7 +433,7 @@ describe("Switch to Whisper Large v3 Turbo", () => {
     ]);
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
-    expect(button(TO_TURBO)).toBeNull();
+    expectSame(button(TO_TURBO), null);
     expect(visibleText()).not.toContain(TURBO_NOTE);
   });
 });

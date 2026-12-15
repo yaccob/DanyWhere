@@ -13,6 +13,7 @@ import { modelInfo, settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { ModelsSettings } from "./ModelsSettings";
+import { expectSame } from "@/test/same";
 
 const PARAKEET = "parakeet-ultra";
 const PARAKEET_REPO = "handy-computer/parakeet-ultra-gguf";
@@ -76,7 +77,7 @@ describe("the Models page on a computer that runs no speech models", () => {
     expect(text).toContain(INTEL_MAC);
     expect(text).toContain(KEEP);
     expect(text).not.toContain(FOR_YOUR_LANGUAGES);
-    expect(row(CANARY)).toBeNull();
+    expectSame(row(CANARY), null);
     expect(row(PARAKEET)).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
@@ -84,7 +85,7 @@ describe("the Models page on a computer that runs no speech models", () => {
   test("a processor without AVX2: its own reason", async () => {
     await renderModels("without_avx2");
     expect(visibleText()).toContain(WITHOUT_AVX2);
-    expect(row(CANARY)).toBeNull();
+    expectSame(row(CANARY), null);
   });
 
   test("its button leads to the page Server", async () => {

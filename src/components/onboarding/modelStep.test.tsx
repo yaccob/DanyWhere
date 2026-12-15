@@ -14,6 +14,7 @@ import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { visibleText } from "@/test/visible";
 import { useModelStore } from "@/stores/modelStore";
 import type { ModelInfo, PreviewUnavailable } from "@/bindings";
+import { expectSame } from "@/test/same";
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -172,7 +173,7 @@ describe("onboarding › the speech model step asks for a download", () => {
       at: "model",
       models: [parakeet({ is_downloaded: true })],
     });
-    expect(button(DOWNLOAD_RECOMMENDED)).toBeNull();
+    expectSame(button(DOWNLOAD_RECOMMENDED), null);
     await press(button("Continue")!);
     expect(callsOf("downloadModel")).toEqual([]);
     expect(step()).toBe("permissions");
@@ -225,7 +226,7 @@ describe("onboarding › Parakeet Ultra on a computer without a GPU", () => {
       saved: { modelId: TURBO },
       gpu: false,
     });
-    expect(button(DOWNLOAD_RECOMMENDED)).toBeNull();
+    expectSame(button(DOWNLOAD_RECOMMENDED), null);
     await press(button(/^Download (?!recommended)/)!);
     expect(callsOf("downloadModel")).toEqual([[TURBO]]);
   });

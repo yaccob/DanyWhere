@@ -19,6 +19,7 @@ import i18n from "@/test/i18n";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { keycapLabel } from "@/lib/utils/keyboard";
+import { expectSameList } from "@/test/same";
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -70,14 +71,14 @@ describe("the onboarding and the start and hold shortcuts", () => {
     await renderAt("demo", OWN_KEYS);
 
     expect(keycaps("ctrl+alt+d").length).toBeGreaterThan(0);
-    expect(keycaps("ctrl+space")).toEqual([]);
+    expectSameList(keycaps("ctrl+space"), []);
   });
 
   test("Try it shows them too", async () => {
     await renderAt("try", OWN_KEYS);
 
     expect(keycaps("ctrl+alt+d").length).toBeGreaterThan(0);
-    expect(keycaps("ctrl+space")).toEqual([]);
+    expectSameList(keycaps("ctrl+space"), []);
   });
 
   test("changing the keys on Demo changes the first start shortcut and its hold shortcut", async () => {

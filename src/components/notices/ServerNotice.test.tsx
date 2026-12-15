@@ -18,6 +18,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { NoticePanel } from "./NoticePanel";
+import { expectSame } from "@/test/same";
 
 const SERVER_PAGE: NavLocation = { kind: "application", page: "server" };
 
@@ -72,7 +73,7 @@ describe("the notice that the server didn't transcribe", () => {
       source: "model",
       detail: null,
     });
-    expect(button("Open Server Settings")).toBeNull();
+    expectSame(button("Open Server Settings"), null);
   });
 });
 

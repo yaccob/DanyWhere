@@ -33,6 +33,7 @@ import { timeOfDay } from "./historyDays";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { useNavigationRequest } from "@/stores/navigationRequestStore";
 import { SERVER_PAGE } from "@/lib/navigation";
+import { expectSame } from "@/test/same";
 
 const VIEW_KEY = "danywhere.history.view";
 
@@ -276,7 +277,7 @@ describe("a compact row", () => {
     expect(editButtonIn(7)).not.toBeNull();
     for (const id of [6, 5, 2]) {
       expect(isOpen(id)).toBe(false);
-      expect(editButtonIn(id)).toBeNull();
+      expectSame(editButtonIn(id), null);
     }
   });
 
@@ -314,7 +315,7 @@ describe("a compact row", () => {
         name: /Earlier dictations as context/u,
       }) === null,
     ).toBe(true);
-    expect(terminal.queryByRole("img", { name: "Post-processed" })).toBeNull();
+    expectSame(terminal.queryByRole("img", { name: "Post-processed" }), null);
   });
 
   test("play and copy always show, the other actions on hover", async () => {
@@ -371,7 +372,7 @@ describe("opening an entry", () => {
     expect(visibleText(entryElement(5))).toContain("iTerm2 – ~/repos — zsh");
     await press(toggleOf(5));
     expect(isOpen(5)).toBe(false);
-    expect(editButtonIn(5)).toBeNull();
+    expectSame(editButtonIn(5), null);
   });
 
   test("a click beside the row's buttons opens it too, a button doesn't", async () => {
@@ -429,7 +430,7 @@ describe("opening an entry", () => {
         name: "Audio of the spoken instruction",
       }),
     ).toBeTruthy();
-    expect(open.querySelector('input[type="range"]')).toBeNull();
+    expectSame(open.querySelector('input[type="range"]'), null);
   });
 });
 
@@ -438,7 +439,7 @@ describe("opening an entry", () => {
 describe("the player", () => {
   test("shows a play button only, the slider once it plays", async () => {
     await showHistory();
-    expect(document.querySelector('input[type="range"]')).toBeNull();
+    expectSame(document.querySelector('input[type="range"]'), null);
     // The open entry: its slider while it plays.
     const audio = entryElement(7).querySelector("audio") as HTMLAudioElement;
     await act(async () => {
@@ -456,7 +457,7 @@ describe("the player", () => {
       fireEvent(audio, new Event("play"));
     });
     expect(visibleText(row)).toContain("0:00");
-    expect(row.querySelector('input[type="range"]')).toBeNull();
+    expectSame(row.querySelector('input[type="range"]'), null);
   });
 });
 
@@ -528,7 +529,7 @@ describe("the filters ★, ✨ and with an instruction", () => {
     expect(query.post_processed).toBe(false);
     expect(query.with_instruction).toBe(false);
     expect(document.getElementById("history-entry-5")).not.toBeNull();
-    expect(document.getElementById("history-entry-7")).toBeNull();
+    expectSame(document.getElementById("history-entry-7"), null);
     expect(headings()).toEqual(["Yesterday 1 entry"]);
   });
 
@@ -571,7 +572,7 @@ describe("the filters ★, ✨ and with an instruction", () => {
     await press(filter);
     await pause();
     await settle();
-    expect(document.getElementById("history-entry-7")).toBeNull();
+    expectSame(document.getElementById("history-entry-7"), null);
     await press(filter);
     await pause();
     await settle();
@@ -614,9 +615,10 @@ describe("the app and the window title, each on its own", () => {
     expect(
       screen.queryByPlaceholderText("Window title or file"),
     ).not.toBeNull();
-    expect(
+    expectSame(
       screen.queryByPlaceholderText("App, window title or file"),
-    ).toBeNull();
+      null,
+    );
     expect(
       screen.queryByRole("button", {
         name: "Regular expressions (all three fields)",
@@ -636,7 +638,7 @@ describe("the app and the window title, each on its own", () => {
     expect(query.title).toBe("");
     expect("window" in query).toBe(false);
     expect(document.getElementById("history-entry-5")).not.toBeNull();
-    expect(document.getElementById("history-entry-7")).toBeNull();
+    expectSame(document.getElementById("history-entry-7"), null);
   });
 
   test("the title's field asks for the title alone, and both narrow together", async () => {
@@ -683,7 +685,7 @@ describe("the app and the window title, each on its own", () => {
     expect(query.same_window).toBeNull();
     expect(visibleText()).toContain("App: Mail");
     expect(document.getElementById("history-entry-7")).not.toBeNull();
-    expect(document.getElementById("history-entry-6")).toBeNull();
+    expectSame(document.getElementById("history-entry-6"), null);
     // The way back.
     await press(screen.getByRole("button", { name: "Show all" }));
     await pause();
@@ -1062,7 +1064,7 @@ describe("the wand with the profile of the entry's application", () => {
   test("no item while choosing the profile by application is off", async () => {
     await show({}, { profile_auto_by_app: false });
     await openMenu();
-    expect(item()).toBeNull();
+    expectSame(item(), null);
   });
 
   test("the wand itself post-processes as before", async () => {
@@ -1397,11 +1399,12 @@ describe("where a dictation was computed", () => {
     await showHistory(COMPUTED);
     const sign = placeSign(21);
     expect(sign?.getAttribute("data-compute-place")).toBe("server");
-    expect(
+    expectSame(
       within(toggleOf(21)).getByRole("img", {
         name: "Transcribed with parakeet-ultra on the server trooper-frankfurt",
       }),
-    ).toBe(sign as HTMLElement);
+      sign as HTMLElement,
+    );
   });
 
   test("a row says why this computer wrote it, and marks a server that failed", async () => {
@@ -1420,8 +1423,8 @@ describe("where a dictation was computed", () => {
 
   test("a dictation made without a server set has no sign", async () => {
     await showHistory(COMPUTED);
-    expect(placeSign(18)).toBeNull();
-    expect(placeSign(22)).toBeNull();
+    expectSame(placeSign(18), null);
+    expectSame(placeSign(22), null);
     // And its time's tooltip names the model, as before.
     expect(toggleOf(18).querySelector("time")?.getAttribute("title")).toBe(
       `${formatDateTime(String(WITHOUT_SERVER.timestamp), "en")}\nTranscribed with parakeet-ultra`,
@@ -1504,14 +1507,14 @@ describe("where a dictation was computed", () => {
       toggleOf(id).querySelector("[data-compute-place-none]");
     expect(kept(18)).not.toBeNull();
     expect(kept(22)).not.toBeNull();
-    expect(kept(21)).toBeNull();
-    expect(kept(20)).toBeNull();
+    expectSame(kept(21), null);
+    expectSame(kept(20), null);
   });
 
   test("a History without a dictation made with a server set is as it was", async () => {
     await showHistory();
-    expect(document.querySelector("[data-compute-place]")).toBeNull();
-    expect(document.querySelector("[data-compute-place-none]")).toBeNull();
+    expectSame(document.querySelector("[data-compute-place]"), null);
+    expectSame(document.querySelector("[data-compute-place-none]"), null);
   });
 
   test("nothing shows a key or an id", async () => {
@@ -1645,8 +1648,8 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     await showWithProviders(POLISHED);
     // This computer transcribed these without a server's part: no sign,
     // whoever post-processed.
-    for (const id of [31, 32, 33, 34]) expect(placeSign(id)).toBeNull();
-    expect(document.querySelector("[data-compute-place]")).toBeNull();
+    for (const id of [31, 32, 33, 34]) expectSame(placeSign(id), null);
+    expectSame(document.querySelector("[data-compute-place]"), null);
     // The time's tooltip names the transcription, as before.
     expect(toggleOf(31).querySelector("time")?.getAttribute("title")).toBe(
       `${formatDateTime(String(OWN_MODEL.timestamp), "en")}\nTranscribed with parakeet-ultra`,
@@ -1785,9 +1788,10 @@ describe("an entry without text while the server can't take dictations", () => {
     const shown = visibleText(entryElement(40));
     expect(shown).toContain(FAILED_TEXT);
     expect(shown).not.toContain(SIGNED_OUT);
-    expect(
+    expectSame(
       within(entryElement(40)).queryByRole("button", { name: "Sign In" }),
-    ).toBeNull();
+      null,
+    );
   });
 
   test("a file's entry keeps its own words", async () => {
