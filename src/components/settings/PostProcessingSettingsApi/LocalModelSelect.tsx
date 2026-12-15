@@ -27,6 +27,8 @@ const UNAVAILABLE =
   "settings.postProcessing.setup.local.state.short.unavailable";
 
 interface LocalModelSelectProps {
+  /** The name of the row it stands in, for a screen reader. */
+  ariaLabel: string;
   /** The model stored for the provider `local` here; empty: none. */
   value: string;
   onSelect: (modelId: string) => void;
@@ -55,6 +57,7 @@ interface LocalModelSelectProps {
  * languages (`offerLines`), for the chosen one under the closed menu too.
  */
 export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
+  ariaLabel,
   value,
   onSelect,
   disabled = false,
@@ -141,6 +144,7 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
   return (
     <div className="flex-1 min-w-[380px]">
       <Dropdown
+        ariaLabel={ariaLabel}
         options={options}
         selectedValue={chosen?.model_id ?? null}
         onSelect={onSelect}

@@ -598,6 +598,7 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
           </span>
           <div role="group" aria-labelledby={kindId} className="min-w-0">
             <Dropdown
+              ariaLabelledBy={kindId}
               options={kindOptions}
               selectedValue={kind}
               onSelect={setKind}

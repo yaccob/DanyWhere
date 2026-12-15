@@ -13,11 +13,13 @@ interface MicrophoneSelectorProps {
 
 /** The microphone list, as a dropdown: Settings' selector, and Try it's. */
 export const MicrophoneDropdown: React.FC<{
+  /** The label beside it on the screen, for a screen reader. */
+  ariaLabel: string;
   placement?: "below" | "above";
   tone?: "brand" | "neutral";
   /** After a microphone is picked and saved. */
   onPicked?: () => void;
-}> = ({ placement, tone, onPicked }) => {
+}> = ({ ariaLabel, placement, tone, onPicked }) => {
   const { t } = useTranslation();
   const {
     getSetting,
@@ -45,6 +47,7 @@ export const MicrophoneDropdown: React.FC<{
 
   return (
     <Dropdown
+      ariaLabel={ariaLabel}
       options={microphoneOptions}
       selectedValue={selectedMicrophone}
       onSelect={handleMicrophoneSelect}
@@ -82,7 +85,9 @@ export const MicrophoneSelector: React.FC<MicrophoneSelectorProps> = React.memo(
         grouped={grouped}
       >
         <div className="flex items-center space-x-1">
-          <MicrophoneDropdown />
+          <MicrophoneDropdown
+            ariaLabel={t("settings.sound.microphone.title")}
+          />
           <FactoryResetButton
             setting={t("settings.sound.microphone.title")}
             onClick={handleReset}

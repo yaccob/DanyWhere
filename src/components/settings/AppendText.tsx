@@ -167,6 +167,7 @@ export const AppendTextInput: React.FC<AppendTextInputProps> = React.memo(
           {slots.map((index) => (
             <Dropdown
               key={index}
+              ariaLabel={t("settings.advanced.appendText.thenKey")}
               compact
               className="w-40 shrink-0"
               options={
