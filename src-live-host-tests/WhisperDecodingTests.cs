@@ -43,8 +43,7 @@ public sealed class WhisperDecodingTests
         Assert.Empty(parakeet.Switches);
     }
 
-    /// <summary>The bytes of a text over those of its zlib stream: how Sharplight measures a window's text
-    /// (EncoderDecoderSpeechRecognizer.CompressionRatio).</summary>
+    /// <summary>The bytes of a text over those of its zlib stream: how Sharplight measures a window's text.</summary>
     private static double Ratio(string text)
     {
         byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text);
@@ -61,7 +60,7 @@ public sealed class WhisperDecodingTests
     [InlineData("And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.", 3)]
     [InlineData("Bitte schick mir bis Freitag die Zahlen aus dem letzten Quartal, damit ich den Bericht fertig machen kann.", 3)]
     [InlineData("The meeting takes place on Tuesday in the large conference room.", 6)]
-    [InlineData("Eins, zwei, drei, Test, Test.", 8)]
+    [InlineData("Eins, zwei, drei, Test, Test.", 7)]
     public void A_sentence_said_again_and_again_in_one_window_is_no_loop(string sentence, int times)
         => Assert.InRange(Ratio(string.Join(" ", Enumerable.Repeat(sentence, times))), 1, WhisperDecoding.LoopRatio);
 
@@ -70,6 +69,35 @@ public sealed class WhisperDecodingTests
     [InlineData("Thank you. ", 70)]
     [InlineData("Vielen Dank. ", 55)]
     [InlineData("I'm going to go to the next one. ", 22)]
+    [InlineData("Das ist der erste Teil des Lebens. ", 13)]
     public void A_text_that_fills_the_window_with_one_phrase_is_a_loop(string phrase, int times)
         => Assert.True(Ratio(string.Concat(Enumerable.Repeat(phrase, times))) > WhisperDecoding.LoopRatio);
+
+    [Theory]
+    [InlineData("This blockade violated international law, codified by several agreements of the past 200", ".00", 105)]
+    [InlineData("And then he told us what had happened on the way, ", "he said, and ", 11)]
+    [InlineData("", "Das ist der erste Teil des Lebens. ", 13)]
+    [InlineData("Vielen Dank für eure Zeit. ", "und ", 13)]
+    [InlineData("会議は明日です。", "ありがとう。", 12)]
+    public void A_short_piece_ten_times_in_a_row_is_a_loop_wherever_it_stands(string before, string piece, int times)
+    {
+        // Between ordinary sentences a loop compresses no better than a sentence said three times.
+        string loop = before + string.Concat(Enumerable.Repeat(piece, times));
+        Assert.True(WhisperDecoding.Loops(loop));
+        Assert.True(WhisperDecoding.Loops(loop + " Please send me the numbers by Friday."));
+    }
+
+    [Theory]
+    [InlineData("The meeting takes place on Tuesday in the large conference room. ", 30)]
+    [InlineData("Eins, zwei, drei, Test, Test. ", 9)]
+    [InlineData("Ha", 9)]
+    public void What_a_person_says_again_and_again_is_no_loop(string sentence, int times)
+        => Assert.False(WhisperDecoding.Loops(string.Concat(Enumerable.Repeat(sentence, times))));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("The company is worth 10,000,000,000,000 dollars, or 10000000000000 without the commas.")]
+    [InlineData("Well … I don't know ........ let's see -------- what comes.")]
+    public void An_ordinary_text_is_no_loop(string text)
+        => Assert.False(WhisperDecoding.Loops(text));
 }

@@ -128,6 +128,10 @@ internal static class Program
     private static readonly TemperatureFallbackOptions SecondTries =
         TemperatureFallbackOptions.Whisper with { Candidates = 1, CompressionRatioThreshold = WhisperDecoding.LoopRatio };
 
+    /// <summary>The same with Whisper's own limit for what counts as repetitive, for a text that loops all the same
+    /// (<see cref="WhisperDecoding.Loops"/>).</summary>
+    private static readonly TemperatureFallbackOptions StrictSecondTries = TemperatureFallbackOptions.Whisper with { Candidates = 1 };
+
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static readonly Stream Out = Console.OpenStandardOutput();
 
@@ -689,8 +693,16 @@ internal static class Program
                 {
                     // A buffer over an array of ours owns nothing, so disposing it returns nothing; the recognizer keeps none of it.
                     using var audio = new AudioBuffer(part.Samples.Equals(Range.All) ? samples : samples[part.Samples], SampleRate);
-                    var result = await loaded.Recognizer.TranscribeAsync(audio, options with { Prompt = part.Prompt, Language = heard ?? options.Language },
-                        CancellationToken.None);
+                    var asks = options with { Prompt = part.Prompt, Language = heard ?? options.Language };
+                    var result = await loaded.Recognizer.TranscribeAsync(audio, asks, CancellationToken.None);
+                    if (asked.Retry && loaded.Decoding.Timestamps && WhisperDecoding.Loops(result.Text))
+                    {
+                        // Once more with Whisper's own limit for a loop, which ends one that LoopRatio lets through.
+                        Console.Error.WriteLine($"run {number}: the text has a loop; decoding {audio.Duration.TotalSeconds:F0} s again");
+                        var again = await loaded.Recognizer.TranscribeAsync(audio, asks with { TemperatureFallback = StrictSecondTries }, CancellationToken.None);
+                        result = WhisperDecoding.Loops(again.Text) ? result : again;
+                    }
+
                     texts.Add(result.Text);
                     heard ??= result.Language;
                 }
