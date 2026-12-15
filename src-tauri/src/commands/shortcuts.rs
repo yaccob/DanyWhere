@@ -69,15 +69,6 @@ pub fn change_hold_threshold_ms_setting(app: AppHandle, ms: u64) -> Result<(), S
     Ok(())
 }
 
-/// Get the current keyboard implementation
-#[tauri::command]
-#[specta::specta]
-pub fn get_keyboard_implementation(app: AppHandle) -> String {
-    let settings = crate::settings_store::get_settings(&app);
-    danywhere_core::setting_choices::keyboard_implementation_name(settings.keyboard_implementation)
-        .to_string()
-}
-
 /// Start key recording mode
 #[tauri::command]
 #[specta::specta]

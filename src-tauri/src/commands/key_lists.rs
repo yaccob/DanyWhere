@@ -41,6 +41,25 @@ pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Resul
     Ok(())
 }
 
+/// Changes the keys the onboarding practises with ("Demo", "Try It") to
+/// `shortcut`: the first start shortcut, the hold and the end shortcut on
+/// its keys, in one change (`start_keys::practice_change`).
+#[tauri::command]
+#[specta::specta]
+pub fn change_practice_keys_setting(app: AppHandle, shortcut: String) -> Result<(), String> {
+    update_settings(&app, |settings| {
+        danywhere_core::start_keys::practice_change(settings, &shortcut, system_platform())
+    })?;
+    for setting in ["start_keys", "hold_keys", "end_keys"] {
+        app.send(CoreEvent::SettingsChanged { setting });
+    }
+    crate::shortcut::profile_sync::sync_now(&app);
+    danywhere_platform::insert_service::sync_dictation_service_shortcuts(
+        &crate::app_ports::AppSide::of(&app),
+    );
+    Ok(())
+}
+
 /// Stores the active profile's end shortcuts (the whole list, as the editor
 /// holds it). A running recording takes the new ones at once.
 #[tauri::command]

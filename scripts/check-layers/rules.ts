@@ -404,8 +404,8 @@ export const UNTYPED_EVENT_CEILINGS: Record<string, Ceiling> = {
     why: "the EventSink adapter: every typed CoreEvent goes onto Tauri's bus here, under its name",
   },
   "src-tauri/src/commands/app_settings.rs": {
-    max: 2,
-    why: "theme-changed and check-for-updates by name",
+    max: 1,
+    why: "theme-changed by name",
   },
   "src-tauri/src/lib.rs": {
     max: 1,

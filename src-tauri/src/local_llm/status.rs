@@ -4,8 +4,8 @@
 //! and what it is doing ([`LocalModelStatus`]).
 //!
 //! The commands (`commands::local_llm`) hand in the model manager as
-//! [`ModelFiles`]; [`status_now`] and [`statuses_now`] read the rest on this
-//! computer, [`status_for`] and [`statuses`] decide from what they are given.
+//! [`ModelFiles`]; [`statuses_now`] reads the rest on this computer,
+//! [`statuses`] decides from what it is given.
 
 use super::activity::{self, Shown};
 use super::catalog::{self, LocalModel};
@@ -118,30 +118,6 @@ pub fn status_of(
     }
 }
 
-/// The status of the model stored as `id` among `models`: the suggested one
-/// (the first) for `None` or an id none of them has; the status names the
-/// model it describes ([`catalog::chosen`]).
-pub fn status_for(
-    models: &[LocalModel],
-    id: Option<&str>,
-    files: &dyn ModelFiles,
-    here: &Here,
-    planner: &dyn FitPlanner,
-    shown: &Shown,
-) -> LocalModelStatus {
-    let model = catalog::chosen(models, id);
-    let suggested = model.id == catalog::suggested_in(models).id;
-    status_of(
-        model,
-        suggested,
-        files,
-        here,
-        planner,
-        shown,
-        files.free_disk_bytes(),
-    )
-}
-
 /// The status of every model among `models`, in their order.
 pub fn statuses(
     models: &[LocalModel],
@@ -181,22 +157,9 @@ fn here_now() -> Here<'static> {
     }
 }
 
-/// [`status_for`] among the models DanyWhere offers, on this computer now.
+/// [`statuses`] of the models DanyWhere offers, on this computer now.
 /// On Windows and Linux it may ask the Sharplight helper whether a model
 /// fits, which takes seconds once: call it off the main thread.
-pub fn status_now(files: &dyn ModelFiles, id: Option<&str>) -> LocalModelStatus {
-    status_for(
-        catalog::models(),
-        id,
-        files,
-        &here_now(),
-        &super::AppPlanner,
-        &super::activity_now(),
-    )
-}
-
-/// [`statuses`] of the models DanyWhere offers, on this computer now; off
-/// the main thread, as [`status_now`].
 pub fn statuses_now(files: &dyn ModelFiles) -> Vec<LocalModelStatus> {
     statuses(
         catalog::models(),
@@ -334,31 +297,6 @@ mod tests {
                 ("test-a", LocalModelActivity::Idle),
                 ("test-b", LocalModelActivity::Loading),
             ]
-        );
-        let b = status_for(TWO, Some("test-b"), &files, &mac(), &planner(), &loading_b);
-        assert_eq!(b.activity, LocalModelActivity::Loading);
-        let a = status_for(TWO, Some("test-a"), &files, &mac(), &planner(), &loading_b);
-        assert_eq!(a.activity, LocalModelActivity::Idle);
-    }
-
-    #[test]
-    fn a_status_describes_the_model_asked_for_or_the_suggested_one() {
-        let files = FakeFiles::new();
-        let status = |id| status_for(TWO, id, &files, &mac(), &planner(), &Shown::idle());
-        let b = status(Some("test-b"));
-        assert_eq!((b.model_id.as_str(), b.suggested), ("test-b", false));
-        assert_eq!(
-            b.unavailable,
-            Some(LocalModelUnavailable::TooLittleMemory),
-            "B's own needs"
-        );
-        let a = status(None);
-        assert_eq!((a.model_id.as_str(), a.suggested), ("test-a", true));
-        let unknown = status(Some("llama-9"));
-        assert_eq!(
-            (unknown.model_id.as_str(), unknown.suggested),
-            ("test-a", true),
-            "the status names the model it fell back to"
         );
     }
 
