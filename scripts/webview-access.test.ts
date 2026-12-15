@@ -5,9 +5,19 @@
 // `recording-playback`). The same folder holds the settings file, its
 // backups and the sign-ins' file, with the keys in them: a window that
 // could read those would know every key, whatever the settings it gets say.
-import { expect, test } from "bun:test";
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
+let failed = 0;
+const test = (name: string, body: () => void) => {
+  try {
+    body();
+  } catch (error) {
+    failed += 1;
+    console.error(`FAIL ${name}\n  ${String(error).split("\n").join("\n  ")}`);
+  }
+};
 
 const CAPABILITIES = fileURLToPath(
   new URL("../src-tauri/capabilities/", import.meta.url),
@@ -33,9 +43,12 @@ const READABLE = ["$APPDATA/recordings/", "$APPDATA/recording-playback/"];
 
 test("the windows may read the recordings and nothing else of the data folder", () => {
   const paths = fsPaths();
-  expect(paths.length).toBeGreaterThan(0);
+  assert.ok(paths.length > 0);
   for (const path of paths) {
-    expect(READABLE.some((folder) => path.startsWith(folder))).toBe(true);
+    assert.equal(
+      READABLE.some((folder) => path.startsWith(folder)),
+      true,
+    );
   }
 });
 
@@ -51,7 +64,13 @@ test("no path reaches the files with keys", () => {
       // A path ends in a pattern at most; what it fixes before it must
       // differ from the secret file's.
       const fixed = path.split("*")[0];
-      expect(file.startsWith(fixed)).toBe(false);
+      assert.equal(file.startsWith(fixed), false);
     }
   }
 });
+
+if (failed > 0) {
+  console.error(`${failed} failed`);
+  process.exit(1);
+}
+console.log("ok");

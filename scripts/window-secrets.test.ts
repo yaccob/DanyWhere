@@ -9,9 +9,19 @@
 // settings, a profile or a profile's values, and checks that each is one
 // whose command hands them through the backend's hiding, or one that holds
 // no key by construction. A new one fails here until it is looked at.
-import { expect, test } from "bun:test";
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
+let failed = 0;
+const test = (name: string, body: () => void) => {
+  try {
+    body();
+  } catch (error) {
+    failed += 1;
+    console.error(`FAIL ${name}\n  ${String(error).split("\n").join("\n  ")}`);
+  }
+};
 
 const read = (path: string) =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -74,9 +84,9 @@ const HIDDEN: Record<string, string> = {
 };
 
 test("the bindings are read", () => {
-  expect(commands.length).toBeGreaterThan(100);
-  expect(events.length).toBeGreaterThan(10);
-  expect(definitions.has("AppSettings")).toBe(true);
+  assert.ok(commands.length > 100);
+  assert.ok(events.length > 10);
+  assert.ok(definitions.has("AppSettings"));
 });
 
 test("every command that answers with settings or a profile hides their keys", () => {
@@ -84,28 +94,34 @@ test("every command that answers with settings or a profile hides their keys", (
     .filter((command) => reachesHolder(command.answer))
     .map((command) => command.name)
     .sort();
-  expect(carrying).toEqual(Object.keys(HIDDEN).sort());
+  assert.deepEqual(carrying, Object.keys(HIDDEN).sort());
   const snake = (name: string) =>
     name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
   for (const [name, file] of Object.entries(HIDDEN)) {
     if (file === "factory") continue;
     const source = read(`../${file}`);
     const start = source.indexOf(`fn ${snake(name)}(`);
-    expect(start).toBeGreaterThan(-1);
+    assert.ok(start > -1, `fn ${snake(name)} in ${file}`);
     const body = source.slice(start, source.indexOf("\n}\n", start));
     // Hidden here, or by another of these commands it hands over to.
     const others = Object.keys(HIDDEN).filter((other) => other !== name);
     const through = others.some((other) => body.includes(`${snake(other)}(`));
-    expect(through || /_for_window\(/.test(body)).toBe(true);
+    assert.ok(through || /_for_window\(/.test(body), name);
   }
 });
 
 test("no event carries settings or a profile", () => {
   const carrying = events.filter((event) => reachesHolder(event.payload));
-  expect(carrying).toEqual([]);
+  assert.deepEqual(carrying, []);
 });
 
 test("the eye's command answers with the server's key alone", () => {
   const eye = commands.find((command) => command.name === "getServerAccessKey");
-  expect(eye?.answer).toBe("string");
+  assert.equal(eye?.answer, "string");
 });
+
+if (failed > 0) {
+  console.error(`${failed} failed`);
+  process.exit(1);
+}
+console.log("ok");
