@@ -14,6 +14,16 @@
 //! before it sends the keys) and the bytes that are saved; past either the
 //! read gives up and the paste saves what it saved before this module
 //! existed (text or an image), never an empty clipboard.
+//!
+//! The read keeps every type the pasteboard shows, also those the system
+//! makes itself from another one (from `public.utf8-plain-text` it shows
+//! `public.utf16-external-plain-text` beside it, in an order of its own),
+//! and writes them back as data of their own. A program that pastes
+//! afterwards asks for the same types and gets the same bytes; leaving
+//! them out would need to know which types the system made, which
+//! `NSPasteboard` doesn't say. The promise is therefore: what the board
+//! shows after the put-back is what it showed before the dictation, type for
+//! type, in the same order and with the same bytes.
 
 use std::time::Duration;
 
@@ -32,15 +42,23 @@ impl ClipboardSnapshot {
     pub fn is_empty(&self) -> bool {
         self.items.is_empty()
     }
+
+    /// Whether any item carries the type `kind`.
+    pub fn has_type(&self, kind: &str) -> bool {
+        self.items
+            .iter()
+            .any(|item| item.iter().any(|(k, _)| k == kind))
+    }
 }
 
 /// How far a read of the whole clipboard may go.
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
     /// The time for the whole read. A read asks every promised type; 750 ms
-    /// is far above what a program that answers needs (the measured reads
-    /// are in the issue's summary) and below what a paste's wait would
-    /// notice as slowness when a provider is slow.
+    /// is far above what a program that answers needs (the test
+    /// `measure_save_and_put_back` prints the times of the cases a paste
+    /// meets) and below what a paste's wait would notice as slowness when a
+    /// provider is slow.
     pub time: Duration,
     /// The bytes of data saved at most. A clipboard holding more (a large
     /// image, a long list of files with their data) isn't copied into
@@ -256,6 +274,34 @@ mod mac {
     }
 }
 
+#[cfg(test)]
+mod plain_tests {
+    use super::*;
+
+    #[test]
+    fn has_type_looks_at_every_item() {
+        let snapshot = ClipboardSnapshot {
+            items: vec![
+                vec![("public.utf8-plain-text".into(), b"a".to_vec())],
+                vec![
+                    ("public.utf8-plain-text".into(), b"b".to_vec()),
+                    ("org.nspasteboard.ConcealedType".into(), Vec::new()),
+                ],
+            ],
+        };
+        assert!(snapshot.has_type("org.nspasteboard.ConcealedType"));
+        assert!(!snapshot.has_type("public.html"));
+        assert!(!ClipboardSnapshot::default().has_type("public.utf8-plain-text"));
+    }
+}
+
+/// These tests need the pasteboard service, which only a process in a login
+/// session reaches: a build agent or a daemon gets none. They are therefore
+/// `ignore`d, so that a run without a pasteboard reports them as ignored and
+/// never as passed; on a Mac with a login session run them with
+/// `cargo test -p danywhere-platform --lib clipboard_snapshot -- --include-ignored`
+/// (add `--nocapture` for the table of `measure_save_and_put_back`). Without a
+/// pasteboard they then fail.
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use std::time::{Duration, Instant};
@@ -268,22 +314,12 @@ mod tests {
 
     use super::*;
 
-    /// A pasteboard of its own, never the general one. A process without a
-    /// login session (a daemon, a build agent) can't reach the pasteboard
-    /// service and gets none: the test then ends without checking anything,
-    /// unless `DANYWHERE_REQUIRE_PASTEBOARD` is set, which makes it fail.
-    fn unique_board() -> Option<Retained<NSPasteboard>> {
+    /// A pasteboard of its own, never the general one.
+    fn unique_board() -> Retained<NSPasteboard> {
         // SAFETY: a class method without arguments; the result may be nil.
         let board: Option<Retained<NSPasteboard>> =
             unsafe { msg_send![NSPasteboard::class(), pasteboardWithUniqueName] };
-        if board.is_none() {
-            assert!(
-                std::env::var_os("DANYWHERE_REQUIRE_PASTEBOARD").is_none(),
-                "no pasteboard in this session"
-            );
-            eprintln!("SKIPPED: no pasteboard service in this session");
-        }
-        board
+        board.expect("no pasteboard in this session: run these tests in a login session")
     }
 
     fn item(types: &[(&str, &[u8])]) -> Vec<TypedData> {
@@ -319,19 +355,42 @@ mod tests {
             .unwrap_or_default()
     }
 
+    /// Every type the test put on the board is in `snapshot`'s item of the
+    /// same place, with its bytes.
+    fn holds_what_was_put(label: &str, snapshot: &ClipboardSnapshot, items: &[Vec<TypedData>]) {
+        assert_eq!(snapshot.items.len(), items.len(), "{label}: items");
+        for (place, (read, put)) in snapshot.items.iter().zip(items).enumerate() {
+            for typed in put {
+                assert!(
+                    read.contains(typed),
+                    "{label}: item {place} lacks {} with its bytes: {:?}",
+                    typed.0,
+                    read.iter().map(|(k, _)| k).collect::<Vec<_>>()
+                );
+            }
+        }
+    }
+
+    /// Puts `items` on a board, saves it, writes a dictation over it and puts
+    /// the saved clipboard back: the board then shows what it showed before
+    /// the dictation (types, order, bytes), and every type put there.
     fn comes_back(label: &str, items: Vec<Vec<TypedData>>) {
-        let Some(board) = unique_board() else { return };
+        let board = unique_board();
         let name = Board::of(&board);
         copied(&board, &items);
+        let before_types = types_of(&board);
         let saved = capture(&name, LIMITS).unwrap_or_else(|| panic!("{label}: not saved"));
-        assert_eq!(saved.items, items, "{label}: what was saved");
+        holds_what_was_put(label, &saved, &items);
         write_dictation(&board, "Hallo Welt", true).unwrap();
         write_back(&board, &saved).unwrap();
+        assert_eq!(types_of(&board), before_types, "{label}: the board's types");
         let after = capture(&name, LIMITS).unwrap();
-        assert_eq!(after.items, items, "{label}: what came back");
+        assert_eq!(after, saved, "{label}: what came back");
+        holds_what_was_put(label, &after, &items);
     }
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn formatted_text_comes_back_with_its_types_in_order() {
         comes_back(
             "rtf and html",
@@ -344,6 +403,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn several_items_come_back_in_order() {
         comes_back(
             "three items",
@@ -359,6 +419,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn a_file_and_two_files_come_back() {
         comes_back(
             "one file",
@@ -374,12 +435,15 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn an_image_comes_back_byte_for_byte() {
         let png: Vec<u8> = (0..4096u32).map(|n| (n * 31 % 251) as u8).collect();
-        comes_back("image", vec![item(&[("public.png", &png)])]);
+        comes_back("png", vec![item(&[("public.png", &png)])]);
+        comes_back("tiff", vec![item(&[("public.tiff", &tiff(64, 48))])]);
     }
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn a_private_type_comes_back() {
         comes_back(
             "private",
@@ -391,6 +455,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn a_marked_password_stays_marked() {
         comes_back(
             "password",
@@ -402,16 +467,21 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn an_empty_clipboard_is_an_empty_snapshot() {
-        let Some(board) = unique_board() else { return };
+        let board = unique_board();
         board.clearContents();
         let saved = capture(&Board::of(&board), LIMITS).unwrap();
         assert!(saved.is_empty());
+        write_dictation(&board, "Hallo", true).unwrap();
+        write_back(&board, &saved).unwrap();
+        assert!(types_of(&board).is_empty(), "{:?}", types_of(&board));
     }
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn what_passes_the_size_limit_isnt_saved() {
-        let Some(board) = unique_board() else { return };
+        let board = unique_board();
         copied(&board, &[item(&[("public.png", &[7u8; 64])])]);
         let limits = Limits {
             bytes: 10,
@@ -421,8 +491,9 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn a_dictation_for_inserting_is_marked_and_one_to_stay_is_not() {
-        let Some(board) = unique_board() else { return };
+        let board = unique_board();
         write_dictation(&board, "Hallo", true).unwrap();
         let types = types_of(&board);
         assert!(
@@ -467,8 +538,9 @@ mod tests {
     );
 
     #[test]
+    #[ignore = "needs the pasteboard of a login session"]
     fn a_type_whose_provider_never_answers_holds_the_read_up_for_the_limit_only() {
-        let Some(board) = unique_board() else { return };
+        let board = unique_board();
         let provider: Retained<SlowProvider> =
             unsafe { msg_send![super(SlowProvider::alloc().set_ivars(Slow)), init] };
         let types = NSArray::from_retained_slice(&[
@@ -490,5 +562,134 @@ mod tests {
             started.elapsed()
         );
         drop(provider);
+    }
+
+    /// An uncompressed RGB TIFF of `width` × `height` pixels, a real image
+    /// that the system can read and convert.
+    fn tiff(width: u32, height: u32) -> Vec<u8> {
+        let pixels = (width * height * 3) as usize;
+        let mut out = Vec::with_capacity(128 + pixels);
+        out.extend_from_slice(b"II");
+        out.extend_from_slice(&42u16.to_le_bytes());
+        out.extend_from_slice(&8u32.to_le_bytes());
+        let entries: [(u16, u16, u32); 9] = [
+            (256, 4, width),
+            (257, 4, height),
+            (258, 3, 0),
+            (259, 3, 1),
+            (262, 3, 2),
+            (273, 4, 128),
+            (277, 3, 3),
+            (278, 4, height),
+            (279, 4, pixels as u32),
+        ];
+        out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+        for (tag, kind, value) in entries {
+            out.extend_from_slice(&tag.to_le_bytes());
+            out.extend_from_slice(&kind.to_le_bytes());
+            let count: u32 = if tag == 258 { 3 } else { 1 };
+            out.extend_from_slice(&count.to_le_bytes());
+            match (tag, kind) {
+                // BitsPerSample: three values, kept at offset 122.
+                (258, _) => out.extend_from_slice(&122u32.to_le_bytes()),
+                (_, 3) => {
+                    out.extend_from_slice(&(value as u16).to_le_bytes());
+                    out.extend_from_slice(&[0, 0]);
+                }
+                _ => out.extend_from_slice(&value.to_le_bytes()),
+            }
+        }
+        out.extend_from_slice(&0u32.to_le_bytes());
+        assert_eq!(out.len(), 122);
+        for _ in 0..3 {
+            out.extend_from_slice(&8u16.to_le_bytes());
+        }
+        assert_eq!(out.len(), 128);
+        out.extend((0..pixels).map(|n| (n * 7 % 256) as u8));
+        out
+    }
+
+    fn median(mut times: Vec<Duration>) -> Duration {
+        times.sort();
+        times[times.len() / 2]
+    }
+
+    /// The times of a paste's save (`capture`) and put-back (`write_back`)
+    /// for the cases the issue names, each the median of five runs. Prints a
+    /// table; run with `--include-ignored --nocapture`.
+    #[test]
+    #[ignore = "needs the pasteboard of a login session; prints measurements"]
+    fn measure_save_and_put_back() {
+        let files = std::env::temp_dir().join(format!("danywhere-measure-{}", std::process::id()));
+        std::fs::create_dir_all(&files).unwrap();
+        let file_items: Vec<Vec<TypedData>> = (0..100)
+            .map(|n| {
+                let path = files.join(format!("file-{n:03}.txt"));
+                std::fs::write(&path, b"x").unwrap();
+                vec![(
+                    "public.file-url".to_string(),
+                    format!("file://{}", path.display()).into_bytes(),
+                )]
+            })
+            .collect();
+        let paragraph = "Ein Absatz mit etwas Text, fett und kursiv. ".repeat(40);
+        let html = format!("<p><b>{paragraph}</b><i>{paragraph}</i></p>").repeat(10);
+        let rtf = format!("{{\\rtf1\\ansi {{\\b {paragraph}}}{{\\i {paragraph}}}}}").repeat(10);
+        let plain = paragraph.repeat(20);
+        let cases: Vec<(&str, Vec<Vec<TypedData>>)> = vec![
+            ("empty", vec![]),
+            (
+                "short text",
+                vec![item(&[("public.utf8-plain-text", b"Hallo Welt")])],
+            ),
+            (
+                "formatted text",
+                vec![item(&[
+                    ("public.rtf", rtf.as_bytes()),
+                    ("public.html", html.as_bytes()),
+                    ("public.utf8-plain-text", plain.as_bytes()),
+                ])],
+            ),
+            (
+                "10 MB image",
+                vec![item(&[("public.tiff", &tiff(1870, 1870))])],
+            ),
+            ("100 files", file_items),
+        ];
+        let board = unique_board();
+        let name = Board::of(&board);
+        println!("| case | bytes saved | types | save (median of 5) | put back (median of 5) |");
+        println!("|---|---|---|---|---|");
+        for (label, items) in cases {
+            copied(&board, &items);
+            let mut saves = Vec::new();
+            let mut snapshot = None;
+            for _ in 0..5 {
+                let started = Instant::now();
+                snapshot = capture(&name, LIMITS);
+                saves.push(started.elapsed());
+            }
+            let snapshot = snapshot.unwrap_or_else(|| panic!("{label}: not saved"));
+            let mut backs = Vec::new();
+            for _ in 0..5 {
+                write_dictation(&board, "Hallo Welt", true).unwrap();
+                let started = Instant::now();
+                write_back(&board, &snapshot).unwrap();
+                backs.push(started.elapsed());
+            }
+            let bytes: usize = snapshot
+                .items
+                .iter()
+                .flatten()
+                .map(|(_, data)| data.len())
+                .sum();
+            let types: usize = snapshot.items.iter().map(Vec::len).sum();
+            println!(
+                "| {label} | {bytes} | {types} | {:.1} ms | {:.1} ms |",
+                median(saves).as_secs_f64() * 1000.0,
+                median(backs).as_secs_f64() * 1000.0
+            );
+        }
+        let _ = std::fs::remove_dir_all(&files);
     }
 }
