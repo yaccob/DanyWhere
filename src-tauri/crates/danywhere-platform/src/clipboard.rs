@@ -69,8 +69,14 @@ fn write_inserted_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Resu
 }
 
 fn write_text(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
+    // DanyWhere: a dictation to insert goes through the host where it saves
+    // the whole clipboard (Wayland with data-control), which marks it and
+    // knows whether its offer still holds the clipboard.
     #[cfg(target_os = "linux")]
-    if is_wayland() && is_wl_copy_available() {
+    if is_wayland()
+        && is_wl_copy_available()
+        && !(transient && crate::clipboard_snapshot::whole_clipboard())
+    {
         info!("Using wl-copy for clipboard write on Wayland");
         return write_clipboard_via_wl_copy(text);
     }
@@ -196,9 +202,10 @@ pub(crate) fn restore_clipboard(host: &dyn PlatformHost, saved: &SavedClipboard)
 /// Pastes text using the clipboard: saves current content, writes text, sends paste keystroke, restores clipboard.
 ///
 /// DanyWhere: where the platform counts the clipboard's changes (macOS,
-/// Windows), the old content comes back in the background once the app in
-/// front could pick up the dictation (`clipboard_restore`), and the paste
-/// returns as soon as the keys are out; elsewhere (Linux) after
+/// Windows, Linux where DanyWhere holds the clipboard itself), the old
+/// content comes back in the background once the app in front could pick
+/// up the dictation (`clipboard_restore`), and the paste returns as soon as
+/// the keys are out; elsewhere (GNOME on Wayland) after
 /// `paste_delay_after_ms`, as before.
 fn paste_via_clipboard(
     text: &str,
@@ -1530,7 +1537,8 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         }
 
         /// A fake host whose clipboard holds `clip`, telling an empty one or
-        /// not (`tells_empty`, as macOS and Windows do and Linux doesn't).
+        /// not (`tells_empty`, as macOS and Windows do and GNOME's Wayland
+        /// doesn't).
         fn host_holding(clip: Clip, tells_empty: bool) -> (Arc<FakeHost>, Host) {
             FakeHost {
                 clipboard: Mutex::new(clip),
@@ -1566,7 +1574,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             );
         }
 
-        // Where the platform can't tell an empty clipboard (Linux), an
+        // Where the platform can't tell an empty clipboard (GNOME's Wayland), an
         // unreadable one may have held something: don't empty it.
         #[cfg(not(target_os = "linux"))]
         #[test]
@@ -1685,7 +1693,8 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             assert_eq!(fake.clip(), concealed_password());
         }
 
-        // Where the platform saves the whole clipboard (macOS), a
+        // Where the platform saves the whole clipboard (macOS, Windows, X11,
+        // Wayland with data-control), a
         // paste puts it back as it was, and marks the dictation it inserts.
 
         use crate::clipboard_snapshot::ClipboardSnapshot;
@@ -1911,7 +1920,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             assert_eq!(settled(&fake), Clip::Empty);
         }
 
-        // Linux counts no changes: a later restore couldn't tell whether the
+        // GNOME's Wayland counts no changes: a later restore couldn't tell whether the
         // user copied something since, so it stays as it was.
         #[test]
         fn without_a_change_count_the_clipboard_is_back_when_the_paste_returns() {

@@ -1,7 +1,8 @@
 //! DanyWhere: what the app's side of `PlatformHost` asks the system clipboard
 //! itself, because the clipboard plugin can't: whether it holds anything at
 //! all, in any format, the marks on what it holds (macOS: nspasteboard.org's
-//! types; Windows: the history and monitoring formats), and its change count.
+//! types; Windows: the history and monitoring formats), and its change count
+//! (Linux: whether DanyWhere's own offer still holds it).
 //! The plugin reads only text and images and reports "nothing there" for an
 //! empty clipboard and for one holding something else alike (a file copied
 //! in the Finder or Explorer, an app's own format); a paste through the
@@ -59,11 +60,12 @@ pub fn is_empty() -> Result<bool, String> {
     }
 }
 
-/// X11 and Wayland offer no way to ask this through the libraries DanyWhere
-/// uses; the caller treats it as "can't tell".
+/// Linux: whether nobody holds the clipboard, where DanyWhere reaches it
+/// itself (X11, Wayland with the data-control protocol: `clipboard_snapshot`);
+/// elsewhere (GNOME on Wayland) "can't tell".
 #[cfg(not(any(target_os = "macos", windows)))]
 pub fn is_empty() -> Result<bool, String> {
-    Err("this platform can't tell an empty clipboard".into())
+    crate::clipboard_snapshot::is_empty()
 }
 
 /// The general pasteboard's `changeCount`: it moves whenever any program
@@ -89,10 +91,13 @@ pub fn change_count() -> Option<i64> {
     (number != 0).then_some(i64::from(number))
 }
 
-/// X11 and Wayland count no changes that DanyWhere could ask for.
+/// Linux counts no changes, but DanyWhere knows whether an offer of its own
+/// still holds the clipboard, where it reaches the clipboard itself (X11,
+/// Wayland with the data-control protocol): that offer's number, else 0
+/// (`clipboard_snapshot`). None on GNOME's Wayland.
 #[cfg(not(any(target_os = "macos", windows)))]
 pub fn change_count() -> Option<i64> {
-    None
+    crate::clipboard_snapshot::change_count()
 }
 
 /// The marks of nspasteboard.org on what the general pasteboard holds.
@@ -127,6 +132,16 @@ const WINDOWS_MARKS: [(&str, u32); 3] = [
     ("CanUploadToCloudClipboard", 0),
 ];
 
+/// The names of every format of [`WINDOWS_MARKS`]: what a dictation that is
+/// only on the clipboard to be inserted carries ([`write_marked_text`]).
+#[cfg(windows)]
+pub fn windows_marks() -> Vec<String> {
+    WINDOWS_MARKS
+        .iter()
+        .map(|(name, _)| name.to_string())
+        .collect()
+}
+
 /// The formats of [`WINDOWS_MARKS`] on the clipboard that keep its content
 /// out: the first whatever its value, the other two when they say 0 (a 1
 /// lets it in, as without the format). A value that can't be read counts as
@@ -156,7 +171,9 @@ pub fn marks() -> Vec<String> {
         .collect()
 }
 
-/// KDE's mark (`x-kde-passwordManagerHint`) isn't read yet: none.
+/// Linux: none read on their own. Where the paste saves the whole clipboard,
+/// KDE's mark (`x-kde-passwordManagerHint`) is one of its targets and comes
+/// back with it; on GNOME's Wayland, where it saves text only, it is lost.
 #[cfg(not(any(target_os = "macos", windows)))]
 pub fn marks() -> Vec<String> {
     Vec::new()
@@ -199,9 +216,10 @@ fn write_marked_text_on(board: &NSPasteboard, text: &str, marks: &[String]) -> R
 }
 
 /// Windows: the clipboard opened by DanyWhere, its formats and their data,
-/// for the marks a password manager puts on a copied password.
+/// for the marks a password manager puts on a copied password, and for the
+/// whole clipboard (`clipboard_snapshot`).
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use std::time::Duration;
 
     use windows::core::PCWSTR;
@@ -217,10 +235,10 @@ mod win {
 
     /// The clipboard, open until dropped. Another program may hold it open
     /// for a moment, so opening tries for about half a second.
-    pub(super) struct Open(());
+    pub(crate) struct Open(());
 
     impl Open {
-        pub(super) fn new() -> Result<Self, String> {
+        pub(crate) fn new() -> Result<Self, String> {
             let mut last = String::new();
             for _ in 0..50 {
                 // SAFETY: no owner window; closed again in `drop`.
@@ -234,13 +252,13 @@ mod win {
         }
 
         /// Empties the clipboard and makes DanyWhere its owner.
-        pub(super) fn empty(&self) -> Result<(), String> {
+        pub(crate) fn empty(&self) -> Result<(), String> {
             // SAFETY: the clipboard is open (`self`).
             unsafe { EmptyClipboard() }.map_err(|e| format!("EmptyClipboard failed: {e}"))
         }
 
         /// Puts `bytes` on the clipboard as `format`.
-        pub(super) fn put(&self, format: u32, bytes: &[u8]) -> Result<(), String> {
+        pub(crate) fn put(&self, format: u32, bytes: &[u8]) -> Result<(), String> {
             // SAFETY: the clipboard is open (`self`); the memory is
             // allocated, filled and unlocked here, and the clipboard owns it
             // once SetClipboardData succeeded, else it is freed again.
@@ -263,7 +281,7 @@ mod win {
         }
 
         /// Puts `text` on the clipboard as Unicode text.
-        pub(super) fn put_text(&self, text: &str) -> Result<(), String> {
+        pub(crate) fn put_text(&self, text: &str) -> Result<(), String> {
             let bytes: Vec<u8> = text
                 .encode_utf16()
                 .chain(std::iter::once(0))
@@ -273,7 +291,7 @@ mod win {
         }
 
         /// The data of `format` on the clipboard; none when it isn't there.
-        pub(super) fn data(&self, format: u32) -> Option<Vec<u8>> {
+        pub(crate) fn data(&self, format: u32) -> Option<Vec<u8>> {
             // SAFETY: the clipboard is open (`self`); the handle stays the
             // clipboard's, and is only locked for the copy.
             unsafe {
@@ -292,7 +310,7 @@ mod win {
 
         /// The Unicode text on the clipboard.
         #[cfg(test)]
-        pub(super) fn text(&self) -> Option<String> {
+        pub(crate) fn text(&self) -> Option<String> {
             let data = self.data(u32::from(CF_UNICODETEXT.0))?;
             let (pairs, _) = data.as_chunks::<2>();
             let units: Vec<u16> = pairs
@@ -418,14 +436,16 @@ mod tests {
 // On Windows the tests need the system clipboard: they run on a CI runner
 // only (`CI` set), never on someone's own Windows. One at a time.
 #[cfg(all(test, windows))]
-mod windows_tests {
+pub(crate) mod windows_tests {
     use super::win::{format, Open};
     use super::*;
     use std::sync::Mutex;
 
-    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    /// The system clipboard, one test at a time, here and in
+    /// `clipboard_snapshot`'s Windows tests.
+    pub(crate) static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
-    fn on_a_ci_runner() -> bool {
+    pub(crate) fn on_a_ci_runner() -> bool {
         let ci = std::env::var_os("CI").is_some();
         if !ci {
             eprintln!("skipped: uses the system clipboard, so it runs on CI only");
