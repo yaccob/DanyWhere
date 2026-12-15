@@ -717,6 +717,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         post_process_timeout_secs: crate::llm_timeouts::default_post_process_timeout_secs(),
         model_list_timeout_secs: crate::llm_timeouts::default_model_list_timeout_secs(),
         mute_while_recording: false,
+        raise_microphone_level: false,
         append_trailing_space: false,
         app_language,
         theme: default_theme(),
