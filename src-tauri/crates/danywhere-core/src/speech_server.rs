@@ -48,6 +48,37 @@ pub trait ServerLink: Send + Sync {
     fn down(&self) -> Option<ServerDown> {
         None
     }
+
+    /// Why no session is open as the link last found it, a failure that a
+    /// dictation's start set aside included ([`down`](Self::down) leaves
+    /// that out until the link asked again): for what shows where a
+    /// dictation goes, which doesn't change at each start.
+    fn last_down(&self) -> Option<ServerDown> {
+        self.down()
+    }
+
+    /// Calls `told` each time the link finds the server unreachable from
+    /// now on, as an ask a dictation's start waited for learnt it: for the
+    /// transcription, which then takes back a model the server holds while
+    /// the person still speaks. Never for a failure a dictation's start set
+    /// aside, nor for an ask a look made or one the link made by itself. A
+    /// link without asks of its own, a DanyWhere server's, tells nothing.
+    fn when_unreachable(&self, told: Arc<dyn Fn() + Send + Sync>) {
+        let _ = told;
+    }
+
+    /// Calls `told` each time an ask of the link reaches the server again
+    /// from now on: one that finds it answering after the link knew it
+    /// down or knew nothing yet, or one a dictation asked for that finds it
+    /// answering; and each time the link forgets a failure nothing asks
+    /// about any more: for the transcription, which then lets a model this
+    /// computer holds only because the server wasn't reached go back to the
+    /// server at its next use. A link without asks of its own, a DanyWhere
+    /// server's, tells nothing (the app tells the transcription when its
+    /// session opens).
+    fn when_reached_again(&self, told: Arc<dyn Fn() + Send + Sync>) {
+        let _ = told;
+    }
 }
 
 /// Why no session with a server is open, as far as its link knows.

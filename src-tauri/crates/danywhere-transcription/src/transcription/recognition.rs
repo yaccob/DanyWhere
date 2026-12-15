@@ -38,9 +38,15 @@
 //!   holds it (`danywhere_core::speech_server`), and this computer loads
 //!   nothing. A server that doesn't answer when the model is loaded, or fails
 //!   a run, hands the model to this computer, which loads it and runs the
-//!   same audio; a notice says so, because the text came from another place
-//!   than the one set up. Once the server has a session again, the model goes
-//!   back to it at its next use.
+//!   same audio; a server whose link finds it unreachable for a dictation
+//!   meanwhile hands it back at once, and this computer loads it while the
+//!   person still speaks (`server_not_reached`; a look's ask doesn't); a
+//!   notice says so, because the text came from another place than the one
+//!   set up. Once the server has a session again, or a Sharplight server's
+//!   link reaches it again (`server_reached_again`), a model this computer
+//!   holds because the server wasn't reached goes back to it at its next
+//!   use; one the server failed a run of stays here until it is loaded
+//!   again.
 //! - **One at a time, in the order they came.** A load, a run and an unload
 //!   of the helper never cut into each other: an unload asked for during a
 //!   run waits for it instead of ending its process.

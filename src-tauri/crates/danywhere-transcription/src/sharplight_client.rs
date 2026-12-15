@@ -3,16 +3,40 @@
 //! DanyWhere server (`server_client`).
 //!
 //! Sharplight has no session: the link asks the model list
-//! (`GET /models`) when a server is set and then in its [`Rhythm`]: every
-//! [`POLL_EVERY`] while the server answers, after a failure again soon and
-//! then less and less often ([`RETRY_FIRST`] doubled up to [`RETRY_MAX`]),
-//! at once for whoever looks ([`SharplightClient::ask_now`], every
-//! [`ASK_GAP`] at most) and before a dictation when its last ask is older
-//! than [`FRESH_FOR_USE`] ([`SharplightClient::before_use`]). What it offers
-//! is that list read through the app's table. The link's
+//! (`GET /models`), and the server keeps a line of each request, so the
+//! link asks only when there is a reason: a dictation starts or
+//! something else the person started uses the server
+//! ([`SharplightClient::before_use`], when the last ask is older than
+//! [`FRESH_FOR_USE`]), somebody opens the page Server or the onboarding or
+//! comes back to its window ([`SharplightClient::look`], every [`ASK_GAP`]
+//! at most), or the server's address, the key or the sign-in changed
+//! ([`SharplightClient::set_target`]). Neither the app's start nor time
+//! passing is a reason; the same holds for the map and for the token.
+//!
+//! What the server offered last is kept for the target it came from, in
+//! memory and in a file (`known.rs`), so a link that starts finds it there
+//! and is connected at once. Without a known offer the link asks by itself,
+//! at once and then less and less often after failures ([`RETRY_FIRST`]
+//! doubled up to [`RETRY_MAX`]), until the server answers: a first start, a
+//! new sign-in, a network not up yet, and a person the server hasn't let in
+//! yet (`BearerFault::NotUnlocked`, which drops a known offer), who is to
+//! hear from the system once it does. After an ended sign-in or a refused
+//! key it waits for a reason. A dictation's start whose ask didn't reach
+//! the server or found it busy has the link ask the same way until the
+//! server answers, for [`RETRY_AFTER_USE`] from that start at most, so the
+//! tray's line turns good again once the server is back. After that nothing
+//! asks, and the failure is forgotten: the known offer counts again, as it
+//! does after a start, until the next dictation finds out. A sign-in whose
+//! dates say it has run its time ([`BearerSource::ended`]) is ended without
+//! a request, at once and every [`SIGN_IN_CHECK`].
+//!
+//! What it offers is that list read through the app's table. The link's
 //! state is the one a DanyWhere server's link has ([`LinkState`]), with the
 //! server's host for its name, so the page Server, the tray and History say
-//! the same of either kind.
+//! the same of either kind. A failure older than [`FRESH_FOR_USE`] is set
+//! aside when a dictation starts until the link asked again
+//! ([`ServerLink::down`] says nothing meanwhile, a load waits for the
+//! answer), while the tray keeps showing it ([`ServerLink::last_down`]).
 //!
 //! A piece of a recording goes out on its own (`POST /audio/transcriptions`,
 //! a WAV of 16 kHz mono pcm16, [`SharplightRuns`]), within the run's time
@@ -24,6 +48,20 @@
 //! - a connection that couldn't be made is tried once more; a server that
 //!   isn't reached, or doesn't answer within the limit, wasn't reached
 //!   ([`RunError::Unreachable`]), with whether the audio went out;
+//! - an ask of the link that finds the server unreachable ends the wait
+//!   ([`LOST_GRACE`] later): a server that takes the connection and never
+//!   answers costs a dictation no more than its start's ask may take
+//!   ([`MODELS_LIMIT`], a sign-in's token included); where that ask was a
+//!   dictation's, the link tells the transcription
+//!   ([`ServerLink::when_unreachable`]), which takes a model the server
+//!   holds back to this computer while the person still speaks (a look's ask
+//!   and the retries after a dictation change nothing about the model), and
+//!   once an ask reaches the server again it tells that too
+//!   ([`ServerLink::when_reached_again`]), and the model goes back to the
+//!   server at its next use; a piece that didn't reach the server while the
+//!   link had it answering has the link ask for the dictation;
+//! - a piece of a model that runs nowhere else ([`RunRequest::only_there`])
+//!   has a server known to be away asked once more before it gives up;
 //! - a cancel drops the request, which tells the server to stop;
 //! - a failure names the server's status and its error code, never its
 //!   message, which may hold words of the recording.
@@ -59,23 +97,17 @@ use tokio::sync::watch;
 
 use crate::server_client::{Down, Hello, LinkState, ServerState};
 
+mod known;
 mod live;
+#[cfg(test)]
+mod reason_tests;
 mod spoken;
 #[cfg(test)]
-mod stub;
+pub(crate) mod stub;
 #[cfg(test)]
 mod tests;
 
 pub use live::{SharplightStreams, OPEN_LIMIT};
-
-/// How often the link asks a server it reaches for its model list when
-/// nothing else made it ask. DanyWhere (sidecar qa/2026-12-15_0118): every
-/// 15 s before, 240 requests an hour from every app left running, day and
-/// night. A model that comes or goes shows within this time, at once for
-/// whoever looks ([`ASK_GAP`]), and a dictation that starts asks first when
-/// the last ask is older than [`FRESH_FOR_USE`]; one in between asks the
-/// server whatever the list said last.
-pub const POLL_EVERY: Duration = Duration::from_secs(5 * 60);
 
 /// How long the link keeps a connection to the server open that has
 /// nothing to do: longer than [`FRESH_FOR_USE`], so a dictation that found
@@ -86,18 +118,19 @@ pub const POLL_EVERY: Duration = Duration::from_secs(5 * 60);
 /// on it.
 pub const KEEP_OPEN: Duration = Duration::from_secs(90);
 
-/// How long the link waits after an ask that failed; each failure in a row
-/// doubles the wait, up to [`RETRY_MAX`]: a server that comes back is used
-/// again soon after a short failure, and one that stays away is asked
-/// every few minutes.
+/// How long the link waits after an ask that failed, while it knows no
+/// offer or somebody looks; each failure in a row doubles the wait, up to
+/// [`RETRY_MAX`]: a server that comes back is used again soon after a short
+/// failure, and one that stays away is asked every few minutes.
 pub const RETRY_FIRST: Duration = Duration::from_secs(5);
 
-/// The longest wait between two asks while the link reaches no server.
+/// The longest wait between two asks while the link reaches no server and
+/// knows no offer.
 pub const RETRY_MAX: Duration = Duration::from_secs(5 * 60);
 
-/// The least time between two asks that somebody asked for: the page Server
-/// or the onboarding while the window shows them
-/// ([`SharplightClient::ask_now`]).
+/// The least time between two asks that somebody's look asked for: the
+/// page Server or the onboarding when it opens or its window gets the focus
+/// again ([`SharplightClient::look`]), and the same server set again.
 pub const ASK_GAP: Duration = Duration::from_secs(10);
 
 /// How old the last ask may be for a dictation that starts
@@ -106,20 +139,32 @@ pub const ASK_GAP: Duration = Duration::from_secs(10);
 /// for up to [`KEEP_OPEN`] minus this of speaking.
 pub const FRESH_FOR_USE: Duration = Duration::from_secs(30);
 
-/// So many polls must fail in a row before the link says that it keeps
+/// So many asks must fail in a row before the link says that it keeps
 /// failing.
 const FAILING_AFTER: u32 = 3;
 
-/// How long a load waits for the first answer of a server set a moment ago.
+/// How long a load waits for the first answer of a server set a moment ago,
+/// or for the fresh answer after a failure a dictation's start set aside.
 const FIRST_ANSWER: Duration = Duration::from_secs(3);
 
-/// How long one model list may take.
-const MODELS_LIMIT: Duration = Duration::from_secs(5);
+/// How long one ask for the model list may take, the sign-in's token
+/// included: also the longest a dictation that ended before its start's
+/// ask answered waits to learn that the server isn't reached.
+pub const MODELS_LIMIT: Duration = Duration::from_secs(5);
 
-/// How often the link reads the map of which model writes which language
-/// again while the server answers (`speech-models.json` beside its API). It
-/// reads it at once whenever it reaches a server it didn't reach the poll
-/// before: at the start, with another server, after a sign-in.
+/// How long after a dictation's start ([`SharplightClient::before_use`])
+/// the link goes on asking by itself, in the retry rhythm, a server that
+/// ask found unreachable or busy: the tray's and the footer's line turn
+/// good again soon after the server is back, without another dictation. The
+/// server learns nothing new from it: the dictation already showed that the
+/// computer runs.
+pub const RETRY_AFTER_USE: Duration = Duration::from_secs(10 * 60);
+
+/// How old the map of which model writes which language
+/// (`speech-models.json` beside the API) may be for an ask to leave it
+/// unread. An ask reads it at once whenever it reaches a server it didn't
+/// reach the ask before: with another server, after a sign-in. A map kept
+/// from before counts as read at the start.
 pub const MAP_EVERY: Duration = Duration::from_secs(5 * 60);
 
 /// How long reading that map may take.
@@ -128,15 +173,17 @@ const MAP_LIMIT: Duration = Duration::from_secs(5);
 /// When the link asks the server for its model list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rhythm {
-    /// How often it asks a server it reaches, when nothing else made it ask.
-    pub every: Duration,
+    /// How often it asks by itself a server that answered, refused the key
+    /// or ended the sign-in, or whose offer it knows; `None`, the app's:
+    /// never, only with a reason.
+    pub every: Option<Duration>,
     /// How long it waits after an ask that failed; each failure in a row
     /// doubles the wait, up to [`retry_max`](Self::retry_max).
     pub retry_first: Duration,
     /// The longest wait between two asks while it reaches no server.
     pub retry_max: Duration,
-    /// The least time between two asks that somebody asked for
-    /// ([`SharplightClient::ask_now`], the same server set again).
+    /// The least time between two asks that a look asked for
+    /// ([`SharplightClient::look`], the same server set again).
     pub gap: Duration,
     /// How old the last ask may be for a dictation that is about to use the
     /// server ([`SharplightClient::before_use`]): older, and the link asks
@@ -145,17 +192,53 @@ pub struct Rhythm {
     /// How often it reads the map again while the server answers
     /// ([`MAP_EVERY`]).
     pub map_every: Duration,
+    /// How long after one look a next one still belongs to it
+    /// ([`LOOK_SPAN`]).
+    pub look_span: Duration,
+    /// How often the link looks at the sign-in's dates
+    /// ([`SIGN_IN_CHECK`]).
+    pub sign_in_check: Duration,
+    /// The longest wait between two asks while somebody looks in front and
+    /// the server doesn't let the person in yet ([`UNLOCK_LOOK_EVERY`]).
+    pub unlock_look: Duration,
+    /// How long one ask for the model list may take ([`MODELS_LIMIT`]).
+    pub models_limit: Duration,
+    /// How long after a dictation's start the link retries by itself a
+    /// server that wasn't reached or was busy ([`RETRY_AFTER_USE`]).
+    pub after_use: Duration,
 }
+
+/// The longest wait between two asks while somebody looks at the page
+/// Server or the onboarding in front and the server doesn't let the person
+/// in yet (`BearerFault::NotUnlocked`): the sign-in asks the identity
+/// provider again after its own pause of a minute (`REFUSED_PAUSE` in the
+/// app), so the person who waits in front of the page hears "You're in"
+/// within about a minute, not after the retry rhythm's five.
+pub const UNLOCK_LOOK_EVERY: Duration = Duration::from_secs(60);
+
+/// How long after one look ([`SharplightClient::look`]) a next one still
+/// belongs to it: the page Server and the onboarding ask every two or three
+/// seconds while they are shown.
+pub const LOOK_SPAN: Duration = Duration::from_secs(15);
+
+/// How often the link looks whether a sign-in has run its time, from its
+/// dates alone ([`BearerSource::ended`]).
+pub const SIGN_IN_CHECK: Duration = Duration::from_secs(60 * 60);
 
 impl Rhythm {
     /// The app's rhythm.
     pub const APP: Self = Self {
-        every: POLL_EVERY,
+        every: None,
         retry_first: RETRY_FIRST,
         retry_max: RETRY_MAX,
         gap: ASK_GAP,
         fresh_for_use: FRESH_FOR_USE,
         map_every: MAP_EVERY,
+        look_span: LOOK_SPAN,
+        sign_in_check: SIGN_IN_CHECK,
+        unlock_look: UNLOCK_LOOK_EVERY,
+        models_limit: MODELS_LIMIT,
+        after_use: RETRY_AFTER_USE,
     };
 
     /// How long to wait after `failures` asks in a row that failed (at
@@ -172,26 +255,39 @@ impl Rhythm {
     #[cfg(test)]
     fn every(every: Duration) -> Self {
         Self {
-            every,
+            every: Some(every),
             retry_first: every,
             retry_max: every,
             gap: Duration::ZERO,
             fresh_for_use: every,
             map_every: MAP_EVERY,
+            look_span: LOOK_SPAN,
+            sign_in_check: every,
+            unlock_look: every,
+            models_limit: MODELS_LIMIT,
+            after_use: RETRY_AFTER_USE,
         }
     }
 
     /// This rhythm `factor` times faster, for the tests: the app's five
-    /// minutes are 300 ms at a factor of 1000.
+    /// minutes are 300 ms at a factor of 1000. The model list's limit stays
+    /// as it is.
     #[cfg(test)]
-    fn faster(self, factor: u32) -> Self {
+    pub(crate) fn faster(self, factor: u32) -> Self {
         Self {
-            every: self.every / factor,
+            every: self.every.map(|every| every / factor),
             retry_first: self.retry_first / factor,
             retry_max: self.retry_max / factor,
             gap: self.gap / factor,
             fresh_for_use: self.fresh_for_use / factor,
             map_every: self.map_every / factor,
+            look_span: self.look_span / factor,
+            sign_in_check: self.sign_in_check / factor,
+            unlock_look: self.unlock_look / factor,
+            // A model list on this computer's own stub takes a few
+            // milliseconds already: a test that wants it shorter says so.
+            models_limit: self.models_limit,
+            after_use: self.after_use / factor,
         }
     }
 }
@@ -225,6 +321,11 @@ pub trait BearerSource: Send + Sync {
     fn identity(&self) -> String;
     /// A token for the next request, renewed first where it is due.
     fn bearer(&self) -> BearerFuture<'_>;
+    /// Whether the sign-in has run its time or is gone, as the app knows it
+    /// without any request (from the sign-in's dates).
+    fn ended(&self) -> bool {
+        false
+    }
 }
 
 /// What a request carries as `Authorization: Bearer`.
@@ -305,13 +406,54 @@ impl SharplightTarget {
         }
     }
 
+    /// The target as the kept offer names it: a hash of the server's
+    /// address with the key or the sign-in's identity, which says neither.
+    fn fingerprint(&self) -> String {
+        use sha2::{Digest, Sha256};
+        let mut hash = Sha256::new();
+        hash.update(b"danywhere sharplight offer\n");
+        hash.update(self.endpoint.base().as_bytes());
+        match &self.credential {
+            Credential::Key(key) => {
+                hash.update(b"\nkey\n");
+                hash.update(key.as_bytes());
+            }
+            Credential::SignedIn { identity, .. } => {
+                hash.update(b"\nsign-in\n");
+                hash.update(identity.as_bytes());
+            }
+        }
+        hash.finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    }
+
+    /// Whether the target's sign-in has run its time, as its dates say
+    /// without a request; never for a key.
+    fn ended(&self) -> bool {
+        match &self.credential {
+            Credential::Key(_) => false,
+            Credential::SignedIn { source, .. } => source.ended(),
+        }
+    }
+
     /// What the next request carries as `Authorization: Bearer`: `None`
-    /// without a key or a sign-in.
+    /// without a key or a sign-in. A sign-in gives its token on a task of
+    /// its own: whoever stops waiting for it doesn't end a renewal under
+    /// way, since a provider that hands out a new refresh token with each
+    /// renewal (Dex) may have taken the old one back already.
     async fn bearer(&self) -> Result<Option<String>, BearerFault> {
         match &self.credential {
             Credential::Key(key) if key.is_empty() => Ok(None),
             Credential::Key(key) => Ok(Some(key.clone())),
-            Credential::SignedIn { source, .. } => source.bearer().await.map(Some),
+            Credential::SignedIn { source, .. } => {
+                let source = Arc::clone(source);
+                tokio::spawn(async move { source.bearer().await })
+                    .await
+                    .unwrap_or(Err(BearerFault::Unreachable))
+                    .map(Some)
+            }
         }
     }
 }
@@ -351,12 +493,35 @@ pub enum ChatAccessFault {
     SignIn(BearerFault),
 }
 
-/// Where the link stands, and how its polls went.
+/// Where the link stands, and how its asks went.
 #[derive(Debug, Clone)]
 struct Status {
     state: LinkState,
-    /// The polls that failed in a row.
+    /// The asks that failed in a row.
     failures: u32,
+    /// Why the sign-in gave no token at the last ask, if it didn't.
+    fault: Option<BearerFault>,
+    /// When the last ask ended; `None` before the first, also while the
+    /// state comes from a kept offer.
+    asked_at: Option<std::time::Instant>,
+    /// A dictation's start set the failure aside as too old to decide
+    /// anything, until the link asked again.
+    set_aside: bool,
+    /// An ask is under way.
+    asking: bool,
+    /// A dictation, or something else the person started, waits for what
+    /// the ask under way or the next one finds
+    /// ([`SharplightClient::before_use`]).
+    use_waits: bool,
+    /// The last ask answered such a wait: what it found is the
+    /// dictation's, which a server found unreachable hands its model back
+    /// for ([`ServerLink::when_unreachable`]); a look's ask and the retries
+    /// after a dictation aren't.
+    for_use: bool,
+    /// The last ask reached the server where the link didn't before (it
+    /// was down, or knew nothing yet), or the link forgot a failure
+    /// nothing asks about any more: [`ServerLink::when_reached_again`].
+    reached_anew: bool,
     /// The names the server's model list gave last.
     listed: Vec<String>,
     /// Which model writes and shows which language, as far as the server
@@ -367,6 +532,65 @@ struct Status {
 /// The map while no server's model list is known.
 fn no_map() -> Arc<SpeechModelMap> {
     Arc::new(SpeechModelMap::built_in().offered(&[]))
+}
+
+impl Status {
+    /// No server is set.
+    fn off() -> Self {
+        Self {
+            state: LinkState::Off,
+            failures: 0,
+            fault: None,
+            asked_at: None,
+            set_aside: false,
+            asking: false,
+            use_waits: false,
+            for_use: false,
+            reached_anew: false,
+            listed: Vec::new(),
+            map: no_map(),
+        }
+    }
+
+    /// Why no server is used now, as the start of a dictation may see it.
+    fn down(&self) -> Option<ServerDown> {
+        if self.set_aside {
+            None
+        } else {
+            self.state.server_down()
+        }
+    }
+
+    /// Whether the link knows that the server isn't reached, from an ask
+    /// whose failure no dictation's start set aside: a run that waits for
+    /// the server ends then, and a model it holds comes back here.
+    fn unreachable(&self) -> bool {
+        !self.set_aside && matches!(self.state, LinkState::Down(Down::Unreachable))
+    }
+
+    /// Whether the server wasn't reached or was busy, the failures the link
+    /// retries for a while after a dictation's start: not a refused key, an
+    /// ended sign-in or a person not let in.
+    fn away(&self) -> bool {
+        matches!(self.state, LinkState::Down(Down::Unreachable | Down::Busy))
+            && matches!(
+                self.fault,
+                None | Some(BearerFault::Unreachable | BearerFault::Busy)
+            )
+    }
+
+    /// Whether the link asks again by itself after this failure when it
+    /// knows no offer: not after a refused key or an ended sign-in.
+    fn retries(&self) -> bool {
+        match (&self.state, self.fault) {
+            (LinkState::Down(_), Some(fault)) => matches!(
+                fault,
+                BearerFault::NotUnlocked | BearerFault::Unreachable | BearerFault::Busy
+            ),
+            (LinkState::Down(down), None) => !matches!(down, Down::Refused(_)),
+            _ => false,
+        }
+    }
 }
 
 struct Shared {
@@ -382,6 +606,13 @@ struct Shared {
     /// What somebody wished since the link last looked: that it ask now if
     /// its last ask is older than this; `None` while nobody wished anything.
     wish: watch::Sender<Option<Duration>>,
+    /// What the server offered last, for the target it came from.
+    known: known::KnownOffers,
+    /// When somebody looked last, in front ([`SharplightClient::look`]).
+    looked: Mutex<Option<std::time::Instant>>,
+    /// When a dictation, or something else the person started, last said
+    /// that it is about to use the server ([`SharplightClient::before_use`]).
+    used: Mutex<Option<std::time::Instant>>,
 }
 
 /// The app's link to a Sharplight server. Cheap to clone; every clone is
@@ -390,22 +621,36 @@ struct Shared {
 pub struct SharplightClient(Arc<Shared>);
 
 impl SharplightClient {
-    /// The client as the app runs it, on a thread and a runtime of its own.
+    /// The client as the app runs it, on a thread and a runtime of its own,
+    /// keeping what the server offers in memory only.
     pub fn start() -> Self {
-        Self::start_polling(Rhythm::APP, CONNECT_AGAIN_AFTER)
+        Self::start_keeping(None)
+    }
+
+    /// [`start`](Self::start), keeping what the server offered last in
+    /// `offer_file` too (`None`: in memory only), where the next start finds
+    /// it.
+    pub fn start_keeping(offer_file: Option<std::path::PathBuf>) -> Self {
+        Self::start_polling(Rhythm::APP, CONNECT_AGAIN_AFTER, offer_file)
     }
 
     /// [`start`](Self::start) in `rhythm`, for the tests.
     #[cfg(test)]
     fn start_with(rhythm: Rhythm) -> Self {
-        Self::start_polling(rhythm, CONNECT_AGAIN_AFTER)
+        Self::start_polling(rhythm, CONNECT_AGAIN_AFTER, None)
+    }
+
+    /// [`start_keeping`](Self::start_keeping) in `rhythm`, for the tests.
+    #[cfg(test)]
+    pub(crate) fn start_keeping_with(rhythm: Rhythm, offer_file: &std::path::Path) -> Self {
+        Self::start_polling(rhythm, CONNECT_AGAIN_AFTER, Some(offer_file.to_path_buf()))
     }
 
     /// [`start`](Self::start), asking every `every` whether or not a server
     /// answers, for the tests.
     #[cfg(test)]
     fn start_polling_every(every: Duration) -> Self {
-        Self::start_polling(Rhythm::every(every), CONNECT_AGAIN_AFTER)
+        Self::start_polling(Rhythm::every(every), CONNECT_AGAIN_AFTER, None)
     }
 
     /// [`start_polling_every`](Self::start_polling_every), reading the map
@@ -418,6 +663,7 @@ impl SharplightClient {
                 ..Rhythm::every(every)
             },
             CONNECT_AGAIN_AFTER,
+            None,
         )
     }
 
@@ -425,10 +671,14 @@ impl SharplightClient {
     /// waits `again` before it tries once more to connect, for the tests.
     #[cfg(test)]
     fn start_connecting_again_after(every: Duration, again: Duration) -> Self {
-        Self::start_polling(Rhythm::every(every), again)
+        Self::start_polling(Rhythm::every(every), again, None)
     }
 
-    fn start_polling(rhythm: Rhythm, connect_again_after: Duration) -> Self {
+    fn start_polling(
+        rhythm: Rhythm,
+        connect_again_after: Duration,
+        offer_file: Option<std::path::PathBuf>,
+    ) -> Self {
         let runtime = match tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -444,12 +694,7 @@ impl SharplightClient {
             .map(|runtime| runtime.handle().clone())
             .unwrap_or_else(danywhere_core::runtime::handle);
         let (target, _) = watch::channel(None);
-        let (status, _) = watch::channel(Status {
-            state: LinkState::Off,
-            failures: 0,
-            listed: Vec::new(),
-            map: no_map(),
-        });
+        let (status, _) = watch::channel(Status::off());
         let http = reqwest::Client::builder()
             .pool_idle_timeout(KEEP_OPEN)
             .build()
@@ -463,6 +708,9 @@ impl SharplightClient {
             connect_again_after,
             rhythm,
             wish,
+            known: known::KnownOffers::open(offer_file),
+            looked: Mutex::new(None),
+            used: Mutex::new(None),
         }));
         let polls = poll(
             Arc::downgrade(&client.0),
@@ -485,24 +733,148 @@ impl SharplightClient {
         client
     }
 
-    /// Names the server to ask, or with `None` that there is none.
+    /// Names the server to ask, or with `None` that there is none. Another
+    /// address, key or sign-in is asked at once, unless its offer is known;
+    /// the offer of any other target is forgotten, in the file too (signing
+    /// out removes it).
     pub fn set_target(&self, target: Option<SharplightTarget>) {
+        let fingerprint = target.as_ref().map(SharplightTarget::fingerprint);
+        self.0.known.forget_unless(fingerprint.as_deref());
         self.0.target.send_replace(target);
     }
 
-    /// Somebody looks at what the server offers: the link asks at once,
-    /// unless it asked less than the rhythm's `gap` ([`ASK_GAP`]) ago.
-    /// Nothing while no server is set.
-    pub fn ask_now(&self) {
-        self.wish(self.0.rhythm.gap);
+    /// Somebody looks at what the server offers: the page Server or the
+    /// onboarding asks the link's state every few seconds while it is
+    /// open; `in_front`: its window is shown and has the focus. A look
+    /// begins when the page opens or its window gets the focus again (no
+    /// look in front for the rhythm's `look_span`, [`LOOK_SPAN`]) and has
+    /// the link ask, unless it asked less than the rhythm's `gap`
+    /// ([`ASK_GAP`]) ago. While the look goes on the link asks again only
+    /// while the server isn't reached, in the retry rhythm, so the page
+    /// turns good by itself once the server is back; while the server
+    /// doesn't let the person in yet, at least every [`UNLOCK_LOOK_EVERY`],
+    /// so "You're in" comes soon to whoever waits for it. A window behind others
+    /// looks at nothing. Nothing while no server is set.
+    pub fn look(&self, in_front: bool) {
+        if !in_front || self.0.target.borrow().is_none() {
+            return;
+        }
+        let rhythm = self.0.rhythm;
+        let begins = {
+            let mut looked = self.0.looked.lock().unwrap_or_else(PoisonError::into_inner);
+            let begins = looked.is_none_or(|at| at.elapsed() > rhythm.look_span);
+            *looked = Some(std::time::Instant::now());
+            begins
+        };
+        if begins {
+            self.wish(rhythm.gap);
+            return;
+        }
+        let again = {
+            let status = self.0.status.borrow();
+            status.retries().then(|| {
+                let retry = rhythm.retry_after(status.failures);
+                // Whoever waits in front of the page to be let in hears of
+                // it within a minute.
+                let retry = if status.fault == Some(BearerFault::NotUnlocked) {
+                    retry.min(rhythm.unlock_look)
+                } else {
+                    retry
+                };
+                retry.max(rhythm.gap)
+            })
+        };
+        if let Some(again) = again {
+            self.wish(again);
+        }
     }
 
-    /// A dictation is about to use the server: the link asks at once when
-    /// its last ask is older than the rhythm's `fresh_for_use`
-    /// ([`FRESH_FOR_USE`]), so the dictation finds what the server offers now
-    /// and a connection open. Nothing while no server is set.
+    /// A dictation is about to use the server, or something else the person
+    /// started ("Transcribe Again", post-processing again in History): the
+    /// link asks at once when its last ask is older than the rhythm's
+    /// `fresh_for_use` ([`FRESH_FOR_USE`]), so the dictation finds what the
+    /// server offers now and a connection open. A failure that old counts as
+    /// not known yet until that ask answered: [`ServerLink::down`] and
+    /// [`failing`](Self::failing) leave it out, and a load waits for the
+    /// answer ([`FIRST_ANSWER`]); a sign-in that ended stays ended. Call it
+    /// before anything reads the link for the dictation. Nothing while no
+    /// server is set.
+    ///
+    /// Where that ask doesn't reach the server or finds it busy, the link
+    /// goes on asking by itself in the retry rhythm until the server
+    /// answers, for the rhythm's `after_use` ([`RETRY_AFTER_USE`]) from
+    /// here at most, so the tray's line turns good again once the server is
+    /// back.
+    ///
+    /// What the ask under way or this one finds is the dictation's: where
+    /// it finds the server unreachable, the link tells
+    /// ([`ServerLink::when_unreachable`]), and a model the server holds
+    /// comes back here. A look's ask that is under way when the dictation
+    /// starts answers for it as well.
     pub fn before_use(&self) {
-        self.wish(self.0.rhythm.fresh_for_use);
+        self.about_to_use(self.0.rhythm.fresh_for_use);
+    }
+
+    /// [`before_use`](Self::before_use), asking when the last ask is older
+    /// than `ask_if_older`.
+    fn about_to_use(&self, ask_if_older: Duration) {
+        let fresh_for_use = self.0.rhythm.fresh_for_use;
+        let wanted = self.0.target.borrow().is_some();
+        *self.0.used.lock().unwrap_or_else(PoisonError::into_inner) =
+            Some(std::time::Instant::now());
+        let mut asking = false;
+        self.0.status.send_if_modified(|status| {
+            let older =
+                |at_most: Duration| status.asked_at.is_none_or(|at| at.elapsed() >= at_most);
+            asking = status.asking;
+            if wanted && (status.asking || older(ask_if_older)) {
+                status.use_waits = true;
+            }
+            let aside = older(fresh_for_use)
+                && !status.set_aside
+                && matches!(status.state, LinkState::Down(_))
+                && status.fault != Some(BearerFault::Expired);
+            if aside {
+                status.set_aside = true;
+            }
+            aside
+        });
+        // The ask under way answers: a wish now would ask once more after it.
+        if !asking || !ask_if_older.is_zero() {
+            self.wish(ask_if_older);
+        }
+    }
+
+    /// A piece of a dictation didn't reach the server although the link
+    /// had it answering: the link asks at once, for the dictation, so it
+    /// learns whether the server is away (and retries it then, as after a
+    /// dictation's start), and tells once it reaches it again
+    /// ([`ServerLink::when_reached_again`]), which lets the model the piece
+    /// handed back here go back to the server.
+    fn piece_lost(&self) {
+        if !self.unreachable() {
+            self.about_to_use(Duration::ZERO);
+        }
+    }
+
+    /// Asks the server once more, for a run nothing else could take, and
+    /// gives whether it is reached: a server away when the dictation
+    /// started may be back when its recording ended, before the link asked
+    /// again by itself. An ask under way answers for it.
+    fn reached_after_all(&self) -> impl std::future::Future<Output = bool> + Send + 'static {
+        let mut status = self.0.status.subscribe();
+        let before = status.borrow_and_update().asked_at;
+        // The list, and the map a server reached anew is asked for.
+        let limit = self.0.rhythm.models_limit + MAP_LIMIT;
+        self.about_to_use(Duration::ZERO);
+        async move {
+            let answered = status.wait_for(|status| status.asked_at != before);
+            tokio::time::timeout(limit, answered)
+                .await
+                .is_ok_and(|status| {
+                    status.is_ok_and(|now| matches!(now.state, LinkState::Connected(_)))
+                })
+        }
     }
 
     /// Has the link ask now if its last ask is older than `at_most`; of two
@@ -511,6 +883,59 @@ impl SharplightClient {
         self.0.wish.send_modify(|wish| {
             *wish = Some(wish.map_or(at_most, |before| before.min(at_most)));
         });
+    }
+
+    /// Whether somebody looks in front now ([`look`](Self::look)).
+    fn looked_at(&self) -> bool {
+        let looked = self.0.looked.lock().unwrap_or_else(PoisonError::into_inner);
+        looked.is_some_and(|at| at.elapsed() <= self.0.rhythm.look_span)
+    }
+
+    /// Waits until the link knows that the server isn't reached, from an
+    /// ask whose failure no dictation's start set aside (at once where it
+    /// knows already), and [`LOST_GRACE`] after that: what waits for the
+    /// server stops waiting then.
+    fn until_unreachable(&self) -> impl std::future::Future<Output = ()> + Send + 'static {
+        let mut status = self.0.status.subscribe();
+        async move {
+            if status.wait_for(Status::unreachable).await.is_err() {
+                // The link went: nothing will answer.
+                std::future::pending::<()>().await;
+            }
+            tokio::time::sleep(LOST_GRACE).await;
+        }
+    }
+
+    /// Calls `told` after each ask, and each failure forgotten, that leaves
+    /// the link in a status `tells` holds for, on the link's runtime, for as
+    /// long as it runs.
+    fn after_each_ask(
+        &self,
+        told: Arc<dyn Fn() + Send + Sync>,
+        tells: impl Fn(&Status) -> bool + Send + 'static,
+    ) {
+        let mut status = self.0.status.subscribe();
+        let mut seen = status.borrow_and_update().asked_at;
+        self.0.tasks.spawn(async move {
+            while status.changed().await.is_ok() {
+                let (asked_at, tell) = {
+                    let now = status.borrow_and_update();
+                    (now.asked_at, tells(&now))
+                };
+                if asked_at != seen {
+                    seen = asked_at;
+                    if tell {
+                        told();
+                    }
+                }
+            }
+        });
+    }
+
+    /// Whether the link knows now that the server isn't reached
+    /// ([`until_unreachable`](Self::until_unreachable)).
+    fn unreachable(&self) -> bool {
+        self.0.status.borrow().unreachable()
     }
 
     /// Where the link stands now.
@@ -522,10 +947,24 @@ impl SharplightClient {
     /// is set or taken away, it answers or stops answering, the reason it
     /// isn't one to use changes), on the app's runtime, for as long as the
     /// link runs: for what shows the state without asking again and again,
-    /// as the tray's menu does. A poll that answers as the one before it
-    /// changes no state, and tells nothing.
+    /// as the tray's menu does. An ask that answers as the one before it
+    /// changes no state, and tells nothing. A state the link takes after
+    /// this call is told even when it comes before `told`'s first run, as a
+    /// link connected from a kept offer does: subscribe before the target is
+    /// set.
     pub fn when_state_changes(&self, told: impl Fn() + Send + 'static) {
-        danywhere_core::runtime::spawn(each_state(self.0.status.subscribe(), told));
+        danywhere_core::runtime::spawn(self.follow_states(told));
+    }
+
+    /// What [`when_state_changes`](Self::when_state_changes) runs: calls
+    /// `told` each time the link's state changes from the one it has now,
+    /// at the call, not at the future's first run. A link connected from a
+    /// kept offer gets there within microseconds of its target; a follower
+    /// that subscribed before is told of it however soon after that it runs.
+    fn follow_states(&self, told: impl Fn()) -> impl std::future::Future<Output = ()> {
+        let mut status = self.0.status.subscribe();
+        let seen = status.borrow_and_update().state.clone();
+        each_state(status, seen, told)
     }
 
     /// What the settings say of the server now.
@@ -544,9 +983,11 @@ impl SharplightClient {
         Arc::clone(&self.0.status.borrow().map)
     }
 
-    /// Whether the link keeps failing to reach the server.
+    /// Whether the link keeps failing to reach the server; not while a
+    /// dictation's start set its failure aside.
     pub fn failing(&self) -> bool {
-        self.0.target.borrow().is_some() && self.0.status.borrow().failures >= FAILING_AFTER
+        let status = self.0.status.borrow();
+        self.0.target.borrow().is_some() && !status.set_aside && status.failures >= FAILING_AFTER
     }
 
     /// The server's runs of whole pieces, as the core's `RunEngine`.
@@ -628,7 +1069,7 @@ impl SharplightClient {
         }
     }
 
-    /// Runs `task` on the link's runtime, where its polls and its runs
+    /// Runs `task` on the link's runtime, where its asks and its runs
     /// keep their connections, and gives what it gives; `None` when it
     /// ended without (the link's runtime went). A connection the task opens
     /// is then driven by the link's thread, which no thread of the app's
@@ -657,6 +1098,27 @@ impl SharplightClient {
         });
         answer.recv().ok()
     }
+}
+
+/// Keeps `listed` (the names of a model list, with their kinds) in `file`
+/// as what `target` offered, for a link that starts with it, for the tests.
+#[cfg(test)]
+pub(crate) fn keep_offer_in(
+    file: &std::path::Path,
+    target: &SharplightTarget,
+    listed: &[(&str, Option<&str>)],
+) {
+    known::KnownOffers::open(Some(file.to_path_buf())).keep(known::KnownOffer {
+        target: target.fingerprint(),
+        listed: listed
+            .iter()
+            .map(|(name, kind)| ListedModel {
+                name: name.to_string(),
+                kind: kind.map(str::to_string),
+            })
+            .collect(),
+        map: None,
+    });
 }
 
 /// A task on the link's runtime ([`SharplightClient::on_link`]), and what
@@ -701,9 +1163,38 @@ impl ServerLink for SharplightClient {
     }
 
     /// A sign-in the server doesn't take reads as a key it refuses
-    /// (`down_of`); which of them, the app's sign-in says.
+    /// (`down_of`); which of them, the app's sign-in says. Nothing for a
+    /// failure a dictation's start set aside until the link asked again.
     fn down(&self) -> Option<ServerDown> {
+        self.0.status.borrow().down()
+    }
+
+    /// Also a failure a dictation's start set aside: the tray's line stays.
+    fn last_down(&self) -> Option<ServerDown> {
         self.0.status.borrow().state.server_down()
+    }
+
+    /// Each ask a dictation waited for ([`SharplightClient::before_use`])
+    /// that finds the server unreachable tells, once it is done; not a
+    /// look's ask, nor the asks after a dictation. On the link's runtime,
+    /// for as long as the link runs.
+    fn when_unreachable(&self, told: Arc<dyn Fn() + Send + Sync>) {
+        self.after_each_ask(told, |status| status.for_use && status.unreachable());
+    }
+
+    /// Each ask that reaches the server where the link knew it down or knew
+    /// nothing yet, and each ask a dictation waited for that finds it
+    /// answering, tells once it is done: a piece that didn't reach the
+    /// server may have handed a model back while the link still had it
+    /// answering. A failure forgotten because nothing asks about it any
+    /// more tells too: the next dictation is to try the server first, as
+    /// the first one after a start does. On the link's runtime, for as long
+    /// as the link runs.
+    fn when_reached_again(&self, told: Arc<dyn Fn() + Send + Sync>) {
+        self.after_each_ask(told, |status| {
+            matches!(status.state, LinkState::Connected(_))
+                && (status.reached_anew || status.for_use)
+        });
     }
 }
 
@@ -719,196 +1210,463 @@ fn offer_in(state: &LinkState) -> Option<ServerOffer> {
     }
 }
 
-/// The link's task: asks the server that is set for its model list, at once
-/// when it is set and then in its rhythm, until every clone of the client
-/// is dropped.
+/// The map a server's file gave: where the file is, the map, and the file
+/// as read, which the kept offer holds.
+struct ReadMap {
+    at: String,
+    map: Arc<SpeechModelMap>,
+    raw: String,
+}
+
+/// The state of a link connected to `target`, whose list named `listed`,
+/// read through `map` (the server's, else the app's own): the hello, the
+/// names, and the map as far as the server lists its models.
+fn connected_with(
+    target: &SharplightTarget,
+    listed: &[ListedModel],
+    map: Option<&ReadMap>,
+) -> (LinkState, Vec<String>, Arc<SpeechModelMap>) {
+    // The map knows the server's models by the names its list gives; the
+    // kinds are the post-processing's.
+    let names: Vec<String> = listed.iter().map(|model| model.name.clone()).collect();
+    let offered = Arc::new(match map {
+        Some(read) => read.map.offered(&names),
+        None => SpeechModelMap::built_in().offered(&names),
+    });
+    let hello = Hello {
+        server: target.endpoint.host().to_string(),
+        version: String::new(),
+        models: offered.offer(),
+        limits: Limits::default(),
+        // DanyWhere (user, 2026-12-11, 225 b): its chat models post-process
+        // as a DanyWhere server's own models do.
+        post_process: post_process_offer_of(listed),
+    };
+    (LinkState::Connected(hello), names, offered)
+}
+
+/// The state of a link whose sign-in has ended: refused, as a server that
+/// doesn't take it says, with the sign-in's fault.
+fn end_sign_in(status: &mut Status) {
+    status.state = LinkState::Down(down_of(BearerFault::Expired));
+    status.fault = Some(BearerFault::Expired);
+    status.set_aside = false;
+    status.listed.clear();
+    status.map = no_map();
+}
+
+/// How long the link waits after an ask that left it in `status`, before it
+/// asks again by itself (`None`: only with a reason), with or without a
+/// `known` offer of its target, and `used` when a dictation's start last
+/// said it is about to use the server: a server that start didn't reach or
+/// found busy is retried until the rhythm's `after_use` from it is over.
+fn wait_after(
+    rhythm: &Rhythm,
+    status: &Status,
+    known: bool,
+    used: Option<std::time::Instant>,
+) -> Option<Duration> {
+    if !known && status.retries() {
+        return Some(rhythm.retry_after(status.failures));
+    }
+    if let (true, Some(used), Some(asked)) = (status.away(), used, status.asked_at) {
+        let retry = rhythm.retry_after(status.failures);
+        if asked + retry <= used + rhythm.after_use {
+            return Some(retry);
+        }
+    }
+    rhythm.every
+}
+
+/// When the link, left in `status` by its last ask, forgets that the server
+/// wasn't reached or was busy, where the server's offer is `known` (`None`:
+/// nothing to forget): the rhythm's `after_use` after the dictation's start
+/// that ask was made for (`used`), when the retries end, else as long after
+/// the ask. Nothing asks from then on, so the failure says nothing of the
+/// server any more, and a line that went on warning would keep a person from
+/// dictating long after the server is back. A refused key and an ended
+/// sign-in stay.
+fn forgotten_at(
+    rhythm: &Rhythm,
+    status: &Status,
+    known: bool,
+    used: Option<std::time::Instant>,
+) -> Option<std::time::Instant> {
+    let asked = status.asked_at.filter(|_| known && status.away())?;
+    let retries_end = used
+        .map(|used| used + rhythm.after_use)
+        .filter(|ends| asked <= *ends);
+    Some(retries_end.unwrap_or(asked + rhythm.after_use))
+}
+
+/// Puts the link where it was before the failure that `forgotten_at` is
+/// about, as a start with the kept offer does: connected with what `target`
+/// offered last, and not asked yet.
+fn forget_failure(client: &SharplightClient, target: &SharplightTarget, map: Option<&ReadMap>) {
+    let Some(known) = client.0.known.of(&target.fingerprint()) else {
+        return;
+    };
+    let (state, names, offered) = connected_with(target, &known.listed, map);
+    client.0.status.send_modify(|status| {
+        *status = Status {
+            state,
+            listed: names,
+            map: offered,
+            reached_anew: true,
+            // A dictation that starts at this moment still waits.
+            use_waits: status.use_waits,
+            ..Status::off()
+        };
+    });
+    info!(
+        "Nothing asks the Sharplight server at {} any more; its last offer counts again \
+         until a dictation starts or someone looks",
+        target.endpoint.host()
+    );
+}
+
+/// The link's task: asks the server that is set for its model list when
+/// there is a reason (see the module's doc), until every clone of the
+/// client is dropped.
 async fn poll(
     shared: std::sync::Weak<Shared>,
     mut targets: watch::Receiver<Option<SharplightTarget>>,
     rhythm: Rhythm,
 ) {
-    let (every, map_every) = (rhythm.every, rhythm.map_every);
     let Some(mut wishes) = shared.upgrade().map(|shared| shared.wish.subscribe()) else {
         return;
     };
+    // The target the link's state is of.
     let mut asked: Option<SharplightTarget> = None;
-    // The last map the server's file gave, by the file's address, and when
-    // the file was last asked for.
-    let mut map: Option<(String, Arc<SpeechModelMap>)> = None;
+    // The last map the server's file gave, and when the file was last
+    // asked for.
+    let mut map: Option<ReadMap> = None;
     let mut map_asked: Option<std::time::Instant> = None;
+    // Whether the link asks now, or only takes in what changed.
+    let mut ask = true;
+    // When the link looks at the sign-in's dates next.
+    let mut sign_in_due = tokio::time::Instant::now() + rhythm.sign_in_check;
     loop {
         let target = targets.borrow_and_update().clone();
         let Some(client) = shared.upgrade().map(SharplightClient) else {
             return;
         };
-        // This ask meets whatever was wished before it.
-        client.0.wish.send_replace(None);
-        wishes.borrow_and_update();
+        let mut forget = None;
         let wait = match target {
             None => {
                 asked = None;
-                client.0.status.send_replace(Status {
-                    state: LinkState::Off,
-                    failures: 0,
-                    listed: Vec::new(),
-                    map: no_map(),
-                });
+                client.0.status.send_replace(Status::off());
                 None
             }
             Some(target) => {
-                // A server set anew isn't known until it answers.
                 if asked.as_ref() != Some(&target) {
-                    client.0.status.send_modify(|status| {
-                        status.state = LinkState::Connecting;
-                        status.failures = 0;
-                        status.listed.clear();
-                    });
                     // Another server's file is no map of this one.
-                    if map.as_ref().map(|(at, _)| at.as_str())
+                    if map.as_ref().map(|read| read.at.as_str())
                         != Some(target.endpoint.speech_models().as_str())
                     {
                         map = None;
                         map_asked = None;
                     }
                     asked = Some(target.clone());
+                    ask = !take_known(&client, &target, &mut map, &mut map_asked);
                 }
-                let answer = ask_models(&client.0.http, &target).await;
-                // A target changed meanwhile: what came back is the old one's.
-                if targets.has_changed().unwrap_or(false) {
-                    continue;
-                }
-                let reached = answer.is_ok();
-                let before = client.0.status.borrow().state.clone();
-                // The map: read at once from a server not reached the poll
-                // before, then every `map_every`; one that can't be read
-                // leaves the last one read in place (the app's own while
-                // there was none).
-                let reached_anew = !matches!(before, LinkState::Connected(_));
-                if reached
-                    && (reached_anew || map_asked.is_none_or(|asked| asked.elapsed() >= map_every))
-                {
-                    let address = target.endpoint.speech_models();
-                    match ask_map(&client.0.http, &address).await {
-                        Ok(read) => {
-                            if map.as_ref().map(|(_, known)| known.as_ref()) != Some(&read) {
-                                info!(
-                                    "The Sharplight server's map of speech models: {} models from {address}",
-                                    read.models.len()
-                                );
-                            }
-                            map = Some((address, Arc::new(read)));
-                        }
-                        Err(why) => info!(
-                            "The Sharplight server's map of speech models at {address} isn't read ({why}); {} applies",
-                            if map.is_some() { "the last one read" } else { "the app's own" }
-                        ),
-                    }
-                    map_asked = Some(std::time::Instant::now());
-                    if targets.has_changed().unwrap_or(false) {
+                if ask {
+                    // This ask meets whatever was wished before it.
+                    client.0.wish.send_replace(None);
+                    wishes.borrow_and_update();
+                    client.0.status.send_if_modified(|status| {
+                        status.asking = true;
+                        false
+                    });
+                    let changed =
+                        ask_once(&client, &target, &targets, &mut map, &mut map_asked).await;
+                    // A target changed meanwhile: what came back is the
+                    // old one's, and a wait for it waits for the next ask.
+                    if changed {
+                        client.0.status.send_if_modified(|status| {
+                            status.asking = false;
+                            false
+                        });
                         continue;
                     }
                 }
-                // The map knows the server's models by the names its list
-                // gives; the kinds are the post-processing's.
-                let offered = answer.as_ref().ok().map(|listed| {
-                    let names: Vec<String> =
-                        listed.iter().map(|model| model.name.clone()).collect();
-                    let whole = match &map {
-                        Some((_, read)) => read.offered(&names),
-                        None => SpeechModelMap::built_in().offered(&names),
-                    };
-                    (names, Arc::new(whole))
-                });
-                client.0.status.send_modify(|status| match answer {
-                    Ok(listed) => {
-                        let (names, offered) = offered.unwrap_or_else(|| (Vec::new(), no_map()));
-                        status.state = LinkState::Connected(Hello {
-                            server: target.endpoint.host().to_string(),
-                            version: String::new(),
-                            models: offered.offer(),
-                            limits: Limits::default(),
-                            // DanyWhere (user, 2026-12-11, 225 b): its chat
-                            // models post-process as a DanyWhere server's
-                            // own models do.
-                            post_process: post_process_offer_of(&listed),
-                        });
-                        status.failures = 0;
-                        status.listed = names;
-                        status.map = offered;
-                    }
-                    Err(down) => {
-                        status.state = LinkState::Down(down);
-                        status.failures = status.failures.saturating_add(1);
-                        status.listed.clear();
-                        status.map = no_map();
-                    }
-                });
-                let after = client.0.status.borrow().state.clone();
-                if let Some((level, line)) = state_line(&before, &after, &target) {
-                    log::log!(level, "{line}");
-                }
-                let failures = client.0.status.borrow().failures;
-                let wait = if reached {
-                    every
-                } else {
-                    rhythm.retry_after(failures)
-                };
-                // How long to wait, and when this ask ended.
-                Some((wait, tokio::time::Instant::now()))
+                let known = client.0.known.of(&target.fingerprint()).is_some();
+                let used = *client.0.used.lock().unwrap_or_else(PoisonError::into_inner);
+                let status = client.0.status.borrow();
+                forget =
+                    forgotten_at(&rhythm, &status, known, used).map(tokio::time::Instant::from_std);
+                Some(wait_after(&rhythm, &status, known, used))
             }
         };
         drop(client);
-        match wait {
-            None => {
-                if targets.changed().await.is_err() {
-                    return;
-                }
+        ask = false;
+        let Some(wait) = wait else {
+            if targets.changed().await.is_err() {
+                return;
             }
-            Some((wait, ended)) => {
-                let due = ended + wait;
-                // Whether the last ask is older than `at_most`.
-                let older = |at_most: Duration| ended.elapsed() >= at_most;
-                loop {
-                    tokio::select! {
-                        changed = targets.changed() => {
-                            if changed.is_err() {
-                                return;
-                            }
-                            // Another server is asked at once; the same one
-                            // set again counts as somebody looking.
-                            if targets.borrow().as_ref() != asked.as_ref() || older(rhythm.gap) {
-                                break;
-                            }
-                        }
-                        changed = wishes.changed() => {
-                            if changed.is_err() {
-                                return;
-                            }
-                            let wish = *wishes.borrow_and_update();
-                            if wish.is_some_and(older) {
-                                break;
-                            }
-                            // A wish the last ask met is forgotten, so it
-                            // makes no later one stricter; one that came
-                            // meanwhile stays.
-                            if wish.is_some() {
-                                if let Some(shared) = shared.upgrade() {
-                                    shared.wish.send_if_modified(|now| {
-                                        let met = *now == wish;
-                                        if met {
-                                            *now = None;
-                                        }
-                                        met
-                                    });
+            ask = true;
+            continue;
+        };
+        let last = shared
+            .upgrade()
+            .and_then(|shared| shared.status.borrow().asked_at);
+        // Whether the last ask is older than `at_most`; never asked counts
+        // as old.
+        let older = |at_most: Duration| last.is_none_or(|at| at.elapsed() >= at_most);
+        let due = wait.map(|wait| {
+            let since = last.map_or(Duration::ZERO, |at| at.elapsed());
+            tokio::time::Instant::now() + wait.saturating_sub(since)
+        });
+        loop {
+            tokio::select! {
+                changed = targets.changed() => {
+                    if changed.is_err() {
+                        return;
+                    }
+                    // Another target: it is asked at once unless its offer
+                    // is known; the same one set again counts as a look.
+                    if targets.borrow().as_ref() != asked.as_ref() {
+                        break;
+                    }
+                    // The same person signed in again after the sign-in
+                    // ended: nothing else would ask for a while.
+                    let ended = shared.upgrade().is_some_and(|shared| {
+                        shared.status.borrow().fault == Some(BearerFault::Expired)
+                    });
+                    if ended || older(rhythm.gap) {
+                        ask = true;
+                        break;
+                    }
+                }
+                changed = wishes.changed() => {
+                    if changed.is_err() {
+                        return;
+                    }
+                    let wish = *wishes.borrow_and_update();
+                    if wish.is_some_and(older) {
+                        ask = true;
+                        break;
+                    }
+                    // A wish the last ask met is forgotten, so it makes no
+                    // later one stricter; one that came meanwhile stays.
+                    if wish.is_some() {
+                        if let Some(shared) = shared.upgrade() {
+                            shared.wish.send_if_modified(|now| {
+                                let met = *now == wish;
+                                if met {
+                                    *now = None;
                                 }
-                            }
+                                met
+                            });
                         }
-                        _ = tokio::time::sleep_until(due) => break,
+                    }
+                }
+                _ = sleep_until(due) => {
+                    ask = true;
+                    break;
+                }
+                _ = sleep_until(forget) => {
+                    let Some(client) = shared.upgrade().map(SharplightClient) else {
+                        return;
+                    };
+                    // Whoever looks in front wants to know it: ask.
+                    if client.looked_at() {
+                        ask = true;
+                    } else if let Some(target) = &asked {
+                        forget_failure(&client, target, map.as_ref());
+                    }
+                    break;
+                }
+                _ = tokio::time::sleep_until(sign_in_due) => {
+                    sign_in_due = tokio::time::Instant::now() + rhythm.sign_in_check;
+                    // A sign-in whose dates say it has run its time ends
+                    // without a request.
+                    let Some(shared) = shared.upgrade() else {
+                        return;
+                    };
+                    if asked.as_ref().is_some_and(SharplightTarget::ended) {
+                        let told = shared.status.send_if_modified(|status| {
+                            if status.fault == Some(BearerFault::Expired) {
+                                return false;
+                            }
+                            end_sign_in(status);
+                            true
+                        });
+                        if told {
+                            info!("The sign-in to the Sharplight server has run its time; the person signs in again");
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/// Sleeps until `due`; for ever without one.
+async fn sleep_until(due: Option<tokio::time::Instant>) {
+    match due {
+        Some(due) => tokio::time::sleep_until(due).await,
+        None => std::future::pending().await,
+    }
+}
+
+/// Takes the offer kept for `target`, which the link was just set to: the
+/// link is connected with it at once, or ended where the sign-in's dates
+/// say so; whether there was one. Without one the link is connecting.
+fn take_known(
+    client: &SharplightClient,
+    target: &SharplightTarget,
+    map: &mut Option<ReadMap>,
+    map_asked: &mut Option<std::time::Instant>,
+) -> bool {
+    let Some(known) = client.0.known.of(&target.fingerprint()) else {
+        client.0.status.send_modify(|status| {
+            *status = Status {
+                state: LinkState::Connecting,
+                ..Status::off()
+            };
+        });
+        return false;
+    };
+    // The kept map counts as read now.
+    let at = target.endpoint.speech_models();
+    if let Some(raw) = known.map {
+        match SpeechModelMap::parse(raw.as_bytes()) {
+            Ok(read) => {
+                *map = Some(ReadMap {
+                    at,
+                    map: Arc::new(read),
+                    raw,
+                })
+            }
+            Err(why) => info!("The kept map of speech models isn't read ({why})"),
+        }
+    }
+    *map_asked = Some(std::time::Instant::now());
+    let before = client.0.status.borrow().state.clone();
+    if target.ended() {
+        client.0.status.send_modify(|status| {
+            *status = Status::off();
+            end_sign_in(status);
+        });
+        info!("The sign-in to the Sharplight server has run its time; the person signs in again");
+        return true;
+    }
+    let (state, names, offered) = connected_with(target, &known.listed, map.as_ref());
+    client.0.status.send_modify(|status| {
+        *status = Status {
+            state,
+            listed: names,
+            map: offered,
+            ..Status::off()
+        };
+    });
+    let after = client.0.status.borrow().state.clone();
+    if let Some((level, line)) = state_line(&before, &after, target) {
+        log::log!(
+            level,
+            "{line} (kept from before; asked again when a dictation starts or someone looks)"
+        );
+    }
+    true
+}
+
+/// Asks `target` for its model list, and its map where that is due, and
+/// takes in what came back; whether the target changed meanwhile, which
+/// leaves the state as it was.
+async fn ask_once(
+    client: &SharplightClient,
+    target: &SharplightTarget,
+    targets: &watch::Receiver<Option<SharplightTarget>>,
+    map: &mut Option<ReadMap>,
+    map_asked: &mut Option<std::time::Instant>,
+) -> bool {
+    let rhythm = client.0.rhythm;
+    let answer = ask_models(&client.0.http, target, rhythm.models_limit).await;
+    if targets.has_changed().unwrap_or(false) {
+        return true;
+    }
+    let before = client.0.status.borrow().state.clone();
+    // The map: read at once from a server not reached the ask before, else
+    // when the last reading is older than `map_every`; one that can't be
+    // read leaves the last one read in place (the app's own while there was
+    // none).
+    let reached_anew = !matches!(before, LinkState::Connected(_));
+    if answer.is_ok()
+        && (reached_anew || map_asked.is_none_or(|asked| asked.elapsed() >= rhythm.map_every))
+    {
+        let address = target.endpoint.speech_models();
+        match ask_map(&client.0.http, &address).await {
+            Ok((read, raw)) => {
+                if map.as_ref().map(|known| known.map.as_ref()) != Some(&read) {
+                    info!(
+                        "The Sharplight server's map of speech models: {} models from {address}",
+                        read.models.len()
+                    );
+                }
+                *map = Some(ReadMap {
+                    at: address,
+                    map: Arc::new(read),
+                    raw,
+                });
+            }
+            Err(why) => info!(
+                "The Sharplight server's map of speech models at {address} isn't read ({why}); {} applies",
+                if map.is_some() { "the last one read" } else { "the app's own" }
+            ),
+        }
+        *map_asked = Some(std::time::Instant::now());
+        if targets.has_changed().unwrap_or(false) {
+            return true;
+        }
+    }
+    let fingerprint = target.fingerprint();
+    match &answer {
+        Ok(listed) => client.0.known.keep(known::KnownOffer {
+            target: fingerprint,
+            listed: listed.clone(),
+            map: map.as_ref().map(|read| read.raw.clone()),
+        }),
+        // The server doesn't let the person in (any more): the wait for it
+        // begins again, also after a start.
+        Err(failed) if failed.fault == Some(BearerFault::NotUnlocked) => {
+            client.0.known.forget(&fingerprint)
+        }
+        Err(_) => {}
+    }
+    let connected = answer
+        .as_ref()
+        .ok()
+        .map(|listed| connected_with(target, listed, map.as_ref()));
+    client.0.status.send_modify(|status| {
+        match (connected, &answer) {
+            (Some((state, names, offered)), _) => {
+                status.state = state;
+                status.failures = 0;
+                status.fault = None;
+                status.listed = names;
+                status.map = offered;
+            }
+            (None, Err(failed)) => {
+                status.state = LinkState::Down(failed.down);
+                status.failures = status.failures.saturating_add(1);
+                status.fault = failed.fault;
+                status.listed.clear();
+                status.map = no_map();
+            }
+            (None, Ok(_)) => {}
+        }
+        status.asked_at = Some(std::time::Instant::now());
+        status.set_aside = false;
+        status.asking = false;
+        status.for_use = std::mem::take(&mut status.use_waits);
+        status.reached_anew = reached_anew && matches!(status.state, LinkState::Connected(_));
+    });
+    let after = client.0.status.borrow().state.clone();
+    if let Some((level, line)) = state_line(&before, &after, target) {
+        log::log!(level, "{line}");
+    }
+    false
 }
 
 /// The line the log gets when the link's state is another one than
@@ -927,7 +1685,7 @@ fn state_line(
     let down = |why: &str| {
         Some((
             log::Level::Warn,
-            format!("The Sharplight server at {host} {why}; asking again"),
+            format!("The Sharplight server at {host} {why}"),
         ))
     };
     match after {
@@ -956,9 +1714,12 @@ fn state_line(
 }
 
 /// Calls `told` each time `status` says that the link's state is another
-/// one, until the link's task ends.
-async fn each_state(mut status: watch::Receiver<Status>, told: impl Fn()) {
-    let mut seen = status.borrow_and_update().state.clone();
+/// one than `seen`, the one it was told of last, until the link's task ends.
+async fn each_state(mut status: watch::Receiver<Status>, mut seen: LinkState, told: impl Fn()) {
+    if status.borrow_and_update().state != seen {
+        seen = status.borrow().state.clone();
+        told();
+    }
     while status.changed().await.is_ok() {
         let now = status.borrow_and_update().state.clone();
         if now != seen {
@@ -972,23 +1733,62 @@ async fn each_state(mut status: watch::Receiver<Status>, told: impl Fn()) {
 /// gives each; else why the server isn't one to use. A server that is busy says so (429, a full server or its
 /// front's limit), and a front whose server is gone or restarts (502, 503,
 /// 504) is a server that doesn't answer: the link asks both again in its
-/// rhythm, and neither is "no Sharplight server".
+/// rhythm, and neither is "no Sharplight server". `limit` holds for the
+/// token and the list together: a token whose renewal takes longer is a
+/// sign-in that isn't reached.
 async fn ask_models(
     http: &reqwest::Client,
     target: &SharplightTarget,
-) -> Result<Vec<ListedModel>, Down> {
-    let bearer = target.bearer().await.map_err(down_of)?;
-    let response = authorized(http.get(target.endpoint.models()), bearer.as_deref())
-        .timeout(MODELS_LIMIT)
-        .send()
+    limit: Duration,
+) -> Result<Vec<ListedModel>, AskFailed> {
+    let ends = tokio::time::Instant::now() + limit;
+    let bearer = tokio::time::timeout_at(ends, target.bearer())
         .await
-        .map_err(|error| {
-            if error.is_builder() {
-                Down::Invalid
-            } else {
-                Down::Unreachable
-            }
+        .unwrap_or(Err(BearerFault::Unreachable))
+        .map_err(|fault| AskFailed {
+            down: down_of(fault),
+            fault: Some(fault),
         })?;
+    list_models(http, target, bearer.as_deref(), ends)
+        .await
+        .map_err(|down| AskFailed { down, fault: None })
+}
+
+/// Why an ask gave no model list: why the server isn't one to use, and why
+/// the sign-in gave no token where that was it.
+struct AskFailed {
+    down: Down,
+    fault: Option<BearerFault>,
+}
+
+/// The server's model list, asked with `bearer`, until `ends`. A connection
+/// that was kept open and died meanwhile (the computer slept) says nothing
+/// of the server: the list is asked once more then, on a new one.
+async fn list_models(
+    http: &reqwest::Client,
+    target: &SharplightTarget,
+    bearer: Option<&str>,
+    ends: tokio::time::Instant,
+) -> Result<Vec<ListedModel>, Down> {
+    let ask = || {
+        authorized(http.get(target.endpoint.models()), bearer)
+            .timeout(ends.saturating_duration_since(tokio::time::Instant::now()))
+            .send()
+    };
+    let mut answer = ask().await;
+    if answer
+        .as_ref()
+        .is_err_and(|error| !error.is_builder() && !error.is_connect() && !error.is_timeout())
+    {
+        answer = ask().await;
+    }
+    let response = answer.map_err(|error| {
+        if error.is_builder() {
+            Down::Invalid
+        } else {
+            Down::Unreachable
+        }
+    })?;
     match response.status().as_u16() {
         401 | 403 => return Err(Down::Refused(Refused::Unauthorized)),
         429 => return Err(Down::Busy),
@@ -1008,7 +1808,10 @@ async fn ask_models(
 }
 
 /// The map at `address`, without the app's key: it is no part of the API.
-async fn ask_map(http: &reqwest::Client, address: &str) -> Result<SpeechModelMap, String> {
+async fn ask_map(
+    http: &reqwest::Client,
+    address: &str,
+) -> Result<(SpeechModelMap, String), String> {
     let response = http
         .get(address)
         .timeout(MAP_LIMIT)
@@ -1029,7 +1832,8 @@ async fn ask_map(http: &reqwest::Client, address: &str) -> Result<SpeechModelMap
         .bytes()
         .await
         .map_err(|error| format!("cut short: {}", kind_of(&error)))?;
-    SpeechModelMap::parse(&bytes).map_err(|error| error.to_string())
+    let map = SpeechModelMap::parse(&bytes).map_err(|error| error.to_string())?;
+    Ok((map, String::from_utf8_lossy(&bytes).into_owned()))
 }
 
 /// OpenAI's model list, as far as the app reads it.
@@ -1110,14 +1914,14 @@ impl RunEngine for SharplightRuns {
             return Err(format!("no model of the catalog has the file '{file}'").into());
         };
         let client = &self.0.client;
-        if matches!(client.state(), LinkState::Connecting) {
+        let unknown =
+            |status: &Status| status.set_aside || matches!(status.state, LinkState::Connecting);
+        if unknown(&client.0.status.borrow()) {
             let mut status = client.0.status.subscribe();
             let _ = client.wait_for(async move {
-                let _ = tokio::time::timeout(
-                    FIRST_ANSWER,
-                    status.wait_for(|status| !matches!(status.state, LinkState::Connecting)),
-                )
-                .await;
+                let _ =
+                    tokio::time::timeout(FIRST_ANSWER, status.wait_for(|status| !unknown(status)))
+                        .await;
             });
         }
         let LinkState::Connected(hello) = client.state() else {
@@ -1158,16 +1962,48 @@ impl RunEngine for SharplightRuns {
                 sent: false,
             });
         };
-        // Before the task starts: a cancel from here on is this run's.
+        // Before anything waits: a cancel from here on is this run's.
         let mut cancels = self.0.cancels.subscribe();
         cancels.borrow_and_update();
+        // The link knows that the server isn't reached: the audio goes
+        // nowhere, and this computer takes over at once. Where it can't,
+        // the server is asked once more first.
+        if self.0.client.unreachable() {
+            let mut cancelled = cancels.clone();
+            let reached = request.only_there.then(|| {
+                let reached = self.0.client.reached_after_all();
+                self.0.client.wait_for(async move {
+                    tokio::select! {
+                        reached = reached => Ok(reached),
+                        _ = cancelled.changed() => Err(RunError::Cancelled),
+                    }
+                })
+            });
+            match reached.flatten() {
+                Some(Ok(true)) => {}
+                Some(Err(cancelled)) => return Err(cancelled),
+                Some(Ok(false)) | None => {
+                    return Err(RunError::Unreachable {
+                        reason: "the link to the Sharplight server found it unreachable"
+                            .to_string(),
+                        sent: false,
+                    })
+                }
+            }
+        }
         let piece = Piece::of(&model, request, pcm);
         let http = self.0.client.0.http.clone();
         let again = self.0.client.0.connect_again_after;
+        // An ask that finds the server unreachable meanwhile (the one a
+        // dictation's start sent, say) ends the wait: the run needn't find
+        // out by itself, which a server that takes the connection and never
+        // answers would make it wait for its whole limit.
+        let lost = self.0.client.until_unreachable();
         self.0
             .client
             .wait_for(async move {
-                let unsent = AtomicBool::new(false);
+                // Nothing has gone out before the piece's first try.
+                let unsent = AtomicBool::new(true);
                 tokio::select! {
                     outcome = tokio::time::timeout(limit, piece.send(&http, &target, again, &unsent)) => {
                         // The limit ended: the audio went out unless no
@@ -1179,12 +2015,21 @@ impl RunEngine for SharplightRuns {
                         }))
                     }
                     _ = cancels.changed() => Err(RunError::Cancelled),
+                    _ = lost => Err(RunError::Unreachable {
+                        reason: "the link to the Sharplight server found it unreachable".to_string(),
+                        sent: !unsent.load(Ordering::SeqCst),
+                    }),
                 }
             })
             .unwrap_or_else(|| {
                 Err(RunError::Failed(
                     "the run's task ended without an answer".to_string(),
                 ))
+            })
+            .inspect_err(|error| {
+                if matches!(error, RunError::Unreachable { .. }) {
+                    self.0.client.piece_lost();
+                }
             })
     }
 
@@ -1212,6 +2057,11 @@ impl RunEngine for SharplightRuns {
         )))
     }
 }
+
+/// How long a run that waits for the server goes on once the link found
+/// the server unreachable: the run's own try may fail at the same moment (a
+/// refused connection), and says then that its audio didn't go out.
+const LOST_GRACE: Duration = Duration::from_millis(100);
 
 /// How long a run waits before it tries once more to connect.
 const CONNECT_AGAIN_AFTER: Duration = Duration::from_millis(300);

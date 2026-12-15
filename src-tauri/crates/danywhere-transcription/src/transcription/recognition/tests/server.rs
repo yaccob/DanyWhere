@@ -2,6 +2,7 @@
 //! comes back to this computer, and what History says of either.
 
 use super::*;
+use danywhere_core::speech_server::ServerDown;
 
 /// What the transcription of `seconds` of audio says of the server.
 fn servers_part(test: &Setup, seconds: usize) -> Option<StepServer> {
@@ -273,6 +274,73 @@ fn once_the_server_has_a_session_again_the_model_goes_back_to_it_at_its_next_use
             Some(NoticeCode::ServerDidNotTranscribe)
         )]
     );
+}
+
+/// A Sharplight server's link that reaches the server again: a model this
+/// computer holds because a run didn't reach the server goes back to it at
+/// its next use.
+#[test]
+fn a_server_reached_again_takes_back_a_model_a_run_did_not_reach_it_with() {
+    let with = with_server();
+    with.server_is_there();
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    with.remote.answer_run(Err(RunError::Unreachable {
+        reason: "the connection could not be made".to_string(),
+        sent: false,
+    }));
+    assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
+    assert_eq!(manager.holding_engine(), Some(Engine::Sharplight));
+    assert!(!manager.initiate_model_load(&id(ULTRA), true));
+
+    manager.server_reached_again();
+
+    assert!(wait_until(|| manager.initiate_model_load(&id(ULTRA), true)));
+    assert!(wait_until(
+        || manager.holding_engine() == Some(Engine::Server)
+    ));
+    assert_eq!(with.test.dictate(2).unwrap(), SERVER_TEXT);
+}
+
+/// The same for a model this computer loaded because the server wasn't
+/// reached when it was loaded.
+#[test]
+fn a_server_reached_again_takes_back_a_model_loaded_here_while_it_was_away() {
+    let with = with_server();
+    with.link.down_for(ServerDown::Unreachable);
+    with.remote
+        .answer_load(Err("no Sharplight server answers".to_string().into()));
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    assert_eq!(manager.holding_engine(), Some(Engine::Sharplight));
+
+    with.server_is_there();
+    manager.server_reached_again();
+
+    assert!(wait_until(|| manager.initiate_model_load(&id(ULTRA), true)));
+    assert!(wait_until(
+        || manager.holding_engine() == Some(Engine::Server)
+    ));
+}
+
+/// A model the server failed a run of stays here when the link reaches the
+/// server again: it answered, and failed all the same.
+#[test]
+fn a_server_reached_again_leaves_a_model_it_failed_a_run_of_here() {
+    let with = with_server();
+    with.server_is_there();
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    with.remote
+        .answer_run(Err(RunError::Failed("the server answered 500".to_string())));
+    assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
+    assert_eq!(manager.holding_engine(), Some(Engine::Sharplight));
+
+    manager.server_reached_again();
+    std::thread::sleep(Duration::from_millis(200));
+
+    assert!(!manager.initiate_model_load(&id(ULTRA), true));
+    assert_eq!(manager.holding_engine(), Some(Engine::Sharplight));
 }
 
 #[test]

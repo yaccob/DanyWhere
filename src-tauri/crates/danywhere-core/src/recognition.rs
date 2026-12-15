@@ -263,6 +263,11 @@ pub struct RunRequest {
     /// whisper.cpp does out of the box: for Whisper, which answers audio
     /// without speech with a loop of one word otherwise.
     pub retry_failed: bool,
+    /// Nothing but the server that holds the model runs this audio (no
+    /// files of it here, say): a Sharplight server's engine whose link found
+    /// the server away asks it once more before it gives the run up. Every
+    /// other engine ignores it.
+    pub only_there: bool,
 }
 
 /// A whole recording's text.
@@ -936,6 +941,7 @@ mod tests {
             vocabulary: vec!["Okonkwo".to_string(), "Brehmer".to_string()],
             translate: true,
             retry_failed: true,
+            only_there: false,
         };
         engine.answer_run(Err(RunError::Failed("it ended".to_string())));
         assert_eq!(

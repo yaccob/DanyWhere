@@ -16,7 +16,7 @@ use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{Engine, LoadRequest, Loaded, RunAhead, RunError, RunRequest};
-use danywhere_core::speech_server::ServerRecognition;
+use danywhere_core::speech_server::{ServerDown, ServerRecognition};
 
 /// A model a DanyWhere server holds: what it reads as meanwhile, and what
 /// this computer loads when the server hands it back.
@@ -226,6 +226,114 @@ impl TranscriptionManager {
         }
     }
 
+    /// The server's link reached it again (a Sharplight server's, whose
+    /// link has no session to open): a model this computer holds only
+    /// because the server wasn't reached goes back to the server at its next
+    /// use: one taken back while a dictation's start found the server away
+    /// ([`server_not_reached`](Self::server_not_reached)), one a run handed
+    /// back that didn't reach the server, and one loaded here while the
+    /// server wasn't reached. A model the server failed a run of stays.
+    /// Returns at once; the look runs on a thread of its own, in the
+    /// manager's turn, after a load or a run that holds it.
+    pub fn server_reached_again(&self) {
+        let manager = self.clone();
+        let spawned = std::thread::Builder::new()
+            .name("danywhere-server-back".to_string())
+            .spawn(move || manager.give_back_to_server());
+        if let Err(error) = spawned {
+            warn!("The model can't go back to the server ({error})");
+        }
+    }
+
+    /// [`server_reached_again`](Self::server_reached_again) in the
+    /// manager's turn.
+    fn give_back_to_server(&self) {
+        let Some(server) = self.host.server.as_ref() else {
+            return;
+        };
+        let _turn = lock(&self.sharplight.turn);
+        if self.holding_engine() != Some(Engine::Sharplight) {
+            return;
+        }
+        let kept = lock(&self.sharplight.kept_here)
+            .as_ref()
+            .map(|kept| kept.part);
+        if !matches!(kept, None | Some(ServerPart::Unreachable)) {
+            return;
+        }
+        let current = self.get_current_model();
+        let catalog_id = current
+            .as_deref()
+            .and_then(danywhere_core::catalog::catalog_id);
+        if server.takes(catalog_id) {
+            info!("The server is reached again: it takes the model at its next use");
+            self.reload_model_on_next_use();
+        }
+    }
+
+    /// The server's link found it unreachable: a model the server holds
+    /// that runs here comes back to this computer at once and is loaded
+    /// while the person still speaks, so the dictation's end doesn't wait
+    /// for the server. Returns at once; the load runs on a thread of its
+    /// own.
+    pub fn server_not_reached(&self) {
+        let holds = lock(&self.sharplight.server)
+            .as_ref()
+            .is_some_and(|held| held.runs_here);
+        if !holds {
+            return;
+        }
+        let manager = self.clone();
+        let spawned = std::thread::Builder::new()
+            .name("danywhere-server-away".to_string())
+            .spawn(move || manager.take_back_from_server());
+        if let Err(error) = spawned {
+            warn!("The model can't be taken back from the server ({error})");
+        }
+    }
+
+    /// [`server_not_reached`](Self::server_not_reached) in the manager's
+    /// turn: after a run that waits for the server, which ends at the same
+    /// news and brings the model back itself.
+    fn take_back_from_server(&self) {
+        let Some(server) = self.host.server.as_ref() else {
+            return;
+        };
+        let _turn = lock(&self.sharplight.turn);
+        // The server came back meanwhile, or another kind is chosen.
+        if server.link().last_down() != Some(ServerDown::Unreachable) {
+            return;
+        }
+        let held = {
+            let mut slot = lock(&self.sharplight.server);
+            match slot.as_ref() {
+                Some(held) if held.runs_here => slot.take(),
+                _ => None,
+            }
+        };
+        let Some(held) = held else {
+            return;
+        };
+        warn!(
+            "The server isn't reached; this computer takes the model '{}' back and loads it now",
+            held.model_id
+        );
+        // Until the model is loaded again, this computer writes the texts
+        // because the server wasn't reached.
+        *lock(&self.sharplight.kept_here) = Some(KeptHere {
+            part: ServerPart::Unreachable,
+            name: held.name.clone(),
+        });
+        server.engine().unload();
+        self.raise_server_did_not_transcribe();
+        if let Err(error) = self.load_in_helper(&held.model_id, &held.model, &held.spec) {
+            warn!(
+                "This computer didn't load the model '{}' it took back from the server ({error})",
+                held.model_id
+            );
+        }
+    }
+
     /// Says that the server didn't transcribe and this computer did. Not on
     /// the overlay: the dictation it is about goes on there.
     fn raise_server_did_not_transcribe(&self) {
@@ -259,6 +367,7 @@ impl TranscriptionManager {
         // else: no word lists, no translating.
         let request = RunRequest {
             language: run.language.clone(),
+            only_there: !held.runs_here,
             ..Default::default()
         };
         // A connection that is gone ends the run far sooner.

@@ -1561,6 +1561,7 @@ mod tests {
             vocabulary: terms(),
             translate: true,
             retry_failed: true,
+            only_there: false,
         };
         let payload = run_payload(3, &everything, &[0.25; 64]);
         assert_eq!(

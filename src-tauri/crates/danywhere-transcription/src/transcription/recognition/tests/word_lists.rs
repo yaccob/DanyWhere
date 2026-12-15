@@ -28,6 +28,7 @@ fn a_whisper_model_the_helper_holds_takes_the_word_lists_and_its_runs_carry_them
                 translate: false,
                 // What looks failed is decoded again.
                 retry_failed: true,
+                only_there: false,
             }
         )]
     );
