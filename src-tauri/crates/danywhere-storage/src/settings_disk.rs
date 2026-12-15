@@ -594,4 +594,6 @@ fn newest_readable_backup(path: &Path) -> Option<(PathBuf, BTreeMap<String, Valu
 }
 
 #[cfg(test)]
+mod old_files;
+#[cfg(test)]
 mod tests;

@@ -55,6 +55,7 @@ export const Slider: React.FC<SliderProps> = ({
           <input
             type="range"
             aria-label={label}
+            aria-valuetext={formatValue(value)}
             min={min}
             max={max}
             step={step}

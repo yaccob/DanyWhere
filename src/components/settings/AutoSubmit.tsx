@@ -69,6 +69,7 @@ export const AutoSubmit: React.FC<AutoSubmitProps> = React.memo(
         grouped={grouped}
       >
         <Dropdown
+          ariaLabel={t("settings.advanced.autoSubmit.title")}
           options={autoSubmitOptions}
           selectedValue={selectedValue}
           onSelect={handleAutoSubmitSelect}

@@ -110,15 +110,11 @@ const progress = async (
 /** Opens the provider's list among all providers and picks `name`. */
 const chooseProvider = async (current: string, name: string) => {
   const toggle = screen
-    .getAllByRole("button")
-    .find(
-      (candidate) =>
-        candidate.getAttribute("aria-expanded") !== null &&
-        candidate.textContent === current,
-    );
+    .queryAllByRole("combobox")
+    .find((candidate) => candidate.textContent === current);
   expect(toggle).toBeDefined();
   await press(toggle!);
-  await press(button(name)!);
+  await press(screen.getByRole("option", { name }));
 };
 
 beforeEach(() => {

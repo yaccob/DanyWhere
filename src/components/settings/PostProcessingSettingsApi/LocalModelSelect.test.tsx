@@ -45,23 +45,18 @@ const WORK = "profile_1795300000001";
 const button = (name: string | RegExp) =>
   screen.queryByRole("button", { name });
 
-/** The menu's button, showing the chosen model. */
+/** The menu, showing the chosen model. */
 const menuButton = (shown: string) =>
   screen
-    .getAllByRole("button")
-    .find(
-      (candidate) =>
-        candidate.getAttribute("aria-expanded") !== null &&
-        candidate.textContent === shown,
-    );
+    .queryAllByRole("combobox")
+    .find((candidate) => candidate.textContent === shown);
 
 /** The open menu's entry of the model `name`. */
 const entry = (name: string) =>
   screen
-    .getAllByRole("button")
+    .queryAllByRole("option")
     .find(
       (candidate) =>
-        candidate.getAttribute("aria-expanded") === null &&
         candidate.textContent?.startsWith(name) === true &&
         candidate.textContent !== name,
     );
@@ -177,7 +172,7 @@ describe("the local provider's model menu", () => {
     const names = ["Gemma 4 12B", "Gemma 4 4B", "Qwen 3 14B"];
     const entries = names.map((name) => entry(name));
     for (const found of entries) expect(found).toBeDefined();
-    const all = screen.getAllByRole("button");
+    const all = screen.getAllByRole("option");
     expect(entries.map((found) => all.indexOf(found!))).toEqual(
       [...entries.map((found) => all.indexOf(found!))].sort((a, b) => a - b),
     );
@@ -659,7 +654,7 @@ describe("one download at a time", () => {
 
   const chooseLocal = async () => {
     await openMenu("OpenAI");
-    await press(button("DanyWhere (local)")!);
+    await press(screen.getByRole("option", { name: "DanyWhere (local)" }));
     await settle();
   };
 

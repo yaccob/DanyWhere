@@ -41,6 +41,7 @@ export const ActiveWordList: React.FC<WordListsProps> = React.memo(
         grouped={grouped}
       >
         <Dropdown
+          ariaLabel={t("settings.advanced.wordLists.activeTitle")}
           selectedValue={activeListOption(
             lists,
             getSetting("active_word_list_id"),
@@ -202,6 +203,7 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
         <div className="space-y-3">
           <div className="flex gap-2 min-w-0">
             <Dropdown
+              ariaLabel={t("settings.profileView.fields.wordLists")}
               selectedValue={editing?.id ?? null}
               options={lists.map((list) => ({
                 value: list.id,
