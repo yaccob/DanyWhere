@@ -15,6 +15,8 @@
 //! (`reader`, `macos`, `linux`), History's columns are in danywhere-storage's
 //! `selection_history`.
 
+// Only macOS reads on request; elsewhere its logic runs in tests alone.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod on_request;
 mod reader;
 mod without_accessibility;
