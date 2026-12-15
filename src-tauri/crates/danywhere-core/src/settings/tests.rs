@@ -1283,7 +1283,8 @@ fn current_store_with_accelerator(accelerator: &str, card: Option<&str>) -> serd
         "post_process_mode": settings.post_process_mode,
         "recognition_through_sharplight": settings.recognition_through_sharplight,
         "whisper_through_sharplight": settings.whisper_through_sharplight,
-        "recognition_stage_c_applied": settings.recognition_stage_c_applied
+        "recognition_stage_c_applied": settings.recognition_stage_c_applied,
+        "whisper_on_applied": settings.whisper_on_applied
     });
     if let Some(card) = card {
         raw["transcribe_gpu_device"] = serde_json::json!(card);
@@ -1638,19 +1639,9 @@ const SHARPLIGHT_SETTINGS: [&str; 2] = [
     "whisper_through_sharplight",
 ];
 
-/// What the setting `key` is as DanyWhere comes on a computer where
-/// Sharplight's recognition has run (`tried`) or hasn't: the one of the
-/// table's models is on where it has run, Whisper's is off everywhere
-/// (`recognition::on_from_the_factory`).
-fn sharplight_from_the_factory(key: &str, tried: bool) -> bool {
-    key == SHARPLIGHT_SETTINGS[0] && tried
-}
-
 #[test]
-fn of_sharplights_settings_only_the_tables_is_on_as_it_comes_and_only_where_it_has_run() {
-    // DanyWhere: `recognition::on_from_the_factory`. Whisper's setting is
-    // off on every computer: through Sharplight, Whisper Large v3 Turbo
-    // left out a passage of a two-minute recording.
+fn sharplights_settings_are_on_as_they_come_where_it_has_run() {
+    // DanyWhere: `recognition::on_from_the_factory`.
     for (os, arch, tried) in SHARPLIGHT_TRIED {
         let facts = facts_at(os, arch);
         let settings = get_default_settings_for(&facts);
@@ -1658,12 +1649,12 @@ fn of_sharplights_settings_only_the_tables_is_on_as_it_comes_and_only_where_it_h
             settings.recognition_through_sharplight, tried,
             "{os} {arch}"
         );
-        assert!(!settings.whisper_through_sharplight, "{os} {arch}");
+        assert_eq!(settings.whisper_through_sharplight, tried, "{os} {arch}");
 
         // A new installation is what the defaults are.
         let (new, _) = loaded_with(&facts, None);
         assert_eq!(new.recognition_through_sharplight, tried, "{os} {arch}");
-        assert!(!new.whisper_through_sharplight, "{os} {arch}");
+        assert_eq!(new.whisper_through_sharplight, tried, "{os} {arch}");
     }
 }
 
@@ -1685,7 +1676,7 @@ fn a_store_from_before_stage_c_gets_sharplights_recognition_once_where_its_rows_
     // The coordinator's A158: the installations there are to run a week
     // through Sharplight before transcribe.cpp leaves the package. On Apple
     // silicon the setting was on as it came, so a stored "off" is a choice.
-    for (os, arch, _) in SHARPLIGHT_TRIED {
+    for (os, arch, tried) in SHARPLIGHT_TRIED {
         let facts = facts_at(os, arch);
         let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
         let fields = stored.as_object_mut().unwrap();
@@ -1702,8 +1693,8 @@ fn a_store_from_before_stage_c_gets_sharplights_recognition_once_where_its_rows_
             "{os} {arch}"
         );
         assert!(changed, "{os} {arch}");
-        // Whisper's setting is left alone.
-        assert!(!settings.whisper_through_sharplight, "{os} {arch}");
+        // Whisper's setting is left alone: it has a mark of its own.
+        assert_eq!(settings.whisper_through_sharplight, tried, "{os} {arch}");
 
         // Once: whoever switches it off afterwards keeps it off.
         let mut written = serde_json::to_value(&settings).unwrap();
@@ -1735,6 +1726,82 @@ fn a_new_installation_has_no_switch_of_stage_c_left_to_make() {
     }
 }
 
+/// The mark of the one-time switch of Whisper's setting, as stored.
+const WHISPER_ON_MARK: &str = "whisper_on_applied";
+
+#[test]
+fn a_store_from_before_whisper_came_on_gets_it_once_where_sharplight_has_run() {
+    // As stage C did for the other setting (the coordinator's A158), but on
+    // Apple silicon too: Whisper's setting was off as it came on every
+    // computer, so a stored "off" is the old factory value everywhere.
+    for (os, arch, tried) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
+        let fields = stored.as_object_mut().unwrap();
+        fields.insert(
+            "whisper_through_sharplight".to_string(),
+            serde_json::Value::Bool(false),
+        );
+        // A choice, which stays: only Whisper's setting is switched.
+        fields.insert(
+            "recognition_through_sharplight".to_string(),
+            serde_json::Value::Bool(false),
+        );
+        fields.remove(WHISPER_ON_MARK);
+
+        let (settings, changed) = loaded_with(&facts, Some(stored));
+        assert_eq!(settings.whisper_through_sharplight, tried, "{os} {arch}");
+        assert!(!settings.recognition_through_sharplight, "{os} {arch}");
+        assert!(changed, "{os} {arch}");
+
+        // Once: whoever switches it off afterwards keeps it off.
+        let mut written = serde_json::to_value(&settings).unwrap();
+        assert_eq!(
+            written.get(WHISPER_ON_MARK),
+            Some(&serde_json::Value::Bool(true)),
+            "{os} {arch}"
+        );
+        written["whisper_through_sharplight"] = serde_json::Value::Bool(false);
+        let (again, changed) = loaded_with(&facts, Some(written));
+        assert!(!again.whisper_through_sharplight, "{os} {arch}");
+        assert!(!changed, "{os} {arch}");
+    }
+}
+
+#[test]
+fn whisper_switched_on_by_hand_before_it_came_on_stays_on() {
+    // Also where it comes off, as on an Intel Mac.
+    for (os, arch, _) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
+        let fields = stored.as_object_mut().unwrap();
+        fields.insert(
+            "whisper_through_sharplight".to_string(),
+            serde_json::Value::Bool(true),
+        );
+        fields.remove(WHISPER_ON_MARK);
+        let (settings, _) = loaded_with(&facts, Some(stored));
+        assert!(settings.whisper_through_sharplight, "{os} {arch}");
+    }
+}
+
+#[test]
+fn a_new_installation_has_no_switch_of_whispers_setting_left_to_make() {
+    for (os, arch, _) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
+        assert_eq!(
+            stored.get(WHISPER_ON_MARK),
+            Some(&serde_json::Value::Bool(true)),
+            "{os} {arch}"
+        );
+        // Switched off in a new installation, it stays off.
+        stored["whisper_through_sharplight"] = serde_json::Value::Bool(false);
+        let (settings, _) = loaded_with(&facts, Some(stored));
+        assert!(!settings.whisper_through_sharplight, "{os} {arch}");
+    }
+}
+
 #[test]
 fn settings_stored_without_a_sharplight_setting_get_this_computers_factory_value() {
     // No release knew these settings before their factory values followed
@@ -1751,24 +1818,14 @@ fn settings_stored_without_a_sharplight_setting_get_this_computers_factory_value
             let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
             let fields = stored.as_object_mut().unwrap();
             for key in SHARPLIGHT_SETTINGS {
-                fields.insert(
-                    key.to_string(),
-                    serde_json::Value::Bool(!sharplight_from_the_factory(key, tried)),
-                );
+                fields.insert(key.to_string(), serde_json::Value::Bool(!tried));
             }
             for key in missing {
                 assert!(fields.remove(*key).is_some());
             }
 
             let (settings, changed) = loaded_with(&facts, Some(stored));
-            let expected = |key: &str| {
-                let factory = sharplight_from_the_factory(key, tried);
-                if missing.contains(&key) {
-                    factory
-                } else {
-                    !factory
-                }
-            };
+            let expected = |key: &str| missing.contains(&key) == tried;
             assert_eq!(
                 settings.recognition_through_sharplight,
                 expected(SHARPLIGHT_SETTINGS[0]),

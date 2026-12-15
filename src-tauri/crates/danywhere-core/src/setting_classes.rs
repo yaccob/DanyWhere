@@ -116,6 +116,9 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     // (`recognition::switched_on_by_stage_c`); no control of its own.
     ("recognition_stage_c_applied", AppPage::Debug),
     ("whisper_through_sharplight", AppPage::Debug),
+    // DanyWhere: whether it was switched on once for a store from before it
+    // came on (`settings::migrations`); no control of its own.
+    ("whisper_on_applied", AppPage::Debug),
     // DanyWhere: which program holds the speech models (`speech_program`).
     ("speech_worker_in_rust", AppPage::Debug),
     ("vad_backend", AppPage::Debug),

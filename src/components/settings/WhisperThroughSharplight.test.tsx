@@ -23,7 +23,7 @@ import { rawTextIn, visibleText } from "@/test/visible";
 
 const TITLE = "Whisper with Sharplight";
 const ABOUT =
-  "Sharplight turns a recording into text instead of transcribe.cpp for the speech models Whisper Large v3 Turbo and Whisper Small too, custom words included. Off out of the box: tried on Macs with Apple silicon, it has left out part of a long dictation. Not yet tried on Windows and Linux. Where Sharplight can't, transcribe.cpp does it as before.";
+  "Sharplight turns a recording into text instead of transcribe.cpp for the speech models Whisper Large v3 Turbo and Whisper Small too, custom words included. On out of the box on every kind of computer where it has been tried. Where Sharplight can't, transcribe.cpp does it as before.";
 const WAY_BACK =
   "This switch is a way back for now: it goes away once DanyWhere no longer ships transcribe.cpp.";
 const UNTRIED = "Not yet tried on Windows and Linux.";

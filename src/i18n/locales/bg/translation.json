@@ -937,7 +937,7 @@
       },
       "sharplightWhisper": {
         "title": "Whisper чрез Sharplight",
-        "description": "Sharplight превръща записа в текст вместо transcribe.cpp и за моделите Whisper Large v3 Turbo и Whisper Small, включително с персонализираните думи. По подразбиране е изключено: при изпробване на Mac с чип на Apple е пропуснало част от текста на дълга диктовка. На Windows и Linux все още не е изпробвано. Където Sharplight не може, това прави transcribe.cpp както досега.",
+        "description": "Sharplight превръща записа в текст вместо transcribe.cpp и за моделите Whisper Large v3 Turbo и Whisper Small, включително с персонализираните думи. На всеки тип компютър, където е изпробвано, това е включено по подразбиране. Където Sharplight не може, това прави transcribe.cpp както досега.",
         "otherModel": "Само за Whisper Large v3 Turbo и Whisper Small: за модела {{model}} този превключвател не променя нищо.",
         "untried": "На Windows и Linux все още не е изпробвано."
       },
