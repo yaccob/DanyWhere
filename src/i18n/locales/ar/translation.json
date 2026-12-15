@@ -833,6 +833,10 @@
       },
       "deleteAsk": "حذف {{name}}؟ سيحرر {{size}}.",
       "deleteAskActive": "حذف {{name}}؟ لن يستطيع DanyWhere التفريغ الصوتي حتى تختار نموذجًا آخر.",
+      "deleteAskUsedBy": "حذف {{name}}؟ إنه نموذج الكلام في: {{users}}. سيحرر {{size}}.",
+      "deleteAskUsedByActive": "حذف {{name}}؟ إنه نموذج الكلام في: {{users}}. لن يستطيع DanyWhere التفريغ الصوتي حتى تختار نموذجًا آخر.",
+      "usedByProfile": "«{{name}}»",
+      "deleteFailed": "لم يُحذف {{name}}",
       "cancel": "إلغاء",
       "deleteModel": "حذف {{name}}",
       "cancelDownload": "إيقاف تنزيل {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "نماذج الكلام",
       "localModel": {
         "downloaded": "{{size}}، للمعالجة اللاحقة على هذا الكمبيوتر",
         "partial": "تم تنزيل جزء منه: {{done}} من {{total}}",

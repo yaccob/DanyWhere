@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Ta bort {{name}}? Det frigör {{size}}.",
       "deleteAskActive": "Ta bort {{name}}? DanyWhere kan inte transkribera förrän du väljer en annan.",
+      "deleteAskUsedBy": "Ta bort {{name}}? Det är talmodellen i: {{users}}. Det frigör {{size}}.",
+      "deleteAskUsedByActive": "Ta bort {{name}}? Det är talmodellen i: {{users}}. DanyWhere kan inte transkribera förrän du väljer en annan.",
+      "usedByProfile": "”{{name}}”",
+      "deleteFailed": "{{name}} togs inte bort",
       "cancel": "Avbryt",
       "deleteModel": "Ta bort {{name}}",
       "cancelDownload": "Stoppa nedladdningen av {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Talmodeller",
       "localModel": {
         "downloaded": "{{size}}, för efterbearbetning på den här datorn",
         "partial": "Delvis nedladdad: {{done}} av {{total}}",

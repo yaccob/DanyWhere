@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Excluir {{name}}? Libera {{size}}.",
       "deleteAskActive": "Excluir {{name}}? O DanyWhere não poderá transcrever até você escolher outro.",
+      "deleteAskUsedBy": "Excluir {{name}}? É o modelo de fala em: {{users}}. Libera {{size}}.",
+      "deleteAskUsedByActive": "Excluir {{name}}? É o modelo de fala em: {{users}}. O DanyWhere não poderá transcrever até você escolher outro.",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} Não Excluído",
       "cancel": "Cancelar",
       "deleteModel": "Excluir {{name}}",
       "cancelDownload": "Parar o download de {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modelos de Fala",
       "localModel": {
         "downloaded": "{{size}}, para o pós-processamento neste computador",
         "partial": "Baixado em parte: {{done}} de {{total}}",

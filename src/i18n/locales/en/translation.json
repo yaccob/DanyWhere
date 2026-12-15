@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Delete {{name}}? It frees {{size}}.",
       "deleteAskActive": "Delete {{name}}? DanyWhere can’t transcribe until you pick another.",
+      "deleteAskUsedBy": "Delete {{name}}? It is the speech model in {{users}}. It frees {{size}}.",
+      "deleteAskUsedByActive": "Delete {{name}}? It is the speech model in {{users}}, and DanyWhere can’t transcribe until you pick another.",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} Not Deleted",
       "cancel": "Cancel",
       "deleteModel": "Delete {{name}}",
       "cancelDownload": "Stop downloading {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Speech Models",
       "localModel": {
         "downloaded": "{{size}}, for post-processing on this computer",
         "partial": "Partly downloaded: {{done}} of {{total}}",

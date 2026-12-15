@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Želite izbrisati {{name}}? Sprosti se {{size}}.",
       "deleteAskActive": "Želite izbrisati {{name}}? DanyWhere ne bo mogel prepisovati, dokler ne izberete drugega.",
+      "deleteAskUsedBy": "Želite izbrisati {{name}}? To je model za govor v: {{users}}. Sprosti se {{size}}.",
+      "deleteAskUsedByActive": "Želite izbrisati {{name}}? To je model za govor v: {{users}}. DanyWhere ne bo mogel prepisovati, dokler ne izberete drugega.",
+      "usedByProfile": "»{{name}}«",
+      "deleteFailed": "{{name}} ni bil izbrisan",
       "cancel": "Prekliči",
       "deleteModel": "Izbriši {{name}}",
       "cancelDownload": "Ustavi prenos modela {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modeli za govor",
       "localModel": {
         "downloaded": "{{size}}, za naknadno obdelavo v tem računalniku",
         "partial": "Delno preneseno: {{done}} od {{total}}",

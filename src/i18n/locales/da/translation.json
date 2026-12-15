@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Slet {{name}}? Det frigør {{size}}.",
       "deleteAskActive": "Slet {{name}}? DanyWhere kan ikke transskribere, før du vælger en anden.",
+      "deleteAskUsedBy": "Slet {{name}}? Det er talemodellen i: {{users}}. Det frigør {{size}}.",
+      "deleteAskUsedByActive": "Slet {{name}}? Det er talemodellen i: {{users}}. DanyWhere kan ikke transskribere, før du vælger en anden.",
+      "usedByProfile": "»{{name}}«",
+      "deleteFailed": "{{name}} blev ikke slettet",
       "cancel": "Annuller",
       "deleteModel": "Slet {{name}}",
       "cancelDownload": "Stop download af {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Talemodeller",
       "localModel": {
         "downloaded": "{{size}}, til efterbehandling på denne computer",
         "partial": "Delvist downloadet: {{done}} af {{total}}",

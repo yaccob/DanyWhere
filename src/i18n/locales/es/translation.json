@@ -833,6 +833,10 @@
       },
       "deleteAsk": "¿Eliminar {{name}}? Libera {{size}}.",
       "deleteAskActive": "¿Eliminar {{name}}? DanyWhere no podrá transcribir hasta que elijas otro.",
+      "deleteAskUsedBy": "¿Eliminar {{name}}? Es el modelo de voz en: {{users}}. Libera {{size}}.",
+      "deleteAskUsedByActive": "¿Eliminar {{name}}? Es el modelo de voz en: {{users}}. DanyWhere no podrá transcribir hasta que elijas otro.",
+      "usedByProfile": "«{{name}}»",
+      "deleteFailed": "{{name}} no eliminado",
       "cancel": "Cancelar",
       "deleteModel": "Eliminar {{name}}",
       "cancelDownload": "Detener la descarga de {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modelos de voz",
       "localModel": {
         "downloaded": "{{size}}, para el post proceso en este ordenador",
         "partial": "Descargado en parte: {{done}} de {{total}}",

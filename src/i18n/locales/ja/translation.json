@@ -833,6 +833,10 @@
       },
       "deleteAsk": "{{name}} を削除しますか? {{size}} の空き容量が増えます。",
       "deleteAskActive": "{{name}} を削除しますか? ほかのモデルを選ぶまで、DanyWhere は文字起こしできません。",
+      "deleteAskUsedBy": "{{name}} を削除しますか? 次の音声モデルです: {{users}}。{{size}} の空き容量が増えます。",
+      "deleteAskUsedByActive": "{{name}} を削除しますか? 次の音声モデルです: {{users}}。ほかのモデルを選ぶまで、DanyWhere は文字起こしできません。",
+      "usedByProfile": "「{{name}}」",
+      "deleteFailed": "{{name}} を削除できませんでした",
       "cancel": "キャンセル",
       "deleteModel": "{{name}} を削除",
       "cancelDownload": "{{name}} のダウンロードを中止",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "音声モデル",
       "localModel": {
         "downloaded": "{{size}}、このコンピュータ上の後処理用",
         "partial": "一部ダウンロード済み：{{total}} のうち {{done}}",
