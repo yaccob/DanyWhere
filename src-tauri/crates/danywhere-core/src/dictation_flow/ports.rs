@@ -17,6 +17,7 @@ use crate::delivery::{DictationEnd, DictationNotice};
 use crate::dictation_context::{
     CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, WordReplacement,
 };
+use crate::dictation_flow::in_progress::{DictationInProgress, DictationNote};
 use crate::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::history_entry::{EntrySelection, HistoryEntry, SpokenInstruction, TranscribedWith};
@@ -171,16 +172,21 @@ pub trait History {
     /// Starts saving the recording `samples` as a new recording file next
     /// to History and checking it by reading it back, in the background;
     /// the file's name and the wait for that (`super::recording_saved`).
-    fn save_recording(&self, samples: Vec<f32>) -> (String, RecordingSave);
+    /// DanyWhere: the same background task writes `note` beside it first
+    /// (`in_progress`), so nothing is written between the recording's end
+    /// and its transcription, and a cancel that waits for the save finds
+    /// the note there to delete; a note that can't be written only warns.
+    fn save_recording(&self, samples: Vec<f32>, note: DictationNote) -> (String, RecordingSave);
     /// DanyWhere: deletes the recording file `file_name` that
     /// [`save_recording`](Self::save_recording) saved, if it is there: its
     /// dictation was cancelled, and no entry names it.
     fn discard_recording(&self, file_name: &str);
-    /// DanyWhere: keeps the dictation's transcript `text` next to its
+    /// DanyWhere: keeps what is known of the dictation, `note`, beside its
     /// recording `file_name` until its entry is saved, so the app ending
-    /// before that leaves the text with the recording for the next start
-    /// (`HistoryManager::keep_transcript`, review finding 12).
-    fn keep_transcript(&self, file_name: &str, text: &str);
+    /// before that leaves it for the next start (`in_progress`,
+    /// `HistoryManager::keep_note`). A note that can't be written only
+    /// warns.
+    fn keep_note(&self, file_name: &str, note: &DictationNote);
     /// Saves the dictation as a new entry, with the spoken `instruction`'s
     /// text and audio, if any, and what it keeps of the dictation's making
     /// (`record`: its profile, its end, why its post-processing failed;
@@ -238,6 +244,16 @@ pub trait History {
     /// be saved and checked: History keeps it without one, and deletes what
     /// of the file is there (`HistoryManager::recording_not_saved`).
     fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()>;
+}
+
+/// DanyWhere: the dictation in progress, between the end of its recording
+/// and its History entry (`in_progress`), for History's page.
+pub trait InProgress {
+    /// `dictation` is in progress now, as far as it says.
+    fn show_in_progress(&self, dictation: &DictationInProgress);
+    /// The dictation of recording `file_name` is no longer in progress: its
+    /// entry was saved (told after it), or it ended without one.
+    fn end_in_progress(&self, file_name: &str);
 }
 
 /// Getting the text where it goes.
@@ -446,6 +462,7 @@ pub trait DictationPorts:
     + PostProcess
     + CheckWordList
     + History
+    + InProgress
     + Deliver
     + Report
     + Session
@@ -461,6 +478,7 @@ impl<T> DictationPorts for T where
         + PostProcess
         + CheckWordList
         + History
+        + InProgress
         + Deliver
         + Report
         + Session

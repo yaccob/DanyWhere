@@ -2005,6 +2005,14 @@ async getHistoryEntries(cursor: number | null, limit: number | null) : Promise<R
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: the dictation between the end of its recording and its
+ * History entry, for History's page when it opens; each change after that
+ * comes as `DictationInProgressChanged`. `None`: none is in progress.
+ */
+async getDictationInProgress() : Promise<DictationInProgress | null> {
+    return await TAURI_INVOKE("get_dictation_in_progress");
+},
 async toggleHistoryEntrySaved(id: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("toggle_history_entry_saved", { id }) };
@@ -2371,6 +2379,7 @@ async openLicenseNotices() : Promise<Result<null, string>> {
 
 
 export const events = __makeEvents__<{
+dictationInProgressChanged: DictationInProgressChanged,
 dictationPlaceChanged: DictationPlaceChanged,
 fieldDictation: FieldDictation,
 historyUpdatePayload: HistoryUpdatePayload,
@@ -2386,6 +2395,7 @@ transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob,
 waitingKeysChanged: WaitingKeysChanged
 }>({
+dictationInProgressChanged: "dictation-in-progress-changed",
 dictationPlaceChanged: "dictation-place-changed",
 fieldDictation: "field-dictation",
 historyUpdatePayload: "history-update-payload",
@@ -3009,6 +3019,35 @@ excluded_apps?: string[];
  */
 scope?: ContextScope }
 /**
+ * The dictation in progress, as History's page shows it until its entry
+ * takes its place. It holds no window and no application.
+ */
+export type DictationInProgress = { 
+/**
+ * Its recording's file, which its entry will name.
+ */
+file_name: string; 
+/**
+ * When its recording ended (Unix seconds).
+ */
+recorded_at: number; stage: InProgressStage; 
+/**
+ * What was recognized, once it was; `None` before, and when nothing
+ * was heard.
+ */
+text: string | null }
+/**
+ * DanyWhere: the dictation between the end of its recording and its
+ * History entry changed (`danywhere_core::dictation_flow::in_progress`);
+ * History's page shows it as its newest row. Sent after the entry was
+ * added, so the page never shows both or neither.
+ */
+export type DictationInProgressChanged = { 
+/**
+ * `None`: none is in progress.
+ */
+dictation: DictationInProgress | null }
+/**
  * Where a dictation with the selected model is transcribed now.
  */
 export type DictationPlace = 
@@ -3613,6 +3652,23 @@ export type ImportedKey =
  * The stored key is the same as the file's.
  */
 "same"
+/**
+ * How far a dictation in progress is.
+ */
+export type InProgressStage = 
+/**
+ * Its recording is being turned into text.
+ */
+"transcribing" | 
+/**
+ * Its text is there and goes through the word list check or
+ * post-processing.
+ */
+"post_processing" | 
+/**
+ * Its text is there, and nothing more runs before its entry is saved.
+ */
+"transcribed"
 /**
  * Where the input method stands, for the settings and the setup guide.
  */

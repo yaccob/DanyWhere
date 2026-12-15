@@ -651,8 +651,9 @@ impl HistoryManager {
                 return Err(e);
             }
         };
-        // DanyWhere: the transcript kept until now goes (review finding 12).
-        self.drop_transcript(&entry.file_name);
+        // DanyWhere: the note kept until now goes (review finding 12,
+        // `dictation_flow::in_progress`).
+        self.drop_kept(&entry.file_name);
 
         // DanyWhere: the entry is saved; a storage limit that can't be
         // applied now is applied with the next one, as for a file's entry

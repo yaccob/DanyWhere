@@ -18,9 +18,10 @@ use danywhere_core::delivery::DictationEnd;
 use danywhere_core::dictation_context::{
     CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, NoApp, WordReplacement,
 };
+use danywhere_core::dictation_flow::in_progress::{DictationInProgress, DictationNote};
 use danywhere_core::dictation_flow::ports::{
-    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, RecordingFault, Report,
-    Session, Transcribe,
+    CheckWordList, Deliver, History, InProgress, Overlay, PostProcess, Recording, RecordingFault,
+    Report, Session, Transcribe,
 };
 use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use danywhere_core::dictation_key_inserts::ClipboardReason;
@@ -41,7 +42,7 @@ use danywhere_core::settings::{AppSettings, RecordingStorageLimit};
 use danywhere_core::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use danywhere_core::transcription_result::Transcription;
 use danywhere_core::tray_state::TrayIconState;
-use danywhere_storage::dictation_history::{entry_in, save_recording_in_background};
+use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
 use danywhere_storage::history::HistoryManager;
 
 /// The number of samples a scripted recording has: one second.
@@ -176,6 +177,9 @@ pub struct Script {
     pub recording_save_fails: Option<&'static str>,
     /// DanyWhere: saving the History entry fails with this error.
     pub entry_save_fails: Option<&'static str>,
+    /// DanyWhere: holds the end of the recording's save until a test opens
+    /// it, so a cancel comes while the recording is still being saved.
+    pub hold_recording_save: Option<Gate>,
     /// DanyWhere: the name of the application in front when the text goes
     /// (`Deliver::app_in_front`); `None`: the system doesn't say.
     pub app_in_front: Option<String>,
@@ -189,6 +193,19 @@ pub struct Script {
     /// `actions::process_transcription_through` gives back for every
     /// failure. `None`: post-processing runs for real.
     pub post_process_fails: Option<danywhere_core::post_process_failure::PostProcessFailure>,
+}
+
+/// DanyWhere: what was known of a dictation at one point of its end: the
+/// note beside its recording, the row History's page shows and how many
+/// entries History has. The points: `recorded` (its recording's save
+/// ended), `word list check`, `take window` (its text checked), `post
+/// processing` (asked for), `saving` (right before its entry is saved).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Checkpoint {
+    pub at: &'static str,
+    pub note: Option<DictationNote>,
+    pub row: Option<DictationInProgress>,
+    pub entries: usize,
 }
 
 /// DanyWhere: holds a scripted step until a test opens it. Clones share it.
@@ -261,6 +278,7 @@ impl Default for Script {
             selection_app_in_front: true,
             recording_save_fails: None,
             entry_save_fails: None,
+            hold_recording_save: None,
             app_in_front: None,
             server_session: None,
             post_process_fails: None,
@@ -372,8 +390,13 @@ pub struct Fake {
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
-    /// [`FakePorts::transcripts_kept`].
-    transcripts_kept: Mutex<Vec<(String, usize)>>,
+    /// [`FakePorts::notes_kept`].
+    notes_kept: Mutex<Vec<(DictationNote, usize)>>,
+    /// DanyWhere: [`FakePorts::rows`] and [`FakePorts::checkpoints`], and
+    /// the recording the dictation saved last.
+    rows: Mutex<Vec<(Option<DictationInProgress>, usize)>>,
+    checkpoints: Mutex<Vec<Checkpoint>>,
+    recording: Mutex<Option<String>>,
     /// [`FakePorts::restart_asks`].
     restart_asks: AtomicUsize,
     /// [`FakePorts::transcribed_with`].
@@ -448,7 +471,10 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
-            transcripts_kept: Mutex::new(Vec::new()),
+            notes_kept: Mutex::new(Vec::new()),
+            rows: Mutex::new(Vec::new()),
+            checkpoints: Mutex::new(Vec::new()),
+            recording: Mutex::new(None),
             restart_asks: AtomicUsize::new(0),
             transcribed_with: Mutex::new(Vec::new()),
             asked_without_app: Mutex::new(Vec::new()),
@@ -466,11 +492,58 @@ impl FakePorts {
         }))
     }
 
-    /// Each transcript the dictation kept next to its recording until its
-    /// entry is saved, with how many events were recorded before it; kept
-    /// apart from the events, which tests compare as a whole.
-    pub fn transcripts_kept(&self) -> Vec<(String, usize)> {
-        self.0.transcripts_kept.lock().unwrap().clone()
+    /// Each note the dictation kept next to its recording until its entry
+    /// is saved after the first, which the recording's save writes
+    /// (`History::keep_note`), with how many events were recorded before
+    /// it; kept apart from the events, which tests compare as a whole.
+    pub fn notes_kept(&self) -> Vec<(DictationNote, usize)> {
+        self.0.notes_kept.lock().unwrap().clone()
+    }
+
+    /// DanyWhere: each dictation in progress the flow told, `None` where it
+    /// told that one ended (`InProgress`), in order.
+    pub fn rows(&self) -> Vec<Option<DictationInProgress>> {
+        let rows = self.0.rows.lock().unwrap();
+        rows.iter().map(|(row, _)| row.clone()).collect()
+    }
+
+    /// DanyWhere: how many entries History had each time the flow told
+    /// that the row ended, in order.
+    pub fn row_ends(&self) -> Vec<usize> {
+        let rows = self.0.rows.lock().unwrap();
+        rows.iter()
+            .filter(|(row, _)| row.is_none())
+            .map(|(_, entries)| *entries)
+            .collect()
+    }
+
+    /// DanyWhere: the row History's page shows now: the last one told,
+    /// until it was told to end.
+    pub fn row(&self) -> Option<DictationInProgress> {
+        self.rows().last().cloned().flatten()
+    }
+
+    /// DanyWhere: what was known of the dictation at each point the fakes
+    /// look at it ([`Checkpoint`]), in order.
+    pub fn checkpoints(&self) -> Vec<Checkpoint> {
+        self.0.checkpoints.lock().unwrap().clone()
+    }
+
+    /// DanyWhere: what is known of the dictation now, as at a checkpoint
+    /// `at`: the note beside its recording, the row, History's entries.
+    pub fn look(&self, at: &'static str) -> Checkpoint {
+        let recording = self.0.recording.lock().unwrap().clone();
+        Checkpoint {
+            at,
+            note: recording.and_then(|name| self.0.history.read_note(&name)),
+            row: self.row(),
+            entries: self.entries().len(),
+        }
+    }
+
+    fn checkpoint(&self, at: &'static str) {
+        let seen = self.look(at);
+        self.0.checkpoints.lock().unwrap().push(seen);
     }
 
     /// How often a dictation's text was in the application in front
@@ -762,6 +835,7 @@ impl PostProcess for FakePorts {
             post_process,
             with_window: context.window.is_some(),
         });
+        self.checkpoint("post processing");
         if let Some(selection) = &context.selection {
             self.record(Event::SelectionSent(selection.used));
         }
@@ -824,6 +898,7 @@ impl CheckWordList for FakePorts {
         candidates: &[WordListMatch],
     ) -> impl std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send {
         self.record(Event::CheckWordList(candidates.to_vec()));
+        self.checkpoint("word list check");
         let pend = self.cancel_if(CancelAt::WordListCheck);
         let answer = self.script().word_list_check.clone().map(|heard| {
             candidates
@@ -852,16 +927,24 @@ impl FakePorts {
 impl History for FakePorts {
     /// Saves as the app does, and counts the save until it ends, so a test
     /// sees the folder as it stays ([`FakePorts::recordings`]).
-    fn save_recording(&self, samples: Vec<f32>) -> (String, RecordingSave) {
+    fn save_recording(&self, samples: Vec<f32>, note: DictationNote) -> (String, RecordingSave) {
         let (file_name, saving) =
-            save_recording_in_background(self.0.history.recordings_dir(), samples);
+            save_recording_with_note(self.0.history.recordings_dir(), samples, note);
         self.0.saves_started.fetch_add(1, Ordering::SeqCst);
-        let (save_fails, check_fails) = {
+        *self.0.recording.lock().unwrap() = Some(file_name.clone());
+        let (save_fails, check_fails, hold) = {
             let script = self.script();
-            (script.recording_save_fails, script.recording_check_fails)
+            (
+                script.recording_save_fails,
+                script.recording_check_fails,
+                script.hold_recording_save.clone(),
+            )
         };
         let ports = self.clone();
         let saving = danywhere_core::runtime::spawn(async move {
+            if let Some(hold) = hold {
+                let _ = danywhere_core::runtime::spawn_blocking(move || hold.pass()).await;
+            }
             let saved = saving
                 .await
                 .unwrap_or_else(|e| Err((false, anyhow::anyhow!("the save panicked: {e}"))))
@@ -877,6 +960,7 @@ impl History for FakePorts {
                         Ok(())
                     }
                 });
+            ports.checkpoint("recorded");
             ports.0.saves_ended.fetch_add(1, Ordering::SeqCst);
             saved
         });
@@ -887,17 +971,17 @@ impl History for FakePorts {
         self.0.history.discard_recording(file_name);
     }
 
-    fn keep_transcript(&self, file_name: &str, text: &str) {
+    fn keep_note(&self, file_name: &str, note: &DictationNote) {
         let before = self.0.events.lock().unwrap().len();
         self.0
-            .transcripts_kept
+            .notes_kept
             .lock()
             .unwrap()
-            .push((text.to_string(), before));
+            .push((note.clone(), before));
         self.0
             .history
-            .keep_transcript(file_name, text)
-            .expect("keep the transcript");
+            .keep_note(file_name, note)
+            .expect("keep the note");
     }
 
     fn save_entry(
@@ -910,6 +994,7 @@ impl History for FakePorts {
         instruction: Option<SpokenInstruction>,
         record: Option<danywhere_core::dictation_record::DictationRecord>,
     ) -> anyhow::Result<HistoryEntry> {
+        self.checkpoint("saving");
         let fails = self.script().entry_save_fails;
         if let Some(error) = fails {
             return Err(anyhow::anyhow!(error));
@@ -990,6 +1075,28 @@ impl History for FakePorts {
 
     fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()> {
         self.0.history.recording_not_saved(entry_id)
+    }
+}
+
+impl InProgress for FakePorts {
+    fn show_in_progress(&self, dictation: &DictationInProgress) {
+        let entries = self.entries().len();
+        self.0
+            .rows
+            .lock()
+            .unwrap()
+            .push((Some(dictation.clone()), entries));
+    }
+
+    /// Ends the row only if it shows that dictation, as the app's board.
+    fn end_in_progress(&self, file_name: &str) {
+        if self
+            .row()
+            .is_some_and(|dictation| dictation.file_name == file_name)
+        {
+            let entries = self.entries().len();
+            self.0.rows.lock().unwrap().push((None, entries));
+        }
     }
 }
 
@@ -1201,6 +1308,7 @@ impl Session for FakePorts {
     /// The script's window; that the app is excluded when the script says
     /// so; else nothing.
     fn take_window(&self) -> FrontCapture {
+        self.checkpoint("take window");
         let script = self.script();
         if script.front_excluded {
             FrontCapture::Excluded
