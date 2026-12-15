@@ -1,14 +1,17 @@
 import React from "react";
 
-interface SwitchProps {
+/** DanyWhere: what names the switch for a screen reader, the text of its
+ * visible label (`ariaLabel`) or the id of the element that shows it
+ * (`ariaLabelledBy`); one of them is required. */
+type SwitchName =
+  | { ariaLabel: string; ariaLabelledBy?: never }
+  | { ariaLabelledBy: string; ariaLabel?: never };
+
+type SwitchProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
-  /** Names the switch for assistive tech when no visible label points at it. */
-  ariaLabel?: string;
-  /** The id of a visible label that names the switch. */
-  ariaLabelledBy?: string;
-}
+} & SwitchName;
 
 /** The on/off switch on its own; ToggleSwitch puts it in a settings row. */
 export const Switch: React.FC<SwitchProps> = ({

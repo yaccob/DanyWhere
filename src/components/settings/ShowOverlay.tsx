@@ -76,6 +76,7 @@ export const OverlayStyleSetting: React.FC<ShowOverlayProps> = React.memo(
           grouped={grouped}
         >
           <Dropdown
+            ariaLabel={t("settings.advanced.overlay.style.title")}
             options={styleOptions}
             selectedValue={selectedStyle}
             onSelect={(value) =>
@@ -126,6 +127,7 @@ export const OverlayPositionSetting: React.FC<ShowOverlayProps> = React.memo(
         grouped={grouped}
       >
         <Dropdown
+          ariaLabel={t("settings.advanced.overlay.position.title")}
           options={positionOptions}
           selectedValue={selectedPosition}
           onSelect={(value) =>

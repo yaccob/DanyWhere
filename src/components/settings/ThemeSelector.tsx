@@ -37,6 +37,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = React.memo(
         grouped={grouped}
       >
         <Dropdown
+          ariaLabel={t("theme.title")}
           options={themeOptions}
           selectedValue={currentTheme}
           onSelect={handleThemeChange}

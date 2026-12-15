@@ -13,8 +13,12 @@ import { press, renderPage } from "@/test/render";
 const MANUAL_THEME = "starlight-theme";
 
 const choose = async (current: string, option: string) => {
-  await press(screen.getByRole("button", { name: current }));
-  await press(screen.getByRole("button", { name: option }));
+  await press(
+    screen
+      .getAllByRole("combobox")
+      .find((field) => field.textContent === current)!,
+  );
+  await press(screen.getByRole("option", { name: option }));
 };
 
 beforeEach(() => {

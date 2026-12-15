@@ -873,18 +873,12 @@ describe("Post-Processing on the Server, on the page Server", () => {
 
   /** One of the group's two choices, by its label. */
   const choice = (label: string) => screen.getByRole("group", { name: label });
-  /** A choice's button, which shows what is chosen. */
+  /** A choice's field, which shows what is chosen. */
   const picked = (label: string) =>
-    within(choice(label))
-      .getAllByRole("button")
-      .find((button) =>
-        button.hasAttribute("aria-expanded"),
-      ) as HTMLButtonElement;
+    within(choice(label)).getByRole("combobox") as HTMLButtonElement;
   /** The entries of a choice's open list; none while it is closed. */
   const entries = (label: string) =>
-    within(choice(label))
-      .getAllByRole("button")
-      .filter((button) => !button.hasAttribute("aria-expanded"));
+    within(choice(label)).queryAllByRole("option");
   /** Opens the choice `label` and takes the entry `name`. */
   const choose = async (label: string, name: string) => {
     await press(picked(label));
@@ -1212,11 +1206,7 @@ describe("Post-Processing on the Server, on the page Server", () => {
     ]);
     const who = within(
       screen.getByRole("group", { name: "Nachbearbeitet von" }),
-    )
-      .getAllByRole("button")
-      .find((button) =>
-        button.hasAttribute("aria-expanded"),
-      ) as HTMLButtonElement;
+    ).getByRole("combobox") as HTMLButtonElement;
     expect(who.disabled).toBe(true);
     expect(who.textContent).toContain(`${GEMMA_NAME} auf dem Server`);
     expect(who.textContent).not.toContain("gerade nicht im Angebot");
@@ -1600,15 +1590,9 @@ describe("a Sharplight server, on the page Server", () => {
 
   const choice = (label: string) => screen.getByRole("group", { name: label });
   const picked = (label: string) =>
-    within(choice(label))
-      .getAllByRole("button")
-      .find((button) =>
-        button.hasAttribute("aria-expanded"),
-      ) as HTMLButtonElement;
+    within(choice(label)).getByRole("combobox") as HTMLButtonElement;
   const entries = (label: string) =>
-    within(choice(label))
-      .getAllByRole("button")
-      .filter((button) => !button.hasAttribute("aria-expanded"));
+    within(choice(label)).queryAllByRole("option");
   const choose = async (label: string, name: string) => {
     await press(picked(label));
     const found = entries(label).find(
@@ -1651,6 +1635,12 @@ describe("a Sharplight server, on the page Server", () => {
     expect(slAddressWrites()).toEqual([]);
     expect(slKeyWrites()).toEqual([]);
     expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the type's choice is named by its label for a screen reader", async () => {
+    await backend(state("connecting"));
+    await renderServer(CHOSEN);
+    expect(screen.getByRole("combobox", { name: KIND })).toBe(picked(KIND));
   });
 
   test("and back to a DanyWhere server", async () => {

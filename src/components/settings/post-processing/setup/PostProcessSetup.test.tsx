@@ -1320,8 +1320,10 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
         model: "claude-sonnet-5-5",
         way: null,
       });
-      await press(button("OpenAI")!);
-      await press(button("Anthropic")!);
+      const provider = screen.getByRole("combobox", { name: "Provider" });
+      expect(provider.textContent).toBe("OpenAI");
+      await press(provider);
+      await press(screen.getByRole("option", { name: "Anthropic" }));
 
       const text = visibleText();
       expect([name, text.includes("Connected to Anthropic")]).toEqual([

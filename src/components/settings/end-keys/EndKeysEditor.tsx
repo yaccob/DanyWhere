@@ -727,6 +727,7 @@ const PromptChoice: React.FC<{
   disabled: boolean;
 }> = ({ entry, library, usable, onChange, disabled }) => {
   const { t } = useTranslation();
+  const labelId = useId();
   const id = (entry.prompt_id ?? "").trim();
   const chosen = entry.post_processes ? id : PROFILE_ONLY;
   const options = [
@@ -747,10 +748,14 @@ const PromptChoice: React.FC<{
       className="flex min-w-0 items-center gap-2"
       title={t("settings.endKeys.prompt.hint")}
     >
-      <span className={`text-xs ${usable ? "text-ink-3" : "text-ink-3/60"}`}>
+      <span
+        id={labelId}
+        className={`text-xs ${usable ? "text-ink-3" : "text-ink-3/60"}`}
+      >
         {t("settings.endKeys.prompt.label")}
       </span>
       <Dropdown
+        ariaLabelledBy={labelId}
         compact
         className="w-52 min-w-0"
         options={options}
