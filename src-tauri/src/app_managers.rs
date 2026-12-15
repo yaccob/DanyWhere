@@ -17,7 +17,8 @@ use danywhere_core::app_paths::AppPaths;
 use danywhere_core::dictation_context::ContextQuery;
 use danywhere_core::events::EventSink;
 use danywhere_core::live_preview::{
-    ModelPreview, PreviewEngine, PreviewHost, LIVE_HOST, LIVE_HOST_ENV, PREVIEW_MODEL_ID,
+    ModelPreview, PreviewEngine, PreviewHost, LIVE_HOST, LIVE_HOST_ENV, LIVE_HOST_HOME,
+    PREVIEW_MODEL_ID,
 };
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
@@ -26,9 +27,6 @@ use danywhere_core::recognition::{
 };
 use danywhere_core::server_choice::{ChosenServer, ChosenStreams};
 use danywhere_core::settings::{AppSettings, SettingsFile};
-use danywhere_core::speech_program::{
-    self, SpeechProgram, WorkerRow, WorkerUnavailable, SPEECH_WORKER, SPEECH_WORKER_ENV,
-};
 use danywhere_core::speech_server::{PreviewThroughServer, ServerRecognition};
 use danywhere_core::surface::Surface;
 use danywhere_core::test_audio::TestAudio;
@@ -145,17 +143,13 @@ pub fn transcription_host(
 /// (`danywhere_transcription::language_detection::identifier`), in a process
 /// of the helper of its own: on a computer that runs the helper, in a build
 /// that has it. Tells `models` so, which then keeps the helper's identifier
-/// on disk instead of transcribe.cpp's detector. `None` elsewhere, and while
-/// the worker in Rust is the program, which knows no such request: there
+/// on disk instead of transcribe.cpp's detector. `None` elsewhere: there
 /// transcribe.cpp's detector identifies, as before.
 pub fn language_identifier(
     speech: &SpeechHelper,
     models: &Arc<ModelManager>,
 ) -> Option<Arc<dyn LanguageIdentifier>> {
-    let helper = speech
-        .helper
-        .clone()
-        .filter(|_| speech.runs_here && speech.kind == SpeechProgram::Helper)?;
+    let helper = speech.helper.clone().filter(|_| speech.runs_here)?;
     models.identify_through_helper(true);
     let found = Arc::clone(models);
     let identifier: Arc<dyn LanguageIdentifier> = Arc::new(HelperIdentifier::new(
@@ -193,33 +187,10 @@ pub fn fetch_due_language_identifier(models: &Arc<ModelManager>) {
 /// helpers carry different Sharplight versions, each with its own shader
 /// compiler library of the same name.
 pub fn live_host_locations(os: &str, env: Option<PathBuf>, bundled: Option<&Path>) -> Vec<PathBuf> {
-    program_locations(LIVE_HOST, os, env, bundled)
-}
-
-/// Where the speech worker `danywhere-speech-worker` may be on `os`, in the
-/// order DanyWhere looks: [`SPEECH_WORKER_ENV`] (`env`, for trying one in
-/// Dev), then its folder among the app's resources (`bundled`), as for the
-/// helper ([`live_host_locations`]). No package holds one yet.
-pub fn speech_worker_locations(
-    os: &str,
-    env: Option<PathBuf>,
-    bundled: Option<&Path>,
-) -> Vec<PathBuf> {
-    program_locations(SPEECH_WORKER, os, env, bundled)
-}
-
-/// Where the program `name` may be on `os`: the path `env` names, then the
-/// file `name` in the folder `bundled`.
-fn program_locations(
-    name: &str,
-    os: &str,
-    env: Option<PathBuf>,
-    bundled: Option<&Path>,
-) -> Vec<PathBuf> {
     let file = if os == "windows" {
-        format!("{name}.exe")
+        format!("{LIVE_HOST}.exe")
     } else {
-        name.to_string()
+        LIVE_HOST.to_string()
     };
     let mut places: Vec<PathBuf> = env
         .filter(|path| !path.as_os_str().is_empty())
@@ -231,27 +202,19 @@ fn program_locations(
     places
 }
 
-/// The program that holds the speech models on this computer, for both of
-/// its uses: the preview beside a dictation's model ([`live_preview`]) and
-/// the recognition of whole recordings ([`sharplight_recognition`]). Each use
-/// has a process of its own; they share the program, its Sharplight folder
-/// and its preparation in the background. The program is the helper
-/// `danywhere-live-host`, or, where `danywhere_core::speech_program` says
-/// so, the worker `danywhere-speech-worker`, which speaks the same protocol.
+/// The helper `danywhere-live-host`, which holds the speech models on this
+/// computer, for both of its uses: the preview beside a dictation's model
+/// ([`live_preview`]) and the recognition of whole recordings
+/// ([`sharplight_recognition`]). Each use has a process of its own; they
+/// share the program, its Sharplight folder and its preparation in the
+/// background.
 #[derive(Clone)]
 pub struct SpeechHelper {
     /// This computer runs a Sharplight helper at all
     /// (`local_llm::engine::runs_here`: no Intel Mac, an x86_64 processor
     /// with the instructions the helpers are built for).
     runs_here: bool,
-    /// Which of the two programs [`SpeechHelper::helper`] is.
-    kind: SpeechProgram,
-    /// Why the helper is the program although the setting
-    /// `speech_worker_in_rust` asks for the worker.
-    worker_unavailable: Option<WorkerUnavailable>,
-    /// This build has a worker, whichever program was chosen.
-    worker_here: bool,
-    /// The program found at startup, if this build has one of that kind.
+    /// The program found at startup, if this build has one.
     helper: Option<PathBuf>,
     /// Its Sharplight's folder, apart from the local model's helper: the two
     /// carry different Sharplight versions.
@@ -282,12 +245,6 @@ impl SpeechHelper {
         }
     }
 
-    /// What the row of the setting `speech_worker_in_rust` says while the
-    /// setting is `wanted` (`danywhere_core::speech_program::row`).
-    pub fn row(&self, wanted: bool) -> WorkerRow {
-        speech_program::row(wanted, self.kind, self.worker_here, self.runs_here)
-    }
-
     /// The compute devices the speech helper sees: what tells whether this
     /// computer has a GPU for speech, without transcribe.cpp.
     pub fn devices(&self) -> &Arc<HelperDevices> {
@@ -295,15 +252,10 @@ impl SpeechHelper {
     }
 }
 
-/// What [`speech_helper`] found on this computer and was told by the
-/// settings.
+/// What [`speech_helper`] found on this computer.
 struct Found {
     /// The helper `danywhere-live-host`, if this build has one.
     helper: Option<PathBuf>,
-    /// The worker `danywhere-speech-worker`, if this build has one.
-    worker: Option<PathBuf>,
-    /// The setting `speech_worker_in_rust`.
-    worker_wanted: bool,
     /// The app's data folder.
     data: Option<PathBuf>,
     /// This computer runs a Sharplight helper at all.
@@ -312,9 +264,6 @@ struct Found {
     system: String,
 }
 
-/// The speech helper of what was found: the program the core's rule names
-/// (`danywhere_core::speech_program::choose`), its Sharplight folder, and
-/// where it prepares on a computer that runs it.
 /// Says in the log which compute devices the speech helper sees, or why it
 /// sees none. Reading them opens the GPU's driver, so the app calls this off
 /// its start's path.
@@ -333,95 +282,48 @@ pub fn report_speech_devices(speech: &SpeechHelper) {
     }
 }
 
+/// The speech helper of what was found: the program, its Sharplight folder,
+/// and where it prepares on a computer that runs it.
 fn speech_helper_from(found: Found) -> SpeechHelper {
-    let worker_here = found.worker.is_some();
-    // Always the helper's, whichever program holds the speech models: it is
-    // in every package (the worker in Rust is a trial in none) and the one
-    // whose `--info` lists the devices for the app.
-    let devices = Arc::new(HelperDevices::new(
-        found.helper.clone().filter(|_| found.runs_here),
-        found
-            .data
-            .as_deref()
-            .map(|data| data.join(speech_program::HELPER_HOME)),
-    ));
-    let chosen = speech_program::choose(
-        found.worker_wanted,
-        found.helper,
-        found.worker,
-        found.data.as_deref(),
-    );
-    let place = chosen
-        .program
-        .clone()
-        .zip(chosen.home.clone())
-        .filter(|_| found.runs_here)
-        .map(|(helper, home)| Place {
-            helper,
-            home,
-            system: found.system,
-        });
+    let home = found.data.map(|data| data.join(LIVE_HOST_HOME));
+    let here = found.helper.clone().filter(|_| found.runs_here);
+    let place = here.clone().zip(home.clone()).map(|(helper, home)| Place {
+        helper,
+        home,
+        system: found.system,
+    });
     SpeechHelper {
         runs_here: found.runs_here,
-        kind: chosen.kind,
-        worker_unavailable: chosen.worker_unavailable,
-        worker_here,
-        helper: chosen.program,
-        home: chosen.home,
+        helper: found.helper,
+        home: home.clone(),
         place,
         background: Arc::new(OnceLock::new()),
         own: Arc::default(),
-        devices,
+        devices: Arc::new(HelperDevices::new(here, home)),
     }
 }
 
-/// Looks for the helper ([`live_host_locations`]) and for the worker
-/// ([`speech_worker_locations`]), reads the setting `speech_worker_in_rust`
-/// from `settings` and says in the log which program holds the speech
-/// models. The setting is read here and nowhere else, so that the windowed
-/// app and a headless run can't differ in it; it applies from the app's
-/// next start.
-pub fn speech_helper(paths: &AppPaths, settings: &dyn SettingsFile) -> SpeechHelper {
-    use danywhere_core::env_vars::env_var_os;
-    let found_at = |places: &[PathBuf]| places.iter().find(|place| place.is_file()).cloned();
+/// Looks for the helper ([`live_host_locations`]) and says in the log which
+/// it is.
+pub fn speech_helper(paths: &AppPaths) -> SpeechHelper {
     let bundled = paths.resource(LIVE_HOST).ok();
-    let helper_places = live_host_locations(
+    let places = live_host_locations(
         std::env::consts::OS,
-        env_var_os(LIVE_HOST_ENV).map(PathBuf::from),
-        bundled.as_deref(),
-    );
-    let bundled = paths.resource(SPEECH_WORKER).ok();
-    let worker_places = speech_worker_locations(
-        std::env::consts::OS,
-        env_var_os(SPEECH_WORKER_ENV).map(PathBuf::from),
+        danywhere_core::env_vars::env_var_os(LIVE_HOST_ENV).map(PathBuf::from),
         bundled.as_deref(),
     );
     let speech = speech_helper_from(Found {
-        helper: found_at(&helper_places),
-        worker: found_at(&worker_places),
-        worker_wanted: danywhere_core::settings::load(settings).speech_worker_in_rust,
+        helper: places.iter().find(|place| place.is_file()).cloned(),
         data: paths.data_dir().ok(),
         runs_here: crate::local_llm::engine::runs_here(),
         system: crate::local_llm::prepare::os_build(),
     });
-    match (&speech.helper, speech.kind) {
-        (Some(program), SpeechProgram::Worker) => log::info!(
-            "Live preview: the speech worker in Rust holds the speech models: {}",
-            program.display()
+    match &speech.helper {
+        Some(program) => log::info!("Live preview: its helper is {}", program.display()),
+        None => log::info!(
+            "Live preview: this build has no helper (looked at {places:?}); only a streaming \
+             model shows words"
         ),
-        (Some(program), SpeechProgram::Helper) => {
-            log::info!("Live preview: its helper is {}", program.display())
-        }
-        (None, _) => log::info!(
-            "Live preview: this build has no helper (looked at {helper_places:?}); only a \
-             streaming model shows words"
-        ),
-    }
-    if let Some(reason) = speech.worker_unavailable {
-        log::info!(
-            "Live preview: the speech worker in Rust was asked for and isn't used \
-             ({reason:?}; looked at {worker_places:?})"
-        );
     }
     speech
 }
@@ -1033,38 +935,11 @@ mod tests {
         );
     }
 
-    // Which program holds the speech models
-    // (`danywhere_core::speech_program`).
-
-    #[test]
-    fn the_speech_worker_is_looked_for_in_the_environment_then_in_its_folder_inside_the_app() {
-        let env = PathBuf::from("/tmp/try/danywhere-speech-worker");
-        let bundled =
-            Path::new("/Applications/DanyWhere.app/Contents/Resources/danywhere-speech-worker");
-        assert_eq!(
-            speech_worker_locations("macos", Some(env.clone()), Some(bundled)),
-            vec![env, bundled.join("danywhere-speech-worker")]
-        );
-        let bundled = Path::new("C:/Program Files/DanyWhere/danywhere-speech-worker");
-        assert_eq!(
-            speech_worker_locations("windows", None, Some(bundled)),
-            vec![bundled.join("danywhere-speech-worker.exe")]
-        );
-        // An empty variable names none, and a build without resources has
-        // none.
-        assert_eq!(
-            speech_worker_locations("macos", Some(PathBuf::new()), None),
-            Vec::<PathBuf>::new()
-        );
-    }
-
-    /// What [`speech_helper`] found in `folder`: a helper, a worker when
-    /// `worker` says so, on a computer that runs them.
-    fn found_in(folder: &Path, worker: bool, worker_wanted: bool) -> Found {
+    /// What [`speech_helper`] found in `folder`: a helper, on a computer that
+    /// runs it.
+    fn found_in(folder: &Path) -> Found {
         Found {
             helper: Some(folder.join("danywhere-live-host")),
-            worker: worker.then(|| folder.join("danywhere-speech-worker")),
-            worker_wanted,
             data: Some(folder.to_path_buf()),
             runs_here: true,
             system: "26A123".to_string(),
@@ -1072,109 +947,39 @@ mod tests {
     }
 
     #[test]
-    fn with_the_setting_off_the_speech_helper_is_what_it_always_was() {
+    fn the_helper_prepares_in_its_own_folder_of_the_apps_data() {
         let folder = Path::new("/data/danywhere");
-        // In a build with a worker and in one without.
-        for worker in [true, false] {
-            let speech = speech_helper_from(found_in(folder, worker, false));
-            assert!(speech.runs_here);
-            assert_eq!(speech.helper, Some(folder.join("danywhere-live-host")));
-            assert_eq!(speech.home, Some(folder.join("sharplight-speech")));
-            let place = speech.place.expect("a helper prepares where it runs");
-            assert_eq!(place.helper, folder.join("danywhere-live-host"));
-            assert_eq!(place.home, folder.join("sharplight-speech"));
-            assert_eq!(place.system, "26A123");
-            assert_eq!(speech.kind, SpeechProgram::Helper);
-            assert_eq!(speech.worker_unavailable, None);
-        }
-    }
-
-    #[test]
-    fn with_the_setting_on_the_worker_is_started_and_prepared_with_a_folder_of_its_own() {
-        let folder = Path::new("/data/danywhere");
-        let speech = speech_helper_from(found_in(folder, true, true));
-        assert_eq!(speech.kind, SpeechProgram::Worker);
-        assert_eq!(speech.worker_unavailable, None);
-        assert_eq!(speech.helper, Some(folder.join("danywhere-speech-worker")));
-        assert_eq!(speech.home, Some(folder.join("sharplight-speech-worker")));
-        // What prepares is the worker too, and it notes it in its own folder.
-        let place = speech.place.expect("a worker prepares where it runs");
-        assert_eq!(place.helper, folder.join("danywhere-speech-worker"));
-        assert_eq!(place.home, folder.join("sharplight-speech-worker"));
-    }
-
-    #[test]
-    fn asked_for_in_a_build_without_a_worker_the_helper_runs_and_the_reason_is_kept() {
-        let folder = Path::new("/data/danywhere");
-        let speech = speech_helper_from(found_in(folder, false, true));
-        assert_eq!(speech.kind, SpeechProgram::Helper);
+        let speech = speech_helper_from(found_in(folder));
+        assert!(speech.runs_here);
         assert_eq!(speech.helper, Some(folder.join("danywhere-live-host")));
+        // The name every release has used: what is compiled there stays.
         assert_eq!(speech.home, Some(folder.join("sharplight-speech")));
-        assert_eq!(
-            speech.worker_unavailable,
-            Some(WorkerUnavailable::NotInThisBuild)
-        );
+        let place = speech.place.expect("a helper prepares where it runs");
+        assert_eq!(place.helper, folder.join("danywhere-live-host"));
+        assert_eq!(place.home, folder.join("sharplight-speech"));
+        assert_eq!(place.system, "26A123");
     }
 
     #[test]
-    fn a_computer_that_runs_no_sharplight_prepares_nothing_whatever_the_setting() {
-        let folder = Path::new("/data/danywhere");
-        for worker_wanted in [false, true] {
-            let speech = speech_helper_from(Found {
-                runs_here: false,
-                ..found_in(folder, true, worker_wanted)
-            });
-            assert!(!speech.runs_here);
-            assert!(speech.place.is_none(), "wanted: {worker_wanted}");
-        }
-    }
-
-    #[test]
-    fn the_settings_row_is_asked_with_what_was_found_and_chosen_at_startup() {
-        let folder = Path::new("/data/danywhere");
-        // No worker in the build: the row says so, on or off.
-        let without = speech_helper_from(found_in(folder, false, false));
-        assert_eq!(without.row(false), WorkerRow::NotInThisBuild);
-        assert_eq!(without.row(true), WorkerRow::NotInThisBuild);
-        // Started with the helper in a build with a worker.
-        let helper = speech_helper_from(found_in(folder, true, false));
-        assert_eq!(helper.row(false), WorkerRow::Nothing);
-        assert_eq!(helper.row(true), WorkerRow::WorkerAtNextStart);
-        // Started with the worker.
-        let worker = speech_helper_from(found_in(folder, true, true));
-        assert_eq!(worker.row(true), WorkerRow::Worker);
-        assert_eq!(worker.row(false), WorkerRow::HelperAtNextStart);
-        // A computer that runs neither.
-        let nowhere = speech_helper_from(Found {
+    fn a_computer_that_runs_no_sharplight_prepares_nothing_and_lists_no_devices() {
+        let speech = speech_helper_from(Found {
             runs_here: false,
-            ..found_in(folder, true, true)
+            ..found_in(Path::new("/no/such/folder"))
         });
-        assert_eq!(nowhere.row(true), WorkerRow::NotThisComputer);
-    }
-
-    #[test]
-    fn the_devices_come_from_the_helper_and_only_where_it_runs() {
-        let found = |runs_here, worker_wanted| {
-            speech_helper_from(Found {
-                helper: Some(PathBuf::from("/no/such/danywhere-live-host")),
-                worker: Some(PathBuf::from("/no/such/danywhere-speech-worker")),
-                worker_wanted,
-                data: None,
-                runs_here,
-                system: String::new(),
-            })
-        };
-        // Where no helper runs, none is started.
+        assert!(!speech.runs_here);
+        assert!(speech.place.is_none());
+        // No helper is started to ask it.
         assert_eq!(
-            found(false, false).devices().get().unwrap_err(),
+            speech.devices().get().unwrap_err(),
             "this computer has no speech helper"
         );
-        // Where it runs, the helper is asked, also when the worker holds
-        // the speech models.
-        for worker_wanted in [false, true] {
-            let error = found(true, worker_wanted).devices().get().unwrap_err();
-            assert!(error.contains("/no/such/danywhere-live-host"), "{error}");
-        }
+        // Where it runs, the helper is asked.
+        let speech = speech_helper_from(found_in(Path::new("/no/such/folder")));
+        let error = speech.devices().get().unwrap_err();
+        assert!(
+            error.contains("/no/such/folder/danywhere-live-host"),
+            "{error}"
+        );
     }
 
     // Sharplight's recognition of whole recordings
@@ -1189,9 +994,6 @@ mod tests {
         let home = folder.join("sharplight-speech");
         SpeechHelper {
             runs_here: true,
-            kind: SpeechProgram::Helper,
-            worker_unavailable: None,
-            worker_here: false,
             helper: Some(helper.clone()),
             home: Some(home.clone()),
             place: Some(Place {

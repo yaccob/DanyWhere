@@ -1823,22 +1823,33 @@ fn a_stored_sharplight_setting_stays_whatever_the_computer() {
     }
 }
 
+/// What older versions stored and this one no longer knows, with a value that
+/// isn't the one it came with.
+fn settings_that_are_gone() -> Vec<(&'static str, serde_json::Value)> {
+    vec![
+        // The trial of a speech worker in Rust.
+        ("speech_worker_in_rust", serde_json::json!(true)),
+    ]
+}
+
 #[test]
-fn the_speech_worker_in_rust_is_off_as_the_settings_come_and_in_settings_from_before_it() {
-    // DanyWhere: `speech_program`. Off means that nothing changes.
-    let settings = get_default_settings();
-    assert!(!settings.speech_worker_in_rust);
+fn a_store_with_settings_that_are_gone_loads_with_everything_else_and_forgets_them() {
+    let mut mine = get_default_settings();
+    mine.custom_words = vec!["Okonkwo".to_string()];
+    mine.start_hidden = !mine.start_hidden;
+    let mut stored = serde_json::to_value(&mine).unwrap();
+    for (key, value) in settings_that_are_gone() {
+        stored[key] = value;
+    }
 
-    let mut stored = serde_json::to_value(&settings).unwrap();
-    let fields = stored.as_object_mut().unwrap();
-    assert!(fields.remove("speech_worker_in_rust").is_some());
-    let older: AppSettings = serde_json::from_value(stored.clone()).unwrap();
-    assert!(!older.speech_worker_in_rust);
+    let loaded: AppSettings = serde_json::from_value(stored).expect("the store loads");
 
-    // Switched on, it stays on: the file is read, not only written.
-    stored["speech_worker_in_rust"] = serde_json::Value::Bool(true);
-    let switched_on: AppSettings = serde_json::from_value(stored).unwrap();
-    assert!(switched_on.speech_worker_in_rust);
+    assert_eq!(loaded.custom_words, mine.custom_words);
+    assert_eq!(loaded.start_hidden, mine.start_hidden);
+    let written = serde_json::to_value(&loaded).unwrap();
+    for (key, _) in settings_that_are_gone() {
+        assert!(written.get(key).is_none(), "{key} is written again");
+    }
 }
 
 #[test]

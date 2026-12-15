@@ -941,15 +941,6 @@
         "otherModel": "Somente para Whisper Large v3 Turbo e Whisper Small: esta opção não muda nada para o modelo {{model}}.",
         "untried": "Ainda não testado no Windows nem no Linux."
       },
-      "speechWorker": {
-        "title": "Programa em Rust para os modelos",
-        "description": "Um teste: um programa escrito em Rust mantém carregados os modelos que o Sharplight executa, no lugar do componente habitual do Sharplight. Vale a partir da próxima vez que o DanyWhere iniciar.",
-        "worker": "O programa em Rust mantém carregados os modelos do Sharplight.",
-        "workerAtNextStart": "O programa em Rust assume na próxima vez que o DanyWhere iniciar.",
-        "helperAtNextStart": "O programa em Rust ainda está em execução. Na próxima vez que o DanyWhere iniciar, o componente habitual do Sharplight volta a assumir.",
-        "notThisComputer": "Não é possível neste computador.",
-        "notInThisBuild": "Esta compilação do DanyWhere não tem o programa em Rust."
-      },
       "danywhereServer": {
         "title": "Servidor DanyWhere",
         "about": "Um servidor DanyWhere transcreve no lugar deste computador e mostra as palavras enquanto você dita, com os modelos de fala que ele oferece. Quando ele não responde, este computador faz isso como antes, e um aviso informa.",

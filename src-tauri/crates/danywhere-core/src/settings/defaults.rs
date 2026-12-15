@@ -754,7 +754,6 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
             crate::recognition::Switch::Whisper,
             facts.computer(),
         ),
-        speech_worker_in_rust: false,
         server_address: String::new(),
         server_access_key: Secret::default(),
         server_enabled: default_server_enabled(),

@@ -941,15 +941,6 @@
         "otherModel": "Jen pro Whisper Large v3 Turbo a Whisper Small: pro model {{model}} tento přepínač nic nemění.",
         "untried": "Na Windows a Linuxu zatím nevyzkoušeno."
       },
-      "speechWorker": {
-        "title": "Program v Rustu pro modely",
-        "description": "Zkouška: program napsaný v Rustu drží načtené modely, které spouští Sharplight, místo obvyklého pomocného programu Sharplight. Platí od příštího spuštění DanyWhere.",
-        "worker": "Program v Rustu drží načtené modely Sharplight.",
-        "workerAtNextStart": "Program v Rustu je převezme při příštím spuštění DanyWhere.",
-        "helperAtNextStart": "Program v Rustu stále běží. Při příštím spuštění DanyWhere je opět převezme obvyklý pomocný program Sharplight.",
-        "notThisComputer": "Na tomto počítači to není možné.",
-        "notInThisBuild": "Toto sestavení DanyWhere neobsahuje program v Rustu."
-      },
       "danywhereServer": {
         "title": "Server DanyWhere",
         "about": "Server DanyWhere přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní.",

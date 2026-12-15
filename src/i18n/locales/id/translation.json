@@ -941,15 +941,6 @@
         "otherModel": "Hanya untuk Whisper Large v3 Turbo dan Whisper Small: sakelar ini tidak mengubah apa pun untuk model {{model}}.",
         "untried": "Belum dicoba di Windows dan Linux."
       },
-      "speechWorker": {
-        "title": "Program Rust untuk model",
-        "description": "Uji coba: sebuah program yang ditulis dalam Rust memuat model yang dijalankan Sharplight, sebagai pengganti program pembantu Sharplight yang biasa. Berlaku sejak DanyWhere dimulai berikutnya.",
-        "worker": "Program Rust memuat model Sharplight.",
-        "workerAtNextStart": "Program Rust mengambil alih saat DanyWhere dimulai berikutnya.",
-        "helperAtNextStart": "Program Rust masih berjalan. Saat DanyWhere dimulai berikutnya, program pembantu Sharplight yang biasa mengambil alih lagi.",
-        "notThisComputer": "Tidak dapat dilakukan di komputer ini.",
-        "notInThisBuild": "Build DanyWhere ini tidak memiliki program Rust."
-      },
       "danywhereServer": {
         "title": "Server DanyWhere",
         "about": "Sebuah server DanyWhere mentranskripsi sebagai pengganti komputer ini dan menampilkan kata-kata saat Anda mendikte, dengan model ucapan yang ditawarkannya. Jika server tidak menjawab, komputer ini melakukannya seperti sebelumnya, dan sebuah pemberitahuan mengabarkannya.",

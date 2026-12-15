@@ -314,10 +314,8 @@ describe("Whisper with Sharplight, on the Debug page", () => {
     const text = visibleText();
     const before = text.indexOf("Transcribe with Sharplight");
     const row = text.indexOf(TITLE);
-    const after = text.indexOf("Rust Worker for Speech Models");
     expect(before).toBeGreaterThan(-1);
     expect(row).toBeGreaterThan(before);
-    expect(after).toBeGreaterThan(row);
     expect(theSwitch().checked).toBe(true);
     on.unmount();
 

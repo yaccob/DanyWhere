@@ -299,10 +299,6 @@ const settingUpdaters: {
   // switch of its own (the Debug page's row).
   whisper_through_sharplight: (value) =>
     commands.changeWhisperThroughSharplightSetting(value as boolean),
-  // DanyWhere: the worker in Rust instead of the helper for Sharplight's
-  // speech models, from the app's next start (the Debug page's row).
-  speech_worker_in_rust: (value) =>
-    commands.changeSpeechWorkerInRustSetting(value as boolean),
   // DanyWhere: whether the app uses the DanyWhere server set below (the
   // switch "Use Server" of the page Server); off keeps both stored.
   server_enabled: (value) =>

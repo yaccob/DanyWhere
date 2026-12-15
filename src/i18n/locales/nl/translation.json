@@ -941,15 +941,6 @@
         "otherModel": "Alleen voor Whisper Large v3 Turbo en Whisper Small: voor het model {{model}} verandert deze schakelaar niets.",
         "untried": "Op Windows en Linux nog niet geprobeerd."
       },
-      "speechWorker": {
-        "title": "Rust-programma voor de modellen",
-        "description": "Een proef: een in Rust geschreven programma houdt de modellen die Sharplight uitvoert geladen, in plaats van het gebruikelijke Sharplight-hulpprogramma. Geldt vanaf de volgende keer dat DanyWhere start.",
-        "worker": "Het Rust-programma houdt de modellen van Sharplight geladen.",
-        "workerAtNextStart": "Het Rust-programma neemt het over de volgende keer dat DanyWhere start.",
-        "helperAtNextStart": "Het Rust-programma draait nog. De volgende keer dat DanyWhere start, neemt het gebruikelijke Sharplight-hulpprogramma het weer over.",
-        "notThisComputer": "Niet mogelijk op deze computer.",
-        "notInThisBuild": "Deze build van DanyWhere bevat geen Rust-programma."
-      },
       "danywhereServer": {
         "title": "DanyWhere-server",
         "about": "Een DanyWhere-server transcribeert in plaats van deze computer en toont de woorden terwijl je dicteert, met de spraakmodellen die hij aanbiedt. Antwoordt hij niet, dan doet deze computer het zoals voorheen, en een melding zegt dat.",
