@@ -26,7 +26,11 @@
 //!   again ([`Opened::Restored`]).
 //!
 //! The file and its backups hold API keys: they are created readable by
-//! the user only, and nothing here logs their contents.
+//! the user only (`0600`, the backups' folder `0700`), and nothing here
+//! logs their contents. What an earlier version left open to others, the
+//! file, its backups, their folder and the files set aside, is closed
+//! once at the start ([`FileRights`]); a file system that knows no rights
+//! only gets a line in the log, and saving goes on.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -42,6 +46,7 @@ use danywhere_core::settings::SettingsFile;
 use crate::private_file::{
     folder_of, name_parts, remove_stale_temporaries, set_aside, write_atomically, STAMP,
 };
+pub use crate::private_file::{FileRights, Kind, SystemRights};
 
 /// The key of the settings in the file.
 const SETTINGS_KEY: &str = "settings";
@@ -71,6 +76,8 @@ pub struct Options {
     /// run next to the running app (`--transcribe-file`, `--list-models`).
     pub passive: bool,
     pub clock: Clock,
+    /// Who changes the files' rights ([`SystemRights`]).
+    pub rights: Arc<dyn FileRights>,
 }
 
 impl Default for Options {
@@ -78,6 +85,7 @@ impl Default for Options {
         Self {
             passive: false,
             clock: Arc::new(|| chrono::Local::now().naive_local()),
+            rights: Arc::new(SystemRights),
         }
     }
 }
@@ -148,6 +156,7 @@ impl SettingsDisk {
         let now = (options.clock)();
         if !options.passive {
             remove_stale_temporaries(&path);
+            close_what_others_reach(&path, options.rights.as_ref());
         }
         let mut contents = BTreeMap::new();
         let mut blocked = None;
@@ -171,6 +180,8 @@ impl SettingsDisk {
                 Opened::Blocked { reason }
             }
             FileRead::Unreadable(reason) => match set_aside(&path, now) {
+                // Closed already by `close_what_others_reach`: a rename
+                // keeps the rights.
                 Err(error) => {
                     log::error!(
                         "The settings file is unreadable ({reason}) and can't be moved aside \
@@ -384,6 +395,42 @@ impl Shared {
             back_up(&self.path, &bytes, now);
             lock(&self.state).backed_up = now;
         }
+    }
+}
+
+/// Closes the settings file, its backups, their folder and the files set
+/// aside where others may read them. A failure is logged once and keeps
+/// nothing from working: a USB stick or a network drive knows no rights.
+fn close_what_others_reach(path: &Path, rights: &dyn FileRights) {
+    let folder = backup_folder(path);
+    let mut targets = vec![(path.to_path_buf(), Kind::File), (folder, Kind::Folder)];
+    targets.extend(
+        backups_of(path)
+            .into_iter()
+            .map(|(_, backup)| (backup, Kind::File)),
+    );
+    targets.extend(
+        crate::private_file::set_aside_files(path)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|file| (file, Kind::File)),
+    );
+    let mut closed = 0;
+    let mut failed = None;
+    for (target, kind) in targets {
+        match rights.restrict(&target, kind) {
+            Ok(changed) => closed += usize::from(changed),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => {
+                failed.get_or_insert(error);
+            }
+        }
+    }
+    if closed > 0 {
+        log::info!("{closed} settings file(s) were readable by others; now for the user only");
+    }
+    if let Some(error) = failed {
+        log::warn!("Cannot make every settings file private ({error}); saving goes on");
     }
 }
 
