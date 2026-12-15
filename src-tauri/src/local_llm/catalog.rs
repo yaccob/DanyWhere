@@ -154,6 +154,8 @@ pub fn stored(id: Option<&str>) -> &'static LocalModel {
 #[cfg(test)]
 pub(crate) mod testing {
     use super::{LocalModel, GIB};
+    use std::fs::File;
+    use std::path::Path;
 
     pub(crate) const MODEL_A: LocalModel = LocalModel {
         id: "test-a",
@@ -184,11 +186,137 @@ pub(crate) mod testing {
     pub(crate) fn gemma_4_12b() -> &'static LocalModel {
         super::by_id("gemma-4-12b").expect("Gemma 4 12B in the catalog")
     }
+
+    /// Puts a file of `model`'s size at `path`, with nothing in it: for
+    /// tests where only the size counts. Several of them at once would fill
+    /// a disk (a Windows runner at GitHub, 2026-12-15) if each took the
+    /// gigabytes of its model.
+    pub(crate) fn file_of_its_size(path: &Path, model: &LocalModel) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let file = File::create(path).unwrap();
+        take_no_space(&file);
+        file.set_len(model.size_bytes).unwrap();
+    }
+
+    /// Keeps `file` from taking space on the disk for bytes nobody wrote.
+    /// macOS and Linux do so by themselves; Windows reserves a file's whole
+    /// size unless the file is marked as sparse.
+    #[cfg(windows)]
+    fn take_no_space(file: &File) {
+        use std::ffi::c_void;
+        use std::os::windows::io::AsRawHandle;
+        use std::ptr::{null, null_mut};
+
+        // winioctl.h
+        const FSCTL_SET_SPARSE: u32 = 0x0009_00c4;
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn DeviceIoControl(
+                device: *mut c_void,
+                control_code: u32,
+                input: *const c_void,
+                input_bytes: u32,
+                output: *mut c_void,
+                output_bytes: u32,
+                returned_bytes: *mut u32,
+                overlapped: *mut c_void,
+            ) -> i32;
+        }
+
+        let mut returned = 0;
+        // SAFETY: the handle is open as long as `file`; without an input
+        // the call marks the file, and it writes to `returned` alone.
+        let marked = unsafe {
+            DeviceIoControl(
+                file.as_raw_handle(),
+                FSCTL_SET_SPARSE,
+                null(),
+                0,
+                null_mut(),
+                0,
+                &mut returned,
+                null_mut(),
+            )
+        };
+        assert_ne!(marked, 0, "{}", std::io::Error::last_os_error());
+    }
+
+    #[cfg(not(windows))]
+    fn take_no_space(_file: &File) {}
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
+
+    /// The space `file` takes on the disk.
+    #[cfg(unix)]
+    fn allocated_bytes(file: &File) -> u64 {
+        use std::os::unix::fs::MetadataExt;
+
+        file.metadata().unwrap().blocks() * 512
+    }
+
+    /// The space `file` takes on the disk.
+    #[cfg(windows)]
+    fn allocated_bytes(file: &File) -> u64 {
+        use std::ffi::c_void;
+        use std::os::windows::io::AsRawHandle;
+
+        /// FILE_STANDARD_INFO of winbase.h.
+        #[repr(C)]
+        #[derive(Default)]
+        struct StandardInfo {
+            allocation_size: i64,
+            end_of_file: i64,
+            number_of_links: u32,
+            delete_pending: u8,
+            directory: u8,
+        }
+        /// FileStandardInfo of FILE_INFO_BY_HANDLE_CLASS.
+        const FILE_STANDARD_INFO: i32 = 1;
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetFileInformationByHandleEx(
+                file: *mut c_void,
+                class: i32,
+                info: *mut StandardInfo,
+                info_bytes: u32,
+            ) -> i32;
+        }
+
+        let mut info = StandardInfo::default();
+        // SAFETY: the handle is open as long as `file`, and the call writes
+        // no more than the size it is given.
+        let read = unsafe {
+            GetFileInformationByHandleEx(
+                file.as_raw_handle(),
+                FILE_STANDARD_INFO,
+                &mut info,
+                size_of::<StandardInfo>() as u32,
+            )
+        };
+        assert_ne!(read, 0, "{}", std::io::Error::last_os_error());
+        u64::try_from(info.allocation_size).unwrap()
+    }
+
+    #[test]
+    fn a_test_s_model_file_has_its_size_and_takes_no_space() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("models/gemma.gguf");
+
+        testing::file_of_its_size(&path, gemma_4_12b());
+
+        let file = File::open(&path).unwrap();
+        assert_eq!(file.metadata().unwrap().len(), gemma_4_12b().size_bytes);
+        let taken = allocated_bytes(&file);
+        assert!(
+            taken <= 1024 * 1024,
+            "a file of {} bytes takes {taken} on the disk",
+            gemma_4_12b().size_bytes
+        );
+    }
 
     #[test]
     fn the_url_names_the_pinned_revision_not_main() {

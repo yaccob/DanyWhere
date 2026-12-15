@@ -1532,7 +1532,8 @@ fn no_line_of_the_log_holds_what_was_said() {
     let handed = fake.handed();
     assert_eq!(handed.len(), 4);
     assert_eq!(handed[0].model, keyed);
-    let job_handed = format!("{:?}", handed[0].job);
+    // As JSON, since a piece's `Debug` output leaves its text out.
+    let job_handed = serde_json::to_string(&handed[0].job).unwrap();
     for word in in_a_job {
         assert!(job_handed.contains(word), "{word} is not in {job_handed}");
     }

@@ -320,7 +320,9 @@ fn a_large_piece_and_a_strange_one_come_back_byte_for_byte() {
         "adding a piece of 1,000,000 characters took {} ms",
         took.as_millis()
     );
-    assert!(took.as_millis() < 200, "{took:?}");
+    // Some 20 ms on an idle machine; the limit leaves room for a busy one
+    // with a slow disk and still catches work that grows with the square.
+    assert!(took.as_secs() < 2, "{took:?}");
     collection
         .add(piece(strange, "Chat", "capybaramarker"), AT + 1)
         .unwrap();

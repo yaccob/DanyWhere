@@ -37,7 +37,9 @@
 //        The object may ask for more, each field left out when it isn't asked for (RunHead):
 //          "vocabulary": [<term>, …]  the word lists' terms, the most important first, for a model that takes them as its prompt
 //                                     (Whisper). The helper joins them with ", " and drops the last terms of a list that doesn't
-//                                     fit the prompt (VocabularyPrompt); Sharplight alone would cut the first ones.
+//                                     fit the prompt (VocabularyPrompt); Sharplight alone would cut the first ones. Whisper gets them
+//                                     for the first 30 s of a recording alone: in a later window it skips speech for them
+//                                     (PromptedStart).
 //          "translate": true          translate into English instead of transcribing; a model that can't fails the run
 //          "retry": true              decode again, at rising temperatures and once per temperature, a window whose text looks
 //                                     failed (repetitive or unlikely), as transcribe.cpp does out of the box and Sharplight
@@ -121,9 +123,14 @@ internal static class Program
     /// temperatures and with its thresholds, with one sample per temperature. That is what transcribe.cpp does (and Hugging Face
     /// transformers); Sharplight's own <see cref="TemperatureFallbackOptions.Whisper"/> takes the best of five per temperature,
     /// as the original Whisper does, which made five seconds of noise with a word list take 24 s instead of the worker's 3 s
-    /// (measured on an M1 Pro, 2026-12-08).
+    /// (measured on an M1 Pro, 2026-12-08). What counts as repetitive is a limit of ours (<see cref="WhisperDecoding.LoopRatio"/>).
     /// </summary>
-    private static readonly TemperatureFallbackOptions SecondTries = TemperatureFallbackOptions.Whisper with { Candidates = 1 };
+    private static readonly TemperatureFallbackOptions SecondTries =
+        TemperatureFallbackOptions.Whisper with { Candidates = 1, CompressionRatioThreshold = WhisperDecoding.LoopRatio };
+
+    /// <summary>The same with Whisper's own limit for what counts as repetitive, for a text that loops all the same
+    /// (<see cref="WhisperDecoding.Loops"/>).</summary>
+    private static readonly TemperatureFallbackOptions StrictSecondTries = TemperatureFallbackOptions.Whisper with { Candidates = 1 };
 
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static readonly Stream Out = Console.OpenStandardOutput();
@@ -671,8 +678,6 @@ internal static class Program
                 {
                     Language = string.IsNullOrEmpty(language) ? null : language,
                     Translate = asked.Translate,
-                    Prompt = prompt,
-
                     // The second tries sample; a seed makes the same recording give the same text again. A run that asks for
                     // none decodes as it always did.
                     Sampling = asked.Retry ? SamplingOptions.Greedy with { Seed = 0 } : SamplingOptions.Greedy,
@@ -680,13 +685,30 @@ internal static class Program
                     Timestamps = loaded.Decoding.Timestamps ? TimestampGranularity.Segment : TimestampGranularity.None,
                 };
 
-                // A buffer over an array of ours owns nothing, so disposing it returns nothing; the recognizer keeps none of it.
-                using var audio = new AudioBuffer(samples, SampleRate);
+                // With word lists, a recording longer than Whisper's window is decoded in two parts, the rest without them. The language
+                // is heard once, in the first.
                 var started = Clock.Elapsed;
-                var result = await loaded.Recognizer.TranscribeAsync(audio, options, CancellationToken.None);
+                var texts = new List<string>();
+                foreach (var part in loaded.Decoding.Timestamps ? PromptedStart.Parts(samples, SampleRate, prompt) : [(.., prompt)])
+                {
+                    // A buffer over an array of ours owns nothing, so disposing it returns nothing; the recognizer keeps none of it.
+                    using var audio = new AudioBuffer(part.Samples.Equals(Range.All) ? samples : samples[part.Samples], SampleRate);
+                    var asks = options with { Prompt = part.Prompt, Language = heard ?? options.Language };
+                    var result = await loaded.Recognizer.TranscribeAsync(audio, asks, CancellationToken.None);
+                    if (asked.Retry && loaded.Decoding.Timestamps && WhisperDecoding.Loops(result.Text))
+                    {
+                        // Once more with Whisper's own limit for a loop, which ends one that LoopRatio lets through.
+                        Console.Error.WriteLine($"run {number}: the text has a loop; decoding {audio.Duration.TotalSeconds:F0} s again");
+                        var again = await loaded.Recognizer.TranscribeAsync(audio, asks with { TemperatureFallback = StrictSecondTries }, CancellationToken.None);
+                        result = WhisperDecoding.Loops(again.Text) ? result : again;
+                    }
+
+                    texts.Add(result.Text);
+                    heard ??= result.Language;
+                }
+
                 ms = Math.Round((Clock.Elapsed - started).TotalMilliseconds, 1);
-                text = result.Text;
-                heard = result.Language;
+                text = PromptedStart.Join(texts);
             }
 
             // A language the request named is not told back: only one the result names by itself is news to the caller.

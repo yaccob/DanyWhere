@@ -1266,6 +1266,7 @@ fn the_overlay_shows_at_the_cut_whether_the_selection_goes_along() {
         send_context: true,
         post_processes: false,
         prompt_id: String::new(),
+        send_collected_context: true,
     }];
     assert!(sends_context_at_the_cut(&values, KEY));
     assert!(!sends_context_at_the_cut(

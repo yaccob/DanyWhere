@@ -9,17 +9,29 @@ name: "live host speech check (trial)"
 # This is the quick way: it builds the helper only, no package. The same check on the helper taken out of each built
 # package is part of build.yml's package audits, switched on with Build Test's input "live-host-speech-check".
 #
+# With the input "whisper" each job also sends recordings through the helper with both Whisper models DanyWhere offers
+# (scripts/ci/live-host-whisper-check.py): those that lost or gained text before the helper decoded Whisper in its own
+# way, among them long ones with word lists and with a sentence said again and again. No machine of GitHub's has a
+# graphics card, so this is Whisper on the processor; on a card the script is run by hand, on a Mac.
+#
 # With the input "app-release" it checks something else instead, and only that: the app out of that release's packages
 # for Windows on ARM64 and on x64, installed on GitHub's machines as a person installs it, with every speech model named
-# in "app-models", one after the other (scripts/ci/app-models-check.py). It is the only look at a model on Windows on
-# ARM64 that we have: nobody here has a computer of that kind. "<id>@<quantization>" checks another file of a model,
-# or one DanyWhere doesn't offer: what a person puts into the models folder goes to Sharplight by its family.
+# in "app-models", one after the other (scripts/ci/app-models-check.py): a short recording, the same one ten times over,
+# and an ordinary one of two minutes with word lists, of which no passage may be missing. It is the only look at a
+# model on Windows on ARM64 that we have: nobody here has a computer of that kind. "<id>@<quantization>" checks
+# another file of a model, or one DanyWhere doesn't offer: what a person puts into the models folder goes to
+# Sharplight by its family.
 #
 # It runs only when started by hand, on the branch it is started for. It uses no secret and no environment, and
 # uploads only a report of a few kilobytes per job: no package, no program, no model.
 on:
   workflow_dispatch:
     inputs:
+      whisper:
+        description: "Check Whisper too, with recordings that lost text (about 15 minutes more)"
+        required: false
+        default: false
+        type: boolean
       app-release:
         description: "Check the app out of this release's Windows packages instead (a tag, e.g. danywhere-v0.9.10)"
         required: false
@@ -157,6 +169,31 @@ jobs:
             --providers "$PROVIDERS" --may-fail vulkan --must-keep-up --language en --expect "$EXPECT" \
             --label "$LABEL" --work "$RUNNER_TEMP/live-host-speech/work" --report "$REPORT"
 
+      # One run of "auto", what the app asks for: without a graphics card that is the processor. A model that fails
+      # doesn't keep the other one from running.
+      - name: Whisper check
+        if: inputs.whisper && !cancelled()
+        shell: bash
+        env:
+          REPORTS: live-host-speech-report
+          NAMED: ${{ matrix.rid }}-${{ matrix.runner }}
+          PYTHONUTF8: "1"
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+          helper="$RUNNER_TEMP/danywhere-live-host/danywhere-live-host"
+          [ -f "$helper.exe" ] && helper="$helper.exe"
+          failed=""
+          for model in whisper-small whisper-large-v3-turbo; do
+            echo "== $model"
+            bash scripts/ci/live-host-speech-fetch.sh "$RUNNER_TEMP/whisper" "$model-Q8_0.gguf"
+            "$python" scripts/ci/live-host-whisper-check.py \
+              --helper "$helper" --model "$RUNNER_TEMP/whisper/$model-Q8_0.gguf" --provider auto --run-timeout 900 \
+              --clips "$RUNNER_TEMP/whisper/clips" --work "$RUNNER_TEMP/whisper/work" \
+              --report "$REPORTS/$model-$NAMED.json" || failed="$failed $model"
+          done
+          [ -z "$failed" ] || { echo "FAILED:$failed"; exit 1; }
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -220,7 +257,7 @@ jobs:
           EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           PYTHONUTF8: "1"
         run: |
-          python scripts/ci/app-models-check.py --app $env:APP --models-dir $env:MODELS_DIR --models $env:MODELS --wav (Join-Path $env:RUNNER_TEMP "speech\jfk.wav") --expect $env:EXPECT --work (Join-Path $env:RUNNER_TEMP "models") --reports app-models-report --label "$($env:RELEASE) on $($env:RUNNER_NAMED)" --summary $env:GITHUB_STEP_SUMMARY
+          python scripts/ci/app-models-check.py --app $env:APP --models-dir $env:MODELS_DIR --models $env:MODELS --ordinary en-two-minutes --wav (Join-Path $env:RUNNER_TEMP "speech\jfk.wav") --expect $env:EXPECT --work (Join-Path $env:RUNNER_TEMP "models") --reports app-models-report --label "$($env:RELEASE) on $($env:RUNNER_NAMED)" --summary $env:GITHUB_STEP_SUMMARY
           exit $LASTEXITCODE
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

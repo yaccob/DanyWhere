@@ -59,6 +59,22 @@ impl SecureInputHost for AppSide {
             .is_some()
     }
 
+    fn shadows(&self, recording: bool) -> Vec<ShortcutBinding> {
+        let settings = crate::settings_store::get_settings(&self.0);
+        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
+            &settings,
+            &danywhere_platform::window_capture::SystemFrontmost,
+        );
+        crate::shortcut::profile_sync::shadows(
+            &settings,
+            frontmost.as_deref(),
+            recording,
+            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+        )
+        .into_values()
+        .collect()
+    }
+
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
         crate::shortcut::backend::for_implementation(&self.0, KeyboardImplementation::Tauri)
             .register(binding)

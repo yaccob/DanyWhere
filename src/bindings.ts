@@ -3250,7 +3250,15 @@ post_processes: boolean;
  * disagree (`end_steps::request_instruction`). A prompt deleted from
  * the library since is skipped.
  */
-prompt_id: string }
+prompt_id: string; 
+/**
+ * Whether the collected context (`context_collection`) goes along
+ * with a dictation that ends with this end, hold or instruction
+ * shortcut, where it post-processes; independent of `send_context`,
+ * which says it of earlier dictations and the selection. On out of
+ * the box, also for an entry stored or exported before it.
+ */
+send_collected_context: boolean }
 /**
  * How the text of a dictation that ends with an end shortcut gets into the
  * app in front on macOS without Accessibility (sidecar note

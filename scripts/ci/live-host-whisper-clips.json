@@ -1,11 +1,12 @@
 {
-  "about": "Recordings scripts/ci/live-host-whisper-check.py sends through danywhere-live-host with Whisper. Each one lost or gained text with Sharplight 0.6.0-alpha.1721 as it comes, and only one of the helper's three Whisper settings (src-live-host/WhisperDecoding.cs) keeps it whole; which one, 'setting' says. The texts are what transcribe.cpp writes from the same recordings with whisper-large-v3-turbo Q8_0, mishearings included.",
+  "about": "Recordings scripts/ci/live-host-whisper-check.py sends through danywhere-live-host with Whisper. Each one lost or gained text with Sharplight 0.6.0-alpha.1721 as it comes, and only one thing the helper does of its own keeps it whole; which one, 'setting' says: one of the Whisper settings in src-live-host/WhisperDecoding.cs, or that the word lists go with a recording's start alone (src-live-host/PromptedStart.cs). The texts of the short ones are what transcribe.cpp writes from the same recordings with whisper-large-v3-turbo Q8_0, mishearings included; those of the long ones are what was read out.",
   "recordings": "Utterances of FLEURS (https://huggingface.co/datasets/google/fleurs) by Google, licensed under CC BY 4.0, fetched when the check runs: none of them is in this repository. 'sha256' is that of the samples as 16-bit PCM.",
   "source": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/{config}/audio/test.tar.gz",
   "clips": [
     {
       "id": "pl-four-sentences",
       "language": "pl",
+      "models": ["whisper-large-v3-turbo"],
       "setting": "timestamp tokens (TimestampGranularity.Segment)",
       "fault": "the third of four sentences is missing, at an ordinary volume",
       "pause_s": 0.37,
@@ -36,6 +37,7 @@
     {
       "id": "en-quiet-chocolate",
       "language": "en",
+      "models": ["whisper-large-v3-turbo"],
       "setting": "SPEECH_COMPACT_SILENCE=0",
       "fault": "quiet speech is cut out as a pause: the whole text is missing",
       "utterances": [
@@ -50,6 +52,7 @@
     {
       "id": "en-quiet-smoke",
       "language": "en",
+      "models": ["whisper-large-v3-turbo"],
       "setting": "SPEECH_COMPACT_SILENCE=0",
       "fault": "quiet speech is cut out as a pause: the whole text is missing",
       "utterances": [
@@ -64,6 +67,7 @@
     {
       "id": "en-pyramid",
       "language": "en",
+      "models": ["whisper-large-v3-turbo"],
       "setting": "SPEECH_CONTINUE_END=0",
       "fault": "\"Thank you.\" hangs on at the end, which nobody said",
       "utterances": [
@@ -78,6 +82,7 @@
     {
       "id": "ja-parisians",
       "language": "ja",
+      "models": ["whisper-large-v3-turbo"],
       "setting": "SPEECH_CONTINUE_END=0",
       "fault": "\"ご視聴ありがとうございました\" (thanks for watching) hangs on at the end, which nobody said",
       "utterances": [
@@ -88,6 +93,92 @@
         }
       ],
       "text": "パリジャンは自己中心的な王兵で失礼な人が多いと言われています"
+    },
+    {
+      "id": "en-two-minutes",
+      "language": "en",
+      "models": ["whisper-small", "whisper-large-v3-turbo"],
+      "setting": "the word lists go with the start alone (PromptedStart)",
+      "fault": "whole sentences are missing, or the word lists stand in their place: Whisper heard every window of 30 s with them",
+      "vocabulary": ["DanyWhere", "Sharplight", "Kubernetes"],
+      "passage": 6,
+      "pause_s": 0.6,
+      "utterances": [
+        {
+          "config": "en_us",
+          "member": "test/11668734600035674277.wav",
+          "sha256": "af583aab7cb6bd2a90bceafebb25586f54843766251b2bcc531f9107366c670f"
+        },
+        {
+          "config": "en_us",
+          "member": "test/10344335557154974057.wav",
+          "sha256": "4794e93ade7be39cdd83a6cf63be7ba22eade50f6645a083e25c472eb06067c0"
+        },
+        {
+          "config": "en_us",
+          "member": "test/10550734868852131138.wav",
+          "sha256": "bbeb4de569a6bbf6f4daa04cae1af83f646283ea159fd12a9d8ff996dc1d1dbf"
+        },
+        {
+          "config": "en_us",
+          "member": "test/10235738076911595987.wav",
+          "sha256": "bcebd62b1a24b48edee44ff2e941d7c202ff384fb0dffc22f35fb2c51af4a217"
+        },
+        {
+          "config": "en_us",
+          "member": "test/10731896540541531669.wav",
+          "sha256": "5d77720b10a70035b2f5d39994b29f67a85f8309e4da10b40bf734cf362b0132"
+        },
+        {
+          "config": "en_us",
+          "member": "test/10861831846737909528.wav",
+          "sha256": "0cd50d82438a0de752d2daf974d18e39e01280e75607da5ac13b331e98a0ec5d"
+        },
+        {
+          "config": "en_us",
+          "member": "test/10768814098664478369.wav",
+          "sha256": "01a5826d795bc85b1b92f25e2b29b909b0b2333b93676320b11289351b0d9293"
+        },
+        {
+          "config": "en_us",
+          "member": "test/1042003289011443756.wav",
+          "sha256": "029832ecd6e1a9b0ed311b1755475d2fae66012423d0151ad5e46b4db362f39a"
+        },
+        {
+          "config": "en_us",
+          "member": "test/10471564175308895403.wav",
+          "sha256": "c44a228aac211c33558bbb2b795b902e075a31bee217ea55d5e42fd4d82b52fa"
+        },
+        {
+          "config": "en_us",
+          "member": "test/1116401173651214130.wav",
+          "sha256": "468ade9bbde0a8ad03078f34db1ab20bb35fc342f82a5da7934c707e9b3c111a"
+        },
+        {
+          "config": "en_us",
+          "member": "test/1043394666292127188.wav",
+          "sha256": "ca30a7ecb9b32ad7ab17d97fdb476b0eead934b4420f1296415809051d656907"
+        }
+      ],
+      "text": "The ruling party, South West Africa People's Organisation (SWAPO), also retained a majority in the parliamentary elections. The aspect ratio of this format (dividing by twelve to obtain the simplest whole-number ratio) is therefore said to be 3:2. On 15 August 1940, the Allies invaded southern France, the invasion was called \"Operation Dragoon\". The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others. His work is of such recognized quality and detail that he is one of the very few \"household names\" among philatelists. Some specialize in collecting his work alone. In the north the region is bounded by the Sahel, and in the south and west by the Atlantic Ocean. The other nominations include Best Picture, Director, Cinematography, Costume Design, Film-editing, Original Score, Production Design, Sound Editing, Sound Mixing and Original Screenplay. The Internet combines elements of both mass and interpersonal communication. But there are a lot of things about birds that still look like a dinosaur. During this period of European history, the Catholic Church, which had become rich and powerful, came under scrutiny. These theories look at what it is about certain people that make them want the things that they do and what things in their environment will make them do or not do certain things."
+    },
+    {
+      "id": "en-sentence-four-times",
+      "language": "en",
+      "models": ["whisper-small", "whisper-large-v3-turbo"],
+      "setting": "WhisperDecoding.LoopRatio",
+      "fault": "some of the repetitions are missing: a window of them counts as a loop and is decoded again at rising temperatures",
+      "passage": 6,
+      "pause_s": 0.7,
+      "times": 4,
+      "utterances": [
+        {
+          "config": "en_us",
+          "member": "test/10614481583312370701.wav",
+          "sha256": "9cbc73c48f38502eda4e11d35e6f4a09f43a98b50ab443aa69afafb3b2233f3e"
+        }
+      ],
+      "text": "Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table. Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table. Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table. Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table."
     }
   ]
 }

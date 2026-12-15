@@ -75,7 +75,8 @@ const ON_COMPUTER = "On this computer";
 const RECOMMENDED = "Recommended for this computer";
 const SERVER_LINE =
   "Nothing to download. Your recordings go to DanyWhere's server, which sends the text back.";
-const TESTERS = "Sign in with Google. We let testers in by hand.";
+const WHO_GETS_IN =
+  "Sign in with Google. With an invitation you're in right away; without one, we have to let you in first.";
 const STAYS = "Your recordings stay on this computer.";
 const NO_LIVE = "No live words on this computer";
 const NO_JAPANESE = "DanyWhere's server doesn't write Japanese yet.";
@@ -85,7 +86,9 @@ const SIGN_IN_TITLE = "Sign in to DanyWhere's server";
 const SIGN_IN_FIRST = "Sign in first";
 const WITH_GOOGLE = "Sign in with Google";
 const ALMOST = "Almost there";
-const BY_HAND = "We let every tester in by hand.";
+const LET_IN_FIRST = "We have to let this account in first.";
+const INVITED =
+  "Invited? Then sign out above and use the Google account your invitation is for.";
 const ONCE_AT =
   "Sign in once at account.danywhere.net with the same Google account, so we can see you.";
 const OPEN_SITE = "Open account.danywhere.net";
@@ -309,7 +312,7 @@ describe("onboarding › where speech becomes text", () => {
     expect(text).toContain(WHERE_TITLE);
     expect(text).toContain(WHERE_SUB);
     expect(text).toContain(SERVER_LINE);
-    expect(text).toContain(TESTERS);
+    expect(text).toContain(WHO_GETS_IN);
     expect(text).toContain(STAYS);
     expect(card(ON_SERVER)).not.toBeNull();
     expect(card(ON_COMPUTER)).not.toBeNull();
@@ -560,7 +563,7 @@ describe("onboarding › signing in to DanyWhere's server", () => {
     await waitFor(() => expect(visibleText()).toContain(ALMOST));
     const text = visibleText();
     expect(text).toContain(`Signed in as ${EMAIL} with Google.`);
-    expect(text).toContain(BY_HAND);
+    expect(text).toContain(LET_IN_FIRST);
     expect(text).toContain(ONCE_AT);
     expect(text).toContain(WAIT_FOR_US);
     expect(rawTextIn()).toEqual([]);
@@ -575,6 +578,27 @@ describe("onboarding › signing in to DanyWhere's server", () => {
     expect(button(USE_COMPUTER)).not.toBeNull();
     await press(button(CONTINUE_MEANWHILE)!);
     expect(step()).toBe("demo");
+  });
+
+  // DanyWhere (user, 2026-12-15, "381: a"): whoever is invited gets here
+  // with another account than the invited one; the server only says "not
+  // unlocked", so the two steps below would have them wait for nothing.
+  test("not let in yet, an invited person reads before the two steps to take the other account", async () => {
+    await atSignIn({ signIn: notLetIn() });
+    await waitFor(() => expect(visibleText()).toContain(ALMOST));
+    const text = visibleText();
+    expect(text).toContain(INVITED);
+    expect(text.indexOf(INVITED)).toBeGreaterThan(text.indexOf(LET_IN_FIRST));
+    expect(text.indexOf(INVITED)).toBeLessThan(text.indexOf(ONCE_AT));
+
+    await press(button("Sign out")!);
+    expect(callsOf("signOutOfServer").length).toBe(1);
+  });
+
+  test("let in, nothing speaks of an invitation", async () => {
+    await atSignIn({ signIn: letIn(), state: link("connected", [PARAKEET]) });
+    await waitFor(() => expect(visibleText()).toContain(YOU_RE_IN));
+    expect(visibleText()).not.toContain("Invited?");
   });
 
   // DanyWhere (finding 3 of the sidecar's
