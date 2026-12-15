@@ -173,16 +173,16 @@ fn dictating_with_an_own_file(architecture: &str) -> Setup {
     test
 }
 
-/// The first load on a GPU compiles and takes its time; the preparation the
-/// load asked for makes the next one short.
+/// In a run without a window the first load on a GPU compiles and takes its
+/// time; once the helper is prepared the next one is short.
 #[test]
 fn an_own_file_the_helper_is_not_prepared_for_is_loaded_at_once_and_may_take_its_time() {
     for architecture in ["canary", "whisper", "asr"] {
         let test = dictating_with_an_own_file(architecture);
-        test.host.not_prepared();
+        test.host.prepared_as(Preparation::AtLoad);
         test.manager.load_model(OWN).unwrap();
         assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
-        test.host.prepared_now();
+        test.host.prepared_as(Preparation::Done);
         test.manager.load_model(OWN).unwrap();
         assert_eq!(
             test.helper.load_limits(),

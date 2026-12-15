@@ -12,6 +12,11 @@
 //!   one line in the log. What fails on the CPU too fails with an error that
 //!   says what helps (`danywhere_core::speech_failure`), and the recording
 //!   waits in History: no dictation is lost.
+//! - **No dictation waits for the GPU's preparation.** Before a model runs on
+//!   the GPU for the first time, after a download or an update, what the GPU
+//!   runs has to be compiled. The app does that in the background
+//!   (`speech_prepare`), and the CPU runs the model until then
+//!   (`Preparation::Pending`); its next use after that takes it to the GPU.
 //! - **A helper that hangs costs a dictation seconds, not minutes.** A load
 //!   of a model the helper is prepared for gets a short limit of its own
 //!   (`PREPARED_LOAD_LIMIT`), one on the CPU another (`CPU_LOAD_LIMIT`), and
@@ -96,7 +101,8 @@ pub(super) struct SharplightSide {
     /// that lasts until the next load; `None` otherwise.
     kept_here: Mutex<Option<KeptHere>>,
     /// The model isn't where the settings want it because the helper failed
-    /// it or rested: it goes back there once the rest is over
+    /// it, rested, or wasn't prepared for it there: it goes there once the
+    /// rest is over and the preparation done
     /// ([`TranscriptionManager::helper_is_due`]).
     fell_back: AtomicBool,
     /// The model's own stream in the helper didn't end in time, and why: the

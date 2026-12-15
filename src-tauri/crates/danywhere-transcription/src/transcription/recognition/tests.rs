@@ -23,6 +23,9 @@ mod long_whole;
 // DanyWhere: a model file that is none of the catalog's default files
 // (`family_of`).
 mod own_files;
+// A model the helper isn't prepared for on the GPU: the CPU runs it until
+// then.
+mod bridge;
 // DanyWhere: what follows when the helper fails a load or a run
 // (`danywhere_core::helper_rescue`).
 mod rescue;
@@ -45,8 +48,8 @@ use danywhere_core::notice_board::testing::{NoticeCall, RecordingNotices};
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::testing::{FakeHost, RecordingRuns};
 use danywhere_core::recognition::{
-    Engine, LoadError, LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
-    SharplightRecognition,
+    Engine, LoadError, LoadRequest, Loaded, Preparation, RunAhead, RunEngine, RunError, RunRequest,
+    RunText, SharplightRecognition,
 };
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink};
@@ -545,24 +548,26 @@ fn a_model_danywhere_does_not_offer_is_held_by_the_helper_too() {
 /// on the CPU it compiles nothing but reads slowly on an old processor.
 #[test]
 fn a_load_gets_the_time_it_may_take_where_the_helper_loads_it() {
-    let limits = |prepared: bool, cpu_chosen: bool| {
+    let limits = |preparation: Preparation, cpu_chosen: bool| {
         let mut settings = settings();
         if cpu_chosen {
             settings.transcribe_accelerator =
                 danywhere_core::settings::TranscribeAcceleratorSetting::Cpu;
         }
         let test = setup_with(settings);
-        if !prepared {
-            test.host.not_prepared();
-        }
+        test.host.prepared_as(preparation);
         test.manager.load_model(&id(ULTRA)).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
         test.helper.load_limits()
     };
-    assert_eq!(limits(true, false), vec![PREPARED_LOAD_LIMIT]);
-    assert_eq!(limits(false, false), vec![LOAD_LIMIT]);
-    assert_eq!(limits(true, true), vec![CPU_LOAD_LIMIT]);
-    assert_eq!(limits(false, true), vec![CPU_LOAD_LIMIT]);
+    use Preparation::*;
+    assert_eq!(limits(Done, false), vec![PREPARED_LOAD_LIMIT]);
+    assert_eq!(limits(AtLoad, false), vec![LOAD_LIMIT]);
+    // Without a GPU the helper loads on the CPU, whatever it is asked for.
+    assert_eq!(limits(NoGpu, false), vec![CPU_LOAD_LIMIT]);
+    for preparation in [Done, NoGpu, Pending, AtLoad] {
+        assert_eq!(limits(preparation, true), vec![CPU_LOAD_LIMIT]);
+    }
 }
 
 #[test]

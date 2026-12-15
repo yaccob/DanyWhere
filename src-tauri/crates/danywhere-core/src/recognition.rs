@@ -160,6 +160,23 @@ pub enum Unavailable {
     FileRefused,
 }
 
+/// How far the helper is with compiling what the GPU runs of a model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Preparation {
+    /// It has run with the model on this system before: a load takes a
+    /// second.
+    Done,
+    /// This computer has no GPU for speech: the helper loads the model on
+    /// the CPU, where nothing is compiled.
+    NoGpu,
+    /// The app prepares it in the background, as soon as no recording runs.
+    /// Until then the CPU runs the model.
+    Pending,
+    /// Nothing prepares it beforehand (a run without a window): the load
+    /// itself compiles, which takes a quarter of a minute and more.
+    AtLoad,
+}
+
 /// What Sharplight's recognition needs of the computer and the app.
 pub trait RecognitionHost: Send + Sync {
     /// Whether this computer runs the helper (not an Intel Mac, a processor
@@ -167,9 +184,8 @@ pub trait RecognitionHost: Send + Sync {
     fn runs_here(&self) -> bool;
     /// Whether this build has the helper.
     fn has_helper(&self) -> bool;
-    /// Whether the helper has run with `model` on this system before, so
-    /// that loading it takes a second and not a quarter of a minute.
-    fn prepared(&self, model: &Path) -> bool;
+    /// How far the helper is prepared for the file `model` on the GPU.
+    fn preparation(&self, model: &Path) -> Preparation;
     /// DanyWhere: what the header of the file `model` says of its family;
     /// `None` where it can't be read.
     fn family(&self, model: &Path) -> Option<FileFamily> {
@@ -421,11 +437,10 @@ impl SharplightRecognition {
         self.host.refused(model, reason);
     }
 
-    /// DanyWhere: whether the helper is prepared for the file `model`
-    /// ([`RecognitionHost::prepared`]), so that its load takes a second. One
-    /// it isn't prepared for is loaded all the same, and may compile first.
-    pub fn prepared(&self, model: &Path) -> bool {
-        self.host.prepared(model)
+    /// How far the helper is prepared for the file `model` on the GPU
+    /// ([`RecognitionHost::preparation`]).
+    pub fn preparation(&self, model: &Path) -> Preparation {
+        self.host.preparation(model)
     }
 
     /// Whether the helper can run the model file `model` here; else why not,
@@ -457,8 +472,8 @@ impl SharplightRecognition {
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::{
-        FileFamily, LoadError, LoadRequest, Loaded, RecognitionHost, RunAhead, RunEngine, RunError,
-        RunRequest, RunText,
+        FileFamily, LoadError, LoadRequest, Loaded, Preparation, RecognitionHost, RunAhead,
+        RunEngine, RunError, RunRequest, RunText,
     };
     use crate::speech_engine::testing::RecordingEngine;
     use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest, StreamSink};
@@ -711,7 +726,7 @@ pub mod testing {
     struct Facts {
         runs_here: bool,
         has_helper: bool,
-        prepared: bool,
+        preparation: Preparation,
         family: Option<FileFamily>,
         refused: Vec<(PathBuf, String)>,
     }
@@ -726,7 +741,7 @@ pub mod testing {
             Self(Arc::new(Mutex::new(Facts {
                 runs_here: true,
                 has_helper: true,
-                prepared: true,
+                preparation: Preparation::Done,
                 family: None,
                 refused: Vec::new(),
             })))
@@ -748,14 +763,9 @@ pub mod testing {
             self.facts().has_helper = false;
         }
 
-        /// The helper hasn't run with the model here yet.
-        pub fn not_prepared(&self) {
-            self.facts().prepared = false;
-        }
-
-        /// The preparation has run.
-        pub fn prepared_now(&self) {
-            self.facts().prepared = true;
+        /// This far is the helper prepared for every model from now on.
+        pub fn prepared_as(&self, preparation: Preparation) {
+            self.facts().preparation = preparation;
         }
 
         /// Every model file's header says this of its family.
@@ -778,8 +788,8 @@ pub mod testing {
             self.facts().has_helper
         }
 
-        fn prepared(&self, _model: &Path) -> bool {
-            self.facts().prepared
+        fn preparation(&self, _model: &Path) -> Preparation {
+            self.facts().preparation
         }
 
         fn family(&self, _model: &Path) -> Option<FileFamily> {
@@ -825,9 +835,15 @@ mod tests {
         let (recognition, engine, host) = recognition();
         assert_eq!(check(&recognition), Ok(()));
 
-        host.not_prepared();
-        assert!(!recognition.prepared(Path::new(MODEL)));
-        assert_eq!(check(&recognition), Ok(()), "it takes longer once");
+        for preparation in [
+            Preparation::NoGpu,
+            Preparation::Pending,
+            Preparation::AtLoad,
+        ] {
+            host.prepared_as(preparation);
+            assert_eq!(recognition.preparation(Path::new(MODEL)), preparation);
+            assert_eq!(check(&recognition), Ok(()), "{preparation:?}");
+        }
 
         engine.fail();
         assert_eq!(check(&recognition), Ok(()), "nothing else would run it");

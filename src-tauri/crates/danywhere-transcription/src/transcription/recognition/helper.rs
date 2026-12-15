@@ -19,7 +19,7 @@ use crate::transcription::TranscriptionManager;
 use danywhere_core::helper_rescue::Failure;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::recognition::{
-    LoadRequest, Loaded, RunRequest, SharplightRecognition, Unavailable,
+    LoadRequest, Loaded, Preparation, RunRequest, SharplightRecognition, Unavailable,
 };
 use danywhere_core::speech_failure::{SpeechFailed, SpeechFailure};
 
@@ -56,16 +56,17 @@ const WHISPER: &str = "whisper";
 
 impl TranscriptionManager {
     /// How long the helper may take to load the file `model`: on the CPU
-    /// (`cpu_only`), or on the GPU one it is prepared for, or one whose load
-    /// may compile first.
+    /// (`cpu_only`, or a computer without a GPU), or on the GPU one it is
+    /// prepared for, or one whose load may compile first.
     pub(super) fn helper_load_limit(&self, model: &Path, cpu_only: bool) -> Duration {
-        let recognition = self.host.recognition.as_ref();
         if cpu_only {
-            CPU_LOAD_LIMIT
-        } else if recognition.is_some_and(|recognition| recognition.prepared(model)) {
-            PREPARED_LOAD_LIMIT
-        } else {
-            LOAD_LIMIT
+            return CPU_LOAD_LIMIT;
+        }
+        let recognition = self.host.recognition.as_ref();
+        match recognition.map(|recognition| recognition.preparation(model)) {
+            Some(Preparation::Done) => PREPARED_LOAD_LIMIT,
+            Some(Preparation::NoGpu) => CPU_LOAD_LIMIT,
+            Some(Preparation::Pending | Preparation::AtLoad) | None => LOAD_LIMIT,
         }
     }
 
@@ -79,9 +80,12 @@ impl TranscriptionManager {
     }
 
     /// The helper's load of `spec`, in its turn: on the device the settings
-    /// want, and on the CPU while the helper rests on the GPU. While it rests
-    /// there too it is asked all the same, since nothing else would run the
-    /// model.
+    /// want, and on the CPU while the helper rests on the GPU or the app
+    /// still prepares it for the model there. The CPU compiles nothing, so a
+    /// dictation after a download or an update has its text at once, where
+    /// the GPU's first load takes a quarter of a minute and more. While the
+    /// helper rests on the CPU too it is asked all the same, since nothing
+    /// else would run the model.
     pub(super) fn load_in_helper(
         &self,
         model_id: &str,
@@ -95,14 +99,20 @@ impl TranscriptionManager {
             .check(&spec.path)
             .map_err(|why| unavailable(model_id, why))?;
         let engine = recognition.engine();
-        let cpu_only = spec.cpu_only || engine.rests(false);
-        if cpu_only && !spec.cpu_only {
-            info!(
-                "Sharplight failed on the GPU a moment ago and rests there; it loads the model \
-                 '{model_id}' on the CPU"
-            );
+        let not_on_the_gpu = if spec.cpu_only {
+            None
+        } else if engine.rests(false) {
+            Some("failed on the GPU a moment ago and rests there")
+        } else if recognition.preparation(&spec.path) == Preparation::Pending {
+            Some("is still being prepared for it on the GPU")
+        } else {
+            None
+        };
+        if let Some(why) = not_on_the_gpu {
+            info!("Sharplight {why}; it loads the model '{model_id}' on the CPU");
             self.sharplight.fell_back.store(true, Ordering::SeqCst);
         }
+        let cpu_only = spec.cpu_only || not_on_the_gpu.is_some();
         // DanyWhere: the model this file is, also in another quantization or
         // under another name: what was measured of it holds for this file.
         let catalog_id = danywhere_core::catalog::catalog_id(model_id)

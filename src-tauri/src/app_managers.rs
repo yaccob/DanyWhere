@@ -23,7 +23,8 @@ use danywhere_core::live_preview::{
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{
-    models_to_prepare, FileFamily, PreparedModel, RecognitionHost, SharplightRecognition,
+    models_to_prepare, FileFamily, Preparation, PreparedModel, RecognitionHost,
+    SharplightRecognition,
 };
 use danywhere_core::server_choice::{ChosenServer, ChosenStreams};
 use danywhere_core::settings::{AppSettings, SettingsFile};
@@ -435,18 +436,18 @@ impl RecognitionHost for AppRecognitionHost {
         self.speech.helper.is_some()
     }
 
-    fn prepared(&self, model: &Path) -> bool {
+    fn preparation(&self, model: &Path) -> Preparation {
         match self.standing(model) {
-            Some((Standing::Prepared, _)) => true,
+            Some((Standing::Prepared, _)) => Preparation::Done,
             Some((Standing::Due, offered)) => {
                 // Whoever asks while it is due sets the preparation going.
                 if !offered {
                     self.speech.own.ask(model);
                 }
                 self.speech.nudge();
-                false
+                Preparation::AtLoad
             }
-            Some((Standing::Refused(_), _)) | None => false,
+            Some((Standing::Refused(_), _)) | None => Preparation::AtLoad,
         }
     }
 
@@ -852,6 +853,10 @@ mod tests {
             .to_string()
     }
 
+    fn prepared(host: &AppRecognitionHost, model: &Path) -> bool {
+        host.preparation(model) == Preparation::Done
+    }
+
     #[test]
     fn the_release_build_ignores_the_test_audio_switch() {
         let identifier = release_identifier();
@@ -1094,25 +1099,28 @@ mod tests {
         assert!(host.runs_here());
         assert!(host.has_helper());
 
-        assert!(!host.prepared(&model), "nothing is noted yet");
+        assert!(!prepared(&host, &model), "nothing is noted yet");
         let noted = Prepared::now(&place.helper, &model, &place.system).unwrap();
         write_marker(
             &marker_path(&place.home, "recognition-parakeet-ultra"),
             &noted,
         )
         .unwrap();
-        assert!(host.prepared(&model), "the preparation is noted");
+        assert!(prepared(&host, &model), "the preparation is noted");
 
         // A model without a marker of its own, and a file that isn't there:
         // what can't be told counts as not prepared.
         let other = folder.path().join("canary-1b-v2-Q8_0.gguf");
         std::fs::write(&other, b"another model").unwrap();
-        assert!(!host.prepared(&other));
-        assert!(!host.prepared(Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")));
+        assert!(!prepared(&host, &other));
+        assert!(!prepared(
+            &host,
+            Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")
+        ));
 
         // A newer file of the model is due again.
         std::fs::write(&model, b"a newer file of the model").unwrap();
-        assert!(!host.prepared(&model));
+        assert!(!prepared(&host, &model));
     }
 
     /// A GGUF header that names `architecture` and nothing else.
@@ -1148,7 +1156,7 @@ mod tests {
             Some("canary".to_string())
         );
         assert!(own.asked().is_empty(), "nobody asked for it yet");
-        assert!(!host.prepared(&model), "nothing is noted yet");
+        assert!(!prepared(&host, &model), "nothing is noted yet");
         assert_eq!(own.asked(), std::slice::from_ref(&model));
 
         let wanted = Arc::new(std::sync::atomic::AtomicBool::new(true));
@@ -1171,13 +1179,13 @@ mod tests {
 
         let noted = Prepared::now(&place.helper, &model, &place.system).unwrap();
         write_marker(&marker_path(&place.home, &file_key(&model)), &noted).unwrap();
-        assert!(host.prepared(&model), "the preparation is noted");
+        assert!(prepared(&host, &model), "the preparation is noted");
 
         // The helper refuses it all the same: remembered for this file.
         assert!(!host.refuses(&model));
         host.refused(&model, "no provider loads the model (metal: a; cpu: a)");
         assert!(host.refuses(&model));
-        assert!(!host.prepared(&model));
+        assert!(!prepared(&host, &model));
         std::fs::write(&model, [gguf_of("canary"), vec![0; 64]].concat()).unwrap();
         assert!(!host.refuses(&model), "another file in its place");
     }
@@ -1256,7 +1264,10 @@ mod tests {
             models: recognition_files(),
         };
         assert!(!host.has_helper());
-        assert!(!host.prepared(Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")));
+        assert!(!prepared(
+            &host,
+            Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")
+        ));
 
         // The recognition is there all the same and says why it can't.
         let recognition = sharplight_recognition(&speech);

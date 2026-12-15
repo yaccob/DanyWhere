@@ -15,7 +15,8 @@ use crate::engine_types::{Decoded, EngineError, RunOptions, Transcript};
 use crate::transcription::TranscriptionManager;
 use danywhere_core::helper_rescue::{next, retry_limit, Failure, Next, Tried};
 use danywhere_core::recognition::{
-    LoadError, LoadRequest, Loaded, RunEngine, RunError, RunRequest, SharplightRecognition,
+    LoadError, LoadRequest, Loaded, Preparation, RunEngine, RunError, RunRequest,
+    SharplightRecognition,
 };
 use danywhere_core::speech_failure::{SpeechFailed, SpeechFailure};
 
@@ -203,16 +204,26 @@ impl TranscriptionManager {
         }
     }
 
-    /// Whether the model fell back because the helper failed or rested, and
-    /// the rest is over where the settings want the model: its next use
-    /// loads it there again.
+    /// Whether the model isn't where the settings want it, because the helper
+    /// failed or rested there or wasn't prepared for it, and nothing keeps it
+    /// away any more: its next use loads it there.
     pub(in crate::transcription) fn helper_is_due(&self) -> bool {
-        self.sharplight.fell_back.load(Ordering::SeqCst)
-            && self
-                .host
-                .recognition
-                .as_ref()
-                .is_some_and(|recognition| !recognition.engine().rests(self.helper_on_cpu()))
+        if !self.sharplight.fell_back.load(Ordering::SeqCst) {
+            return false;
+        }
+        let Some(recognition) = &self.host.recognition else {
+            return false;
+        };
+        let on_cpu = self.helper_on_cpu();
+        if recognition.engine().rests(on_cpu) {
+            return false;
+        }
+        // On the GPU it compiles first unless it is prepared. Asking sets a
+        // preparation going that is due.
+        let held = lock(&self.sharplight.held)
+            .as_ref()
+            .map(|held| held.spec.path.clone());
+        on_cpu || held.is_none_or(|model| recognition.preparation(&model) != Preparation::Pending)
     }
 
     /// Whether the helper holds the model on the GPU and rests there since: a
