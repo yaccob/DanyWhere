@@ -642,15 +642,15 @@ fn preview_prepared(speech: &SpeechHelper, on_cpu: bool, model: &Path) -> bool {
         .unwrap_or(false);
     if due {
         if let Some(background) = speech.background.get() {
-            // A preparation that keeps failing holds nothing back: the
-            // helper then gets its chance at a dictation, and shows there
-            // whether it can run.
-            if background.gave_up() {
-                return true;
-            }
             // Whoever asks while it is due sets the preparation going; the
             // worker runs it only while a setting has the preview on.
             background.nudge();
+            // A preparation that keeps failing, or finds no room on the GPU,
+            // holds nothing back: the helper then gets its chance at a
+            // dictation, on the CPU where it has to.
+            if background.gave_up() || speech.tries.is_put_off(PREVIEW_PREPARED) {
+                return true;
+            }
         }
     }
     !due
@@ -1264,6 +1264,15 @@ mod tests {
         assert!(!prepared(true, false), "nothing is noted yet");
         assert!(prepared(true, true), "the settings chose the CPU");
         assert!(prepared(false, false), "there is no GPU");
+        // A GPU without room for it: the helper runs it on the CPU, and held
+        // back until there is room its words might never come.
+        let full = SpeechHelper {
+            devices: devices(true),
+            ..speech_with_a_window_in(folder.path())
+        };
+        full.tries
+            .put_off(PREVIEW_PREPARED, std::time::Instant::now());
+        assert!(preview_prepared(&full, false, &model));
     }
 
     /// A model's file and the name of its marker, as [`recognition_files`]

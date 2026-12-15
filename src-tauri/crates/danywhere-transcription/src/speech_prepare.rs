@@ -130,10 +130,15 @@ pub fn write_marker(marker: &Path, prepared: &Prepared) -> io::Result<()> {
     std::fs::rename(&temp, marker)
 }
 
-/// How long a preparation is put off after the helper passed over the GPU: what
-/// fills its memory (a game, another model) rarely goes within seconds, and each
-/// try reads the whole model.
-const PUT_OFF: Duration = Duration::from_secs(600);
+/// How long a preparation is put off after the helper passed over the GPU for the
+/// first time, the second and every later one: what fills its memory (a game,
+/// another model) rarely goes within seconds, a card too small for the model
+/// never grows, and each try reads the whole model.
+const PUT_OFF: [Duration; 3] = [
+    Duration::from_secs(600),
+    Duration::from_secs(3600),
+    Duration::from_secs(6 * 3600),
+];
 
 /// How a preparation run ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -183,17 +188,18 @@ pub fn outcome(success: bool, stdout: &str) -> RunEnd {
     }
 }
 
-/// The devices the helper passed over, each with why, where it ran the model on
-/// the CPU instead, as its line `event` says; `None` where it ran on a GPU, and
-/// where it had none to pass over.
+/// Why the helper ran the model on the CPU although this computer has a GPU, as
+/// its line `event` says (`passed_over`, one entry per provider: its name and
+/// what went wrong); `None` where it ran on a GPU, and where there is none.
 fn passed_over(event: Option<&serde_json::Value>) -> Option<String> {
     let event = event.filter(|event| event["provider"] == "cpu")?;
-    let devices: Vec<&str> = event["passed_over"]
+    let reasons: Vec<&str> = event["passed_over"]
         .as_array()?
         .iter()
-        .filter_map(|device| device.as_str())
+        .filter_map(|reason| reason.as_str())
+        .filter(|reason| !reason.ends_with(": no device") && !reason.ends_with(": not available"))
         .collect();
-    (!devices.is_empty()).then(|| devices.join(", "))
+    (!reasons.is_empty()).then(|| reasons.join("; "))
 }
 
 /// Runs the helper's preparation for `model` and waits for it. `interrupted`
@@ -410,8 +416,9 @@ pub struct Tries {
     /// by its key, with the state of the file it failed with: another file in
     /// its place starts anew.
     failed: Mutex<HashMap<String, (Option<FileStamp>, u32)>>,
-    /// Until when each item is put off, by its key ([`PUT_OFF`]).
-    put_off: Mutex<HashMap<String, Instant>>,
+    /// Until when each item is put off, by its key, and how often it was
+    /// ([`PUT_OFF`]).
+    put_off: Mutex<HashMap<String, (Instant, usize)>>,
 }
 
 impl Tries {
@@ -437,15 +444,20 @@ impl Tries {
     }
 
     /// Whether the item `key` is put off now.
-    fn is_put_off(&self, key: &str) -> bool {
+    pub fn is_put_off(&self, key: &str) -> bool {
         locked(&self.put_off)
             .get(key)
-            .is_some_and(|until| Instant::now() < *until)
+            .is_some_and(|(until, _)| Instant::now() < *until)
     }
 
-    /// Puts the item `key` off until `until`.
-    fn put_off(&self, key: &str, until: Instant) {
-        locked(&self.put_off).insert(key.to_string(), until);
+    /// Puts the item `key` off as of `now`, longer each time, and says for how
+    /// long.
+    pub fn put_off(&self, key: &str, now: Instant) -> Duration {
+        let mut put_off = locked(&self.put_off);
+        let times = put_off.get(key).map_or(0, |(_, times)| *times);
+        let wait = PUT_OFF[times.min(PUT_OFF.len() - 1)];
+        put_off.insert(key.to_string(), (now + wait, times + 1));
+        wait
     }
 }
 
@@ -534,7 +546,7 @@ impl HelperJob {
                 RunEnd::Prepared
             }
             (RunEnd::PassedOver(why), _) => {
-                self.tries.put_off(&item.key, Instant::now() + PUT_OFF);
+                self.tries.put_off(&item.key, Instant::now());
                 RunEnd::PassedOver(why)
             }
             (RunEnd::Refused(reason), Kind::Preview) => RunEnd::Failed(reason),
@@ -773,12 +785,17 @@ mod tests {
             )
         };
         assert_eq!(
-            outcome(true, &on_the_cpu("\"vulkan:0 (not enough free memory)\"")),
-            RunEnd::PassedOver("vulkan:0 (not enough free memory)".to_string())
+            outcome(
+                true,
+                &on_the_cpu("\"vulkan: VulkanException: ErrorOutOfDeviceMemory\"")
+            ),
+            RunEnd::PassedOver("vulkan: VulkanException: ErrorOutOfDeviceMemory".to_string())
         );
-        assert_eq!(outcome(true, &on_the_cpu("")), RunEnd::Prepared);
-        let second_card = "{\"event\":\"prepared\",\"provider\":\"vulkan\",\"passed_over\":[\"vulkan:0 (full)\"]}\n";
-        assert_eq!(outcome(true, second_card), RunEnd::Prepared);
+        for no_gpu in ["", "\"vulkan: no device\"", "\"vulkan: not available\""] {
+            assert_eq!(outcome(true, &on_the_cpu(no_gpu)), RunEnd::Prepared);
+        }
+        let on_the_gpu = "{\"event\":\"prepared\",\"provider\":\"vulkan\",\"passed_over\":[]}\n";
+        assert_eq!(outcome(true, on_the_gpu), RunEnd::Prepared);
         // A helper that ends well without saying so did not prepare, and
         // neither did one that says so and fails.
         assert!(matches!(outcome(true, ""), RunEnd::Failed(_)));
@@ -1238,22 +1255,31 @@ mod tests {
         #[test]
         fn a_model_the_gpu_had_no_room_for_stays_due_and_is_put_off() {
             let mut setup = setup(
-                "echo '{\"event\":\"prepared\",\"provider\":\"cpu\",\"passed_over\":[\"metal:0 (full)\"]}'",
+                "echo '{\"event\":\"prepared\",\"provider\":\"cpu\",\"passed_over\":[\"metal: full\"]}'",
             );
             let file = with_own_files(&mut setup, &["mine.gguf"]).remove(0);
             let key = own_files::file_key(&file);
 
             assert_eq!(
                 setup.job.prepare(&|| false),
-                RunEnd::PassedOver("metal:0 (full)".to_string())
+                RunEnd::PassedOver("metal: full".to_string())
             );
             assert_eq!(setup.told.load(Ordering::SeqCst), 0, "it isn't prepared");
             assert_eq!(setup.job.place.due(&key, &file), Some(true));
             assert!(!setup.job.due(), "but not tried again at once");
             assert!(!setup.job.tries.gave_up(&key, &file));
 
-            setup.job.tries.put_off(&key, Instant::now());
-            assert!(setup.job.due(), "only after a while");
+            // Only after a while, and after a longer one each time.
+            let long_ago = Instant::now() - Duration::from_secs(1);
+            let passed = |tries: &Tries| {
+                let wait = tries.put_off(&key, long_ago);
+                locked(&tries.put_off).get_mut(&key).unwrap().0 = long_ago;
+                wait
+            };
+            assert_eq!(passed(&setup.job.tries), PUT_OFF[1]);
+            assert!(setup.job.due());
+            assert_eq!(passed(&setup.job.tries), PUT_OFF[2]);
+            assert_eq!(passed(&setup.job.tries), PUT_OFF[2]);
         }
 
         #[test]
