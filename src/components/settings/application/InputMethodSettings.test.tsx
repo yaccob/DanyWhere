@@ -15,6 +15,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage } from "@/test/render";
 import { mockIpc, setOsType, type TestOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const TITLE = "Insert Without the Clipboard";
 const DESCRIPTION =
@@ -62,7 +63,7 @@ describe("Accessibility › Insert Without the Clipboard: when it shows", () => 
     // The backend's default: NotAvailable.
     await renderAccessibilityPage(null);
     expect(visibleText()).not.toContain(TITLE);
-    expect(setUpButton()).toBeNull();
+    expectSame(setUpButton(), null);
   });
 
   for (const os of ["windows", "linux"] as TestOsType[]) {
@@ -138,7 +139,7 @@ describe("Accessibility › Insert Without the Clipboard: added", () => {
     expect(text).toContain(ADDED);
     expect(text).toContain(stop("DanyWhere"));
     expect(text).not.toContain(steps("DanyWhere"));
-    expect(setUpButton()).toBeNull();
+    expectSame(setUpButton(), null);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -148,7 +149,7 @@ describe("Accessibility › Insert Without the Clipboard: added", () => {
       { withoutAccessibility: false },
     );
     expect(visibleText()).toContain(ADDED);
-    expect(setUpButton()).toBeNull();
+    expectSame(setUpButton(), null);
   });
 });
 
@@ -164,7 +165,7 @@ describe("Accessibility › Insert Without the Clipboard: the live state", () =>
     await waitFor(() => expect(visibleText()).toContain(ADDED), {
       timeout: 2500,
     });
-    expect(setUpButton()).toBeNull();
+    expectSame(setUpButton(), null);
   });
 
   test("it stops asking when the page closes", async () => {

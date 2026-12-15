@@ -32,6 +32,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
+import { expectSame } from "@/test/same";
 
 const PLAIN = endKey("plain", "ctrl+space");
 const SEND = endKey("end_1795307754299", "ctrl+return", { name: "Senden" });
@@ -576,7 +577,7 @@ describe("End Shortcuts and the post-processing mode", () => {
         polish ? "Post-process ▸ Insert ▸ Space" : "Insert ▸ Space",
       );
       // Said once, by the step: no mark beside it.
-      expect(document.querySelector('[data-mark="post-process"]')).toBeNull();
+      expectSame(document.querySelector('[data-mark="post-process"]'), null);
       expect(visibleText()).not.toContain("post-processed");
       expect(rawTextIn()).toEqual([]);
       cleanup();
@@ -635,7 +636,7 @@ describe("End Shortcuts and the post-processing mode", () => {
       });
       const context = mark(closedRow("⌥⌃K"), "Context");
       expect(context?.getAttribute("data-counts")).toBe(counts);
-      expect(mark(closedRow("⌃ Space"), "Context")).toBeNull();
+      expectSame(mark(closedRow("⌃ Space"), "Context"), null);
       cleanup();
     }
   });
@@ -1181,7 +1182,8 @@ describe("an end's sequence and its prompt", () => {
   test("the prompt and each key press are named by their labels for a screen reader", async () => {
     await renderWith([PLAIN, E]);
     await openRow("Englisch");
-    expect(screen.getByRole("combobox", { name: "Prompt" })).toBe(
+    expectSame(
+      screen.getByRole("combobox", { name: "Prompt" }),
       field("Only the profile's prompts"),
     );
     expect(
@@ -1315,7 +1317,7 @@ describe("an end's sequence and its prompt", () => {
 
     setOsType("macos");
     await renderWith([PLAIN, E]);
-    expect(document.querySelector('[data-problem="warning"]')).toBeNull();
+    expectSame(document.querySelector('[data-problem="warning"]'), null);
   });
 });
 

@@ -36,6 +36,7 @@ import {
   smallModel,
 } from "@/test/postProcessSetupFixtures";
 import type { SettingsSpec } from "@/test/fixtures";
+import { expectSame } from "@/test/same";
 
 const WORK = "profile_1795300000001";
 
@@ -91,8 +92,8 @@ describe("With What, connected", () => {
     const change = button("Change …")!;
     expect(change.getAttribute("aria-expanded")).toBe("false");
     expect(text).not.toContain("Model: claude-haiku-5-5");
-    expect(button("Disconnect")).toBeNull();
-    expect(button("Answer the questions again")).toBeNull();
+    expectSame(button("Disconnect"), null);
+    expectSame(button("Answer the questions again"), null);
     expect(text).not.toContain("API Key");
     expect(rawTextIn()).toEqual([]);
   });
@@ -102,7 +103,7 @@ describe("With What, connected", () => {
     await renderWith();
     expect(visibleText()).toContain("Connected to OpenRouter");
     expect(visibleText()).toContain("DanyWhere picks the model.");
-    expect(button("Credit")).toBeNull();
+    expectSame(button("Credit"), null);
   });
 
   test("Change … opens the card, the questions again and Advanced", async () => {
@@ -123,7 +124,7 @@ describe("With What, connected", () => {
     // Closing it again folds the provider form away too.
     await press(button("Change …")!);
     expect(visibleText()).not.toContain("API Key");
-    expect(button("Disconnect")).toBeNull();
+    expectSame(button("Disconnect"), null);
   });
 
   test("Try it in the line shows the sample under it", async () => {
@@ -575,7 +576,7 @@ describe("Context: where earlier dictations come from", () => {
     );
     expect(row).toBeLessThan(text.indexOf("Age Limit"));
     expect(shownOrOffered(WINDOW)).not.toBeNull();
-    expect(shownOrOffered(APP)).toBeNull();
+    expectSame(shownOrOffered(APP), null);
     expect(shown(HINT)).toBe(0);
     expect(rawTextIn()).toEqual([]);
   });
@@ -634,7 +635,7 @@ describe("Context: where earlier dictations come from", () => {
     expect(choice.hasAttribute("disabled")).toBe(true);
     expect(shown(NO_TITLES)).toBe(1);
     await press(choice);
-    expect(shownOrOffered(APP)).toBeNull();
+    expectSame(shownOrOffered(APP), null);
     expect(placeWrites()).toEqual([]);
   });
 

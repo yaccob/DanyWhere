@@ -34,6 +34,7 @@ import {
   localModel as localModelStatus,
   notReady,
 } from "@/test/postProcessSetupFixtures";
+import { expectSame } from "@/test/same";
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -535,7 +536,7 @@ describe("onboarding › signing in to DanyWhere's server", () => {
   test("it has no field for an access key", async () => {
     await atSignIn();
     await waitFor(() => expect(button(WITH_GOOGLE)).not.toBeNull());
-    expect(document.querySelector("input")).toBeNull();
+    expectSame(document.querySelector("input"), null);
     expect(visibleText()).not.toContain("Access Key");
   });
 
@@ -748,7 +749,7 @@ describe("onboarding › a computer that runs no speech models", () => {
     });
     await waitFor(() => expect(visibleText()).toContain(ALMOST));
     expect(button(CONTINUE_MEANWHILE)).not.toBeNull();
-    expect(button(USE_COMPUTER)).toBeNull();
+    expectSame(button(USE_COMPUTER), null);
   });
 
   test("the sign-in offers no way to this computer where the server lacks a language", async () => {
@@ -762,7 +763,7 @@ describe("onboarding › a computer that runs no speech models", () => {
       speechHere: "intel_mac",
     });
     await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
-    expect(button(USE_COMPUTER)).toBeNull();
+    expectSame(button(USE_COMPUTER), null);
   });
 
   test("Try it, not let in yet, keeps its box and Finish but no way to this computer", async () => {
@@ -776,7 +777,7 @@ describe("onboarding › a computer that runs no speech models", () => {
     });
     await waitFor(() => expect(visibleText()).toContain(NOT_LET_IN));
     expect(button("Finish")).not.toBeNull();
-    expect(button(USE_COMPUTER)).toBeNull();
+    expectSame(button(USE_COMPUTER), null);
   });
 });
 

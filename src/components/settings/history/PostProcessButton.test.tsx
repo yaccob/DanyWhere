@@ -10,6 +10,7 @@ import type { PromptMenuItem } from "./promptMenu";
 import { switchTestLanguage } from "@/test/i18n";
 import { press } from "@/test/render";
 import { isVisible, rawTextIn } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const PROMPTS: PromptMenuItem[] = [
   {
@@ -60,7 +61,7 @@ describe("✨ for an entry with a spoken instruction", () => {
     expect(rawTextIn()).toEqual([]);
     await press(item!);
     expect(ran).toEqual(["without"]);
-    expect(screen.queryByRole("menu")).toBeNull();
+    expectSame(screen.queryByRole("menu"), null);
   });
 
   test("a click on the wand still runs with the instruction", async () => {
@@ -76,7 +77,7 @@ describe("✨ for an entry with a spoken instruction", () => {
     const ran: Ran = [];
     render(button(ran));
     await openMenu();
-    expect(withoutItem()).toBeNull();
+    expectSame(withoutItem(), null);
     expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(1);
   });
 
@@ -102,7 +103,7 @@ describe("✨ for an entry with a spoken instruction", () => {
       }),
     );
     await openMenu();
-    expect(screen.queryByRole("menu")).toBeNull();
+    expectSame(screen.queryByRole("menu"), null);
     expect(ran).toEqual([]);
   });
 
@@ -136,7 +137,7 @@ describe("✨ with an instruction of one's own", () => {
     expect(items[0]?.textContent).toBe("With an Instruction …");
     await press(withItem()!);
     expect(ran).toEqual(["field"]);
-    expect(screen.queryByRole("menu")).toBeNull();
+    expectSame(screen.queryByRole("menu"), null);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -164,7 +165,7 @@ describe("✨ with an instruction of one's own", () => {
       }),
     );
     await openMenu();
-    expect(withItem()).toBeNull();
+    expectSame(withItem(), null);
   });
 });
 
@@ -191,7 +192,7 @@ describe("✨ with no prompt active", () => {
     await openMenu();
     expect(withItem()).not.toBeNull();
     // Without the spoken instruction nothing would be left to run.
-    expect(withoutItem()).toBeNull();
+    expectSame(withoutItem(), null);
     await press(withItem()!);
     expect(ran).toEqual(["field"]);
   });
@@ -231,7 +232,7 @@ describe("✨ with no prompt active", () => {
     expect(wand.getAttribute("aria-disabled")).toBe("true");
     await press(wand);
     await openMenu();
-    expect(withItem()).toBeNull();
+    expectSame(withItem(), null);
     expect(ran).toEqual([]);
   });
 
@@ -305,18 +306,19 @@ describe("✨ with the profile of the entry's application", () => {
     expect(rawTextIn()).toEqual([]);
     await press(found);
     expect(ran).toEqual(["app profile"]);
-    expect(screen.queryByRole("menu")).toBeNull();
+    expectSame(screen.queryByRole("menu"), null);
   });
 
   test("no item without one", async () => {
     const ran: Ran = [];
     render(button(ran));
     await openMenu();
-    expect(
+    expectSame(
       screen.queryByRole("menuitem", {
         name: (name) => name.includes("profile"),
       }),
-    ).toBeNull();
+      null,
+    );
   });
 
   test("it is there while the profile in use can't post-process", async () => {
@@ -338,7 +340,7 @@ describe("✨ with the profile of the entry's application", () => {
     const ran: Ran = [];
     render(button(ran, { disabled: true, appProfile: appProfile(ran) }));
     await openMenu();
-    expect(screen.queryByRole("menu")).toBeNull();
+    expectSame(screen.queryByRole("menu"), null);
   });
 
   test("greyed out with the reason where that profile can't run", async () => {
@@ -397,7 +399,7 @@ describe("✨ with the profile of the entry's application", () => {
     await act(async () => {
       fireEvent.keyDown(toggle, { key: "ArrowDown" });
     });
-    expect(document.activeElement).toBe(item());
+    expectSame(document.activeElement, item());
     const menu = screen.getByRole("menu");
     await act(async () => {
       fireEvent.keyDown(menu, { key: "ArrowDown" });
@@ -406,7 +408,7 @@ describe("✨ with the profile of the entry's application", () => {
     await act(async () => {
       fireEvent.keyDown(menu, { key: "ArrowUp" });
     });
-    expect(document.activeElement).toBe(item());
+    expectSame(document.activeElement, item());
     // A button's Enter is its click.
     await press(document.activeElement!);
     expect(ran).toEqual(["app profile"]);
@@ -420,7 +422,7 @@ describe("✨ with the profile of the entry's application", () => {
       }),
     );
     await openMenu();
-    expect(document.activeElement).toBe(itemWithReason());
+    expectSame(document.activeElement, itemWithReason());
   });
 
   test("in Hebrew, the names keep their own direction", async () => {

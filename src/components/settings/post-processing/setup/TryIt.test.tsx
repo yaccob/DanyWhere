@@ -30,6 +30,7 @@ import {
   setupSettings,
 } from "@/test/postProcessSetupFixtures";
 import type { SetupStatus } from "@/bindings";
+import { expectNotSame, expectSame } from "@/test/same";
 
 const button = (name: string | RegExp) =>
   screen.queryByRole("button", { name });
@@ -81,11 +82,11 @@ describe("Try it shows at once that it runs", () => {
       const running = button("Trying …");
       expect(running).not.toBeNull();
       expect(running!.hasAttribute("disabled")).toBe(true);
-      expect(button("Try it")).toBeNull();
+      expectSame(button("Try it"), null);
 
       await answer({ output: "First answer.", model, millis: 9000 });
       expect(button("Try it")).not.toBeNull();
-      expect(button("Trying …")).toBeNull();
+      expectSame(button("Trying …"), null);
       expect(visibleText()).toContain("Result: “First answer.”");
 
       // A second click: the earlier result gives way while it runs.
@@ -161,7 +162,7 @@ describe("Try it says what it will do and what it is doing", () => {
     await later(12);
     expect(visibleText()).toContain("Trying … 12 s");
     await answer({ output: "Done.", model: "m", millis: 12000 });
-    expect(sampleBox()?.querySelector("[data-sample-progress]")).toBeNull();
+    expectSame(sampleBox()?.querySelector("[data-sample-progress]"), null);
     expect(visibleText()).not.toContain("Trying …");
   });
 
@@ -212,7 +213,7 @@ describe("Try it says what it will do and what it is doing", () => {
     await later(128);
     await answer({ output: "Same answer.", model: "m", millis: 8000 });
     const second = sampleBox()?.querySelector("[data-sample-result]");
-    expect(second).not.toBe(first);
+    expectNotSame(second, first);
     expect(second?.hasAttribute("data-fresh")).toBe(true);
     const then = new Date(START.getTime() + 128_000);
     expect(visibleText()).toContain(`${clock(then)} · 8.0 s with m`);
