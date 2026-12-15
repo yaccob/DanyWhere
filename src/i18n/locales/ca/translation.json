@@ -1978,7 +1978,13 @@
         "title": "Postprocessa amb",
         "active": "activa",
         "withoutSpokenInstruction": "Sense la instrucció parlada",
-        "withInstruction": "Amb una instrucció…"
+        "withInstruction": "Amb una instrucció…",
+        "withAppProfile": "Amb el perfil «{{profile}}» (per a {{app}})",
+        "withAppProfileHint": "Postprocessa aquesta versió com es postprocessaria avui un dictat a {{app}}. El resultat s'afegeix com a versió nova.",
+        "appProfileOff": "Aquest perfil no postprocessa mai.",
+        "appProfileNoProvider": "Aquest perfil no té cap proveïdor per al postprocessament.",
+        "appProfileNoModel": "Aquest perfil no té cap model per al postprocessament.",
+        "appProfileNoPrompt": "Aquest perfil no té cap prompt actiu."
       },
       "instructionField": {
         "label": "La vostra instrucció per a aquest postprocessament",
@@ -2463,7 +2469,9 @@
         "manageUsage": "Gestiona l'ús",
         "changeSetup": "Canvia la configuració",
         "signInAgain": "Torna a iniciar la sessió"
-      }
+      },
+      "profileGone": "Mentrestant s'ha suprimit el perfil de l'aplicació de l'entrada; no s'ha enviat res.",
+      "inProfile": "Perfil: «{{profile}}»."
     },
     "appMissedShortcutTitle": "Copiat – reinicia l'app",
     "appMissedShortcut": "{{app}} ja estava obert quan DanyWhere va configurar la drecera de dictat, així que només la reconeixerà després de reiniciar-lo. El text és al porta-retalls.",

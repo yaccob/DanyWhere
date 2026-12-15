@@ -20,6 +20,7 @@ use std::time::Duration;
 use crate::transcription::{panic_payload_message, ChunkControl, TranscriptionManager};
 use danywhere_audio::audio_toolkit::decode_audio_file;
 use danywhere_core::dictation_context::{ContextQuery, EntryContextOutcome};
+use danywhere_core::entry_app_profile::{AppProfileRun, NotRun};
 use danywhere_core::events::TranscriptionJobStatus;
 use danywhere_core::events::{CoreEvent, EventSink};
 use danywhere_core::history_entry::HistoryEntry;
@@ -101,14 +102,23 @@ fn post_process_input(
 
 /// The notice for a post-processing that failed: after a transcription the
 /// new transcript is kept as it is, without one the entry is unchanged.
-/// DanyWhere: it names the reason (`post_process_failure`).
-fn post_process_failure_notice(failure: &PostProcessFailure, transcribed: bool) -> Notice {
+/// DanyWhere: it names the reason (`post_process_failure`), and the
+/// profile it ran with where that was the one of the entry's application
+/// (`profile`, its name; `entry_app_profile`).
+fn post_process_failure_notice(
+    failure: &PostProcessFailure,
+    transcribed: bool,
+    profile: Option<&str>,
+) -> Notice {
     let code = if transcribed {
         NoticeCode::FilePostProcessFailed
     } else {
         NoticeCode::HistoryPostProcessFailed
     };
-    failure.notice(code, NoticeSource::File)
+    match profile {
+        Some(profile) => failure.notice_in_profile(code, NoticeSource::File, profile),
+        None => failure.notice(code, NoticeSource::File),
+    }
 }
 
 /// DanyWhere: which part of an entry a transcription hears.
@@ -254,11 +264,12 @@ fn post_process_again_query(
     transcript: &str,
     replacements: Vec<danywhere_core::dictation_context::WordReplacement>,
     instruction: Option<&str>,
+    with_context: bool,
 ) -> danywhere_core::dictation_context::ContextQuery {
     danywhere_core::dictation_context::redo_query(
         entry,
         replacements,
-        entry.window_context.context_requested,
+        with_context,
         transcript,
         instruction,
     )
@@ -273,11 +284,12 @@ fn post_process_again_query(
 fn record_what_went_along(
     hm: &HistoryManager,
     entry: &HistoryEntry,
+    with_context: bool,
     context_entry_ids: &[i64],
     selection_sent: bool,
     context_outcome: Option<&EntryContextOutcome>,
 ) {
-    if entry.window_context.context_requested {
+    if with_context {
         if let Err(e) = hm.record_entry_context(
             entry.id,
             None,
@@ -351,6 +363,10 @@ struct Work {
     /// DanyWhere: an instruction typed in History for this job, which runs
     /// instead of the entry's spoken one; `None` or blank: none.
     instruction: Option<String>,
+    /// DanyWhere: its post-processing runs with the profile the entry's
+    /// application has today, which History's menu named by this id
+    /// (`entry_app_profile`); `None`: with the profile in use.
+    app_profile: Option<String>,
 }
 
 impl Work {
@@ -361,6 +377,7 @@ impl Work {
         prompt_ids: None,
         use_instruction: true,
         instruction: None,
+        app_profile: None,
     };
 
     /// The instruction typed for this job, trimmed, unless it is blank.
@@ -581,6 +598,30 @@ impl TranscriptionJobManager {
                 prompt_ids,
                 use_instruction,
                 instruction,
+                app_profile: None,
+            }),
+        );
+    }
+
+    /// DanyWhere: queues the entry to be post-processed again, version
+    /// `version` (`None`: the top), with the profile its application has
+    /// today, which History's menu named `profile_id`
+    /// (`entry_app_profile`); the result goes on top.
+    pub fn post_process_in_app_profile(
+        &self,
+        entry_id: i64,
+        version: Option<u32>,
+        profile_id: String,
+    ) {
+        self.queue(
+            entry_id,
+            Some(Work {
+                mode: ReprocessMode::PostProcess,
+                version,
+                prompt_ids: None,
+                use_instruction: true,
+                instruction: None,
+                app_profile: Some(profile_id),
             }),
         );
     }
@@ -594,6 +635,19 @@ impl TranscriptionJobManager {
     ) -> danywhere_core::history_versions::AiStepDetails {
         let stored = self.stored_settings();
         details.in_profile(&stored.profiles, &stored.active_profile_id)
+    }
+
+    /// DanyWhere: `details` in the profile the job ran in: `run`'s, the
+    /// profile of the entry's application, or the one in use.
+    fn in_profile_of(
+        &self,
+        details: danywhere_core::history_versions::AiStepDetails,
+        run: Option<&AppProfileRun>,
+    ) -> danywhere_core::history_versions::AiStepDetails {
+        match run {
+            Some(run) => details.in_profile(&run.settings.profiles, &run.profile_id),
+            None => self.in_profile_in_use(details),
+        }
     }
 
     /// Queues the entry's job, unless it already has one. `None` is a file,
@@ -732,13 +786,16 @@ impl TranscriptionJobManager {
                     post_process_failure,
                     transcribed,
                     unchanged,
+                    profile,
                 }) => {
                     // Clear first, so the warning about this job survives it.
                     self.host.notices.clear(NoticeSource::File);
                     if let Some(failure) = &post_process_failure {
-                        self.host
-                            .notices
-                            .raise(post_process_failure_notice(failure, transcribed));
+                        self.host.notices.raise(post_process_failure_notice(
+                            failure,
+                            transcribed,
+                            profile.as_deref(),
+                        ));
                     }
                     finished_status(unchanged)
                 }
@@ -762,18 +819,57 @@ impl TranscriptionJobManager {
         let stored = self.stored_settings();
         let profile_mode = stored.post_process_mode;
         if !work.mode.transcribes() {
+            // DanyWhere: or with the profile the entry's application has
+            // now (`entry_app_profile`); nothing goes out where the profile
+            // the menu named is gone.
+            let run = match work.app_profile.as_deref() {
+                None => None,
+                Some(named) => match danywhere_core::entry_app_profile::resolve(
+                    &stored,
+                    entry.window_context.window_app_id.as_deref(),
+                    named,
+                    entry
+                        .dictation
+                        .as_ref()
+                        .and_then(|record| record.end.as_ref()),
+                ) {
+                    Ok(run) => Some(run),
+                    Err(NotRun::ProfileGone) => {
+                        warn!(
+                            "The profile History named for entry {} is gone; nothing was sent",
+                            entry_id
+                        );
+                        return Ok(JobEnd::Finished {
+                            post_process_failure: Some(PostProcessFailure::profile_gone()),
+                            transcribed: false,
+                            unchanged: false,
+                            profile: None,
+                        });
+                    }
+                },
+            };
+            let mode = run
+                .as_ref()
+                .map_or(profile_mode, |run| run.settings.post_process_mode);
             let instruction = instruction_for(&entry, None, &work);
             if !job_post_processes(
-                profile_mode,
+                mode,
                 work.mode,
                 entry.post_process_requested,
                 instruction.as_deref(),
             ) {
                 return Err(anyhow!(
-                    "Post-processing is set to \"Never\" in the profile in use"
+                    "Post-processing is set to \"Never\" in the profile it runs with"
                 ));
             }
-            return self.post_process_again(&hm, &entry, &work, cancelled, instruction.as_deref());
+            return self.post_process_again(
+                &hm,
+                &entry,
+                &work,
+                cancelled,
+                instruction.as_deref(),
+                run.as_ref(),
+            );
         }
 
         let tm = Arc::clone(&self.host.transcription);
@@ -963,6 +1059,7 @@ impl TranscriptionJobManager {
             post_process_failure,
             transcribed: true,
             unchanged: false,
+            profile: None,
         })
     }
 
@@ -970,7 +1067,11 @@ impl TranscriptionJobManager {
     /// top), with its prompts and `instruction`; the result goes on top,
     /// every version stays (`history_versions`). Needs
     /// no recording and no model. When nothing new comes out, the entry
-    /// keeps what it had.
+    /// keeps what it had. DanyWhere: with `run`, as a dictation into the
+    /// entry's application would be post-processed today
+    /// (`entry_app_profile`): that profile's settings and its end with the
+    /// dictation's id, which says whether context and the kept pieces go
+    /// along and which prompt goes first; else the profile in use.
     fn post_process_again(
         &self,
         hm: &HistoryManager,
@@ -978,6 +1079,7 @@ impl TranscriptionJobManager {
         work: &Work,
         cancelled: &AtomicBool,
         instruction: Option<&str>,
+        run: Option<&AppProfileRun>,
     ) -> Result<JobEnd> {
         let prompts = work.prompt_ids.as_deref();
         let typed = work.typed_instruction().is_some();
@@ -991,17 +1093,41 @@ impl TranscriptionJobManager {
         // as context when it was dictated with context, and its selection.
         // DanyWhere: and the collected context the entry keeps, whatever
         // the collection holds now.
-        let context_query = post_process_again_query(entry, transcript, replacements, instruction)
-            .with_pieces(hm.entry_pieces_or_none(entry.id));
-        let settings = self.stored_settings();
-        // DanyWhere: with the prompt of the end it took, as dictated.
-        let request = request_instruction_for(
-            entry,
-            work,
-            &settings.post_process_prompts,
-            transcript,
-            instruction,
-        );
+        let requested = entry.window_context.context_requested;
+        let with_context = run.map_or(requested, |run| run.with_context(requested));
+        let pieces = if run.is_none_or(AppProfileRun::sends_pieces) {
+            hm.entry_pieces_or_none(entry.id)
+        } else {
+            Vec::new()
+        };
+        let context_query =
+            post_process_again_query(entry, transcript, replacements, instruction, with_context)
+                .with_pieces(pieces);
+        let settings = match run {
+            Some(run) => run.settings.clone(),
+            None => self.stored_settings(),
+        };
+        // DanyWhere: with the prompt of the end it took, as dictated; with
+        // the application's profile, of that end there.
+        let recorded = entry
+            .dictation
+            .as_ref()
+            .and_then(|record| record.end.as_ref());
+        let request = match run {
+            Some(run) => run.request_instruction(
+                recorded,
+                &settings.post_process_prompts,
+                transcript,
+                instruction,
+            ),
+            None => request_instruction_for(
+                entry,
+                work,
+                &settings.post_process_prompts,
+                transcript,
+                instruction,
+            ),
+        };
         let processed = self.host.post_processing.post_process(
             &settings,
             transcript,
@@ -1016,6 +1142,7 @@ impl TranscriptionJobManager {
         record_what_went_along(
             hm,
             entry,
+            with_context,
             &processed.context_entry_ids,
             processed.selection_sent.is_some(),
             processed.context_outcome.as_ref(),
@@ -1035,7 +1162,7 @@ impl TranscriptionJobManager {
                         spoken_instruction: !typed
                             && instruction
                                 .is_some_and(|instruction| !instruction.trim().is_empty()),
-                        details: self.in_profile_in_use(processed.post_process_details),
+                        details: self.in_profile_of(processed.post_process_details, run),
                     },
                 )?;
                 (None, stored.unchanged)
@@ -1053,6 +1180,7 @@ impl TranscriptionJobManager {
             post_process_failure,
             transcribed: false,
             unchanged,
+            profile: run.map(|run| run.profile_name.clone()),
         })
     }
 }
@@ -1061,11 +1189,14 @@ impl TranscriptionJobManager {
 enum JobEnd {
     /// `transcribed` is false when the job only post-processed;
     /// `unchanged`: its result equals the entry's top version;
-    /// `post_process_failure`: why its post-processing failed, if it did.
+    /// `post_process_failure`: why its post-processing failed, if it did;
+    /// DanyWhere: `profile`: the name of the profile it post-processed
+    /// with where that was the one of the entry's application.
     Finished {
         post_process_failure: Option<PostProcessFailure>,
         transcribed: bool,
         unchanged: bool,
+        profile: Option<String>,
     },
     Cancelled,
 }
@@ -1156,3 +1287,6 @@ mod without_the_app_tests;
 /// entry of a dictation (`word_list_check::Names`).
 #[cfg(test)]
 mod names_tests;
+
+#[cfg(test)]
+mod app_profile_tests;

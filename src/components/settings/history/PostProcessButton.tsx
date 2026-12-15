@@ -11,15 +11,41 @@
 // With no prompt active such an instruction still runs alone (actions.rs),
 // so then the wand opens that field, and its menu keeps the item, as long
 // as post-processing is on with a provider and a model (ROADMAP section 3,
-// item 6).
+// item 6). Above the prompts, for an entry whose application is assigned to
+// another profile than the one in use, an item post-processes it with that
+// profile, as a dictation into the application would be today
+// (`appProfile.ts`); greyed out with the reason where that profile can't.
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, WandSparkles } from "lucide-react";
 import { cancelOnEscape } from "@/lib/escapeLayers";
+import { ownRunIn } from "@/lib/bidi";
+import type { AppProfileBlock } from "./appProfile";
 import type { PostProcessAvailability } from "./postProcessEntry";
-import type { PromptMenuItem } from "./promptMenu";
+import { shortName, type PromptMenuItem } from "./promptMenu";
 
 const KEYS = "settings.history.versions";
+
+/** The reasons' keys under `settings.history.promptMenu`. */
+const BLOCKED: Record<AppProfileBlock, string> = {
+  off: "appProfileOff",
+  no_provider: "appProfileNoProvider",
+  no_model: "appProfileNoModel",
+  no_prompt: "appProfileNoPrompt",
+};
+
+/** DanyWhere: the menu's item with the profile of the entry's
+ * application. */
+export interface AppProfileItem {
+  /** The profile's name as shown. */
+  profile: string;
+  /** The application's name. */
+  app: string;
+  /** Why that profile can't post-process; `null`: it can. */
+  blocked: AppProfileBlock | null;
+  /** Post-processes the current version with that profile. */
+  onRun: () => void;
+}
 
 interface PostProcessButtonProps {
   /** Whether post-processing can run with the current settings; when it
@@ -43,6 +69,10 @@ interface PostProcessButtonProps {
   /** DanyWhere: opens the field for an instruction of one's own, which
    * runs with the active prompts. Undefined: no such item. */
   onRunWithInstruction?: () => void;
+  /** DanyWhere: the item with the profile the entry's application has
+   * today, where that is another one than the profile in use. Undefined:
+   * no such item. */
+  appProfile?: AppProfileItem;
 }
 
 export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
@@ -54,6 +84,7 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
   disabled = false,
   onRunWithoutInstruction,
   onRunWithInstruction,
+  appProfile,
 }) => {
   const { t } = useTranslation();
   const ready = availability === "ready";
@@ -78,8 +109,12 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
       : []),
   ];
   const menuEnabled =
-    !disabled && ((menuUsable && prompts.length > 0) || leading.length > 0);
-  const promptOffset = leading.length;
+    !disabled &&
+    ((menuUsable && prompts.length > 0) ||
+      leading.length > 0 ||
+      appProfile !== undefined);
+  const appProfileIndex = leading.length;
+  const promptOffset = leading.length + (appProfile ? 1 : 0);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -145,6 +180,30 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
       ? `${label}\n${t("settings.history.postProcessInstructionOnlyHint")}`
       : label;
   const menuLabel = t("settings.history.promptMenu.button");
+
+  // The item's line: the names cut to fit, each with its own direction in
+  // a sentence written from right to left; its tooltip: the whole names,
+  // then what it does or why it can't.
+  const appProfileLine = (cut: (name: string) => string) => {
+    if (!appProfile) return "";
+    const sentence = t("settings.history.promptMenu.withAppProfile");
+    return t("settings.history.promptMenu.withAppProfile", {
+      profile: ownRunIn(sentence, cut(appProfile.profile)),
+      app: ownRunIn(sentence, cut(appProfile.app)),
+    });
+  };
+  const appProfileReason =
+    appProfile?.blocked != null
+      ? t(`settings.history.promptMenu.${BLOCKED[appProfile.blocked]}`)
+      : null;
+  const appProfileTitle = appProfile
+    ? `${appProfileLine((name) => name)}\n${
+        appProfileReason ??
+        t("settings.history.promptMenu.withAppProfileHint", {
+          app: appProfile.app,
+        })
+      }`
+    : undefined;
 
   return (
     <div ref={wrapRef} className="relative flex items-center">
@@ -216,9 +275,42 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
               </span>
             </button>
           ))}
-          {leading.length > 0 && menuUsable && prompts.length > 0 && (
-            <div role="separator" className="my-1 border-t border-line" />
+          {appProfile && (
+            <button
+              ref={(element) => {
+                itemRefs.current[appProfileIndex] = element;
+              }}
+              type="button"
+              role="menuitem"
+              aria-disabled={appProfileReason !== null || undefined}
+              title={appProfileTitle}
+              onClick={() => {
+                if (appProfileReason !== null) return;
+                close();
+                appProfile.onRun();
+              }}
+              className={`flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-start text-sm hover:bg-wash focus:bg-wash focus:outline-none ${
+                appProfileReason === null
+                  ? "text-text cursor-pointer"
+                  : "text-text/40 cursor-not-allowed"
+              }`}
+            >
+              <span className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">
+                  {appProfileLine(shortName)}
+                </span>
+                {appProfileReason !== null && (
+                  <span className="block text-xs">{appProfileReason}</span>
+                )}
+              </span>
+            </button>
           )}
+          {(leading.length > 0 || appProfile) &&
+            menuUsable &&
+            prompts.length > 0 && (
+              <div role="separator" className="my-1 border-t border-line" />
+            )}
           {menuUsable && prompts.length > 0 && (
             <div className="px-2 py-1 text-xs text-ink-3">
               {t("settings.history.promptMenu.title")}

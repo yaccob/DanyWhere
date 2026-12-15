@@ -1978,7 +1978,13 @@
         "title": "Efterbearbeta med",
         "active": "aktiv",
         "withoutSpokenInstruction": "Utan den talade instruktionen",
-        "withInstruction": "Med en instruktion …"
+        "withInstruction": "Med en instruktion …",
+        "withAppProfile": "Med profilen ”{{profile}}” (för {{app}})",
+        "withAppProfileHint": "Efterbearbetar den här versionen så som en diktering i {{app}} skulle efterbearbetas i dag. Resultatet läggs till som en ny version.",
+        "appProfileOff": "Den här profilen efterbearbetar aldrig.",
+        "appProfileNoProvider": "Den här profilen har ingen leverantör för efterbearbetning.",
+        "appProfileNoModel": "Den här profilen har ingen modell för efterbearbetning.",
+        "appProfileNoPrompt": "Den här profilen har ingen aktiv prompt."
       },
       "instructionField": {
         "label": "Din instruktion för den här efterbearbetningen",
@@ -2463,7 +2469,9 @@
         "manageUsage": "Hantera användning",
         "changeSetup": "Ändra inställning",
         "signInAgain": "Logga in igen"
-      }
+      },
+      "profileGone": "Profilen för postens program har tagits bort under tiden; inget skickades.",
+      "inProfile": "Profil: ”{{profile}}”."
     },
     "appMissedShortcutTitle": "Kopierat – starta om appen",
     "appMissedShortcut": "{{app}} var redan öppen när DanyWhere ställde in kortkommandot för diktering, så den känner till det först efter en omstart. Texten finns i urklipp.",
