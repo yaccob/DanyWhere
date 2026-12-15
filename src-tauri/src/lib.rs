@@ -198,6 +198,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             events.clone(),
             app_managers::surface(app_handle),
             app_managers::microphone(app_handle),
+            app_managers::input_level(app_handle),
         )
         .expect("Failed to initialize recording manager"),
     );
@@ -278,6 +279,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             "The collected context isn't opened, as the app's data folder is unknown: {error}"
         ),
     }
+    // DanyWhere: the thread the shortcuts of the collected context run on,
+    // one press after the other (`app_ports::context_keys`); without a
+    // collection a press says that nothing was added or removed.
+    app_ports::context_keys::start(app_handle);
     app_handle.manage(tray::TrayState::new());
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
@@ -413,6 +418,17 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             "copy_last_transcript" => {
                 tray::copy_last_transcript(app);
+            }
+            // DanyWhere: the collected context's lines
+            // (`danywhere_core::context_keys::tray`).
+            "collected_context" => {
+                app_ports::main_window::show_main_window(app);
+            }
+            "remove_newest_collected" => {
+                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveNewest);
+            }
+            "remove_all_collected" => {
+                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveAll);
             }
             "unload_model" => {
                 let transcription_manager = app.state::<Arc<TranscriptionManager>>();
@@ -680,6 +696,7 @@ pub fn run(cli_args: CliArgs) {
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,
             commands::sound::change_mute_while_recording_setting,
+            commands::sound::change_raise_microphone_level_setting,
             commands::text_output::change_append_trailing_space_setting,
             commands::append_text::append_key_options,
             commands::append_text::split_append_text,
@@ -804,6 +821,9 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription::unload_model_manually,
             commands::history::get_history_entries,
             commands::history::get_dictation_in_progress,
+            commands::collected_context::get_collected_context,
+            commands::collected_context::remove_collected_piece,
+            commands::collected_context::remove_all_collected_context,
             commands::history::toggle_history_entry_saved,
             commands::history::get_audio_file_path,
             commands::history::delete_history_entry,
@@ -861,6 +881,9 @@ pub fn run(cli_args: CliArgs) {
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
+            app_events::CollectedContextChanged,
+            app_events::CollectedContextNotice,
+            app_events::DictationPiecesChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
@@ -1355,6 +1378,13 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {
             local_llm::shutdown();
+            // DanyWhere: a microphone level a recording raised goes back
+            // before the process ends.
+            if let Some(recorder) =
+                app.try_state::<Arc<danywhere_audio::recorder::AudioRecordingManager>>()
+            {
+                recorder.put_input_level_back_now();
+            }
             // DanyWhere: a paste's pending restore would end with the
             // process and leave the dictation on the clipboard.
             danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));

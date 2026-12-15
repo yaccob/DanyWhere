@@ -122,6 +122,8 @@ pub struct ProfileValues {
     pub done_sound: bool,
     /// Mute the computer's sound while recording.
     pub mute_while_recording: bool,
+    /// Raise the microphone's input level while recording.
+    pub raise_microphone_level: bool,
     /// The microphone stays open between dictations; follows the profile in
     /// use (`profile_effects`).
     pub always_on_microphone: bool,
@@ -218,6 +220,7 @@ impl ProfileValues {
             sound_theme: settings.sound_theme,
             done_sound: settings.done_sound,
             mute_while_recording: settings.mute_while_recording,
+            raise_microphone_level: settings.raise_microphone_level,
             always_on_microphone: settings.always_on_microphone,
             selected_microphone: settings.selected_microphone.clone(),
             selected_channel: settings.selected_channel,
@@ -281,6 +284,7 @@ impl ProfileValues {
         settings.sound_theme = self.sound_theme;
         settings.done_sound = self.done_sound;
         settings.mute_while_recording = self.mute_while_recording;
+        settings.raise_microphone_level = self.raise_microphone_level;
         settings.always_on_microphone = self.always_on_microphone;
         settings.selected_microphone = self.selected_microphone.clone();
         settings.selected_channel = self.selected_channel;
@@ -926,6 +930,22 @@ mod tests {
         }
     }
 
+    /// DanyWhere: raising the microphone's level is off for new
+    /// installations, for every store written before it existed and for a
+    /// profile's values (and so a profile file) without it.
+    #[test]
+    fn a_store_without_the_microphone_level_switch_leaves_it_off() {
+        let settings: AppSettings = serde_json::from_value(serde_json::json!({}))
+            .expect("all AppSettings fields need serde defaults");
+        assert!(!settings.raise_microphone_level);
+        assert!(!crate::settings::get_default_settings().raise_microphone_level);
+        let values: ProfileValues =
+            serde_json::from_value(serde_json::json!({ "mute_while_recording": true }))
+                .expect("parses");
+        assert!(values.mute_while_recording);
+        assert!(!values.raise_microphone_level);
+    }
+
     /// Values that concern a dictation, other than a new installation's.
     fn dictation_extra() -> serde_json::Value {
         serde_json::json!({
@@ -935,6 +955,7 @@ mod tests {
             "sound_theme": "pop",
             "done_sound": false,
             "mute_while_recording": true,
+            "raise_microphone_level": true,
             "always_on_microphone": true,
             "selected_microphone": "USB Mic",
             "selected_channel": 1,
@@ -1016,6 +1037,7 @@ mod tests {
             sound_theme: SoundTheme::Pop,
             done_sound: false,
             mute_while_recording: true,
+            raise_microphone_level: true,
             always_on_microphone: true,
             selected_microphone: Some("USB Mic".to_string()),
             selected_channel: Some(1),
@@ -1503,6 +1525,46 @@ mod tests {
         assert_eq!(copy.values.selected_model, "moonshine");
         assert_eq!(copy.values.selected_language, "en");
         assert_eq!(work(&s).values.selected_model, "whisper-large");
+    }
+
+    #[test]
+    fn a_duplicate_keeps_whether_each_shortcut_sends_the_collected_context() {
+        let mut s = two_profiles();
+        let index = s.profiles.iter().position(|p| p.id == "work").unwrap();
+        let values = &mut s.profiles[index].values;
+        for (list, sends) in [
+            (&mut values.end_keys, false),
+            (&mut values.hold_keys, true),
+            (&mut values.instruction_keys, false),
+        ] {
+            if list.is_empty() {
+                list.push(crate::end_keys::EndKey::default());
+            }
+            for key in list.iter_mut() {
+                key.send_collected_context = sends;
+            }
+        }
+        let copy = duplicate(&mut s, "work", "Copy", 7).expect("a copy");
+        let sent = |keys: &[crate::end_keys::EndKey]| {
+            keys.iter()
+                .map(|key| key.send_collected_context)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(sent(&copy.values.end_keys), sent(&work(&s).values.end_keys));
+        assert_eq!(
+            sent(&copy.values.hold_keys),
+            sent(&work(&s).values.hold_keys)
+        );
+        assert_eq!(
+            sent(&copy.values.instruction_keys),
+            sent(&work(&s).values.instruction_keys)
+        );
+        assert!(sent(&copy.values.end_keys).iter().all(|sends| !sends));
+        assert!(sent(&copy.values.hold_keys).iter().all(|sends| *sends));
+        assert!(!copy.values.instruction_keys.is_empty());
+        assert!(sent(&copy.values.instruction_keys)
+            .iter()
+            .all(|sends| !sends));
     }
 
     #[test]

@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Am Server noch nicht freigeschaltet: Diktate warten im Verlauf",
     "noServerNoFiles": "⚠ {{model}} ist nicht auf diesem Computer: Diktate warten im Verlauf",
     "serverLetYouIn": "Du kannst jetzt diktieren. Der Server von DanyWhere hat dich freigeschaltet.",
-    "serverWillTellYou": "DanyWhere sagt dir hier Bescheid, sobald du diktieren kannst."
+    "serverWillTellYou": "DanyWhere sagt dir hier Bescheid, sobald du diktieren kannst.",
+    "collectedContextTally": "Kontextablage: Texte {{pieces}}, Zeichen {{chars}}",
+    "collectedContextEmpty": "Die Kontextablage ist leer",
+    "collectedContextTooltip": "Kontextablage: {{pieces}}",
+    "removeNewestPiece": "Neuesten entfernen",
+    "removeAllPieces": "Alle entfernen"
   },
   "sidebar": {
     "general": "Allgemein",
@@ -537,8 +542,8 @@
             "description": "Fügt die letzte Transkription dort ein, wo der Cursor gerade steht, z. B. wenn sie nicht angekommen ist, weil kein Textfeld den Fokus hatte. Ohne Bedienungshilfen fügt ein macOS-Dienst sie ein und beendet vorher ein laufendes Diktat; Apps, die schon geöffnet sind, übernehmen eine geänderte Tastenkombination erst nach einem Neustart."
           },
           "copy_last_transcript": {
-            "name": "Letzte Transkription kopieren",
-            "description": "Legt die letzte Transkription in die Zwischenablage, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats wird es beendet und sein Text in die Zwischenablage gelegt, sobald er fertig ist."
+            "name": "Beenden ohne Einfügen",
+            "description": "Legt die letzte Transkription in die Zwischenablage, statt sie einzufügen, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats beendet es das Diktat und legt seinen Text in die Zwischenablage, sobald er fertig ist. Ab Werk ohne Tastenkombination."
           },
           "cycle_word_list": {
             "name": "Wortliste wechseln",
@@ -547,11 +552,24 @@
           "toggle_profile_auto": {
             "name": "Profil nach Anwendung wählen",
             "description": "Schaltet die Wahl des Profils nach Anwendung ein oder aus. Wirkt, solange einem Profil Anwendungen zugeordnet sind."
+          },
+          "add_collected_context": {
+            "name": "Markierten Text ablegen",
+            "description": "Legt den Text, der in der App im Vordergrund markiert ist, als weiteren Text in die Kontextablage. Geht jederzeit, auch während eines Diktats; das nimmt die Texte mit, die beim Ende seiner Aufnahme abgelegt sind."
+          },
+          "remove_newest_collected_context": {
+            "name": "Neuesten Text entfernen",
+            "description": "Entfernt den zuletzt abgelegten Text aus der Kontextablage."
+          },
+          "remove_all_collected_context": {
+            "name": "Alle Texte entfernen",
+            "description": "Entfernt alle Texte aus der Kontextablage. Ab Werk ohne Tastenkombination."
           }
         },
         "errors": {
           "set": "Tastenkürzel konnte nicht gesetzt werden: {{error}}"
-        }
+        },
+        "noKeys": "Keine"
       },
       "language": {
         "title": "Sprache",
@@ -688,6 +706,10 @@
       },
       "sendContext": "Kontext senden",
       "contextShort": "Kontext",
+      "sendCollectedContext": "Kontextablage senden",
+      "sendCollectedContextHint": "Die Texte der Kontextablage gehen mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "contextAfterInstruction": "Beide wirken nur nach einer Anweisungstaste, die um Nachbearbeitung bittet.",
+      "contextOnlyWithPostProcessing": "Kontext geht nur mit, wenn das Diktat nachbearbeitet wird. Hake Nachbearbeiten an, um ihn zu senden.",
       "sendContextHint": "Frühere Diktate aus demselben Fenster oder derselben App und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "sendContextHintWithoutAccessibility": "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "sendContextHintWithoutSelection": "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
@@ -909,6 +931,10 @@
       "doneSound": {
         "label": "Ton, wenn alles fertig ist",
         "description": "Einen Ton abspielen, sobald ein Diktat ganz fertig ist, Nachbearbeitung eingeschlossen – egal ob es eingefügt wurde, in der Zwischenablage liegt oder zum Einfügen bereitsteht"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Mikrofonpegel anheben",
+        "description": "Hebt beim Start eines Diktats den Eingangspegel seines Mikrofons auf 75 % an, wo er niedriger ist und sich einstellen lässt, und stellt ihn danach zurück. Andere Programme hören die Änderung mit, etwa die Gegenseite eines Anrufs."
       },
       "outputDevice": {
         "title": "Ausgabegerät",
@@ -2319,6 +2345,41 @@
       "errors": {
         "save": "Änderung nicht gespeichert"
       }
+    },
+    "collectedContext": {
+      "title": "Kontextablage",
+      "description": "Texte, die du für spätere Diktate sammelst. Sie verfallen nicht, bleiben über einen Neustart erhalten und gehen mit jedem nachbearbeiteten Diktat mit, dessen Taste „Kontextablage senden“ angehakt hat, an den Anbieter, den das Profil nutzt.",
+      "emptyWithKeys": "Die Kontextablage ist leer. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn abzulegen. Was hier abgelegt ist, geht mit deinen nachbearbeiteten Diktaten an den Anbieter, den das Profil nutzt, bis du es entfernst.",
+      "emptyWithoutKeys": "Die Kontextablage ist leer. „Markierten Text ablegen“ hat keine Tastenkombination; lege eine unter Allgemein › Weitere Tastenkombinationen fest. Was hier abgelegt ist, geht mit deinen nachbearbeiteten Diktaten an den Anbieter, den das Profil nutzt, bis du es entfernst.",
+      "setAside": "Die Kontextablage konnte nicht gelesen werden, ihre Datei wurde beiseitegelegt. „Alle entfernen“ löscht sie.",
+      "blocked": "Die Datei der Kontextablage lässt sich nicht öffnen, daher kann jetzt nichts abgelegt werden. „Alle entfernen“ löscht sie.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} Texte",
+      "pieces_one": "{{n}} Text",
+      "pieces_two": "{{n}} Texte",
+      "pieces_few": "{{n}} Texte",
+      "pieces_many": "{{n}} Texte",
+      "pieces_other": "{{n}} Texte",
+      "characters_zero": "{{n}} Zeichen",
+      "characters_one": "{{n}} Zeichen",
+      "characters_two": "{{n}} Zeichen",
+      "characters_few": "{{n}} Zeichen",
+      "characters_many": "{{n}} Zeichen",
+      "characters_other": "{{n}} Zeichen",
+      "removeAll": "Alle entfernen",
+      "removeAllQuestion_zero": "Alle {{n}} Texte aus der Kontextablage entfernen?",
+      "removeAllQuestion_one": "Den {{n}} Text aus der Kontextablage entfernen?",
+      "removeAllQuestion_two": "Alle {{n}} Texte aus der Kontextablage entfernen?",
+      "removeAllQuestion_few": "Alle {{n}} Texte aus der Kontextablage entfernen?",
+      "removeAllQuestion_many": "Alle {{n}} Texte aus der Kontextablage entfernen?",
+      "removeAllQuestion_other": "Alle {{n}} Texte aus der Kontextablage entfernen?",
+      "removeFileQuestion": "Die Datei löschen, die nicht gelesen werden konnte?",
+      "fileGoesToo": "Die Datei, die nicht gelesen werden konnte, wird mit gelöscht.",
+      "cancel": "Abbrechen",
+      "removePiece": "Text aus {{app}} entfernen, {{time}}",
+      "unknownApp": "Unbekannte App",
+      "wholeText": "Der ganze Text aus {{app}}",
+      "removeFailed": "Kontextablage nicht geändert"
     }
   },
   "footer": {
@@ -2560,7 +2621,38 @@
     "textReady": "Text transkribiert",
     "selectionGoesAlong": "Markierter Text ({{length}}) geht als Kontext mit",
     "selectionStays": "Markierter Text ({{length}}) geht nicht mit",
+    "piecesGoAlong_zero": "Kontextablage ({{count}} Texte, {{size}}) geht mit",
+    "piecesGoAlong_one": "Kontextablage ({{count}} Text, {{size}}) geht mit",
+    "piecesGoAlong_two": "Kontextablage ({{count}} Texte, {{size}}) geht mit",
+    "piecesGoAlong_few": "Kontextablage ({{count}} Texte, {{size}}) geht mit",
+    "piecesGoAlong_many": "Kontextablage ({{count}} Texte, {{size}}) geht mit",
+    "piecesGoAlong_other": "Kontextablage ({{count}} Texte, {{size}}) geht mit",
+    "piecesStay_zero": "Kontextablage ({{count}} Texte, {{size}}) geht nicht mit",
+    "piecesStay_one": "Kontextablage ({{count}} Text, {{size}}) geht nicht mit",
+    "piecesStay_two": "Kontextablage ({{count}} Texte, {{size}}) geht nicht mit",
+    "piecesStay_few": "Kontextablage ({{count}} Texte, {{size}}) geht nicht mit",
+    "piecesStay_many": "Kontextablage ({{count}} Texte, {{size}}) geht nicht mit",
+    "piecesStay_other": "Kontextablage ({{count}} Texte, {{size}}) geht nicht mit",
     "loadingLocalModel": "Lokales Modell wird geladen...",
+    "collected": {
+      "addedFrom": "Abgelegt aus {{app}}: {{chars}} · {{pieces}}",
+      "added": "Abgelegt: {{chars}} · {{pieces}}",
+      "removedFrom": "Entfernt aus {{app}}: {{chars}} · noch {{pieces}}",
+      "removed": "Entfernt: {{chars}} · noch {{pieces}}",
+      "removedLastFrom": "Entfernt aus {{app}}: {{chars}} · Ablage leer",
+      "removedLast": "Entfernt: {{chars}} · Die Kontextablage ist leer",
+      "removedAll": "{{pieces}} entfernt · Die Kontextablage ist leer",
+      "empty": "Die Kontextablage ist leer",
+      "notAdded": "Nichts abgelegt: Ablage nicht speicherbar",
+      "notRemoved": "Nichts entfernt: Ablage nicht speicherbar",
+      "nothingSelected": "Nichts abgelegt: erst Text markieren",
+      "notGivenAway": "Nichts abgelegt: die App gibt nichts heraus",
+      "excludedApp": "Nichts abgelegt: die App ist ausgenommen",
+      "secretField": "Nichts abgelegt: ein Passwortfeld ist aktiv",
+      "ownApp": "Nichts abgelegt: nicht aus DanyWhere selbst",
+      "noAccessibility": "Nichts abgelegt: Bedienungshilfen erlauben",
+      "unavailable": "Markierten Text ablegen geht hier noch nicht"
+    },
     "keyLock": {
       "insert": "Einfügen",
       "ends": "Gesperrt: {{keys}}. Beende mit {{start}}.",

@@ -52,8 +52,8 @@ const renderWith = async (
     acceptWrites: true,
   });
 
-describe("the page in five sections", () => {
-  test("When, With What, Prompts, Context, Limits", async () => {
+describe("the page in six sections", () => {
+  test("When, With What, Prompts, Context, Collected Context, Limits", async () => {
     answerStatus(notReady());
     await renderWith();
     expect(
@@ -65,6 +65,7 @@ describe("the page in five sections", () => {
       "With What",
       "Prompts",
       "Context from Earlier Dictations",
+      "Collected Context",
       "Limits",
     ]);
     expect(rawTextIn()).toEqual([]);

@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use chrono::NaiveDate;
 use danywhere_core::context_collection::{
-    Added, CollectionError, NewPiece, PieceSummary, Removed, Tally,
+    Added, CollectionError, NewPiece, PieceSummary, Removed, Tally, Unreadable,
 };
 use serde_json::{json, Value};
 use tempfile::TempDir;
@@ -696,4 +696,182 @@ fn sixteen_threads_adding_twenty_pieces_each_end_with_all_of_them() {
     let (again, _) = folder.open();
     assert_eq!(again.tally().pieces, 320);
     assert_quiet();
+}
+
+// ---- 9: the settings' "Remove All", with the files set aside ------------------
+
+/// A file set aside by an earlier run, under the name `set_aside` gives it.
+fn earlier_set_aside(folder: &Folder, stamp: &str, text: &str) -> PathBuf {
+    let path = folder
+        .path()
+        .join(format!("collected_context.unreadable-{stamp}.json"));
+    std::fs::write(&path, format!("{{\"pieces\": [\"{text}\"")).unwrap();
+    path
+}
+
+#[test]
+fn clearing_leaves_no_text_in_any_file_also_after_files_were_set_aside() {
+    let folder = Folder::new();
+    std::fs::write(
+        folder.path().join("settings_store.json"),
+        b"{\"settings\": {}}",
+    )
+    .unwrap();
+    // Two runs before this one set a file aside, and this one sets aside
+    // a third.
+    earlier_set_aside(&folder, "20261201-080000", "wombatmarker");
+    earlier_set_aside(&folder, "20261201-080000-2", "narwhalmarker");
+    std::fs::write(folder.file(), b"capybaramarker; no JSON").unwrap();
+    let (collection, opened) = folder.open();
+    assert!(matches!(opened, Opened::SetAside { .. }), "{opened:?}");
+    assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+    collection
+        .add(piece("a new tapirmarker", "Mail", "tapirmarker"), AT)
+        .unwrap();
+    for marker in MARKERS {
+        assert_eq!(folder.files_holding(marker).len(), 1, "{marker}");
+    }
+
+    let cleared = collection.clear().unwrap();
+    assert_eq!(cleared.pieces.len(), 1);
+    assert_eq!(cleared.files, 3);
+    for marker in MARKERS {
+        assert_eq!(
+            folder.files_holding(marker),
+            Vec::<PathBuf>::new(),
+            "{marker}"
+        );
+    }
+    assert_eq!(folder.names(), ["settings_store.json"]);
+    assert_eq!(collection.unreadable(), None);
+    assert_quiet();
+}
+
+#[cfg(unix)]
+#[test]
+fn clearing_a_file_that_cant_be_opened_removes_it() {
+    let folder = Folder::new();
+    std::fs::write(
+        folder.file(),
+        serde_json::to_vec(&file_with(&[json!({
+            "id": "a1", "text": "wombatmarker", "taken_at_ms": AT
+        })]))
+        .unwrap(),
+    )
+    .unwrap();
+    set_mode(&folder.file(), 0o000);
+    let (collection, opened) = folder.open();
+    assert!(matches!(opened, Opened::Blocked { .. }), "{opened:?}");
+    assert_eq!(collection.unreadable(), Some(Unreadable::Blocked));
+
+    let cleared = collection.clear().unwrap();
+    assert_eq!(cleared.files, 1);
+    assert_eq!(folder.names(), Vec::<String>::new());
+    assert_eq!(collection.unreadable(), None);
+    // The collection works again.
+    collection
+        .add(piece("narwhalmarker", "Mail", "Inbox"), AT)
+        .unwrap();
+    assert_eq!(
+        folder.json().unwrap()["pieces"].as_array().unwrap().len(),
+        1
+    );
+    assert_quiet();
+}
+
+#[test]
+fn removing_what_was_set_aside_leaves_every_other_file() {
+    let folder = Folder::new();
+    let others = [
+        "collected_context.json",
+        "collected_context.unreadable-notes.txt",
+        "history.unreadable-20261201-080000.db",
+        "settings_store.unreadable-20261201-080000.json",
+        "my collected_context.unreadable-20261201-080000.json",
+    ];
+    for name in others {
+        std::fs::write(folder.path().join(name), b"{}").unwrap();
+    }
+    let aside = [
+        earlier_set_aside(&folder, "20261201-080000", "wombatmarker"),
+        earlier_set_aside(&folder, "20261202-091500-3", "narwhalmarker"),
+    ];
+    std::fs::create_dir(
+        folder
+            .path()
+            .join("collected_context.unreadable-20261203-101500.json"),
+    )
+    .unwrap();
+    let file = ContextFile::in_folder(folder.path(), clock());
+    assert_eq!(file.remove_set_aside(), Ok(2));
+    for path in &aside {
+        assert!(!path.exists(), "{}", path.display());
+    }
+    let mut expected: Vec<String> = others.iter().map(|name| name.to_string()).collect();
+    expected.push("collected_context.unreadable-20261203-101500.json".to_string());
+    expected.sort();
+    assert_eq!(folder.names(), expected, "only the files set aside went");
+    assert_eq!(file.remove_set_aside(), Ok(0), "none left is done too");
+}
+
+#[test]
+fn removing_what_was_set_aside_from_a_folder_that_isnt_there_is_done() {
+    let folder = Folder::new();
+    let file = ContextFile::in_folder(&folder.path().join("missing"), clock());
+    assert_eq!(file.remove_set_aside(), Ok(0));
+}
+
+#[test]
+fn a_file_an_earlier_run_set_aside_shows_after_a_restart_and_remove_all_takes_it() {
+    let folder = Folder::new();
+    // The first run finds a file nothing can be read from and sets it aside.
+    std::fs::write(folder.file(), b"wombatmarker; no JSON").unwrap();
+    let (first, opened) = folder.open();
+    assert!(matches!(opened, Opened::SetAside { .. }), "{opened:?}");
+    drop(first);
+
+    // The next start finds no file and nothing collected, but the file
+    // set aside is still there, and says so.
+    let (collection, opened) = folder.open();
+    assert_eq!(opened, Opened::Fresh);
+    assert!(collection.pieces().is_empty());
+    assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+    assert_eq!(folder.files_holding("wombatmarker").len(), 1);
+
+    let cleared = collection.clear().unwrap();
+    assert_eq!(cleared.files, 1);
+    assert_eq!(folder.files_holding("wombatmarker"), Vec::<PathBuf>::new());
+    assert_eq!(folder.names(), Vec::<String>::new());
+    assert_eq!(collection.unreadable(), None);
+
+    // And the start after that has nothing to say.
+    let (again, _) = folder.open();
+    assert_eq!(again.unreadable(), None);
+    assert_quiet();
+}
+
+#[test]
+fn counting_what_was_set_aside_counts_only_those_files() {
+    let folder = Folder::new();
+    for name in [
+        "collected_context.json",
+        "collected_context.unreadable-notes.txt",
+        "settings_store.unreadable-20261201-080000.json",
+    ] {
+        std::fs::write(folder.path().join(name), b"{}").unwrap();
+    }
+    std::fs::create_dir(
+        folder
+            .path()
+            .join("collected_context.unreadable-20261203-101500.json"),
+    )
+    .unwrap();
+    let file = ContextFile::in_folder(folder.path(), clock());
+    assert_eq!(file.count_set_aside(), Ok(0));
+    earlier_set_aside(&folder, "20261201-080000", "wombatmarker");
+    earlier_set_aside(&folder, "20261202-091500-3", "narwhalmarker");
+    assert_eq!(file.count_set_aside(), Ok(2));
+    assert_eq!(folder.names().len(), 6, "counting removes nothing");
+    let missing = ContextFile::in_folder(&folder.path().join("missing"), clock());
+    assert_eq!(missing.count_set_aside(), Ok(0));
 }

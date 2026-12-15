@@ -9,6 +9,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use crate::collected_pill::CollectedPill;
 use crate::delivery::RecordingHold;
 use crate::dictation_flow::instruction::InstructionSlot;
 use crate::dictation_key_inserts::ClipboardRequest;
@@ -44,6 +45,7 @@ pub struct DictationState {
     instruction: InstructionSlot,
     field: FieldWait,
     clipboard_request: ClipboardRequest,
+    collected_pill: CollectedPill,
     own_keys: OwnKeys,
 }
 
@@ -82,6 +84,12 @@ impl DictationState {
     /// Transcript", or an app in front that missed the shortcut).
     pub fn clipboard_request(&self) -> &ClipboardRequest {
         &self.clipboard_request
+    }
+
+    /// The collected context's number in the pill of the dictation the
+    /// overlay shows.
+    pub fn collected_pill(&self) -> &CollectedPill {
+        &self.collected_pill
     }
 
     /// The keys DanyWhere sent after a dictation's text and hasn't heard

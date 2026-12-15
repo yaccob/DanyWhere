@@ -191,6 +191,9 @@ pub struct StartPlan {
     /// That end also sends context: the pill shows the speech bubble
     /// (`send_context`).
     pub sends_context: bool,
+    /// DanyWhere: that end also sends the collected context: the pill's
+    /// paperclip is plain, not crossed out (`collected_pill`).
+    pub sends_collected: bool,
 }
 
 impl StartPlan {
@@ -251,6 +254,7 @@ pub fn plan_start(
         overlay,
         post_process,
         sends_context: post_process && expected_end.send_context,
+        sends_collected: post_process && expected_end.send_collected_context,
     }
 }
 
@@ -365,6 +369,12 @@ pub trait Microphone: Send + Sync {
     /// Whether a recording runs now (a cancel on another thread may have
     /// stopped the one this start began).
     fn is_recording(&self) -> bool;
+    /// DanyWhere: raises the input level of the microphone the recording
+    /// that got readiness `generation` records from, without delaying it;
+    /// its end puts the level back. Asked only when the dictation's
+    /// settings raise it (`raise_microphone_level`), once its recording
+    /// runs.
+    fn raise_input_level(&self, generation: u64);
 }
 
 /// What the user sees and hears of a dictation that starts: overlay,
@@ -376,6 +386,10 @@ pub trait StartReport: Send + Sync {
     fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>);
     /// The speech bubble while the expected end sends context.
     fn context_bubble(&self, sends: bool);
+    /// DanyWhere: the collected context's paperclip in the pill of the
+    /// recording that starts, plain while the expected end sends the
+    /// pieces (`goes`), crossed out otherwise (`collected_pill`).
+    fn collected_context(&self, goes: bool);
     fn overlay(&self, overlay: StartOverlay);
     /// The microphone delivers: the overlay stops arming.
     fn ready(&self);
@@ -529,6 +543,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     let overlay_started = Instant::now();
     ports.report.profile(settings, profile.shown.clone());
     ports.report.context_bubble(plan.sends_context);
+    ports.report.collected_context(plan.sends_collected);
     ports.report.overlay(plan.overlay);
     // DanyWhere: after the overlay, which it takes the place of; nothing of
     // the start shows on the overlay after it (the cues only arm it).
@@ -560,6 +575,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                     "Recording request accepted in {:?}; waiting for first microphone samples",
                     recording_start_time.elapsed()
                 );
+                raise_input_level(settings, &readiness, &*ports.microphone);
                 // DanyWhere: an app that answers its first Apple event slowly is
                 // asked now, so the window title comes in time when the recording
                 // ends (`window_capture`, macOS without Accessibility).
@@ -722,6 +738,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     ports.session.read_selection(settings, plan.sends_context);
     ports.report.profile(settings, profile.shown.clone());
     ports.report.context_bubble(plan.sends_context);
+    ports.report.collected_context(plan.sends_collected);
     ports.report.overlay(plan.overlay);
     if let Some(notice) = said_at_start {
         ports.report.notice(notice);
@@ -738,6 +755,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     };
     match microphone {
         Ok(readiness) => {
+            raise_input_level(settings, &readiness, &*ports.microphone);
             ports.session.prime_title_query(settings);
             ports.session.warm_up(settings, plan.post_process);
             if let Some(hold) =
@@ -800,6 +818,22 @@ fn mute_before_the_microphone(settings: &AppSettings, report: &dyn StartReport) 
         report.mute();
     }
     settings.mute_while_recording
+}
+
+/// DanyWhere: raises the microphone's input level once the dictation's
+/// recording runs, when the dictation's `settings` say so
+/// (`raise_microphone_level`): after the microphone opened, so the raise,
+/// on a thread of the recorder's own, never delays it, and only for a
+/// dictation that shows itself: a hold shortcut's secret start raises at
+/// the reveal, a tapped key never.
+fn raise_input_level(
+    settings: &AppSettings,
+    readiness: &RecordingReadiness,
+    microphone: &dyn Microphone,
+) {
+    if settings.raise_microphone_level {
+        microphone.raise_input_level(readiness.generation());
+    }
 }
 
 /// Waits on its own thread for the microphone's first audio, then gives the
@@ -1306,6 +1340,59 @@ mod tests {
         assert!(!plan.sends_context);
     }
 
+    /// DanyWhere: the collected context's paperclip in the pill
+    /// (`collected_pill`): plain while the expected end sends the pieces
+    /// and the dictation post-processes, by the two boxes of that end.
+    #[test]
+    fn the_paperclip_goes_along_where_the_expected_end_sends_the_pieces_and_post_processes() {
+        use crate::settings::PostProcessMode::*;
+        for mode in [Never, WithInstructionKey, Always] {
+            for send_context in [false, true] {
+                for send_collected in [false, true] {
+                    let mut settings = settings();
+                    settings.post_process_mode = mode;
+                    let mut values = ProfileValues::from_settings(&settings);
+                    values.start_keys = vec![crate::start_keys::StartKey {
+                        id: "s".to_string(),
+                        shortcut: "f13".to_string(),
+                    }];
+                    let end = crate::end_keys::EndKey {
+                        send_collected_context: send_collected,
+                        ..hold_key("e", send_context)
+                    };
+                    values.end_keys = vec![end.clone()];
+                    values.hold_keys = vec![crate::end_keys::EndKey {
+                        id: "h".to_string(),
+                        post_processes: true,
+                        ..end
+                    }];
+                    let case =
+                        format!("{mode:?}, context {send_context}, collected {send_collected}");
+                    let started = plan_start(&settings, &values, "start_key:s", false);
+                    assert_eq!(
+                        started.sends_collected,
+                        mode == Always && send_collected,
+                        "{case}, start shortcut"
+                    );
+                    // The bubble is the other box's, apart from this one.
+                    assert_eq!(
+                        started.sends_context,
+                        mode == Always && send_context,
+                        "{case}"
+                    );
+                    // A held shortcut ends with its own values when released,
+                    // its box "Post-process" with them.
+                    let held = plan_start(&settings, &values, "hold_key:h", false);
+                    assert_eq!(
+                        held.sends_collected,
+                        mode != Never && send_collected,
+                        "{case}, hold shortcut"
+                    );
+                }
+            }
+        }
+    }
+
     // DanyWhere: a Sharplight server's link asks only with a reason, so its
     // last failure may be old. Such a failure doesn't decide a dictation's
     // start; the link hears of the start before its checks.
@@ -1409,11 +1496,13 @@ mod tests {
         fn is_recording(&self) -> bool {
             false
         }
+        fn raise_input_level(&self, _generation: u64) {}
     }
 
     impl StartReport for OldFailure {
         fn profile(&self, _settings: &AppSettings, _shown: Option<OverlayProfile>) {}
         fn context_bubble(&self, _sends: bool) {}
+        fn collected_context(&self, _goes: bool) {}
         fn overlay(&self, _overlay: StartOverlay) {}
         fn ready(&self) {}
         fn start_sound(&self, _settings: &AppSettings) {}

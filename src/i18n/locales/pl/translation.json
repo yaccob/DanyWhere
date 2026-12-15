@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Serwer jeszcze nie odblokował konta: dyktowania czekają w Historii",
     "noServerNoFiles": "⚠ Modelu {{model}} nie ma na tym komputerze: dyktowania czekają w Historii",
     "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił.",
-    "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe."
+    "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe.",
+    "collectedContextTally": "Zebrany kontekst: teksty {{pieces}}, znaki {{chars}}",
+    "collectedContextEmpty": "Zebrany kontekst jest pusty",
+    "collectedContextTooltip": "Zebrany kontekst: {{pieces}}",
+    "removeNewestPiece": "Usuń najnowszy",
+    "removeAllPieces": "Usuń wszystko"
   },
   "sidebar": {
     "general": "Ogólne",
@@ -537,8 +542,8 @@
             "description": "Wkleja ostatnią transkrypcję tam, gdzie jest teraz kursor, np. gdy nie dotarła, bo żadne pole tekstowe nie miało fokusu. Bez dostępności wstawia ją usługa macOS, która najpierw kończy trwające dyktowanie; aplikacje, które są już otwarte, uwzględnią zmieniony skrót dopiero po ponownym uruchomieniu."
           },
           "copy_last_transcript": {
-            "name": "Kopiuj ostatnią transkrypcję",
-            "description": "Kopiuje ostatnią transkrypcję do schowka, np. dla aplikacji, w których nie da się jej wstawić. Podczas dyktowania kończy je i umieszcza tekst w schowku, gdy tylko będzie gotowy."
+            "name": "Zakończ bez wstawiania",
+            "description": "Zamiast wstawiać, kładzie ostatnią transkrypcję do schowka, np. dla aplikacji, w których nie da się jej wstawić. Podczas dyktowania kończy je i kładzie tekst do schowka, gdy będzie gotowy. Domyślnie bez skrótu."
           },
           "cycle_word_list": {
             "name": "Przełącz listę słów",
@@ -547,11 +552,24 @@
           "toggle_profile_auto": {
             "name": "Wybieraj profil według aplikacji",
             "description": "Włącza lub wyłącza wybór profilu według aplikacji. Działa, dopóki do jakiegoś profilu są przypisane aplikacje."
+          },
+          "add_collected_context": {
+            "name": "Dodaj zaznaczony tekst",
+            "description": "Dodaje tekst zaznaczony w aplikacji na pierwszym planie do zebranego kontekstu jako kolejny tekst. Działa zawsze, także podczas dyktowania, które bierze teksty obecne w chwili końca jego nagrania."
+          },
+          "remove_newest_collected_context": {
+            "name": "Usuń najnowszy tekst",
+            "description": "Usuwa ostatnio dodany tekst z zebranego kontekstu."
+          },
+          "remove_all_collected_context": {
+            "name": "Usuń wszystkie teksty",
+            "description": "Usuwa wszystkie teksty z zebranego kontekstu. Domyślnie bez skrótu."
           }
         },
         "errors": {
           "set": "Nie udało się ustawić skrótu: {{error}}"
-        }
+        },
+        "noKeys": "Brak"
       },
       "language": {
         "title": "Język",
@@ -688,6 +706,10 @@
       },
       "sendContext": "Wysyłaj kontekst",
       "contextShort": "Kontekst",
+      "sendCollectedContext": "Wysyłaj zebrany kontekst",
+      "sendCollectedContextHint": "Teksty z zebranego kontekstu są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
+      "contextAfterInstruction": "Oba działają tylko po skrócie instrukcji, który prosi o przetworzenie.",
+      "contextOnlyWithPostProcessing": "Kontekst jest wysyłany tylko wtedy, gdy dyktowanie jest przetwarzane. Zaznacz Przetwórz, aby go wysłać.",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji i tekst zaznaczony na starcie są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
       "sendContextHintWithoutAccessibility": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji są wysyłane jako kontekst. Bez dostępności DanyWhere czyta zaznaczony tekst z pól, w których możesz pisać (po dodaniu źródła wprowadzania DanyWhere), oraz z iTerm2. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
       "sendContextHintWithoutSelection": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
@@ -909,6 +931,10 @@
       "doneSound": {
         "label": "Dźwięk po zakończeniu",
         "description": "Odtwarzaj dźwięk, gdy dyktowanie jest całkowicie gotowe, łącznie z postprocesem, niezależnie od tego, czy zostało wklejone, pozostawione w schowku, czy czeka na wstawienie"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Podnieś poziom mikrofonu",
+        "description": "Na początku dyktowania podnosi poziom wejściowy mikrofonu do 75 %, jeśli jest niższy i da się go ustawić, a potem go przywraca. Zmianę słyszą też inne programy, na przykład druga strona rozmowy."
       },
       "outputDevice": {
         "title": "Urządzenie wyjściowe",
@@ -2319,6 +2345,41 @@
       "errors": {
         "save": "Nie udało się zapisać zmiany"
       }
+    },
+    "collectedContext": {
+      "title": "Zebrany kontekst",
+      "description": "Teksty zbierane na potrzeby późniejszych dyktowań. Nie wygasają, zostają po ponownym uruchomieniu i są wysyłane z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj zebrany kontekst”, do dostawcy używanego przez profil.",
+      "emptyWithKeys": "Nic nie zebrano. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby go dodać. Zebrane tutaj teksty są wysyłane z przetwarzanymi dyktowaniami do dostawcy profilu, dopóki ich nie usuniesz.",
+      "emptyWithoutKeys": "Nic nie zebrano. Dodaj zaznaczony tekst nie ma skrótu; ustaw go w Ogólne › Inne skróty. Zebrane tutaj teksty są wysyłane z przetwarzanymi dyktowaniami do dostawcy profilu, dopóki ich nie usuniesz.",
+      "setAside": "Nie udało się odczytać zebranego kontekstu, a jego plik odłożono na bok. „Usuń wszystko” go kasuje.",
+      "blocked": "Nie można otworzyć pliku zebranego kontekstu, więc teraz nie da się nic zbierać. „Usuń wszystko” go kasuje.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} tekstu",
+      "pieces_one": "{{n}} tekst",
+      "pieces_two": "{{n}} tekstu",
+      "pieces_few": "{{n}} teksty",
+      "pieces_many": "{{n}} tekstów",
+      "pieces_other": "{{n}} tekstu",
+      "characters_zero": "{{n}} znaku",
+      "characters_one": "{{n}} znak",
+      "characters_two": "{{n}} znaku",
+      "characters_few": "{{n}} znaki",
+      "characters_many": "{{n}} znaków",
+      "characters_other": "{{n}} znaku",
+      "removeAll": "Usuń wszystko",
+      "removeAllQuestion_zero": "Usunąć wszystkie {{n}} tekstu z zebranego kontekstu?",
+      "removeAllQuestion_one": "Usunąć {{n}} tekst z zebranego kontekstu?",
+      "removeAllQuestion_two": "Usunąć wszystkie {{n}} tekstu z zebranego kontekstu?",
+      "removeAllQuestion_few": "Usunąć wszystkie {{n}} teksty z zebranego kontekstu?",
+      "removeAllQuestion_many": "Usunąć wszystkie {{n}} tekstów z zebranego kontekstu?",
+      "removeAllQuestion_other": "Usunąć wszystkie {{n}} tekstu z zebranego kontekstu?",
+      "removeFileQuestion": "Skasować plik, którego nie udało się odczytać?",
+      "fileGoesToo": "Plik, którego nie udało się odczytać, też zostanie skasowany.",
+      "cancel": "Anuluj",
+      "removePiece": "Usuń tekst z {{app}}, {{time}}",
+      "unknownApp": "Nieznana aplikacja",
+      "wholeText": "Cały tekst z {{app}}",
+      "removeFailed": "Nie usunięto zebranego kontekstu"
     }
   },
   "footer": {
@@ -2560,7 +2621,38 @@
     "textReady": "Transkrypcja gotowa",
     "selectionGoesAlong": "Zaznaczony tekst ({{length}}) jest wysyłany jako kontekst",
     "selectionStays": "Zaznaczony tekst ({{length}}) nie jest wysyłany",
+    "piecesGoAlong_zero": "Zebrany kontekst ({{count}} tekstu, {{size}}) jest wysyłany",
+    "piecesGoAlong_one": "Zebrany kontekst ({{count}} tekst, {{size}}) jest wysyłany",
+    "piecesGoAlong_two": "Zebrany kontekst ({{count}} tekstu, {{size}}) jest wysyłany",
+    "piecesGoAlong_few": "Zebrany kontekst ({{count}} teksty, {{size}}) jest wysyłany",
+    "piecesGoAlong_many": "Zebrany kontekst ({{count}} tekstów, {{size}}) jest wysyłany",
+    "piecesGoAlong_other": "Zebrany kontekst ({{count}} tekstu, {{size}}) jest wysyłany",
+    "piecesStay_zero": "Zebrany kontekst ({{count}} tekstu, {{size}}) nie jest wysyłany",
+    "piecesStay_one": "Zebrany kontekst ({{count}} tekst, {{size}}) nie jest wysyłany",
+    "piecesStay_two": "Zebrany kontekst ({{count}} tekstu, {{size}}) nie jest wysyłany",
+    "piecesStay_few": "Zebrany kontekst ({{count}} teksty, {{size}}) nie jest wysyłany",
+    "piecesStay_many": "Zebrany kontekst ({{count}} tekstów, {{size}}) nie jest wysyłany",
+    "piecesStay_other": "Zebrany kontekst ({{count}} tekstu, {{size}}) nie jest wysyłany",
     "loadingLocalModel": "Wczytywanie modelu lokalnego...",
+    "collected": {
+      "addedFrom": "Dodano z {{app}}: {{chars}} · {{pieces}}",
+      "added": "Dodano: {{chars}} · {{pieces}}",
+      "removedFrom": "Usunięto z {{app}}: {{chars}} · zostało {{pieces}}",
+      "removed": "Usunięto: {{chars}} · zostało {{pieces}}",
+      "removedLastFrom": "Usunięto z {{app}}: {{chars}} · kontekst pusty",
+      "removedLast": "Usunięto: {{chars}} · kontekst pusty",
+      "removedAll": "Usunięto {{pieces}} · kontekst pusty",
+      "empty": "Zebrany kontekst jest pusty",
+      "notAdded": "Nic nie dodano: nie można zapisać zbioru",
+      "notRemoved": "Nic nie usunięto: nie można zapisać zbioru",
+      "nothingSelected": "Nic nie dodano: najpierw zaznacz tekst",
+      "notGivenAway": "Nic nie dodano: aplikacja nie udostępnia zaznaczenia",
+      "excludedApp": "Nic nie dodano: aplikacja wyłączona z kontekstu",
+      "secretField": "Nic nie dodano: fokus jest w polu hasła",
+      "ownApp": "Nic nie dodano: nie z samego DanyWhere",
+      "noAccessibility": "Nic nie dodano: zezwól DanyWhere w Dostępności",
+      "unavailable": "Dodawanie zaznaczonego tekstu nie jest tu jeszcze dostępne"
+    },
     "keyLock": {
       "insert": "Wstaw",
       "ends": "Zablokowane: {{keys}}. Zakończ przez {{start}}.",

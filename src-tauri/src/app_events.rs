@@ -41,9 +41,23 @@ pub trait EventSinkExt {
 /// event's name, as most senders did before.
 impl EventSink for AppSide {
     fn send(&self, event: CoreEvent) {
+        // DanyWhere: the menu bar shows the collected context's number and
+        // hears of each change, wherever it was made, as the window does.
+        let collected = match &event {
+            CoreEvent::CollectedContextChanged(tally) => Some(*tally),
+            _ => None,
+        };
         let (name, payload) = wire(event);
         if let Err(e) = self.0.emit(name, payload) {
             warn!("Failed to send {name}: {e}");
+        }
+        if let Some(tally) = collected {
+            crate::tray::sync_tray(&self.0);
+            // The pill of a dictation that records counts along
+            // (`collected_pill`).
+            crate::app_ports::dictation_state(&self.0)
+                .collected_pill()
+                .changed(self, tally.into());
         }
     }
 }
@@ -100,6 +114,10 @@ pub fn wire(event: CoreEvent) -> (&'static str, Value) {
             free_tier: finished.free_tier,
         }),
         CoreEvent::ShowSettingsPage(page) => typed(ShowSettingsPage { page }),
+        CoreEvent::CollectedContextChanged(tally) => typed(CollectedContextChanged {
+            pieces: tally.pieces,
+            chars: tally.chars,
+        }),
     }
 }
 
@@ -273,6 +291,35 @@ pub struct WaitingKeysChanged {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct KeyLockHintChanged {
     pub hint: Option<danywhere_core::key_lock::KeyLockHint>,
+}
+
+/// DanyWhere: the collected context changed
+/// (`danywhere_core::context_collection::listing`): how many pieces it
+/// holds now, with how many characters, and never a text. The settings'
+/// group asks for the list again
+/// (`src/components/settings/collected-context/CollectedContextSettings.tsx`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct CollectedContextChanged {
+    pub pieces: u32,
+    pub chars: u32,
+}
+
+/// DanyWhere: the collected context in the pill of the dictation in
+/// progress (`danywhere_core::collected_pill`): how many pieces, their
+/// length and whether they go along; `None`: no pieces, nothing shows.
+/// Numbers only. Only the overlay listens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct DictationPiecesChanged {
+    pub shown: Option<danywhere_core::collected_pill::DictationPieces>,
+}
+
+/// DanyWhere: what a shortcut of the collected context did
+/// (`danywhere_core::context_keys`), for the overlay's notice
+/// (`src/overlay/collectedNotice.ts`): an application and lengths, never
+/// a text or a window's title.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct CollectedContextNotice {
+    pub notice: danywhere_core::context_keys::CollectedNotice,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
@@ -576,6 +623,22 @@ mod tests {
         assert_eq!(
             wire(CoreEvent::ShowSettingsPage(SettingsPage::Server)),
             ("show-settings-page", json!({ "page": "server" }))
+        );
+    }
+
+    #[test]
+    fn the_collected_context_says_its_tally_only() {
+        assert_eq!(
+            wire(CoreEvent::CollectedContextChanged(
+                danywhere_core::context_collection::listing::ContextTally {
+                    pieces: 3,
+                    chars: 80,
+                }
+            )),
+            (
+                "collected-context-changed",
+                json!({ "pieces": 3, "chars": 80 })
+            )
         );
     }
 

@@ -6,5 +6,31 @@
     "/recognition_through_sharplight": "Sharplight recognizes every dictation on this computer since 0.10.0; the switch of the trial has nothing left to choose",
     "/whisper_through_sharplight": "the same: Whisper runs in the Sharplight helper since 0.10.0",
     "/speech_worker_in_rust": "the trial of a speech worker in Rust ended in 0.10.0"
+  },
+  "changed": {
+    "/bindings/copy_last_transcript/name": {
+      "now": "End Without Inserting",
+      "why": "\"Copy Last Transcript\" is called \"End Without Inserting\" since the collected context came; the name is the app's, not the person's (context_keys::migrate)"
+    },
+    "/bindings/copy_last_transcript/default_binding": {
+      "now": "",
+      "why": "the factory combination went to \"Add Selected Text\" (context_keys::migrate); the person's own combination, current_binding, stays"
+    },
+    "/default_values/bindings/copy_last_transcript/name": {
+      "now": "End Without Inserting",
+      "why": "\"Copy Last Transcript\" is called \"End Without Inserting\" since the collected context came; the name is the app's, not the person's (context_keys::migrate)"
+    },
+    "/default_values/bindings/copy_last_transcript/default_binding": {
+      "now": "",
+      "why": "the factory combination went to \"Add Selected Text\" (context_keys::migrate); the person's own combination, current_binding, stays"
+    },
+    "/profiles/*/values/bindings/copy_last_transcript/name": {
+      "now": "End Without Inserting",
+      "why": "\"Copy Last Transcript\" is called \"End Without Inserting\" since the collected context came; the name is the app's, not the person's (context_keys::migrate)"
+    },
+    "/profiles/*/values/bindings/copy_last_transcript/default_binding": {
+      "now": "",
+      "why": "the factory combination went to \"Add Selected Text\" (context_keys::migrate); the person's own combination, current_binding, stays"
+    }
   }
 }

@@ -1,6 +1,7 @@
 pub mod app_settings;
 pub mod append_text;
 pub mod audio;
+pub mod collected_context;
 pub mod field_dictation;
 pub mod history;
 pub mod history_view;

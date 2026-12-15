@@ -47,6 +47,16 @@ pub(crate) fn set_aside(path: &Path, now: NaiveDateTime) -> std::io::Result<Path
     Ok(target)
 }
 
+/// Removes every file [`set_aside`] made of `path`, of any run
+/// ([`set_aside_files`]), each durably, and says how many went.
+pub(crate) fn remove_set_aside(path: &Path) -> std::io::Result<usize> {
+    let files = set_aside_files(path)?;
+    for file in &files {
+        remove_durably(file)?;
+    }
+    Ok(files.len())
+}
+
 /// Every file [`set_aside`] made of `path`, of any run
 /// (`<stem>.unreadable-<stamp>[-<count>]<extension>` beside it). A folder
 /// that isn't there holds none; a folder of such a name is left out.

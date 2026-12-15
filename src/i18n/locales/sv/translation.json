@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Servern har inte låst upp kontot än: dikteringar väntar i Historik",
     "noServerNoFiles": "⚠ {{model}} finns inte på den här datorn: dikteringar väntar i Historik",
     "serverLetYouIn": "Nu kan du diktera. DanyWheres server har släppt in dig.",
-    "serverWillTellYou": "DanyWhere säger till här så snart du kan diktera."
+    "serverWillTellYou": "DanyWhere säger till här så snart du kan diktera.",
+    "collectedContextTally": "Insamlad kontext: texter {{pieces}}, tecken {{chars}}",
+    "collectedContextEmpty": "Insamlad kontext är tom",
+    "collectedContextTooltip": "Insamlad kontext: {{pieces}}",
+    "removeNewestPiece": "Ta bort senaste",
+    "removeAllPieces": "Ta bort alla"
   },
   "sidebar": {
     "general": "Allmänt",
@@ -537,8 +542,8 @@
             "description": "Klistrar in den senaste transkriptionen där markören står nu, t.ex. om den inte kom fram eftersom inget textfält hade fokus. Utan hjälpmedel infogar en macOS-tjänst den och avslutar först en pågående diktering; appar som redan är öppna tar till sig ett ändrat kortkommando först efter en omstart."
           },
           "copy_last_transcript": {
-            "name": "Kopiera senaste transkriptionen",
-            "description": "Kopierar den senaste transkriptionen till urklipp, t.ex. för appar där den inte kan infogas. Under en diktering avslutar den dikteringen och lägger texten i urklipp så snart den är klar."
+            "name": "Avsluta utan att infoga",
+            "description": "Lägger den senaste transkriptionen på urklipp i stället för att infoga den, t.ex. för appar där den inte kan infogas. Under en diktering avslutar den dikteringen och lägger texten på urklipp när den är klar. Inget kortkommando som standard."
           },
           "cycle_word_list": {
             "name": "Byt ordlista",
@@ -547,11 +552,24 @@
           "toggle_profile_auto": {
             "name": "Välj profil efter app",
             "description": "Slår på eller av valet av profil efter app. Fungerar så länge appar är tilldelade en profil."
+          },
+          "add_collected_context": {
+            "name": "Lägg till markerad text",
+            "description": "Lägger till texten som är markerad i appen längst fram i den insamlade kontexten som ännu en text. Fungerar när som helst, även under en diktering, som tar de texter som finns när dess inspelning slutar."
+          },
+          "remove_newest_collected_context": {
+            "name": "Ta bort senaste text",
+            "description": "Tar bort den senast tillagda texten ur den insamlade kontexten."
+          },
+          "remove_all_collected_context": {
+            "name": "Ta bort alla texter",
+            "description": "Tar bort alla texter ur den insamlade kontexten. Inget kortkommando som standard."
           }
         },
         "errors": {
           "set": "Misslyckades med att ställa in kortkommando: {{error}}"
-        }
+        },
+        "noKeys": "Inget"
       },
       "language": {
         "title": "Språk",
@@ -688,6 +706,10 @@
       },
       "sendContext": "Skicka kontext",
       "contextShort": "Kontext",
+      "sendCollectedContext": "Skicka insamlad kontext",
+      "sendCollectedContextHint": "Texterna i den insamlade kontexten skickas med. Det gäller bara när dikteringen efterbearbetas.",
+      "contextAfterInstruction": "Båda gäller bara efter ett instruktionskortkommando, som ber om efterbearbetning.",
+      "contextOnlyWithPostProcessing": "Kontext skickas bara med när dikteringen efterbearbetas. Markera Efterbearbeta för att skicka den.",
       "sendContextHint": "Tidigare dikteringar från samma fönster eller samma app och texten som är markerad vid start skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutAccessibility": "Tidigare dikteringar från samma fönster eller samma app skickas med som kontext. Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutSelection": "Tidigare dikteringar från samma fönster eller samma app skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
@@ -909,6 +931,10 @@
       "doneSound": {
         "label": "Ljud när allt är klart",
         "description": "Spela upp ett ljud när en diktering är helt klar, efterbearbetning inräknad, oavsett om den klistrades in, lämnades i urklipp eller är redo att infogas"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Höj mikrofonnivån",
+        "description": "Höjer mikrofonens ingångsnivå till 75 % när en diktering börjar, om den är lägre och går att ställa in, och återställer den efteråt. Andra program hör också ändringen, till exempel motparten i ett samtal."
       },
       "outputDevice": {
         "title": "Utmatningsenhet",
@@ -2319,6 +2345,41 @@
       "errors": {
         "save": "Ändringen kunde inte sparas"
       }
+    },
+    "collectedContext": {
+      "title": "Insamlad kontext",
+      "description": "Texter som du samlar för senare dikteringar. De går aldrig ut, finns kvar efter en omstart och skickas med varje efterbearbetad diktering vars kortkommando har ”Skicka insamlad kontext” markerat, till den leverantör som profilen använder.",
+      "emptyWithKeys": "Inget är insamlat. Markera text i valfri app och tryck på {{keys}} för att lägga till den. Texter som samlas här skickas med dina efterbearbetade dikteringar till profilens leverantör, tills du tar bort dem.",
+      "emptyWithoutKeys": "Inget är insamlat. Lägg till markerad text har inget kortkommando; ange ett under Allmänt › Övriga kortkommandon. Texter som samlas här skickas med dina efterbearbetade dikteringar till profilens leverantör, tills du tar bort dem.",
+      "setAside": "Den insamlade kontexten kunde inte läsas och dess fil lades åt sidan. ”Ta bort alla” raderar den.",
+      "blocked": "Filen med den insamlade kontexten kan inte öppnas, så inget kan samlas in nu. ”Ta bort alla” raderar den.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} texter",
+      "pieces_one": "{{n}} text",
+      "pieces_two": "{{n}} texter",
+      "pieces_few": "{{n}} texter",
+      "pieces_many": "{{n}} texter",
+      "pieces_other": "{{n}} texter",
+      "characters_zero": "{{n}} tecken",
+      "characters_one": "{{n}} tecken",
+      "characters_two": "{{n}} tecken",
+      "characters_few": "{{n}} tecken",
+      "characters_many": "{{n}} tecken",
+      "characters_other": "{{n}} tecken",
+      "removeAll": "Ta bort alla",
+      "removeAllQuestion_zero": "Ta bort alla {{n}} texter från den insamlade kontexten?",
+      "removeAllQuestion_one": "Ta bort {{n}} text från den insamlade kontexten?",
+      "removeAllQuestion_two": "Ta bort alla {{n}} texter från den insamlade kontexten?",
+      "removeAllQuestion_few": "Ta bort alla {{n}} texter från den insamlade kontexten?",
+      "removeAllQuestion_many": "Ta bort alla {{n}} texter från den insamlade kontexten?",
+      "removeAllQuestion_other": "Ta bort alla {{n}} texter från den insamlade kontexten?",
+      "removeFileQuestion": "Radera filen som inte kunde läsas?",
+      "fileGoesToo": "Filen som inte kunde läsas raderas också.",
+      "cancel": "Avbryt",
+      "removePiece": "Ta bort texten från {{app}}, {{time}}",
+      "unknownApp": "Okänd app",
+      "wholeText": "Hela texten från {{app}}",
+      "removeFailed": "Insamlad kontext inte borttagen"
     }
   },
   "footer": {
@@ -2560,7 +2621,38 @@
     "textReady": "Text transkriberad",
     "selectionGoesAlong": "Markerad text ({{length}}) skickas med som kontext",
     "selectionStays": "Markerad text ({{length}}) skickas inte med",
+    "piecesGoAlong_zero": "Insamlad kontext ({{count}} texter, {{size}}) skickas med",
+    "piecesGoAlong_one": "Insamlad kontext ({{count}} text, {{size}}) skickas med",
+    "piecesGoAlong_two": "Insamlad kontext ({{count}} texter, {{size}}) skickas med",
+    "piecesGoAlong_few": "Insamlad kontext ({{count}} texter, {{size}}) skickas med",
+    "piecesGoAlong_many": "Insamlad kontext ({{count}} texter, {{size}}) skickas med",
+    "piecesGoAlong_other": "Insamlad kontext ({{count}} texter, {{size}}) skickas med",
+    "piecesStay_zero": "Insamlad kontext ({{count}} texter, {{size}}) skickas inte med",
+    "piecesStay_one": "Insamlad kontext ({{count}} text, {{size}}) skickas inte med",
+    "piecesStay_two": "Insamlad kontext ({{count}} texter, {{size}}) skickas inte med",
+    "piecesStay_few": "Insamlad kontext ({{count}} texter, {{size}}) skickas inte med",
+    "piecesStay_many": "Insamlad kontext ({{count}} texter, {{size}}) skickas inte med",
+    "piecesStay_other": "Insamlad kontext ({{count}} texter, {{size}}) skickas inte med",
     "loadingLocalModel": "Laddar lokal modell...",
+    "collected": {
+      "addedFrom": "Tillagd från {{app}}: {{chars}} · {{pieces}}",
+      "added": "Tillagd: {{chars}} · {{pieces}}",
+      "removedFrom": "Borttagen från {{app}}: {{chars}} · {{pieces}} kvar",
+      "removed": "Borttagen: {{chars}} · {{pieces}} kvar",
+      "removedLastFrom": "Borttagen från {{app}}: {{chars}} · kontexten är tom",
+      "removedLast": "Borttagen: {{chars}} · kontexten är tom",
+      "removedAll": "Borttaget {{pieces}} · kontexten är tom",
+      "empty": "Insamlad kontext är tom",
+      "notAdded": "Inget tillagt: samlingen kan inte sparas",
+      "notRemoved": "Inget borttaget: samlingen kan inte sparas",
+      "nothingSelected": "Inget tillagt: markera text först",
+      "notGivenAway": "Inget tillagt: appen delar inte sin markering",
+      "excludedApp": "Inget tillagt: appen är undantagen",
+      "secretField": "Inget tillagt: ett lösenordsfält har fokus",
+      "ownApp": "Inget tillagt: inte från DanyWhere själv",
+      "noAccessibility": "Inget tillagt: tillåt DanyWhere under Hjälpmedel",
+      "unavailable": "Att lägga till markerad text finns inte här än"
+    },
     "keyLock": {
       "insert": "Infoga",
       "ends": "Blockerade: {{keys}}. Avsluta med {{start}}.",

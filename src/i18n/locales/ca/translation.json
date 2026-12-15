@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ El servidor encara no ha desbloquejat el compte: els dictats esperen a l'Historial",
     "noServerNoFiles": "⚠ {{model}} no és en aquest ordinador: els dictats esperen a l'Historial",
     "serverLetYouIn": "Ja podeu dictar. El servidor del DanyWhere us ha donat accés.",
-    "serverWillTellYou": "El DanyWhere us avisarà aquí tan aviat com pugueu dictar."
+    "serverWillTellYou": "El DanyWhere us avisarà aquí tan aviat com pugueu dictar.",
+    "collectedContextTally": "Context recollit: textos {{pieces}}, caràcters {{chars}}",
+    "collectedContextEmpty": "El context recollit és buit",
+    "collectedContextTooltip": "Context recollit: {{pieces}}",
+    "removeNewestPiece": "Elimina el més recent",
+    "removeAllPieces": "Elimina-ho tot"
   },
   "sidebar": {
     "general": "General",
@@ -537,8 +542,8 @@
             "description": "Enganxa l'última transcripció on hi ha el cursor ara, per exemple si no ha arribat perquè cap camp de text tenia el focus. Sense accessibilitat la insereix un servei de macOS, que primer acaba el dictat en curs; les aplicacions que ja estan obertes apliquen una drecera canviada després de reiniciar-les."
           },
           "copy_last_transcript": {
-            "name": "Copia l'última transcripció",
-            "description": "Copia l'última transcripció al porta-retalls, per exemple per a les apps on no es pot inserir. Durant un dictat, l'acaba i posa el text al porta-retalls tan aviat com estigui llest."
+            "name": "Acaba sense inserir",
+            "description": "Posa l'última transcripció al porta-retalls en lloc d'inserir-la, p. ex. per a aplicacions on no es pot inserir. Durant un dictat l'acaba i posa el text al porta-retalls quan és a punt. Sense drecera de sèrie."
           },
           "cycle_word_list": {
             "name": "Canvia la llista de paraules",
@@ -547,11 +552,24 @@
           "toggle_profile_auto": {
             "name": "Tria el perfil segons l'aplicació",
             "description": "Activa o desactiva la tria del perfil segons l'aplicació. Funciona mentre hi hagi aplicacions assignades a un perfil."
+          },
+          "add_collected_context": {
+            "name": "Afegeix el text seleccionat",
+            "description": "Afegeix el text seleccionat a l'aplicació en primer pla al context recollit, com un text més. Funciona en qualsevol moment, també durant un dictat, que pren els textos que hi ha quan s'acaba el seu enregistrament."
+          },
+          "remove_newest_collected_context": {
+            "name": "Elimina el text més recent",
+            "description": "Elimina l'últim text afegit del context recollit."
+          },
+          "remove_all_collected_context": {
+            "name": "Elimina tots els textos",
+            "description": "Elimina tots els textos del context recollit. Sense drecera de sèrie."
           }
         },
         "errors": {
           "set": "No s'ha pogut definir la drecera: {{error}}"
-        }
+        },
+        "noKeys": "Cap"
       },
       "language": {
         "title": "Llengua",
@@ -688,6 +706,10 @@
       },
       "sendContext": "Envia el context",
       "contextShort": "Context",
+      "sendCollectedContext": "Envia el context recollit",
+      "sendCollectedContextHint": "Els textos del context recollit s'envien també. Només compta quan el dictat es posprocessa.",
+      "contextAfterInstruction": "Tots dos només compten després d'una drecera d'instrucció, que demana el posprocessament.",
+      "contextOnlyWithPostProcessing": "El context només s'envia quan el dictat es posprocessa. Marca Posprocessa per enviar-lo.",
       "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app i el text seleccionat en començar s'envien com a context. Només compta quan el dictat es posprocessa.",
       "sendContextHintWithoutAccessibility": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Sense Accessibilitat, el DanyWhere llegeix el text seleccionat de camps on podeu escriure (amb la font d'entrada DanyWhere afegida) i de l'iTerm2. Només compta quan el dictat es posprocessa.",
       "sendContextHintWithoutSelection": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es posprocessa.",
@@ -909,6 +931,10 @@
       "doneSound": {
         "label": "So en acabar",
         "description": "Reprodueix un so quan un dictat ha acabat del tot, postprocessament inclòs, tant si s'ha enganxat com si s'ha deixat al porta-retalls o està a punt per inserir-lo"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Apuja el nivell del micròfon",
+        "description": "En començar un dictat, apuja el nivell d'entrada del micròfon al 75 % si és més baix i es pot ajustar, i després el restableix. Els altres programes també noten el canvi, com ara l'altra persona d'una trucada."
       },
       "outputDevice": {
         "title": "Dispositiu de sortida",
@@ -2319,6 +2345,41 @@
       "errors": {
         "save": "No s'ha pogut desar el canvi"
       }
+    },
+    "collectedContext": {
+      "title": "Context recollit",
+      "description": "Textos que recolliu per a dictats posteriors. No caduquen i es mantenen després de reiniciar, i s'envien amb cada dictat posprocessat la drecera del qual té marcat «Envia el context recollit», al proveïdor que faci servir el perfil.",
+      "emptyWithKeys": "No hi ha res recollit. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo. Els textos recollits aquí s'envien amb els vostres dictats posprocessats al proveïdor del perfil, fins que els elimineu.",
+      "emptyWithoutKeys": "No hi ha res recollit. «Afegeix el text seleccionat» no té drecera; definiu-ne una a General › Altres dreceres. Els textos recollits aquí s'envien amb els vostres dictats posprocessats al proveïdor del perfil, fins que els elimineu.",
+      "setAside": "No s'ha pogut llegir el context recollit i el seu fitxer s'ha apartat. «Elimina-ho tot» l'esborra.",
+      "blocked": "No es pot obrir el fitxer del context recollit, així que ara no es pot recollir res. «Elimina-ho tot» l'esborra.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} textos",
+      "pieces_one": "{{n}} text",
+      "pieces_two": "{{n}} textos",
+      "pieces_few": "{{n}} textos",
+      "pieces_many": "{{n}} textos",
+      "pieces_other": "{{n}} textos",
+      "characters_zero": "{{n}} caràcters",
+      "characters_one": "{{n}} caràcter",
+      "characters_two": "{{n}} caràcters",
+      "characters_few": "{{n}} caràcters",
+      "characters_many": "{{n}} caràcters",
+      "characters_other": "{{n}} caràcters",
+      "removeAll": "Elimina-ho tot",
+      "removeAllQuestion_zero": "Voleu eliminar els {{n}} textos del context recollit?",
+      "removeAllQuestion_one": "Voleu eliminar {{n}} text del context recollit?",
+      "removeAllQuestion_two": "Voleu eliminar els {{n}} textos del context recollit?",
+      "removeAllQuestion_few": "Voleu eliminar els {{n}} textos del context recollit?",
+      "removeAllQuestion_many": "Voleu eliminar els {{n}} textos del context recollit?",
+      "removeAllQuestion_other": "Voleu eliminar els {{n}} textos del context recollit?",
+      "removeFileQuestion": "Voleu suprimir el fitxer que no s'ha pogut llegir?",
+      "fileGoesToo": "També se suprimeix el fitxer que no s'ha pogut llegir.",
+      "cancel": "Cancel·la",
+      "removePiece": "Elimina el text de {{app}}, {{time}}",
+      "unknownApp": "Aplicació desconeguda",
+      "wholeText": "El text sencer de {{app}}",
+      "removeFailed": "Context recollit no eliminat"
     }
   },
   "footer": {
@@ -2560,7 +2621,38 @@
     "textReady": "Text transcrit",
     "selectionGoesAlong": "El text seleccionat ({{length}}) s'envia com a context",
     "selectionStays": "El text seleccionat ({{length}}) no s'envia",
+    "piecesGoAlong_zero": "Context recollit ({{count}} textos, {{size}}) s'envia",
+    "piecesGoAlong_one": "Context recollit ({{count}} text, {{size}}) s'envia",
+    "piecesGoAlong_two": "Context recollit ({{count}} textos, {{size}}) s'envia",
+    "piecesGoAlong_few": "Context recollit ({{count}} textos, {{size}}) s'envia",
+    "piecesGoAlong_many": "Context recollit ({{count}} textos, {{size}}) s'envia",
+    "piecesGoAlong_other": "Context recollit ({{count}} textos, {{size}}) s'envia",
+    "piecesStay_zero": "Context recollit ({{count}} textos, {{size}}) no s'envia",
+    "piecesStay_one": "Context recollit ({{count}} text, {{size}}) no s'envia",
+    "piecesStay_two": "Context recollit ({{count}} textos, {{size}}) no s'envia",
+    "piecesStay_few": "Context recollit ({{count}} textos, {{size}}) no s'envia",
+    "piecesStay_many": "Context recollit ({{count}} textos, {{size}}) no s'envia",
+    "piecesStay_other": "Context recollit ({{count}} textos, {{size}}) no s'envia",
     "loadingLocalModel": "S'està carregant el model local...",
+    "collected": {
+      "addedFrom": "Afegit des de {{app}}: {{chars}} · {{pieces}}",
+      "added": "Afegit: {{chars}} · {{pieces}}",
+      "removedFrom": "Eliminat de {{app}}: {{chars}} · en queden {{pieces}}",
+      "removed": "Eliminat: {{chars}} · en queden {{pieces}}",
+      "removedLastFrom": "Eliminat de {{app}}: {{chars}} · context buit",
+      "removedLast": "Eliminat: {{chars}} · context buit",
+      "removedAll": "Eliminats {{pieces}} · context buit",
+      "empty": "El context recollit és buit",
+      "notAdded": "No s'ha afegit res: no es pot desar la col·lecció",
+      "notRemoved": "No s'ha eliminat res: no es pot desar la col·lecció",
+      "nothingSelected": "No s'ha afegit res: seleccioneu text primer",
+      "notGivenAway": "No s'ha afegit res: l'aplicació no comparteix la selecció",
+      "excludedApp": "No s'ha afegit res: aplicació exclosa del context",
+      "secretField": "No s'ha afegit res: el focus és en un camp de contrasenya",
+      "ownApp": "No s'ha afegit res: no de DanyWhere mateix",
+      "noAccessibility": "No s'ha afegit res: permeteu DanyWhere a Accessibilitat",
+      "unavailable": "Afegir text seleccionat encara no és disponible aquí"
+    },
     "keyLock": {
       "insert": "Insereix",
       "ends": "Blocades: {{keys}}. Acaba amb {{start}}.",

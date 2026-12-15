@@ -15,6 +15,7 @@ import { DoneSound } from "../DoneSound";
 import { useSettings } from "../../../hooks/useSettings";
 import { VolumeSlider } from "../VolumeSlider";
 import { MuteWhileRecording } from "../MuteWhileRecording";
+import { RaiseMicrophoneLevel } from "../RaiseMicrophoneLevel";
 import { ModelSettingsCard } from "./ModelSettingsCard";
 import { PreferredLanguages } from "../PreferredLanguages";
 import { ChineseScriptSetting } from "../ChineseScript";
@@ -22,6 +23,14 @@ import { isChinese } from "@/lib/utils/languageSuggestions";
 // DanyWhere (strand E2): each profile value with its chain and the
 // profiles that deviate from it.
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
+import { ADD_SELECTED_TEXT_BINDING } from "../collected-context/collectedContext";
+
+/** The shortcuts of the collected context, in the order they show. */
+const COLLECTED_CONTEXT_BINDINGS = [
+  ADD_SELECTED_TEXT_BINDING,
+  "remove_newest_collected_context",
+  "remove_all_collected_context",
+];
 
 export const GeneralSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -72,6 +81,13 @@ export const GeneralSettings: React.FC = () => {
         <ScopedSetting field="bindings" entry="toggle_profile_auto">
           <ShortcutInput shortcutId="toggle_profile_auto" grouped={true} />
         </ScopedSetting>
+        {/* DanyWhere: the collected context: add the selection, remove the
+            newest piece, remove all (context_keys.rs). */}
+        {COLLECTED_CONTEXT_BINDINGS.map((id) => (
+          <ScopedSetting key={id} field="bindings" entry={id}>
+            <ShortcutInput shortcutId={id} grouped={true} />
+          </ScopedSetting>
+        ))}
       </SettingsGroup>
       <SettingsGroup title={t("settings.languages.title")}>
         <ScopedSetting field="spoken_languages">
@@ -93,6 +109,9 @@ export const GeneralSettings: React.FC = () => {
         </ScopedSetting>
         <ScopedSetting field="mute_while_recording">
           <MuteWhileRecording descriptionMode="tooltip" grouped={true} />
+        </ScopedSetting>
+        <ScopedSetting field="raise_microphone_level">
+          <RaiseMicrophoneLevel descriptionMode="tooltip" grouped={true} />
         </ScopedSetting>
         <ScopedSetting field="audio_feedback">
           <AudioFeedback descriptionMode="tooltip" grouped={true} />
