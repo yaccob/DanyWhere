@@ -10,14 +10,21 @@
 //! When the user switched the check on and the dictation isn't
 //! post-processed, a small request to the post-processing provider decides
 //! from the sentence, per candidate, whether the speaker meant the term;
-//! only confirmed candidates are replaced (`dictation_flow`). A
-//! post-processed dictation gets its candidates as a hint in the
-//! `<known_terms>` block instead (`prompt_frame`), switch or not.
+//! only confirmed candidates are replaced. A post-processed dictation gets
+//! its candidates as a hint in the `<known_terms>` block instead
+//! (`prompt_frame`), switch or not.
+//!
+//! The rule is [`Names`], and every way to a transcript of a dictation
+//! follows it: the dictation itself (`dictation_flow`), "Transcribe Again"
+//! in History (`danywhere_transcription::transcription_jobs`) and the redo
+//! for another application's profile (`profile_redo`). A transcribed file
+//! gets neither the check nor the hint.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use log::{debug, info, warn};
 
+use crate::dictation_context::WordReplacement;
 use crate::settings::{AppSettings, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::transcript_text::{word_list_candidates, WordListMatch};
 
@@ -106,6 +113,150 @@ pub fn wanted(settings: &AppSettings, post_process: bool) -> bool {
         return false;
     }
     true
+}
+
+/// What the word lists' names in a transcript get on its way to a text,
+/// decided by one rule for every way there: a dictation
+/// (`dictation_flow`), "Transcribe Again" in History
+/// (`danywhere_transcription::transcription_jobs`) and the redo for another
+/// application's profile (`profile_redo`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Names {
+    /// The transcript's words that resemble a term of the word lists
+    /// ([`candidates`]); a post-processing gets them as its hint
+    /// (`ContextQuery::with_misheard`).
+    pub candidates: Vec<WordListMatch>,
+    /// Whether the provider is asked about them ([`wanted`]) before
+    /// anything else happens to the text.
+    pub checks: bool,
+}
+
+impl Names {
+    /// The names of `text` as heard by a speech model that took the word
+    /// lists as vocabulary or not (`takes_vocabulary`), in a transcript
+    /// that is post-processed or not (`post_process`), with `settings`.
+    pub fn of(
+        settings: &AppSettings,
+        text: &str,
+        takes_vocabulary: bool,
+        post_process: bool,
+    ) -> Self {
+        let candidates = candidates(settings, text, takes_vocabulary);
+        let checks = !candidates.is_empty() && wanted(settings, post_process);
+        Self { candidates, checks }
+    }
+
+    /// No check and no hint: a transcribed file's.
+    pub fn none() -> Self {
+        Self::default()
+    }
+
+    /// Whether the transcript had a candidate.
+    pub fn misheard(&self) -> bool {
+        !self.candidates.is_empty()
+    }
+}
+
+/// `text` with the candidates the check confirmed replaced by their terms
+/// (`checked`), and what was replaced; as heard when the check failed,
+/// with a line in the log that holds no word of the text.
+pub fn apply(
+    settings: &AppSettings,
+    text: &str,
+    checked: Result<Vec<WordListMatch>, String>,
+) -> (String, Vec<WordReplacement>) {
+    match checked {
+        Ok(confirmed) => {
+            let terms = crate::word_lists::merged_vocabulary(settings);
+            let (text, replaced) = crate::transcript_text::apply_word_list_matches(
+                text,
+                &terms,
+                CANDIDATE_THRESHOLD,
+                &confirmed,
+            );
+            let replaced = replaced
+                .into_iter()
+                .map(|(original, replacement)| WordReplacement {
+                    original,
+                    replacement,
+                })
+                .collect();
+            (text, replaced)
+        }
+        Err(e) => {
+            warn!("The word list check failed, keeping the transcript as heard: {e}");
+            (text.to_string(), Vec::new())
+        }
+    }
+}
+
+/// Adds what the check `replaced` to a transcript's word replacements,
+/// each once.
+pub fn add_replaced(replacements: &mut Vec<WordReplacement>, replaced: Vec<WordReplacement>) {
+    for replacement in replaced {
+        if !replacements.contains(&replacement) {
+            replacements.push(replacement);
+        }
+    }
+}
+
+/// Waits for the check's answer `asked` about `text`, unless `cancelled`
+/// says so first (`None`), and applies it ([`apply`]).
+pub async fn settle<F>(
+    settings: &AppSettings,
+    text: &str,
+    asked: F,
+    cancelled: impl Fn() -> bool,
+) -> Option<(String, Vec<WordReplacement>)>
+where
+    F: std::future::Future<Output = Result<Vec<WordListMatch>, String>>,
+{
+    let checked = crate::cancellation::complete_unless_cancelled(asked, cancelled).await?;
+    Some(apply(settings, text, checked))
+}
+
+/// The check's answer as a port without a dictation's ports gives it.
+pub type CheckAnswer<'a> = std::pin::Pin<
+    Box<dyn std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send + 'a>,
+>;
+
+/// The check as the ways without a dictation ask it ("Transcribe Again",
+/// the redo): in the app [`check`] with the provider of `settings`, in
+/// tests a fake.
+pub trait CheckNames {
+    /// Which of `candidates` the post-processing provider of `settings`
+    /// confirms as meant in the sentence `text` ([`check`]).
+    fn check_names<'a>(
+        &'a self,
+        settings: &'a AppSettings,
+        text: &'a str,
+        candidates: &'a [WordListMatch],
+    ) -> CheckAnswer<'a>;
+}
+
+/// `text` after the check of its `names` with `settings` on a thread that
+/// waits ("Transcribe Again", the redo), and what the check replaced added
+/// to `replacements`; `text` itself when `names` asks for no check, and
+/// `None` when `cancelled` said so before the answer came.
+pub fn settle_waiting(
+    port: &dyn CheckNames,
+    settings: &AppSettings,
+    names: &Names,
+    text: String,
+    replacements: &mut Vec<WordReplacement>,
+    cancelled: &dyn Fn() -> bool,
+) -> Option<String> {
+    if !names.checks {
+        return Some(text);
+    }
+    let (checked, replaced) = crate::runtime::block_on(settle(
+        settings,
+        &text,
+        port.check_names(settings, &text, &names.candidates),
+        cancelled,
+    ))?;
+    add_replaced(replacements, replaced);
+    Some(checked)
 }
 
 /// `text` on one line: a line break becomes a space, so a candidate can't
@@ -361,7 +512,7 @@ pub mod testing {
     use std::sync::{Mutex, PoisonError};
 
     use super::{AskProvider, CheckRequest};
-    use crate::settings::{get_default_settings, AppSettings};
+    use crate::settings::{get_default_settings, AppSettings, PostProcessMode};
     use crate::transcript_text::WordListMatch;
 
     pub fn pair(heard: &str, term: &str) -> WordListMatch {
@@ -399,6 +550,148 @@ pub mod testing {
         settings
     }
 
+    /// What a model without vocabulary heard for "DanyWhere zeigt das
+    /// Build.": "DanyWhere" as "Deniware", and the right word "Bild",
+    /// which sounds like "Build". With [`check_settings`]' lists the
+    /// candidates are these two, in this order.
+    pub const HEARD: &str = "Deniware zeigt das Bild.";
+
+    /// The hint a post-processing of [`HEARD`] with [`check_settings`]'
+    /// lists gets, word for word as a dictation's request has it.
+    pub const HEARD_HINT: &str = "Possibly misheard in this dictation:\n\"Deniware\" (DanyWhere?)\n\"Bild\" (Build?)\n</known_terms>";
+
+    /// The provider confirms the first candidate and refuses the second.
+    pub const FIRST_CONFIRMED: &str = "{\"replace\": [1]}";
+
+    /// One case of the table every way to a transcript runs through: the
+    /// dictation, "Transcribe Again" and the redo for another
+    /// application's profile ([`way_cases`]).
+    #[derive(Debug, Clone)]
+    pub struct WayCase {
+        pub name: &'static str,
+        /// What the speech model wrote.
+        pub heard: &'static str,
+        /// The global word list.
+        pub lists: &'static [&'static str],
+        /// The switch for the check (`word_list_llm_check`).
+        pub switch: bool,
+        /// The profile's post-processing mode; only `Always`
+        /// post-processes a dictation without an instruction key.
+        pub mode: PostProcessMode,
+        /// The speech model took the word lists as vocabulary (Whisper).
+        pub takes_vocabulary: bool,
+        /// The provider's one answer to the check; `None`: it fails.
+        pub answer: Option<&'static str>,
+        /// The transcript every way has to give.
+        pub text: &'static str,
+        /// Whether the provider is asked.
+        pub asked: bool,
+    }
+
+    impl WayCase {
+        /// Whether the transcript is post-processed.
+        pub fn post_processed(&self) -> bool {
+            self.mode == PostProcessMode::Always
+        }
+
+        /// The settings of the case, [`check_settings`] at `base_url`
+        /// with structured output.
+        pub fn settings(&self, base_url: &str) -> AppSettings {
+            let mut settings = check_settings(base_url, true);
+            settings.custom_words = words(self.lists);
+            settings.word_list_llm_check = self.switch;
+            settings.post_process_mode = self.mode;
+            settings
+        }
+
+        /// The provider's answers, as a [`FakeProvider`] gives them.
+        pub fn answers(&self) -> Vec<Result<Option<String>, String>> {
+            vec![self
+                .answer
+                .map(|answer| Some(answer.to_string()))
+                .ok_or_else(|| "the provider can't be reached".to_string())]
+        }
+    }
+
+    /// The table of cases (text, lists, switch, mode, model) every way to
+    /// a transcript has to treat alike.
+    pub fn way_cases() -> Vec<WayCase> {
+        let base = WayCase {
+            name: "one confirmed, one refused",
+            heard: HEARD,
+            lists: &["DanyWhere", "Build"],
+            switch: true,
+            mode: PostProcessMode::WithInstructionKey,
+            takes_vocabulary: false,
+            answer: Some(FIRST_CONFIRMED),
+            text: "DanyWhere zeigt das Bild.",
+            asked: true,
+        };
+        vec![
+            base.clone(),
+            WayCase {
+                name: "both confirmed",
+                answer: Some("{\"replace\": [2, 1]}"),
+                text: "DanyWhere zeigt das Build.",
+                ..base.clone()
+            },
+            WayCase {
+                name: "none confirmed",
+                answer: Some("{\"replace\": []}"),
+                text: HEARD,
+                ..base.clone()
+            },
+            WayCase {
+                name: "the switch off",
+                switch: false,
+                text: HEARD,
+                asked: false,
+                ..base.clone()
+            },
+            WayCase {
+                name: "post-processing never",
+                mode: PostProcessMode::Never,
+                text: HEARD,
+                asked: false,
+                ..base.clone()
+            },
+            WayCase {
+                name: "post-processed",
+                mode: PostProcessMode::Always,
+                text: HEARD,
+                asked: false,
+                ..base.clone()
+            },
+            WayCase {
+                name: "a model with vocabulary",
+                takes_vocabulary: true,
+                text: HEARD,
+                asked: false,
+                ..base.clone()
+            },
+            WayCase {
+                name: "no word list",
+                lists: &[],
+                text: HEARD,
+                asked: false,
+                ..base.clone()
+            },
+            WayCase {
+                name: "no candidate",
+                heard: "Das zeigt ein Foto.",
+                text: "Das zeigt ein Foto.",
+                asked: false,
+                ..base.clone()
+            },
+            WayCase {
+                name: "the provider fails",
+                answer: None,
+                text: HEARD,
+                ..base
+            },
+        ]
+    }
+
     /// A request as a [`FakeProvider`] keeps it.
     #[derive(Debug, Clone, PartialEq)]
     pub struct Asked {
@@ -416,6 +709,8 @@ pub mod testing {
     pub struct FakeProvider {
         answers: Mutex<Vec<Result<Option<String>, String>>>,
         asked: Mutex<Vec<Asked>>,
+        /// It never answers.
+        silent: bool,
     }
 
     impl FakeProvider {
@@ -423,6 +718,15 @@ pub mod testing {
             Self {
                 answers: Mutex::new(answers),
                 asked: Mutex::new(Vec::new()),
+                silent: false,
+            }
+        }
+
+        /// A provider that takes every request and never answers.
+        pub fn silent() -> Self {
+            Self {
+                silent: true,
+                ..Self::answering(Vec::new())
             }
         }
 
@@ -459,7 +763,13 @@ pub mod testing {
             } else {
                 answers.remove(0)
             };
-            std::future::ready(answer)
+            let silent = self.silent;
+            async move {
+                if silent {
+                    std::future::pending::<()>().await;
+                }
+                answer
+            }
         }
     }
 }
@@ -857,5 +1167,113 @@ mod tests {
             Ok(Vec::new())
         );
         assert!(provider.asked().is_empty());
+    }
+
+    // ---- The rule every way follows (`Names`) ------------------------------
+
+    /// The check through [`check`] with a made-up provider, as the ways
+    /// without a dictation's ports ask it.
+    struct Asking(FakeProvider);
+
+    impl CheckNames for Asking {
+        fn check_names<'a>(
+            &'a self,
+            settings: &'a AppSettings,
+            text: &'a str,
+            candidates: &'a [WordListMatch],
+        ) -> CheckAnswer<'a> {
+            Box::pin(check(&self.0, settings, text, candidates))
+        }
+    }
+
+    #[test]
+    fn names_check_only_where_a_candidate_is_and_the_check_is_wanted() {
+        use super::testing::HEARD;
+        let settings = check_settings("http://localhost", true);
+        let names = Names::of(&settings, HEARD, false, false);
+        assert_eq!(
+            names,
+            Names {
+                candidates: vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")],
+                checks: true,
+            }
+        );
+        assert!(names.misheard());
+        // Post-processed: the hint, no check.
+        assert!(!Names::of(&settings, HEARD, false, true).checks);
+        assert!(Names::of(&settings, HEARD, false, true).misheard());
+        // A model with vocabulary, or nothing that resembles a term.
+        assert_eq!(Names::of(&settings, HEARD, true, false), Names::none());
+        assert_eq!(Names::of(&settings, "hello", false, false), Names::none());
+    }
+
+    /// Criterion: no line of the log holds a word of a transcript or a
+    /// list, whatever the provider answers.
+    #[test]
+    fn no_line_of_the_log_holds_a_word_of_the_text_or_the_lists() {
+        use super::testing::HEARD;
+        crate::log_capture::start();
+        let settings = check_settings("http://localhost", true);
+        let names = Names::of(&settings, HEARD, false, false);
+        let answers: Vec<Vec<Result<Option<String>, String>>> = vec![
+            vec![Ok(Some("{\"replace\": [1]}".to_string()))],
+            vec![Ok(Some("{\"replace\": []}".to_string()))],
+            vec![Ok(Some("Deniware means DanyWhere".to_string()))],
+            vec![Ok(Some("{\"replace\": [Deniware]}".to_string()))],
+            vec![Ok(None)],
+            vec![Err("refused".to_string()), Err("refused".to_string())],
+        ];
+        for answers in answers {
+            let mut replacements = Vec::new();
+            let text = settle_waiting(
+                &Asking(FakeProvider::answering(answers)),
+                &settings,
+                &names,
+                HEARD.to_string(),
+                &mut replacements,
+                &|| false,
+            );
+            assert!(text.is_some());
+        }
+        let lines = crate::log_capture::mine();
+        assert!(
+            lines.iter().any(|line| line.contains("word list check")),
+            "the check logged: {lines:?}"
+        );
+        for word in ["Deniware", "DanyWhere", "Bild", "Build", "zeigt"] {
+            let leaking: Vec<&String> = lines.iter().filter(|line| line.contains(word)).collect();
+            assert!(leaking.is_empty(), "lines with {word:?}: {leaking:?}");
+        }
+    }
+
+    #[test]
+    fn a_cancel_before_the_answer_leaves_no_text() {
+        use super::testing::HEARD;
+        let settings = check_settings("http://localhost", true);
+        let names = Names::of(&settings, HEARD, false, false);
+        let mut replacements = Vec::new();
+        let cancelled = std::sync::atomic::AtomicBool::new(false);
+        let provider = Asking(FakeProvider::silent());
+        let started = std::time::Instant::now();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                cancelled.store(true, std::sync::atomic::Ordering::SeqCst);
+            });
+            assert_eq!(
+                settle_waiting(
+                    &provider,
+                    &settings,
+                    &names,
+                    HEARD.to_string(),
+                    &mut replacements,
+                    &|| cancelled.load(std::sync::atomic::Ordering::SeqCst),
+                ),
+                None
+            );
+        });
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+        assert!(replacements.is_empty());
+        assert_eq!(provider.0.asked().len(), 1);
     }
 }
