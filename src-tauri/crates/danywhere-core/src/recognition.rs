@@ -1696,9 +1696,7 @@ mod tests {
         // test is the place that asks for it.
         assert_eq!(
             TRIED_ON.to_vec(),
-            TRIED
-                .map(|(os, arch)| Computer { os, arch })
-                .to_vec()
+            TRIED.map(|(os, arch)| Computer { os, arch }).to_vec()
         );
         for (os, arch) in COMPUTERS {
             let computer = Computer { os, arch };
