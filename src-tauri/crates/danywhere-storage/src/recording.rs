@@ -5,6 +5,7 @@
 use anyhow::{anyhow, bail, Result};
 use std::path::{Path, PathBuf};
 
+pub mod names;
 mod opus_file;
 mod wav_file;
 

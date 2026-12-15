@@ -19,36 +19,76 @@ use danywhere_core::history_entry::HistoryEntry;
 use log::{info, warn};
 
 use crate::history::{remove_recording_file, HistoryManager};
+use crate::recording::names::time_in_name;
 
-/// A file in the recordings folder: its name, and when it was last written
-/// (Unix seconds), if that can be read.
+/// A file in the recordings folder: its name, when it was last written
+/// (Unix seconds), if that can be read, and whether it is empty.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RecordingFile {
     pub name: String,
     pub modified: Option<i64>,
+    /// DanyWhere: no bytes. A recording's name is taken by creating its
+    /// file empty (`recording::names::take_recording_name`); one that stays
+    /// empty holds no audio, since even a recording without samples has
+    /// its headers.
+    pub empty: bool,
 }
 
 /// The recordings among `files` that no entry names (`named`), saved
 /// before `opened_at` (when History was opened, Unix seconds), oldest
 /// first, each with the time it was recorded: the time in its name
-/// (`handy-<seconds>`), else when it was last written. Left alone: the
-/// audio of spoken instructions, unfinished `.partial` files, anything that
-/// is no recording, and a file whose time can't be told.
+/// (`handy-<seconds>` or `handy-<seconds>-<n>`), else when it was last
+/// written. Left alone: the audio of spoken instructions, unfinished
+/// `.partial` files, anything that is no recording, an empty file
+/// ([`empty_names_left`]) and a file whose time can't be told.
 pub fn recordings_without_entry(
     files: &[RecordingFile],
     named: &HashSet<String>,
     opened_at: i64,
 ) -> Vec<(String, i64)> {
-    let mut found: Vec<(String, i64)> = files
-        .iter()
-        .filter(|file| is_recording(&file.name) && !named.contains(&file.name))
-        .filter_map(|file| {
-            let time = time_in_name(&file.name).or(file.modified)?;
-            (time < opened_at).then(|| (file.name.clone(), time))
-        })
+    let mut found: Vec<(String, i64)> = unnamed_before(files, named, opened_at)
+        .filter(|(file, _)| !file.empty)
+        .map(|(file, time)| (file.name.clone(), time))
         .collect();
     found.sort_by(|a, b| (a.1, &a.0).cmp(&(b.1, &b.0)));
     found
+}
+
+/// DanyWhere: the empty recordings among `files` that no entry names, from
+/// before `opened_at`, with a name DanyWhere gives (`handy-….opus`): names
+/// taken by a dictation whose save never wrote its audio, since the app
+/// ended first. Nothing is lost with them.
+pub fn empty_names_left(
+    files: &[RecordingFile],
+    named: &HashSet<String>,
+    opened_at: i64,
+) -> Vec<String> {
+    unnamed_before(files, named, opened_at)
+        .filter(|(file, _)| {
+            file.empty
+                && file.name.starts_with("handy-")
+                && file
+                    .name
+                    .ends_with(&format!(".{}", crate::recording::RECORDING_EXTENSION))
+        })
+        .map(|(file, _)| file.name.clone())
+        .collect()
+}
+
+/// The recordings among `files` that no entry names, recorded before
+/// `opened_at`, with that time.
+fn unnamed_before<'a>(
+    files: &'a [RecordingFile],
+    named: &'a HashSet<String>,
+    opened_at: i64,
+) -> impl Iterator<Item = (&'a RecordingFile, i64)> + 'a {
+    files
+        .iter()
+        .filter(|file| is_recording(&file.name) && !named.contains(&file.name))
+        .filter_map(move |file| {
+            let time = time_in_name(&file.name).or(file.modified)?;
+            (time < opened_at).then_some((file, time))
+        })
 }
 
 /// A dictation's recording: Opus, or WAV from before Opus; not the audio
@@ -66,16 +106,6 @@ fn is_recording(name: &str) -> bool {
         .and_then(|stem| stem.to_str())
         .is_some_and(|stem| stem.ends_with("-instruction"));
     audio && !instruction
-}
-
-/// The time a recording's name holds: `handy-<Unix seconds>.opus`.
-fn time_in_name(name: &str) -> Option<i64> {
-    Path::new(name)
-        .file_stem()?
-        .to_str()?
-        .strip_prefix("handy-")?
-        .parse()
-        .ok()
 }
 
 /// DanyWhere: the end of the file that keeps a dictation's transcript next
@@ -108,6 +138,7 @@ fn files_in(dir: &Path) -> Result<Vec<RecordingFile>> {
         files.push(RecordingFile {
             name: entry.file_name().to_string_lossy().into_owned(),
             modified,
+            empty: metadata.len() == 0,
         });
     }
     Ok(files)
@@ -177,6 +208,12 @@ impl HistoryManager {
                 Err(e) => warn!("Couldn't give the recording {file_name} an entry: {e}"),
             }
         }
+        // DanyWhere: a name taken by a save that never wrote its audio.
+        for empty in empty_names_left(&files, &named, opened_at) {
+            if remove_recording_file(self.recordings_dir(), &empty) {
+                info!("Removed the empty recording {empty}, whose audio was never written");
+            }
+        }
         self.drop_transcripts_left(&files, &named, opened_at);
         if !made.is_empty() {
             info!(
@@ -204,7 +241,9 @@ impl HistoryManager {
             let Some(time) = time_in_name(recording).or(file.modified) else {
                 continue;
             };
-            let recording_there = files.iter().any(|other| other.name == recording);
+            let recording_there = files
+                .iter()
+                .any(|other| other.name == recording && !other.empty);
             if time < opened_at && (named.contains(recording) || !recording_there) {
                 self.drop_transcript(recording);
             }
@@ -277,6 +316,7 @@ mod tests {
         RecordingFile {
             name: name.to_string(),
             modified,
+            empty: false,
         }
     }
 
@@ -320,6 +360,72 @@ mod tests {
             ),
             Vec::<(String, i64)>::new()
         );
+    }
+
+    #[test]
+    fn a_numbered_recording_of_a_second_is_found_with_its_time_and_never_as_an_instruction() {
+        let files = [
+            file("handy-1796430000.opus", None),
+            file("handy-1796430000-2.opus", None),
+            file("handy-1796430000-3.wav", None),
+            file("handy-1796430000-2-instruction.opus", None),
+            file("handy-1796430000-2.opus.partial", None),
+            file("handy-1796430000-2.opus.transcript.txt", None),
+            file("handy-1796430000-instruction.opus", None),
+        ];
+        assert_eq!(
+            recordings_without_entry(&files, &named(&["handy-1796430000.opus"]), OPENED),
+            [
+                ("handy-1796430000-2.opus".to_string(), 1_796_430_000),
+                ("handy-1796430000-3.wav".to_string(), 1_796_430_000),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_empty_recording_is_no_recording_and_only_one_of_its_own_names_goes() {
+        let empty = |name: &str, modified| RecordingFile {
+            empty: true,
+            ..file(name, modified)
+        };
+        let files = [
+            empty("handy-1796430000.opus", None),
+            empty("handy-1796430000-2.opus", None),
+            empty("handy-1796430001.opus", None),
+            empty("imported.opus", Some(OPENED - 60)),
+            empty(&format!("handy-{OPENED}.opus"), None),
+            file("handy-1796430002.opus", None),
+        ];
+        let named = named(&["handy-1796430001.opus"]);
+        assert_eq!(
+            recordings_without_entry(&files, &named, OPENED),
+            [("handy-1796430002.opus".to_string(), 1_796_430_002)]
+        );
+        assert_eq!(
+            empty_names_left(&files, &named, OPENED),
+            ["handy-1796430000.opus", "handy-1796430000-2.opus"]
+        );
+    }
+
+    #[test]
+    fn only_a_number_from_2_on_counts_in_a_name() {
+        assert_eq!(time_in_name("handy-1796430000-2.opus"), Some(1_796_430_000));
+        assert_eq!(
+            time_in_name("handy-1796430000-12.opus"),
+            Some(1_796_430_000)
+        );
+        assert_eq!(time_in_name("handy-1796430000.opus"), Some(1_796_430_000));
+        for name in [
+            "handy-1796430000-1.opus",
+            "handy-1796430000-02.opus",
+            "handy-1796430000-.opus",
+            "handy-1796430000-x.opus",
+            "handy-1796430000-2-3.opus",
+            "handy-1796430000-instruction.opus",
+            "handy-file-1796430000123.opus",
+        ] {
+            assert_eq!(time_in_name(name), None, "{name}");
+        }
     }
 
     #[test]
