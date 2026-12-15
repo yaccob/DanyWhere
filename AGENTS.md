@@ -49,6 +49,8 @@ bun run format:backend    # cargo fmt only
 bun run check:layers        # no crate reaches past its layer
 bun run check:translations  # every locale has every key
 bun run check:docs          # every path AGENTS.md, CONTRIBUTING.md and BUILD.md name exists
+bun run check:version       # every place names the version src-tauri/tauri.conf.json names
+bun run check:workflows     # the workflows keep secrets away, pin Bun and keep to the lockfiles
 bun run test:components     # component tests (see Component tests)
 ```
 

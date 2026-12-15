@@ -85,6 +85,7 @@ This compiles a release binary and generates platform-specific bundles (deb, rpm
 ```bash
 (cd src-tauri && cargo test --workspace)
 bun run check:layers
+bun run check:version
 ```
 
 `src-tauri/` is a Cargo workspace: the app crate plus the crates under `src-tauri/crates/` (see [AGENTS.md](AGENTS.md#backend-layers-crates)). `--workspace` tests all of them; [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests) lists the other checks to run before a pull request.
