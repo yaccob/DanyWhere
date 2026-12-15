@@ -36,6 +36,9 @@ use specta::Type;
 
 use crate::speech_engine::{SpeechStream, StreamRequest, StreamSink};
 
+mod own_files;
+pub use own_files::{chosen_models, switch_of_file, FileFamily};
+
 /// The engine that holds a dictation's model and runs its recordings. The
 /// settings and a run without a window name it (`worker`, `sharplight`,
 /// `server`).
@@ -545,8 +548,15 @@ pub enum Unavailable {
     NotThisComputer,
     /// This build has no helper.
     NoHelper,
-    /// The model has no row for this computer ([`SHARPLIGHT_RECOGNIZES`]).
+    /// The model has no row for this computer ([`SHARPLIGHT_RECOGNIZES`]),
+    /// and no switch that is on hands its file over by its family
+    /// ([`switch_of_file`]).
     OtherModel,
+    /// DanyWhere: the helper refused the model's file, on the GPU and on the
+    /// CPU: one that is damaged, or laid out for another program. The worker
+    /// runs it, and the app remembers that instead of asking the helper
+    /// again, until the file, the helper or the system is another one.
+    FileRefused,
     /// The helper hasn't run with this model on this system yet: its first
     /// start compiles for a quarter of a minute, which no dictation should
     /// wait for. A preparation in the background does it.
@@ -567,6 +577,26 @@ pub trait RecognitionHost: Send + Sync {
     /// Whether the helper has run with `model` on this system before, so
     /// that loading it takes a second and not a quarter of a minute.
     fn prepared(&self, model: &Path) -> bool;
+    /// DanyWhere: what the header of the file `model` says of its family,
+    /// for a file no table names ([`switch_of_file`]); `None` where it can't
+    /// be read.
+    fn family(&self, model: &Path) -> Option<FileFamily> {
+        let _ = model;
+        None
+    }
+    /// DanyWhere: whether the helper refused the file `model` as it is now,
+    /// so that asking it again would give the same answer.
+    fn refuses(&self, model: &Path) -> bool {
+        let _ = model;
+        false
+    }
+    /// DanyWhere: the helper refused the file `model` for `reason`, on the
+    /// CPU too: to be remembered for this file ([`Self::refuses`]). Not for a
+    /// load that took too long or a process that ended, which say nothing of
+    /// the file.
+    fn refused(&self, model: &Path, reason: &str) {
+        let _ = (model, reason);
+    }
 }
 
 /// What a model is loaded with (the worker's `Load`).
@@ -743,6 +773,14 @@ impl SharplightRecognition {
         tried_on(self.host.computer())
     }
 
+    /// DanyWhere: the helper refused the model's file, on the CPU too: the
+    /// worker runs it from now on ([`Unavailable::FileRefused`]), until the
+    /// file, the helper or the system is another one
+    /// ([`RecognitionHost::refused`]).
+    pub fn file_refused(&self, model: &Path, reason: &str) {
+        self.host.refused(model, reason);
+    }
+
     /// Whether Sharplight takes the model at `model`, the catalog's
     /// `catalog_id`, now, were the setting `recognition_through_sharplight`
     /// on ([`Self::ready_on`] with [`Switch::Measured`]); else why not.
@@ -791,9 +829,12 @@ impl SharplightRecognition {
             return Err(Unavailable::NoHelper);
         }
         if let Some(switches) = switches {
-            let waits_for = switch_of(catalog_id, self.host.computer());
+            let waits_for = self.switch_for(catalog_id, model);
             if !waits_for.is_some_and(|switch| switches.has(switch)) {
                 return Err(Unavailable::OtherModel);
+            }
+            if self.host.refuses(model) {
+                return Err(Unavailable::FileRefused);
             }
             if !self.host.prepared(model) {
                 return Err(Unavailable::NotPrepared);
@@ -803,6 +844,17 @@ impl SharplightRecognition {
             return Err(Unavailable::Failing);
         }
         Ok(())
+    }
+
+    /// The switch that hands the model at `model` over: the tables' for a
+    /// model they name ([`switch_of`]), else by what its file's header says
+    /// of its family ([`switch_of_file`]).
+    fn switch_for(&self, catalog_id: Option<&str>, model: &Path) -> Option<Switch> {
+        let computer = self.host.computer();
+        switch_of(catalog_id, computer).or_else(|| {
+            let family = self.host.family(model)?;
+            switch_of_file(catalog_id, &family, computer)
+        })
     }
 
     /// The engine that loads the model at `model`, the catalog's
@@ -839,13 +891,13 @@ impl SharplightRecognition {
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::{
-        Computer, LoadRequest, Loaded, RecognitionHost, RunAhead, RunEngine, RunError, RunRequest,
-        RunText,
+        Computer, FileFamily, LoadRequest, Loaded, RecognitionHost, RunAhead, RunEngine, RunError,
+        RunRequest, RunText,
     };
     use crate::speech_engine::testing::RecordingEngine;
     use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest, StreamSink};
     use std::collections::VecDeque;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
     use std::time::Duration;
 
@@ -1067,6 +1119,8 @@ pub mod testing {
         runs_here: bool,
         has_helper: bool,
         prepared: bool,
+        family: Option<FileFamily>,
+        refused: Vec<(PathBuf, String)>,
     }
 
     /// A computer and an app with everything Sharplight's recognition
@@ -1084,6 +1138,8 @@ pub mod testing {
                 runs_here: true,
                 has_helper: true,
                 prepared: true,
+                family: None,
+                refused: Vec::new(),
             })))
         }
     }
@@ -1117,6 +1173,16 @@ pub mod testing {
         pub fn prepared_now(&self) {
             self.facts().prepared = true;
         }
+
+        /// Every model file's header says this of its family.
+        pub fn of_family(&self, family: FileFamily) {
+            self.facts().family = Some(family);
+        }
+
+        /// The files the helper refused, each with the reason, in order.
+        pub fn refusals(&self) -> Vec<(PathBuf, String)> {
+            self.facts().refused.clone()
+        }
     }
 
     impl RecognitionHost for FakeHost {
@@ -1134,6 +1200,20 @@ pub mod testing {
 
         fn prepared(&self, _model: &Path) -> bool {
             self.facts().prepared
+        }
+
+        fn family(&self, _model: &Path) -> Option<FileFamily> {
+            self.facts().family.clone()
+        }
+
+        fn refuses(&self, model: &Path) -> bool {
+            self.facts().refused.iter().any(|(file, _)| file == model)
+        }
+
+        fn refused(&self, model: &Path, reason: &str) {
+            self.facts()
+                .refused
+                .push((model.to_path_buf(), reason.to_string()));
         }
     }
 }

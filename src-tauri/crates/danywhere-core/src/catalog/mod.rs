@@ -517,6 +517,29 @@ pub fn catalog_id_of_file(file_name: &str) -> Option<&'static str> {
     named.next().is_none().then_some(model)
 }
 
+/// DanyWhere: every file the catalog lists for a transcription model, by its
+/// name, with that model's catalog id; `None` for a name two models share.
+static MODELS_BY_FILE: Lazy<HashMap<&'static str, Option<&'static str>>> = Lazy::new(|| {
+    let mut models = HashMap::new();
+    for model in transcription_models() {
+        for file in model.files.values() {
+            models
+                .entry(file.filename.as_str())
+                .and_modify(|named| *named = None)
+                .or_insert(Some(model.id.as_str()));
+        }
+    }
+    models
+});
+
+/// DanyWhere: the catalog's own id of the model one of whose files is named
+/// `file_name` (the name alone), whichever quantization: the model is the
+/// same, only its numbers are rounded otherwise. [`catalog_id_of_file`]
+/// knows the default file alone. `None` for a name the catalog doesn't list.
+pub fn model_with_file(file_name: &str) -> Option<&'static str> {
+    MODELS_BY_FILE.get(file_name).copied().flatten()
+}
+
 /// DanyWhere: the architecture (`parakeet`, `whisper`) of the catalog's
 /// model `catalog_id`, as the engine reports it for the loaded model.
 pub fn architecture(catalog_id: &str) -> Option<&'static str> {
@@ -591,6 +614,26 @@ mod tests {
                 model.id,
                 model.family
             );
+        }
+    }
+
+    #[test]
+    fn every_quantization_of_a_model_names_the_model() {
+        for (file, model) in [
+            ("parakeet-ultra-Q8_0.gguf", "parakeet-ultra"),
+            ("parakeet-ultra-Q4_K_M.gguf", "parakeet-ultra"),
+            (
+                "nemotron-3.5-asr-streaming-0.6b-F16.gguf",
+                "nemotron-3.5-asr-streaming-0.6b",
+            ),
+            // One DanyWhere doesn't offer.
+            ("parakeet-tdt-0.6b-v3-Q5_K_M.gguf", "parakeet-tdt-0.6b-v3"),
+        ] {
+            assert_eq!(model_with_file(file), Some(model), "{file}");
+        }
+        assert_eq!(catalog_id_of_file("parakeet-ultra-Q4_K_M.gguf"), None);
+        for unknown in ["", "my-own.gguf", "lang-id-voxlingua107-ecapa-F16.gguf"] {
+            assert_eq!(model_with_file(unknown), None, "{unknown}");
         }
     }
 

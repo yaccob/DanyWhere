@@ -930,6 +930,7 @@
         "inServer": "DanyWhere 서버가 {{model}} 모델로 음성 인식을 수행합니다. 이 컴퓨터는 모델을 불러오지 않았습니다.",
         "preparing": "DanyWhere가 이 컴퓨터에서 {{model}} 모델에 맞게 Sharplight를 준비하고 있습니다. 완료될 때까지는 이전처럼 transcribe.cpp가 음성 인식을 수행합니다.",
         "otherModel": "{{model}} 모델은 아직 지원하지 않습니다. 이 모델로는 이전처럼 transcribe.cpp가 음성 인식을 수행합니다.",
+        "fileRefused": "Sharplight가 {{model}} 모델의 파일을 읽을 수 없습니다. 이 모델로는 이전처럼 transcribe.cpp가 음성 인식을 수행합니다.",
         "notThisComputer": "이 컴퓨터에서는 사용할 수 없습니다.",
         "noHelper": "이 DanyWhere 빌드에는 음성 인식용 Sharplight 도우미 프로그램이 없습니다.",
         "failing": "여기서는 Sharplight가 계속 실패합니다. DanyWhere를 다시 시작할 때까지 transcribe.cpp가 음성 인식을 수행합니다."

@@ -930,6 +930,7 @@
         "inServer": "Strežnik DanyWhere prepisuje z modelom {{model}}. Ta računalnik ni naložil nobenega.",
         "preparing": "DanyWhere pripravlja Sharplight za model {{model}} na tem računalniku. Do takrat kot doslej prepisuje transcribe.cpp.",
         "otherModel": "Za model {{model}} še ne: z njim kot doslej prepisuje transcribe.cpp.",
+        "fileRefused": "Sharplight ne more prebrati datoteke modela {{model}}. Z njim kot doslej prepisuje transcribe.cpp.",
         "notThisComputer": "Na tem računalniku ni mogoče.",
         "noHelper": "Ta različica programa DanyWhere nima pomožnega programa Sharplight za prepisovanje.",
         "failing": "Sharplight tukaj vedno znova odpove. Do ponovnega zagona programa DanyWhere prepisuje transcribe.cpp."
