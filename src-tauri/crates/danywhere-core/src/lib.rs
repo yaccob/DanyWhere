@@ -26,6 +26,7 @@ pub mod context_collection;
 pub mod decode_policy;
 pub mod delivery;
 pub mod dictation_context;
+pub mod selection_request;
 // DanyWhere: the end of a dictation, from the stopped recording to its text.
 pub mod dictation_flow;
 pub mod dictation_key_inserts;
