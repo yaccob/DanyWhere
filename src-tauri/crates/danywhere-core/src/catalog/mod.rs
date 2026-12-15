@@ -306,6 +306,13 @@ static LANGUAGES: Lazy<HashSet<String>> = Lazy::new(|| {
         .collect()
 });
 
+/// Every language identity the picker offers, sorted.
+pub fn offered_languages() -> Vec<String> {
+    let mut languages: Vec<String> = LANGUAGES.iter().cloned().collect();
+    languages.sort();
+    languages
+}
+
 /// Whether the picker offers this language identity.
 pub fn offers_language(identity: &str) -> bool {
     LANGUAGES.contains(identity)

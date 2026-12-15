@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "abe933aa7fd673f4a35708f48150365c77ee7b8367ddf91a3d6dd995a3a84582"
+    "sha256": "072c3062d2c71e0febd20893caaecdbfe526086c25e0f9af3246ae9b003b0524"
   },
   "cargo": {
     "targets": [
@@ -3529,6 +3529,11 @@
       "name": "ASP.NET Core runtime (Microsoft.AspNetCore.App)",
       "version": "11.0.0, from the .NET SDK 11.0.100",
       "license": "MIT"
+    },
+    {
+      "name": "Unicode CLDR (language names)",
+      "version": "48, as in ICU 78.3 of Bun 1.4.5",
+      "license": "Unicode-3.0"
     }
   ],
   "appimage": [
