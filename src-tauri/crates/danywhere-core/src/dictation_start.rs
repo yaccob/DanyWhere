@@ -311,6 +311,12 @@ pub trait StartProfile {
 
 /// The speech model (`TranscriptionManager`, `ModelManager`).
 pub trait StartModel {
+    /// DanyWhere: a dictation starts and is about to read what the server
+    /// in use offers; before the load and the checks, so that a failure the
+    /// link found long ago doesn't decide this dictation
+    /// (`sharplight_client::SharplightClient::before_use`). Nothing by
+    /// default.
+    fn before_checks(&self) {}
     /// Starts loading `model`, the dictation's, unless it is loaded or
     /// loading already; whether it did (that load then reports its own
     /// failure).
@@ -461,6 +467,10 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // nothing to load; the check below says so.
     let kickoff_started = Instant::now();
     let selected_model = settings.selected_model.clone();
+    // DanyWhere: the link to the server hears of the dictation before the
+    // load and the checks read it, so a failure it found long ago decides
+    // nothing (`StartModel::before_checks`).
+    ports.model.before_checks();
     let load_started = !selected_model.is_empty() && ports.model.initiate_load(&selected_model);
     ports.microphone.preload_vad_in_background();
     let kickoff_elapsed = kickoff_started.elapsed();
@@ -689,6 +699,8 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     let settings = &profile.settings;
 
     let selected_model = settings.selected_model.clone();
+    // DanyWhere: as in `start_dictation`, before the load and the checks.
+    ports.model.before_checks();
     let load_started = !selected_model.is_empty() && ports.model.initiate_load(&selected_model);
     ports.microphone.preload_vad_in_background();
     let said_at_start = match check_model(
@@ -867,6 +879,7 @@ mod tests {
     use super::*;
     use crate::server_dictation::ServerNeeded;
     use std::cell::Cell;
+    use std::sync::Mutex;
 
     #[test]
     fn a_bluetooth_microphone_opens_at_the_press_only_when_it_is_on_anyway() {
@@ -1301,5 +1314,170 @@ mod tests {
         let plan = plan_start(&settings, &values, "start_key:s", false);
         assert!(plan.post_process);
         assert!(!plan.sends_context);
+    }
+
+    // DanyWhere: a Sharplight server's link asks only with a reason, so its
+    // last failure may be old. Such a failure doesn't decide a dictation's
+    // start; the link hears of the start before its checks.
+
+    /// A link whose last failure is old: it says "unreachable" until the
+    /// start tells it a dictation starts, and nothing after.
+    struct OldFailure {
+        told: std::sync::atomic::AtomicBool,
+        /// What the start did, in order.
+        did: Mutex<Vec<&'static str>>,
+        notices: Mutex<Vec<StartNotice>>,
+        settings: AppSettings,
+    }
+
+    impl OldFailure {
+        fn new() -> Arc<Self> {
+            let mut settings = get_default_settings();
+            settings.selected_model = MODEL.to_string();
+            Arc::new(Self {
+                told: std::sync::atomic::AtomicBool::new(false),
+                did: Mutex::new(Vec::new()),
+                notices: Mutex::new(Vec::new()),
+                settings,
+            })
+        }
+
+        fn note(&self, did: &'static str) {
+            self.did.lock().unwrap().push(did);
+        }
+
+        fn server_notices(&self) -> usize {
+            self.notices
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|notice| matches!(notice, StartNotice::ServerNeededForDictation { .. }))
+                .count()
+        }
+    }
+
+    impl StartProfile for OldFailure {
+        fn begin(&self) -> ProfileStart {
+            ProfileStart::new(
+                &self.settings,
+                crate::app_profiles::StartChoice {
+                    own: None,
+                    shown: None,
+                },
+            )
+        }
+        fn end(&self) {}
+    }
+
+    impl StartModel for OldFailure {
+        fn before_checks(&self) {
+            self.note("told");
+            self.told.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        fn initiate_load(&self, _model: &str) -> bool {
+            self.note("load");
+            true
+        }
+        fn loaded(&self) -> Option<String> {
+            None
+        }
+        fn files(&self, _model: &str) -> Result<(), String> {
+            Err("no files here".to_string())
+        }
+        fn through_server(&self, _model: &str) -> Option<Result<(), ServerNeeded>> {
+            self.note("checked");
+            Some(if self.told.load(std::sync::atomic::Ordering::SeqCst) {
+                Ok(())
+            } else {
+                Err(ServerNeeded::Unreachable)
+            })
+        }
+        fn streams(&self, _model: &str) -> bool {
+            false
+        }
+        fn start_stream(&self, _settings: &AppSettings) {}
+        fn cancel_stream(&self) {}
+    }
+
+    impl Microphone for OldFailure {
+        fn preload_vad_in_background(&self) {}
+        fn try_start(
+            &self,
+            _binding_id: &str,
+            _vad_policy: VadPolicy,
+            _own_values: Option<ProfileValues>,
+        ) -> Result<RecordingReadiness, MicrophoneFailure> {
+            // The test ends here: what counts happened before.
+            Err(MicrophoneFailure {
+                code: NoticeCode::RecordingFailed,
+                detail: "a test".to_string(),
+            })
+        }
+        fn readiness_current(&self, _generation: u64) -> bool {
+            false
+        }
+        fn is_recording(&self) -> bool {
+            false
+        }
+    }
+
+    impl StartReport for OldFailure {
+        fn tray(&self, _state: TrayIconState) {}
+        fn profile(&self, _settings: &AppSettings, _shown: Option<OverlayProfile>) {}
+        fn context_bubble(&self, _sends: bool) {}
+        fn overlay(&self, _overlay: StartOverlay) {}
+        fn ready(&self) {}
+        fn start_sound(&self, _settings: &AppSettings) {}
+        fn mute(&self) {}
+        fn unmute(&self) {}
+        fn lift_mute(&self) {}
+        fn put_mute_back(&self) {}
+        fn notice(&self, notice: StartNotice) {
+            self.notices.lock().unwrap().push(notice);
+        }
+    }
+
+    impl StartSession for OldFailure {
+        fn begin(&self) {}
+        fn prime_title_query(&self, _settings: &AppSettings) {}
+        fn read_selection(&self, _settings: &AppSettings, _sends: bool) {}
+        fn register_cancel_shortcut(&self) {}
+        fn unregister_cancel_shortcut(&self) {}
+        fn warm_up(&self, _settings: &AppSettings, _post_process: bool) {}
+        fn input_method(&self) -> Arc<dyn InputMethod> {
+            Arc::new(crate::insertion::testing::FakeInputMethod::new(
+                false,
+                Err(crate::insertion::InsertFailure::NotAdded),
+                |_| {},
+            ))
+        }
+        fn keep_input_source(&self, _hold: InputSourceHold) {}
+    }
+
+    fn ports_of(app: &Arc<OldFailure>) -> StartPorts<'_> {
+        StartPorts {
+            profile: app.as_ref(),
+            model: app.as_ref(),
+            microphone: Arc::clone(app) as Arc<dyn Microphone>,
+            report: Arc::clone(app) as Arc<dyn StartReport>,
+            session: app.as_ref(),
+        }
+    }
+
+    #[test]
+    fn a_start_tells_the_link_before_its_load_and_its_checks_read_it() {
+        let app = OldFailure::new();
+        start_dictation(START, &ports_of(&app));
+        assert_eq!(*app.did.lock().unwrap(), ["told", "load", "checked"]);
+        assert_eq!(app.server_notices(), 0, "an old failure says nothing");
+    }
+
+    #[test]
+    fn a_revealed_hold_tells_the_link_before_its_load_and_its_checks_read_it() {
+        let app = OldFailure::new();
+        let secret = start_secretly(HOLD_NO_SPACE, &ports_of(&app), false);
+        reveal_dictation(HOLD_NO_SPACE, secret, &ports_of(&app));
+        assert_eq!(*app.did.lock().unwrap(), ["told", "load", "checked"]);
+        assert_eq!(app.server_notices(), 0, "an old failure says nothing");
     }
 }

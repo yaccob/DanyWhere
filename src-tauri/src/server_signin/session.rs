@@ -203,8 +203,7 @@ impl Session {
             *held = Held::default();
             return Err(BearerFault::Expired);
         };
-        if now - stored.signed_in_at > SIGN_IN_LIFETIME || now - stored.last_used_at > UNUSED_LIMIT
-        {
+        if has_run_its_time(&stored, now) {
             log::info!("The sign-in to the server has run its time; the person signs in again");
             if let Err(error) = self.store.end() {
                 log::error!("Cannot forget the ended sign-in to the server: {error}");
@@ -369,6 +368,24 @@ impl Session {
     }
 }
 
+/// Whether the sign-in `stored` has run its time at `now` (Unix seconds),
+/// from its dates alone: signed in longer than [`SIGN_IN_LIFETIME`] ago, or
+/// unused for longer than [`UNUSED_LIMIT`]. No request is needed to know it;
+/// what only the provider knows, a revoked sign-in, shows at the next
+/// request.
+pub fn has_run_its_time(stored: &ServerSignInStored, now: i64) -> bool {
+    now - stored.signed_in_at > SIGN_IN_LIFETIME || now - stored.last_used_at > UNUSED_LIMIT
+}
+
+impl Session {
+    /// Whether the stored sign-in has run its time at `now`, or is gone.
+    pub fn ended_at(&self, now: i64) -> bool {
+        self.store
+            .load()
+            .is_none_or(|stored| has_run_its_time(&stored, now))
+    }
+}
+
 /// A sign-in as the link's [`BearerSource`]: the same identity for as long as
 /// it is the same person at the same provider and server.
 pub struct SignedIn {
@@ -394,6 +411,11 @@ pub fn identity_of(stored: &ServerSignInStored) -> String {
 impl BearerSource for SignedIn {
     fn identity(&self) -> String {
         self.identity.clone()
+    }
+
+    /// From the sign-in file's dates alone, without a request.
+    fn ended(&self) -> bool {
+        self.session.ended_at(super::unix_now())
     }
 
     fn bearer(&self) -> BearerFuture<'_> {
@@ -943,5 +965,32 @@ pub(crate) mod tests {
         // A day on: noted again.
         session.bearer_at(&http, now + DAY).await.unwrap();
         assert_eq!(store.load().unwrap().last_used_at, now + DAY);
+    }
+
+    /// The app knows from the sign-in's dates alone when it has run its
+    /// time, without asking anybody.
+    #[test]
+    fn a_sign_in_has_run_its_time_by_its_dates_alone() {
+        let now = 1_800_000_000;
+        let stored = |signed_in_ago: i64, used_ago: i64| ServerSignInStored {
+            signed_in_at: now - signed_in_ago,
+            last_used_at: now - used_ago,
+            ..crate::post_process_signin::vault::ServerSignInStored::default()
+        };
+        assert!(!has_run_its_time(&stored(DAY, DAY), now));
+        assert!(!has_run_its_time(
+            &stored(SIGN_IN_LIFETIME, UNUSED_LIMIT),
+            now
+        ));
+        assert!(has_run_its_time(&stored(SIGN_IN_LIFETIME + 1, DAY), now));
+        assert!(has_run_its_time(&stored(DAY, UNUSED_LIMIT + 1), now));
+
+        let store = Arc::new(MemoryStore::default());
+        let session = Session::new(store.clone());
+        assert!(session.ended_at(now), "no sign-in at all");
+        *store.stored.lock().unwrap() = Some(stored(DAY, DAY));
+        assert!(!session.ended_at(now));
+        assert!(session.ended_at(now + UNUSED_LIMIT));
+        assert!(store.log.lock().unwrap().is_empty(), "nothing changed");
     }
 }

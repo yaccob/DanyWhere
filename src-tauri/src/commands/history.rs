@@ -113,7 +113,13 @@ pub async fn delete_history_entry(
 /// progress and outcome arrive as `TranscriptionJob` events.
 #[tauri::command]
 #[specta::specta]
-pub fn retry_history_entry_transcription(jobs: State<'_, Arc<TranscriptionJobManager>>, id: i64) {
+pub fn retry_history_entry_transcription(
+    app: AppHandle,
+    jobs: State<'_, Arc<TranscriptionJobManager>>,
+    id: i64,
+) {
+    // DanyWhere: a Sharplight server is asked first where its offer is old.
+    crate::chosen_server::about_to_use(&app);
     jobs.retry(id);
 }
 
@@ -130,7 +136,11 @@ pub fn retry_history_entry_transcription(jobs: State<'_, Arc<TranscriptionJobMan
 /// outcome arrive as `TranscriptionJob` events.
 #[tauri::command]
 #[specta::specta]
+// The `AppHandle` beside the frontend's seven arguments, which grouping would
+// change in `src/bindings.ts`.
+#[allow(clippy::too_many_arguments)]
 pub fn reprocess_history_entry(
+    app: AppHandle,
     jobs: State<'_, Arc<TranscriptionJobManager>>,
     id: i64,
     mode: ReprocessMode,
@@ -139,6 +149,8 @@ pub fn reprocess_history_entry(
     use_spoken_instruction: bool,
     instruction: Option<String>,
 ) {
+    // DanyWhere: a Sharplight server is asked first where its offer is old.
+    crate::chosen_server::about_to_use(&app);
     jobs.reprocess_with_prompts(
         id,
         mode,
@@ -163,9 +175,12 @@ pub fn cancel_history_entry_transcription(jobs: State<'_, Arc<TranscriptionJobMa
 #[tauri::command]
 #[specta::specta]
 pub async fn transcribe_file(
+    app: AppHandle,
     jobs: State<'_, Arc<TranscriptionJobManager>>,
     path: String,
 ) -> Result<HistoryEntry, String> {
+    // DanyWhere: a Sharplight server is asked first where its offer is old.
+    crate::chosen_server::about_to_use(&app);
     let jobs = Arc::clone(&jobs);
     danywhere_core::runtime::spawn_blocking(move || jobs.transcribe_file(PathBuf::from(path)))
         .await

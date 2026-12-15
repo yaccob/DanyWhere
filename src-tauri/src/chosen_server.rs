@@ -37,13 +37,14 @@ impl ChosenLink {
         })
     }
 
-    /// Somebody looks at what the server offers: a Sharplight server's link
-    /// asks it now (every few seconds at most); a DanyWhere server's session
-    /// tells its offer by itself.
-    pub fn looked_at(&self) {
+    /// Somebody looks at what the server offers, with the window `in_front`
+    /// or not: a Sharplight server's link asks when a look begins, and again
+    /// only while the server isn't reached (`SharplightClient::look`); a
+    /// DanyWhere server's session tells its offer by itself.
+    pub fn looked_at(&self, in_front: bool) {
         match self {
             Self::Danywhere(_) => {}
-            Self::Sharplight(link) => link.ask_now(),
+            Self::Sharplight(link) => link.look(in_front),
         }
     }
 
@@ -131,5 +132,15 @@ impl PostProcessServer {
             Self::Danywhere(client) => client,
             Self::Sharplight(link) => link,
         }
+    }
+}
+
+/// DanyWhere: something the person started is about to use the server
+/// ("Transcribe Again", post-processing again in History, a file to
+/// transcribe): a Sharplight server's link asks first where its last ask is
+/// old (`SharplightClient::before_use`). Nothing in a run without a link.
+pub fn about_to_use(app: &AppHandle) {
+    if let Some(link) = app.try_state::<SharplightClient>() {
+        link.before_use();
     }
 }

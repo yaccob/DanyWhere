@@ -268,6 +268,7 @@ pub(super) fn request_of(info: &LoadedInfo, run: &RunOptions) -> RunRequest {
         // Whisper answers audio without speech with a loop of one word now
         // and then; Sharplight decodes such a window again only when asked.
         retry_failed: info.arch == WHISPER,
+        only_there: false,
     }
 }
 

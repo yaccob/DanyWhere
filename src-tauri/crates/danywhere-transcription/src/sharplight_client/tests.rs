@@ -6,12 +6,12 @@ use danywhere_core::speech_server::ServerLink;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-const MODELS: &str = r#"{"object":"list","data":[
+pub(super) const MODELS: &str = r#"{"object":"list","data":[
     {"id":"parakeet-ultra","object":"model","sharplight":{"kind":"task"}},
     {"id":"nemotron-3.5-asr-streaming-0.6b","object":"model"},
     {"id":"gemma-4-12b","object":"model","sharplight":{"kind":"chat"}}]}"#;
 
-const KEY: &str = "sl_test_key";
+pub(super) const KEY: &str = "sl_test_key";
 
 /// A client polling every 50 ms, set to `stub` with the test key.
 fn client_at(stub: &Stub) -> SharplightClient {
@@ -21,17 +21,17 @@ fn client_at(stub: &Stub) -> SharplightClient {
 }
 
 /// Waits until `told` holds, two seconds at most.
-fn until(what: &str, told: impl Fn() -> bool) {
+pub(super) fn until(what: &str, told: impl Fn() -> bool) {
     until_within(what, Duration::from_secs(2), told);
 }
 
 /// How long a test waits for what follows a port nobody listens on: Windows
 /// refuses a connection to it only after about two seconds, Linux and macOS
 /// at once.
-const REFUSED_WITHIN: Duration = Duration::from_secs(10);
+pub(super) const REFUSED_WITHIN: Duration = Duration::from_secs(10);
 
 /// Waits until `told` holds, `within` at most.
-fn until_within(what: &str, within: Duration, told: impl Fn() -> bool) {
+pub(super) fn until_within(what: &str, within: Duration, told: impl Fn() -> bool) {
     let end = Instant::now() + within;
     while !told() {
         assert!(Instant::now() < end, "never: {what}");
@@ -39,7 +39,7 @@ fn until_within(what: &str, within: Duration, told: impl Fn() -> bool) {
     }
 }
 
-fn connected(client: &SharplightClient) -> bool {
+pub(super) fn connected(client: &SharplightClient) -> bool {
     matches!(client.state(), LinkState::Connected(_))
 }
 
@@ -52,7 +52,7 @@ fn file(name: &str) -> LoadRequest {
 }
 
 /// The file the catalog's model `catalog_id` is downloaded as.
-fn file_of(catalog_id: &str) -> LoadRequest {
+pub(super) fn file_of(catalog_id: &str) -> LoadRequest {
     let app_id = danywhere_core::catalog::app_model_id(catalog_id).unwrap();
     let name = std::path::Path::new(app_id)
         .file_name()
@@ -67,7 +67,7 @@ fn file_of(catalog_id: &str) -> LoadRequest {
     file(&name)
 }
 
-const LIMIT: Duration = Duration::from_secs(3);
+pub(super) const LIMIT: Duration = Duration::from_secs(3);
 
 #[test]
 fn a_target_is_a_checked_address_and_its_key() {
@@ -873,29 +873,50 @@ fn another_offer_or_another_reason_gets_a_line_of_its_own() {
 
 /// A sign-in for the tests: hands out `slt_1`, `slt_2`, … one per request,
 /// or the fault it is told to give, after the time it is told to take.
-struct FakeSignIn {
+pub(super) struct FakeSignIn {
     identity: String,
     given: std::sync::atomic::AtomicUsize,
     fault: Mutex<Option<BearerFault>>,
     takes: Mutex<Duration>,
+    /// How often a token was asked for, given or not.
+    pub(super) asked: std::sync::atomic::AtomicUsize,
+    /// Whether the sign-in has run its time by its dates.
+    ended: AtomicBool,
 }
 
 impl FakeSignIn {
-    fn new(identity: &str) -> Arc<Self> {
+    pub(super) fn new(identity: &str) -> Arc<Self> {
         Arc::new(Self {
             identity: identity.to_string(),
             given: std::sync::atomic::AtomicUsize::new(0),
             fault: Mutex::new(None),
             takes: Mutex::new(Duration::ZERO),
+            asked: std::sync::atomic::AtomicUsize::new(0),
+            ended: AtomicBool::new(false),
         })
     }
 
+    /// How often a token was asked for, given or not.
+    pub(super) fn tokens_asked(&self) -> usize {
+        self.asked.load(Ordering::SeqCst)
+    }
+
+    /// The sign-in's dates say from now on that it has run its time.
+    pub(super) fn run_out(&self) {
+        self.ended.store(true, Ordering::SeqCst);
+    }
+
+    /// How many tokens were given.
+    pub(super) fn tokens_given(&self) -> usize {
+        self.given.load(Ordering::SeqCst)
+    }
+
     /// Each token from now on comes only after `takes`, as one being renewed.
-    fn take(&self, takes: Duration) {
+    pub(super) fn take(&self, takes: Duration) {
         *self.takes.lock().unwrap_or_else(PoisonError::into_inner) = takes;
     }
 
-    fn fail_with(&self, fault: Option<BearerFault>) {
+    pub(super) fn fail_with(&self, fault: Option<BearerFault>) {
         *self.fault.lock().unwrap_or_else(PoisonError::into_inner) = fault;
     }
 }
@@ -905,7 +926,12 @@ impl BearerSource for FakeSignIn {
         self.identity.clone()
     }
 
+    fn ended(&self) -> bool {
+        self.ended.load(Ordering::SeqCst)
+    }
+
     fn bearer(&self) -> BearerFuture<'_> {
+        self.asked.fetch_add(1, Ordering::SeqCst);
         Box::pin(async move {
             let takes = *self.takes.lock().unwrap_or_else(PoisonError::into_inner);
             if !takes.is_zero() {
@@ -1069,7 +1095,7 @@ fn a_run_whose_limit_ends_while_the_sign_in_renews_its_token_didnt_send_the_audi
 /// The map of which model writes which language (`speech-models.json`
 /// beside the API, the user's 242 a): Qwen3-ASR under a name of the room's,
 /// reading a prompt.
-const MAP: &str = r#"{
+pub(super) const MAP: &str = r#"{
   "format": 1,
   "models": {
     "parakeet-ultra": {"catalog_id": "parakeet-ultra", "whole": true},
@@ -1080,7 +1106,7 @@ const MAP: &str = r#"{
   "languages": {"ja": {"whole": ["qwen3-asr-1.7b"]}}
 }"#;
 
-const MAP_PATH: &str = "/danywhere/speech-models.json";
+pub(super) const MAP_PATH: &str = "/danywhere/speech-models.json";
 
 #[test]
 fn a_map_beside_the_api_brings_a_model_the_apps_table_doesnt_know() {
@@ -1259,14 +1285,14 @@ fn another_server_doesnt_keep_the_map_of_the_one_before() {
 
 /// DanyWhere's own server's list as it read on 2026-12-11: each model under
 /// its file's name and under its short name, with its kind.
-const MODELS_WITH_KINDS: &str = r#"{"object":"list","data":[
+pub(super) const MODELS_WITH_KINDS: &str = r#"{"object":"list","data":[
     {"id":"catalog.gemma-4-12b-it-qat.q4-0-gguf","object":"model","sharplight":{"kind":"chat","state":"loaded"}},
     {"id":"catalog.parakeet-ultra.f16-safetensors","object":"model","sharplight":{"kind":"task","state":"loaded"}},
     {"id":"gemma-4-12b","object":"model","sharplight":{"kind":"chat","state":"loaded"}},
     {"id":"nemotron-3.5-asr-streaming-0.6b","object":"model","sharplight":{"kind":"task","state":"loaded"}},
     {"id":"parakeet-ultra","object":"model","sharplight":{"kind":"task","state":"loaded"}}]}"#;
 
-fn gemma_offer(server: &str) -> danywhere_core::post_process_place::ServerOffer {
+pub(super) fn gemma_offer(server: &str) -> danywhere_core::post_process_place::ServerOffer {
     danywhere_core::post_process_place::ServerOffer {
         server: server.to_string(),
         post_process: danywhere_core::server_protocol::PostProcessOffer {
@@ -1396,7 +1422,7 @@ fn the_link_keeps_a_connection_open_longer_than_a_dictation_counts_its_last_ask_
 }
 
 /// How often the stub was asked for its model list.
-fn models_asked(stub: &Stub) -> usize {
+pub(super) fn models_asked(stub: &Stub) -> usize {
     stub.seen_at("/v1/models").len()
 }
 
@@ -1404,29 +1430,6 @@ fn models_asked(stub: &Stub) -> usize {
 fn set_to(client: SharplightClient, stub: &Stub) -> SharplightClient {
     client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
     client
-}
-
-/// DanyWhere (sidecar qa/2026-12-15_0118): an app left running asked the
-/// server's model list every 15 s, day and night, 240 times an hour for
-/// each installation. A link that reaches its server asks at once and then
-/// only every few minutes: in the app's rhythm, a thousand times faster,
-/// 20 minutes are 1.2 s.
-#[test]
-fn a_link_that_reaches_its_server_asks_it_only_every_few_minutes() {
-    let stub = Stub::start();
-    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
-    let client = set_to(
-        SharplightClient::start_with(Rhythm::APP.faster(1000)),
-        &stub,
-    );
-    until("connected", || connected(&client));
-    std::thread::sleep(Duration::from_millis(1100));
-    let asked = models_asked(&stub);
-    assert!(
-        (3..=5).contains(&asked),
-        "asked {asked} times in about 19 minutes of the app's time; at once and every five minutes are 4"
-    );
-    assert!(connected(&client));
 }
 
 /// A server the link doesn't reach is asked again soon, and then less and
@@ -1487,11 +1490,10 @@ fn a_dictation_about_to_use_the_server_has_the_link_ask_when_its_last_ask_is_old
     assert_eq!(models_asked(&stub), 2, "asked a moment ago: nothing more");
 }
 
-/// Somebody who looks at what the server offers has the link ask at once,
-/// but not twice within the rhythm's gap; the same server set again counts
-/// as such a look.
+/// The same server set again counts as a reason to ask once the rhythm's
+/// gap is over, and not within it.
 #[test]
-fn whoever_looks_has_the_link_ask_at_once_but_not_twice_within_the_gap() {
+fn the_same_server_set_again_asks_once_the_gap_is_over() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     let rhythm = Rhythm {
@@ -1502,22 +1504,14 @@ fn whoever_looks_has_the_link_ask_at_once_but_not_twice_within_the_gap() {
     until("connected", || connected(&client));
     assert_eq!(models_asked(&stub), 1);
 
-    client.ask_now();
+    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
     std::thread::sleep(Duration::from_millis(100));
     assert_eq!(models_asked(&stub), 1, "within the gap: nothing asked");
 
     std::thread::sleep(Duration::from_millis(300));
-    client.ask_now();
-    until("asked at once", || models_asked(&stub) == 2);
-    client.ask_now();
-    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
-    std::thread::sleep(Duration::from_millis(100));
-    assert_eq!(models_asked(&stub), 2, "asked a moment ago: nothing more");
-
-    std::thread::sleep(Duration::from_millis(300));
     client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
     until("the same server set again asks", || {
-        models_asked(&stub) == 3
+        models_asked(&stub) == 2
     });
 }
 

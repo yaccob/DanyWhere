@@ -125,8 +125,10 @@ pub fn of(
         });
     };
     // Why no session is open, once the link knows; `None` while one is
-    // open and while the first connection is still being made.
-    let why_down = link.down();
+    // open and while the first connection is still being made. A failure a
+    // dictation's start set aside counts, so the line doesn't change at
+    // each start while the server is away.
+    let why_down = link.last_down();
     let down = why_down.is_some();
     // Nothing transcribes and no session is open: why, as a dictation's
     // notice says it.
@@ -542,5 +544,45 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// A link whose failure a dictation's start set aside until it asked
+    /// again: `down` says nothing meanwhile, `last_down` keeps it.
+    struct SetAside(FakeLink);
+
+    impl ServerLink for SetAside {
+        fn wanted(&self) -> bool {
+            self.0.wanted()
+        }
+        fn offer(&self) -> Option<Vec<crate::server_protocol::OfferedModel>> {
+            self.0.offer()
+        }
+        fn name(&self) -> Option<String> {
+            self.0.name()
+        }
+        fn down(&self) -> Option<ServerDown> {
+            None
+        }
+        fn last_down(&self) -> Option<ServerDown> {
+            self.0.down()
+        }
+    }
+
+    #[test]
+    fn a_failure_set_aside_by_a_dictations_start_keeps_the_line_as_it_was() {
+        let settings = sharplight_at("https://sharplight.example/v1");
+        let link = FakeLink::default();
+        link.down_for(ServerDown::Unreachable);
+        let set_aside = SetAside(link);
+        assert_eq!(
+            of(&settings, Some(&set_aside), &model(app_id(TEXT), true)),
+            Some(DictationPlace::LocalServerNotConnected {
+                model: NAME.to_string()
+            })
+        );
+        assert_eq!(
+            of(&settings, Some(&set_aside), &model(app_id(TEXT), false)),
+            Some(DictationPlace::ServerNotConnectedNoFiles)
+        );
     }
 }
