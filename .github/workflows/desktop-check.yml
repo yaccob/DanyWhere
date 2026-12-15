@@ -155,11 +155,11 @@ jobs:
           - arch: "x64"
             runner: "windows-latest"
             target: "x86_64-pc-windows-msvc"
-            # The smallest speech model the app offers (Moonshine Tiny,
-            # English, 35 MB), at the catalog's pinned revision: downloaded
+            # The smallest speech model DanyWhere runs (Whisper Tiny,
+            # English, 45 MB), at the catalog's pinned revision: downloaded
             # on the runner and selected before the second start, so that
             # the key press shows how far a recording gets.
-            model-url: "https://huggingface.co/handy-computer/moonshine-tiny-gguf/resolve/f5c11906eba3f44cf305eed30feb9cbfb0b4b9d0/moonshine-tiny-Q8_0.gguf"
+            model-url: "https://huggingface.co/handy-computer/whisper-tiny.en-gguf/resolve/becb8bcb804405dc97b380a523d9975888820986/whisper-tiny.en-Q8_0.gguf"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     defaults:
