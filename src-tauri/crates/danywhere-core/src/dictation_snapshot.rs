@@ -990,6 +990,49 @@ mod tests {
     }
 
     #[test]
+    fn a_held_shortcut_whose_release_ends_the_dictation_decides_with_its_own_boxes() {
+        let taken = crate::collected_pill::tally_of(&two_pieces());
+        for post_processes in [false, true] {
+            for send_collected in [false, true] {
+                let stored = with_mail_profile();
+                let mut mail = mail_values(&stored);
+                mail.hold_keys = vec![EndKey {
+                    post_processes,
+                    send_collected_context: send_collected,
+                    ..end_key("hold", "", false)
+                }];
+                // The end shortcuts would send them: the hold's own box counts.
+                for end in &mut mail.end_keys {
+                    end.send_collected_context = true;
+                }
+                let collection = Collection::holding(two_pieces());
+                let snapshot = build(SnapshotInputs {
+                    stored: &stored,
+                    own_profile: Some(crate::app_profiles::DictationProfile {
+                        id: "mail".to_string(),
+                        values: mail,
+                    }),
+                    end: &EndChoice::Held("hold".to_string()),
+                    binding_id: "hold_key:hold",
+                    transcribed_with_end_values: false,
+                    streaming: false,
+                    session: 1,
+                    cancel_generation: 0,
+                    collected: &collection,
+                });
+                let case = format!("post-processes {post_processes}, collected {send_collected}");
+                assert_eq!(snapshot.post_process, post_processes, "{case}");
+                assert_eq!(
+                    snapshot.pieces_go(),
+                    post_processes && send_collected,
+                    "{case}"
+                );
+                assert_eq!(snapshot.collected_tally, taken, "{case}");
+            }
+        }
+    }
+
+    #[test]
     fn the_pill_counts_the_pieces_a_never_post_processing_profile_leaves_behind() {
         let stored = with_mail_profile();
         let mut mail = mail_values(&stored);
