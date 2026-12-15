@@ -930,6 +930,22 @@ mod tests {
         }
     }
 
+    /// DanyWhere: raising the microphone's level is off for new
+    /// installations, for every store written before it existed and for a
+    /// profile's values (and so a profile file) without it.
+    #[test]
+    fn a_store_without_the_microphone_level_switch_leaves_it_off() {
+        let settings: AppSettings = serde_json::from_value(serde_json::json!({}))
+            .expect("all AppSettings fields need serde defaults");
+        assert!(!settings.raise_microphone_level);
+        assert!(!crate::settings::get_default_settings().raise_microphone_level);
+        let values: ProfileValues =
+            serde_json::from_value(serde_json::json!({ "mute_while_recording": true }))
+                .expect("parses");
+        assert!(values.mute_while_recording);
+        assert!(!values.raise_microphone_level);
+    }
+
     /// Values that concern a dictation, other than a new installation's.
     fn dictation_extra() -> serde_json::Value {
         serde_json::json!({

@@ -305,22 +305,6 @@ fn a_store_without_the_done_sound_turns_it_on() {
     assert!(get_default_settings().done_sound);
 }
 
-/// DanyWhere: raising the microphone's level is off for new
-/// installations, for every store written before it existed and for a
-/// profile's values (and so a profile file) without it.
-#[test]
-fn a_store_without_the_microphone_level_switch_leaves_it_off() {
-    let settings: AppSettings = serde_json::from_value(serde_json::json!({}))
-        .expect("all AppSettings fields need serde defaults");
-    assert!(!settings.raise_microphone_level);
-    assert!(!get_default_settings().raise_microphone_level);
-    let values: crate::profiles::ProfileValues =
-        serde_json::from_value(serde_json::json!({ "mute_while_recording": true }))
-            .expect("parses");
-    assert!(values.mute_while_recording);
-    assert!(!values.raise_microphone_level);
-}
-
 /// Frozen snapshot of a real v0.9.0-era settings store, as written to
 /// disk. This pins backwards compatibility: it must always parse strictly
 /// (no salvage). Schema migrations may then rewrite fields whose native

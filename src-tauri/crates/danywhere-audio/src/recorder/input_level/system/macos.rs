@@ -15,7 +15,7 @@ use objc2_core_audio::{
     AudioObjectHasProperty, AudioObjectID, AudioObjectIsPropertySettable,
     AudioObjectPropertyAddress, AudioObjectSetPropertyData,
 };
-use objc2_core_foundation::{Boolean, CFString};
+use objc2_core_foundation::CFString;
 
 /// Channels past this are not looked for.
 const MOST_CHANNELS: u32 = 32;
@@ -62,7 +62,8 @@ fn settable(device: AudioObjectID, element: u32) -> bool {
     if !unsafe { AudioObjectHasProperty(device, NonNull::from(&address)) } {
         return false;
     }
-    let mut settable: Boolean = 0;
+    // Core Foundation's `Boolean`, a `u8`.
+    let mut settable: u8 = 0;
     // SAFETY: `address` and `settable` live for the call.
     let status = unsafe {
         AudioObjectIsPropertySettable(

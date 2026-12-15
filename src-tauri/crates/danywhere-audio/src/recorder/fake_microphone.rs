@@ -78,6 +78,8 @@ pub struct FakeLevel {
     calls: Arc<Mutex<Vec<LevelCall>>>,
     note: Arc<Mutex<Option<String>>>,
     sets_fail: Arc<AtomicBool>,
+    /// How long each read and set takes, as a process on Linux may.
+    delay: Arc<Mutex<Duration>>,
 }
 
 impl FakeLevel {
@@ -107,6 +109,11 @@ impl FakeLevel {
     /// The device goes, and its level with it.
     pub fn unplug(&self, device: &str) {
         self.levels.lock().unwrap().remove(device);
+    }
+
+    /// Each read and set takes `delay` from now on.
+    pub fn answer_after(&self, delay: Duration) {
+        *self.delay.lock().unwrap() = delay;
     }
 
     /// Every set fails from now on.
@@ -143,6 +150,7 @@ impl FakeLevel {
 
 impl input_level::InputLevel for FakeLevel {
     fn read(&self, device: &str) -> Option<Vec<f32>> {
+        std::thread::sleep(*self.delay.lock().unwrap());
         self.calls
             .lock()
             .unwrap()
@@ -151,6 +159,7 @@ impl input_level::InputLevel for FakeLevel {
     }
 
     fn set(&self, device: &str, levels: &[f32]) -> bool {
+        std::thread::sleep(*self.delay.lock().unwrap());
         self.calls
             .lock()
             .unwrap()

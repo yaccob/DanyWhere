@@ -406,3 +406,35 @@ fn a_level_that_cannot_be_set_leaves_no_note() {
     assert_eq!(level.sets(), vec![set(MIC, &[0.75])], "nothing to put back");
     assert_eq!(level.levels(MIC), Some(vec![0.27]));
 }
+
+// Point 6: the first words don't wait for the level.
+
+#[test]
+fn a_slow_device_delays_neither_the_start_nor_the_end_of_a_recording() {
+    let mic = fake_microphone::mic();
+    let level = FakeLevel::with(MIC, &[0.27]);
+    // A raise reads, sets and reads again: 900 ms on this device.
+    level.answer_after(Duration::from_millis(300));
+    let rm = manager(&mic, &level);
+    let started = Instant::now();
+    let readiness = rm
+        .try_start_recording("transcribe", VadPolicy::Disabled, None)
+        .expect("the recording starts");
+    rm.raise_input_level(readiness.generation());
+    let speech = fake_microphone::speech(24_000);
+    fake_microphone::play(&mic, &speech);
+    assert!(readiness.wait(), "the first audio comes");
+    let start = started.elapsed();
+    assert!(
+        start < Duration::from_millis(250),
+        "the start took {start:?}"
+    );
+
+    let stopping = Instant::now();
+    // Every sample before and after the raise is in the recording, as sent.
+    assert_eq!(fake_microphone::stop(&rm, &mic, "transcribe"), Some(speech));
+    let stop = stopping.elapsed();
+    assert!(stop < Duration::from_millis(250), "the stop took {stop:?}");
+    rm.settle_input_level();
+    assert_eq!(level.levels(MIC), Some(vec![0.27]));
+}

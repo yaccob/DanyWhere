@@ -18,7 +18,10 @@ const MUTE = "Mute While Recording";
 const DESCRIPTION =
   "When a dictation starts, raises the input level of its microphone to 75 % where it is lower and can be set, and puts it back afterwards. Other programs hear the change too, such as the other side of a call.";
 
-const renderGeneral = (spec: SettingsSpec = {}, scope: Scope = DEFAULTS_SCOPE) =>
+const renderGeneral = (
+  spec: SettingsSpec = {},
+  scope: Scope = DEFAULTS_SCOPE,
+) =>
   renderPage(<GeneralSettings />, {
     settings: settingsWith(spec),
     scope,
