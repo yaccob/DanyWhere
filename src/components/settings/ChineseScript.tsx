@@ -46,6 +46,7 @@ export const ChineseScriptSetting: React.FC<ChineseScriptProps> = React.memo(
         grouped={grouped}
       >
         <Dropdown
+          ariaLabel={t("settings.advanced.chineseScript.title")}
           options={scriptOptions}
           selectedValue={selectedScript}
           onSelect={(value) =>

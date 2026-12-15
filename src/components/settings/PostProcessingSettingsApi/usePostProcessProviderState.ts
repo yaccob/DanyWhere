@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { enteredKey } from "@/lib/storedSecret";
 import { useTranslation } from "react-i18next";
 import { useSettings } from "../../../hooks/useSettings";
 import { providerName } from "@/lib/displayNames";
@@ -164,11 +165,13 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     [apiFormat, selectedProviderId, updatePostProcessApiFormat],
   );
 
+  // A stored key is a mark here (`@/lib/storedSecret`); only what the
+  // person typed is written.
   const handleApiKeyChange = useCallback(
     (value: string) => {
-      const trimmed = value.trim();
-      if (trimmed !== apiKey) {
-        void updatePostProcessApiKey(selectedProviderId, trimmed);
+      const entered = enteredKey(apiKey, value);
+      if (entered !== apiKey) {
+        void updatePostProcessApiKey(selectedProviderId, entered);
       }
     },
     [apiKey, selectedProviderId, updatePostProcessApiKey],

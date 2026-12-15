@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { isStoredMark } from "@/lib/storedSecret";
 import { Input } from "../../ui/Input";
 
 interface ApiKeyFieldProps {
@@ -24,6 +25,10 @@ export const ApiKeyField: React.FC<ApiKeyFieldProps> = React.memo(
         value={localValue}
         onChange={(event) => setLocalValue(event.target.value)}
         onBlur={() => onBlur(localValue)}
+        // A stored key is a mark (`@/lib/storedSecret`): typing replaces it.
+        onFocus={(event) => {
+          if (isStoredMark(localValue)) event.currentTarget.select();
+        }}
         placeholder={placeholder}
         variant="compact"
         disabled={disabled}

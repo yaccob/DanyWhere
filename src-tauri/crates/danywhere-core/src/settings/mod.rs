@@ -17,6 +17,7 @@ mod facts;
 mod log_line;
 mod migrations;
 mod salvage;
+pub mod secrets;
 mod values;
 
 pub use defaults::*;
@@ -481,6 +482,12 @@ pub trait SettingsFile {
     /// The stored settings; `None` while nothing is stored.
     fn read(&self) -> Option<serde_json::Value>;
     fn write(&self, value: serde_json::Value);
+    /// The marks the window got for this file's secrets
+    /// ([`secrets::WindowMarks`]): with them, [`update`] puts back the key
+    /// each mark a change left stands for. `None`: no window reads it.
+    fn window_marks(&self) -> Option<&secrets::WindowMarks> {
+        None
+    }
 }
 
 /// Writes `settings` to `file`; only [`update`] calls it, under the lock. DanyWhere: a change of the flat values goes
@@ -510,7 +517,10 @@ pub fn update(
         &SETTINGS_CHANGE,
         || load(file),
         |settings| store(file, settings),
-        change,
+        |settings| match file.window_marks() {
+            Some(marks) => secrets::change_keeping_secrets(settings, marks, change),
+            None => change(settings),
+        },
     )
 }
 

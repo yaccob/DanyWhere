@@ -81,6 +81,7 @@ export const EffortSetting: React.FC<EffortSettingProps> = ({
     >
       <div className="flex flex-col items-end gap-1">
         <Dropdown
+          ariaLabel={t("settings.postProcessing.api.effort.title")}
           options={choice.values.map((value) => ({
             value,
             label: levelLabel(value),

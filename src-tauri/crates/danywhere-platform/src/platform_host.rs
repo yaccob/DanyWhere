@@ -60,6 +60,28 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// Puts `text` on the clipboard with `marks` (from `clipboard_marks`);
     /// without marks as `clipboard_write_text` does.
     fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String>;
+    /// Everything on the clipboard, every item with every type
+    /// (`clipboard_snapshot`), where the platform can read it and does so
+    /// within its limits; None where it can't (Windows and Linux for now)
+    /// and when a limit is passed, and the paste saves text or an image
+    /// instead.
+    fn clipboard_snapshot(&self) -> Option<crate::clipboard_snapshot::ClipboardSnapshot> {
+        None
+    }
+    /// Puts a snapshot back, replacing what the clipboard holds.
+    fn clipboard_restore_snapshot(
+        &self,
+        _snapshot: &crate::clipboard_snapshot::ClipboardSnapshot,
+    ) -> Result<(), String> {
+        Err("this platform doesn't save the whole clipboard".into())
+    }
+    /// Puts a dictation on the clipboard that is only there to be inserted
+    /// and not to stay: marked so that clipboard managers skip it, and kept
+    /// on this computer where the platform has such a thing (macOS). Plain
+    /// text where it has not.
+    fn clipboard_write_transient_text(&self, text: &str) -> Result<(), String> {
+        self.clipboard_write_text(text)
+    }
     /// A count that moves whenever anything is put on the clipboard, by
     /// any program (macOS: the pasteboard's `changeCount`, Windows: the
     /// clipboard's sequence number); a paste reads in it whether the
@@ -122,6 +144,10 @@ pub mod testing {
             text: String,
             marks: Vec<String>,
         },
+        /// Several items with every type, as `clipboard_snapshot` reads them.
+        Items(crate::clipboard_snapshot::ClipboardSnapshot),
+        /// A dictation that is only there to be inserted (the transient marks).
+        TransientText(String),
     }
 
     /// A host with its settings in memory, a clipboard of its own, no
@@ -140,6 +166,10 @@ pub mod testing {
         pub counts_changes: bool,
         /// The clipboard's change count: one more with every write.
         pub changes: AtomicI64,
+        /// Whether the platform saves the whole clipboard (macOS).
+        pub snapshots: bool,
+        /// Whether reading the whole clipboard passes its limits.
+        pub snapshot_hangs: std::sync::atomic::AtomicBool,
         /// The clipboard a paste puts back later (`clipboard_restore`).
         pub pending: PendingRestore,
         /// Every selection handed to the overlay, as `(session, shown)`.
@@ -158,6 +188,8 @@ pub mod testing {
                 clipboard_writes: Mutex::new(Vec::new()),
                 counts_changes: true,
                 changes: AtomicI64::new(0),
+                snapshots: false,
+                snapshot_hangs: std::sync::atomic::AtomicBool::new(false),
                 pending: PendingRestore::default(),
                 shown: Mutex::new(Vec::new()),
                 answer: None,
@@ -223,7 +255,16 @@ pub mod testing {
 
         fn clipboard_read_text(&self) -> Result<String, String> {
             match self.clip() {
-                Clip::Text(text) | Clip::MarkedText { text, .. } => Ok(text),
+                Clip::Text(text) | Clip::MarkedText { text, .. } | Clip::TransientText(text) => {
+                    Ok(text)
+                }
+                Clip::Items(snapshot) => snapshot
+                    .items
+                    .iter()
+                    .flatten()
+                    .find(|(kind, _)| kind == "public.utf8-plain-text")
+                    .map(|(_, data)| String::from_utf8_lossy(data).into_owned())
+                    .ok_or_else(|| "no text on the clipboard".to_string()),
                 _ => Err("no text on the clipboard".into()),
             }
         }
@@ -271,6 +312,44 @@ pub mod testing {
             self.put(Clip::MarkedText {
                 text: text.to_string(),
                 marks: marks.to_vec(),
+            });
+            Ok(())
+        }
+
+        fn clipboard_snapshot(&self) -> Option<crate::clipboard_snapshot::ClipboardSnapshot> {
+            use crate::clipboard_snapshot::ClipboardSnapshot;
+            if !self.snapshots || self.snapshot_hangs.load(Ordering::SeqCst) {
+                return None;
+            }
+            match self.clip() {
+                Clip::Empty => Some(ClipboardSnapshot::default()),
+                Clip::Items(snapshot) => Some(snapshot),
+                Clip::Text(text) => Some(ClipboardSnapshot {
+                    items: vec![vec![("public.utf8-plain-text".into(), text.into_bytes())]],
+                }),
+                _ => None,
+            }
+        }
+
+        fn clipboard_restore_snapshot(
+            &self,
+            snapshot: &crate::clipboard_snapshot::ClipboardSnapshot,
+        ) -> Result<(), String> {
+            self.put(if snapshot.is_empty() {
+                Clip::Empty
+            } else {
+                Clip::Items(snapshot.clone())
+            });
+            Ok(())
+        }
+
+        fn clipboard_write_transient_text(&self, text: &str) -> Result<(), String> {
+            // Only where the platform marks (macOS, the one that saves the
+            // whole clipboard); elsewhere the default: plain text.
+            self.put(if self.snapshots {
+                Clip::TransientText(text.to_string())
+            } else {
+                Clip::Text(text.to_string())
             });
             Ok(())
         }
