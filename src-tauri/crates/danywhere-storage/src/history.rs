@@ -384,6 +384,9 @@ impl HistoryManager {
                 info!("Added the {column} column to transcription history");
             }
         }
+        // DanyWhere: the collected context's pieces, in tables of their own
+        // beside the entries (`context_piece_history`).
+        crate::context_piece_history::create_schema(conn)?;
 
         Ok(())
     }

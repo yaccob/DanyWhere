@@ -847,7 +847,14 @@ impl TranscriptionJobManager {
             language
                 .as_ref()
                 .and_then(|decision| decision.language.clone()),
-        );
+        )
+        // DanyWhere: and the collected context the entry keeps, which
+        // stays with it.
+        .with_pieces(if post_process {
+            hm.entry_pieces_or_none(entry.id)
+        } else {
+            Vec::new()
+        });
         // DanyWhere: with the prompt of the end it took, as dictated.
         let request = if post_process {
             request_instruction_for(
@@ -954,7 +961,10 @@ impl TranscriptionJobManager {
         }
         // DanyWhere: the entries made before it in the same window go along
         // as context when it was dictated with context, and its selection.
-        let context_query = post_process_again_query(entry, transcript, replacements, instruction);
+        // DanyWhere: and the collected context the entry keeps, whatever
+        // the collection holds now.
+        let context_query = post_process_again_query(entry, transcript, replacements, instruction)
+            .with_pieces(hm.entry_pieces_or_none(entry.id));
         let settings = self.stored_settings();
         // DanyWhere: with the prompt of the end it took, as dictated.
         let request = request_instruction_for(

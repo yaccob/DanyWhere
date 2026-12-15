@@ -300,6 +300,14 @@ impl History for AppPorts {
         self.hm.record_entry_selection(entry_id, selection)
     }
 
+    fn record_entry_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &[danywhere_core::collected_context::ContextPiece],
+    ) -> anyhow::Result<()> {
+        self.hm.record_entry_pieces(entry_id, pieces)
+    }
+
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
         entry_in(&self.hm, entry_id)
     }
@@ -677,11 +685,13 @@ pub(crate) async fn post_process_dictation(
         &context.misheard,
         context.dictation_language.as_deref(),
         |instructions| {
-            let found = danywhere_core::dictation_context::context_found(
+            let found = danywhere_core::collected_context::context_found_with_pieces(
                 Some(history as &dyn danywhere_core::dictation_context::EarlierDictations),
                 settings,
                 instructions,
                 context,
+                transcription,
+                spoken_instruction,
             );
             context_outcome = found.outcome;
             found.block

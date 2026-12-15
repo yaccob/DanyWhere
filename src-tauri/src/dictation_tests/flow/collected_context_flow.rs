@@ -1,0 +1,741 @@
+//! DanyWhere: a dictation with collected context, as a whole: the end
+//! shortcut says whether the pieces go along, beside "Send Context"; they
+//! are taken when the recording ends, go out with the request on every way,
+//! and History keeps what went along. Fakes as in the other flow tests, real
+//! History, a real collection in a folder of its own, and real
+//! post-processing against a local server.
+
+use std::path::Path;
+
+use super::*;
+use crate::dictation_tests::fakes::Gate;
+use danywhere_core::collected_context::{ContextPiece, COLLECTED_CONTEXT_TEXT};
+use danywhere_core::context_collection::{
+    CollectedPieces, ContextCollection, NewPiece, NoCollection,
+};
+use danywhere_core::dictation_flow::instruction::{begin, Cut, InstructionSlot};
+
+const LONG: Duration = Duration::from_secs(10);
+
+/// The two pieces' texts, and one added while a dictation is computed.
+const FIRST: &str = "Kranichzug über dem Moor, Abfahrt 6:15";
+const SECOND: &str = "Rückfahrt mit der Kleinbahn";
+const ADDED_LATER: &str = "Moorlaterne nicht vergessen";
+
+/// Words of the pieces that no log line and no notice may hold.
+const MARKERS: [&str; 3] = ["Kranichzug", "Kleinbahn", "Moorlaterne"];
+
+/// The two pieces as the request carries them after the transcript.
+const PIECES_BLOCK: &str = "<collected_context>\n<piece number=\"1\" from=\"Vogelwarte\">\nKranichzug über dem Moor, Abfahrt 6:15\n</piece>\n<piece number=\"2\">\nRückfahrt mit der Kleinbahn\n</piece>\n</collected_context>";
+
+/// The two pieces as History keeps them.
+fn two_pieces() -> Vec<ContextPiece> {
+    vec![
+        ContextPiece {
+            text: FIRST.to_string(),
+            app: Some("Vogelwarte".to_string()),
+        },
+        ContextPiece {
+            text: SECOND.to_string(),
+            app: None,
+        },
+    ]
+}
+
+/// The collection of a folder of its own, holding the two pieces.
+fn collection_in(dir: &Path) -> ContextCollection {
+    let (collection, opened) = danywhere_storage::context_file::open(dir);
+    assert_eq!(
+        opened,
+        danywhere_core::context_collection::Opened::Fresh,
+        "a new folder"
+    );
+    for (at, (text, app)) in [(FIRST, Some("Vogelwarte")), (SECOND, None)]
+        .into_iter()
+        .enumerate()
+    {
+        collection
+            .add(
+                NewPiece {
+                    text: text.to_string(),
+                    app_name: app.map(str::to_string),
+                    app_id: app.map(|_| "org.example.vogelwarte".to_string()),
+                    window_title: Some("Beobachtungen".to_string()),
+                },
+                1_795_300_000_000 + at as i64,
+            )
+            .expect("added");
+    }
+    collection
+}
+
+/// The snapshot of a dictation with `settings` that ends as `end`, in the
+/// profile in use, taking its pieces from `collected` as the recording
+/// ends.
+fn taking(
+    settings: AppSettings,
+    end: EndChoice,
+    collected: &dyn CollectedPieces,
+) -> DictationSnapshot {
+    let mut stored = settings;
+    ensure_profiles(&mut stored);
+    build(SnapshotInputs {
+        stored: &stored,
+        own_profile: None,
+        end: &end,
+        binding_id: START,
+        transcribed_with_end_values: false,
+        streaming: false,
+        session: 1,
+        cancel_generation: 0,
+        collected,
+    })
+}
+
+/// `settings` whose end, hold and instruction shortcuts all send context
+/// as `send_context` says and the collected context as `send_collected`
+/// says.
+fn with_boxes(mut settings: AppSettings, send_context: bool, send_collected: bool) -> AppSettings {
+    for shortcut in settings
+        .end_keys
+        .iter_mut()
+        .chain(settings.hold_keys.iter_mut())
+        .chain(settings.instruction_keys.iter_mut())
+    {
+        shortcut.send_context = send_context;
+        shortcut.send_collected_context = send_collected;
+    }
+    settings
+}
+
+/// Every message of a request, each after its role, as one text.
+fn messages_of(request: &serde_json::Value) -> String {
+    request["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .map(|message| {
+            format!(
+                "[{}]\n{}",
+                message["role"].as_str().unwrap_or_default(),
+                message["content"].as_str().unwrap_or_default()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Where the pieces' explanation goes in a request without a spoken
+/// instruction: after the instructions and the context block, before the
+/// transcript.
+const BEFORE_THE_TRANSCRIPT: &str = "\n\n<transcript>\n";
+
+/// `message`, the request of a dictation without pieces, as it is with the
+/// two: their explanation before the last `before`, and the pieces after
+/// the transcript.
+fn with_the_pieces(message: &str, before: &str) -> String {
+    let at = message.rfind(before).expect("the place of the explanation");
+    let explained = format!(
+        "{}\n\n{COLLECTED_CONTEXT_TEXT}{}",
+        &message[..at],
+        &message[at..]
+    );
+    let at = explained.rfind("</transcript>").expect("a transcript") + "</transcript>".len();
+    format!("{}\n\n{PIECES_BLOCK}{}", &explained[..at], &explained[at..])
+}
+
+/// Dictates "the first one" in the notes window, ending with the start
+/// shortcut (no post-processing), then "hello" there ended with
+/// post-processing, both with `settings` and taking their pieces from
+/// `collected`. Returns the ports and the request's messages.
+fn two_dictations(settings: AppSettings, collected: &dyn CollectedPieces) -> (FakePorts, String) {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let mut settings = settings;
+    for provider in settings.post_process_providers.iter_mut() {
+        provider.base_url = url.clone();
+    }
+    let ports = FakePorts::new(Script {
+        transcription: Ok("the first one".to_string()),
+        window: Some(notes_window().into()),
+        ..Script::default()
+    });
+    let first = taking(
+        settings.clone(),
+        EndChoice::Start(FACTORY_START_ID.to_string()),
+        collected,
+    );
+    assert!(!first.post_process);
+    finish(&ports, first);
+    ports.take_events();
+    ports.set_script(Script {
+        window: Some(notes_window().into()),
+        ..Script::default()
+    });
+    finish(&ports, taking(settings, post_processing(), collected));
+    let request = requests.recv_timeout(LONG).expect("a request");
+    assert!(requests.try_recv().is_err(), "one request only");
+    (ports, messages_of(&request))
+}
+
+/// The pieces History keeps with entry `id`.
+fn kept(ports: &FakePorts, id: i64) -> Vec<ContextPiece> {
+    ports.history().entry_pieces(id).expect("readable")
+}
+
+#[test]
+fn each_end_says_on_its_own_whether_earlier_dictations_and_the_collected_context_go_along() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    for send_context in [false, true] {
+        let settings =
+            |send_collected| with_boxes(post_process_settings(""), send_context, send_collected);
+        // Without the box, with pieces there: today's request.
+        let (ports, without) = two_dictations(settings(false), &collection);
+        assert_eq!(without.contains("the first one"), send_context, "{without}");
+        assert!(!without.contains("collected_context"), "{without}");
+        assert!(kept(&ports, 2).is_empty());
+        // With the box and an empty collection: the same request.
+        let (ports, empty) = two_dictations(settings(true), &NoCollection);
+        assert_eq!(empty, without);
+        assert!(kept(&ports, 2).is_empty());
+        // With the box and the pieces.
+        let (ports, with) = two_dictations(settings(true), &collection);
+        assert_eq!(
+            with,
+            with_the_pieces(&without, BEFORE_THE_TRANSCRIPT),
+            "send context {send_context}"
+        );
+        assert_eq!(kept(&ports, 2), two_pieces());
+        // The first dictation wasn't post-processed: it keeps none.
+        assert!(kept(&ports, 1).is_empty());
+    }
+    // The collection is as it was.
+    assert_eq!(collection.context_pieces(), two_pieces());
+}
+
+/// A dictation with the pieces of `collected`, ended as `end` in
+/// `settings`; its request's messages, if one went out.
+fn one_dictation(
+    settings: AppSettings,
+    end: EndChoice,
+    collected: &dyn CollectedPieces,
+) -> (FakePorts, Option<String>) {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let mut settings = settings;
+    for provider in settings.post_process_providers.iter_mut() {
+        provider.base_url = url.clone();
+    }
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, taking(settings, end, collected));
+    let request = requests
+        .recv_timeout(Duration::from_millis(500))
+        .ok()
+        .map(|request| messages_of(&request));
+    (ports, request)
+}
+
+#[test]
+fn a_hold_and_an_instruction_shortcut_say_it_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    let base = post_process_settings("");
+    let hold = base.hold_keys[0].id.clone();
+    let instruction = base.instruction_keys[0].id.clone();
+    for end in [
+        EndChoice::Held(hold).with_instruction_key(),
+        EndChoice::Instruction(instruction),
+    ] {
+        let (_, without) = one_dictation(
+            with_boxes(base.clone(), false, false),
+            end.clone(),
+            &collection,
+        );
+        let without = without.expect("a request");
+        let (ports, with) = one_dictation(
+            with_boxes(base.clone(), false, true),
+            end.clone(),
+            &collection,
+        );
+        assert_eq!(
+            with.expect("a request"),
+            with_the_pieces(&without, BEFORE_THE_TRANSCRIPT),
+            "{end:?}"
+        );
+        assert_eq!(kept(&ports, 1), two_pieces(), "{end:?}");
+    }
+}
+
+#[test]
+fn a_dictation_that_is_not_post_processed_sends_nothing_and_keeps_no_pieces() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    // Ended without asking, and in a profile that never post-processes.
+    let mut never = post_process_settings("");
+    never.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
+    for (settings, end) in [
+        (
+            post_process_settings(""),
+            EndChoice::Start(FACTORY_START_ID.to_string()),
+        ),
+        (never, post_processing()),
+    ] {
+        let (ports, request) = one_dictation(with_boxes(settings, true, true), end, &collection);
+        assert_eq!(request, None);
+        assert!(kept(&ports, 1).is_empty());
+        assert_eq!(ports.entries()[0].transcription_text, "hello");
+    }
+    // The same collection with a dictation that post-processes: they go.
+    let (ports, request) = one_dictation(
+        with_boxes(post_process_settings(""), true, true),
+        post_processing(),
+        &collection,
+    );
+    assert!(request.expect("a request").contains(PIECES_BLOCK));
+    assert_eq!(kept(&ports, 1), two_pieces());
+}
+
+#[test]
+fn the_pieces_are_those_of_the_moment_the_recording_ended() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = std::sync::Arc::new(collection_in(dir.path()));
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED), ("200 OK", POLISHED)]);
+    let mut settings = with_boxes(post_process_settings(&url), false, true);
+    settings
+        .post_process_providers
+        .iter_mut()
+        .for_each(|p| p.base_url = url.clone());
+
+    // The same dictation without a change, for the request it makes.
+    let ports = FakePorts::new(Script::default());
+    finish(
+        &ports,
+        taking(settings.clone(), post_processing(), collection.as_ref()),
+    );
+    let unchanged = messages_of(&requests.recv_timeout(LONG).expect("a request"));
+
+    // Now with the recognition held back: a piece is added and one removed
+    // while the text is computed.
+    let gate = Gate::default();
+    let ports = FakePorts::new(Script {
+        hold_transcription: Some(gate.clone()),
+        ..Script::default()
+    });
+    let snapshot = taking(settings, post_processing(), collection.as_ref());
+    let running = {
+        let ports = ports.clone();
+        std::thread::spawn(move || finish(&ports, snapshot))
+    };
+    assert!(ports.wait_for(
+        &Event::Transcribe {
+            samples: SAMPLES,
+            load_end_model: false
+        },
+        LONG
+    ));
+    collection
+        .add(
+            NewPiece {
+                text: ADDED_LATER.to_string(),
+                app_name: Some("Notizen".to_string()),
+                ..NewPiece::default()
+            },
+            1_795_300_009_000,
+        )
+        .expect("added");
+    let first_id = collection.pieces()[0].id.clone();
+    collection.remove(&first_id).expect("removed");
+    gate.open();
+    running.join().expect("finished");
+    let changed = messages_of(&requests.recv_timeout(LONG).expect("a request"));
+    assert_eq!(changed, unchanged);
+    assert!(!changed.contains(ADDED_LATER));
+    assert_eq!(kept(&ports, 1), two_pieces());
+    // The collection has what was done meanwhile.
+    assert_eq!(
+        collection
+            .context_pieces()
+            .iter()
+            .map(|piece| piece.text.as_str())
+            .collect::<Vec<_>>(),
+        [SECOND, ADDED_LATER]
+    );
+}
+
+/// A server with a session that refuses the job: it doesn't know the
+/// requirement the pieces bring.
+fn server_without_the_requirement() -> danywhere_core::post_process_place::testing::FakeServer {
+    let server = server_with_a_session();
+    server.answers(Err(
+        danywhere_core::post_process_place::ServerJobError::Refused(
+            danywhere_core::server_protocol::ErrorCode::UnmetRequirement,
+        ),
+    ));
+    server
+}
+
+#[test]
+fn a_server_that_does_not_know_the_pieces_leaves_the_dictated_text_and_keeps_none() {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    let settings = with_boxes(server_model_settings(&url), false, true);
+    let snapshot = taking(settings, post_processing(), &collection);
+    let values = snapshot.values.clone();
+    let append_text = snapshot.end.append_text.clone();
+    let server = server_without_the_requirement();
+    let ports = FakePorts::new(Script {
+        server_session: Some(server.clone()),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+
+    // The job carried the pieces, and requires them of the server.
+    let ran = server.ran();
+    assert_eq!(ran.len(), 1);
+    let job = &ran[0].1;
+    assert_eq!(
+        job.context.as_ref().map(|context| context.pieces.clone()),
+        Some(two_pieces())
+    );
+    assert!(danywhere_core::server_protocol::required_by(job)
+        .contains(&danywhere_core::server_protocol::COLLECTED_CONTEXT.to_string()));
+    // As a server that didn't post-process: the text as dictated, its one
+    // notice, and nothing to the profile's provider.
+    let events = ports.take_events();
+    assert_eq!(
+        after(&events, &Event::SpawnPaste),
+        vec![
+            Event::RedoLookedAt(1),
+            paste("hello", &values, &append_text),
+            Event::ClearNotice,
+            Event::SoundAfterDictation(pasted_end()),
+            Event::Raise(notice(NoticeCode::PostProcessFailed).with_detail(
+                serde_json::json!({"reason": "server-did-not-post-process"}).to_string()
+            )),
+            Event::Tray(TrayIconState::Idle),
+            Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
+            Event::Finished,
+        ]
+    );
+    assert!(
+        requests.try_recv().is_err(),
+        "a request went to the provider"
+    );
+    assert!(kept(&ports, 1).is_empty());
+}
+
+#[test]
+fn the_way_back_from_the_server_takes_the_pieces_to_the_profile_s_provider() {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    let mut settings = with_boxes(server_model_settings(&url), false, true);
+    settings.server_post_processing_fallback =
+        danywhere_core::post_process_place::ServerFallback::ProfileProvider;
+    let ports = FakePorts::new(Script {
+        server_session: Some(server_without_the_requirement()),
+        ..Script::default()
+    });
+    finish(&ports, taking(settings, post_processing(), &collection));
+    let message = messages_of(&requests.recv_timeout(LONG).expect("a request"));
+    assert!(message.contains(PIECES_BLOCK), "{message}");
+    assert!(message.contains(COLLECTED_CONTEXT_TEXT), "{message}");
+    assert_eq!(kept(&ports, 1), two_pieces());
+    assert_eq!(
+        ports.entries()[0].post_processed_text.as_deref(),
+        Some("polished")
+    );
+}
+
+/// A collection whose reading fails.
+struct Unreadable;
+
+impl CollectedPieces for Unreadable {
+    fn context_pieces(&self) -> Result<Vec<ContextPiece>, String> {
+        Err("the collection's lock was poisoned".to_string())
+    }
+}
+
+#[test]
+fn a_collection_that_cannot_be_opened_or_read_leaves_the_dictation_as_without_pieces() {
+    // A folder in the file's place: the file can't be read, so nothing
+    // is written in this run and the collection is empty.
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join(danywhere_storage::context_file::FILE_NAME)).unwrap();
+    let (blocked, opened) = danywhere_storage::context_file::open(dir.path());
+    assert!(
+        matches!(
+            opened,
+            danywhere_core::context_collection::Opened::Blocked { .. }
+        ),
+        "{opened:?}"
+    );
+    let settings = with_boxes(post_process_settings(""), true, true);
+    let (_, plain) = one_dictation(settings.clone(), post_processing(), &NoCollection);
+    let plain = plain.expect("a request");
+    // A collection that can be read sends its pieces.
+    let readable = tempfile::tempdir().unwrap();
+    let (_, sent) = one_dictation(
+        settings.clone(),
+        post_processing(),
+        &collection_in(readable.path()),
+    );
+    assert_eq!(
+        sent.expect("a request"),
+        with_the_pieces(&plain, BEFORE_THE_TRANSCRIPT)
+    );
+    for collected in [&blocked as &dyn CollectedPieces, &Unreadable] {
+        let (ports, request) = one_dictation(settings.clone(), post_processing(), collected);
+        assert_eq!(request.as_deref(), Some(plain.as_str()));
+        assert!(kept(&ports, 1).is_empty());
+        let events = ports.take_events();
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, Event::Paste { text, .. } if text == "polished")),
+            "{events:?}"
+        );
+    }
+}
+
+// ---- An instruction alone --------------------------------------------------
+
+/// A slot of the test's own, as the app's dictation state's.
+fn slot() -> &'static InstructionSlot {
+    Box::leak(Box::new(InstructionSlot::new()))
+}
+
+fn tone(len: usize) -> Recording {
+    Recording {
+        samples: vec![0.1; len],
+        input_silent: false,
+        speech: len > 0,
+    }
+}
+
+/// Nothing dictated, then "fasse das zusammen" spoken after the
+/// instruction key, ended as `snapshot` says. Returns the request's
+/// messages.
+fn instruction_alone(
+    ports: &FakePorts,
+    requests: &std::sync::mpsc::Receiver<serde_json::Value>,
+    snapshot: DictationSnapshot,
+) -> String {
+    let slot = slot();
+    assert!(begin(
+        ports,
+        slot,
+        Cut {
+            session: 1,
+            binding_id: START,
+            key_id: "instruction_1795300000001",
+            settings: AppSettings::default(),
+            use_streaming_overlay: false,
+            sends_context: false,
+        },
+    ));
+    assert!(ports.wait_for(
+        &Event::Overlay(Overlay::Instruction {
+            text_ready: true,
+            heard: None
+        }),
+        LONG
+    ));
+    let pending = slot.take(1, START).expect("the cut waits for the end");
+    let snapshot = snapshot.with_spoken_instruction(false);
+    stopped(&snapshot, ports);
+    danywhere_core::runtime::block_on(finish_dictation(
+        Dictation {
+            snapshot,
+            binding_id: START.to_string(),
+            stop_time: Instant::now(),
+            input_source: None,
+            instruction: Some(pending.into_part()),
+        },
+        ports.clone(),
+    ));
+    messages_of(&requests.recv_timeout(LONG).expect("a request"))
+}
+
+/// Where the pieces' explanation goes in a request with a spoken
+/// instruction: after the context block, before the instruction.
+const BEFORE_THE_INSTRUCTION: &str = "\n\n<spoken_instruction>";
+
+#[test]
+fn an_instruction_alone_carries_the_pieces_in_its_own_frame() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    let script = || Script {
+        split: Some(tone(0)),
+        recording: Some(tone(8_000)),
+        transcription: Ok(String::new()),
+        instruction: Ok("fasse das zusammen".to_string()),
+        ..Script::default()
+    };
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED), ("200 OK", POLISHED)]);
+    let ended = |send_collected| {
+        let settings = with_boxes(post_process_settings(&url), false, send_collected);
+        taking(settings, EndChoice::Key(PLAIN.to_string()), &collection)
+    };
+    let ports = FakePorts::new(script());
+    let without = instruction_alone(&ports, &requests, ended(false));
+    assert!(without.contains("fasse das zusammen"), "{without}");
+    let ports = FakePorts::new(script());
+    let with = instruction_alone(&ports, &requests, ended(true));
+    let expected = with_the_pieces(&without, BEFORE_THE_INSTRUCTION).replacen(
+        danywhere_core::prompt_frame::FRAME_EMPTY_DICTATION_RULE,
+        danywhere_core::collected_context::INSTRUCTION_ALONE_EMPTY_DICTATION_RULE,
+        1,
+    );
+    assert_eq!(with, expected);
+    assert_eq!(kept(&ports, 1), two_pieces());
+}
+
+// ---- What the log and the notices hold ------------------------------------
+
+/// Every log line of this test binary that holds a word of [`MARKERS`].
+mod marker_log {
+    use log::{LevelFilter, Log, Metadata, Record};
+    use std::sync::{Mutex, Once, PoisonError};
+
+    static FOUND: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+    struct Watch;
+
+    impl Log for Watch {
+        fn enabled(&self, _: &Metadata) -> bool {
+            true
+        }
+
+        fn log(&self, record: &Record) {
+            let line = format!("{} {}", record.target(), record.args());
+            if super::MARKERS.iter().any(|marker| line.contains(marker)) {
+                FOUND
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(line);
+            }
+        }
+
+        fn flush(&self) {}
+    }
+
+    static WATCH: Watch = Watch;
+
+    /// Watches the log of every thread from now on, at every level;
+    /// whether this test binary's logger is the watch.
+    pub fn start() -> bool {
+        static ONCE: Once = Once::new();
+        ONCE.call_once(|| {
+            if log::set_logger(&WATCH).is_ok() {
+                log::set_max_level(LevelFilter::Trace);
+            }
+        });
+        log::max_level() == LevelFilter::Trace
+    }
+
+    pub fn found() -> Vec<String> {
+        FOUND.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+}
+
+#[test]
+fn no_log_line_and_no_notice_holds_a_word_of_a_piece() {
+    assert!(marker_log::start(), "the log is watched");
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    // Sent, refused by a server, and failed at the provider.
+    let (ports, sent) = two_dictations(
+        with_boxes(post_process_settings(""), true, true),
+        &collection,
+    );
+    assert!(sent.contains(PIECES_BLOCK), "{sent}");
+    let mut events = ports.take_events();
+    let ports = FakePorts::new(Script {
+        server_session: Some(server_without_the_requirement()),
+        ..Script::default()
+    });
+    finish(
+        &ports,
+        taking(
+            with_boxes(server_model_settings(&no_server()), true, true),
+            post_processing(),
+            &collection,
+        ),
+    );
+    events.extend(ports.take_events());
+    let ports = FakePorts::new(Script::default());
+    finish(
+        &ports,
+        taking(
+            with_boxes(post_process_settings(&no_server()), true, true),
+            post_processing(),
+            &collection,
+        ),
+    );
+    events.extend(ports.take_events());
+    assert!(events.iter().any(|event| matches!(event, Event::Raise(_))));
+    for event in &events {
+        if let Event::Raise(notice) = event {
+            let shown = format!("{notice:?}");
+            assert!(
+                !MARKERS.iter().any(|marker| shown.contains(marker)),
+                "{shown}"
+            );
+        }
+    }
+    assert_eq!(marker_log::found(), Vec::<String>::new());
+}
+
+// ---- Waiting ----------------------------------------------------------------
+
+/// The fastest of `runs` dictations ended with post-processing, from the
+/// end of the recording to the request reaching the provider.
+fn fastest_to_the_request(collected: &dyn CollectedPieces, runs: usize) -> Duration {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED); 16]);
+    let settings = with_boxes(post_process_settings(&url), true, true);
+    (0..runs)
+        .map(|_| {
+            let ports = FakePorts::new(Script::default());
+            let started = Instant::now();
+            let snapshot = taking(settings.clone(), post_processing(), collected);
+            finish(&ports, snapshot);
+            let message = messages_of(&requests.recv_timeout(LONG).expect("a request"));
+            let elapsed = started.elapsed();
+            let pieces = collected.context_pieces().expect("readable");
+            assert_eq!(
+                message.contains("<collected_context>"),
+                !pieces.is_empty(),
+                "{message}"
+            );
+            elapsed
+        })
+        .min()
+        .expect("runs")
+}
+
+#[test]
+fn three_pieces_dont_hold_up_the_end_of_a_dictation() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    collection
+        .add(
+            NewPiece {
+                text: "Wanderkarte Moorweg, Abschnitt drei ".repeat(200),
+                ..NewPiece::default()
+            },
+            1_795_300_001_000,
+        )
+        .expect("added");
+    assert_eq!(collection.context_pieces().len(), 3);
+    let without = fastest_to_the_request(&NoCollection, 7);
+    let with = fastest_to_the_request(&collection, 7);
+    println!("to the request: without pieces {without:?}, with three {with:?}");
+    // Some 3 ms more on an idle machine. A busy one spreads the two by more
+    // than that, so this only catches work of another order, such as reading
+    // the file for each piece.
+    assert!(
+        with <= without * 3 + Duration::from_millis(50),
+        "without {without:?}, with {with:?}"
+    );
+}

@@ -114,6 +114,9 @@ struct PostProcessReport {
     /// DanyWhere: nothing of the dictation left this computer: the server
     /// was to run it, got nothing, and no other provider was asked.
     nothing_left: bool,
+    /// DanyWhere: the server was to run it and didn't, and no other
+    /// provider was asked: no model read the collected context.
+    nobody_ran_it: bool,
 }
 
 impl From<PostProcessOutcome> for PostProcessReport {
@@ -124,6 +127,7 @@ impl From<PostProcessOutcome> for PostProcessReport {
             server: None,
             server_fallback: None,
             nothing_left: false,
+            nobody_ran_it: false,
         }
     }
 }
@@ -259,6 +263,8 @@ struct Beyond {
     server_fallback: Option<StepServer>,
     /// Nothing of the dictation left this computer.
     nothing_left: bool,
+    /// The server didn't run it, and nobody else was asked.
+    nobody_ran_it: bool,
 }
 
 /// DanyWhere: [`post_process_transcription`] of `dictation`, with the
@@ -289,6 +295,7 @@ async fn post_process_dictation_through(
         // Only a text that came says the way back was gone.
         server_fallback: beyond.server_fallback.filter(|_| done),
         nothing_left: beyond.nothing_left,
+        nobody_ran_it: beyond.nobody_ran_it,
     }
 }
 
@@ -546,6 +553,7 @@ async fn post_process_outcome(
                     not_run.part
                 );
                 beyond.nothing_left = !not_run.sent;
+                beyond.nobody_ran_it = true;
                 return PostProcessOutcome::Failed(PostProcessFailure::server_did_not());
             }
             warn!(
@@ -700,13 +708,15 @@ pub(crate) async fn process_transcription_output_with(
         context.dictation_language.as_deref(),
         |instructions| {
             let history = app.try_state::<Arc<danywhere_storage::history::HistoryManager>>();
-            let found = danywhere_core::dictation_context::context_found(
+            let found = danywhere_core::collected_context::context_found_with_pieces(
                 history.as_deref().map(|history| {
                     history.as_ref() as &dyn danywhere_core::dictation_context::EarlierDictations
                 }),
                 &settings,
                 instructions,
                 context,
+                transcription,
+                spoken_instruction,
             );
             context_outcome = found.outcome;
             found.block
@@ -807,6 +817,7 @@ pub(crate) async fn process_transcription_through(
     let mut post_process_server_fallback = false;
     let mut context_entry_ids: Vec<i64> = Vec::new();
     let mut selection_sent: Option<danywhere_core::prompt_frame::SelectionUse> = None;
+    let mut pieces_sent = Vec::new();
 
     if post_process {
         log::info!("Post-processing prompt language: {choice}");
@@ -865,6 +876,7 @@ pub(crate) async fn process_transcription_through(
         let server_run = report.server;
         let server_fallback = report.server_fallback;
         let nothing_left = report.nothing_left;
+        let nobody_ran_it = report.nobody_ran_it;
         // DanyWhere: nor is one that is no text at all (`reply_check`),
         // judged by what it was given, the selection included.
         let material = danywhere_core::reply_check::Material {
@@ -895,6 +907,11 @@ pub(crate) async fn process_transcription_through(
             if let Some(block) = &context_block {
                 context_entry_ids = block.entry_ids.clone();
                 selection_sent = block.selection;
+                // The pieces only where a model read them: a server that
+                // refused the job (one unaware of them, say) didn't.
+                if !nobody_ran_it {
+                    pieces_sent = block.pieces.clone();
+                }
             }
         }
         match outcome {
@@ -967,6 +984,7 @@ pub(crate) async fn process_transcription_through(
         // DanyWhere: what became of the context is the caller's to say,
         // who looked for it (`context_for`).
         context_outcome: None,
+        pieces_sent,
     }
 }
 
@@ -983,6 +1001,7 @@ fn take_dictation_snapshot(
     transcribed_with_end_values: bool,
 ) -> danywhere_core::dictation_snapshot::DictationSnapshot {
     let stored = crate::settings_store::get_settings(app);
+    let collection = app.try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
     danywhere_core::dictation_snapshot::build(danywhere_core::dictation_snapshot::SnapshotInputs {
         stored: &stored,
         own_profile: app
@@ -996,6 +1015,12 @@ fn take_dictation_snapshot(
         cancel_generation: app
             .state::<Arc<AudioRecordingManager>>()
             .cancel_generation(),
+        // DanyWhere: the collected context's pieces as they are now, when
+        // the recording ends; none without a collection.
+        collected: match &collection {
+            Some(collection) => collection.inner().as_ref(),
+            None => &danywhere_core::context_collection::NoCollection,
+        },
     })
 }
 

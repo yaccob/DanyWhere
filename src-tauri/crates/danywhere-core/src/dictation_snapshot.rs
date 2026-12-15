@@ -22,6 +22,8 @@
 //! carries them). The paste still reads values no profile holds (e.g. the
 //! paste delays) when it runs.
 
+use crate::collected_context::ContextPiece;
+use crate::context_collection::CollectedPieces;
 use crate::end_keys::{EndChoice, EndKey};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
@@ -62,6 +64,12 @@ pub struct DictationSnapshot {
     /// The cancel generation when the recording ended; a cancel after it
     /// cancels this dictation (`AudioRecordingManager::was_cancelled_since`).
     pub cancel_generation: u64,
+    /// The collected context's pieces as they were when the recording
+    /// ended, where its end lets them go along and its profile may
+    /// post-process ([`collected_at_end`]); a piece added or removed later
+    /// changes nothing about this dictation. What goes out:
+    /// [`DictationSnapshot::pieces_to_send`].
+    pub collected: Vec<ContextPiece>,
 }
 
 impl DictationSnapshot {
@@ -74,6 +82,17 @@ impl DictationSnapshot {
             values: self.values.clone(),
             end: self.end.clone(),
             instruction_key: self.instruction_key,
+        }
+    }
+
+    /// DanyWhere: the collected pieces that go along with this dictation's
+    /// post-processing: those taken when its recording ended, where it
+    /// post-processes and its end lets them go along; else none.
+    pub fn pieces_to_send(&self) -> Vec<ContextPiece> {
+        if self.post_process && self.end.send_collected_context {
+            self.collected.clone()
+        } else {
+            Vec::new()
         }
     }
 
@@ -144,6 +163,8 @@ pub struct SnapshotInputs<'a> {
     pub streaming: bool,
     pub session: u64,
     pub cancel_generation: u64,
+    /// The collected context, read now, when the recording ends.
+    pub collected: &'a dyn CollectedPieces,
 }
 
 /// The snapshot `inputs` give. No app, no global state.
@@ -164,6 +185,7 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
     let end = crate::end_keys::resolve(&values, inputs.end, inputs.binding_id);
     let instruction_key = inputs.end.after_instruction_key();
     let post_process = wants_post_processing(&values, instruction_key, end.post_processes);
+    let collected = collected_at_end(inputs.collected, &values, &end);
     DictationSnapshot {
         use_streaming_overlay: should_use_streaming_overlay(
             settings.overlay_style,
@@ -179,7 +201,29 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
         transcribed_with_end_values: inputs.transcribed_with_end_values,
         session: inputs.session,
         cancel_generation: inputs.cancel_generation,
+        collected,
     }
+}
+
+/// DanyWhere: the pieces of `collection` a dictation with `values` that
+/// ends with `end` keeps for its post-processing: none where the end
+/// doesn't let them go along or the profile never post-processes, so the
+/// collection isn't even read then. A collection that can't be read gives
+/// none, and the log says why, without a text.
+fn collected_at_end(
+    collection: &dyn CollectedPieces,
+    values: &ProfileValues,
+    end: &EndKey,
+) -> Vec<ContextPiece> {
+    if !end.send_collected_context || !values.post_process_mode.allows() {
+        return Vec::new();
+    }
+    collection.context_pieces().unwrap_or_else(|reason| {
+        log::warn!(
+            "The collected context can't be read; the dictation goes on without it: {reason}"
+        );
+        Vec::new()
+    })
 }
 
 /// Whether the overlay of `style` shows a stream's working states.
@@ -205,6 +249,7 @@ mod tests {
             send_context,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         }
     }
 
@@ -256,6 +301,7 @@ mod tests {
             streaming: false,
             session: 1,
             cancel_generation: 0,
+            collected: &crate::context_collection::NoCollection,
         })
     }
 
@@ -416,6 +462,7 @@ mod tests {
                 streaming,
                 session: 7,
                 cancel_generation: 3,
+                collected: &crate::context_collection::NoCollection,
             })
         };
         let live = read(Some(mail_values(&stored)), true);
@@ -691,6 +738,173 @@ mod tests {
         ));
         assert!(!wants_post_processing(&values(Never), false, true));
         assert!(wants_post_processing(&values(Always), false, false));
+    }
+
+    // ---- The collected context ------------------------------------------
+
+    /// A collection that holds `pieces`, or fails to be read with `fails`,
+    /// and counts how often it was read.
+    struct Collection {
+        pieces: Vec<ContextPiece>,
+        fails: Option<&'static str>,
+        reads: std::sync::atomic::AtomicUsize,
+    }
+
+    impl Collection {
+        fn holding(pieces: Vec<ContextPiece>) -> Self {
+            Self {
+                pieces,
+                fails: None,
+                reads: Default::default(),
+            }
+        }
+
+        fn reads(&self) -> usize {
+            self.reads.load(std::sync::atomic::Ordering::SeqCst)
+        }
+    }
+
+    impl CollectedPieces for Collection {
+        fn context_pieces(&self) -> Result<Vec<ContextPiece>, String> {
+            self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            match self.fails {
+                Some(reason) => Err(reason.to_string()),
+                None => Ok(self.pieces.clone()),
+            }
+        }
+    }
+
+    fn two_pieces() -> Vec<ContextPiece> {
+        vec![
+            ContextPiece {
+                text: "Treffen am Hafen um acht, Gruß Wiebke".to_string(),
+                app: Some("Postfach".to_string()),
+            },
+            ContextPiece {
+                text: "Liste: Seile, Laterne".to_string(),
+                app: None,
+            },
+        ]
+    }
+
+    /// The dictation of [`snapshot`] in "mail", whose end "send" has the
+    /// two boxes as given, taking its pieces from `collection`.
+    fn ended_in_mail(
+        send_context: bool,
+        send_collected: bool,
+        end: EndChoice,
+        collection: &dyn CollectedPieces,
+    ) -> DictationSnapshot {
+        let stored = with_mail_profile();
+        let mut mail = mail_values(&stored);
+        for end in &mut mail.end_keys {
+            end.send_context = send_context;
+            end.send_collected_context = send_collected;
+        }
+        build(SnapshotInputs {
+            stored: &stored,
+            own_profile: Some(crate::app_profiles::DictationProfile {
+                id: "mail".to_string(),
+                values: mail,
+            }),
+            end: &end,
+            binding_id: START,
+            transcribed_with_end_values: false,
+            streaming: false,
+            session: 1,
+            cancel_generation: 0,
+            collected: collection,
+        })
+    }
+
+    #[test]
+    fn the_end_says_whether_the_collected_context_goes_along_beside_send_context() {
+        for send_context in [false, true] {
+            for send_collected in [false, true] {
+                let collection = Collection::holding(two_pieces());
+                let snapshot = ended_in_mail(
+                    send_context,
+                    send_collected,
+                    EndChoice::Key("send".to_string()).with_instruction_key(),
+                    &collection,
+                );
+                let case = format!("context {send_context}, collected {send_collected}");
+                assert!(snapshot.post_process, "{case}");
+                assert_eq!(snapshot.with_context, send_context, "{case}");
+                let expected = if send_collected {
+                    two_pieces()
+                } else {
+                    Vec::new()
+                };
+                assert_eq!(snapshot.pieces_to_send(), expected, "{case}");
+                // Read only where they may go along.
+                assert_eq!(collection.reads(), usize::from(send_collected), "{case}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_dictation_that_does_not_post_process_takes_no_pieces() {
+        // Ended without asking, in a profile that post-processes on request.
+        let collection = Collection::holding(two_pieces());
+        let asked_nothing =
+            ended_in_mail(true, true, EndChoice::Key("send".to_string()), &collection);
+        assert!(!asked_nothing.post_process);
+        assert!(asked_nothing.pieces_to_send().is_empty());
+        // A profile that never post-processes doesn't even read them.
+        let stored = with_mail_profile();
+        let mut mail = mail_values(&stored);
+        mail.post_process_mode = crate::settings::PostProcessMode::Never;
+        let never = Collection::holding(two_pieces());
+        let snapshot = build(SnapshotInputs {
+            stored: &stored,
+            own_profile: Some(crate::app_profiles::DictationProfile {
+                id: "mail".to_string(),
+                values: mail,
+            }),
+            end: &EndChoice::Key("send".to_string()).with_instruction_key(),
+            binding_id: START,
+            transcribed_with_end_values: false,
+            streaming: false,
+            session: 1,
+            cancel_generation: 0,
+            collected: &never,
+        });
+        assert!(!snapshot.post_process);
+        assert!(snapshot.pieces_to_send().is_empty());
+        assert!(snapshot.collected.is_empty());
+        assert_eq!(never.reads(), 0);
+    }
+
+    #[test]
+    fn a_spoken_instruction_takes_the_pieces_of_the_end_of_its_recording() {
+        // Not asking at the end of the text, then an instruction spoken: it
+        // post-processes, with the pieces as the recording's end had them.
+        let collection = Collection::holding(two_pieces());
+        let snapshot = ended_in_mail(false, true, EndChoice::Key("send".to_string()), &collection);
+        assert!(snapshot.pieces_to_send().is_empty());
+        let instructed = snapshot.with_spoken_instruction(false);
+        assert!(instructed.post_process);
+        assert_eq!(instructed.pieces_to_send(), two_pieces());
+    }
+
+    #[test]
+    fn a_collection_that_cannot_be_read_leaves_the_dictation_without_pieces() {
+        let broken = Collection {
+            pieces: two_pieces(),
+            fails: Some("the collection's lock is gone"),
+            reads: Default::default(),
+        };
+        let snapshot = ended_in_mail(
+            true,
+            true,
+            EndChoice::Key("send".to_string()).with_instruction_key(),
+            &broken,
+        );
+        assert!(snapshot.post_process);
+        assert!(snapshot.with_context);
+        assert!(snapshot.pieces_to_send().is_empty());
+        assert_eq!(broken.reads(), 1);
     }
 
     #[test]

@@ -46,8 +46,10 @@ pub const BINDING_PREFIX: &str = "end_key:";
 /// 2026-11-26 (`held:<start binding>`).
 const LEGACY_HELD_PREFIX: &str = "held:";
 
-/// One end shortcut.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type, Default)]
+/// One end shortcut. A field a stored entry lacks takes its value from
+/// [`EndKey::default`]: an entry from before the collected context's box
+/// sends it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct EndKey {
     /// Stable, so profiles can share the entry.
@@ -79,6 +81,28 @@ pub struct EndKey {
     /// disagree (`end_steps::request_instruction`). A prompt deleted from
     /// the library since is skipped.
     pub prompt_id: String,
+    /// Whether the collected context (`context_collection`) goes along
+    /// with a dictation that ends with this end, hold or instruction
+    /// shortcut, where it post-processes; independent of `send_context`,
+    /// which says it of earlier dictations and the selection. On out of
+    /// the box, also for an entry stored or exported before it.
+    pub send_collected_context: bool,
+}
+
+impl Default for EndKey {
+    /// Empty, the boxes off but the collected context's, which is on.
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            name: String::new(),
+            shortcut: String::new(),
+            append_text: String::new(),
+            send_context: false,
+            post_processes: false,
+            prompt_id: String::new(),
+            send_collected_context: true,
+        }
+    }
 }
 
 /// The two ends Windows and Linux start with, `plain` and `post_process`,
@@ -94,6 +118,7 @@ pub fn builtin_for_keys(keys: (&str, &str), append_text: &str, send_context: boo
             send_context,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         })
         .collect()
 }
@@ -202,6 +227,7 @@ fn factory_end(id: &str, shortcut: &str, append_text: &str, name: &str) -> EndKe
         send_context: true,
         post_processes: false,
         prompt_id: String::new(),
+        send_collected_context: true,
     }
 }
 

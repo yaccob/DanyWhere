@@ -739,6 +739,8 @@ async fn finish_transcribed<P: DictationPorts>(
     let context_query = asked_for
         .with_misheard(candidates)
         .with_selection(prompt_selection.clone())
+        // DanyWhere: the collected context taken when the recording ended.
+        .with_pieces(snapshot.pieces_to_send())
         // DanyWhere: the language the speech recognition named for it.
         .with_dictation_language(
             language
@@ -863,6 +865,10 @@ async fn finish_transcribed<P: DictationPorts>(
                     if let Err(err) = ports.record_entry_selection(entry.id, &kept) {
                         warn!("Failed to store the dictation's selection: {}", err);
                     }
+                }
+                // DanyWhere: and the collected context that went along.
+                if let Err(err) = ports.record_entry_pieces(entry.id, &processed.pieces_sent) {
+                    warn!("Failed to store the dictation's collected context: {err}");
                 }
                 if let Err(reason) = &wav_saved {
                     history_notice = Some(recording_not_saved(ports, entry.id, reason));

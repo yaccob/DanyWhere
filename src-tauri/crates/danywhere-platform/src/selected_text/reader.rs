@@ -1940,6 +1940,7 @@ mod tests {
             send_context,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         }
     }
 

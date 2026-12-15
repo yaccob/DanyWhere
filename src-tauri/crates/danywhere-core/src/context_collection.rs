@@ -26,6 +26,10 @@
 //!
 //! The texts are often other people's: no `Debug` output, error or reason
 //! of this module holds a text or a window title, only their lengths.
+//!
+//! A dictation takes its pieces through the port [`CollectedPieces`] when
+//! its recording ends (`dictation_snapshot::build`); a collection that
+//! can't be read then leaves that dictation without pieces.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -392,6 +396,30 @@ impl ContextCollection {
         }
         let bytes = encode(&state.other, &state.pieces)?;
         self.file.write(&bytes).map_err(CollectionError::NotWritten)
+    }
+}
+
+/// Where a dictation takes the collected pieces from when its recording
+/// ends (`dictation_snapshot`): the app's one collection, or a fake. An
+/// error is a reason without a text.
+pub trait CollectedPieces: Send + Sync {
+    /// The pieces as a request carries them, oldest first.
+    fn context_pieces(&self) -> Result<Vec<ContextPiece>, String>;
+}
+
+impl CollectedPieces for ContextCollection {
+    fn context_pieces(&self) -> Result<Vec<ContextPiece>, String> {
+        Ok(ContextCollection::context_pieces(self))
+    }
+}
+
+/// No collection: one that couldn't be opened, or a run without one.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoCollection;
+
+impl CollectedPieces for NoCollection {
+    fn context_pieces(&self) -> Result<Vec<ContextPiece>, String> {
+        Ok(Vec::new())
     }
 }
 
