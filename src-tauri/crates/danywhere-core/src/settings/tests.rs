@@ -1594,7 +1594,7 @@ const SHARPLIGHT_TRIED: [(&str, &str, bool); 6] = [
     ("windows", "x86_64", true),
     ("windows", "aarch64", false),
     ("linux", "x86_64", true),
-    ("linux", "aarch64", false),
+    ("linux", "aarch64", true),
 ];
 
 /// The two settings that hand speech models to Sharplight, as stored: the

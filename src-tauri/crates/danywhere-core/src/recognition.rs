@@ -117,12 +117,18 @@ pub struct Row {
 ///   frame, and Canary's language found by the helper's identifier under
 ///   Auto. Measured against nothing: the user's 357 c wanted no comparison
 ///   with the worker, since Sharplight measured that itself.
+/// - DanyWhere: the same five on Linux on ARM64, the AppImage of c6ccf91b
+///   started without FUSE in the release build's Ubuntu 22.04 image, on 18
+///   cores of a DGX Spark without its GPU, on the same recordings (same
+///   note): 21 of 21 runs on Sharplight's CPU and right, a two-minute
+///   recording in 2.1 to 4.8 s, Nemotron's stream ending 32 to 33 ms after
+///   the last frame.
 ///
 /// Not here, each for its reason: Whisper (slower on the M1 Pro it was
 /// measured on and leaves out part of a long recording; it has a setting of
-/// its own, [`WHISPER_MODELS`]), Windows and Linux on ARM64 (not run there as
-/// a dictation's engine yet), and Intel Macs, which have no helper.
-pub const SHARPLIGHT_RECOGNIZES: [Row; 15] = [
+/// its own, [`WHISPER_MODELS`]), Windows on ARM64 (not run there as a
+/// dictation's engine yet), and Intel Macs, which have no helper.
+pub const SHARPLIGHT_RECOGNIZES: [Row; 20] = [
     Row {
         model: "parakeet-ultra",
         computer: APPLE_SILICON,
@@ -182,6 +188,26 @@ pub const SHARPLIGHT_RECOGNIZES: [Row; 15] = [
     Row {
         model: "parakeet-unified-en-0.6b",
         computer: LINUX_X64,
+    },
+    Row {
+        model: "parakeet-ultra",
+        computer: LINUX_ARM64,
+    },
+    Row {
+        model: "canary-1b-v2",
+        computer: LINUX_ARM64,
+    },
+    Row {
+        model: "canary-180m-flash",
+        computer: LINUX_ARM64,
+    },
+    Row {
+        model: "nemotron-3.5-asr-streaming-0.6b",
+        computer: LINUX_ARM64,
+    },
+    Row {
+        model: "parakeet-unified-en-0.6b",
+        computer: LINUX_ARM64,
     },
 ];
 
@@ -203,6 +229,12 @@ const LINUX_X64: Computer = Computer {
     arch: "x86_64",
 };
 
+/// Linux on ARM64, where the table's models ran on the CPU.
+const LINUX_ARM64: Computer = Computer {
+    os: "linux",
+    arch: "aarch64",
+};
+
 /// Whether [`SHARPLIGHT_RECOGNIZES`] has a row for the catalog's model
 /// `catalog_id` on `computer`. A model that isn't the catalog's (`None`: a
 /// file the user put into the models folder) has none.
@@ -221,8 +253,8 @@ pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
 /// `Finalize` does. Who holds them follows [`SHARPLIGHT_RECOGNIZES`] alone:
 /// without a row there they stay with the worker, stream and all, unless one
 /// run without a window names Sharplight for measuring (`--engine`).
-/// Nemotron 3.5 and Parakeet Unified each have a row on Apple silicon and on
-/// Windows and Linux on x64.
+/// Nemotron 3.5 and Parakeet Unified each have a row on Apple silicon, on
+/// Windows and Linux on x64 and on Linux on ARM64.
 pub const OWN_STREAM_IN_HELPER: [&str; 2] = [
     "parakeet-unified-en-0.6b",
     "nemotron-3.5-asr-streaming-0.6b",
@@ -354,10 +386,10 @@ pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch>
 /// DanyWhere comes ([`on_from_the_factory`]) and can be switched on, and
 /// their rows say that nobody has tried it there.
 ///
-/// DanyWhere: Windows and Linux on x64 since the run of the user's 357 c,
-/// out of a package on the CPU (sidecar note
+/// DanyWhere: Windows and Linux on x64 and Linux on ARM64 since the run of
+/// the user's 357 c, out of a package on the CPU (sidecar note
 /// `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`).
-pub const TRIED_ON: [Computer; 3] = [APPLE_SILICON, WINDOWS_X64, LINUX_X64];
+pub const TRIED_ON: [Computer; 4] = [APPLE_SILICON, WINDOWS_X64, LINUX_X64, LINUX_ARM64];
 
 /// Whether Sharplight's recognition has run on `computer` ([`TRIED_ON`]).
 pub fn tried_on(computer: Computer) -> bool {
@@ -965,12 +997,13 @@ mod tests {
 
     /// The kinds of computer Sharplight's recognition has run on, as
     /// [`TRIED_ON`] is to say: Apple silicon, then Windows and Linux on x64
-    /// (sidecar note
+    /// and Linux on ARM64 (sidecar note
     /// `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`).
-    const TRIED: [(&str, &str); 3] = [
+    const TRIED: [(&str, &str); 4] = [
         ("macos", "aarch64"),
         ("windows", "x86_64"),
         ("linux", "x86_64"),
+        ("linux", "aarch64"),
     ];
 
     /// The models of the table's rows on each kind of computer of [`TRIED`].
@@ -1047,14 +1080,18 @@ mod tests {
             // note
             // `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`).
             .chain(
-                [("windows", "x86_64"), ("linux", "x86_64")]
-                    .into_iter()
-                    .flat_map(|(os, arch)| {
-                        TABLES_MODELS.into_iter().map(move |model| Row {
-                            model,
-                            computer: Computer { os, arch },
-                        })
+                [
+                    ("windows", "x86_64"),
+                    ("linux", "x86_64"),
+                    ("linux", "aarch64")
+                ]
+                .into_iter()
+                .flat_map(|(os, arch)| {
+                    TABLES_MODELS.into_iter().map(move |model| Row {
+                        model,
+                        computer: Computer { os, arch },
                     })
+                })
             )
             .collect::<Vec<_>>()
         );
@@ -1170,11 +1207,7 @@ mod tests {
 
     #[test]
     fn on_another_system_the_tables_model_stays_with_the_worker() {
-        for (os, arch) in [
-            ("macos", "x86_64"),
-            ("windows", "aarch64"),
-            ("linux", "aarch64"),
-        ] {
+        for (os, arch) in [("macos", "x86_64"), ("windows", "aarch64")] {
             let (recognition, _engine, host) = recognition();
             host.on(os, arch);
             assert_eq!(
@@ -1604,11 +1637,7 @@ mod tests {
                 "{os} {arch}"
             );
         }
-        for (os, arch) in [
-            ("macos", "x86_64"),
-            ("windows", "aarch64"),
-            ("linux", "aarch64"),
-        ] {
+        for (os, arch) in [("macos", "x86_64"), ("windows", "aarch64")] {
             assert_eq!(models_to_prepare(Computer { os, arch }), Vec::new());
         }
         // One marker per model: the key names it.

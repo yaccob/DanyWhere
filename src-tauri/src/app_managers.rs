@@ -1116,6 +1116,7 @@ mod tests {
             ("macos", "aarch64"),
             ("windows", "x86_64"),
             ("linux", "x86_64"),
+            ("linux", "aarch64"),
         ] {
             for model in &measured {
                 assert!(
@@ -1186,8 +1187,13 @@ mod tests {
                 ("recognition-whisper-small".to_string(), Switch::Whisper),
             ]
         );
-        // DanyWhere: the same on Windows and Linux on x64 since 357 c.
-        for (os, arch) in [("windows", "x86_64"), ("linux", "x86_64")] {
+        // DanyWhere: the same on Windows and Linux on x64 and on Linux on
+        // ARM64 since 357 c.
+        for (os, arch) in [
+            ("windows", "x86_64"),
+            ("linux", "x86_64"),
+            ("linux", "aarch64"),
+        ] {
             assert_eq!(
                 recognition_to_prepare(Computer { os, arch }),
                 recognition_to_prepare(apple),
