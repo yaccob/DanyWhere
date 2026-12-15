@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "Zaloguj się",
     "modelNoLongerSupportedTitle": "Model mowy nie jest już obsługiwany",
     "modelNoLongerSupported": "DanyWhere nie uruchamia już modelu {{models}}, który został wybrany: niektóre rodziny modeli i pliki Whisper w starym formacie .bin nie są już obsługiwane. Sprawdź wybór w sekcji Modele.",
+    "wrongPackageTitle": "Wersja dla innego procesora",
     "keyNotSentTitle": "Tekst wstawiony, klawisz niewysłany",
     "keyNotSent": "Tekst jest wstawiony, ale DanyWhere nie mógł nacisnąć klawisza po nim, więc wiadomość mogła nie zostać wysłana. Naciśnij klawisz samodzielnie.",
     "serverNeededReason": {
@@ -2687,5 +2688,12 @@
     "replaced": "Ta strona należy do wcześniejszej próby. Kontynuuj w nowszej karcie.",
     "signedIn": "Jesteś już zalogowany. Możesz zamknąć to okno.",
     "ended": "To logowanie się zakończyło. Rozpocznij je ponownie w DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "To jest DanyWhere dla Maców z procesorem Intel, ale ten Mac ma Apple silicon. Z DanyWhere dla Apple silicon ten Mac sam zamienia mowę na tekst.",
+    "windows_arm64": "To jest DanyWhere dla procesorów Intel i AMD, ale ten komputer ma procesor ARM. Z DanyWhere dla procesorów ARM zamienia mowę na tekst znacznie szybciej.",
+    "stays": "Twoje ustawienia, modele i historia zostają bez zmian: obie wersje używają tych samych folderów.",
+    "download": "Pobierz właściwą wersję",
+    "computerCard": "Nie w tej wersji DanyWhere: jest ona przeznaczona dla innego procesora."
   }
 }

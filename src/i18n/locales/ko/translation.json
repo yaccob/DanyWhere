@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "로그인",
     "modelNoLongerSupportedTitle": "음성 모델이 더 이상 지원되지 않음",
     "modelNoLongerSupported": "선택하신 {{models}}을(를) DanyWhere에서 더 이상 실행하지 않습니다. 일부 모델 계열과 이전 .bin 형식의 Whisper 파일은 더 이상 지원되지 않습니다. 모델에서 선택을 확인하세요.",
+    "wrongPackageTitle": "다른 프로세서용 버전",
     "keyNotSentTitle": "텍스트 삽입됨, 키 전송 안 됨",
     "keyNotSent": "텍스트는 입력되었지만 DanyWhere가 그다음 키를 누르지 못해 메시지가 전송되지 않았을 수 있습니다. 키를 직접 누르세요.",
     "serverNeededReason": {
@@ -2687,5 +2688,12 @@
     "replaced": "이 페이지는 이전 시도의 것입니다. 새 탭에서 계속하세요.",
     "signedIn": "이미 로그인되어 있습니다. 이 창을 닫아도 됩니다.",
     "ended": "이 로그인은 종료되었습니다. DanyWhere에서 다시 시작하세요."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "이것은 Intel 프로세서 Mac용 DanyWhere이지만, 이 Mac은 Apple 실리콘입니다. Apple 실리콘용 DanyWhere를 쓰면 이 Mac이 직접 음성을 텍스트로 바꿉니다.",
+    "windows_arm64": "이것은 Intel 및 AMD 프로세서용 DanyWhere이지만, 이 컴퓨터는 ARM 프로세서입니다. ARM 프로세서용 DanyWhere를 쓰면 음성을 훨씬 빠르게 텍스트로 바꿉니다.",
+    "stays": "설정, 모델, 기록은 그대로 유지됩니다. 두 버전 모두 같은 폴더를 사용합니다.",
+    "download": "올바른 버전 다운로드",
+    "computerCard": "이 DanyWhere 버전으로는 안 됩니다. 다른 프로세서용 버전입니다."
   }
 }

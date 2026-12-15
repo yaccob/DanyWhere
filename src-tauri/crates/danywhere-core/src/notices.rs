@@ -45,6 +45,8 @@ pub enum NoticeSource {
     Update,
     /// DanyWhere: the History database (`danywhere_storage::history_open`).
     History,
+    /// DanyWhere: the package the app runs in (`package_fit`).
+    Package,
     /// DanyWhere: the keys DanyWhere presses after a dictation's text
     /// (`own_keys`), apart from the dictation, whose own notice a later
     /// dictation's success ends; it ends when keys go out again.
@@ -167,6 +169,12 @@ pub enum NoticeCode {
     /// hand. Raised at the start, once the choice has been given up. Detail:
     /// the models' names.
     ModelNoLongerSupported,
+    /// DanyWhere: the app runs in the package for another processor (the
+    /// Intel package on a Mac with Apple silicon, the x64 one on Windows on
+    /// ARM), so this computer turns speech into text itself not at all (the
+    /// Mac) or much slower (Windows) (`package_fit`). Raised at a start, once
+    /// per version. Detail: the right package's id (`RightPackage::id`).
+    WrongPackage,
     /// DanyWhere: the text went in, but a key DanyWhere was to press after
     /// it (an end shortcut's "Then a key press", `own_keys`) wasn't sent,
     /// or a shortcut took it from the application: a message may stand
@@ -219,6 +227,8 @@ impl NoticeCode {
             | Self::ServerDidNotPostProcess
             // Another model dictates, or none until the user picks one.
             | Self::ModelNoLongerSupported
+            // DanyWhere runs, but not as fast or as fully as it would.
+            | Self::WrongPackage
             // The text came, without the key after it.
             | Self::KeyNotSent => NoticeLevel::Warning,
         }
@@ -262,6 +272,7 @@ impl NoticeCode {
             Self::ServerDidNotPostProcess => &strings.server_did_not_post_process_title,
             Self::ServerNeededForDictation => &strings.server_needed_for_dictation_title,
             Self::ModelNoLongerSupported => &strings.model_no_longer_supported_title,
+            Self::WrongPackage => &strings.wrong_package_title,
             Self::KeyNotSent => &strings.key_not_sent_title,
         }
     }

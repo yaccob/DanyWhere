@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "Přihlásit se",
     "modelNoLongerSupportedTitle": "Řečový model už není podporován",
     "modelNoLongerSupported": "DanyWhere už nespouští {{models}}, který jste zvolili: některé rodiny modelů a soubory Whisper ve starém formátu .bin už nepodporuje. Zkontrolujte svou volbu v části Modely.",
+    "wrongPackageTitle": "Verze pro jiný procesor",
     "keyNotSentTitle": "Text vložen, klávesa neodeslána",
     "keyNotSent": "Text je vložen, ale DanyWhere nemohl stisknout klávesu, která po něm následuje, takže zpráva možná nebyla odeslána. Stiskněte klávesu sami.",
     "serverNeededReason": {
@@ -2687,5 +2688,12 @@
     "replaced": "Tato stránka patří k dřívějšímu pokusu. Pokračujte na novější kartě.",
     "signedIn": "Už jste přihlášeni. Toto okno můžete zavřít.",
     "ended": "Toto přihlášení skončilo. Začněte ho znovu v DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Toto je DanyWhere pro Macy s procesorem Intel, ale tento Mac má Apple silicon. S DanyWhere pro Apple silicon tento Mac sám převádí řeč na text.",
+    "windows_arm64": "Toto je DanyWhere pro procesory Intel a AMD, ale tento počítač má procesor ARM. S DanyWhere pro procesory ARM převádí řeč na text mnohem rychleji.",
+    "stays": "Vaše nastavení, modely a historie zůstanou, jak jsou: obě verze používají stejné složky.",
+    "download": "Stáhnout správnou verzi",
+    "computerCard": "Ne s touto verzí DanyWhere: je to verze pro jiný procesor."
   }
 }

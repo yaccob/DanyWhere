@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "Masuk",
     "modelNoLongerSupportedTitle": "Model ucapan tidak lagi didukung",
     "modelNoLongerSupported": "DanyWhere tidak lagi menjalankan {{models}} yang Anda pilih: beberapa keluarga model dan file Whisper dalam format .bin lama tidak lagi didukung. Periksa pilihan Anda di Model.",
+    "wrongPackageTitle": "Versi untuk Prosesor Lain",
     "keyNotSentTitle": "Teks Dimasukkan, Tombol Tidak Dikirim",
     "keyNotSent": "Teks sudah masuk, tetapi DanyWhere tidak dapat menekan tombol setelahnya, jadi pesan mungkin belum terkirim. Tekan tombol itu sendiri.",
     "serverNeededReason": {
@@ -2687,5 +2688,12 @@
     "replaced": "Halaman ini milik percobaan sebelumnya. Lanjutkan di tab yang lebih baru.",
     "signedIn": "Anda sudah masuk. Anda dapat menutup jendela ini.",
     "ended": "Proses masuk ini sudah berakhir. Mulai lagi di DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Ini DanyWhere untuk Mac dengan prosesor Intel, tetapi Mac ini memakai Apple silicon. Dengan DanyWhere untuk Apple silicon, Mac ini mengubah ucapan menjadi teks sendiri.",
+    "windows_arm64": "Ini DanyWhere untuk prosesor Intel dan AMD, tetapi komputer ini memakai prosesor ARM. Dengan DanyWhere untuk prosesor ARM, komputer ini mengubah ucapan menjadi teks jauh lebih cepat.",
+    "stays": "Pengaturan, model, dan riwayat Anda tetap seperti semula: kedua versi memakai folder yang sama.",
+    "download": "Unduh Versi yang Tepat",
+    "computerCard": "Tidak dengan versi DanyWhere ini: ini versi untuk prosesor lain."
   }
 }

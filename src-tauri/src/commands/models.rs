@@ -57,6 +57,15 @@ pub fn get_speech_here() -> SpeechHere {
     crate::local_llm::engine::speech_here()
 }
 
+/// The package this computer should run, where DanyWhere runs in the one
+/// for another processor (`danywhere_core::package_fit`); `None` where it
+/// fits or the system doesn't say.
+#[tauri::command]
+#[specta::specta]
+pub fn get_right_package() -> Option<danywhere_core::package_fit::RightPackage> {
+    crate::app_ports::package_fit::right_package()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn download_model(

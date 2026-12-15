@@ -1646,6 +1646,14 @@ async getModelInfo(modelId: string) : Promise<Result<ModelInfo | null, string>> 
 async getSpeechHere() : Promise<SpeechHere> {
     return await TAURI_INVOKE("get_speech_here");
 },
+/**
+ * The package this computer should run, where DanyWhere runs in the one
+ * for another processor (`danywhere_core::package_fit`); `None` where it
+ * fits or the system doesn't say.
+ */
+async getRightPackage() : Promise<RightPackage | null> {
+    return await TAURI_INVOKE("get_right_package");
+},
 async downloadModel(modelId: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("download_model", { modelId }) };
@@ -4415,6 +4423,14 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  */
 "ModelNoLongerSupported" | 
 /**
+ * DanyWhere: the app runs in the package for another processor (the
+ * Intel package on a Mac with Apple silicon, the x64 one on Windows on
+ * ARM), so this computer turns speech into text itself not at all (the
+ * Mac) or much slower (Windows) (`package_fit`). Raised at a start, once
+ * per version. Detail: the right package's id (`RightPackage::id`).
+ */
+"WrongPackage" | 
+/**
  * DanyWhere: the text went in, but a key DanyWhere was to press after
  * it (an end shortcut's "Then a key press", `own_keys`) wasn't sent,
  * or a shortcut took it from the application: a message may stand
@@ -4460,6 +4476,10 @@ export type NoticeSource = "dictation" | "file" | "model" |
  * DanyWhere: the History database (`danywhere_storage::history_open`).
  */
 "history" | 
+/**
+ * DanyWhere: the package the app runs in (`package_fit`).
+ */
+"package" | 
 /**
  * DanyWhere: the keys DanyWhere presses after a dictation's text
  * (`own_keys`), apart from the dictation, whose own notice a later
@@ -5013,6 +5033,18 @@ export type ReprocessMode =
 /**
  * A retired ONNX model found on disk.
  */
+/**
+ * The package this computer should run, where it runs another one.
+ */
+export type RightPackage = 
+/**
+ * DanyWhere for Macs with Apple silicon, running here as the Intel one.
+ */
+"mac_apple_silicon" | 
+/**
+ * DanyWhere for Windows on ARM64, running here as the x64 one.
+ */
+"windows_arm64"
 export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
 /**
  * One window, as History's "same window" filter names it.
