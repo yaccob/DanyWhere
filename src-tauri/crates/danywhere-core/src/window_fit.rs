@@ -149,9 +149,13 @@ pub struct WindowState {
     pub full_screen: bool,
 }
 
-/// Whether the window is fitted (`fit`) before it is shown.
+/// Whether the window is fitted (`fit`) before it is shown: not while the
+/// person looks at it, and not while it is maximized or full screen, whose
+/// place and size the system keeps (on Windows a maximized window's outer
+/// rectangle reaches past the free part on every side, and setting a size or
+/// a place would end its maximized state).
 pub fn fits_before_showing(state: WindowState) -> bool {
-    !state.looked_at
+    !state.looked_at && !state.maximized && !state.full_screen
 }
 
 #[cfg(test)]

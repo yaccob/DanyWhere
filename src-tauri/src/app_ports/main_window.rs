@@ -31,15 +31,23 @@ pub struct MainWindowMinSize(pub f64, pub f64);
 
 pub(crate) fn show_main_window(app: &AppHandle) {
     if let Some(main_window) = app.get_webview_window("main") {
-        // DanyWhere: a window the person is looking at stays where it is;
-        // one coming from hidden or minimized is fitted into a screen's free
-        // part first, after `unminimize` gave back its real place.
+        // DanyWhere: a window the person is looking at stays where it is,
+        // as does a maximized or full-screen one; any other coming from
+        // hidden or minimized is fitted into a screen's free part first,
+        // after `unminimize` gave back its real place and state.
         let looked_at = main_window.is_visible().unwrap_or(false)
             && !main_window.is_minimized().unwrap_or(false);
         if let Err(e) = main_window.unminimize() {
             log::error!("Failed to unminimize webview window: {}", e);
         }
-        if !looked_at {
+        let state = window_fit::WindowState {
+            looked_at,
+            // A state the system doesn't tell counts as the one that leaves
+            // the window alone.
+            maximized: main_window.is_maximized().unwrap_or(true),
+            full_screen: main_window.is_fullscreen().unwrap_or(true),
+        };
+        if window_fit::fits_before_showing(state) {
             fit_main_window(app, &main_window);
         }
         if let Err(e) = main_window.show() {
@@ -156,6 +164,9 @@ fn screen_in_space(work_area: &PhysicalRect<i32, u32>, scale: f64, physical: boo
 /// invisible borders to grip for resizing, about 7 pixels left, right and
 /// below at 100 %, which may lie under the taskbar or beside the screen.
 #[derive(Debug, Clone, Copy, PartialEq)]
+// Each system builds only some of the variants; all are tested on every
+// system.
+#[allow(dead_code)]
 enum InvisibleBorders {
     /// The system has none (macOS, Linux).
     None,
@@ -196,7 +207,6 @@ fn window_in_space(
     physical: bool,
     borders: InvisibleBorders,
 ) -> WindowNow {
-    let _ = borders;
     let scale = if scale > 0.0 { scale } else { 1.0 };
     let divisor = if physical { 1.0 } else { scale };
     WindowNow {
@@ -206,7 +216,40 @@ fn window_in_space(
             outer.width.saturating_sub(inner.width) as f64 / scale,
             outer.height.saturating_sub(inner.height) as f64 / scale,
         ),
-        invisible: Margins::default(),
+        invisible: invisible_margins(borders, outer, inner, divisor),
+    }
+}
+
+/// The invisible borders in the rule's space (`divisor` turns physical pixels
+/// into it). A visible rectangle that reaches past the outer one on a side
+/// counts as none there. Where the system couldn't measure them, they are
+/// taken as half the frame's width left, right and below, as wide as a
+/// window's invisible border and its one visible pixel: what shows may then
+/// be off by that pixel, and a snapped window isn't moved.
+fn invisible_margins(
+    borders: InvisibleBorders,
+    outer: PhysicalSize<u32>,
+    inner: PhysicalSize<u32>,
+    divisor: f64,
+) -> Margins {
+    let px = |value: i32| value.max(0) as f64 / divisor;
+    match borders {
+        InvisibleBorders::None => Margins::default(),
+        InvisibleBorders::Measured { outer, visible } => Margins {
+            left: px(visible[0] - outer[0]),
+            top: px(visible[1] - outer[1]),
+            right: px(outer[2] - visible[2]),
+            bottom: px(outer[3] - visible[3]),
+        },
+        InvisibleBorders::Unmeasured => {
+            let side = outer.width.saturating_sub(inner.width) as f64 / 2.0 / divisor;
+            Margins {
+                left: side,
+                top: 0.0,
+                right: side,
+                bottom: side,
+            }
+        }
     }
 }
 
@@ -218,8 +261,10 @@ struct Fitting {
     inner: Option<(f64, f64)>,
 }
 
-/// Asks `window_fit::fit` with the window as it is now and its smallest inner
-/// size (`min_inner`, logical pixels). A window whose place nobody can tell
+/// Asks `window_fit::fit` with what shows of the window now (its outer
+/// rectangle without the invisible borders) and its smallest inner size
+/// (`min_inner`, logical pixels); the outer place and the inner size it
+/// returns have the borders added back. A window whose place nobody can tell
 /// (Wayland, where the compositor places it) is fitted by its size alone, as
 /// if it stood in the main screen's upper left corner, and isn't moved.
 fn fitting(now: WindowNow, min_inner: (f64, f64), screens: &[Screen], primary: usize) -> Fitting {
@@ -227,31 +272,83 @@ fn fitting(now: WindowNow, min_inner: (f64, f64), screens: &[Screen], primary: u
         place: None,
         inner: None,
     };
+    let invisible = now.invisible;
     let origin = match now.place {
-        Some(place) => place,
+        Some((x, y)) => (x + invisible.left, y + invisible.top),
         None => match screens.get(primary).or(screens.first()) {
             Some(screen) => (screen.free.x, screen.free.y),
             None => return unchanged,
         },
     };
-    let wanted = Rect::new(origin.0, origin.1, now.outer.0, now.outer.1);
-    let min_outer = (
-        min_inner.0 + now.frame_logical.0,
-        min_inner.1 + now.frame_logical.1,
+    let across = invisible.left + invisible.right;
+    let down = invisible.top + invisible.bottom;
+    let wanted = Rect::new(
+        origin.0,
+        origin.1,
+        (now.outer.0 - across).max(0.0),
+        (now.outer.1 - down).max(0.0),
     );
-    let result = window_fit::fit(wanted, min_outer, screens, primary);
     let Some(index) = window_fit::screen_for(&wanted, screens, primary) else {
         return unchanged;
     };
     let scale = screens[index].scale;
+    // The rule's smallest size is in logical pixels; the borders are in its
+    // space, at this screen's scale.
+    let min_shown = (
+        (min_inner.0 + now.frame_logical.0 - across / scale).max(0.0),
+        (min_inner.1 + now.frame_logical.1 - down / scale).max(0.0),
+    );
+    let result = window_fit::fit(wanted, min_shown, screens, primary);
     Fitting {
         place: (now.place.is_some() && (result.x, result.y) != (wanted.x, wanted.y))
-            .then_some((result.x, result.y)),
+            .then_some((result.x - invisible.left, result.y - invisible.top)),
         inner: (result.width != wanted.width || result.height != wanted.height).then_some((
-            result.width - now.frame_logical.0 * scale,
-            result.height - now.frame_logical.1 * scale,
+            result.width + across - now.frame_logical.0 * scale,
+            result.height + down - now.frame_logical.1 * scale,
         )),
     }
+}
+
+/// The window's invisible borders as Windows tells them: the outer
+/// rectangle (`GetWindowRect`, as tao's outer place and size) and the visible
+/// one (`DWMWA_EXTENDED_FRAME_BOUNDS`), both in physical pixels, since the
+/// app is aware of each screen's scale.
+#[cfg(windows)]
+fn invisible_borders(window: &tauri::WebviewWindow) -> InvisibleBorders {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+
+    let Ok(hwnd) = window.hwnd() else {
+        return InvisibleBorders::Unmeasured;
+    };
+    let mut outer = RECT::default();
+    let mut visible = RECT::default();
+    // SAFETY: `hwnd` is the live main window; both calls only write the RECT
+    // they are handed, whose size is passed along.
+    let measured = unsafe {
+        GetWindowRect(hwnd, &mut outer).is_ok()
+            && DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_EXTENDED_FRAME_BOUNDS,
+                (&mut visible as *mut RECT).cast(),
+                std::mem::size_of::<RECT>() as u32,
+            )
+            .is_ok()
+    };
+    if !measured {
+        return InvisibleBorders::Unmeasured;
+    }
+    InvisibleBorders::Measured {
+        outer: [outer.left, outer.top, outer.right, outer.bottom],
+        visible: [visible.left, visible.top, visible.right, visible.bottom],
+    }
+}
+
+/// macOS and Linux draw no borders they don't show.
+#[cfg(not(windows))]
+fn invisible_borders(_window: &tauri::WebviewWindow) -> InvisibleBorders {
+    InvisibleBorders::None
 }
 
 /// Fits the main window into the free part of a screen before it is shown
@@ -287,7 +384,7 @@ fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
         inner,
         scale,
         PHYSICAL_SPACE,
-        InvisibleBorders::None,
+        invisible_borders(window),
     );
     let min = app
         .try_state::<MainWindowMinSize>()
@@ -524,12 +621,7 @@ mod tests {
     #[test]
     fn window_at_the_left_edge_at_100_percent_is_not_touched() {
         let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
-        let now = windows_window(
-            (-7, 50, 736, 639),
-            (720, 600),
-            1.0,
-            Some([0, 50, 722, 682]),
-        );
+        let now = windows_window((-7, 50, 736, 639), (720, 600), 1.0, Some([0, 50, 722, 682]));
         assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
     }
 
