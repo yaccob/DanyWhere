@@ -1,13 +1,14 @@
 //! DanyWhere: the collected context as the settings show it, and the
-//! changes the settings make to it.
+//! changes the settings and the shortcuts (`context_keys`) make to it.
 //!
 //! The page asks for the list ([`listing`]): every piece, the newest first,
 //! with its whole text, which goes to the window only then. Every change
-//! made through this module ([`add`], [`remove_piece`], [`remove_all`])
-//! tells the window through the port [`EventSink`] that the collection
-//! changed ([`CoreEvent::CollectedContextChanged`]), with the number of
-//! pieces and characters only, and a call that changes nothing tells
-//! nothing. Neither the event nor an error holds a text or a window title.
+//! made through this module ([`add`], [`remove_newest`], [`remove_piece`],
+//! [`remove_all`]) tells the window through the port [`EventSink`] that the
+//! collection changed ([`CoreEvent::CollectedContextChanged`]), with the
+//! number of pieces and characters only, and a call that changes nothing
+//! tells nothing; the app's menu bar redraws its number on that event too.
+//! Neither the event nor an error holds a text or a window title.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -106,6 +107,19 @@ pub fn add(
         tell(events, *left);
     }
     Ok(added)
+}
+
+/// Removes the newest piece as [`ContextCollection::remove_newest`] does,
+/// and tells the window when it went.
+pub fn remove_newest(
+    collection: &ContextCollection,
+    events: &dyn EventSink,
+) -> Result<Removed, CollectionError> {
+    let removed = collection.remove_newest()?;
+    if let Removed::Pieces { left, .. } = &removed {
+        tell(events, *left);
+    }
+    Ok(removed)
 }
 
 /// Removes the piece with the id `id`, tells the window when it went, and

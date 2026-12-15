@@ -590,21 +590,15 @@ pub(super) fn default_bindings_on(platform: KeyPlatform) -> HashMap<String, Shor
         },
     );
     // DanyWhere: puts the last transcript on the clipboard; during a
-    // dictation it ends it onto the clipboard (user, 2026-11-14: "⌃⇧V
-    // fügt ein, ⌃⇧C kopiert", with Accessibility and without). C next to V,
-    // with the same modifiers as paste last.
-    let default_copy_last_shortcut = format!("{modifier}+shift+c");
-
-    bindings.insert(
-        "copy_last_transcript".to_string(),
-        ShortcutBinding {
-            id: "copy_last_transcript".to_string(),
-            name: "Copy Last Transcript".to_string(),
-            description: "Puts the most recent transcript on the clipboard.".to_string(),
-            default_binding: default_copy_last_shortcut.to_string(),
-            current_binding: default_copy_last_shortcut.to_string(),
-        },
-    );
+    // dictation it ends it onto the clipboard ("End Without Inserting").
+    // Its combination ⌃⇧C went to "Add Selected Text" of the collected
+    // context (`context_keys`), so it has none out of the box.
+    let copy_last = crate::context_keys::factory_copy_last();
+    bindings.insert(copy_last.id.clone(), copy_last);
+    // DanyWhere: the shortcuts of the collected context (`context_keys`).
+    for binding in crate::context_keys::factory_bindings(platform) {
+        bindings.insert(binding.id.clone(), binding);
+    }
     // DanyWhere: steps through the additional word lists. L for "list";
     // Control/Alt+Shift like the paste-last shortcut. Not W: on German Mac
     // keyboards Option+Shift+W types the opening quote „ (when it was ⌥).

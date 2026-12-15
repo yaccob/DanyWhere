@@ -26,7 +26,12 @@
     "notUnlockedNoFiles": "⚠ Not unlocked on the server yet: dictations wait in History",
     "noServerNoFiles": "⚠ {{model}} isn't on this computer: dictations wait in History",
     "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in.",
-    "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate."
+    "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate.",
+    "collectedContextTally": "Collected context: pieces {{pieces}}, characters {{chars}}",
+    "collectedContextEmpty": "Collected context is empty",
+    "collectedContextTooltip": "Collected context: {{pieces}}",
+    "removeNewestPiece": "Remove Newest",
+    "removeAllPieces": "Remove All"
   },
   "sidebar": {
     "general": "General",
