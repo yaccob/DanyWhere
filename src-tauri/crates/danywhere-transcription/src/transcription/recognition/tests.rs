@@ -26,6 +26,8 @@ mod own_files;
 // A model the helper isn't prepared for on the GPU: the CPU runs it until
 // then.
 mod bridge;
+// DanyWhere: settings that a version with transcribe.cpp stored.
+mod older_stores;
 // DanyWhere: what follows when the helper fails a load or a run
 // (`danywhere_core::helper_rescue`).
 mod rescue;
