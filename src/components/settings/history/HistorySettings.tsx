@@ -613,7 +613,8 @@ export const HistorySettings: React.FC = () => {
   };
 
   // Recordings are Opus, which older webviews can't play: the backend hands
-  // over a WAV (decoded if need be), played from memory on every OS.
+  // over a WAV (decoded if need be, raised where the recording is quiet),
+  // played from memory on every OS.
   const getAudioUrl = useCallback(async (fileName: string) => {
     try {
       const result = await commands.getRecordingPlaybackPath(fileName);

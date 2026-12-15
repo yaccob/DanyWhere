@@ -2284,7 +2284,8 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
 /**
  * A WAV of the recording for the history player: Opus recordings are
  * decoded into a short-lived copy, because the webview of older macOS
- * versions can't play Ogg Opus.
+ * versions can't play Ogg Opus. A quiet recording's copy is raised to a
+ * normal loudness; the recording stays as it was.
  */
 async getRecordingPlaybackPath(fileName: string) : Promise<Result<string, string>> {
     try {
