@@ -6,7 +6,8 @@ use std::time::Instant;
 use log::info;
 
 use super::ahead::PieceAhead;
-use super::{RunSetup, TranscriptionManager};
+use super::run_setup::RunSetup;
+use super::TranscriptionManager;
 use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadedInfo};
 use crate::language_detection::Plan;
 use danywhere_audio::audio_toolkit::chunking::Chunker;
