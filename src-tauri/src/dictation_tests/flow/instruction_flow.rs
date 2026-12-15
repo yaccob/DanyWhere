@@ -1042,3 +1042,111 @@ fn the_instruction_never_goes_along_as_context_of_a_later_dictation() {
 // DanyWhere: a dictation that ends without text because its
 // post-processing failed (`instruction_flow/failed_post_processing.rs`).
 mod failed_post_processing;
+
+// ---- The dictation in progress (`in_progress_flow.rs`) ------------------
+
+#[test]
+fn with_a_spoken_instruction_the_note_keeps_it_once_heard() {
+    use super::in_progress_flow::{
+        first_note, in_textedit, now, point, row_gave_way_to_the_entry, saved_point, textedit,
+        with_text, Rows,
+    };
+    use danywhere_core::dictation_flow::in_progress::{DictationNote, InProgressStage};
+    let (url, _requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let ports = FakePorts::new(Script {
+        window: Some(textedit()),
+        ..script(tone(SAMPLES), tone(SAID), POLISH)
+    });
+    let slot = slot();
+    cut(&ports, slot);
+    let snapshot = ended_without_post_processing(&url, "", false);
+    // Post-processed with the instruction, whatever the end said.
+    let first = DictationNote {
+        post_process_requested: true,
+        ..first_note(&snapshot)
+    };
+    let before = now();
+    end(&ports, slot, snapshot);
+    let rows = Rows::of(&ports, before, now());
+    let heard = DictationNote {
+        instruction: Some(POLISH.to_string()),
+        ..with_text(&first, "hello")
+    };
+    use InProgressStage::{PostProcessing, Transcribing};
+
+    assert_eq!(
+        ports.checkpoints(),
+        [
+            point("recorded", &first, rows.at(Transcribing, None), 0),
+            point(
+                "take window",
+                &heard,
+                rows.at(PostProcessing, Some("hello")),
+                0
+            ),
+            point(
+                "post processing",
+                &in_textedit(&heard),
+                rows.at(PostProcessing, Some("hello")),
+                0
+            ),
+            point(
+                "saving",
+                &in_textedit(&heard),
+                rows.at(PostProcessing, Some("hello")),
+                0
+            ),
+        ]
+    );
+    assert_eq!(ports.look("saved"), saved_point());
+    row_gave_way_to_the_entry(&ports, &rows);
+}
+
+#[test]
+fn a_failed_instruction_ends_the_row_and_keeps_the_text_before_it_as_before() {
+    use super::in_progress_flow::{now, row_gave_way_to_the_entry, Rows};
+    let ports = FakePorts::new(Script {
+        instruction: Err("the model failed".to_string()),
+        ..script(tone(SAMPLES), tone(SAID), POLISH)
+    });
+    let slot = slot();
+    cut(&ports, slot);
+    let before = now();
+    end(
+        &ports,
+        slot,
+        ended_without_post_processing(&no_server(), "", false),
+    );
+    let rows = Rows::of(&ports, before, now());
+    assert_eq!(ports.row(), None);
+    row_gave_way_to_the_entry(&ports, &rows);
+    assert_eq!(ports.entries()[0].transcription_text, "hello");
+    assert_eq!(ports.look("after").note, None);
+}
+
+#[test]
+fn a_cancel_while_the_texts_recording_is_still_saved_leaves_nothing() {
+    let text = Gate::default();
+    let save = Gate::default();
+    let ports = FakePorts::new(Script {
+        hold_text_section: Some(text.clone()),
+        hold_recording_save: Some(save.clone()),
+        ..script(tone(SAMPLES), tone(SAID), POLISH)
+    });
+    let slot = slot();
+    assert!(press(&ports, slot, false));
+    assert!(ports.wait_for(&Event::TranscribeTextSection { samples: SAMPLES }, LONG));
+    let ending = {
+        let ports = ports.clone();
+        let snapshot = ended_without_post_processing(&no_server(), "", false);
+        std::thread::spawn(move || end(&ports, slot, snapshot))
+    };
+    assert!(ports.wait_for(&Event::StopRecording, LONG));
+    ports.cancel();
+    text.open();
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(!ending.is_finished(), "the end waits for the save");
+    save.open();
+    ending.join().expect("the end");
+    super::in_progress_flow::nothing_left(&ports, "cancelled while saved");
+}

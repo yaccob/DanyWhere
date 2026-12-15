@@ -50,11 +50,16 @@ use ports::RecordingFault;
 // tests so far (`split_dictation`, `key_of_pending`, `is_ready`).
 #[allow(dead_code)]
 pub mod instruction;
+// DanyWhere: a dictation between the end of its recording and its entry.
+pub mod in_progress;
+// DanyWhere: the end of a dictation with a spoken instruction.
+mod with_instruction;
 // DanyWhere: why a spoken instruction alone had no selected text to rework.
 pub mod missing_selection;
 pub mod ports;
 
-use ports::{Deliver, DictationPorts, History, Overlay, Recording, Report, Session};
+use in_progress::{DictationInProgress, DictationNote, InProgressStage};
+use ports::{Deliver, DictationPorts, History, InProgress, Overlay, Recording, Report, Session};
 
 /// How a dictation ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -168,7 +173,13 @@ fn end_cancelled<P: Report + Session>(ports: &P) {
 /// as `file_name` and that no History entry names: the recording goes too,
 /// since nothing else would ever delete it (review of 2026-12-05,
 /// finding 12). A cancelled dictation leaves nothing behind.
-fn end_cancelled_discarding<P: History + Report + Session>(ports: &P, file_name: &str) {
+/// DanyWhere: and its row on History's page, and the note beside its
+/// recording (`in_progress`).
+fn end_cancelled_discarding<P: History + InProgress + Report + Session>(
+    ports: &P,
+    file_name: &str,
+) {
+    ports.end_in_progress(file_name);
     end_cancelled(ports);
     ports.discard_recording(file_name);
 }
@@ -176,11 +187,12 @@ fn end_cancelled_discarding<P: History + Report + Session>(ports: &P, file_name:
 /// DanyWhere: [`end_cancelled_discarding`] while the recording may still
 /// be saved in the background (`saving`): deleted once its save ended, so
 /// the save can't write it after it was deleted.
-async fn end_cancelled_once_saved<P: History + Report + Session>(
+async fn end_cancelled_once_saved<P: History + InProgress + Report + Session>(
     ports: &P,
     file_name: &str,
     saving: RecordingSave,
 ) {
+    ports.end_in_progress(file_name);
     end_cancelled(ports);
     let _ = saving.await;
     ports.discard_recording(file_name);
@@ -297,7 +309,7 @@ fn apply_word_list_check(
 /// snapshot holds. DanyWhere: after a speech model without vocabulary, the
 /// words that resemble a word list's term are checked before
 /// post-processing (`word_list_check`). A dictation whose recording went on
-/// to a spoken instruction takes its own way ([`finish_with_instruction`]).
+/// to a spoken instruction takes its own way (`with_instruction::finish_with_instruction`).
 pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P) {
     let Dictation {
         snapshot,
@@ -320,7 +332,15 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
 
     // DanyWhere: the recording stopped now is the instruction's section.
     if let Some(part) = instruction {
-        finish_with_instruction(&ports, snapshot, &binding_id, stop_time, input_source, part).await;
+        with_instruction::finish_with_instruction(
+            &ports,
+            snapshot,
+            &binding_id,
+            stop_time,
+            input_source,
+            part,
+        )
+        .await;
         return;
     }
 
@@ -367,7 +387,12 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
             // Save the recording (Opus) and check it by decoding it,
             // concurrently with transcription
             let sample_count = samples.len();
-            let (file_name, saving) = ports.save_recording(samples.clone());
+            // DanyWhere: with the note of what is known so far, written by
+            // the save in the background (`in_progress`), and shown on
+            // History's page from now on.
+            let (file_name, saving) =
+                ports.save_recording(samples.clone(), DictationNote::of_dictation(&snapshot));
+            let recorded = in_progress_from_now(&ports, &file_name);
 
             // Transcribe concurrently with WAV save: the live decode's
             // result when it has one (all audio was already fed to it),
@@ -404,6 +429,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
                         input_source,
                         Transcribed {
                             file_name,
+                            recorded,
                             wav_saved,
                             transcription,
                             instruction: None,
@@ -517,10 +543,20 @@ async fn recording_saved(saving: RecordingSave) -> Result<(), String> {
     }
 }
 
+/// DanyWhere: shows the dictation whose recording `file_name` ended now on
+/// History's page, being transcribed (`in_progress`).
+fn in_progress_from_now<P: InProgress>(ports: &P, file_name: &str) -> DictationInProgress {
+    let recorded = DictationInProgress::recorded(file_name, chrono::Utc::now().timestamp());
+    ports.show_in_progress(&recorded);
+    recorded
+}
+
 /// A dictation's transcription, with what the rest of its end needs.
 struct Transcribed {
     /// Its recording, next to History.
     file_name: String,
+    /// DanyWhere: its row on History's page while it is in progress.
+    recorded: DictationInProgress,
     /// The recording was saved and checked; only then is it kept in History.
     /// DanyWhere: if not, why; its entry is kept without it.
     wav_saved: Result<(), String>,
@@ -547,6 +583,7 @@ async fn finish_transcribed<P: DictationPorts>(
 ) {
     let Transcribed {
         file_name,
+        recorded,
         wav_saved,
         transcription:
             Transcription {
@@ -565,15 +602,6 @@ async fn finish_transcribed<P: DictationPorts>(
     } = transcribed;
     let use_streaming_overlay = snapshot.use_streaming_overlay;
 
-    // DanyWhere: the text is kept next to the recording until the entry is
-    // saved, so the app ending during the word list check or
-    // post-processing (a quit, a crash, an update's restart) leaves it for
-    // the next start, which gives the recording an entry with it (review
-    // finding 12). A cancel drops it with the recording.
-    if !transcription.trim().is_empty() {
-        ports.keep_transcript(&file_name, &transcription);
-    }
-
     // DanyWhere: words that resemble a word list's term,
     // after a model that didn't take the lists: checked
     // with the post-processing provider when the user
@@ -582,9 +610,36 @@ async fn finish_transcribed<P: DictationPorts>(
     // post-processes unless its profile never does, so the hint goes along.
     let candidates =
         crate::word_list_check::candidates(&snapshot.settings, &transcription, takes_vocabulary);
-    let transcription = if !candidates.is_empty()
-        && crate::word_list_check::wanted(&snapshot.settings, snapshot.post_process)
-    {
+    let checks_words = !candidates.is_empty()
+        && crate::word_list_check::wanted(&snapshot.settings, snapshot.post_process);
+
+    // DanyWhere: the text and the spoken instruction are kept in the note
+    // next to the recording until the entry is saved, so the app ending
+    // during the word list check or post-processing (a quit, a crash, an
+    // update's restart) leaves them for the next start, which gives the
+    // recording an entry with them (review finding 12). A cancel drops the
+    // note with the recording. History's page shows the text meanwhile.
+    let mut note = DictationNote::of_dictation(&snapshot)
+        .with_text(&transcription)
+        .with_instruction(instruction.as_ref().map(|heard| heard.text.as_str()));
+    if note.text.is_some() || note.instruction.is_some() {
+        ports.keep_note(&file_name, &note);
+    }
+    let stage_after_check = if snapshot.post_process {
+        InProgressStage::PostProcessing
+    } else {
+        InProgressStage::Transcribed
+    };
+    ports.show_in_progress(&recorded.with_text(
+        &transcription,
+        if checks_words {
+            InProgressStage::PostProcessing
+        } else {
+            stage_after_check
+        },
+    ));
+
+    let transcription = if checks_words {
         ports.overlay(Overlay::Working {
             working: Working::PostProcessing,
             streaming: use_streaming_overlay,
@@ -602,8 +657,10 @@ async fn finish_transcribed<P: DictationPorts>(
         let (text, replaced) = apply_word_list_check(&snapshot.settings, transcription, checked);
         if !replaced.is_empty() && !text.trim().is_empty() {
             // The text as checked, for the next start too.
-            ports.keep_transcript(&file_name, &text);
+            note = note.with_text(&text);
+            ports.keep_note(&file_name, &note);
         }
+        ports.show_in_progress(&recorded.with_text(&text, stage_after_check));
         for replacement in replaced {
             if !word_replacements.contains(&replacement) {
                 word_replacements.push(replacement);
@@ -638,6 +695,11 @@ async fn finish_transcribed<P: DictationPorts>(
     // when the app is one the settings exclude from context.
     let captured = ports.take_window();
     let window = captured.app().cloned();
+    // DanyWhere: the window for the next start too; never an application
+    // the settings exclude, as for the entry.
+    if window.is_some() {
+        ports.keep_note(&file_name, &note.with_window(&captured));
+    }
     // DanyWhere: the text selected when it started (`selected_text`), only
     // with "Send Context"; taken either way, so a read still under way
     // sends no ⌘C any more. Reworked when only an instruction was spoken.
@@ -815,6 +877,9 @@ async fn finish_transcribed<P: DictationPorts>(
             }
         }
     }
+    // DanyWhere: its entry took the row's place on History's page, or none
+    // will; the note stays where the entry wasn't saved.
+    ports.end_in_progress(&file_name);
     // DanyWhere: the recording while no entry names it (it wasn't saved and
     // checked, or its entry wasn't saved): a cancel from here on deletes it.
     let unnamed_recording = saved_entry_id.is_none().then_some(file_name);
@@ -1008,6 +1073,8 @@ fn fail_transcription<P: DictationPorts>(
     }
 
     error!("Transcription failed: {}", err);
+    // DanyWhere: its row on History's page goes once the entry is there.
+    let file_name = failure.file_name.clone();
     // Save the entry, with what was transcribed anyway, so the user can
     // retry. DanyWhere: saved before the notice, which says whether a text
     // was kept.
@@ -1043,6 +1110,7 @@ fn fail_transcription<P: DictationPorts>(
                 false
             }
         };
+    ports.end_in_progress(&file_name);
     let (code, detail) = if saved && text_kept {
         log::info!("The text before the failed instruction waits for Paste Last Transcript.");
         (
@@ -1071,200 +1139,6 @@ fn fail_transcription<P: DictationPorts>(
         failure.sample_count,
         failure.stop_time,
     );
-}
-
-/// DanyWhere: the end of a dictation whose recording went on to a spoken
-/// instruction (`app_ports::dictation_flow::begin_instruction`): the
-/// recording stopped now is the instruction's section; the text before the
-/// cut has been transcribed in the background since. The instruction is transcribed
-/// after the text (the model is one), unless no speech was heard in it;
-/// then the dictation is post-processed with both, whatever its end said,
-/// unless the profile it ends with never post-processes (the snapshot,
-/// `DictationSnapshot::with_spoken_instruction`), saved with the
-/// instruction and its audio, and pasted with its end's "Append" text.
-/// An empty text with an instruction is post-processed too (F5 i); with
-/// neither, it ends as an empty dictation. When the profile it ends with
-/// transcribes otherwise, the text is transcribed again with its values.
-async fn finish_with_instruction<P: DictationPorts>(
-    ports: &P,
-    snapshot: DictationSnapshot,
-    binding_id: &str,
-    stop_time: Instant,
-    input_source: DictationInputSource,
-    part: instruction::InstructionPart,
-) {
-    let instruction::InstructionPart { key_id, text } = part;
-    log::info!("The dictation ends with its spoken instruction (key {key_id})");
-    let Some(said) = ports.stop_recording(binding_id) else {
-        debug!("No instruction retrieved from recording stop");
-        text.discard();
-        ports.cancel_stream();
-        end_cancelled(ports);
-        if !ports.cancelled() {
-            ports.complete(TranscriptionOutcome::Empty, 0, stop_time);
-        }
-        return;
-    };
-    // DanyWhere: read now, as `input_silent` is.
-    let recording_fault = ports.recording_fault();
-    if ports.cancelled() {
-        debug!("Transcription operation cancelled after recording stop");
-        text.discard();
-        ports.cancel_stream();
-        end_cancelled(ports);
-        return;
-    }
-
-    let dictated = text.recording().clone();
-    let input_silent = dictated.input_silent && said.input_silent;
-    let sample_count = dictated.samples.len() + said.samples.len();
-    let instruction_heard = said.speech && !said.samples.is_empty();
-    if dictated.samples.is_empty() && !instruction_heard {
-        debug!("Neither the dictation nor its spoken instruction has speech");
-        text.discard();
-        match recording_fault {
-            Some(fault) => finish_interrupted(ports, fault, 0, stop_time),
-            None => finish_without_text(ports, input_silent, 0, stop_time),
-        }
-        return;
-    }
-
-    // The text's recording, empty when nothing was said before the cut,
-    // so the entry can be transcribed again.
-    let (file_name, saving) = ports.save_recording(dictated.samples.clone());
-
-    let transcripts = if snapshot.transcribed_with_end_values {
-        // DanyWhere: the profile it ends with transcribes otherwise: the
-        // text again with its values, once the model is free.
-        if complete_unless_cancelled(text.wait(), || ports.cancelled())
-            .await
-            .is_none()
-        {
-            debug!("Transcription operation cancelled while the text was transcribed");
-            end_cancelled_once_saved(ports, &file_name, saving).await;
-            return;
-        }
-        let transcription = if dictated.samples.is_empty() {
-            Ok(Transcription {
-                text: String::new(),
-                language: None,
-                word_replacements: Vec::new(),
-                model_id: None,
-                takes_vocabulary: false,
-                server: None,
-            })
-        } else {
-            ports.transcribe(dictated.samples.clone(), &snapshot.settings, true)
-        };
-        // ✕ or Escape meanwhile: the instruction isn't transcribed any more.
-        if ports.cancelled() {
-            debug!("Transcription operation cancelled while the text was transcribed again");
-            end_cancelled_once_saved(ports, &file_name, saving).await;
-            return;
-        }
-        instruction::SplitTranscripts {
-            text: instruction::TranscribedSection {
-                recording: dictated,
-                transcription,
-            },
-            instruction: instruction::transcribe_instruction(ports, said, &snapshot.settings, true),
-        }
-    } else {
-        // `None` inside: cancelled once the text was there, before the
-        // instruction was transcribed.
-        let Some(Some(transcripts)) = complete_unless_cancelled(
-            instruction::finish_split(ports, text, said, &snapshot.settings, false),
-            || ports.cancelled(),
-        )
-        .await
-        else {
-            debug!("Transcription operation cancelled while the text was transcribed");
-            end_cancelled_once_saved(ports, &file_name, saving).await;
-            return;
-        };
-        transcripts
-    };
-    // DanyWhere: done with the model, whether the instruction needed it or
-    // not: it unloads now if it unloads right after use, before the
-    // post-processing, as after a dictation without a cut.
-    ports.release_model();
-
-    let wav_saved = recording_saved(saving).await;
-    if ports.cancelled() {
-        debug!("Transcription operation cancelled before output handling");
-        end_cancelled_discarding(ports, &file_name);
-        return;
-    }
-
-    let instruction::SplitTranscripts {
-        text: dictation,
-        instruction: said,
-    } = transcripts;
-    // Its audio for History only when speech was heard in it: without the
-    // detection, "Transcribe Again" would make a sentence up from it.
-    let instruction_audio = if said.recording.speech {
-        said.recording.samples
-    } else {
-        Vec::new()
-    };
-    let heard = said
-        .transcription
-        .map(|heard| heard.text.trim().to_string());
-    let spoken = |text: String| SpokenInstruction {
-        text,
-        samples: instruction_audio.clone(),
-    };
-    match (dictation.transcription, heard) {
-        (Ok(transcription), Ok(heard)) => {
-            debug!(
-                "The dictation and its spoken instruction were transcribed: '{}' / '{}'",
-                redact_text(&transcription.text),
-                redact_text(&heard)
-            );
-            finish_transcribed(
-                ports,
-                snapshot,
-                input_source,
-                Transcribed {
-                    file_name,
-                    wav_saved,
-                    transcription,
-                    instruction: Some(spoken(heard)),
-                    input_silent,
-                    recording_fault,
-                    sample_count,
-                    stop_time,
-                },
-            )
-            .await;
-        }
-        (Ok(transcription), Err(err)) => fail_transcription(
-            ports,
-            &snapshot,
-            TranscriptionFailure {
-                file_name,
-                wav_saved,
-                text: transcription.text,
-                instruction: Some(spoken(String::new())),
-                sample_count,
-                stop_time,
-            },
-            err,
-        ),
-        (Err(err), heard) => fail_transcription(
-            ports,
-            &snapshot,
-            TranscriptionFailure {
-                file_name,
-                wav_saved,
-                text: String::new(),
-                instruction: Some(spoken(heard.unwrap_or_default())),
-                sample_count,
-                stop_time,
-            },
-            err,
-        ),
-    }
 }
 
 /// DanyWhere: looks at a finished dictation (`entry_id`, the History entry

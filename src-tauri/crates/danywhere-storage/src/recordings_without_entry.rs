@@ -6,15 +6,19 @@
 //! off by a quit, a crash or an update's restart leaves it behind, and
 //! the next start gives it an entry of its own
 //! ([`HistoryManager::keep_recordings_without_entry`]), never deleting it:
-//! it may be all that is left of that dictation. DanyWhere: once the
-//! dictation is transcribed, its text waits next to the recording until the
-//! entry is saved ([`HistoryManager::keep_transcript`], review finding 12),
-//! and that entry takes it.
+//! it may be all that is left of that dictation. DanyWhere: from the end of
+//! the recording on, what is known of the dictation waits in a note next to
+//! the recording until the entry is saved ([`HistoryManager::keep_note`],
+//! `dictation_flow::in_progress`): its text, its profile and end, its
+//! window, its spoken instruction and whether post-processing was asked
+//! for; that entry takes them. A version before kept only the text, which a
+//! start still reads.
 
 use std::collections::HashSet;
 use std::path::Path;
 
 use anyhow::Result;
+use danywhere_core::dictation_flow::in_progress::DictationNote;
 use danywhere_core::history_entry::HistoryEntry;
 use log::{info, warn};
 
@@ -108,9 +112,10 @@ fn is_recording(name: &str) -> bool {
     audio && !instruction
 }
 
-/// DanyWhere: the end of the file that keeps a dictation's transcript next
-/// to its recording until its entry is saved
-/// ([`HistoryManager::keep_transcript`]). Not audio, so it is never taken
+/// DanyWhere: the end of the file in which a version before kept a
+/// dictation's bare transcript next to its recording until its entry was
+/// saved (review finding 12); the note ([`NOTE_SUFFIX`]) took its place, and
+/// a start still reads one that was left. Not audio, so it is never taken
 /// for a recording.
 const TRANSCRIPT_SUFFIX: &str = ".transcript.txt";
 
@@ -118,6 +123,30 @@ const TRANSCRIPT_SUFFIX: &str = ".transcript.txt";
 /// `handy-1764180000.opus` → `handy-1764180000.opus.transcript.txt`.
 pub fn transcript_file_name(recording: &str) -> String {
     format!("{recording}{TRANSCRIPT_SUFFIX}")
+}
+
+/// DanyWhere: the end of the file that keeps what is known of a dictation
+/// next to its recording until its entry is saved, as JSON
+/// (`danywhere_core::dictation_flow::in_progress::DictationNote`,
+/// [`HistoryManager::keep_note`]). It replaced the bare transcript
+/// ([`TRANSCRIPT_SUFFIX`]), which a version before left and the next start
+/// still reads.
+const NOTE_SUFFIX: &str = ".note.json";
+
+/// The file that keeps the note of recording `recording`:
+/// `handy-1764180000.opus` → `handy-1764180000.opus.note.json`.
+pub fn note_file_name(recording: &str) -> String {
+    format!("{recording}{NOTE_SUFFIX}")
+}
+
+/// Writes `note` beside the recording `recording` in `dir`: to a file of
+/// its own first, then renamed, so a crash leaves the old note or the new.
+pub fn write_note(dir: &Path, recording: &str, note: &DictationNote) -> Result<()> {
+    let path = dir.join(note_file_name(recording));
+    let partial = dir.join(format!("{}.partial", note_file_name(recording)));
+    std::fs::write(&partial, serde_json::to_vec(note)?)?;
+    std::fs::rename(&partial, &path)?;
+    Ok(())
 }
 
 /// What the recordings folder `dir` holds, with when each file was last
@@ -149,24 +178,51 @@ impl HistoryManager {
     /// before an entry named it, if it is there; whether it is gone.
     pub fn discard_recording(&self, file_name: &str) -> bool {
         // DanyWhere: and its transcript, if one was kept.
-        self.drop_transcript(file_name);
+        self.drop_kept(file_name);
         remove_recording_file(self.recordings_dir(), file_name)
     }
 
-    /// DanyWhere: drops the transcript kept for recording `file_name`
-    /// ([`Self::keep_transcript`]), if there is one: its entry is saved, or
-    /// its dictation cancelled.
-    pub(crate) fn drop_transcript(&self, file_name: &str) {
+    /// DanyWhere: drops the note kept for recording `file_name`
+    /// ([`Self::keep_note`]) and a transcript a version before kept, if
+    /// there is one: its entry is saved, or its dictation cancelled.
+    pub(crate) fn drop_kept(&self, file_name: &str) {
+        remove_recording_file(self.recordings_dir(), &note_file_name(file_name));
         remove_recording_file(self.recordings_dir(), &transcript_file_name(file_name));
     }
 
-    /// DanyWhere: keeps the transcript `text` of the dictation whose
-    /// recording is `file_name` next to that recording until its entry is
-    /// saved (review finding 12). A quit, a crash or an update's restart
-    /// during the word list check or post-processing then leaves the text
-    /// with the recording, and the next start's entry for the recording
-    /// takes it ([`Self::keep_recordings_without_entry`]). Written to a file
-    /// of its own and renamed, so a crash leaves the old text or the new.
+    /// DanyWhere: keeps what is known of the dictation whose recording is
+    /// `file_name`, `note`, next to that recording until its entry is saved.
+    /// A quit, a crash or an update's restart before the entry then leaves
+    /// it with the recording, and the next start's entry for the recording
+    /// takes it ([`Self::keep_recordings_without_entry`]).
+    pub fn keep_note(&self, file_name: &str, note: &DictationNote) -> Result<()> {
+        write_note(self.recordings_dir(), file_name, note)
+    }
+
+    /// DanyWhere: the note kept for recording `file_name`, if one is there
+    /// and can be read; one that can't counts as none, with a warning that
+    /// doesn't quote it.
+    pub fn read_note(&self, file_name: &str) -> Option<DictationNote> {
+        let bytes = std::fs::read(self.recordings_dir().join(note_file_name(file_name))).ok()?;
+        match serde_json::from_slice(&bytes) {
+            Ok(note) => Some(note),
+            Err(e) => {
+                // Its line and column only: serde's message may quote it.
+                warn!(
+                    "The note kept for {file_name} can't be read ({:?} at line {}, column {}); its entry is made without it",
+                    e.classify(),
+                    e.line(),
+                    e.column()
+                );
+                None
+            }
+        }
+    }
+
+    /// DanyWhere: keeps the transcript `text` next to the recording
+    /// `file_name` as a version before the note did (review finding 12), so
+    /// a test can leave what that version left.
+    #[cfg(any(test, feature = "test-support"))]
     pub fn keep_transcript(&self, file_name: &str, text: &str) -> Result<()> {
         let path = self.recordings_dir().join(transcript_file_name(file_name));
         let partial = self
@@ -194,16 +250,21 @@ impl HistoryManager {
         let found = recordings_without_entry(&files, &named, opened_at);
         let mut made = Vec::new();
         for (file_name, time) in found {
-            // DanyWhere: with the transcript kept for it, if it was
-            // transcribed before the app ended (review finding 12).
-            let transcript = std::fs::read_to_string(
-                self.recordings_dir().join(transcript_file_name(&file_name)),
-            )
-            .unwrap_or_default();
-            match self.insert_entry(entry_for(file_name.clone(), time, &transcript)) {
+            // DanyWhere: with what its note says of it, if the dictation
+            // got that far before the app ended; else with the transcript a
+            // version before kept (review finding 12), if any.
+            let note = self.read_note(&file_name).unwrap_or_else(|| {
+                DictationNote::default().with_text(
+                    &std::fs::read_to_string(
+                        self.recordings_dir().join(transcript_file_name(&file_name)),
+                    )
+                    .unwrap_or_default(),
+                )
+            });
+            match self.insert_entry(entry_for(file_name.clone(), time, &note)) {
                 Ok(entry) => {
                     named.insert(entry.file_name.clone());
-                    made.push(entry);
+                    made.push(self.with_its_window(entry, &note));
                 }
                 Err(e) => warn!("Couldn't give the recording {file_name} an entry: {e}"),
             }
@@ -224,10 +285,32 @@ impl HistoryManager {
         Ok(made)
     }
 
-    /// DanyWhere: drops the transcripts kept from before History was opened
-    /// (`opened_at`, Unix seconds) whose recording an entry names now, or
-    /// which have no recording: nothing else would. One whose recording
-    /// couldn't get an entry stays for the next start.
+    /// DanyWhere: `entry`, just made from `note`, with the window the note
+    /// names stored as a dictation's window is (`record_entry_context`);
+    /// as it was when that can't be stored.
+    fn with_its_window(&self, entry: HistoryEntry, note: &DictationNote) -> HistoryEntry {
+        let Some(window) = note.window_app() else {
+            return entry;
+        };
+        let stored = self
+            .record_entry_context(entry.id, Some(&window), &[], None)
+            .and_then(|()| HistoryManager::entry_with_conn(&self.get_connection()?, entry.id));
+        match stored {
+            Ok(stored) => stored,
+            Err(e) => {
+                warn!(
+                    "Couldn't store the window of the entry made for {}: {e}",
+                    entry.file_name
+                );
+                entry
+            }
+        }
+    }
+
+    /// DanyWhere: drops the notes and transcripts kept from before History
+    /// was opened (`opened_at`, Unix seconds) whose recording an entry
+    /// names now, or which have no recording: nothing else would. One whose
+    /// recording couldn't get an entry stays for the next start.
     fn drop_transcripts_left(
         &self,
         files: &[RecordingFile],
@@ -235,7 +318,11 @@ impl HistoryManager {
         opened_at: i64,
     ) {
         for file in files {
-            let Some(recording) = file.name.strip_suffix(TRANSCRIPT_SUFFIX) else {
+            let Some(recording) = file
+                .name
+                .strip_suffix(NOTE_SUFFIX)
+                .or_else(|| file.name.strip_suffix(TRANSCRIPT_SUFFIX))
+            else {
                 continue;
             };
             let Some(time) = time_in_name(recording).or(file.modified) else {
@@ -245,7 +332,7 @@ impl HistoryManager {
                 .iter()
                 .any(|other| other.name == recording && !other.empty);
             if time < opened_at && (named.contains(recording) || !recording_there) {
-                self.drop_transcript(recording);
+                self.drop_kept(recording);
             }
         }
     }
@@ -270,9 +357,12 @@ impl HistoryManager {
 }
 
 /// The entry of a recording left without one, recorded at `time` (Unix
-/// seconds), with the `transcript` kept for it; with none, as after a
-/// failed transcription.
-fn entry_for(file_name: String, time: i64, transcript: &str) -> HistoryEntry {
+/// seconds), with what the `note` kept for it says: its text (with none, as
+/// after a failed transcription), whether post-processing was asked for,
+/// its profile and end, and its spoken instruction. Its window is stored
+/// after it ([`HistoryManager::with_its_window`]).
+fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry {
+    let transcript = note.text.as_deref().unwrap_or_default();
     HistoryEntry {
         id: 0,
         file_name,
@@ -282,7 +372,7 @@ fn entry_for(file_name: String, time: i64, transcript: &str) -> HistoryEntry {
         transcription_text: transcript.to_string(),
         post_processed_text: None,
         post_process_prompt: None,
-        post_process_requested: false,
+        post_process_requested: note.post_process_requested,
         source_name: None,
         language: None,
         language_source: None,
@@ -296,10 +386,10 @@ fn entry_for(file_name: String, time: i64, transcript: &str) -> HistoryEntry {
             None,
         ),
         window_context: Default::default(),
-        spoken_instruction: None,
+        spoken_instruction: note.instruction.clone(),
         spoken_instruction_file: None,
         selection: None,
-        dictation: None,
+        dictation: note.record.clone().filter(|record| !record.is_empty()),
     }
 }
 
@@ -549,7 +639,8 @@ mod tests {
     }
 
     // DanyWhere: a dictation's transcript kept next to its recording until
-    // its entry is saved (review finding 12).
+    // its entry is saved (review finding 12), as a version before the note
+    // kept it.
 
     #[test]
     fn the_next_start_gives_a_recording_left_behind_the_transcript_kept_with_it() {
@@ -662,5 +753,258 @@ mod tests {
             .expect("keep the recordings")
             .is_empty());
         assert_eq!(files_in(&history), [name]);
+    }
+
+    // DanyWhere: the note kept beside a recording until its entry is saved
+    // (`dictation_flow::in_progress`).
+
+    use danywhere_core::dictation_flow::in_progress::{DictationNote, NoteWindow};
+    use danywhere_core::dictation_record::{DictationRecord, RecordedEnd};
+    use danywhere_core::history_versions::StepProfile;
+
+    /// What a dictation's note holds once the recording ended: its profile
+    /// and its end, and that post-processing was asked for.
+    fn recorded_note() -> DictationNote {
+        DictationNote {
+            text: None,
+            post_process_requested: true,
+            record: Some(DictationRecord {
+                profile: Some(StepProfile {
+                    id: "profile_1795300000001".to_string(),
+                    name: "Mail".to_string(),
+                }),
+                end: Some(RecordedEnd {
+                    id: "end_1795307930035".to_string(),
+                    name: "Send".to_string(),
+                    shortcut: "ctrl+enter".to_string(),
+                    prompt_id: String::new(),
+                }),
+                post_process_failure: None,
+                delivered: None,
+            }),
+            window: None,
+            instruction: None,
+        }
+    }
+
+    fn with_window(note: DictationNote) -> DictationNote {
+        DictationNote {
+            window: Some(NoteWindow {
+                app_id: "com.apple.mail".to_string(),
+                app_name: "Mail".to_string(),
+                title: Some("Re: Angebot".to_string()),
+            }),
+            ..note
+        }
+    }
+
+    /// A recording left behind with `note` beside it, as the dictation flow
+    /// leaves it when the app ends at that point; then the next start.
+    fn started_after(
+        note: Option<&DictationNote>,
+    ) -> (tempfile::TempDir, String, Vec<HistoryEntry>) {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let orphan = {
+            let history = open(dir.path());
+            let orphan = left_behind(&history, 300);
+            if let Some(note) = note {
+                history.keep_note(&orphan, note).expect("keep the note");
+            }
+            orphan
+        };
+        let history = open(dir.path());
+        let made = history
+            .keep_recordings_without_entry()
+            .expect("keep the recordings");
+        (dir, orphan, made)
+    }
+
+    fn stored(dir: &Path, id: i64) -> HistoryEntry {
+        let history = open(dir);
+        HistoryManager::entry_with_conn(&history.get_connection().expect("connection"), id)
+            .expect("read the entry")
+    }
+
+    #[test]
+    fn a_dictation_cut_off_at_each_stage_gets_one_entry_with_all_that_was_known() {
+        let recorded = recorded_note();
+        let recognized = DictationNote {
+            text: Some("Danke für das Angebot".to_string()),
+            ..recorded.clone()
+        };
+        let in_window = with_window(recognized.clone());
+        let with_instruction = DictationNote {
+            instruction: Some("mach es förmlicher".to_string()),
+            ..in_window.clone()
+        };
+        for (stage, note) in [
+            ("recorded", &recorded),
+            ("recognized", &recognized),
+            ("in its window", &in_window),
+            ("with its instruction", &with_instruction),
+        ] {
+            let (dir, orphan, made) = started_after(Some(note));
+            assert_eq!(made.len(), 1, "{stage}: {made:?}");
+            let entry = stored(dir.path(), made[0].id);
+            assert_eq!(made[0], entry, "{stage}: as stored");
+            assert_eq!(entry.file_name, orphan, "{stage}");
+            assert!(!entry.recording_removed, "{stage}");
+            assert_eq!(
+                entry.transcription_text,
+                note.text.clone().unwrap_or_default(),
+                "{stage}"
+            );
+            assert!(entry.post_process_requested, "{stage}");
+            assert_eq!(entry.dictation, note.record, "{stage}");
+            assert_eq!(
+                (
+                    entry.window_context.window_app_id.clone(),
+                    entry.window_context.window_app_name.clone(),
+                    entry.window_context.window_title.clone(),
+                ),
+                match &note.window {
+                    Some(window) => (
+                        Some(window.app_id.clone()),
+                        Some(window.app_name.clone()),
+                        window.title.clone()
+                    ),
+                    None => (None, None, None),
+                },
+                "{stage}"
+            );
+            assert_eq!(entry.spoken_instruction, note.instruction, "{stage}");
+            assert_eq!(entry.spoken_instruction_file, None, "{stage}");
+            assert_eq!(entry.post_processed_text, None, "{stage}");
+            let time: i64 = orphan
+                .trim_start_matches("handy-")
+                .trim_end_matches(".opus")
+                .parse()
+                .expect("the time in its name");
+            assert_eq!(
+                entry.timestamp, time,
+                "{stage}: at the time it was recorded"
+            );
+
+            let history = open(dir.path());
+            assert_eq!(
+                files_in(&history),
+                std::slice::from_ref(&orphan),
+                "{stage}: the note went"
+            );
+            assert!(
+                history
+                    .keep_recordings_without_entry()
+                    .expect("again")
+                    .is_empty(),
+                "{stage}: a second start makes no second entry"
+            );
+        }
+    }
+
+    #[test]
+    fn a_note_that_cant_be_read_counts_as_none_and_the_log_doesnt_quote_it() {
+        log_lines::start();
+        let dir = tempfile::tempdir().expect("temp dir");
+        let orphan = {
+            let history = open(dir.path());
+            let orphan = left_behind(&history, 300);
+            for (i, broken) in [
+                r#"{"text": 987654321, "post_process_requested": "Geheimtext"}"#,
+                r#"{"text": "Geheimtext 987654321""#,
+            ]
+            .iter()
+            .enumerate()
+            {
+                std::fs::write(
+                    history.recordings_dir().join(note_file_name(&orphan)),
+                    broken,
+                )
+                .expect("write");
+                assert_eq!(history.read_note(&orphan), None, "{i}");
+            }
+            orphan
+        };
+        let history = open(dir.path());
+        let made = history
+            .keep_recordings_without_entry()
+            .expect("keep the recordings");
+        assert_eq!(made.len(), 1, "the recording still gets its entry");
+        assert_eq!(made[0].file_name, orphan);
+        assert_eq!(made[0].transcription_text, "");
+        assert_eq!(made[0].dictation, None);
+        assert_eq!(files_in(&history), [orphan]);
+        assert_eq!(log_lines::holding("Geheimtext"), Vec::<String>::new());
+        assert_eq!(log_lines::holding("987654321"), Vec::<String>::new());
+        assert!(
+            !log_lines::holding("can't be read").is_empty(),
+            "a warning says so"
+        );
+    }
+
+    #[test]
+    fn a_note_left_without_its_recording_goes_at_the_next_start() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        {
+            let history = open(dir.path());
+            let time = chrono::Utc::now().timestamp() - 300;
+            let name = crate::recording::recording_file_name(&format!("handy-{time}"));
+            history
+                .keep_note(&name, &recorded_note())
+                .expect("keep the note");
+        }
+        let history = open(dir.path());
+        assert!(history
+            .keep_recordings_without_entry()
+            .expect("keep the recordings")
+            .is_empty());
+        assert_eq!(files_in(&history), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_recordings_save_writes_the_note_and_the_entry_or_a_discard_drops_it() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let history = open(dir.path());
+        let note = recorded_note();
+        let save = |history: &HistoryManager| {
+            let (name, saving) = crate::dictation_history::save_recording_with_note(
+                history.recordings_dir(),
+                tone(8_000),
+                note.clone(),
+            );
+            let saved = danywhere_core::runtime::block_on(saving).expect("the save runs");
+            assert!(saved.is_ok());
+            name
+        };
+        let kept = save(&history);
+        assert_eq!(history.read_note(&kept), Some(note.clone()));
+        history
+            .save_entry(
+                kept.clone(),
+                "what was said".to_string(),
+                false,
+                None,
+                TranscribedWith::default(),
+            )
+            .expect("save the entry");
+        assert_eq!(history.read_note(&kept), None);
+        assert_eq!(files_in(&history), std::slice::from_ref(&kept));
+
+        let cancelled = save(&history);
+        assert_eq!(history.read_note(&cancelled), Some(note));
+        assert!(history.discard_recording(&cancelled));
+        assert_eq!(files_in(&history), [kept]);
+    }
+
+    /// The lines of the log that hold `marker`, from every test of the
+    /// crate (`crate::log_capture`).
+    mod log_lines {
+        pub use crate::log_capture::start;
+
+        pub fn holding(marker: &str) -> Vec<String> {
+            crate::log_capture::lines()
+                .into_iter()
+                .filter(|line| line.contains(marker))
+                .collect()
+        }
     }
 }
