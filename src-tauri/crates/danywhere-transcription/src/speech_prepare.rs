@@ -157,7 +157,8 @@ pub fn outcome(success: bool, stdout: &str) -> RunEnd {
                 .and_then(|event| event["message"].as_str())
                 .unwrap_or("the helper reported an error without a message");
             if refusal::is_refusal(message) {
-                RunEnd::Refused(message.to_string())
+                // Without the stack trace that follows the first line.
+                RunEnd::Refused(message.lines().next().unwrap_or_default().to_string())
             } else {
                 RunEnd::Failed(message.to_string())
             }
@@ -693,6 +694,14 @@ mod tests {
         // A helper that ends well without saying so did not prepare, and
         // neither did one that says so and fails.
         assert!(matches!(outcome(true, ""), RunEnd::Failed(_)));
+        // What the helper says of a file that ends in the middle (measured
+        // on macrental-m6), and what is kept of it.
+        let refused = "{\"event\":\"error\",\"message\":\"System.InvalidOperationException: no provider loads the model (metal: InvalidDataException: Tensor 'enc.blocks.13.ff2.linear1.weight' extends beyond the end of the file (offset 69147936, size 589824, file 69611920).; cpu: the same)\\n   at DanyWhere.LiveHost.Program.<LoadAsync>d__13.MoveNext()\"}\n";
+        let RunEnd::Refused(reason) = outcome(false, refused) else {
+            panic!("the helper refused the file");
+        };
+        assert!(reason.contains("extends beyond the end of the file"));
+        assert_eq!(reason.lines().count(), 1, "{reason}");
         assert!(matches!(outcome(true, "not json\n"), RunEnd::Failed(_)));
         assert!(matches!(outcome(false, fine), RunEnd::Failed(_)));
     }

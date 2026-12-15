@@ -1397,9 +1397,16 @@ mod tests {
         ] {
             assert!(json(&payload).get("update_ms").is_none(), "{payload:?}");
         }
+        // Another quantization is the same model, with the same seams.
+        let other_numbers = LoadRequest {
+            model: PathBuf::from("/models/parakeet-unified-en-0.6b-F32.gguf"),
+            cpu_only: false,
+            live: true,
+        };
+        assert_eq!(json(&run_load_payload(&other_numbers))["update_ms"], 1040);
         // A file the catalog doesn't know is no model with an interval.
         let unknown = LoadRequest {
-            model: PathBuf::from("/models/parakeet-unified-en-0.6b-F32.gguf"),
+            model: PathBuf::from("/models/mine.gguf"),
             cpu_only: false,
             live: true,
         };

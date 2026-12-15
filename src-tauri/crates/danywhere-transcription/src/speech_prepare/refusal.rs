@@ -136,7 +136,20 @@ mod tests {
 
     #[test]
     fn what_passes_is_not_held_against_the_file() {
-        assert!(lasts(REFUSED));
+        // What the helper said of files that can't work (measured on
+        // macrental-m6): one cut off, one with a damaged header, one with a
+        // tensor type nobody knows, one whose numbers give nothing sensible,
+        // and one laid out for another program.
+        for lasting in [
+            REFUSED,
+            "InvalidDataException: Tensor 'a' extends beyond the end of the file (offset 1, size 2, file 3).",
+            "InvalidDataException: String too long.",
+            "UnsupportedWeightFormatException: Unsupported ggml tensor type id 77.",
+            "InvalidLogitsException: The model returned logits without a finite selectable value",
+            "NotSupportedException: The Canary prompt format '' is not supported",
+        ] {
+            assert!(lasts(lasting), "{lasting}");
+        }
         for passing in [
             "no provider loads the model (metal: OutOfMemoryException: …; cpu: …)",
             "no provider loads the model (vulkan: DeviceException: not enough device memory; cpu: …)",
