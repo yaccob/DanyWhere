@@ -144,16 +144,15 @@ pub(super) fn run_setup(
     let model_supports_translate = info.capabilities.supports_translate;
     let languages = info.capabilities.languages.clone();
     debug!(
-        "transcribe-cpp model '{}' on '{}': initial_prompt={}, vocabulary={}, translate={}, languages={:?}",
+        "Speech model '{}' on '{}': vocabulary={}, translate={}, languages={:?}",
         settings.selected_model,
         info.backend,
-        info.supports_initial_prompt,
         info.supports_vocabulary,
         model_supports_translate,
         languages
     );
 
-    let run_plan = transcribe_cpp_run_plan(
+    let run_plan = run_plan_for(
         settings.translate_to_english,
         language.intent(),
         &languages,
@@ -192,7 +191,7 @@ pub(super) fn run_setup(
     };
 
     debug!(
-        "transcribe-cpp run: task={:?}, language={:?}, vocabulary_terms={}",
+        "Run: task={:?}, language={:?}, vocabulary_terms={}",
         run_options.task,
         run_options.language,
         run_options.vocabulary.len()
@@ -281,7 +280,7 @@ fn vocabulary_for_model(supports_vocabulary: bool, settings: &AppSettings) -> Ve
     }
 }
 
-struct TranscribeCppRunPlan {
+struct RunPlan {
     task: Task,
     language: Option<String>,
     target_language: Option<String>,
@@ -289,12 +288,12 @@ struct TranscribeCppRunPlan {
 
 /// Build the transcribe-cpp language/task options shared by batch and live
 /// streaming paths.
-fn transcribe_cpp_run_plan(
+fn run_plan_for(
     translate_to_english: bool,
     effective_language: &str,
     model_languages: &[String],
     model_supports_translate: bool,
-) -> TranscribeCppRunPlan {
+) -> RunPlan {
     let requested_language = match effective_language {
         "auto" => None,
         other => Some(other.to_string()),
@@ -310,7 +309,7 @@ fn transcribe_cpp_run_plan(
         language.as_deref(),
     );
 
-    TranscribeCppRunPlan {
+    RunPlan {
         task,
         language,
         target_language,
@@ -435,7 +434,7 @@ mod tests {
             ..Default::default()
         };
         let supported = languages(&[]);
-        let plan = transcribe_cpp_run_plan(false, "en", &supported, false);
+        let plan = run_plan_for(false, "en", &supported, false);
 
         assert_eq!(plan.language, None);
         assert_eq!(
@@ -469,8 +468,8 @@ mod tests {
     }
 
     #[test]
-    fn transcribe_cpp_run_plan_skips_english_translation() {
-        let plan = transcribe_cpp_run_plan(true, "en", &languages(&["en", "es"]), true);
+    fn run_plan_for_skips_english_translation() {
+        let plan = run_plan_for(true, "en", &languages(&["en", "es"]), true);
 
         assert!(matches!(plan.task, Task::Transcribe));
         assert_eq!(plan.language.as_deref(), Some("en"));
@@ -478,8 +477,8 @@ mod tests {
     }
 
     #[test]
-    fn transcribe_cpp_run_plan_translates_supported_non_english() {
-        let plan = transcribe_cpp_run_plan(true, "es", &languages(&["en", "es"]), true);
+    fn run_plan_for_translates_supported_non_english() {
+        let plan = run_plan_for(true, "es", &languages(&["en", "es"]), true);
 
         assert!(matches!(plan.task, Task::Translate));
         assert_eq!(plan.language.as_deref(), Some("es"));
@@ -487,8 +486,8 @@ mod tests {
     }
 
     #[test]
-    fn transcribe_cpp_run_plan_requires_model_translation_support() {
-        let plan = transcribe_cpp_run_plan(true, "es", &languages(&["en", "es"]), false);
+    fn run_plan_for_requires_model_translation_support() {
+        let plan = run_plan_for(true, "es", &languages(&["en", "es"]), false);
 
         assert!(matches!(plan.task, Task::Transcribe));
         assert_eq!(plan.language.as_deref(), Some("es"));
@@ -521,8 +520,6 @@ mod tests {
                 supports_translate: false,
                 supports_streaming: false,
             },
-            supports_initial_prompt: supports_vocabulary,
-            supports_long_form: false,
             supports_vocabulary,
         }
     }

@@ -14,6 +14,11 @@ import {
   serverNeededExplanation,
   serverNeededTitle,
 } from "./serverNeeded";
+import {
+  isSpeechFailure,
+  speechFailureExplanation,
+  speechFailureTitle,
+} from "./speechFailure";
 import { SERVER_PAGE } from "./navigation";
 import type { NoticeAction } from "./noticeActions";
 
@@ -21,8 +26,9 @@ interface NoticeDisplay {
   title: string;
   // DanyWhere: a title of its own for some details (see `noticeTitle`).
   titleFor?: (detail?: string | null) => string | null;
-  // Without one, the Live overlay shows the notice's detail instead.
-  explanation?: (t: TFunction, detail?: string | null) => string;
+  // Without one, or for a detail it has nothing to say of (`null`), the
+  // notice's detail shows instead.
+  explanation?: (t: TFunction, detail?: string | null) => string | null;
   // The explanation already names the detail, so it isn't shown again.
   // DanyWhere: or, as a function, for the details it says so of.
   detailInExplanation?: boolean | ((detail?: string | null) => boolean);
@@ -48,8 +54,16 @@ const MISSING_SELECTION_REASONS = new Map<string, string>([
 
 // See "Error notices" in AGENTS.md for how to add a code.
 const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
+  // DanyWhere: of a speech failure the detail is its id, said in words
+  // (lib/speechFailure.ts); another detail is the raw error.
   TranscriptionFailed: {
     title: "errors.transcriptionFailedTitle",
+    titleFor: speechFailureTitle,
+    explanation: (t, detail) =>
+      isSpeechFailure(detail)
+        ? speechFailureExplanation(t, detail, t("errors.speechFailureKept"))
+        : null,
+    detailInExplanation: isSpeechFailure,
   },
   PasteFailed: {
     title: "errors.pasteFailedTitle",
@@ -79,7 +93,12 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   },
   ModelLoadFailed: {
     title: "errors.modelLoadFailedTitle",
-    explanation: (t) => t("errors.modelLoadFailed"),
+    titleFor: speechFailureTitle,
+    explanation: (t, detail) =>
+      isSpeechFailure(detail) && detail !== "speech_failed"
+        ? speechFailureExplanation(t, detail)
+        : t("errors.modelLoadFailed"),
+    detailInExplanation: isSpeechFailure,
   },
   NoModelSelected: {
     title: "errors.noModelSelectedTitle",
@@ -97,6 +116,10 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   },
   FileTranscriptionFailed: {
     title: "errors.fileTranscriptionFailedTitle",
+    titleFor: speechFailureTitle,
+    explanation: (t, detail) =>
+      isSpeechFailure(detail) ? speechFailureExplanation(t, detail) : null,
+    detailInExplanation: isSpeechFailure,
   },
   FilePostProcessFailed: {
     title: "errors.filePostProcessFailedTitle",
@@ -226,11 +249,18 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       t("errors.postProcessEffortRefused", { model: detail ?? "" }),
     detailInExplanation: true,
   },
-  // DanyWhere: the detail is the raw error; the text before the instruction
-  // waits for Paste Last Transcript (src-tauri/src/dictation_flow/mod.rs).
+  // DanyWhere: the detail is a speech failure's id or the raw error; the
+  // text before the instruction waits for Paste Last Transcript
+  // (src-tauri/crates/danywhere-core/src/dictation_flow/mod.rs).
   InstructionTranscriptionFailed: {
     title: "errors.instructionTranscriptionFailedTitle",
-    explanation: (t) => t("errors.instructionTranscriptionFailed"),
+    explanation: (t, detail) =>
+      speechFailureExplanation(
+        t,
+        detail,
+        t("errors.instructionTranscriptionFailed"),
+      ),
+    detailInExplanation: isSpeechFailure,
   },
   // DanyWhere: History's database couldn't be read and was moved aside; the
   // detail is where it is now (danywhere-storage/src/history_open.rs).

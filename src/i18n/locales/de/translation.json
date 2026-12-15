@@ -801,7 +801,7 @@
       "title": "Modelle",
       "changeLanguages": "Sprachen ändern",
       "serverOnlyTitle": "Dieser Computer macht Sprache auf einem Server zu Text",
-      "serverOnlyKeep": "Die Sprachmodelle, die schon auf diesem Computer sind, funktionieren vorerst weiter.",
+      "serverOnlyHere": "Die Sprachmodelle, die schon auf diesem Computer sind, laufen hier nicht mehr. Du kannst sie löschen.",
       "livePreviewOverlay": {
         "text": "{{model}} zeigt deine Worte während des Sprechens, aber nur im Live-Overlay. Hier steht das Overlay auf „{{style}}“.",
         "open": "Overlay-Einstellung öffnen"
@@ -919,27 +919,6 @@
         "gpuDevice": {
           "auto": "Automatisch"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Mit Sharplight transkribieren",
-        "description": "Sharplight macht statt transcribe.cpp aus einer Aufnahme Text, bei den Sprachmodellen, mit denen es auf dieser Art Computer geprüft ist. Auf jeder Art Computer, wo es ausprobiert ist, ist das ab Werk eingeschaltet. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
-        "wayBack": "Dieser Schalter ist ein Rückweg auf Zeit: Er entfällt, sobald DanyWhere transcribe.cpp nicht mehr mitbringt.",
-        "inSharplight": "Sharplight hat das Sprachmodell {{model}} geladen und transkribiert damit.",
-        "next": "Sharplight lädt das Sprachmodell {{model}}, sobald es gebraucht wird.",
-        "inWorker": "transcribe.cpp hat das Sprachmodell {{model}} geladen. Sharplight übernimmt es, wenn es das nächste Mal geladen wird.",
-        "inServer": "Ein DanyWhere Server transkribiert mit dem Sprachmodell {{model}}. Dieser Computer hat keines geladen.",
-        "preparing": "DanyWhere bereitet Sharplight auf diesem Computer für das Sprachmodell {{model}} vor. Bis dahin transkribiert transcribe.cpp wie bisher.",
-        "otherModel": "Für das Sprachmodell {{model}} noch nicht: Damit transkribiert transcribe.cpp wie bisher.",
-        "fileRefused": "Sharplight kann die Datei des Sprachmodells {{model}} nicht lesen. Damit transkribiert transcribe.cpp wie bisher.",
-        "notThisComputer": "Auf diesem Computer nicht möglich.",
-        "noHelper": "Dieser Build von DanyWhere hat keinen Sharplight-Helfer für die Transkription.",
-        "failing": "Sharplight scheitert hier wiederholt. Vorerst transkribiert transcribe.cpp; später versucht es DanyWhere wieder mit Sharplight."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper mit Sharplight",
-        "description": "Sharplight macht auch bei den Sprachmodellen Whisper Large v3 Turbo und Whisper Small statt transcribe.cpp aus einer Aufnahme Text, samt den benutzerdefinierten Wörtern. Ab Werk aus: Auf Macs mit Apple-Chip ausprobiert, hat es bei einem langen Diktat einen Teil des Textes ausgelassen. Unter Windows und Linux noch nicht ausprobiert. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
-        "otherModel": "Nur für Whisper Large v3 Turbo und Whisper Small: Für das Sprachmodell {{model}} ändert dieser Schalter nichts.",
-        "untried": "Unter Windows und Linux noch nicht ausprobiert."
       },
       "danywhereServer": {
         "title": "DanyWhere Server",
@@ -2413,6 +2392,7 @@
     "serverDidNotTranscribeOpen": "Server-Einstellungen öffnen",
     "serverNeededForDictationTitle": "Server zum Diktieren nötig",
     "serverNeededForDictation": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
+    "serverNeededForDictationServerOnly": "DanyWheres Sprachmodelle laufen auf diesem Computer nicht, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert.",
     "serverNeededForDictationSignIn": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Öffne die Server-Einstellungen und melde dich an; die Aufnahme bleibt im Verlauf, dort kannst du sie danach neu transkribieren.",
     "serverNeededSignIn": "Anmelden",
     "modelNoLongerSupportedTitle": "Sprachmodell nicht mehr unterstützt",
@@ -2489,6 +2469,18 @@
     "serverDidNotPostProcess": "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
+    "speechFailure": {
+      "tooLittleMemory": "Für dieses Sprachmodell ist nicht genug Arbeitsspeicher frei. Schließ andere Programme und versuch es erneut.",
+      "fileDamaged": "Die Datei des Sprachmodells lässt sich nicht lesen. Lösch das Modell unter Modelle und lade es neu herunter.",
+      "notThisComputer": "Dieses Sprachmodell läuft auf diesem Computer nicht. Wähl eines, das dein Server anbietet.",
+      "helperMissing": "DanyWheres Programm für die Sprachmodelle fehlt. Installiere DanyWhere neu.",
+      "failed": "Das Sprachmodell hat unerwartet aufgehört."
+    },
+    "speechFailureKept": "Die Aufnahme bleibt im Verlauf, dort kannst du sie erneut transkribieren.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Zu wenig Arbeitsspeicher",
+      "fileDamaged": "Sprachmodell beschädigt"
+    },
     "transcriptCutShortTitle": "Text womöglich unvollständig",
     "transcriptCutShortRepetition": "Das Sprachmodell hat begonnen, sich zu wiederholen, und wurde dort angehalten; was du danach gesagt hast, fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“.",
     "transcriptCutShortLimit": "Das Sprachmodell hat die größte Textmenge erreicht, die es für eine Aufnahme schreibt; das Ende des Gesagten fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“, oder diktiere in kürzeren Stücken.",

@@ -1,9 +1,8 @@
 //! DanyWhere: the dictation's own stream in the helper `danywhere-live-host`,
-//! for a model whose stream writes the text and which the helper holds
-//! (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`). It shows its words
-//! as the worker's stream does, confirmed and tentative, and its end
-//! (`SpeechStream::finish`) is the recording's text; without one the
-//! recording is run as a whole, by the helper as before.
+//! for a model whose stream writes the text
+//! (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`). It shows its words,
+//! confirmed and tentative, and its end (`SpeechStream::finish`) is the
+//! recording's text; without one the recording is run as a whole.
 
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};

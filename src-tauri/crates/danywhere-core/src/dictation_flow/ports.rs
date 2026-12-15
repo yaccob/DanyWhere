@@ -124,6 +124,13 @@ pub trait Transcribe {
     fn why_server_needed(&self, _model: &str) -> crate::server_dictation::ServerNeeded {
         crate::server_dictation::ServerNeeded::Unknown
     }
+
+    /// DanyWhere: whether this computer runs speech models at all
+    /// (`speech_here`): where it doesn't, the notice that the server is
+    /// needed doesn't advise to download one.
+    fn runs_speech_here(&self) -> bool {
+        true
+    }
 }
 
 /// Post-processing.

@@ -1,8 +1,7 @@
 //! DanyWhere: a file through a dictation's live path, without a window or
 //! a microphone (`--stream-file`): its samples go to the live decode in the
 //! recorder's frames, at the pace a recording hands them out, and its end is
-//! a dictation's end. For measuring a model's own stream in one engine
-//! against the other: its text, the time to it after the last frame, and
+//! a dictation's end. For measuring a model's own stream: its text, the time to it after the last frame, and
 //! how much of the file had gone when the stream first showed text
 //! ([`FirstText`]).
 
@@ -39,7 +38,7 @@ pub struct StreamedFile {
     /// From the moment the last frame was handed over to the text.
     pub after_last_frame: Duration,
     /// How much of the file's audio had been handed over when the model's
-    /// own stream first showed text, in the worker or in the helper; `None`
+    /// own stream first showed text; `None`
     /// when it showed none.
     pub first_text_after_audio: Option<Duration>,
 }

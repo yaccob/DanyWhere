@@ -212,15 +212,8 @@ pub struct Chunker {
 }
 
 impl Chunker {
-    /// `make_scorer` must make a fresh scorer: scores carry on from what it
-    /// saw before. The pieces are the transcription worker's
-    /// ([`PieceLimits::WORKER`]).
-    pub fn new(make_scorer: MakeScorer) -> Self {
-        Self::with_limits(make_scorer, PieceLimits::WORKER)
-    }
-
-    /// [`new`](Self::new) with pieces of `limits`: the engine that decodes
-    /// them says how long a piece it takes whole.
+    /// Cuts into pieces of `limits`. `make_scorer` must make a fresh scorer:
+    /// scores carry on from what it saw before.
     pub fn with_limits(make_scorer: MakeScorer, limits: PieceLimits) -> Self {
         Self {
             make_scorer,
@@ -443,6 +436,12 @@ mod tests {
             .collect()
     }
 
+    /// Pieces of up to 40 s, cut near 30 s.
+    const LIMITS: PieceLimits = PieceLimits {
+        target_seconds: 30.0,
+        max_seconds: 40,
+    };
+
     /// Another detector's reading: pauses from a higher score on, and from
     /// 100 ms.
     const EARLY: SegmentThresholds = SegmentThresholds {
@@ -451,9 +450,9 @@ mod tests {
         min_pause_ms: 100,
     };
 
-    /// Cut positions, in tenths of a second, with the worker's limits.
+    /// Cut positions, in tenths of a second, with [`LIMITS`].
     fn plan(seconds: f64, pauses: &[(f64, f64)]) -> Vec<f64> {
-        plan_with(PieceLimits::WORKER, seconds, pauses)
+        plan_with(LIMITS, seconds, pauses)
     }
 
     /// Cut positions, in tenths of a second, with `limits`.
@@ -574,7 +573,7 @@ mod tests {
     }
 
     fn scripted(fail_on: Option<usize>) -> (Chunker, Counts) {
-        scripted_with(PieceLimits::WORKER, fail_on)
+        scripted_with(LIMITS, fail_on)
     }
 
     fn scripted_with(limits: PieceLimits, fail_on: Option<usize>) -> (Chunker, Counts) {
@@ -667,7 +666,7 @@ mod tests {
             vec![21.5, 45.5]
         );
         // What the worker takes in one piece is two for Sharplight.
-        assert!(plan_with(PieceLimits::WORKER, 35.0, &[]).is_empty());
+        assert!(plan_with(LIMITS, 35.0, &[]).is_empty());
         assert_eq!(plan_with(limits, 35.0, &[]), vec![30.0]);
         assert_eq!(plan_with(limits, 34.0, &[]), vec![17.0]);
     }
@@ -725,7 +724,7 @@ mod tests {
 
     /// Where a chunker cuts `pcm` whose scorer asks for `thresholds`.
     fn cuts_reading(pcm: &[f32], thresholds: SegmentThresholds) -> Vec<f64> {
-        let (mut chunker, _) = scripted_reading(PieceLimits::WORKER, None, thresholds);
+        let (mut chunker, _) = scripted_reading(LIMITS, None, thresholds);
         let mut chunks = chunker.push(pcm);
         chunks.extend(chunker.finish());
         cuts(&chunks)

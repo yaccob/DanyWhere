@@ -141,6 +141,9 @@ pub mod speech_capabilities;
 pub mod speech_model_map;
 // DanyWhere: a speech engine in a process of its own, as a port.
 pub mod speech_engine;
+// DanyWhere: why a dictation got no text from this computer's speech helper, in
+// what the person can do about it.
+pub mod speech_failure;
 // DanyWhere: whether this computer recognizes speech itself or only on a
 // server (Intel Macs, x86_64 without AVX2; the user's 172 a).
 pub mod speech_here;

@@ -22,11 +22,6 @@ pub struct SystemFacts {
     /// The system DanyWhere runs on; `None`: this build's
     /// ([`KeyPlatform::current`]).
     pub platform: Option<KeyPlatform>,
-    /// DanyWhere: the system and processor it runs on, for the settings that
-    /// hand speech models to Sharplight: what they are as they come follows
-    /// the computer (`recognition::on_from_the_factory`). `None`: this
-    /// build's ([`crate::recognition::Computer::this`]).
-    pub computer: Option<crate::recognition::Computer>,
     /// Whether Apple Intelligence is offered for post-processing (Macs with
     /// Apple silicon).
     pub apple_intelligence: bool,
@@ -47,12 +42,6 @@ impl SystemFacts {
     /// The platform whose defaults apply.
     pub fn platform(&self) -> KeyPlatform {
         self.platform.unwrap_or(KeyPlatform::current())
-    }
-
-    /// The computer whose defaults apply.
-    pub fn computer(&self) -> crate::recognition::Computer {
-        self.computer
-            .unwrap_or_else(crate::recognition::Computer::this)
     }
 }
 
@@ -77,7 +66,6 @@ pub(super) fn system_facts() -> &'static SystemFacts {
         locale: None,
         languages: Vec::new(),
         platform: None,
-        computer: None,
         apple_intelligence: false,
         local_model: None,
         app_version: None,

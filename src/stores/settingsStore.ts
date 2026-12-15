@@ -289,14 +289,6 @@ const settingUpdaters: {
     commands.changeTranscribeAcceleratorSetting(
       value as TranscribeAcceleratorSetting,
     ),
-  // DanyWhere: Sharplight instead of transcribe.cpp for the recordings of
-  // the speech models the backend's table names (the Debug page's row).
-  recognition_through_sharplight: (value) =>
-    commands.changeRecognitionThroughSharplightSetting(value as boolean),
-  // DanyWhere: Sharplight instead of transcribe.cpp for Whisper too, a
-  // switch of its own (the Debug page's row).
-  whisper_through_sharplight: (value) =>
-    commands.changeWhisperThroughSharplightSetting(value as boolean),
   // DanyWhere: whether the app uses the DanyWhere server set below (the
   // switch "Use Server" of the page Server); off keeps both stored.
   server_enabled: (value) =>

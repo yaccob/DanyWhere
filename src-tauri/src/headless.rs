@@ -40,10 +40,9 @@ where
 pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
     use std::time::Instant;
 
-    // --list-devices: print registered compute devices (with indices) and exit.
-    // DanyWhere: first the speech helper's, which the app reads its GPU from
-    // without transcribe.cpp (a computer without the helper says so and goes
-    // on), then transcribe.cpp's, whose indices --device-index takes.
+    // --list-devices: print the compute devices the speech helper sees and
+    // exit. DanyWhere: a computer without the helper says so and goes on; a
+    // helper that can't list them is a runtime failure.
     if args.list_devices {
         match app
             .try_state::<crate::app_managers::SpeechHelper>()
@@ -57,22 +56,6 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
             }
             Some(Err(error)) => println!("No speech helper compute devices: {error}"),
             None => println!("No speech helper compute devices: no helper in this run"),
-        }
-        let tm = app.state::<Arc<TranscriptionManager>>();
-        let devices = match danywhere_transcription::transcription::describe_compute_devices(&tm) {
-            Ok(devices) => devices,
-            Err(e) => {
-                eprintln!("error: {}", e);
-                return 1;
-            }
-        };
-        if devices.is_empty() {
-            println!("No transcribe-cpp compute devices registered.");
-        } else {
-            println!("transcribe-cpp compute devices:");
-            for d in &devices {
-                println!("  {}", d);
-            }
         }
         if args.transcribe_file.is_none() && args.stream_file.is_none() {
             return 0;
@@ -173,24 +156,9 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         return 2;
     }
 
-    // --device-index hard-selects a compute device by its --list-devices registry
-    // index (transcribe-cpp / whisper-family models only; not persisted). Omit it
-    // to use the persisted accelerator setting.
-    let device_index = args.device_index;
-    let requested_device = match device_index {
-        Some(idx) => format!("index {}", idx),
-        None => "settings".to_string(),
-    };
-
-    // DanyWhere: `--engine` names who recognizes this file's speech, whatever
-    // the setting and the rule say (`danywhere_core::recognition`).
-    if let Some(engine) = args.engine() {
-        tm.force_engine(Some(engine));
-    }
-
     // Cold load (timed).
     let load_start = Instant::now();
-    if let Err(e) = tm.load_model_with_device(&model_id, device_index) {
+    if let Err(e) = tm.load_model(&model_id) {
         eprintln!("error: load_model('{}') failed: {}", model_id, e);
         return 1;
     }
@@ -199,14 +167,13 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
     if args.stream_file.is_some() {
         let loaded = Loaded {
             model_id: &model_id,
-            device_index,
             load_ms,
         };
         return stream_runs(app, &tm, args, &loaded, &samples);
     }
     let mut bound_backend = tm.current_backend();
-    // DanyWhere: the engine that holds the model. Read again after each run:
-    // a run Sharplight fails gives the model to the worker.
+    // DanyWhere: the engine that holds the model, and on what. Read again
+    // after each run: one that fails on the GPU moves the model to the CPU.
     let mut engine = tm.holding_engine();
 
     let runs = args.repeat.unwrap_or(1).max(1);
@@ -219,7 +186,7 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         // the engine after each run; reload (untimed) so repeats keep working
         // and the inference timing below stays clean.
         if !tm.is_model_loaded() {
-            if let Err(e) = tm.load_model_with_device(&model_id, device_index) {
+            if let Err(e) = tm.load_model(&model_id) {
                 eprintln!("error: reload before run {} failed: {}", i + 1, e);
                 return 1;
             }
@@ -257,9 +224,8 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
             "{}",
             serde_json::json!({
                 "model": model_id,
-                "requested_device": requested_device,
                 "bound_backend": bound_backend,
-                // "worker" or "sharplight": who held the model in the end.
+                // "sharplight": who held the model in the end.
                 "engine": engine,
                 "audio_secs": audio_secs,
                 "load_ms": load_ms,
@@ -277,12 +243,10 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         );
     } else {
         println!(
-            "model={} device={} backend={} engine={} audio={:.2}s load={}ms best={}ms rtf={:.2}x",
+            "model={} backend={} engine={} audio={:.2}s load={}ms best={}ms rtf={:.2}x",
             model_id,
-            requested_device,
             bound_backend.as_deref().unwrap_or("?"),
             match engine {
-                Some(danywhere_core::recognition::Engine::Worker) => "worker",
                 Some(danywhere_core::recognition::Engine::Sharplight) => "sharplight",
                 // A run without a window has no link to a server; the name
                 // is the settings' and the windowed app's.
@@ -312,7 +276,6 @@ fn run_settings(app: &AppHandle, args: &CliArgs) -> danywhere_core::settings::Ap
 /// DanyWhere: the model of a run of `--stream-file`, as it was loaded.
 struct Loaded<'a> {
     model_id: &'a str,
-    device_index: Option<usize>,
     load_ms: u64,
 }
 
@@ -321,8 +284,8 @@ struct Loaded<'a> {
 /// recording, `--repeat` times; prints the text, the engine whose stream
 /// wrote it in each run (`null`: none did, the recording was run as a
 /// whole), the time from the last frame to the text, and the seconds of
-/// audio handed over when the model's own stream first showed text, in the
-/// worker or in the helper (`null`: it showed none). Exit codes as for
+/// audio handed over when the model's own stream first showed text (`null`:
+/// it showed none). Exit codes as for
 /// `--transcribe-file`.
 fn stream_runs(
     app: &AppHandle,
@@ -345,7 +308,7 @@ fn stream_runs(
         // As for --transcribe-file: a model that unloads right after use
         // is loaded again, untimed.
         if !tm.is_model_loaded() {
-            if let Err(e) = tm.load_model_with_device(loaded.model_id, loaded.device_index) {
+            if let Err(e) = tm.load_model(loaded.model_id) {
                 eprintln!("error: reload before run {} failed: {}", i + 1, e);
                 return 1;
             }

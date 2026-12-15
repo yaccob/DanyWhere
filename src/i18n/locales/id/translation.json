@@ -801,7 +801,7 @@
       "title": "Model",
       "changeLanguages": "Ubah bahasa",
       "serverOnlyTitle": "Komputer ini mengubah ucapan menjadi teks di server",
-      "serverOnlyKeep": "Model ucapan yang sudah ada di komputer ini tetap berfungsi untuk saat ini.",
+      "serverOnlyHere": "Model ucapan yang sudah ada di komputer ini tidak lagi berjalan di sini. Anda dapat menghapusnya.",
       "livePreviewOverlay": {
         "text": "{{model}} menampilkan kata-kata Anda saat Anda berbicara, tetapi hanya di overlay Waktu Nyata. Di sini overlay diatur ke '{{style}}'.",
         "open": "Buka pengaturan overlay"
@@ -919,27 +919,6 @@
         "gpuDevice": {
           "auto": "Otomatis"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Transkripsi dengan Sharplight",
-        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp, untuk model yang sudah diperiksa dengannya di jenis komputer ini. Di setiap jenis komputer tempat fitur ini sudah dicoba, fitur ini aktif secara bawaan. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
-        "wayBack": "Sakelar ini adalah jalan kembali untuk sementara: sakelar ini akan dihapus setelah DanyWhere tidak lagi menyertakan transcribe.cpp.",
-        "inSharplight": "Sharplight telah memuat model {{model}} dan mentranskripsi dengannya.",
-        "next": "Sharplight akan memuat model {{model}} saat berikutnya diperlukan.",
-        "inWorker": "transcribe.cpp telah memuat model {{model}}. Sharplight akan mengambil alih saat model itu dimuat berikutnya.",
-        "inServer": "Sebuah server DanyWhere mentranskripsi dengan model {{model}}. Komputer ini tidak memuat model apa pun.",
-        "preparing": "DanyWhere sedang menyiapkan Sharplight untuk model {{model}} di komputer ini. Sampai selesai, transcribe.cpp mentranskripsi seperti sebelumnya.",
-        "otherModel": "Belum untuk model {{model}}: transcribe.cpp mentranskripsi dengannya seperti sebelumnya.",
-        "fileRefused": "Sharplight tidak bisa membaca file model {{model}}. transcribe.cpp mentranskripsi dengannya seperti sebelumnya.",
-        "notThisComputer": "Tidak dapat dilakukan di komputer ini.",
-        "noHelper": "Build DanyWhere ini tidak memiliki program pembantu Sharplight untuk transkripsi.",
-        "failing": "Sharplight terus gagal di sini. Untuk sementara, transcribe.cpp yang mentranskripsi; DanyWhere mencoba Sharplight lagi nanti."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper dengan Sharplight",
-        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp juga untuk model Whisper Large v3 Turbo dan Whisper Small, termasuk kata khusus. Nonaktif secara bawaan: saat dicoba di Mac dengan chip Apple, sebagian teks dari dikte yang panjang terlewat. Belum dicoba di Windows dan Linux. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
-        "otherModel": "Hanya untuk Whisper Large v3 Turbo dan Whisper Small: sakelar ini tidak mengubah apa pun untuk model {{model}}.",
-        "untried": "Belum dicoba di Windows dan Linux."
       },
       "danywhereServer": {
         "title": "Server DanyWhere",
@@ -2413,6 +2392,7 @@
     "serverDidNotTranscribeOpen": "Buka Pengaturan Server",
     "serverNeededForDictationTitle": "Perlu Server untuk Dikte",
     "serverNeededForDictation": "Komputer ini tidak punya model ucapan sendiri, jadi dikte ini tidak dapat ditranskripsi sekarang. Rekamannya disimpan di Riwayat: transkripsikan ulang di sana setelah server berfungsi, atau unduh model ucapan di Model.",
+    "serverNeededForDictationServerOnly": "Model ucapan DanyWhere tidak berjalan di komputer ini, jadi dikte ini tidak dapat ditranskripsi sekarang. Rekamannya disimpan di Riwayat: transkripsikan ulang di sana setelah server berfungsi.",
     "serverNeededForDictationSignIn": "Komputer ini tidak punya model ucapan sendiri, jadi dikte ini tidak dapat ditranskripsi sekarang. Buka pengaturan server dan masuk; rekaman disimpan di Riwayat, tempat Anda dapat mentranskripsikannya lagi setelahnya.",
     "serverNeededSignIn": "Masuk",
     "modelNoLongerSupportedTitle": "Model ucapan tidak lagi didukung",
@@ -2489,6 +2469,18 @@
     "serverDidNotPostProcess": "Server tidak menjawab atau tidak dapat melakukannya, jadi penyedia yang diatur di profil yang melakukan pascaproses dari komputer ini.",
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",
     "transcriptionFailedTitle": "Transkripsi Gagal",
+    "speechFailure": {
+      "tooLittleMemory": "Memori kosong tidak cukup untuk model ucapan ini. Tutup aplikasi lain lalu coba lagi.",
+      "fileDamaged": "File model ucapan tidak dapat dibaca. Hapus model di Model, lalu unduh lagi.",
+      "notThisComputer": "Model ucapan ini tidak berjalan di komputer ini. Pilih model yang ditawarkan server Anda.",
+      "helperMissing": "Program DanyWhere untuk model ucapan tidak ditemukan. Instal DanyWhere lagi.",
+      "failed": "Model ucapan berhenti secara tak terduga."
+    },
+    "speechFailureKept": "Rekaman disimpan di Riwayat, tempat Anda dapat mentranskripsikannya lagi.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Memori Tidak Cukup",
+      "fileDamaged": "Model Ucapan Rusak"
+    },
     "transcriptCutShortTitle": "Teks mungkin tidak lengkap",
     "transcriptCutShortRepetition": "Model suara mulai mengulang dirinya dan dihentikan di situ, jadi apa yang Anda katakan setelahnya mungkin hilang. Riwayat menyimpan rekamannya: pilih model suara lain dan gunakan \"Transkripsikan ulang\" di sana.",
     "transcriptCutShortLimit": "Model suara mencapai batas teks terbanyak yang ditulisnya untuk satu rekaman, jadi akhir ucapan Anda mungkin hilang. Riwayat menyimpan rekamannya: pilih model suara lain dan gunakan \"Transkripsikan ulang\" di sana, atau diktekan dalam bagian yang lebih pendek.",

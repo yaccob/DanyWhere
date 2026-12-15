@@ -11,7 +11,7 @@ use danywhere_core::speech_server::ServerDown;
 /// German dictations with Parakeet Ultra, whose files aren't on this
 /// computer, and a server's recognition; no server is set yet.
 fn without_files() -> WithServer {
-    with_server_missing(settings(false), &[ULTRA])
+    with_server_missing(settings(), &[ULTRA])
 }
 
 /// Whether `result` failed because the server is needed.
@@ -25,8 +25,6 @@ fn needs_server<T: std::fmt::Debug>(result: &anyhow::Result<T>) -> bool {
 
 /// Nothing of this computer's loaded or ran.
 fn nothing_here(test: &Setup) {
-    assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
-    assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
     assert!(test.runs.loads().is_empty(), "{:?}", test.runs.loads());
 }
 
@@ -48,7 +46,7 @@ fn a_model_without_files_loads_in_the_server_that_offers_it_and_runs_there() {
     );
     assert!(!with.test.file(ULTRA).exists());
     assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
-    assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
+    assert_eq!(with.test.dictate(2).unwrap(), SERVER_TEXT);
     assert_eq!(with.remote.runs().len(), 1);
     nothing_here(&with.test);
 }
@@ -168,7 +166,7 @@ fn after_a_failed_run_transcribing_again_goes_through_the_server() {
     // A retry from History loads the model of its settings first
     // (`transcribe_in_chunks`), then runs.
     assert!(with.test.manager.initiate_model_load(&id(ULTRA), false));
-    assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
+    assert_eq!(with.test.dictate(2).unwrap(), SERVER_TEXT);
 
     assert_eq!(with.remote.loads().len(), 2);
     assert_eq!(with.remote.runs().len(), 2);
@@ -185,7 +183,7 @@ fn a_model_the_server_alone_holds_counts_as_loaded_at_a_start_only_with_its_file
     assert_eq!(with.test.manager.loaded_for_start(), None);
 
     // With its files here, the server holding it changes nothing.
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
@@ -195,13 +193,13 @@ fn a_model_the_server_alone_holds_counts_as_loaded_at_a_start_only_with_its_file
 #[test]
 fn with_its_files_a_model_the_server_fails_is_still_run_here() {
     // Unchanged by models without files: the way back to this computer.
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     with.server_notices();
     with.remote
         .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
 
-    assert_eq!(with.test.dictate(3).unwrap(), WORKER_TEXT);
+    assert_eq!(with.test.dictate(3).unwrap(), RecordingRuns::TEXT);
     assert_eq!(with.server_notices(), vec![said_so()]);
 }

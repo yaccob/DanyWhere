@@ -22,6 +22,7 @@ use danywhere_core::notices;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sound_type::SoundType;
+use danywhere_core::speech_failure::{SpeechFailed, SpeechFailure};
 use danywhere_core::tray_state::TrayIconState;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
@@ -125,7 +126,12 @@ impl StartModel for AppStart {
         self.tm.loaded_for_start()
     }
 
+    /// DanyWhere: on a computer that runs no speech models its files count
+    /// for nothing (`danywhere_core::speech_here`).
     fn files(&self, model: &str) -> Result<(), String> {
+        if !self.tm.speech_runs_here() {
+            return Err("this computer runs no speech models".to_string());
+        }
         self.app
             .state::<Arc<ModelManager>>()
             .get_model_path(model)
@@ -284,9 +290,14 @@ impl StartReport for AppReport {
         match notice {
             // Not over the overlay of a dictation still in progress.
             StartNotice::NoModelSelected => self.tm.raise_no_model_selected(),
-            StartNotice::ModelLoadFailed { model, error } => self
-                .tm
-                .raise_model_load_failed(&model, &anyhow::anyhow!(error)),
+            StartNotice::ModelLoadFailed { model, error } => {
+                let error = if self.tm.speech_runs_here() {
+                    anyhow::anyhow!(error)
+                } else {
+                    anyhow::Error::new(SpeechFailed::new(SpeechFailure::NotThisComputer, error))
+                };
+                self.tm.raise_model_load_failed(&model, &error);
+            }
             StartNotice::RecordingFailed { code, detail } => notices::raise(
                 &AppSide::of(&self.app),
                 Notice::new(code, NoticeSource::Dictation).with_detail(detail),
@@ -299,7 +310,7 @@ impl StartReport for AppReport {
                     NoticeCode::ServerNeededForDictation,
                     NoticeSource::Dictation,
                 )
-                .with_detail(reason.id().to_string()),
+                .with_detail(reason.detail(self.tm.speech_runs_here())),
             ),
         }
     }

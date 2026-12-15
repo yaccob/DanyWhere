@@ -299,42 +299,6 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
 
-    // DanyWhere: the two settings that hand speech models to Sharplight
-    // come as a rule says for the computer
-    // (`recognition::on_from_the_factory`). No release knew either of them
-    // before that rule, so a store without one never chose: it gets this
-    // computer's factory value, each setting by itself. A stored value is a
-    // choice and stays, off as well as on.
-    {
-        use crate::recognition::{on_from_the_factory, Switch};
-        if settings_value
-            .get("recognition_through_sharplight")
-            .is_none()
-        {
-            settings.recognition_through_sharplight =
-                on_from_the_factory(Switch::Measured, facts.computer());
-            updated = true;
-        }
-        if settings_value.get("whisper_through_sharplight").is_none() {
-            settings.whisper_through_sharplight =
-                on_from_the_factory(Switch::Whisper, facts.computer());
-            updated = true;
-        }
-    }
-
-    // DanyWhere: stage C of removing transcribe.cpp (357 c, the
-    // coordinator's A158). Where the table's rows came with it, a store
-    // without the marker kept the old factory value, off, and gets
-    // Sharplight's recognition once; the marker keeps it from happening
-    // again, so whoever switches it off afterwards keeps it off.
-    if settings_value.get("recognition_stage_c_applied").is_none() {
-        if crate::recognition::switched_on_by_stage_c(facts.computer()) {
-            settings.recognition_through_sharplight = true;
-        }
-        settings.recognition_stage_c_applied = true;
-        updated = true;
-    }
-
     // DanyWhere: the switch "Post Processing" becomes the mode
     // (`post_process_mode`, 2026-11-26), first in the flat values, which
     // the filling below gives the layers that lack it.

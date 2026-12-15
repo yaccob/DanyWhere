@@ -1,16 +1,6 @@
 use clap::Parser;
 use std::path::PathBuf;
 
-/// DanyWhere: the engine `--engine` names
-/// (`danywhere_core::recognition::Engine`).
-#[derive(clap::ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CliEngine {
-    /// The transcription worker (transcribe.cpp).
-    Worker,
-    /// The helper `danywhere-live-host` on Sharplight.
-    Sharplight,
-}
-
 #[derive(Parser, Debug, Clone, Default)]
 #[command(
     name = "danywhere",
@@ -55,13 +45,7 @@ pub struct CliArgs {
     #[arg(long)]
     pub model: Option<String>,
 
-    /// Hard-select the compute device for --transcribe-file by its registry
-    /// index (see --list-devices). Omit to use the persisted accelerator
-    /// setting. transcribe-cpp (whisper-family) models only.
-    #[arg(long, value_name = "N")]
-    pub device_index: Option<usize>,
-
-    /// List the transcribe-cpp compute devices (with indices) and exit.
+    /// List the speech helper's compute devices and exit.
     #[arg(long)]
     pub list_devices: bool,
 
@@ -78,21 +62,12 @@ pub struct CliArgs {
     #[arg(long)]
     pub json: bool,
 
-    /// DanyWhere: the engine that recognizes the speech of --transcribe-file
-    /// or --stream-file, whatever the setting and the rule for it say: the
-    /// transcription worker (transcribe.cpp) or the helper on Sharplight. For
-    /// measuring one against the other; the result names the engine that
-    /// held the model in the end, which is the worker's after a run
-    /// Sharplight failed.
-    #[arg(long, value_enum, value_name = "ENGINE", requires = "file")]
-    pub engine: Option<CliEngine>,
-
     /// DanyWhere: stream this WAV (16 kHz mono) headlessly through a
     /// dictation's live path and exit: in the recorder's 32 ms frames at
     /// the pace of a recording, then ended as a dictation ends. For a model
     /// whose own stream writes the text; prints the text, the engine whose
     /// stream wrote it and the time from the last frame to the text. Takes
-    /// --model, --engine, --repeat and --json as --transcribe-file does.
+    /// --model, --repeat and --json as --transcribe-file does.
     #[arg(long, value_name = "WAV")]
     pub stream_file: Option<PathBuf>,
 
@@ -111,16 +86,6 @@ impl CliArgs {
             || self.stream_file.is_some()
             || self.list_devices
             || self.list_models
-    }
-
-    /// The engine `--engine` names for this run; `None` leaves it to the
-    /// setting and the rule (`danywhere_core::recognition`).
-    pub fn engine(&self) -> Option<danywhere_core::recognition::Engine> {
-        use danywhere_core::recognition::Engine;
-        self.engine.map(|engine| match engine {
-            CliEngine::Worker => Engine::Worker,
-            CliEngine::Sharplight => Engine::Sharplight,
-        })
     }
 }
 
@@ -162,63 +127,31 @@ mod tests {
         assert!(CliArgs::try_parse_from(["danywhere", "--toggle-post-process"]).is_ok());
     }
 
-    /// DanyWhere: `--engine` names who recognizes a file's speech, to
-    /// measure the worker against Sharplight (`recognition`).
+    /// DanyWhere: only the speech helper recognizes a file's speech, on the
+    /// device the settings choose: the flags that chose between it and
+    /// transcribe.cpp, and one of transcribe.cpp's devices, are gone. They
+    /// end with 2, as bad input does.
     #[test]
-    fn the_engine_flag_names_the_worker_or_sharplight_for_a_file() {
-        use danywhere_core::recognition::Engine;
-        let with = |engine: &str| {
-            CliArgs::try_parse_from([
-                "danywhere",
-                "--transcribe-file",
-                "a.wav",
-                "--engine",
-                engine,
-            ])
-        };
-        assert_eq!(with("worker").unwrap().engine(), Some(Engine::Worker));
-        assert_eq!(
-            with("sharplight").unwrap().engine(),
-            Some(Engine::Sharplight)
-        );
-        let without = CliArgs::try_parse_from(["danywhere", "--transcribe-file", "a.wav"]);
-        assert_eq!(without.unwrap().engine(), None);
-    }
-
-    /// Bad input ends with 2, as for a file that is no WAV.
-    #[test]
-    fn another_engine_or_the_flag_without_a_file_is_bad_input() {
-        for bad in [
-            vec![
-                "danywhere",
-                "--transcribe-file",
-                "a.wav",
-                "--engine",
-                "whisper",
-            ],
-            vec!["danywhere", "--engine", "worker"],
-            vec!["danywhere", "--list-models", "--engine", "sharplight"],
-        ] {
-            match CliArgs::try_parse_from(bad.clone()) {
-                Ok(_) => panic!("{bad:?} was taken"),
-                Err(error) => assert_eq!(error.exit_code(), 2, "{bad:?}"),
+    fn the_flags_for_transcribe_cpp_are_gone() {
+        for gone in [["--engine", "worker"], ["--device-index", "0"]] {
+            let args = ["danywhere", "--transcribe-file", "a.wav", gone[0], gone[1]];
+            match CliArgs::try_parse_from(args) {
+                Ok(_) => panic!("{gone:?} was taken"),
+                Err(error) => assert_eq!(error.exit_code(), 2, "{gone:?}"),
             }
         }
     }
 
     /// DanyWhere: `--stream-file` streams a file through the live path, to
-    /// measure a model's own stream in one engine against the other.
+    /// measure a model's own stream.
     #[test]
     fn a_file_to_stream_takes_the_flags_of_a_measurement_and_runs_without_a_window() {
-        use danywhere_core::recognition::Engine;
         let args = CliArgs::try_parse_from([
             "danywhere",
             "--stream-file",
             "a.wav",
             "--model",
             "parakeet-unified-en-0.6b",
-            "--engine",
-            "sharplight",
             "--repeat",
             "3",
             "--json",
@@ -227,14 +160,10 @@ mod tests {
         assert_eq!(args.stream_file, Some(PathBuf::from("a.wav")));
         assert_eq!(args.transcribe_file, None);
         assert_eq!(args.model.as_deref(), Some("parakeet-unified-en-0.6b"));
-        assert_eq!(args.engine(), Some(Engine::Sharplight));
         assert_eq!(args.repeat, Some(3));
         assert!(args.json);
         assert!(args.runs_headless());
 
-        let worker =
-            CliArgs::try_parse_from(["danywhere", "--stream-file", "a.wav", "--engine", "worker"]);
-        assert_eq!(worker.unwrap().engine(), Some(Engine::Worker));
         // Without a file nothing runs headless.
         assert!(!CliArgs::try_parse_from(["danywhere"])
             .unwrap()

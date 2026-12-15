@@ -25,6 +25,10 @@ use std::fmt;
 use crate::settings::AppSettings;
 use crate::speech_server::{ServerDown, ServerLink};
 
+/// What [`ServerNeeded::detail`] appends on a computer that dictates on a
+/// server only (`crate::speech_here`).
+pub const SERVER_ONLY: &str = "/server_only";
+
 /// Why the server in use can't take a dictation whose model has no files
 /// on this computer. Its [`id`](Self::id) is the notice's detail, which the
 /// frontend says in words.
@@ -86,6 +90,18 @@ impl ServerNeeded {
             Self::NotOffered => "not_offered",
             Self::NoModelForLanguages => "no_model_for_languages",
             Self::Unknown => "unknown",
+        }
+    }
+
+    /// The notice's detail: the reason's id, and on a computer that runs no
+    /// speech models itself (`runs_speech_here`: false) [`SERVER_ONLY`]
+    /// after it, since a download wouldn't help there.
+    pub fn detail(&self, runs_speech_here: bool) -> String {
+        let id = self.id();
+        if runs_speech_here {
+            id.to_string()
+        } else {
+            format!("{id}{SERVER_ONLY}")
         }
     }
 }
@@ -485,6 +501,12 @@ mod tests {
         assert!(keeps_selection_without_files(&settings, ultra));
         settings.server_enabled = false;
         assert!(!keeps_selection_without_files(&settings, ultra));
+    }
+
+    #[test]
+    fn the_detail_says_where_this_computer_runs_no_speech_models() {
+        assert_eq!(ServerNeeded::Busy.detail(true), "busy");
+        assert_eq!(ServerNeeded::Busy.detail(false), "busy/server_only");
     }
 
     #[test]

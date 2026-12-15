@@ -801,7 +801,7 @@
       "title": "Mô hình",
       "changeLanguages": "Đổi ngôn ngữ",
       "serverOnlyTitle": "Máy tính này chuyển giọng nói thành văn bản trên máy chủ",
-      "serverOnlyKeep": "Các mô hình giọng nói đã có trên máy tính này tạm thời vẫn hoạt động.",
+      "serverOnlyHere": "Các mô hình giọng nói đã có trên máy tính này không còn chạy ở đây nữa. Bạn có thể xóa chúng.",
       "livePreviewOverlay": {
         "text": "{{model}} hiển thị lời bạn nói khi bạn nói, nhưng chỉ trong lớp phủ Trực tiếp. Ở đây lớp phủ được đặt là '{{style}}'.",
         "open": "Mở cài đặt lớp phủ"
@@ -919,27 +919,6 @@
         "gpuDevice": {
           "auto": "Tự động"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Chuyển đổi giọng nói bằng Sharplight",
-        "description": "Sharplight chuyển bản ghi âm thành văn bản thay cho transcribe.cpp, với những mô hình đã được kiểm tra cùng nó trên loại máy tính này. Trên mọi loại máy tính đã thử, tính năng này được bật mặc định. Khi Sharplight không làm được, transcribe.cpp sẽ làm như trước.",
-        "wayBack": "Công tắc này là đường quay lại tạm thời: nó sẽ bị gỡ bỏ khi DanyWhere không còn kèm transcribe.cpp.",
-        "inSharplight": "Sharplight đã tải mô hình {{model}} và đang dùng nó để chuyển đổi giọng nói.",
-        "next": "Sharplight sẽ tải mô hình {{model}} vào lần tới khi cần đến.",
-        "inWorker": "transcribe.cpp đã tải mô hình {{model}}. Sharplight sẽ tiếp nhận vào lần tải tiếp theo.",
-        "inServer": "Một máy chủ DanyWhere đang chuyển đổi giọng nói bằng mô hình {{model}}. Máy tính này chưa tải mô hình nào.",
-        "preparing": "DanyWhere đang chuẩn bị Sharplight cho mô hình {{model}} trên máy tính này. Cho đến khi xong, transcribe.cpp vẫn chuyển đổi giọng nói như trước.",
-        "otherModel": "Chưa hỗ trợ mô hình {{model}}: transcribe.cpp vẫn chuyển đổi giọng nói bằng mô hình này như trước.",
-        "fileRefused": "Sharplight không đọc được tệp của mô hình {{model}}. transcribe.cpp vẫn chuyển đổi giọng nói bằng mô hình này như trước.",
-        "notThisComputer": "Không thể thực hiện trên máy tính này.",
-        "noHelper": "Bản dựng DanyWhere này không có chương trình trợ giúp Sharplight cho việc chuyển đổi giọng nói.",
-        "failing": "Sharplight liên tục gặp lỗi ở đây. Tạm thời transcribe.cpp sẽ chuyển đổi giọng nói; DanyWhere sẽ thử lại Sharplight sau."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper bằng Sharplight",
-        "description": "Sharplight chuyển bản ghi âm thành văn bản thay cho transcribe.cpp cả với các mô hình Whisper Large v3 Turbo và Whisper Small, kèm theo từ tùy chỉnh. Tắt mặc định: khi thử trên máy Mac dùng chip Apple, nó đã bỏ sót một phần văn bản của một bài đọc chính tả dài. Chưa thử trên Windows và Linux. Khi Sharplight không làm được, transcribe.cpp sẽ làm như trước.",
-        "otherModel": "Chỉ dành cho Whisper Large v3 Turbo và Whisper Small: công tắc này không thay đổi gì với mô hình {{model}}.",
-        "untried": "Chưa thử trên Windows và Linux."
       },
       "danywhereServer": {
         "title": "Máy chủ DanyWhere",
@@ -2413,6 +2392,7 @@
     "serverDidNotTranscribeOpen": "Mở cài đặt máy chủ",
     "serverNeededForDictationTitle": "Cần máy chủ để đọc chính tả",
     "serverNeededForDictation": "Máy tính này không có mô hình giọng nói riêng, nên lần đọc chính tả này hiện không thể phiên âm. Bản ghi âm được giữ trong Lịch sử: hãy phiên âm lại ở đó khi máy chủ hoạt động, hoặc tải xuống một mô hình giọng nói trong Mô hình.",
+    "serverNeededForDictationServerOnly": "Các mô hình giọng nói của DanyWhere không chạy trên máy tính này, nên lần đọc chính tả này hiện không thể phiên âm. Bản ghi âm được giữ trong Lịch sử: hãy phiên âm lại ở đó khi máy chủ hoạt động.",
     "serverNeededForDictationSignIn": "Máy tính này không có mô hình giọng nói riêng, nên lần đọc chính tả này hiện không thể phiên âm. Hãy mở cài đặt máy chủ và đăng nhập; bản ghi âm được giữ trong Lịch sử, nơi bạn có thể phiên âm lại sau đó.",
     "serverNeededSignIn": "Đăng nhập",
     "modelNoLongerSupportedTitle": "Mô hình giọng nói không còn được hỗ trợ",
@@ -2489,6 +2469,18 @@
     "serverDidNotPostProcess": "Máy chủ không trả lời hoặc không làm được, nên nhà cung cấp được đặt trong hồ sơ đã xử lý sau từ máy tính này.",
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
     "transcriptionFailedTitle": "Phiên âm thất bại",
+    "speechFailure": {
+      "tooLittleMemory": "Không đủ bộ nhớ trống cho mô hình giọng nói này. Hãy đóng các ứng dụng khác rồi thử lại.",
+      "fileDamaged": "Không đọc được tệp của mô hình giọng nói. Hãy xóa mô hình trong Mô hình rồi tải xuống lại.",
+      "notThisComputer": "Mô hình giọng nói này không chạy trên máy tính này. Hãy chọn một mô hình mà máy chủ của bạn cung cấp.",
+      "helperMissing": "Thiếu chương trình của DanyWhere dành cho các mô hình giọng nói. Hãy cài đặt lại DanyWhere.",
+      "failed": "Mô hình giọng nói đã dừng đột ngột."
+    },
+    "speechFailureKept": "Bản ghi âm được giữ trong Lịch sử, nơi bạn có thể phiên âm lại.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Không đủ bộ nhớ",
+      "fileDamaged": "Mô hình giọng nói bị hỏng"
+    },
     "transcriptCutShortTitle": "Văn bản có thể chưa đầy đủ",
     "transcriptCutShortRepetition": "Mô hình giọng nói bắt đầu tự lặp lại và đã bị dừng ở đó, nên phần bạn nói sau đó có thể bị thiếu. Lịch sử vẫn giữ bản ghi âm: hãy chọn mô hình giọng nói khác và dùng \"Phiên âm lại\" ở đó.",
     "transcriptCutShortLimit": "Mô hình giọng nói đã đạt lượng văn bản tối đa mà nó viết cho một bản ghi âm, nên phần cuối những gì bạn nói có thể bị thiếu. Lịch sử vẫn giữ bản ghi âm: hãy chọn mô hình giọng nói khác và dùng \"Phiên âm lại\" ở đó, hoặc đọc chính tả thành các phần ngắn hơn.",

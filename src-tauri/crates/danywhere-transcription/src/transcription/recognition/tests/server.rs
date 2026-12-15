@@ -18,8 +18,7 @@ fn named() -> Option<String> {
 
 #[test]
 fn a_server_that_offers_the_model_holds_it_and_this_computer_loads_nothing() {
-    // Whatever the setting for Sharplight says: the server comes first.
-    let with = with_server(true);
+    let with = with_server();
     with.server_is_there();
 
     with.test.manager.load_model(&id(ULTRA)).unwrap();
@@ -33,15 +32,14 @@ fn a_server_that_offers_the_model_holds_it_and_this_computer_loads_nothing() {
         }]
     );
     let test = &with.test;
-    assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
     assert!(test.runs.loads().is_empty(), "{:?}", test.runs.loads());
     assert!(test.manager.is_model_loaded());
     assert_eq!(test.manager.holding_engine(), Some(Engine::Server));
     assert_eq!(test.manager.current_backend().as_deref(), Some("server"));
-    // The server runs its pieces with Sharplight.
+    // The server runs its pieces with Sharplight too.
     assert_eq!(test.manager.piece_limits(), PieceLimits::SHARPLIGHT);
 
-    assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
+    assert_eq!(test.dictate(2).unwrap(), SERVER_TEXT);
     assert_eq!(
         with.remote.runs(),
         vec![(
@@ -52,15 +50,10 @@ fn a_server_that_offers_the_model_holds_it_and_this_computer_loads_nothing() {
             }
         )]
     );
-    assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
     assert!(test.runs.runs().is_empty(), "{:?}", test.runs.runs());
     assert_eq!(
         test.journal(),
-        vec![
-            "the server is asked",
-            "the worker lets go",
-            "the server runs"
-        ]
+        vec!["the server is asked", "the server runs"]
     );
     // Nothing failed: the only word about the server is that an older
     // notice of it, if there was one, has ended.
@@ -75,24 +68,24 @@ fn a_server_that_offers_the_model_holds_it_and_this_computer_loads_nothing() {
 
 #[test]
 fn without_a_server_set_the_server_is_asked_nothing() {
-    let with = with_server(false);
+    let with = with_server();
 
     with.test.manager.load_model(&id(ULTRA)).unwrap();
-    assert_eq!(with.test.dictate(2).unwrap(), WORKER_TEXT);
+    assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
 
     assert!(with.remote.loads().is_empty(), "{:?}", with.remote.loads());
     assert!(with.remote.runs().is_empty(), "{:?}", with.remote.runs());
-    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Sharplight));
     assert_eq!(
         with.test.journal(),
-        vec!["the worker loads", "the worker runs"]
+        vec!["Sharplight loads", "Sharplight runs"]
     );
     assert_eq!(with.server_notices(), Vec::new());
 }
 
 #[test]
 fn a_server_that_is_there_and_does_not_take_the_model_leaves_it_here_without_a_word() {
-    let with = with_server(false);
+    let with = with_server();
     with.link
         .connected(vec![offered("another-model", false, true)]);
     with.remote
@@ -101,8 +94,8 @@ fn a_server_that_is_there_and_does_not_take_the_model_leaves_it_here_without_a_w
     with.test.manager.load_model(&id(ULTRA)).unwrap();
 
     assert_eq!(with.remote.loads().len(), 1);
-    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
-    assert_eq!(with.test.dictate(2).unwrap(), WORKER_TEXT);
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Sharplight));
+    assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
     assert!(with.remote.runs().is_empty(), "{:?}", with.remote.runs());
     // Nothing failed, so nothing is said.
     assert_eq!(with.server_notices(), Vec::new());
@@ -110,21 +103,21 @@ fn a_server_that_is_there_and_does_not_take_the_model_leaves_it_here_without_a_w
 
 #[test]
 fn a_server_without_a_session_when_the_model_loads_leaves_it_here_and_a_notice_says_so() {
-    let with = with_server(false);
+    let with = with_server();
     with.link.set();
     with.remote
         .answer_load(Err("no session with the server".to_string().into()));
 
     with.test.manager.load_model(&id(ULTRA)).unwrap();
 
-    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
-    assert_eq!(with.test.dictate(2).unwrap(), WORKER_TEXT);
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Sharplight));
+    assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
     assert_eq!(with.server_notices(), vec![said_so()]);
 }
 
 #[test]
 fn a_run_the_server_fails_is_run_here_with_the_same_audio_and_a_notice_says_so() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     with.server_notices();
@@ -133,69 +126,46 @@ fn a_run_the_server_fails_is_run_here_with_the_same_audio_and_a_notice_says_so()
     )));
 
     // The dictation gets its text all the same, from this computer.
-    assert_eq!(with.test.dictate(3).unwrap(), WORKER_TEXT);
+    assert_eq!(with.test.dictate(3).unwrap(), RecordingRuns::TEXT);
 
     let test = &with.test;
     assert_eq!(with.remote.runs().len(), 1);
     assert_eq!(with.remote.unloads(), 1);
-    assert_eq!(test.worker.loads(), vec![test.file(ULTRA)]);
+    assert_eq!(test.runs.loads()[0].model, test.file(ULTRA));
     assert_eq!(
-        test.worker.runs(),
-        vec![(3 * SECOND, Some("de".to_string()))]
+        test.runs.runs(),
+        vec![(
+            3 * SECOND,
+            RunRequest {
+                language: Some("de".to_string()),
+                ..Default::default()
+            }
+        )]
     );
     assert_eq!(
         test.journal(),
         vec![
             "the server is asked",
-            "the worker lets go",
             "the server runs",
             "the server lets go",
-            "the worker loads",
-            "the worker runs"
+            "Sharplight loads",
+            "Sharplight runs"
         ]
     );
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+    assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
     assert!(test.manager.is_model_loaded());
     assert_eq!(with.server_notices(), vec![said_so()]);
 
     // Until the model is loaded again, the server is not asked, and
     // nothing more is said.
-    assert_eq!(test.dictate(1).unwrap(), WORKER_TEXT);
+    assert_eq!(test.dictate(1).unwrap(), RecordingRuns::TEXT);
     assert_eq!(with.remote.runs().len(), 1);
     assert_eq!(with.server_notices(), Vec::new());
 }
 
 #[test]
-fn with_the_setting_a_run_the_server_fails_is_sharplights() {
-    let with = with_server(true);
-    with.server_is_there();
-    with.test.manager.load_model(&id(ULTRA)).unwrap();
-    with.remote
-        .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
-
-    assert_eq!(with.test.dictate(3).unwrap(), RecordingRuns::TEXT);
-
-    // This computer takes the model by the rule it had before there
-    // were servers.
-    assert_eq!(
-        with.test.journal(),
-        vec![
-            "the server is asked",
-            "the worker lets go",
-            "the server runs",
-            "the server lets go",
-            "the worker lets go",
-            "Sharplight loads",
-            "Sharplight runs"
-        ]
-    );
-    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Sharplight));
-    assert_eq!(with.test.runs.runs().len(), 1);
-}
-
-#[test]
 fn a_cancelled_run_stays_cancelled_and_the_model_stays_the_servers() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     with.server_notices();
@@ -205,16 +175,14 @@ fn a_cancelled_run_stays_cancelled_and_the_model_stays_the_servers() {
 
     assert!(cancelled(&result), "{result:?}");
     let test = &with.test;
-    assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
-    assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
     assert_eq!(test.manager.holding_engine(), Some(Engine::Server));
     assert_eq!(with.server_notices(), Vec::new());
-    assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
+    assert_eq!(test.dictate(2).unwrap(), SERVER_TEXT);
 }
 
 #[test]
 fn a_cancel_reaches_the_servers_run() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
 
@@ -225,7 +193,7 @@ fn a_cancel_reaches_the_servers_run() {
 
 #[test]
 fn a_failure_after_a_cancel_is_a_cancel_and_this_computer_is_not_asked() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     with.server_notices();
@@ -238,14 +206,13 @@ fn a_failure_after_a_cancel_is_a_cancel_and_this_computer_is_not_asked() {
 
     assert!(cancelled(&result), "{result:?}");
     let test = &with.test;
-    assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
     assert_eq!(test.manager.holding_engine(), Some(Engine::Server));
     assert_eq!(with.server_notices(), Vec::new());
 }
 
 #[test]
 fn unloading_lets_the_server_go_of_the_model() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
 
@@ -254,12 +221,11 @@ fn unloading_lets_the_server_go_of_the_model() {
     assert_eq!(with.remote.unloads(), 1);
     assert!(!with.test.manager.is_model_loaded());
     assert_eq!(with.test.manager.holding_engine(), None);
-    assert_eq!(with.test.manager.piece_limits(), PieceLimits::WORKER);
 }
 
 #[test]
 fn a_load_this_computer_takes_ends_what_the_server_held() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
@@ -270,44 +236,20 @@ fn a_load_this_computer_takes_ends_what_the_server_held() {
     with.test.manager.load_model(&id(NEMOTRON)).unwrap();
 
     assert_eq!(with.remote.unloads(), 1);
-    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
-    assert_eq!(with.test.worker.loads(), vec![with.test.file(NEMOTRON)]);
-}
-
-#[test]
-fn a_load_that_names_its_device_or_an_engine_of_this_computer_is_none_of_the_servers() {
-    let with = with_server(true);
-    with.server_is_there();
-    let manager = &with.test.manager;
-
-    manager.load_model_with_device(&id(ULTRA), Some(0)).unwrap();
-    assert_eq!(manager.holding_engine(), Some(Engine::Worker));
-
-    manager.force_engine(Some(Engine::Worker));
-    manager.load_model(&id(ULTRA)).unwrap();
-    assert_eq!(manager.holding_engine(), Some(Engine::Worker));
-
-    manager.force_engine(Some(Engine::Sharplight));
-    manager.load_model(&id(ULTRA)).unwrap();
-    assert_eq!(manager.holding_engine(), Some(Engine::Sharplight));
-    assert!(with.remote.loads().is_empty(), "{:?}", with.remote.loads());
-
-    // An engine named as the server gets the model like one named by
-    // nobody.
-    manager.force_engine(Some(Engine::Server));
-    manager.load_model(&id(ULTRA)).unwrap();
-    assert_eq!(manager.holding_engine(), Some(Engine::Server));
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Sharplight));
+    assert_eq!(with.test.runs.loads().len(), 1);
+    assert_eq!(with.test.runs.loads()[0].model, with.test.file(NEMOTRON));
 }
 
 #[test]
 fn once_the_server_has_a_session_again_the_model_goes_back_to_it_at_its_next_use() {
-    let with = with_server(false);
+    let with = with_server();
     with.link.set();
     with.remote
         .answer_load(Err("no session with the server".to_string().into()));
     let manager = &with.test.manager;
     manager.load_model(&id(ULTRA)).unwrap();
-    assert_eq!(manager.holding_engine(), Some(Engine::Worker));
+    assert_eq!(manager.holding_engine(), Some(Engine::Sharplight));
     assert_eq!(with.server_notices(), vec![said_so()]);
     // Nothing is due while the server is away.
     assert!(!manager.initiate_model_load(&id(ULTRA), true));
@@ -321,8 +263,8 @@ fn once_the_server_has_a_session_again_the_model_goes_back_to_it_at_its_next_use
     assert!(wait_until(
         || manager.holding_engine() == Some(Engine::Server)
     ));
-    assert!(with.test.worker.loaded().is_none());
-    assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
+    assert_eq!(with.test.runs.unloads(), 1);
+    assert_eq!(with.test.dictate(2).unwrap(), SERVER_TEXT);
     // The notice has ended.
     assert_eq!(
         with.server_notices(),
@@ -335,7 +277,7 @@ fn once_the_server_has_a_session_again_the_model_goes_back_to_it_at_its_next_use
 
 #[test]
 fn a_session_that_opens_changes_nothing_for_a_model_the_server_does_not_take() {
-    let with = with_server(false);
+    let with = with_server();
     let manager = &with.test.manager;
     // No server is set.
     manager.load_model(&id(ULTRA)).unwrap();
@@ -360,19 +302,8 @@ fn a_session_that_opens_changes_nothing_for_a_model_the_server_does_not_take() {
 }
 
 #[test]
-fn the_settings_line_names_the_server_as_the_engine_that_holds_the_model() {
-    let with = with_server(true);
-    with.server_is_there();
-    with.test.manager.load_model(&id(ULTRA)).unwrap();
-    assert_eq!(
-        serde_json::to_value(with.test.manager.recognition_state(&id(ULTRA))).unwrap()["holding"],
-        "server"
-    );
-}
-
-#[test]
 fn a_text_the_server_wrote_says_so_with_the_servers_name() {
-    let with = with_server(true);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
 
@@ -388,18 +319,18 @@ fn a_text_the_server_wrote_says_so_with_the_servers_name() {
 #[test]
 fn without_a_server_set_a_text_says_nothing_of_one() {
     // A server's recognition that no settings name.
-    let with = with_server(false);
+    let with = with_server();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     assert_eq!(servers_part(&with.test, 2), None);
     // And an app that has none.
-    let test = setup(true);
+    let test = setup();
     test.manager.load_model(&id(ULTRA)).unwrap();
     assert_eq!(servers_part(&test, 2), None);
 }
 
 #[test]
 fn a_text_written_here_for_lack_of_a_session_says_the_server_was_not_reached() {
-    let with = with_server(false);
+    let with = with_server();
     with.link.set();
     with.remote
         .answer_load(Err("no session with the server".to_string().into()));
@@ -414,7 +345,7 @@ fn a_text_written_here_for_lack_of_a_session_says_the_server_was_not_reached() {
 
 #[test]
 fn a_text_written_here_because_the_server_does_not_offer_the_model_says_so() {
-    let with = with_server(false);
+    let with = with_server();
     with.link
         .connected(vec![offered("another-model", false, true)]);
     with.remote
@@ -429,7 +360,7 @@ fn a_text_written_here_because_the_server_does_not_offer_the_model_says_so() {
 
 #[test]
 fn a_run_the_server_fails_says_so_and_that_the_server_got_the_audio() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     // The server had the run and gave no text for it.
@@ -459,7 +390,7 @@ fn a_run_the_server_fails_says_so_and_that_the_server_got_the_audio() {
 // server" of audio that never left this computer.
 #[test]
 fn a_run_that_finds_no_session_says_the_server_was_not_reached_and_got_nothing() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     with.server_notices();
@@ -476,10 +407,8 @@ fn a_run_that_finds_no_session_says_the_server_was_not_reached_and_got_nothing()
         Some(StepServer::here(named(), ServerPart::Unreachable, false))
     );
     // This computer wrote the text, and the notice says so.
-    assert_eq!(
-        with.test.worker.runs(),
-        vec![(3 * SECOND, Some("de".to_string()))]
-    );
+    assert_eq!(with.test.runs.runs().len(), 1);
+    assert_eq!(with.test.runs.runs()[0].0, 3 * SECOND);
     assert_eq!(with.server_notices(), vec![said_so()]);
     // Until the model is loaded again this computer writes for that
     // reason, and the server gets nothing.
@@ -492,7 +421,7 @@ fn a_run_that_finds_no_session_says_the_server_was_not_reached_and_got_nothing()
 
 #[test]
 fn a_run_whose_connection_went_after_its_audio_says_not_reached_and_sent() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     // The audio went out, then the connection went, and no new session
@@ -518,7 +447,7 @@ fn a_run_whose_connection_went_after_its_audio_says_not_reached_and_sent() {
 
 #[test]
 fn a_long_recording_the_server_fails_midway_says_it_failed_and_got_audio() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     // The first piece is the server's; it fails the second.
@@ -534,28 +463,12 @@ fn a_long_recording_the_server_fails_midway_says_it_failed_and_got_audio() {
         Some(StepServer::here(named(), ServerPart::Failed, true))
     );
     assert_eq!(with.remote.runs().len(), 2);
-    assert!(with.test.worker.runs().len() >= 3);
-}
-
-#[test]
-fn a_load_that_is_this_computers_by_its_own_words_says_the_server_was_not_asked() {
-    let with = with_server(false);
-    with.server_is_there();
-    with.test
-        .manager
-        .load_model_with_device(&id(ULTRA), Some(0))
-        .unwrap();
-
-    assert_eq!(
-        servers_part(&with.test, 2),
-        Some(StepServer::here(named(), ServerPart::NotAsked, false))
-    );
-    assert!(with.remote.runs().is_empty(), "{:?}", with.remote.runs());
+    assert!(with.test.runs.runs().len() >= 3);
 }
 
 #[test]
 fn a_server_set_or_taken_away_after_the_load_counts_as_it_is_now() {
-    let with = with_server(false);
+    let with = with_server();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     assert_eq!(servers_part(&with.test, 1), None);
 
@@ -579,7 +492,7 @@ fn a_server_set_or_taken_away_after_the_load_counts_as_it_is_now() {
 
 #[test]
 fn a_server_taken_away_after_it_failed_a_run_is_said_nothing_of_any_more() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     with.remote

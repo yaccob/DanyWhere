@@ -15,7 +15,7 @@ fn push_str(out: &mut Vec<u8>, value: &str) {
 }
 
 /// A GGUF header that names `architecture` and nothing else.
-fn gguf_of(architecture: &str) -> Vec<u8> {
+pub(super) fn gguf_of(architecture: &str) -> Vec<u8> {
     gguf_with(&[("general.architecture", architecture)], false)
 }
 
@@ -40,21 +40,20 @@ fn gguf_with(texts: &[(&str, &str)], streams: bool) -> Vec<u8> {
 }
 
 /// The helper holds the file `name` with the header `header`, which the app
-/// knows as `model_id`: a run without a window names Sharplight.
+/// knows as `model_id`.
 fn file_in_the_helper(name: &str, model_id: &str, header: &[u8]) -> Setup {
-    let mut settings = settings(false);
+    let mut settings = settings();
     settings.selected_model = model_id.to_string();
     let test = setup_with(settings);
     std::fs::write(test.data.path().join("models").join(name), header).unwrap();
     test.manager.model_manager.rescan_local_models().unwrap();
-    test.manager.force_engine(Some(Engine::Sharplight));
     test.manager.load_model(model_id).unwrap();
     assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
     test
 }
 
 /// The helper holds the person's own file [`OWN`] of the family
-/// `architecture`: a run without a window names Sharplight (`--engine`).
+/// `architecture`.
 fn own_file_in_the_helper(architecture: &str) -> Setup {
     let mut settings = settings_with_words(ULTRA);
     settings.selected_model = OWN.to_string();
@@ -63,7 +62,6 @@ fn own_file_in_the_helper(architecture: &str) -> Setup {
     std::fs::write(&file, gguf_of(architecture)).unwrap();
     test.manager.model_manager.rescan_local_models().unwrap();
     test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
-    test.manager.force_engine(Some(Engine::Sharplight));
     test.manager.load_model(OWN).unwrap();
     assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
     test
@@ -152,10 +150,9 @@ fn a_file_under_another_name_is_known_by_the_variant_its_header_names() {
 }
 
 /// Dictations with the person's own file [`OWN`] of the family
-/// `architecture`, with the setting for the tables' models on and no engine
-/// named.
+/// `architecture`, not loaded yet.
 fn dictating_with_an_own_file(architecture: &str) -> Setup {
-    let mut settings = settings(true);
+    let mut settings = settings();
     settings.selected_model = OWN.to_string();
     let test = setup_with(settings);
     let file = test.data.path().join("models").join(format!("{OWN}.gguf"));
@@ -176,50 +173,40 @@ fn dictating_with_an_own_file(architecture: &str) -> Setup {
     test
 }
 
+/// The first load on a GPU compiles and takes its time; the preparation the
+/// load asked for makes the next one short.
 #[test]
-fn a_dictation_with_an_own_file_is_sharplights_once_the_helper_is_prepared_for_it() {
-    let test = dictating_with_an_own_file("canary");
-    test.host.not_prepared();
-    test.manager.load_model(OWN).unwrap();
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
-    assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
-
-    test.host.prepared_now();
-    test.manager.load_model(OWN).unwrap();
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
-    assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
-    assert_eq!(test.helper.load_limits(), vec![PREPARED_LOAD_LIMIT]);
-
-    // Whisper waits for its own setting.
-    let test = dictating_with_an_own_file("whisper");
-    test.manager.load_model(OWN).unwrap();
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+fn an_own_file_the_helper_is_not_prepared_for_is_loaded_at_once_and_may_take_its_time() {
+    for architecture in ["canary", "whisper", "asr"] {
+        let test = dictating_with_an_own_file(architecture);
+        test.host.not_prepared();
+        test.manager.load_model(OWN).unwrap();
+        assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
+        test.host.prepared_now();
+        test.manager.load_model(OWN).unwrap();
+        assert_eq!(
+            test.helper.load_limits(),
+            vec![LOAD_LIMIT, PREPARED_LOAD_LIMIT],
+            "{architecture}"
+        );
+    }
 }
 
 #[test]
-fn a_file_only_sharplight_reads_is_loaded_there_at_once_and_may_take_its_time() {
-    let test = dictating_with_an_own_file("asr");
-    test.host.not_prepared();
-    test.manager.load_model(OWN).unwrap();
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
-    assert_eq!(test.helper.load_limits(), vec![LOAD_LIMIT]);
-    assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
-}
-
-#[test]
-fn a_file_the_helper_refused_is_the_workers_without_asking_the_helper() {
+fn a_file_the_helper_refused_is_damaged_without_asking_the_helper() {
     let test = dictating_with_an_own_file("canary");
     let recognition = test.manager.host.recognition.clone().unwrap();
     let file = test.manager.model_manager.get_model_path(OWN).unwrap();
     recognition.file_refused(&file, "no provider loads the model");
-    test.manager.load_model(OWN).unwrap();
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+
+    let failed = test.manager.load_model(OWN);
+
+    assert_eq!(speech_failure(&failed), Some(SpeechFailure::FileDamaged));
     assert!(test.runs.loads().is_empty(), "the helper isn't asked");
     assert_eq!(
-        test.manager.recognition_state(OWN).unavailable,
-        Some(Unavailable::FileRefused)
+        speech_failure(&test.dictate(2)),
+        Some(SpeechFailure::FileDamaged)
     );
-    assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
 }
 
 #[test]
@@ -227,24 +214,12 @@ fn a_file_the_helper_refuses_in_a_dictation_is_remembered() {
     let test = dictating_with_an_own_file("canary");
     let refusal = "no provider loads the model (metal: a; cpu: a)".to_string();
     test.runs.answer_load(Err(refusal.clone().into()));
-    test.manager.load_model(OWN).unwrap();
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+    let failed = test.manager.load_model(OWN);
+    assert_eq!(speech_failure(&failed), Some(SpeechFailure::FileDamaged));
     let file = test.manager.model_manager.get_model_path(OWN).unwrap();
     assert_eq!(test.host.refusals(), [(file, refusal)]);
 
     let asked = test.runs.loads().len();
-    test.manager.load_model(OWN).unwrap();
-    assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
+    test.manager.load_model(OWN).unwrap_err();
     assert_eq!(test.runs.loads().len(), asked, "the helper isn't asked");
-}
-
-#[test]
-fn a_file_only_sharplight_reads_is_never_the_workers() {
-    let test = dictating_with_an_own_file("asr");
-    test.manager.load_model(OWN).unwrap();
-    test.runs
-        .answer_load(Err("no such tensor".to_string().into()));
-    let error = test.manager.load_model(OWN).expect_err("nothing loads it");
-    assert!(error.to_string().contains("no such tensor"), "{error}");
-    assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
 }

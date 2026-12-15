@@ -816,7 +816,7 @@ describe("the page Server in the settings window", () => {
       />,
     );
     const page = visibleText();
-    expect(page).toContain("Transcribe with Sharplight");
+    expect(page).toContain("Hardware Acceleration");
     expect(page).toContain("Keep Mic Open Between Transcriptions");
     expect(page).not.toContain(TITLE);
     expect(screen.queryByLabelText("Address")).toBeNull();

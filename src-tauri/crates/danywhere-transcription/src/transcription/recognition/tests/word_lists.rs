@@ -4,10 +4,9 @@
 use super::*;
 
 #[test]
-fn a_whisper_model_sharplight_holds_takes_the_word_lists_and_its_runs_carry_them() {
+fn a_whisper_model_the_helper_holds_takes_the_word_lists_and_its_runs_carry_them() {
     let test = setup_with(settings_with_words(TURBO));
     test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
-    test.manager.force_engine(Some(Engine::Sharplight));
     test.manager.load_model(&id(TURBO)).unwrap();
 
     let info = test.manager.loaded_info().unwrap();
@@ -27,13 +26,11 @@ fn a_whisper_model_sharplight_holds_takes_the_word_lists_and_its_runs_carry_them
                 language: Some("de".to_string()),
                 vocabulary: words(),
                 translate: false,
-                // As whisper.cpp does out of the box: what looks
-                // failed is decoded again.
+                // What looks failed is decoded again.
                 retry_failed: true,
             }
         )]
     );
-    assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
 }
 
 #[test]
@@ -47,7 +44,6 @@ fn whisper_translates_through_sharplight_only_where_the_app_and_the_helper_both_
         let test = setup_with(settings);
         test.runs
             .answer_load(Ok(loaded_by_todays_helper(helper_says)));
-        test.manager.force_engine(Some(Engine::Sharplight));
         test.manager.load_model(&id(prefix)).unwrap();
         let reads_as = test
             .manager
@@ -68,20 +64,18 @@ fn whisper_translates_through_sharplight_only_where_the_app_and_the_helper_both_
     // A helper that doesn't pass the wish on isn't asked.
     assert_eq!(asked(SMALL, false), (false, false));
     // Whisper large-v3-turbo doesn't translate, by the app's list: the
-    // wish stays here as with the worker, even if a helper wrongly says
-    // the model does. Sharplight would refuse such a run.
+    // wish stays here, even if a helper wrongly says the model does.
+    // Sharplight would refuse such a run.
     assert_eq!(asked(TURBO, false), (false, false));
     assert_eq!(asked(TURBO, true), (false, false));
 }
 
 #[test]
-fn the_tables_model_gets_no_word_lists_whatever_the_helper_says() {
-    // Parakeet takes no prompt and doesn't translate: its runs stay what
-    // they were, although today's helper says of every load that it
-    // passes word lists on, and even if a helper wrongly said that the
-    // model translates.
+fn a_model_that_takes_no_prompt_gets_no_word_lists_whatever_the_helper_says() {
+    // Parakeet takes no prompt and doesn't translate, although today's
+    // helper says of every load that it passes word lists on, and even if a
+    // helper wrongly said that the model translates.
     let mut settings = settings_with_words(ULTRA);
-    settings.recognition_through_sharplight = true;
     settings.translate_to_english = true;
     let test = setup_with(settings);
     test.runs.answer_load(Ok(loaded_by_todays_helper(true)));
@@ -110,7 +104,6 @@ fn a_helper_that_says_nothing_of_word_lists_gets_none() {
     // would drop the words without a word, so they stay here, where the
     // correction after decoding still uses them.
     let test = setup_with(settings_with_words(TURBO));
-    test.manager.force_engine(Some(Engine::Sharplight));
     test.manager.load_model(&id(TURBO)).unwrap();
 
     let info = test.manager.loaded_info().unwrap();
@@ -124,12 +117,10 @@ fn a_helper_that_says_nothing_of_word_lists_gets_none() {
 }
 
 #[test]
-fn word_lists_sharplight_reads_back_instead_of_speech_are_dropped() {
-    // Whisper answers audio without speech with its prompt now and
-    // then, through either engine.
+fn word_lists_the_helper_reads_back_instead_of_speech_are_dropped() {
+    // Whisper answers audio without speech with its prompt now and then.
     let test = setup_with(settings_with_words(TURBO));
     test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
-    test.manager.force_engine(Some(Engine::Sharplight));
     test.manager.load_model(&id(TURBO)).unwrap();
     test.runs.answer_run(Ok(RunText {
         text: " Okonkwo, Brehmer".to_string(),

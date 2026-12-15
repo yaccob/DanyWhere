@@ -801,7 +801,7 @@
       "title": "Modeller",
       "changeLanguages": "Dilleri değiştir",
       "serverOnlyTitle": "Bu bilgisayar konuşmayı bir sunucuda metne dönüştürür",
-      "serverOnlyKeep": "Bu bilgisayarda zaten bulunan konuşma modelleri şimdilik çalışmaya devam eder.",
+      "serverOnlyHere": "Bu bilgisayarda zaten bulunan konuşma modelleri artık burada çalışmıyor. Onları silebilirsiniz.",
       "livePreviewOverlay": {
         "text": "{{model}} siz konuşurken sözcüklerinizi gösterir, ancak yalnızca Canlı ekran katmanında. Burada ekran katmanı '{{style}}' olarak ayarlı.",
         "open": "Ekran katmanı ayarını aç"
@@ -919,27 +919,6 @@
         "gpuDevice": {
           "auto": "Otomatik"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Sharplight ile Transkripsiyon",
-        "description": "Sharplight, bir kaydı transcribe.cpp yerine metne dönüştürür; bu tür bilgisayarda sınandığı modeller için geçerlidir. Denendiği her bilgisayar türünde varsayılan olarak açıktır. Sharplight'ın yapamadığı yerde bunu eskisi gibi transcribe.cpp yapar.",
-        "wayBack": "Bu anahtar şimdilik bir geri dönüş yoludur: DanyWhere artık transcribe.cpp içermediğinde kaldırılacaktır.",
-        "inSharplight": "Sharplight {{model}} modelini yükledi ve onunla transkripsiyon yapıyor.",
-        "next": "Sharplight, {{model}} modelini bir sonraki gerektiğinde yükleyecek.",
-        "inWorker": "transcribe.cpp {{model}} modelini yükledi. Model bir sonraki yüklenişinde Sharplight devralacak.",
-        "inServer": "Bir DanyWhere sunucusu {{model}} modeliyle transkripsiyon yapıyor. Bu bilgisayar hiçbir model yüklemedi.",
-        "preparing": "DanyWhere, Sharplight'ı bu bilgisayarda {{model}} modeli için hazırlıyor. O zamana kadar transkripsiyonu eskisi gibi transcribe.cpp yapar.",
-        "otherModel": "{{model}} modeli için henüz yok: bu modelle transkripsiyonu eskisi gibi transcribe.cpp yapar.",
-        "fileRefused": "Sharplight, {{model}} modelinin dosyasını okuyamıyor. Bu modelle transkripsiyonu eskisi gibi transcribe.cpp yapar.",
-        "notThisComputer": "Bu bilgisayarda mümkün değil.",
-        "noHelper": "DanyWhere'in bu derlemesinde transkripsiyon için Sharplight yardımcı programı yok.",
-        "failing": "Sharplight burada tekrar tekrar başarısız oluyor. Şimdilik transkripsiyonu transcribe.cpp yapar; DanyWhere daha sonra Sharplight'ı yeniden dener."
-      },
-      "sharplightWhisper": {
-        "title": "Sharplight ile Whisper",
-        "description": "Sharplight, bir kaydı Whisper Large v3 Turbo ve Whisper Small modelleri için de transcribe.cpp yerine metne dönüştürür; özel kelimeler de kullanılır. Varsayılan olarak kapalıdır: Apple çipli Mac'lerde denendiğinde uzun bir dikteden metnin bir bölümünü atladı. Windows ve Linux'ta henüz denenmedi. Sharplight'ın yapamadığı yerde bunu eskisi gibi transcribe.cpp yapar.",
-        "otherModel": "Yalnızca Whisper Large v3 Turbo ve Whisper Small için: bu anahtar {{model}} modeli için hiçbir şeyi değiştirmez.",
-        "untried": "Windows ve Linux'ta henüz denenmedi."
       },
       "danywhereServer": {
         "title": "DanyWhere Sunucusu",
@@ -2413,6 +2392,7 @@
     "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
     "serverNeededForDictationTitle": "Dikte için sunucu gerekli",
     "serverNeededForDictation": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Kayıt Geçmiş'te saklanıyor: sunucu çalıştığında orada yeniden transkribe edin veya Modeller bölümünden bir konuşma modeli indirin.",
+    "serverNeededForDictationServerOnly": "DanyWhere'in konuşma modelleri bu bilgisayarda çalışmıyor, bu yüzden bu dikte şu anda transkribe edilemiyor. Kayıt Geçmiş'te saklanıyor: sunucu çalıştığında orada yeniden transkribe edin.",
     "serverNeededForDictationSignIn": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Sunucu ayarlarını açıp oturum açın; kayıt Geçmiş'te kalır, oradan daha sonra yeniden transkribe edebilirsiniz.",
     "serverNeededSignIn": "Oturum Aç",
     "modelNoLongerSupportedTitle": "Konuşma modeli artık desteklenmiyor",
@@ -2489,6 +2469,18 @@
     "serverDidNotPostProcess": "Sunucu yanıt vermedi veya bunu yapamadı, bu yüzden son işlemi profilde ayarlanan sağlayıcı bu bilgisayardan yaptı.",
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
     "transcriptionFailedTitle": "Transkripsiyon başarısız oldu",
+    "speechFailure": {
+      "tooLittleMemory": "Bu konuşma modeli için yeterli boş bellek yok. Diğer uygulamaları kapatıp yeniden deneyin.",
+      "fileDamaged": "Konuşma modelinin dosyası okunamıyor. Modeli Modeller bölümünde silip yeniden indirin.",
+      "notThisComputer": "Bu konuşma modeli bu bilgisayarda çalışmıyor. Sunucunuzun sunduğu bir modeli seçin.",
+      "helperMissing": "DanyWhere'in konuşma modelleri için kullandığı program eksik. DanyWhere'i yeniden yükleyin.",
+      "failed": "Konuşma modeli beklenmedik şekilde durdu."
+    },
+    "speechFailureKept": "Kayıt Geçmiş'te saklanıyor, oradan yeniden transkribe edebilirsiniz.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Yetersiz Bellek",
+      "fileDamaged": "Konuşma Modeli Bozuk"
+    },
     "transcriptCutShortTitle": "Metin eksik olabilir",
     "transcriptCutShortRepetition": "Konuşma modeli kendini tekrarlamaya başladı ve orada durduruldu, bu yüzden sonrasında söyledikleriniz eksik olabilir. Geçmiş kaydı saklar: başka bir konuşma modeli seçin ve orada \"Yeniden transkribe et\" seçeneğini kullanın.",
     "transcriptCutShortLimit": "Konuşma modeli bir kayıt için yazdığı en fazla metne ulaştı, bu yüzden söylediklerinizin sonu eksik olabilir. Geçmiş kaydı saklar: başka bir konuşma modeli seçin ve orada \"Yeniden transkribe et\" seçeneğini kullanın ya da daha kısa parçalar halinde dikte edin.",

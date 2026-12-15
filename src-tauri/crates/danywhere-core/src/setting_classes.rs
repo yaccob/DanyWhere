@@ -110,12 +110,6 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("extra_recording_buffer_ms", AppPage::Debug),
     ("lazy_stream_close", AppPage::Debug),
     ("transcribe_accelerator", AppPage::Debug),
-    // DanyWhere: which engine recognizes a recording (`recognition`).
-    ("recognition_through_sharplight", AppPage::Debug),
-    // DanyWhere: whether stage C switched it on once
-    // (`recognition::switched_on_by_stage_c`); no control of its own.
-    ("recognition_stage_c_applied", AppPage::Debug),
-    ("whisper_through_sharplight", AppPage::Debug),
     ("model_list_timeout_secs", AppPage::Debug),
 ];
 

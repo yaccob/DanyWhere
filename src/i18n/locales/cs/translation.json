@@ -801,7 +801,7 @@
       "title": "Modely",
       "changeLanguages": "Změnit jazyky",
       "serverOnlyTitle": "Tento počítač převádí řeč na text na serveru",
-      "serverOnlyKeep": "Řečové modely, které už v tomto počítači jsou, zatím fungují dál.",
+      "serverOnlyHere": "Modely řeči, které už v tomto počítači jsou, zde už neběží. Můžete je smazat.",
       "livePreviewOverlay": {
         "text": "{{model}} zobrazuje vaše slova, zatímco mluvíte, ale jen v překryvu Živě. Zde je překryv nastaven na „{{style}}“.",
         "open": "Otevřít nastavení překryvu"
@@ -919,27 +919,6 @@
         "gpuDevice": {
           "auto": "Automaticky"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Přepis přes Sharplight",
-        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp, a to u modelů, se kterými byl na tomto typu počítače ověřen. Na každém typu počítače, kde je to vyzkoušeno, je to ve výchozím stavu zapnuté. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
-        "wayBack": "Tento přepínač je dočasná cesta zpět: zmizí, jakmile DanyWhere přestane obsahovat transcribe.cpp.",
-        "inSharplight": "Sharplight načetl model {{model}} a přepisuje s ním.",
-        "next": "Sharplight načte model {{model}}, až bude příště potřeba.",
-        "inWorker": "transcribe.cpp načetl model {{model}}. Sharplight ho převezme při příštím načtení.",
-        "inServer": "Server DanyWhere přepisuje s modelem {{model}}. Tento počítač žádný nenačetl.",
-        "preparing": "DanyWhere připravuje Sharplight pro model {{model}} na tomto počítači. Do té doby přepisuje transcribe.cpp jako dosud.",
-        "otherModel": "Pro model {{model}} zatím ne: transcribe.cpp s ním přepisuje jako dosud.",
-        "fileRefused": "Sharplight nedokáže přečíst soubor modelu {{model}}. transcribe.cpp s ním přepisuje jako dosud.",
-        "notThisComputer": "Na tomto počítači to není možné.",
-        "noHelper": "Toto sestavení DanyWhere neobsahuje pomocný program Sharplight pro přepis.",
-        "failing": "Sharplight zde opakovaně selhává. Prozatím přepisuje transcribe.cpp; DanyWhere později Sharplight zkusí znovu."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper přes Sharplight",
-        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp i u modelů Whisper Large v3 Turbo a Whisper Small, včetně vlastních slov. Ve výchozím stavu vypnuto: při zkoušce na Macích s čipem Apple vynechal část textu dlouhého diktátu. Na Windows a Linuxu zatím nevyzkoušeno. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
-        "otherModel": "Jen pro Whisper Large v3 Turbo a Whisper Small: pro model {{model}} tento přepínač nic nemění.",
-        "untried": "Na Windows a Linuxu zatím nevyzkoušeno."
       },
       "danywhereServer": {
         "title": "Server DanyWhere",
@@ -2413,6 +2392,7 @@
     "serverDidNotTranscribeOpen": "Otevřít nastavení serveru",
     "serverNeededForDictationTitle": "K diktování je potřeba server",
     "serverNeededForDictation": "Tento počítač nemá vlastní model řeči, a proto teď tento diktát nelze přepsat. Nahrávka zůstává v Historii: přepište ji tam znovu, až bude server fungovat, nebo si stáhněte model řeči v části Modely.",
+    "serverNeededForDictationServerOnly": "Modely řeči DanyWhere na tomto počítači neběží, a proto teď tento diktát nelze přepsat. Nahrávka zůstává v Historii: přepište ji tam znovu, až bude server fungovat.",
     "serverNeededForDictationSignIn": "Tento počítač nemá vlastní model řeči, a proto teď tento diktát nelze přepsat. Otevřete nastavení serveru a přihlaste se; nahrávka zůstane v Historii, kde ji pak můžete znovu přepsat.",
     "serverNeededSignIn": "Přihlásit se",
     "modelNoLongerSupportedTitle": "Řečový model už není podporován",
@@ -2489,6 +2469,18 @@
     "serverDidNotPostProcess": "Server neodpověděl nebo to nezvládl, proto následné zpracování provedl poskytovatel nastavený v profilu z tohoto počítače.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
     "transcriptionFailedTitle": "Přepis selhal",
+    "speechFailure": {
+      "tooLittleMemory": "Pro tento model řeči není dost volné paměti. Zavřete jiné aplikace a zkuste to znovu.",
+      "fileDamaged": "Soubor modelu řeči nelze přečíst. Smažte model v části Modely a stáhněte ho znovu.",
+      "notThisComputer": "Tento model řeči na tomto počítači neběží. Vyberte takový, který nabízí váš server.",
+      "helperMissing": "Chybí program DanyWhere pro modely řeči. Nainstalujte DanyWhere znovu.",
+      "failed": "Model řeči se neočekávaně zastavil."
+    },
+    "speechFailureKept": "Nahrávka zůstává v Historii, kde ji můžete znovu přepsat.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Nedostatek paměti",
+      "fileDamaged": "Poškozený model řeči"
+    },
     "transcriptCutShortTitle": "Text může být neúplný",
     "transcriptCutShortRepetition": "Model řeči se začal opakovat a byl tam zastaven, takže to, co jste řekli potom, může chybět. Historie nahrávku uchovává: zvolte jiný model řeči a použijte tam „Přepsat znovu“.",
     "transcriptCutShortLimit": "Model řeči dosáhl největšího množství textu, které pro jednu nahrávku napíše, takže konec toho, co jste řekli, může chybět. Historie nahrávku uchovává: zvolte jiný model řeči a použijte tam „Přepsat znovu“, nebo diktujte po kratších částech.",

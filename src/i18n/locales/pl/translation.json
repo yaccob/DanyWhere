@@ -801,7 +801,7 @@
       "title": "Modele",
       "changeLanguages": "Zmień języki",
       "serverOnlyTitle": "Ten komputer zamienia mowę na tekst na serwerze",
-      "serverOnlyKeep": "Modele mowy, które już są na tym komputerze, na razie działają dalej.",
+      "serverOnlyHere": "Modele mowy, które już są na tym komputerze, tutaj już nie działają. Możesz je usunąć.",
       "livePreviewOverlay": {
         "text": "{{model}} pokazuje Twoje słowa podczas mówienia, ale tylko w nakładce Na żywo. Tutaj nakładka jest ustawiona na „{{style}}”.",
         "open": "Otwórz ustawienie nakładki"
@@ -919,27 +919,6 @@
         "gpuDevice": {
           "auto": "Automatycznie"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Transkrypcja przez Sharplight",
-        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp, dla modeli, z którymi został sprawdzony na tego rodzaju komputerze. Na każdym rodzaju komputera, gdzie to wypróbowano, jest to domyślnie włączone. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
-        "wayBack": "Ten przełącznik to tymczasowa droga powrotu: zniknie, gdy DanyWhere przestanie zawierać transcribe.cpp.",
-        "inSharplight": "Sharplight wczytał model {{model}} i transkrybuje za jego pomocą.",
-        "next": "Sharplight wczyta model {{model}}, gdy następnym razem będzie potrzebny.",
-        "inWorker": "transcribe.cpp wczytał model {{model}}. Sharplight przejmie go przy następnym wczytaniu.",
-        "inServer": "Serwer DanyWhere transkrybuje za pomocą modelu {{model}}. Ten komputer nie wczytał żadnego.",
-        "preparing": "DanyWhere przygotowuje Sharplight dla modelu {{model}} na tym komputerze. Do tego czasu transkrybuje transcribe.cpp jak dotąd.",
-        "otherModel": "Jeszcze nie dla modelu {{model}}: transcribe.cpp transkrybuje z nim jak dotąd.",
-        "fileRefused": "Sharplight nie może odczytać pliku modelu {{model}}. transcribe.cpp transkrybuje z nim jak dotąd.",
-        "notThisComputer": "Niemożliwe na tym komputerze.",
-        "noHelper": "Ta kompilacja DanyWhere nie zawiera programu pomocniczego Sharplight do transkrypcji.",
-        "failing": "Sharplight wciąż tu zawodzi. Na razie transkrybuje transcribe.cpp; DanyWhere później ponownie wypróbuje Sharplight."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper przez Sharplight",
-        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp także dla modeli Whisper Large v3 Turbo i Whisper Small, razem z własnymi słowami. Domyślnie wyłączone: podczas prób na Macach z czipem Apple pominął część tekstu długiego dyktowania. W systemach Windows i Linux jeszcze nie wypróbowano. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
-        "otherModel": "Tylko dla Whisper Large v3 Turbo i Whisper Small: dla modelu {{model}} ten przełącznik niczego nie zmienia.",
-        "untried": "W systemach Windows i Linux jeszcze nie wypróbowano."
       },
       "danywhereServer": {
         "title": "Serwer DanyWhere",
@@ -2413,6 +2392,7 @@
     "serverDidNotTranscribeOpen": "Otwórz ustawienia serwera",
     "serverNeededForDictationTitle": "Do dyktowania potrzebny serwer",
     "serverNeededForDictation": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Nagranie zostaje w Historii: przetranskrybuj je tam ponownie, gdy serwer zacznie działać, albo pobierz model mowy w sekcji Modele.",
+    "serverNeededForDictationServerOnly": "Modele mowy DanyWhere nie działają na tym komputerze, więc tego dyktowania nie można teraz przetranskrybować. Nagranie zostaje w Historii: przetranskrybuj je tam ponownie, gdy serwer zacznie działać.",
     "serverNeededForDictationSignIn": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Otwórz ustawienia serwera i zaloguj się; nagranie zostaje w Historii, gdzie możesz je potem ponownie przetranskrybować.",
     "serverNeededSignIn": "Zaloguj się",
     "modelNoLongerSupportedTitle": "Model mowy nie jest już obsługiwany",
@@ -2489,6 +2469,18 @@
     "serverDidNotPostProcess": "Serwer nie odpowiedział albo nie dał rady, więc postproces wykonał dostawca ustawiony w profilu z tego komputera.",
     "fileTranscriptionFailedTitle": "Transkrypcja pliku nie powiodła się",
     "transcriptionFailedTitle": "Transkrypcja nie powiodła się",
+    "speechFailure": {
+      "tooLittleMemory": "Za mało wolnej pamięci dla tego modelu mowy. Zamknij inne aplikacje i spróbuj ponownie.",
+      "fileDamaged": "Nie można odczytać pliku modelu mowy. Usuń model w sekcji Modele i pobierz go ponownie.",
+      "notThisComputer": "Ten model mowy nie działa na tym komputerze. Wybierz taki, który oferuje twój serwer.",
+      "helperMissing": "Brakuje programu DanyWhere do modeli mowy. Zainstaluj DanyWhere ponownie.",
+      "failed": "Model mowy niespodziewanie przestał działać."
+    },
+    "speechFailureKept": "Nagranie zostaje w Historii, gdzie możesz je ponownie przetranskrybować.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Za mało pamięci",
+      "fileDamaged": "Uszkodzony model mowy"
+    },
     "transcriptCutShortTitle": "Tekst może być niepełny",
     "transcriptCutShortRepetition": "Model mowy zaczął się powtarzać i został w tym miejscu zatrzymany, więc może brakować tego, co zostało powiedziane później. Historia zachowuje nagranie: wybierz inny model mowy i użyj tam „Transkrybuj ponownie”.",
     "transcriptCutShortLimit": "Model mowy osiągnął największą ilość tekstu, jaką zapisuje dla jednego nagrania, więc może brakować końca wypowiedzi. Historia zachowuje nagranie: wybierz inny model mowy i użyj tam „Transkrybuj ponownie” albo dyktuj krótszymi częściami.",

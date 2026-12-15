@@ -23,7 +23,7 @@ use danywhere_core::live_preview::{
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{
-    Computer, FileFamily, PreparedModel, RecognitionHost, SharplightRecognition, Switch,
+    models_to_prepare, FileFamily, PreparedModel, RecognitionHost, SharplightRecognition,
 };
 use danywhere_core::server_choice::{ChosenServer, ChosenStreams};
 use danywhere_core::settings::{AppSettings, SettingsFile};
@@ -327,20 +327,6 @@ pub fn speech_helper(paths: &AppPaths) -> SpeechHelper {
     speech
 }
 
-/// The models Sharplight recognizes whole recordings with on `computer`,
-/// each with the setting that hands it over, and so prepares it: the
-/// table's models (`danywhere_core::recognition::models_to_prepare`) and
-/// Whisper's (`whisper_to_prepare`).
-fn recognition_to_prepare(computer: Computer) -> Vec<(PreparedModel, Switch)> {
-    let measured = danywhere_core::recognition::models_to_prepare(computer)
-        .into_iter()
-        .map(|model| (model, Switch::Measured));
-    let whisper = danywhere_core::recognition::whisper_to_prepare(computer)
-        .into_iter()
-        .map(|model| (model, Switch::Whisper));
-    measured.chain(whisper).collect()
-}
-
 /// Whether the helper's preparation of `model` for whole recordings takes
 /// its live path along: for a model whose own stream writes the text and
 /// streams in the helper (`danywhere_core::recognition::streams_in_helper`),
@@ -364,12 +350,13 @@ fn prepared_update_ms(model: &PreparedModel) -> Option<u32> {
     ))
 }
 
-/// The models of [`recognition_to_prepare`] on `computer`: the name of each
-/// one's file, and the name of its marker among the helper's preparations.
-fn recognition_files(computer: Computer) -> Vec<(String, String)> {
-    recognition_to_prepare(computer)
+/// The models DanyWhere offers (`danywhere_core::recognition::models_to_prepare`):
+/// the name of each one's file, and the name of its marker among the
+/// helper's preparations.
+fn recognition_files() -> Vec<(String, String)> {
+    models_to_prepare()
         .into_iter()
-        .filter_map(|(model, _)| {
+        .filter_map(|model| {
             let file = model.model_id.rsplit('/').next()?;
             Some((file.to_string(), model.key))
         })
@@ -377,9 +364,9 @@ fn recognition_files(computer: Computer) -> Vec<(String, String)> {
 }
 
 /// The name of the marker of the model file `model` among `models`
-/// ([`recognition_files`]), by the file's name; `None` for a file the core's
-/// tables don't name, whose marker its path names ([`file_key`]).
-fn tables_marker<'a>(models: &'a [(String, String)], model: &Path) -> Option<&'a str> {
+/// ([`recognition_files`]), by the file's name; `None` for a file that is no
+/// offered model's, whose marker its path names ([`file_key`]).
+fn offered_marker<'a>(models: &'a [(String, String)], model: &Path) -> Option<&'a str> {
     let name = model.file_name().and_then(|name| name.to_str());
     models
         .iter()
@@ -387,34 +374,29 @@ fn tables_marker<'a>(models: &'a [(String, String)], model: &Path) -> Option<&'a
         .map(|(_, key)| key.as_str())
 }
 
-/// The preparations of the model files in use that the core's tables don't
-/// name (`own`), on `computer`, each while the setting that hands its family
-/// over is on. A file whose own stream runs in the helper, another
-/// quantization of such a model, is prepared as that model is.
-fn own_preparations(
-    own: &OwnFiles,
-    computer: Computer,
-    recognition: &RecognitionPreparation,
-) -> Vec<Item> {
+/// The preparations of the model files in use that are no offered model's
+/// (`own`), each of a family the helper runs. A file whose own stream runs
+/// in the helper, another quantization of such a model, is prepared as that
+/// model is.
+fn own_preparations(own: &OwnFiles, recognition: &RecognitionPreparation) -> Vec<Item> {
     own.asked()
         .into_iter()
-        .filter_map(|file| {
-            let family = own.family(&file)?;
-            let switch = danywhere_core::recognition::switch_of_file(None, &family, computer)?;
+        .filter(|file| own.family(file).is_some_and(|family| family.stays()))
+        .map(|file| {
             let model = model_of(&file);
             let live = danywhere_core::recognition::streams_in_helper(model);
             let wanted = Arc::clone(&recognition.wanted);
             let prepared = Arc::clone(&recognition.prepared);
-            Some(Item {
+            Item {
                 key: file_key(&file),
                 kind: Kind::OwnFile,
                 model: Box::new(move || file.is_file().then(|| file.clone())),
-                wanted: Box::new(move || wanted(switch)),
+                wanted: Box::new(move || wanted()),
                 live,
                 update_ms: danywhere_core::recognition::own_stream_update_ms(model)
                     .filter(|_| live),
                 on_prepared: Box::new(move || prepared()),
-            })
+            }
         })
         .collect()
 }
@@ -423,16 +405,16 @@ fn own_preparations(
 /// and this app (`danywhere_core::recognition::RecognitionHost`).
 struct AppRecognitionHost {
     speech: SpeechHelper,
-    /// [`recognition_files`] of this computer.
+    /// [`recognition_files`].
     models: Vec<(String, String)>,
 }
 
 impl AppRecognitionHost {
-    /// How the model file `model` stands with the helper, and whether the
-    /// core's tables name it; `None` where nothing can be told.
+    /// How the model file `model` stands with the helper, and whether it is
+    /// an offered model's; `None` where nothing can be told.
     fn standing(&self, model: &Path) -> Option<(Standing, bool)> {
         let place = self.speech.place.as_ref()?;
-        match tables_marker(&self.models, model) {
+        match offered_marker(&self.models, model) {
             Some(key) => Some((place.standing(key, model)?, true)),
             None => Some((place.standing(&file_key(model), model)?, false)),
         }
@@ -440,10 +422,6 @@ impl AppRecognitionHost {
 }
 
 impl RecognitionHost for AppRecognitionHost {
-    fn computer(&self) -> Computer {
-        Computer::this()
-    }
-
     fn runs_here(&self) -> bool {
         self.speech.runs_here
     }
@@ -455,18 +433,14 @@ impl RecognitionHost for AppRecognitionHost {
     fn prepared(&self, model: &Path) -> bool {
         match self.standing(model) {
             Some((Standing::Prepared, _)) => true,
-            Some((Standing::Due, named)) => {
-                // Whoever asks while it is due sets the preparation going;
-                // the worker runs it only while the setting is on. Until it
-                // is noted, the transcription worker holds the model.
-                if !named {
+            Some((Standing::Due, offered)) => {
+                // Whoever asks while it is due sets the preparation going.
+                if !offered {
                     self.speech.own.ask(model);
                 }
                 self.speech.nudge();
                 false
             }
-            // A file the helper refused, and what can't be told, stays with
-            // the worker.
             Some((Standing::Refused(_), _)) | None => false,
         }
     }
@@ -481,7 +455,7 @@ impl RecognitionHost for AppRecognitionHost {
 
     fn refused(&self, model: &Path, reason: &str) {
         if let Some(place) = &self.speech.place {
-            let key = tables_marker(&self.models, model)
+            let key = offered_marker(&self.models, model)
                 .map(str::to_string)
                 .unwrap_or_else(|| file_key(model));
             place.refuse(&key, model, reason);
@@ -491,9 +465,9 @@ impl RecognitionHost for AppRecognitionHost {
 
 /// Sharplight's recognition of whole recordings
 /// (`danywhere_core::recognition`): a second process of the helper
-/// `danywhere-live-host`, which holds a dictation's model where the core's
-/// rule says so. Always there, so that it can say why it doesn't take a
-/// model; nothing starts before the first model it takes.
+/// `danywhere-live-host`, which holds a dictation's model. Always there, so
+/// that it can say why it can't take a model; nothing starts before the
+/// first model it takes.
 pub fn sharplight_recognition(speech: &SpeechHelper) -> Arc<SharplightRecognition> {
     let engine: Arc<dyn danywhere_core::recognition::RunEngine> = Arc::new(HostEngine::new(
         speech.helper.clone().unwrap_or_default(),
@@ -503,7 +477,7 @@ pub fn sharplight_recognition(speech: &SpeechHelper) -> Arc<SharplightRecognitio
         engine,
         Arc::new(AppRecognitionHost {
             speech: speech.clone(),
-            models: recognition_files(Computer::this()),
+            models: recognition_files(),
         }),
     ))
 }
@@ -590,16 +564,15 @@ pub struct LivePreviewPreparation {
 /// What the preparation of the models Sharplight recognizes whole recordings
 /// with asks and tells the app.
 pub struct RecognitionPreparation {
-    /// Whether the setting that hands a model over is on:
-    /// `recognition_through_sharplight` for the table's models,
-    /// `whisper_through_sharplight` for Whisper's.
-    pub wanted: Arc<dyn Fn(Switch) -> bool + Send + Sync>,
-    /// A model's preparation is noted: Sharplight takes it from its next
-    /// load on.
+    /// Whether anything is to be prepared: where the settings have the
+    /// helper run on the CPU alone, it compiles nothing
+    /// (`speech_devices::helper_on_cpu`).
+    pub wanted: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// A model's preparation is noted.
     pub prepared: Arc<dyn Fn() + Send + Sync>,
     /// The models the settings chose when the app started
     /// (`danywhere_core::recognition::chosen_models`): a file among them that
-    /// the core's tables don't name is prepared as well, so that the first
+    /// is no offered model's is prepared as well, so that the first
     /// dictation after an update doesn't wait for it. One chosen later is
     /// asked for by its first load.
     pub chosen: Vec<String>,
@@ -608,9 +581,9 @@ pub struct RecognitionPreparation {
 impl LivePreviewPreparation {
     /// Starts it. Nothing is prepared while `busy` says a recording runs,
     /// nor while `wanted` says no setting has the preview on (for the
-    /// preview's model) or `recognition.wanted` says its setting is off (for
-    /// the models of the core's rule on this computer). A build without the
-    /// helper has nothing to prepare.
+    /// preview's model) or `recognition.wanted` says the helper runs on the
+    /// CPU alone (for a dictation's models). A build without the helper has
+    /// nothing to prepare.
     pub fn start(
         self,
         busy: impl Fn() -> bool + Send + Sync + 'static,
@@ -633,10 +606,9 @@ impl LivePreviewPreparation {
             update_ms: None,
             on_prepared: Box::new(|| {}),
         }];
-        // … and each model Sharplight recognizes whole recordings with
-        // here, without its live path unless its own stream runs there,
-        // while its own setting is on.
-        for (model, switch) in recognition_to_prepare(Computer::this()) {
+        // … and each model DanyWhere offers, without its live path unless
+        // its own stream runs there.
+        for model in models_to_prepare() {
             let models = Arc::clone(&self.models);
             let wanted = Arc::clone(&recognition.wanted);
             let prepared = Arc::clone(&recognition.prepared);
@@ -651,18 +623,18 @@ impl LivePreviewPreparation {
                         .ok()
                         .filter(|path| path.is_file())
                 }),
-                wanted: Box::new(move || wanted(switch)),
+                wanted: Box::new(move || wanted()),
                 live,
                 update_ms,
                 on_prepared: Box::new(move || prepared()),
             });
         }
-        // … and the files in use that the tables don't name: those the
+        // … and the files in use that are no offered model's: those the
         // settings chose, and what a load asks for later.
-        let tables = recognition_files(Computer::this());
+        let offered = recognition_files();
         for model in &recognition.chosen {
             if let Ok(file) = self.models.get_model_path(model) {
-                if tables_marker(&tables, &file).is_none() {
+                if offered_marker(&offered, &file).is_none() {
                     self.own.ask(&file);
                 }
             }
@@ -672,7 +644,7 @@ impl LivePreviewPreparation {
             place,
             busy: Box::new(busy),
             items,
-            own: Box::new(move || own_preparations(&own, Computer::this(), &recognition)),
+            own: Box::new(move || own_preparations(&own, &recognition)),
             failed: Default::default(),
         };
         let background = Background::start(Arc::new(job), Timing::APP);
@@ -1013,118 +985,28 @@ mod tests {
     }
 
     #[test]
-    fn the_rules_models_are_known_by_their_files_on_their_computer() {
-        let measured = [
-            file_and_marker("parakeet-ultra-Q8_0.gguf", "recognition-parakeet-ultra"),
-            file_and_marker("canary-1b-v2-Q8_0.gguf", "recognition-canary-1b-v2"),
-            file_and_marker(
-                "canary-180m-flash-Q8_0.gguf",
-                "recognition-canary-180m-flash",
-            ),
-        ];
-        // DanyWhere: on Apple silicon, and on Windows and Linux on x64 since
-        // 357 c; not on an Intel Mac, which has no rows.
-        let intel_mac = Computer {
-            os: "macos",
-            arch: "x86_64",
-        };
-        for (os, arch) in [
-            ("macos", "aarch64"),
-            ("windows", "x86_64"),
-            ("linux", "x86_64"),
-            ("linux", "aarch64"),
-        ] {
-            for model in &measured {
-                assert!(
-                    recognition_files(Computer { os, arch }).contains(model),
-                    "{model:?} {os} {arch}"
-                );
-            }
-        }
-        for model in &measured {
-            assert!(!recognition_files(intel_mac).contains(model), "{model:?}");
-        }
-    }
-
-    #[test]
-    fn whispers_models_are_known_by_their_files_wherever_the_helper_runs() {
-        let whisper = [
-            file_and_marker(
-                "whisper-large-v3-turbo-Q8_0.gguf",
-                "recognition-whisper-large-v3-turbo",
-            ),
-            file_and_marker("whisper-small-Q8_0.gguf", "recognition-whisper-small"),
-        ];
-        for (os, arch) in [
-            ("macos", "aarch64"),
-            ("windows", "x86_64"),
-            ("linux", "x86_64"),
-        ] {
-            let files = recognition_files(Computer { os, arch });
-            for model in &whisper {
-                assert!(files.contains(model), "{os} {arch}: {model:?} in {files:?}");
-            }
-        }
-    }
-
-    #[test]
-    fn each_model_is_prepared_while_its_own_setting_is_on() {
-        // The setting of each model's entry is what the preparation asks
-        // before it starts the helper for that model.
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let waits_for: Vec<(String, Switch)> = recognition_to_prepare(apple)
-            .into_iter()
-            .map(|(model, switch)| (model.key, switch))
-            .collect();
+    fn every_offered_model_is_prepared_and_known_by_its_file() {
+        let mut files = recognition_files();
+        files.sort();
         assert_eq!(
-            waits_for,
-            vec![
-                ("recognition-parakeet-ultra".to_string(), Switch::Measured),
-                ("recognition-canary-1b-v2".to_string(), Switch::Measured),
+            files,
+            [
+                ("canary-180m-flash-Q8_0.gguf", "canary-180m-flash"),
+                ("canary-1b-v2-Q8_0.gguf", "canary-1b-v2"),
                 (
-                    "recognition-canary-180m-flash".to_string(),
-                    Switch::Measured
+                    "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+                    "nemotron-3.5-asr-streaming-0.6b"
                 ),
+                ("parakeet-ultra-Q8_0.gguf", "parakeet-ultra"),
                 (
-                    "recognition-nemotron-3.5-asr-streaming-0.6b".to_string(),
-                    Switch::Measured
+                    "parakeet-unified-en-0.6b-Q8_0.gguf",
+                    "parakeet-unified-en-0.6b"
                 ),
-                (
-                    "recognition-parakeet-unified-en-0.6b".to_string(),
-                    Switch::Measured
-                ),
-                (
-                    "recognition-whisper-large-v3-turbo".to_string(),
-                    Switch::Whisper
-                ),
-                ("recognition-whisper-small".to_string(), Switch::Whisper),
+                ("whisper-large-v3-turbo-Q8_0.gguf", "whisper-large-v3-turbo"),
+                ("whisper-small-Q8_0.gguf", "whisper-small"),
             ]
+            .map(|(file, model)| file_and_marker(file, &format!("recognition-{model}")))
         );
-        // DanyWhere: the same on Windows and Linux since 357 c.
-        for (os, arch) in [
-            ("windows", "x86_64"),
-            ("linux", "x86_64"),
-            ("linux", "aarch64"),
-            ("windows", "aarch64"),
-        ] {
-            assert_eq!(
-                recognition_to_prepare(Computer { os, arch }),
-                recognition_to_prepare(apple),
-                "{os} {arch}"
-            );
-        }
-        // Elsewhere only Whisper's, which wait for Whisper's setting alone.
-        let intel_mac = Computer {
-            os: "macos",
-            arch: "x86_64",
-        };
-        assert!(recognition_to_prepare(intel_mac)
-            .iter()
-            .all(|(_, switch)| *switch == Switch::Whisper));
-        assert_eq!(recognition_to_prepare(intel_mac).len(), 2);
     }
 
     #[test]
@@ -1141,17 +1023,14 @@ mod tests {
         ] {
             assert!(prepares_live_path(&prepared(streams)), "{streams}");
         }
-        // Of the models prepared on Apple silicon, Nemotron 3.5 and Parakeet
-        // Unified stream there; the others transcribe whole recordings only.
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let live: Vec<String> = recognition_to_prepare(apple)
+        // Of the offered models, Nemotron 3.5 and Parakeet Unified stream
+        // there; the others transcribe whole recordings only.
+        let mut live: Vec<String> = models_to_prepare()
             .into_iter()
-            .filter(|(model, _)| prepares_live_path(model))
-            .map(|(model, _)| model.key)
+            .filter(prepares_live_path)
+            .map(|model| model.key)
             .collect();
+        live.sort();
         assert_eq!(
             live,
             [
@@ -1172,25 +1051,19 @@ mod tests {
             prepared_update_ms(&prepared("parakeet-unified-en-0.6b")),
             Some(1040)
         );
-        // At the helper's own: Nemotron, and every model of this computer.
+        // At the helper's own: Nemotron, and every other offered model.
         assert_eq!(
             prepared_update_ms(&prepared("nemotron-3.5-asr-streaming-0.6b")),
             None
         );
-        for (model, _) in recognition_to_prepare(Computer::this()) {
+        for model in models_to_prepare() {
             if model.key != "recognition-parakeet-unified-en-0.6b" {
                 assert_eq!(prepared_update_ms(&model), None, "{}", model.key);
             }
         }
-        // Of the models prepared on Apple silicon, Parakeet Unified alone,
-        // at 1040 ms.
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let at_their_own: Vec<(String, u32)> = recognition_to_prepare(apple)
+        let at_their_own: Vec<(String, u32)> = models_to_prepare()
             .into_iter()
-            .filter_map(|(model, _)| prepared_update_ms(&model).map(|ms| (model.key, ms)))
+            .filter_map(|model| prepared_update_ms(&model).map(|ms| (model.key, ms)))
             .collect();
         assert_eq!(
             at_their_own,
@@ -1199,7 +1072,7 @@ mod tests {
     }
 
     #[test]
-    fn sharplight_takes_a_model_only_once_the_helper_is_prepared_for_it() {
+    fn a_model_counts_as_prepared_once_its_preparation_is_noted() {
         use danywhere_transcription::speech_prepare::{marker_path, write_marker, Prepared};
         let folder = tempfile::tempdir().unwrap();
         let speech = speech_in(folder.path());
@@ -1215,7 +1088,6 @@ mod tests {
         };
         assert!(host.runs_here());
         assert!(host.has_helper());
-        assert_eq!(host.computer(), Computer::this());
 
         assert!(!host.prepared(&model), "nothing is noted yet");
         let noted = Prepared::now(&place.helper, &model, &place.system).unwrap();
@@ -1227,7 +1099,7 @@ mod tests {
         assert!(host.prepared(&model), "the preparation is noted");
 
         // A model without a marker of its own, and a file that isn't there:
-        // what can't be told stays with the worker.
+        // what can't be told counts as not prepared.
         let other = folder.path().join("canary-1b-v2-Q8_0.gguf");
         std::fs::write(&other, b"another model").unwrap();
         assert!(!host.prepared(&other));
@@ -1262,13 +1134,9 @@ mod tests {
         let (place, own) = (speech.place.clone().unwrap(), Arc::clone(&speech.own));
         let model = folder.path().join("my-canary.gguf");
         std::fs::write(&model, gguf_of("canary")).unwrap();
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
         let host = AppRecognitionHost {
             speech,
-            models: recognition_files(apple),
+            models: recognition_files(),
         };
         assert_eq!(
             host.family(&model).and_then(|family| family.architecture),
@@ -1278,23 +1146,22 @@ mod tests {
         assert!(!host.prepared(&model), "nothing is noted yet");
         assert_eq!(own.asked(), std::slice::from_ref(&model));
 
-        let asks = Arc::new(std::sync::Mutex::new(Vec::new()));
-        let seen = Arc::clone(&asks);
+        let wanted = Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let on_the_gpu = Arc::clone(&wanted);
         let recognition = RecognitionPreparation {
-            wanted: Arc::new(move |switch| {
-                seen.lock().unwrap().push(switch);
-                true
-            }),
+            wanted: Arc::new(move || on_the_gpu.load(std::sync::atomic::Ordering::SeqCst)),
             prepared: Arc::new(|| {}),
             chosen: Vec::new(),
         };
-        let items = own_preparations(&own, apple, &recognition);
+        let items = own_preparations(&own, &recognition);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].key, file_key(&model));
         assert_eq!(items[0].kind, Kind::OwnFile);
         assert!(!items[0].live);
         assert!((items[0].wanted)());
-        assert_eq!(*asks.lock().unwrap(), [Switch::Measured]);
+        // With "Hardware Acceleration" at "CPU" nothing is to be compiled.
+        wanted.store(false, std::sync::atomic::Ordering::SeqCst);
+        assert!(!(items[0].wanted)());
         assert_eq!((items[0].model)(), Some(model.clone()));
 
         let noted = Prepared::now(&place.helper, &model, &place.system).unwrap();
@@ -1311,7 +1178,7 @@ mod tests {
     }
 
     #[test]
-    fn a_whisper_file_of_the_persons_own_is_prepared_with_whispers_setting_alone() {
+    fn only_a_file_of_a_family_that_stays_and_that_is_there_is_prepared() {
         let folder = tempfile::tempdir().unwrap();
         let own = OwnFiles::default();
         let model = folder.path().join("my-whisper.gguf");
@@ -1322,15 +1189,11 @@ mod tests {
         own.ask(&moonshine);
         own.ask(Path::new("/nowhere/gone.gguf"));
         let recognition = RecognitionPreparation {
-            wanted: Arc::new(|switch| switch == Switch::Whisper),
+            wanted: Arc::new(|| true),
             prepared: Arc::new(|| {}),
             chosen: Vec::new(),
         };
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let items = own_preparations(&own, apple, &recognition);
+        let items = own_preparations(&own, &recognition);
         assert_eq!(
             items.len(),
             1,
@@ -1364,15 +1227,11 @@ mod tests {
             own.ask(&path);
         }
         let recognition = RecognitionPreparation {
-            wanted: Arc::new(|_| true),
+            wanted: Arc::new(|| true),
             prepared: Arc::new(|| {}),
             chosen: Vec::new(),
         };
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let prepared: Vec<(bool, Option<u32>)> = own_preparations(&own, apple, &recognition)
+        let prepared: Vec<(bool, Option<u32>)> = own_preparations(&own, &recognition)
             .iter()
             .map(|item| (item.live, item.update_ms))
             .collect();
@@ -1389,10 +1248,7 @@ mod tests {
         speech.place = None;
         let host = AppRecognitionHost {
             speech: speech.clone(),
-            models: recognition_files(Computer {
-                os: "macos",
-                arch: "aarch64",
-            }),
+            models: recognition_files(),
         };
         assert!(!host.has_helper());
         assert!(!host.prepared(Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")));
@@ -1400,11 +1256,7 @@ mod tests {
         // The recognition is there all the same and says why it can't.
         let recognition = sharplight_recognition(&speech);
         assert_eq!(
-            recognition.ready(
-                Some("parakeet-ultra"),
-                Path::new("/nowhere/parakeet-ultra-Q8_0.gguf"),
-                true
-            ),
+            recognition.check(Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")),
             Err(danywhere_core::recognition::Unavailable::NoHelper)
         );
         // Nothing to nudge in a build that prepares nothing.

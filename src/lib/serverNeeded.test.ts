@@ -100,6 +100,32 @@ for (const [id, sentence] of REASONS) {
   });
 }
 
+// DanyWhere: on a computer that runs no speech models the backend puts
+// "/server_only" after the id (`ServerNeeded::detail`): no download is
+// offered there, and neither the title nor the button changes.
+const SERVER_ONLY_GENERAL =
+  "DanyWhere's speech models don't run on this computer, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works.";
+check("where no speech models run, no download is offered", () => {
+  for (const [id, sentence] of REASONS) {
+    const detail = `${id}/server_only`;
+    assert.equal(
+      serverNeededExplanation(en, detail),
+      `${sentence} ${SIGNED_OUT.has(id) ? SIGN_IN_GENERAL : SERVER_ONLY_GENERAL}`,
+    );
+    assert.equal(serverNeededTitle(detail), serverNeededTitle(id), id);
+    assert.deepEqual(serverNeededAction(detail), serverNeededAction(id), id);
+  }
+  for (const code of locales) {
+    const t = tFor(code);
+    const general = t("errors.serverNeededForDictationServerOnly");
+    assert.ok(!general.includes("errors."), code);
+    assert.ok(
+      serverNeededExplanation(t, "busy/server_only").endsWith(general),
+      code,
+    );
+  }
+});
+
 check("an id this app doesn't know reads as unknown, never as the id", () => {
   const text = serverNeededExplanation(en, "server_on_fire");
   assert.equal(text, `${UNKNOWN} ${GENERAL}`);

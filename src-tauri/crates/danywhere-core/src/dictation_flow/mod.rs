@@ -36,6 +36,7 @@ use crate::profile_redo::{ForInsert, Working};
 use crate::profiles::ProfileValues;
 use crate::redaction::redact_text;
 use crate::settings::AppSettings;
+use crate::speech_failure::notice_detail;
 use crate::text_selection::{
     BeforeInsert, Collapsed, CursorAtEnd, Placement, SelectedText, SelectionUse,
 };
@@ -1010,7 +1011,10 @@ fn fail_transcription<P: DictationPorts>(
         };
     let (code, detail) = if saved && text_kept {
         log::info!("The text before the failed instruction waits for Paste Last Transcript.");
-        (NoticeCode::InstructionTranscriptionFailed, err.to_string())
+        (
+            NoticeCode::InstructionTranscriptionFailed,
+            notice_detail(&err),
+        )
     } else if let Some(needed) = err.downcast_ref::<crate::server_dictation::ServerNeededForModel>()
     {
         // DanyWhere: its model has no files here and the server didn't
@@ -1019,10 +1023,12 @@ fn fail_transcription<P: DictationPorts>(
         let reason = ports.why_server_needed(&needed.model);
         (
             NoticeCode::ServerNeededForDictation,
-            reason.id().to_string(),
+            reason.detail(ports.runs_speech_here()),
         )
     } else {
-        (NoticeCode::TranscriptionFailed, err.to_string())
+        // DanyWhere: this computer's speech helper failed it: the notice says
+        // what helps, the log has the reason (`speech_failure`).
+        (NoticeCode::TranscriptionFailed, notice_detail(&err))
     };
     ports.raise(Notice::new(code, NoticeSource::Dictation).with_detail(detail));
     ports.tray(TrayIconState::Idle);

@@ -801,7 +801,7 @@
       "title": "מודלים",
       "changeLanguages": "שנה שפות",
       "serverOnlyTitle": "המחשב הזה הופך דיבור לטקסט בשרת",
-      "serverOnlyKeep": "מודלי הדיבור שכבר נמצאים במחשב הזה ממשיכים לפעול בינתיים.",
+      "serverOnlyHere": "מודלי הדיבור שכבר נמצאים במחשב הזה כבר לא פועלים בו. אפשר למחוק אותם.",
       "livePreviewOverlay": {
         "text": "{{model}} מציג את המילים שלך בזמן שאתה מדבר, אבל רק בשכבת-העל 'בזמן אמת'. כאן שכבת-העל מוגדרת ל'{{style}}'.",
         "open": "פתח את הגדרת שכבת-העל"
@@ -919,27 +919,6 @@
         "gpuDevice": {
           "auto": "אוטומטי"
         }
-      },
-      "sharplightRecognition": {
-        "title": "תמלול באמצעות Sharplight",
-        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp, במודלים שעמם הוא נבדק בסוג המחשב הזה. בכל סוג מחשב שבו זה נוסה, זה מופעל כברירת מחדל. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
-        "wayBack": "המתג הזה הוא דרך חזרה זמנית: הוא ייעלם כאשר DanyWhere לא יכלול עוד את transcribe.cpp.",
-        "inSharplight": "Sharplight טען את המודל {{model}} ומתמלל באמצעותו.",
-        "next": "Sharplight יטען את המודל {{model}} בפעם הבאה שיהיה בו צורך.",
-        "inWorker": "transcribe.cpp טען את המודל {{model}}. Sharplight ייקח אותו בטעינה הבאה.",
-        "inServer": "שרת DanyWhere מתמלל באמצעות המודל {{model}}. המחשב הזה לא טען אף מודל.",
-        "preparing": "DanyWhere מכין את Sharplight למודל {{model}} במחשב הזה. עד אז transcribe.cpp מתמלל כמו עד כה.",
-        "otherModel": "עדיין לא למודל {{model}}: transcribe.cpp מתמלל באמצעותו כמו עד כה.",
-        "fileRefused": "Sharplight אינו יכול לקרוא את הקובץ של המודל {{model}}. transcribe.cpp מתמלל באמצעותו כמו עד כה.",
-        "notThisComputer": "לא אפשרי במחשב הזה.",
-        "noHelper": "גרסה זו של DanyWhere אינה כוללת תוכנית עזר של Sharplight לתמלול.",
-        "failing": "Sharplight נכשל כאן שוב ושוב. בינתיים transcribe.cpp מתמלל; מאוחר יותר DanyWhere ינסה שוב את Sharplight."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper באמצעות Sharplight",
-        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp גם במודלים Whisper Large v3 Turbo ו-Whisper Small, כולל המילים המותאמות אישית. כבוי כברירת מחדל: בניסוי במחשבי Mac עם שבב של Apple הוא השמיט חלק מהטקסט של הכתבה ארוכה. ב-Windows וב-Linux עדיין לא נוסה. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
-        "otherModel": "רק עבור Whisper Large v3 Turbo ו-Whisper Small: המתג הזה אינו משנה דבר עבור המודל {{model}}.",
-        "untried": "ב-Windows וב-Linux עדיין לא נוסה."
       },
       "danywhereServer": {
         "title": "שרת DanyWhere",
@@ -2413,6 +2392,7 @@
     "serverDidNotTranscribeOpen": "פתח את הגדרות השרת",
     "serverNeededForDictationTitle": "נדרש שרת להכתבה",
     "serverNeededForDictation": "למחשב הזה אין מודל דיבור משלו, ולכן אי אפשר לתמלל את ההכתבה הזו כרגע. ההקלטה נשמרת בהיסטוריה: תמללו אותה שם מחדש כשהשרת יעבוד, או הורידו מודל דיבור במודלים.",
+    "serverNeededForDictationServerOnly": "מודלי הדיבור של DanyWhere לא פועלים במחשב הזה, ולכן אי אפשר לתמלל את ההכתבה הזו כרגע. ההקלטה נשמרת בהיסטוריה: תמללו אותה שם מחדש כשהשרת יעבוד.",
     "serverNeededForDictationSignIn": "למחשב הזה אין מודל דיבור משלו, ולכן אי אפשר לתמלל את ההכתבה הזו כרגע. פתחו את הגדרות השרת והתחברו; ההקלטה נשמרת בהיסטוריה, ושם תוכלו לתמלל אותה מחדש לאחר מכן.",
     "serverNeededSignIn": "התחברות",
     "modelNoLongerSupportedTitle": "מודל הדיבור כבר לא נתמך",
@@ -2489,6 +2469,18 @@
     "serverDidNotPostProcess": "השרת לא ענה או לא הצליח בכך, ולכן הספק המוגדר בפרופיל ביצע את העיבוד המשלים מהמחשב הזה.",
     "fileTranscriptionFailedTitle": "תמלול הקובץ נכשל",
     "transcriptionFailedTitle": "התמלול נכשל",
+    "speechFailure": {
+      "tooLittleMemory": "אין מספיק זיכרון פנוי למודל הדיבור הזה. סגרו אפליקציות אחרות ונסו שוב.",
+      "fileDamaged": "אי אפשר לקרוא את הקובץ של מודל הדיבור. מחקו את המודל במודלים והורידו אותו מחדש.",
+      "notThisComputer": "מודל הדיבור הזה לא פועל במחשב הזה. בחרו מודל שהשרת שלכם מציע.",
+      "helperMissing": "התוכנה של DanyWhere למודלי הדיבור חסרה. התקינו את DanyWhere מחדש.",
+      "failed": "מודל הדיבור נעצר באופן לא צפוי."
+    },
+    "speechFailureKept": "ההקלטה נשמרת בהיסטוריה, ושם תוכלו לתמלל אותה מחדש.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "אין מספיק זיכרון",
+      "fileDamaged": "מודל הדיבור פגום"
+    },
     "transcriptCutShortTitle": "ייתכן שהטקסט חלקי",
     "transcriptCutShortRepetition": "מודל הדיבור התחיל לחזור על עצמו ונעצר שם, ולכן ייתכן שמה שאמרת אחר כך חסר. ההיסטוריה שומרת את ההקלטה: בחר מודל דיבור אחר והשתמש שם ב„תמלל מחדש“.",
     "transcriptCutShortLimit": "מודל הדיבור הגיע לכמות הטקסט המרבית שהוא כותב להקלטה אחת, ולכן ייתכן שסוף מה שאמרת חסר. ההיסטוריה שומרת את ההקלטה: בחר מודל דיבור אחר והשתמש שם ב„תמלל מחדש“, או הכתב בחלקים קצרים יותר.",

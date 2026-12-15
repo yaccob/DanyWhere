@@ -9,13 +9,13 @@ use std::thread;
 use anyhow::Result;
 use log::{debug, error, info, warn};
 
-use super::acceleration::{transcribe_gpu_disabled_for_host, worker_load_target};
 use super::{recognition, without_files, TranscriptionManager};
 use crate::engine_types::LoadSpec;
 use danywhere_core::events::{CoreEvent, ModelState, ModelStateKind};
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::Engine;
 use danywhere_core::settings::ModelUnloadTimeout;
+use danywhere_core::speech_failure::SpeechFailed;
 
 /// RAII guard that clears the `is_loading` flag and notifies waiters on drop.
 /// Ensures the loading flag is always reset, even on early returns or panics.
@@ -63,19 +63,17 @@ impl TranscriptionManager {
         self.reload_model_on_next_use.store(true, Ordering::Release);
     }
 
-    /// An explicit transcribe.cpp accelerator or GPU device change is the
-    /// user's way of trying the GPU again: forget every GPU failure so far,
-    /// so the next load may use (and list) the GPU.
-    pub fn retry_transcribe_gpu(&self, reason: &str) {
-        self.engine.retry_gpu(reason);
-        // DanyWhere: and the speech helper's, with its rest.
+    /// A change of "Hardware Acceleration" is the user's way of trying the
+    /// GPU again: forget the speech helper's failures so far, with its rest,
+    /// so the next load may use the GPU.
+    pub fn retry_gpu(&self) {
         if let Some(recognition) = &self.host.recognition {
             recognition.engine().forget_failures();
         }
     }
 
-    /// The engine gives up on a model by itself when its worker can't be
-    /// restarted (e.g. the file is gone, or it crashes on CPU too). Keep the
+    /// The engine gives up on a model when nothing is left to try (e.g. it
+    /// fails on the CPU too). Keep the
     /// loaded model id and the UI in step, so the next use loads the model
     /// again and reports why it can't.
     pub(super) fn forget_model_if_engine_dropped(&self, model_id: &str, error: &str) {
@@ -117,8 +115,8 @@ impl TranscriptionManager {
         })
     }
 
-    /// Unload the model. Returns once the transcribe-cpp worker has exited,
-    /// which frees all of its memory (e.g. before its file is deleted).
+    /// Unload the model. Returns once the speech helper has let it go, which
+    /// frees all of its memory (e.g. before its file is deleted).
     pub fn unload_model(&self) -> Result<()> {
         let unload_start = std::time::Instant::now();
         debug!("Starting to unload model");
@@ -130,8 +128,8 @@ impl TranscriptionManager {
         Ok(())
     }
 
-    /// Unload the model without waiting for the transcribe-cpp worker to
-    /// exit, so it never blocks the caller (e.g. the event loop) behind a
+    /// Unload the model without waiting for the speech helper to let it go,
+    /// so it never blocks the caller (e.g. the event loop) behind a
     /// transcription in progress. The model reads as unloaded at once.
     pub fn request_unload(&self) {
         drop(self.begin_unload());
@@ -140,9 +138,8 @@ impl TranscriptionManager {
     /// Every state change of an unload, done now on the caller's thread: a
     /// dictation started right after sees no model and loads it again, and
     /// its load is queued behind this unload, so the unload can never affect
-    /// it. Only the worker's exit is left to wait for.
+    /// it. Only the helper's end is left to wait for.
     fn begin_unload(&self) -> recognition::LettingGo {
-        // DanyWhere: the worker and, where it holds the model, Sharplight.
         let unloading = self.let_go();
         if let Some(identifier) = &self.host.language {
             identifier.unload();
@@ -169,7 +166,7 @@ impl TranscriptionManager {
     }
 
     /// Unloads the model immediately if the setting is enabled and the model
-    /// is loaded. Never waits for the worker to exit, so it is safe on any
+    /// is loaded. Never waits for the helper to end, so it is safe on any
     /// thread, including the event loop.
     pub fn maybe_unload_immediately(&self, context: &str) {
         // A file job keeps the model for its remaining chunks; it unloads
@@ -187,21 +184,9 @@ impl TranscriptionManager {
     }
 
     pub fn load_model(&self, model_id: &str) -> Result<()> {
-        self.load_model_with_device(model_id, None)
-    }
-
-    /// Like [`load_model`](Self::load_model), but lets a caller hard-select the
-    /// compute device for this one load by its transcribe-cpp device
-    /// registry index (the index shown by `--list-devices`). `None` keeps the
-    /// persisted accelerator setting (which may be Auto). Only affects
-    /// transcribe-cpp (whisper-family) models; the selection is not persisted.
-    pub fn load_model_with_device(
-        &self,
-        model_id: &str,
-        device_index: Option<usize>,
-    ) -> Result<()> {
         let load_start = std::time::Instant::now();
         debug!("Starting to load model: {}", model_id);
+        self.note_load_failure(None);
 
         // Emit loading started event
         self.events.send(CoreEvent::ModelState(ModelState {
@@ -236,80 +221,50 @@ impl TranscriptionManager {
             }));
         };
 
-        // DanyWhere: without files here, the server in use alone may hold
-        // the model (`danywhere_core::server_dictation`).
-        let files_here = model_info.is_downloaded;
+        // DanyWhere: where the model doesn't run here, the server in use
+        // alone may hold it (`danywhere_core::server_dictation`).
+        let runs_here = self.model_runs_here(&model_info);
         let model_path = self
             .path_to_load(model_id, &model_info)
-            .inspect_err(|error| emit_loading_failed(&error.to_string()))?;
+            .inspect_err(|error| {
+                emit_loading_failed(&error.to_string());
+                self.note_load_failure(error.downcast_ref::<SpeechFailed>().cloned());
+            })?;
 
         // Clear the id before loading: if the new load fails, status should
-        // read "no loaded model", not the model the worker is replacing.
+        // read "no loaded model", not the model that is being replaced.
         {
             let mut current_model = self.current_model_id.lock().unwrap();
             *current_model = None;
         }
 
-        // The backend is chosen at load time. With an explicit
-        // `device_index` (the --device-index flag) hard-select that
-        // registered device; otherwise re-read the persisted
-        // accelerator preference (so an accelerator change marked for
-        // reload takes effect here). The worker resolves the selector
-        // to a device handle, and rejects an index that isn't a
-        // loadable device (a host without GPU access lists none).
-        let (backend, device) = worker_load_target(
-            &self.stored_settings(),
-            device_index,
-            transcribe_gpu_disabled_for_host(),
-        );
-        let requested_device = format!("{:?}", device);
-        // DanyWhere: in Sharplight where the core's rule says so
-        // (`recognition`), else, and whenever that fails, in the worker.
+        // The device is chosen at load time, so an accelerator change marked
+        // for reload takes effect here.
+        let spec = LoadSpec {
+            path: model_path,
+            cpu_only: self.helper_on_cpu(),
+        };
+        // DanyWhere: by the server that is set and offers the model, else by
+        // this computer's speech helper (`recognition`).
         let (info, holder) = self
-            .load_in_either(
-                model_id,
-                &model_info,
-                LoadSpec {
-                    path: model_path.clone(),
-                    backend,
-                    device,
-                },
-                device_index.is_some(),
-                files_here,
-            )
+            .load_in_either(model_id, &model_info, spec.clone(), runs_here)
             .map_err(|e| {
-                // The worker's error already says it failed to load.
-                let error_msg = e.to_string();
-                emit_loading_failed(&error_msg);
-                without_files::engine_error_as_is(e)
+                // The error already says that the model wasn't loaded.
+                emit_loading_failed(&e.to_string());
+                let error = without_files::engine_error_as_is(e);
+                self.note_load_failure(error.downcast_ref::<SpeechFailed>().cloned());
+                error
             })?;
-        // Reconcile the registry's advertised capabilities with the
-        // loaded model's real ones (GGUF metadata) so badges/gating
-        // reflect runtime truth, not the pre-download probe. The
-        // load-completed event below triggers the frontend refresh.
-        // DanyWhere: only the worker reads them from the file; what
-        // Sharplight holds is described from the registry itself.
         let caps = &info.capabilities;
-        if holder == Engine::Worker {
-            self.model_manager.set_runtime_capabilities(
-                model_id,
-                caps.supports_streaming,
-                caps.supports_translate,
-                caps.supports_language_detect,
-                caps.languages.clone(),
-                info.supports_vocabulary,
-            );
-        }
-        // The bound backend may differ from the request (e.g. CPU
-        // fallback under Auto or after a GPU crash); log what loaded.
+        // What it runs on may differ from the request (e.g. the CPU after a
+        // failure of the GPU); log what loaded.
         info!(
-            "Loaded transcribe-cpp model '{}' in {} (requested {:?}, requested device {}, \
-             bound backend '{}', bound device '{}', supports_streaming={}, \
-             supports_translate={}, supports_language_detect={})",
+            "Loaded the speech model '{}' in {} (requested the CPU alone: {}, backend '{}', \
+             device '{}', supports_streaming={}, supports_translate={}, \
+             supports_language_detect={})",
             model_id,
             holder_name(holder),
-            backend,
-            requested_device,
+            spec.cpu_only,
             info.backend,
             info.device,
             caps.supports_streaming,
@@ -368,13 +323,13 @@ impl TranscriptionManager {
 
         // DanyWhere: a model that fell back while the speech helper rested
         // goes back to it once the rest is over, and one the helper holds
-        // where it rests now goes elsewhere (`recognition`).
+        // where it rests now goes to the CPU (`recognition`).
         if !self.job_active() {
             if self.helper_is_due() {
                 info!("The speech helper's rest is over: the model is loaded there again");
                 self.reload_model_on_next_use();
             } else if self.helper_rests_where_it_holds() {
-                info!("The speech helper hung where it holds the model: it is loaded elsewhere");
+                info!("The speech helper hung on the GPU: the model is loaded on the CPU");
                 self.reload_model_on_next_use();
             }
         }
@@ -389,13 +344,13 @@ impl TranscriptionManager {
         ) {
             return false;
         }
-        // DanyWhere: a load that can go nowhere (no files here, and the
-        // server in use doesn't take the model now) isn't started; the
+        // DanyWhere: a load that can go nowhere (the model doesn't run here,
+        // and the server in use doesn't take the model now) isn't started; the
         // start says why, and the dictation's end
         // (`danywhere_core::server_dictation`).
         if self.load_goes_nowhere(&wanted) {
             info!(
-                "Not loading the model '{wanted}': no files here, and the server can't take it now"
+                "Not loading the model '{wanted}': it doesn't run here, and the server can't take it now"
             );
             return false;
         }
@@ -414,8 +369,8 @@ impl TranscriptionManager {
             }
             if let Err(e) = self_clone.load_model(&wanted) {
                 error!("Failed to load model {}: {}", wanted, e);
-                // DanyWhere: a server that didn't take a model without files
-                // here is said by the dictation's end, with why.
+                // DanyWhere: a server that didn't take a model that doesn't
+                // run here is said by the dictation's end, with why.
                 let server_needed = e
                     .downcast_ref::<danywhere_core::server_dictation::ServerNeededForModel>()
                     .is_some();
@@ -450,9 +405,15 @@ impl TranscriptionManager {
         error: &anyhow::Error,
         source: NoticeSource,
     ) -> Notice {
-        let detail = match self.model_manager.get_model_info(model_id) {
-            Some(model) => format!("{}: {error}", model.name),
-            None => error.to_string(),
+        // DanyWhere: a failure the person can be told about in their own
+        // words comes as its id (`speech_failure`).
+        let detail = match (
+            error.downcast_ref::<SpeechFailed>(),
+            self.model_manager.get_model_info(model_id),
+        ) {
+            (Some(failed), _) => failed.why.id().to_string(),
+            (None, Some(model)) => format!("{}: {error}", model.name),
+            (None, None) => error.to_string(),
         };
         Notice::new(NoticeCode::ModelLoadFailed, source).with_detail(detail)
     }
@@ -505,8 +466,7 @@ pub(crate) fn needs_model_load(
 /// Where a model is held, as the log names it.
 fn holder_name(holder: Engine) -> &'static str {
     match holder {
-        Engine::Worker => "the transcription worker",
-        Engine::Sharplight => "Sharplight",
+        Engine::Sharplight => "the speech helper",
         // A DanyWhere server or a Sharplight server.
         Engine::Server => "a server",
     }
@@ -524,8 +484,7 @@ mod tests {
         // The same engine runs pieces in a DanyWhere server and in a
         // Sharplight server.
         assert_eq!(holder_name(Engine::Server), "a server");
-        assert_eq!(holder_name(Engine::Worker), "the transcription worker");
-        assert_eq!(holder_name(Engine::Sharplight), "Sharplight");
+        assert_eq!(holder_name(Engine::Sharplight), "the speech helper");
     }
 
     #[test]

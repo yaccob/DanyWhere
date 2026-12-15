@@ -21,6 +21,7 @@ use std::sync::Arc;
 
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::sharplight_client::SharplightClient;
+use danywhere_transcription::transcription::TranscriptionManager;
 use tauri::{AppHandle, Manager};
 
 /// Has the app choose the server's model whenever `sharplight`'s state
@@ -53,9 +54,14 @@ pub fn choose_now(app: &AppHandle) -> Result<Option<String>, String> {
     };
     let settings = crate::settings_store::get_settings(app);
     let map = sharplight.settings_state().speech_models;
-    let has_files = models
-        .get_model_info(&settings.selected_model)
-        .is_some_and(|info| info.is_downloaded);
+    // DanyWhere: files on a computer that runs no speech models count for
+    // nothing (`danywhere_core::speech_here`).
+    let has_files = app
+        .try_state::<Arc<TranscriptionManager>>()
+        .is_none_or(|transcription| transcription.speech_runs_here())
+        && models
+            .get_model_info(&settings.selected_model)
+            .is_some_and(|info| info.is_downloaded);
     let Some(model_id) =
         danywhere_core::server_model_choice::model_to_choose(&settings, map.as_ref(), has_files)
     else {

@@ -801,7 +801,7 @@
       "title": "Modellek",
       "changeLanguages": "Nyelvek módosítása",
       "serverOnlyTitle": "Ez a számítógép szerveren alakítja szöveggé a beszédet",
-      "serverOnlyKeep": "Az ezen a számítógépen már meglévő beszédmodellek egyelőre tovább működnek.",
+      "serverOnlyHere": "Az ezen a számítógépen már meglévő beszédmodellek itt már nem futnak. Törölheti őket.",
       "livePreviewOverlay": {
         "text": "A(z) {{model}} beszéd közben megjeleníti a szavait, de csak az Élő felvételjelzőben. A felvételjelző itt „{{style}}” értékre van állítva.",
         "open": "A felvételjelző beállításának megnyitása"
@@ -919,27 +919,6 @@
         "gpuDevice": {
           "auto": "Automatikus"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Átírás a Sharplight motorral",
-        "description": "A Sharplight a transcribe.cpp helyett alakítja szöveggé a felvételt, azoknál a modelleknél, amelyekkel ezen a számítógéptípuson ellenőrizték. Minden olyan számítógéptípuson, ahol kipróbáltuk, alapértelmezés szerint be van kapcsolva. Ahol a Sharplight nem tudja, ott továbbra is a transcribe.cpp végzi.",
-        "wayBack": "Ez a kapcsoló átmeneti visszaút: megszűnik, amint a DanyWhere már nem tartalmazza a transcribe.cpp-t.",
-        "inSharplight": "A Sharplight betöltötte a(z) {{model}} modellt, és azzal ír át.",
-        "next": "A Sharplight betölti a(z) {{model}} modellt, amikor legközelebb szükség lesz rá.",
-        "inWorker": "A transcribe.cpp betöltötte a(z) {{model}} modellt. A Sharplight a következő betöltéskor veszi át.",
-        "inServer": "Egy DanyWhere szerver ír át a(z) {{model}} modellel. Ez a számítógép egyet sem töltött be.",
-        "preparing": "A DanyWhere előkészíti a Sharplight motort a(z) {{model}} modellhez ezen a számítógépen. Addig továbbra is a transcribe.cpp ír át.",
-        "otherModel": "A(z) {{model}} modellhez még nem: azzal továbbra is a transcribe.cpp ír át.",
-        "fileRefused": "A Sharplight nem tudja beolvasni a(z) {{model}} modell fájlját. Azzal továbbra is a transcribe.cpp ír át.",
-        "notThisComputer": "Ezen a számítógépen nem lehetséges.",
-        "noHelper": "A DanyWhere ezen változata nem tartalmazza a Sharplight segédprogramját az átíráshoz.",
-        "failing": "A Sharplight itt ismételten hibázik. Egyelőre a transcribe.cpp ír át; a DanyWhere később újra megpróbálja a Sharplightot."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper a Sharplight motorral",
-        "description": "A Sharplight a transcribe.cpp helyett alakítja szöveggé a felvételt a Whisper Large v3 Turbo és a Whisper Small modellnél is, a saját szavakkal együtt. Alapértelmezés szerint ki van kapcsolva: Apple-chipes Maceken kipróbálva egy hosszú diktálás szövegének egy részét kihagyta. Windows és Linux rendszeren még nem próbáltuk ki. Ahol a Sharplight nem tudja, ott továbbra is a transcribe.cpp végzi.",
-        "otherModel": "Csak a Whisper Large v3 Turbo és a Whisper Small modellhez: a(z) {{model}} modellnél ez a kapcsoló semmit sem változtat.",
-        "untried": "Windows és Linux rendszeren még nem próbáltuk ki."
       },
       "danywhereServer": {
         "title": "DanyWhere szerver",
@@ -2413,6 +2392,7 @@
     "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
     "serverNeededForDictationTitle": "A diktáláshoz szerver kell",
     "serverNeededForDictation": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik, vagy töltsön le egy beszédmodellt a Modellek oldalon.",
+    "serverNeededForDictationServerOnly": "A DanyWhere beszédmodelljei nem futnak ezen a számítógépen, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik.",
     "serverNeededForDictationSignIn": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. Nyissa meg a szerverbeállításokat, és jelentkezzen be; a felvétel az Előzményekben marad, ahol utána újra átírhatja.",
     "serverNeededSignIn": "Bejelentkezés",
     "modelNoLongerSupportedTitle": "A beszédmodell már nem támogatott",
@@ -2489,6 +2469,18 @@
     "serverDidNotPostProcess": "A szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette a profilban beállított szolgáltató végezte el az utófeldolgozást erről a számítógépről.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
     "transcriptionFailedTitle": "Az átírás sikertelen",
+    "speechFailure": {
+      "tooLittleMemory": "Nincs elég szabad memória ehhez a beszédmodellhez. Zárjon be más alkalmazásokat, és próbálja újra.",
+      "fileDamaged": "A beszédmodell fájlja nem olvasható. Törölje a modellt a Modellek oldalon, és töltse le újra.",
+      "notThisComputer": "Ez a beszédmodell nem fut ezen a számítógépen. Válasszon olyat, amelyet a szervere kínál.",
+      "helperMissing": "Hiányzik a DanyWhere beszédmodelleket futtató programja. Telepítse újra a DanyWhere alkalmazást.",
+      "failed": "A beszédmodell váratlanul leállt."
+    },
+    "speechFailureKept": "A felvétel az Előzményekben marad, ahol újra átírhatja.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Kevés a memória",
+      "fileDamaged": "Sérült beszédmodell"
+    },
     "transcriptCutShortTitle": "A szöveg hiányos lehet",
     "transcriptCutShortRepetition": "A beszédmodell ismételni kezdte önmagát, ezért ott leállt, így az ezután elmondottak hiányozhatnak. Az Előzmények megőrzik a felvételt: válasszon másik beszédmodellt, és használja ott az „Újraátírás” lehetőséget.",
     "transcriptCutShortLimit": "A beszédmodell elérte az egy felvételhez írható legtöbb szöveget, így az elmondottak vége hiányozhat. Az Előzmények megőrzik a felvételt: válasszon másik beszédmodellt, és használja ott az „Újraátírás” lehetőséget, vagy diktáljon rövidebb részekben.",

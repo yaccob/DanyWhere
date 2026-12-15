@@ -259,38 +259,10 @@ pub struct AppSettings {
     /// in `apply_settings_migrations`.
     #[serde(default)]
     pub chinese_script: ChineseScript,
-    /// "Auto" or "CPU", for the transcription worker and the Sharplight
-    /// helper alike. The particular card a build before 358 b stored
+    /// "Auto" or "CPU", for the speech helper. The particular card a build before 358 b stored
     /// beside it (`transcribe_gpu_device`) is no longer read or written.
     #[serde(default)]
     pub transcribe_accelerator: TranscribeAcceleratorSetting,
-    /// DanyWhere: the helper on Sharplight recognizes a recording's speech
-    /// where the table says it does that as well (`recognition`); the
-    /// transcription worker does everywhere else, and wherever the helper
-    /// fails. On as it comes where Sharplight's recognition has run
-    /// (`recognition::on_from_the_factory`) and off elsewhere; a store
-    /// without it gets that value (`migrations`). Switching it off is the
-    /// way back to the worker for as long as transcribe.cpp is in the
-    /// package.
-    #[serde(default)]
-    pub recognition_through_sharplight: bool,
-    /// DanyWhere: the helper on Sharplight recognizes a recording's speech
-    /// with Whisper too (`recognition::WHISPER_MODELS`), its word lists
-    /// included. A switch of its own, off as it comes on every computer
-    /// (`recognition::on_from_the_factory`): tried on Macs with Apple
-    /// silicon, Whisper Large v3 Turbo left out part of a long dictation
-    /// through Sharplight, and it was measured to be slower on an M1 Pro. A
-    /// store without it gets that value too.
-    #[serde(default)]
-    pub whisper_through_sharplight: bool,
-    /// DanyWhere: whether stage C's one-time switch of
-    /// `recognition_through_sharplight` has been made
-    /// (`recognition::switched_on_by_stage_c`): a store without it from
-    /// Windows or Linux has the setting switched on once, and whoever
-    /// switches it off afterwards keeps it off. A new installation has it
-    /// made, since its factory value is already Sharplight's.
-    #[serde(default)]
-    pub recognition_stage_c_applied: bool,
     /// DanyWhere: the address of the DanyWhere server that recognizes speech
     /// instead of this computer where it offers the models (`speech_server`):
     /// `ws://host:port` or `wss://host:port`. Empty, as it comes: no server,

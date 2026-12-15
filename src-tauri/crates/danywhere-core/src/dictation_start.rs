@@ -14,7 +14,7 @@ use std::time::Instant;
 use log::debug;
 
 use crate::app_profiles::{OverlayProfile, StartChoice};
-use crate::decode_policy::{live_decode, LiveDecode, ModelTraits, VadPolicy};
+use crate::decode_policy::{live_decode, LiveDecode, VadPolicy};
 use crate::delivery::InputSourceHold;
 use crate::insertion::InputMethod;
 use crate::notices::NoticeCode;
@@ -229,14 +229,7 @@ pub fn plan_start(
     } else {
         VadPolicy::Offline
     };
-    // Before the model loads, whether it keeps its accuracy on long audio
-    // is unknown, so assume not: the worker decides again with the loaded
-    // model, and a wrong guess costs only an idle worker.
-    let expected_model = ModelTraits {
-        streaming: model_streams,
-        long_form: false,
-    };
-    let live_decode = live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None;
+    let live_decode = live_decode(model_streams, settings.long_form_chunking) != LiveDecode::None;
     // Sizing the overlay follows the same advertised capability. A model that
     // doesn't stream (or whose capability is not known yet) gets the compact
     // pill instead of an oversized transparent live window.

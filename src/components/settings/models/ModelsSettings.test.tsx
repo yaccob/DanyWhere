@@ -25,7 +25,8 @@ const INTEL_MAC =
   "DanyWhere's speech models don't run on a Mac with an Intel processor.";
 const WITHOUT_AVX2 =
   "DanyWhere's speech models need a processor with AVX2, which this computer lacks.";
-const KEEP = "The speech models already on this computer keep working for now.";
+const KEEP =
+  "The speech models already on this computer no longer run here. You can delete them.";
 const OPEN_SERVER = "Open Server Settings";
 const FOR_YOUR_LANGUAGES = "For your languages";
 

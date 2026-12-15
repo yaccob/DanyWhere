@@ -801,7 +801,7 @@
       "title": "模型",
       "changeLanguages": "變更語言",
       "serverOnlyTitle": "這台電腦在伺服器上把語音轉成文字",
-      "serverOnlyKeep": "這台電腦上已有的語音模型暫時仍可繼續使用。",
+      "serverOnlyHere": "這台電腦上已有的語音模型不再能在此執行。您可以刪除它們。",
       "livePreviewOverlay": {
         "text": "{{model}} 會在您說話時顯示您的文字，但僅在「即時」懸浮窗中顯示。此處懸浮窗設為「{{style}}」。",
         "open": "開啟懸浮窗設定"
@@ -919,27 +919,6 @@
         "gpuDevice": {
           "auto": "自動"
         }
-      },
-      "sharplightRecognition": {
-        "title": "使用 Sharplight 轉錄",
-        "description": "由 Sharplight 取代 transcribe.cpp 將錄音轉換為文字，適用於已在此類電腦上驗證過的模型。在已試用過的各類電腦上，預設為開啟。Sharplight 無法處理時，仍由 transcribe.cpp 照常處理。",
-        "wayBack": "此開關是暫時的退路：一旦 DanyWhere 不再附帶 transcribe.cpp，它就會被移除。",
-        "inSharplight": "Sharplight 已載入模型 {{model}}，並用它進行轉錄。",
-        "next": "下次需要時，Sharplight 會載入模型 {{model}}。",
-        "inWorker": "transcribe.cpp 已載入模型 {{model}}。下次載入該模型時，將由 Sharplight 接手。",
-        "inServer": "一台 DanyWhere 伺服器正在用模型 {{model}} 轉錄。這台電腦沒有載入任何模型。",
-        "preparing": "DanyWhere 正在這台電腦上為模型 {{model}} 準備 Sharplight。完成之前，仍由 transcribe.cpp 照常轉錄。",
-        "otherModel": "尚不支援模型 {{model}}：仍由 transcribe.cpp 照常用它轉錄。",
-        "fileRefused": "Sharplight 無法讀取模型 {{model}} 的檔案。仍由 transcribe.cpp 照常用它轉錄。",
-        "notThisComputer": "這台電腦無法使用。",
-        "noHelper": "此版本的 DanyWhere 不包含用於轉錄的 Sharplight 輔助程式。",
-        "failing": "Sharplight 在這裡反覆失敗。目前由 transcribe.cpp 轉錄；DanyWhere 稍後會再次嘗試 Sharplight。"
-      },
-      "sharplightWhisper": {
-        "title": "使用 Sharplight 執行 Whisper",
-        "description": "對於模型 Whisper Large v3 Turbo 和 Whisper Small，也由 Sharplight 取代 transcribe.cpp 將錄音轉換為文字，並使用自訂詞彙。預設為關閉：在搭載 Apple 晶片的 Mac 上試用時，它漏掉了一段長聽寫中的部分文字。尚未在 Windows 和 Linux 上試用。Sharplight 無法處理時，仍由 transcribe.cpp 照常處理。",
-        "otherModel": "僅適用於 Whisper Large v3 Turbo 和 Whisper Small：此開關不會改變模型 {{model}} 的任何行為。",
-        "untried": "尚未在 Windows 和 Linux 上試用。"
       },
       "danywhereServer": {
         "title": "DanyWhere 伺服器",
@@ -2413,6 +2392,7 @@
     "serverDidNotTranscribeOpen": "開啟伺服器設定",
     "serverNeededForDictationTitle": "聽寫需要伺服器",
     "serverNeededForDictation": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。錄音保存在 歷史紀錄 中：伺服器恢復運作後可在那裡重新轉錄，或在 模型 中下載語音模型。",
+    "serverNeededForDictationServerOnly": "DanyWhere 的語音模型無法在這台電腦上執行，因此這次聽寫現在無法轉錄。錄音保存在歷史紀錄中：伺服器恢復運作後，可在那裡重新轉錄。",
     "serverNeededForDictationSignIn": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。請開啟伺服器設定並登入；錄音會保留在歷史紀錄中，之後可在那裡重新轉錄。",
     "serverNeededSignIn": "登入",
     "modelNoLongerSupportedTitle": "語音模型不再受支援",
@@ -2489,6 +2469,18 @@
     "serverDidNotPostProcess": "伺服器沒有回應或無法處理，因此改由設定檔中設定的供應商從這台電腦進行後處理。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
     "transcriptionFailedTitle": "轉錄失敗",
+    "speechFailure": {
+      "tooLittleMemory": "可用記憶體不足，無法執行此語音模型。請關閉其他應用程式後再試一次。",
+      "fileDamaged": "無法讀取語音模型的檔案。請在「模型」中刪除該模型，然後重新下載。",
+      "notThisComputer": "此語音模型無法在這台電腦上執行。請選擇您的伺服器提供的模型。",
+      "helperMissing": "缺少 DanyWhere 用於語音模型的程式。請重新安裝 DanyWhere。",
+      "failed": "語音模型意外停止。"
+    },
+    "speechFailureKept": "錄音會保留在歷史紀錄中，您可以在那裡重新轉錄。",
+    "speechFailureTitles": {
+      "tooLittleMemory": "記憶體不足",
+      "fileDamaged": "語音模型已損毀"
+    },
     "transcriptCutShortTitle": "文字可能不完整",
     "transcriptCutShortRepetition": "語音模型開始重複自身，已在該處停止，因此你之後說的內容可能缺漏。歷史紀錄保留了錄音：請選擇其他語音模型，然後在那裡使用「重新轉錄」。",
     "transcriptCutShortLimit": "語音模型已達到單次錄音可寫出的最大文字量，因此你所說內容的結尾可能缺漏。歷史紀錄保留了錄音：請選擇其他語音模型，然後在那裡使用「重新轉錄」，或分成較短的段落聽寫。",

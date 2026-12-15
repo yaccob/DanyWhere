@@ -12,7 +12,7 @@ use crate::engine_types::{Decoded, EngineError};
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
 use danywhere_core::settings::AppSettings;
-use danywhere_core::transcription_result::{CutShort, Transcription};
+use danywhere_core::transcription_result::Transcription;
 
 /// Tries per chunk when a dictation's cancel interrupts it.
 const MAX_CHUNK_ATTEMPTS: usize = 3;
@@ -112,9 +112,7 @@ impl TranscriptionManager {
 
         debug!("Transcribed {} chunks in the background", transcripts.len());
         let language = setup.spoken_language(agreed_language(&transcripts).as_deref());
-        // DanyWhere: a chunk the model stopped early keeps its text.
-        let cut_short = CutShort::of_runs(transcripts.iter().map(|d| d.cut_short));
-        // DanyWhere: and what a DanyWhere server had to do with the chunks.
+        // DanyWhere: what a DanyWhere server had to do with the chunks.
         let server = danywhere_core::history_versions::StepServer::of_runs(
             transcripts.iter().map(|d| d.server.clone()),
         );
@@ -156,7 +154,7 @@ impl TranscriptionManager {
             word_replacements,
             model_id: Some(active_model),
             takes_vocabulary: setup.takes_vocabulary,
-            cut_short,
+            cut_short: None,
             server,
         }))
     }

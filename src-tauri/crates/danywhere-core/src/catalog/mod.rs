@@ -867,8 +867,8 @@ mod tests {
         }
     }
 
-    /// DanyWhere: the rule for Sharplight's recognition names models by
-    /// their catalog id (`recognition::SHARPLIGHT_RECOGNIZES`).
+    /// DanyWhere: what was measured of a model names it by its catalog id
+    /// (`recognition::OWN_STREAM_IN_HELPER`).
     #[test]
     fn a_model_of_the_app_is_known_by_its_catalog_id_and_architecture() {
         let ultra = CATALOG
