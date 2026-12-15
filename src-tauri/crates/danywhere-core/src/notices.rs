@@ -22,9 +22,10 @@ pub enum NoticeLevel {
     Warning,
 }
 
-/// Each source has one slot in the store. Only dictation notices use the
-/// overlay: a file job finishes while the user is doing something else, and
-/// `Model` is a switch the user made in Settings or the tray.
+/// Each source has one slot in the store. Only dictation notices and those
+/// of DanyWhere's own keys use the overlay: a file job finishes while the
+/// user is doing something else, and `Model` is a switch the user made in
+/// Settings or the tray.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "lowercase")]
 pub enum NoticeSource {
@@ -44,6 +45,10 @@ pub enum NoticeSource {
     Update,
     /// DanyWhere: the History database (`danywhere_storage::history_open`).
     History,
+    /// DanyWhere: the keys DanyWhere presses after a dictation's text
+    /// (`own_keys`), apart from the dictation, whose own notice a later
+    /// dictation's success ends; it ends when keys go out again.
+    Keys,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -162,6 +167,11 @@ pub enum NoticeCode {
     /// hand. Raised at the start, once the choice has been given up. Detail:
     /// the models' names.
     ModelNoLongerSupported,
+    /// DanyWhere: the text went in, but a key DanyWhere was to press after
+    /// it (an end shortcut's "Then a key press", `own_keys`) wasn't sent,
+    /// or a shortcut took it from the application: a message may stand
+    /// unsent in its field. Source `Keys`; the reason goes to the log.
+    KeyNotSent,
 }
 
 impl NoticeCode {
@@ -208,7 +218,9 @@ impl NoticeCode {
             // instead of the server.
             | Self::ServerDidNotPostProcess
             // Another model dictates, or none until the user picks one.
-            | Self::ModelNoLongerSupported => NoticeLevel::Warning,
+            | Self::ModelNoLongerSupported
+            // The text came, without the key after it.
+            | Self::KeyNotSent => NoticeLevel::Warning,
         }
     }
 
@@ -250,6 +262,7 @@ impl NoticeCode {
             Self::ServerDidNotPostProcess => &strings.server_did_not_post_process_title,
             Self::ServerNeededForDictation => &strings.server_needed_for_dictation_title,
             Self::ModelNoLongerSupported => &strings.model_no_longer_supported_title,
+            Self::KeyNotSent => &strings.key_not_sent_title,
         }
     }
 }
@@ -375,7 +388,7 @@ pub fn raise_in(
     surface: &dyn Surface,
     notice: Notice,
 ) {
-    if notice.source == NoticeSource::Dictation {
+    if matches!(notice.source, NoticeSource::Dictation | NoticeSource::Keys) {
         surface.show_overlay_notice(&notice);
     }
     raise_without_overlay_in(store, events, surface, notice);

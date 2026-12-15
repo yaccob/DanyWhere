@@ -14,6 +14,8 @@ pub(crate) mod dictation_start;
 pub(crate) mod insert_service;
 pub(crate) mod key_lock;
 pub(crate) mod main_window;
+// DanyWhere's own keys after a text (`danywhere_core::own_keys`).
+pub(crate) mod own_keys;
 pub(crate) mod platform;
 pub(crate) mod redo;
 pub(crate) mod secure_input;

@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "ログイン",
     "modelNoLongerSupportedTitle": "音声モデルはサポートされなくなりました",
     "modelNoLongerSupported": "選択していた {{models}} は DanyWhere で実行できなくなりました。一部のモデルファミリーと旧 .bin 形式の Whisper ファイルはサポートされなくなりました。「モデル」で選択を確認してください。",
+    "keyNotSentTitle": "テキストは挿入、キーは未送信",
+    "keyNotSent": "テキストは入力されましたが、DanyWhere がその後のキーを押せなかったため、メッセージが送信されていない可能性があります。キーをご自身で押してください。",
     "serverNeededReason": {
       "noServer": "サーバーが設定されていません。",
       "notSignedIn": "サーバーにログインしていません。",

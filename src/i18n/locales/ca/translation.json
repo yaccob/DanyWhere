@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "Inicia la sessió",
     "modelNoLongerSupportedTitle": "Model de veu ja no compatible",
     "modelNoLongerSupported": "DanyWhere ja no executa {{models}}, que havies triat: ja no admet algunes famílies de models ni els fitxers de Whisper en l'antic format .bin. Revisa la teva tria a Models.",
+    "keyNotSentTitle": "Text inserit, tecla no enviada",
+    "keyNotSent": "El text ja hi és, però DanyWhere no ha pogut prémer la tecla que el segueix, així que potser el missatge no s'ha enviat. Prem la tecla tu mateix.",
     "serverNeededReason": {
       "noServer": "No hi ha cap servidor configurat.",
       "notSignedIn": "No has iniciat la sessió al servidor.",

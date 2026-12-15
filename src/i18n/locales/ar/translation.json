@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "تسجيل الدخول",
     "modelNoLongerSupportedTitle": "نموذج الكلام لم يعد مدعومًا",
     "modelNoLongerSupported": "لم يعد DanyWhere يشغّل {{models}} الذي اخترته: لم يعد يدعم بعض عائلات النماذج ولا ملفات Whisper بتنسيق ‎.bin القديم. راجع اختيارك في النماذج.",
+    "keyNotSentTitle": "أُدرج النص ولم يُرسل المفتاح",
+    "keyNotSent": "أُدرج النص، لكن DanyWhere لم يتمكن من ضغط المفتاح الذي يليه، لذا ربما لم تُرسل الرسالة. اضغط المفتاح بنفسك.",
     "serverNeededReason": {
       "noServer": "لم يتم إعداد أي خادم.",
       "notSignedIn": "لم تسجّل الدخول إلى الخادم.",

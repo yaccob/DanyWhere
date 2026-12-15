@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "Log ind",
     "modelNoLongerSupportedTitle": "Talemodel understøttes ikke længere",
     "modelNoLongerSupported": "DanyWhere kører ikke længere {{models}}, som du havde valgt: nogle modelfamilier og Whisper-filer i det gamle .bin-format understøttes ikke længere. Tjek dit valg under Modeller.",
+    "keyNotSentTitle": "Tekst indsat, tast ikke sendt",
+    "keyNotSent": "Teksten er indsat, men DanyWhere kunne ikke trykke på tasten efter den, så en besked er måske ikke sendt. Tryk selv på tasten.",
     "serverNeededReason": {
       "noServer": "Der er ikke sat nogen server op.",
       "notSignedIn": "Du er ikke logget ind på serveren.",

@@ -4413,7 +4413,14 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * hand. Raised at the start, once the choice has been given up. Detail:
  * the models' names.
  */
-"ModelNoLongerSupported"
+"ModelNoLongerSupported" | 
+/**
+ * DanyWhere: the text went in, but a key DanyWhere was to press after
+ * it (an end shortcut's "Then a key press", `own_keys`) wasn't sent,
+ * or a shortcut took it from the application: a message may stand
+ * unsent in its field. Source `Keys`; the reason goes to the log.
+ */
+"KeyNotSent"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -4424,9 +4431,10 @@ export type NoticeLevel =
  */
 "warning"
 /**
- * Each source has one slot in the store. Only dictation notices use the
- * overlay: a file job finishes while the user is doing something else, and
- * `Model` is a switch the user made in Settings or the tray.
+ * Each source has one slot in the store. Only dictation notices and those
+ * of DanyWhere's own keys use the overlay: a file job finishes while the
+ * user is doing something else, and `Model` is a switch the user made in
+ * Settings or the tray.
  */
 export type NoticeSource = "dictation" | "file" | "model" | 
 /**
@@ -4451,7 +4459,13 @@ export type NoticeSource = "dictation" | "file" | "model" |
 /**
  * DanyWhere: the History database (`danywhere_storage::history_open`).
  */
-"history"
+"history" | 
+/**
+ * DanyWhere: the keys DanyWhere presses after a dictation's text
+ * (`own_keys`), apart from the dictation, whose own notice a later
+ * dictation's success ends; it ends when keys go out again.
+ */
+"keys"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.

@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "Přihlásit se",
     "modelNoLongerSupportedTitle": "Řečový model už není podporován",
     "modelNoLongerSupported": "DanyWhere už nespouští {{models}}, který jste zvolili: některé rodiny modelů a soubory Whisper ve starém formátu .bin už nepodporuje. Zkontrolujte svou volbu v části Modely.",
+    "keyNotSentTitle": "Text vložen, klávesa neodeslána",
+    "keyNotSent": "Text je vložen, ale DanyWhere nemohl stisknout klávesu, která po něm následuje, takže zpráva možná nebyla odeslána. Stiskněte klávesu sami.",
     "serverNeededReason": {
       "noServer": "Není nastaven žádný server.",
       "notSignedIn": "Nejste přihlášeni k serveru.",

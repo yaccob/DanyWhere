@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "Sign In",
     "modelNoLongerSupportedTitle": "Speech Model No Longer Supported",
     "modelNoLongerSupported": "DanyWhere no longer runs {{models}}, which you had chosen: it no longer supports some model families or Whisper files in the old .bin format. Check your choice under Models.",
+    "keyNotSentTitle": "Text Inserted, Key Not Sent",
+    "keyNotSent": "The text is in, but DanyWhere couldn't press the key that follows it, so a message may not have been sent. Press the key yourself.",
     "serverNeededReason": {
       "noServer": "No server is set up.",
       "notSignedIn": "You aren't signed in to the server.",

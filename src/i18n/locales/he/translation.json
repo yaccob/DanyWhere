@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "התחברות",
     "modelNoLongerSupportedTitle": "מודל הדיבור כבר לא נתמך",
     "modelNoLongerSupported": "DanyWhere כבר לא מריץ את {{models}} שבחרת: הוא כבר לא תומך בחלק ממשפחות המודלים ובקובצי Whisper בפורמט ‎.bin הישן. בדוק את הבחירה שלך במודלים.",
+    "keyNotSentTitle": "הטקסט הוכנס, המקש לא נשלח",
+    "keyNotSent": "הטקסט הוכנס, אבל DanyWhere לא הצליח ללחוץ על המקש שאחריו, ולכן ייתכן שההודעה לא נשלחה. לחצו על המקש בעצמכם.",
     "serverNeededReason": {
       "noServer": "לא הוגדר שרת.",
       "notSignedIn": "לא התחברתם לשרת.",

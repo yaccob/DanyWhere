@@ -305,27 +305,32 @@ impl OwnKeys {
         aside: &mut dyn StepAside,
         pace: Pace,
     ) -> Result<(), Unsent> {
-        // The old behaviour, under the new tests: no step aside, no wait
-        // for the modifiers, an unmarked key where the mark fails.
-        let _ = (aside, pace.modifiers_wait);
         for (index, key) in keys.iter().enumerate() {
             if index > 0 {
                 sender.pause(pace.gap);
             }
-            let unsent = |e: String| Unsent {
+            let unsent = |why: Why| Unsent {
                 keys: keys[index..].to_vec(),
-                why: Why::Failed(e),
+                why,
+            };
+            if !modifiers_up(sender, pace.modifiers_wait) {
+                return Err(unsent(Why::ModifiersHeld));
+            }
+            let reach = match reach {
+                Reach::Marked if !sender.can_mark() => {
+                    log::warn!("{key:?} can't carry the mark; its shortcuts step aside for it");
+                    Reach::Taken
+                }
+                reach => reach,
             };
             match reach {
-                Reach::Marked => {
-                    let marked = sender.can_mark();
-                    sender.press(*key, marked).map_err(unsent)?
-                }
-                Reach::Unheard => sender.press(*key, false).map_err(unsent)?,
-                Reach::Taken => {
-                    let _outgoing = self.sending(*key);
-                    sender.press(*key, false).map_err(unsent)?;
-                }
+                Reach::Marked => sender
+                    .press(*key, true)
+                    .map_err(|e| unsent(Why::Failed(e)))?,
+                Reach::Unheard => sender
+                    .press(*key, false)
+                    .map_err(|e| unsent(Why::Failed(e)))?,
+                Reach::Taken => self.send_aside(*key, sender, aside, pace).map_err(unsent)?,
             }
         }
         Ok(())
@@ -854,7 +859,7 @@ mod tests {
 
     #[test]
     fn the_shortcuts_come_back_after_a_panic_too() {
-        struct Panics(Script);
+        struct Panics;
         impl KeySender for Panics {
             fn can_mark(&mut self) -> bool {
                 false
@@ -870,7 +875,7 @@ mod tests {
         let script = Script::default();
         let own = OwnKeys::new();
         let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let mut sender = Panics(script.clone());
+            let mut sender = Panics;
             let mut aside = Aside(script.clone());
             own.send(
                 &[AppendKey::Enter],

@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "Accedi",
     "modelNoLongerSupportedTitle": "Modello vocale non più supportato",
     "modelNoLongerSupported": "DanyWhere non esegue più {{models}}, che avevi scelto: alcune famiglie di modelli e i file Whisper nel vecchio formato .bin non sono più supportati. Controlla la tua scelta in Modelli.",
+    "keyNotSentTitle": "Testo inserito, tasto non inviato",
+    "keyNotSent": "Il testo è inserito, ma DanyWhere non ha potuto premere il tasto che lo segue, quindi un messaggio potrebbe non essere stato inviato. Premi tu il tasto.",
     "serverNeededReason": {
       "noServer": "Nessun server è configurato.",
       "notSignedIn": "Non hai effettuato l'accesso al server.",

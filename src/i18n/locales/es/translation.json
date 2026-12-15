@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "Iniciar sesión",
     "modelNoLongerSupportedTitle": "Modelo de voz ya no compatible",
     "modelNoLongerSupported": "DanyWhere ya no ejecuta {{models}}, que habías elegido: ya no admite algunas familias de modelos ni los archivos de Whisper en el antiguo formato .bin. Revisa tu elección en Modelos.",
+    "keyNotSentTitle": "Texto insertado, tecla no enviada",
+    "keyNotSent": "El texto ya está, pero DanyWhere no pudo pulsar la tecla que lo sigue, así que puede que el mensaje no se haya enviado. Pulsa la tecla tú.",
     "serverNeededReason": {
       "noServer": "No hay ningún servidor configurado.",
       "notSignedIn": "No has iniciado sesión en el servidor.",

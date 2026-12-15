@@ -2496,6 +2496,8 @@
     "serverNeededSignIn": "Masuk",
     "modelNoLongerSupportedTitle": "Model ucapan tidak lagi didukung",
     "modelNoLongerSupported": "DanyWhere tidak lagi menjalankan {{models}} yang Anda pilih: beberapa keluarga model dan file Whisper dalam format .bin lama tidak lagi didukung. Periksa pilihan Anda di Model.",
+    "keyNotSentTitle": "Teks Dimasukkan, Tombol Tidak Dikirim",
+    "keyNotSent": "Teks sudah masuk, tetapi DanyWhere tidak dapat menekan tombol setelahnya, jadi pesan mungkin belum terkirim. Tekan tombol itu sendiri.",
     "serverNeededReason": {
       "noServer": "Belum ada server yang disiapkan.",
       "notSignedIn": "Anda belum masuk ke server.",
