@@ -801,7 +801,7 @@
       "title": "Modelli",
       "changeLanguages": "Cambia lingue",
       "serverOnlyTitle": "Questo computer trasforma la voce in testo su un server",
-      "serverOnlyKeep": "I modelli vocali già presenti su questo computer per ora continuano a funzionare.",
+      "serverOnlyHere": "I modelli vocali già presenti su questo computer qui non funzionano più. Puoi eliminarli.",
       "livePreviewOverlay": {
         "text": "{{model}} mostra le tue parole mentre parli, ma solo nell'overlay In tempo reale. Qui l'overlay è impostato su '{{style}}'.",
         "open": "Apri l'impostazione dell'overlay"
@@ -825,6 +825,11 @@
       "onServer": "Sul server",
       "downloadingThenUse": "{{percent}}% di {{total}}, poi passa al modello",
       "loading": "Caricamento…",
+      "notes": {
+        "preparingForGpu": "DanyWhere sta preparando questo modello vocale per la scheda grafica. Fino ad allora gira sul processore, che impiega più tempo.",
+        "fileUnreadable": "Il file di questo modello vocale non è leggibile. Elimina il modello e scaricalo di nuovo.",
+        "slowWithoutGpu": "Lento su questo computer: senza scheda grafica questo modello vocale impiega molto più tempo degli altri."
+      },
       "deleteAsk": "Eliminare {{name}}? Libera {{size}}.",
       "deleteAskActive": "Eliminare {{name}}? DanyWhere non potrà trascrivere finché non ne scegli un altro.",
       "cancel": "Annulla",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "Automatico"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Trascrizione con Sharplight",
-        "description": "Sharplight trasforma una registrazione in testo al posto di transcribe.cpp, per i modelli con cui è stato verificato su questo tipo di computer. Su ogni tipo di computer dove è stato provato, è attivo per impostazione predefinita. Dove Sharplight non ci riesce, lo fa transcribe.cpp come prima.",
-        "wayBack": "Questo interruttore è una via di ritorno provvisoria: sparirà quando DanyWhere non includerà più transcribe.cpp.",
-        "inSharplight": "Sharplight ha caricato il modello {{model}} e trascrive con quello.",
-        "next": "Sharplight caricherà il modello {{model}} la prossima volta che serve.",
-        "inWorker": "transcribe.cpp ha caricato il modello {{model}}. Sharplight lo prenderà al prossimo caricamento.",
-        "inServer": "Un server DanyWhere trascrive con il modello {{model}}. Questo computer non ne ha caricato nessuno.",
-        "preparing": "DanyWhere sta preparando Sharplight per il modello {{model}} su questo computer. Fino ad allora transcribe.cpp trascrive come prima.",
-        "otherModel": "Non ancora per il modello {{model}}: transcribe.cpp continua a trascrivere con quello come prima.",
-        "fileRefused": "Sharplight non riesce a leggere il file del modello {{model}}. transcribe.cpp continua a trascrivere con quello come prima.",
-        "notThisComputer": "Non possibile su questo computer.",
-        "noHelper": "Questa build di DanyWhere non contiene il componente di Sharplight per la trascrizione.",
-        "failing": "Qui Sharplight continua a fallire. Per ora trascrive transcribe.cpp; DanyWhere riprova Sharplight più tardi."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper con Sharplight",
-        "description": "Sharplight trasforma una registrazione in testo al posto di transcribe.cpp anche per i modelli Whisper Large v3 Turbo e Whisper Small, parole personalizzate comprese. Su ogni tipo di computer dove è stato provato, è attivo per impostazione predefinita. Dove Sharplight non ci riesce, lo fa transcribe.cpp come prima.",
-        "otherModel": "Solo per Whisper Large v3 Turbo e Whisper Small: questo interruttore non cambia nulla per il modello {{model}}.",
-        "untried": "Non ancora provato su Windows e Linux."
-      },
-      "speechWorker": {
-        "title": "Programma in Rust per i modelli",
-        "description": "Una prova: un programma scritto in Rust tiene caricati i modelli che Sharplight esegue, al posto del consueto componente di Sharplight. Vale dal prossimo avvio di DanyWhere.",
-        "worker": "Il programma in Rust tiene caricati i modelli di Sharplight.",
-        "workerAtNextStart": "Il programma in Rust subentra al prossimo avvio di DanyWhere.",
-        "helperAtNextStart": "Il programma in Rust è ancora in esecuzione. Al prossimo avvio di DanyWhere subentra di nuovo il consueto componente di Sharplight.",
-        "notThisComputer": "Non possibile su questo computer.",
-        "notInThisBuild": "Questa build di DanyWhere non contiene il programma in Rust."
       },
       "danywhereServer": {
         "title": "Server DanyWhere",
@@ -1229,14 +1204,6 @@
         "description": "Automatico sceglie solo tra le tue lingue preferite, usando un piccolo rilevatore di lingua. Attivalo se Automatico continua a scegliere una lingua che non parli",
         "downloadHint": "Attivandolo si scarica un piccolo rilevatore di lingua",
         "downloadingHint": "Download del rilevatore di lingua in corso. Disattiva per annullare"
-      },
-      "vadBackend": {
-        "title": "Backend di rilevamento vocale",
-        "description": "Scegli il rilevatore usato per filtrare il silenzio. Earshot è quello predefinito; passa a Silero se il parlato viene tagliato o il rumore viene mantenuto.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "Rimuovi le parole riempitive",
@@ -2231,7 +2198,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Inferenza ad alte prestazioni del modello di riconoscimento vocale automatico Whisper di OpenAI",
-          "details": "DanyWhere usa ggml per il riconoscimento vocale veloce in locale. Grazie a Georgi Gerganov e collaboratori per il fantastico lavoro."
+          "details": "I modelli vocali di DanyWhere sono file in GGUF, il formato di ggml, convertiti per transcribe.cpp. Grazie a Georgi Gerganov e collaboratori per il fantastico lavoro."
         }
       },
       "whatsNewUpdates": {
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "Apri le impostazioni del server",
     "serverNeededForDictationTitle": "Serve un server per dettare",
     "serverNeededForDictation": "Questo computer non ha un modello vocale proprio, quindi questa dettatura non può essere trascritta ora. La registrazione resta nella Cronologia: trascrivila di nuovo lì quando il server funziona, o scarica un modello vocale in Modelli.",
+    "serverNeededForDictationServerOnly": "I modelli vocali di DanyWhere non funzionano su questo computer, quindi questa dettatura non può essere trascritta ora. La registrazione resta nella Cronologia: trascrivila di nuovo lì quando il server funziona.",
     "serverNeededForDictationSignIn": "Questo computer non ha un modello vocale proprio, quindi questa dettatura non può essere trascritta ora. Apri le impostazioni del server e accedi; la registrazione resta nella Cronologia, dove potrai trascriverla di nuovo in seguito.",
     "serverNeededSignIn": "Accedi",
     "modelNoLongerSupportedTitle": "Modello vocale non più supportato",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "Il server non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider impostato nel profilo da questo computer.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita",
-    "transcriptCutShortTitle": "Testo forse incompleto",
-    "transcriptCutShortRepetition": "Il modello vocale ha iniziato a ripetersi ed è stato fermato lì, quindi ciò che hai detto dopo potrebbe mancare. La cronologia conserva la registrazione: scegli un altro modello vocale e usa lì «Ri-trascrivere».",
-    "transcriptCutShortLimit": "Il modello vocale ha raggiunto la quantità massima di testo che scrive per una registrazione, quindi la fine di ciò che hai detto potrebbe mancare. La cronologia conserva la registrazione: scegli un altro modello vocale e usa lì «Ri-trascrivere», oppure detta in parti più brevi.",
+    "speechFailure": {
+      "tooLittleMemory": "Non c'è abbastanza memoria libera per questo modello vocale. Chiudi altre app e riprova.",
+      "fileDamaged": "Il file del modello vocale non è leggibile. Elimina il modello in Modelli e scaricalo di nuovo.",
+      "notThisComputer": "Questo modello vocale non funziona su questo computer. Scegline uno offerto dal tuo server.",
+      "helperMissing": "Manca il programma di DanyWhere per i modelli vocali. Installa di nuovo DanyWhere.",
+      "failed": "Il modello vocale si è interrotto in modo imprevisto."
+    },
+    "speechFailureKept": "La registrazione resta nella Cronologia, dove puoi trascriverla di nuovo.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Memoria insufficiente",
+      "fileDamaged": "Modello vocale danneggiato"
+    },
     "instructionTranscriptionFailedTitle": "Istruzione non riuscita – testo pronto",
     "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, «Copia l'ultima trascrizione» lo mette negli appunti."
   },

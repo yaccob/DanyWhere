@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager};
 use crate::tray;
 use danywhere_core::events::CoreEvent;
 use danywhere_core::settings;
-use danywhere_core::settings::{ChineseScript, LanguageDetectionMode, VadBackend};
+use danywhere_core::settings::{ChineseScript, LanguageDetectionMode};
 use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState};
 
 #[tauri::command]
@@ -163,32 +163,6 @@ pub fn get_live_preview_model_id() -> String {
 
 #[tauri::command]
 #[specta::specta]
-pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {
-    if crate::settings_store::get_settings(&app).vad_backend == backend {
-        return Ok(());
-    }
-
-    // Construct/swap the detector and, when necessary, reopen cpal away from
-    // the webview thread. Persist only after the runtime change succeeds so a
-    // rejected in-progress switch or failed microphone reopen rolls back cleanly.
-    let manager = app
-        .state::<std::sync::Arc<danywhere_audio::recorder::AudioRecordingManager>>()
-        .inner()
-        .clone();
-    tokio::task::spawn_blocking(move || manager.update_vad_backend(backend))
-        .await
-        .map_err(|e| format!("audio task join failed: {e}"))?
-        .map_err(|e| format!("Failed to update VAD backend: {e}"))?;
-
-    crate::settings_store::update_settings(&app, |current_settings| {
-        current_settings.vad_backend = backend;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
 pub fn change_filler_word_removal_enabled_setting(
     app: AppHandle,
     enabled: bool,
@@ -246,91 +220,12 @@ pub fn change_transcribe_accelerator_setting(
 ) -> Result<(), String> {
     save_accelerator_and_reload_next_use(&app, |s| s.transcribe_accelerator = accelerator)?;
     app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
-        .retry_transcribe_gpu("the transcribe.cpp accelerator setting changed");
-    Ok(())
-}
-
-/// DanyWhere: switches Sharplight's recognition of whole recordings on or
-/// off (`danywhere_core::recognition`): with it the helper on Sharplight
-/// holds a dictation's model instead of the transcription worker, where the
-/// core's rule says so. The model in use is loaded again at its next use, by
-/// the engine that applies then; switching it on sets the helper's
-/// preparation going.
-#[tauri::command]
-#[specta::specta]
-pub fn change_recognition_through_sharplight_setting(
-    app: AppHandle,
-    enabled: bool,
-) -> Result<(), String> {
-    save_accelerator_and_reload_next_use(&app, |s| s.recognition_through_sharplight = enabled)?;
-    if enabled {
-        if let Some(speech) = app.try_state::<crate::app_managers::SpeechHelper>() {
-            speech.nudge();
-        }
+        .retry_gpu();
+    // DanyWhere: with "Auto" the helper has its models to prepare for the GPU.
+    if let Some(speech) = app.try_state::<crate::app_managers::SpeechHelper>() {
+        speech.nudge();
     }
     Ok(())
-}
-
-/// DanyWhere: switches Sharplight's recognition with Whisper on or off
-/// (`danywhere_core::recognition::WHISPER_MODELS`): with it the helper on
-/// Sharplight holds Whisper large-v3-turbo and Whisper small instead of the
-/// transcription worker, their word lists included. A setting of its own
-/// beside `recognition_through_sharplight`. The model in use is loaded
-/// again at its next use, by the engine that applies then; switching it on
-/// sets the helper's preparation going.
-#[tauri::command]
-#[specta::specta]
-pub fn change_whisper_through_sharplight_setting(
-    app: AppHandle,
-    enabled: bool,
-) -> Result<(), String> {
-    save_accelerator_and_reload_next_use(&app, |s| s.whisper_through_sharplight = enabled)?;
-    if enabled {
-        if let Some(speech) = app.try_state::<crate::app_managers::SpeechHelper>() {
-            speech.nudge();
-        }
-    }
-    Ok(())
-}
-
-/// DanyWhere: what the rows of those two settings say: about the loaded
-/// model, or the selected one while none is loaded, why Sharplight wouldn't
-/// take it on each setting (`None` when it would), and which engine holds a
-/// model now.
-#[tauri::command]
-#[specta::specta]
-pub fn get_recognition_state(
-    app: AppHandle,
-) -> danywhere_transcription::transcription::RecognitionState {
-    let selected = crate::settings_store::get_settings(&app).selected_model;
-    app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
-        .recognition_state(&selected)
-}
-
-/// DanyWhere: switches the speech worker in Rust on or off
-/// (`danywhere_core::speech_program`). Nothing changes until the app starts
-/// again: the program that holds the speech models is chosen once, at
-/// startup.
-#[tauri::command]
-#[specta::specta]
-pub fn change_speech_worker_in_rust_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    crate::settings_store::update_settings(&app, |s| {
-        s.speech_worker_in_rust = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-/// DanyWhere: what the row of that setting says: which program holds the
-/// speech models since the app started, against what the setting asks for
-/// now. Nothing while the app hasn't looked for the programs yet.
-#[tauri::command]
-#[specta::specta]
-pub fn get_speech_worker_row(app: AppHandle) -> danywhere_core::speech_program::WorkerRow {
-    let wanted = crate::settings_store::get_settings(&app).speech_worker_in_rust;
-    app.try_state::<crate::app_managers::SpeechHelper>()
-        .map(|speech| speech.row(wanted))
-        .unwrap_or(danywhere_core::speech_program::WorkerRow::Nothing)
 }
 
 /// DanyWhere: tells the app's link the server the settings name now
@@ -539,16 +434,18 @@ pub fn change_server_post_processing_fallback_setting(
 /// user's 358 b, so nothing is enumerated.
 #[tauri::command]
 #[specta::specta]
-pub fn get_available_accelerators() -> danywhere_transcription::transcription::AvailableAccelerators
+pub fn get_available_accelerators() -> danywhere_transcription::speech_devices::AvailableAccelerators
 {
-    danywhere_transcription::transcription::get_available_accelerators()
+    danywhere_transcription::speech_devices::available_accelerators(
+        danywhere_transcription::speech_devices::gpu_disabled_for_host(),
+    )
 }
 
 /// DanyWhere: the compute devices the speech helper sees, and whether this
 /// computer has a GPU for speech: the machine's tier, which the models'
 /// recommendations and the onboarding's first choice follow
-/// (`src/hooks/useMachineTier.ts`). Without transcribe.cpp: the list comes
-/// from the helper's `--info`, read once, on the blocking pool.
+/// (`src/hooks/useMachineTier.ts`). The list comes from the helper's
+/// `--info`, read once, on the blocking pool.
 #[tauri::command]
 #[specta::specta]
 pub async fn get_speech_devices(

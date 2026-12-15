@@ -1,31 +1,17 @@
-//! DanyWhere: the speech engine's data in DanyWhere's own types: what a
-//! model is loaded on, what a run is asked, what it gives back, what a live
-//! stream reports, and the compute devices. The transcription manager, the
-//! engine supervisor and the wire to the worker process speak these. Only
-//! the worker process (`engine_supervisor/worker.rs`) turns them into
-//! transcribe.cpp's types and back, so that taking transcribe.cpp out of the
-//! build touches it alone (`scripts/check-layers.ts`,
-//! `TRANSCRIBE_CPP_ADAPTERS`).
-//!
-//! Each type holds what DanyWhere sets or reads, and nothing more: every
-//! other field of transcribe.cpp's type keeps transcribe.cpp's default, as
-//! it did while DanyWhere handed transcribe.cpp's own types on.
+//! DanyWhere: what the transcription manager and the engines it asks (this
+//! computer's speech helper, a server) say to each other: what a model is
+//! loaded from, what it reads as while an engine holds it, what a run is
+//! asked and what it gives back.
 
-use serde::{Deserialize, Serialize};
+use std::fmt;
+use std::path::PathBuf;
+
+use danywhere_core::speech_failure::SpeechFailed;
 
 pub use danywhere_core::speech_capabilities::Capabilities;
 
-/// Where the worker loads a model: on the computer's GPU where it has one,
-/// else on its CPU (`Auto`), or on the CPU alone.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Accelerator {
-    #[default]
-    Auto,
-    Cpu,
-}
-
 /// What a run does with the speech.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Task {
     /// Writes it in the language spoken.
     #[default]
@@ -35,7 +21,7 @@ pub enum Task {
 }
 
 /// What a run of a whole recording, or a stream, is asked.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RunOptions {
     pub task: Task,
     /// The language spoken, as the model names it; `None` leaves it to the
@@ -50,47 +36,79 @@ pub struct RunOptions {
 }
 
 /// A run's text.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Transcript {
     pub text: String,
     /// The language the model detected, when it reports one.
     pub language: Option<String>,
 }
 
-/// Where a live stream stands after a feed or its end.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct StreamUpdate {
-    pub result_changed: bool,
-    pub is_final: bool,
-    pub revision: i32,
-    /// The audio fed so far.
-    pub input_received_ms: i64,
-    /// The audio whose text no longer changes.
-    pub audio_committed_ms: i64,
-    /// The audio fed and not decoded yet.
-    pub buffered_ms: i64,
-    pub committed_changed: bool,
-    pub tentative_changed: bool,
+/// What to load, and where. Kept while a model is held, for loading it
+/// again another way.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadSpec {
+    pub path: PathBuf,
+    /// On the CPU, as the setting "Hardware Acceleration" or this kind of
+    /// computer wants it (`crate::speech_devices::helper_on_cpu`); else on
+    /// the GPU where there is one.
+    pub cpu_only: bool,
 }
 
-/// A live stream's text: all of it, the part that no longer changes and the
-/// part that still may.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct StreamText {
-    pub full: String,
-    pub committed: String,
-    pub tentative: String,
+#[derive(Debug)]
+pub enum EngineError {
+    /// A cancel stopped the work ([`crate::cancels`]).
+    Cancelled,
+    /// No model is held, or an engine was asked what it can't do.
+    Failed(String),
+    /// DanyWhere: this computer's speech helper failed a load or a run in
+    /// every way there is, with why in what the person can do about it.
+    Speech(SpeechFailed),
+    /// DanyWhere: the server in use didn't take or didn't run the model
+    /// `model`, whose files aren't on this computer, so nothing here can
+    /// (`danywhere_core::server_dictation::ServerNeededForModel`).
+    ServerNeeded { model: String },
 }
 
-/// What kind of compute device the worker lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum DeviceType {
-    Cpu,
-    /// A discrete GPU.
-    Gpu,
-    /// An integrated GPU.
-    Igpu,
-    /// An accelerator that can't hold a model on its own.
-    Accel,
-    Unknown,
+impl fmt::Display for EngineError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            EngineError::Cancelled => f.write_str("transcription was cancelled"),
+            EngineError::Failed(message) => f.write_str(message),
+            EngineError::Speech(failed) => failed.fmt(f),
+            EngineError::ServerNeeded { model } => write!(
+                f,
+                "the server didn't transcribe with the model '{model}', which doesn't run on this \
+                 computer"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for EngineError {}
+
+/// What a model reads as while an engine holds it, read once at its load.
+#[derive(Debug, Clone)]
+pub struct LoadedInfo {
+    /// The family its file's header names (`general.architecture`).
+    pub arch: String,
+    pub variant: String,
+    pub backend: String,
+    /// Label of the device the model actually bound to.
+    pub device: String,
+    /// Whether that device is a GPU (a crash there may be the GPU's fault).
+    pub on_gpu: bool,
+    pub capabilities: Capabilities,
+    /// The model takes the word lists when it decodes (Whisper, as its
+    /// prompt).
+    pub supports_vocabulary: bool,
+}
+
+/// A batch run's transcript.
+#[derive(Debug)]
+pub struct Decoded {
+    pub transcript: Transcript,
+    /// DanyWhere: what a DanyWhere server had to do with this run
+    /// (`transcription::recognition`): it ran it, or why this computer did;
+    /// `None` without a server set.
+    pub server: Option<danywhere_core::history_versions::StepServer>,
 }

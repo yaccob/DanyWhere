@@ -173,6 +173,10 @@ impl Transcribe for AppPorts {
             .and_then(Result::err)
             .unwrap_or(danywhere_core::server_dictation::ServerNeeded::Unknown)
     }
+
+    fn runs_speech_here(&self) -> bool {
+        self.tm.speech_runs_here()
+    }
 }
 
 impl PostProcess for AppPorts {

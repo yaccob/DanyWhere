@@ -6,7 +6,7 @@
 //! is a crate of its own), and builds their hosts.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use tauri::{AppHandle, Manager};
 
@@ -17,18 +17,18 @@ use danywhere_core::app_paths::AppPaths;
 use danywhere_core::dictation_context::ContextQuery;
 use danywhere_core::events::EventSink;
 use danywhere_core::live_preview::{
-    ModelPreview, PreviewEngine, PreviewHost, LIVE_HOST, LIVE_HOST_ENV, PREVIEW_MODEL_ID,
+    ModelPreview, PreviewEngine, PreviewHost, LIVE_HOST, LIVE_HOST_ENV, LIVE_HOST_HOME,
+    PREVIEW_MODEL_ID,
 };
+use danywhere_core::model_note::{note_of, ModelFacts, ModelNote, NotedModel};
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{
-    Computer, FileFamily, PreparedModel, RecognitionHost, SharplightRecognition, Switch,
+    models_to_prepare, FileFamily, Preparation, PreparedModel, RecognitionHost,
+    SharplightRecognition,
 };
 use danywhere_core::server_choice::{ChosenServer, ChosenStreams};
 use danywhere_core::settings::{AppSettings, SettingsFile};
-use danywhere_core::speech_program::{
-    self, SpeechProgram, WorkerRow, WorkerUnavailable, SPEECH_WORKER, SPEECH_WORKER_ENV,
-};
 use danywhere_core::speech_server::{PreviewThroughServer, ServerRecognition};
 use danywhere_core::surface::Surface;
 use danywhere_core::test_audio::TestAudio;
@@ -39,11 +39,11 @@ use danywhere_transcription::language_detection::identifier::{
 use danywhere_transcription::model::{fetch_after, ModelManager, IDENTIFIER_TRIES};
 use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
 use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
-use danywhere_transcription::speech_devices::HelperDevices;
+use danywhere_transcription::speech_devices::{has_gpu, HelperDevices};
 use danywhere_transcription::speech_host::HostEngine;
 use danywhere_transcription::speech_prepare::own_files::{file_key, model_of, OwnFiles};
 use danywhere_transcription::speech_prepare::{
-    Background, HelperJob, Item, Kind, Place, Standing, Timing,
+    Background, HelperJob, Item, Kind, Place, Standing, Timing, Tries,
 };
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
 use danywhere_transcription::transcription_jobs::{JobHost, JobPostProcessing};
@@ -111,14 +111,12 @@ impl JobPostProcessing for AppSide {
 /// `models`.
 pub fn transcription_host(
     app: &AppHandle,
-    paths: &AppPaths,
     speech: &SpeechHelper,
     models: &Arc<ModelManager>,
 ) -> TranscriptionHost {
     let recording_app = app.clone();
     TranscriptionHost {
         settings: settings_file(app),
-        paths: paths.clone(),
         surface: surface(app),
         notices: notice_board(app),
         is_recording: Arc::new(move || {
@@ -144,18 +142,13 @@ pub fn transcription_host(
 /// The speech helper's identifier of the spoken language for Auto
 /// (`danywhere_transcription::language_detection::identifier`), in a process
 /// of the helper of its own: on a computer that runs the helper, in a build
-/// that has it. Tells `models` so, which then keeps the helper's identifier
-/// on disk instead of transcribe.cpp's detector. `None` elsewhere, and while
-/// the worker in Rust is the program, which knows no such request: there
-/// transcribe.cpp's detector identifies, as before.
+/// that has it. Tells `models` so, which then keeps its files on disk.
+/// `None` elsewhere.
 pub fn language_identifier(
     speech: &SpeechHelper,
     models: &Arc<ModelManager>,
 ) -> Option<Arc<dyn LanguageIdentifier>> {
-    let helper = speech
-        .helper
-        .clone()
-        .filter(|_| speech.runs_here && speech.kind == SpeechProgram::Helper)?;
+    let helper = speech.helper.clone().filter(|_| speech.runs_here)?;
     models.identify_through_helper(true);
     let found = Arc::clone(models);
     let identifier: Arc<dyn LanguageIdentifier> = Arc::new(HelperIdentifier::new(
@@ -167,13 +160,15 @@ pub fn language_identifier(
 
 /// Fetches the speech helper's language detector in the background where it
 /// is due (`ModelManager::language_identifier_due`): an installation from
-/// before it would ask transcribe.cpp's until its next model download. A
-/// while after the start, and again after a failure (`IDENTIFIER_TRIES`).
+/// before it would have none until its next model download. A while after
+/// the start, and again after a failure (`IDENTIFIER_TRIES`). First deletes
+/// the detector older versions downloaded, which nothing reads any more.
 pub fn fetch_due_language_identifier(models: &Arc<ModelManager>) {
     let models = Arc::clone(models);
     let spawned = std::thread::Builder::new()
         .name("language-identifier".to_string())
         .spawn(move || {
+            models.remove_old_language_detector();
             fetch_after(&IDENTIFIER_TRIES, std::thread::sleep, || {
                 tauri::async_runtime::block_on(models.fetch_due_language_identifier())
             })
@@ -193,33 +188,10 @@ pub fn fetch_due_language_identifier(models: &Arc<ModelManager>) {
 /// helpers carry different Sharplight versions, each with its own shader
 /// compiler library of the same name.
 pub fn live_host_locations(os: &str, env: Option<PathBuf>, bundled: Option<&Path>) -> Vec<PathBuf> {
-    program_locations(LIVE_HOST, os, env, bundled)
-}
-
-/// Where the speech worker `danywhere-speech-worker` may be on `os`, in the
-/// order DanyWhere looks: [`SPEECH_WORKER_ENV`] (`env`, for trying one in
-/// Dev), then its folder among the app's resources (`bundled`), as for the
-/// helper ([`live_host_locations`]). No package holds one yet.
-pub fn speech_worker_locations(
-    os: &str,
-    env: Option<PathBuf>,
-    bundled: Option<&Path>,
-) -> Vec<PathBuf> {
-    program_locations(SPEECH_WORKER, os, env, bundled)
-}
-
-/// Where the program `name` may be on `os`: the path `env` names, then the
-/// file `name` in the folder `bundled`.
-fn program_locations(
-    name: &str,
-    os: &str,
-    env: Option<PathBuf>,
-    bundled: Option<&Path>,
-) -> Vec<PathBuf> {
     let file = if os == "windows" {
-        format!("{name}.exe")
+        format!("{LIVE_HOST}.exe")
     } else {
-        name.to_string()
+        LIVE_HOST.to_string()
     };
     let mut places: Vec<PathBuf> = env
         .filter(|path| !path.as_os_str().is_empty())
@@ -231,27 +203,19 @@ fn program_locations(
     places
 }
 
-/// The program that holds the speech models on this computer, for both of
-/// its uses: the preview beside a dictation's model ([`live_preview`]) and
-/// the recognition of whole recordings ([`sharplight_recognition`]). Each use
-/// has a process of its own; they share the program, its Sharplight folder
-/// and its preparation in the background. The program is the helper
-/// `danywhere-live-host`, or, where `danywhere_core::speech_program` says
-/// so, the worker `danywhere-speech-worker`, which speaks the same protocol.
+/// The helper `danywhere-live-host`, which holds the speech models on this
+/// computer, for both of its uses: the preview beside a dictation's model
+/// ([`live_preview`]) and the recognition of whole recordings
+/// ([`sharplight_recognition`]). Each use has a process of its own; they
+/// share the program, its Sharplight folder and its preparation in the
+/// background.
 #[derive(Clone)]
 pub struct SpeechHelper {
     /// This computer runs a Sharplight helper at all
     /// (`local_llm::engine::runs_here`: no Intel Mac, an x86_64 processor
     /// with the instructions the helpers are built for).
     runs_here: bool,
-    /// Which of the two programs [`SpeechHelper::helper`] is.
-    kind: SpeechProgram,
-    /// Why the helper is the program although the setting
-    /// `speech_worker_in_rust` asks for the worker.
-    worker_unavailable: Option<WorkerUnavailable>,
-    /// This build has a worker, whichever program was chosen.
-    worker_here: bool,
-    /// The program found at startup, if this build has one of that kind.
+    /// The program found at startup, if this build has one.
     helper: Option<PathBuf>,
     /// Its Sharplight's folder, apart from the local model's helper: the two
     /// carry different Sharplight versions.
@@ -262,10 +226,15 @@ pub struct SpeechHelper {
     /// The background preparation, once the app has started it; never in a
     /// headless run.
     background: Arc<OnceLock<Background>>,
-    /// The model files in use that the core's tables don't name, which the
-    /// helper is prepared for as well
+    /// The model files in use that are no offered model's, which the helper
+    /// is prepared for as well
     /// (`danywhere_core::recognition::switch_of_file`).
     own: Arc<OwnFiles>,
+    /// The model file a load asked for last while its preparation was due: the
+    /// CPU runs it until then, so it is prepared before all others.
+    waiting: Arc<Mutex<Option<PathBuf>>>,
+    /// What became of the background's preparations.
+    tries: Arc<Tries>,
     /// The compute devices the helper `danywhere-live-host` sees, read once
     /// when first asked (`danywhere_transcription::speech_devices`): none
     /// where no helper runs.
@@ -282,28 +251,92 @@ impl SpeechHelper {
         }
     }
 
-    /// What the row of the setting `speech_worker_in_rust` says while the
-    /// setting is `wanted` (`danywhere_core::speech_program::row`).
-    pub fn row(&self, wanted: bool) -> WorkerRow {
-        speech_program::row(wanted, self.kind, self.worker_here, self.runs_here)
+    /// Whether this computer runs the helper and this build has one.
+    pub fn has_helper(&self) -> bool {
+        self.runs_here && self.helper.is_some()
     }
 
     /// The compute devices the speech helper sees: what tells whether this
-    /// computer has a GPU for speech, without transcribe.cpp.
+    /// computer has a GPU for speech.
     pub fn devices(&self) -> &Arc<HelperDevices> {
         &self.devices
     }
+
+    /// Whether this computer has no GPU for speech, so that there is nothing
+    /// to prepare: the helper runs every model on the CPU, where nothing is
+    /// compiled. Not while the devices haven't been read, which the app does
+    /// at its start. Never waits.
+    fn has_no_gpu(&self) -> bool {
+        self.devices
+            .known()
+            .is_some_and(|devices| !devices.is_empty() && !has_gpu(&devices))
+    }
+
+    /// What there is to say of the model in the file `model`
+    /// (`danywhere_core::model_note`). `on_cpu`: the settings have the helper
+    /// run on the CPU (`speech_devices::helper_on_cpu`).
+    pub fn note_of(&self, model: &Path, on_cpu: bool) -> Option<ModelNote> {
+        let standing = self.standing(&recognition_files(), model);
+        // What the worker still prepares: not what it gave up, and a file that
+        // is no offered model's only once something asked for it.
+        let will_be_prepared = |key: &str, offered: bool| {
+            self.background
+                .get()
+                .is_some_and(|background| !background.gave_up())
+                && !self.tries.gave_up(key, model)
+                && (offered || self.own.asked().iter().any(|asked| asked == model))
+        };
+        note_of(ModelFacts {
+            refused: matches!(standing, Some((Standing::Refused(_), ..))),
+            preparing: matches!(&standing, Some((Standing::Due, key, offered))
+                if will_be_prepared(key, *offered)),
+            slow_on_the_cpu: self
+                .own
+                .family(model)
+                .is_some_and(|family| family.slow_without_gpu(std::env::consts::ARCH)),
+            cpu_only: on_cpu || self.has_no_gpu(),
+        })
+    }
+
+    /// How the model file `model` stands with the helper, the name of its
+    /// marker, and whether it is one of the `offered` models
+    /// ([`recognition_files`]); `None` where nothing can be told.
+    fn standing(
+        &self,
+        offered: &[(String, String)],
+        model: &Path,
+    ) -> Option<(Standing, String, bool)> {
+        let place = self.place.as_ref()?;
+        let (key, offered) = match offered_marker(offered, model) {
+            Some(key) => (key.to_string(), true),
+            None => (file_key(model), false),
+        };
+        Some((place.standing(&key, model)?, key, offered))
+    }
+
+    /// The model file a load asked for last while its preparation was due.
+    fn waiting(&self) -> MutexGuard<'_, Option<PathBuf>> {
+        self.waiting.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
-/// What [`speech_helper`] found on this computer and was told by the
-/// settings.
+/// The files to prepare before all others, the most urgent first: the one a
+/// dictation runs on the CPU until then (`waiting`), then those of the models
+/// the settings chose (`chosen`, the profile in use first), where `file` finds
+/// them on disk.
+fn urgent_files(
+    waiting: Option<PathBuf>,
+    chosen: Vec<String>,
+    file: impl Fn(&str) -> Option<PathBuf>,
+) -> Vec<PathBuf> {
+    let chosen = chosen.iter().filter_map(|model| file(model));
+    waiting.into_iter().chain(chosen).collect()
+}
+
+/// What [`speech_helper`] found on this computer.
 struct Found {
     /// The helper `danywhere-live-host`, if this build has one.
     helper: Option<PathBuf>,
-    /// The worker `danywhere-speech-worker`, if this build has one.
-    worker: Option<PathBuf>,
-    /// The setting `speech_worker_in_rust`.
-    worker_wanted: bool,
     /// The app's data folder.
     data: Option<PathBuf>,
     /// This computer runs a Sharplight helper at all.
@@ -312,9 +345,6 @@ struct Found {
     system: String,
 }
 
-/// The speech helper of what was found: the program the core's rule names
-/// (`danywhere_core::speech_program::choose`), its Sharplight folder, and
-/// where it prepares on a computer that runs it.
 /// Says in the log which compute devices the speech helper sees, or why it
 /// sees none. Reading them opens the GPU's driver, so the app calls this off
 /// its start's path.
@@ -333,111 +363,52 @@ pub fn report_speech_devices(speech: &SpeechHelper) {
     }
 }
 
+/// The speech helper of what was found: the program, its Sharplight folder,
+/// and where it prepares on a computer that runs it.
 fn speech_helper_from(found: Found) -> SpeechHelper {
-    let worker_here = found.worker.is_some();
-    // Always the helper's, whichever program holds the speech models: it is
-    // in every package (the worker in Rust is a trial in none) and the one
-    // whose `--info` lists the devices for the app.
-    let devices = Arc::new(HelperDevices::new(
-        found.helper.clone().filter(|_| found.runs_here),
-        found
-            .data
-            .as_deref()
-            .map(|data| data.join(speech_program::HELPER_HOME)),
-    ));
-    let chosen = speech_program::choose(
-        found.worker_wanted,
-        found.helper,
-        found.worker,
-        found.data.as_deref(),
-    );
-    let place = chosen
-        .program
-        .clone()
-        .zip(chosen.home.clone())
-        .filter(|_| found.runs_here)
-        .map(|(helper, home)| Place {
-            helper,
-            home,
-            system: found.system,
-        });
+    let home = found.data.map(|data| data.join(LIVE_HOST_HOME));
+    let here = found.helper.clone().filter(|_| found.runs_here);
+    let place = here.clone().zip(home.clone()).map(|(helper, home)| Place {
+        helper,
+        home,
+        system: found.system,
+    });
     SpeechHelper {
         runs_here: found.runs_here,
-        kind: chosen.kind,
-        worker_unavailable: chosen.worker_unavailable,
-        worker_here,
-        helper: chosen.program,
-        home: chosen.home,
+        helper: found.helper,
+        home: home.clone(),
         place,
         background: Arc::new(OnceLock::new()),
         own: Arc::default(),
-        devices,
+        waiting: Arc::default(),
+        tries: Arc::default(),
+        devices: Arc::new(HelperDevices::new(here, home)),
     }
 }
 
-/// Looks for the helper ([`live_host_locations`]) and for the worker
-/// ([`speech_worker_locations`]), reads the setting `speech_worker_in_rust`
-/// from `settings` and says in the log which program holds the speech
-/// models. The setting is read here and nowhere else, so that the windowed
-/// app and a headless run can't differ in it; it applies from the app's
-/// next start.
-pub fn speech_helper(paths: &AppPaths, settings: &dyn SettingsFile) -> SpeechHelper {
-    use danywhere_core::env_vars::env_var_os;
-    let found_at = |places: &[PathBuf]| places.iter().find(|place| place.is_file()).cloned();
+/// Looks for the helper ([`live_host_locations`]) and says in the log which
+/// it is.
+pub fn speech_helper(paths: &AppPaths) -> SpeechHelper {
     let bundled = paths.resource(LIVE_HOST).ok();
-    let helper_places = live_host_locations(
+    let places = live_host_locations(
         std::env::consts::OS,
-        env_var_os(LIVE_HOST_ENV).map(PathBuf::from),
-        bundled.as_deref(),
-    );
-    let bundled = paths.resource(SPEECH_WORKER).ok();
-    let worker_places = speech_worker_locations(
-        std::env::consts::OS,
-        env_var_os(SPEECH_WORKER_ENV).map(PathBuf::from),
+        danywhere_core::env_vars::env_var_os(LIVE_HOST_ENV).map(PathBuf::from),
         bundled.as_deref(),
     );
     let speech = speech_helper_from(Found {
-        helper: found_at(&helper_places),
-        worker: found_at(&worker_places),
-        worker_wanted: danywhere_core::settings::load(settings).speech_worker_in_rust,
+        helper: places.iter().find(|place| place.is_file()).cloned(),
         data: paths.data_dir().ok(),
         runs_here: crate::local_llm::engine::runs_here(),
         system: crate::local_llm::prepare::os_build(),
     });
-    match (&speech.helper, speech.kind) {
-        (Some(program), SpeechProgram::Worker) => log::info!(
-            "Live preview: the speech worker in Rust holds the speech models: {}",
-            program.display()
+    match &speech.helper {
+        Some(program) => log::info!("Live preview: its helper is {}", program.display()),
+        None => log::info!(
+            "Live preview: this build has no helper (looked at {places:?}); only a streaming \
+             model shows words"
         ),
-        (Some(program), SpeechProgram::Helper) => {
-            log::info!("Live preview: its helper is {}", program.display())
-        }
-        (None, _) => log::info!(
-            "Live preview: this build has no helper (looked at {helper_places:?}); only a \
-             streaming model shows words"
-        ),
-    }
-    if let Some(reason) = speech.worker_unavailable {
-        log::info!(
-            "Live preview: the speech worker in Rust was asked for and isn't used \
-             ({reason:?}; looked at {worker_places:?})"
-        );
     }
     speech
-}
-
-/// The models Sharplight recognizes whole recordings with on `computer`,
-/// each with the setting that hands it over, and so prepares it: the
-/// table's models (`danywhere_core::recognition::models_to_prepare`) and
-/// Whisper's (`whisper_to_prepare`).
-fn recognition_to_prepare(computer: Computer) -> Vec<(PreparedModel, Switch)> {
-    let measured = danywhere_core::recognition::models_to_prepare(computer)
-        .into_iter()
-        .map(|model| (model, Switch::Measured));
-    let whisper = danywhere_core::recognition::whisper_to_prepare(computer)
-        .into_iter()
-        .map(|model| (model, Switch::Whisper));
-    measured.chain(whisper).collect()
 }
 
 /// Whether the helper's preparation of `model` for whole recordings takes
@@ -463,12 +434,13 @@ fn prepared_update_ms(model: &PreparedModel) -> Option<u32> {
     ))
 }
 
-/// The models of [`recognition_to_prepare`] on `computer`: the name of each
-/// one's file, and the name of its marker among the helper's preparations.
-fn recognition_files(computer: Computer) -> Vec<(String, String)> {
-    recognition_to_prepare(computer)
+/// The models DanyWhere offers (`danywhere_core::recognition::models_to_prepare`):
+/// the name of each one's file, and the name of its marker among the
+/// helper's preparations.
+fn recognition_files() -> Vec<(String, String)> {
+    models_to_prepare()
         .into_iter()
-        .filter_map(|(model, _)| {
+        .filter_map(|model| {
             let file = model.model_id.rsplit('/').next()?;
             Some((file.to_string(), model.key))
         })
@@ -476,9 +448,9 @@ fn recognition_files(computer: Computer) -> Vec<(String, String)> {
 }
 
 /// The name of the marker of the model file `model` among `models`
-/// ([`recognition_files`]), by the file's name; `None` for a file the core's
-/// tables don't name, whose marker its path names ([`file_key`]).
-fn tables_marker<'a>(models: &'a [(String, String)], model: &Path) -> Option<&'a str> {
+/// ([`recognition_files`]), by the file's name; `None` for a file that is no
+/// offered model's, whose marker its path names ([`file_key`]).
+fn offered_marker<'a>(models: &'a [(String, String)], model: &Path) -> Option<&'a str> {
     let name = model.file_name().and_then(|name| name.to_str());
     models
         .iter()
@@ -486,33 +458,46 @@ fn tables_marker<'a>(models: &'a [(String, String)], model: &Path) -> Option<&'a
         .map(|(_, key)| key.as_str())
 }
 
-/// The preparations of the model files in use that the core's tables don't
-/// name (`own`), on `computer`, each while the setting that hands its family
-/// over is on. A file whose own stream runs in the helper, another
-/// quantization of such a model, is prepared as that model is.
-fn own_preparations(
-    own: &OwnFiles,
-    computer: Computer,
-    recognition: &RecognitionPreparation,
-) -> Vec<Item> {
+/// The preparations of the model files in use that are no offered model's
+/// (`own`), each of a family the helper runs. A file whose own stream runs
+/// in the helper, another quantization of such a model, is prepared as that
+/// model is.
+fn own_preparations(own: &OwnFiles, recognition: &RecognitionPreparation) -> Vec<Item> {
     own.asked()
         .into_iter()
-        .filter_map(|file| {
-            let family = own.family(&file)?;
-            let switch = danywhere_core::recognition::switch_of_file(None, &family, computer)?;
+        .filter(|file| own.family(file).is_some_and(|family| family.stays()))
+        .map(|file| {
             let model = model_of(&file);
             let live = danywhere_core::recognition::streams_in_helper(model);
             let wanted = Arc::clone(&recognition.wanted);
-            let prepared = Arc::clone(&recognition.prepared);
-            Some(Item {
+            let changed = Arc::clone(&recognition.changed);
+            Item {
                 key: file_key(&file),
                 kind: Kind::OwnFile,
                 model: Box::new(move || file.is_file().then(|| file.clone())),
-                wanted: Box::new(move || wanted(switch)),
+                wanted: Box::new(move || wanted()),
                 live,
                 update_ms: danywhere_core::recognition::own_stream_update_ms(model)
                     .filter(|_| live),
-                on_prepared: Box::new(move || prepared()),
+                on_change: Box::new(move || changed()),
+            }
+        })
+        .collect()
+}
+
+/// The speech models on this computer with something to say of them
+/// ([`SpeechHelper::note_of`]).
+pub fn model_notes(speech: &SpeechHelper, models: &ModelManager, on_cpu: bool) -> Vec<NotedModel> {
+    models
+        .get_available_models()
+        .into_iter()
+        .filter(|model| model.is_downloaded)
+        .filter_map(|model| {
+            let file = models.get_model_path(&model.id).ok()?;
+            let note = speech.note_of(&file, on_cpu)?;
+            Some(NotedModel {
+                model_id: model.id,
+                note,
             })
         })
         .collect()
@@ -522,27 +507,11 @@ fn own_preparations(
 /// and this app (`danywhere_core::recognition::RecognitionHost`).
 struct AppRecognitionHost {
     speech: SpeechHelper,
-    /// [`recognition_files`] of this computer.
+    /// [`recognition_files`].
     models: Vec<(String, String)>,
 }
 
-impl AppRecognitionHost {
-    /// How the model file `model` stands with the helper, and whether the
-    /// core's tables name it; `None` where nothing can be told.
-    fn standing(&self, model: &Path) -> Option<(Standing, bool)> {
-        let place = self.speech.place.as_ref()?;
-        match tables_marker(&self.models, model) {
-            Some(key) => Some((place.standing(key, model)?, true)),
-            None => Some((place.standing(&file_key(model), model)?, false)),
-        }
-    }
-}
-
 impl RecognitionHost for AppRecognitionHost {
-    fn computer(&self) -> Computer {
-        Computer::this()
-    }
-
     fn runs_here(&self) -> bool {
         self.speech.runs_here
     }
@@ -551,22 +520,28 @@ impl RecognitionHost for AppRecognitionHost {
         self.speech.helper.is_some()
     }
 
-    fn prepared(&self, model: &Path) -> bool {
-        match self.standing(model) {
-            Some((Standing::Prepared, _)) => true,
-            Some((Standing::Due, named)) => {
-                // Whoever asks while it is due sets the preparation going;
-                // the worker runs it only while the setting is on. Until it
-                // is noted, the transcription worker holds the model.
-                if !named {
+    fn preparation(&self, model: &Path) -> Preparation {
+        if self.speech.has_no_gpu() {
+            return Preparation::NoGpu;
+        }
+        match self.speech.standing(&self.models, model) {
+            Some((Standing::Prepared, ..)) => Preparation::Done,
+            Some((Standing::Due, _, offered)) => {
+                // Whoever asks while it is due sets the preparation going.
+                if !offered {
                     self.speech.own.ask(model);
                 }
-                self.speech.nudge();
-                false
+                let Some(background) = self.speech.background.get() else {
+                    return Preparation::AtLoad;
+                };
+                *self.speech.waiting() = Some(model.to_path_buf());
+                background.nudge();
+                // Also where it was given up or is put off: the CPU runs the
+                // model, instead of a dictation that waits for a GPU the
+                // helper fails on or has no room on.
+                Preparation::Pending
             }
-            // A file the helper refused, and what can't be told, stays with
-            // the worker.
-            Some((Standing::Refused(_), _)) | None => false,
+            Some((Standing::Refused(_), ..)) | None => Preparation::AtLoad,
         }
     }
 
@@ -575,12 +550,15 @@ impl RecognitionHost for AppRecognitionHost {
     }
 
     fn refuses(&self, model: &Path) -> bool {
-        matches!(self.standing(model), Some((Standing::Refused(_), _)))
+        matches!(
+            self.speech.standing(&self.models, model),
+            Some((Standing::Refused(_), ..))
+        )
     }
 
     fn refused(&self, model: &Path, reason: &str) {
         if let Some(place) = &self.speech.place {
-            let key = tables_marker(&self.models, model)
+            let key = offered_marker(&self.models, model)
                 .map(str::to_string)
                 .unwrap_or_else(|| file_key(model));
             place.refuse(&key, model, reason);
@@ -590,9 +568,9 @@ impl RecognitionHost for AppRecognitionHost {
 
 /// Sharplight's recognition of whole recordings
 /// (`danywhere_core::recognition`): a second process of the helper
-/// `danywhere-live-host`, which holds a dictation's model where the core's
-/// rule says so. Always there, so that it can say why it doesn't take a
-/// model; nothing starts before the first model it takes.
+/// `danywhere-live-host`, which holds a dictation's model. Always there, so
+/// that it can say why it can't take a model; nothing starts before the
+/// first model it takes.
 pub fn sharplight_recognition(speech: &SpeechHelper) -> Arc<SharplightRecognition> {
     let engine: Arc<dyn danywhere_core::recognition::RunEngine> = Arc::new(HostEngine::new(
         speech.helper.clone().unwrap_or_default(),
@@ -602,7 +580,7 @@ pub fn sharplight_recognition(speech: &SpeechHelper) -> Arc<SharplightRecognitio
         engine,
         Arc::new(AppRecognitionHost {
             speech: speech.clone(),
-            models: recognition_files(Computer::this()),
+            models: recognition_files(),
         }),
     ))
 }
@@ -623,26 +601,20 @@ fn preview_model(models: &ModelManager) -> Option<PathBuf> {
 /// What the preview's model needs of this computer and this app
 /// (`danywhere_core::live_preview::PreviewHost`).
 struct AppPreviewHost {
-    /// This computer runs a Sharplight helper at all
-    /// (`local_llm::engine::runs_here`: no Intel Mac, an x86_64 processor
-    /// with the instructions the helpers are built for).
-    runs_here: bool,
-    /// The helper found at startup, if this build has one.
-    helper: Option<PathBuf>,
+    speech: SpeechHelper,
     models: Arc<ModelManager>,
-    /// Where the helper prepares: `None` in a build without the helper.
-    place: Option<Place>,
-    /// The background preparation, once the app has started it.
-    background: Arc<OnceLock<Background>>,
+    /// Whether the settings have the helper run on the CPU
+    /// (`speech_devices::helper_on_cpu`), where nothing is compiled.
+    on_cpu: Arc<dyn Fn() -> bool + Send + Sync>,
 }
 
 impl PreviewHost for AppPreviewHost {
     fn runs_here(&self) -> bool {
-        self.runs_here
+        self.speech.runs_here
     }
 
     fn has_helper(&self) -> bool {
-        self.helper.is_some()
+        self.speech.helper.is_some()
     }
 
     fn model(&self) -> Option<PathBuf> {
@@ -650,29 +622,38 @@ impl PreviewHost for AppPreviewHost {
     }
 
     fn prepared(&self, model: &Path) -> bool {
-        // What can't be told is not held back: the helper then prepares at
-        // its first load, and that dictation's words show late.
-        let due = self
-            .place
-            .as_ref()
-            .and_then(|place| place.due(PREVIEW_PREPARED, model))
-            .unwrap_or(false);
-        if due {
-            if let Some(background) = self.background.get() {
-                // A preparation that keeps failing holds nothing back: the
-                // helper then gets its chance at a dictation, and shows
-                // there whether it can run.
-                if background.gave_up() {
-                    return true;
-                }
-                // Whoever asks while it is due sets the preparation going;
-                // the worker runs it only while a setting has the preview
-                // on.
-                background.nudge();
+        preview_prepared(&self.speech, (self.on_cpu)(), model)
+    }
+}
+
+/// Whether the helper of `speech` is prepared for the preview's model file
+/// `model`, so that the preview's words need not wait; `on_cpu`: the settings
+/// have the helper run on the CPU, where there is nothing to prepare.
+fn preview_prepared(speech: &SpeechHelper, on_cpu: bool, model: &Path) -> bool {
+    if on_cpu || speech.has_no_gpu() {
+        return true;
+    }
+    // What can't be told is not held back: the helper then prepares at its
+    // first load, and that dictation's words show late.
+    let due = speech
+        .place
+        .as_ref()
+        .and_then(|place| place.due(PREVIEW_PREPARED, model))
+        .unwrap_or(false);
+    if due {
+        if let Some(background) = speech.background.get() {
+            // Whoever asks while it is due sets the preparation going; the
+            // worker runs it only while a setting has the preview on.
+            background.nudge();
+            // A preparation that keeps failing, or finds no room on the GPU,
+            // holds nothing back: the helper then gets its chance at a
+            // dictation, on the CPU where it has to.
+            if background.gave_up() || speech.tries.is_put_off(PREVIEW_PREPARED) {
+                return true;
             }
         }
-        !due
     }
+    !due
 }
 
 /// The background preparation of the helper
@@ -680,65 +661,73 @@ impl PreviewHost for AppPreviewHost {
 /// for the models Sharplight recognizes whole recordings with, to be started
 /// once the app can say whether a recording runs.
 pub struct LivePreviewPreparation {
-    place: Option<Place>,
+    speech: SpeechHelper,
     models: Arc<ModelManager>,
-    background: Arc<OnceLock<Background>>,
-    own: Arc<OwnFiles>,
 }
 
 /// What the preparation of the models Sharplight recognizes whole recordings
 /// with asks and tells the app.
 pub struct RecognitionPreparation {
-    /// Whether the setting that hands a model over is on:
-    /// `recognition_through_sharplight` for the table's models,
-    /// `whisper_through_sharplight` for Whisper's.
-    pub wanted: Arc<dyn Fn(Switch) -> bool + Send + Sync>,
-    /// A model's preparation is noted: Sharplight takes it from its next
-    /// load on.
-    pub prepared: Arc<dyn Fn() + Send + Sync>,
-    /// The models the settings chose when the app started
-    /// (`danywhere_core::recognition::chosen_models`): a file among them that
-    /// the core's tables don't name is prepared as well, so that the first
-    /// dictation after an update doesn't wait for it. One chosen later is
-    /// asked for by its first load.
-    pub chosen: Vec<String>,
+    /// Whether anything is to be prepared, the preview's model included:
+    /// where the settings have the helper run on the CPU alone, it compiles
+    /// nothing (`speech_devices::helper_on_cpu`). On a computer without a GPU
+    /// nothing is prepared whatever this says.
+    pub wanted: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// How a model stands with the helper changed: it is prepared now, or
+    /// the helper refused its file.
+    pub changed: Arc<dyn Fn() + Send + Sync>,
+    /// The models the settings choose now, the profile in use first
+    /// (`danywhere_core::recognition::chosen_models`): they are prepared
+    /// before the others. A file among them that is no offered model's when the
+    /// app starts is prepared as well; one chosen later is asked for by its
+    /// first load.
+    pub chosen: Arc<dyn Fn() -> Vec<String> + Send + Sync>,
 }
 
 impl LivePreviewPreparation {
-    /// Starts it. Nothing is prepared while `busy` says a recording runs,
+    /// Starts it. Nothing is prepared while `busy` says a dictation is under way,
     /// nor while `wanted` says no setting has the preview on (for the
-    /// preview's model) or `recognition.wanted` says its setting is off (for
-    /// the models of the core's rule on this computer). A build without the
-    /// helper has nothing to prepare.
+    /// preview's model) or `recognition.wanted` says the helper runs on the
+    /// CPU alone (for a dictation's models). A build without the helper has
+    /// nothing to prepare.
     pub fn start(
         self,
         busy: impl Fn() -> bool + Send + Sync + 'static,
         wanted: impl Fn() -> bool + Send + Sync + 'static,
         recognition: RecognitionPreparation,
     ) {
-        let Some(place) = self.place else {
+        let Self { speech, models } = self;
+        let Some(place) = speech.place.clone() else {
             return;
+        };
+        // Nothing is compiled on the CPU.
+        let on_a_gpu: Arc<dyn Fn() -> bool + Send + Sync> = {
+            let (speech, wanted) = (speech.clone(), Arc::clone(&recognition.wanted));
+            Arc::new(move || wanted() && !speech.has_no_gpu())
+        };
+        let recognition = RecognitionPreparation {
+            wanted: Arc::clone(&on_a_gpu),
+            ..recognition
         };
         // One entry per model the helper is used for: the preview's, which
         // streams, …
-        let models = Arc::clone(&self.models);
+        let preview = Arc::clone(&models);
         let mut items = vec![Item {
             key: PREVIEW_PREPARED.to_string(),
             kind: Kind::Preview,
-            model: Box::new(move || preview_model(&models)),
-            wanted: Box::new(wanted),
+            model: Box::new(move || preview_model(&preview)),
+            wanted: Box::new(move || wanted() && on_a_gpu()),
             live: true,
             // The preview's process streams at the helper's own interval.
             update_ms: None,
-            on_prepared: Box::new(|| {}),
+            on_change: Box::new(|| {}),
         }];
-        // … and each model Sharplight recognizes whole recordings with
-        // here, without its live path unless its own stream runs there,
-        // while its own setting is on.
-        for (model, switch) in recognition_to_prepare(Computer::this()) {
-            let models = Arc::clone(&self.models);
+        // … and each model DanyWhere offers, without its live path unless
+        // its own stream runs there.
+        for model in models_to_prepare() {
+            let models = Arc::clone(&models);
             let wanted = Arc::clone(&recognition.wanted);
-            let prepared = Arc::clone(&recognition.prepared);
+            let changed = Arc::clone(&recognition.changed);
             let live = prepares_live_path(&model);
             let update_ms = prepared_update_ms(&model);
             items.push(Item {
@@ -750,34 +739,43 @@ impl LivePreviewPreparation {
                         .ok()
                         .filter(|path| path.is_file())
                 }),
-                wanted: Box::new(move || wanted(switch)),
+                wanted: Box::new(move || wanted()),
                 live,
                 update_ms,
-                on_prepared: Box::new(move || prepared()),
+                on_change: Box::new(move || changed()),
             });
         }
-        // … and the files in use that the tables don't name: those the
+        // … and the files in use that are no offered model's: those the
         // settings chose, and what a load asks for later.
-        let tables = recognition_files(Computer::this());
-        for model in &recognition.chosen {
-            if let Ok(file) = self.models.get_model_path(model) {
-                if tables_marker(&tables, &file).is_none() {
-                    self.own.ask(&file);
+        let offered = recognition_files();
+        for model in (recognition.chosen)() {
+            if let Ok(file) = models.get_model_path(&model) {
+                if offered_marker(&offered, &file).is_none() {
+                    speech.own.ask(&file);
                 }
             }
         }
-        let own = self.own;
+        let (own, asks, chosen) = (
+            Arc::clone(&speech.own),
+            speech.clone(),
+            Arc::clone(&recognition.chosen),
+        );
         let job = HelperJob {
             place,
             busy: Box::new(busy),
             items,
-            own: Box::new(move || own_preparations(&own, Computer::this(), &recognition)),
-            failed: Default::default(),
+            own: Box::new(move || own_preparations(&own, &recognition)),
+            urgent: Box::new(move || {
+                urgent_files(asks.waiting().clone(), chosen(), |model| {
+                    models.get_model_path(model).ok()
+                })
+            }),
+            tries: Arc::clone(&speech.tries),
         };
         let background = Background::start(Arc::new(job), Timing::APP);
         // For a setting that is on when the app starts.
         background.nudge();
-        let _ = self.background.set(background);
+        let _ = speech.background.set(background);
     }
 }
 
@@ -803,26 +801,26 @@ pub fn live_preview(
 ) -> (Arc<dyn PreviewEngine>, LivePreviewPreparation) {
     // The preview computes where the application's setting says, as a
     // dictation's whole recordings do (`speech_devices::helper_on_cpu`).
+    let on_cpu: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || {
+        danywhere_transcription::speech_devices::helper_on_cpu(
+            danywhere_core::settings::load(&*settings).transcribe_accelerator,
+            danywhere_transcription::speech_devices::gpu_disabled_for_host(),
+        )
+    });
+    let streams_on_cpu = Arc::clone(&on_cpu);
     let engine = Arc::new(
         HostEngine::new(
             speech.helper.clone().unwrap_or_default(),
             speech.home.clone(),
         )
-        .streams_on_cpu_when(move || {
-            danywhere_transcription::speech_devices::helper_on_cpu(
-                danywhere_core::settings::load(&*settings).transcribe_accelerator,
-                danywhere_transcription::speech_devices::gpu_disabled_for_host(),
-            )
-        }),
+        .streams_on_cpu_when(move || streams_on_cpu()),
     );
     let preview: Arc<dyn PreviewEngine> = Arc::new(ModelPreview::new(
         engine,
         Arc::new(AppPreviewHost {
-            runs_here: speech.runs_here,
-            helper: speech.helper.clone(),
+            speech: speech.clone(),
             models: Arc::clone(models),
-            place: speech.place.clone(),
-            background: Arc::clone(&speech.background),
+            on_cpu,
         }),
     ));
     let preview: Arc<dyn PreviewEngine> = match danywhere_core::speech_server::preview_model() {
@@ -844,10 +842,8 @@ pub fn live_preview(
         None => preview,
     };
     let preparation = LivePreviewPreparation {
-        place: speech.place.clone(),
+        speech: speech.clone(),
         models: Arc::clone(models),
-        background: Arc::clone(&speech.background),
-        own: Arc::clone(&speech.own),
     };
     (preview, preparation)
 }
@@ -974,6 +970,10 @@ mod tests {
             .to_string()
     }
 
+    fn prepared(host: &AppRecognitionHost, model: &Path) -> bool {
+        host.preparation(model) == Preparation::Done
+    }
+
     #[test]
     fn the_release_build_ignores_the_test_audio_switch() {
         let identifier = release_identifier();
@@ -1033,38 +1033,11 @@ mod tests {
         );
     }
 
-    // Which program holds the speech models
-    // (`danywhere_core::speech_program`).
-
-    #[test]
-    fn the_speech_worker_is_looked_for_in_the_environment_then_in_its_folder_inside_the_app() {
-        let env = PathBuf::from("/tmp/try/danywhere-speech-worker");
-        let bundled =
-            Path::new("/Applications/DanyWhere.app/Contents/Resources/danywhere-speech-worker");
-        assert_eq!(
-            speech_worker_locations("macos", Some(env.clone()), Some(bundled)),
-            vec![env, bundled.join("danywhere-speech-worker")]
-        );
-        let bundled = Path::new("C:/Program Files/DanyWhere/danywhere-speech-worker");
-        assert_eq!(
-            speech_worker_locations("windows", None, Some(bundled)),
-            vec![bundled.join("danywhere-speech-worker.exe")]
-        );
-        // An empty variable names none, and a build without resources has
-        // none.
-        assert_eq!(
-            speech_worker_locations("macos", Some(PathBuf::new()), None),
-            Vec::<PathBuf>::new()
-        );
-    }
-
-    /// What [`speech_helper`] found in `folder`: a helper, a worker when
-    /// `worker` says so, on a computer that runs them.
-    fn found_in(folder: &Path, worker: bool, worker_wanted: bool) -> Found {
+    /// What [`speech_helper`] found in `folder`: a helper, on a computer that
+    /// runs it.
+    fn found_in(folder: &Path) -> Found {
         Found {
             helper: Some(folder.join("danywhere-live-host")),
-            worker: worker.then(|| folder.join("danywhere-speech-worker")),
-            worker_wanted,
             data: Some(folder.to_path_buf()),
             runs_here: true,
             system: "26A123".to_string(),
@@ -1072,109 +1045,37 @@ mod tests {
     }
 
     #[test]
-    fn with_the_setting_off_the_speech_helper_is_what_it_always_was() {
+    fn the_helper_prepares_in_its_own_folder_of_the_apps_data() {
         let folder = Path::new("/data/danywhere");
-        // In a build with a worker and in one without.
-        for worker in [true, false] {
-            let speech = speech_helper_from(found_in(folder, worker, false));
-            assert!(speech.runs_here);
-            assert_eq!(speech.helper, Some(folder.join("danywhere-live-host")));
-            assert_eq!(speech.home, Some(folder.join("sharplight-speech")));
-            let place = speech.place.expect("a helper prepares where it runs");
-            assert_eq!(place.helper, folder.join("danywhere-live-host"));
-            assert_eq!(place.home, folder.join("sharplight-speech"));
-            assert_eq!(place.system, "26A123");
-            assert_eq!(speech.kind, SpeechProgram::Helper);
-            assert_eq!(speech.worker_unavailable, None);
-        }
-    }
-
-    #[test]
-    fn with_the_setting_on_the_worker_is_started_and_prepared_with_a_folder_of_its_own() {
-        let folder = Path::new("/data/danywhere");
-        let speech = speech_helper_from(found_in(folder, true, true));
-        assert_eq!(speech.kind, SpeechProgram::Worker);
-        assert_eq!(speech.worker_unavailable, None);
-        assert_eq!(speech.helper, Some(folder.join("danywhere-speech-worker")));
-        assert_eq!(speech.home, Some(folder.join("sharplight-speech-worker")));
-        // What prepares is the worker too, and it notes it in its own folder.
-        let place = speech.place.expect("a worker prepares where it runs");
-        assert_eq!(place.helper, folder.join("danywhere-speech-worker"));
-        assert_eq!(place.home, folder.join("sharplight-speech-worker"));
-    }
-
-    #[test]
-    fn asked_for_in_a_build_without_a_worker_the_helper_runs_and_the_reason_is_kept() {
-        let folder = Path::new("/data/danywhere");
-        let speech = speech_helper_from(found_in(folder, false, true));
-        assert_eq!(speech.kind, SpeechProgram::Helper);
+        let speech = speech_helper_from(found_in(folder));
+        assert!(speech.runs_here);
         assert_eq!(speech.helper, Some(folder.join("danywhere-live-host")));
+        // The name every release has used: what is compiled there stays.
         assert_eq!(speech.home, Some(folder.join("sharplight-speech")));
-        assert_eq!(
-            speech.worker_unavailable,
-            Some(WorkerUnavailable::NotInThisBuild)
-        );
+        let place = speech.place.expect("a helper prepares where it runs");
+        assert_eq!(place.helper, folder.join("danywhere-live-host"));
+        assert_eq!(place.home, folder.join("sharplight-speech"));
+        assert_eq!(place.system, "26A123");
     }
 
     #[test]
-    fn a_computer_that_runs_no_sharplight_prepares_nothing_whatever_the_setting() {
-        let folder = Path::new("/data/danywhere");
-        for worker_wanted in [false, true] {
-            let speech = speech_helper_from(Found {
-                runs_here: false,
-                ..found_in(folder, true, worker_wanted)
-            });
-            assert!(!speech.runs_here);
-            assert!(speech.place.is_none(), "wanted: {worker_wanted}");
-        }
-    }
-
-    #[test]
-    fn the_settings_row_is_asked_with_what_was_found_and_chosen_at_startup() {
-        let folder = Path::new("/data/danywhere");
-        // No worker in the build: the row says so, on or off.
-        let without = speech_helper_from(found_in(folder, false, false));
-        assert_eq!(without.row(false), WorkerRow::NotInThisBuild);
-        assert_eq!(without.row(true), WorkerRow::NotInThisBuild);
-        // Started with the helper in a build with a worker.
-        let helper = speech_helper_from(found_in(folder, true, false));
-        assert_eq!(helper.row(false), WorkerRow::Nothing);
-        assert_eq!(helper.row(true), WorkerRow::WorkerAtNextStart);
-        // Started with the worker.
-        let worker = speech_helper_from(found_in(folder, true, true));
-        assert_eq!(worker.row(true), WorkerRow::Worker);
-        assert_eq!(worker.row(false), WorkerRow::HelperAtNextStart);
-        // A computer that runs neither.
-        let nowhere = speech_helper_from(Found {
+    fn a_computer_that_runs_no_sharplight_prepares_nothing_and_lists_no_devices() {
+        let speech = speech_helper_from(Found {
             runs_here: false,
-            ..found_in(folder, true, true)
+            ..found_in(Path::new("/no/such/folder"))
         });
-        assert_eq!(nowhere.row(true), WorkerRow::NotThisComputer);
-    }
-
-    #[test]
-    fn the_devices_come_from_the_helper_and_only_where_it_runs() {
-        let found = |runs_here, worker_wanted| {
-            speech_helper_from(Found {
-                helper: Some(PathBuf::from("/no/such/danywhere-live-host")),
-                worker: Some(PathBuf::from("/no/such/danywhere-speech-worker")),
-                worker_wanted,
-                data: None,
-                runs_here,
-                system: String::new(),
-            })
-        };
-        // Where no helper runs, none is started.
+        assert!(!speech.runs_here);
+        assert!(speech.place.is_none());
+        // No helper is started to ask it.
         assert_eq!(
-            found(false, false).devices().get().unwrap_err(),
+            speech.devices().get().unwrap_err(),
             "this computer has no speech helper"
         );
-        // Where it runs, the helper is asked, also when the worker holds
-        // the speech models.
-        for worker_wanted in [false, true] {
-            let error = found(true, worker_wanted).devices().get().unwrap_err();
-            assert!(error.contains("/no/such/danywhere-live-host"), "{error}");
-        }
+        // Where it runs, the helper is asked.
+        let found = found_in(Path::new("/no/such/folder"));
+        let helper = found.helper.clone().unwrap().display().to_string();
+        let error = speech_helper_from(found).devices().get().unwrap_err();
+        assert!(error.contains(&helper), "{error}");
     }
 
     // Sharplight's recognition of whole recordings
@@ -1189,9 +1090,6 @@ mod tests {
         let home = folder.join("sharplight-speech");
         SpeechHelper {
             runs_here: true,
-            kind: SpeechProgram::Helper,
-            worker_unavailable: None,
-            worker_here: false,
             helper: Some(helper.clone()),
             home: Some(home.clone()),
             place: Some(Place {
@@ -1201,8 +1099,178 @@ mod tests {
             }),
             background: Arc::new(OnceLock::new()),
             own: Arc::default(),
+            waiting: Arc::default(),
+            tries: Arc::default(),
             devices: Arc::new(HelperDevices::new(None, None)),
         }
+    }
+
+    /// A worker that has nothing to do, as the app's once everything is
+    /// prepared.
+    struct Idle;
+
+    impl danywhere_transcription::speech_prepare::Job for Idle {
+        fn due(&self) -> bool {
+            false
+        }
+
+        fn busy(&self) -> bool {
+            false
+        }
+
+        fn prepare(&self, _: &dyn Fn() -> bool) -> danywhere_transcription::speech_prepare::RunEnd {
+            unreachable!("nothing is due")
+        }
+    }
+
+    /// [`speech_in`], with the background preparation started, as the app
+    /// with a window has it.
+    fn speech_with_a_window_in(folder: &Path) -> SpeechHelper {
+        let speech = speech_in(folder);
+        let _ = speech
+            .background
+            .set(Background::start(Arc::new(Idle), Timing::APP));
+        speech
+    }
+
+    /// The devices of a computer whose only one is the CPU, and of one with
+    /// a GPU beside it.
+    fn devices(with_a_gpu: bool) -> Arc<HelperDevices> {
+        use danywhere_transcription::speech_devices::{SpeechDevice, SpeechDeviceKind};
+        let device = |provider: &str, kind| SpeechDevice {
+            provider: provider.to_string(),
+            index: 0,
+            name: provider.to_string(),
+            kind,
+            memory_mb: 8192,
+        };
+        let mut devices = vec![device("cpu", SpeechDeviceKind::Cpu)];
+        if with_a_gpu {
+            devices.insert(0, device("vulkan", SpeechDeviceKind::DiscreteGpu));
+        }
+        Arc::new(HelperDevices::of(devices))
+    }
+
+    #[test]
+    fn a_model_whose_preparation_is_due_is_pending_only_where_the_app_prepares() {
+        let folder = tempfile::tempdir().unwrap();
+        let model = folder.path().join("parakeet-ultra-Q8_0.gguf");
+        std::fs::write(&model, b"a model").unwrap();
+        let of = |speech: SpeechHelper| {
+            let host = AppRecognitionHost {
+                speech: speech.clone(),
+                models: recognition_files(),
+            };
+            (host.preparation(&model), speech.waiting().clone())
+        };
+        // A run without a window: nothing prepares it, so the load compiles.
+        let headless = speech_in(folder.path());
+        assert_eq!(of(headless.clone()), (Preparation::AtLoad, None));
+        // The app prepares it, and before all others.
+        let app = speech_with_a_window_in(folder.path());
+        assert_eq!(of(app.clone()), (Preparation::Pending, Some(model.clone())));
+        // Without a GPU nothing is prepared, with or without a window.
+        for speech in [headless, app.clone()] {
+            let speech = SpeechHelper {
+                waiting: Arc::default(),
+                devices: devices(false),
+                ..speech
+            };
+            assert_eq!(of(speech), (Preparation::NoGpu, None));
+        }
+        let with_a_gpu = SpeechHelper {
+            devices: devices(true),
+            ..app
+        };
+        assert_eq!(of(with_a_gpu).0, Preparation::Pending);
+    }
+
+    #[test]
+    fn the_models_page_hears_what_keeps_a_model_or_slows_it_down() {
+        let folder = tempfile::tempdir().unwrap();
+        let offered = folder.path().join("parakeet-ultra-Q8_0.gguf");
+        std::fs::write(&offered, gguf_of("parakeet")).unwrap();
+        let own = folder.path().join("my-qwen.gguf");
+        std::fs::write(&own, gguf_of("qwen3_asr")).unwrap();
+        let app = SpeechHelper {
+            devices: devices(true),
+            ..speech_with_a_window_in(folder.path())
+        };
+        assert_eq!(
+            app.note_of(&offered, false),
+            Some(ModelNote::PreparingForGpu)
+        );
+        assert_eq!(app.note_of(&offered, true), None, "nobody uses the GPU");
+        // A file of the person's own is prepared once something asks for it.
+        assert_eq!(app.note_of(&own, false), None);
+        app.own.ask(&own);
+        assert_eq!(app.note_of(&own, false), Some(ModelNote::PreparingForGpu));
+        // Qwen3-ASR on the CPU: slow on x64 alone.
+        let slow = (std::env::consts::ARCH == "x86_64").then_some(ModelNote::SlowWithoutGpu);
+        assert_eq!(app.note_of(&own, true), slow);
+        let without_a_gpu = SpeechHelper {
+            devices: devices(false),
+            ..app.clone()
+        };
+        assert_eq!(without_a_gpu.note_of(&own, false), slow);
+        assert_eq!(without_a_gpu.note_of(&offered, false), None);
+        // Nobody prepares anything in a run without a window.
+        assert_eq!(speech_in(folder.path()).note_of(&offered, false), None);
+
+        // The helper refused the file.
+        let host = AppRecognitionHost {
+            speech: app.clone(),
+            models: recognition_files(),
+        };
+        host.refused(&offered, "no provider loads the model (metal: a; cpu: a)");
+        for on_cpu in [false, true] {
+            assert_eq!(
+                app.note_of(&offered, on_cpu),
+                Some(ModelNote::FileUnreadable)
+            );
+        }
+    }
+
+    #[test]
+    fn the_model_a_dictation_waits_for_is_prepared_first_then_the_chosen_ones() {
+        let file = |model: &str| (model != "deleted").then(|| PathBuf::from(model));
+        let chosen = || vec!["a".to_string(), "deleted".to_string(), "b".to_string()];
+        assert_eq!(
+            urgent_files(None, chosen(), file),
+            [PathBuf::from("a"), PathBuf::from("b")]
+        );
+        assert_eq!(
+            urgent_files(Some(PathBuf::from("b")), chosen(), file),
+            [PathBuf::from("b"), PathBuf::from("a"), PathBuf::from("b")]
+        );
+    }
+
+    /// The preview holds its words back until the GPU is prepared; on the CPU
+    /// there is nothing to wait for.
+    #[test]
+    fn the_preview_waits_for_a_preparation_only_on_a_gpu() {
+        let folder = tempfile::tempdir().unwrap();
+        let model = folder.path().join("nemotron.gguf");
+        std::fs::write(&model, b"the preview's model").unwrap();
+        let prepared = |with_a_gpu: bool, on_cpu: bool| {
+            let speech = SpeechHelper {
+                devices: devices(with_a_gpu),
+                ..speech_with_a_window_in(folder.path())
+            };
+            preview_prepared(&speech, on_cpu, &model)
+        };
+        assert!(!prepared(true, false), "nothing is noted yet");
+        assert!(prepared(true, true), "the settings chose the CPU");
+        assert!(prepared(false, false), "there is no GPU");
+        // A GPU without room for it: the helper runs it on the CPU, and held
+        // back until there is room its words might never come.
+        let full = SpeechHelper {
+            devices: devices(true),
+            ..speech_with_a_window_in(folder.path())
+        };
+        full.tries
+            .put_off(PREVIEW_PREPARED, std::time::Instant::now());
+        assert!(preview_prepared(&full, false, &model));
     }
 
     /// A model's file and the name of its marker, as [`recognition_files`]
@@ -1212,118 +1280,28 @@ mod tests {
     }
 
     #[test]
-    fn the_rules_models_are_known_by_their_files_on_their_computer() {
-        let measured = [
-            file_and_marker("parakeet-ultra-Q8_0.gguf", "recognition-parakeet-ultra"),
-            file_and_marker("canary-1b-v2-Q8_0.gguf", "recognition-canary-1b-v2"),
-            file_and_marker(
-                "canary-180m-flash-Q8_0.gguf",
-                "recognition-canary-180m-flash",
-            ),
-        ];
-        // DanyWhere: on Apple silicon, and on Windows and Linux on x64 since
-        // 357 c; not on an Intel Mac, which has no rows.
-        let intel_mac = Computer {
-            os: "macos",
-            arch: "x86_64",
-        };
-        for (os, arch) in [
-            ("macos", "aarch64"),
-            ("windows", "x86_64"),
-            ("linux", "x86_64"),
-            ("linux", "aarch64"),
-        ] {
-            for model in &measured {
-                assert!(
-                    recognition_files(Computer { os, arch }).contains(model),
-                    "{model:?} {os} {arch}"
-                );
-            }
-        }
-        for model in &measured {
-            assert!(!recognition_files(intel_mac).contains(model), "{model:?}");
-        }
-    }
-
-    #[test]
-    fn whispers_models_are_known_by_their_files_wherever_the_helper_runs() {
-        let whisper = [
-            file_and_marker(
-                "whisper-large-v3-turbo-Q8_0.gguf",
-                "recognition-whisper-large-v3-turbo",
-            ),
-            file_and_marker("whisper-small-Q8_0.gguf", "recognition-whisper-small"),
-        ];
-        for (os, arch) in [
-            ("macos", "aarch64"),
-            ("windows", "x86_64"),
-            ("linux", "x86_64"),
-        ] {
-            let files = recognition_files(Computer { os, arch });
-            for model in &whisper {
-                assert!(files.contains(model), "{os} {arch}: {model:?} in {files:?}");
-            }
-        }
-    }
-
-    #[test]
-    fn each_model_is_prepared_while_its_own_setting_is_on() {
-        // The setting of each model's entry is what the preparation asks
-        // before it starts the helper for that model.
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let waits_for: Vec<(String, Switch)> = recognition_to_prepare(apple)
-            .into_iter()
-            .map(|(model, switch)| (model.key, switch))
-            .collect();
+    fn every_offered_model_is_prepared_and_known_by_its_file() {
+        let mut files = recognition_files();
+        files.sort();
         assert_eq!(
-            waits_for,
-            vec![
-                ("recognition-parakeet-ultra".to_string(), Switch::Measured),
-                ("recognition-canary-1b-v2".to_string(), Switch::Measured),
+            files,
+            [
+                ("canary-180m-flash-Q8_0.gguf", "canary-180m-flash"),
+                ("canary-1b-v2-Q8_0.gguf", "canary-1b-v2"),
                 (
-                    "recognition-canary-180m-flash".to_string(),
-                    Switch::Measured
+                    "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+                    "nemotron-3.5-asr-streaming-0.6b"
                 ),
+                ("parakeet-ultra-Q8_0.gguf", "parakeet-ultra"),
                 (
-                    "recognition-nemotron-3.5-asr-streaming-0.6b".to_string(),
-                    Switch::Measured
+                    "parakeet-unified-en-0.6b-Q8_0.gguf",
+                    "parakeet-unified-en-0.6b"
                 ),
-                (
-                    "recognition-parakeet-unified-en-0.6b".to_string(),
-                    Switch::Measured
-                ),
-                (
-                    "recognition-whisper-large-v3-turbo".to_string(),
-                    Switch::Whisper
-                ),
-                ("recognition-whisper-small".to_string(), Switch::Whisper),
+                ("whisper-large-v3-turbo-Q8_0.gguf", "whisper-large-v3-turbo"),
+                ("whisper-small-Q8_0.gguf", "whisper-small"),
             ]
+            .map(|(file, model)| file_and_marker(file, &format!("recognition-{model}")))
         );
-        // DanyWhere: the same on Windows and Linux since 357 c.
-        for (os, arch) in [
-            ("windows", "x86_64"),
-            ("linux", "x86_64"),
-            ("linux", "aarch64"),
-            ("windows", "aarch64"),
-        ] {
-            assert_eq!(
-                recognition_to_prepare(Computer { os, arch }),
-                recognition_to_prepare(apple),
-                "{os} {arch}"
-            );
-        }
-        // Elsewhere only Whisper's, which wait for Whisper's setting alone.
-        let intel_mac = Computer {
-            os: "macos",
-            arch: "x86_64",
-        };
-        assert!(recognition_to_prepare(intel_mac)
-            .iter()
-            .all(|(_, switch)| *switch == Switch::Whisper));
-        assert_eq!(recognition_to_prepare(intel_mac).len(), 2);
     }
 
     #[test]
@@ -1340,17 +1318,14 @@ mod tests {
         ] {
             assert!(prepares_live_path(&prepared(streams)), "{streams}");
         }
-        // Of the models prepared on Apple silicon, Nemotron 3.5 and Parakeet
-        // Unified stream there; the others transcribe whole recordings only.
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let live: Vec<String> = recognition_to_prepare(apple)
+        // Of the offered models, Nemotron 3.5 and Parakeet Unified stream
+        // there; the others transcribe whole recordings only.
+        let mut live: Vec<String> = models_to_prepare()
             .into_iter()
-            .filter(|(model, _)| prepares_live_path(model))
-            .map(|(model, _)| model.key)
+            .filter(prepares_live_path)
+            .map(|model| model.key)
             .collect();
+        live.sort();
         assert_eq!(
             live,
             [
@@ -1371,25 +1346,19 @@ mod tests {
             prepared_update_ms(&prepared("parakeet-unified-en-0.6b")),
             Some(1040)
         );
-        // At the helper's own: Nemotron, and every model of this computer.
+        // At the helper's own: Nemotron, and every other offered model.
         assert_eq!(
             prepared_update_ms(&prepared("nemotron-3.5-asr-streaming-0.6b")),
             None
         );
-        for (model, _) in recognition_to_prepare(Computer::this()) {
+        for model in models_to_prepare() {
             if model.key != "recognition-parakeet-unified-en-0.6b" {
                 assert_eq!(prepared_update_ms(&model), None, "{}", model.key);
             }
         }
-        // Of the models prepared on Apple silicon, Parakeet Unified alone,
-        // at 1040 ms.
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let at_their_own: Vec<(String, u32)> = recognition_to_prepare(apple)
+        let at_their_own: Vec<(String, u32)> = models_to_prepare()
             .into_iter()
-            .filter_map(|(model, _)| prepared_update_ms(&model).map(|ms| (model.key, ms)))
+            .filter_map(|model| prepared_update_ms(&model).map(|ms| (model.key, ms)))
             .collect();
         assert_eq!(
             at_their_own,
@@ -1398,7 +1367,7 @@ mod tests {
     }
 
     #[test]
-    fn sharplight_takes_a_model_only_once_the_helper_is_prepared_for_it() {
+    fn a_model_counts_as_prepared_once_its_preparation_is_noted() {
         use danywhere_transcription::speech_prepare::{marker_path, write_marker, Prepared};
         let folder = tempfile::tempdir().unwrap();
         let speech = speech_in(folder.path());
@@ -1414,27 +1383,29 @@ mod tests {
         };
         assert!(host.runs_here());
         assert!(host.has_helper());
-        assert_eq!(host.computer(), Computer::this());
 
-        assert!(!host.prepared(&model), "nothing is noted yet");
+        assert!(!prepared(&host, &model), "nothing is noted yet");
         let noted = Prepared::now(&place.helper, &model, &place.system).unwrap();
         write_marker(
             &marker_path(&place.home, "recognition-parakeet-ultra"),
             &noted,
         )
         .unwrap();
-        assert!(host.prepared(&model), "the preparation is noted");
+        assert!(prepared(&host, &model), "the preparation is noted");
 
         // A model without a marker of its own, and a file that isn't there:
-        // what can't be told stays with the worker.
+        // what can't be told counts as not prepared.
         let other = folder.path().join("canary-1b-v2-Q8_0.gguf");
         std::fs::write(&other, b"another model").unwrap();
-        assert!(!host.prepared(&other));
-        assert!(!host.prepared(Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")));
+        assert!(!prepared(&host, &other));
+        assert!(!prepared(
+            &host,
+            Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")
+        ));
 
         // A newer file of the model is due again.
         std::fs::write(&model, b"a newer file of the model").unwrap();
-        assert!(!host.prepared(&model));
+        assert!(!prepared(&host, &model));
     }
 
     /// A GGUF header that names `architecture` and nothing else.
@@ -1461,56 +1432,51 @@ mod tests {
         let (place, own) = (speech.place.clone().unwrap(), Arc::clone(&speech.own));
         let model = folder.path().join("my-canary.gguf");
         std::fs::write(&model, gguf_of("canary")).unwrap();
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
         let host = AppRecognitionHost {
             speech,
-            models: recognition_files(apple),
+            models: recognition_files(),
         };
         assert_eq!(
             host.family(&model).and_then(|family| family.architecture),
             Some("canary".to_string())
         );
         assert!(own.asked().is_empty(), "nobody asked for it yet");
-        assert!(!host.prepared(&model), "nothing is noted yet");
+        assert!(!prepared(&host, &model), "nothing is noted yet");
         assert_eq!(own.asked(), std::slice::from_ref(&model));
 
-        let asks = Arc::new(std::sync::Mutex::new(Vec::new()));
-        let seen = Arc::clone(&asks);
+        let wanted = Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let on_the_gpu = Arc::clone(&wanted);
         let recognition = RecognitionPreparation {
-            wanted: Arc::new(move |switch| {
-                seen.lock().unwrap().push(switch);
-                true
-            }),
-            prepared: Arc::new(|| {}),
-            chosen: Vec::new(),
+            wanted: Arc::new(move || on_the_gpu.load(std::sync::atomic::Ordering::SeqCst)),
+            changed: Arc::new(|| {}),
+            chosen: Arc::new(Vec::new),
         };
-        let items = own_preparations(&own, apple, &recognition);
+        let items = own_preparations(&own, &recognition);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].key, file_key(&model));
         assert_eq!(items[0].kind, Kind::OwnFile);
         assert!(!items[0].live);
         assert!((items[0].wanted)());
-        assert_eq!(*asks.lock().unwrap(), [Switch::Measured]);
+        // With "Hardware Acceleration" at "CPU" nothing is to be compiled.
+        wanted.store(false, std::sync::atomic::Ordering::SeqCst);
+        assert!(!(items[0].wanted)());
         assert_eq!((items[0].model)(), Some(model.clone()));
 
         let noted = Prepared::now(&place.helper, &model, &place.system).unwrap();
         write_marker(&marker_path(&place.home, &file_key(&model)), &noted).unwrap();
-        assert!(host.prepared(&model), "the preparation is noted");
+        assert!(prepared(&host, &model), "the preparation is noted");
 
         // The helper refuses it all the same: remembered for this file.
         assert!(!host.refuses(&model));
         host.refused(&model, "no provider loads the model (metal: a; cpu: a)");
         assert!(host.refuses(&model));
-        assert!(!host.prepared(&model));
+        assert!(!prepared(&host, &model));
         std::fs::write(&model, [gguf_of("canary"), vec![0; 64]].concat()).unwrap();
         assert!(!host.refuses(&model), "another file in its place");
     }
 
     #[test]
-    fn a_whisper_file_of_the_persons_own_is_prepared_with_whispers_setting_alone() {
+    fn only_a_file_of_a_family_that_stays_and_that_is_there_is_prepared() {
         let folder = tempfile::tempdir().unwrap();
         let own = OwnFiles::default();
         let model = folder.path().join("my-whisper.gguf");
@@ -1521,15 +1487,11 @@ mod tests {
         own.ask(&moonshine);
         own.ask(Path::new("/nowhere/gone.gguf"));
         let recognition = RecognitionPreparation {
-            wanted: Arc::new(|switch| switch == Switch::Whisper),
-            prepared: Arc::new(|| {}),
-            chosen: Vec::new(),
+            wanted: Arc::new(|| true),
+            changed: Arc::new(|| {}),
+            chosen: Arc::new(Vec::new),
         };
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let items = own_preparations(&own, apple, &recognition);
+        let items = own_preparations(&own, &recognition);
         assert_eq!(
             items.len(),
             1,
@@ -1563,15 +1525,11 @@ mod tests {
             own.ask(&path);
         }
         let recognition = RecognitionPreparation {
-            wanted: Arc::new(|_| true),
-            prepared: Arc::new(|| {}),
-            chosen: Vec::new(),
+            wanted: Arc::new(|| true),
+            changed: Arc::new(|| {}),
+            chosen: Arc::new(Vec::new),
         };
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        let prepared: Vec<(bool, Option<u32>)> = own_preparations(&own, apple, &recognition)
+        let prepared: Vec<(bool, Option<u32>)> = own_preparations(&own, &recognition)
             .iter()
             .map(|item| (item.live, item.update_ms))
             .collect();
@@ -1588,22 +1546,18 @@ mod tests {
         speech.place = None;
         let host = AppRecognitionHost {
             speech: speech.clone(),
-            models: recognition_files(Computer {
-                os: "macos",
-                arch: "aarch64",
-            }),
+            models: recognition_files(),
         };
         assert!(!host.has_helper());
-        assert!(!host.prepared(Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")));
+        assert!(!prepared(
+            &host,
+            Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")
+        ));
 
         // The recognition is there all the same and says why it can't.
         let recognition = sharplight_recognition(&speech);
         assert_eq!(
-            recognition.ready(
-                Some("parakeet-ultra"),
-                Path::new("/nowhere/parakeet-ultra-Q8_0.gguf"),
-                true
-            ),
+            recognition.check(Path::new("/nowhere/parakeet-ultra-Q8_0.gguf")),
             Err(danywhere_core::recognition::Unavailable::NoHelper)
         );
         // Nothing to nudge in a build that prepares nothing.

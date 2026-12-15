@@ -113,9 +113,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // a model that doesn't stream when its profile says so (`live_preview`).
     // Its helper also recognizes whole recordings where the core's rule
     // says so (`recognition`), in a process of its own.
-    let speech_helper = app_managers::speech_helper(&paths, &*settings);
+    let speech_helper = app_managers::speech_helper(&paths);
     let mut transcription_host =
-        app_managers::transcription_host(app_handle, &paths, &speech_helper, &model_manager);
+        app_managers::transcription_host(app_handle, &speech_helper, &model_manager);
     // DanyWhere: the link to a DanyWhere server, which shows a dictation's
     // words where it offers the preview's model and holds the dictation's
     // model where it offers that; without a server set it dials nothing and
@@ -186,7 +186,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     }
     let recording_manager = Arc::new(
         danywhere_audio::recorder::AudioRecordingManager::new(
-            &paths,
             transcription_manager.stream_router(),
             settings.clone(),
             events.clone(),
@@ -196,38 +195,41 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         .expect("Failed to initialize recording manager"),
     );
     // DanyWhere: the helper is prepared in the background, never while a
-    // recording runs and only for what a setting has on: the preview's model
-    // for the preview, the models of the core's rule for Sharplight's
-    // recognition of whole recordings
+    // dictation is recorded or transcribed and only for what a setting has on: the preview's model
+    // for the preview, the models a dictation is written with
     // (`danywhere_transcription::speech_prepare`).
     {
         let recording = recording_manager.clone();
+        let transcription = transcription_manager.clone();
         let preview_settings = settings.clone();
         let recognition_settings = settings.clone();
-        let transcription = transcription_manager.clone();
+        let chosen_settings = settings.clone();
         preview_preparation.start(
-            move || recording.is_recording(),
+            move || recording.is_recording() || transcription.helper_at_work(),
             move || {
                 danywhere_core::live_preview::wanted_anywhere(&danywhere_core::settings::load(
                     &*preview_settings,
                 ))
             },
             app_managers::RecognitionPreparation {
-                // Each model waits for its own setting: the table's for
-                // `recognition_through_sharplight`, Whisper's for
-                // `whisper_through_sharplight`.
-                wanted: Arc::new(move |switch| {
-                    danywhere_core::recognition::Switches::stored(&danywhere_core::settings::load(
-                        &*recognition_settings,
-                    ))
-                    .has(switch)
+                // On the CPU the helper compiles nothing.
+                wanted: Arc::new(move || {
+                    !danywhere_transcription::speech_devices::helper_on_cpu(
+                        danywhere_core::settings::load(&*recognition_settings)
+                            .transcribe_accelerator,
+                        danywhere_transcription::speech_devices::gpu_disabled_for_host(),
+                    )
                 }),
-                // The worker holds the model meanwhile: its next use loads
-                // it again, now in Sharplight.
-                prepared: Arc::new(move || transcription.reload_model_on_next_use()),
-                chosen: danywhere_core::recognition::chosen_models(
-                    &danywhere_core::settings::load(&*settings),
-                ),
+                // The Models page says which models are being prepared.
+                changed: {
+                    let events = events.clone();
+                    Arc::new(move || events.send(danywhere_core::events::CoreEvent::ModelsUpdated))
+                },
+                chosen: Arc::new(move || {
+                    danywhere_core::recognition::chosen_models(&danywhere_core::settings::load(
+                        &*chosen_settings,
+                    ))
+                }),
             },
         );
     }
@@ -515,19 +517,6 @@ pub fn run(cli_args: CliArgs) {
     // the log, once the log plugin is up (`panic_log`, review finding 8).
     danywhere_core::panic_log::install();
 
-    // Avoid ggml-metal residency-set teardown assertions when a native engine
-    // outlives the Tauri shutdown sequence (#1902). This must happen before
-    // transcribe-cpp initializes its Metal device. Advanced users can restore
-    // upstream residency behavior with DANYWHERE_METAL_RESIDENCY=1.
-    #[cfg(target_os = "macos")]
-    if danywhere_core::env_vars::env_var("DANYWHERE_METAL_RESIDENCY").as_deref() == Some("1") {
-        // ggml treats GGML_METAL_NO_RESIDENCY as presence-based, so remove an
-        // inherited value as well when explicitly opting back in.
-        std::env::remove_var("GGML_METAL_NO_RESIDENCY");
-    } else {
-        std::env::set_var("GGML_METAL_NO_RESIDENCY", "1");
-    }
-
     // Pin glibc's dynamic mmap threshold before the first large allocation,
     // so per-dictation transient buffers are returned to the OS on free
     // instead of accumulating in malloc arenas (#1792). No-op off Linux/glibc.
@@ -679,11 +668,6 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_long_form_chunking_setting,
             commands::transcription_settings::get_live_preview_unavailable,
             commands::transcription_settings::get_live_preview_model_id,
-            commands::transcription_settings::change_recognition_through_sharplight_setting,
-            commands::transcription_settings::change_whisper_through_sharplight_setting,
-            commands::transcription_settings::change_speech_worker_in_rust_setting,
-            commands::transcription_settings::get_speech_worker_row,
-            commands::transcription_settings::get_recognition_state,
             commands::transcription_settings::change_server_address_setting,
             commands::transcription_settings::change_server_access_key_setting,
             commands::transcription_settings::change_server_enabled_setting,
@@ -704,7 +688,6 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_dictation_place,
             commands::transcription_settings::change_server_post_processing_setting,
             commands::transcription_settings::change_server_post_processing_fallback_setting,
-            commands::transcription_settings::change_vad_backend_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
             commands::transcription_settings::change_word_list_llm_check_setting,
             commands::transcription_settings::change_chinese_script_setting,
@@ -762,6 +745,7 @@ pub fn run(cli_args: CliArgs) {
             commands::models::get_retired_models,
             commands::models::delete_retired_model,
             commands::models::get_dropped_models,
+            commands::models::get_model_notes,
             commands::models::delete_dropped_model,
             commands::models::cancel_download,
             commands::models::set_active_model,
@@ -1027,9 +1011,8 @@ pub fn run(cli_args: CliArgs) {
 
             // Headless one-shot path (`--transcribe-file` / `--list-devices` /
             // `--list-models`): initialize only what transcription needs — the
-            // store/paths plugins, the model + transcription managers, and the
-            // transcribe-cpp backend + accelerator settings — then run on a worker
-            // thread and exit. Deliberately skips the window, tray, overlay, audio
+            // store/paths plugins, the model + transcription managers and the
+            // speech helper — then run on a thread of its own and exit. Deliberately skips the window, tray, overlay, audio
             // recorder (so it never opens the mic, even with always_on_microphone),
             // signal handlers, and autostart that initialize_core_logic sets up.
             if headless_mode {
@@ -1046,27 +1029,20 @@ pub fn run(cli_args: CliArgs) {
                 );
                 // DanyWhere: the speech helper, for the transcription host and
                 // for `--list-devices`, which lists the devices it sees.
-                let speech_helper = app_managers::speech_helper(
-                    &paths,
-                    &*app_managers::settings_file(&app_handle),
-                );
+                let speech_helper = app_managers::speech_helper(&paths);
                 app_handle.manage(speech_helper.clone());
                 let transcription_manager = Arc::new(
                     danywhere_transcription::transcription::TranscriptionManager::new(
                         model_manager.clone(),
                         events,
-                        // With the helper, so that `--engine sharplight`
-                        // measures the app's own way through Sharplight.
                         app_managers::transcription_host(
                             &app_handle,
-                            &paths,
                             &speech_helper,
                             &model_manager,
                         ),
                     )
                     .expect("Failed to initialize transcription manager"),
                 );
-                danywhere_transcription::transcription::report_compute_devices(&transcription_manager);
                 app_handle.manage(model_manager);
                 app_handle.manage(transcription_manager);
 
@@ -1074,8 +1050,8 @@ pub fn run(cli_args: CliArgs) {
                 let args = cli_args.clone();
                 std::thread::spawn(move || {
                     let code = headless::run_headless_guarded(|| headless::run_headless_transcription(&handle, &args));
-                    // Drop the loaded engine before exit so its transcription
-                    // worker is told to shut down cleanly.
+                    // Let the model go before exit, which ends the speech
+                    // helper's process.
                     if let Some(tm) = handle.try_state::<Arc<TranscriptionManager>>() {
                         let _ = tm.unload_model();
                     }
@@ -1224,8 +1200,7 @@ pub fn run(cli_args: CliArgs) {
             // more (the user's 173 a), as a notice.
             commands::models::report_dropped_choices(&app_handle);
             // DanyWhere: the speech helper's language detector, for an
-            // installation that has only transcribe.cpp's, in a thread of
-            // its own.
+            // installation that has none yet, in a thread of its own.
             app_managers::fetch_due_language_identifier(&app_handle.state::<Arc<ModelManager>>());
 
             // Secure Input monitor (macOS): detects stuck secure input that
@@ -1254,23 +1229,16 @@ pub fn run(cli_args: CliArgs) {
                 settings.overlay_style != danywhere_core::settings::OverlayStyle::None,
             );
 
-            // Pre-warm the device enumeration on a background thread. The first
-            // device listing opens the GPU, which on macOS loads ggml's Metal library
-            // and compiles it when the system shader cache does not have it yet, so it
-            // stays off the startup path. The device list is kept by the
-            // transcription engine and refreshed by every worker it starts that may
-            // use the GPU (CPU-only workers can't see it); the log's line and
-            // `--list-devices` read it.
+            // DanyWhere: the speech helper lists its devices on a background
+            // thread: its first start after an update opens the GPU's driver.
+            // The list is kept; the log's line and `--list-devices` read it.
             let devices_app_handle = app_handle.clone();
             std::thread::spawn(move || {
-                // DanyWhere: the devices the speech helper sees, which say
-                // whether this computer has a GPU for speech without
-                // transcribe.cpp (`speech_devices`).
+                // They say whether this computer has a GPU for speech
+                // (`speech_devices`).
                 if let Some(speech) = devices_app_handle.try_state::<app_managers::SpeechHelper>() {
                     app_managers::report_speech_devices(&speech);
                 }
-                let tm = devices_app_handle.state::<Arc<TranscriptionManager>>();
-                danywhere_transcription::transcription::report_compute_devices(&tm);
             });
 
             // DanyWhere: the shortcuts, registered by the app itself once
@@ -1366,10 +1334,10 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: the last change on disk, and a backup of it.
             settings_store::finish(app);
         }
-        // No transcription teardown on exit: transcribe.cpp runs only in the
-        // worker process, which exits by itself as soon as this process's end
-        // of its stdin closes, even if it is hung. Waiting on an unload here
-        // could block quitting behind a hung model load.
+        // No transcription teardown on exit: the speech helper's processes
+        // exit by themselves as soon as this process's end of their stdin
+        // closes. Waiting on an unload here could block quitting behind a hung
+        // model load.
         _ => {}
     });
 }

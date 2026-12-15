@@ -1,5 +1,5 @@
 //! DanyWhere: whether this computer turns speech into text itself, or only
-//! on a server. Sharplight, which replaces transcribe.cpp, runs in helpers
+//! on a server. Sharplight runs in helpers
 //! built with .NET's Native AOT: there is no build for Intel Macs, and on an
 //! x86_64 processor without the x86-64-v3 instructions (AVX2 and the others
 //! `IlcInstructionSet` names) .NET ends them at their start. Such a computer
@@ -7,8 +7,8 @@
 //! way, and it dictates on a server (the user, 2026-12-07, on Intel Macs:
 //! "dass immer ein DanyWhere-Server verwendet werden muss, wo auch immer der
 //! dann läuft", and his 172 a of 2026-12-10 for processors without AVX2).
-//! Speech models already on such a computer keep working for as long as
-//! transcribe.cpp is in the package.
+//! Speech models already on such a computer stay on disk until the person
+//! deletes them; nothing loads them.
 
 use serde::{Deserialize, Serialize};
 

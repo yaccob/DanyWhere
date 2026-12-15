@@ -4,7 +4,9 @@
 // recording goes to History untranscribed (user, 2026-12-11). The backend
 // puts the reason's id in the notice's detail; the explanation names the
 // reason first, then what to do. An id this app doesn't know, or none,
-// reads as "unknown", so the raw id never shows.
+// reads as "unknown", so the raw id never shows. On a computer that runs no
+// speech models (`speech_here`) the backend puts "/server_only" after the
+// id: a download wouldn't help there, so the explanation doesn't offer one.
 import type { Translate } from "./displayNames";
 import { SERVER_PAGE } from "./navigation";
 import type { OpenPageAction } from "./noticeActions";
@@ -39,6 +41,13 @@ const OWN_TITLES = new Map<string, string>([
   ["unreachable", "unreachable"],
 ]);
 
+/** The reason's id in a notice's `detail`, and whether this computer runs
+ * speech models at all. */
+const read = (detail?: string | null) => {
+  const [id = "", where] = (detail ?? "").split("/");
+  return { id, serverOnly: where === "server_only" };
+};
+
 /** The notice's explanation for the reason id in its `detail`: the
  * reason's sentence, then the general sentences, which for a sign-in that
  * is missing say to sign in. Japanese and Chinese put no space between
@@ -47,13 +56,14 @@ export const serverNeededExplanation = (
   t: Translate,
   detail?: string | null,
 ): string => {
-  const reason = t(
-    `errors.serverNeededReason.${REASONS.get(detail ?? "") ?? "unknown"}`,
-  );
+  const { id, serverOnly } = read(detail);
+  const reason = t(`errors.serverNeededReason.${REASONS.get(id) ?? "unknown"}`);
   const general = t(
-    SIGNED_OUT.has(detail ?? "")
+    SIGNED_OUT.has(id)
       ? "errors.serverNeededForDictationSignIn"
-      : "errors.serverNeededForDictation",
+      : serverOnly
+        ? "errors.serverNeededForDictationServerOnly"
+        : "errors.serverNeededForDictation",
   );
   return `${reason}${reason.endsWith("。") ? "" : " "}${general}`;
 };
@@ -61,7 +71,7 @@ export const serverNeededExplanation = (
 /** The notice's own title for the reason id in its `detail`, as a text
  * key; `null` keeps the notice's general title. */
 export const serverNeededTitle = (detail?: string | null): string | null => {
-  const own = OWN_TITLES.get(detail ?? "");
+  const own = OWN_TITLES.get(read(detail).id);
   return own ? `errors.serverNeededTitles.${own}` : null;
 };
 
@@ -70,7 +80,7 @@ export const serverNeededTitle = (detail?: string | null): string | null => {
  * what helps. */
 export const serverNeededAction = (detail?: string | null): OpenPageAction => ({
   kind: "open_page",
-  label: SIGNED_OUT.has(detail ?? "")
+  label: SIGNED_OUT.has(read(detail).id)
     ? "errors.serverNeededSignIn"
     : "errors.serverDidNotTranscribeOpen",
   location: SERVER_PAGE,

@@ -801,7 +801,7 @@
       "title": "Models",
       "changeLanguages": "Canvia les llengües",
       "serverOnlyTitle": "Aquest ordinador converteix la veu en text en un servidor",
-      "serverOnlyKeep": "Els models de veu que ja hi ha en aquest ordinador continuen funcionant de moment.",
+      "serverOnlyHere": "Els models de veu que ja hi ha en aquest ordinador ja no hi funcionen. Els pots suprimir.",
       "livePreviewOverlay": {
         "text": "{{model}} mostra les vostres paraules mentre parleu, però només a la finestra superposada En directe. Aquí la finestra superposada està a «{{style}}».",
         "open": "Obre la configuració de la finestra superposada"
@@ -825,6 +825,11 @@
       "onServer": "Al servidor",
       "downloadingThenUse": "{{percent}} % de {{total}}, i després canvia",
       "loading": "S'està carregant…",
+      "notes": {
+        "preparingForGpu": "El DanyWhere està preparant aquest model de veu per a la targeta gràfica. Mentrestant funciona amb el processador, que triga més.",
+        "fileUnreadable": "No es pot llegir el fitxer d'aquest model de veu. Suprimeix el model i torna'l a baixar.",
+        "slowWithoutGpu": "Lent en aquest ordinador: sense targeta gràfica, aquest model de veu triga molt més que els altres."
+      },
       "deleteAsk": "Voleu suprimir {{name}}? S'alliberen {{size}}.",
       "deleteAskActive": "Voleu suprimir {{name}}? El DanyWhere no podrà transcriure fins que en trieu un altre.",
       "cancel": "Cancel·la",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "Automàtica"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Transcripció amb el Sharplight",
-        "description": "El Sharplight converteix un enregistrament en text en lloc del transcribe.cpp, amb els models amb què s'ha comprovat en aquest tipus d'ordinador. A cada tipus d'ordinador on s'ha provat, ve activat de fàbrica. On el Sharplight no pot, ho fa el transcribe.cpp com fins ara.",
-        "wayBack": "Aquest commutador és un camí de tornada provisional: desapareixerà quan el DanyWhere ja no inclogui el transcribe.cpp.",
-        "inSharplight": "El Sharplight ha carregat el model {{model}} i transcriu amb aquest.",
-        "next": "El Sharplight carregarà el model {{model}} la pròxima vegada que calgui.",
-        "inWorker": "El transcribe.cpp ha carregat el model {{model}}. El Sharplight se'n farà càrrec la pròxima vegada que es carregui.",
-        "inServer": "Un servidor DanyWhere transcriu amb el model {{model}}. Aquest ordinador no n'ha carregat cap.",
-        "preparing": "El DanyWhere està preparant el Sharplight per al model {{model}} en aquest ordinador. Fins que acabi, el transcribe.cpp transcriu com fins ara.",
-        "otherModel": "Encara no per al model {{model}}: el transcribe.cpp continua transcrivint amb aquest com fins ara.",
-        "fileRefused": "El Sharplight no pot llegir el fitxer del model {{model}}. El transcribe.cpp continua transcrivint amb aquest com fins ara.",
-        "notThisComputer": "No és possible en aquest ordinador.",
-        "noHelper": "Aquesta compilació del DanyWhere no inclou el component del Sharplight per a la transcripció.",
-        "failing": "El Sharplight falla aquí una vegada i una altra. De moment transcriu el transcribe.cpp; més tard el DanyWhere torna a provar el Sharplight."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper amb el Sharplight",
-        "description": "El Sharplight converteix un enregistrament en text en lloc del transcribe.cpp també amb els models Whisper Large v3 Turbo i Whisper Small, incloses les paraules personalitzades. A cada tipus d'ordinador on s'ha provat, ve activat de fàbrica. On el Sharplight no pot, ho fa el transcribe.cpp com fins ara.",
-        "otherModel": "Només per a Whisper Large v3 Turbo i Whisper Small: aquest commutador no canvia res per al model {{model}}.",
-        "untried": "Encara no s'ha provat a Windows ni a Linux."
-      },
-      "speechWorker": {
-        "title": "Programa en Rust per als models",
-        "description": "Una prova: un programa escrit en Rust manté carregats els models que executa el Sharplight, en lloc del component habitual del Sharplight. S'aplica la pròxima vegada que s'iniciï el DanyWhere.",
-        "worker": "El programa en Rust manté carregats els models del Sharplight.",
-        "workerAtNextStart": "El programa en Rust se n'encarregarà la pròxima vegada que s'iniciï el DanyWhere.",
-        "helperAtNextStart": "El programa en Rust encara s'està executant. La pròxima vegada que s'iniciï el DanyWhere se n'encarregarà de nou el component habitual del Sharplight.",
-        "notThisComputer": "No és possible en aquest ordinador.",
-        "notInThisBuild": "Aquesta compilació del DanyWhere no inclou el programa en Rust."
       },
       "danywhereServer": {
         "title": "Servidor DanyWhere",
@@ -1229,14 +1204,6 @@
         "description": "Automàtica només tria entre els teus idiomes preferits, amb un petit detector d'idioma. Activa-ho si Automàtica tria sovint un idioma que no parles",
         "downloadHint": "Activar-ho baixa un petit detector d'idioma",
         "downloadingHint": "S'està baixant el detector d'idioma. Desactiva-ho per cancel·lar"
-      },
-      "vadBackend": {
-        "title": "Motor de detecció d'activitat de veu",
-        "description": "Trieu el detector utilitzat per filtrar els silencis. L'Earshot és el predeterminat; canvieu al Silero si es talla la parla o es conserva el soroll.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "Elimina les falques",
@@ -2235,7 +2202,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Biblioteca de tensors d'alt rendiment per a la inferència d'aprenentatge automàtic al dispositiu",
-          "details": "La transcripció local de veu a text del DanyWhere es basa en el transcribe.cpp i el ggml. Gràcies a la gran feina de Georgi Gerganov i dels col·laboradors."
+          "details": "Els models de veu del DanyWhere són fitxers en GGUF, el format del ggml, i es van convertir per al transcribe.cpp. Gràcies a la gran feina de Georgi Gerganov i dels col·laboradors."
         }
       }
     },
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
     "serverNeededForDictationTitle": "Cal un servidor per dictar",
     "serverNeededForDictation": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. L'enregistrament es conserva a l'Historial: torna'l a transcriure allà quan el servidor funcioni, o baixa un model de veu a Models.",
+    "serverNeededForDictationServerOnly": "Els models de veu del DanyWhere no funcionen en aquest ordinador, així que ara no es pot transcriure aquest dictat. L'enregistrament es conserva a l'Historial: torna'l a transcriure allà quan el servidor funcioni.",
     "serverNeededForDictationSignIn": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. Obre la configuració del servidor i inicia la sessió; l'enregistrament es conserva a l'Historial, on el podràs tornar a transcriure després.",
     "serverNeededSignIn": "Inicia la sessió",
     "modelNoLongerSupportedTitle": "Model de veu ja no compatible",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "El servidor no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat al perfil des d'aquest ordinador.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
     "transcriptionFailedTitle": "La transcripció ha fallat",
-    "transcriptCutShortTitle": "El text pot estar incomplet",
-    "transcriptCutShortRepetition": "El model de veu ha començat a repetir-se i s'ha aturat allà, així que pot faltar el que has dit després. L'historial conserva la gravació: tria un altre model de veu i fes servir «Torneu a transcriure» allà.",
-    "transcriptCutShortLimit": "El model de veu ha arribat al màxim de text que escriu per a una gravació, així que pot faltar el final del que has dit. L'historial conserva la gravació: tria un altre model de veu i fes servir «Torneu a transcriure» allà, o dicta en parts més curtes.",
+    "speechFailure": {
+      "tooLittleMemory": "No hi ha prou memòria lliure per a aquest model de veu. Tanca altres aplicacions i torna-ho a provar.",
+      "fileDamaged": "No es pot llegir el fitxer del model de veu. Suprimeix el model a Models i torna'l a baixar.",
+      "notThisComputer": "Aquest model de veu no funciona en aquest ordinador. Tria'n un que el teu servidor ofereixi.",
+      "helperMissing": "Falta el programa del DanyWhere per als models de veu. Torna a instal·lar el DanyWhere.",
+      "failed": "El model de veu s'ha aturat inesperadament."
+    },
+    "speechFailureKept": "L'enregistrament es conserva a l'Historial, on el pots tornar a transcriure.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Memòria insuficient",
+      "fileDamaged": "Model de veu malmès"
+    },
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
     "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls."
   },

@@ -122,6 +122,8 @@ type Inside = {
   /** The commit the installed program names. */
   namedCommit?: string;
   devicesExit?: number;
+  /** What --list-devices says; the helper's devices unless told otherwise. */
+  devices?: string;
   helpers?: boolean;
   /** A stand-in script that fails: the helper smokes and the app's check. */
   failingScript?: string;
@@ -161,13 +163,15 @@ function inside(setup: Inside = {}): Result & { root: string } {
   // The installed program and what its package brings.
   program(
     join(root, "usr/bin/danywhere"),
-    `case "$1" in --version) echo "danywhere 0.9.5 (commit $FAKE_NAMED_COMMIT)" ;; --list-devices) echo "transcribe-cpp compute devices:"; exit "$FAKE_DEVICES_EXIT" ;; esac`,
+    `case "$1" in --version) echo "danywhere 0.9.5 (commit $FAKE_NAMED_COMMIT)" ;; --list-devices) echo "$FAKE_DEVICES"; exit "$FAKE_DEVICES_EXIT" ;; esac`,
   );
-  writeFileSync(join(root, "usr/lib/DanyWhere/libtranscribe.so.1"), "");
-  writeFileSync(join(root, "usr/lib/DanyWhere/libggml-vulkan.so"), "");
   if (setup.helpers) {
     for (const helper of ["danywhere-llm-host", "danywhere-live-host"]) {
       mkdirSync(join(root, "usr/lib/DanyWhere", helper));
+      writeFileSync(
+        join(root, "usr/lib/DanyWhere", helper, "libslang-compiler.so"),
+        "",
+      );
       program(join(root, "usr/lib/DanyWhere", helper, helper));
     }
   }
@@ -214,12 +218,12 @@ function inside(setup: Inside = {}): Result & { root: string } {
     mkdir -p squashfs-root/usr/bin squashfs-root/usr/lib/DanyWhere
     cp "$0" squashfs-root/AppRun
     cp "$0" squashfs-root/usr/bin/danywhere
-    : > squashfs-root/usr/lib/libggml-vulkan.so
-    : > squashfs-root/usr/lib/DanyWhere/libtranscribe.so.1
+    : > squashfs-root/usr/lib/libgtk-layer-shell.so.0
     if [ -n "$FAKE_HELPERS" ]; then
       for helper in danywhere-llm-host danywhere-live-host; do
         mkdir -p "squashfs-root/usr/lib/DanyWhere/$helper"
         cp "$0" "squashfs-root/usr/lib/DanyWhere/$helper/$helper"
+        : > "squashfs-root/usr/lib/DanyWhere/$helper/libslang-compiler.so"
       done
     fi
     ;;
@@ -228,7 +232,7 @@ function inside(setup: Inside = {}): Result & { root: string } {
     echo "danywhere 0.9.5 (commit $FAKE_NAMED_COMMIT)"
     ;;
   --list-devices)
-    echo "transcribe-cpp compute devices:"
+    echo "$FAKE_DEVICES"
     exit "$FAKE_DEVICES_EXIT"
     ;;
 esac`,
@@ -262,6 +266,11 @@ esac`,
         FAKE_INSTALL_EXIT: String(setup.installExit ?? 0),
         FAKE_NAMED_COMMIT: setup.namedCommit ?? COMMIT,
         FAKE_DEVICES_EXIT: String(setup.devicesExit ?? 0),
+        FAKE_DEVICES:
+          setup.devices ??
+          (setup.helpers
+            ? "Speech helper compute devices:\n  cpu:0 Some Processor"
+            : "No speech helper compute devices: no helper in this run"),
         FAKE_HELPERS: setup.helpers ? "1" : "",
         FAKE_NO_T64: "",
         FAKE_NEWER: "",
@@ -394,16 +403,17 @@ test("inside: a deb is installed with apt, and the check passes", () => {
 });
 
 test("inside: the libraries are looked at before anything else is installed", () => {
-  const run = inside();
+  const run = inside({ helpers: true });
   const ldd = position(run.calls, "ldd ");
   const tools = position(run.calls, "apt-get install -y xvfb");
   assert.ok(ldd > 1, run.calls.join("\n"));
   assert.ok(tools > ldd, run.calls.join("\n"));
-  // The program and each library of its own folder.
+  // The program, and each helper with its libraries.
   for (const file of [
     "usr/bin/danywhere",
-    "usr/lib/DanyWhere/libtranscribe.so.1",
-    "usr/lib/DanyWhere/libggml-vulkan.so",
+    "usr/lib/DanyWhere/danywhere-live-host/danywhere-live-host",
+    "usr/lib/DanyWhere/danywhere-live-host/libslang-compiler.so",
+    "usr/lib/DanyWhere/danywhere-llm-host/libslang-compiler.so",
   ]) {
     assert.ok(run.calls.includes(`ldd ${join(run.root, file)}`), file);
   }
@@ -476,9 +486,9 @@ test("inside: a package that can't be installed fails, and nothing is checked af
 });
 
 test("inside: a library that is not found fails and is named with its file", () => {
-  const run = inside({ missing: "libggml-vulkan.so:libvulkan.so.1" });
+  const run = inside({ missing: "danywhere:libssl.so.3" });
   assert.equal(run.code, 1, run.out);
-  assert.match(run.out, /libggml-vulkan\.so.*libvulkan\.so\.1/);
+  assert.match(run.out, /usr\/bin\/danywhere .*libssl\.so\.3/);
   // The rest is still checked.
   assert.ok(position(run.calls, "Xvfb :99") > 0);
 });
@@ -493,6 +503,19 @@ test("inside: a program that can't list its devices fails", () => {
   const run = inside({ devicesExit: 1 });
   assert.equal(run.code, 1, run.out);
   assert.match(run.out, /--list-devices/);
+});
+
+test("inside: a program that doesn't find the speech helper its package brings fails", () => {
+  // The app says so and ends with 0: a build without the helper is none of
+  // its errors. Here the helper lies in the package.
+  const devices = "No speech helper compute devices: no helper in this run";
+  for (const packageName of ["DanyWhere_0.9.5_amd64.deb", APPIMAGE]) {
+    const run = inside({ packageName, helpers: true, devices });
+    assert.equal(run.code, 1, run.out);
+    assert.match(run.out, /PROBLEM: .*speech helper.*no helper in this run/);
+    const without = inside({ packageName, devices });
+    assert.equal(without.code, 0, without.out);
+  }
 });
 
 test("inside: each helper the package brings gets its smoke test", () => {
@@ -644,9 +667,9 @@ test("inside: an AppImage is unpacked, not installed, gets a desktop's libraries
   // ldd looks at the unpacked program and its libraries.
   const unpacked = join(run.root, "tmp/install-check-appimage/squashfs-root");
   assert.ok(run.calls.includes(`ldd ${unpacked}/usr/bin/danywhere`), calls);
-  assert.ok(run.calls.includes(`ldd ${unpacked}/usr/lib/libggml-vulkan.so`));
   assert.ok(
-    run.calls.includes(`ldd ${unpacked}/usr/lib/DanyWhere/libtranscribe.so.1`),
+    run.calls.includes(`ldd ${unpacked}/usr/lib/libgtk-layer-shell.so.0`),
+    calls,
   );
   // The program starts as the AppImage itself, told to unpack itself.
   assert.ok(run.calls.includes(`${APPIMAGE} --version`), calls);
@@ -726,19 +749,19 @@ test("inside: an AppImage that needs a newer C library fails with one problem th
   assert.equal(problems.length, 1, run.out);
   assert.match(
     problems[0],
-    /^PROBLEM: 3 file\(s\) of the AppImage need a newer C library than this system's; the first: .*GLIBC_2\.39/,
+    /^PROBLEM: 2 file\(s\) of the AppImage need a newer C library than this system's; the first: .*GLIBC_2\.39/,
   );
 });
 
 test("inside: a library the AppImage finds neither in itself nor on a desktop fails and is named", () => {
   const run = inside({
     packageName: APPIMAGE,
-    missing: "libggml-vulkan.so:libfoo.so.9",
+    missing: "libgtk-layer-shell.so.0:libfoo.so.9",
   });
   assert.equal(run.code, 1, run.out);
   assert.match(
     run.out,
-    /PROBLEM: \S+\/squashfs-root\/usr\/lib\/libggml-vulkan\.so needs libraries that neither the AppImage nor a desktop brings: libfoo\.so\.9/,
+    /PROBLEM: \S+\/squashfs-root\/usr\/lib\/libgtk-layer-shell\.so\.0 needs libraries that neither the AppImage nor a desktop brings: libfoo\.so\.9/,
   );
 });
 

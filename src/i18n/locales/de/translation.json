@@ -801,7 +801,7 @@
       "title": "Modelle",
       "changeLanguages": "Sprachen ändern",
       "serverOnlyTitle": "Dieser Computer macht Sprache auf einem Server zu Text",
-      "serverOnlyKeep": "Die Sprachmodelle, die schon auf diesem Computer sind, funktionieren vorerst weiter.",
+      "serverOnlyHere": "Die Sprachmodelle, die schon auf diesem Computer sind, laufen hier nicht mehr. Du kannst sie löschen.",
       "livePreviewOverlay": {
         "text": "{{model}} zeigt deine Worte während des Sprechens, aber nur im Live-Overlay. Hier steht das Overlay auf „{{style}}“.",
         "open": "Overlay-Einstellung öffnen"
@@ -825,6 +825,11 @@
       "onServer": "Auf dem Server",
       "downloadingThenUse": "{{percent}} % von {{total}}, dann wird gewechselt",
       "loading": "Wird geladen…",
+      "notes": {
+        "preparingForGpu": "DanyWhere bereitet dieses Sprachmodell für die Grafikkarte vor. Bis dahin läuft es auf dem Prozessor, das dauert länger.",
+        "fileUnreadable": "Die Datei dieses Sprachmodells lässt sich nicht lesen. Lösch das Modell und lade es neu herunter.",
+        "slowWithoutGpu": "Langsam auf diesem Computer: Ohne Grafikkarte braucht dieses Sprachmodell viel länger als die anderen."
+      },
       "deleteAsk": "{{name}} löschen? Das gibt {{size}} frei.",
       "deleteAskActive": "{{name}} löschen? DanyWhere kann erst wieder transkribieren, wenn du ein anderes wählst.",
       "cancel": "Abbrechen",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "Automatisch"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Mit Sharplight transkribieren",
-        "description": "Sharplight macht statt transcribe.cpp aus einer Aufnahme Text, bei den Sprachmodellen, mit denen es auf dieser Art Computer geprüft ist. Auf jeder Art Computer, wo es ausprobiert ist, ist das ab Werk eingeschaltet. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
-        "wayBack": "Dieser Schalter ist ein Rückweg auf Zeit: Er entfällt, sobald DanyWhere transcribe.cpp nicht mehr mitbringt.",
-        "inSharplight": "Sharplight hat das Sprachmodell {{model}} geladen und transkribiert damit.",
-        "next": "Sharplight lädt das Sprachmodell {{model}}, sobald es gebraucht wird.",
-        "inWorker": "transcribe.cpp hat das Sprachmodell {{model}} geladen. Sharplight übernimmt es, wenn es das nächste Mal geladen wird.",
-        "inServer": "Ein DanyWhere Server transkribiert mit dem Sprachmodell {{model}}. Dieser Computer hat keines geladen.",
-        "preparing": "DanyWhere bereitet Sharplight auf diesem Computer für das Sprachmodell {{model}} vor. Bis dahin transkribiert transcribe.cpp wie bisher.",
-        "otherModel": "Für das Sprachmodell {{model}} noch nicht: Damit transkribiert transcribe.cpp wie bisher.",
-        "fileRefused": "Sharplight kann die Datei des Sprachmodells {{model}} nicht lesen. Damit transkribiert transcribe.cpp wie bisher.",
-        "notThisComputer": "Auf diesem Computer nicht möglich.",
-        "noHelper": "Dieser Build von DanyWhere hat keinen Sharplight-Helfer für die Transkription.",
-        "failing": "Sharplight scheitert hier wiederholt. Vorerst transkribiert transcribe.cpp; später versucht es DanyWhere wieder mit Sharplight."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper mit Sharplight",
-        "description": "Sharplight macht auch bei den Sprachmodellen Whisper Large v3 Turbo und Whisper Small statt transcribe.cpp aus einer Aufnahme Text, samt den benutzerdefinierten Wörtern. Auf jeder Art Computer, wo es ausprobiert ist, ist das ab Werk eingeschaltet. Wo Sharplight es nicht kann, macht es transcribe.cpp wie bisher.",
-        "otherModel": "Nur für Whisper Large v3 Turbo und Whisper Small: Für das Sprachmodell {{model}} ändert dieser Schalter nichts.",
-        "untried": "Unter Windows und Linux noch nicht ausprobiert."
-      },
-      "speechWorker": {
-        "title": "Rust-Worker für Sprachmodelle",
-        "description": "Ein Versuch: Ein in Rust geschriebener Worker hält die Sprachmodelle, die Sharplight ausführt, statt des üblichen Sharplight-Helfers. Wirkt ab dem nächsten Start von DanyWhere.",
-        "worker": "Der Rust-Worker hält die Sprachmodelle von Sharplight.",
-        "workerAtNextStart": "Der Rust-Worker übernimmt ab dem nächsten Start von DanyWhere.",
-        "helperAtNextStart": "Der Rust-Worker läuft noch. Ab dem nächsten Start von DanyWhere übernimmt wieder der übliche Sharplight-Helfer.",
-        "notThisComputer": "Auf diesem Computer nicht möglich.",
-        "notInThisBuild": "Dieser Build von DanyWhere hat keinen Rust-Worker."
       },
       "danywhereServer": {
         "title": "DanyWhere Server",
@@ -1229,14 +1204,6 @@
         "description": "Automatisch wählt nur aus deinen bevorzugten Sprachen, mithilfe einer kleinen Spracherkennung. Schalte das ein, wenn Automatisch immer wieder eine Sprache wählt, die du nicht sprichst",
         "downloadHint": "Beim Einschalten wird eine kleine Spracherkennung heruntergeladen",
         "downloadingHint": "Die Spracherkennung wird heruntergeladen. Zum Abbrechen ausschalten"
-      },
-      "vadBackend": {
-        "title": "VAD-Backend",
-        "description": "Wählt den Detektor zum Herausfiltern von Stille. Earshot ist die Werkseinstellung; wechseln Sie zu Silero, wenn Sprache abgeschnitten oder Rauschen beibehalten wird.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "Füllwörter entfernen",
@@ -2231,7 +2198,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Hochleistungs-Inferenz des Whisper-Spracherkennungsmodells von OpenAI",
-          "details": "DanyWhere verwendet ggml für schnelle, lokale Sprach-zu-Text-Verarbeitung. Dank an Georgi Gerganov und die Mitwirkenden für ihre großartige Arbeit."
+          "details": "DanyWheres Sprachmodelle sind Dateien im Format GGUF von ggml und wurden für transcribe.cpp umgewandelt. Danke an Georgi Gerganov und alle Mitwirkenden für die großartige Arbeit."
         }
       },
       "whatsNewUpdates": {
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "Server-Einstellungen öffnen",
     "serverNeededForDictationTitle": "Server zum Diktieren nötig",
     "serverNeededForDictation": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
+    "serverNeededForDictationServerOnly": "DanyWheres Sprachmodelle laufen auf diesem Computer nicht, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert.",
     "serverNeededForDictationSignIn": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Öffne die Server-Einstellungen und melde dich an; die Aufnahme bleibt im Verlauf, dort kannst du sie danach neu transkribieren.",
     "serverNeededSignIn": "Anmelden",
     "modelNoLongerSupportedTitle": "Sprachmodell nicht mehr unterstützt",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
-    "transcriptCutShortTitle": "Text womöglich unvollständig",
-    "transcriptCutShortRepetition": "Das Sprachmodell hat begonnen, sich zu wiederholen, und wurde dort angehalten; was du danach gesagt hast, fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“.",
-    "transcriptCutShortLimit": "Das Sprachmodell hat die größte Textmenge erreicht, die es für eine Aufnahme schreibt; das Ende des Gesagten fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“, oder diktiere in kürzeren Stücken.",
+    "speechFailure": {
+      "tooLittleMemory": "Für dieses Sprachmodell ist nicht genug Arbeitsspeicher frei. Schließ andere Programme und versuch es erneut.",
+      "fileDamaged": "Die Datei des Sprachmodells lässt sich nicht lesen. Lösch das Modell unter Modelle und lade es neu herunter.",
+      "notThisComputer": "Dieses Sprachmodell läuft auf diesem Computer nicht. Wähl eines, das dein Server anbietet.",
+      "helperMissing": "DanyWheres Programm für die Sprachmodelle fehlt. Installiere DanyWhere neu.",
+      "failed": "Das Sprachmodell hat unerwartet aufgehört."
+    },
+    "speechFailureKept": "Die Aufnahme bleibt im Verlauf, dort kannst du sie erneut transkribieren.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Zu wenig Arbeitsspeicher",
+      "fileDamaged": "Sprachmodell beschädigt"
+    },
     "instructionTranscriptionFailedTitle": "Anweisung gescheitert – Text bereit",
     "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage."
   },

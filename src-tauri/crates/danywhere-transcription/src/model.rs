@@ -33,7 +33,6 @@ use retired::RETIRED_ONNX_MODELS;
 
 // DanyWhere: the model's spec and the frontend's model entry are value types
 // in the core (`model_spec`), which the catalog builds as well.
-use danywhere_core::model_spec::canonicalize_supported_languages;
 use danywhere_core::model_spec::{DiskStatus, ModelInfo, ModelSource};
 
 /// RAII guard that clears the `is_rescanning` single-flight flag on drop, so the
@@ -108,7 +107,7 @@ impl ModelManager {
         // find. Additive — see `seed_catalog_models`.
         Self::seed_catalog_models(&mut available_models);
 
-        // Auto-discover custom transcribe-cpp models (.bin / .gguf) in the models directory
+        // Auto-discover custom speech models (.gguf) in the models directory
         let mut dropped =
             match Self::discover_custom_transcribe_models(&models_dir, &mut available_models) {
                 Ok(dropped) => dropped,
@@ -118,7 +117,7 @@ impl ModelManager {
                 }
             };
 
-        // Auto-discover transcribe-cpp GGUF models already in the shared HF cache.
+        // Auto-discover speech models already in the shared HF cache.
         dropped.extend(Self::discover_hf_cache_models(paths, &mut available_models));
 
         let manager = Self {
@@ -201,8 +200,7 @@ impl ModelManager {
     /// Re-run the local discovery scans (custom models dir + shared HF cache) so
     /// models dropped in or downloaded outside Handy show up without a restart.
     /// The merge is additive: only new ids are inserted, so existing entries keep
-    /// their values — including runtime-probed capabilities from
-    /// [`Self::set_runtime_capabilities`]. It then runs [`Self::update_download_status`],
+    /// their values. It then runs [`Self::update_download_status`],
     /// which recomputes disk-derived flags for *every* entry; a rescan racing an
     /// in-flight download can briefly clear its `is_downloading`, but the download
     /// continues and the event-driven UI self-corrects.
@@ -280,46 +278,6 @@ impl ModelManager {
         );
         models.insert(model_id.to_string(), info.clone());
         Some(info)
-    }
-
-    /// Reconcile a model's advertised capabilities with the ground truth from the
-    /// loaded model (transcribe-cpp's GGUF-derived capabilities), overwriting the
-    /// pre-download view (catalog metadata or a header probe — see
-    /// [`super::model_capabilities`]).
-    ///
-    /// This corrects the header probe's gaps. It matters most for **streaming**
-    /// (transcribe-cpp infers it at load for parakeet/streaming families, where
-    /// the flat GGUF key can be absent, and it gates whether streaming is even
-    /// attempted — see `actions.rs`) and for **language detection** / the
-    /// **supported-language set**, which feed [`effective_language`]; a mislabeled
-    /// header would otherwise coerce an "auto" intent to a forced language for good.
-    /// Translate is reconciled too for badge accuracy, though run paths re-read it
-    /// live regardless.
-    pub fn set_runtime_capabilities(
-        &self,
-        model_id: &str,
-        supports_streaming: bool,
-        supports_translation: bool,
-        supports_language_detection: bool,
-        supported_languages: Vec<String>,
-        supports_vocabulary: bool,
-    ) {
-        let supported_languages = canonicalize_supported_languages(supported_languages);
-        let mut models = self.available_models.lock().unwrap();
-        if let Some(model) = models.get_mut(model_id) {
-            model.supports_streaming = supports_streaming;
-            model.supports_translation = supports_translation;
-            model.supports_language_detection = supports_language_detection;
-            // DanyWhere: whether it takes the word lists, as loaded.
-            model.supports_vocabulary = supports_vocabulary;
-            // An empty set means the model is language-agnostic — but it is also
-            // what a failed capability read leaves behind, so keep the probed /
-            // catalog list rather than blanking a known one to nothing.
-            if !supported_languages.is_empty() {
-                model.supports_language_selection = supported_languages.len() > 1;
-                model.supported_languages = supported_languages;
-            }
-        }
     }
 
     fn update_download_status(&self) -> Result<()> {
@@ -756,22 +714,6 @@ impl ModelManager {
             return Err(anyhow::anyhow!("Model file is incomplete: {}", model_id));
         }
         Ok(model_path)
-    }
-
-    /// The spoken-language detector's file, when it is fully on disk: in the
-    /// HF cache, or in the models dir (mirror fallback / manual drop-in).
-    pub fn language_detector_path(&self) -> Option<PathBuf> {
-        let detector = danywhere_core::catalog::LANGUAGE_DETECTOR.as_ref()?;
-        hf_cached_path(
-            &self.paths,
-            &detector.repo_id,
-            &detector.revision,
-            &detector.filename,
-        )
-        .or_else(|| {
-            let local = self.models_dir.join(&detector.filename);
-            local.is_file().then_some(local)
-        })
     }
 
     /// Where the models are; the local post-processing model's folder is

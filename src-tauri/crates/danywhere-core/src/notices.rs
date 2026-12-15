@@ -124,11 +124,6 @@ pub enum NoticeCode {
     /// coordinator's thread; its take was dropped and the next one works
     /// (`transcription_coordinator`).
     DictationInterrupted,
-    /// DanyWhere: the speech model stopped before the end of the recording,
-    /// so the text that came is what it decoded up to there and may miss the
-    /// rest (`transcription_result::CutShort`). Detail: the reason's code
-    /// (`CutShort::code`).
-    TranscriptCutShort,
     /// DanyWhere: the recording broke off before the user ended it (the
     /// microphone failed, or the recording couldn't be stopped), and
     /// nothing came out of it (`dictation_flow::ports::RecordingFault`).
@@ -204,7 +199,6 @@ impl NoticeCode {
             | Self::UpdateAvailable
             | Self::HistorySetAside
             | Self::HistoryUnavailable
-            | Self::TranscriptCutShort
             | Self::RecordingCutShort
             | Self::HistoryNotSaved
             | Self::RecordingNotSaved
@@ -248,7 +242,6 @@ impl NoticeCode {
             Self::HistorySetAside => &strings.history_set_aside_title,
             Self::HistoryUnavailable => &strings.history_unavailable_title,
             Self::DictationInterrupted => &strings.dictation_interrupted_title,
-            Self::TranscriptCutShort => &strings.transcript_cut_short_title,
             Self::RecordingInterrupted => &strings.recording_interrupted_title,
             Self::RecordingCutShort => &strings.recording_cut_short_title,
             Self::HistoryNotSaved => &strings.history_not_saved_title,

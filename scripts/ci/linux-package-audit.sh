@@ -108,26 +108,34 @@ require_path() {
   fi
 }
 
+# No library of transcribe.cpp or ggml: DanyWhere recognizes speech in its
+# helper danywhere-live-host alone, and one that is there came out of a
+# build folder from before.
+forbid_leftovers() {
+  local listing="$1"
+  local label="$2"
+  if grep -Eq '/lib(transcribe|ggml)[^/]*\.so' "$listing"; then
+    echo "ERROR: ${label} still brings transcribe.cpp's libraries:" >&2
+    grep -E '/lib(transcribe|ggml)[^/]*\.so' "$listing" >&2
+    exit 1
+  fi
+}
+
 smoke_binary() {
   local root="$1"
   local label="$2"
-  local vulkan_icd="${3:-}"
   # Run under a virtual X server: danywhere initializes GTK on startup even
-  # on the headless --list-devices path, which fails without a display.
-  # An AppImage audit supplies Mesa's software ICD so GPU registration
-  # is deterministic even on a runner without physical graphics.
-  if [ -n "$vulkan_icd" ]; then
-    export VK_ICD_FILENAMES="$vulkan_icd"
-  fi
+  # on the headless --list-devices path, which fails without a display. Out
+  # of an unpacked package it doesn't find the speech helper, which it looks
+  # for where the package is installed; the helper has checks of its own.
   DANYWHERE_NO_GTK_LAYER_SHELL=1 \
-  LD_LIBRARY_PATH="${root}/usr/lib/${LIBDIR}:${root}/usr/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
-    xvfb-run -a "${root}/usr/bin/${BIN}" --list-devices \
-      >/tmp/danywhere-package-smoke.log 2>&1
+  LD_LIBRARY_PATH="${root}/usr/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
+    xvfb-run -a "${root}/usr/bin/${BIN}" --list-devices 2>&1
   echo "${label} --list-devices smoke passed"
 
   # Every package names the commit it was built from (build_info.rs).
   local version_output
-  version_output=$(LD_LIBRARY_PATH="${root}/usr/lib/${LIBDIR}:${root}/usr/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
+  version_output=$(LD_LIBRARY_PATH="${root}/usr/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
     xvfb-run -a "${root}/usr/bin/${BIN}" --version 2>&1)
   if [[ "$version_output" != *"(commit ${EXPECTED_COMMIT})"* ]]; then
     echo "ERROR: ${label} --version does not name commit ${EXPECTED_COMMIT}: ${version_output}" >&2
@@ -201,10 +209,8 @@ server_smoke() {
 }
 
 # On request too (the same input): the app itself recognizes that
-# recording, without a window, once with transcribe.cpp in its
-# worker process and once with Sharplight in the helper it finds
-# among its own resources (scripts/ci/app-transcribe-check.py). The
-# app must be where its package puts it for that: the program out
+# recording, without a window, in the helper it finds among its own
+# resources (scripts/ci/app-transcribe-check.py). The app must be where its package puts it for that: the program out
 # of an unpacked deb looks for its resources in /usr/lib/<LIBDIR>,
 # not beside itself. So the deb is installed for the check and the
 # AppImage is started as a user starts it. The model goes into the
@@ -241,21 +247,20 @@ if compgen -G "${BUNDLE_DIR}/deb/*.deb" > /dev/null; then
       echo "ERROR: ${deb} must declare 'libssl3t64 | libssl3' in bundle.linux.deb.depends for OpenSSL 3 runtime libraries. Depends: ${depends}" >&2
       exit 1
     fi
-    # libggml-vulkan.so needs libvulkan.so.1. Without it the module
-    # is skipped and the app computes on the CPU without a word, and
-    # on a lean Ubuntu 22.04 no other dependency pulls it in.
+    # Sharplight loads libvulkan.so.1 by itself when a helper starts.
+    # Without it the helpers compute on the CPU without a word, and on
+    # a lean Ubuntu 22.04 no other dependency pulls it in.
     if ! grep -Eq '(^|,)[[:space:]]*libvulkan1[[:space:]]*(,|$)' <<< "$depends"; then
-      echo "ERROR: ${deb} must declare 'libvulkan1' in bundle.linux.deb.depends: libggml-vulkan.so needs libvulkan.so.1. Depends: ${depends}" >&2
+      echo "ERROR: ${deb} must declare 'libvulkan1' in bundle.linux.deb.depends: the helpers need libvulkan.so.1 for a graphics card. Depends: ${depends}" >&2
       exit 1
     fi
     listing="$(mktemp)"
     dpkg-deb -c "$deb" > "$listing"
     require_pattern "$listing" "usr/bin/${BIN}\$" "${BIN} binary"
-    require_pattern "$listing" "usr/lib/${LIBDIR}/libtranscribe\\.so(\\.[0-9]+)+\$" "transcribe runtime library (SONAME)"
-    require_pattern "$listing" "usr/lib/${LIBDIR}/libggml-cpu.*\\.so" "ggml CPU backend module"
-    # Handy's libs must stay out of the ldconfig-scanned /usr/lib
-    # (issue #1639): app-private libs belong in /usr/lib/Handy only.
-    # `[^/]+` excludes the Handy/ subdir, so only direct hits match.
+    forbid_leftovers "$listing" deb
+    # The app's own libs must stay out of the ldconfig-scanned /usr/lib
+    # (issue #1639): they belong in /usr/lib/<LIBDIR> only. `[^/]+`
+    # excludes that folder, so only direct hits match.
     if grep -Eq 'usr/lib/[^/]+\.so' "$listing"; then
       echo "ERROR: libraries installed directly into /usr/lib (issue #1639):" >&2
       grep -E 'usr/lib/[^/]+\.so' "$listing" >&2
@@ -306,8 +311,7 @@ if compgen -G "${BUNDLE_DIR}/rpm/*.rpm" > /dev/null; then
     listing="$(mktemp)"
     rpm -qpl "$rpm_pkg" > "$listing"
     require_pattern "$listing" "/usr/bin/${BIN}\$" "${BIN} binary"
-    require_pattern "$listing" "/usr/lib/${LIBDIR}/libtranscribe\\.so(\\.[0-9]+)+\$" "transcribe runtime library (SONAME)"
-    require_pattern "$listing" "/usr/lib/${LIBDIR}/libggml-cpu.*\\.so" "ggml CPU backend module"
+    forbid_leftovers "$listing" rpm
     # Same /usr/lib pollution guard as the deb audit (issue #1639).
     if grep -Eq 'usr/lib/[^/]+\.so' "$listing"; then
       echo "ERROR: libraries installed directly into /usr/lib (issue #1639):" >&2
@@ -362,22 +366,8 @@ if compgen -G "${BUNDLE_DIR}/appimage/*.AppImage" > /dev/null; then
         grep -E '^X-AppImage-Version=' "$desktop_file" >&2 || true
         exit 1
       fi
-      # The SONAME (libtranscribe.so.N) is the name the loader
-      # resolves; the bare .so alias may or may not be present.
-      # find stops at the first match and nothing reads it through a
-      # pipe: `find … | grep -q .` under pipefail failed when find still
-      # had names to write after grep had quit, and said none was there.
-      if [ -z "$(find "squashfs-root/usr/lib" -name 'libtranscribe.so*' -print -quit)" ]; then
-        echo "ERROR: missing AppImage transcribe runtime library" >&2
-        find "squashfs-root/usr/lib" -maxdepth 1 -type f >&2
-        exit 1
-      fi
-      if [ -z "$(find "squashfs-root/usr/lib" -name 'libggml-cpu*.so*' -print -quit)" ]; then
-        echo "ERROR: missing AppImage ggml CPU backend module" >&2
-        find "squashfs-root/usr/lib" -maxdepth 1 -type f >&2
-        exit 1
-      fi
-      require_path "squashfs-root/usr/lib/libggml-vulkan.so" "AppImage ggml Vulkan backend module"
+      find squashfs-root > appimage-listing
+      forbid_leftovers appimage-listing AppImage
 
       # These libraries mediate access to the host graphics stack.
       # Shipping build-host copies ahead of the system versions can
@@ -392,24 +382,21 @@ if compgen -G "${BUNDLE_DIR}/appimage/*.AppImage" > /dev/null; then
         fi
       done
 
-      vulkan_icd="$(find /usr/share/vulkan/icd.d -type f -name 'lvp_icd*.json' -print -quit)"
-      if [ -z "$vulkan_icd" ]; then
-        echo "ERROR: Mesa software Vulkan ICD is unavailable for the AppImage audit" >&2
-        exit 1
-      fi
-      smoke_binary "$(pwd)/squashfs-root" "AppImage" "$vulkan_icd"
-      # llvmpipe is intentionally not exposed as a compute device by
-      # ggml, but reaching this log proves the module loaded against a
-      # usable system Vulkan loader/ICD instead of failing silently.
-      if ! grep -q 'load_backend: loaded Vulkan backend' /tmp/danywhere-package-smoke.log; then
-        echo "ERROR: AppImage could not initialize its Vulkan backend with a usable system ICD" >&2
-        cat /tmp/danywhere-package-smoke.log >&2
-        exit 1
-      fi
+      smoke_binary "$(pwd)/squashfs-root" "AppImage"
       if [ "$LLM_HOST" = true ]; then
         llm_host_smoke "squashfs-root/usr/lib/${LIBDIR}/danywhere-llm-host" "AppImage"
       fi
       if [ "$LIVE_HOST" = true ]; then
+        # Mesa's software driver stands in for a graphics card: out of
+        # the AppImage the helper must reach it through the system's
+        # Vulkan loader, or every user's card would be passed over in
+        # silence.
+        vulkan_icd="$(find /usr/share/vulkan/icd.d -type f -name 'lvp_icd*.json' -print -quit)"
+        if [ -z "$vulkan_icd" ]; then
+          echo "ERROR: Mesa software Vulkan ICD is unavailable for the AppImage audit" >&2
+          exit 1
+        fi
+        export VK_ICD_FILENAMES="$vulkan_icd" LIVE_HOST_GPU_DRIVER=true
         live_host_smoke "$(pwd)/squashfs-root/usr/lib/${LIBDIR}/danywhere-live-host" "AppImage"
         # The AppImage itself, started as on a system without
         # FUSE: its runtime unpacks it and starts the program with

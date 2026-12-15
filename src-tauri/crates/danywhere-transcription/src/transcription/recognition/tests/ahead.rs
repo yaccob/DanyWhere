@@ -5,7 +5,7 @@
 
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::audio_toolkit::vad::VadFrame;
-use danywhere_audio::audio_toolkit::{SpeechScorer, VoiceActivityDetector};
+use danywhere_audio::audio_toolkit::{SegmentThresholds, SpeechScorer, VoiceActivityDetector};
 use danywhere_core::live_preview::testing::RecordingPreview;
 use danywhere_core::recognition::testing::{AheadEnd, AheadSeen};
 use danywhere_core::settings::OverlayStyle;
@@ -16,7 +16,7 @@ use super::*;
 
 /// A server holds the dictation's model and takes audio while it is spoken.
 fn server_that_takes_it_while_spoken() -> WithServer {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.remote.take_runs_ahead();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
@@ -90,19 +90,19 @@ fn without_a_preview_in_the_server_nothing_goes_out_before_the_end() {
     let mut session = live(&with, false);
     session.feed(vec![0.0; 3 * SECOND]);
     assert!(with.remote.ahead().is_empty());
-    assert_eq!(text_of(session, 3 * SECOND), RecordingRuns::TEXT);
+    assert_eq!(text_of(session, 3 * SECOND), SERVER_TEXT);
     assert!(with.remote.ahead().is_empty());
     assert_eq!(whole(&with), vec![3 * SECOND]);
 }
 
 #[test]
 fn a_server_that_takes_audio_only_whole_gets_it_at_the_end() {
-    let with = with_server(false);
+    let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     let mut session = live(&with, true);
     session.feed(vec![0.0; 3 * SECOND]);
-    assert_eq!(text_of(session, 3 * SECOND), RecordingRuns::TEXT);
+    assert_eq!(text_of(session, 3 * SECOND), SERVER_TEXT);
     assert_eq!(whole(&with), vec![3 * SECOND]);
 }
 
@@ -122,11 +122,10 @@ fn a_piece_whose_upload_gave_no_text_goes_out_whole_and_nobody_notices() {
         let mut session = live(&with, true);
         session.feed(vec![0.0; 3 * SECOND]);
         assert_eq!(with.remote.ahead().len(), 1, "{failure:?}");
-        assert_eq!(text_of(session, 3 * SECOND), RecordingRuns::TEXT);
+        assert_eq!(text_of(session, 3 * SECOND), SERVER_TEXT);
         assert_eq!(with.remote.runs(), vec![(3 * SECOND, in_german())]);
         assert!(with.server_notices().is_empty(), "{failure:?}");
         assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
-        assert!(with.test.worker.runs().is_empty());
     }
 }
 
@@ -134,7 +133,7 @@ fn a_piece_whose_upload_gave_no_text_goes_out_whole_and_nobody_notices() {
 /// while it is spoken as one, and as one again when that gives no text.
 #[test]
 fn a_piece_of_minutes_goes_out_whole_again_too() {
-    let mut whisper = settings(false);
+    let mut whisper = settings();
     whisper.selected_model = id(TURBO);
     let with = with_server_and(whisper);
     with.link
@@ -158,7 +157,7 @@ fn a_piece_of_minutes_goes_out_whole_again_too() {
     assert_eq!(ahead.len(), 1, "{ahead:?}");
     assert_eq!(ahead[0].longest, 540 * SECOND);
     assert_eq!(ahead[0].samples, 120 * SECOND);
-    assert_eq!(text_of(session, 120 * SECOND), RecordingRuns::TEXT);
+    assert_eq!(text_of(session, 120 * SECOND), SERVER_TEXT);
     assert_eq!(whole(&with), vec![120 * SECOND]);
 }
 
@@ -207,6 +206,10 @@ impl SpeechScorer for Scripted {
     fn score(&mut self, frames: &[f32]) -> anyhow::Result<Vec<f32>> {
         Ok(frames.chunks(FRAME).map(|frame| frame[0]).collect())
     }
+
+    fn segment_thresholds(&self) -> SegmentThresholds {
+        SegmentThresholds::EARSHOT
+    }
 }
 
 /// A recording's chunks, cut where its samples are zero.
@@ -225,10 +228,9 @@ fn chunks(with: &WithServer) -> ChunkedDecode<'_> {
     );
     ChunkedDecode::new(
         manager,
-        manager.engine.cancel_mark(),
+        manager.cancels.mark(),
         setup,
         &id(ULTRA),
-        VadBackend::Earshot,
         manager.piece_limits(),
     )
     .sent_while_spoken(true)
@@ -274,7 +276,7 @@ fn a_cut_while_recording_drops_it_and_the_rest_goes_out_while_it_is_spoken() {
         .into_iter()
         .map(|decoded| decoded.transcript.text)
         .collect();
-    assert_eq!(texts, [RecordingRuns::TEXT, RecordingRuns::AHEAD_TEXT]);
+    assert_eq!(texts, [SERVER_TEXT, RecordingRuns::AHEAD_TEXT]);
     assert_eq!(whole(&with), cuts, "the rest isn't sent a second time");
 }
 
@@ -303,7 +305,7 @@ fn a_rest_that_is_two_pieces_goes_out_whole() {
 #[test]
 fn the_recordings_frames_go_out_only_beside_a_preview_in_a_server() {
     for in_server in [true, false] {
-        let mut settings = settings(false);
+        let mut settings = settings();
         settings.overlay_style = OverlayStyle::Live;
         settings.live_preview_beside_model = true;
         let mut with = with_server_and(settings.clone());
@@ -343,7 +345,7 @@ fn the_recordings_frames_go_out_only_beside_a_preview_in_a_server() {
             assert_eq!(text, RecordingRuns::AHEAD_TEXT);
             assert!(whole(&with).is_empty());
         } else {
-            assert_eq!(text, RecordingRuns::TEXT);
+            assert_eq!(text, SERVER_TEXT);
             assert!(with.remote.ahead().is_empty());
         }
     }

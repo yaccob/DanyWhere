@@ -12,7 +12,7 @@ use log::warn;
 
 use super::batch::RunOutcome;
 use super::TranscriptionManager;
-use crate::engine_supervisor::EngineError;
+use crate::engine_types::EngineError;
 use danywhere_core::audio_stream::LiveFrames;
 use danywhere_core::events::{CoreEvent, EventSink, StreamPhase, StreamWorkKind};
 use danywhere_core::live_preview::PreviewStream;

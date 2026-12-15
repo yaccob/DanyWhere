@@ -801,7 +801,7 @@
       "title": "Models",
       "changeLanguages": "Change languages",
       "serverOnlyTitle": "This computer turns speech into text on a server",
-      "serverOnlyKeep": "The speech models already on this computer keep working for now.",
+      "serverOnlyHere": "The speech models already on this computer no longer run here. You can delete them.",
       "livePreviewOverlay": {
         "text": "{{model}} shows your words while you talk, but only in the Live overlay. Here the overlay is set to {{style}}.",
         "open": "Open Overlay Setting"
@@ -825,6 +825,11 @@
       "onServer": "On the server",
       "downloadingThenUse": "{{percent}}% of {{total}}, then switches",
       "loading": "Loading…",
+      "notes": {
+        "preparingForGpu": "DanyWhere is preparing this speech model for the graphics card. Until then it runs on the processor, which takes longer.",
+        "fileUnreadable": "This speech model's file can't be read. Delete the model and download it again.",
+        "slowWithoutGpu": "Slow on this computer: without a graphics card, this speech model takes much longer than the others."
+      },
       "deleteAsk": "Delete {{name}}? It frees {{size}}.",
       "deleteAskActive": "Delete {{name}}? DanyWhere can’t transcribe until you pick another.",
       "cancel": "Cancel",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "Auto"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Transcribe with Sharplight",
-        "description": "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. On out of the box on every kind of computer where it has been tried. Where Sharplight can't, transcribe.cpp does it as before.",
-        "wayBack": "This switch is a way back for now: it goes away once DanyWhere no longer ships transcribe.cpp.",
-        "inSharplight": "Sharplight has loaded the speech model {{model}} and transcribes with it.",
-        "next": "Sharplight loads the speech model {{model}} the next time it is needed.",
-        "inWorker": "transcribe.cpp has loaded the speech model {{model}}. Sharplight takes it over the next time it is loaded.",
-        "inServer": "A DanyWhere server transcribes with the speech model {{model}}. This computer has loaded none.",
-        "preparing": "DanyWhere is preparing Sharplight for the speech model {{model}} on this computer. Until it is done, transcribe.cpp transcribes as before.",
-        "otherModel": "Not yet for the speech model {{model}}: transcribe.cpp transcribes with it as before.",
-        "fileRefused": "Sharplight can't read the file of the speech model {{model}}. transcribe.cpp transcribes with it as before.",
-        "notThisComputer": "Not possible on this computer.",
-        "noHelper": "This build of DanyWhere has no Sharplight helper for transcription.",
-        "failing": "Sharplight keeps failing here. For now, transcribe.cpp transcribes; DanyWhere tries Sharplight again later."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper with Sharplight",
-        "description": "Sharplight turns a recording into text instead of transcribe.cpp for the speech models Whisper Large v3 Turbo and Whisper Small too, custom words included. On out of the box on every kind of computer where it has been tried. Where Sharplight can't, transcribe.cpp does it as before.",
-        "otherModel": "Only for Whisper Large v3 Turbo and Whisper Small: this switch changes nothing for the speech model {{model}}.",
-        "untried": "Not yet tried on Windows and Linux."
-      },
-      "speechWorker": {
-        "title": "Rust Worker for Speech Models",
-        "description": "A trial: a worker written in Rust holds the speech models that Sharplight runs, instead of the usual Sharplight helper. Takes effect the next time DanyWhere starts.",
-        "worker": "The Rust worker is holding Sharplight's speech models.",
-        "workerAtNextStart": "The Rust worker takes over the next time DanyWhere starts.",
-        "helperAtNextStart": "The Rust worker is still running. The usual Sharplight helper takes over the next time DanyWhere starts.",
-        "notThisComputer": "Not possible on this computer.",
-        "notInThisBuild": "This build of DanyWhere has no Rust worker."
       },
       "danywhereServer": {
         "title": "DanyWhere Server",
@@ -1229,14 +1204,6 @@
         "description": "Auto only picks from your preferred languages, using a small language detector. Turn this on if Auto keeps choosing a language you don't speak",
         "downloadHint": "Turning this on downloads a small language detector",
         "downloadingHint": "Downloading the language detector. Turn this off to cancel"
-      },
-      "vadBackend": {
-        "title": "Voice Activity Backend",
-        "description": "Choose the detector used to filter silence. Earshot is the default; switch to Silero if speech is clipped or noise is retained.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "Remove Filler Words",
@@ -2235,7 +2202,7 @@
         "ggml": {
           "title": "ggml",
           "description": "High-performance tensor library for on-device machine learning inference",
-          "details": "DanyWhere's local speech-to-text is built on transcribe.cpp and ggml. Thanks to the amazing work by Georgi Gerganov and contributors."
+          "details": "DanyWhere's speech models are files in GGUF, the format of ggml, and were converted for transcribe.cpp. Thanks to the amazing work by Georgi Gerganov and contributors."
         }
       }
     },
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "Open Server Settings",
     "serverNeededForDictationTitle": "Server Needed for Dictation",
     "serverNeededForDictation": "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.",
+    "serverNeededForDictationServerOnly": "DanyWhere's speech models don't run on this computer, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works.",
     "serverNeededForDictationSignIn": "This computer has no speech model of its own, so this dictation can't be transcribed now. Open the server settings and sign in; the recording is kept in History, where you can transcribe it again afterwards.",
     "serverNeededSignIn": "Sign In",
     "modelNoLongerSupportedTitle": "Speech Model No Longer Supported",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "The server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
     "transcriptionFailedTitle": "Transcription Failed",
-    "transcriptCutShortTitle": "Text May Be Incomplete",
-    "transcriptCutShortRepetition": "The speech model began repeating itself and was stopped there, so what you said after that point may be missing. History keeps the recording: choose another speech model and use Re-transcribe there.",
-    "transcriptCutShortLimit": "The speech model reached the most text it writes for one recording, so the end of what you said may be missing. History keeps the recording: choose another speech model and use Re-transcribe there, or dictate in shorter parts.",
+    "speechFailure": {
+      "tooLittleMemory": "There isn't enough free memory for this speech model. Close other apps and try again.",
+      "fileDamaged": "The speech model's file can't be read. Delete the model under Models and download it again.",
+      "notThisComputer": "This speech model doesn't run on this computer. Choose one that your server offers.",
+      "helperMissing": "DanyWhere's program for speech models is missing. Install DanyWhere again.",
+      "failed": "The speech model stopped unexpectedly."
+    },
+    "speechFailureKept": "The recording is kept in History, where you can transcribe it again.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Not Enough Memory",
+      "fileDamaged": "Speech Model Damaged"
+    },
     "instructionTranscriptionFailedTitle": "Instruction Failed – Text Ready",
     "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, Copy Last Transcript puts it on the clipboard."
   },

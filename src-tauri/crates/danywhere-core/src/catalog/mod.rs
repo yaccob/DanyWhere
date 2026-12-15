@@ -2,8 +2,8 @@
 //!
 //! `catalog.json` is a verbatim copy of the `@handy-computer/models` package's
 //! catalog (the version pinned in `package.json`; `bun run check:catalog`
-//! keeps the two identical). It lists every model transcribe.cpp publishes,
-//! with pinned revisions, per-quant hashes and benchmark results, and marks
+//! keeps the two identical). It lists every model the package's makers
+//! converted to GGUF, with pinned revisions, per-quant hashes and benchmark results, and marks
 //! the curated subset. It is compiled into the binary so Handy ships a
 //! complete model list with zero network access.
 //!
@@ -37,9 +37,6 @@ const SCHEMA: u32 = 2;
 #[serde(rename_all = "camelCase")]
 struct CatalogRoot {
     schema: u32,
-    /// The transcribe.cpp release the catalog was built from.
-    #[cfg_attr(not(test), allow(dead_code))]
-    transcribe_cpp: String,
     models: Vec<CatalogModel>,
     /// Catalog id of the spoken-language detector for transcription models
     /// without their own language detection.
@@ -73,9 +70,6 @@ struct CatalogModel {
     quant: String,
     /// `asr`, `langid`, `vad` or `diarize`; only `asr` models transcribe.
     role: String,
-    /// Oldest transcribe.cpp release that can load these files.
-    #[cfg_attr(not(test), allow(dead_code))]
-    min_engine: Option<String>,
     /// Every published file, keyed by quant.
     files: HashMap<String, CatalogFile>,
 }
@@ -263,7 +257,7 @@ impl From<&CatalogModel> for ModelDescriptor {
                 m.description.clone()
             },
             caps: CapabilityProbe {
-                verdict: Compatibility::Compatible, // published by transcribe.cpp
+                verdict: Compatibility::Compatible, // the catalog's own files
                 display_name: None,
                 architecture: Some(m.family.clone()),
                 variant: None,
@@ -325,35 +319,26 @@ pub static CATALOG: Lazy<Vec<ModelDescriptor>> = Lazy::new(|| {
         .collect()
 });
 
-/// The spoken-language detector the catalog names (`languageDetector`): the
-/// file Handy fetches, at the package's default quant, and the labels it can
-/// tell apart.
-pub struct LanguageDetectorFile {
-    /// Catalog id (DanyWhere's mirror names its releases after it).
-    pub id: String,
-    pub repo_id: String,
-    pub revision: String,
+/// The spoken-language detector the catalog names (`languageDetector`), a
+/// GGUF for transcribe.cpp, which DanyWhere no longer has. The speech helper
+/// runs the same model from its makers' files
+/// (`crate::model_selection::language_identifier`); this entry says which
+/// languages it tells apart, and which file older versions downloaded.
+pub struct LanguageDetector {
+    /// Its file at the package's default quant.
     pub filename: String,
-    pub size_bytes: u64,
-    sha256: String,
     /// The detector's own codes (`iw`, `jw`, `tl`, `no` included).
     pub labels: Vec<String>,
 }
 
-pub static LANGUAGE_DETECTOR: Lazy<Option<LanguageDetectorFile>> = Lazy::new(|| {
+pub static LANGUAGE_DETECTOR: Lazy<Option<LanguageDetector>> = Lazy::new(|| {
     let id = ROOT.language_detector.as_deref()?;
     let model = ROOT
         .models
         .iter()
         .find(|m| m.id == id && m.role == "langid")?;
-    let file = model.default_file()?;
-    Some(LanguageDetectorFile {
-        id: model.id.clone(),
-        repo_id: model.repository.clone(),
-        revision: model.revision.clone(),
-        filename: file.filename.clone(),
-        size_bytes: file.size,
-        sha256: file.sha256.clone(),
+    Some(LanguageDetector {
+        filename: model.default_file()?.filename.clone(),
         labels: model.languages.clone(),
     })
 });
@@ -395,21 +380,6 @@ pub fn mirror_fallbacks(model_id: &str) -> Vec<MirrorFile> {
         .collect()
 }
 
-/// Copies of the language detector's file, from DanyWhere's own server and
-/// mirror like the offered models (Hugging Face remains the fallback).
-pub fn language_detector_mirrors() -> Vec<MirrorFile> {
-    LANGUAGE_DETECTOR.as_ref().map_or_else(Vec::new, |d| {
-        crate::model_selection::mirror_urls(&d.id, &d.revision, &d.filename)
-            .into_iter()
-            .map(|url| MirrorFile {
-                url,
-                sha256: d.sha256.clone(),
-                size_bytes: d.size_bytes,
-            })
-            .collect()
-    })
-}
-
 /// The size and SHA-256 the catalog pins for one file: the trust anchor for
 /// its bytes, whichever server delivered them.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -432,20 +402,6 @@ pub fn pinned_file(repo_id: &str, revision: &str, filename: &str) -> Option<Pinn
         .map(|f| PinnedFile {
             size_bytes: f.size,
             sha256: f.sha256.clone(),
-        })
-}
-
-/// Capabilities the catalog states for a model variant (the catalog id equals
-/// the variant the engine reports). Covers every catalogued model, offered or
-/// not, so files from older releases (e.g. the legacy Whisper `.bin`s) are
-/// described correctly too.
-pub fn known_capabilities(variant: &str) -> Option<KnownCapabilities> {
-    transcription_models()
-        .find(|m| m.id == variant)
-        .map(|m| KnownCapabilities {
-            streaming: m.capabilities.streaming,
-            translate: m.capabilities.translate,
-            language_detection: m.capabilities.language_detection,
         })
 }
 
@@ -557,14 +513,6 @@ pub fn architecture(catalog_id: &str) -> Option<&'static str> {
     transcription_models()
         .find(|model| model.id == catalog_id)
         .map(|model| model.family.as_str())
-}
-
-/// The catalog's view of what a model can do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct KnownCapabilities {
-    pub streaming: bool,
-    pub translate: bool,
-    pub language_detection: bool,
 }
 
 /// The catalog descriptor + specific `files[]` entry owning `filename`,
@@ -778,15 +726,6 @@ mod tests {
                 checked += 1;
             }
         }
-        let detector = LANGUAGE_DETECTOR
-            .as_ref()
-            .expect("the catalog names a detector");
-        let pinned = pinned_file(&detector.repo_id, &detector.revision, &detector.filename)
-            .expect("the language detector is pinned");
-        assert_eq!(
-            (pinned.size_bytes, pinned.sha256.as_str()),
-            (detector.size_bytes, detector.sha256.as_str())
-        );
         assert!(checked > CATALOG.len(), "only {checked} files checked");
     }
 
@@ -794,21 +733,15 @@ mod tests {
     // pinned, so it gets no hash to be checked against.
     #[test]
     fn a_file_at_another_revision_or_repository_is_not_pinned() {
-        let detector = LANGUAGE_DETECTOR
-            .as_ref()
-            .expect("the catalog names a detector");
-        assert_eq!(
-            pinned_file(&detector.repo_id, "main", &detector.filename),
-            None
-        );
-        assert_eq!(
-            pinned_file("someone/else-gguf", &detector.revision, &detector.filename),
-            None
-        );
-        assert_eq!(
-            pinned_file(&detector.repo_id, &detector.revision, "other.gguf"),
-            None
-        );
+        let model = CATALOG.first().expect("the catalog offers a model");
+        let ModelSource::HuggingFace { repo_id, revision } = &model.source else {
+            panic!("{}: not from Hugging Face", model.id);
+        };
+        let file = &model.files.first().expect("the model has a file").filename;
+        assert!(pinned_file(repo_id, revision, file).is_some());
+        assert_eq!(pinned_file(repo_id, "main", file), None);
+        assert_eq!(pinned_file("someone/else-gguf", revision, file), None);
+        assert_eq!(pinned_file(repo_id, revision, "other.gguf"), None);
     }
 
     fn catalog_id_of(descriptor: &ModelDescriptor) -> &'static str {
@@ -906,8 +839,8 @@ mod tests {
         }
     }
 
-    /// DanyWhere: the rule for Sharplight's recognition names models by
-    /// their catalog id (`recognition::SHARPLIGHT_RECOGNIZES`).
+    /// DanyWhere: what was measured of a model names it by its catalog id
+    /// (`recognition::OWN_STREAM_IN_HELPER`).
     #[test]
     fn a_model_of_the_app_is_known_by_its_catalog_id_and_architecture() {
         let ultra = CATALOG
@@ -1089,62 +1022,18 @@ mod tests {
                 mirrors[0].url
             );
         }
-        let detector = language_detector_mirrors();
-        assert_eq!(detector.len(), 2);
-        assert_eq!(
-            detector[0].url,
-            "https://danywhere.net/models/lang-id-voxlingua107-ecapa-41cf26039e31/\
-             lang-id-voxlingua107-ecapa-F16.gguf"
-        );
-        assert!(crate::model_selection::own_server().starts_with("https://danywhere.net/"));
-    }
-
-    #[test]
-    fn catalog_capabilities_are_known_by_variant() {
-        // Whisper large-v3-turbo cannot translate; the engine reports that it
-        // can for the legacy .bin, so the catalog's answer has to win.
-        let turbo = known_capabilities("whisper-large-v3-turbo").expect("turbo is catalogued");
-        assert!(!turbo.translate);
-        assert!(turbo.language_detection);
-        let medium = known_capabilities("whisper-medium").expect("medium is catalogued");
-        assert!(medium.translate);
-        assert!(known_capabilities("not-a-model").is_none());
-    }
-
-    #[test]
-    fn catalog_matches_the_engine_handy_ships() {
-        // Every model must be loadable by the transcribe-cpp crate we link.
-        // The app crate links it, so its Cargo.toml pins the version.
-        let cargo = include_str!("../../../../Cargo.toml");
-        let engine = cargo
-            .lines()
-            .find_map(|line| {
-                line.strip_prefix("transcribe-cpp = { version = \"")
-                    .and_then(|rest| rest.split('"').next())
-            })
-            .expect("Cargo.toml pins a transcribe-cpp version");
-        let parse = |v: &str| -> Vec<u32> {
-            v.trim_start_matches('v')
-                .split(['.', '-', '+'])
-                .take(3)
-                .map(|p| p.parse().unwrap_or(0))
-                .collect()
-        };
-        assert!(
-            parse(&ROOT.transcribe_cpp) <= parse(engine),
-            "catalog built for transcribe.cpp {} but Handy links {}",
-            ROOT.transcribe_cpp,
-            engine
-        );
-        for m in transcription_models() {
-            if let Some(min) = &m.min_engine {
-                assert!(
-                    parse(min) <= parse(engine),
-                    "{} needs transcribe.cpp {min}, Handy links {engine}",
-                    m.id
-                );
-            }
+        let identifier =
+            crate::model_selection::language_identifier().expect("the offer names a detector");
+        for file in &identifier.files {
+            let urls = identifier.mirror_urls(file);
+            assert!(
+                urls[0].starts_with("https://danywhere.net/models/"),
+                "{}: {}",
+                file.name,
+                urls[0]
+            );
         }
+        assert!(crate::model_selection::own_server().starts_with("https://danywhere.net/"));
     }
 
     #[test]

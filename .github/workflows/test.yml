@@ -77,7 +77,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
-      # transcribe-cpp-sys copes with long paths by itself; git may not.
+      # For git checkout and the native builds' deep paths.
       - name: Enable long paths (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -95,39 +95,7 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 15
         run: |
-          # libvulkan-dev + glslc + spirv-headers let transcribe-cpp-sys build
-          # ggml's Vulkan backend (the Linux `vulkan` feature). Mirrors the apt
-          # set transcribe.cpp's native-ci uses to build -DTRANSCRIBE_VULKAN=ON.
-          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libssl-dev libgtk-layer-shell-dev \
-            libvulkan-dev glslc spirv-headers
-
-      # The Windows x64 build has the `vulkan` feature too (src-tauri/Cargo.toml),
-      # set up as build.yml does.
-      - name: Install Vulkan SDK (Windows)
-        if: runner.os == 'Windows'
-        uses: humbletim/install-vulkan-sdk@30ba978f977e81b72d091fc8888feb1fb26f9aff # v1.2
-        with:
-          version: 1.4.309.0
-          cache: true
-
-      - name: Install SPIRV-Headers (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          vcpkg install spirv-headers:x64-windows
-          if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers failed" }
-          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
-          $combined = if ($env:CMAKE_PREFIX_PATH) { "$prefix;$env:CMAKE_PREFIX_PATH" } else { $prefix }
-          Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
-
-      # On Windows transcribe-cpp is a DLL (the dynamic-backends build), which
-      # build.rs puts into src-tauri/transcribe-libs/ for the bundle. The test
-      # programs load it from there; without it they don't start
-      # (STATUS_DLL_NOT_FOUND).
-      - name: Let the tests find transcribe-cpp's DLLs (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: Add-Content $env:GITHUB_PATH "$env:GITHUB_WORKSPACE\src-tauri\transcribe-libs"
+          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libssl-dev libgtk-layer-shell-dev
 
       # The app's test programs need the Windows manifest tauri-build gives
       # the binaries only (src-tauri/build.rs, windows_test_manifest).

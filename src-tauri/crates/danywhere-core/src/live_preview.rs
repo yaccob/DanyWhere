@@ -33,6 +33,10 @@ pub const LIVE_HOST: &str = "danywhere-live-host";
 /// A full path to the helper, for trying one in Dev.
 pub const LIVE_HOST_ENV: &str = "DANYWHERE_LIVE_HOST";
 
+/// The helper's Sharplight folder in the app's data: where its Sharplight
+/// keeps what it compiled, and the app its markers of what is prepared.
+pub const LIVE_HOST_HOME: &str = "sharplight-speech";
+
 /// The catalog's model that shows the words: Nemotron Streaming 3.5, the
 /// file the offer downloads.
 pub const PREVIEW_MODEL_ID: &str =

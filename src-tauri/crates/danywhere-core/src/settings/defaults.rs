@@ -743,18 +743,6 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         word_list_llm_check: false,
         chinese_script: chinese_script_from(facts),
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),
-        // DanyWhere: each as the rule says for this computer
-        // (`recognition::on_from_the_factory`); settings stored without one
-        // get the same value (`migrations`).
-        recognition_through_sharplight: crate::recognition::on_from_the_factory(
-            crate::recognition::Switch::Measured,
-            facts.computer(),
-        ),
-        whisper_through_sharplight: crate::recognition::on_from_the_factory(
-            crate::recognition::Switch::Whisper,
-            facts.computer(),
-        ),
-        speech_worker_in_rust: false,
         server_address: String::new(),
         server_access_key: Secret::default(),
         server_enabled: default_server_enabled(),
@@ -765,14 +753,11 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         server_post_processing_chosen: false,
         server_post_processing_fallback: crate::post_process_place::ServerFallback::KeepText,
         server_model_switch_due: default_server_model_switch_due(),
-        recognition_stage_c_applied: true,
-        whisper_on_applied: true,
         server_offer_seen: true,
         server_only_offer_seen: true,
         remove_models_on_server: false,
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),
-        vad_backend: VadBackend::default(),
         long_form_chunking: default_long_form_chunking(),
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),

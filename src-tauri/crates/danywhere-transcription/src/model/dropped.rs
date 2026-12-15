@@ -429,8 +429,8 @@ mod tests {
     }
 
     /// The old language detector's GGUF file lies in the models folder
-    /// itself (a mirror download), and stays until transcribe.cpp leaves
-    /// the build (stage D): it is no model, and nothing that fell away.
+    /// itself (a mirror download) until the app's start deletes it: it is no
+    /// model, and nothing the person is asked about.
     #[test]
     fn the_old_language_detector_is_not_in_the_list_of_dropped_files() {
         let detector = danywhere_core::catalog::LANGUAGE_DETECTOR.as_ref().unwrap();

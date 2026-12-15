@@ -4,10 +4,9 @@
 //! output's language.
 
 use super::TranscriptionManager;
-use crate::engine_supervisor::LoadedInfo;
-use crate::engine_types::{RunOptions, Task};
+use crate::engine_types::{LoadedInfo, RunOptions, Task};
 use crate::language_detection::speech::speech_head;
-use crate::language_detection::Plan;
+use crate::language_detection::{IdentifyError, Plan};
 use danywhere_audio::audio_toolkit::OutputLanguageEvidence;
 use danywhere_audio::recorder::create_smoothed_detector;
 use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
@@ -93,15 +92,20 @@ impl TranscriptionManager {
         audio: &[f32],
     ) -> RunSetup {
         // No VAD pass when the detector isn't there to use the speech.
+        let identifier = self
+            .host
+            .language
+            .as_ref()
+            .filter(|identifier| plan.detects() && identifier.ready());
         let speech = if !plan.detects() {
             Some(Vec::new())
-        } else if self.identifiers.ready() {
-            Some(self.detection_speech(settings, audio))
         } else {
-            None
+            identifier.map(|_| self.detection_speech(settings, audio))
         };
         let language = plan.decide(speech.as_deref(), |speech, allowed| {
-            self.identifiers.identify(speech, allowed)
+            identifier.map_or(Err(IdentifyError::Missing), |identifier| {
+                identifier.identify(speech, allowed)
+            })
         });
         info!(
             "Transcription language: {} ({:?})",
@@ -114,7 +118,7 @@ impl TranscriptionManager {
     /// The first window of speech in `audio`: silence is always cut out by
     /// VAD first, whatever `vad_enabled` says, so the window is all speech.
     fn detection_speech(&self, settings: &AppSettings, audio: &[f32]) -> Vec<f32> {
-        create_smoothed_detector(settings.vad_backend, &self.host.paths)
+        create_smoothed_detector()
             .and_then(|mut vad| {
                 speech_head(
                     &mut vad,
@@ -140,16 +144,15 @@ pub(super) fn run_setup(
     let model_supports_translate = info.capabilities.supports_translate;
     let languages = info.capabilities.languages.clone();
     debug!(
-        "transcribe-cpp model '{}' on '{}': initial_prompt={}, vocabulary={}, translate={}, languages={:?}",
+        "Speech model '{}' on '{}': vocabulary={}, translate={}, languages={:?}",
         settings.selected_model,
         info.backend,
-        info.supports_initial_prompt,
         info.supports_vocabulary,
         model_supports_translate,
         languages
     );
 
-    let run_plan = transcribe_cpp_run_plan(
+    let run_plan = run_plan_for(
         settings.translate_to_english,
         language.intent(),
         &languages,
@@ -188,7 +191,7 @@ pub(super) fn run_setup(
     };
 
     debug!(
-        "transcribe-cpp run: task={:?}, language={:?}, vocabulary_terms={}",
+        "Run: task={:?}, language={:?}, vocabulary_terms={}",
         run_options.task,
         run_options.language,
         run_options.vocabulary.len()
@@ -220,8 +223,8 @@ pub(super) fn resolve_output_language_evidence(
 
     // Stored language intent is only evidence when this specific engine run
     // actually received the hint. Some multilingual engines (notably Parakeet
-    // V3) always auto-detect and ignore Handy's selection; transcribe-cpp also
-    // drops a requested hint when the loaded model does not advertise it.
+    // V3) always auto-detect and ignore the selection, and a requested hint is
+    // dropped when the loaded model does not advertise it (`run_plan_for`).
     if let Some(language) = applied_language_hint.filter(|lang| !lang.is_empty() && *lang != "auto")
     {
         if detected {
@@ -265,10 +268,9 @@ fn with_model_detected_language(
     }
 }
 
-/// Custom words for transcribe-cpp's `vocabulary` slot, in priority order:
-/// the active additional word list, then the global one. Empty for models
-/// without Feature::Vocabulary, which would warn on every run and rely on
-/// fuzzy correction instead.
+/// Custom words for the run's `vocabulary`, in priority order: the active
+/// additional word list, then the global one. Empty for models that take no
+/// vocabulary and rely on fuzzy correction instead.
 fn vocabulary_for_model(supports_vocabulary: bool, settings: &AppSettings) -> Vec<String> {
     if supports_vocabulary {
         danywhere_core::word_lists::merged_vocabulary(settings)
@@ -277,54 +279,50 @@ fn vocabulary_for_model(supports_vocabulary: bool, settings: &AppSettings) -> Ve
     }
 }
 
-struct TranscribeCppRunPlan {
+struct RunPlan {
     task: Task,
     language: Option<String>,
     target_language: Option<String>,
 }
 
-/// Build the transcribe-cpp language/task options shared by batch and live
-/// streaming paths.
-fn transcribe_cpp_run_plan(
+/// Build the language and task of a run, shared by batch and live streaming
+/// paths.
+fn run_plan_for(
     translate_to_english: bool,
     effective_language: &str,
     model_languages: &[String],
     model_supports_translate: bool,
-) -> TranscribeCppRunPlan {
+) -> RunPlan {
     let requested_language = match effective_language {
         "auto" => None,
         other => Some(other.to_string()),
     };
-    // Only pass a language the loaded model actually advertises (per
-    // capabilities().languages); otherwise auto-detect rather than failing with
-    // UNSUPPORTED_LANGUAGE. Language-agnostic models report an empty list, so
-    // they always stay on auto.
+    // Only pass a language the loaded model actually advertises; otherwise
+    // auto-detect rather than failing. Language-agnostic models report an empty
+    // list, so they always stay on auto.
     let language = requested_language.filter(|lang| model_languages.iter().any(|l| l == lang));
-    let (task, target_language) = cpp_translation_task(
+    let (task, target_language) = translation_task(
         translate_to_english,
         model_supports_translate,
         language.as_deref(),
     );
 
-    TranscribeCppRunPlan {
+    RunPlan {
         task,
         language,
         target_language,
     }
 }
 
-/// Decide a transcribe-cpp run's task + translation target from settings.
+/// Decide a run's task + translation target from settings.
 ///
-/// "Translate to English" only fires where the model advertises translation.
-/// Unlike transcribe-rs (which forces the target to English itself when its
-/// `translate` flag is set), transcribe-cpp requires an explicit
-/// `target_language`: a null target defaults to the *source*, so a non-English
-/// source silently becomes e.g. es→es and Canary rejects the unadvertised pair.
+/// "Translate to English" only fires where the model advertises translation,
+/// and then names its target: without one a model may take the *source* for it.
 /// An English source is skipped entirely — en→en is not a real translation, and
 /// it's reachable by default since auto-detect-less models coerce intent to "en".
 ///
 /// Returns `(task, target_language)` ready to drop into `RunOptions`.
-fn cpp_translation_task(
+fn translation_task(
     translate_to_english: bool,
     model_supports_translate: bool,
     source_language: Option<&str>,
@@ -425,13 +423,13 @@ mod tests {
     }
 
     #[test]
-    fn unapplied_transcribe_cpp_language_is_not_output_evidence() {
+    fn an_unapplied_language_is_not_output_evidence() {
         let settings = AppSettings {
             selected_language: "en".to_string(),
             ..Default::default()
         };
         let supported = languages(&[]);
-        let plan = transcribe_cpp_run_plan(false, "en", &supported, false);
+        let plan = run_plan_for(false, "en", &supported, false);
 
         assert_eq!(plan.language, None);
         assert_eq!(
@@ -465,8 +463,8 @@ mod tests {
     }
 
     #[test]
-    fn transcribe_cpp_run_plan_skips_english_translation() {
-        let plan = transcribe_cpp_run_plan(true, "en", &languages(&["en", "es"]), true);
+    fn run_plan_for_skips_english_translation() {
+        let plan = run_plan_for(true, "en", &languages(&["en", "es"]), true);
 
         assert!(matches!(plan.task, Task::Transcribe));
         assert_eq!(plan.language.as_deref(), Some("en"));
@@ -474,8 +472,8 @@ mod tests {
     }
 
     #[test]
-    fn transcribe_cpp_run_plan_translates_supported_non_english() {
-        let plan = transcribe_cpp_run_plan(true, "es", &languages(&["en", "es"]), true);
+    fn run_plan_for_translates_supported_non_english() {
+        let plan = run_plan_for(true, "es", &languages(&["en", "es"]), true);
 
         assert!(matches!(plan.task, Task::Translate));
         assert_eq!(plan.language.as_deref(), Some("es"));
@@ -483,8 +481,8 @@ mod tests {
     }
 
     #[test]
-    fn transcribe_cpp_run_plan_requires_model_translation_support() {
-        let plan = transcribe_cpp_run_plan(true, "es", &languages(&["en", "es"]), false);
+    fn run_plan_for_requires_model_translation_support() {
+        let plan = run_plan_for(true, "es", &languages(&["en", "es"]), false);
 
         assert!(matches!(plan.task, Task::Transcribe));
         assert_eq!(plan.language.as_deref(), Some("es"));
@@ -517,8 +515,6 @@ mod tests {
                 supports_translate: false,
                 supports_streaming: false,
             },
-            supports_initial_prompt: supports_vocabulary,
-            supports_long_form: false,
             supports_vocabulary,
         }
     }

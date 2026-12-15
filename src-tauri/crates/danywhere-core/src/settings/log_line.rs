@@ -54,7 +54,7 @@ pub fn log_line(settings: &AppSettings) -> String {
          external script {script}, auto submit {auto_submit}; start keys {start_keys}, \
          hold keys {hold_keys}, end keys {end_keys}, instruction keys {instruction_keys}; \
          microphone {microphone}, channel {channel:?}, always on {always_on}, clamshell microphone \
-         {clamshell}, output {output}; VAD {vad} ({vad_backend:?}), long form {long_form}, \
+         {clamshell}, output {output}; VAD {vad}, long form {long_form}, \
          accelerator {accelerator:?}; overlay {overlay:?}; sounds {sounds}; \
          context {context_entries} entries, {excluded} apps excluded; history limit {history}; \
          app language {app_language}; log level {log_level:?}, debug mode {debug}, \
@@ -113,7 +113,6 @@ pub fn log_line(settings: &AppSettings) -> String {
             "default"
         },
         vad = on(s.vad_enabled),
-        vad_backend = s.vad_backend,
         long_form = on(s.long_form_chunking),
         accelerator = s.transcribe_accelerator,
         overlay = s.overlay_style,

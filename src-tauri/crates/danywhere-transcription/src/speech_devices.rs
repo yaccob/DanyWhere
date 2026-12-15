@@ -3,7 +3,7 @@
 //! The helper `danywhere-live-host --info` lists the devices of each of its
 //! providers (Metal on macOS, Vulkan elsewhere, and the CPU), one object per
 //! device under `devices` ([`devices_of_info`]). This is what the app knows
-//! of this computer's GPUs without transcribe.cpp: whether it has one that
+//! of this computer's GPUs: whether it has one that
 //! computes speech (the machine's tier, which the models' recommendations
 //! and the onboarding's first choice follow), the log's line at the start
 //! and `--list-devices`. The list is read once and kept ([`HelperDevices`]).
@@ -16,7 +16,7 @@
 //! Which provider a load asks the helper for follows the application's
 //! setting `transcribe_accelerator` ([`helper_on_cpu`]): "CPU" asks for the
 //! CPU, "Auto" leaves the choice to the helper. A particular card can't be
-//! chosen (the user's 358 b), here as for the transcription worker.
+//! chosen (the user's 358 b).
 
 use danywhere_core::settings::TranscribeAcceleratorSetting;
 use serde::{Deserialize, Serialize};
@@ -109,9 +109,14 @@ pub struct SpeechDevices {
     pub gpu: bool,
 }
 
+/// Whether one of `devices` is a GPU that computes speech.
+pub fn has_gpu(devices: &[SpeechDevice]) -> bool {
+    devices.iter().any(SpeechDevice::is_gpu)
+}
+
 /// The report of `devices` for the frontend.
 pub fn report(devices: Vec<SpeechDevice>, gpu_disabled: bool) -> SpeechDevices {
-    let gpu = !gpu_disabled && devices.iter().any(SpeechDevice::is_gpu);
+    let gpu = !gpu_disabled && has_gpu(&devices);
     SpeechDevices { devices, gpu }
 }
 
@@ -120,6 +125,26 @@ pub fn report(devices: Vec<SpeechDevice>, gpu_disabled: bool) -> SpeechDevices {
 /// helper.
 pub fn helper_on_cpu(setting: TranscribeAcceleratorSetting, gpu_disabled: bool) -> bool {
     gpu_disabled || setting == TranscribeAcceleratorSetting::Cpu
+}
+
+/// What "Hardware Acceleration" offers on this host: "Auto" and "CPU", and
+/// only "CPU" where the app leaves the GPU alone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct AvailableAccelerators {
+    pub transcribe: Vec<String>,
+}
+
+/// [`AvailableAccelerators`] of a host whose GPU the app does or doesn't use
+/// (`gpu_disabled`, [`gpu_disabled_for_host`]).
+pub fn available_accelerators(gpu_disabled: bool) -> AvailableAccelerators {
+    let offered: &[&str] = if gpu_disabled {
+        &["cpu"]
+    } else {
+        &["auto", "cpu"]
+    };
+    AvailableAccelerators {
+        transcribe: offered.iter().map(|name| name.to_string()).collect(),
+    }
 }
 
 /// Whether the app leaves this host's GPU alone: a Windows x64 build
@@ -216,6 +241,21 @@ impl HelperDevices {
         }
     }
 
+    /// The devices as `devices`, read already: for a test of what follows
+    /// from them.
+    pub fn of(devices: Vec<SpeechDevice>) -> Self {
+        Self {
+            read: Mutex::new(Some(devices)),
+            ..Self::new(None, None)
+        }
+    }
+
+    /// The devices if they were read before. Never waits, not for a read
+    /// under way either.
+    pub fn known(&self) -> Option<Vec<SpeechDevice>> {
+        self.read.try_lock().ok()?.clone()
+    }
+
     /// The devices, read now unless they were read before. Without a helper
     /// an error that says so.
     pub fn get(&self) -> Result<Vec<SpeechDevice>, String> {
@@ -259,6 +299,14 @@ mod tests {
     /// The answer of a helper on a Mac with Apple silicon, as `--info`
     /// writes it.
     const MAC: &str = r#"{"event":"info","t_ms":0.1,"protocol":1,"sharplight":"0.6.0-alpha.1721+d55c8e77","os":"osx-arm64","providers":{"metal":["metal:0 Apple M1 Pro (IntegratedGpu, 21845 MiB)"],"cpu":["cpu:0 Arm64 CPU (Cpu, 16384 MiB)"]},"devices":[{"provider":"metal","index":0,"name":"Apple M1 Pro","kind":"IntegratedGpu","memory_mb":21845},{"provider":"cpu","index":0,"name":"Arm64 CPU","kind":"Cpu","memory_mb":16384}]}"#;
+
+    /// The Debug page's row offers "Auto" and "CPU", and only "CPU" where
+    /// the GPU can't be used.
+    #[test]
+    fn the_page_offers_auto_and_cpu_only() {
+        assert_eq!(available_accelerators(false).transcribe, ["auto", "cpu"]);
+        assert_eq!(available_accelerators(true).transcribe, ["cpu"]);
+    }
 
     #[test]
     fn the_devices_come_from_the_info_line_in_their_order() {
@@ -386,8 +434,10 @@ mod tests {
                 count.display()
             );
             let devices = HelperDevices::new(Some(helper(folder.path(), &script)), None);
+            assert_eq!(devices.known(), None, "nobody read them yet");
             let first = devices.get().unwrap();
             assert_eq!(first.len(), 2);
+            assert_eq!(devices.known(), Some(first.clone()));
             assert_eq!(devices.get().unwrap(), first);
             assert_eq!(std::fs::read_to_string(&count).unwrap(), "x\n");
         }

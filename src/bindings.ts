@@ -1028,70 +1028,6 @@ async getLivePreviewModelId() : Promise<string> {
     return await TAURI_INVOKE("get_live_preview_model_id");
 },
 /**
- * DanyWhere: switches Sharplight's recognition of whole recordings on or
- * off (`danywhere_core::recognition`): with it the helper on Sharplight
- * holds a dictation's model instead of the transcription worker, where the
- * core's rule says so. The model in use is loaded again at its next use, by
- * the engine that applies then; switching it on sets the helper's
- * preparation going.
- */
-async changeRecognitionThroughSharplightSetting(enabled: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_recognition_through_sharplight_setting", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * DanyWhere: switches Sharplight's recognition with Whisper on or off
- * (`danywhere_core::recognition::WHISPER_MODELS`): with it the helper on
- * Sharplight holds Whisper large-v3-turbo and Whisper small instead of the
- * transcription worker, their word lists included. A setting of its own
- * beside `recognition_through_sharplight`. The model in use is loaded
- * again at its next use, by the engine that applies then; switching it on
- * sets the helper's preparation going.
- */
-async changeWhisperThroughSharplightSetting(enabled: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_whisper_through_sharplight_setting", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * DanyWhere: switches the speech worker in Rust on or off
- * (`danywhere_core::speech_program`). Nothing changes until the app starts
- * again: the program that holds the speech models is chosen once, at
- * startup.
- */
-async changeSpeechWorkerInRustSetting(enabled: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_speech_worker_in_rust_setting", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * DanyWhere: what the row of that setting says: which program holds the
- * speech models since the app started, against what the setting asks for
- * now. Nothing while the app hasn't looked for the programs yet.
- */
-async getSpeechWorkerRow() : Promise<WorkerRow> {
-    return await TAURI_INVOKE("get_speech_worker_row");
-},
-/**
- * DanyWhere: what the rows of those two settings say: about the loaded
- * model, or the selected one while none is loaded, why Sharplight wouldn't
- * take it on each setting (`None` when it would), and which engine holds a
- * model now.
- */
-async getRecognitionState() : Promise<RecognitionState> {
-    return await TAURI_INVOKE("get_recognition_state");
-},
-/**
  * DanyWhere: the address of the DanyWhere server the app holds a session
  * with (`danywhere_core::speech_server`), the application's, on the page
  * Server; empty, as it comes: none, and nothing changes. The link dials the
@@ -1323,14 +1259,6 @@ async changeServerPostProcessingFallbackSetting(value: ServerFallback) : Promise
     else return { status: "error", error: e  as any };
 }
 },
-async changeVadBackendSetting(backend: VadBackend) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_vad_backend_setting", { backend }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async changeFillerWordRemovalEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_filler_word_removal_enabled_setting", { enabled }) };
@@ -1438,8 +1366,8 @@ async getAvailableAccelerators() : Promise<AvailableAccelerators> {
  * DanyWhere: the compute devices the speech helper sees, and whether this
  * computer has a GPU for speech: the machine's tier, which the models'
  * recommendations and the onboarding's first choice follow
- * (`src/hooks/useMachineTier.ts`). Without transcribe.cpp: the list comes
- * from the helper's `--info`, read once, on the blocking pool.
+ * (`src/hooks/useMachineTier.ts`). The list comes from the helper's
+ * `--info`, read once, on the blocking pool.
  */
 async getSpeechDevices() : Promise<SpeechDevices> {
     return await TAURI_INVOKE("get_speech_devices");
@@ -1778,18 +1706,16 @@ async downloadLanguageDetector() : Promise<Result<null, string>> {
 }
 },
 /**
- * Whether the language detector this computer asks for Auto is on disk:
- * the speech helper's identifier where the helper runs, else
- * transcribe.cpp's (`ModelManager::language_detector_ready`).
+ * Whether the language detector this computer asks for Auto is on disk
+ * (`ModelManager::language_detector_ready`).
  */
 async isLanguageDetectorDownloaded() : Promise<boolean> {
     return await TAURI_INVOKE("is_language_detector_downloaded");
 },
 /**
- * How many bytes the language detector this computer fetches for Auto has:
- * the speech helper's identifier where the helper runs, else
- * transcribe.cpp's (`ModelManager::language_detector_size_bytes`); 0 where
- * there is none to fetch.
+ * How many bytes the language detector this computer fetches for Auto has
+ * (`ModelManager::language_detector_size_bytes`); 0 where there is none to
+ * fetch.
  */
 async getLanguageDetectorSizeBytes() : Promise<number> {
     return await TAURI_INVOKE("get_language_detector_size_bytes");
@@ -1819,6 +1745,14 @@ async deleteRetiredModel(modelId: string) : Promise<Result<null, string>> {
  */
 async getDroppedModels() : Promise<DroppedModel[]> {
     return await TAURI_INVOKE("get_dropped_models");
+},
+/**
+ * DanyWhere: what there is to say of the speech models on this computer whose
+ * dictations take longer than usual or don't work
+ * (`danywhere_core::model_note`), for the Models page.
+ */
+async getModelNotes() : Promise<NotedModel[]> {
+    return await TAURI_INVOKE("get_model_notes");
 },
 /**
  * DanyWhere: deletes the file of a model DanyWhere doesn't run any more.
@@ -2649,59 +2583,10 @@ word_list_llm_check?: boolean;
  */
 chinese_script?: ChineseScript; 
 /**
- * "Auto" or "CPU", for the transcription worker and the Sharplight
- * helper alike. The particular card a build before 358 b stored
+ * "Auto" or "CPU", for the speech helper. The particular card a build before 358 b stored
  * beside it (`transcribe_gpu_device`) is no longer read or written.
  */
 transcribe_accelerator?: TranscribeAcceleratorSetting; 
-/**
- * DanyWhere: the helper on Sharplight recognizes a recording's speech
- * where the table says it does that as well (`recognition`); the
- * transcription worker does everywhere else, and wherever the helper
- * fails. On as it comes where Sharplight's recognition has run
- * (`recognition::on_from_the_factory`) and off elsewhere; a store
- * without it gets that value (`migrations`). Switching it off is the
- * way back to the worker for as long as transcribe.cpp is in the
- * package.
- */
-recognition_through_sharplight?: boolean; 
-/**
- * DanyWhere: the helper on Sharplight recognizes a recording's speech
- * with Whisper too (`recognition::WHISPER_MODELS`), its word lists
- * included. A switch of its own, on as it comes where Sharplight's
- * recognition has run (`recognition::on_from_the_factory`) and off
- * elsewhere; a store without it gets that value, and one from before it
- * came on is switched once (`whisper_on_applied`).
- */
-whisper_through_sharplight?: boolean; 
-/**
- * DanyWhere: whether stage C's one-time switch of
- * `recognition_through_sharplight` has been made
- * (`recognition::switched_on_by_stage_c`): a store without it from
- * Windows or Linux has the setting switched on once, and whoever
- * switches it off afterwards keeps it off. A new installation has it
- * made, since its factory value is already Sharplight's.
- */
-recognition_stage_c_applied?: boolean; 
-/**
- * DanyWhere: whether the one-time switch of
- * `whisper_through_sharplight` has been made. Until the setting came on
- * as it comes, every store held the old factory value, off, which is no
- * choice: a store without this mark has it switched on once where
- * Sharplight's recognition has run (`recognition::on_from_the_factory`),
- * but not where `recognition_through_sharplight` is off, a choice
- * against Sharplight. Whoever switches it off afterwards keeps it off. A
- * new installation has it made.
- */
-whisper_on_applied?: boolean; 
-/**
- * DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API
- * holds the speech models instead of the helper `danywhere-live-host`
- * where this build has one (`speech_program`), from the app's next
- * start. A trial. Off, as it comes: the helper holds them, and nothing
- * changes.
- */
-speech_worker_in_rust?: boolean; 
 /**
  * DanyWhere: the address of the DanyWhere server that recognizes speech
  * instead of this computer where it offers the models (`speech_server`):
@@ -2797,10 +2682,6 @@ server_only_offer_seen?: boolean;
  * the person chooses a model themselves.
  */
 remove_models_on_server?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
-/**
- * Experimental detector implementation. Silero remains the stable default.
- */
-vad_backend?: VadBackend; 
 /**
  * Decode long audio in chunks cut at pauses, for models whose accuracy
  * degrades on long audio. Independent of `vad_enabled`, which only
@@ -3009,6 +2890,10 @@ export type Availability = "available" |
  * Not built for this system yet (Windows, Linux).
  */
 "not_yet_on_this_system"
+/**
+ * What "Hardware Acceleration" offers on this host: "Auto" and "CPU", and
+ * only "CPU" where the app leaves the GPU alone.
+ */
 export type AvailableAccelerators = { transcribe: string[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**
@@ -3356,25 +3241,6 @@ export type EndKeyInsertionOf = {
  * The end shortcut's id.
  */
 id: string; insertion: EndKeyInsertion }
-/**
- * The engine that holds a dictation's model and runs its recordings. The
- * settings and a run without a window name it (`worker`, `sharplight`,
- * `server`).
- */
-export type Engine = 
-/**
- * The transcription worker (transcribe.cpp).
- */
-"worker" | 
-/**
- * The helper `danywhere-live-host` on Sharplight.
- */
-"sharplight" | 
-/**
- * A DanyWhere server the app holds a session with
- * ([`crate::speech_server`]); this computer loads nothing meanwhile.
- */
-"server"
 /**
  * What became of the context from earlier dictations when an entry was last
  * post-processed: how many went along and from where, or why none did.
@@ -4035,13 +3901,30 @@ whole?: string[];
 live?: string[] }
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean; 
 /**
- * DanyWhere: whether the model takes the word lists as vocabulary while
- * it transcribes (transcribe-cpp's `Feature::Vocabulary`). Known from
- * the architecture before a load (`model_capabilities`) and reconciled
- * with the loaded model (`set_runtime_capabilities`).
+ * DanyWhere: whether the model takes the word lists while it
+ * transcribes ([`vocabulary_by_architecture`]).
  */
 supports_vocabulary: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
+/**
+ * What there is to say of a model; the page has the words.
+ */
+export type ModelNote = 
+/**
+ * The speech helper refused its file, on the CPU too
+ * (`crate::recognition::Unavailable::FileRefused`).
+ */
+"file_unreadable" | 
+/**
+ * The app prepares the helper for it on the GPU; the CPU runs it until
+ * then (`crate::recognition::Preparation::Pending`).
+ */
+"preparing_for_gpu" | 
+/**
+ * It runs on the CPU, where its family takes most of a dictation's own
+ * length (`crate::recognition::FileFamily::slow_without_gpu`).
+ */
+"slow_without_gpu"
 /**
  * Where a model comes from and how Handy obtains it — the routing discriminant
  * for downloading and on-disk resolution.
@@ -4075,6 +3958,10 @@ export type NextStep =
  * A language model on this computer.
  */
 "this_computer"
+/**
+ * A model on this computer with its note.
+ */
+export type NotedModel = { model_id: string; note: ModelNote }
 export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSource; 
 /**
  * What only Rust knows, such as a model name or a raw error.
@@ -4177,13 +4064,6 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * (`transcription_coordinator`).
  */
 "DictationInterrupted" | 
-/**
- * DanyWhere: the speech model stopped before the end of the recording,
- * so the text that came is what it decoded up to there and may miss the
- * rest (`transcription_result::CutShort`). Detail: the reason's code
- * (`CutShort::code`).
- */
-"TranscriptCutShort" | 
 /**
  * DanyWhere: the recording broke off before the user ended it (the
  * microphone failed, or the recording couldn't be stopped), and
@@ -4702,35 +4582,6 @@ export type Readiness = "ready" |
  * The provider needs a sign-in (ChatGPT) and has none.
  */
 "sign_in"
-/**
- * What the settings say under the switches `recognition_through_sharplight`
- * and `whisper_through_sharplight`.
- */
-export type RecognitionState = { 
-/**
- * The model it is about: the loaded one, else the selected one.
- */
-model_id: string; 
-/**
- * Why Sharplight wouldn't take that model now, were the setting
- * `recognition_through_sharplight` on; `None` when it would.
- */
-unavailable: Unavailable | null; 
-/**
- * The same for the setting `whisper_through_sharplight`: a model that
- * isn't one of Whisper's is another model there.
- */
-whisper_unavailable: Unavailable | null; 
-/**
- * The engine that holds a model now; `None` while none is loaded.
- */
-holding: Engine | null; 
-/**
- * Whether Sharplight's recognition has run on this kind of computer
- * (`danywhere_core::recognition::TRIED_ON`); where it hasn't, the rows
- * say that nobody has tried it there yet.
- */
-tried_here: boolean }
 /**
  * How and where a dictation's text went, word for word.
  */
@@ -5697,52 +5548,6 @@ export type TransferErrorCode = "profile_not_found" |
 "io" | "internal"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
 /**
- * Why Sharplight doesn't take a model now. The settings say so under the
- * switch.
- */
-export type Unavailable = 
-/**
- * This computer doesn't run the helper: an Intel Mac, or a processor
- * without the instructions the helper is built for.
- */
-"not_this_computer" | 
-/**
- * This build has no helper.
- */
-"no_helper" | 
-/**
- * The model has no row for this computer ([`SHARPLIGHT_RECOGNIZES`]),
- * and no switch that is on hands its file over by its family
- * ([`switch_of_file`]).
- */
-"other_model" | 
-/**
- * DanyWhere: the helper refused the model's file, on the GPU and on the
- * CPU: one that is damaged, or laid out for another program. The worker
- * runs it, and the app remembers that instead of asking the helper
- * again, until the file, the helper or the system is another one.
- */
-"file_refused" | 
-/**
- * The helper hasn't run with this model on this system yet: its first
- * start compiles for a quarter of a minute, which no dictation should
- * wait for. A preparation in the background does it.
- */
-"not_prepared" | 
-/**
- * The helper keeps failing to start, to load or to run.
- */
-"failing"
-export type VadBackend = 
-/**
- * Through transcribe.cpp; the way back until it leaves the package.
- */
-"silero" | 
-/**
- * In pure Rust; the factory's since stage 3a of replacing transcribe.cpp.
- */
-"earshot"
-/**
  * Who made a version, or one step of it.
  */
 export type VersionAuthor = 
@@ -5861,39 +5666,6 @@ export type WordList = { id: string; name: string; words?: string[] }
  * `apply_custom_words_with_replacements`).
  */
 export type WordReplacement = { original: string; replacement: string }
-/**
- * What the row of the setting `speech_worker_in_rust` says. The setting
- * applies from the app's next start, so the row tells what is set from what
- * runs.
- */
-export type WorkerRow = 
-/**
- * Nothing beyond its description: the helper holds the speech models,
- * the setting is off, and a worker is there to switch to.
- */
-"nothing" | 
-/**
- * This computer runs neither program. The switch can't go on.
- */
-"not_this_computer" | 
-/**
- * This build has no worker. The switch can't go on.
- */
-"not_in_this_build" | 
-/**
- * The worker holds the speech models.
- */
-"worker" | 
-/**
- * The setting is on and the helper still holds them: the worker does
- * from the app's next start.
- */
-"worker_at_next_start" | 
-/**
- * The setting is off and the worker still holds them: the helper does
- * from the app's next start.
- */
-"helper_at_next_start"
 
 /** tauri-specta globals **/
 

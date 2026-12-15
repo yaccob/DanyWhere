@@ -51,10 +51,6 @@ rustfft = "6.4.0"
 # ISO 639-1 codes in model metadata to whatlang's 639-3 codes.
 whatlang = "0.16"
 isolang = { workspace = true }
-# The Silero voice detector runs on transcribe-cpp's CPU backend. No backend
-# features here: the app names them per platform, and its build script
-# needs every transcribe-cpp entry for itself (DEP_TRANSCRIBE_CPP_*).
-transcribe-cpp = { version = "0.4.2", default-features = false }
 # rodio's cpal with its `custom` host for the fake output devices; only with
 # `test-support`. Code uses it as `rodio::cpal`.
 cpal = { version = "0.18.2", features = ["custom"], optional = true }

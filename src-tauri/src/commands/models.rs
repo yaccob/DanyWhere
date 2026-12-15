@@ -2,6 +2,7 @@ use crate::app_events::EventSinkExt;
 use crate::app_ports::AppSide;
 use crate::settings_store::{get_settings, update_settings, AppSettingsFile};
 use danywhere_core::events::{CoreEvent, DownloadEvent, ModelState, ModelStateKind};
+use danywhere_core::model_note::NotedModel;
 use danywhere_core::model_removal;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
@@ -80,24 +81,48 @@ pub async fn download_model(
             model_id: model_id.clone(),
             error: error.clone(),
         }));
+    } else if let Some(speech) = app_handle.try_state::<crate::app_managers::SpeechHelper>() {
+        // DanyWhere: the helper is prepared for the new model now, so that
+        // its first dictation finds the GPU ready.
+        speech.nudge();
     }
 
     result
 }
 
-/// Whether the language detector this computer asks for Auto is on disk:
-/// the speech helper's identifier where the helper runs, else
-/// transcribe.cpp's (`ModelManager::language_detector_ready`).
+/// DanyWhere: what there is to say of the speech models on this computer whose
+/// dictations take longer than usual or don't work
+/// (`danywhere_core::model_note`), for the Models page.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn get_model_notes(
+    app_handle: AppHandle,
+    model_manager: State<'_, Arc<ModelManager>>,
+) -> Vec<NotedModel> {
+    let Some(speech) = app_handle.try_state::<crate::app_managers::SpeechHelper>() else {
+        return Vec::new();
+    };
+    crate::app_managers::model_notes(
+        &speech,
+        &model_manager,
+        danywhere_transcription::speech_devices::helper_on_cpu(
+            get_settings(&app_handle).transcribe_accelerator,
+            danywhere_transcription::speech_devices::gpu_disabled_for_host(),
+        ),
+    )
+}
+
+/// Whether the language detector this computer asks for Auto is on disk
+/// (`ModelManager::language_detector_ready`).
 #[tauri::command]
 #[specta::specta]
 pub fn is_language_detector_downloaded(model_manager: State<'_, Arc<ModelManager>>) -> bool {
     model_manager.language_detector_ready()
 }
 
-/// How many bytes the language detector this computer fetches for Auto has:
-/// the speech helper's identifier where the helper runs, else
-/// transcribe.cpp's (`ModelManager::language_detector_size_bytes`); 0 where
-/// there is none to fetch.
+/// How many bytes the language detector this computer fetches for Auto has
+/// (`ModelManager::language_detector_size_bytes`); 0 where there is none to
+/// fetch.
 #[tauri::command]
 #[specta::specta]
 pub fn get_language_detector_size_bytes(model_manager: State<'_, Arc<ModelManager>>) -> u64 {

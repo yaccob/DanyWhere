@@ -1,16 +1,13 @@
-use crate::engine_supervisor::{EngineSupervisor, LoadSpec};
-use crate::language_detection::identifier::{
-    Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
-};
+use crate::cancels::Cancels;
+use crate::language_detection::identifier::LanguageIdentifier;
 use crate::model::ModelManager;
-use acceleration::transcribe_gpu_disabled_for_host;
 use anyhow::Result;
-use danywhere_core::app_paths::AppPaths;
 use danywhere_core::events::EventSink;
 use danywhere_core::live_preview::PreviewEngine;
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::recognition::SharplightRecognition;
 use danywhere_core::settings::{AppSettings, ModelUnloadTimeout, SettingsFile};
+use danywhere_core::speech_failure::SpeechFailed;
 use danywhere_core::speech_server::ServerRecognition;
 use danywhere_core::surface::Surface;
 use log::{debug, error, info, warn};
@@ -19,7 +16,6 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-mod acceleration;
 // DanyWhere: the piece being spoken, sent to the server before the recording
 // ends.
 mod ahead;
@@ -29,11 +25,10 @@ pub(crate) mod emulation;
 mod job;
 mod live;
 mod loading;
-pub mod policy;
 // DanyWhere: the preview's model beside the dictation's (`live_preview`).
 mod preview;
-// DanyWhere: the dictation's model in the worker or in Sharplight
-// (`danywhere_core::recognition`).
+// DanyWhere: the dictation's model in this computer's speech helper or on a
+// server (`danywhere_core::recognition`).
 mod recognition;
 mod run_setup;
 mod stream;
@@ -41,18 +36,12 @@ mod text;
 // DanyWhere: a model without files on this computer, which only the server
 // in use holds (`danywhere_core::server_dictation`).
 mod without_files;
-// DanyWhere: the transcription worker (transcribe.cpp), everything the manager
-// has of it alone.
-mod worker;
 
-pub use acceleration::{get_available_accelerators, AvailableAccelerators};
 pub use job::ChunkControl;
 // DanyWhere: a file through the live path without a window (`--stream-file`).
 pub use live::{StreamedFile, FRAME_SAMPLES, RECORDING_PACE};
 pub use loading::LoadingGuard;
-pub use recognition::RecognitionState;
 pub use stream::StreamRouter;
-pub use worker::{describe_compute_devices, report_compute_devices};
 
 pub(crate) fn panic_payload_message(payload: &(dyn std::any::Any + Send)) -> String {
     if let Some(message) = payload.downcast_ref::<&str>() {
@@ -71,8 +60,6 @@ pub(crate) fn panic_payload_message(payload: &(dyn std::any::Any + Send)) -> Str
 pub struct TranscriptionHost {
     /// The stored settings, read each time they are needed.
     pub settings: Arc<dyn SettingsFile + Send + Sync>,
-    /// The app's folders: the VAD model among its resources.
-    pub paths: AppPaths,
     /// Whether the overlay shows a dictation, which keeps it when a model
     /// notice comes.
     pub surface: Arc<dyn Surface>,
@@ -86,9 +73,8 @@ pub struct TranscriptionHost {
     /// that doesn't stream when its profile says so (`live_preview`);
     /// `None` where no overlay shows them (a headless run).
     pub preview: Option<Arc<dyn PreviewEngine>>,
-    /// Sharplight's recognition of whole recordings, which holds a
-    /// dictation's model instead of the worker where the core's rule says
-    /// so (`danywhere_core::recognition`); `None` where the app has none.
+    /// This computer's speech helper, which holds a dictation's model
+    /// (`danywhere_core::recognition`); `None` in a test without one.
     pub recognition: Option<Arc<SharplightRecognition>>,
     /// A DanyWhere server's recognition of whole recordings, which holds a
     /// dictation's model instead of this computer where the settings name a
@@ -96,30 +82,20 @@ pub struct TranscriptionHost {
     /// where the app has none.
     pub server: Option<Arc<ServerRecognition>>,
     /// DanyWhere: the speech helper's identifier of the spoken language for
-    /// Auto, asked before transcribe.cpp's detector; `None` where the
-    /// helper doesn't identify (no helper here, or a computer that doesn't
-    /// run it).
+    /// Auto, loaded on first use and unloaded with the model; `None` where no
+    /// helper runs.
     pub language: Option<Arc<dyn LanguageIdentifier>>,
 }
 
 #[derive(Clone)]
 pub struct TranscriptionManager {
-    /// The transcribe-cpp engine: owns the worker process, its model, and
-    /// recovery from crashes and hangs.
-    engine: EngineSupervisor,
-    /// DanyWhere: the same engine as what loads, holds, lets go and runs
-    /// the model in the worker (`worker::WorkerEngine`); a test puts a
-    /// fake in its place.
-    worker: Arc<dyn worker::WorkerEngine>,
-    /// DanyWhere: what the worker's model was loaded with, for loading it
-    /// on the CPU once the GPU fails it (`worker`).
-    worker_spec: Arc<Mutex<Option<LoadSpec>>>,
-    /// DanyWhere: no worker takes over what the speech helper fails
-    /// (`worker_takes_over`); only a test sets it.
-    without_worker: Arc<AtomicBool>,
-    /// DanyWhere: what Sharplight holds instead of the worker
-    /// (`recognition`).
+    /// DanyWhere: the person's cancels, which every engine's work heeds.
+    cancels: Cancels,
+    /// DanyWhere: what the speech helper or a server holds (`recognition`).
     sharplight: Arc<recognition::SharplightSide>,
+    /// DanyWhere: why the last load failed here, until the next begins
+    /// (`without_files`).
+    load_failed: Arc<Mutex<Option<SpeechFailed>>>,
     model_manager: Arc<ModelManager>,
     /// DanyWhere: the settings, folders, overlay, notices and microphone.
     host: TranscriptionHost,
@@ -136,8 +112,8 @@ pub struct TranscriptionManager {
     /// [`StreamRouter`]. Shared with the audio recorder so per-frame feeds skip
     /// Tauri state and the manager lock.
     router: Arc<StreamRouter>,
-    /// True only while a transcribe-cpp stream is actually in flight (set by
-    /// the worker once the stream begins). Used for overlay/UI decisions.
+    /// True only while a model's own stream is actually in flight (set once
+    /// the stream begins). Used for overlay/UI decisions.
     stream_active: Arc<AtomicBool>,
     /// DanyWhere: when the model's own stream first showed text, while a
     /// file streams through the live path (`--stream-file`).
@@ -155,11 +131,6 @@ pub struct TranscriptionManager {
     /// True while a background job is queued or running. It holds the model,
     /// so one transcript is never written by two models.
     job_active: Arc<AtomicBool>,
-    /// What identifies the spoken language for Auto, in the order asked:
-    /// the speech helper's identifier where it runs, then transcribe.cpp's
-    /// detector in this process; each loaded on first use and unloaded with
-    /// the model.
-    identifiers: Arc<Identifiers>,
 }
 
 impl TranscriptionManager {
@@ -170,25 +141,10 @@ impl TranscriptionManager {
         events: Arc<dyn EventSink>,
         host: TranscriptionHost,
     ) -> Result<Self> {
-        let engine = EngineSupervisor::new(!transcribe_gpu_disabled_for_host());
-        let identifiers: Vec<Arc<dyn LanguageIdentifier>> = {
-            let models = Arc::clone(&model_manager);
-            let transcribe_cpp: Arc<dyn LanguageIdentifier> =
-                Arc::new(TranscribeCppIdentifier::new(Arc::new(move || {
-                    models.language_detector_path()
-                })));
-            host.language
-                .iter()
-                .cloned()
-                .chain([transcribe_cpp])
-                .collect()
-        };
         let manager = Self {
-            worker: Arc::new(engine.clone()),
-            worker_spec: Arc::default(),
-            without_worker: Arc::default(),
-            engine,
+            cancels: Cancels::default(),
             sharplight: Arc::default(),
+            load_failed: Arc::default(),
             model_manager,
             host,
             events,
@@ -205,7 +161,6 @@ impl TranscriptionManager {
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
             job_active: Arc::new(AtomicBool::new(false)),
-            identifiers: Arc::new(Identifiers::new(identifiers)),
         };
 
         // Start the idle watcher
@@ -281,8 +236,8 @@ impl TranscriptionManager {
     }
 
     pub fn is_model_loaded(&self) -> bool {
-        // A transcribe-cpp model stays loaded while it is busy, so a batch
-        // run or stream in progress never reads as "unloaded".
+        // A model stays loaded while it is busy, so a batch run or stream
+        // in progress never reads as "unloaded".
         self.loaded_info().is_some()
     }
 
@@ -308,9 +263,8 @@ impl TranscriptionManager {
         current_model.clone()
     }
 
-    /// The compute backend the currently-loaded engine is bound to, for
-    /// diagnostics (e.g. confirming `--device-index` actually bound a GPU rather
-    /// than falling back to CPU/auto); `None` when no model is loaded.
+    /// The compute backend the loaded model runs on, for diagnostics (a run
+    /// without a window names it); `None` when no model is loaded.
     pub fn current_backend(&self) -> Option<String> {
         self.loaded_info().map(|info| info.backend)
     }
@@ -334,13 +288,12 @@ impl TranscriptionManager {
     }
 
     /// Stop the transcription in progress (a batch run or stream finalize),
-    /// and any queued behind it, for an explicit user cancel. The worker doing
-    /// it is stopped; the model stays loaded and the next use starts a fresh
-    /// worker for it.
+    /// and any queued behind it, for an explicit user cancel. The helper's
+    /// process doing it is ended; the model stays loaded and the next use
+    /// starts a fresh one for it.
     pub fn cancel_transcription(&self) {
-        self.engine.cancel();
-        // DanyWhere: and the helper's run, where Sharplight holds the model.
-        self.cancel_helper();
+        self.cancels.cancel();
+        self.cancel_engines();
     }
 }
 
@@ -488,7 +441,6 @@ pub(crate) mod testing {
             fakes.events.clone(),
             TranscriptionHost {
                 settings: fakes.settings.clone(),
-                paths,
                 surface: fakes.surface.clone(),
                 notices: fakes.notices.clone(),
                 is_recording: Arc::new(|| false),

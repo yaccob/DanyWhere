@@ -801,7 +801,7 @@
       "title": "النماذج",
       "changeLanguages": "تغيير اللغات",
       "serverOnlyTitle": "يحوّل هذا الكمبيوتر الكلام إلى نص على خادم",
-      "serverOnlyKeep": "تبقى نماذج الكلام الموجودة على هذا الكمبيوتر تعمل في الوقت الحالي.",
+      "serverOnlyHere": "لم تعد نماذج الكلام الموجودة على هذا الكمبيوتر تعمل هنا. يمكنك حذفها.",
       "livePreviewOverlay": {
         "text": "يعرض {{model}} كلماتك أثناء حديثك، لكن في التراكب المباشر فقط. التراكب مضبوط هنا على «{{style}}».",
         "open": "فتح إعداد التراكب"
@@ -825,6 +825,11 @@
       "onServer": "على الخادم",
       "downloadingThenUse": "{{percent}}% من {{total}}، ثم يتم التبديل",
       "loading": "جارٍ التحميل…",
+      "notes": {
+        "preparingForGpu": "يجهّز DanyWhere نموذج الكلام هذا لبطاقة الرسومات. وحتى ذلك الحين يعمل على المعالج، ويستغرق ذلك وقتًا أطول.",
+        "fileUnreadable": "تتعذر قراءة ملف نموذج الكلام هذا. احذف النموذج ونزّله مرة أخرى.",
+        "slowWithoutGpu": "بطيء على هذا الكمبيوتر: من دون بطاقة رسومات يستغرق نموذج الكلام هذا وقتًا أطول بكثير من النماذج الأخرى."
+      },
       "deleteAsk": "حذف {{name}}؟ سيحرر {{size}}.",
       "deleteAskActive": "حذف {{name}}؟ لن يستطيع DanyWhere التفريغ الصوتي حتى تختار نموذجًا آخر.",
       "cancel": "إلغاء",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "تلقائي"
         }
-      },
-      "sharplightRecognition": {
-        "title": "التفريغ الصوتي عبر Sharplight",
-        "description": "يحوّل Sharplight التسجيل إلى نص بدلًا من transcribe.cpp، وذلك مع النماذج التي جرى التحقق منها معه على هذا النوع من الحواسيب. وهو مفعّل افتراضيًا على كل نوع من الحواسيب جُرّب عليه. وحيث لا يستطيع Sharplight ذلك، يتولاه transcribe.cpp كما في السابق.",
-        "wayBack": "هذا المفتاح طريق عودة مؤقت: سيُزال عندما لا يعود DanyWhere يتضمن transcribe.cpp.",
-        "inSharplight": "حمّل Sharplight النموذج {{model}} ويفرّغ الصوت به.",
-        "next": "سيحمّل Sharplight النموذج {{model}} عند الحاجة إليه في المرة القادمة.",
-        "inWorker": "حمّل transcribe.cpp النموذج {{model}}. سيتولاه Sharplight عند تحميله في المرة القادمة.",
-        "inServer": "يفرّغ خادم DanyWhere الصوت بالنموذج {{model}}. لم يحمّل هذا الحاسوب أي نموذج.",
-        "preparing": "يجهّز DanyWhere المحرّك Sharplight للنموذج {{model}} على هذا الحاسوب. إلى أن ينتهي يتولى transcribe.cpp التفريغ الصوتي كما في السابق.",
-        "otherModel": "ليس متاحًا بعد للنموذج {{model}}: يتولى transcribe.cpp التفريغ الصوتي به كما في السابق.",
-        "fileRefused": "لا يستطيع Sharplight قراءة ملف النموذج {{model}}. يتولى transcribe.cpp التفريغ الصوتي به كما في السابق.",
-        "notThisComputer": "غير ممكنة على هذا الحاسوب.",
-        "noHelper": "هذه النسخة من DanyWhere لا تتضمن البرنامج المساعد لـ Sharplight الخاص بالتفريغ الصوتي.",
-        "failing": "يفشل Sharplight هنا مرارًا. يتولى transcribe.cpp التفريغ الصوتي مؤقتًا، ويجرّب DanyWhere ‏Sharplight مجددًا لاحقًا."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper عبر Sharplight",
-        "description": "يحوّل Sharplight التسجيل إلى نص بدلًا من transcribe.cpp مع النموذجين Whisper Large v3 Turbo و Whisper Small أيضًا، بما في ذلك الكلمات المخصصة. وهو مفعّل افتراضيًا على كل نوع من الحواسيب جُرّب عليه. وحيث لا يستطيع Sharplight ذلك، يتولاه transcribe.cpp كما في السابق.",
-        "otherModel": "للنموذجين Whisper Large v3 Turbo و Whisper Small فقط: لا يغيّر هذا المفتاح شيئًا للنموذج {{model}}.",
-        "untried": "لم يُجرَّب بعد على Windows و Linux."
-      },
-      "speechWorker": {
-        "title": "برنامج Rust للنماذج",
-        "description": "تجربة: برنامج مكتوب بلغة Rust يُبقي النماذج التي يشغّلها Sharplight محمّلة، بدلًا من البرنامج المساعد المعتاد لـ Sharplight. يسري ذلك من التشغيل التالي لـ DanyWhere.",
-        "worker": "برنامج Rust يُبقي نماذج Sharplight محمّلة.",
-        "workerAtNextStart": "سيتولى برنامج Rust ذلك عند التشغيل التالي لـ DanyWhere.",
-        "helperAtNextStart": "ما زال برنامج Rust يعمل. عند التشغيل التالي لـ DanyWhere سيتولى ذلك من جديد البرنامج المساعد المعتاد لـ Sharplight.",
-        "notThisComputer": "غير ممكنة على هذا الحاسوب.",
-        "notInThisBuild": "هذه النسخة من DanyWhere لا تتضمن برنامج Rust."
       },
       "danywhereServer": {
         "title": "خادم DanyWhere",
@@ -1229,14 +1204,6 @@
         "description": "يختار الوضع التلقائي من لغاتك المفضلة فقط، باستخدام أداة صغيرة لاكتشاف اللغة. فعّل هذا إذا ظل الوضع التلقائي يختار لغة لا تتحدثها",
         "downloadHint": "يؤدي تفعيل هذا إلى تنزيل أداة صغيرة لاكتشاف اللغة",
         "downloadingHint": "جارٍ تنزيل أداة اكتشاف اللغة. أوقف هذا الخيار للإلغاء"
-      },
-      "vadBackend": {
-        "title": "محرك كشف النشاط الصوتي",
-        "description": "اختر الكاشف المستخدم لتصفية الصمت. Earshot هو الافتراضي؛ انتقل إلى Silero إذا تم اقتطاع الكلام أو الاحتفاظ بالضوضاء.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "إزالة كلمات الحشو",
@@ -2231,7 +2198,7 @@
         "ggml": {
           "title": "ggml",
           "description": "استنتاج عالي الأداء لنموذج التعرف التلقائي على الكلام Whisper من OpenAI",
-          "details": ".يستخدم DanyWhere برنامج ggml لمعالجة سريعة ومحلية لتحويل الكلام إلى نص. شكراً للعمل الرائع الذي قام به Georgi Gerganov والمساهمون"
+          "details": "نماذج الكلام في DanyWhere ملفات بصيغة GGUF الخاصة بـ ggml، وقد حُوّلت من أجل transcribe.cpp. شكرًا للعمل الرائع الذي قام به Georgi Gerganov والمساهمون."
         }
       },
       "whatsNewUpdates": {
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "فتح إعدادات الخادم",
     "serverNeededForDictationTitle": "يلزم خادم للإملاء",
     "serverNeededForDictation": "لا يملك هذا الكمبيوتر نموذج كلام خاصًا به، لذا لا يمكن تفريغ هذا الإملاء الآن. يبقى التسجيل محفوظًا في السجل: أعد تفريغه هناك عندما يعمل الخادم، أو نزّل نموذج كلام من النماذج.",
+    "serverNeededForDictationServerOnly": "لا تعمل نماذج الكلام في DanyWhere على هذا الكمبيوتر، لذا لا يمكن تفريغ هذا الإملاء الآن. يبقى التسجيل محفوظًا في السجل: أعد تفريغه هناك عندما يعمل الخادم.",
     "serverNeededForDictationSignIn": "لا يملك هذا الكمبيوتر نموذج كلام خاصًا به، لذا لا يمكن تفريغ هذا الإملاء الآن. افتح إعدادات الخادم وسجّل الدخول؛ يبقى التسجيل محفوظًا في السجل، ويمكنك إعادة تفريغه هناك بعد ذلك.",
     "serverNeededSignIn": "تسجيل الدخول",
     "modelNoLongerSupportedTitle": "نموذج الكلام لم يعد مدعومًا",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "لم يردّ الخادم أو تعذّر عليه ذلك، لذا تولّى المزود المحدد في الملف الشخصي المعالجة اللاحقة من هذا الكمبيوتر.",
     "fileTranscriptionFailedTitle": "فشل التفريغ النصي للملف",
     "transcriptionFailedTitle": "فشل التفريغ النصي",
-    "transcriptCutShortTitle": "قد يكون النص ناقصًا",
-    "transcriptCutShortRepetition": "بدأ نموذج الكلام يكرر نفسه فأُوقف عند ذلك، لذا قد يكون ما قلته بعدها مفقودًا. يحتفظ السجل بالتسجيل: اختر نموذج كلام آخر واستخدم «إعادة النسخ» هناك.",
-    "transcriptCutShortLimit": "بلغ نموذج الكلام أقصى ما يكتبه من نص لتسجيل واحد، لذا قد تكون نهاية ما قلته مفقودة. يحتفظ السجل بالتسجيل: اختر نموذج كلام آخر واستخدم «إعادة النسخ» هناك، أو أملِ على أجزاء أقصر.",
+    "speechFailure": {
+      "tooLittleMemory": "لا توجد ذاكرة خالية كافية لنموذج الكلام هذا. أغلق التطبيقات الأخرى وحاول مرة أخرى.",
+      "fileDamaged": "تتعذر قراءة ملف نموذج الكلام. احذف النموذج من النماذج ونزّله مرة أخرى.",
+      "notThisComputer": "لا يعمل نموذج الكلام هذا على هذا الكمبيوتر. اختر نموذجًا يقدّمه خادمك.",
+      "helperMissing": "برنامج DanyWhere الخاص بنماذج الكلام مفقود. ثبّت DanyWhere من جديد.",
+      "failed": "توقّف نموذج الكلام بشكل غير متوقع."
+    },
+    "speechFailureKept": "يبقى التسجيل محفوظًا في السجل، ويمكنك إعادة تفريغه هناك.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "الذاكرة غير كافية",
+      "fileDamaged": "نموذج الكلام تالف"
+    },
     "instructionTranscriptionFailedTitle": "فشلت التعليمات – النص جاهز",
     "instructionTranscriptionFailed": "تعذّر تفريغ التعليمات المنطوقة نصيًا، لذا لم يُدرج شيء. النص الذي سبقها جاهز: «لصق آخر نص مفرَّغ» يدرجه، و«نسخ آخر نص مفرَّغ» يضعه في الحافظة."
   },

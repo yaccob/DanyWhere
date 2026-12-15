@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Speech models check of an installed app: does DanyWhere recognize a recording with each of the models named, one
-after the other, with transcribe.cpp and with Sharplight on this computer?
+after the other, on this computer?
 
   app-models-check.py --app <program> --models-dir <dir> --models "<catalog id> …" --wav <16 kHz mono 16 bit>
                       --expect "<the words spoken>" --work <dir> --reports <dir>
-                      [--long-copies 10] [--engines worker,sharplight] [--label <text>] [--summary <file>]
-                      [--catalog <catalog.json>] [--mirror <url>] [--hugging-face <url>] [--selection <model_selection.toml>]
+                      [--long-copies 10] [--label <text>] [--summary <file>] [--catalog <catalog.json>]
+                      [--mirror <url>] [--hugging-face <url>] [--selection <model_selection.toml>]
 
 For each model, by its id in DanyWhere's catalog (src-tauri/crates/danywhere-core/src/catalog/catalog.json):
 
@@ -13,14 +13,14 @@ For each model, by its id in DanyWhere's catalog (src-tauri/crates/danywhere-cor
      size and checksum; it is deleted once the model is through, so that a runner's disk holds one model at a time.
      "<catalog id>@<quantization>" takes another file of the model's (Q4_K_M, F16), and any model of the catalog's that
      DanyWhere doesn't offer, as a person puts it into the models folder: from Hugging Face, which has them all
-  2. scripts/ci/app-transcribe-check.py with the recording, each engine twice (the faster run counts), and, where the
-     catalog says the model streams, each engine's own stream, which writes a dictation's text there
+  2. scripts/ci/app-transcribe-check.py with the recording, twice (the faster run counts), and, where the catalog
+     says the model streams, its own stream, which writes a dictation's text there
   3. the same check with a longer recording: --long-copies times the same one, a second of silence after each, which
      the app cuts into pieces (a run of one piece says nothing about the seams); 0 leaves it out
 
-Only what app-transcribe-check.py counts as a failure fails here (no text, other words, another engine, a stream that
-wrote nothing). Whether Sharplight is as good as transcribe.cpp is for the reader of the table at the end, which
---summary also gets in Markdown (a job's GITHUB_STEP_SUMMARY).
+Only what app-transcribe-check.py counts as a failure fails here (no text, other words, a text that isn't the
+package's helper's, a stream that wrote nothing). How fast and how good a model is, is for the reader of the table at
+the end, which --summary also gets in Markdown (a job's GITHUB_STEP_SUMMARY).
 
 Exit code 0 when every run of every model counted, 1 otherwise, 2 on bad input. Standard library only.
 """
@@ -38,9 +38,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CORE = HERE.parent.parent / "src-tauri" / "crates" / "danywhere-core" / "src"
-# Each engine runs the short recording this often; the fastest run counts.
+# The short recording runs this often; the fastest run counts.
 REPEAT = 2
-COLUMNS = ("model", "recording", "engine", "result", "backend", "load ms", "run ms", "x real time", "word error")
+COLUMNS = ("model", "recording", "result", "backend", "load ms", "run ms", "x real time", "word error")
 
 
 def mirror_of(selection):
@@ -117,7 +117,6 @@ def check(args, named, model_id, model_file, wav, expect, name, extra):
             "--model-file", str(model_file),
             "--models-dir", args.models_dir,
             "--model-id", model_id,
-            "--engines", args.engines,
             "--expect", expect,
             "--label", f"{args.label}, {named}, {name}",
             "--report", str(report),
@@ -129,26 +128,26 @@ def check(args, named, model_id, model_file, wav, expect, name, extra):
 
 
 def rows_of(model_id, name, report):
-    """The table's rows of one report: a row per engine's run, and one per stream."""
+    """The table's rows of one report: the run's, and the stream's where there was one."""
     rows = []
-    for way, runs in (("", report.get("engines", {})), (", stream", report.get("streams", {}))):
-        for engine, run in runs.items():
-            time_ms = run.get("after_last_frame_ms") if way else run.get("best_ms")
-            speed, error = run.get("rtf"), run.get("word_error")
-            rows.append(
-                (
-                    model_id,
-                    f"{name}{way}",
-                    engine,
-                    "ok" if run.get("ok") else "FAILED: " + "; ".join(run.get("problems", [])),
-                    run.get("backend") or "",
-                    run.get("load_ms"),
-                    f"{time_ms} after the last frame" if way else time_ms,
-                    "" if speed is None else f"{speed:.1f}",
-                    "" if error is None else f"{error:.1%}",
-                )
+    for way, run in (("", report.get("run")), (", stream", report.get("stream"))):
+        if run is None:
+            continue
+        time_ms = run.get("after_last_frame_ms") if way else run.get("best_ms")
+        speed, error = run.get("rtf"), run.get("word_error")
+        rows.append(
+            (
+                model_id,
+                f"{name}{way}",
+                "ok" if run.get("ok") else "FAILED: " + "; ".join(run.get("problems", [])),
+                run.get("backend") or "",
+                run.get("load_ms"),
+                f"{time_ms} after the last frame" if way else time_ms,
+                "" if speed is None else f"{speed:.1f}",
+                "" if error is None else f"{error:.1%}",
             )
-    return rows or [(model_id, name, "", "FAILED: no engine ran", "", "", "", "", "")]
+        )
+    return rows or [(model_id, name, "FAILED: the app ran nothing", "", "", "", "", "")]
 
 
 def table(rows):
@@ -175,7 +174,6 @@ def main():
     parser.add_argument("--work", required=True)
     parser.add_argument("--reports", required=True)
     parser.add_argument("--long-copies", type=int, default=10)
-    parser.add_argument("--engines", default="worker,sharplight")
     parser.add_argument("--label", default="danywhere")
     parser.add_argument("--summary")
     parser.add_argument("--catalog", default=str(CORE / "catalog" / "catalog.json"))
@@ -213,7 +211,7 @@ def main():
             model_file = fetch(model, quant, args, offered, work)
         except (OSError, ValueError) as error:
             print(f"FAILED: {error}", flush=True)
-            rows.append((model_id, "", "", f"FAILED: not downloaded ({error})", "", "", "", "", ""))
+            rows.append((model_id, "", f"FAILED: not downloaded ({error})", "", "", "", "", ""))
             failed.append(model_id)
             continue
         # The app knows every file of a model it offers by the repository and the file, and any other by the file's name.
@@ -229,7 +227,7 @@ def main():
         model_file.unlink()
 
     text = table(rows)
-    print(f"\n{text}\n{args.label}: {len(ids) - len(failed)} of {len(ids)} models recognized with every engine", flush=True)
+    print(f"\n{text}\n{args.label}: {len(ids) - len(failed)} of {len(ids)} models recognized", flush=True)
     if failed:
         print(f"FAILED: {', '.join(failed)}", flush=True)
     if args.summary:

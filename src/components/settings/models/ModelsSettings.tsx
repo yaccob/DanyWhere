@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -67,6 +67,10 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   const { facts, lists } = useModelEntries();
   const { filters, setFilters, searching, matches } = useModelFilters();
   const [more, setMore] = useState(false);
+  // DanyWhere: a note also follows settings of other pages, such as
+  // "Hardware Acceleration".
+  const loadNotes = useModelStore((s) => s.loadNotes);
+  useEffect(() => void loadNotes(), [loadNotes]);
 
   if (loading) {
     return (

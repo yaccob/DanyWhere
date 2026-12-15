@@ -8,11 +8,11 @@ use std::time::Instant;
 use super::batch::{agreed_language, engine_error, real_time_factor, BatchContext};
 use super::text::post_process_transcription_text_reporting;
 use super::TranscriptionManager;
-use crate::engine_supervisor::{Decoded, EngineError};
+use crate::engine_types::{Decoded, EngineError};
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
 use danywhere_core::settings::AppSettings;
-use danywhere_core::transcription_result::{CutShort, Transcription};
+use danywhere_core::transcription_result::Transcription;
 
 /// Tries per chunk when a dictation's cancel interrupts it.
 const MAX_CHUNK_ATTEMPTS: usize = 3;
@@ -50,7 +50,6 @@ impl TranscriptionManager {
                 word_replacements: Vec::new(),
                 model_id: None,
                 takes_vocabulary: false,
-                cut_short: None,
                 server: None,
             }));
         }
@@ -65,14 +64,9 @@ impl TranscriptionManager {
             ..
         } = self.batch_context(&audio, settings)?;
 
-        let backend = settings.vad_backend;
-        let paths = self.host.paths.clone();
         // DanyWhere: pieces as long as the engine that holds the model takes
         // whole (`recognition`).
-        let mut chunker = Chunker::with_limits(
-            Box::new(move || create_detector(backend, &paths)),
-            self.piece_limits(),
-        );
+        let mut chunker = Chunker::with_limits(Box::new(create_detector), self.piece_limits());
         let mut pieces = audio.chunks(FEED_SAMPLES);
 
         let mut transcripts: Vec<Decoded> = Vec::new();
@@ -97,7 +91,7 @@ impl TranscriptionManager {
                     attempts += 1;
                     // A fresh mark per chunk: a dictation's cancel stops only
                     // the chunk it caught, which is then tried again.
-                    let mark = self.engine.cancel_mark();
+                    let mark = self.cancels.mark();
                     match self.run_batch(mark, chunk.clone(), &setup.run_options, &active_model) {
                         Ok(transcript) => break transcript,
                         Err(EngineError::Cancelled) if attempts < MAX_CHUNK_ATTEMPTS => {
@@ -117,9 +111,7 @@ impl TranscriptionManager {
 
         debug!("Transcribed {} chunks in the background", transcripts.len());
         let language = setup.spoken_language(agreed_language(&transcripts).as_deref());
-        // DanyWhere: a chunk the model stopped early keeps its text.
-        let cut_short = CutShort::of_runs(transcripts.iter().map(|d| d.cut_short));
-        // DanyWhere: and what a DanyWhere server had to do with the chunks.
+        // DanyWhere: what a DanyWhere server had to do with the chunks.
         let server = danywhere_core::history_versions::StepServer::of_runs(
             transcripts.iter().map(|d| d.server.clone()),
         );
@@ -161,7 +153,6 @@ impl TranscriptionManager {
             word_replacements,
             model_id: Some(active_model),
             takes_vocabulary: setup.takes_vocabulary,
-            cut_short,
             server,
         }))
     }

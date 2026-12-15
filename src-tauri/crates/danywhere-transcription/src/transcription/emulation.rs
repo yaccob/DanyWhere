@@ -1,4 +1,4 @@
-//! Whether the host keeps transcribe.cpp off the GPU: the x64 Windows build
+//! Whether the host keeps speech models off the GPU: the x64 Windows build
 //! running under emulation on Windows ARM64 (moved from the app's `utils`, its
 //! only caller is the transcription manager).
 
@@ -12,7 +12,7 @@ fn native_machine_is_arm64(native_machine: Option<u16>) -> bool {
 
 /// Whether this is the x64 Windows build running under emulation on Windows ARM64.
 ///
-/// Only that exact process/host pairing disables the transcribe.cpp GPU path.
+/// Only that exact process/host pairing keeps speech models off the GPU.
 /// Detection is deliberately fail-open: a native x64 host, an older Windows
 /// version without `IsWow64Process2`, or any API error leaves existing behavior
 /// unchanged.

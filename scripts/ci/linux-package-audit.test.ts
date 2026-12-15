@@ -21,8 +21,9 @@
 //   it is the release's gate for the packages built outside GitHub;
 // - a check never reports something missing that is there because the
 //   command before grep had more to write than grep read (pipefail and
-//   SIGPIPE, shellcheck SC2337): many ggml CPU modules or transcribe
-//   libraries in an AppImage, a Depends value longer than a pipe holds;
+//   SIGPIPE, shellcheck SC2337): a Depends value longer than a pipe holds;
+// - no package brings a library of transcribe.cpp or ggml: DanyWhere has
+//   neither any more, so one that is there came out of an old build folder;
 // - the workflow's step calls the script and hands it every value it needs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -69,11 +70,10 @@ type Deb = {
 };
 
 type AppImage = {
-  /** How many libtranscribe.so.* and libggml-cpu-*.so files it holds. Each
-   * has a long name, so that find lists far more than a pipe holds when
-   * there are thousands. It never holds libggml-vulkan.so. */
-  transcribe: number;
-  cpuModules: number;
+  /** Libraries it holds in usr/lib, besides its program. */
+  libraries?: string[];
+  /** The version its desktop entry names. */
+  version?: string;
 };
 
 type Run = { code: number | null; output: string; stdout: string };
@@ -96,18 +96,15 @@ function brief(run: Run): string {
 /** A made-up AppImage: a script that, called with --appimage-extract, writes
  * squashfs-root with the program, the desktop entry and the libraries. */
 function appImageStandIn(image: AppImage): string {
-  const long = "x".repeat(180);
   return `#!/usr/bin/env bash
 set -euo pipefail
 case "$*" in --appimage-extract) ;; *) exit 1 ;; esac
 lib=squashfs-root/usr/lib
 mkdir -p squashfs-root/usr/bin "$lib"
-printf '[Desktop Entry]\\nName=DanyWhere\\nX-AppImage-Version=0.9.8\\n' > squashfs-root/DanyWhere.desktop
-: > squashfs-root/usr/bin/danywhere
-i=0
-while [ "$i" -lt ${image.transcribe} ]; do : > "$lib/libtranscribe.so.0.$i-${long}"; i=$((i + 1)); done
-i=0
-while [ "$i" -lt ${image.cpuModules} ]; do : > "$lib/libggml-cpu-${long}-$i.so"; i=$((i + 1)); done
+printf '[Desktop Entry]\\nName=DanyWhere\\nX-AppImage-Version=${image.version ?? "0.9.8"}\\n' > squashfs-root/DanyWhere.desktop
+printf '#!/usr/bin/env bash\\nif [ "$1" = --version ]; then echo "DanyWhere 0.9.8 (commit ${COMMIT})"; else echo "devices: cpu"; fi\\n' > squashfs-root/usr/bin/danywhere
+chmod +x squashfs-root/usr/bin/danywhere
+for name in ${(image.libraries ?? ["libgtk-layer-shell.so.0"]).join(" ")}; do : > "$lib/$name"; done
 `;
 }
 
@@ -172,8 +169,7 @@ exec "$@"
       mkdirSync(join(bundle, "deb"), { recursive: true });
       const files = deb.files ?? [
         "usr/bin/danywhere",
-        "usr/lib/DanyWhere/libtranscribe.so.0",
-        "usr/lib/DanyWhere/libggml-cpu-armv8.so",
+        "usr/lib/DanyWhere/resources/licenses/THIRD-PARTY-NOTICES.txt",
       ];
       // A Depends value of several lines gives one "depends" line each.
       const depends = (deb.depends ?? GOOD_DEPENDS).split("\n");
@@ -281,12 +277,7 @@ check("a deb without 'libssl3t64 | libssl3' fails", () => {
 check("a library straight in /usr/lib fails (issue #1639)", () => {
   const run = audit(
     {
-      files: [
-        "usr/bin/danywhere",
-        "usr/lib/DanyWhere/libtranscribe.so.0",
-        "usr/lib/DanyWhere/libggml-cpu-armv8.so",
-        "usr/lib/libggml-base.so",
-      ],
+      files: ["usr/bin/danywhere", "usr/lib/libsomething.so"],
     },
     {},
   );
@@ -342,47 +333,70 @@ check("no package at all fails: there is nothing to audit", () => {
   assert.match(run.output, /no deb, rpm or AppImage/);
 });
 
-// Where a made-up AppImage stops: it holds no libggml-vulkan.so, so an audit
-// that got past its checks for libtranscribe and the ggml CPU module ends at
-// that one. A real AppImage goes on to start its program, which needs Mesa's
-// Vulkan ICD and a display.
-const PAST_LIBRARY_CHECKS =
-  /ERROR: missing AppImage ggml Vulkan backend module/;
+// What DanyWhere had for transcribe.cpp until it computed speech in its own
+// helper alone. A build folder that is used again still holds it.
+for (const leftover of [
+  "libtranscribe.so.0",
+  "libggml-base.so",
+  "libggml-cpu-armv8.so",
+]) {
+  check(`a deb that still brings ${leftover} fails`, () => {
+    const run = audit(
+      { files: ["usr/bin/danywhere", `usr/lib/DanyWhere/${leftover}`] },
+      {},
+    );
+    assert.equal(run.code, 1, run.output);
+    assert.match(run.output, /deb still brings transcribe\.cpp's libraries/);
+    assert.match(run.output, new RegExp(leftover.replaceAll(".", "\\.")));
+  });
 
-check("an AppImage gets past its library checks", () => {
-  const run = audit(null, {}, { transcribe: 1, cpuModules: 1 });
-  assert.equal(run.code, 1, brief(run));
-  assert.match(run.output, PAST_LIBRARY_CHECKS, brief(run));
-});
+  check(`an AppImage that still brings ${leftover} fails`, () => {
+    const run = audit(
+      null,
+      {},
+      { libraries: ["libgtk-layer-shell.so.0", leftover] },
+    );
+    assert.equal(run.code, 1, run.output);
+    assert.match(
+      run.output,
+      /AppImage still brings transcribe\.cpp's libraries/,
+    );
+    assert.match(run.output, new RegExp(leftover.replaceAll(".", "\\.")));
+  });
+}
 
-// Under pipefail, `find … | grep -q .` fails when grep has its line and quits
-// while find still has names to write: find dies of SIGPIPE (or fails to
-// write), the pipeline fails, and the audit reports a library missing that is
-// there (shellcheck SC2337). Thousands of long names make find write far more
-// than a pipe holds, so it always has more to write.
-check("many transcribe libraries are not taken for none", () => {
-  const run = audit(null, {}, { transcribe: 4000, cpuModules: 1 });
-  assert.doesNotMatch(
+check("an AppImage passes, with its size and the commit it names", () => {
+  const run = audit(null, {}, {});
+  assert.equal(run.code, 0, run.output);
+  assert.match(
     run.output,
-    /missing AppImage transcribe runtime library/,
-    brief(run),
+    /package size: DanyWhere_0\.9\.8\.AppImage \d+ bytes/,
   );
-  assert.match(run.output, PAST_LIBRARY_CHECKS, brief(run));
-});
-
-check("many ggml CPU modules are not taken for none", () => {
-  const run = audit(null, {}, { transcribe: 1, cpuModules: 4000 });
-  assert.doesNotMatch(
+  assert.match(
     run.output,
-    /missing AppImage ggml CPU backend module/,
-    brief(run),
+    new RegExp(`AppImage --version names commit ${COMMIT}`),
   );
-  assert.match(run.output, PAST_LIBRARY_CHECKS, brief(run));
+  assert.equal(
+    lastLine(run.stdout),
+    "RESULT linux-package-audit: passed, 1 package (AppImage DanyWhere_0.9.8.AppImage)",
+  );
 });
 
-// The same with `printf … | grep -Eq`: a Depends value whose first line
-// matches and that is longer than a pipe holds, so printf still writes when
-// grep has quit.
+check("an AppImage whose desktop entry names another version fails", () => {
+  const run = audit(null, {}, { version: "0.9.7" });
+  assert.equal(run.code, 1, run.output);
+  assert.match(run.output, /AppImage version metadata is missing or incorrect/);
+});
+
+check("an AppImage that brings the system's Vulkan loader fails", () => {
+  const run = audit(null, {}, { libraries: ["libvulkan.so.1"] });
+  assert.equal(run.code, 1, run.output);
+  assert.match(run.output, /bundles host graphics loader: .*libvulkan\.so\.1/);
+});
+
+// `printf … | grep -Eq` fails under pipefail when grep has its line and quits
+// while printf still writes (SIGPIPE, shellcheck SC2337): a Depends value
+// whose first line matches and that is longer than a pipe holds.
 check("a deb whose Depends outlasts grep's match passes", () => {
   const filler = Array.from({ length: 60_000 }, (_, i) => `libfiller${i}`);
   const run = audit({ depends: [GOOD_DEPENDS, ...filler].join("\n") }, {});

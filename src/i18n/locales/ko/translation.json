@@ -801,7 +801,7 @@
       "title": "모델",
       "changeLanguages": "언어 변경",
       "serverOnlyTitle": "이 컴퓨터는 서버에서 음성을 텍스트로 바꿉니다",
-      "serverOnlyKeep": "이 컴퓨터에 이미 있는 음성 모델은 당분간 계속 작동합니다.",
+      "serverOnlyHere": "이 컴퓨터에 이미 있는 음성 모델은 더 이상 여기에서 실행되지 않습니다. 삭제해도 됩니다.",
       "livePreviewOverlay": {
         "text": "{{model}}은(는) 말하는 동안 단어를 보여 주지만, 실시간 오버레이에서만 보여 줍니다. 여기서는 오버레이가 '{{style}}'(으)로 설정되어 있습니다.",
         "open": "오버레이 설정 열기"
@@ -825,6 +825,11 @@
       "onServer": "서버에서",
       "downloadingThenUse": "{{total}} 중 {{percent}}%, 완료 후 전환됩니다",
       "loading": "로딩 중…",
+      "notes": {
+        "preparingForGpu": "DanyWhere가 이 음성 모델을 그래픽 카드용으로 준비하고 있습니다. 그때까지는 프로세서에서 실행되어 시간이 더 걸립니다.",
+        "fileUnreadable": "이 음성 모델의 파일을 읽을 수 없습니다. 모델을 삭제하고 다시 다운로드하세요.",
+        "slowWithoutGpu": "이 컴퓨터에서는 느립니다. 그래픽 카드가 없으면 이 음성 모델은 다른 모델보다 훨씬 오래 걸립니다."
+      },
       "deleteAsk": "{{name}}을(를) 삭제할까요? {{size}}가 확보됩니다.",
       "deleteAskActive": "{{name}}을(를) 삭제할까요? 다른 모델을 선택하기 전에는 DanyWhere가 전사할 수 없습니다.",
       "cancel": "취소",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "자동"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Sharplight로 음성 인식",
-        "description": "transcribe.cpp 대신 Sharplight가 녹음을 텍스트로 변환합니다. 이 종류의 컴퓨터에서 확인된 모델에만 적용됩니다. 시험을 마친 종류의 컴퓨터에서는 기본으로 켜져 있습니다. Sharplight가 처리할 수 없는 경우에는 이전처럼 transcribe.cpp가 처리합니다.",
-        "wayBack": "이 스위치는 당분간 되돌아가기 위한 방법이며, DanyWhere에 transcribe.cpp가 더 이상 포함되지 않으면 없어집니다.",
-        "inSharplight": "Sharplight가 {{model}} 모델을 불러와 음성 인식에 사용하고 있습니다.",
-        "next": "{{model}} 모델은 다음에 필요할 때 Sharplight가 불러옵니다.",
-        "inWorker": "{{model}} 모델은 transcribe.cpp가 불러온 상태입니다. 다음에 모델을 불러올 때 Sharplight가 넘겨받습니다.",
-        "inServer": "DanyWhere 서버가 {{model}} 모델로 음성 인식을 수행합니다. 이 컴퓨터는 모델을 불러오지 않았습니다.",
-        "preparing": "DanyWhere가 이 컴퓨터에서 {{model}} 모델에 맞게 Sharplight를 준비하고 있습니다. 완료될 때까지는 이전처럼 transcribe.cpp가 음성 인식을 수행합니다.",
-        "otherModel": "{{model}} 모델은 아직 지원하지 않습니다. 이 모델로는 이전처럼 transcribe.cpp가 음성 인식을 수행합니다.",
-        "fileRefused": "Sharplight가 {{model}} 모델의 파일을 읽을 수 없습니다. 이 모델로는 이전처럼 transcribe.cpp가 음성 인식을 수행합니다.",
-        "notThisComputer": "이 컴퓨터에서는 사용할 수 없습니다.",
-        "noHelper": "이 DanyWhere 빌드에는 음성 인식용 Sharplight 도우미 프로그램이 없습니다.",
-        "failing": "여기서는 Sharplight가 계속 실패합니다. 당분간 transcribe.cpp가 음성 인식을 수행하며, DanyWhere는 나중에 Sharplight를 다시 시도합니다."
-      },
-      "sharplightWhisper": {
-        "title": "Sharplight로 Whisper",
-        "description": "Whisper Large v3 Turbo 및 Whisper Small 모델에서도 transcribe.cpp 대신 Sharplight가 녹음을 텍스트로 변환하며, 사용자 정의 단어도 함께 적용됩니다. 시험을 마친 종류의 컴퓨터에서는 기본으로 켜져 있습니다. Sharplight가 처리할 수 없는 경우에는 이전처럼 transcribe.cpp가 처리합니다.",
-        "otherModel": "Whisper Large v3 Turbo와 Whisper Small 전용입니다. {{model}} 모델에는 이 스위치가 아무것도 바꾸지 않습니다.",
-        "untried": "Windows와 Linux에서는 아직 시험하지 않았습니다."
-      },
-      "speechWorker": {
-        "title": "모델용 Rust 프로그램",
-        "description": "시험 기능입니다. Sharplight가 실행하는 모델을 기존 Sharplight 도우미 프로그램 대신 Rust로 작성된 프로그램이 불러와 유지합니다. 다음에 DanyWhere를 시작할 때부터 적용됩니다.",
-        "worker": "Rust 프로그램이 Sharplight의 모델을 불러와 유지하고 있습니다.",
-        "workerAtNextStart": "다음에 DanyWhere를 시작하면 Rust 프로그램이 넘겨받습니다.",
-        "helperAtNextStart": "Rust 프로그램이 아직 실행 중입니다. 다음에 DanyWhere를 시작하면 기존 Sharplight 도우미 프로그램이 다시 넘겨받습니다.",
-        "notThisComputer": "이 컴퓨터에서는 사용할 수 없습니다.",
-        "notInThisBuild": "이 DanyWhere 빌드에는 Rust 프로그램이 없습니다."
       },
       "danywhereServer": {
         "title": "DanyWhere 서버",
@@ -1229,14 +1204,6 @@
         "description": "자동이 작은 언어 감지기를 사용해 선호 언어 중에서만 고릅니다. 자동이 사용하지 않는 언어를 계속 고르면 켜세요",
         "downloadHint": "켜면 작은 언어 감지기를 다운로드합니다",
         "downloadingHint": "언어 감지기를 다운로드하는 중입니다. 취소하려면 끄세요"
-      },
-      "vadBackend": {
-        "title": "음성 활동 감지 백엔드",
-        "description": "무음을 필터링하는 데 사용할 감지기를 선택합니다. 기본값은 Earshot입니다. 음성이 잘리거나 소음이 남는 경우 Silero로 전환하세요.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "군더더기 표현 제거",
@@ -2231,7 +2198,7 @@
         "ggml": {
           "title": "ggml",
           "description": "OpenAI의 Whisper 자동 음성 인식 모델의 고성능 추론",
-          "details": "DanyWhere는 빠르고 로컬 음성-텍스트 처리를 위해 ggml를 사용합니다. Georgi Gerganov와 기여자들의 놀라운 작업에 감사드립니다."
+          "details": "DanyWhere의 음성 모델은 ggml의 형식인 GGUF 파일이며 transcribe.cpp용으로 변환되었습니다. Georgi Gerganov와 기여자들의 놀라운 작업에 감사드립니다."
         }
       },
       "whatsNewUpdates": {
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "서버 설정 열기",
     "serverNeededForDictationTitle": "받아쓰기에 서버 필요",
     "serverNeededForDictation": "이 컴퓨터에는 자체 음성 모델이 없어 지금은 이 받아쓰기를 음성 인식할 수 없습니다. 녹음은 히스토리에 보관됩니다. 서버가 작동하면 그곳에서 다시 전사하거나, 모델에서 음성 모델을 다운로드하세요.",
+    "serverNeededForDictationServerOnly": "DanyWhere의 음성 모델은 이 컴퓨터에서 실행되지 않아 지금은 이 받아쓰기를 음성 인식할 수 없습니다. 녹음은 히스토리에 보관됩니다. 서버가 작동하면 그곳에서 다시 전사하세요.",
     "serverNeededForDictationSignIn": "이 컴퓨터에는 자체 음성 모델이 없어 지금은 이 받아쓰기를 음성 인식할 수 없습니다. 서버 설정을 열고 로그인하세요. 녹음은 히스토리에 보관되며, 이후 그곳에서 다시 전사할 수 있습니다.",
     "serverNeededSignIn": "로그인",
     "modelNoLongerSupportedTitle": "음성 모델이 더 이상 지원되지 않음",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "서버가 응답하지 않았거나 처리하지 못해 프로필에 설정된 제공자가 이 컴퓨터에서 대신 후처리했습니다.",
     "fileTranscriptionFailedTitle": "파일 음성 인식 실패",
     "transcriptionFailedTitle": "음성 인식 실패",
-    "transcriptCutShortTitle": "텍스트가 불완전할 수 있음",
-    "transcriptCutShortRepetition": "음성 모델이 같은 내용을 반복하기 시작해 그 지점에서 멈췄으므로, 그 뒤에 말한 내용이 빠졌을 수 있습니다. 히스토리에 녹음이 남아 있습니다. 다른 음성 모델을 선택한 뒤 그곳에서 '다시 전사'를 사용하세요.",
-    "transcriptCutShortLimit": "음성 모델이 한 녹음에 쓸 수 있는 최대 텍스트 양에 도달해, 말한 내용의 끝부분이 빠졌을 수 있습니다. 히스토리에 녹음이 남아 있습니다. 다른 음성 모델을 선택한 뒤 그곳에서 '다시 전사'를 사용하거나, 더 짧게 나누어 받아쓰세요.",
+    "speechFailure": {
+      "tooLittleMemory": "이 음성 모델에 필요한 여유 메모리가 부족합니다. 다른 앱을 닫고 다시 시도하세요.",
+      "fileDamaged": "음성 모델 파일을 읽을 수 없습니다. 모델에서 이 모델을 삭제하고 다시 다운로드하세요.",
+      "notThisComputer": "이 음성 모델은 이 컴퓨터에서 실행되지 않습니다. 서버가 제공하는 모델을 선택하세요.",
+      "helperMissing": "음성 모델을 실행하는 DanyWhere 프로그램이 없습니다. DanyWhere를 다시 설치하세요.",
+      "failed": "음성 모델이 예기치 않게 중지되었습니다."
+    },
+    "speechFailureKept": "녹음은 히스토리에 보관되며, 그곳에서 다시 전사할 수 있습니다.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "메모리 부족",
+      "fileDamaged": "음성 모델 손상됨"
+    },
     "instructionTranscriptionFailedTitle": "지시 실패 – 텍스트 준비됨",
     "instructionTranscriptionFailed": "음성 지시를 받아쓰지 못해 아무것도 삽입되지 않았습니다. 그 앞의 텍스트는 준비되어 있습니다. '마지막 받아쓰기 붙여넣기'로 삽입하고, '마지막 받아쓰기 복사'로 클립보드에 넣을 수 있습니다."
   },

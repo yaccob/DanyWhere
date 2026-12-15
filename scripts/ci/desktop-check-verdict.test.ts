@@ -46,11 +46,14 @@ type Run = {
   alive?: boolean;
   /** Whether the log has the line that the live stream started. */
   streamStarted?: boolean;
-  /** The seconds at which the log reports the preview's progress, each with
-   * the number of updates so far. */
-  progress?: Array<[number, number]>;
-  /** The final line's number of updates, or null for no final line. */
-  finalUpdates?: number | null;
+  /** How long after the stream's start its first words came, in seconds, or
+   * null for a stream that showed none. */
+  firstWords?: number | null;
+  /** Whether the log has the line of the stream's end. */
+  streamEnded?: boolean;
+  /** Whether the stream gave the recording's text; else the app transcribed
+   * the recording as a whole. */
+  streamGaveText?: boolean;
   /** The text in History, or null for no entry. */
   history?: string | null;
   /** The pictures: milliseconds after the start signal and how wide the
@@ -134,28 +137,30 @@ function logOf(run: Run): string {
     `${at(SIGNAL_START)}[danywhere_app_lib::signal_handle][DEBUG] Received SIGUSR2`,
     // Known noise of the sound server in a container: no fault of the app.
     `${at(SIGNAL_START)}[pulseaudio::client::reactor][ERROR] Reactor error: Client disconnected`,
-    `${at(SIGNAL_START + 1)}[danywhere_transcription::transcription][INFO] Loaded transcribe-cpp model '${MODEL}' (requested Auto, requested device Auto, bound backend 'CPU', bound device 'CPU', supports_streaming=true)`,
+    `${at(SIGNAL_START + 1)}[danywhere_transcription::speech_host::whole][INFO] Speech host: process 1 loaded model '${MODEL}' on cpu`,
   );
   if (run.streamStarted ?? true) {
     lines.push(
-      `${at(SIGNAL_START + 1)}[danywhere_transcription::transcription::live][INFO] Live streaming transcription started (model '${MODEL}', backend 'CPU')`,
-    );
-  }
-  for (const [second, updates] of run.progress ?? [
-    [SIGNAL_START + 6, 3],
-    [SIGNAL_START + 11, 7],
-  ]) {
-    lines.push(
-      `${at(second)}[danywhere_transcription::transcription][DEBUG] Live preview perf: 3.87s streamed audio, 2.80s model compute (1.38x real-time), input_received=3.33s, committed_audio=3.29s, buffered=38ms, revision=${updates}, 106 frames fed, ${updates} updates emitted`,
+      `${at(SIGNAL_START + 1)}[danywhere_transcription::transcription::live::helper_stream][INFO] Live streaming transcription started in the helper (model '${MODEL}', backend 'cpu', language None)`,
     );
   }
   lines.push(
     `${at(SIGNAL_STOP)}[danywhere_app_lib::signal_handle][DEBUG] Received SIGUSR2`,
   );
-  const final = run.finalUpdates === undefined ? 12 : run.finalUpdates;
-  if (final !== null) {
+  const helper = "danywhere_transcription::transcription::live::helper_stream";
+  lines.push(
+    (run.streamGaveText ?? true)
+      ? `${at(SIGNAL_STOP + 1)}[${helper}][INFO] Live transcription in the helper: 13.70 s of audio, its text 62 ms after the end`
+      : `${at(SIGNAL_STOP + 1)}[${helper}][INFO] Live transcription in the helper gave no text; transcribing the recording in batch`,
+  );
+  if (run.streamEnded ?? true) {
+    const first = run.firstWords === undefined ? 4 : run.firstWords;
+    const words =
+      first === null
+        ? "0 updates; first text: none; first confirmed text: none"
+        : `12 updates; first text: after ${(first - 0.2).toFixed(2)} s of audio (${first.toFixed(2)} s after its start); first confirmed text: after 13.70 s of audio (13.95 s after its start)`;
     lines.push(
-      `${at(SIGNAL_STOP + 1)}[danywhere_transcription::transcription][INFO] Live preview finalized in 5.23s model compute for 13.70s streamed audio (2.62x real-time): input_received=13.70s, committed_audio=13.70s, buffered=0ms, revision=13, 413 frames fed, ${final} updates emitted, ${final === 0 ? 0 : 106} chars`,
+      `${at(SIGNAL_STOP + 1)}[danywhere_transcription::speech_host][INFO] Speech host: stream 1 of process 1 ended after 13.70 s of audio and ${words}`,
     );
   }
   lines.push(
@@ -300,9 +305,9 @@ test("the lines say what was found, in numbers", () => {
   assert.match(passes(outcome, "app"), /0123456789ab/);
   assert.match(passes(outcome, "overlay"), /layer shell/);
   const live = passes(outcome, "live preview");
-  assert.match(live, /CPU/);
-  assert.match(live, /3 updates/);
-  assert.match(live, /12 /);
+  assert.match(live, /cpu/);
+  assert.match(live, /first words after 3\.80 s of audio/);
+  assert.match(live, /12 updates/);
   // The first word's picture: 1.5 s after the audio's start, 3 s after the signal.
   assert.match(passes(outcome, "screen"), /4530 ms/);
   assert.match(passes(outcome, "history"), /word error 0%/);
@@ -349,28 +354,35 @@ test("the live stream never started", () => {
 });
 
 test("the words came only after the speaker had ended", () => {
-  const late: Array<[number, number]> = [[AUDIO_END + 1, 9]];
-  fails(verdict({ variant: "layer", progress: late }), "live preview", /audio/);
-  fails(verdict({ variant: "layer", progress: [] }), "live preview", /audio/);
-  // Progress without a word is no word.
-  const silent: Array<[number, number]> = [[SIGNAL_START + 6, 0]];
+  const firstWords = AUDIO_END - SIGNAL_START;
   fails(
-    verdict({ variant: "layer", progress: silent }),
+    verdict({ variant: "layer", firstWords }),
     "live preview",
-    /audio/,
+    /first words .*audio ended/,
+  );
+});
+
+test("the stream showed no word at all", () => {
+  fails(
+    verdict({ variant: "layer", firstWords: null }),
+    "live preview",
+    /without a word/,
   );
 });
 
 test("the preview never came to an end", () => {
   fails(
-    verdict({ variant: "layer", finalUpdates: null }),
+    verdict({ variant: "layer", streamEnded: false }),
     "live preview",
-    /finalized|end/,
+    /no line that the stream ended/,
   );
+});
+
+test("the recording's text didn't come from the stream", () => {
   fails(
-    verdict({ variant: "layer", finalUpdates: 0 }),
+    verdict({ variant: "layer", streamGaveText: false }),
     "live preview",
-    /update|word/,
+    /stream gave no text/,
   );
 });
 
@@ -450,9 +462,9 @@ test("a folder without the app's log or without the events", () => {
 test("a dictation across midnight", () => {
   const outcome = verdict({ variant: "layer", lateStart: true });
   assert.equal(outcome.code, 0, outcome.output);
-  const late: Array<[number, number]> = [[AUDIO_END + 1, 9]];
+  const firstWords = AUDIO_END - SIGNAL_START;
   fails(
-    verdict({ variant: "layer", lateStart: true, progress: late }),
+    verdict({ variant: "layer", lateStart: true, firstWords }),
     "live preview",
     /audio/,
   );

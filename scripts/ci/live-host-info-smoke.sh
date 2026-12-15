@@ -12,7 +12,10 @@
 #     helper's own, apart from danywhere-llm-host's, whose library of the same name belongs to another Sharplight;
 #   - `--info`: exit 0 within the time limit, exactly one JSON line with the event "info", a protocol number, the
 #     Sharplight build of the commit src-live-host/sharplight.lock pins, and at least one CPU device. The GPU provider
-#     (Vulkan on Linux, Metal on macOS) may have no device: a CI runner has no graphics card.
+#     (Vulkan on Linux, Metal on macOS) may have no device: a CI runner has no graphics card. With
+#     LIVE_HOST_GPU_DRIVER=true the caller says that this machine has a driver with a device (Mesa's software driver
+#     counts): the provider must then list one, unless this Sharplight has none for the system ("not registered", as
+#     on Linux on ARM64).
 # The JSON line and the files' sizes go to the log, so that the CI log shows what each package holds.
 set -euo pipefail
 
@@ -98,11 +101,11 @@ seconds=$(($(date +%s) - start))
 echo "${label} danywhere-live-host --info: exit 0 in ${seconds} s"
 cat "$work/out"
 
-if ! python3 - "$work/out" "${commit:0:10}" "$gpu" << 'PY'; then
+if ! python3 - "$work/out" "${commit:0:10}" "$gpu" "${LIVE_HOST_GPU_DRIVER:-false}" << 'PY'; then
 import json
 import sys
 
-out_path, commit, gpu = sys.argv[1], sys.argv[2], sys.argv[3]
+out_path, commit, gpu, driver = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "true"
 lines = [line for line in open(out_path, encoding="utf-8").read().splitlines() if line.strip()]
 if len(lines) != 1:
     print(f"expected exactly one line on stdout, got {len(lines)}")
@@ -136,6 +139,13 @@ expect(
     any(key in (providers or {}) for key in (gpu, gpu + "_error")),
     f"providers says nothing about {gpu}, the GPU provider on this system",
 )
+on_gpu = (providers or {}).get(gpu)
+if driver and on_gpu != "not registered":
+    expect(
+        isinstance(on_gpu, list) and len(on_gpu) > 0,
+        f"{gpu} lists no device, though this machine has a driver with one: "
+        f"{on_gpu!r}, {(providers or {}).get(gpu + '_error')!r}",
+    )
 if problems:
     for problem in problems:
         print(f"- {problem}")

@@ -69,9 +69,8 @@ danywhere-audio = { path = "crates/danywhere-audio" }
 danywhere-platform = { path = "crates/danywhere-platform" }
 # The History and its recording files (strand A1).
 danywhere-storage = { path = "crates/danywhere-storage" }
-# The speech models, their engine, language detection and the
-# transcription jobs (strand A3). Every transcribe-cpp entry below stays:
-# the build script needs them (DEP_TRANSCRIBE_CPP_*, the Linux rpath).
+# The speech models, the speech helper that runs them, language detection
+# and the transcription jobs (strand A3).
 danywhere-transcription = { path = "crates/danywhere-transcription" }
 # A post-processing as a job of resolved values, and how it runs against a
 # model; the program danywhere-server runs it the same way.
@@ -123,12 +122,6 @@ base64 = { workspace = true }
 getrandom = { workspace = true }
 zeroize = { workspace = true }
 libc = "0.2"
-# Every model runs through transcribe-cpp (GGUF/ggml, native backends).
-# Per-platform backend features are added in the target tables (Cargo unifies
-# features, so `serde` here applies to every platform).
-transcribe-cpp = { version = "0.4.2", default-features = false, features = [
-  "serde",
-] }
 # DanyWhere's fork of handy-keys 0.3.5 with tap-through hotkeys (a hold
 # shortcut's short press reaches the app) and the sluice that holds the keys
 # typed during a dictation ("Forward typed keys"), pinned to the head of its
@@ -181,44 +174,12 @@ windows = { version = "0.62.2", features = [
 ] }
 winreg = "0.55"
 
-# Whisper backend per Windows arch. x86_64 ships the Vulkan GPU backend and
-# keeps the dynamic-backends posture (loadable per-ISA CPU modules + Vulkan),
-# where runtime ISA scoring (GGML_CPU_ALL_VARIANTS) earns the extra shipped DLLs.
-#
-# Windows-on-ARM is CPU-only: its Adreno Vulkan drivers are immature, and
-# ggml-vulkan's shader generator (vulkan-shaders-gen) does not build under the
-# clang-cl/lld toolchain that ggml's ARM CPU backend requires. dynamic-backends
-# buys nothing on ARM — ALL_VARIANTS is an x86 concept, so a DL build there is
-# just a single portable CPU module shipped as a DLL. So ARM links transcribe-cpp
-# STATICALLY (no features = static CPU-only): the one CPU backend is compiled into
-# danywhere.exe and we ship zero DLLs, which sidesteps the installer's per-DLL
-# signtool verify entirely. CI pins -DGGML_NATIVE=OFF (see build.yml) so the
-# static build targets a portable ARM baseline, not the build runner's CPU.
-[target.'cfg(all(windows, target_arch = "x86_64"))'.dependencies]
-transcribe-cpp = { version = "0.4.2", default-features = false, features = [
-  "dynamic-backends",
-  "vulkan",
-] }
-
 [target.'cfg(all(windows, target_arch = "aarch64"))'.dependencies]
-transcribe-cpp = { version = "0.4.2", default-features = false }
 # libopus's ARM runtime CPU probe (celt/arm/armcpu.c) sees clang-cl's _MSC_VER
 # and calls MSVC's __emit, which clang lacks; presuming NEON instead trips a
 # libopus CMake bug (celt_inner_prod_neon left undeclared). Build plain C:
 # decoding Opus files is cheap.
 opusic-sys = { version = "0.7", features = ["no-simd"] }
-
-# Whisper backend per macOS arch. Apple Silicon links the static Metal build.
-# Intel Macs are CPU-only: ggml-metal compiles its embedded shader library at
-# backend init (app launch, regardless of the selected accelerator), and on
-# some AMD GPUs that compile never finishes, hanging every model load (#2340).
-# Metal on Intel/AMD buys little at these model sizes anyway. With no features,
-# transcribe-cpp-sys sets TRANSCRIBE_METAL=OFF and pins a portable x86 CPU floor.
-[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
-transcribe-cpp = { version = "0.4.2", default-features = false, features = ["metal"] }
-
-[target.'cfg(all(target_os = "macos", target_arch = "x86_64"))'.dependencies]
-transcribe-cpp = { version = "0.4.2", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # From crates.io since 2.1.1. Until then DanyWhere took it from its fork
@@ -238,10 +199,6 @@ block2 = "0.6"
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
 gtk = "0.18"
-transcribe-cpp = { version = "0.4.2", default-features = false, features = [
-  "dynamic-backends",
-  "vulkan",
-] }
 
 # tao comes from crates.io again since Tauri 2.12 (tao 0.37): the Wayland
 # title bar fix (tao #1218) and the Windows shutdown fix (tao #1274) that the

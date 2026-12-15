@@ -30,13 +30,6 @@ fn main() {
     #[cfg(target_os = "linux")]
     danywhere_platform::utils::disable_gamescope_wsi_layer();
 
-    // Transcription worker: runs transcribe.cpp in isolation and never touches
-    // Tauri, the CLI, or single-instance handling. Checked after the env setup
-    // above so the worker inherits it (e.g. the Vulkan layer opt-out).
-    if danywhere_transcription::engine_supervisor::is_worker_invocation() {
-        std::process::exit(danywhere_transcription::engine_supervisor::run_worker());
-    }
-
     let cli_args = CliArgs::parse();
     danywhere_app_lib::run(cli_args)
 }

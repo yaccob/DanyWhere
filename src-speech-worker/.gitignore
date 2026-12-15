@@ -1,2 +1,0 @@
-# cargo builds into this folder unless it is told another one
-/target/

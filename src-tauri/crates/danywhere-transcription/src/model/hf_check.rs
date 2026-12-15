@@ -406,8 +406,8 @@ mod tests {
         assert_eq!(verification_events(&f.sink), Vec::<CoreEvent>::new());
     }
 
-    // What the fallback fetches for a speech model and for the language
-    // detector carries the catalog's pin, so it is checked.
+    // What the fallback fetches for a speech model carries the catalog's
+    // pin, so it is checked.
     #[test]
     fn the_fallback_checks_catalog_files_against_their_pin() {
         let model = danywhere_core::catalog::CATALOG
@@ -423,14 +423,5 @@ mod tests {
             .pinned
             .expect("the speech model's file is not pinned");
         assert_eq!(pinned.size_bytes, file.size_bytes);
-
-        let detector = danywhere_core::catalog::LANGUAGE_DETECTOR
-            .as_ref()
-            .expect("the catalog names a detector");
-        let transfer = FileTransfer::language_detector(detector, ProgressTarget::own("m"));
-        let pinned = transfer
-            .pinned
-            .expect("the language detector's file is not pinned");
-        assert_eq!(pinned.size_bytes, detector.size_bytes);
     }
 }

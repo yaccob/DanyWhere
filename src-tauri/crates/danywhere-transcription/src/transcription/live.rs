@@ -1,7 +1,6 @@
 //! A recording's live decode: a stream the model decodes as audio arrives,
-//! or long-form chunks decoded as the recording goes. DanyWhere: the stream
-//! runs in the worker, or in the helper where the helper holds the model
-//! (`helper_stream.rs`).
+//! in the speech helper (`helper_stream.rs`), or long-form chunks decoded as
+//! the recording goes.
 
 use log::{debug, info};
 
@@ -9,11 +8,9 @@ use super::batch::{join_chunks, Joined, RunOutcome};
 use super::chunked::{ChunkSetup, ChunkedDecode, PendingSetup};
 use super::run_setup::RunSetup;
 use super::stream::StreamFinalizeReply;
-use super::worker::StreamSession;
 use super::TranscriptionManager;
-use crate::engine_supervisor::{EngineError, LoadedInfo};
+use crate::engine_types::{EngineError, LoadedInfo};
 use danywhere_core::decode_policy::{live_decode, LiveDecode};
-use danywhere_core::recognition::Engine;
 use danywhere_core::settings::AppSettings;
 use helper_stream::HelperStream;
 pub(super) use stream_file::FirstText;
@@ -48,8 +45,8 @@ impl TranscriptionManager {
         // for run-path capabilities.
         let Some(info) = self.loaded_info() else {
             info!(
-                "Live preview: model '{}' is not a loaded transcribe-cpp model; \
-                 streaming is unavailable, using batch transcription",
+                "Live preview: model '{}' isn't loaded; streaming is unavailable, using batch \
+                 transcription",
                 model_id
             );
             return None;
@@ -66,7 +63,7 @@ impl TranscriptionManager {
             caps.languages,
         );
         let mode = live_decode(
-            super::policy::traits_of(&info),
+            caps.supports_streaming,
             // DanyWhere: the dictation's profile's switch.
             settings.long_form_chunking,
         );
@@ -75,11 +72,9 @@ impl TranscriptionManager {
 }
 
 enum LiveDecoder<'a> {
-    /// With the run setup its result finishes with.
-    Stream(StreamSession<'a>, Box<RunSetup>),
-    /// DanyWhere: the model's own stream in the helper, which holds the
-    /// model; with the run setup its result finishes with.
-    Helper(HelperStream<'a>, Box<RunSetup>),
+    /// The model's own stream in the helper, with the run setup its result
+    /// finishes with.
+    Stream(HelperStream<'a>, Box<RunSetup>),
     /// Its setup is resolved by its first chunk.
     Chunked(Box<ChunkedDecode<'a>>),
 }
@@ -110,28 +105,20 @@ impl<'a> LiveSession<'a> {
                 // A stream's language is fixed before any audio, so it can't
                 // be detected; a detect plan falls back.
                 let setup = tm.setup_for(info, &settings, &plan, &[]);
-                // DanyWhere: the helper streams a model it holds itself.
-                if tm.holding_engine() == Some(Engine::Sharplight) {
-                    let stream = HelperStream::begin(tm, info, &settings, &setup, model_id)?;
-                    LiveDecoder::Helper(stream, Box::new(setup))
-                } else {
-                    let stream = StreamSession::begin(tm, info, &settings, &setup, model_id)?;
-                    LiveDecoder::Stream(stream, Box::new(setup))
-                }
+                let stream = HelperStream::begin(tm, info, &settings, &setup, model_id)?;
+                LiveDecoder::Stream(stream, Box::new(setup))
             }
             LiveDecode::Chunked => {
                 info!("Live long-form chunking started (model '{}')", model_id);
-                let backend = settings.vad_backend;
                 let chunks = ChunkedDecode::new(
                     tm,
-                    tm.engine.cancel_mark(),
+                    tm.cancels.mark(),
                     ChunkSetup::Pending(Box::new(PendingSetup {
                         plan,
                         info: info.clone(),
                         settings,
                     })),
                     model_id,
-                    backend,
                     tm.piece_limits(),
                 );
                 LiveDecoder::Chunked(Box::new(chunks.sent_while_spoken(heard)))
@@ -143,7 +130,6 @@ impl<'a> LiveSession<'a> {
     pub(super) fn feed(&mut self, pcm: Vec<f32>) {
         match &mut self.decoder {
             LiveDecoder::Stream(stream, _) => stream.feed(pcm),
-            LiveDecoder::Helper(stream, _) => stream.feed(pcm),
             LiveDecoder::Chunked(chunks) => chunks.push(pcm),
         }
     }
@@ -153,23 +139,6 @@ impl<'a> LiveSession<'a> {
     pub(super) fn finish(self, recorded_samples: usize) -> StreamFinalizeReply {
         match self.decoder {
             LiveDecoder::Stream(stream, setup) => {
-                let model_id = stream.model_id.clone();
-                Ok(stream
-                    .finish()?
-                    .map(|(text, model_detected_language)| RunOutcome {
-                        setup: *setup,
-                        text,
-                        model_detected_language,
-                        model_id,
-                        // A stream that stops early fails its finalize, and
-                        // the recording is transcribed in batch.
-                        cut_short: None,
-                        // DanyWhere: the worker's own stream; who says why
-                        // this computer wrote it is `complete_with`.
-                        server: None,
-                    }))
-            }
-            LiveDecoder::Helper(stream, setup) => {
                 let model_id = stream.model_id().to_string();
                 Ok(stream.finish()?.map(|text| RunOutcome {
                     setup: *setup,
@@ -177,7 +146,6 @@ impl<'a> LiveSession<'a> {
                     // The helper's stream says no language at its end.
                     model_detected_language: None,
                     model_id,
-                    cut_short: None,
                     server: None,
                 }))
             }
@@ -213,7 +181,6 @@ fn finish_chunks(
             let Joined {
                 text,
                 model_detected_language,
-                cut_short,
                 server,
             } = join_chunks(transcripts);
             Ok(Some(RunOutcome {
@@ -221,7 +188,6 @@ fn finish_chunks(
                 text,
                 model_detected_language,
                 model_id,
-                cut_short,
                 server,
             }))
         }

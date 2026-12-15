@@ -801,7 +801,7 @@
       "title": "Modellen",
       "changeLanguages": "Talen wijzigen",
       "serverOnlyTitle": "Deze computer maakt spraak op een server tot tekst",
-      "serverOnlyKeep": "De spraakmodellen die al op deze computer staan, blijven voorlopig werken.",
+      "serverOnlyHere": "De spraakmodellen die al op deze computer staan, werken hier niet meer. Je kunt ze verwijderen.",
       "livePreviewOverlay": {
         "text": "{{model}} toont je woorden terwijl je praat, maar alleen in de Live-overlay. Hier staat de overlay op '{{style}}'.",
         "open": "Overlay-instelling openen"
@@ -825,6 +825,11 @@
       "onServer": "Op de server",
       "downloadingThenUse": "{{percent}}% van {{total}}, daarna wordt overgeschakeld",
       "loading": "Laden…",
+      "notes": {
+        "preparingForGpu": "DanyWhere maakt dit spraakmodel klaar voor de grafische kaart. Tot dan draait het op de processor, en dat duurt langer.",
+        "fileUnreadable": "Het bestand van dit spraakmodel kan niet worden gelezen. Verwijder het model en download het opnieuw.",
+        "slowWithoutGpu": "Traag op deze computer: zonder grafische kaart doet dit spraakmodel er veel langer over dan de andere."
+      },
       "deleteAsk": "{{name}} verwijderen? Dit maakt {{size}} vrij.",
       "deleteAskActive": "{{name}} verwijderen? DanyWhere kan niet transcriberen totdat je een ander model kiest.",
       "cancel": "Annuleren",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "Automatisch"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Transcriberen met Sharplight",
-        "description": "Sharplight zet een opname om in tekst in plaats van transcribe.cpp, voor de modellen waarmee het op dit soort computer is gecontroleerd. Op elk soort computer waar het is geprobeerd, staat dit standaard aan. Waar Sharplight het niet kan, doet transcribe.cpp het zoals voorheen.",
-        "wayBack": "Deze schakelaar is een tijdelijke weg terug: hij verdwijnt zodra DanyWhere transcribe.cpp niet meer meelevert.",
-        "inSharplight": "Sharplight heeft het model {{model}} geladen en transcribeert ermee.",
-        "next": "Sharplight laadt het model {{model}} zodra het nodig is.",
-        "inWorker": "transcribe.cpp heeft het model {{model}} geladen. Sharplight neemt het over wanneer het de volgende keer wordt geladen.",
-        "inServer": "Een DanyWhere-server transcribeert met het model {{model}}. Deze computer heeft er geen geladen.",
-        "preparing": "DanyWhere bereidt Sharplight op deze computer voor op het model {{model}}. Tot die tijd transcribeert transcribe.cpp zoals voorheen.",
-        "otherModel": "Nog niet voor het model {{model}}: transcribe.cpp transcribeert ermee zoals voorheen.",
-        "fileRefused": "Sharplight kan het bestand van het model {{model}} niet lezen. transcribe.cpp transcribeert ermee zoals voorheen.",
-        "notThisComputer": "Niet mogelijk op deze computer.",
-        "noHelper": "Deze build van DanyWhere bevat geen Sharplight-hulpprogramma voor transcriptie.",
-        "failing": "Sharplight blijft hier mislukken. Voorlopig transcribeert transcribe.cpp; DanyWhere probeert Sharplight later opnieuw."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper met Sharplight",
-        "description": "Sharplight zet een opname om in tekst in plaats van transcribe.cpp, ook voor de modellen Whisper Large v3 Turbo en Whisper Small, inclusief de eigen woordenlijst. Op elk soort computer waar het is geprobeerd, staat dit standaard aan. Waar Sharplight het niet kan, doet transcribe.cpp het zoals voorheen.",
-        "otherModel": "Alleen voor Whisper Large v3 Turbo en Whisper Small: voor het model {{model}} verandert deze schakelaar niets.",
-        "untried": "Op Windows en Linux nog niet geprobeerd."
-      },
-      "speechWorker": {
-        "title": "Rust-programma voor de modellen",
-        "description": "Een proef: een in Rust geschreven programma houdt de modellen die Sharplight uitvoert geladen, in plaats van het gebruikelijke Sharplight-hulpprogramma. Geldt vanaf de volgende keer dat DanyWhere start.",
-        "worker": "Het Rust-programma houdt de modellen van Sharplight geladen.",
-        "workerAtNextStart": "Het Rust-programma neemt het over de volgende keer dat DanyWhere start.",
-        "helperAtNextStart": "Het Rust-programma draait nog. De volgende keer dat DanyWhere start, neemt het gebruikelijke Sharplight-hulpprogramma het weer over.",
-        "notThisComputer": "Niet mogelijk op deze computer.",
-        "notInThisBuild": "Deze build van DanyWhere bevat geen Rust-programma."
       },
       "danywhereServer": {
         "title": "DanyWhere-server",
@@ -1229,14 +1204,6 @@
         "description": "Automatisch kiest alleen uit je voorkeurstalen, met een kleine taaldetector. Zet dit aan als Automatisch steeds een taal kiest die je niet spreekt",
         "downloadHint": "Aanzetten downloadt een kleine taaldetector",
         "downloadingHint": "De taaldetector wordt gedownload. Zet dit uit om te annuleren"
-      },
-      "vadBackend": {
-        "title": "VAD-backend",
-        "description": "Kies de detector die stilte filtert. Earshot is de standaard; schakel over naar Silero als spraak wordt afgekapt of ruis behouden blijft.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "Opvulwoorden verwijderen",
@@ -2235,7 +2202,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Krachtige tensorbibliotheek voor lokale AI-verwerking",
-          "details": "DanyWhere's lokale spraak-naar-tekst is gebouwd op transcribe.cpp en ggml. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
+          "details": "De spraakmodellen van DanyWhere zijn bestanden in GGUF, het formaat van ggml, en zijn omgezet voor transcribe.cpp. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
         }
       }
     },
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "Serverinstellingen openen",
     "serverNeededForDictationTitle": "Server nodig om te dicteren",
     "serverNeededForDictation": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. De opname blijft bewaard in Geschiedenis: transcribeer hem daar opnieuw zodra de server werkt, of download een spraakmodel via Modellen.",
+    "serverNeededForDictationServerOnly": "De spraakmodellen van DanyWhere werken niet op deze computer, dus dit dictaat kan nu niet worden getranscribeerd. De opname blijft bewaard in Geschiedenis: transcribeer hem daar opnieuw zodra de server werkt.",
     "serverNeededForDictationSignIn": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. Open de serverinstellingen en meld je aan; de opname blijft in Geschiedenis, waar je hem daarna opnieuw kunt transcriberen.",
     "serverNeededSignIn": "Aanmelden",
     "modelNoLongerSupportedTitle": "Spraakmodel niet meer ondersteund",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "De server antwoordde niet of kon het niet, dus heeft de in het profiel ingestelde provider vanaf deze computer naverwerkt.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
     "transcriptionFailedTitle": "Transcriptie mislukt",
-    "transcriptCutShortTitle": "Tekst mogelijk onvolledig",
-    "transcriptCutShortRepetition": "Het spraakmodel begon zichzelf te herhalen en werd daar gestopt, dus wat je daarna zei kan ontbreken. De geschiedenis bewaart de opname: kies een ander spraakmodel en gebruik daar ‘Opnieuw transcriberen’.",
-    "transcriptCutShortLimit": "Het spraakmodel bereikte de grootste hoeveelheid tekst die het voor één opname schrijft, dus het einde van wat je zei kan ontbreken. De geschiedenis bewaart de opname: kies een ander spraakmodel en gebruik daar ‘Opnieuw transcriberen’, of dicteer in kortere stukken.",
+    "speechFailure": {
+      "tooLittleMemory": "Er is niet genoeg vrij geheugen voor dit spraakmodel. Sluit andere apps en probeer het opnieuw.",
+      "fileDamaged": "Het bestand van het spraakmodel kan niet worden gelezen. Verwijder het model bij Modellen en download het opnieuw.",
+      "notThisComputer": "Dit spraakmodel werkt niet op deze computer. Kies er een die je server aanbiedt.",
+      "helperMissing": "Het programma van DanyWhere voor spraakmodellen ontbreekt. Installeer DanyWhere opnieuw.",
+      "failed": "Het spraakmodel is onverwacht gestopt."
+    },
+    "speechFailureKept": "De opname blijft in Geschiedenis, waar je hem opnieuw kunt transcriberen.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Te weinig geheugen",
+      "fileDamaged": "Spraakmodel beschadigd"
+    },
     "instructionTranscriptionFailedTitle": "Instructie mislukt – tekst klaar",
     "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, Laatste transcriptie kopiëren zet hem op het klembord."
   },

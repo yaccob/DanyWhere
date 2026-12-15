@@ -4,8 +4,6 @@
 //! core; the engine (`managers::transcription`) and the recorder
 //! (`audio_toolkit`) carry them out.
 
-use crate::recognition::Engine;
-
 /// How 16 kHz mono frames should be filtered for one recording session.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VadPolicy {
@@ -15,16 +13,6 @@ pub enum VadPolicy {
     Offline,
     /// VAD profile with a longer post-speech tail for streaming-capable models.
     Streaming,
-}
-
-/// What a model can do that decides how its audio is decoded.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ModelTraits {
-    /// Decodes audio incrementally as it is recorded.
-    pub streaming: bool,
-    /// Keeps its accuracy on audio longer than its native window in one run
-    /// (whisper today).
-    pub long_form: bool,
 }
 
 /// How a recording is decoded while it is still going.
@@ -43,20 +31,22 @@ pub enum LiveDecode {
 /// re-transcribed history entry, or a file from the CLI.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BatchDecode {
-    /// Cut at pauses into chunks of about 30 s, each decoded in turn; a clip
-    /// of 40 s or less is one chunk.
+    /// Cut at pauses into chunks ([`piece_limits`]), each decoded in turn.
     Chunked,
-    /// One run; where the engine takes no more in one, as few pieces as it
-    /// allows ([`whole_limits`]).
+    /// One run; past nine minutes, which is all the speech helper takes in
+    /// one, as few pieces as that allows
+    /// ([`PieceLimits::SHARPLIGHT_LONGEST`]).
     Whole,
 }
 
-/// Streaming wins: a streaming model handles long audio itself. Otherwise
-/// long audio is chunked unless the model keeps its accuracy on it.
-pub fn live_decode(model: ModelTraits, long_form_chunking: bool) -> LiveDecode {
-    if model.streaming {
+/// How a model that streams its own text (`streams`), or one that doesn't,
+/// decodes a running recording. Streaming wins: a streaming model handles
+/// long audio itself. Otherwise long audio is cut, as far as
+/// `long_form_chunking` says.
+pub fn live_decode(streams: bool, long_form_chunking: bool) -> LiveDecode {
+    if streams {
         LiveDecode::Stream
-    } else if long_form_chunking && !model.long_form {
+    } else if long_form_chunking {
         LiveDecode::Chunked
     } else {
         LiveDecode::None
@@ -65,8 +55,8 @@ pub fn live_decode(model: ModelTraits, long_form_chunking: bool) -> LiveDecode {
 
 /// As live, except that a streaming model takes a whole clip in one run, as
 /// it did before long-form chunking existed.
-pub fn batch_decode(model: ModelTraits, long_form_chunking: bool) -> BatchDecode {
-    if long_form_chunking && !model.long_form && !model.streaming {
+pub fn batch_decode(streams: bool, long_form_chunking: bool) -> BatchDecode {
+    if long_form_chunking && !streams {
         BatchDecode::Chunked
     } else {
         BatchDecode::Whole
@@ -83,13 +73,6 @@ pub struct PieceLimits {
 }
 
 impl PieceLimits {
-    /// The transcription worker's: most models keep their accuracy for 30 to
-    /// 40 s of audio in one run.
-    pub const WORKER: Self = Self {
-        target_seconds: 30.0,
-        max_seconds: 40,
-    };
-
     /// Sharplight's: it cuts any audio above 30.0 s itself (480 000 samples
     /// for Canary, 3000 frames for Parakeet) and joins what its pieces say;
     /// for Canary by their text, which loses words at a seam. A piece it
@@ -115,8 +98,7 @@ impl PieceLimits {
     /// In DanyWhere's pieces of 30 s at most Whisper left out a passage
     /// before the start of a piece's text, 42 words of a piece of 21 s, with
     /// every Sharplight state measured up to engine main of 2026-12-14
-    /// (`whisper-text-loss` in the sidecar's watchlist); the worker has
-    /// always given Whisper the whole recording.
+    /// (`whisper-text-loss` in the sidecar's watchlist).
     pub const SHARPLIGHT_WHISPER: Self = Self::SHARPLIGHT_LONGEST;
 
     /// The longest piece, in samples of 16 kHz audio.
@@ -145,31 +127,12 @@ impl PieceModel {
     }
 }
 
-/// The pieces for the engine that holds the model
-/// ([`crate::recognition::Engine`]) and the kind of model it is.
-pub fn piece_limits(engine: Engine, model: PieceModel) -> PieceLimits {
-    match (engine, model) {
-        (Engine::Worker, _) => PieceLimits::WORKER,
-        // A server runs its pieces with Sharplight.
-        (Engine::Sharplight | Engine::Server, PieceModel::Whisper) => {
-            PieceLimits::SHARPLIGHT_WHISPER
-        }
-        (Engine::Sharplight | Engine::Server, PieceModel::Other) => PieceLimits::SHARPLIGHT,
-    }
-}
-
-/// How a recording that isn't to be cut ([`BatchDecode::Whole`]) is cut all
-/// the same because `engine` takes no more in one run; `None`: it takes a
-/// recording of any length whole.
-///
-/// Sharplight's are as long as the helper takes: a recording up to nine
-/// minutes stays whole, a longer one is cut at pauses into as few pieces as
-/// that allows and stays with the engine that holds the model. Before, the
-/// worker loaded the model for it, and without transcribe.cpp nothing would.
-pub fn whole_limits(engine: Engine) -> Option<PieceLimits> {
-    match engine {
-        Engine::Worker => None,
-        Engine::Sharplight | Engine::Server => Some(PieceLimits::SHARPLIGHT_LONGEST),
+/// The pieces for the kind of model that holds the dictation: the same on
+/// this computer and on a server, which runs its pieces with Sharplight too.
+pub fn piece_limits(model: PieceModel) -> PieceLimits {
+    match model {
+        PieceModel::Whisper => PieceLimits::SHARPLIGHT_WHISPER,
+        PieceModel::Other => PieceLimits::SHARPLIGHT,
     }
 }
 
@@ -178,62 +141,43 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_uncut_recording_is_cut_only_where_the_engine_takes_no_more() {
-        // The worker takes any length in one run.
-        assert_eq!(whole_limits(Engine::Worker), None);
-        // The helper's frame holds less than ten minutes; a server's piece
-        // must fit it too, since this computer runs what the server fails.
-        for engine in [Engine::Sharplight, Engine::Server] {
-            let limits = whole_limits(engine).expect("a limit");
-            assert_eq!(limits.max_samples(), 16_000 * 60 * 9, "{engine:?}");
-            assert!(limits.target_seconds < limits.max_seconds as f64);
+    fn a_streaming_model_streams_and_every_other_is_cut_as_the_setting_says() {
+        for chunking in [true, false] {
+            assert_eq!(live_decode(true, chunking), LiveDecode::Stream);
+            assert_eq!(batch_decode(true, chunking), BatchDecode::Whole);
         }
+        assert_eq!(live_decode(false, true), LiveDecode::Chunked);
+        assert_eq!(batch_decode(false, true), BatchDecode::Chunked);
+        assert_eq!(live_decode(false, false), LiveDecode::None);
+        assert_eq!(batch_decode(false, false), BatchDecode::Whole);
     }
 
     #[test]
-    fn the_workers_pieces_are_what_they_always_were() {
-        for model in [PieceModel::Other, PieceModel::Whisper] {
-            assert_eq!(
-                piece_limits(Engine::Worker, model),
-                PieceLimits {
-                    target_seconds: 30.0,
-                    max_seconds: 40
-                }
-            );
+    fn no_piece_is_longer_than_the_helper_takes_in_one_frame() {
+        // Its frame holds less than ten minutes; a server's piece must fit
+        // it too, since this computer runs what the server fails.
+        for limits in [
+            PieceLimits::SHARPLIGHT_LONGEST,
+            piece_limits(PieceModel::Whisper),
+            piece_limits(PieceModel::Other),
+        ] {
+            assert!(limits.max_samples() <= 16_000 * 60 * 9, "{limits:?}");
+            assert!(limits.target_seconds < limits.max_seconds as f64);
         }
     }
 
     #[test]
     fn sharplight_gets_no_piece_it_would_cut_itself() {
         // Sharplight takes 480 000 samples whole and cuts one more.
-        let limits = piece_limits(Engine::Sharplight, PieceModel::Other);
+        let limits = piece_limits(PieceModel::Other);
         assert!(limits.max_samples() <= 480_000, "{limits:?}");
-        assert!(limits.target_seconds < limits.max_seconds as f64);
     }
 
     #[test]
-    fn a_servers_pieces_are_sharplights_which_runs_them_there() {
-        for model in [PieceModel::Other, PieceModel::Whisper] {
-            assert_eq!(
-                piece_limits(Engine::Server, model),
-                piece_limits(Engine::Sharplight, model)
-            );
-        }
-        assert_eq!(
-            piece_limits(Engine::Server, PieceModel::Other),
-            PieceLimits::SHARPLIGHT
-        );
-    }
-
-    #[test]
-    fn whisper_in_sharplight_gets_a_recording_of_up_to_nine_minutes_whole() {
-        // The helper ends its process on a frame of ten minutes or more.
-        for engine in [Engine::Sharplight, Engine::Server] {
-            let limits = piece_limits(engine, PieceModel::Whisper);
-            assert_eq!(limits, PieceLimits::SHARPLIGHT_WHISPER, "{engine:?}");
-            assert_eq!(limits.max_samples(), 16_000 * 60 * 9, "{engine:?}");
-            assert!(limits.target_seconds < limits.max_seconds as f64);
-        }
+    fn whisper_gets_a_recording_of_up_to_nine_minutes_whole() {
+        let limits = piece_limits(PieceModel::Whisper);
+        assert_eq!(limits, PieceLimits::SHARPLIGHT_WHISPER);
+        assert_eq!(limits.max_samples(), 16_000 * 60 * 9);
     }
 
     #[test]

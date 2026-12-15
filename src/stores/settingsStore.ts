@@ -11,7 +11,6 @@ import type {
   TranscribeAcceleratorSetting,
   StartKey,
   EndKey,
-  VadBackend,
   LanguageDetectionMode,
   RecordingStorageLimit,
   DictationServiceWhenIdle,
@@ -276,7 +275,6 @@ const settingUpdaters: {
   long_form_chunking: (value) =>
     commands.changeLongFormChunkingSetting(value as boolean),
   // As with AirPods mode: a refused switch rolls the dropdown back.
-  vad_backend: (value) => commands.changeVadBackendSetting(value as VadBackend),
   filler_word_removal_enabled: (value) =>
     commands.changeFillerWordRemovalEnabledSetting(value as boolean),
   // DanyWhere: the LLM check of the word lists for models without
@@ -291,18 +289,6 @@ const settingUpdaters: {
     commands.changeTranscribeAcceleratorSetting(
       value as TranscribeAcceleratorSetting,
     ),
-  // DanyWhere: Sharplight instead of transcribe.cpp for the recordings of
-  // the speech models the backend's table names (the Debug page's row).
-  recognition_through_sharplight: (value) =>
-    commands.changeRecognitionThroughSharplightSetting(value as boolean),
-  // DanyWhere: Sharplight instead of transcribe.cpp for Whisper too, a
-  // switch of its own (the Debug page's row).
-  whisper_through_sharplight: (value) =>
-    commands.changeWhisperThroughSharplightSetting(value as boolean),
-  // DanyWhere: the worker in Rust instead of the helper for Sharplight's
-  // speech models, from the app's next start (the Debug page's row).
-  speech_worker_in_rust: (value) =>
-    commands.changeSpeechWorkerInRustSetting(value as boolean),
   // DanyWhere: whether the app uses the DanyWhere server set below (the
   // switch "Use Server" of the page Server); off keeps both stored.
   server_enabled: (value) =>

@@ -11,18 +11,18 @@ use super::chunked::{ChunkSetup, ChunkedDecode};
 use super::run_setup::RunSetup;
 use super::stream::LiveEnd;
 use super::text::{echoes_vocabulary, finish_text};
-use super::{policy, without_files, TranscriptionManager};
-use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadedInfo};
-use crate::engine_types::RunOptions;
+use super::{without_files, TranscriptionManager};
+use crate::cancels::CancelMark;
+use crate::engine_types::{Decoded, EngineError, LoadedInfo, RunOptions};
 use danywhere_audio::audio_toolkit::chunking;
-use danywhere_core::decode_policy::{batch_decode, BatchDecode};
+use danywhere_core::decode_policy::{batch_decode, BatchDecode, PieceLimits};
 // DanyWhere: what a DanyWhere server had to do with a transcription.
 use danywhere_core::history_versions::StepServer;
 use danywhere_core::recognition::RunAhead;
 use danywhere_core::settings::AppSettings;
 // DanyWhere: a finished transcription, a value of the core since the
 // dictation ports were cleaned (`transcription_result`).
-use danywhere_core::transcription_result::{CutShort, Transcription};
+use danywhere_core::transcription_result::Transcription;
 
 impl TranscriptionManager {
     /// Transcribe a whole clip in batch: a re-transcribed history entry, or
@@ -122,7 +122,6 @@ impl TranscriptionManager {
                 word_replacements: Vec::new(),
                 model_id: None,
                 takes_vocabulary: false,
-                cut_short: None,
                 server: None,
             });
         }
@@ -136,11 +135,9 @@ impl TranscriptionManager {
             .spoken_language(outcome.model_detected_language.as_deref());
         let model_id = outcome.model_id.clone();
         let takes_vocabulary = outcome.setup.takes_vocabulary;
-        let cut_short = outcome.cut_short;
         // DanyWhere: what a DanyWhere server had to do with the text
-        // (`recognition`): what its runs say, and for a text no run of the
-        // engines here says anything of (the worker's own stream), why this
-        // computer wrote it. A preview in the server sent it the recording
+        // (`recognition`): what its runs say, and for a text no run says
+        // anything of (a model's own stream), why this computer wrote it. A preview in the server sent it the recording
         // whoever wrote the text.
         let server = outcome
             .server
@@ -188,7 +185,6 @@ impl TranscriptionManager {
             word_replacements,
             model_id: Some(model_id),
             takes_vocabulary,
-            cut_short,
             server,
         })
     }
@@ -198,10 +194,10 @@ impl TranscriptionManager {
     fn decode_batch(&self, audio: Vec<f32>, settings: &AppSettings) -> Result<RunOutcome> {
         // A cancel from here on (during the model-load wait or chunk planning
         // included) stops every run of this transcription.
-        let mark = self.engine.cancel_mark();
+        let mark = self.cancels.mark();
         self.touch_activity();
         let batch = self.batch_context(&audio, settings)?;
-        self.transcribe_cpp(mark, batch, audio)
+        self.run_whole(mark, batch, audio)
     }
 
     /// Waits out any model load, then reads what a batch transcription of
@@ -242,7 +238,8 @@ impl TranscriptionManager {
         })
     }
 
-    fn transcribe_cpp(
+    /// The runs of one clip, set up as `batch` says.
+    fn run_whole(
         &self,
         mark: CancelMark,
         batch: BatchContext,
@@ -257,11 +254,11 @@ impl TranscriptionManager {
         // `mark` covers every chunk, so a cancel between two stops the rest.
         // A failed chunk fails the whole transcription.
         // DanyWhere: a clip that isn't to be cut is cut all the same where
-        // the engine that holds the model takes no more in one run.
-        let limits = match batch_decode(policy::traits_of(&info), settings.long_form_chunking) {
+        // the speech helper takes no more in one run.
+        let streams = info.capabilities.supports_streaming;
+        let limits = match batch_decode(streams, settings.long_form_chunking) {
             BatchDecode::Chunked => Some(self.piece_limits()),
-            BatchDecode::Whole => self
-                .whole_limits()
+            BatchDecode::Whole => Some(PieceLimits::SHARPLIGHT_LONGEST)
                 .filter(|limits| audio.len() > limits.max_samples()),
         };
         let (transcripts, setup) = match limits {
@@ -271,7 +268,6 @@ impl TranscriptionManager {
                 ChunkSetup::Ready(Box::new(setup)),
                 audio,
                 &active_model,
-                settings.vad_backend,
                 limits,
             )
             .map_err(engine_error)?,
@@ -285,7 +281,6 @@ impl TranscriptionManager {
         let Joined {
             text,
             model_detected_language,
-            cut_short,
             server,
         } = join_chunks(transcripts);
         Ok(RunOutcome {
@@ -293,7 +288,6 @@ impl TranscriptionManager {
             text,
             model_detected_language,
             model_id: active_model,
-            cut_short,
             server,
         })
     }
@@ -356,19 +350,17 @@ pub(super) struct RunOutcome {
     pub(super) model_detected_language: Option<String>,
     /// DanyWhere: the id of the model that decoded it.
     pub(super) model_id: String,
-    /// DanyWhere: a run stopped before the end of its audio, and why.
-    pub(super) cut_short: Option<CutShort>,
     /// DanyWhere: what a DanyWhere server had to do with its runs
     /// (`StepServer::of_runs`); `None` without a server set.
     pub(super) server: Option<StepServer>,
 }
 
-/// A batch run's error: a cancel stays recognisable as one.
+/// A batch run's error: a cancel stays recognisable as one, and so does what
+/// the dictation's end says in words of its own.
 pub(super) fn engine_error(e: EngineError) -> anyhow::Error {
     match e {
         EngineError::Cancelled => EngineError::Cancelled.into(),
-        e @ EngineError::ServerNeeded { .. } => without_files::engine_error_as_is(e),
-        e => anyhow::anyhow!("transcribe-cpp transcription failed: {}", e),
+        e => without_files::engine_error_as_is(e),
     }
 }
 
@@ -378,7 +370,6 @@ pub(super) fn engine_error(e: EngineError) -> anyhow::Error {
 /// transcript passes through untouched.
 pub(super) fn join_chunks(decoded: Vec<Decoded>) -> Joined {
     let model_detected_language = agreed_language(&decoded);
-    let cut_short = CutShort::of_runs(decoded.iter().map(|d| d.cut_short));
     let server = StepServer::of_runs(decoded.iter().map(|d| d.server.clone()));
     let text = match <[Decoded; 1]>::try_from(decoded) {
         Ok([one]) => one.transcript.text,
@@ -392,7 +383,6 @@ pub(super) fn join_chunks(decoded: Vec<Decoded>) -> Joined {
     Joined {
         text,
         model_detected_language,
-        cut_short,
         server,
     }
 }
@@ -402,9 +392,6 @@ pub(super) fn join_chunks(decoded: Vec<Decoded>) -> Joined {
 pub(super) struct Joined {
     pub(super) text: String,
     pub(super) model_detected_language: Option<String>,
-    /// DanyWhere: a chunk's run stopped before the end of its audio
-    /// (`CutShort::of_runs`).
-    pub(super) cut_short: Option<CutShort>,
     /// DanyWhere: what a DanyWhere server had to do with the chunks' runs
     /// (`StepServer::of_runs`).
     pub(super) server: Option<StepServer>,
@@ -432,41 +419,41 @@ mod tests {
     use super::*;
     use crate::engine_types::Transcript;
 
-    fn chunk(text: &str, cut_short: Option<CutShort>) -> Decoded {
+    fn chunk(text: &str, language: Option<&str>) -> Decoded {
         Decoded {
             transcript: Transcript {
                 text: text.to_string(),
-                ..Default::default()
+                language: language.map(str::to_string),
             },
-            cut_short,
             server: None,
         }
     }
 
-    /// DanyWhere: a chunk whose run stopped early keeps its text and marks
-    /// the whole transcription; the chunks after it still count.
     #[test]
-    fn a_chunk_cut_short_marks_the_transcription_and_keeps_every_text() {
+    fn the_chunks_texts_are_joined_in_order() {
         let joined = join_chunks(vec![
             chunk("First part.", None),
-            chunk("Second part.", Some(CutShort::Repetition)),
+            chunk("Second part.", None),
             chunk("Third part.", None),
         ]);
-        assert_eq!(joined.cut_short, Some(CutShort::Repetition));
-        for part in ["First part.", "Second part.", "Third part."] {
-            assert!(joined.text.contains(part), "{part} in {:?}", joined.text);
-        }
-        let one = join_chunks(vec![chunk("Only part.", Some(CutShort::Limit))]);
+        assert_eq!(joined.text, "First part. Second part. Third part.");
+        assert_eq!(join_chunks(vec![chunk(" One. ", None)]).text, " One. ");
+    }
+
+    #[test]
+    fn the_language_is_the_one_every_chunk_agrees_on() {
+        let language = |chunks| join_chunks(chunks).model_detected_language;
         assert_eq!(
-            (one.text.as_str(), one.cut_short),
-            ("Only part.", Some(CutShort::Limit))
+            language(vec![chunk("a", Some("de")), chunk("b", Some("de"))]).as_deref(),
+            Some("de")
         );
-        let both = join_chunks(vec![
-            chunk("One.", Some(CutShort::Limit)),
-            chunk("Two.", Some(CutShort::Repetition)),
-        ]);
-        assert_eq!(both.cut_short, Some(CutShort::Repetition));
-        let whole = join_chunks(vec![chunk("One.", None), chunk("Two.", None)]);
-        assert_eq!(whole.cut_short, None);
+        assert_eq!(
+            language(vec![chunk("a", Some("de")), chunk("b", Some("en"))]),
+            None
+        );
+        assert_eq!(
+            language(vec![chunk("a", Some("de")), chunk("b", None)]),
+            None
+        );
     }
 }

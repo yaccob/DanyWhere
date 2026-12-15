@@ -1,6 +1,6 @@
 //! DanyWhere's transcription adapter: the speech models (their files,
-//! downloads and the capabilities read from a GGUF header), the engine that
-//! runs them in a supervised worker process, language detection, the
+//! downloads and the capabilities read from a GGUF header), the speech
+//! helper that runs them in a process of its own, language detection, the
 //! transcription of a dictation or a file, and the background jobs that
 //! transcribe and post-process History entries again.
 //!
@@ -16,9 +16,10 @@
 //! ([`model::ModelManager::download_http_resumable_with_events`],
 //! `download_tokens`, `event_sink`).
 
-pub mod engine_supervisor;
-// DanyWhere: the speech engine's data in DanyWhere's own types, which only
-// the worker process turns into transcribe.cpp's.
+// DanyWhere: the person's cancels, for every engine that runs something.
+pub mod cancels;
+// DanyWhere: what the transcription manager and the engines say to each
+// other.
 pub mod engine_types;
 pub mod gguf_meta;
 pub mod language_detection;

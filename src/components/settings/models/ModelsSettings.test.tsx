@@ -2,8 +2,7 @@
 // and a processor without AVX2, run no speech models; they dictate on a
 // server. The Models page offers them no model to download, says why and
 // leads to the page Server; the models already on such a computer stay
-// listed, since they keep working for as long as transcribe.cpp is in the
-// package.
+// listed, so that the person can delete them.
 import { describe, expect, mock, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import type { ModelInfo, SpeechHere } from "@/bindings";
@@ -25,7 +24,8 @@ const INTEL_MAC =
   "DanyWhere's speech models don't run on a Mac with an Intel processor.";
 const WITHOUT_AVX2 =
   "DanyWhere's speech models need a processor with AVX2, which this computer lacks.";
-const KEEP = "The speech models already on this computer keep working for now.";
+const KEEP =
+  "The speech models already on this computer no longer run here. You can delete them.";
 const OPEN_SERVER = "Open Server Settings";
 const FOR_YOUR_LANGUAGES = "For your languages";
 

@@ -9,8 +9,6 @@ import {
   type CrateInfo,
   findViolations,
   parseTree,
-  TRANSCRIBE_CPP_ADAPTERS,
-  transcribeCppLines,
 } from "./check-layers";
 
 const MEMBERS = [
@@ -182,53 +180,6 @@ const crate = (
   );
   assert.deepEqual(findViolations([core], MEMBERS), [
     "src-tauri/crates/danywhere-core/src/x.rs:1 names AppHandle",
-  ]);
-}
-
-// transcribe.cpp's crate in code fails, its name in comments, strings and
-// other identifiers doesn't
-{
-  assert.deepEqual(
-    transcribeCppLines(
-      [
-        "//! the worker's report (`transcribe_cpp::Capabilities`)",
-        "use transcribe_cpp::{Backend, RunOptions};",
-        "    fn record(update: &transcribe_cpp::StreamUpdate) {}",
-        "let transcribe_cpp: Arc<dyn LanguageIdentifier> = make();",
-        "fn transcribe_cpp_run_plan() {}",
-        'origin_of(&worker_target("transcribe_cpp::engine"));',
-        "parse(&ROOT.transcribe_cpp) <= parse(engine);",
-        "use transcribe_cpp;",
-        "let x = 1; // transcribe_cpp::Model",
-      ].join("\n"),
-    ),
-    [2, 3, 8],
-  );
-}
-
-// transcribe.cpp's crate is named in its adapters only
-{
-  const transcription = crate(
-    "danywhere-transcription",
-    [],
-    [
-      {
-        path: "src-tauri/crates/danywhere-transcription/src/engine_supervisor/worker.rs",
-        text: "use transcribe_cpp::Model;\n",
-      },
-      {
-        path: "src-tauri/crates/danywhere-transcription/src/transcription.rs",
-        text: "fn f() {}\nuse transcribe_cpp::RunOptions;\n",
-      },
-    ],
-  );
-  assert.ok(
-    TRANSCRIBE_CPP_ADAPTERS.includes(
-      "src-tauri/crates/danywhere-transcription/src/engine_supervisor/worker.rs",
-    ),
-  );
-  assert.deepEqual(findViolations([transcription], MEMBERS), [
-    "src-tauri/crates/danywhere-transcription/src/transcription.rs:2 names transcribe_cpp outside its adapters",
   ]);
 }
 

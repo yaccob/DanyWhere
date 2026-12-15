@@ -3,8 +3,8 @@
 //! this app knows: the settings, the link to the server of the kind they
 //! choose (`chosen_server`) and what the app asks it with (the key or the
 //! sign-in, `chosen_server::credential`), and the model's shown name and
-//! whether its files are here (`ModelManager`). The tray's line and the main
-//! window's footer show it.
+//! whether its files are here, on a computer that runs speech models
+//! (`ModelManager`). The tray's line and the main window's footer show it.
 //!
 //! The tray looks again on every change it follows (the link's state, the
 //! model, the settings, a download); each look also tells the main window,
@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
 use danywhere_core::settings::AppSettings;
 use danywhere_transcription::model::ModelManager;
+use danywhere_transcription::transcription::TranscriptionManager;
 use log::warn;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
@@ -33,9 +34,13 @@ pub fn now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
         .and_then(|models| models.get_model_info(id))
         .map(|info| info.name);
     // The same test as a dictation's start (`app_ports::dictation_start`).
-    let files_here = models
-        .as_ref()
-        .is_some_and(|models| models.get_model_path(id).is_ok());
+    let runs_here = app
+        .try_state::<Arc<TranscriptionManager>>()
+        .is_none_or(|transcription| transcription.speech_runs_here());
+    let files_here = runs_here
+        && models
+            .as_ref()
+            .is_some_and(|models| models.get_model_path(id).is_ok());
     danywhere_core::dictation_place::of(
         settings,
         chosen.as_ref().map(|chosen| chosen.link()),

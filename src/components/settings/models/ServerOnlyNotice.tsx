@@ -13,8 +13,8 @@ interface ServerOnlyNoticeProps {
 /**
  * DanyWhere (the user's 172 a and his words of 2026-12-07): on an Intel Mac
  * or a processor without AVX2 no speech model runs, so the Models page
- * offers none to download. This says why, that the models already here
- * keep working for now, and leads to the page Server.
+ * offers none to download. This says why, that the models already here no
+ * longer run and can be deleted, and leads to the page Server.
  */
 export const ServerOnlyNotice: React.FC<ServerOnlyNoticeProps> = ({
   reason,
@@ -32,7 +32,7 @@ export const ServerOnlyNotice: React.FC<ServerOnlyNoticeProps> = ({
           {t("settings.models.serverOnlyTitle")}
         </p>
         <p className="text-sm leading-5 text-ink-2">
-          {reason} {t("settings.models.serverOnlyKeep")}
+          {reason} {t("settings.models.serverOnlyHere")}
         </p>
       </div>
       {onOpenServer && (

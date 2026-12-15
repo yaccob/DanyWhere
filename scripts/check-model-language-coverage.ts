@@ -23,7 +23,7 @@ for (const [a, b] of [
 }
 
 // Only transcription models reach the language picker; the catalog also lists
-// the language-ID, VAD and diarization models transcribe.cpp publishes.
+// language-ID, VAD and diarization models.
 const transcriptionModels = (catalog.models as CatalogModel[]).filter(
   (model) => model.role === "asr",
 );

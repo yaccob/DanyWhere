@@ -843,13 +843,10 @@ mod split {
         let frames = Arc::new(AtomicUsize::new(0));
         let mut host = fake_microphone::host(mic, fake_microphone::settings());
         let seen = Arc::clone(&frames);
-        host.create_vad = Arc::new(move |backend| {
-            Ok(capture_vad(
-                smooth(Box::new(LevelVad {
-                    frames: Arc::clone(&seen),
-                })),
-                backend,
-            ))
+        host.create_vad = Arc::new(move || {
+            Ok(capture_vad(smooth(Box::new(LevelVad {
+                frames: Arc::clone(&seen),
+            }))))
         });
         let (rm, fed) = feeding(host);
         (rm, fed, frames)

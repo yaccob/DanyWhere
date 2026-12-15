@@ -801,7 +801,7 @@
       "title": "Modeli",
       "changeLanguages": "Spremeni jezike",
       "serverOnlyTitle": "Ta računalnik pretvarja govor v besedilo na strežniku",
-      "serverOnlyKeep": "Govorni modeli, ki so že na tem računalniku, zaenkrat delujejo naprej.",
+      "serverOnlyHere": "Govorni modeli, ki so že na tem računalniku, tukaj ne delujejo več. Lahko jih izbrišete.",
       "livePreviewOverlay": {
         "text": "{{model}} med govorjenjem prikazuje vaše besede, vendar samo v prekrivnem prikazu »V živo«. Tukaj je prekrivni prikaz nastavljen na »{{style}}«.",
         "open": "Odpri nastavitev prekrivnega prikaza"
@@ -825,6 +825,11 @@
       "onServer": "Na strežniku",
       "downloadingThenUse": "{{percent}} % od {{total}}, nato preklopi",
       "loading": "Nalaganje…",
+      "notes": {
+        "preparingForGpu": "DanyWhere pripravlja ta govorni model za grafično kartico. Do takrat teče na procesorju, kar traja dlje.",
+        "fileUnreadable": "Datoteke tega govornega modela ni mogoče prebrati. Izbrišite model in ga znova prenesite.",
+        "slowWithoutGpu": "Počasen na tem računalniku: brez grafične kartice ta govorni model potrebuje veliko več časa kot drugi."
+      },
       "deleteAsk": "Želite izbrisati {{name}}? Sprosti se {{size}}.",
       "deleteAskActive": "Želite izbrisati {{name}}? DanyWhere ne bo mogel prepisovati, dokler ne izberete drugega.",
       "cancel": "Prekliči",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "Samodejno"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Sharplight za prepisovanje",
-        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo, in sicer pri modelih, s katerimi je bil preverjen na tej vrsti računalnika. Na vsaki vrsti računalnika, kjer je to preizkušeno, je privzeto vklopljeno. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
-        "wayBack": "To stikalo je začasna pot nazaj: odstranjeno bo, ko DanyWhere ne bo več vseboval transcribe.cpp.",
-        "inSharplight": "Sharplight je naložil model {{model}} in prepisuje z njim.",
-        "next": "Sharplight bo naložil model {{model}}, ko bo naslednjič potreben.",
-        "inWorker": "transcribe.cpp je naložil model {{model}}. Sharplight ga bo prevzel ob naslednjem nalaganju.",
-        "inServer": "Strežnik DanyWhere prepisuje z modelom {{model}}. Ta računalnik ni naložil nobenega.",
-        "preparing": "DanyWhere pripravlja Sharplight za model {{model}} na tem računalniku. Do takrat kot doslej prepisuje transcribe.cpp.",
-        "otherModel": "Za model {{model}} še ne: z njim kot doslej prepisuje transcribe.cpp.",
-        "fileRefused": "Sharplight ne more prebrati datoteke modela {{model}}. Z njim kot doslej prepisuje transcribe.cpp.",
-        "notThisComputer": "Na tem računalniku ni mogoče.",
-        "noHelper": "Ta različica programa DanyWhere nima pomožnega programa Sharplight za prepisovanje.",
-        "failing": "Sharplight tukaj vedno znova odpove. Zaenkrat prepisuje transcribe.cpp; DanyWhere pozneje znova poskusi s Sharplightom."
-      },
-      "sharplightWhisper": {
-        "title": "Sharplight za Whisper",
-        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo tudi pri modelih Whisper Large v3 Turbo in Whisper Small, skupaj z lastnimi besedami. Na vsaki vrsti računalnika, kjer je to preizkušeno, je privzeto vklopljeno. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
-        "otherModel": "Samo za Whisper Large v3 Turbo in Whisper Small: za model {{model}} to stikalo ne spremeni ničesar.",
-        "untried": "V sistemih Windows in Linux še ni preizkušeno."
-      },
-      "speechWorker": {
-        "title": "Program v Rustu za modele",
-        "description": "Poskus: program, napisan v Rustu, ima namesto običajnega pomožnega programa Sharplight naložene modele, ki jih poganja Sharplight. Velja od naslednjega zagona programa DanyWhere.",
-        "worker": "Program v Rustu ima naložene modele Sharplight.",
-        "workerAtNextStart": "Program v Rustu jih prevzame ob naslednjem zagonu programa DanyWhere.",
-        "helperAtNextStart": "Program v Rustu še teče. Ob naslednjem zagonu programa DanyWhere jih znova prevzame običajni pomožni program Sharplight.",
-        "notThisComputer": "Na tem računalniku ni mogoče.",
-        "notInThisBuild": "Ta različica programa DanyWhere nima programa v Rustu."
       },
       "danywhereServer": {
         "title": "Strežnik DanyWhere",
@@ -1229,14 +1204,6 @@
         "description": "»Samodejno« izbira samo med vašimi prednostnimi jeziki in pri tem uporablja majhen zaznavalnik jezika. To vklopite, če »Samodejno« vedno znova izbere jezik, ki ga ne govorite",
         "downloadHint": "Ob vklopu se prenese majhen zaznavalnik jezika",
         "downloadingHint": "Prenašanje zaznavalnika jezika. Za preklic to izklopite"
-      },
-      "vadBackend": {
-        "title": "Zaledje za zaznavanje govora",
-        "description": "Izberite zaznavalnik, ki odstranjuje tišino. Earshot je privzet; če je govor odrezan ali šum ostaja, preklopite na Silero.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "Odstrani mašila",
@@ -2235,7 +2202,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Visokozmogljiva knjižnica tenzorjev za sklepanje s strojnim učenjem kar v napravi",
-          "details": "Lokalno pretvarjanje govora v besedilo v aplikaciji DanyWhere temelji na transcribe.cpp in ggml. Hvala Georgiju Gerganovu in sodelavcem za izjemno delo."
+          "details": "Govorni modeli DanyWhere so datoteke v zapisu GGUF, ki ga uporablja ggml, in so bili pretvorjeni za transcribe.cpp. Hvala Georgiju Gerganovu in sodelavcem za izjemno delo."
         }
       }
     },
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "Odpri nastavitve strežnika",
     "serverNeededForDictationTitle": "Za narek je potreben strežnik",
     "serverNeededForDictation": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval, ali prenesite model za govor v razdelku Modeli.",
+    "serverNeededForDictationServerOnly": "Govorni modeli DanyWhere na tem računalniku ne delujejo, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval.",
     "serverNeededForDictationSignIn": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Odprite nastavitve strežnika in se prijavite; posnetek ostane v Zgodovini, kjer ga lahko nato znova prepišete.",
     "serverNeededSignIn": "Prijava",
     "modelNoLongerSupportedTitle": "Govorni model ni več podprt",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "Strežnik ni odgovoril ali tega ni zmogel, zato je naknadno obdelavo opravil v profilu nastavljeni ponudnik iz tega računalnika.",
     "fileTranscriptionFailedTitle": "Prepis datoteke ni uspel",
     "transcriptionFailedTitle": "Prepis ni uspel",
-    "transcriptCutShortTitle": "Besedilo je morda nepopolno",
-    "transcriptCutShortRepetition": "Model za govor se je začel ponavljati in se je tam ustavil, zato morda manjka, kar ste povedali pozneje. Zgodovina ohrani posnetek: izberite drug model za govor in tam uporabite »Znova prepiši«.",
-    "transcriptCutShortLimit": "Model za govor je dosegel največjo količino besedila, ki jo zapiše za en posnetek, zato morda manjka konec povedanega. Zgodovina ohrani posnetek: izberite drug model za govor in tam uporabite »Znova prepiši« ali narekujte v krajših delih.",
+    "speechFailure": {
+      "tooLittleMemory": "Za ta govorni model ni dovolj prostega pomnilnika. Zaprite druge aplikacije in poskusite znova.",
+      "fileDamaged": "Datoteke govornega modela ni mogoče prebrati. Izbrišite model v razdelku Modeli in ga znova prenesite.",
+      "notThisComputer": "Ta govorni model na tem računalniku ne deluje. Izberite takega, ki ga ponuja vaš strežnik.",
+      "helperMissing": "Program DanyWhere za govorne modele manjka. Znova namestite DanyWhere.",
+      "failed": "Govorni model se je nepričakovano ustavil."
+    },
+    "speechFailureKept": "Posnetek ostane v Zgodovini, kjer ga lahko znova prepišete.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "Premalo pomnilnika",
+      "fileDamaged": "Govorni model poškodovan"
+    },
     "instructionTranscriptionFailedTitle": "Navodilo ni uspelo – besedilo čaka",
     "instructionTranscriptionFailed": "Izgovorjenega navodila ni bilo mogoče prepisati, zato ni bilo nič vstavljeno. Besedilo pred njim je pripravljeno: »Prilepi zadnji prepis« ga vstavi, »Kopiraj zadnji prepis« ga kopira v odložišče."
   },

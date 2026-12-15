@@ -28,8 +28,9 @@ const MIN_CHUNK_SAMPLES: usize = 5 * RATE;
 /// for the whole clip.
 const LOOKAHEAD_SAMPLES: usize = MIN_CHUNK_SAMPLES;
 
-// Silero's `get_speech_timestamps` defaults, as `VadSession::run` applies them;
-// the thresholds and the shortest pause are each detector's own.
+// How speech is told from pauses, with the defaults of Silero's
+// `get_speech_timestamps`; the thresholds and the shortest pause are the
+// detector's own.
 const MIN_SPEECH_SAMPLES: usize = 250 * RATE / 1000;
 const SPEECH_PAD_SAMPLES: usize = 30 * RATE / 1000;
 
@@ -211,22 +212,15 @@ pub struct Chunker {
 }
 
 impl Chunker {
-    /// `make_scorer` must make a fresh scorer: scores carry on from what it
-    /// saw before. The pieces are the transcription worker's
-    /// ([`PieceLimits::WORKER`]).
-    pub fn new(make_scorer: MakeScorer) -> Self {
-        Self::with_limits(make_scorer, PieceLimits::WORKER)
-    }
-
-    /// [`new`](Self::new) with pieces of `limits`: the engine that decodes
-    /// them says how long a piece it takes whole.
+    /// Cuts into pieces of `limits`. `make_scorer` must make a fresh scorer:
+    /// scores carry on from what it saw before.
     pub fn with_limits(make_scorer: MakeScorer, limits: PieceLimits) -> Self {
         Self {
             make_scorer,
             limits,
             scorer: None,
             frame_samples: 0,
-            thresholds: SegmentThresholds::SILERO,
+            thresholds: SegmentThresholds::EARSHOT,
             uncut: false,
             pending: Vec::new(),
             probs: Vec::new(),
@@ -442,20 +436,29 @@ mod tests {
             .collect()
     }
 
-    /// Cut positions, in tenths of a second, with the worker's limits.
+    /// Pieces of up to 40 s, cut near 30 s.
+    const LIMITS: PieceLimits = PieceLimits {
+        target_seconds: 30.0,
+        max_seconds: 40,
+    };
+
+    /// Another detector's reading: pauses from a higher score on, and from
+    /// 100 ms.
+    const EARLY: SegmentThresholds = SegmentThresholds {
+        speech: 0.5,
+        pause: 0.35,
+        min_pause_ms: 100,
+    };
+
+    /// Cut positions, in tenths of a second, with [`LIMITS`].
     fn plan(seconds: f64, pauses: &[(f64, f64)]) -> Vec<f64> {
-        plan_with(PieceLimits::WORKER, seconds, pauses)
+        plan_with(LIMITS, seconds, pauses)
     }
 
     /// Cut positions, in tenths of a second, with `limits`.
     fn plan_with(limits: PieceLimits, seconds: f64, pauses: &[(f64, f64)]) -> Vec<f64> {
         let samples = s(seconds);
-        let segments = speech_segments(
-            &probs_with_pauses(seconds, pauses),
-            FRAME,
-            samples,
-            SegmentThresholds::SILERO,
-        );
+        let segments = speech_segments(&probs_with_pauses(seconds, pauses), FRAME, samples, EARLY);
         plan_cuts(&cut_candidates(&segments, samples), samples, 0, limits)
             .into_iter()
             .map(|cut| (cut as f64 / RATE as f64 * 10.0).round() / 10.0)
@@ -570,11 +573,11 @@ mod tests {
     }
 
     fn scripted(fail_on: Option<usize>) -> (Chunker, Counts) {
-        scripted_with(PieceLimits::WORKER, fail_on)
+        scripted_with(LIMITS, fail_on)
     }
 
     fn scripted_with(limits: PieceLimits, fail_on: Option<usize>) -> (Chunker, Counts) {
-        scripted_reading(limits, fail_on, SegmentThresholds::SILERO)
+        scripted_reading(limits, fail_on, EARLY)
     }
 
     /// A chunker whose scorer asks to be read with `thresholds`.
@@ -663,7 +666,7 @@ mod tests {
             vec![21.5, 45.5]
         );
         // What the worker takes in one piece is two for Sharplight.
-        assert!(plan_with(PieceLimits::WORKER, 35.0, &[]).is_empty());
+        assert!(plan_with(LIMITS, 35.0, &[]).is_empty());
         assert_eq!(plan_with(limits, 35.0, &[]), vec![30.0]);
         assert_eq!(plan_with(limits, 34.0, &[]), vec![17.0]);
     }
@@ -721,7 +724,7 @@ mod tests {
 
     /// Where a chunker cuts `pcm` whose scorer asks for `thresholds`.
     fn cuts_reading(pcm: &[f32], thresholds: SegmentThresholds) -> Vec<f64> {
-        let (mut chunker, _) = scripted_reading(PieceLimits::WORKER, None, thresholds);
+        let (mut chunker, _) = scripted_reading(LIMITS, None, thresholds);
         let mut chunks = chunker.push(pcm);
         chunks.extend(chunker.finish());
         cuts(&chunks)
@@ -730,7 +733,7 @@ mod tests {
     #[test]
     fn a_detectors_pauses_are_read_with_its_own_thresholds() {
         // Speech at 0.9, two pauses at 0.58: under Earshot's pause
-        // threshold, above Silero's.
+        // threshold, above the other's.
         let probs: Vec<f32> = probs_with_pauses(70.0, &[(28.0, 29.0), (55.0, 56.0)])
             .into_iter()
             .map(|p| if p > 0.5 { 0.9 } else { 0.58 })
@@ -740,15 +743,15 @@ mod tests {
             cuts_reading(&pcm, SegmentThresholds::EARSHOT),
             vec![28.5, 55.5]
         );
-        assert_eq!(cuts_reading(&pcm, SegmentThresholds::SILERO), vec![40.0]);
+        assert_eq!(cuts_reading(&pcm, EARLY), vec![40.0]);
     }
 
     #[test]
     fn a_detectors_shortest_pause_is_its_own() {
-        // A pause of 160 ms (five frames after the first): one for Silero's
-        // 100 ms, none for Earshot's 200 ms.
+        // A pause of 160 ms (five frames after the first): one where 100 ms
+        // make one, none for Earshot's 200 ms.
         let pcm = clip(&probs_with_pauses(60.0, &[(28.0, 28.18)]));
-        assert_eq!(cuts_reading(&pcm, SegmentThresholds::SILERO), vec![28.1]);
+        assert_eq!(cuts_reading(&pcm, EARLY), vec![28.1]);
         assert_eq!(cuts_reading(&pcm, SegmentThresholds::EARSHOT), vec![40.0]);
     }
 

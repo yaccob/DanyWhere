@@ -9,7 +9,7 @@ publish = false
 
 # The core layer of the backend: core < adapters < app, each layer depending
 # only on the ones below it. It may depend on small, platform-free libraries only: never on tauri, objc2, windows, reqwest,
-# cpal, transcribe-cpp or anything else that reaches the operating system, the
+# cpal or anything else that reaches the operating system, the
 # network or a speech engine. Those live in the adapter crates and the app,
 # which depend on this crate, never the other way round.
 

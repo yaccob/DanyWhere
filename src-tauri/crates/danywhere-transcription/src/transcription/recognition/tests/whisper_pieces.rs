@@ -12,9 +12,9 @@ fn lengths(runs: &RecordingRuns) -> Vec<usize> {
     runs.runs().iter().map(|(len, _)| *len).collect()
 }
 
-/// The helper holds Whisper large v3 turbo, by Whisper's setting.
+/// The helper holds Whisper large v3 turbo.
 fn whisper_in_the_helper() -> Setup {
-    let test = setup_with(settings_with_switches(TURBO, false, true));
+    let test = setup_with(settings_with_words(TURBO));
     test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
     test.manager.load_model(&id(TURBO)).unwrap();
     assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
@@ -44,7 +44,6 @@ fn whisper_in_the_helper_gets_a_long_recording_whole() {
     test.dictate(100).unwrap();
 
     assert_eq!(lengths(&test.runs), vec![100 * SECOND]);
-    assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
 }
 
 #[test]
@@ -60,7 +59,6 @@ fn whisper_in_the_helper_gets_a_recording_past_nine_minutes_in_pieces_it_takes()
         "{pieces:?}"
     );
     assert_eq!(pieces.iter().sum::<usize>(), 600 * SECOND);
-    assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
 }
 
 #[test]

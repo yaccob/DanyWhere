@@ -144,7 +144,7 @@ export const NoticePanel: React.FC = () => {
           id: notice.source,
           level: notice.level,
           title: t(noticeTitle(notice.code, notice.detail)),
-          explanation: explanation?.(t, notice.detail),
+          explanation: explanation?.(t, notice.detail) ?? undefined,
           detail: separateDetail(notice.code, notice.detail),
           action: next
             ? {

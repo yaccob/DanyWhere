@@ -264,13 +264,7 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
     if stored_schema_version < 4 {
-        // DanyWhere stage 3a: Earshot detects speech instead of Silero, which
-        // runs through transcribe.cpp. Every release stored the detector, so
-        // a store from before holds Silero without anyone having chosen it;
-        // it moves to Earshot once. Silero chosen after this stays chosen.
-        if settings.vad_backend == VadBackend::Silero {
-            settings.vad_backend = VadBackend::Earshot;
-        }
+        // Version 4 chose another voice detector; the choice is gone since.
         settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
         updated = true;
     }
@@ -302,61 +296,6 @@ pub(super) fn apply_settings_migrations_with(
         } else {
             OverlayStyle::Live
         };
-        updated = true;
-    }
-
-    // DanyWhere: the two settings that hand speech models to Sharplight
-    // come as a rule says for the computer
-    // (`recognition::on_from_the_factory`). No release knew either of them
-    // before that rule, so a store without one never chose: it gets this
-    // computer's factory value, each setting by itself. A stored value is a
-    // choice and stays, off as well as on, but for the two switches below,
-    // each made once where "off" was the old factory value.
-    {
-        use crate::recognition::{on_from_the_factory, Switch};
-        if settings_value
-            .get("recognition_through_sharplight")
-            .is_none()
-        {
-            settings.recognition_through_sharplight =
-                on_from_the_factory(Switch::Measured, facts.computer());
-            updated = true;
-        }
-        if settings_value.get("whisper_through_sharplight").is_none() {
-            settings.whisper_through_sharplight =
-                on_from_the_factory(Switch::Whisper, facts.computer());
-            updated = true;
-        }
-    }
-
-    // DanyWhere: stage C of removing transcribe.cpp (357 c, the
-    // coordinator's A158). Where the table's rows came with it, a store
-    // without the marker kept the old factory value, off, and gets
-    // Sharplight's recognition once; the marker keeps it from happening
-    // again, so whoever switches it off afterwards keeps it off.
-    if settings_value.get("recognition_stage_c_applied").is_none() {
-        if crate::recognition::switched_on_by_stage_c(facts.computer()) {
-            settings.recognition_through_sharplight = true;
-        }
-        settings.recognition_stage_c_applied = true;
-        updated = true;
-    }
-
-    // DanyWhere: the same for Whisper's setting, which was off as it came on
-    // every computer until the helper kept Whisper's whole text. So "off" in
-    // a store without this mark is the old factory value on Apple silicon
-    // too, and is switched on once where the setting now comes on. Not for
-    // whoever switched Sharplight's recognition off: that is a choice against
-    // Sharplight. This has to follow stage C's switch above, after which
-    // "off" there is a choice on every computer.
-    if settings_value.get("whisper_on_applied").is_none() {
-        use crate::recognition::{on_from_the_factory, Switch};
-        if settings.recognition_through_sharplight
-            && on_from_the_factory(Switch::Whisper, facts.computer())
-        {
-            settings.whisper_through_sharplight = true;
-        }
-        settings.whisper_on_applied = true;
         updated = true;
     }
 

@@ -65,9 +65,9 @@ on:
       # danywhere-live-host out of each package and send it a recording at a
       # microphone's pace (scripts/ci/live-host-speech-check.py). With the
       # same model and recording, the app out of each Windows and Linux
-      # package then recognizes the recording itself, once with each of its
-      # engines (scripts/ci/app-transcribe-check.py). It downloads 750 MB and
-      # takes a few minutes per package, so only on request.
+      # package then recognizes the recording itself
+      # (scripts/ci/app-transcribe-check.py). It downloads 750 MB and takes a
+      # few minutes per package, so only on request.
       live-host-speech-check:
         required: false
         type: boolean
@@ -102,12 +102,7 @@ jobs:
       deployment: false
     runs-on: ${{ inputs.platform }}
     steps:
-      # Kept for git checkout and general tooling headroom. The native
-      # transcribe-cpp-sys build no longer needs path help: since 0.1.3 its
-      # build.rs self-mitigates MAX_PATH by compiling through a short NTFS
-      # junction (and ggml's Vulkan shader-gen ExternalProject is flattened),
-      # so no CARGO_TARGET_DIR redirect is required — upstream CI proves the
-      # deep-path build with long paths forced OFF.
+      # For git checkout and the native builds' deep paths.
       - name: Enable long paths (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -172,7 +167,7 @@ jobs:
         if: contains(inputs.platform, 'ubuntu-24.04') && !contains(inputs.platform, 'arm')
         timeout-minutes: 15
         run: |
-          bash scripts/ci/apt-install.sh libappindicator3-dev librsvg2-dev patchelf libasound2-dev libopenblas-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev \
+          bash scripts/ci/apt-install.sh libappindicator3-dev librsvg2-dev patchelf libasound2-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev \
             libwebkit2gtk-4.1-0=2.44.0-2 \
             libwebkit2gtk-4.1-dev=2.44.0-2 \
             libjavascriptcoregtk-4.1-0=2.44.0-2 \
@@ -184,7 +179,7 @@ jobs:
         if: contains(inputs.platform, 'ubuntu-24.04-arm')
         timeout-minutes: 15
         run: |
-          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libopenblas-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev xdg-utils
+          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev xdg-utils
 
       # Ubuntu 22.04, x64 and ARM64: the runners that build the AppImage, which
       # carries this release's WebKitGTK and GTK. xdg-utils because the step
@@ -193,28 +188,13 @@ jobs:
         if: contains(inputs.platform, 'ubuntu-22.04')
         timeout-minutes: 15
         run: |
-          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libopenblas-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev xdg-utils
+          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev xdg-utils
 
       - name: Verify gtk-layer-shell runtime dependency (Ubuntu)
         if: contains(inputs.platform, 'ubuntu')
         run: |
           dpkg-query -W -f='${Status}\n' libgtk-layer-shell0 | grep -q "install ok installed"
           ldconfig -p | grep -q "libgtk-layer-shell.so.0"
-
-      - name: Verify OpenBLAS runtime dependency (Ubuntu)
-        if: contains(inputs.platform, 'ubuntu')
-        run: |
-          ldconfig -p | grep -q "libopenblas.so.0"
-
-      # x86_64 only — Windows-on-ARM links transcribe-cpp statically CPU-only
-      # (no `vulkan` feature; see src-tauri/Cargo.toml), so ggml-vulkan is never
-      # built there and no Vulkan SDK, headers, or glslc are needed.
-      - name: Install Vulkan SDK (Windows x64)
-        if: contains(inputs.platform, 'windows') && !contains(inputs.target, 'aarch64')
-        uses: humbletim/install-vulkan-sdk@30ba978f977e81b72d091fc8888feb1fb26f9aff # v1.2
-        with:
-          version: 1.4.309.0
-          cache: true
 
       - name: Cache trusted-signing-cli
         if: contains(inputs.platform, 'windows') && inputs.sign-binaries
@@ -228,42 +208,13 @@ jobs:
         if: contains(inputs.platform, 'windows') && inputs.sign-binaries && steps.cache-tsc.outputs.cache-hit != 'true'
         run: cargo install --locked --force trusted-signing-cli@${{ env.TSC_VERSION }}
 
-      - name: Prepare Vulkan SDK for Ubuntu 24.04
-        if: contains(inputs.platform, 'ubuntu-24.04') && !contains(inputs.platform, 'arm')
-        run: |
-          wget -qO- https://packages.lunarg.com/lunarg-signing-key-pub.asc | sudo tee /etc/apt/trusted.gpg.d/lunarg.asc
-          sudo wget -qO /etc/apt/sources.list.d/lunarg-vulkan-1.3.290-noble.list https://packages.lunarg.com/vulkan/1.3.290/lunarg-vulkan-1.3.290-noble.list
-          sudo apt update
-          sudo apt install vulkan-sdk -y
-          sudo apt-get install -y mesa-vulkan-drivers
-
-      # The SDK for ARM64 is built per Ubuntu release (jakoch/vulkan-sdk-arm),
-      # and the version here must stay one that has a build for 22.04 while a
-      # job runs there (1.4.357.1 is the last). The action's cache key names
-      # the version and the architecture, not the release (getCacheKeys in its
-      # src/main.ts), so a job on 22.04 would be handed the SDK a job on 24.04
-      # saved: only 24.04 uses the cache.
-      - name: Prepare Vulkan SDK for Ubuntu ARM64
-        if: contains(inputs.platform, 'ubuntu') && contains(inputs.platform, 'arm')
-        uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1
-        with:
-          vulkan_version: 1.4.335.0
-          cache: ${{ !contains(inputs.platform, 'ubuntu-22.04') }}
-
-      - name: Install Vulkan runtime libraries (Ubuntu ARM64)
-        if: contains(inputs.platform, 'ubuntu') && contains(inputs.platform, 'arm')
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libvulkan-dev mesa-vulkan-drivers
-
-      - name: Prepare Vulkan SDK for Ubuntu 22.04
-        if: contains(inputs.platform, 'ubuntu-22.04') && !contains(inputs.platform, 'arm')
-        run: |
-          wget -qO- https://packages.lunarg.com/lunarg-signing-key-pub.asc | sudo tee /etc/apt/trusted.gpg.d/lunarg.asc
-          sudo wget -qO /etc/apt/sources.list.d/lunarg-vulkan-1.3.290-jammy.list https://packages.lunarg.com/vulkan/1.3.290/lunarg-vulkan-1.3.290-jammy.list
-          sudo apt update
-          sudo apt install vulkan-sdk -y
-          sudo apt-get install -y mesa-vulkan-drivers
+      # The speech helper computes on the graphics card through the system's
+      # Vulkan loader. A runner has no card: Mesa's software renderer gives
+      # the package checks a Vulkan device to list.
+      - name: Install the Vulkan loader and Mesa's drivers (Ubuntu)
+        if: contains(inputs.platform, 'ubuntu')
+        timeout-minutes: 15
+        run: bash scripts/ci/apt-install.sh libvulkan1 mesa-vulkan-drivers
 
       - name: install frontend dependencies
         if: ${{ !(contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')) }}
@@ -605,13 +556,10 @@ jobs:
           fi
           echo "platform=${patched_platform}" >> $GITHUB_OUTPUT
 
-      # ggml refuses to build its ARM CPU backend under MSVC (upstream check in
-      # ggml/src/ggml-cpu/CMakeLists.txt: "MSVC is not supported for ARM, use
-      # clang"), so the Windows-ARM build must use clang-cl. transcribe-cpp-sys
-      # drives CMake via the cmake crate, which resolves the compiler through the
-      # cc crate — i.e. the CC/CXX env vars, NOT CMAKE_C_COMPILER (which is why an
-      # earlier CMAKE_C_COMPILER-only attempt still configured with MSVC cl.exe).
-      # Ninja (honored by the cmake crate) sidesteps the VS generator's toolset.
+      # The C and assembly of the app's crates on Windows on ARM (SQLite,
+      # libopus, ring) are compiled by clang-cl, through the CC/CXX variables
+      # that the cc and cmake crates read. Ninja (honored by the cmake crate)
+      # sidesteps the VS generator's toolset.
       - name: Configure cmake for ARM64 (Windows)
         if: contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')
         shell: pwsh
@@ -625,34 +573,12 @@ jobs:
           echo "CMAKE_CXX_COMPILER_TARGET=aarch64-pc-windows-msvc" >> $env:GITHUB_ENV
           echo "CL=/EHsc" >> $env:GITHUB_ENV
           # Link uses lld-link + llvm-mt; use llvm-rc for resources too. Microsoft's
-          # rc.exe fails the manifest with "RC2136" under this clang-cl/lld toolchain
-          # (seen in ggml-vulkan's vulkan-shaders-gen host sub-build). CMake honors
-          # the RC env var, and the ExternalProject sub-build inherits it.
+          # rc.exe fails the manifest with "RC2136" under this clang-cl/lld toolchain.
           echo "RC=llvm-rc" >> $env:GITHUB_ENV
-          # Two ARM-static CMake overrides, forwarded by src-tauri/build.rs to the
-          # transcribe-cpp-sys configure via TRANSCRIBE_CMAKE_ARGS (applied AFTER
-          # the crate's own -D's, so ours win):
-          #
-          #   GGML_NATIVE=OFF  — only the dynamic-backends path force-sets this; a
-          #     plain static build inherits ggml's default GGML_NATIVE=ON
-          #     (= -mcpu=native), tuning the binary to THIS runner's CPU — a
-          #     distribution hazard. Pin OFF for a portable ARM baseline.
-          #
-          #   GGML_OPENMP=OFF  — transcribe-cpp-sys force-sets GGML_OPENMP=ON on
-          #     Windows, assuming MSVC auto-links vcomp via the /openmp pragma. But
-          #     ARM builds with clang-cl, whose /openmp emits LLVM-OMP refs
-          #     (__kmpc_*/omp_*) with no auto-linked runtime, so the static final
-          #     link fails with LNK2019 unresolved externals. The crate's CENTRAL
-          #     POLICY notes ggml's non-OpenMP barrier only deadlocks under MSVC
-          #     *codegen* ("works on every other compiler"), and clang-cl is LLVM
-          #     codegen — so disabling OpenMP is safe here and avoids shipping or
-          #     statically linking libomp.
-          echo "TRANSCRIBE_CMAKE_ARGS=-DGGML_NATIVE=OFF -DGGML_OPENMP=OFF" >> $env:GITHUB_ENV
 
-      # Bundle the VC++ runtime app-local so Handy starts on machines without a
-      # current Microsoft redistributable. build.rs stages DLLs from these dirs
-      # into transcribe-libs/, using the same VS install that compiled the code.
-      # x64 also needs vcomp140.dll for ggml OpenMP; ARM64 disables OpenMP.
+      # Bundle the VC++ runtime app-local so DanyWhere starts on machines without
+      # a current Microsoft redistributable. build.rs stages DLLs from this dir
+      # into runtime-libs/, using the same VS install that compiled the code.
       - name: Locate VC++ runtime redist for app-local bundling (Windows)
         if: contains(inputs.platform, 'windows')
         shell: pwsh
@@ -673,14 +599,6 @@ jobs:
             throw "VC++ CRT redist dir not found or incomplete under: $archDir"
           }
           $dirs = $crt.FullName
-          if ($arch -eq "x64") {
-            $omp = Get-ChildItem $archDir -Directory -Filter "Microsoft.VC*.OpenMP" |
-              Sort-Object Name | Select-Object -Last 1
-            if (-not $omp -or -not (Test-Path (Join-Path $omp.FullName "vcomp140.dll"))) {
-              throw "VC++ OpenMP redist dir not found or incomplete under: $archDir"
-            }
-            $dirs = "$($crt.FullName);$($omp.FullName)"
-          }
           Write-Host "DANYWHERE_VC_REDIST_DIRS=$dirs"
           Add-Content -Path $env:GITHUB_ENV -Value "DANYWHERE_VC_REDIST_DIRS=$dirs"
 
@@ -708,35 +626,13 @@ jobs:
           Write-Host "TAURI_WINDOWS_SIGNTOOL_PATH=$($signtool.FullName)"
           Add-Content -Path $env:GITHUB_ENV -Value "TAURI_WINDOWS_SIGNTOOL_PATH=$($signtool.FullName)"
 
-      # ggml-vulkan (built by transcribe-cpp-sys when the Vulkan backend is on)
-      # does `find_package(SPIRV-Headers CONFIG REQUIRED)` for <spirv-headers/
-      # spirv.hpp>. ggml's CMake appends $VULKAN_SDK to CMAKE_PREFIX_PATH first,
-      # but the CI Vulkan SDK install does not expose a findable
-      # SPIRV-HeadersConfig.cmake, so the configure fails. Provide the
-      # header-only package via vcpkg and put its prefix on CMAKE_PREFIX_PATH
-      # (the cmake crate forwards it as -DCMAKE_PREFIX_PATH). x86_64 only — the
-      # Windows ARM64 build is CPU-only, so ggml-vulkan is never built there.
-      # SPIRV-Headers is header-only, so the triplet is immaterial;
-      # SPIRV-HeadersConfig.cmake is a CONFIG package, so plain CMAKE_PREFIX_PATH
-      # resolves it with no vcpkg toolchain.
-      - name: Install SPIRV-Headers for transcribe-cpp Vulkan build (Windows x64)
-        if: contains(inputs.platform, 'windows') && !contains(inputs.target, 'aarch64')
-        shell: pwsh
-        run: |
-          vcpkg install spirv-headers:x64-windows
-          if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers failed" }
-          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
-          $combined = if ($env:CMAKE_PREFIX_PATH) { "$prefix;$env:CMAKE_PREFIX_PATH" } else { $prefix }
-          Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
-          Write-Host "CMAKE_PREFIX_PATH=$combined"
-
       # Windows and Linux: danywhere-server into src-tauri/server/, whose one
       # file tauri.windows.conf.json and tauri.linux.conf.json put into the
       # resource folder itself: beside the app's program on Windows, where
       # the runtime libraries it needs lie, and as
       # /usr/lib/<lib dir>/danywhere-server on Linux. After the steps above
-      # that set the compilers for Windows on ARM, and before the Linux
-      # pre-build below, so that cargo sees the staged folder. Built into a
+      # that set the compilers for Windows on ARM, and before the app's build
+      # below, so that cargo sees the staged folder. Built into a
       # target directory of its own (scripts/ci/build-server.sh says why);
       # the script starts the program once.
       #
@@ -759,50 +655,6 @@ jobs:
           PROFILE: ${{ steps.build-profile.outputs.profile }}
           MSYS2_ENV_CONV_EXCL: CL
         run: bash scripts/ci/build-server.sh "$TARGET" "$GITHUB_WORKSPACE/src-tauri/server"
-
-      # transcribe-cpp ships as a shared libtranscribe + loadable ggml backend
-      # modules on Linux (the `dynamic-backends` posture). They are produced by
-      # transcribe-cpp-sys's CMake install during the cargo build, but nothing
-      # ships them. Pre-build the app so that install dir exists, then expose it
-      # via LD_LIBRARY_PATH so the AppImage's linuxdeploy can resolve
-      # libtranscribe.so (a NEEDED of `danywhere`) while bundling. tauri-action
-      # reuses this compile incrementally. build.rs stages the runtime and
-      # dlopen'd modules into transcribe-libs/, which tauri.conf.json includes.
-      - name: Pre-build and locate transcribe-cpp backend libs (Linux)
-        if: contains(inputs.platform, 'ubuntu')
-        shell: bash
-        run: |
-          set -euo pipefail
-          PROFILE="${{ steps.build-profile.outputs.profile }}"
-          # Frontend must exist for the app crate to compile (generate_context!).
-          bun run build
-          (
-            cd src-tauri
-            if [ "$PROFILE" = "release" ]; then cargo build --release; else cargo build; fi
-          )
-          # The install manifest sits next to libtranscribe in <crate-out>/lib.
-          # Pick the newest match in case a stale build dir lingers in the cache.
-          LIBDIR="$(find "src-tauri/target/$PROFILE/build" \
-            -type f -name transcribe-link.json -path '*transcribe-cpp-sys*/out/lib/*' \
-            -printf '%T@ %h\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
-          if [ -z "${LIBDIR:-}" ] || [ ! -d "$LIBDIR" ]; then
-            echo "ERROR: could not locate transcribe-cpp-sys install lib dir" >&2
-            find src-tauri/target \( -name 'libtranscribe*' -o -name 'libggml*' \) 2>/dev/null >&2 || true
-            exit 1
-          fi
-          LIBDIR="$(cd "$LIBDIR" && pwd)"
-          echo "Located transcribe-cpp libs in: $LIBDIR"
-          ls -la "$LIBDIR"
-          echo "LD_LIBRARY_PATH=$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
-          # linuxdeploy resolves `danywhere`'s NEEDED libs via `ldd` and HARD-FAILS
-          # on an unresolved one (it does not warn-and-skip). libtranscribe.so
-          # lives only in the cargo build tree, so also publish it (and the ggml
-          # libs it pulls in) to the system linker cache — belt-and-suspenders
-          # with LD_LIBRARY_PATH so resolution never hinges on env propagation
-          # into the bundler subprocess. (Only affects the CI host; the AppImage
-          # gets its own co-located copies.)
-          sudo cp -vL "$LIBDIR"/libtranscribe.so* "$LIBDIR"/libggml*.so* /usr/local/lib/ 2>/dev/null || true
-          sudo ldconfig
 
       # Tauri's mirrored 2024 linuxdeploy predates support for the
       # LINUXDEPLOY_EXCLUDED_LIBRARIES environment variable. Put a current
@@ -1159,22 +1011,12 @@ jobs:
           }
 
           # VC++ runtime staging is mandatory for every Windows build.
-          $stagedDlls = Get-ChildItem "src-tauri/transcribe-libs" -Filter "*.dll" -ErrorAction SilentlyContinue
+          $stagedDlls = Get-ChildItem "src-tauri/runtime-libs" -Filter "*.dll" -ErrorAction SilentlyContinue
           if (-not $stagedDlls) {
-            throw "src-tauri/transcribe-libs contains no DLLs; every Windows build must stage the app-local VC++ runtime (issue #1527)"
+            throw "src-tauri/runtime-libs contains no DLLs; every Windows build must stage the app-local VC++ runtime (issue #1527)"
           }
 
-          # x64 also ships dynamic transcribe/ggml DLLs; ARM64 is otherwise static.
           $requiredStaged = @("msvcp140.dll", "vcruntime140.dll")
-          if ($target -notlike "aarch64*") {
-            $requiredStaged += @("vcomp140.dll")
-            if (-not ($stagedDlls | Where-Object { $_.Name -like "*transcribe*" })) {
-              throw "Staging is missing transcribe runtime DLLs"
-            }
-            if (-not ($stagedDlls | Where-Object { $_.Name -like "*ggml*" })) {
-              throw "Staging is missing ggml runtime DLLs"
-            }
-          }
           foreach ($name in $requiredStaged) {
             if (-not ($stagedDlls | Where-Object { $_.Name -ieq $name })) {
               throw "Staging is missing $name"
@@ -1398,9 +1240,8 @@ jobs:
           }
 
           # On request too (the same input): the app out of the installed
-          # package recognizes that recording itself, without a window, once
-          # with transcribe.cpp in its worker process and once with Sharplight
-          # in the helper it finds in its own folder
+          # package recognizes that recording itself, without a window, in the
+          # helper it finds in its own folder
           # (scripts/ci/app-transcribe-check.py); the same check as in the
           # Linux audit. The model goes into the app's models folder for the
           # runs: Data\models beside a portable installation

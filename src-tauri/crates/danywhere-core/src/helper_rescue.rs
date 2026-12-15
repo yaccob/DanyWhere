@@ -4,18 +4,18 @@
 //! for a while. Values in, decisions out; the transcription carries them out.
 //!
 //! - **A dictation is not lost to one failure.** What the helper broke off is
-//!   tried once more in a fresh process, then on the CPU, and only then the
-//!   transcription worker takes the model ([`next`]). The worker is the last
-//!   step and nothing else here leans on it: without it (`worker`: false) the
-//!   same order ends on the CPU, and what fails there fails with an error.
+//!   tried once more in a fresh process, then on the CPU ([`next`]). What
+//!   fails there too fails with an error, and the recording waits in
+//!   History.
 //! - **A helper that hangs is given up soon** ([`run_limit`]), and then the
 //!   same isn't asked again: the person has waited once, so the next try is
 //!   on the CPU. Someone who cancels a run after half its time has waited for
 //!   a hang too ([`hung_when_cancelled_after`]).
 //! - **Not at every dictation anew.** Two failures in a row on a device make
 //!   the helper rest there ([`Rest`]). While it rests on the GPU it runs on
-//!   the CPU, while it rests on both the worker has the model; once the rest
-//!   is over it is tried again, and one failure then makes a longer rest.
+//!   the CPU; once the rest is over the GPU is tried again, and one failure
+//!   then makes a longer rest. While it rests on the CPU too, it is asked
+//!   there all the same: there is nothing else to ask.
 
 use std::time::{Duration, Instant};
 
@@ -133,22 +133,18 @@ pub enum Next {
     Again,
     /// In a fresh process of the helper, on the CPU.
     OnCpu,
-    /// The transcription worker takes the model.
-    Worker,
 }
 
 /// What is tried after a failure of kind `how`, with what was tried until
 /// then; `None` when nothing is left. `rests`: the helper rests since this
 /// failure on the device it failed on, so it wasn't the first in a row.
-/// `worker`: the transcription worker is there to take over.
-pub fn next(how: Failure, tried: Tried, rests: bool, worker: bool) -> Option<Next> {
-    let last = worker.then_some(Next::Worker);
+pub fn next(how: Failure, tried: Tried, rests: bool) -> Option<Next> {
     match how {
         // The same file again would be the same answer.
-        Failure::Refused => last,
+        Failure::Refused => None,
         Failure::Broke if !tried.retry && !rests => Some(Next::Again),
         Failure::Broke | Failure::TimedOut if !tried.on_cpu => Some(Next::OnCpu),
-        Failure::Broke | Failure::TimedOut => last,
+        Failure::Broke | Failure::TimedOut => None,
     }
 }
 
@@ -304,61 +300,44 @@ mod tests {
     }
 
     #[test]
-    fn what_broke_is_tried_again_then_on_the_cpu_then_by_the_worker() {
+    fn what_broke_is_tried_again_then_on_the_cpu_and_then_no_more() {
         let broke = Failure::Broke;
-        assert_eq!(next(broke, first(false), false, true), Some(Next::Again));
-        assert_eq!(next(broke, retry(false), true, true), Some(Next::OnCpu));
-        assert_eq!(next(broke, retry(true), true, true), Some(Next::Worker));
+        assert_eq!(next(broke, first(false), false), Some(Next::Again));
+        assert_eq!(next(broke, retry(false), true), Some(Next::OnCpu));
+        assert_eq!(next(broke, retry(true), true), None);
     }
 
     #[test]
-    fn what_broke_on_the_cpu_is_tried_again_there_then_by_the_worker() {
+    fn what_broke_on_the_cpu_is_tried_again_there_once() {
         let broke = Failure::Broke;
-        assert_eq!(next(broke, first(true), false, true), Some(Next::Again));
-        assert_eq!(next(broke, retry(true), true, true), Some(Next::Worker));
+        assert_eq!(next(broke, first(true), false), Some(Next::Again));
+        assert_eq!(next(broke, retry(true), true), None);
     }
 
     /// The failure after a rest: the helper has shown that it still fails.
     #[test]
     fn a_helper_that_rests_is_not_asked_the_same_again() {
         let broke = Failure::Broke;
-        assert_eq!(next(broke, first(false), true, true), Some(Next::OnCpu));
-        assert_eq!(next(broke, first(true), true, true), Some(Next::Worker));
+        assert_eq!(next(broke, first(false), true), Some(Next::OnCpu));
+        assert_eq!(next(broke, first(true), true), None);
     }
 
     #[test]
     fn what_hung_is_not_asked_the_same_again() {
         let hung = Failure::TimedOut;
         for tried in [first(false), retry(false)] {
-            assert_eq!(next(hung, tried, false, true), Some(Next::OnCpu));
+            assert_eq!(next(hung, tried, false), Some(Next::OnCpu));
         }
         for tried in [first(true), retry(true)] {
-            assert_eq!(next(hung, tried, false, true), Some(Next::Worker));
+            assert_eq!(next(hung, tried, false), None);
         }
     }
 
     #[test]
-    fn a_model_the_helper_cant_load_is_the_workers_at_once() {
+    fn a_model_the_helper_cant_load_is_not_asked_for_again() {
         for tried in [first(false), first(true), retry(false), retry(true)] {
-            assert_eq!(
-                next(Failure::Refused, tried, false, true),
-                Some(Next::Worker)
-            );
+            assert_eq!(next(Failure::Refused, tried, false), None);
         }
-    }
-
-    /// Once the worker is gone: the same order, its last step taken away.
-    #[test]
-    fn without_the_worker_the_cpu_is_the_last_that_is_tried() {
-        for how in [Failure::Broke, Failure::TimedOut] {
-            assert_eq!(next(how, retry(false), true, false), Some(Next::OnCpu));
-            assert_eq!(next(how, retry(true), true, false), None, "{how:?}");
-        }
-        assert_eq!(
-            next(Failure::Broke, first(false), false, false),
-            Some(Next::Again)
-        );
-        assert_eq!(next(Failure::Refused, first(false), false, false), None);
     }
 
     #[test]

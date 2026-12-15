@@ -801,7 +801,7 @@
       "title": "Modeller",
       "changeLanguages": "Ändra språk",
       "serverOnlyTitle": "Den här datorn gör tal till text på en server",
-      "serverOnlyKeep": "Talmodellerna som redan finns på den här datorn fungerar tills vidare.",
+      "serverOnlyHere": "Talmodellerna som redan finns på den här datorn fungerar inte längre här. Du kan radera dem.",
       "livePreviewOverlay": {
         "text": "{{model}} visar dina ord medan du talar, men bara i Live-överlägget. Här står överlägget på ”{{style}}”.",
         "open": "Öppna inställningen för överlägget"
@@ -825,6 +825,11 @@
       "onServer": "På servern",
       "downloadingThenUse": "{{percent}} % av {{total}}, sedan byts modell",
       "loading": "Laddar…",
+      "notes": {
+        "preparingForGpu": "DanyWhere förbereder den här talmodellen för grafikkortet. Till dess körs den på processorn, vilket tar längre tid.",
+        "fileUnreadable": "Den här talmodellens fil kan inte läsas. Radera modellen och ladda ned den igen.",
+        "slowWithoutGpu": "Långsam på den här datorn: utan grafikkort tar den här talmodellen mycket längre tid än de andra."
+      },
       "deleteAsk": "Ta bort {{name}}? Det frigör {{size}}.",
       "deleteAskActive": "Ta bort {{name}}? DanyWhere kan inte transkribera förrän du väljer en annan.",
       "cancel": "Avbryt",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "Automatiskt"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Transkribera med Sharplight",
-        "description": "Sharplight gör om en inspelning till text i stället för transcribe.cpp, för de modeller som det har kontrollerats med på den här typen av dator. På varje typ av dator där det är provat är det på från start. Där Sharplight inte kan gör transcribe.cpp det som tidigare.",
-        "wayBack": "Den här omkopplaren är en tillfällig väg tillbaka: den försvinner när DanyWhere inte längre innehåller transcribe.cpp.",
-        "inSharplight": "Sharplight har läst in modellen {{model}} och transkriberar med den.",
-        "next": "Sharplight läser in modellen {{model}} nästa gång den behövs.",
-        "inWorker": "transcribe.cpp har läst in modellen {{model}}. Sharplight tar över den nästa gång den läses in.",
-        "inServer": "En DanyWhere-server transkriberar med modellen {{model}}. Den här datorn har inte läst in någon.",
-        "preparing": "DanyWhere förbereder Sharplight för modellen {{model}} på den här datorn. Tills dess transkriberar transcribe.cpp som tidigare.",
-        "otherModel": "Ännu inte för modellen {{model}}: transcribe.cpp transkriberar med den som tidigare.",
-        "fileRefused": "Sharplight kan inte läsa filen för modellen {{model}}. transcribe.cpp transkriberar med den som tidigare.",
-        "notThisComputer": "Inte möjligt på den här datorn.",
-        "noHelper": "Den här versionen av DanyWhere har inget Sharplight-hjälpprogram för transkription.",
-        "failing": "Sharplight misslyckas här gång på gång. Tills vidare transkriberar transcribe.cpp; DanyWhere försöker med Sharplight igen senare."
-      },
-      "sharplightWhisper": {
-        "title": "Whisper med Sharplight",
-        "description": "Sharplight gör om en inspelning till text i stället för transcribe.cpp även för modellerna Whisper Large v3 Turbo och Whisper Small, med de anpassade orden. På varje typ av dator där det är provat är det på från start. Där Sharplight inte kan gör transcribe.cpp det som tidigare.",
-        "otherModel": "Bara för Whisper Large v3 Turbo och Whisper Small: för modellen {{model}} ändrar den här omkopplaren ingenting.",
-        "untried": "Ännu inte provat på Windows och Linux."
-      },
-      "speechWorker": {
-        "title": "Rust-program för modellerna",
-        "description": "Ett försök: ett program skrivet i Rust håller de modeller som Sharplight kör inlästa, i stället för det vanliga Sharplight-hjälpprogrammet. Gäller från nästa gång DanyWhere startar.",
-        "worker": "Rust-programmet håller Sharplights modeller inlästa.",
-        "workerAtNextStart": "Rust-programmet tar över nästa gång DanyWhere startar.",
-        "helperAtNextStart": "Rust-programmet körs fortfarande. Nästa gång DanyWhere startar tar det vanliga Sharplight-hjälpprogrammet över igen.",
-        "notThisComputer": "Inte möjligt på den här datorn.",
-        "notInThisBuild": "Den här versionen av DanyWhere har inget Rust-program."
       },
       "danywhereServer": {
         "title": "DanyWhere-server",
@@ -1229,14 +1204,6 @@
         "description": "Automatiskt väljer bara bland dina föredragna språk med hjälp av en liten språkidentifiering. Slå på det om Automatiskt fortsätter att välja ett språk du inte talar",
         "downloadHint": "När du slår på det laddas en liten språkidentifiering ned",
         "downloadingHint": "Språkidentifieringen laddas ned. Stäng av för att avbryta"
-      },
-      "vadBackend": {
-        "title": "Backend för röstdetektering",
-        "description": "Välj detektorn som används för att filtrera bort tystnad. Earshot är standard; byt till Silero om tal klipps eller brus behålls.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "Ta bort utfyllnadsord",
@@ -2231,7 +2198,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Högpresterande inferens av OpenAI:s Whisper-modell för automatisk taligenkänning",
-          "details": "DanyWhere använder ggml för snabb, lokal tal-till-text-behandling. Tack till det fantastiska arbete som utförts av Georgi Gerganov med medarbetare."
+          "details": "DanyWheres talmodeller är filer i GGUF, ggmls format, och konverterades för transcribe.cpp. Tack till det fantastiska arbete som utförts av Georgi Gerganov med medarbetare."
         }
       },
       "whatsNewUpdates": {
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "Öppna serverinställningar",
     "serverNeededForDictationTitle": "Server krävs för diktering",
     "serverNeededForDictation": "Den här datorn har ingen egen talmodell, så den här dikteringen kan inte transkriberas nu. Inspelningen sparas i Historik: transkribera den igen där när servern fungerar, eller ladda ned en talmodell under Modeller.",
+    "serverNeededForDictationServerOnly": "DanyWheres talmodeller fungerar inte på den här datorn, så den här dikteringen kan inte transkriberas nu. Inspelningen sparas i Historik: transkribera den igen där när servern fungerar.",
     "serverNeededForDictationSignIn": "Den här datorn har ingen egen talmodell, så den här dikteringen kan inte transkriberas nu. Öppna serverinställningarna och logga in; inspelningen sparas i Historik, där du sedan kan transkribera den igen.",
     "serverNeededSignIn": "Logga in",
     "modelNoLongerSupportedTitle": "Talmodellen stöds inte längre",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "Servern svarade inte eller kunde inte, så leverantören som är inställd i profilen efterbearbetade från den här datorn i stället.",
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",
     "transcriptionFailedTitle": "Transkriptionen misslyckades",
-    "transcriptCutShortTitle": "Texten kan vara ofullständig",
-    "transcriptCutShortRepetition": "Talmodellen började upprepa sig och stoppades där, så det du sa efter det kan saknas. Historiken sparar inspelningen: välj en annan talmodell och använd ”Transkribera igen” där.",
-    "transcriptCutShortLimit": "Talmodellen nådde den största mängd text den skriver för en inspelning, så slutet av det du sa kan saknas. Historiken sparar inspelningen: välj en annan talmodell och använd ”Transkribera igen” där, eller diktera i kortare delar.",
+    "speechFailure": {
+      "tooLittleMemory": "Det finns inte tillräckligt med ledigt minne för den här talmodellen. Stäng andra appar och försök igen.",
+      "fileDamaged": "Talmodellens fil kan inte läsas. Radera modellen under Modeller och ladda ned den igen.",
+      "notThisComputer": "Den här talmodellen fungerar inte på den här datorn. Välj en som din server erbjuder.",
+      "helperMissing": "DanyWheres program för talmodeller saknas. Installera DanyWhere igen.",
+      "failed": "Talmodellen stannade oväntat."
+    },
+    "speechFailureKept": "Inspelningen sparas i Historik, där du kan transkribera den igen.",
+    "speechFailureTitles": {
+      "tooLittleMemory": "För lite minne",
+      "fileDamaged": "Talmodellen är skadad"
+    },
     "instructionTranscriptionFailedTitle": "Instruktion misslyckad – text klar",
     "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, Kopiera senaste transkriptionen lägger den i urklipp."
   },

@@ -33,8 +33,9 @@ pub fn active_list(settings: &AppSettings) -> Option<&WordList> {
 }
 
 /// The words the model gets: the additional list's first, then the global
-/// list's, each once. transcribe-cpp drops terms from the end when Whisper's
-/// prompt budget runs out, so the words switched on for the topic at hand win.
+/// list's, each once. The speech helper drops terms from the end when
+/// Whisper's prompt budget runs out, so the words switched on for the topic at
+/// hand win.
 pub fn merged_vocabulary(settings: &AppSettings) -> Vec<String> {
     let additional = active_list(settings).map(|list| list.words.as_slice());
     let mut merged: Vec<String> = Vec::new();

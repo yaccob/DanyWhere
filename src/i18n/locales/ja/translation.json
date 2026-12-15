@@ -801,7 +801,7 @@
       "title": "モデル",
       "changeLanguages": "言語を変更",
       "serverOnlyTitle": "このコンピューターはサーバーで音声をテキストにします",
-      "serverOnlyKeep": "このコンピューターにある音声モデルは、当面は引き続き使えます。",
+      "serverOnlyHere": "このコンピューターにある音声モデルは、ここではもう動作しません。削除してもかまいません。",
       "livePreviewOverlay": {
         "text": "{{model}} は話している間に言葉を表示しますが、ライブオーバーレイにのみ表示します。ここではオーバーレイが「{{style}}」になっています。",
         "open": "オーバーレイの設定を開く"
@@ -825,6 +825,11 @@
       "onServer": "サーバー上",
       "downloadingThenUse": "{{total}} のうち {{percent}}%、完了後に切り替え",
       "loading": "読み込み中…",
+      "notes": {
+        "preparingForGpu": "DanyWhere がこの音声モデルをグラフィックカード用に準備しています。それまではプロセッサーで動作するため、時間がかかります。",
+        "fileUnreadable": "この音声モデルのファイルを読み取れません。モデルを削除し、もう一度ダウンロードしてください。",
+        "slowWithoutGpu": "このコンピューターでは低速です。グラフィックカードがないと、この音声モデルはほかのモデルよりずっと時間がかかります。"
+      },
       "deleteAsk": "{{name}} を削除しますか? {{size}} の空き容量が増えます。",
       "deleteAskActive": "{{name}} を削除しますか? ほかのモデルを選ぶまで、DanyWhere は文字起こしできません。",
       "cancel": "キャンセル",
@@ -919,36 +924,6 @@
         "gpuDevice": {
           "auto": "自動"
         }
-      },
-      "sharplightRecognition": {
-        "title": "Sharplight で文字起こし",
-        "description": "transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。対象は、この種類のコンピューターで確認済みのモデルです。試用済みの種類のコンピューターでは、初期設定でオンになっています。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
-        "wayBack": "このスイッチは当面の戻り道です。DanyWhere に transcribe.cpp が含まれなくなった時点でなくなります。",
-        "inSharplight": "Sharplight がモデル {{model}} を読み込み、文字起こしに使用しています。",
-        "next": "モデル {{model}} は、次に必要になったときに Sharplight が読み込みます。",
-        "inWorker": "モデル {{model}} は transcribe.cpp が読み込んでいます。次に読み込まれるときに Sharplight が引き継ぎます。",
-        "inServer": "DanyWhere サーバーがモデル {{model}} で文字起こしを行っています。このコンピューターはモデルを読み込んでいません。",
-        "preparing": "DanyWhere がこのコンピューターでモデル {{model}} 用に Sharplight を準備しています。完了するまでは、これまでどおり transcribe.cpp が文字起こしを行います。",
-        "otherModel": "モデル {{model}} にはまだ対応していません。これまでどおり transcribe.cpp が文字起こしを行います。",
-        "fileRefused": "Sharplight はモデル {{model}} のファイルを読み込めません。これまでどおり transcribe.cpp が文字起こしを行います。",
-        "notThisComputer": "このコンピューターでは利用できません。",
-        "noHelper": "この DanyWhere のビルドには、文字起こし用の Sharplight ヘルパーが含まれていません。",
-        "failing": "ここでは Sharplight の失敗が続いています。当面は transcribe.cpp が文字起こしを行い、DanyWhere は後でもう一度 Sharplight を試します。"
-      },
-      "sharplightWhisper": {
-        "title": "Sharplight で Whisper",
-        "description": "モデル Whisper Large v3 Turbo と Whisper Small でも、transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。カスタム単語も使われます。試用済みの種類のコンピューターでは、初期設定でオンになっています。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
-        "otherModel": "Whisper Large v3 Turbo と Whisper Small 専用です。モデル {{model}} については、このスイッチは何も変えません。",
-        "untried": "Windows と Linux ではまだ試していません。"
-      },
-      "speechWorker": {
-        "title": "モデル用の Rust プログラム",
-        "description": "試験的な機能です。Sharplight が実行するモデルを、通常の Sharplight ヘルパーの代わりに Rust で書かれたプログラムが保持します。次回 DanyWhere を起動したときから有効になります。",
-        "worker": "Rust プログラムが Sharplight のモデルを保持しています。",
-        "workerAtNextStart": "次回 DanyWhere を起動すると、Rust プログラムに切り替わります。",
-        "helperAtNextStart": "Rust プログラムはまだ動作しています。次回 DanyWhere を起動すると、通常の Sharplight ヘルパーに戻ります。",
-        "notThisComputer": "このコンピューターでは利用できません。",
-        "notInThisBuild": "この DanyWhere のビルドには Rust プログラムが含まれていません。"
       },
       "danywhereServer": {
         "title": "DanyWhere サーバー",
@@ -1229,14 +1204,6 @@
         "description": "自動は小さな言語検出を使い、優先言語の中からだけ選びます。自動が話していない言語を選び続ける場合はオンにしてください",
         "downloadHint": "オンにすると小さな言語検出がダウンロードされます",
         "downloadingHint": "言語検出をダウンロード中です。キャンセルするにはオフにしてください"
-      },
-      "vadBackend": {
-        "title": "音声区間検出バックエンド",
-        "description": "無音のフィルタリングに使用する検出器を選択します。既定は Earshot です。音声が途切れたりノイズが残る場合は Silero に切り替えてください。",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
       },
       "fillerWordRemoval": {
         "title": "フィラー語を削除",
@@ -2231,7 +2198,7 @@
         "ggml": {
           "title": "ggml",
           "description": "オンデバイス機械学習推論のための高性能テンソルライブラリ",
-          "details": "DanyWhere のローカルの音声からテキストへの文字起こしは transcribe.cpp と ggml を基盤としています。Georgi Gerganov 氏と貢献者の皆様の素晴らしい仕事に感謝します。"
+          "details": "DanyWhere の音声モデルは ggml の形式である GGUF のファイルで、transcribe.cpp 向けに変換されたものです。Georgi Gerganov 氏と貢献者の皆様の素晴らしい仕事に感謝します。"
         }
       },
       "whatsNewUpdates": {
@@ -2430,6 +2397,7 @@
     "serverDidNotTranscribeOpen": "サーバー設定を開く",
     "serverNeededForDictationTitle": "音声入力にはサーバーが必要です",
     "serverNeededForDictation": "このコンピュータには独自の音声モデルがないため、この音声入力は今は文字起こしできません。録音は履歴に保存されています。サーバーが動作するようになったら履歴で再文字起こしするか、モデルで音声モデルをダウンロードしてください。",
+    "serverNeededForDictationServerOnly": "DanyWhere の音声モデルはこのコンピューターでは動作しないため、この音声入力は今は文字起こしできません。録音は履歴に保存されています。サーバーが動作するようになったら、履歴で再文字起こししてください。",
     "serverNeededForDictationSignIn": "このコンピュータには独自の音声モデルがないため、この音声入力は今は文字起こしできません。サーバー設定を開いてログインしてください。録音は履歴に保存されているので、その後そこで再文字起こしできます。",
     "serverNeededSignIn": "ログイン",
     "modelNoLongerSupportedTitle": "音声モデルはサポートされなくなりました",
@@ -2506,9 +2474,18 @@
     "serverDidNotPostProcess": "サーバーが応答しなかったか処理できなかったため、代わりにプロファイルで設定されたプロバイダーがこのコンピュータから後処理を行いました。",
     "fileTranscriptionFailedTitle": "ファイルの文字起こしに失敗しました",
     "transcriptionFailedTitle": "文字起こしに失敗しました",
-    "transcriptCutShortTitle": "テキストが不完全かもしれません",
-    "transcriptCutShortRepetition": "音声モデルが同じ内容を繰り返し始めたため、そこで停止しました。その後に話した内容が欠けている可能性があります。履歴に録音が残っています。別の音声モデルを選び、履歴で「再文字起こし」を使ってください。",
-    "transcriptCutShortLimit": "音声モデルが1回の録音で書ける最大のテキスト量に達したため、話した内容の最後が欠けている可能性があります。履歴に録音が残っています。別の音声モデルを選び、履歴で「再文字起こし」を使うか、短く区切って口述してください。",
+    "speechFailure": {
+      "tooLittleMemory": "この音声モデルに必要な空きメモリが足りません。ほかのアプリを閉じて、もう一度お試しください。",
+      "fileDamaged": "音声モデルのファイルを読み取れません。「モデル」でモデルを削除し、もう一度ダウンロードしてください。",
+      "notThisComputer": "この音声モデルはこのコンピューターでは動作しません。サーバーが提供しているモデルを選んでください。",
+      "helperMissing": "音声モデルを動かす DanyWhere のプログラムが見つかりません。DanyWhere を再インストールしてください。",
+      "failed": "音声モデルが予期せず停止しました。"
+    },
+    "speechFailureKept": "録音は履歴に保存されており、そこで再文字起こしできます。",
+    "speechFailureTitles": {
+      "tooLittleMemory": "メモリ不足",
+      "fileDamaged": "音声モデルの破損"
+    },
     "instructionTranscriptionFailedTitle": "指示に失敗 – テキストは準備済み",
     "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入、「最後の文字起こしをコピー」でクリップボードに入れられます。"
   },

@@ -76,7 +76,6 @@ const PLACES: [component: string, page: Page][] = [
   ["RecordingBuffer", "appDebug"],
   ["AccelerationSelector", "appDebug"],
   ["LazyStreamClose", "appDebug"],
-  ["VadBackendSelector", "appDebug"],
   ["LiveLogViewer", "appDebug"],
   // The model list's time limit is an application setting (plan
   // 2026-11-19_1910; qa 2026-11-22_1603), the post-processing's a profile

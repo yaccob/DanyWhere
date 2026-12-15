@@ -2,8 +2,7 @@
 //!
 //! Each dictation allocates multi-megabyte transient buffers — the captured
 //! 16 kHz PCM (~64 KB per second, held twice: once for transcription, once
-//! for the history WAV) plus the transcription engine's per-run mel/FFT
-//! scratch (~80 KB per second of audio) — all freed within seconds.
+//! for the history WAV) — all freed within seconds.
 //!
 //! glibc's malloc serves allocations above its "mmap threshold" with a
 //! private mmap that is returned to the OS on free. But the threshold is
@@ -22,8 +21,7 @@
 /// Pin glibc's mmap threshold so large transient buffers keep taking the
 /// mmap path and are returned to the OS as soon as they are freed.
 ///
-/// Must run before the workload allocates (called at the top of `run()`,
-/// and of the transcription worker's own `run()`);
+/// Must run before the workload allocates (called at the top of `run()`);
 /// the cost is an mmap/munmap round-trip per multi-MB buffer, which is
 /// negligible at dictation frequency.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -40,8 +38,7 @@ pub fn init_allocator() {}
 
 /// Return freed-but-cached malloc arena memory to the OS.
 ///
-/// Called once per finished transcription pipeline (see `FinishGuard`), and
-/// by the transcription worker after each run or stream; it
+/// Called once per finished transcription pipeline (see `FinishGuard`); it
 /// sweeps whatever smaller-than-threshold churn still accumulates in the
 /// arenas. Takes on the order of a millisecond, off the main thread.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]

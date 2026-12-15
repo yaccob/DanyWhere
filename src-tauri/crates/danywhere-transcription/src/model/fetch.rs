@@ -5,11 +5,11 @@
 
 use super::download::{HttpDownloadOutcome, DOWNLOAD_STALL_TIMEOUT, PROGRESS_TICK};
 use super::hf_cache::hf_cached_path;
-use super::identifier_files;
 use super::progress::{HfDownloadProgress, ProgressTarget, LANGUAGE_DETECTOR_ID};
 use super::ModelManager;
 use anyhow::Result;
 use danywhere_core::events::{CoreEvent, DownloadEvent};
+use danywhere_core::model_selection::LanguageIdentifier;
 use danywhere_core::model_spec::{ModelInfo, ModelSource};
 use hf_hub::api::tokio::CancellationToken;
 use hf_hub::{Repo, RepoType};
@@ -66,27 +66,6 @@ impl<'a> FileTransfer<'a> {
                 offset,
                 total: None,
             },
-        }
-    }
-
-    /// The language detector's file, reported under `progress`.
-    pub(super) fn language_detector(
-        detector: &'a danywhere_core::catalog::LanguageDetectorFile,
-        progress: ProgressTarget,
-    ) -> Self {
-        Self {
-            label: "the language detector",
-            repo_id: &detector.repo_id,
-            revision: &detector.revision,
-            filename: &detector.filename,
-            folder: None,
-            mirrors: danywhere_core::catalog::language_detector_mirrors(),
-            pinned: danywhere_core::catalog::pinned_file(
-                &detector.repo_id,
-                &detector.revision,
-                &detector.filename,
-            ),
-            progress,
         }
     }
 }
@@ -218,12 +197,12 @@ impl ModelManager {
 
     /// The language detector this computer keeps (`identifier_files`), when
     /// `model` needs it for Auto and it isn't on disk.
-    fn missing_detector_for(&self, model: &ModelInfo) -> Option<identifier_files::DetectorFiles> {
+    fn missing_detector_for(&self, model: &ModelInfo) -> Option<&'static LanguageIdentifier> {
         if !crate::language_detection::need::model_needs_detector(model) {
             return None;
         }
         self.detector_for_this_computer()
-            .filter(|detector| !self.detector_on_disk(*detector))
+            .filter(|_| self.language_identifier_folder().is_none())
     }
 
     /// Download the language detector on its own, tracked and cancelled under
@@ -260,24 +239,16 @@ impl ModelManager {
     ) -> Result<bool> {
         let detector = self
             .detector_for_this_computer()
-            .ok_or_else(|| anyhow::anyhow!("The catalog names no language detector"))?;
+            .ok_or_else(|| anyhow::anyhow!("This computer identifies no spoken languages"))?;
         let _single = tokio::select! {
             guard = self.detector_download.lock() => guard,
             _ = cancel_token.cancelled() => return Ok(false),
         };
-        if self.detector_on_disk(detector) {
+        if self.language_identifier_folder().is_some() {
             return Ok(true);
         }
-        match detector {
-            identifier_files::DetectorFiles::Gguf(file) => {
-                let transfer = FileTransfer::language_detector(file, progress);
-                self.fetch_hf_file(&transfer, cancel_token).await
-            }
-            identifier_files::DetectorFiles::Folder(identifier) => {
-                self.fetch_identifier_folder(identifier, progress, cancel_token)
-                    .await
-            }
-        }
+        self.fetch_identifier_folder(detector, progress, cancel_token)
+            .await
     }
 
     /// Fetch one file: DanyWhere tries its mirrors first (into the models

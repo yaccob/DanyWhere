@@ -37,6 +37,9 @@ interface ModelTableRowProps {
   download?: RowDownload | null;
   /** Second line; takes precedence over download progress and description. */
   line?: React.ReactNode;
+  /** The second line takes as many lines as its text needs, instead of
+   * ending in an ellipsis. */
+  wrapLine?: boolean;
   /** Delete/stop button (Models page). */
   slot?: React.ReactNode;
   /** Replaces the columns and slot (the delete confirmation). */
@@ -60,6 +63,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
   mark,
   download,
   line,
+  wrapLine = false,
   slot,
   tail,
   onActivate,
@@ -188,8 +192,10 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
         </span>
         <span
           {...vt?.("d")}
-          title={typeof shownLine === "string" ? shownLine : undefined}
-          className={`max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-ink-3 ${dim ? "opacity-60" : ""}`}
+          title={
+            typeof shownLine === "string" && !wrapLine ? shownLine : undefined
+          }
+          className={`max-w-full ${wrapLine ? "" : "overflow-hidden text-ellipsis whitespace-nowrap"} text-ink-3 ${dim ? "opacity-60" : ""}`}
         >
           {shownLine}
         </span>

@@ -31,6 +31,7 @@ use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::post_process_failure::PostProcessFailure;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::settings::{AppSettings, LLMPrompt, PostProcessMode, SettingsFile};
+use danywhere_core::speech_failure::notice_detail;
 use danywhere_core::transcription_result::Transcription;
 use danywhere_storage::history::HistoryManager;
 use danywhere_storage::recording::{recording_file_name, save_recording};
@@ -150,7 +151,6 @@ fn hear_again(
             word_replacements: Vec::new(),
             model_id: None,
             takes_vocabulary: false,
-            cut_short: None,
             server: None,
         }
     } else {
@@ -713,9 +713,9 @@ impl TranscriptionJobManager {
                         ("Post-processing", NoticeCode::HistoryPostProcessFailed)
                     };
                     warn!("{} of history entry {} failed: {}", what, entry_id, e);
-                    self.host
-                        .notices
-                        .raise(Notice::new(code, NoticeSource::File).with_detail(e.to_string()));
+                    self.host.notices.raise(
+                        Notice::new(code, NoticeSource::File).with_detail(notice_detail(&e)),
+                    );
                     TranscriptionJobStatus::Failed {
                         error: e.to_string(),
                     }

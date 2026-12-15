@@ -259,54 +259,10 @@ pub struct AppSettings {
     /// in `apply_settings_migrations`.
     #[serde(default)]
     pub chinese_script: ChineseScript,
-    /// "Auto" or "CPU", for the transcription worker and the Sharplight
-    /// helper alike. The particular card a build before 358 b stored
+    /// "Auto" or "CPU", for the speech helper. The particular card a build before 358 b stored
     /// beside it (`transcribe_gpu_device`) is no longer read or written.
     #[serde(default)]
     pub transcribe_accelerator: TranscribeAcceleratorSetting,
-    /// DanyWhere: the helper on Sharplight recognizes a recording's speech
-    /// where the table says it does that as well (`recognition`); the
-    /// transcription worker does everywhere else, and wherever the helper
-    /// fails. On as it comes where Sharplight's recognition has run
-    /// (`recognition::on_from_the_factory`) and off elsewhere; a store
-    /// without it gets that value (`migrations`). Switching it off is the
-    /// way back to the worker for as long as transcribe.cpp is in the
-    /// package.
-    #[serde(default)]
-    pub recognition_through_sharplight: bool,
-    /// DanyWhere: the helper on Sharplight recognizes a recording's speech
-    /// with Whisper too (`recognition::WHISPER_MODELS`), its word lists
-    /// included. A switch of its own, on as it comes where Sharplight's
-    /// recognition has run (`recognition::on_from_the_factory`) and off
-    /// elsewhere; a store without it gets that value, and one from before it
-    /// came on is switched once (`whisper_on_applied`).
-    #[serde(default)]
-    pub whisper_through_sharplight: bool,
-    /// DanyWhere: whether stage C's one-time switch of
-    /// `recognition_through_sharplight` has been made
-    /// (`recognition::switched_on_by_stage_c`): a store without it from
-    /// Windows or Linux has the setting switched on once, and whoever
-    /// switches it off afterwards keeps it off. A new installation has it
-    /// made, since its factory value is already Sharplight's.
-    #[serde(default)]
-    pub recognition_stage_c_applied: bool,
-    /// DanyWhere: whether the one-time switch of
-    /// `whisper_through_sharplight` has been made. Until the setting came on
-    /// as it comes, every store held the old factory value, off, which is no
-    /// choice: a store without this mark has it switched on once where
-    /// Sharplight's recognition has run (`recognition::on_from_the_factory`),
-    /// but not where `recognition_through_sharplight` is off, a choice
-    /// against Sharplight. Whoever switches it off afterwards keeps it off. A
-    /// new installation has it made.
-    #[serde(default)]
-    pub whisper_on_applied: bool,
-    /// DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API
-    /// holds the speech models instead of the helper `danywhere-live-host`
-    /// where this build has one (`speech_program`), from the app's next
-    /// start. A trial. Off, as it comes: the helper holds them, and nothing
-    /// changes.
-    #[serde(default)]
-    pub speech_worker_in_rust: bool,
     /// DanyWhere: the address of the DanyWhere server that recognizes speech
     /// instead of this computer where it offers the models (`speech_server`):
     /// `ws://host:port` or `wss://host:port`. Empty, as it comes: no server,
@@ -393,9 +349,6 @@ pub struct AppSettings {
     pub extra_recording_buffer_ms: u64,
     #[serde(default = "default_vad_enabled")]
     pub vad_enabled: bool,
-    /// Experimental detector implementation. Silero remains the stable default.
-    #[serde(default)]
-    pub vad_backend: VadBackend,
     /// Decode long audio in chunks cut at pauses, for models whose accuracy
     /// degrades on long audio. Independent of `vad_enabled`, which only
     /// decides whether silence is dropped from recordings.

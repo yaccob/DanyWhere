@@ -74,6 +74,7 @@ pub mod local_models;
 pub mod log_origin;
 pub mod machinery;
 pub mod model_families;
+pub mod model_note;
 pub mod model_removal;
 pub mod model_selection;
 pub mod model_spec;
@@ -135,18 +136,17 @@ pub mod sharplight_server;
 pub mod shortcut_startup;
 pub mod sound_queue;
 pub mod sound_type;
-// DanyWhere: what a loaded speech model can do, and the port that settles
-// it after a load.
+// DanyWhere: what a loaded speech model can do.
 pub mod speech_capabilities;
 pub mod speech_model_map;
 // DanyWhere: a speech engine in a process of its own, as a port.
 pub mod speech_engine;
+// DanyWhere: why a dictation got no text from this computer's speech helper, in
+// what the person can do about it.
+pub mod speech_failure;
 // DanyWhere: whether this computer recognizes speech itself or only on a
 // server (Intel Macs, x86_64 without AVX2; the user's 172 a).
 pub mod speech_here;
-// DanyWhere: which program holds the speech models, the helper in C# or the
-// worker in Rust.
-pub mod speech_program;
 // DanyWhere: a DanyWhere server as the app uses it, and the way back from
 // it to this computer.
 pub mod speech_server;

@@ -1,9 +1,8 @@
 //! DanyWhere: the dictation's own stream in the helper `danywhere-live-host`,
-//! for a model whose stream writes the text and which the helper holds
-//! (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`). It shows its words
-//! as the worker's stream does, confirmed and tentative, and its end
-//! (`SpeechStream::finish`) is the recording's text; without one the
-//! recording is run as a whole, by the helper as before.
+//! for a model whose stream writes the text
+//! (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`). It shows its words,
+//! confirmed and tentative, and its end (`SpeechStream::finish`) is the
+//! recording's text; without one the recording is run as a whole.
 
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -17,7 +16,8 @@ use super::super::run_setup::RunSetup;
 use super::super::stream::emit_stream_text;
 use super::super::text::PreviewScript;
 use super::super::TranscriptionManager;
-use crate::engine_supervisor::{CancelMark, EngineError, LoadedInfo};
+use crate::cancels::CancelMark;
+use crate::engine_types::{EngineError, LoadedInfo};
 use danywhere_core::helper_rescue::run_limit;
 
 /// The text the overlay shows: what the stream confirmed, then what is
@@ -76,7 +76,7 @@ impl<'a> HelperStream<'a> {
         let request = StreamRequest {
             language: setup.run_options.language.clone(),
         };
-        let mark = tm.engine.cancel_mark();
+        let mark = tm.cancels.mark();
         let Some(stream) = recognition.engine().begin_stream(&request, updates) else {
             warn!(
                 "Live preview: the helper began no stream of model '{model_id}'; the recording \
@@ -117,7 +117,7 @@ impl<'a> HelperStream<'a> {
         let limit = run_limit(self.on_gpu, self.fed);
         let asked = Instant::now();
         let text = self.stream.finish(limit);
-        if self.tm.engine.cancelled_since(self.mark) {
+        if self.tm.cancels.since(self.mark) {
             return Err(EngineError::Cancelled);
         }
         let seconds = self.fed as f64 / 16_000.0;

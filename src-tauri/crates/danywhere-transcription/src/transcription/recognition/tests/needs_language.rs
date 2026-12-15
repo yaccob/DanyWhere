@@ -10,7 +10,7 @@ use super::*;
 /// with Auto and `spoken` as the spoken languages, and a server's
 /// recognition; no server is set yet.
 fn whisper_with_auto(spoken: &[&str]) -> WithServer {
-    let mut settings = settings(false);
+    let mut settings = settings();
     settings.selected_model = id(TURBO);
     settings.selected_language = "auto".to_string();
     settings.spoken_languages = spoken.iter().map(|code| code.to_string()).collect();

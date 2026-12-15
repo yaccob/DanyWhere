@@ -246,8 +246,8 @@ mod tests {
         let resources = Path::new("/App.app/Contents/Resources");
 
         assert_eq!(
-            paths.resource("resources/models/silero-vad-v6.2-F32.gguf"),
-            Ok(resources.join("resources/models/silero-vad-v6.2-F32.gguf"))
+            paths.resource("resources/marimba_b3.wav"),
+            Ok(resources.join("resources/marimba_b3.wav"))
         );
         assert_eq!(
             paths.resource("./resources/./tray.png"),

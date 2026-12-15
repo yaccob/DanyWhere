@@ -1,9 +1,8 @@
-//! Spoken-language detection for Auto: Handy's detector picks between the
+//! Spoken-language detection for Auto: the speech helper's identifier
+//! (`identifier`) picks between the
 //! person's languages for models that can't detect the language themselves
 //! (and, in Always mode, for those that can). It never blocks a transcription.
 
-mod compare;
-mod detector;
 pub mod identifier;
 pub mod need;
 pub mod policy;
@@ -12,7 +11,6 @@ pub mod speech;
 use log::{info, warn};
 use std::time::Duration;
 
-pub use detector::LanguageDetector;
 pub use policy::{DetectFallback, LanguageStatus, Plan};
 
 use danywhere_core::model_spec::ModelInfo;

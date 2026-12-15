@@ -2,7 +2,7 @@
   "bundle": {
     "resources": {
       "resources": "resources",
-      "transcribe-libs": ".",
+      "runtime-libs": ".",
       "llm-host": "danywhere-llm-host",
       "live-host": "danywhere-live-host",
       "server": "."
