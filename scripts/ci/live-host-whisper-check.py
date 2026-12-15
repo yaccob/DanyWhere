@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Whisper check of danywhere-live-host: does Whisper still write the whole text of recordings that lost a passage, or
-gained an invented ending, before the helper decoded Whisper with three settings of its own?
+gained an invented ending, before the helper decoded Whisper in a way of its own: with three settings, with the word
+lists for a recording's start alone, and with a limit of its own for what counts as a loop?
 
-Two of the three (src-live-host/WhisperDecoding.cs) are diagnostic switches of Sharplight's that its authors promise
+Two of the three settings (src-live-host/WhisperDecoding.cs) are diagnostic switches of Sharplight's that its authors promise
 nothing about, so a newer Sharplight may drop them without an error anywhere. This check reads what the helper writes,
-not the names of the switches: each recording of live-host-whisper-clips.json needs one of the settings, and fails when
+not the names of the switches: each recording of live-host-whisper-clips.json needs one of these ways, and fails when
 that one no longer does its work. Run it whenever src-live-host/sharplight.lock names another Sharplight.
 
   live-host-whisper-check.py --clips <dir> --fetch-only
@@ -22,8 +23,8 @@ recording's text is what was read out, and the model hears some of it otherwise)
 models that hear it, told by --model's file name (all do without it).
 
 A recording passes when no passage of its text is missing (more than three words in a row, in Japanese more than six
-characters), no term of the word lists stands in it and nothing stands after its end. Other spellings of single words pass: they differ between a graphics card
-and a processor.
+characters), no term of the word lists stands in it and nothing stands after its end. Other spellings of single words
+pass: they differ between a graphics card and a processor.
 
 On a processor ("--provider cpu", or "auto" on a computer without a card) it looks at the load too: getting the model
 ready must take less than half of the quickest run. Whisper's encoder takes 30 s of audio whatever it is given, so a
