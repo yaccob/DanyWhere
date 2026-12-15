@@ -302,7 +302,9 @@ impl TranscriptionManager {
                 }));
             }
             Err(RunError::Cancelled) => return ServerRun::done(Err(EngineError::Cancelled)),
-            Err(RunError::Failed(reason)) => (reason, ServerPart::Failed, true),
+            Err(RunError::Failed(reason) | RunError::TimedOut(reason)) => {
+                (reason, ServerPart::Failed, true)
+            }
             Err(RunError::Unreachable { reason, sent }) => (reason, ServerPart::Unreachable, sent),
         };
         if self.engine.cancelled_since(mark) {
@@ -340,13 +342,13 @@ impl TranscriptionManager {
         self.raise_server_did_not_transcribe();
         // This computer's engines, by the rule they had before there were
         // servers.
-        if self
-            .load_in_sharplight(&held.model_id, &held.model, &held.spec, false)
-            .is_none()
-        {
-            if let Err(error) = self.worker.load(held.spec) {
-                return ServerRun::done(Err(error));
-            }
+        let loaded = match self.load_in_sharplight(&held.model_id, &held.model, &held.spec, false) {
+            Ok(Some(_)) => Ok(()),
+            Ok(None) => self.load_in_worker(held.spec).map(|_| ()),
+            Err(error) => Err(error),
+        };
+        if let Err(error) = loaded {
+            return ServerRun::done(Err(error));
         }
         ServerRun::BackHere { sent }
     }

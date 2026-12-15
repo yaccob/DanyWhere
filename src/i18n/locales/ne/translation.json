@@ -932,7 +932,7 @@
         "otherModel": "मोडेल {{model}} का लागि अझै छैन: यससँग transcribe.cpp ले पहिले जस्तै ट्रान्सक्रिप्सन गर्छ।",
         "notThisComputer": "यो कम्प्युटरमा सम्भव छैन।",
         "noHelper": "DanyWhere को यो बिल्डमा ट्रान्सक्रिप्सनका लागि Sharplight को सहायक प्रोग्राम छैन।",
-        "failing": "Sharplight यहाँ बारम्बार असफल भइरहेको छ। DanyWhere पुनः सुरु नभएसम्म transcribe.cpp ले ट्रान्सक्रिप्सन गर्छ।"
+        "failing": "Sharplight यहाँ बारम्बार असफल भइरहेको छ। अहिलेलाई transcribe.cpp ले ट्रान्सक्रिप्सन गर्छ; DanyWhere ले पछि Sharplight फेरि प्रयास गर्छ।"
       },
       "sharplightWhisper": {
         "title": "Sharplight बाट Whisper",

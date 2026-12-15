@@ -71,7 +71,7 @@ fn a_load_the_server_does_not_take_loads_nothing_here_and_says_nothing_yet() {
     let with = without_files();
     with.link.set();
     with.remote
-        .answer_load(Err("no session with the server".to_string()));
+        .answer_load(Err("no session with the server".to_string().into()));
 
     let loaded = with.test.manager.load_model(&id(ULTRA));
 

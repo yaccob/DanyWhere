@@ -24,7 +24,9 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use danywhere_core::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
+use danywhere_core::recognition::{
+    LoadError, LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText,
+};
 use danywhere_core::server_protocol::{audio_message, AudioHead, AudioKind};
 use tokio::sync::{oneshot, watch};
 use tokio::time::Instant;
@@ -266,14 +268,14 @@ impl RunEngine for ServerRuns {
     /// names, for whole recordings; nothing is loaded anywhere. While a
     /// server is set and no session is open (the app just started, or the
     /// connection went), it waits for one, [`RECOVER`] at most.
-    fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, String> {
+    fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, LoadError> {
         let file = request
             .model
             .file_name()
             .and_then(|name| name.to_str())
             .unwrap_or_default();
         let Some(model) = danywhere_core::catalog::catalog_id_of_file(file) else {
-            return Err(format!("no model of the catalog has the file '{file}'"));
+            return Err(format!("no model of the catalog has the file '{file}'").into());
         };
         let client = self.0.client.clone();
         if open_session(&client).is_none() && client.state() != LinkState::Off {
@@ -282,7 +284,9 @@ impl RunEngine for ServerRuns {
                 self.wait_for(async move { session_by(&waiting, Instant::now() + RECOVER).await });
         }
         let LinkState::Connected(hello) = client.state() else {
-            return Err("no session with a DanyWhere server is open".to_string());
+            return Err("no session with a DanyWhere server is open"
+                .to_string()
+                .into());
         };
         if !hello
             .models
@@ -292,7 +296,8 @@ impl RunEngine for ServerRuns {
             return Err(format!(
                 "the server '{}' doesn't offer the model {model} for whole recordings",
                 hello.server
-            ));
+            )
+            .into());
         }
         *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = Some(model.to_string());
         // A server's run gets its language and nothing else

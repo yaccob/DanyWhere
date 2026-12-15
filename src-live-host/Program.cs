@@ -56,7 +56,9 @@
 //                                                takes a prompt is the app's to know); "translate" says whether the model
 //                                                translates into English. A helper from before these says neither, and the
 //                                                app then asks for neither. "update_ms" is the update interval of the
-//                                                model's streams: the load's, else the process's.
+//                                                model's streams: the load's, else the process's. "passed_over" lists the
+//                                                devices tried before the one it is on, each with why it didn't load
+//                                                the model: a GPU without enough free memory, say.
 //   {"event":"begun","stream":n}
 //   {"event":"update","stream":n,"kind":"partial"|"final","text":…,"end_s":…,"received_s":…}
 //       final: confirmed text, to append; partial: the whole text after the last final one, which may still change
@@ -270,6 +272,9 @@ internal static class Program
 
         public required double LiveMs { get; init; }
 
+        /// <summary>The devices tried before this one, each with why it didn't load the model (a GPU without enough free memory).</summary>
+        public required IReadOnlyList<string> PassedOver { get; init; }
+
         public void Describe(Utf8JsonWriter w)
         {
             w.WriteString("sharplight", SharplightVersion());
@@ -286,6 +291,13 @@ internal static class Program
             // What a run of a whole recording may ask of this helper and this model ('R').
             w.WriteBoolean("vocabulary", true);
             w.WriteBoolean("translate", client is ISpeechRecognizer { CanTranslate: true });
+            w.WriteStartArray("passed_over");
+            foreach (string device in PassedOver)
+            {
+                w.WriteStringValue(device);
+            }
+
+            w.WriteEndArray();
         }
 
         public void Dispose()
@@ -365,6 +377,7 @@ internal static class Program
                                     LoadMs = Math.Round((loaded - started).TotalMilliseconds, 1),
                                     PrepareMs = Math.Round((prepared - loaded).TotalMilliseconds, 1),
                                     LiveMs = warm ? Math.Round((Clock.Elapsed - prepared).TotalMilliseconds, 1) : 0,
+                                    PassedOver = [.. problems],
                                 };
                             }
                             catch
