@@ -36,7 +36,7 @@
 //! | `implausible-reply` | the answer was no text: a placeholder, the answer format as text, an echo of the frame (`reply_check`) | |
 //! | `too-long-for-local-model` | the model on this computer: the request and its answer don't fit into what it holds at once (an answer cut off, or `context_length_exceeded`; [`classify_provider_error`]) | |
 //! | `unavailable`     | the provider can't run here (Apple Intelligence)            |           |
-//! | `other`           | anything else                                               | `error`, the raw error, shortened |
+//! | `other`           | anything else; also the message of an error answer 5xx of the model on this computer ([`classify_provider_error`]) | `error`, the raw error or that message, shortened |
 //!
 //! A failure whose reason isn't known ([`FailureReason::Unknown`]) has no
 //! detail, and the frontend shows what it showed before; so does a detail it
@@ -359,7 +359,10 @@ pub fn classify_llm_error(error: &str, api_key_set: bool) -> FailureReason {
 /// dictation too long for it (user, 2026-12-05 16:32, option a of the time
 /// limit's session): its answer limit grows with the dictation up to the
 /// context (`llm_timeouts::local_answer_limit`), so only a request past
-/// what it holds ends there. Other providers keep their reasons.
+/// what it holds ends there. Its error answer with a status of 500 to 599
+/// and a message is [`FailureReason::Other`] with the message, shortened
+/// and cleaned ([`FailureReason::other`]); without one it stays the
+/// status. Other providers keep their reasons.
 pub fn classify_provider_error(provider_id: &str, error: &str, api_key_set: bool) -> FailureReason {
     let reason = classify_llm_error(error, api_key_set);
     if provider_id != crate::settings::LOCAL_MODEL_PROVIDER_ID {
@@ -368,10 +371,33 @@ pub fn classify_provider_error(provider_id: &str, error: &str, api_key_set: bool
     let context_exceeded =
         error_status(error) == Some(400) && error.contains(CONTEXT_LENGTH_EXCEEDED);
     if reason == FailureReason::Truncated || context_exceeded {
-        FailureReason::TooLongForLocalModel
-    } else {
-        reason
+        return FailureReason::TooLongForLocalModel;
     }
+    // DanyWhere: the helper's 5xx says why the model can't run
+    // ("Insufficient Memory"), which "status 500" doesn't.
+    if let FailureReason::Status(500..=599) = reason {
+        if let Some(message) = error_message(error) {
+            return FailureReason::other(&message);
+        }
+    }
+    reason
+}
+
+/// The message of an error answer in `llm_client`'s form: OpenAI's
+/// `{"error":{"message":…}}` (Sharplight's endpoints), a `message` of its
+/// own or an `error` that is a text; `None` for a body without one, or one
+/// that is blank.
+fn error_message(error: &str) -> Option<String> {
+    let answer = error.strip_prefix(STATUS_ERROR_PREFIX)?;
+    let (_, body) = answer.split_once(": ")?;
+    let body: serde_json::Value = serde_json::from_str(body).ok()?;
+    let message = body
+        .pointer("/error/message")
+        .or_else(|| body.get("message"))
+        .or_else(|| body.get("error"))?
+        .as_str()?
+        .trim();
+    (!message.is_empty()).then(|| message.to_string())
 }
 
 /// The code of an OpenAI-compatible error answer for a request longer than

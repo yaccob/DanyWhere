@@ -26,7 +26,7 @@ use danywhere_core::prompt_frame::{
 };
 use danywhere_core::prompt_library;
 use danywhere_core::reply_check::{self, strip_think_block};
-use danywhere_core::settings::LLMPrompt;
+use danywhere_core::settings::{LLMPrompt, LOCAL_MODEL_PROVIDER_ID};
 use danywhere_core::transcript_text::WordListMatch;
 use log::{debug, error, info, warn};
 
@@ -57,7 +57,7 @@ pub struct Answer {
 pub enum AskError {
     /// The request failed. After [`Model::ask_structured`] the same request
     /// as one message may still work, unless the reason is one that would
-    /// fail it as well ([`ends_without_fallback`]).
+    /// fail it as well ([`asks_again`]).
     Failed(FailureReason),
     /// The model can't answer at all: nothing is asked again.
     Final(FailureReason),
@@ -322,6 +322,23 @@ pub fn ends_without_fallback(reason: &FailureReason) -> bool {
     )
 }
 
+/// DanyWhere: whether a structured request to `provider_id` that failed
+/// for `reason` is asked again as one message. A provider is, unless the
+/// reason is one the one message would meet as well
+/// ([`ends_without_fallback`]). A model of DanyWhere's own
+/// (`LOCAL_MODEL_PROVIDER_ID`, in the app and in danywhere-server) is only
+/// when the schema can be the cause: its helper refused the request with
+/// 400 or 422, for another reason than its length (that one is
+/// [`FailureReason::TooLongForLocalModel`]). Anything else (a helper that
+/// didn't start, a file that goes, no connection, a 5xx, a timeout) would
+/// start the helper again or wait as long again for the same failure.
+pub fn asks_again(provider_id: &str, reason: &FailureReason) -> bool {
+    if provider_id == LOCAL_MODEL_PROVIDER_ID {
+        return matches!(reason, FailureReason::Status(400 | 422));
+    }
+    !ends_without_fallback(reason)
+}
+
 /// Post-processes `request` with `model`: [`ask`] under the request's time
 /// limit, which counts once the model is ready
 /// (`llm_timeouts::within_limit_once_ready`), then the checks of the answer
@@ -517,8 +534,9 @@ async fn asked<M: Model>(
             Err(AskError::Final(reason)) => return Err(reason),
             // DanyWhere (lead, 2026-11-26): a limit, an ended sign-in or a
             // plan that may not be used fails the request without the
-            // schema too; only a schema not taken is worth one.
-            Err(AskError::Failed(reason)) if ends_without_fallback(&reason) => {
+            // schema too; only a schema not taken is worth one. For a model
+            // of DanyWhere's own only a request its helper refused is.
+            Err(AskError::Failed(reason)) if !asks_again(provider_id, &reason) => {
                 warn!(
                     "Structured output failed for provider '{provider_id}' ({reason:?}). Not asking again without it."
                 );

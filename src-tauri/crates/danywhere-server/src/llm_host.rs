@@ -1110,13 +1110,12 @@ mod tests {
             .run(&job, &not_cancelled())
             .expect("the plain request is answered");
         assert!(done.effort_refused);
-        // Then it fails for good, repeating everything again, to the
-        // request with the schema and to the one message.
-        exchange.reply(Reply::status(500, echo.clone()));
+        // Then it fails for good, repeating everything again: a model held
+        // here is asked once, and its message stays here.
         exchange.reply(Reply::status(500, echo.clone()));
         assert_eq!(
             rig.host.run(&job, &not_cancelled()),
-            Err((JobFailure::Status, Some(500)))
+            Err((JobFailure::Other, None))
         );
         // And a warm-up it refuses in the same words.
         exchange.reply(Reply::status(500, echo));
@@ -1127,7 +1126,7 @@ mod tests {
 
         // The helper did get all of it …
         let asked = exchange.asked();
-        assert_eq!(asked.len(), 5, "{asked:?}");
+        assert_eq!(asked.len(), 4, "{asked:?}");
         for word in IN_A_JOB {
             assert!(asked[0].body.contains(word), "{word} was not sent");
         }
