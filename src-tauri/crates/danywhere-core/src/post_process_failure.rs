@@ -36,7 +36,12 @@
 //! | `implausible-reply` | the answer was no text: a placeholder, the answer format as text, an echo of the frame (`reply_check`) | |
 //! | `too-long-for-local-model` | the model on this computer: the request and its answer don't fit into what it holds at once (an answer cut off, or `context_length_exceeded`; [`classify_provider_error`]) | |
 //! | `unavailable`     | the provider can't run here (Apple Intelligence)            |           |
+//! | `profile-gone`    | History's wand with the profile of the entry's application: that profile was deleted after the menu named it (`entry_app_profile`); nothing was sent | |
 //! | `other`           | anything else; also the message of an error answer 5xx of the model on this computer ([`classify_provider_error`]) | `error`, the raw error or that message, shortened |
+//!
+//! A notice about a post-processing History ran with the profile of the
+//! entry's application names that profile: `profile`, its name
+//! ([`PostProcessFailure::notice_in_profile`]).
 //!
 //! A failure whose reason isn't known ([`FailureReason::Unknown`]) has no
 //! detail, and the frontend shows what it showed before; so does a detail it
@@ -118,6 +123,10 @@ pub enum FailureReason {
     /// couldn't run (`post_process_place`). Nothing went to another
     /// provider.
     ServerDidNotPostProcess,
+    /// DanyWhere: History's wand was to post-process with the profile of
+    /// the entry's application (`entry_app_profile`), and that profile was
+    /// deleted after the menu named it. Nothing was sent.
+    ProfileGone,
     /// The raw error, shortened to [`MAX_ERROR_CHARS`].
     Other(String),
     /// No detail: the notice says what it said before this was built.
@@ -258,9 +267,44 @@ impl PostProcessFailure {
         Some(serde_json::Value::Object(detail).to_string())
     }
 
+    /// [`Self::notice_detail`]'s fields; none for a reason not known.
+    fn detail_fields(&self) -> serde_json::Map<String, serde_json::Value> {
+        self.notice_detail()
+            .and_then(|detail| serde_json::from_str::<serde_json::Value>(&detail).ok())
+            .and_then(|detail| match detail {
+                serde_json::Value::Object(fields) => Some(fields),
+                _ => None,
+            })
+            .unwrap_or_default()
+    }
+
     /// The notice `code` from `source` that says this failure's reason.
     pub fn notice(&self, code: NoticeCode, source: NoticeSource) -> Notice {
         Notice::new(code, source).with_detail(self.notice_detail())
+    }
+
+    /// DanyWhere: History's wand with the profile of the entry's
+    /// application failed: nothing was sent, that profile is gone.
+    pub fn profile_gone() -> Self {
+        Self {
+            reason: FailureReason::ProfileGone,
+            ..Self::unknown()
+        }
+    }
+
+    /// DanyWhere: [`Self::notice`] for a post-processing that ran with the
+    /// profile named `profile` rather than the one in use (History's wand
+    /// with the profile of the entry's application): its detail names it
+    /// as `profile`, beside the reason where one is known.
+    pub fn notice_in_profile(
+        &self,
+        code: NoticeCode,
+        source: NoticeSource,
+        profile: &str,
+    ) -> Notice {
+        let mut detail = self.detail_fields();
+        detail.insert("profile".to_string(), profile.into());
+        Notice::new(code, source).with_detail(serde_json::Value::Object(detail).to_string())
     }
 
     /// DanyWhere: the notice `code` from `source` of a failed rework of the
@@ -269,14 +313,7 @@ impl PostProcessFailure {
     /// that for a reason not known), which the frontend shows the rework's
     /// text for.
     pub fn rework_notice(&self, code: NoticeCode, source: NoticeSource) -> Notice {
-        let mut detail = self
-            .notice_detail()
-            .and_then(|detail| serde_json::from_str::<serde_json::Value>(&detail).ok())
-            .and_then(|detail| match detail {
-                serde_json::Value::Object(fields) => Some(fields),
-                _ => None,
-            })
-            .unwrap_or_default();
+        let mut detail = self.detail_fields();
         detail.insert("rework".to_string(), true.into());
         Notice::new(code, source).with_detail(serde_json::Value::Object(detail).to_string())
     }
@@ -480,6 +517,7 @@ impl FailureReason {
             FailureReason::Unavailable => "unavailable",
             FailureReason::LocalModelMissing => "local-model-missing",
             FailureReason::ServerDidNotPostProcess => "server-did-not-post-process",
+            FailureReason::ProfileGone => "profile-gone",
             FailureReason::Other(_) => "other",
             FailureReason::Unknown => return None,
         })

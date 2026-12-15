@@ -1973,7 +1973,13 @@
         "title": "Naknadno obdelaj s pozivom",
         "active": "aktiven",
         "withoutSpokenInstruction": "Brez izgovorjenega navodila",
-        "withInstruction": "Z navodilom …"
+        "withInstruction": "Z navodilom …",
+        "withAppProfile": "S profilom »{{profile}}« (za {{app}})",
+        "withAppProfileHint": "Naknadno obdela to različico tako, kot bi bil danes naknadno obdelan narek v {{app}}. Rezultat se doda kot nova različica.",
+        "appProfileOff": "Ta profil nikoli ne obdeluje naknadno.",
+        "appProfileNoProvider": "Ta profil nima ponudnika za naknadno obdelavo.",
+        "appProfileNoModel": "Ta profil nima modela za naknadno obdelavo.",
+        "appProfileNoPrompt": "Ta profil nima aktivnega poziva."
       },
       "instructionField": {
         "label": "Vaše navodilo za to naknadno obdelavo",
@@ -2458,7 +2464,9 @@
         "manageUsage": "Upravljaj uporabo",
         "changeSetup": "Spremeni nastavitev",
         "signInAgain": "Znova se prijavi"
-      }
+      },
+      "profileGone": "Profil aplikacije tega vnosa je bil medtem izbrisan; nič ni bilo poslano.",
+      "inProfile": "Profil: »{{profile}}«."
     },
     "appMissedShortcutTitle": "Kopirano – znova zaženite aplikacijo",
     "appMissedShortcut": "Aplikacija {{app}} je bila odprta že pred nastavitvijo bližnjice za narekovanje, zato jo bo poznala šele po ponovnem zagonu. Vaše besedilo je v odložišču.",

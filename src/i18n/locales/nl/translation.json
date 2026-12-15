@@ -1973,7 +1973,13 @@
         "title": "Nabewerken met",
         "active": "actief",
         "withoutSpokenInstruction": "Zonder de gesproken instructie",
-        "withInstruction": "Met een instructie…"
+        "withInstruction": "Met een instructie…",
+        "withAppProfile": "Met het profiel „{{profile}}” (voor {{app}})",
+        "withAppProfileHint": "Bewerkt deze versie na zoals een dictaat in {{app}} vandaag zou worden nabewerkt. Het resultaat komt erbij als nieuwe versie.",
+        "appProfileOff": "Dit profiel bewerkt nooit na.",
+        "appProfileNoProvider": "Dit profiel heeft geen aanbieder voor nabewerking.",
+        "appProfileNoModel": "Dit profiel heeft geen model voor nabewerking.",
+        "appProfileNoPrompt": "Dit profiel heeft geen actieve prompt."
       },
       "instructionField": {
         "label": "Je instructie voor deze nabewerking",
@@ -2458,7 +2464,9 @@
         "manageUsage": "Gebruik beheren",
         "changeSetup": "Instelling wijzigen",
         "signInAgain": "Opnieuw aanmelden"
-      }
+      },
+      "profileGone": "Het profiel van de app van dit item is intussen verwijderd; er is niets verzonden.",
+      "inProfile": "Profiel: „{{profile}}”."
     },
     "appMissedShortcutTitle": "Gekopieerd – herstart de app",
     "appMissedShortcut": "{{app}} was al open toen DanyWhere de dicteersneltoets instelde, dus kent die pas na een herstart. De tekst staat op het klembord.",

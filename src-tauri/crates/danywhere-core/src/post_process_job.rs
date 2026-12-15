@@ -330,6 +330,8 @@ impl JobFailure {
             FailureReason::ServerDidNotPostProcess => Self::ServerDidNotPostProcess,
             FailureReason::Status(status) => return (Self::Status, Some(*status)),
             FailureReason::Other(_) => Self::Other,
+            // History's alone: it never goes to a server, nor comes back.
+            FailureReason::ProfileGone => Self::Unknown,
             FailureReason::Unknown => Self::Unknown,
         };
         (code, None)

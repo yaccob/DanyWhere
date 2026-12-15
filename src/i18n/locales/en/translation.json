@@ -1973,7 +1973,13 @@
         "title": "Post-process with",
         "active": "active",
         "withoutSpokenInstruction": "Without the spoken instruction",
-        "withInstruction": "With an Instruction …"
+        "withInstruction": "With an Instruction …",
+        "withAppProfile": "With the profile “{{profile}}” (for {{app}})",
+        "withAppProfileHint": "Post-processes this version as a dictation into {{app}} would be post-processed today. The result is added as a new version.",
+        "appProfileOff": "This profile never post-processes.",
+        "appProfileNoProvider": "This profile has no provider for post-processing.",
+        "appProfileNoModel": "This profile has no model for post-processing.",
+        "appProfileNoPrompt": "This profile has no active prompt."
       },
       "instructionField": {
         "label": "Your instruction for this post-processing",
@@ -2458,7 +2464,9 @@
         "manageUsage": "Manage usage",
         "changeSetup": "Change setup",
         "signInAgain": "Sign in again"
-      }
+      },
+      "profileGone": "The profile of the entry's application was deleted in the meantime; nothing was sent.",
+      "inProfile": "Profile: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Copied – Restart the App",
     "appMissedShortcut": "{{app}} was already open when DanyWhere set up the dictation shortcut, so it only knows it after a restart. Your text is on the clipboard.",

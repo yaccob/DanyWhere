@@ -1973,7 +1973,13 @@
         "title": "Przetwórz za pomocą",
         "active": "aktywne",
         "withoutSpokenInstruction": "Bez instrukcji głosowej",
-        "withInstruction": "Z instrukcją…"
+        "withInstruction": "Z instrukcją…",
+        "withAppProfile": "Z profilem „{{profile}}” (dla {{app}})",
+        "withAppProfileHint": "Przetwarza końcowo tę wersję tak, jak dziś zostałoby przetworzone dyktowanie w {{app}}. Wynik zostaje dodany jako nowa wersja.",
+        "appProfileOff": "Ten profil nigdy nie wykonuje postprocesu.",
+        "appProfileNoProvider": "Ten profil nie ma dostawcy do postprocesu.",
+        "appProfileNoModel": "Ten profil nie ma modelu do postprocesu.",
+        "appProfileNoPrompt": "Ten profil nie ma aktywnego promptu."
       },
       "instructionField": {
         "label": "Twoja instrukcja do tego przetwarzania",
@@ -2458,7 +2464,9 @@
         "manageUsage": "Zarządzaj użyciem",
         "changeSetup": "Zmień konfigurację",
         "signInAgain": "Zaloguj się ponownie"
-      }
+      },
+      "profileGone": "Profil aplikacji tego wpisu został w międzyczasie usunięty; nic nie wysłano.",
+      "inProfile": "Profil: „{{profile}}”."
     },
     "appMissedShortcutTitle": "Skopiowano – wymagany restart",
     "appMissedShortcut": "{{app}} była już otwarta, gdy DanyWhere ustawił skrót dyktowania, więc rozpozna go dopiero po ponownym uruchomieniu. Tekst jest w schowku.",

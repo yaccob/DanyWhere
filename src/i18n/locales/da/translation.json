@@ -1973,7 +1973,13 @@
         "title": "Efterbehandl med",
         "active": "aktiv",
         "withoutSpokenInstruction": "Uden den talte instruktion",
-        "withInstruction": "Med en instruktion …"
+        "withInstruction": "Med en instruktion …",
+        "withAppProfile": "Med profilen »{{profile}}« (til {{app}})",
+        "withAppProfileHint": "Efterbehandler denne version, som en diktering i {{app}} ville blive efterbehandlet i dag. Resultatet tilføjes som en ny version.",
+        "appProfileOff": "Denne profil efterbehandler aldrig.",
+        "appProfileNoProvider": "Denne profil har ingen udbyder til efterbehandling.",
+        "appProfileNoModel": "Denne profil har ingen model til efterbehandling.",
+        "appProfileNoPrompt": "Denne profil har ingen aktiv prompt."
       },
       "instructionField": {
         "label": "Din instruktion til denne efterbehandling",
@@ -2458,7 +2464,9 @@
         "manageUsage": "Administrer brug",
         "changeSetup": "Ændr opsætning",
         "signInAgain": "Log ind igen"
-      }
+      },
+      "profileGone": "Profilen for postens program er slettet i mellemtiden; intet blev sendt.",
+      "inProfile": "Profil: »{{profile}}«."
     },
     "appMissedShortcutTitle": "Kopieret – genstart appen",
     "appMissedShortcut": "{{app}} var allerede åben, da DanyWhere satte dikteringsgenvejen op, så den kender den først efter en genstart. Teksten er i udklipsholderen.",

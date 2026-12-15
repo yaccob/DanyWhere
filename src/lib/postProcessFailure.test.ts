@@ -504,6 +504,53 @@ check("every locale names the model and the provider where it should", () => {
   assert.deepEqual(missing, []);
 });
 
+// ---- History's wand with the profile of the entry's application -------------
+check("a profile deleted before the job ran: nothing was sent", () =>
+  assert.equal(
+    withPostProcessFailureReason(
+      en,
+      "BASE",
+      detail({ reason: "profile-gone" }),
+    ),
+    "BASE The profile of the entry's application was deleted in the meantime; nothing was sent.",
+  ),
+);
+check("a failure with that profile names it after the reason", () =>
+  assert.equal(
+    withPostProcessFailureReason(
+      en,
+      "BASE",
+      detail({ reason: "unreachable", ...OPENAI, profile: "Mail" }),
+    ),
+    "BASE OpenAI couldn't be reached. Profile: “Mail”.",
+  ),
+);
+check("also where the reason isn't known", () =>
+  assert.equal(
+    withPostProcessFailureReason(en, "BASE", detail({ profile: "Mail" })),
+    "BASE Profile: “Mail”.",
+  ),
+);
+check("in Hebrew, the profile's name keeps its own direction", () =>
+  assert.ok(
+    withPostProcessFailureReason(
+      tFor("he"),
+      "BASE",
+      detail({ profile: "Mail" }),
+    ).includes("\u2068Mail\u2069"),
+  ),
+);
+check("without a profile, as before", () =>
+  assert.equal(
+    withPostProcessFailureReason(
+      en,
+      "BASE",
+      detail({ reason: "unreachable", ...OPENAI }),
+    ),
+    "BASE OpenAI couldn't be reached.",
+  ),
+);
+
 if (failures.length > 0) {
   console.error(`${failures.length} of ${total} checks failed:`);
   for (const failure of failures) console.error(`  - ${failure}`);

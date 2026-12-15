@@ -1973,7 +1973,13 @@
         "title": "Post-elabora con",
         "active": "attiva",
         "withoutSpokenInstruction": "Senza l'istruzione vocale",
-        "withInstruction": "Con un'istruzione…"
+        "withInstruction": "Con un'istruzione…",
+        "withAppProfile": "Con il profilo «{{profile}}» (per {{app}})",
+        "withAppProfileHint": "Post-elabora questa versione come verrebbe post-elaborata oggi una dettatura in {{app}}. Il risultato viene aggiunto come nuova versione.",
+        "appProfileOff": "Questo profilo non post-elabora mai.",
+        "appProfileNoProvider": "Questo profilo non ha un fornitore per la post-elaborazione.",
+        "appProfileNoModel": "Questo profilo non ha un modello per la post-elaborazione.",
+        "appProfileNoPrompt": "Questo profilo non ha alcun prompt attivo."
       },
       "instructionField": {
         "label": "La tua istruzione per questa post-elaborazione",
@@ -2458,7 +2464,9 @@
         "manageUsage": "Gestisci l'utilizzo",
         "changeSetup": "Cambia configurazione",
         "signInAgain": "Accedi di nuovo"
-      }
+      },
+      "profileGone": "Nel frattempo il profilo dell'applicazione della voce è stato eliminato; non è stato inviato nulla.",
+      "inProfile": "Profilo: «{{profile}}»."
     },
     "appMissedShortcutTitle": "Copiato – riavvia l'app",
     "appMissedShortcut": "{{app}} era già aperta quando DanyWhere ha impostato la scorciatoia di dettatura, quindi la riconoscerà solo dopo un riavvio. Il testo è negli appunti.",

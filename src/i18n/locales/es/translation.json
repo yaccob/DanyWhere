@@ -1973,7 +1973,13 @@
         "title": "Posprocesar con",
         "active": "activa",
         "withoutSpokenInstruction": "Sin la instrucción hablada",
-        "withInstruction": "Con una instrucción…"
+        "withInstruction": "Con una instrucción…",
+        "withAppProfile": "Con el perfil «{{profile}}» (para {{app}})",
+        "withAppProfileHint": "Posprocesa esta versión como se posprocesaría hoy un dictado en {{app}}. El resultado se añade como versión nueva.",
+        "appProfileOff": "Este perfil nunca posprocesa.",
+        "appProfileNoProvider": "Este perfil no tiene proveedor para el posproceso.",
+        "appProfileNoModel": "Este perfil no tiene modelo para el posproceso.",
+        "appProfileNoPrompt": "Este perfil no tiene ningún prompt activo."
       },
       "instructionField": {
         "label": "Tu instrucción para este posprocesado",
@@ -2458,7 +2464,9 @@
         "manageUsage": "Gestionar el uso",
         "changeSetup": "Cambiar la configuración",
         "signInAgain": "Volver a iniciar sesión"
-      }
+      },
+      "profileGone": "Mientras tanto se eliminó el perfil de la aplicación de la entrada; no se envió nada.",
+      "inProfile": "Perfil: «{{profile}}»."
     },
     "appMissedShortcutTitle": "Copiado – reinicia la app",
     "appMissedShortcut": "{{app}} ya estaba abierta cuando DanyWhere configuró el atajo de dictado, así que solo lo reconocerá tras reiniciarla. El texto está en el portapapeles.",
