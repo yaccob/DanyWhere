@@ -170,7 +170,10 @@ pub fn of(
 /// is open, for the reason `why` and what the app asks the server with:
 /// signed out (or the sign-in ended), not unlocked yet, or not connected,
 /// by the rule a dictation's notice follows (`server_dictation::why`).
-fn missing_server(why: crate::speech_server::ServerDown, credential: ServerCredential) -> DictationPlace {
+fn missing_server(
+    why: crate::speech_server::ServerDown,
+    credential: ServerCredential,
+) -> DictationPlace {
     use crate::server_dictation::{Blocked, ServerNeeded};
     match crate::server_dictation::why(Blocked::Down(why), credential) {
         ServerNeeded::NotSignedIn | ServerNeeded::SignInExpired => DictationPlace::SignedOutNoFiles,
@@ -484,7 +487,12 @@ mod tests {
             (AccessKey, DictationPlace::ServerNotConnectedNoFiles),
         ] {
             assert_eq!(
-                super::of(&settings, Some(&link), &model(app_id(TEXT), false), credential),
+                super::of(
+                    &settings,
+                    Some(&link),
+                    &model(app_id(TEXT), false),
+                    credential
+                ),
                 Some(place.clone()),
                 "{credential:?}"
             );
@@ -496,7 +504,12 @@ mod tests {
             );
             // With the files here this computer transcribes, as before.
             assert_eq!(
-                super::of(&settings, Some(&link), &model(app_id(TEXT), true), credential),
+                super::of(
+                    &settings,
+                    Some(&link),
+                    &model(app_id(TEXT), true),
+                    credential
+                ),
                 Some(DictationPlace::LocalServerNotConnected {
                     model: NAME.to_string()
                 }),
@@ -509,12 +522,21 @@ mod tests {
     fn dictation_place_says_not_connected_where_the_server_is_down_whatever_the_sign_in() {
         use ServerCredential::*;
         let settings = sharplight_at("https://api.danywhere.net/v1");
-        for down in [ServerDown::Unreachable, ServerDown::Busy, ServerDown::Refused] {
+        for down in [
+            ServerDown::Unreachable,
+            ServerDown::Busy,
+            ServerDown::Refused,
+        ] {
             let link = FakeLink::default();
             link.down_for(down);
             for credential in [Nothing, Expired, NotUnlocked, SignedIn] {
                 assert_eq!(
-                    super::of(&settings, Some(&link), &model(app_id(TEXT), false), credential),
+                    super::of(
+                        &settings,
+                        Some(&link),
+                        &model(app_id(TEXT), false),
+                        credential
+                    ),
                     Some(DictationPlace::ServerNotConnectedNoFiles),
                     "{down:?}, {credential:?}"
                 );
