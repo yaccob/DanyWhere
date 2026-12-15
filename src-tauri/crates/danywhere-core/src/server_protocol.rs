@@ -25,7 +25,8 @@
 //! What a job needs of a later build it names under `requires`
 //! ([`required_by`], [`unmet`]): a server that doesn't know one of them
 //! refuses the job rather than leave something out. The first such value
-//! is the way a job's request takes at OpenRouter ([`OPENROUTER_WAY`]).
+//! is the way a job's request takes at OpenRouter ([`OPENROUTER_WAY`]),
+//! the second the collected context a job carries ([`COLLECTED_CONTEXT`]).
 
 use serde::{Deserialize, Serialize};
 
@@ -140,7 +141,13 @@ pub enum ErrorCode {
 /// `requires` ([`required_by`]). A reader skips the fields it doesn't know,
 /// so this is what keeps an older server from running a job without a
 /// value it must not leave out.
-pub const REQUIREMENTS: [&str; 1] = [OPENROUTER_WAY];
+pub const REQUIREMENTS: [&str; 2] = [OPENROUTER_WAY, COLLECTED_CONTEXT];
+
+/// The requirement of a job that carries collected context
+/// (`JobContext::pieces`): a server that knows the pieces and puts them
+/// into the request. A server that skipped them would post-process the
+/// dictation without the text its spoken instruction is about.
+pub const COLLECTED_CONTEXT: &str = "collected_context";
 
 /// The requirement of a job that says the way its request takes at
 /// OpenRouter (`Job::openrouter_way`): a server that knows the way and
@@ -156,6 +163,13 @@ pub fn required_by(job: &Job) -> Vec<String> {
     let mut requires = Vec::new();
     if job.openrouter_way.is_some() {
         requires.push(OPENROUTER_WAY.to_string());
+    }
+    let carries_pieces = job
+        .context
+        .as_ref()
+        .is_some_and(|context| !context.pieces.is_empty());
+    if carries_pieces {
+        requires.push(COLLECTED_CONTEXT.to_string());
     }
     requires
 }
@@ -1615,5 +1629,113 @@ mod tests {
         );
         assert_eq!(choose_subprotocol(["danywhere.v2", "chat"]), None);
         assert_eq!(choose_subprotocol([]), None);
+    }
+
+    fn job_with_pieces() -> Job {
+        Job {
+            text: "nur der Text".to_string(),
+            context: Some(crate::post_process_job::JobContext {
+                pieces: vec![
+                    crate::collected_context::ContextPiece {
+                        text: "Kommst du morgen?".to_string(),
+                        app: Some("Mail".to_string()),
+                    },
+                    crate::collected_context::ContextPiece {
+                        text: "ohne App".to_string(),
+                        app: None,
+                    },
+                ],
+                ..Default::default()
+            }),
+            ..Job::default()
+        }
+    }
+
+    #[test]
+    fn a_job_that_carries_collected_context_requires_a_server_that_knows_it() {
+        assert_eq!(
+            required_by(&job_with_pieces()),
+            vec![COLLECTED_CONTEXT.to_string()]
+        );
+        // With the way at OpenRouter too, both, in the list's order.
+        let both = Job {
+            openrouter_way: Some(crate::openrouter_way::OpenRouterWay::Credit),
+            ..job_with_pieces()
+        };
+        assert_eq!(
+            required_by(&both),
+            vec![OPENROUTER_WAY.to_string(), COLLECTED_CONTEXT.to_string()]
+        );
+        // A context without pieces requires nothing.
+        let without = Job {
+            context: Some(crate::post_process_job::JobContext {
+                earlier: vec!["früher".to_string()],
+                ..Default::default()
+            }),
+            ..job_with_pieces()
+        };
+        assert_eq!(required_by(&without), Vec::<String>::new());
+    }
+
+    // New app, old server: a server of a build before the pieces skips the
+    // field, and would post-process the dictation without them; it refuses
+    // the requirement instead. This build runs it.
+    #[test]
+    fn this_build_knows_collected_context_and_an_older_build_refuses_a_job_that_carries_it() {
+        let requires = required_by(&job_with_pieces());
+        assert_eq!(unmet(&requires), None);
+        assert!(REQUIREMENTS.contains(&COLLECTED_CONTEXT));
+        let older = [OPENROUTER_WAY];
+        assert_eq!(unmet_among(&requires, &older), Some(COLLECTED_CONTEXT));
+        assert_eq!(COLLECTED_CONTEXT, "collected_context");
+    }
+
+    #[test]
+    fn a_job_with_pieces_goes_out_with_them_and_what_it_requires() {
+        let job = job_with_pieces();
+        let message = ClientMessage::PostProcess {
+            id: 8,
+            model: own_model(),
+            requires: required_by(&job),
+            job,
+        };
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&message.to_json()).ok(),
+            Some(serde_json::json!({
+                "type": "post_process", "id": 8,
+                "model": {"kind": "own", "id": "gemma-4-12b"},
+                "requires": ["collected_context"],
+                "job": {
+                    "text": "nur der Text",
+                    "context": {"pieces": [
+                        {"text": "Kommst du morgen?", "app": "Mail"},
+                        {"text": "ohne App"}
+                    ]}
+                }
+            }))
+        );
+        assert_eq!(ClientMessage::parse(&message.to_json()), Ok(message));
+    }
+
+    // A job of an app from before the pieces reads as it did.
+    #[test]
+    fn an_old_job_without_pieces_reads_as_before() {
+        let old = r#"{"type":"post_process","id":3,"model":{"kind":"own","id":"gemma-4-12b"},"job":{"text":"hallo","context":{"earlier":["früher"],"selection":{"text":"Auswahl","used":"context"}}}}"#;
+        let ClientMessage::PostProcess { job, requires, .. } =
+            ClientMessage::parse(old).expect("a message")
+        else {
+            panic!("not a post-processing");
+        };
+        assert!(requires.is_empty());
+        let context = job.context.expect("its context");
+        assert!(context.pieces.is_empty());
+        assert_eq!(context.earlier, vec!["früher".to_string()]);
+        assert_eq!(
+            unmet(&required_by(&Job {
+                context: Some(context),
+                ..job
+            })),
+            None
+        );
     }
 }

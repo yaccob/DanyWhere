@@ -7,6 +7,7 @@
 
 use std::sync::{Mutex, Once, PoisonError};
 
+use danywhere_core::collected_context::ContextPiece;
 use danywhere_core::dictation_context::WordReplacement;
 use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_job::{Job, JobContext, JobMisheard, JobPrompt, JobSelection};
@@ -65,7 +66,7 @@ pub(crate) fn lines_of_the_program() -> Vec<String> {
 /// two runners: what [`marked_job`] holds, none of which a line of the log
 /// may hold. (Other words than the session's test of the same kind uses:
 /// each test finds only its own.)
-pub(crate) const IN_A_JOB: [&str; 9] = [
+pub(crate) const IN_A_JOB: [&str; 10] = [
     "Ringelblume",
     "Kornblume",
     "Akelei",
@@ -75,6 +76,7 @@ pub(crate) const IN_A_JOB: [&str; 9] = [
     "Frauenmantel",
     "Kuhschelle",
     "Lichtnelke",
+    "Wegwarte",
 ];
 
 /// The key that comes with a job handed on, with a word of its own.
@@ -89,12 +91,13 @@ pub(crate) const MARKED_FALLBACK: &str = "wiese/Natternkopf:free";
 
 /// A job with one of [`IN_A_JOB`] in each thing it carries: its text, its
 /// spoken instruction, a prompt's name and text, a term, a misheard word,
-/// an earlier dictation, what the word list replaced, and the selection.
+/// an earlier dictation, what the word list replaced, the selection, and a
+/// piece of collected context.
 /// Handed on to OpenRouter it takes the way to the free models, with
 /// [`MARKED_FALLBACK`] to fall back on; any other runner makes nothing of
 /// that.
 pub(crate) fn marked_job() -> Job {
-    let [text, instruction, prompt_name, prompt, term, heard, earlier, replaced, selection] =
+    let [text, instruction, prompt_name, prompt, term, heard, earlier, replaced, selection, piece] =
         IN_A_JOB;
     Job {
         text: format!("die {text} blüht"),
@@ -125,6 +128,10 @@ pub(crate) fn marked_job() -> Job {
                 text: format!("der Satz mit {selection}"),
                 used: SelectionUse::Context,
             }),
+            pieces: vec![ContextPiece {
+                text: format!("Ein Strauß {piece} auf dem Tisch."),
+                app: Some("Mail".to_string()),
+            }],
         }),
         // An effort makes the client try the request with it first, and
         // log what an endpoint that refuses it answered.

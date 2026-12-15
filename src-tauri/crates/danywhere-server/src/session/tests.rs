@@ -1353,6 +1353,7 @@ fn no_line_of_the_log_holds_what_was_said() {
     const IN_REPLACED: &str = "Brombeergeist";
     const IN_SELECTION: &str = "Johannisbeere";
     const IN_FALLBACK: &str = "Apfelbeere";
+    const IN_PIECE: &str = "Aroniabeere";
     const IN_KEY: &str = "sk-Vogelbeere";
     const IN_PROVIDERS_MODEL: &str = "Moltebeere";
     const IN_UNKNOWN_MODEL: &str = "Heidelbeere";
@@ -1371,6 +1372,7 @@ fn no_line_of_the_log_holds_what_was_said() {
         IN_REPLACED,
         IN_SELECTION,
         IN_FALLBACK,
+        IN_PIECE,
     ];
     let beside_a_job = [
         IN_KEY,
@@ -1435,6 +1437,10 @@ fn no_line_of_the_log_holds_what_was_said() {
                 text: format!("der Satz mit {IN_SELECTION}"),
                 used: SelectionUse::Context,
             }),
+            pieces: vec![danywhere_core::collected_context::ContextPiece {
+                text: format!("ein Glas {IN_PIECE}"),
+                app: Some("Notes".to_string()),
+            }],
         }),
         effort: Some("low".to_string()),
         // The way a job says for OpenRouter is no content of a dictation,

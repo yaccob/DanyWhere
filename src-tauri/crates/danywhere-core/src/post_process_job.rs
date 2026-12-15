@@ -23,6 +23,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::collected_context::ContextPiece;
 use crate::dictation_context::{
     context_from_parts, ContextBlock, PromptSelection, WordReplacement,
 };
@@ -131,6 +132,11 @@ pub struct JobContext {
     /// The text selected when the dictation started, if it goes along.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selection: Option<JobSelection>,
+    /// The collected context, in its order (`collected_context`). A job
+    /// that carries any requires a server that knows them
+    /// (`server_protocol::required_by`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pieces: Vec<ContextPiece>,
 }
 
 impl JobContext {
@@ -146,19 +152,39 @@ impl JobContext {
                 text: text.clone(),
                 used,
             });
-        if block.earlier.is_empty() && selection.is_none() {
+        if block.earlier.is_empty() && selection.is_none() && block.pieces.is_empty() {
             return None;
         }
         Some(Self {
             earlier: block.earlier.clone(),
             word_replacements: block.word_replacements.clone(),
             selection,
+            pieces: block.pieces.clone(),
         })
     }
 
+    /// The block of these parts for `prompt`, with the pieces for a
+    /// request with `transcript` and `spoken_instruction`, as the app
+    /// builds it (`collected_context::with_pieces`); `None` without a
+    /// part.
+    pub fn block_for(
+        &self,
+        prompt: &str,
+        transcript: &str,
+        spoken_instruction: Option<&str>,
+    ) -> Option<ContextBlock> {
+        crate::collected_context::with_pieces(
+            self.block(prompt),
+            self.pieces.clone(),
+            transcript,
+            spoken_instruction,
+        )
+    }
+
     /// The block of these parts for `prompt`, as whoever runs the job
-    /// builds it with its own frame (`dictation_context::context_from_parts`);
-    /// `None` without a part.
+    /// builds it with its own frame (`dictation_context::context_from_parts`),
+    /// without the pieces ([`JobContext::block_for`] has them); `None`
+    /// without a part.
     pub fn block(&self, prompt: &str) -> Option<ContextBlock> {
         let selection = self.selection.as_ref().map(|selection| PromptSelection {
             text: selection.text.clone(),
@@ -401,6 +427,7 @@ mod tests {
                     text: "der markierte Satz".to_string(),
                     used: SelectionUse::Context,
                 }),
+                pieces: Vec::new(),
             }),
             effort: Some("low".to_string()),
             // Not a job for OpenRouter: it says nothing of a way there, and
@@ -762,6 +789,7 @@ mod tests {
                             text: "der markierte Satz".to_string(),
                             used: SelectionUse::Context,
                         }),
+                        pieces: Vec::new(),
                     }
                 );
                 assert_eq!(context.block(prompt), Some(block), "{prompt}");
@@ -799,6 +827,7 @@ mod tests {
             selected_text: None,
             earlier: Vec::new(),
             word_replacements: Vec::new(),
+            pieces: Vec::new(),
         };
         assert_eq!(JobContext::of(&block), None);
         assert_eq!(JobContext::default().block("Clean it up."), None);

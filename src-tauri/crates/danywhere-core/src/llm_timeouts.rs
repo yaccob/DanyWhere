@@ -44,10 +44,11 @@ pub fn model_list_timeout(settings: &AppSettings) -> Duration {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RequestSize {
     /// UTF-8 bytes the model reads: the dictation, the spoken instruction,
-    /// earlier dictations as context, the selection.
+    /// earlier dictations as context, the selection, the collected context.
     pub read_bytes: usize,
-    /// UTF-8 bytes the answer is expected to hold: the dictation, and the
-    /// selection when the request reworks it.
+    /// UTF-8 bytes the answer is expected to hold: the dictation, the
+    /// selection when the request reworks it, and the collected context
+    /// when an instruction alone works on it.
     pub answer_bytes: usize,
 }
 
@@ -64,12 +65,22 @@ impl RequestSize {
         let reworked = selection
             .filter(|selection| selection.reworks)
             .map_or(0, |selection| selection.text.len());
+        let pieces = context.map_or(0, |context| {
+            crate::collected_context::text_bytes(&context.pieces)
+        });
+        let pieces_back =
+            if crate::collected_context::instruction_alone(transcription, spoken_instruction) {
+                pieces
+            } else {
+                0
+            };
         Self {
             read_bytes: transcription.len()
                 + spoken_instruction.map_or(0, str::len)
                 + earlier
-                + selected,
-            answer_bytes: transcription.len() + reworked,
+                + selected
+                + pieces,
+            answer_bytes: transcription.len() + reworked + pieces_back,
         }
     }
 }
@@ -633,6 +644,7 @@ mod tests {
             selected_text: selection.map(|(text, _)| text.to_string()),
             earlier: Vec::new(),
             word_replacements: Vec::new(),
+            pieces: Vec::new(),
         }
     }
 
@@ -682,6 +694,72 @@ mod tests {
                 read_bytes: 24 + 200,
                 answer_bytes: 200,
             }
+        );
+    }
+
+    /// A block of collected context alone: 9000 bytes in two pieces.
+    fn with_pieces() -> ContextBlock {
+        let mut block = context("", None);
+        block.pieces = vec![
+            crate::collected_context::ContextPiece {
+                text: "x".repeat(8000),
+                app: Some("Mail".to_string()),
+            },
+            crate::collected_context::ContextPiece {
+                text: "ü".repeat(500),
+                app: None,
+            },
+        ];
+        block
+    }
+
+    #[test]
+    fn collected_context_is_read_and_with_an_instruction_alone_may_come_back() {
+        assert_eq!(
+            RequestSize::of_dictation("Hallo Welt", None, Some(&with_pieces())),
+            RequestSize {
+                read_bytes: 10 + 9000,
+                answer_bytes: 10,
+            }
+        );
+        assert_eq!(
+            RequestSize::of_dictation("", Some("fasse zusammen"), Some(&with_pieces())),
+            RequestSize {
+                read_bytes: 14 + 9000,
+                answer_bytes: 9000,
+            }
+        );
+    }
+
+    #[test]
+    fn the_answer_limit_grows_with_the_pieces_an_instruction_alone_works_on() {
+        let without = RequestSize::of_dictation("", Some("fasse zusammen"), None);
+        let with = RequestSize::of_dictation("", Some("fasse zusammen"), Some(&with_pieces()));
+        // 9000 bytes are 3000 tokens, a quarter more and 256: 4006.
+        assert_eq!(
+            (local_answer_limit(without), local_answer_limit(with)),
+            (2048, 4006)
+        );
+        // With a dictation the answer is the dictation's, pieces or not.
+        let dictated = RequestSize::of_dictation("Hallo Welt", None, Some(&with_pieces()));
+        assert_eq!(local_answer_limit(dictated), 2048);
+    }
+
+    #[test]
+    fn the_time_limit_grows_with_the_pieces() {
+        let without = RequestSize::of_dictation("Hallo Welt", None, None);
+        let with = RequestSize::of_dictation("Hallo Welt", None, Some(&with_pieces()));
+        // 3004 tokens to read at 60 a second, two and a half times over.
+        assert_eq!(
+            (local_limit_secs(without), local_limit_secs(with)),
+            (62, 187)
+        );
+        // An instruction alone may write as much as the pieces hold.
+        let alone = RequestSize::of_dictation("", Some("fasse zusammen"), Some(&with_pieces()));
+        let alone_without = RequestSize::of_dictation("", Some("fasse zusammen"), None);
+        assert_eq!(
+            (local_limit_secs(alone_without), local_limit_secs(alone)),
+            (61, 1123)
         );
     }
 
