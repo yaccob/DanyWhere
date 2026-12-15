@@ -44,6 +44,18 @@ pub fn change_mute_while_recording_setting(app: AppHandle, enabled: bool) -> Res
     Ok(())
 }
 
+/// DanyWhere: switches raising the microphone's input level while
+/// recording on or off (`raise_microphone_level`).
+#[tauri::command]
+#[specta::specta]
+pub fn change_raise_microphone_level_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.raise_microphone_level = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
 /// Switches the sound that says a dictation is done on or off.
 #[tauri::command]
 #[specta::specta]
