@@ -21,46 +21,9 @@ const MARKERS: [&str; 4] = [
 
 const AT: i64 = 1_797_000_000_000;
 
-mod log_capture {
-    use log::{LevelFilter, Log, Metadata, Record};
-    use std::sync::{Mutex, Once, PoisonError};
-
-    static LINES: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
-    struct Capture;
-
-    impl Log for Capture {
-        fn enabled(&self, _: &Metadata) -> bool {
-            true
-        }
-
-        fn log(&self, record: &Record) {
-            LINES
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .push(format!("{} {}", record.target(), record.args()));
-        }
-
-        fn flush(&self) {}
-    }
-
-    static CAPTURE: Capture = Capture;
-
-    /// Keeps the log of every thread from now on.
-    pub fn start() {
-        static ONCE: Once = Once::new();
-        ONCE.call_once(|| {
-            if log::set_logger(&CAPTURE).is_ok() {
-                log::set_max_level(LevelFilter::Trace);
-            }
-        });
-    }
-
-    /// Every line logged so far, by any thread.
-    pub fn lines() -> Vec<String> {
-        LINES.lock().unwrap_or_else(PoisonError::into_inner).clone()
-    }
-}
+// The crate's one logger of its tests (`crate::log_capture`), which other
+// modules' tests share: a process has one logger.
+use crate::log_capture;
 
 /// A folder of the app's data, with a fixed clock.
 struct Folder {

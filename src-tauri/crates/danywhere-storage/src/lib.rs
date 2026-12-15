@@ -18,6 +18,8 @@ pub mod history_open;
 pub mod history_query;
 pub mod history_stack;
 pub mod latest_dictation;
+#[cfg(test)]
+mod log_capture;
 mod private_file;
 pub mod profile_file;
 pub mod recording;

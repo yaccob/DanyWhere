@@ -995,48 +995,15 @@ mod tests {
         assert_eq!(files_in(&history), [kept]);
     }
 
-    /// What the log holds, from every thread, from the first call on.
+    /// The lines of the log that hold `marker`, from every test of the
+    /// crate (`crate::log_capture`).
     mod log_lines {
-        use log::{LevelFilter, Log, Metadata, Record};
-        use std::sync::{Mutex, Once, PoisonError};
-
-        static LINES: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
-        struct Capture;
-
-        impl Log for Capture {
-            fn enabled(&self, _: &Metadata) -> bool {
-                true
-            }
-
-            fn log(&self, record: &Record) {
-                LINES
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .push(record.args().to_string());
-            }
-
-            fn flush(&self) {}
-        }
-
-        static CAPTURE: Capture = Capture;
-
-        pub fn start() {
-            static ONCE: Once = Once::new();
-            ONCE.call_once(|| {
-                if log::set_logger(&CAPTURE).is_ok() {
-                    log::set_max_level(LevelFilter::Trace);
-                }
-            });
-        }
+        pub use crate::log_capture::start;
 
         pub fn holding(marker: &str) -> Vec<String> {
-            LINES
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .iter()
+            crate::log_capture::lines()
+                .into_iter()
                 .filter(|line| line.contains(marker))
-                .cloned()
                 .collect()
         }
     }
