@@ -12,7 +12,7 @@
 // full height of its parent, `h-full`, inside a box that clips). A box on that
 // way that grows with its content would push the end of the page out of the
 // window, beyond any scroll bar.
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { screen, within } from "@testing-library/react";
 import type { AppSettings } from "@/bindings";
 import App from "./App";
@@ -23,11 +23,25 @@ import { mockIpc } from "@/test/tauri-mock";
 /** The window's inner size on 1024 × 768 with a taskbar, in CSS pixels. */
 const INNER = { width: 720, height: 600 };
 
-const classes = (element: Element): string[] =>
-  Array.from(element.classList);
+/** happy-dom's own handle on the window, whose size it sets. */
+const viewport = (size: { width: number; height: number }) =>
+  (
+    window as unknown as {
+      happyDOM: {
+        setViewport: (size: { width: number; height: number }) => void;
+      };
+    }
+  ).happyDOM.setViewport(size);
+
+// The size `src/test/dom.ts` gives every other file.
+afterEach(() => viewport({ width: 1024, height: 768 }));
+
+const classes = (element: Element): string[] => Array.from(element.classList);
 
 const scrolls = (element: Element): boolean =>
-  classes(element).some((c) => c === "overflow-y-auto" || c === "overflow-auto");
+  classes(element).some(
+    (c) => c === "overflow-y-auto" || c === "overflow-auto",
+  );
 
 const isFlexContainer = (element: Element | null): boolean =>
   element !== null &&
@@ -69,9 +83,12 @@ const reachability = (element: Element): string => {
 };
 
 const start = async () => {
-  mockIpc("plugin:macos-permissions|check_accessibility_permission", () => true);
+  mockIpc(
+    "plugin:macos-permissions|check_accessibility_permission",
+    () => true,
+  );
   mockIpc("plugin:macos-permissions|check_microphone_permission", () => true);
-  window.happyDOM?.setViewport(INNER);
+  viewport(INNER);
   const app: Partial<AppSettings> = { onboarding_completed: true };
   return renderPage(<App />, { settings: settingsWith({ app }) });
 };
