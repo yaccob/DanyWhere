@@ -252,6 +252,7 @@ mod tests {
             repo_id: REPO,
             revision: REVISION,
             filename: FILE,
+            folder: None,
             mirrors: vec![MirrorFile {
                 url: format!("http://127.0.0.1:1/{FILE}"),
                 sha256: pinned

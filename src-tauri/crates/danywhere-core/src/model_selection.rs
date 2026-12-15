@@ -20,6 +20,59 @@ struct Selection {
     own_server: String,
     /// Offered models, best first.
     offered: Vec<Offered>,
+    /// The spoken-language identifier the speech helper runs.
+    #[serde(default)]
+    language_identifier: Option<LanguageIdentifier>,
+}
+
+/// The spoken-language identifier the speech helper `danywhere-live-host`
+/// runs on Sharplight for Auto: SpeechBrain's VoxLingua107 ECAPA-TDNN as its
+/// folder of files, each fetched and checked like an offered model's file.
+/// Not in `catalog/catalog.json`, whose detector is a GGUF that only
+/// transcribe.cpp reads.
+#[derive(Deserialize)]
+pub struct LanguageIdentifier {
+    /// Its name on the mirror: the release `{id}-{first 12 characters of
+    /// the revision}` holds its files.
+    pub id: String,
+    /// The Hugging Face repository the files come from.
+    pub repository: String,
+    /// The repository's commit the files are pinned to.
+    pub revision: String,
+    /// Every file of the folder, each with its pinned size and SHA-256.
+    pub files: Vec<IdentifierFile>,
+}
+
+/// One file of [`LanguageIdentifier`]'s folder.
+#[derive(Deserialize)]
+pub struct IdentifierFile {
+    pub name: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
+impl LanguageIdentifier {
+    /// The folder's name among the models: its release tag on the mirror.
+    pub fn folder_name(&self) -> String {
+        release_tag(&self.id, &self.revision)
+    }
+
+    /// Where `file` is fetched from before Hugging Face, in the order of
+    /// [`mirror_urls`].
+    pub fn mirror_urls(&self, file: &IdentifierFile) -> Vec<String> {
+        mirror_urls(&self.id, &self.revision, &file.name)
+    }
+
+    /// The files' sizes together.
+    pub fn size_bytes(&self) -> u64 {
+        self.files.iter().map(|file| file.size).sum()
+    }
+}
+
+/// The spoken-language identifier the speech helper runs, if the offer
+/// names one.
+pub fn language_identifier() -> Option<&'static LanguageIdentifier> {
+    SELECTION.language_identifier.as_ref()
 }
 
 /// One offered catalog model.
@@ -100,4 +153,69 @@ pub fn mirror_releases() -> &'static str {
 /// Release tag holding a model's files (see [`mirror_url`]).
 fn release_tag(id: &str, revision: &str) -> String {
     format!("{id}-{}", &revision[..revision.len().min(12)])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hex(text: &str, length: usize) -> bool {
+        text.len() == length && text.bytes().all(|b| b.is_ascii_hexdigit())
+    }
+
+    /// The four files Sharplight's SpeechBrain importer reads from the
+    /// folder (`SpeechBrainLanguageIdImporter`), at the revision and with
+    /// the checksums Sharplight's verified catalog names for
+    /// `voxlingua107-ecapa`.
+    #[test]
+    fn the_language_identifier_is_speechbrains_folder_at_its_pin() {
+        let identifier = language_identifier().expect("the offer names an identifier");
+        assert_eq!(identifier.id, "voxlingua107-ecapa");
+        assert_eq!(
+            identifier.repository,
+            "speechbrain/lang-id-voxlingua107-ecapa"
+        );
+        assert_eq!(
+            identifier.revision,
+            "0253049ae131d6a4be1c4f0d8b0ff483a0f8c8e9"
+        );
+        let names: Vec<&str> = identifier.files.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "hyperparams.yaml",
+                "embedding_model.ckpt",
+                "classifier.ckpt",
+                "label_encoder.txt"
+            ]
+        );
+        for file in &identifier.files {
+            assert!(hex(&file.sha256, 64), "{}: {}", file.name, file.sha256);
+            assert!(file.size > 0, "{}", file.name);
+        }
+        let encoder = &identifier.files[1];
+        assert_eq!(encoder.size, 84_474_355);
+        assert_eq!(
+            encoder.sha256,
+            "ab750d5c06d713477045fa798fab5d33e959dbc0dfe4de510a9a47844c79a19a"
+        );
+        assert_eq!(identifier.size_bytes(), 85_240_633);
+    }
+
+    /// Like every model file: DanyWhere's own server first, then the
+    /// mirror, each under the release of the identifier's revision.
+    #[test]
+    fn the_language_identifiers_files_come_from_danywhere_net_first() {
+        let identifier = language_identifier().expect("the offer names an identifier");
+        assert_eq!(identifier.folder_name(), "voxlingua107-ecapa-0253049ae131");
+        let urls = identifier.mirror_urls(&identifier.files[2]);
+        assert_eq!(
+            urls,
+            [
+                "https://danywhere.net/models/voxlingua107-ecapa-0253049ae131/classifier.ckpt",
+                "https://github.com/yaccob/DanyWhere-models/releases/download/\
+                 voxlingua107-ecapa-0253049ae131/classifier.ckpt"
+            ]
+        );
+    }
 }

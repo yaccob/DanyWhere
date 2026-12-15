@@ -36,7 +36,7 @@ use super::{
 impl Heard {
     /// What ended the process, if anything did. What the engine did itself
     /// comes first: the process's end only follows from it.
-    fn stopped(&self) -> Option<Stopped> {
+    pub(super) fn stopped(&self) -> Option<Stopped> {
         if self.cancelled {
             Some(Stopped::Cancelled)
         } else if self.let_go {
@@ -50,7 +50,7 @@ impl Heard {
 }
 
 /// How a wait for a helper's answer ended without one.
-enum Stopped {
+pub(super) enum Stopped {
     /// A cancel ended the process.
     Cancelled,
     /// The engine let the model go.
@@ -66,7 +66,7 @@ enum Stopped {
 impl Stopped {
     /// Why the helper didn't do `task` ("load the model"), as a sentence
     /// for the caller and the log.
-    fn reason(&self, task: &str) -> String {
+    pub(super) fn reason(&self, task: &str) -> String {
         match self {
             Self::Cancelled => format!("a cancel ended the helper before it could {task}"),
             Self::LetGo => format!("the model was let go before the helper could {task}"),
@@ -78,7 +78,7 @@ impl Stopped {
 }
 
 /// What a load waits for, as [`Stopped::reason`] puts it into its sentence.
-const TO_LOAD: &str = "load the model";
+pub(super) const TO_LOAD: &str = "load the model";
 /// What a run waits for.
 const TO_RUN: &str = "transcribe the recording";
 
@@ -86,7 +86,7 @@ impl Answers {
     /// Waits until `find` takes its answer from what the process answered,
     /// something ended the process or `deadline` passes. An answer that is
     /// there counts, whatever ended the process after it.
-    fn wait<T>(
+    pub(super) fn wait<T>(
         &self,
         deadline: Instant,
         mut find: impl FnMut(&mut Heard) -> Option<Result<T, String>>,
@@ -117,7 +117,7 @@ impl HostEngine {
     /// whether it was started for this. One that ended, failed or holds
     /// something else is replaced, as [`SpeechEngine::load`] does it. `Err`
     /// when the process couldn't be started, which counts as a failure.
-    fn hold<'a>(
+    pub(super) fn hold<'a>(
         &self,
         host: &'a mut Host,
         request: &LoadRequest,
@@ -157,7 +157,7 @@ impl HostEngine {
     /// goes on running, and counts as one failure; `reason` goes to the log
     /// unless the helper's own error said it there. A process the engine
     /// ended itself (a cancel, the model let go) is no failure.
-    fn settle(&self, process: u64, answers: &Answers, stopped: &Stopped, reason: &str) {
+    pub(super) fn settle(&self, process: u64, answers: &Answers, stopped: &Stopped, reason: &str) {
         match stopped {
             Stopped::Cancelled | Stopped::LetGo => return,
             // Logged where the helper's error was read.

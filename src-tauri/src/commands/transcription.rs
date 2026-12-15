@@ -35,7 +35,7 @@ pub fn get_language_status(
     danywhere_transcription::language_detection::status_for(
         &settings,
         model_manager.get_model_info(&model_id).as_ref(),
-        model_manager.language_detector_path().is_some(),
+        model_manager.language_detector_ready(),
     )
 }
 

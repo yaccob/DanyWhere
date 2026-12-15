@@ -1,6 +1,7 @@
 // danywhere-live-host: a speech model in a process of its own, on Sharplight. DanyWhere starts it for the overlay's live preview:
 // a streaming model listens along while a recording runs, whatever model writes the text that is inserted. A second process of the
-// same program can hold a dictation's own model and transcribe its recordings, each as a whole.
+// same program can hold a dictation's own model and transcribe its recordings, each as a whole, and a third one the spoken-language
+// identifier that tells the language of a recording for Auto.
 //
 //   danywhere-live-host [--update-ms 320]                      serves requests from standard input until it closes
 //   danywhere-live-host --prepare --model <gguf> [--provider auto|metal|vulkan|cpu] [--no-live]
@@ -21,6 +22,8 @@
 //        the field the live path is warmed up. "update_ms": <ms> (a positive number) is the update interval of this model's
 //        streams, for its live path's warm-up and every 'B' until the next 'L'; without it, or null, the process's
 //        (--update-ms). A field of the wrong kind fails the load (LoadHead).
+//        A spoken-language identifier (kind spoken-language-identification, e.g.
+//        SpeechBrain's VoxLingua107 ECAPA-TDNN as its folder) is loaded as one: it answers 'I' and no other request.
 //   'B'  StreamBegin: a JSON object {"language": <code>}; without a language the model's default (it detects, where it can)
 //   'A'  Feed: 32-bit float samples, 16 kHz mono
 //   'E'  Finalize: the audio ended; the rest is confirmed, then the stream ends
@@ -39,6 +42,8 @@
 //                                     failed (repetitive or unlikely), as transcribe.cpp does out of the box and Sharplight
 //                                     doesn't
 //        A field of the wrong kind fails the run with an error.
+//   'I'  Identify the spoken language of a recording, with the identifier the process loaded: laid out as 'R', the object
+//        {"run": n} alone. Waited for like a run.
 // The end of standard input ends the process, so it never outlives the app that started it; a run in progress is finished first.
 //
 // Standard output, one JSON object per line:
@@ -58,8 +63,11 @@
 //       the text of a whole recording ('R'); "language" only when the request named none and the result names one (the one the
 //       model found, or the only one it has); "ms" is what the recognition took; for a run with a "vocabulary", how many tokens
 //       its prompt had and whether terms were dropped to make it fit
+//   {"event":"language","run":n,"languages":[{"code":…,"p":…},…],"ms":…,"seconds":…}
+//       every language of the identifier for an 'I', most probable first, each with its probability over all of them; "ms" is
+//       what the identification took, "seconds" how much audio it was given
 //   {"event":"error","message":…[,"stream":n][,"request":tag][,"run":n]}
-//       "run" with every error of an 'R' whose number could be read
+//       "run" with every error of an 'R' or an 'I' whose number could be read
 //   {"event":"prepared", …}                      --prepare only
 // Logs go to standard error.
 using System.Buffers.Binary;
@@ -117,10 +125,12 @@ internal static class Program
     /// <summary>The GPU provider of this system: Metal on macOS, Vulkan elsewhere (as in src-llm-host).</summary>
     private static string GpuProvider => OperatingSystem.IsMacOS() ? "metal" : "vulkan";
 
-    /// <summary>The importer, the task layer and the providers: one GPU provider per system, and the CPU.</summary>
+    /// <summary>The importers (GGUF, and SpeechBrain's language identifiers), the task layer and the providers: one GPU provider per
+    /// system, and the CPU.</summary>
     private static ServiceProvider BuildServices()
     {
-        var services = new ServiceCollection().AddSharplightStorage().AddSharplightArchitectures().AddGgufImporter().AddSharplightTasks();
+        var services = new ServiceCollection().AddSharplightStorage().AddSharplightArchitectures().AddGgufImporter()
+            .AddSpeechBrainLanguageIdImporter().AddSharplightTasks();
         if (OperatingSystem.IsMacOS())
         {
             services.AddMetalProvider();
@@ -224,13 +234,20 @@ internal static class Program
         return 0;
     }
 
-    /// <summary>A loaded model: what holds it, in the order it is let go, and what the "loaded" event tells of it.</summary>
-    private sealed class Loaded(IDisposable device, TaskModel model, ISpeechRecognizer recognizer) : IDisposable
+    /// <summary>A loaded model: what holds it, in the order it is let go, and what the "loaded" event tells of it. A speech recognizer
+    /// or a spoken-language identifier, as the model's kind says.</summary>
+    private sealed class Loaded(IDisposable device, TaskModel model, ITaskClient client) : IDisposable
     {
         /// <summary>The model's tokenizer, built at the first run with a word list: the one the recognizer encodes a prompt with.</summary>
         private ITokenizer? _tokenizer;
 
-        public ISpeechRecognizer Recognizer { get; } = recognizer;
+        /// <summary>The recognizer, for streams and runs; a request for one fails when the model is an identifier.</summary>
+        public ISpeechRecognizer Recognizer
+            => client as ISpeechRecognizer ?? throw new InvalidOperationException("the model is no speech recognizer");
+
+        /// <summary>The identifier, for 'I'; a request for one fails when the model is a recognizer.</summary>
+        public ISpokenLanguageIdentifier Identifier
+            => client as ISpokenLanguageIdentifier ?? throw new InvalidOperationException("the model is no spoken-language identifier");
 
         /// <summary>How many tokens the recognizer makes of <paramref name="text"/> as a prompt.</summary>
         public int Tokens(string text)
@@ -254,7 +271,8 @@ internal static class Program
             w.WriteString("model", Path);
             w.WriteString("provider", Provider);
             w.WriteString("device", Device);
-            w.WriteString("recognizer", Recognizer.GetType().Name);
+            w.WriteString("task", client is ISpokenLanguageIdentifier ? "language" : "speech");
+            w.WriteString("recognizer", client.GetType().Name);
             w.WriteNumber("load_ms", LoadMs);
             w.WriteNumber("prepare_ms", PrepareMs);
             w.WriteNumber("live_ms", LiveMs);
@@ -262,12 +280,12 @@ internal static class Program
 
             // What a run of a whole recording may ask of this helper and this model ('R').
             w.WriteBoolean("vocabulary", true);
-            w.WriteBoolean("translate", Recognizer.CanTranslate);
+            w.WriteBoolean("translate", client is ISpeechRecognizer { CanTranslate: true });
         }
 
         public void Dispose()
         {
-            Recognizer.Dispose();
+            client.Dispose();
             model.Dispose();
             device.Dispose();
         }
@@ -308,32 +326,37 @@ internal static class Program
                         {
                             var loaded = Clock.Elapsed;
 
-                            // CreateAsync warms up the path for whole recordings (one second of silence) …
-                            var recognizer = await services.GetRequiredService<TaskClientProvider>().CreateAsync<ISpeechRecognizer>(model);
+                            // CreateAsync warms up the path for whole recordings (one second of silence), or an identifier's one run …
+                            var clients = services.GetRequiredService<TaskClientProvider>();
+                            ITaskClient client = model.Description.Kind == ModelKinds.SpokenLanguageIdentification
+                                ? await clients.CreateAsync<ISpokenLanguageIdentifier>(model)
+                                : await clients.CreateAsync<ISpeechRecognizer>(model);
                             try
                             {
                                 var prepared = Clock.Elapsed;
 
                                 // … and the live path builds its own graph at its first use: one silent stream now, so that the
-                                // first dictation compiles nothing. A model that only transcribes whole recordings goes without.
-                                if (warmLive)
+                                // first dictation compiles nothing. A model that only transcribes whole recordings goes without, and
+                                // so does an identifier, which has no live path.
+                                bool warm = warmLive && client is ISpeechRecognizer;
+                                if (warm)
                                 {
-                                    await WarmLiveAsync(recognizer, live);
+                                    await WarmLiveAsync((ISpeechRecognizer)client, live);
                                 }
 
-                                return new Loaded(device, model, recognizer)
+                                return new Loaded(device, model, client)
                                 {
                                     Path = path,
                                     Provider = name,
                                     Device = info.ToString() ?? name,
                                     LoadMs = Math.Round((loaded - started).TotalMilliseconds, 1),
                                     PrepareMs = Math.Round((prepared - loaded).TotalMilliseconds, 1),
-                                    LiveMs = warmLive ? Math.Round((Clock.Elapsed - prepared).TotalMilliseconds, 1) : 0,
+                                    LiveMs = warm ? Math.Round((Clock.Elapsed - prepared).TotalMilliseconds, 1) : 0,
                                 };
                             }
                             catch
                             {
-                                recognizer.Dispose();
+                                client.Dispose();
                                 throw;
                             }
                         }
@@ -499,6 +522,10 @@ internal static class Program
                         // Waited for here: no further frame is read while the recording is transcribed. A stream is left alone.
                         await RunAsync(loaded, running is not null, payload);
                         break;
+                    case 'I':
+                        // Waited for like a run.
+                        await IdentifyAsync(loaded, payload);
+                        break;
                     default:
                         // A later app may send what this helper doesn't know: said, and passed over.
                         Failed(tag, new NotSupportedException($"unknown request '{tag}'"));
@@ -653,6 +680,62 @@ internal static class Program
         catch (Exception e)
         {
             Failed('R', e, run);
+        }
+    }
+
+    /// <summary>Identifies the spoken language of one recording ('I') with the loaded identifier and writes every language with its
+    /// probability ("language"), or an error that names the request as soon as its number is read: one that fails leaves the process
+    /// running. The reading loop waits for it, as for a run.</summary>
+    /// <param name="loaded">The identifier, or <see langword="null"/> when nothing is loaded: the request is refused, as it is when the
+    /// model is a recognizer.</param>
+    /// <param name="payload">Laid out as a run's (<see cref="FramePayload"/>): the object {"run": n}, then the samples.</param>
+    private static async Task IdentifyAsync(Loaded? loaded, byte[] payload)
+    {
+        ulong? request = null;
+        try
+        {
+            var (head, samples) = FramePayload.Split(payload);
+            ulong number;
+            using (var asked = JsonDocument.Parse(head))
+            {
+                number = asked.RootElement.GetProperty("run").GetUInt64();
+            }
+
+            request = number;
+            if (loaded is null)
+            {
+                Failed('I', new InvalidOperationException("no model is loaded"), request);
+                return;
+            }
+
+            var identifier = loaded.Identifier;
+
+            // A buffer over an array of ours owns nothing; the identifier keeps none of it. Every language is asked for: which of them
+            // the person speaks is the app's to choose, with the share of the whole they have.
+            using var audio = new AudioBuffer(samples, SampleRate);
+            var started = Clock.Elapsed;
+            var result = await identifier.IdentifyAsync(audio, new SpokenLanguageIdentificationOptions { TopK = 0 }, CancellationToken.None);
+            double ms = Math.Round((Clock.Elapsed - started).TotalMilliseconds, 1);
+            Emit("language", w =>
+            {
+                w.WriteNumber("run", number);
+                w.WriteStartArray("languages");
+                foreach (var language in result.Languages)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("code", language.Label);
+                    w.WriteNumber("p", language.Score);
+                    w.WriteEndObject();
+                }
+
+                w.WriteEndArray();
+                w.WriteNumber("ms", ms);
+                w.WriteNumber("seconds", Math.Round(samples.Length / (double)SampleRate, 2));
+            });
+        }
+        catch (Exception e)
+        {
+            Failed('I', e, request);
         }
     }
 
