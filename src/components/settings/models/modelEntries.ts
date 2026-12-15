@@ -50,7 +50,7 @@ const KIND_ORDER = { curated: 0, catalog: 0, custom: 1 } as const;
 
 /** Every model on the page, graded for `spoken_languages`, in sections. */
 export const useModelEntries = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { getSetting } = useSettings();
   const spoken = getSetting("spoken_languages");
   const langs = spoken?.length ? spoken : suggestedLanguages();
@@ -59,8 +59,8 @@ export const useModelEntries = () => {
   const current = useChosenModel();
 
   const entries = useMemo(
-    () => infos.map((info) => toTableModel(info, t)),
-    [infos, t],
+    () => infos.map((info) => toTableModel(info, t, i18n.language)),
+    [infos, t, i18n.language],
   );
 
   const facts = useMemo((): Facts => {

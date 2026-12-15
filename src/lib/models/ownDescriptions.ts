@@ -3,9 +3,8 @@ import type { TFunction } from "i18next";
 /**
  * Speech models DanyWhere describes in its own words, in every language of
  * the interface: catalog id → its key under `speechModels` in the locale
- * files. The catalog's own descriptions are English only and written for
- * Handy's whole list; a model gets a text here when the catalog's promises
- * more than its measurements show.
+ * files. Every other model is described by its facts (`modelFacts.ts`); a
+ * model gets a text here only for what no fact says.
  */
 const OWN_DESCRIPTION_KEYS: Readonly<Record<string, string>> = {
   // The catalog calls it "accurate". On FLEURS it makes about twice the

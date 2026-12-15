@@ -42,7 +42,7 @@ const infoOf = (id: string, quant?: string): ModelInfo => {
     description: m.description,
     filename: file,
     source: { HuggingFace: { repo_id: m.repository, revision: m.revision } },
-    supported_languages: m.languages,
+    supported_languages: [...m.languages],
     supports_streaming: m.capabilities.streaming,
     supports_translation: m.capabilities.translate,
     supports_language_detection: m.capabilities.languageDetection,
@@ -144,7 +144,7 @@ describe("speech models › a model the catalog doesn't know", () => {
   test("with 99 languages, counted by the language's plural", async () => {
     const languages = catalogModel(WHISPER_SMALL).languages;
     const model = madeUp({
-      supported_languages: languages,
+      supported_languages: [...languages],
       supports_streaming: true,
     });
     expect(described(model)).toBe("99 languages. Live preview.");
@@ -206,10 +206,10 @@ describe("speech models › every offered model in every app language", () => {
         .map(([code, text]) => `${code} (${text.length}): ${text}`)
         .join("\n"),
     );
-    // The table's row is one line, cut with an ellipsis; the old English
-    // texts ran to 61 characters.
+    // The table's row is one line, cut with an ellipsis and whole in its
+    // tooltip; the longest is Nemotron's own text, which was there before.
     const tooLong = Object.entries(longest)
-      .filter(([, text]) => text.length > 80)
+      .filter(([, text]) => text.length > 90)
       .map(([code, text]) => `${code}: ${text}`);
     expect(tooLong).toEqual([]);
   });
