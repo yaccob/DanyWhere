@@ -17,6 +17,9 @@
 //! Sharplight can't take a model now ([`Unavailable`]) and holds the port
 //! for whole recordings ([`RunEngine`]), beside the port for streams
 //! ([`crate::speech_engine`]): the transcription worker's `Load` and `Run`.
+//! A model that streams its own text ([`OWN_STREAM_IN_HELPER`]) streams in
+//! the same process while the helper holds it ([`RunEngine::begin_stream`]),
+//! and the end of its stream is the recording's text.
 //!
 //! Only one engine holds a model at a time, so the memory a dictation needs
 //! doesn't grow. The way back is silent: a model Sharplight can't take is
@@ -30,6 +33,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
+
+use crate::speech_engine::{SpeechStream, StreamRequest, StreamSink};
 
 /// The engine that holds a dictation's model and runs its recordings. The
 /// settings and a run without a window name it (`worker`, `sharplight`,
@@ -84,14 +89,27 @@ pub struct Row {
 ///   German, in DanyWhere's pieces of at most 30 s): no word lost against
 ///   the worker, 85 to 89 % (1B) and 75 to 80 % (180M) of its time on
 ///   Metal; the worker made up a name in the pauses four times with 180M.
+/// - DanyWhere: Nemotron 3.5 on Apple silicon, its own stream in the helper
+///   ([`OWN_STREAM_IN_HELPER`]), measured on `macrental-m6` (Apple M6,
+///   Sharplight 0.6.0-alpha.1721) with 26 recordings in German and English
+///   (sidecar note
+///   `qa/2026-12-14_2305_auftrag-transcribe-cpp-ausbau-ergebnis-a2.md`): a
+///   word error rate of 0.99 % against the worker's 1.65 %, 24 of 26 texts
+///   the same and both others nearer the script, the text 30 ms after the
+///   last frame against 75.5 ms (medians), no word lost at the end.
+/// - DanyWhere: Parakeet Unified on Apple silicon, its own stream in the
+///   helper at 1040 ms ([`OWN_STREAM_UPDATE_MS`]), measured on the same Mac
+///   with the 13 English recordings against the worker (same note): a word
+///   error rate of 1.83 % against 1.83 %, all 13 texts the same, no word
+///   lost at the end, the preview's first word after 2.14 s of audio with
+///   both (median; never later than the worker's for any recording), the
+///   text 50.5 ms after the last frame against 100.5 ms (median).
 ///
-/// Not here, each for its reason: Parakeet Unified and Nemotron (their
-/// stream writes the inserted text, which needs the stream in Sharplight
-/// too), Whisper (slower on the M1 Pro it was measured on and leaves out
-/// part of a long recording; it has a setting of its own,
-/// [`WHISPER_MODELS`]), and everything on Windows and Linux (slower on the
-/// CPU, never measured on a GPU there).
-pub const SHARPLIGHT_RECOGNIZES: [Row; 3] = [
+/// Not here, each for its reason: Whisper (slower on the M1 Pro it was
+/// measured on and leaves out part of a long recording; it has a setting of
+/// its own, [`WHISPER_MODELS`]), and everything on Windows and Linux (slower
+/// on the CPU, never measured on a GPU there).
+pub const SHARPLIGHT_RECOGNIZES: [Row; 5] = [
     Row {
         model: "parakeet-ultra",
         computer: APPLE_SILICON,
@@ -102,6 +120,14 @@ pub const SHARPLIGHT_RECOGNIZES: [Row; 3] = [
     },
     Row {
         model: "canary-180m-flash",
+        computer: APPLE_SILICON,
+    },
+    Row {
+        model: "nemotron-3.5-asr-streaming-0.6b",
+        computer: APPLE_SILICON,
+    },
+    Row {
+        model: "parakeet-unified-en-0.6b",
         computer: APPLE_SILICON,
     },
 ];
@@ -121,6 +147,58 @@ pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
             .iter()
             .any(|row| row.model == id && row.computer == computer)
     })
+}
+
+/// The catalog's models whose own stream writes a dictation's text
+/// (`danywhere_core::decode_policy::LiveDecode::Stream`), and which stream
+/// in the helper too while it holds them, each by its catalog id: the
+/// helper confirms the rest of a stream when it ends (`E`), as the worker's
+/// `Finalize` does. Who holds them follows [`SHARPLIGHT_RECOGNIZES`] alone:
+/// without a row there they stay with the worker, stream and all, unless one
+/// run without a window names Sharplight for measuring (`--engine`).
+/// Nemotron 3.5 and Parakeet Unified each have a row on Apple silicon.
+pub const OWN_STREAM_IN_HELPER: [&str; 2] = [
+    "parakeet-unified-en-0.6b",
+    "nemotron-3.5-asr-streaming-0.6b",
+];
+
+/// Whether the catalog's model `catalog_id` streams in the helper while the
+/// helper holds it ([`OWN_STREAM_IN_HELPER`]): it is loaded there with its
+/// live path warm ([`LoadRequest::live`]) and prepared with it. A model
+/// that isn't the catalog's (`None`) doesn't.
+pub fn streams_in_helper(catalog_id: Option<&str>) -> bool {
+    catalog_id.is_some_and(|id| OWN_STREAM_IN_HELPER.contains(&id))
+}
+
+/// DanyWhere: the update interval, in ms, of a model's own stream in the
+/// helper where it isn't the one the helper was started with (its
+/// `--update-ms`, 320 ms): each a model of [`OWN_STREAM_IN_HELPER`], by its
+/// catalog id. How much new audio makes Sharplight decode, and which of a
+/// streaming model's trained chunks it takes. The load of the model for
+/// whole recordings asks for it (`"update_ms"`), and its preparation warms
+/// the live path up at it; the live preview's process keeps its own.
+///
+/// - Parakeet Unified: 1040 ms. Sharplight takes the trained chunk nearest
+///   the interval. Measured on `macrental-m6` (Apple M6, Sharplight
+///   0.6.0-alpha.1721) with the 13 English recordings against the worker's
+///   word error rate of 1.83 % (sidecar note
+///   `qa/2026-12-14_2305_auftrag-transcribe-cpp-ausbau-ergebnis-a2.md`): at
+///   320 ms 3.40 %, words lost at the seams of its pieces; at 480, 640 and
+///   800 ms the same texts as each other, 2.09 %, one word lost in 13
+///   recordings, the first word shown after 1.15 s of audio; at 960 and
+///   1040 ms the worker's texts, the first word after 2.14 s as with the
+///   worker.
+pub const OWN_STREAM_UPDATE_MS: [(&str, u32); 1] = [("parakeet-unified-en-0.6b", 1040)];
+
+/// The update interval of the catalog's model `catalog_id`'s own stream in
+/// the helper ([`OWN_STREAM_UPDATE_MS`]); `None`: the one the helper was
+/// started with. A model that isn't the catalog's (`None`) has none.
+pub fn own_stream_update_ms(catalog_id: Option<&str>) -> Option<u32> {
+    let id = catalog_id?;
+    OWN_STREAM_UPDATE_MS
+        .iter()
+        .find(|(model, _)| *model == id)
+        .map(|(_, ms)| *ms)
 }
 
 /// The setting that hands a model to Sharplight.
@@ -341,6 +419,10 @@ pub struct LoadRequest {
     /// The user chose the CPU for speech recognition; else the engine takes
     /// its system's GPU, and the CPU where that has no device.
     pub cpu_only: bool,
+    /// Warm the model's live path up as well: its own stream writes the
+    /// text ([`streams_in_helper`], [`RunEngine::begin_stream`]). Without
+    /// it the engine leaves the live path out, which only a stream needs.
+    pub live: bool,
 }
 
 /// What an engine loaded a model on (the worker's `Loaded`), and what it
@@ -435,6 +517,22 @@ pub trait RunEngine: Send + Sync {
     /// Whether the engine keeps failing: asking it again would only make a
     /// dictation wait for nothing. It says so until the app ends.
     fn failing(&self) -> bool;
+
+    /// `StreamBegin` on the model the engine holds, for a model whose own
+    /// stream writes the text ([`OWN_STREAM_IN_HELPER`]): `updates` gets
+    /// every change of its text, and its end
+    /// ([`SpeechStream::finish`](crate::speech_engine::SpeechStream::finish))
+    /// gives the recording's text. Never waits: its audio is queued while
+    /// the model loads. `None` when the engine holds no model or begins no
+    /// stream; the default, for an engine that only runs whole recordings.
+    fn begin_stream(
+        &self,
+        request: &StreamRequest,
+        updates: StreamSink,
+    ) -> Option<Box<dyn SpeechStream>> {
+        let _ = (request, updates);
+        None
+    }
 }
 
 /// Sharplight's recognition of whole recordings: its engine, and what says
@@ -563,6 +661,8 @@ pub mod testing {
     use super::{
         Computer, LoadRequest, Loaded, RecognitionHost, RunEngine, RunError, RunRequest, RunText,
     };
+    use crate::speech_engine::testing::RecordingEngine;
+    use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest, StreamSink};
     use std::collections::VecDeque;
     use std::path::Path;
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -583,9 +683,10 @@ pub mod testing {
     }
 
     /// A run engine that keeps what it was asked and answers what a test
-    /// told it to.
+    /// told it to. Its streams are a [`RecordingEngine`]'s
+    /// ([`Self::streams`]), begun on the model it holds.
     #[derive(Clone, Default)]
-    pub struct RecordingRuns(Arc<Mutex<Seen>>);
+    pub struct RecordingRuns(Arc<Mutex<Seen>>, RecordingEngine);
 
     impl RecordingRuns {
         /// What a run answers unless a test said otherwise.
@@ -593,6 +694,12 @@ pub mod testing {
 
         fn seen(&self) -> MutexGuard<'_, Seen> {
             self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        }
+
+        /// The engine of its streams: what they were begun with, what a
+        /// test reports into them and what their finish gives.
+        pub fn streams(&self) -> &RecordingEngine {
+            &self.1
         }
 
         /// Every load, in order.
@@ -672,6 +779,14 @@ pub mod testing {
 
         fn failing(&self) -> bool {
             self.seen().failing
+        }
+
+        fn begin_stream(
+            &self,
+            request: &StreamRequest,
+            updates: StreamSink,
+        ) -> Option<Box<dyn SpeechStream>> {
+            self.1.begin_stream(request, updates)
         }
     }
 
@@ -826,8 +941,56 @@ mod tests {
                     model: "canary-180m-flash",
                     computer: apple,
                 },
+                // DanyWhere: its own stream through the helper, measured on
+                // an Apple M6 (sidecar note
+                // `qa/2026-12-14_2305_auftrag-transcribe-cpp-ausbau-ergebnis-a2.md`).
+                Row {
+                    model: "nemotron-3.5-asr-streaming-0.6b",
+                    computer: apple,
+                },
+                // DanyWhere: its own stream through the helper at its own
+                // update interval, 1040 ms, measured on the same Mac.
+                Row {
+                    model: "parakeet-unified-en-0.6b",
+                    computer: apple,
+                },
             ]
         );
+    }
+
+    #[test]
+    fn with_the_setting_sharplight_takes_the_own_streams_on_apple_silicon_and_nowhere_else() {
+        for model in [
+            Some("nemotron-3.5-asr-streaming-0.6b"),
+            Some("parakeet-unified-en-0.6b"),
+        ] {
+            for (os, arch) in COMPUTERS {
+                let (recognition, engine, host) = recognition();
+                host.on(os, arch);
+                let apple = (os, arch) == ("macos", "aarch64");
+                assert_eq!(
+                    engine_for(&recognition, MEASURED, model),
+                    if apple {
+                        Engine::Sharplight
+                    } else {
+                        Engine::Worker
+                    },
+                    "{model:?} {os} {arch}"
+                );
+                assert_eq!(
+                    switch_of(model, Computer { os, arch }),
+                    apple.then_some(Switch::Measured),
+                    "{model:?} {os} {arch}"
+                );
+                // Without the setting it stays with the worker everywhere.
+                assert_eq!(
+                    engine_for(&recognition, NEITHER, model),
+                    Engine::Worker,
+                    "{model:?} {os} {arch}"
+                );
+                assert!(engine.loads().is_empty());
+            }
+        }
     }
 
     #[test]
@@ -874,12 +1037,19 @@ mod tests {
 
     #[test]
     fn a_model_without_a_row_stays_with_the_worker() {
+        // A model of the catalog's that isn't Whisper and has no row: every
+        // model DanyWhere offers for download has one on Apple silicon, or
+        // Whisper's switch.
+        const OTHER: &str = "parakeet-tdt-0.6b-v3";
+        assert!(
+            crate::catalog::app_model_id(OTHER).is_some(),
+            "{OTHER} is the catalog's"
+        );
         let (recognition, _engine, _host) = recognition();
         for model in [
-            Some("parakeet-unified-en-0.6b"),
+            Some(OTHER),
             Some("whisper-large-v3-turbo"),
             Some("whisper-small"),
-            Some("nemotron-3.5-asr-streaming-0.6b"),
             // A file of the user's own, which the catalog doesn't know.
             None,
         ] {
@@ -1288,6 +1458,18 @@ mod tests {
                     key: "recognition-canary-180m-flash".to_string(),
                     model_id: "handy-computer/canary-180m-flash-gguf/canary-180m-flash-Q8_0.gguf",
                 },
+                // DanyWhere: prepared with its live path, which the app
+                // knows by `streams_in_helper`.
+                PreparedModel {
+                    key: "recognition-nemotron-3.5-asr-streaming-0.6b".to_string(),
+                    model_id: "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+                },
+                // DanyWhere: prepared with its live path at its own update
+                // interval (`own_stream_update_ms`).
+                PreparedModel {
+                    key: "recognition-parakeet-unified-en-0.6b".to_string(),
+                    model_id: "handy-computer/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf",
+                },
             ]
         );
         for (os, arch) in [
@@ -1317,6 +1499,7 @@ mod tests {
         let load = LoadRequest {
             model: PathBuf::from(MODEL),
             cpu_only: false,
+            live: false,
         };
         let limit = Duration::from_secs(1);
         engine.answer_load(Err("no device".to_string()));
@@ -1351,5 +1534,104 @@ mod tests {
         );
         assert_eq!(engine.cancels(), 1);
         assert_eq!(engine.unloads(), 1);
+    }
+
+    #[test]
+    fn the_two_models_whose_own_stream_writes_the_text_stream_in_the_helper_too() {
+        for model in [
+            "parakeet-unified-en-0.6b",
+            "nemotron-3.5-asr-streaming-0.6b",
+        ] {
+            assert!(streams_in_helper(Some(model)), "{model}");
+            assert!(
+                crate::catalog::app_model_id(model).is_some(),
+                "{model} is the catalog's"
+            );
+        }
+        // Models that don't stream, and a file that isn't the catalog's.
+        for model in [ULTRA, CANARY, TURBO, None] {
+            assert!(!streams_in_helper(model), "{model:?}");
+        }
+        // Who holds them is the table's to say: both streams there were
+        // measured to be at least as good as the worker's on Apple silicon,
+        // Parakeet Unified's at its own update interval.
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        for model in OWN_STREAM_IN_HELPER {
+            assert!(has_row(Some(model), apple), "{model}");
+        }
+    }
+
+    #[test]
+    fn a_models_own_stream_in_the_helper_has_an_update_interval_of_its_own_where_one_was_measured()
+    {
+        // A new entry needs its measurement: this test is the place that
+        // asks for it.
+        assert_eq!(
+            OWN_STREAM_UPDATE_MS.to_vec(),
+            vec![("parakeet-unified-en-0.6b", 1040)]
+        );
+        assert_eq!(
+            own_stream_update_ms(Some("parakeet-unified-en-0.6b")),
+            Some(1040)
+        );
+        // The interval the helper was started with: Nemotron, every other
+        // model, and a file that isn't the catalog's.
+        for model in [
+            Some("nemotron-3.5-asr-streaming-0.6b"),
+            ULTRA,
+            CANARY,
+            TURBO,
+            None,
+        ] {
+            assert_eq!(own_stream_update_ms(model), None, "{model:?}");
+        }
+        // Only a model whose own stream runs in the helper has one.
+        for (model, _) in OWN_STREAM_UPDATE_MS {
+            assert!(streams_in_helper(Some(model)), "{model}");
+        }
+    }
+
+    #[test]
+    fn an_engine_that_only_runs_whole_recordings_begins_no_stream() {
+        /// Runs whole recordings and says nothing of streams.
+        struct WholeOnly;
+        impl RunEngine for WholeOnly {
+            fn load(&self, _: &LoadRequest, _: Duration) -> Result<Loaded, String> {
+                Ok(Loaded::default())
+            }
+            fn run(&self, _: &[f32], _: &RunRequest, _: Duration) -> Result<RunText, RunError> {
+                Err(RunError::Failed("not here".to_string()))
+            }
+            fn cancel(&self) {}
+            fn unload(&self) {}
+            fn failing(&self) -> bool {
+                false
+            }
+        }
+        let request = StreamRequest::default();
+        assert!(WholeOnly.begin_stream(&request, Box::new(|_| {})).is_none());
+    }
+
+    #[test]
+    fn the_recording_runs_begin_streams_on_their_model_whose_finish_a_test_sets() {
+        let (_, engine, _) = recognition();
+        let english = StreamRequest {
+            language: Some("en".to_string()),
+        };
+        engine.streams().answer_finish(Some(" Heute"));
+        let mut stream = engine
+            .begin_stream(&english, Box::new(|_| {}))
+            .expect("the fake begins");
+        stream.feed(&[0.0; 512]);
+        assert_eq!(
+            stream.finish(Duration::from_secs(3)).as_deref(),
+            Some(" Heute")
+        );
+        assert_eq!(engine.streams().requests(), vec![english]);
+        assert_eq!(engine.streams().samples(), 512);
+        assert!(engine.runs().is_empty(), "a stream is no run");
     }
 }

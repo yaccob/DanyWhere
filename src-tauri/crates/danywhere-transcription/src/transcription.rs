@@ -57,6 +57,8 @@ mod without_files;
 
 use danywhere_core::events::{StreamPhase, StreamWorkKind};
 pub use job::ChunkControl;
+// DanyWhere: a file through the live path without a window (`--stream-file`).
+pub use live::{StreamedFile, FRAME_SAMPLES, RECORDING_PACE};
 pub use recognition::RecognitionState;
 
 const STREAM_PERF_LOG_INTERVAL: Duration = Duration::from_secs(5);
@@ -339,6 +341,9 @@ pub struct TranscriptionManager {
     /// True only while a transcribe-cpp stream is actually in flight (set by
     /// the worker once the stream begins). Used for overlay/UI decisions.
     stream_active: Arc<AtomicBool>,
+    /// DanyWhere: when the model's own stream first showed text, while a
+    /// file streams through the live path (`--stream-file`).
+    first_live_text: Arc<live::FirstText>,
     /// Streaming uses three independent flags: router open = frames should
     /// route, worker active = no second worker may start, stream active = UI
     /// should show a live session.
@@ -396,6 +401,7 @@ impl TranscriptionManager {
             reload_model_on_next_use: Arc::new(AtomicBool::new(false)),
             router: Arc::new(StreamRouter::new()),
             stream_active: Arc::new(AtomicBool::new(false)),
+            first_live_text: Arc::default(),
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
             job_active: Arc::new(AtomicBool::new(false)),

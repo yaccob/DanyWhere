@@ -73,6 +73,8 @@ impl HostEngine {
         let request = LoadRequest {
             model: identifier.to_path_buf(),
             cpu_only: true,
+            // An identifier has no live path.
+            live: false,
         };
         let (process, answers, frames, number) = {
             let mut host = lock(&self.host);
@@ -196,6 +198,7 @@ mod tests {
             let request = LoadRequest {
                 model: PathBuf::from(FOLDER),
                 cpu_only: true,
+                live: false,
             };
             encode_frame(TAG_LOAD, &run_load_payload(&request)).len()
         }

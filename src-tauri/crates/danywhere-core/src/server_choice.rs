@@ -234,6 +234,7 @@ mod tests {
         LoadRequest {
             model: PathBuf::from("/models/parakeet-ultra.gguf"),
             cpu_only: false,
+            live: false,
         }
     }
 
