@@ -1421,7 +1421,7 @@ mod tests {
                 dictation_end TEXT,
                 post_process_failure TEXT,
                 delivered TEXT,
-                context_outcome TEXT
+                context_outcome TEXT, failed_requests TEXT
             );",
         )
         .expect("create transcription_history table");

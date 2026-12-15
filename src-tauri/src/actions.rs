@@ -136,15 +136,6 @@ impl From<PostProcessOutcome> for PostProcessReport {
     }
 }
 
-/// DanyWhere: now, in Unix seconds, for a failed request's time.
-fn unix_now() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |since| {
-            i64::try_from(since.as_secs()).unwrap_or(i64::MAX)
-        })
-}
-
 /// DanyWhere: [`post_process_transcription`] under the time limit from the
 /// settings (Handy: a fixed 60 s). On timeout it falls back like any other
 /// failure, so the original transcription goes out. Starting the local
@@ -198,7 +189,7 @@ async fn post_process_within_time_limit_through(
     .await
     {
         Ok(report) => PostProcessReport {
-            request: Some(at_server.failed_request(unix_now())),
+            request: Some(at_server.failed_request(crate::server_signin::unix_now())),
             ..report
         },
         Err(_) => {
@@ -214,7 +205,7 @@ async fn post_process_within_time_limit_through(
             };
             // DanyWhere: a request still under way may have reached them.
             PostProcessReport {
-                request: Some(at_server.failed_request(unix_now())),
+                request: Some(at_server.failed_request(crate::server_signin::unix_now())),
                 ..PostProcessOutcome::Failed(failure).into()
             }
         }
@@ -954,7 +945,9 @@ pub(crate) async fn process_transcription_through(
                 // (`failed_request`); a failure before anybody was asked
                 // keeps that nobody was.
                 post_process_sent = Some(request_sent.unwrap_or_else(|| {
-                    danywhere_core::failed_request::FailedRequest::new(unix_now())
+                    danywhere_core::failed_request::FailedRequest::new(
+                        crate::server_signin::unix_now(),
+                    )
                 }));
             }
             PostProcessOutcome::Done {
