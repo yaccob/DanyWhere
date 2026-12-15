@@ -1,0 +1,287 @@
+//! DanyWhere: a dictation between the end of its recording and its History
+//! entry. The entry is saved only once the dictation is transcribed and
+//! post-processed (`super::finish_transcribed`); until then two things say
+//! what is known of it:
+//!
+//! - on disk, the [`DictationNote`] beside its recording
+//!   (`ports::History::keep_note`): its text once there is one, whether
+//!   post-processing was asked for, its profile and end, its window once
+//!   taken and its spoken instruction once heard. A quit, a crash or an
+//!   update's restart before the entry leaves it for the next start, which
+//!   makes the recording's entry from it
+//!   (`HistoryManager::keep_recordings_without_entry`). It goes when the
+//!   entry is saved and when the dictation is cancelled.
+//! - in memory, the [`DictationInProgress`] the flow tells through the port
+//!   `ports::InProgress`: History's page shows it as its newest row until
+//!   the entry takes its place. The app keeps the last one told in an
+//!   [`InProgressBoard`] for a page that opens later.
+//!
+//! Neither is a row of History's database, so nothing that reads History
+//! (the search, "Paste Last Transcript", the context of earlier dictations,
+//! the storage limit) ever meets a dictation that isn't finished.
+
+use std::sync::{Mutex, PoisonError};
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use crate::dictation_context::{CapturedApp, FrontCapture};
+use crate::dictation_record::DictationRecord;
+use crate::dictation_snapshot::DictationSnapshot;
+
+/// What is known of a dictation whose entry isn't saved yet, as the note
+/// beside its recording keeps it (JSON, named fields). Every field may be
+/// missing from a note that is read: it counts as not known.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DictationNote {
+    /// What was recognized, once it was, as the entry would keep it;
+    /// `None` before, and when nothing was heard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// Post-processing was asked for (`DictationSnapshot::post_process`).
+    #[serde(default)]
+    pub post_process_requested: bool,
+    /// Its profile and its end (`DictationRecord::of_dictation`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record: Option<DictationRecord>,
+    /// The window it was dictated in, once the flow took it; never an
+    /// application the settings exclude (`FrontCapture::Excluded`), as for
+    /// the entry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<NoteWindow>,
+    /// The spoken instruction as heard, once it was; `None` without one, or
+    /// when it was heard as nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instruction: Option<String>,
+}
+
+/// The window a dictation ended in, as its note keeps it: the fields of
+/// [`CapturedApp`], which History's entry stores.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NoteWindow {
+    pub app_id: String,
+    pub app_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+}
+
+impl From<&CapturedApp> for NoteWindow {
+    fn from(app: &CapturedApp) -> Self {
+        Self {
+            app_id: app.app_id.clone(),
+            app_name: app.app_name.clone(),
+            title: app.title.clone(),
+        }
+    }
+}
+
+impl From<&NoteWindow> for CapturedApp {
+    fn from(window: &NoteWindow) -> Self {
+        Self {
+            app_id: window.app_id.clone(),
+            app_name: window.app_name.clone(),
+            title: window.title.clone(),
+        }
+    }
+}
+
+impl DictationNote {
+    /// What is known when the recording of the dictation `snapshot` ends:
+    /// whether it post-processes, its profile and its end.
+    pub fn of_dictation(snapshot: &DictationSnapshot) -> Self {
+        Self {
+            text: None,
+            post_process_requested: snapshot.post_process,
+            record: Some(DictationRecord::of_dictation(
+                &snapshot.settings.profiles,
+                &snapshot.profile_id,
+                &snapshot.end,
+                None,
+            )),
+            window: None,
+            instruction: None,
+        }
+    }
+
+    /// With the recognized `text`; one that is only blanks is none.
+    pub fn with_text(mut self, text: &str) -> Self {
+        self.text = Some(text.to_string()).filter(|text| !text.trim().is_empty());
+        self
+    }
+
+    /// With the spoken instruction as heard; one heard as nothing is none.
+    pub fn with_instruction(mut self, heard: Option<&str>) -> Self {
+        self.instruction = heard
+            .map(str::trim)
+            .filter(|heard| !heard.is_empty())
+            .map(str::to_string);
+        self
+    }
+
+    /// With the window `captured` names; an excluded application, or none,
+    /// leaves it out.
+    pub fn with_window(mut self, captured: &FrontCapture) -> Self {
+        self.window = captured.app().map(NoteWindow::from);
+        self
+    }
+
+    /// The window as History's entry stores it.
+    pub fn window_app(&self) -> Option<CapturedApp> {
+        self.window.as_ref().map(CapturedApp::from)
+    }
+}
+
+/// How far a dictation in progress is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum InProgressStage {
+    /// Its recording is being turned into text.
+    Transcribing,
+    /// Its text is there and goes through the word list check or
+    /// post-processing.
+    PostProcessing,
+    /// Its text is there, and nothing more runs before its entry is saved.
+    Transcribed,
+}
+
+/// The dictation in progress, as History's page shows it until its entry
+/// takes its place. It holds no window and no application.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct DictationInProgress {
+    /// Its recording's file, which its entry will name.
+    pub file_name: String,
+    /// When its recording ended (Unix seconds).
+    pub recorded_at: i64,
+    pub stage: InProgressStage,
+    /// What was recognized, once it was; `None` before, and when nothing
+    /// was heard.
+    pub text: Option<String>,
+}
+
+impl DictationInProgress {
+    /// The dictation whose recording `file_name` ended at `recorded_at`,
+    /// being transcribed.
+    pub fn recorded(file_name: &str, recorded_at: i64) -> Self {
+        Self {
+            file_name: file_name.to_string(),
+            recorded_at,
+            stage: InProgressStage::Transcribing,
+            text: None,
+        }
+    }
+
+    /// With its text `text` (blanks are none), at `stage`.
+    pub fn with_text(&self, text: &str, stage: InProgressStage) -> Self {
+        Self {
+            stage,
+            text: Some(text.to_string()).filter(|text| !text.trim().is_empty()),
+            ..self.clone()
+        }
+    }
+}
+
+/// The dictation in progress last told, for a page that opens while it
+/// runs; held by the app, one per app.
+#[derive(Debug, Default)]
+pub struct InProgressBoard(Mutex<Option<DictationInProgress>>);
+
+impl InProgressBoard {
+    /// `dictation` is in progress now.
+    pub fn show(&self, dictation: &DictationInProgress) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(dictation.clone());
+    }
+
+    /// The dictation of recording `file_name` is no longer in progress;
+    /// whether it was the one shown. A later dictation's stays.
+    pub fn end(&self, file_name: &str) -> bool {
+        let mut shown = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if shown
+            .as_ref()
+            .is_some_and(|dictation| dictation.file_name == file_name)
+        {
+            *shown = None;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// The dictation in progress, if one is.
+    pub fn current(&self) -> Option<DictationInProgress> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn app(title: Option<&str>) -> CapturedApp {
+        CapturedApp {
+            app_id: "com.apple.TextEdit".to_string(),
+            app_name: "TextEdit".to_string(),
+            title: title.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn a_note_reads_back_as_it_was_written_and_leaves_out_what_isnt_known() {
+        let note = DictationNote {
+            post_process_requested: true,
+            ..DictationNote::default()
+        }
+        .with_text("hello")
+        .with_window(&FrontCapture::App(app(Some("Notes.txt"))))
+        .with_instruction(Some(" translate it "));
+        let json = serde_json::to_string(&note).expect("write");
+        assert_eq!(
+            serde_json::from_str::<DictationNote>(&json).expect("read"),
+            note
+        );
+        assert_eq!(note.instruction.as_deref(), Some("translate it"));
+        assert_eq!(
+            serde_json::to_string(&DictationNote::default()).expect("write"),
+            r#"{"post_process_requested":false}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<DictationNote>("{}").expect("read"),
+            DictationNote::default()
+        );
+    }
+
+    #[test]
+    fn an_excluded_application_or_none_leaves_no_window_and_blanks_no_text() {
+        for captured in [FrontCapture::Excluded, FrontCapture::Nothing] {
+            assert_eq!(DictationNote::default().with_window(&captured).window, None);
+        }
+        let note = DictationNote::default()
+            .with_text("  ")
+            .with_instruction(Some(""));
+        assert_eq!(note, DictationNote::default());
+        let window = DictationNote::default()
+            .with_window(&FrontCapture::App(app(None)))
+            .window_app();
+        assert_eq!(window, Some(app(None)));
+    }
+
+    #[test]
+    fn the_board_ends_only_the_dictation_it_shows() {
+        let board = InProgressBoard::default();
+        let first = DictationInProgress::recorded("handy-1.opus", 1);
+        board.show(&first);
+        assert!(!board.end("handy-2.opus"));
+        assert_eq!(board.current(), Some(first.clone()));
+        let with_text = first.with_text("hello", InProgressStage::PostProcessing);
+        board.show(&with_text);
+        assert_eq!(
+            board.current().map(|shown| (shown.stage, shown.text)),
+            Some((InProgressStage::PostProcessing, Some("hello".to_string())))
+        );
+        assert!(board.end("handy-1.opus"));
+        assert_eq!(board.current(), None);
+        assert!(!board.end("handy-1.opus"));
+    }
+}
