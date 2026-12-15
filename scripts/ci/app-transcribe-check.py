@@ -6,9 +6,11 @@ Runs the program the way a script runs it, without a window and without a microp
 
   <app> --list-models --json                                             does the app find the model in its folder?
   <app> --transcribe-file <wav> --model <id> --engine <engine> --json    once per engine
+  <app> --stream-file <wav> --model <id> --engine <engine> --json        after it, with --stream
 
   app-transcribe-check.py --app <program> --wav <16 kHz mono 16 bit> --model-file <gguf> --models-dir <dir>
                           [--model-id <id>] [--engines worker,sharplight] [--expect "<the words spoken>"]
+                          [--stream] [--repeat <n>]
                           [--run-with "<words before the program>"] [--label <text>] [--report <json>] [--timeout 900]
 
 The app downloads nothing in such a run: the model must be in its models folder. So the check puts --model-file into
@@ -21,6 +23,11 @@ A run counts when the app ends with 0, its result names the engine that was aske
 words (at most a quarter of them wrong) and the model didn't stop early. The app answers `worker` to a run that asked
 for `sharplight` when the helper wasn't there or didn't load the model, and goes on in silence: here that fails, and
 the end of the app's log says why. Every engine runs, whatever the one before it did.
+
+--stream is for a model whose own stream writes a dictation's text: each engine then also gets the recording in a
+recording's pace, and that run counts only when the engine's stream wrote the text itself (the app runs the recording
+as a whole, in silence, where no stream gave one). --repeat has the app transcribe the file that often and report the
+fastest run, for times that are to be compared; a stream runs once.
 
 Exit code 0 when every engine's run counted; 1 otherwise; 2 on bad input. The report is a few kilobytes of JSON.
 """
@@ -150,11 +157,13 @@ def before_the_list(run):
     return [line for line in lines if line.strip()][-LOG_TAIL_LINES:]
 
 
-def check_engine(args, command, engine):
-    """One engine's run and what is wrong with it."""
-    run = run_app(
-        command + ["--transcribe-file", args.wav, "--model", args.model_id, "--engine", engine, "--json"], args.timeout
-    )
+def check_engine(args, command, engine, streamed=False):
+    """One engine's run, of the whole recording or as a stream, and what is wrong with it."""
+    way = "--stream-file" if streamed else "--transcribe-file"
+    arguments = [way, args.wav, "--model", args.model_id, "--engine", engine, "--json"]
+    if args.repeat > 1 and not streamed:
+        arguments += ["--repeat", str(args.repeat)]
+    run = run_app(command + arguments, args.timeout)
     checked = {"ok": False, "exit_code": run["code"], "seconds": run["seconds"]}
     problems = []
     result = None
@@ -179,6 +188,17 @@ def check_engine(args, command, engine):
             cut_short=result.get("cut_short"),
             text=text,
         )
+        if streamed:
+            checked.update(
+                streamed_by=result.get("streamed_by"),
+                after_last_frame_ms=result.get("best_after_last_frame_ms"),
+                first_text_after_audio_s=result.get("first_text_after_audio_s"),
+            )
+            if any(wrote != engine for wrote in result.get("streamed_by") or [None]):
+                problems.append(
+                    f"no stream of {engine}'s wrote the text (streamed_by {result.get('streamed_by')}): the app ran "
+                    "the recording as a whole"
+                )
         if result.get("engine") != engine:
             problems.append(
                 f"asked for {engine}, and {result.get('engine')} held the model: "
@@ -206,12 +226,15 @@ def check_engine(args, command, engine):
 def describe(checked):
     if not checked["ok"]:
         return "FAILED: " + "; ".join(checked["problems"])
-    parts = [f"recognized on {checked.get('backend') or '?'}"]
+    parts = ["streamed" if "streamed_by" in checked else f"recognized on {checked.get('backend') or '?'}"]
     if checked.get("load_ms") is not None:
         parts.append(f"load {checked['load_ms']} ms")
     if checked.get("best_ms") is not None:
         speed = f" ({checked['rtf']:.1f}x real time)" if isinstance(checked.get("rtf"), (int, float)) else ""
         parts.append(f"run {checked['best_ms']} ms{speed}")
+    if "streamed_by" in checked:
+        parts.append(f"text {checked.get('after_last_frame_ms')} ms after the last frame")
+        parts.append(f"first text after {(checked.get('first_text_after_audio_s') or [None])[0]} s of audio")
     if "word_error" in checked:
         parts.append(f"word error {checked['word_error']:.0%}")
     parts.append(f"{checked['seconds']} s in all")
@@ -248,6 +271,8 @@ def main():
     parser.add_argument("--models-dir", required=True)
     parser.add_argument("--model-id", default=MODEL_ID)
     parser.add_argument("--engines", default=",".join(ENGINES))
+    parser.add_argument("--stream", action="store_true")
+    parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--expect", default="")
     parser.add_argument("--run-with", default="")
     parser.add_argument("--label", default="danywhere")
@@ -261,6 +286,8 @@ def main():
         return bad_input(f"--engines takes {' and '.join(ENGINES)}, got {args.engines!r}")
     if args.timeout <= 0:
         return bad_input("--timeout must be more than 0")
+    if args.repeat < 1:
+        return bad_input("--repeat must be at least 1")
     for name, path in (("--app", args.app), ("--wav", args.wav), ("--model-file", args.model_file)):
         if not os.path.isfile(path):
             return bad_input(f"{name}: no such file: {path}")
@@ -281,6 +308,8 @@ def main():
         "model_seen": False,
         "engines": {},
     }
+    if args.stream:
+        report["streams"] = {}
     placed = place_model(model_file, models_dir)
     say(f"{model_file.name} {'put into' if placed else 'was already in'} {models_dir}")
     failed = False
@@ -306,10 +335,11 @@ def main():
                 print(f"    {line}")
         else:
             say(f"the app lists {args.model_id} as installed")
-            for engine in engines:
-                checked = check_engine(args, command, engine)
-                report["engines"][engine] = checked
-                say(f"{engine}: {describe(checked)}")
+            runs = [(engine, streamed) for engine in engines for streamed in ([False, True] if args.stream else [False])]
+            for engine, streamed in runs:
+                checked = check_engine(args, command, engine, streamed)
+                report["streams" if streamed else "engines"][engine] = checked
+                say(f"{engine}{', its stream' if streamed else ''}: {describe(checked)}")
                 if checked["ok"]:
                     print(f"    text: {checked['text']}", flush=True)
                 else:
