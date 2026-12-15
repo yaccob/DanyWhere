@@ -49,7 +49,8 @@ esac
 home="$(check_windows_home)"
 if [ ! -x "$home/bin/cargo-xwin" ] || [ ! -f "$home/.done-llvm-$LLVM_VERSION" ] ||
   [ ! -f "$home/.done-ninja-$NINJA_VERSION" ] ||
-  [ ! -f "$home/.done-msvc-$XWIN_VERSION-$XWIN_SDK_VERSION-$XWIN_CRT_VERSION" ]; then
+  [ ! -f "$home/.done-msvc-$XWIN_VERSION-$XWIN_SDK_VERSION-$XWIN_CRT_VERSION" ] ||
+  [ ! -f "$home/xwin/xwin/DONE" ]; then
   echo "check.sh: the tools aren't installed in $home, or not in the pinned versions; run scripts/check-windows/setup.sh first" >&2
   finish 2
 fi
@@ -92,6 +93,31 @@ env_lines="$("$home/bin/cargo-xwin" xwin env --target "$target")" || finish $?
 eval "$env_lines"
 target_var="$(echo "$target" | tr '[:lower:]-' '[:upper:]_')"
 unset "CARGO_TARGET_${target_var}_RUSTFLAGS" "CARGO_TARGET_${target_var}_RUNNER"
+if [ "$target" = aarch64-pc-windows-msvc ]; then
+  # ring compiles for Windows on ARM with clang's GNU driver, not clang-cl,
+  # and that driver doesn't know clang-cl's /imsvc. Both drivers read the
+  # headers' folders from INCLUDE for an MSVC target, separated by ";" on
+  # Linux too, so they go there.
+  t="${target//-/_}"
+  include=""
+  for name in "CFLAGS_$t" "CXXFLAGS_$t"; do
+    read -ra words <<< "${!name:-}"
+    rest=()
+    i=0
+    while [ "$i" -lt "${#words[@]}" ]; do
+      if [ "${words[i]}" = /imsvc ] && [ $((i + 1)) -lt "${#words[@]}" ]; then
+        dir="${words[i + 1]}"
+        case ";$include;" in *";$dir;"*) ;; *) include="${include:+$include;}$dir" ;; esac
+        i=$((i + 2))
+      else
+        rest+=("${words[i]}")
+        i=$((i + 1))
+      fi
+    done
+    export "$name=${rest[*]}"
+  done
+  export INCLUDE="$include"
+fi
 export CARGO_TARGET_DIR="${DANYWHERE_WINDOWS_TARGET_DIR:-$src_tauri/target/check-windows}"
 
 cargo "$command" "${target_args[@]}" "$@"
