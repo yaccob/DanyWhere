@@ -291,7 +291,7 @@ pub struct CollectedContextChanged {
 
 /// DanyWhere: what a shortcut of the collected context did
 /// (`danywhere_core::context_keys`), for the overlay's notice
-/// (`src/overlay/CollectedNotice.tsx`): an application and lengths, never
+/// (`src/overlay/collectedNotice.ts`): an application and lengths, never
 /// a text or a window's title.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct CollectedContextNotice {
