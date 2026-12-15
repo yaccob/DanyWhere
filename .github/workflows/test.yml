@@ -6,6 +6,7 @@ on:
     paths:
       - "src-tauri/**"
       - "scripts/check-layers.ts"
+      - "scripts/check-layers/**"
       # Read by the Rust build or its tests: the tray's texts (danywhere-core's
       # build.rs), the bindings and the theme files (theme_file.rs)
       - "src/i18n/locales/**"
@@ -29,6 +30,7 @@ on:
     paths:
       - "src-tauri/**"
       - "scripts/check-layers.ts"
+      - "scripts/check-layers/**"
       # Read by the Rust build or its tests: the tray's texts (danywhere-core's
       # build.rs), the bindings and the theme files (theme_file.rs)
       - "src/i18n/locales/**"
