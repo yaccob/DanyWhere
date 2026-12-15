@@ -330,7 +330,7 @@ impl<'a> ProfileModel<'a> {
             api_key,
             effort,
             // DanyWhere: what OpenRouter's sign-in says the request needs.
-            extra_fields: crate::post_process_signin::commands::openrouter_request_fields(
+            extra_fields: crate::post_process_signin::openrouter_account::openrouter_request_fields(
                 settings,
                 &provider.id,
             ),
