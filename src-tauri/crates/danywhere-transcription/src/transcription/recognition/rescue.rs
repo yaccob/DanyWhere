@@ -171,16 +171,17 @@ impl TranscriptionManager {
             failed,
             |load, followed| {
                 let loaded = engine.load(load, load_limit)?;
-                if self.engine.cancelled_since(mark) {
-                    return Err(Ended::Cancelled);
-                }
                 let info = placed(&held.info, &loaded);
                 let limit = retry_limit(info.on_gpu, followed, pcm.len());
+                // The model is there now, also when a cancel ends it here.
                 *lock(&self.sharplight.held) = Some(Held {
                     info,
                     spec: held.spec.clone(),
                     request: load.clone(),
                 });
+                if self.engine.cancelled_since(mark) {
+                    return Err(Ended::Cancelled);
+                }
                 self.ask_helper(recognition, mark, &pcm, &request, limit)
             },
         );
@@ -235,5 +236,21 @@ impl TranscriptionManager {
                 .recognition
                 .as_ref()
                 .is_some_and(|recognition| !recognition.engine().rests(self.helper_on_cpu()))
+    }
+
+    /// Whether the helper holds the model on the GPU and rests there since:
+    /// the model's own stream hung, and a cancel came before the recording's
+    /// run, which moves the model otherwise. Its next use loads it on the
+    /// CPU instead of waiting for the same hang.
+    pub(in crate::transcription) fn helper_rests_where_it_holds(&self) -> bool {
+        let on_gpu = lock(&self.sharplight.held)
+            .as_ref()
+            .is_some_and(|held| !held.request.cpu_only);
+        on_gpu
+            && self
+                .host
+                .recognition
+                .as_ref()
+                .is_some_and(|recognition| recognition.engine().rests(false))
     }
 }

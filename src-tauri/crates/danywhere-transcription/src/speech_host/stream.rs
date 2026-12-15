@@ -132,6 +132,7 @@ impl HostStream {
         match self.ended.recv_timeout(limit) {
             Ok(Ok(())) => {
                 self.finished = true;
+                lock(&self.health).on(self.answers.on_cpu).worked();
                 let text = lock(&self.text).text();
                 info!(
                     "Speech host: stream {stream} of process {process} ended with its text \
@@ -402,7 +403,7 @@ mod tests {
         use danywhere_core::speech_engine::{StreamRequest, StreamUpdate};
         use std::path::PathBuf;
         use std::sync::{Arc, Mutex};
-        use std::time::Duration;
+        use std::time::{Duration, Instant};
 
         /// Long enough for every answer of a script.
         const LIMIT: Duration = Duration::from_secs(10);
@@ -430,6 +431,8 @@ mod tests {
             );
             let engine = HostEngine::new(helper(folder.path(), &script), None);
             engine.load(&request(), LIMIT).expect("the helper loads");
+            // A failure of an earlier process, days ago maybe.
+            lock(&engine.health).own_device.failed(Instant::now());
             let got = Arc::new(Mutex::new(Vec::new()));
             let sink = {
                 let got = Arc::clone(&got);
@@ -440,6 +443,11 @@ mod tests {
                 .expect("a stream begins on the model for whole recordings");
             stream.feed(&FRAME);
             assert_eq!(stream.finish(LIMIT).as_deref(), Some("Heute prüfen wir."));
+            assert_eq!(
+                lock(&engine.health).own_device.failures(),
+                0,
+                "a stream that gave its text worked, as a run does"
+            );
             assert_eq!(
                 *got.lock().unwrap(),
                 vec![

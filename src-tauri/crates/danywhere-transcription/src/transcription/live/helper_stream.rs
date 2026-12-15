@@ -84,6 +84,7 @@ impl<'a> HelperStream<'a> {
             );
             return None;
         };
+        tm.stream_begins();
         tm.stream_active.store(true, Ordering::Release);
         info!(
             "Live streaming transcription started in the helper (model '{model_id}', backend \

@@ -389,6 +389,12 @@ impl TranscriptionManager {
         *lock(&self.sharplight.stream_hung) = Some(reason.to_string());
     }
 
+    /// A recording's stream begins in the helper: that the one before it
+    /// hung says nothing of this recording's run.
+    pub(super) fn stream_begins(&self) {
+        *lock(&self.sharplight.stream_hung) = None;
+    }
+
     /// [`run_piece`](Self::run_piece) by this computer's engines: the helper
     /// where it holds the model, else the worker.
     fn run_piece_here(

@@ -207,6 +207,8 @@ struct Helper {
     runs: RecordingRuns,
     journal: Journal,
     during_run: Mutex<Option<Box<dyn FnMut() + Send>>>,
+    /// Something that happens in the middle of a load.
+    during_load: Mutex<Option<Box<dyn FnMut() + Send>>>,
     /// The limit each load was given, in order.
     load_limits: Mutex<Vec<Duration>>,
     /// The limit each run was given, in order.
@@ -241,6 +243,9 @@ impl RunEngine for Helper {
     fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, LoadError> {
         lock(&self.journal).push("Sharplight loads");
         lock(&self.load_limits).push(limit);
+        if let Some(happens) = lock(&self.during_load).as_mut() {
+            happens();
+        }
         if self.hangs_on_load.load(Ordering::SeqCst) {
             *lock(&self.waited) += limit;
             // What the engine says of a load that passed its limit.

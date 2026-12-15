@@ -198,6 +198,32 @@ fn a_cancel_during_the_second_try_ends_it_and_nothing_follows() {
     assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
 }
 
+/// The helper holds the model on the CPU by then, and the next dictation's
+/// run is given the time a run takes there.
+#[test]
+fn a_cancel_while_the_model_goes_to_the_cpu_leaves_it_there() {
+    let test = loaded_on_the_gpu();
+    test.runs.answer_run(hung());
+    test.runs.answer_load(Ok(on("cpu")));
+    let manager = test.manager.clone();
+    *lock(&test.helper.during_load) = Some(Box::new(move || manager.cancel_transcription()));
+
+    let result = test.dictate(3);
+
+    assert!(cancelled(&result), "{result:?}");
+    assert_eq!(test.runs.runs().len(), 1, "nothing follows a cancel");
+    assert_eq!(
+        test.manager.current_backend().as_deref(),
+        Some("sharplight-cpu")
+    );
+    *lock(&test.helper.during_load) = None;
+    assert_eq!(test.dictate(1).unwrap(), RecordingRuns::TEXT);
+    assert_eq!(
+        lock(&test.helper.run_limits).last(),
+        Some(&run_limit(false, SECOND))
+    );
+}
+
 /// Pieces of a long recording: the one that failed is run again, the ones
 /// before it keep their text, and the ones after it run where it worked.
 #[test]
@@ -351,6 +377,27 @@ fn while_the_helper_rests_on_both_the_worker_has_the_model_and_gives_it_back_aft
     assert!(wait_until(
         || test.manager.holding_engine() == Some(Engine::Sharplight)
     ));
+}
+
+/// The model's own stream hung, and the person cancelled instead of waiting
+/// for the recording's run, which would have moved the model.
+#[test]
+fn a_model_held_on_the_gpu_the_helper_rests_on_goes_to_the_cpu_at_its_next_use() {
+    let test = loaded_on_the_gpu();
+    test.runs.rest(false, true);
+    test.runs.answer_load(Ok(on("cpu")));
+
+    assert!(test.manager.initiate_model_load(&id(ULTRA), false));
+
+    assert!(wait_until(|| {
+        test.manager.current_backend().as_deref() == Some("sharplight-cpu")
+    }));
+    assert_eq!(
+        test.runs.loads(),
+        vec![load_of(&test, false), load_of(&test, true)]
+    );
+    assert!(wait_until(|| test.manager.try_start_loading().is_some()));
+    assert!(!test.manager.initiate_model_load(&id(ULTRA), false));
 }
 
 /// A file job writes one transcript with one model held in one place.
