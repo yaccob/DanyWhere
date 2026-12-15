@@ -1038,3 +1038,7 @@ fn the_instruction_never_goes_along_as_context_of_a_later_dictation() {
     assert!(!second.contains(POLISH), "{second}");
     assert!(!second.contains("spoken_instruction"), "{second}");
 }
+
+// DanyWhere: a dictation that ends without text because its
+// post-processing failed (`instruction_flow/failed_post_processing.rs`).
+mod failed_post_processing;
