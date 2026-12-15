@@ -34,7 +34,8 @@ use danywhere_core::settings::{AppSettings, LLMPrompt, PostProcessMode, Settings
 use danywhere_core::speech_failure::notice_detail;
 use danywhere_core::transcription_result::Transcription;
 use danywhere_storage::history::HistoryManager;
-use danywhere_storage::recording::{recording_file_name, save_recording};
+use danywhere_storage::recording::names::take_recording_name;
+use danywhere_storage::recording::save_recording;
 
 /// How often a waiting chunk checks whether dictation has finished.
 const DICTATION_POLL: Duration = Duration::from_millis(200);
@@ -506,10 +507,14 @@ impl TranscriptionJobManager {
         }
 
         let hm = &self.host.history;
-        let file_name = recording_file_name(&format!(
-            "handy-file-{}",
-            chrono::Utc::now().timestamp_millis()
-        ));
+        // DanyWhere: a name of its own, even beside a file transcribed in
+        // the same millisecond; taken by an empty file, which the
+        // recording replaces.
+        let file_name = take_recording_name(
+            hm.recordings_dir(),
+            &format!("handy-file-{}", chrono::Utc::now().timestamp_millis()),
+        )
+        .map_err(|not_taken| anyhow!("Couldn't create the recording: {}", not_taken.error))?;
         let recording = hm.get_audio_file_path(&file_name);
         // Written aside and renamed, so a crash never leaves a partial one.
         let partial = recording.with_file_name(format!("{file_name}.partial"));
@@ -517,6 +522,7 @@ impl TranscriptionJobManager {
             .and_then(|()| std::fs::rename(&partial, &recording).map_err(Into::into))
         {
             remove_recording(&partial);
+            remove_recording(&recording);
             return Err(e);
         }
         drop(samples);

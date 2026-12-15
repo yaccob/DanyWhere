@@ -189,7 +189,7 @@ The program `danywhere-server --config <file> [--listen <address:port>]`: it hol
 
 - `history.rs` - the History database (SQLite): entries, their versions, the window and selection they were dictated in
 - `history_query.rs`, `history_stack.rs` - History's search and each entry's stack of versions in the database (what matches and how a stack changes is decided in the core)
-- `recording.rs`, `recording/` - the recording files History keeps (Ogg Opus, older WAV)
+- `recording.rs`, `recording/` - the recording files History keeps (Ogg Opus, older WAV); `recording/names.rs` - their names: a dictation's recording is named after the second it stopped, `handy-<seconds>.opus`, a further one of that second `handy-<seconds>-2.opus`, `-3`, …; a name is taken by creating its file (`create_new`, `take_recording_name`) and only where nothing of that name is there: the recording in either format, its transcript, its instruction's audio, or one of them written aside (`.partial`); a file that stayed empty gets no entry at the next start and goes (`recordings_without_entry.rs`)
 - `settings_disk.rs` - the settings file `settings_store.json`: written atomically, backups in `settings-backups` beside it, a file that can't be read set aside and never overwritten
 
 ### Frontend Structure (src/)

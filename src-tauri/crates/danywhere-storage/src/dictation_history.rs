@@ -19,13 +19,36 @@ pub fn save_recording_in_background(
     recordings_dir: &Path,
     samples: Vec<f32>,
 ) -> (String, RecordingSave) {
+    save_recording_in_background_at(recordings_dir, samples, chrono::Utc::now().timestamp())
+}
+
+/// [`save_recording_in_background`] for a recording stopped at `seconds`
+/// (Unix seconds). DanyWhere: its name is taken here, before the dictation
+/// is transcribed, so that a second dictation stopped in the same second
+/// gets a name of its own (`recording::names::take_recording_name`); only
+/// the audio is written in the background, over the file that took it.
+pub fn save_recording_in_background_at(
+    recordings_dir: &Path,
+    samples: Vec<f32>,
+    seconds: i64,
+) -> (String, RecordingSave) {
     let sample_count = samples.len();
-    let file_name =
-        crate::recording::recording_file_name(&format!("handy-{}", chrono::Utc::now().timestamp()));
+    let (file_name, taken) = match crate::recording::names::take_recording_name(
+        recordings_dir,
+        &format!("handy-{seconds}"),
+    ) {
+        Ok(name) => (name, Ok(())),
+        // A name nothing belonged to, so that the dictation's entry and
+        // a cancel name no other dictation's file.
+        Err(not_taken) => (not_taken.name, Err(not_taken.error)),
+    };
     let path = recordings_dir.join(&file_name);
     let saving = danywhere_core::runtime::spawn_blocking(move || {
-        crate::recording::save_recording(&path, &samples)
-            .map_err(|e| (false, e))
+        taken
+            .map_err(|e| (false, anyhow::Error::from(e)))
+            .and_then(|()| {
+                crate::recording::save_recording(&path, &samples).map_err(|e| (false, e))
+            })
             .and_then(|()| {
                 crate::recording::verify_recording(&path, sample_count).map_err(|e| (true, e))
             })
@@ -81,6 +104,20 @@ mod tests {
         let samples =
             crate::recording::read_recording_samples(dir.path().join(&name)).expect("reads back");
         assert_eq!(samples.len(), 8_000);
+    }
+
+    #[test]
+    fn a_name_that_cant_be_taken_is_a_save_that_failed() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let gone = dir.path().join("not-there");
+        let (name, saving) = save_recording_in_background_at(&gone, tone(800), 1_796_430_000);
+        assert_eq!(name, "handy-1796430000.opus");
+        let saved = danywhere_core::runtime::block_on(saving).expect("the save runs");
+        assert!(
+            matches!(saved, Err((false, _))),
+            "not saved, rather than checked"
+        );
+        assert!(!gone.exists(), "and nothing written");
     }
 
     #[test]
