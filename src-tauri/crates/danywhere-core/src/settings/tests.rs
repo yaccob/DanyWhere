@@ -1591,9 +1591,9 @@ fn facts_at(os: &'static str, arch: &'static str) -> SystemFacts {
 const SHARPLIGHT_TRIED: [(&str, &str, bool); 6] = [
     ("macos", "aarch64", true),
     ("macos", "x86_64", false),
-    ("windows", "x86_64", false),
+    ("windows", "x86_64", true),
     ("windows", "aarch64", false),
-    ("linux", "x86_64", false),
+    ("linux", "x86_64", true),
     ("linux", "aarch64", false),
 ];
 

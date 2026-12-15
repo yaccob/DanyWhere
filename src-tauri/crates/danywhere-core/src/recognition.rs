@@ -104,12 +104,25 @@ pub struct Row {
 ///   lost at the end, the preview's first word after 2.14 s of audio with
 ///   both (median; never later than the worker's for any recording), the
 ///   text 50.5 ms after the last frame against 100.5 ms (median).
+/// - DanyWhere: the same five on Windows and Linux on x64, run there out of
+///   a package as a person installs it (the NSIS installer on Windows Server
+///   2025, the deb on Ubuntu 24.04), on the CPU of a rented machine with 16
+///   vCPU (AMD EPYC), with `--transcribe-file … --engine sharplight` and
+///   `--stream-file` on four recordings in German and English of 6 s to
+///   2 min (sidecar note
+///   `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`):
+///   every run held by Sharplight on the CPU and right, at most 5.3 % of the
+///   words wrong, a two-minute recording in 3.7 to 9.0 s on Windows and 2.8
+///   to 6.6 s on Linux, Nemotron's stream ending 46 to 57 ms after the last
+///   frame, and Canary's language found by the helper's identifier under
+///   Auto. Measured against nothing: the user's 357 c wanted no comparison
+///   with the worker, since Sharplight measured that itself.
 ///
 /// Not here, each for its reason: Whisper (slower on the M1 Pro it was
 /// measured on and leaves out part of a long recording; it has a setting of
-/// its own, [`WHISPER_MODELS`]), and everything on Windows and Linux (slower
-/// on the CPU, never measured on a GPU there).
-pub const SHARPLIGHT_RECOGNIZES: [Row; 5] = [
+/// its own, [`WHISPER_MODELS`]), Windows and Linux on ARM64 (not run there as
+/// a dictation's engine yet), and Intel Macs, which have no helper.
+pub const SHARPLIGHT_RECOGNIZES: [Row; 15] = [
     Row {
         model: "parakeet-ultra",
         computer: APPLE_SILICON,
@@ -130,12 +143,64 @@ pub const SHARPLIGHT_RECOGNIZES: [Row; 5] = [
         model: "parakeet-unified-en-0.6b",
         computer: APPLE_SILICON,
     },
+    Row {
+        model: "parakeet-ultra",
+        computer: WINDOWS_X64,
+    },
+    Row {
+        model: "canary-1b-v2",
+        computer: WINDOWS_X64,
+    },
+    Row {
+        model: "canary-180m-flash",
+        computer: WINDOWS_X64,
+    },
+    Row {
+        model: "nemotron-3.5-asr-streaming-0.6b",
+        computer: WINDOWS_X64,
+    },
+    Row {
+        model: "parakeet-unified-en-0.6b",
+        computer: WINDOWS_X64,
+    },
+    Row {
+        model: "parakeet-ultra",
+        computer: LINUX_X64,
+    },
+    Row {
+        model: "canary-1b-v2",
+        computer: LINUX_X64,
+    },
+    Row {
+        model: "canary-180m-flash",
+        computer: LINUX_X64,
+    },
+    Row {
+        model: "nemotron-3.5-asr-streaming-0.6b",
+        computer: LINUX_X64,
+    },
+    Row {
+        model: "parakeet-unified-en-0.6b",
+        computer: LINUX_X64,
+    },
 ];
 
 /// A Mac with Apple silicon, where the table's models were measured.
 const APPLE_SILICON: Computer = Computer {
     os: "macos",
     arch: "aarch64",
+};
+
+/// Windows on x64, where the table's models ran on the CPU.
+const WINDOWS_X64: Computer = Computer {
+    os: "windows",
+    arch: "x86_64",
+};
+
+/// Linux on x64, where the table's models ran on the CPU.
+const LINUX_X64: Computer = Computer {
+    os: "linux",
+    arch: "x86_64",
 };
 
 /// Whether [`SHARPLIGHT_RECOGNIZES`] has a row for the catalog's model
@@ -156,7 +221,8 @@ pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
 /// `Finalize` does. Who holds them follows [`SHARPLIGHT_RECOGNIZES`] alone:
 /// without a row there they stay with the worker, stream and all, unless one
 /// run without a window names Sharplight for measuring (`--engine`).
-/// Nemotron 3.5 and Parakeet Unified each have a row on Apple silicon.
+/// Nemotron 3.5 and Parakeet Unified each have a row on Apple silicon and on
+/// Windows and Linux on x64.
 pub const OWN_STREAM_IN_HELPER: [&str; 2] = [
     "parakeet-unified-en-0.6b",
     "nemotron-3.5-asr-streaming-0.6b",
@@ -287,10 +353,11 @@ pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch>
 /// computer of that kind; until then both settings stay off there as
 /// DanyWhere comes ([`on_from_the_factory`]) and can be switched on, and
 /// their rows say that nobody has tried it there.
-pub const TRIED_ON: [Computer; 1] = [Computer {
-    os: "macos",
-    arch: "aarch64",
-}];
+///
+/// DanyWhere: Windows and Linux on x64 since the run of the user's 357 c,
+/// out of a package on the CPU (sidecar note
+/// `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`).
+pub const TRIED_ON: [Computer; 3] = [APPLE_SILICON, WINDOWS_X64, LINUX_X64];
 
 /// Whether Sharplight's recognition has run on `computer` ([`TRIED_ON`]).
 pub fn tried_on(computer: Computer) -> bool {
@@ -896,6 +963,25 @@ mod tests {
         whisper: true,
     });
 
+    /// The kinds of computer Sharplight's recognition has run on, as
+    /// [`TRIED_ON`] is to say: Apple silicon, then Windows and Linux on x64
+    /// (sidecar note
+    /// `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`).
+    const TRIED: [(&str, &str); 3] = [
+        ("macos", "aarch64"),
+        ("windows", "x86_64"),
+        ("linux", "x86_64"),
+    ];
+
+    /// The models of the table's rows on each kind of computer of [`TRIED`].
+    const TABLES_MODELS: [&str; 5] = [
+        "parakeet-ultra",
+        "canary-1b-v2",
+        "canary-180m-flash",
+        "nemotron-3.5-asr-streaming-0.6b",
+        "parakeet-unified-en-0.6b",
+    ];
+
     /// Every kind of computer DanyWhere is built for.
     const COMPUTERS: [(&str, &str); 6] = [
         ("macos", "aarch64"),
@@ -955,11 +1041,27 @@ mod tests {
                     computer: apple,
                 },
             ]
+            .into_iter()
+            // DanyWhere: the same five on Windows and Linux on x64, run there
+            // out of a package on the CPU, each with a sensible text (sidecar
+            // note
+            // `qa/2026-12-15_0140_auftrag-357c-sharplight-auf-windows-und-linux-pruefen.md`).
+            .chain(
+                [("windows", "x86_64"), ("linux", "x86_64")]
+                    .into_iter()
+                    .flat_map(|(os, arch)| {
+                        TABLES_MODELS.into_iter().map(move |model| Row {
+                            model,
+                            computer: Computer { os, arch },
+                        })
+                    })
+            )
+            .collect::<Vec<_>>()
         );
     }
 
     #[test]
-    fn with_the_setting_sharplight_takes_the_own_streams_on_apple_silicon_and_nowhere_else() {
+    fn with_the_setting_sharplight_takes_the_own_streams_where_they_ran_and_nowhere_else() {
         for model in [
             Some("nemotron-3.5-asr-streaming-0.6b"),
             Some("parakeet-unified-en-0.6b"),
@@ -967,10 +1069,10 @@ mod tests {
             for (os, arch) in COMPUTERS {
                 let (recognition, engine, host) = recognition();
                 host.on(os, arch);
-                let apple = (os, arch) == ("macos", "aarch64");
+                let tried = TRIED.contains(&(os, arch));
                 assert_eq!(
                     engine_for(&recognition, MEASURED, model),
-                    if apple {
+                    if tried {
                         Engine::Sharplight
                     } else {
                         Engine::Worker
@@ -979,7 +1081,7 @@ mod tests {
                 );
                 assert_eq!(
                     switch_of(model, Computer { os, arch }),
-                    apple.then_some(Switch::Measured),
+                    tried.then_some(Switch::Measured),
                     "{model:?} {os} {arch}"
                 );
                 // Without the setting it stays with the worker everywhere.
@@ -1070,9 +1172,7 @@ mod tests {
     fn on_another_system_the_tables_model_stays_with_the_worker() {
         for (os, arch) in [
             ("macos", "x86_64"),
-            ("windows", "x86_64"),
             ("windows", "aarch64"),
-            ("linux", "x86_64"),
             ("linux", "aarch64"),
         ] {
             let (recognition, _engine, host) = recognition();
@@ -1082,6 +1182,37 @@ mod tests {
                 Engine::Worker,
                 "{os} {arch}"
             );
+        }
+    }
+
+    #[test]
+    fn on_windows_and_linux_on_x64_the_setting_hands_the_tables_models_to_sharplight() {
+        for (os, arch) in [("windows", "x86_64"), ("linux", "x86_64")] {
+            for model in TABLES_MODELS {
+                let (recognition, engine, host) = recognition();
+                host.on(os, arch);
+                assert_eq!(
+                    engine_for(&recognition, MEASURED, Some(model)),
+                    Engine::Sharplight,
+                    "{model} {os} {arch}"
+                );
+                assert_eq!(
+                    engine_for(&recognition, NEITHER, Some(model)),
+                    Engine::Worker,
+                    "{model} {os} {arch}"
+                );
+                assert!(engine.loads().is_empty());
+            }
+            // Whisper stays with its own switch, off as it comes.
+            for whisper in [TURBO, SMALL] {
+                let (recognition, _engine, host) = recognition();
+                host.on(os, arch);
+                assert_eq!(
+                    engine_for(&recognition, MEASURED, whisper),
+                    Engine::Worker,
+                    "{whisper:?} {os} {arch}"
+                );
+            }
         }
     }
 
@@ -1274,7 +1405,7 @@ mod tests {
             // The table's model stays where the table says.
             assert_eq!(
                 switch_of(ULTRA, Computer { os, arch }),
-                (os == "macos" && arch == "aarch64").then_some(Switch::Measured),
+                TRIED.contains(&(os, arch)).then_some(Switch::Measured),
                 "{os} {arch}"
             );
         }
@@ -1350,15 +1481,15 @@ mod tests {
         // A new entry needs its run on a real computer of that kind: this
         // test is the place that asks for it.
         assert_eq!(
-            TRIED_ON,
-            [Computer {
-                os: "macos",
-                arch: "aarch64"
-            }]
+            TRIED_ON.to_vec(),
+            TRIED
+                .iter()
+                .map(|&(os, arch)| Computer { os, arch })
+                .collect::<Vec<_>>()
         );
         for (os, arch) in COMPUTERS {
             let computer = Computer { os, arch };
-            let tried = (os, arch) == ("macos", "aarch64");
+            let tried = TRIED.contains(&(os, arch));
             assert_eq!(tried_on(computer), tried, "{os} {arch}");
             assert_eq!(
                 on_from_the_factory(Switch::Measured, computer),
@@ -1383,7 +1514,7 @@ mod tests {
             host.on(os, arch);
             assert_eq!(
                 recognition.tried_here(),
-                (os, arch) == ("macos", "aarch64"),
+                TRIED.contains(&(os, arch)),
                 "{os} {arch}"
             );
         }
@@ -1439,42 +1570,43 @@ mod tests {
 
     #[test]
     fn the_tables_models_are_prepared_on_their_computer_only() {
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        assert_eq!(
-            models_to_prepare(apple),
-            vec![
-                PreparedModel {
-                    key: "recognition-parakeet-ultra".to_string(),
-                    model_id: "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
-                },
-                PreparedModel {
-                    key: "recognition-canary-1b-v2".to_string(),
-                    model_id: "handy-computer/canary-1b-v2-gguf/canary-1b-v2-Q8_0.gguf",
-                },
-                PreparedModel {
-                    key: "recognition-canary-180m-flash".to_string(),
-                    model_id: "handy-computer/canary-180m-flash-gguf/canary-180m-flash-Q8_0.gguf",
-                },
-                // DanyWhere: prepared with its live path, which the app
-                // knows by `streams_in_helper`.
-                PreparedModel {
-                    key: "recognition-nemotron-3.5-asr-streaming-0.6b".to_string(),
-                    model_id: "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
-                },
-                // DanyWhere: prepared with its live path at its own update
-                // interval (`own_stream_update_ms`).
-                PreparedModel {
-                    key: "recognition-parakeet-unified-en-0.6b".to_string(),
-                    model_id: "handy-computer/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf",
-                },
-            ]
-        );
+        let prepared = vec![
+            PreparedModel {
+                key: "recognition-parakeet-ultra".to_string(),
+                model_id: "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
+            },
+            PreparedModel {
+                key: "recognition-canary-1b-v2".to_string(),
+                model_id: "handy-computer/canary-1b-v2-gguf/canary-1b-v2-Q8_0.gguf",
+            },
+            PreparedModel {
+                key: "recognition-canary-180m-flash".to_string(),
+                model_id: "handy-computer/canary-180m-flash-gguf/canary-180m-flash-Q8_0.gguf",
+            },
+            // DanyWhere: prepared with its live path, which the app
+            // knows by `streams_in_helper`.
+            PreparedModel {
+                key: "recognition-nemotron-3.5-asr-streaming-0.6b".to_string(),
+                model_id: "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+            },
+            // DanyWhere: prepared with its live path at its own update
+            // interval (`own_stream_update_ms`).
+            PreparedModel {
+                key: "recognition-parakeet-unified-en-0.6b".to_string(),
+                model_id: "handy-computer/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf",
+            },
+        ];
+        // The same five wherever the table has its rows.
+        for (os, arch) in TRIED {
+            assert_eq!(
+                models_to_prepare(Computer { os, arch }),
+                prepared,
+                "{os} {arch}"
+            );
+        }
         for (os, arch) in [
             ("macos", "x86_64"),
-            ("windows", "x86_64"),
+            ("windows", "aarch64"),
             ("linux", "aarch64"),
         ] {
             assert_eq!(models_to_prepare(Computer { os, arch }), Vec::new());
@@ -1554,13 +1686,15 @@ mod tests {
         }
         // Who holds them is the table's to say: both streams there were
         // measured to be at least as good as the worker's on Apple silicon,
-        // Parakeet Unified's at its own update interval.
-        let apple = Computer {
-            os: "macos",
-            arch: "aarch64",
-        };
-        for model in OWN_STREAM_IN_HELPER {
-            assert!(has_row(Some(model), apple), "{model}");
+        // Parakeet Unified's at its own update interval, and both streamed
+        // their text through the helper on Windows and Linux on x64.
+        for (os, arch) in TRIED {
+            for model in OWN_STREAM_IN_HELPER {
+                assert!(
+                    has_row(Some(model), Computer { os, arch }),
+                    "{model} {os} {arch}"
+                );
+            }
         }
     }
 

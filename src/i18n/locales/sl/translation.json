@@ -920,7 +920,7 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight za prepisovanje",
-        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo, in sicer pri modelih, s katerimi je bil preverjen na tej vrsti računalnika. Na računalnikih Mac s čipom Apple, kjer je to preizkušeno, je privzeto vklopljeno. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
+        "description": "Sharplight namesto transcribe.cpp pretvori posnetek v besedilo, in sicer pri modelih, s katerimi je bil preverjen na tej vrsti računalnika. Na vsaki vrsti računalnika, kjer je to preizkušeno, je privzeto vklopljeno. Kjer Sharplight tega ne zmore, to kot doslej opravi transcribe.cpp.",
         "wayBack": "To stikalo je začasna pot nazaj: odstranjeno bo, ko DanyWhere ne bo več vseboval transcribe.cpp.",
         "inSharplight": "Sharplight je naložil model {{model}} in prepisuje z njim.",
         "next": "Sharplight bo naložil model {{model}}, ko bo naslednjič potreben.",

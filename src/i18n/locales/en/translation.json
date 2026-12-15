@@ -920,7 +920,7 @@
       },
       "sharplightRecognition": {
         "title": "Transcribe with Sharplight",
-        "description": "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. On out of the box on Macs with Apple silicon, where it has been tried. Where Sharplight can't, transcribe.cpp does it as before.",
+        "description": "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. On out of the box on every kind of computer where it has been tried. Where Sharplight can't, transcribe.cpp does it as before.",
         "wayBack": "This switch is a way back for now: it goes away once DanyWhere no longer ships transcribe.cpp.",
         "inSharplight": "Sharplight has loaded the speech model {{model}} and transcribes with it.",
         "next": "Sharplight loads the speech model {{model}} the next time it is needed.",

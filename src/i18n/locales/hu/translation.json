@@ -920,7 +920,7 @@
       },
       "sharplightRecognition": {
         "title": "Átírás a Sharplight motorral",
-        "description": "A Sharplight a transcribe.cpp helyett alakítja szöveggé a felvételt, azoknál a modelleknél, amelyekkel ezen a számítógéptípuson ellenőrizték. Apple-chipes Maceken, ahol kipróbáltuk, alapértelmezés szerint be van kapcsolva. Ahol a Sharplight nem tudja, ott továbbra is a transcribe.cpp végzi.",
+        "description": "A Sharplight a transcribe.cpp helyett alakítja szöveggé a felvételt, azoknál a modelleknél, amelyekkel ezen a számítógéptípuson ellenőrizték. Minden olyan számítógéptípuson, ahol kipróbáltuk, alapértelmezés szerint be van kapcsolva. Ahol a Sharplight nem tudja, ott továbbra is a transcribe.cpp végzi.",
         "wayBack": "Ez a kapcsoló átmeneti visszaút: megszűnik, amint a DanyWhere már nem tartalmazza a transcribe.cpp-t.",
         "inSharplight": "A Sharplight betöltötte a(z) {{model}} modellt, és azzal ír át.",
         "next": "A Sharplight betölti a(z) {{model}} modellt, amikor legközelebb szükség lesz rá.",

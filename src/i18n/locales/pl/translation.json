@@ -920,7 +920,7 @@
       },
       "sharplightRecognition": {
         "title": "Transkrypcja przez Sharplight",
-        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp, dla modeli, z którymi został sprawdzony na tego rodzaju komputerze. Na Macach z czipem Apple, gdzie to wypróbowano, jest to domyślnie włączone. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
+        "description": "Sharplight zamienia nagranie na tekst zamiast transcribe.cpp, dla modeli, z którymi został sprawdzony na tego rodzaju komputerze. Na każdym rodzaju komputera, gdzie to wypróbowano, jest to domyślnie włączone. Tam, gdzie Sharplight nie może, robi to transcribe.cpp jak dotąd.",
         "wayBack": "Ten przełącznik to tymczasowa droga powrotu: zniknie, gdy DanyWhere przestanie zawierać transcribe.cpp.",
         "inSharplight": "Sharplight wczytał model {{model}} i transkrybuje za jego pomocą.",
         "next": "Sharplight wczyta model {{model}}, gdy następnym razem będzie potrzebny.",

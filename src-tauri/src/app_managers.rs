@@ -1106,17 +1106,26 @@ mod tests {
                 "recognition-canary-180m-flash",
             ),
         ];
-        let apple = Computer {
+        // DanyWhere: on Apple silicon, and on Windows and Linux on x64 since
+        // 357 c; not on an Intel Mac, which has no rows.
+        let intel_mac = Computer {
             os: "macos",
-            arch: "aarch64",
-        };
-        let windows = Computer {
-            os: "windows",
             arch: "x86_64",
         };
+        for (os, arch) in [
+            ("macos", "aarch64"),
+            ("windows", "x86_64"),
+            ("linux", "x86_64"),
+        ] {
+            for model in &measured {
+                assert!(
+                    recognition_files(Computer { os, arch }).contains(model),
+                    "{model:?} {os} {arch}"
+                );
+            }
+        }
         for model in &measured {
-            assert!(recognition_files(apple).contains(model), "{model:?}");
-            assert!(!recognition_files(windows).contains(model), "{model:?}");
+            assert!(!recognition_files(intel_mac).contains(model), "{model:?}");
         }
     }
 
@@ -1177,15 +1186,23 @@ mod tests {
                 ("recognition-whisper-small".to_string(), Switch::Whisper),
             ]
         );
+        // DanyWhere: the same on Windows and Linux on x64 since 357 c.
+        for (os, arch) in [("windows", "x86_64"), ("linux", "x86_64")] {
+            assert_eq!(
+                recognition_to_prepare(Computer { os, arch }),
+                recognition_to_prepare(apple),
+                "{os} {arch}"
+            );
+        }
         // Elsewhere only Whisper's, which wait for Whisper's setting alone.
-        let linux = Computer {
-            os: "linux",
-            arch: "x86_64",
+        let windows_arm = Computer {
+            os: "windows",
+            arch: "aarch64",
         };
-        assert!(recognition_to_prepare(linux)
+        assert!(recognition_to_prepare(windows_arm)
             .iter()
             .all(|(_, switch)| *switch == Switch::Whisper));
-        assert_eq!(recognition_to_prepare(linux).len(), 2);
+        assert_eq!(recognition_to_prepare(windows_arm).len(), 2);
     }
 
     #[test]

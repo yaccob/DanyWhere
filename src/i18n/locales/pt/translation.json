@@ -920,7 +920,7 @@
       },
       "sharplightRecognition": {
         "title": "Transcrever com o Sharplight",
-        "description": "O Sharplight transforma uma gravação em texto no lugar do transcribe.cpp, com os modelos com que foi verificado neste tipo de computador. Em Macs com chip da Apple, onde foi testado, vem ativado por padrão. Onde o Sharplight não consegue, o transcribe.cpp faz isso como antes.",
+        "description": "O Sharplight transforma uma gravação em texto no lugar do transcribe.cpp, com os modelos com que foi verificado neste tipo de computador. Em cada tipo de computador onde foi testado, vem ativado por padrão. Onde o Sharplight não consegue, o transcribe.cpp faz isso como antes.",
         "wayBack": "Esta opção é um caminho de volta temporário: ela deixará de existir quando o DanyWhere não incluir mais o transcribe.cpp.",
         "inSharplight": "O Sharplight carregou o modelo {{model}} e transcreve com ele.",
         "next": "O Sharplight vai carregar o modelo {{model}} na próxima vez que ele for necessário.",

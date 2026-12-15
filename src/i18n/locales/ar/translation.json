@@ -920,7 +920,7 @@
       },
       "sharplightRecognition": {
         "title": "التفريغ الصوتي عبر Sharplight",
-        "description": "يحوّل Sharplight التسجيل إلى نص بدلًا من transcribe.cpp، وذلك مع النماذج التي جرى التحقق منها معه على هذا النوع من الحواسيب. وهو مفعّل افتراضيًا على أجهزة Mac بشرائح Apple، حيث جُرّب. وحيث لا يستطيع Sharplight ذلك، يتولاه transcribe.cpp كما في السابق.",
+        "description": "يحوّل Sharplight التسجيل إلى نص بدلًا من transcribe.cpp، وذلك مع النماذج التي جرى التحقق منها معه على هذا النوع من الحواسيب. وهو مفعّل افتراضيًا على كل نوع من الحواسيب جُرّب عليه. وحيث لا يستطيع Sharplight ذلك، يتولاه transcribe.cpp كما في السابق.",
         "wayBack": "هذا المفتاح طريق عودة مؤقت: سيُزال عندما لا يعود DanyWhere يتضمن transcribe.cpp.",
         "inSharplight": "حمّل Sharplight النموذج {{model}} ويفرّغ الصوت به.",
         "next": "سيحمّل Sharplight النموذج {{model}} عند الحاجة إليه في المرة القادمة.",

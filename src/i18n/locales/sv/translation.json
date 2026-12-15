@@ -920,7 +920,7 @@
       },
       "sharplightRecognition": {
         "title": "Transkribera med Sharplight",
-        "description": "Sharplight gör om en inspelning till text i stället för transcribe.cpp, för de modeller som det har kontrollerats med på den här typen av dator. På Mac med Apple-chip, där det är provat, är det på från start. Där Sharplight inte kan gör transcribe.cpp det som tidigare.",
+        "description": "Sharplight gör om en inspelning till text i stället för transcribe.cpp, för de modeller som det har kontrollerats med på den här typen av dator. På varje typ av dator där det är provat är det på från start. Där Sharplight inte kan gör transcribe.cpp det som tidigare.",
         "wayBack": "Den här omkopplaren är en tillfällig väg tillbaka: den försvinner när DanyWhere inte längre innehåller transcribe.cpp.",
         "inSharplight": "Sharplight har läst in modellen {{model}} och transkriberar med den.",
         "next": "Sharplight läser in modellen {{model}} nästa gång den behövs.",

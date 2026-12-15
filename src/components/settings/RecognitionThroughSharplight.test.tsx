@@ -28,7 +28,7 @@ import { rawTextIn, visibleText } from "@/test/visible";
 
 const TITLE = "Transcribe with Sharplight";
 const ABOUT =
-  "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. On out of the box on Macs with Apple silicon, where it has been tried. Where Sharplight can't, transcribe.cpp does it as before.";
+  "Sharplight turns a recording into text instead of transcribe.cpp, for the speech models it has been checked with on this kind of computer. On out of the box on every kind of computer where it has been tried. Where Sharplight can't, transcribe.cpp does it as before.";
 // The switch is on as DanyWhere comes where Sharplight's recognition has
 // run, and a way back for as long as transcribe.cpp is in the package: the
 // row says so whatever else it says.

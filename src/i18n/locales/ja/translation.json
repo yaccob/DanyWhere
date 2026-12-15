@@ -920,7 +920,7 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight で文字起こし",
-        "description": "transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。対象は、この種類のコンピューターで確認済みのモデルです。試用済みの Apple チップ搭載の Mac では、初期設定でオンになっています。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
+        "description": "transcribe.cpp の代わりに Sharplight が録音をテキストに変換します。対象は、この種類のコンピューターで確認済みのモデルです。試用済みの種類のコンピューターでは、初期設定でオンになっています。Sharplight で処理できない場合は、これまでどおり transcribe.cpp が処理します。",
         "wayBack": "このスイッチは当面の戻り道です。DanyWhere に transcribe.cpp が含まれなくなった時点でなくなります。",
         "inSharplight": "Sharplight がモデル {{model}} を読み込み、文字起こしに使用しています。",
         "next": "モデル {{model}} は、次に必要になったときに Sharplight が読み込みます。",
