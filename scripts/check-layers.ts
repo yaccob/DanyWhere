@@ -895,6 +895,7 @@ async function main() {
       [
         "cargo",
         "tree",
+        "--locked",
         "-p",
         name,
         "-e",

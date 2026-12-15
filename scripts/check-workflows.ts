@@ -44,6 +44,22 @@
 // script that gets its values through `env:` holds no expression and has no
 // such limit.
 //
+// And three keep two builds of one commit alike, with one Bun and the
+// dependencies the lockfiles name:
+//
+//   - every setup-bun step reads the version from package.json
+//     (`bun-version-file: package.json`, which reads `packageManager`) and
+//     names none of its own (`bun-version`).
+//   - every `bun install` in a script has `--frozen-lockfile`.
+//   - every `cargo build`, `test`, `clippy`, `run` and `tree` has `--locked`
+//     (or `--frozen`) before a `--`, and so does the cargo build that Tauri
+//     starts: `tauri build` and a tauri-action step that runs Tauri end with
+//     `-- --locked`, which Tauri hands to cargo. `cargo install` builds
+//     another project and is left alone. The scripts under scripts/ are held
+//     to the cargo rule too, as shell lines and as argument lists that begin
+//     with "cargo"; a step or script that has to write a lockfile has no
+//     place here yet, and would need an exception said with its reason.
+//
 // The check guards `main` against a slip. It is no defence against a pull
 // request that edits the workflows or this file: for pull requests from
 // forks GitHub itself withholds the secrets and gives a read-only token, and
@@ -52,7 +68,7 @@
 // Run with:
 //   bun run check:workflows
 
-import { YAML } from "bun";
+import { Glob, YAML } from "bun";
 import { readdirSync, readFileSync } from "fs";
 import { join, resolve } from "path";
 
@@ -189,6 +205,198 @@ function placedStrings(
   return [];
 }
 
+/** The setup action that installs Bun, and the file that names its
+ * version. */
+const SETUP_BUN = /^oven-sh\/setup-bun@/;
+const BUN_VERSION_FILE = "package.json";
+
+/** The cargo commands that resolve the dependencies and so must keep to
+ * Cargo.lock. */
+export const LOCKED_CARGO_COMMANDS = ["build", "test", "clippy", "run", "tree"];
+
+/** Words in front of a command that leave it the command. */
+const COMMAND_PREFIXES = new Set([
+  "time",
+  "env",
+  "sudo",
+  "exec",
+  "command",
+  "if",
+  "then",
+  "elif",
+  "else",
+  "do",
+  "while",
+  "until",
+  "!",
+  "&",
+]);
+
+/** The commands of a shell or PowerShell script, each as its words, with the
+ * line it starts on (from 1). A line ending in `\` or a backtick goes on in
+ * the next; comment lines are left out; `&&`, `||`, `;`, `|`, `(` and `)`
+ * end a command. A word in quotes is not taken apart, so `echo "bun install"`
+ * is `echo` and its text. */
+export function commandsIn(
+  script: string,
+): { line: number; words: string[] }[] {
+  const commands: { line: number; words: string[] }[] = [];
+  const lines = script.split("\n");
+  for (let index = 0; index < lines.length; index++) {
+    const start = index;
+    let text = lines[index];
+    while (/[\\`]\s*$/.test(text) && index + 1 < lines.length) {
+      text = text.replace(/[\\`]\s*$/, " ") + lines[++index];
+    }
+    if (/^\s*#/.test(text)) continue;
+    const words = [
+      ...text.matchAll(/"(?:[^"\\]|\\.)*"|'[^']*'|&&|\|\||[;|()]|[^\s;|()]+/g),
+    ].map((m) => m[0]);
+    let current: string[] = [];
+    const end = () => {
+      while (
+        current.length > 0 &&
+        (COMMAND_PREFIXES.has(current[0]) || /^\w+=/.test(current[0]))
+      ) {
+        current.shift();
+      }
+      if (current.length > 0)
+        commands.push({ line: start + 1, words: current });
+      current = [];
+    };
+    for (const word of words) {
+      if (["&&", "||", ";", "|", "(", ")"].includes(word)) end();
+      else current.push(word);
+    }
+    end();
+  }
+  return commands;
+}
+
+/** The words in front of the first `--`, which are the command's own. */
+const ownWords = (words: string[]): string[] => {
+  const end = words.indexOf("--");
+  return end < 0 ? words : words.slice(0, end);
+};
+
+/** Whether words hand cargo `--locked`: `--locked` or `--frozen`, which
+ * implies it, in front of the first `--`. */
+const locksCargo = (words: string[]): boolean =>
+  ownWords(words).some((word) => word === "--locked" || word === "--frozen");
+
+/** The cargo subcommand of a command's words, past a `+toolchain`, or null
+ * for a command that is not cargo. */
+function cargoCommand(words: string[]): string | null {
+  if (words[0] !== "cargo") return null;
+  const rest = words.slice(1);
+  if (rest[0]?.startsWith("+")) rest.shift();
+  return rest[0] ?? null;
+}
+
+/** What a script breaks of the rules on Bun's lockfile and cargo's, each as
+ * the end of a sentence that begins with who runs it. */
+function lockViolations(script: string): { line: number; what: string }[] {
+  const found: { line: number; what: string }[] = [];
+  for (const { line, words } of commandsIn(script)) {
+    const shown = words.join(" ");
+    if (
+      words[0] === "bun" &&
+      (words[1] === "install" || words[1] === "i") &&
+      !words.includes("--frozen-lockfile")
+    ) {
+      found.push({
+        line,
+        what: `runs \`${shown}\` without \`--frozen-lockfile\``,
+      });
+    }
+    const cargo = cargoCommand(words);
+    if (cargo && LOCKED_CARGO_COMMANDS.includes(cargo) && !locksCargo(words)) {
+      found.push({ line, what: `runs \`${shown}\` without \`--locked\`` });
+    }
+    const tauri = words.indexOf("tauri");
+    if (
+      ["bun", "bunx", "npx", "npm", "pnpm", "yarn"].includes(words[0]) &&
+      tauri >= 0 &&
+      words[tauri + 1] === "build" &&
+      !passesLockedToCargo(words.slice(tauri + 2))
+    ) {
+      found.push({
+        line,
+        what: `runs \`${shown}\` without \`-- --locked\`, which Tauri hands to cargo`,
+      });
+    }
+  }
+  return found;
+}
+
+/** Whether the arguments of `tauri build` hand cargo `--locked`: what
+ * follows their `--` goes to cargo. */
+function passesLockedToCargo(args: string[]): boolean {
+  const end = args.indexOf("--");
+  return end >= 0 && args.slice(end + 1).includes("--locked");
+}
+
+/** What the scripts under scripts/ break of the cargo rule, one line each,
+ * as `path:line: …`. Shell and PowerShell scripts are read as commands;
+ * TypeScript and Python as the argument lists in them that begin with
+ * "cargo". */
+export function findScriptViolations(files: WorkflowFile[]): string[] {
+  const violations: string[] = [];
+  for (const file of files) {
+    if (/\.(sh|ps1)$/.test(file.path)) {
+      for (const { line, what } of lockViolations(file.text)) {
+        if (what.includes("--locked"))
+          violations.push(`${file.path}:${line}: ${what}`);
+      }
+      continue;
+    }
+    for (const list of cargoLists(file.text)) {
+      const cargo = list.words[1];
+      if (
+        cargo !== undefined &&
+        LOCKED_CARGO_COMMANDS.includes(cargo) &&
+        !locksCargo(list.words)
+      ) {
+        violations.push(
+          `${file.path}:${list.line}: calls \`cargo ${cargo}\` without \`--locked\``,
+        );
+      }
+    }
+  }
+  return violations;
+}
+
+/** The lists in a program's text that begin with the string "cargo", with
+ * the line of that string and the strings in them, in order (an argument
+ * that is no string literal is left out). */
+function cargoLists(text: string): { line: number; words: string[] }[] {
+  const lists: { line: number; words: string[] }[] = [];
+  for (const match of text.matchAll(/\[\s*(["'])cargo\1/g)) {
+    const open = match.index;
+    let depth = 0;
+    let close = text.length;
+    for (let at = open; at < text.length; at++) {
+      const character = text[at];
+      if (character === '"' || character === "'") {
+        const end = text.indexOf(character, at + 1);
+        if (end < 0) break;
+        at = end;
+      } else if (character === "[") depth++;
+      else if (character === "]" && --depth === 0) {
+        close = at;
+        break;
+      }
+    }
+    const body = text.slice(open, close);
+    const words = [...body.matchAll(/"([^"]*)"|'([^']*)'/g)].map(
+      (m) => m[1] ?? m[2],
+    );
+    const cargoAt = open + match[0].length - "cargo".length - 2;
+    lists.push({ line: text.slice(0, cargoAt + 1).split("\n").length, words });
+  }
+  return lists;
+}
+
 /** What breaks the rules at the top of this file, one line each. */
 export function findViolations(files: WorkflowFile[]): string[] {
   const violations: string[] = [];
@@ -315,9 +523,38 @@ export function findViolations(files: WorkflowFile[]): string[] {
           }
         }
 
+        if (typeof action === "string" && SETUP_BUN.test(action)) {
+          if (inputs["bun-version-file"] !== BUN_VERSION_FILE) {
+            inStep(
+              `sets up Bun without \`bun-version-file: ${BUN_VERSION_FILE}\`, whose \`packageManager\` names the one version of Bun`,
+            );
+          }
+          if ("bun-version" in inputs) {
+            inStep(
+              `names a version of Bun of its own (\`bun-version: ${String(inputs["bun-version"])}\`); ${BUN_VERSION_FILE}'s \`packageManager\` is the one place for it`,
+            );
+          }
+        }
+        // tauri-action runs `tauri build` with its `args`, unless its
+        // `tauriScript` is no Tauri (`node -e 0` for an upload alone).
+        if (
+          typeof action === "string" &&
+          /^tauri-apps\/tauri-action@/.test(action) &&
+          (!("tauriScript" in inputs) ||
+            String(inputs["tauriScript"]).includes("tauri")) &&
+          !passesLockedToCargo(String(inputs["args"] ?? "").split(/\s+/))
+        ) {
+          inStep(
+            "builds with tauri-action without `-- --locked` at the end of `args`, which Tauri hands to cargo",
+          );
+        }
+
         const scripts = [step["run"], inputs["script"]].filter(
           (s): s is string => typeof s === "string",
         );
+        if (typeof step["run"] === "string") {
+          for (const { what } of lockViolations(step["run"])) inStep(what);
+        }
         if (scripts.some((script) => script.includes(UPDATER_LIST))) {
           inStep(
             `names ${UPDATER_LIST} in a script; ${UPDATER_LIST_WRITER} is its only writer`,
@@ -348,15 +585,33 @@ function main() {
       text: readFileSync(join(dir, name), "utf8"),
     }));
 
-  const violations = findViolations(files);
+  const scriptFiles = [
+    ...new Glob("**/*.{sh,ps1,py,ts}").scanSync(join(root, "scripts")),
+  ]
+    .filter(
+      (path) =>
+        !path.endsWith(".test.ts") && !path.split("/").includes("node_modules"),
+    )
+    .sort()
+    .map((path) => ({
+      path: `scripts/${path}`,
+      text: readFileSync(join(root, "scripts", path), "utf8"),
+    }));
+
+  const violations = [
+    ...findViolations(files),
+    ...findScriptViolations(scriptFiles),
+  ];
   if (violations.length > 0) {
     for (const violation of violations) console.error(violation);
     console.error(
-      `\ncheck-workflows: ${violations.length} violation(s) in ${files.length} workflows. The rules and their reasons are at the top of scripts/check-workflows.ts.`,
+      `\ncheck-workflows: ${violations.length} violation(s) in ${files.length} workflows and ${scriptFiles.length} scripts. The rules and their reasons are at the top of scripts/check-workflows.ts.`,
     );
     process.exit(1);
   }
-  console.log(`check-workflows: ${files.length} workflows, no violations`);
+  console.log(
+    `check-workflows: ${files.length} workflows and ${scriptFiles.length} scripts, no violations`,
+  );
 }
 
 if (import.meta.main) main();

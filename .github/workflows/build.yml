@@ -141,6 +141,8 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
 
       - name: install Rust stable
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -218,11 +220,11 @@ jobs:
 
       - name: install frontend dependencies
         if: ${{ !(contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')) }}
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: install frontend dependencies (Windows ARM64)
         if: ${{ contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64') }}
-        run: bun install --cpu=arm64
+        run: bun install --frozen-lockfile --cpu=arm64
 
       - name: rustup install target
         if: ${{ inputs.target != '' && !contains(inputs.target, 'x86_64-unknown-linux-gnu') && !contains(inputs.target, 'aarch64-unknown-linux-gnu') && !contains(inputs.target, 'x86_64-pc-windows-msvc') }}
@@ -727,7 +729,7 @@ jobs:
         # job's last step, "Upload to the release", once every check below
         # has passed (review finding 16).
         with:
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }} ${{ env.SERVER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }} ${{ env.SERVER_TAURI_ARGS }} -- --locked
 
       # Ad hoc signed (signingIdentity "-" in tauri.conf.json), not notarized,
       # no updater artifacts; never uploads to a release.
@@ -737,7 +739,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }} ${{ env.SERVER_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.LIVE_HOST_TAURI_ARGS }} ${{ env.INPUT_METHOD_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }} ${{ env.SERVER_TAURI_ARGS }} -- --locked
 
       # Tauri has Apple notarize the app and staples it, and it signs the disk
       # image, but nobody notarizes the image: Gatekeeper checks a downloaded
