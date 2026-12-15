@@ -340,6 +340,7 @@ internal static class Program
                         {
                             ModelPath = path,
                             Devices = [new DeviceSlot { Device = device }],
+                            DeviceReserveBytes = CardReserve.Bytes(name, info.Kind == DeviceKind.DiscreteGpu),
                         });
                         try
                         {
