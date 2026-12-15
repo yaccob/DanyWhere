@@ -508,7 +508,14 @@ fn a_server_back_after_the_link_fell_silent_writes_the_next_dictation() {
     let asked = stub.seen_at("/v1/models").len();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     // The manager hears of it on a thread of its own.
-    std::thread::sleep(Duration::from_millis(200));
+    assert!(
+        wait_until(|| with
+            .test
+            .manager
+            .reload_model_on_next_use
+            .load(Ordering::Acquire)),
+        "the model goes back to the server at its next use"
+    );
 
     let next = with.dictate(rhythm.models_limit, Duration::ZERO);
 
