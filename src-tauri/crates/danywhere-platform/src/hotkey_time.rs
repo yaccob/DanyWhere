@@ -10,24 +10,42 @@
 //! application). So a handler of ours runs before the library's: it notes
 //! the event's time and passes the event on.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// An older event than this isn't believed.
 const OLDEST: Duration = Duration::from_secs(10);
 
-/// Notes the time of every system shortcut's event from now on, for
-/// [`event_age`]. Carbon asks the youngest handler first, so call it once the
-/// library has installed its own, on the main thread; `Err` with macOS's
-/// error code.
-pub fn watch() -> Result<(), i32> {
-    imp::watch()
+/// No system shortcut's handler runs.
+const NO_EVENT: f64 = f64::NAN;
+
+/// Says, while a system shortcut's handler runs, when its key moved.
+pub struct HotkeyClock {
+    /// When the event happened whose handlers run, in seconds since the
+    /// system started (an `f64`'s bits), or [`NO_EVENT`].
+    happened: Arc<AtomicU64>,
 }
 
-/// How long ago the key moved whose system shortcut's handler runs on this
-/// thread; `None` outside one, and where the system doesn't say or says what
-/// can't be.
-pub fn event_age() -> Option<Duration> {
-    believed(imp::event_age()?)
+impl HotkeyClock {
+    /// Notes the time of every system shortcut's event from now on. Carbon
+    /// asks the youngest handler first, so start it once the library has
+    /// installed its own, on the main thread.
+    pub fn start() -> Self {
+        let happened = Arc::new(AtomicU64::new(NO_EVENT.to_bits()));
+        if let Err(status) = imp::watch(happened.clone()) {
+            log::warn!("macOS doesn't say when a system shortcut's key moves: {status}");
+        }
+        Self { happened }
+    }
+
+    /// How long ago the key moved whose system shortcut's handler runs;
+    /// `None` outside one, and where the system doesn't say or says what
+    /// can't be.
+    pub fn event_age(&self) -> Option<Duration> {
+        let happened = f64::from_bits(self.happened.load(Ordering::Relaxed));
+        believed(imp::now()? - happened)
+    }
 }
 
 /// `seconds` as an age, unless it lies in the future or too far back.
@@ -44,7 +62,7 @@ pub fn time_of(now: Instant, age: Option<Duration>) -> Instant {
 
 #[cfg(target_os = "macos")]
 mod imp {
-    use std::cell::Cell;
+    use super::{Arc, AtomicU64, Ordering};
     use std::ffi::{c_ulong, c_void};
     use std::ptr;
 
@@ -76,34 +94,31 @@ mod imp {
         /// When `event` happened, in seconds since the system started.
         fn GetEventTime(event: Ref) -> f64;
         /// Now, on the same clock.
-        pub fn GetCurrentEventTime() -> f64;
-    }
-
-    thread_local! {
-        /// The time of the event whose handlers run on this thread.
-        static HAPPENED: Cell<Option<f64>> = const { Cell::new(None) };
+        fn GetCurrentEventTime() -> f64;
     }
 
     /// Runs before the library's handler, around it: the time is known as
     /// long as that runs, and never to a later event.
-    unsafe extern "C" fn note(next: Ref, event: Ref, _context: Ref) -> i32 {
-        let outer = HAPPENED.replace(Some(GetEventTime(event)));
+    unsafe extern "C" fn note(next: Ref, event: Ref, context: Ref) -> i32 {
+        let happened = &*context.cast_const().cast::<AtomicU64>();
+        let outer = happened.swap(GetEventTime(event).to_bits(), Ordering::Relaxed);
         let status = CallNextEventHandler(next, event);
-        HAPPENED.set(outer);
+        happened.store(outer, Ordering::Relaxed);
         status
     }
 
-    pub fn watch() -> Result<(), i32> {
-        // SAFETY: `note` fits the type, keeps no pointer and stays for good.
-        unsafe { install(note) }
+    pub fn watch(happened: Arc<AtomicU64>) -> Result<(), i32> {
+        // SAFETY: `note` takes this context, which stays for good, as it does.
+        unsafe { install(note, Arc::into_raw(happened).cast_mut().cast()) }
     }
 
     /// `handler` for the events of system shortcuts, before those installed
     /// so far.
     ///
     /// # Safety
-    /// `handler` is called with Carbon's references, valid during the call.
-    pub unsafe fn install(handler: Handler) -> Result<(), i32> {
+    /// `handler` is called with Carbon's references, valid during the call,
+    /// and `context`, which must be what it takes for as long as it can be.
+    pub unsafe fn install(handler: Handler, context: Ref) -> Result<(), i32> {
         let kinds = [HOT_KEY_PRESSED, HOT_KEY_RELEASED].map(|kind| EventTypeSpec {
             class: KEYBOARD,
             kind,
@@ -113,7 +128,7 @@ mod imp {
             handler,
             kinds.len() as c_ulong,
             kinds.as_ptr(),
-            ptr::null_mut(),
+            context,
             ptr::null_mut(),
         );
         if status == 0 {
@@ -123,23 +138,23 @@ mod imp {
         }
     }
 
-    /// How long ago the event happened whose handlers run, in seconds.
-    pub fn event_age() -> Option<f64> {
+    /// Now, in seconds since the system started.
+    pub fn now() -> Option<f64> {
         // SAFETY: takes nothing and only reads the clock.
-        HAPPENED
-            .get()
-            .map(|happened| unsafe { GetCurrentEventTime() } - happened)
+        Some(unsafe { GetCurrentEventTime() })
     }
 }
 
 #[cfg(not(target_os = "macos"))]
 mod imp {
+    use super::{Arc, AtomicU64};
+
     /// Elsewhere a shortcut's event is heard of on a thread of its own.
-    pub fn watch() -> Result<(), i32> {
+    pub fn watch(_happened: Arc<AtomicU64>) -> Result<(), i32> {
         Ok(())
     }
 
-    pub fn event_age() -> Option<f64> {
+    pub fn now() -> Option<f64> {
         None
     }
 }
@@ -167,7 +182,8 @@ mod tests {
 
     #[test]
     fn outside_a_handler_there_is_no_event() {
-        assert_eq!(event_age(), None);
+        let happened = Arc::new(AtomicU64::new(NO_EVENT.to_bits()));
+        assert_eq!(HotkeyClock { happened }.event_age(), None);
     }
 
     /// macOS sends a real press straight to the application, as here; nothing
@@ -178,6 +194,7 @@ mod tests {
         use super::*;
         use std::cell::RefCell;
         use std::ptr;
+        use std::rc::Rc;
 
         extern "C" {
             fn CreateEvent(
@@ -192,14 +209,20 @@ mod tests {
             fn ReleaseEvent(event: Ref);
         }
 
-        thread_local! {
-            static HEARD: RefCell<Vec<Option<Duration>>> = const { RefCell::new(Vec::new()) };
+        /// What the library's handler asks, and what it heard.
+        #[derive(Default)]
+        struct Library {
+            clock: RefCell<Option<HotkeyClock>>,
+            heard: RefCell<Vec<Option<Duration>>>,
         }
 
         /// Stands where the library's handler does: the older one, which ends
         /// the event.
-        unsafe extern "C" fn library(_next: Ref, _event: Ref, _context: Ref) -> i32 {
-            HEARD.with_borrow_mut(|heard| heard.push(event_age()));
+        unsafe extern "C" fn library(_next: Ref, _event: Ref, context: Ref) -> i32 {
+            let library = &*context.cast_const().cast::<Library>();
+            let clock = library.clock.borrow();
+            let age = clock.as_ref().and_then(HotkeyClock::event_age);
+            library.heard.borrow_mut().push(age);
             0
         }
 
@@ -207,7 +230,7 @@ mod tests {
             // SAFETY: the event is made, sent and released here.
             unsafe {
                 let mut event = ptr::null_mut();
-                let when = imp::GetCurrentEventTime() - ago;
+                let when = imp::now().expect("the clock") - ago;
                 let made = CreateEvent(ptr::null_mut(), imp::KEYBOARD, kind, when, 0, &mut event);
                 assert_eq!(made, 0, "the event is made");
                 let status = SendEventToEventTarget(event, imp::GetApplicationEventTarget());
@@ -218,14 +241,16 @@ mod tests {
 
         #[test]
         fn the_librarys_handler_learns_when_the_key_moved() {
-            // SAFETY: `library` fits the type and keeps no pointer.
-            unsafe { imp::install(library) }.expect("the library's handler");
-            watch().expect("ours, before it");
+            let this = Rc::new(Library::default());
+            // SAFETY: `library` takes this context, which is never freed.
+            unsafe { imp::install(library, Rc::into_raw(this.clone()).cast_mut().cast()) }
+                .expect("the library's handler");
+            *this.clock.borrow_mut() = Some(HotkeyClock::start());
 
             assert_eq!(send(imp::HOT_KEY_PRESSED, 0.4), 0, "the library's word");
             assert_eq!(send(imp::HOT_KEY_RELEASED, 0.32), 0, "the library's word");
 
-            let heard = HEARD.take();
+            let heard = this.heard.take();
             assert_eq!(heard.len(), 2, "the library hears of both: {heard:?}");
             for (age, wanted) in heard.iter().zip([0.4, 0.32]) {
                 let off = age.map(|age| (age.as_secs_f64() - wanted).abs());
@@ -234,7 +259,8 @@ mod tests {
                     "heard of after {age:?}, wanted {wanted} s"
                 );
             }
-            assert_eq!(event_age(), None, "known to no later event");
+            let clock = this.clock.take().expect("the clock");
+            assert_eq!(clock.event_age(), None, "known to no later event");
         }
     }
 }

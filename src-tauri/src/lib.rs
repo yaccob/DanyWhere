@@ -1225,9 +1225,7 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: when a system shortcut's key moved, which a busy main
             // thread hears of late; after the shortcuts' plugin, which is set
             // up by now (see there).
-            if let Err(status) = danywhere_platform::hotkey_time::watch() {
-                log::warn!("macOS doesn't say when a system shortcut's key moves: {status}");
-            }
+            app.manage(danywhere_platform::hotkey_time::HotkeyClock::start());
 
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates

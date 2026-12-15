@@ -5,12 +5,12 @@
 
 use log::{debug, error, warn};
 use std::time::Instant;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use danywhere_core::key_combo::accelerator::accelerator;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
-use danywhere_platform::hotkey_time;
+use danywhere_platform::hotkey_time::{time_of, HotkeyClock};
 
 use super::backend::ShortcutBackend;
 use super::handler::handle_shortcut_event;
@@ -104,8 +104,8 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
                 // (e.g. when diagnosing the Secure Input fallback)
                 // DanyWhere: the key moved earlier than this is heard of when
                 // the main thread was busy.
-                let age = hotkey_time::event_age();
-                let at = hotkey_time::time_of(Instant::now(), age);
+                let age = app_handle.try_state::<HotkeyClock>().and_then(|clock| clock.event_age());
+                let at = time_of(Instant::now(), age);
                 debug!(
                     "tauri global-shortcut event: binding={}, shortcut={}, state={:?}, heard of after {age:?}",
                     binding_id_for_closure, shortcut_string, event.state
