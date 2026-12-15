@@ -232,6 +232,7 @@ The program `danywhere-server --config <file> [--listen <address:port>]`: it hol
 - `components/notices/NoticePanel.tsx` - The one place notices are drawn, as a toast or the full list
 - `lib/types/events.ts` - Types of the events the backend sends
 - `test/` - The component test environment (see [Component tests](#component-tests))
+- What the windows may load: the Content-Security-Policy in `src-tauri/tauri.conf.json` (`app.security.csp`, `devCsp` for `bun run tauri dev`), each source with its reason in `scripts/webview-policy.ts`; `scripts/webview-policy.test.ts` keeps the two in step and the asset protocol off (the windows get files only through the file plugin's scope in `src-tauri/capabilities/`). Tauri adds the hashes of inline scripts itself; `style-src` is left alone (`dangerousDisableAssetCspModification`), since a nonce there would switch off the inline styles. A new source needs its reason, and a run of `bun run build` and `bun scripts/check-csp-in-browser.ts`, which opens the built windows in headless Chromium under the policy and lists every violation
 
 ### Key Architecture Patterns
 
