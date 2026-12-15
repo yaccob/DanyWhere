@@ -1222,6 +1222,13 @@ pub fn run(cli_args: CliArgs) {
             // installation that has none yet, in a thread of its own.
             app_managers::fetch_due_language_identifier(&app_handle.state::<Arc<ModelManager>>());
 
+            // DanyWhere: when a system shortcut's key moved, which a busy main
+            // thread hears of late; after the shortcuts' plugin, which is set
+            // up by now (see there).
+            if let Err(status) = danywhere_platform::hotkey_time::watch() {
+                log::warn!("macOS doesn't say when a system shortcut's key moves: {status}");
+            }
+
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
             // the Carbon fallback. See secure_input.rs and issue #1578.

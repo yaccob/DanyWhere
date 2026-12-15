@@ -2358,7 +2358,13 @@ fn coordinator_with(ports: &FakePorts, settings: AppSettings) -> TranscriptionCo
 }
 
 fn toggle_press(coordinator: &TranscriptionCoordinator) {
-    coordinator.send_input(START, "ctrl+space", true, Duration::ZERO);
+    coordinator.send_input(
+        START,
+        "ctrl+space",
+        true,
+        Duration::ZERO,
+        std::time::Instant::now(),
+    );
 }
 
 #[test]

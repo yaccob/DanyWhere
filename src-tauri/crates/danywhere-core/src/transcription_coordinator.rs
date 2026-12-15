@@ -253,8 +253,8 @@ struct InputEvent {
     /// fire on every edge by design and must never be debounced — dropping
     /// one desyncs toggle parity and wedges recording on.
     external: Option<EndChoice>,
-    /// When the sender observed the edge, not when the coordinator thread
-    /// dequeues it. The coordinator executes `Effect::Start` inline, and the
+    /// When the key moved, as the sender knows it, not when the coordinator
+    /// thread dequeues it. The coordinator executes `Effect::Start` inline, and the
     /// first activation after startup spends hundreds of milliseconds
     /// initializing the microphone; a release queued behind that block must
     /// still be measured from the real key-up, or a short tap classifies as
@@ -1200,13 +1200,17 @@ impl TranscriptionCoordinator {
 
     /// Send a key's edge for a start or hold shortcut (`start_keys`); the
     /// coordinator thread finds what its combination is now.
-    /// `hold_threshold` decides between a tap and a hold.
+    /// `hold_threshold` decides between a tap and a hold, measured from `at`,
+    /// when the key went down, to its release's: a backend that hears of an
+    /// edge late, such as macOS's system shortcuts behind a busy main
+    /// thread, says when it was.
     pub fn send_input(
         &self,
         binding_id: &str,
         hotkey_string: &str,
         is_pressed: bool,
         hold_threshold: Duration,
+        at: Instant,
     ) {
         self.send(InputEvent {
             binding_id: binding_id.to_string(),
@@ -1214,7 +1218,7 @@ impl TranscriptionCoordinator {
             is_pressed,
             hold_threshold,
             external: None,
-            received_at: Instant::now(),
+            received_at: at,
             roles: Roles::default(),
         });
     }
@@ -1313,18 +1317,20 @@ impl TranscriptionCoordinator {
 
     /// DanyWhere: an edge of instruction key `instruction_id`
     /// (`instruction_keys`, registered only during a recording);
-    /// `hold_threshold` decides between a tap and a hold.
+    /// `hold_threshold` decides between a tap and a hold, as in
+    /// [`TranscriptionCoordinator::send_input`].
     pub fn send_instruction_key(
         &self,
         instruction_id: &str,
         is_pressed: bool,
         hold_threshold: Duration,
+        at: Instant,
     ) {
         let command = Command::InstructionKey {
             instruction_id: instruction_id.to_string(),
             is_pressed,
             hold_threshold,
-            received_at: Instant::now(),
+            received_at: at,
         };
         if self.tx.send(command).is_err() {
             warn!("Transcription coordinator channel closed");
