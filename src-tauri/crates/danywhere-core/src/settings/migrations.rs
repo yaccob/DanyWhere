@@ -241,8 +241,8 @@ pub(super) fn apply_settings_migrations_with(
     }
     if stored_schema_version < 2 {
         // transcribe.cpp 0.2 replaced integer registry indices with opaque
-        // process-local handles. Clear every old index once.
-        settings.transcribe_gpu_device = default_transcribe_gpu_device();
+        // process-local handles. The old index was cleared here once; since
+        // 358 b no card is kept at all (below).
         settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
         updated = true;
     }
@@ -275,12 +275,15 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
 
-    // The generic GPU choice was removed in favor of Auto or an exact device.
-    // Normalize settings created by builds that exposed that short-lived option.
-    if settings.transcribe_accelerator == TranscribeAcceleratorSetting::Gpu
-        && settings.transcribe_gpu_device.is_none()
+    // The user's 358 b: "Hardware Acceleration" is "Auto" or "CPU". A store
+    // that chose a particular card (`"gpu"`, read as Auto) or still holds
+    // one is written once more without it, in silence.
+    if settings_value.get("transcribe_gpu_device").is_some()
+        || settings_value
+            .get("transcribe_accelerator")
+            .and_then(|v| v.as_str())
+            == Some("gpu")
     {
-        settings.transcribe_accelerator = TranscribeAcceleratorSetting::Auto;
         updated = true;
     }
 

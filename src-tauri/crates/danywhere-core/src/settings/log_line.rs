@@ -55,7 +55,7 @@ pub fn log_line(settings: &AppSettings) -> String {
          hold keys {hold_keys}, end keys {end_keys}, instruction keys {instruction_keys}; \
          microphone {microphone}, channel {channel:?}, always on {always_on}, clamshell microphone \
          {clamshell}, output {output}; VAD {vad} ({vad_backend:?}), long form {long_form}, \
-         accelerator {accelerator:?}, GPU device {gpu}; overlay {overlay:?}; sounds {sounds}; \
+         accelerator {accelerator:?}; overlay {overlay:?}; sounds {sounds}; \
          context {context_entries} entries, {excluded} apps excluded; history limit {history}; \
          app language {app_language}; log level {log_level:?}, debug mode {debug}, \
          experimental {experimental}, onboarding done {onboarding}, accessibility skipped \
@@ -116,7 +116,6 @@ pub fn log_line(settings: &AppSettings) -> String {
         vad_backend = s.vad_backend,
         long_form = on(s.long_form_chunking),
         accelerator = s.transcribe_accelerator,
-        gpu = set(s.transcribe_gpu_device.is_some()),
         overlay = s.overlay_style,
         sounds = on(s.audio_feedback),
         context_entries = s.dictation_context.max_entries,

@@ -713,7 +713,6 @@ pub fn run(cli_args: CliArgs) {
             commands::shortcuts::get_keyboard_implementation,
             commands::app_settings::change_show_tray_icon_setting,
             commands::transcription_settings::change_transcribe_accelerator_setting,
-            commands::transcription_settings::change_transcribe_gpu_device,
             commands::transcription_settings::get_available_accelerators,
             commands::transcription_settings::get_speech_devices,
             commands::shortcuts::start_handy_keys_recording,
@@ -1247,15 +1246,13 @@ pub fn run(cli_args: CliArgs) {
                 settings.overlay_style != danywhere_core::settings::OverlayStyle::None,
             );
 
-            // Pre-warm GPU/accelerator enumeration on a background thread. The first
+            // Pre-warm the device enumeration on a background thread. The first
             // device listing opens the GPU, which on macOS loads ggml's Metal library
             // and compiles it when the system shader cache does not have it yet, so it
-            // stays off the startup path. get_available_accelerators then enumerates
-            // ORT execution providers and transcribe-cpp compute devices; without this
-            // the cost is paid synchronously when the user first opens Advanced
-            // settings, freezing the UI. The device list is kept by the
+            // stays off the startup path. The device list is kept by the
             // transcription engine and refreshed by every worker it starts that may
-            // use the GPU (CPU-only workers can't see it).
+            // use the GPU (CPU-only workers can't see it); the log's line and
+            // `--list-devices` read it.
             let devices_app_handle = app_handle.clone();
             std::thread::spawn(move || {
                 // DanyWhere: the devices the speech helper sees, which say
@@ -1266,7 +1263,6 @@ pub fn run(cli_args: CliArgs) {
                 }
                 let tm = devices_app_handle.state::<Arc<TranscriptionManager>>();
                 danywhere_transcription::transcription::report_compute_devices(&tm);
-                let _ = danywhere_transcription::transcription::get_available_accelerators(&tm);
             });
 
             // DanyWhere: the shortcuts, registered by the app itself once

@@ -428,8 +428,8 @@ fn frozen_v0_9_store_parses_strictly_then_migrates_device_index() {
         "chunking is on for settings saved before it existed"
     );
 
-    // The 0.1 integer device index is cleared once for transcribe.cpp 0.2.
-    // Without an exact device, the retired generic GPU choice becomes Auto.
+    // The 0.1 integer device index and the GPU choice are gone: since the
+    // user's 358 b "Hardware Acceleration" is Auto or CPU.
     assert!(apply_settings_migrations(&mut settings, &stored));
     assert_eq!(
         settings.settings_schema_version,
@@ -445,7 +445,8 @@ fn frozen_v0_9_store_parses_strictly_then_migrates_device_index() {
     assert_eq!(settings.start_keys[0].shortcut, "f13");
     assert!(settings.hold_keys.is_empty());
     assert!(!settings.bindings.contains_key("transcribe"));
-    assert_eq!(settings.transcribe_gpu_device, None);
+    let written = serde_json::to_value(&settings).unwrap();
+    assert!(written.get("transcribe_gpu_device").is_none());
 }
 
 /// A store of DanyWhere 0.5.0 on macOS as it came: the twelve ends,
@@ -1211,20 +1212,17 @@ fn shortcut_activation_defaults_to_hold_or_toggle_without_legacy_key() {
 
 #[test]
 fn gpu_device_migration_resets_legacy_positive_selection_to_auto() {
-    let mut settings = get_default_settings();
-    settings.transcribe_accelerator = TranscribeAcceleratorSetting::Gpu;
-
     let raw = serde_json::json!({
         "transcribe_accelerator": "gpu",
         "transcribe_gpu_device": 2
     });
+    let mut settings: AppSettings = serde_json::from_value(raw.clone()).unwrap();
 
     assert!(apply_settings_migrations(&mut settings, &raw));
     assert_eq!(
         settings.transcribe_accelerator,
         TranscribeAcceleratorSetting::Auto
     );
-    assert_eq!(settings.transcribe_gpu_device, None);
     assert_eq!(
         settings.settings_schema_version,
         CURRENT_SETTINGS_SCHEMA_VERSION
@@ -1245,7 +1243,6 @@ fn gpu_device_migration_maps_v1_automatic_gpu_to_auto() {
         settings.transcribe_accelerator,
         TranscribeAcceleratorSetting::Auto
     );
-    assert_eq!(settings.transcribe_gpu_device, None);
 }
 
 #[test]
@@ -1265,43 +1262,79 @@ fn gpu_device_migration_maps_current_automatic_gpu_to_auto() {
         settings.transcribe_accelerator,
         TranscribeAcceleratorSetting::Auto
     );
-    assert_eq!(settings.transcribe_gpu_device, None);
 }
 
-#[test]
-fn gpu_device_migration_keeps_current_stable_selection() {
-    let mut settings = get_default_settings();
-    settings.transcribe_accelerator = TranscribeAcceleratorSetting::Gpu;
-    settings.transcribe_gpu_device = Some("[\"vulkan\",\"id\",\"0000:01:00.0\"]".into());
-
-    let raw = serde_json::json!({
+/// A current store as a build before 358 b wrote it, with "Hardware
+/// Acceleration" at `accelerator` and, where given, a particular card.
+fn current_store_with_accelerator(accelerator: &str, card: Option<&str>) -> serde_json::Value {
+    let settings = get_default_settings();
+    let mut raw = serde_json::json!({
         "settings_schema_version": CURRENT_SETTINGS_SCHEMA_VERSION,
         "onboarding_completed": false,
         "whats_new_last_seen_version": default_whats_new_last_seen_version(),
         "overlay_style": "live",
         "chinese_script": "as_transcribed",
         "recording_storage_limit": "mb_500",
-        "transcribe_accelerator": "gpu",
-        "transcribe_gpu_device": settings.transcribe_gpu_device,
-        // DanyWhere: the prompt library is there already.
+        "transcribe_accelerator": accelerator,
         "post_process_prompt_order": [],
-        // DanyWhere: and the end, start and hold shortcuts and the
-        // mode of post-processing.
         "end_keys": settings.end_keys,
         "start_keys": settings.start_keys,
         "hold_keys": settings.hold_keys,
         "post_process_mode": settings.post_process_mode,
-        // DanyWhere: and the two settings that hand speech models to
-        // Sharplight, which a store without them gets by the computer.
         "recognition_through_sharplight": settings.recognition_through_sharplight,
         "whisper_through_sharplight": settings.whisper_through_sharplight
     });
+    if let Some(card) = card {
+        raw["transcribe_gpu_device"] = serde_json::json!(card);
+    }
+    raw
+}
 
-    assert!(!apply_settings_migrations(&mut settings, &raw));
-    assert_eq!(
-        settings.transcribe_gpu_device.as_deref(),
-        Some("[\"vulkan\",\"id\",\"0000:01:00.0\"]")
+/// The user's 358 b: "Hardware Acceleration" offers only "Auto" and "CPU".
+/// A particular card chosen before becomes "Auto", in silence: the store
+/// still parses, and the card is not written back.
+#[test]
+fn a_card_chosen_before_becomes_auto_and_is_not_written_back() {
+    let raw = current_store_with_accelerator("gpu", Some("[\"vulkan\",\"id\",\"0000:01:00.0\"]"));
+    let mut settings: AppSettings =
+        serde_json::from_value(raw.clone()).expect("a store with a card keeps parsing");
+
+    assert!(
+        apply_settings_migrations(&mut settings, &raw),
+        "the store is written once more, without the card"
     );
+    assert_eq!(
+        settings.transcribe_accelerator,
+        TranscribeAcceleratorSetting::Auto
+    );
+    let written = serde_json::to_value(&settings).unwrap();
+    assert_eq!(written["transcribe_accelerator"], "auto");
+    assert!(
+        written.get("transcribe_gpu_device").is_none(),
+        "no card is written back: {:?}",
+        written.get("transcribe_gpu_device")
+    );
+}
+
+/// "Auto" and "CPU" stay as they were, and a store that holds no card is
+/// not written again for it.
+#[test]
+fn auto_and_cpu_stay_and_need_no_new_write() {
+    for (stored, expected) in [
+        ("auto", TranscribeAcceleratorSetting::Auto),
+        ("cpu", TranscribeAcceleratorSetting::Cpu),
+    ] {
+        let raw = current_store_with_accelerator(stored, None);
+        let mut settings: AppSettings = serde_json::from_value(raw.clone()).unwrap();
+        assert!(
+            !apply_settings_migrations(&mut settings, &raw),
+            "{stored}: nothing to migrate"
+        );
+        assert_eq!(settings.transcribe_accelerator, expected);
+        let written = serde_json::to_value(&settings).unwrap();
+        assert_eq!(written["transcribe_accelerator"], stored);
+        assert!(written.get("transcribe_gpu_device").is_none());
+    }
 }
 
 #[test]

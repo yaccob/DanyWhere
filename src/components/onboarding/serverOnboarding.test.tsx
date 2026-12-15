@@ -246,7 +246,6 @@ const renderFlow = async ({
   }));
   mockCommand("getAvailableAccelerators", async () => ({
     transcribe: [],
-    gpu_devices: [{ id: "0", name: "GPU", total_vram_mb: 8192 }],
   }));
   mockCommand("getLivePreviewUnavailable", async () => preview);
   mockCommand("getSpeechHere", async () => speechHere);
