@@ -69,8 +69,14 @@ fn write_inserted_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Resu
 }
 
 fn write_text(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
+    // DanyWhere: a dictation to insert goes through the host where it saves
+    // the whole clipboard (Wayland with data-control), which marks it and
+    // knows whether its offer still holds the clipboard.
     #[cfg(target_os = "linux")]
-    if is_wayland() && is_wl_copy_available() {
+    if is_wayland()
+        && is_wl_copy_available()
+        && !(transient && crate::clipboard_snapshot::whole_clipboard())
+    {
         info!("Using wl-copy for clipboard write on Wayland");
         return write_clipboard_via_wl_copy(text);
     }
@@ -196,9 +202,10 @@ pub(crate) fn restore_clipboard(host: &dyn PlatformHost, saved: &SavedClipboard)
 /// Pastes text using the clipboard: saves current content, writes text, sends paste keystroke, restores clipboard.
 ///
 /// DanyWhere: where the platform counts the clipboard's changes (macOS,
-/// Windows), the old content comes back in the background once the app in
-/// front could pick up the dictation (`clipboard_restore`), and the paste
-/// returns as soon as the keys are out; elsewhere (Linux) after
+/// Windows, Linux where DanyWhere holds the clipboard itself), the old
+/// content comes back in the background once the app in front could pick
+/// up the dictation (`clipboard_restore`), and the paste returns as soon as
+/// the keys are out; elsewhere (GNOME on Wayland) after
 /// `paste_delay_after_ms`, as before.
 fn paste_via_clipboard(
     text: &str,
@@ -995,15 +1002,20 @@ fn keys_after_paste_for(
 const KEY_GAP: std::time::Duration = std::time::Duration::from_millis(30);
 
 /// Sends the "Append" field's `keys` in their order (DanyWhere,
-/// `append_text`).
+/// `append_text`). Each is written into `own` before it goes out
+/// (`own_keys`), so a shortcut with its combination doesn't take it for
+/// the person's press.
 pub fn send_keys(
     enigo: &mut Enigo,
     keys: &[danywhere_core::append_text::AppendKey],
+    own: Option<&danywhere_core::own_keys::OwnKeys>,
 ) -> Result<(), String> {
     for (index, key) in keys.iter().enumerate() {
         if index > 0 {
             std::thread::sleep(KEY_GAP);
         }
+        // Went out when dropped, after the key's release, or on an error.
+        let _outgoing = own.map(|own| own.sending(*key));
         match key {
             danywhere_core::append_text::AppendKey::Enter => {
                 send_return_key(enigo, AutoSubmitKey::Enter)?
@@ -1147,7 +1159,8 @@ pub fn paste_append_with_values(
     let keys = keys_after_paste_for(&append, &settings);
     if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        with_enigo(&host, move |enigo| send_keys(enigo, &keys))?;
+        let own = host.own_keys();
+        with_enigo(&host, move |enigo| send_keys(enigo, &keys, own.as_ref()))?;
     }
     Ok(PasteOutcome::Pasted)
 }
@@ -1174,7 +1187,8 @@ pub fn press_keys(
         return Ok(());
     }
     std::thread::sleep(Duration::from_millis(50));
-    with_enigo(host, move |enigo| send_keys(enigo, &keys))
+    let own = host.own_keys();
+    with_enigo(host, move |enigo| send_keys(enigo, &keys, own.as_ref()))
 }
 
 fn paste_as_configured(
@@ -1264,7 +1278,10 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        if let Err(error) = with_enigo(&host, move |enigo| send_keys(enigo, &append_keys)) {
+        let own = host.own_keys();
+        if let Err(error) = with_enigo(&host, move |enigo| {
+            send_keys(enigo, &append_keys, own.as_ref())
+        }) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }
@@ -1520,7 +1537,8 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         }
 
         /// A fake host whose clipboard holds `clip`, telling an empty one or
-        /// not (`tells_empty`, as macOS and Windows do and Linux doesn't).
+        /// not (`tells_empty`, as macOS and Windows do and GNOME's Wayland
+        /// doesn't).
         fn host_holding(clip: Clip, tells_empty: bool) -> (Arc<FakeHost>, Host) {
             FakeHost {
                 clipboard: Mutex::new(clip),
@@ -1556,7 +1574,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             );
         }
 
-        // Where the platform can't tell an empty clipboard (Linux), an
+        // Where the platform can't tell an empty clipboard (GNOME's Wayland), an
         // unreadable one may have held something: don't empty it.
         #[cfg(not(target_os = "linux"))]
         #[test]
@@ -1675,7 +1693,8 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             assert_eq!(fake.clip(), concealed_password());
         }
 
-        // Where the platform saves the whole clipboard (macOS), a
+        // Where the platform saves the whole clipboard (macOS, Windows, X11,
+        // Wayland with data-control), a
         // paste puts it back as it was, and marks the dictation it inserts.
 
         use crate::clipboard_snapshot::ClipboardSnapshot;
@@ -1901,7 +1920,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             assert_eq!(settled(&fake), Clip::Empty);
         }
 
-        // Linux counts no changes: a later restore couldn't tell whether the
+        // GNOME's Wayland counts no changes: a later restore couldn't tell whether the
         // user copied something since, so it stays as it was.
         #[test]
         fn without_a_change_count_the_clipboard_is_back_when_the_paste_returns() {

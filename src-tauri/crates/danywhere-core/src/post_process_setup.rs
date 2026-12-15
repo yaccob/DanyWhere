@@ -2000,3 +2000,6 @@ mod tests {
         assert_eq!(FailureDto::from_failure(&no_sign_in).reason, "no-sign-in");
     }
 }
+
+#[cfg(test)]
+mod readiness_cases;

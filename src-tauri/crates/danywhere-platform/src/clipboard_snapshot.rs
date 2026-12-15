@@ -4,18 +4,34 @@
 //! what it was: formatted text, cells from a spreadsheet, files copied in the
 //! Finder, a password that stays marked as concealed.
 //!
-//! [`ClipboardSnapshot`] is plain data and the same on every platform, so a
-//! Windows adapter can fill it from its formats later; only macOS reads and
-//! writes it so far (`capture`, `write_back`, `write_dictation`).
+//! [`ClipboardSnapshot`] is plain data and the same on every platform, and
+//! each platform fills it from what its clipboard holds and puts it back:
+//! - macOS (`mac` below): every item of the general pasteboard with every
+//!   type;
+//! - Windows (`windows`): every format, of each group the system converts
+//!   into each other the one a program put there, by the rules of
+//!   [`windows_formats`];
+//! - Linux (`linux`): every target on X11 and every MIME type on Wayland
+//!   with the data-control protocol, by the rules of [`linux_targets`]; on
+//!   Wayland without it (GNOME) none, and the paste saves text or an image
+//!   as before ([`whole_clipboard`] says which).
+//!
+//! The same functions on each: [`capture_general`], [`write_back_general`]
+//! (an empty snapshot empties the clipboard) and [`write_dictation_general`],
+//! which marks a dictation that is only there to be inserted so that the
+//! clipboard's history skips it (macOS: nspasteboard.org's transient types;
+//! Windows: the formats that keep it out of Win+V and the cloud clipboard;
+//! Linux: KDE's `x-kde-passwordManagerHint`).
 //!
 //! Some programs promise types they only produce when asked, and asking can
-//! take long or never end. Reading all of them is therefore bounded:
+//! take long or never end. Reading all of them is therefore bounded, on
+//! every platform by the same reader ([`bounded::read_within`]):
 //! [`LIMITS`] gives the time for the whole read (the paste waits for it
 //! before it sends the keys) and the bytes that are saved; past either the
 //! read gives up and the paste saves what it saved before this module
 //! existed (text or an image), never an empty clipboard.
 //!
-//! The read keeps every type the pasteboard shows, also those the system
+//! On macOS the read keeps every type the pasteboard shows, also those the system
 //! makes itself from another one (from `public.utf8-plain-text` it shows
 //! `public.utf16-external-plain-text` beside it, in an order of its own),
 //! and writes them back as data of their own. A program that pastes
@@ -26,6 +42,33 @@
 //! type, in the same order and with the same bytes.
 
 use std::time::Duration;
+
+pub mod bounded;
+// The rules of each platform, compiled and tested on every system.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub mod linux_targets;
+#[cfg_attr(not(windows), allow(dead_code))]
+pub mod windows_formats;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::{
+    capture_general, change_count, is_empty, whole_clipboard, write_back_general,
+    write_dictation_general,
+};
+
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::{capture_general, write_back_general, write_dictation_general};
+
+/// Whether this session saves the whole clipboard: always on macOS and
+/// Windows.
+#[cfg(any(target_os = "macos", windows))]
+pub fn whole_clipboard() -> bool {
+    true
+}
 
 /// One type of one item with its data.
 pub type TypedData = (String, Vec<u8>);
@@ -81,10 +124,6 @@ pub use mac::{
 
 #[cfg(target_os = "macos")]
 mod mac {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::{mpsc, Arc};
-    use std::time::Instant;
-
     use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
     use objc2_app_kit::{
@@ -93,6 +132,7 @@ mod mac {
     };
     use objc2_foundation::{NSArray, NSData, NSString};
 
+    use super::bounded::{read_within, Budget};
     use super::{ClipboardSnapshot, Limits, TypedData, LIMITS};
 
     /// The marks that keep a dictation out of clipboard managers
@@ -128,33 +168,13 @@ mod mac {
         }
     }
 
-    /// Reads every item with every type within `limits`. None when the time
-    /// or the bytes are passed, or when something else was put on the
-    /// clipboard during the read (what was read wouldn't be one clipboard).
-    /// The read runs on a thread of its own: a provider that never answers
-    /// blocks that thread only, which gives up its result when it ends.
+    /// Reads every item with every type within `limits`
+    /// ([`super::bounded::read_within`]). None when the time or the bytes
+    /// are passed, or when something else was put on the clipboard during
+    /// the read (what was read wouldn't be one clipboard).
     pub fn capture(board: &Board, limits: Limits) -> Option<ClipboardSnapshot> {
-        let (tx, rx) = mpsc::channel();
-        let abandoned = Arc::new(AtomicBool::new(false));
-        let (thread_board, flag) = (board.clone(), abandoned.clone());
-        let started = Instant::now();
-        std::thread::Builder::new()
-            .name("clipboard-snapshot".into())
-            .spawn(move || {
-                let _ = tx.send(read_all(&thread_board.open(), limits, &flag, started));
-            })
-            .ok()?;
-        match rx.recv_timeout(limits.time) {
-            Ok(snapshot) => snapshot,
-            Err(_) => {
-                abandoned.store(true, Ordering::SeqCst);
-                log::info!(
-                    "Reading the whole clipboard took longer than {:?}; saving text or an image only",
-                    limits.time
-                );
-                None
-            }
-        }
+        let board = board.clone();
+        read_within(limits, move |budget| read_all(&board.open(), budget))
     }
 
     /// [`capture`] of the general pasteboard with [`LIMITS`].
@@ -162,14 +182,8 @@ mod mac {
         capture(&Board::General, LIMITS)
     }
 
-    fn read_all(
-        board: &NSPasteboard,
-        limits: Limits,
-        abandoned: &AtomicBool,
-        started: Instant,
-    ) -> Option<ClipboardSnapshot> {
+    fn read_all(board: &NSPasteboard, budget: &mut Budget) -> Option<ClipboardSnapshot> {
         let count = board.changeCount();
-        let mut total = 0usize;
         let mut items = Vec::new();
         for item in board
             .pasteboardItems()
@@ -178,15 +192,11 @@ mod mac {
         {
             let mut kept: Vec<TypedData> = Vec::new();
             for kind in item.types().to_vec() {
-                if abandoned.load(Ordering::SeqCst) || started.elapsed() > limits.time {
-                    return None;
-                }
+                budget.left()?;
                 let Some(data) = item.dataForType(&kind) else {
                     continue;
                 };
-                total += data.len();
-                if total > limits.bytes {
-                    log::info!("The clipboard holds more than {} bytes", limits.bytes);
+                if !budget.take(data.len()) {
                     return None;
                 }
                 kept.push((kind.to_string(), data.to_vec()));
