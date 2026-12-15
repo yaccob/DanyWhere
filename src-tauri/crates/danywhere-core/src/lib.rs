@@ -94,6 +94,8 @@ pub mod notices;
 pub mod openrouter_way;
 pub mod overlay_look;
 pub mod panic_log;
+// DanyWhere: how loud History's player plays a quiet recording.
+pub mod playback_gain;
 pub mod post_process_effort;
 pub mod post_process_failure;
 pub mod post_process_job;
