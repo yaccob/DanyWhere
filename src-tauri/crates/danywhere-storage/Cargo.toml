@@ -1,6 +1,6 @@
 [package]
 name = "danywhere-storage"
-version = "0.9.9"
+version = "0.9.10"
 description = "DanyWhere's storage adapter: the History database and the recording files it keeps"
 authors = ["yaccob"]
 edition = "2021"
