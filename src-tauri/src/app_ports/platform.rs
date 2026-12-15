@@ -118,6 +118,12 @@ impl PlatformHost for AppSide {
         }
     }
 
+    fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {
+        self.0
+            .try_state::<danywhere_core::dictation_state::DictationState>()
+            .map(|state| state.own_keys().clone())
+    }
+
     #[cfg(target_os = "macos")]
     fn answer_service(&self, kind: ServiceKind, pump: &mut dyn FnMut()) -> Option<String> {
         super::insert_service::answer_service(&self.0, kind, pump)
