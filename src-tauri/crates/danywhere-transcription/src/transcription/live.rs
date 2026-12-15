@@ -6,8 +6,9 @@
 use log::{debug, info};
 
 use super::chunked::{ChunkSetup, ChunkedDecode, PendingSetup};
+use super::run_setup::RunSetup;
 use super::worker::StreamSession;
-use super::{join_chunks, Joined, RunOutcome, RunSetup, StreamFinalizeReply, TranscriptionManager};
+use super::{join_chunks, Joined, RunOutcome, StreamFinalizeReply, TranscriptionManager};
 use crate::engine_supervisor::{EngineError, LoadedInfo};
 use danywhere_core::decode_policy::{live_decode, LiveDecode};
 use danywhere_core::recognition::Engine;

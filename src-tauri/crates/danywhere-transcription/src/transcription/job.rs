@@ -5,10 +5,8 @@ use anyhow::Result;
 use log::{debug, info, warn};
 use std::time::Instant;
 
-use super::{
-    agreed_language, engine_error, post_process_transcription_text_reporting, real_time_factor,
-    BatchContext, TranscriptionManager,
-};
+use super::text::post_process_transcription_text_reporting;
+use super::{agreed_language, engine_error, real_time_factor, BatchContext, TranscriptionManager};
 use crate::engine_supervisor::{Decoded, EngineError};
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
