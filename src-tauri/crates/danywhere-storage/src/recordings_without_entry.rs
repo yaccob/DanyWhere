@@ -323,6 +323,47 @@ mod tests {
     }
 
     #[test]
+    fn a_numbered_recording_of_a_second_is_found_with_its_time_and_never_as_an_instruction() {
+        let files = [
+            file("handy-1796430000.opus", None),
+            file("handy-1796430000-2.opus", None),
+            file("handy-1796430000-3.wav", None),
+            file("handy-1796430000-2-instruction.opus", None),
+            file("handy-1796430000-2.opus.partial", None),
+            file("handy-1796430000-2.opus.transcript.txt", None),
+            file("handy-1796430000-instruction.opus", None),
+        ];
+        assert_eq!(
+            recordings_without_entry(&files, &named(&["handy-1796430000.opus"]), OPENED),
+            [
+                ("handy-1796430000-2.opus".to_string(), 1_796_430_000),
+                ("handy-1796430000-3.wav".to_string(), 1_796_430_000),
+            ]
+        );
+    }
+
+    #[test]
+    fn only_a_number_from_2_on_counts_in_a_name() {
+        assert_eq!(time_in_name("handy-1796430000-2.opus"), Some(1_796_430_000));
+        assert_eq!(
+            time_in_name("handy-1796430000-12.opus"),
+            Some(1_796_430_000)
+        );
+        assert_eq!(time_in_name("handy-1796430000.opus"), Some(1_796_430_000));
+        for name in [
+            "handy-1796430000-1.opus",
+            "handy-1796430000-02.opus",
+            "handy-1796430000-.opus",
+            "handy-1796430000-x.opus",
+            "handy-1796430000-2-3.opus",
+            "handy-1796430000-instruction.opus",
+            "handy-file-1796430000123.opus",
+        ] {
+            assert_eq!(time_in_name(name), None, "{name}");
+        }
+    }
+
+    #[test]
     fn a_recording_of_this_start_is_left_to_its_dictation() {
         let files = [
             file(&format!("handy-{OPENED}.opus"), None),
