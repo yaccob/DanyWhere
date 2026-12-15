@@ -2,6 +2,7 @@
 // `post_process_setup::post_process_ready` decides it (a profile's page
 // has only its settings). Run with `bun src/lib/postProcessSetup/readiness.test.ts`.
 import assert from "node:assert/strict";
+import table from "../../../src-tauri/crates/danywhere-core/src/post_process_setup/readiness_cases.json";
 import { lacksModel, postProcessReadiness } from "./readiness";
 
 let failures = 0;
@@ -82,6 +83,23 @@ check("lacksModel is the backend's rule", () => {
 check("without a known provider the provider is missing", () => {
   assert.equal(postProcessReadiness(scope("gone", { gone: "x" })), "provider");
   assert.equal(postProcessReadiness(null), "provider");
+});
+check("every shared case is as ready as the table says", () => {
+  assert.ok(table.cases.length > 20, `too few cases: ${table.cases.length}`);
+  for (const c of table.cases) {
+    const got = postProcessReadiness({
+      post_process_provider_id: c.provider,
+      post_process_providers: c.providers.map((id) => ({
+        id,
+        label: id,
+        base_url: "https://example.invalid/v1",
+      })),
+      post_process_models: c.model === null ? {} : { [c.provider]: c.model },
+      post_process_api_keys: c.key === null ? {} : { [c.provider]: c.key },
+      chatgpt_signed_in: c.chatgpt_signed_in,
+    });
+    assert.equal(got, c.window, c.name);
+  }
 });
 
 if (failures > 0) {
