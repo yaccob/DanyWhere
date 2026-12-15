@@ -393,6 +393,13 @@ pub fn set_recording(app: &AppHandle, recording: bool) {
     let app = app.clone();
     danywhere_core::runtime::spawn(async move {
         sync_now(&app);
+        // DanyWhere: once the recording's shortcuts are gone, Escape too,
+        // the keys DanyWhere sent that one of them took go out
+        // (`own_keys`), unless the next recording already began.
+        if !recording && !RECORDING.load(Ordering::SeqCst) {
+            super::reconcile_cancel_shortcut(&app);
+            super::handler::send_held_keys(&app);
+        }
     });
 }
 

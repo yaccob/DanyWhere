@@ -7,6 +7,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   commands,
   events,
+  type CallbackPage,
   type FailureDto,
   type PostProcessSignInFinished,
   type SampleResult,
@@ -16,6 +17,7 @@ import {
   type SignInProvider,
 } from "@/bindings";
 import i18n from "@/i18n";
+import { oldTabTexts } from "@/lib/signInBrowserPage";
 import {
   sanitize,
   suggest,
@@ -38,11 +40,12 @@ const TEXTS = "settings.postProcessing.setup";
 /** The sample's sentence in the app's language. */
 const sampleText = () => i18n.t(`${TEXTS}.sample.text`);
 
-/** What the browser shows after the sign-in's callback, in the app's
- * language. */
-const callbackPage = () => ({
+/** What the browser shows after the sign-in's callback, and on the tab of
+ * a try that is over, in the app's language. */
+const callbackPage = (): CallbackPage => ({
   success: i18n.t(`${TEXTS}.signIn.browserSuccess`),
   failure: i18n.t(`${TEXTS}.signIn.browserFailure`),
+  ...oldTabTexts(i18n.t, i18n.language),
 });
 
 export interface SignInState {
