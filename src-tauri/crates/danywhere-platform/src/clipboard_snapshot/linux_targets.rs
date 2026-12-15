@@ -200,7 +200,11 @@ mod tests {
             (text, offer("TEXT", "UTF8_STRING", 8, b"png")),
             (atoms, offer("x-app/atoms", "ATOM", 32, b"png")),
         ] {
-            assert_eq!(offer_of(&(key.clone(), b"png".to_vec())), expected, "{key:?}");
+            assert_eq!(
+                offer_of(&(key.clone(), b"png".to_vec())),
+                expected,
+                "{key:?}"
+            );
         }
     }
 
@@ -236,7 +240,10 @@ mod tests {
                 assert_eq!(found.data, "Grüße".as_bytes(), "{target}");
             }
             let text = offers.iter().find(|o| o.target == "TEXT").unwrap();
-            assert_eq!((text.kind.as_str(), text.data.as_slice()), ("UTF8_STRING", "Grüße".as_bytes()));
+            assert_eq!(
+                (text.kind.as_str(), text.data.as_slice()),
+                ("UTF8_STRING", "Grüße".as_bytes())
+            );
             // Latin-1, as ICCCM defines STRING.
             let string = offers.iter().find(|o| o.target == "STRING").unwrap();
             assert_eq!(string.data, b"Gr\xfc\xdfe");

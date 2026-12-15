@@ -175,7 +175,10 @@ mod x11 {
             "{label}: the targets"
         );
         for ((target, was), (_, is)) in before.iter().zip(&after) {
-            assert!(was == is, "{label}: {target} isn't byte for byte what it was");
+            assert!(
+                was == is,
+                "{label}: {target} isn't byte for byte what it was"
+            );
         }
         snapshot
     }
@@ -232,7 +235,10 @@ mod x11 {
                 "x-special/gnome-copied-files",
                 b"copy\nfile:///tmp/a.txt\nfile:///tmp/b%20c.txt",
             ),
-            offer("text/uri-list", b"file:///tmp/a.txt\r\nfile:///tmp/b%20c.txt\r\n"),
+            offer(
+                "text/uri-list",
+                b"file:///tmp/a.txt\r\nfile:///tmp/b%20c.txt\r\n",
+            ),
             offer("UTF8_STRING", b"/tmp/a.txt\n/tmp/b c.txt"),
         ])
         .unwrap();
@@ -495,7 +501,10 @@ mod wayland {
     }
 
     fn round_trip(label: &str) -> ClipboardSnapshot {
-        assert!(wayland::data_control(), "the compositor has no data-control protocol");
+        assert!(
+            wayland::data_control(),
+            "the compositor has no data-control protocol"
+        );
         let before = board();
         let started = Instant::now();
         let snapshot = capture().unwrap_or_else(|| panic!("{label}: nothing saved"));
@@ -507,7 +516,11 @@ mod wayland {
             Some(DICTATION.as_bytes()),
             "{label}"
         );
-        assert_eq!(wl_out(KDE_PASSWORD_HINT).as_deref(), Some(KDE_SECRET), "{label}");
+        assert_eq!(
+            wl_out(KDE_PASSWORD_HINT).as_deref(),
+            Some(KDE_SECRET),
+            "{label}"
+        );
 
         let started = Instant::now();
         if snapshot.is_empty() {
@@ -533,7 +546,10 @@ mod wayland {
     #[ignore = "needs a Wayland compositor with data-control, wl-copy and wl-paste"]
     fn plain_text_comes_back() {
         let _one = one_at_a_time();
-        wl_in("text/plain;charset=utf-8", "vorher äöü\nzweite Zeile".as_bytes());
+        wl_in(
+            "text/plain;charset=utf-8",
+            "vorher äöü\nzweite Zeile".as_bytes(),
+        );
         round_trip("plain text");
     }
 
@@ -566,7 +582,10 @@ mod wayland {
         let _one = one_at_a_time();
         // As Dolphin offers two copied files.
         wayland::serve(vec![
-            offer("text/uri-list", b"file:///tmp/a.txt\r\nfile:///tmp/b%20c.txt\r\n"),
+            offer(
+                "text/uri-list",
+                b"file:///tmp/a.txt\r\nfile:///tmp/b%20c.txt\r\n",
+            ),
             offer("x-special/gnome-copied-files", b"copy\nfile:///tmp/a.txt"),
             offer("application/x-kde-cutselection", b"0"),
             offer("text/plain;charset=utf-8", b"/tmp/a.txt\n/tmp/b c.txt"),
@@ -611,7 +630,10 @@ mod wayland {
         wait_until(|| wayland::is_empty() == Ok(true), "an empty clipboard");
         let snapshot = round_trip("an empty clipboard");
         assert!(snapshot.is_empty());
-        wait_until(|| wayland::is_empty() == Ok(true), "an empty clipboard again");
+        wait_until(
+            || wayland::is_empty() == Ok(true),
+            "an empty clipboard again",
+        );
         wl_in("text/plain", b"da");
         assert_eq!(wayland::is_empty(), Ok(false));
     }
@@ -624,7 +646,10 @@ mod wayland {
         let first = super::super::holding();
         assert_ne!(first, 0);
         wl_in("text/plain", b"vom Menschen kopiert");
-        wait_until(|| super::super::holding() == 0, "the offer to lose the clipboard");
+        wait_until(
+            || super::super::holding() == 0,
+            "the offer to lose the clipboard",
+        );
     }
 
     #[test]

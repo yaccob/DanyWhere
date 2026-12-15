@@ -57,8 +57,8 @@ fn failed(what: &str) -> impl Fn(&dyn std::fmt::Display) -> String + '_ {
 
 impl Link {
     fn open() -> Result<Self, String> {
-        let (conn, screen) =
-            RustConnection::connect(None).map_err(|e| failed("Could not reach the X server")(&e))?;
+        let (conn, screen) = RustConnection::connect(None)
+            .map_err(|e| failed("Could not reach the X server")(&e))?;
         let root = conn
             .setup()
             .roots
@@ -204,7 +204,13 @@ impl Link {
     fn convert(&self, target: Atom, budget: &mut Budget) -> Result<Option<Received>, GiveUp> {
         let deadline = Instant::now() + budget.left().ok_or(GiveUp)?;
         self.conn
-            .convert_selection(self.window, self.clipboard, target, self.property, CURRENT_TIME)
+            .convert_selection(
+                self.window,
+                self.clipboard,
+                target,
+                self.property,
+                CURRENT_TIME,
+            )
             .map_err(|_| GiveUp)?;
         self.conn.flush().map_err(|_| GiveUp)?;
         let notify = loop {

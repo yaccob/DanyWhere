@@ -63,11 +63,8 @@ pub fn way() -> Way {
     static WAY: OnceLock<Way> = OnceLock::new();
     *WAY.get_or_init(|| {
         let display = std::env::var_os("DISPLAY").is_some_and(|d| !d.is_empty());
-        let way = super::linux_targets::way(
-            crate::utils::is_wayland(),
-            wayland::data_control,
-            display,
-        );
+        let way =
+            super::linux_targets::way(crate::utils::is_wayland(), wayland::data_control, display);
         log::info!("The clipboard is saved and put back on Linux by way of {way:?}");
         way
     })
@@ -91,7 +88,11 @@ pub fn capture_general() -> Option<ClipboardSnapshot> {
 /// Puts `snapshot` back; an empty one empties the clipboard.
 pub fn write_back_general(snapshot: &ClipboardSnapshot) -> Result<(), String> {
     if snapshot.is_empty() {
-        return clear();
+        return match way() {
+            Way::X11 => x11::clear(),
+            Way::WaylandDataControl => wayland::clear(),
+            Way::TextOrImage => Err("this session doesn't save the whole clipboard".into()),
+        };
     }
     let offers = offers_of(snapshot);
     match way() {
@@ -107,15 +108,6 @@ pub fn write_dictation_general(text: &str, transient: bool) -> Result<(), String
     match way() {
         Way::X11 => x11::serve(offers),
         Way::WaylandDataControl => wayland::serve(offers),
-        Way::TextOrImage => Err("this session doesn't save the whole clipboard".into()),
-    }
-}
-
-/// Empties the clipboard: nobody holds it afterwards.
-pub fn clear() -> Result<(), String> {
-    match way() {
-        Way::X11 => x11::clear(),
-        Way::WaylandDataControl => wayland::clear(),
         Way::TextOrImage => Err("this session doesn't save the whole clipboard".into()),
     }
 }

@@ -210,10 +210,7 @@ mod tests {
     fn formatted_text_keeps_every_format_of_its_own_in_order() {
         // Word: HTML Format, Rich Text Format, then text.
         let plan = plan(&[HTML, RTF, CF_UNICODETEXT, CF_TEXT, CF_LOCALE, CF_OEMTEXT]);
-        assert_eq!(
-            plan.saved,
-            memory(&[HTML, RTF, CF_UNICODETEXT, CF_LOCALE])
-        );
+        assert_eq!(plan.saved, memory(&[HTML, RTF, CF_UNICODETEXT, CF_LOCALE]));
     }
 
     #[test]
