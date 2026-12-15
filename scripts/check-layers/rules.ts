@@ -88,8 +88,7 @@ export const CORE_DEPENDENCIES: Record<DepKind, Record<string, string>> = {
     serde_json: "the bundled catalog.json and JSON values",
     specta: "the derive for the types bindings.ts gets, without Tauri",
     strsim: "string distances for the word lists",
-    tokio:
-      "the async runtime, its timers and channels (and, as a known breach, the transcription hook's process)",
+    tokio: "the async runtime, its timers and channels",
     toml: "the bundled model_selection.toml and local-models.toml",
     zeroize: "wiping secrets from memory",
   },
@@ -281,20 +280,7 @@ export type KnownBreach = {
 
 /** Code that breaks a rule today, named in the open: every run prints these.
  *  An entry covers only what it names, and one without a breach fails. */
-export const KNOWN_BREACHES: KnownBreach[] = [
-  {
-    rule: "R4",
-    file: "src-tauri/crates/danywhere-core/src/transcription_hook.rs",
-    names: ["std::process", "tokio::process", ".is_file()"],
-    why: "the user's transcription hook is started as a process and looked for on disk from the core; a port for running the hook, implemented in the app, would end it",
-  },
-  {
-    rule: "R4",
-    file: "src-tauri/crates/danywhere-core/src/profile_transfer.rs",
-    names: ["std::fs"],
-    why: "read_file reads a profile file to import and checks its size; a port for reading the file, or handing the core its text from the command, would end it",
-  },
-];
+export const KNOWN_BREACHES: KnownBreach[] = [];
 
 /** R7: the folders and files of the app (`src-tauri/src/`) that may name
  *  `AppHandle` without an entry. */

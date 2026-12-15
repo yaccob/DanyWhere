@@ -15,6 +15,9 @@
 //! so the file also carries the texts of the profile's active prompts
 //! ([`ExportedProfile::prompts`]); an import reuses or adds them, never
 //! overwriting a prompt.
+//!
+//! This module works on a file's text alone: the app writes the export's
+//! text and reads the file to import with `danywhere_storage::profile_file`.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -27,9 +30,6 @@ use crate::profile_import_trust::{self, ImportConsent};
 use crate::profiles::{self, Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
 use crate::settings_access::{self, SettingsAccess};
-
-/// Export files are small; anything bigger is not one.
-const MAX_FILE_BYTES: u64 = 1024 * 1024;
 
 /// Profile values a file never holds: the API keys, in plain text in the
 /// settings. The provider's key travels encrypted ([`key_to_export`]).
@@ -67,7 +67,7 @@ impl TransferError {
         Self { code, detail: None }
     }
 
-    fn with_detail(code: TransferErrorCode, detail: impl Into<String>) -> Self {
+    pub fn with_detail(code: TransferErrorCode, detail: impl Into<String>) -> Self {
         Self {
             code,
             detail: Some(detail.into()),
@@ -556,22 +556,10 @@ pub fn with_yaml_extension(path: &str) -> String {
     }
 }
 
-/// A file's error as the frontend gets it.
+/// A file's error as the frontend gets it (reading a profile's file is
+/// `danywhere_storage::profile_file::read_file`).
 pub fn io_error(error: std::io::Error) -> TransferError {
     TransferError::with_detail(TransferErrorCode::Io, error.to_string())
-}
-
-/// The text of the profile file at `path`, refused when it is too big for
-/// one.
-pub fn read_file(path: &str) -> Result<String, TransferError> {
-    let size = std::fs::metadata(path).map_err(io_error)?.len();
-    if size > MAX_FILE_BYTES {
-        return Err(TransferError::with_detail(
-            TransferErrorCode::Malformed,
-            format!("{size} bytes is too big for a profile file"),
-        ));
-    }
-    std::fs::read_to_string(path).map_err(io_error)
 }
 
 /// A task that did not finish, as the frontend gets it.

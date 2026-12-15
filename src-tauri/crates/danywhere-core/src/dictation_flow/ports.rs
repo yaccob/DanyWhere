@@ -270,7 +270,7 @@ pub trait Deliver {
         entry: &HistoryEntry,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert>;
-    /// The user's transcription hook (`transcription_hook::apply`).
+    /// The user's transcription hook (`danywhere_platform::transcription_hook::apply`).
     fn apply_hook(&self, text: String) -> impl Future<Output = String> + Send;
     /// Pastes `text` and `append_text` into the application in front, with
     /// the profile `values` of the dictation it belongs to and their paste
