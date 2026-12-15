@@ -346,6 +346,9 @@ pub struct Cancelling {
     pub processing: bool,
     /// That flow had been cancelled before.
     pub again: bool,
+    /// The flow had ended and its paste thread put the text in
+    /// (`DictationPhase::Inserting`); it is cut short where it still can be.
+    pub inserting: bool,
 }
 
 impl Cancelling {
@@ -353,7 +356,7 @@ impl Cancelling {
     /// sounds, and the output muted while recording comes back. A second
     /// cancel of a dictation already cancelled doesn't.
     pub fn ends_a_running_dictation(&self) -> bool {
-        self.recording || (self.processing && !self.again)
+        self.recording || (self.processing && !self.again) || self.inserting
     }
 
     /// Whether the windows that follow along hear `Cancelled`.
@@ -375,6 +378,13 @@ enum Command {
     /// coordinator's [`Effect::Cancel`] cleans up after it.
     Cancel,
     ProcessingFinished,
+    /// DanyWhere: the dictation flow went on to this step.
+    FlowStep(FlowStep),
+    /// DanyWhere: the flow handed a text to its paste thread
+    /// ([`TranscriptionCoordinator::inserting`]).
+    Inserting,
+    /// DanyWhere: that paste thread ended, however.
+    Inserted,
     /// DanyWhere: end the running recording, if any (DanyWhere's services,
     /// which then insert its text), with `end`, or as a press of its own
     /// key without one.
@@ -466,6 +476,14 @@ struct CoordinatorState {
     instruction: Option<InstructionPress>,
     /// DanyWhere: the dictation in `Stage::Processing` was cancelled.
     cancelled: bool,
+    /// DanyWhere: the flow's step in `Stage::Processing`.
+    step: FlowStep,
+    /// DanyWhere: paste threads that put a text in now, handed one by the
+    /// flow and not ended yet; one may outlive its flow, and even run on
+    /// while the next recording starts.
+    inserting: u32,
+    /// DanyWhere: a cancel came while they ran after their flow's end.
+    inserting_cancelled: bool,
 }
 
 impl CoordinatorState {
@@ -478,6 +496,9 @@ impl CoordinatorState {
             pending_press: None,
             instruction: None,
             cancelled: false,
+            step: FlowStep::Transcribing,
+            inserting: 0,
+            inserting_cancelled: false,
         }
     }
 
@@ -485,8 +506,14 @@ impl CoordinatorState {
     /// ([`DictationPhase`]).
     fn phase(&self) -> DictationPhase {
         match &self.stage {
+            Stage::Idle if self.inserting > 0 && !self.inserting_cancelled => {
+                DictationPhase::Inserting
+            }
             Stage::Idle => DictationPhase::Idle,
-            Stage::Processing => DictationPhase::Processing,
+            Stage::Processing => DictationPhase::Processing {
+                step: self.step,
+                cancelled: self.cancelled,
+            },
             Stage::Recording(_) | Stage::Instruction(_) => DictationPhase::Recording {
                 locked: self.hold.as_ref().is_some_and(|h| h.locked),
                 shown: !self.is_secret(),
@@ -1035,6 +1062,12 @@ impl CoordinatorState {
         let recording = self.recording_binding().is_some();
         let processing = matches!(self.stage, Stage::Processing);
         let again = processing && self.cancelled;
+        // DanyWhere: a text that goes in after its flow ended is cut short
+        // too, as the person still sees that dictation at work.
+        let inserting = self.phase() == DictationPhase::Inserting;
+        if inserting {
+            self.inserting_cancelled = true;
+        }
         if recording {
             self.stage = Stage::Idle;
             self.hold = None;
@@ -1049,6 +1082,7 @@ impl CoordinatorState {
             recording,
             processing,
             again,
+            inserting,
         })
     }
 
@@ -1105,10 +1139,33 @@ impl CoordinatorState {
         ))
     }
 
+    /// DanyWhere: the flow went on to `step`; it means something only
+    /// while it works on a recording.
+    fn on_flow_step(&mut self, step: FlowStep) {
+        if self.stage == Stage::Processing {
+            self.step = step;
+        }
+    }
+
+    /// DanyWhere: the flow handed a text to a paste thread.
+    fn on_inserting(&mut self) {
+        self.inserting += 1;
+    }
+
+    /// DanyWhere: a paste thread ended; with the last, a cancel of them is
+    /// done with.
+    fn on_inserted(&mut self) {
+        self.inserting = self.inserting.saturating_sub(1);
+        if self.inserting == 0 {
+            self.inserting_cancelled = false;
+        }
+    }
+
     fn on_processing_finished(&mut self) -> Option<Effect> {
         self.stage = Stage::Idle;
         self.hold = None;
         self.cancelled = false;
+        self.step = FlowStep::Transcribing;
         let pending = self.pending_press.take()?;
         debug!(
             "Pipeline drained; starting remembered press for '{}'",
@@ -1176,6 +1233,9 @@ impl CoordinatorState {
         self.hold = None;
         self.instruction = None;
         self.cancelled = false;
+        self.step = FlowStep::Transcribing;
+        // A cancel of a text still going in from before was about that one.
+        self.inserting_cancelled = false;
         Effect::Stop {
             binding_id,
             hotkey_string,
@@ -1336,6 +1396,32 @@ impl TranscriptionCoordinator {
         }
     }
 
+    /// DanyWhere: the dictation flow went on to `step` with the stopped
+    /// recording.
+    pub fn flow_step(&self, step: FlowStep) {
+        if self.tx.send(Command::FlowStep(step)).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: the dictation flow hands its text to a paste thread now;
+    /// [`TranscriptionCoordinator::inserted`] follows when that thread
+    /// ends, however. Until then the dictation is in progress
+    /// (`DictationPhase::Inserting` once the flow ended).
+    pub fn inserting(&self) {
+        if self.tx.send(Command::Inserting).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: a paste thread [`TranscriptionCoordinator::inserting`]
+    /// announced ended.
+    pub fn inserted(&self) {
+        if self.tx.send(Command::Inserted).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
     /// DanyWhere: ends the running recording, however it was started, as the
     /// next press of its shortcut would. Does nothing without a recording.
     pub fn finish_recording(&self) {
@@ -1478,7 +1564,7 @@ fn handle_step(
         Step::GraceExpired => {
             let was_locked = state.is_recording_locked();
             if let Some(effect) = state.on_grace_expired() {
-                run_effect(runner, state, effect);
+                run_effect(runner, state, reported, effect);
             }
             if !was_locked && state.is_recording_locked() {
                 runner.phase(RecordingPhase::Locked);
@@ -1501,7 +1587,7 @@ fn handle_step(
                 input.roles = runner.roles(&input.binding_id);
             }
             if let Some(effect) = state.on_input(input, now) {
-                run_effect(runner, state, effect);
+                run_effect(runner, state, reported, effect);
             }
         }
         Command::TapThrough { mut input, phase } => {
@@ -1510,31 +1596,34 @@ fn handle_step(
                 input.roles = runner.roles(&input.binding_id);
             }
             if let Some(effect) = state.on_tap_through(input, phase, now) {
-                run_effect(runner, state, effect);
+                run_effect(runner, state, reported, effect);
             }
         }
         Command::Cancel => {
             let effect = state.on_cancel();
-            run_effect(runner, state, effect);
+            run_effect(runner, state, reported, effect);
         }
         Command::ProcessingFinished => {
             if let Some(effect) = state.on_processing_finished() {
-                run_effect(runner, state, effect);
+                run_effect(runner, state, reported, effect);
             }
         }
+        Command::FlowStep(step) => state.on_flow_step(step),
+        Command::Inserting => state.on_inserting(),
+        Command::Inserted => state.on_inserted(),
         Command::Finish { end } => {
             if let Some(effect) = state.on_finish_as(end) {
-                run_effect(runner, state, effect);
+                run_effect(runner, state, reported, effect);
             }
         }
         Command::StartLocked { binding_id } => {
             match state.on_start_locked(binding_id, Instant::now()) {
-                Some(effect) => run_effect(runner, state, effect),
+                Some(effect) => run_effect(runner, state, reported, effect),
                 None => debug!("Not starting a recording: one runs already"),
             }
         }
         Command::EndKey { end_id } => match state.on_end_key(&end_id) {
-            Some(effect) => run_effect(runner, state, effect),
+            Some(effect) => run_effect(runner, state, reported, effect),
             None => debug!("End shortcut '{end_id}' without a recording"),
         },
         Command::InstructionKey {
@@ -1546,7 +1635,7 @@ fn handle_step(
             if let Some(effect) =
                 state.on_instruction_key(&instruction_id, is_pressed, received_at, hold_threshold)
             {
-                run_effect(runner, state, effect);
+                run_effect(runner, state, reported, effect);
             }
         }
     }
@@ -1568,7 +1657,10 @@ fn recover_after_panic(
 ) {
     error!("Transcription coordinator: a step panicked; its take is dropped");
     let recording = state.recording_binding().map(str::to_string);
+    // DanyWhere: a paste thread that runs still tells its end.
+    let inserting = state.inserting;
     *state = CoordinatorState::new();
+    state.inserting = inserting;
     let cleaned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if let Some(binding_id) = &recording {
             runner.discard(binding_id);
@@ -1615,7 +1707,12 @@ fn publish_phase(
     state: &CoordinatorState,
     reported: &mut Reported,
 ) {
-    let phase = state.phase();
+    announce(runner, reported, state.phase());
+}
+
+/// DanyWhere: publishes `phase` if it is a change: on the board, and to
+/// the runner.
+fn announce(runner: &mut impl EffectRunner, reported: &mut Reported, phase: DictationPhase) {
     if phase != reported.phase {
         let from = std::mem::replace(&mut reported.phase, phase);
         reported.board.set(phase);
@@ -1623,12 +1720,20 @@ fn publish_phase(
     }
 }
 
-fn run_effect(runner: &mut impl EffectRunner, state: &mut CoordinatorState, effect: Effect) {
+fn run_effect(
+    runner: &mut impl EffectRunner,
+    state: &mut CoordinatorState,
+    reported: &mut Reported,
+    effect: Effect,
+) {
     match effect {
         Effect::Start {
             binding_id,
             hotkey_string,
         } => {
+            // DanyWhere: the start shows from its beginning, before the
+            // microphone opens (the tray did so before the phase existed).
+            announce(runner, reported, DictationPhase::Starting);
             let started = runner.start(&binding_id, &hotkey_string);
             state.on_start_result(&binding_id, started);
             if started {
@@ -1663,6 +1768,7 @@ fn run_effect(runner: &mut impl EffectRunner, state: &mut CoordinatorState, effe
             state.on_start_result(&binding_id, started);
         }
         Effect::Reveal { binding_id } => {
+            announce(runner, reported, DictationPhase::Starting);
             let revealed = runner.reveal(&binding_id);
             state.on_start_result(&binding_id, revealed);
             if revealed {
@@ -1686,7 +1792,7 @@ fn run_effect(runner: &mut impl EffectRunner, state: &mut CoordinatorState, effe
 }
 
 mod phase;
-pub use phase::{DictationPhase, PhaseBoard, PhaseChange};
+pub use phase::{DictationPhase, FlowStep, PhaseBoard, PhaseChange};
 
 mod tap_through;
 pub use tap_through::TapThroughPhase;

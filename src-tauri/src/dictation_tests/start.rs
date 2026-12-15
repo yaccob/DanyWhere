@@ -18,7 +18,6 @@ use danywhere_core::notices::NoticeCode;
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::server_dictation::ServerNeeded;
 use danywhere_core::settings::{AppSettings, OverlayStyle};
-use danywhere_core::tray_state::TrayIconState;
 
 const MODEL: &str = "parakeet-tdt-0.6b-v3";
 /// The factory start shortcut and hold shortcuts (`start_keys`).
@@ -41,7 +40,6 @@ enum Did {
     WarmUp {
         post_process: bool,
     },
-    Tray(TrayIconState),
     PillProfile,
     ContextBubble(bool),
     Overlay(StartOverlay),
@@ -190,9 +188,6 @@ impl StartSession for FakeApp {
 struct FakeReport(Log, Arc<Mutex<Vec<(&'static str, String)>>>, FakeMic);
 
 impl StartReport for FakeReport {
-    fn tray(&self, state: TrayIconState) {
-        note(&self.0, Did::Tray(state));
-    }
     fn profile(&self, settings: &AppSettings, _shown: Option<OverlayProfile>) {
         note(&self.0, Did::PillProfile);
         self.1
@@ -352,7 +347,6 @@ fn a_dictation_records_gives_its_cues_in_order_and_stops_with_the_microphones_sa
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::Tray(TrayIconState::Recording),
             Did::SelectionRead { sends: false },
             Did::PillProfile,
             Did::ContextBubble(false),
@@ -382,7 +376,7 @@ fn a_microphone_that_does_not_start_takes_the_start_back_with_its_notice() {
     assert!(!bench.rm.is_recording());
 
     let log = bench.log();
-    let (start, taken_back) = log.split_at(8);
+    let (start, taken_back) = log.split_at(7);
     assert_eq!(start.last(), Some(&Did::Overlay(StartOverlay::Recording)));
     assert!(
         matches!(
@@ -390,7 +384,6 @@ fn a_microphone_that_does_not_start_takes_the_start_back_with_its_notice() {
             [
                 Did::StreamCancelled,
                 Did::ProfileEnded,
-                Did::Tray(TrayIconState::Idle),
                 Did::Notice(StartNotice::RecordingFailed {
                     code: NoticeCode::MicPermissionDenied,
                     ..
@@ -447,12 +440,11 @@ fn a_streaming_model_starts_its_worker_and_the_live_overlay_before_the_microphon
     let outcome = bench.start(HOLD_NO_SPACE);
     assert!(matches!(outcome, StartOutcome::Recording(_)));
     assert_eq!(
-        bench.log()[..10],
+        bench.log()[..9],
         [
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::Tray(TrayIconState::Recording),
             Did::StreamStarted,
             Did::SelectionRead { sends: false },
             Did::PillProfile,
@@ -627,7 +619,6 @@ fn a_recording_whose_text_goes_through_the_input_method_selects_its_source() {
                 Did::ProfileBegun,
                 Did::LoadAsked,
                 Did::SessionBegun,
-                Did::Tray(TrayIconState::Recording),
                 Did::SelectionRead { sends: false },
                 Did::PillProfile,
                 Did::ContextBubble(false),
@@ -771,7 +762,6 @@ fn the_reveal_does_the_rest_in_order_and_keeps_what_was_said_before_it() {
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::Tray(TrayIconState::Recording),
             Did::SelectionRead { sends: false },
             Did::PillProfile,
             Did::ContextBubble(false),
@@ -846,12 +836,11 @@ fn a_preview_beside_the_model_starts_the_worker_and_the_live_overlay() {
     let outcome = bench.start(START);
     assert!(matches!(outcome, StartOutcome::Recording(_)));
     assert_eq!(
-        bench.log()[..9],
+        bench.log()[..8],
         [
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::Tray(TrayIconState::Recording),
             // The worker feeds the preview: the model has nothing to decode
             // while the recording runs.
             Did::StreamStarted,

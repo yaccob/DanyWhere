@@ -2,6 +2,7 @@
 //! dictation. Each test shows where another place disagreed with it.
 
 use super::*;
+use crate::tray_state::TrayIconState;
 
 /// The clean-ups a cancel ran, with the drops of a recording it didn't
 /// see (`Did::Discard`, which the app runs as a cancel of its own).
@@ -44,8 +45,24 @@ fn shortcuts_registered(phases: &[DictationPhase]) -> bool {
     registered
 }
 
+/// What the tray shows after `phases`, told as the app is told
+/// (`PhaseChange::tray`); idle until a change says otherwise.
+fn tray_shows(phases: &[DictationPhase]) -> TrayIconState {
+    let mut tray = TrayIconState::Idle;
+    let mut from = DictationPhase::Idle;
+    for &to in phases {
+        if let Some(shows) = PhaseChange::between(from, to).tray {
+            tray = shows;
+        }
+        from = to;
+    }
+    tray
+}
+
 /// Every way a dictation ends leaves the coordinator idle, told so last,
-/// and its shortcuts gone; the next press starts afresh.
+/// its shortcuts gone and the tray idle; the next press starts afresh.
+/// (The overlay after each end of the flow: `dictation_tests`'
+/// `one_state_flow`.)
 #[test]
 fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
     type End = fn(&Running);
@@ -56,7 +73,7 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
         run.next(3);
         run.flow_finished();
     };
-    let ends: [(&str, End); 9] = [
+    let ends: [(&str, End); 13] = [
         ("stopped and delivered", stop_and_finish),
         ("cancelled while recording", |run| {
             run.toggle_press();
@@ -71,6 +88,39 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
             run.cancel();
             run.next(1);
             run.flow_finished();
+        }),
+        ("cancelled while post-processing", |run| {
+            run.toggle_press();
+            run.next(4);
+            run.coordinator.finish_with_end_key("send");
+            run.next(3);
+            run.coordinator.flow_step(FlowStep::PostProcessing);
+            run.cancel();
+            run.next(1);
+            run.flow_finished();
+        }),
+        ("inserted after the flow's end", |run| {
+            run.toggle_press();
+            run.next(4);
+            run.coordinator.finish_with_end_key("send");
+            run.next(3);
+            run.coordinator.inserting();
+            run.flow_finished();
+            run.coordinator.inserted();
+        }),
+        ("cancelled while inserting", |run| {
+            run.toggle_press();
+            run.next(4);
+            run.coordinator.finish_with_end_key("send");
+            run.next(3);
+            run.coordinator.inserting();
+            run.flow_finished();
+            run.cancel();
+            run.coordinator.inserted();
+        }),
+        ("a start that fails", |run| {
+            run.toggle_press();
+            run.next(1);
         }),
         ("a hold shortcut's short press", |run| {
             let long = Duration::from_secs(5);
@@ -125,6 +175,7 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
         let run = match name {
             "a cancel while the microphone opens" => running_gated(&[(TRANSCRIBE, "send")]),
             "a stop that panics" => running_panicking(0, 1),
+            "a start that fails" => running(&[(TRANSCRIBE, "send")], &[false]),
             _ => running(&[(TRANSCRIBE, "send")], &[]),
         };
         end(&run);
@@ -138,6 +189,12 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
             "{name}: {phases:?}"
         );
         assert!(!shortcuts_registered(&phases), "{name}: {phases:?}");
+        assert_eq!(
+            tray_shows(&phases),
+            TrayIconState::Idle,
+            "{name}: {phases:?}"
+        );
+        assert!(!run.coordinator.phase().in_progress(), "{name}");
         run.open_microphone();
         std::thread::sleep(AFTER_DEBOUNCE);
         run.toggle_press();
@@ -145,15 +202,33 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
     }
 }
 
-/// A start that fails never leaves idle: nothing is published, nothing
-/// registered.
+/// A start that fails shows only while it runs: `Starting` (the tray
+/// shows the recording from the start on, as it did when the start set
+/// it), then idle; nothing registered.
 #[test]
-fn a_start_that_fails_publishes_nothing() {
+fn a_start_that_fails_shows_only_while_it_runs() {
     let run = running(&[(TRANSCRIBE, "send")], &[false]);
     run.toggle_press();
     assert_eq!(run.next(1), vec![Did::Start(TRANSCRIBE.into())]);
     assert_eq!(run.coordinator.phase(), DictationPhase::Idle);
-    assert_eq!(run.phases(), vec![]);
+    let phases = run.phases();
+    assert_eq!(phases, vec![DictationPhase::Starting, DictationPhase::Idle]);
+    assert!(!shortcuts_registered(&phases));
+}
+
+/// While the microphone opens, the phase says so: the tray shows the
+/// recording, the shortcuts aren't registered yet.
+#[test]
+fn the_phase_is_starting_while_the_microphone_opens() {
+    let run = running_gated(&[(TRANSCRIBE, "send")]);
+    run.toggle_press();
+    assert_eq!(run.next(1), vec![Did::Start(TRANSCRIBE.into())]);
+    assert_eq!(run.coordinator.phase(), DictationPhase::Starting);
+    assert_eq!(run.coordinator.phase().tray(), TrayIconState::Recording);
+    assert!(!shortcuts_registered(&run.phases()));
+    run.open_microphone();
+    run.next(3);
+    assert!(shortcuts_registered(&run.phases()));
 }
 
 /// Each change is published once and in order, the board read from
@@ -172,20 +247,109 @@ fn each_change_is_published_once_in_order() {
     );
     run.coordinator.finish_with_end_key("send");
     run.next(3);
-    assert_eq!(run.coordinator.phase(), DictationPhase::Processing);
+    assert_eq!(run.coordinator.phase(), WORKING);
+    run.coordinator.flow_step(FlowStep::PostProcessing);
+    run.coordinator.flow_step(FlowStep::PostProcessing);
+    run.coordinator.inserting();
     run.flow_finished();
+    run.coordinator.inserted();
     run.next(0);
     assert_eq!(
         run.phases(),
         vec![
+            DictationPhase::Starting,
             DictationPhase::Recording {
                 locked: true,
                 shown: true
             },
-            DictationPhase::Processing,
+            WORKING,
+            POST_PROCESSING,
+            DictationPhase::Inserting,
             DictationPhase::Idle,
         ]
     );
+}
+
+const WORKING: DictationPhase = DictationPhase::Processing {
+    step: FlowStep::Transcribing,
+    cancelled: false,
+};
+
+const POST_PROCESSING: DictationPhase = DictationPhase::Processing {
+    step: FlowStep::PostProcessing,
+    cancelled: false,
+};
+
+/// Disagreement 3: the flow's task ended and the coordinator went idle,
+/// while its paste thread still put the text in and the tray still showed
+/// the dictation at work, until that thread set it idle; whoever asked the
+/// tray whether a dictation runs heard yes, the coordinator no. Now the
+/// phase is `Inserting` until the paste thread ended, and the tray shows
+/// it. A press meanwhile starts at once, as before.
+#[test]
+fn the_dictation_is_inserting_until_its_paste_thread_ends() {
+    let run = running(&[(TRANSCRIBE, "send")], &[]);
+    run.toggle_press();
+    run.next(4);
+    run.coordinator.finish_with_end_key("send");
+    run.next(3);
+    run.coordinator.inserting();
+    run.flow_finished();
+    let phase = run.settled_phase();
+    assert_eq!(phase, DictationPhase::Inserting);
+    assert!(phase.in_progress());
+    assert_eq!(phase.tray(), TrayIconState::Transcribing);
+    // A new recording starts at once and owns the phase; the old paste
+    // thread's end changes nothing of it.
+    std::thread::sleep(AFTER_DEBOUNCE);
+    run.toggle_press();
+    assert_eq!(run.next(4), locked_start());
+    run.coordinator.inserted();
+    assert_eq!(
+        run.settled_phase(),
+        DictationPhase::Recording {
+            locked: true,
+            shown: true
+        }
+    );
+}
+
+/// Disagreement 4: a cancel while the flow worked on the recording set the
+/// tray idle, while the coordinator stayed busy until the flow's end and
+/// kept a press meanwhile for then; nothing said why. Now the one phase
+/// says both: a dictation at work that was cancelled, which the tray shows
+/// idle and nobody waits for, while a press waits for the flow's end, as
+/// before.
+#[test]
+fn a_cancelled_dictation_at_work_shows_idle_until_its_flow_ends() {
+    let run = running(&[(TRANSCRIBE, "send")], &[]);
+    run.toggle_press();
+    run.next(4);
+    run.coordinator.finish_with_end_key("send");
+    run.next(3);
+    run.coordinator.flow_step(FlowStep::PostProcessing);
+    run.cancel();
+    run.next(1);
+    let phase = run.coordinator.phase();
+    assert_eq!(
+        phase,
+        DictationPhase::Processing {
+            step: FlowStep::PostProcessing,
+            cancelled: true
+        }
+    );
+    assert_eq!(phase.tray(), TrayIconState::Idle);
+    assert!(!phase.in_progress());
+    assert_eq!(
+        tray_shows(&run.phases()),
+        TrayIconState::Idle,
+        "the tray was told"
+    );
+    std::thread::sleep(AFTER_DEBOUNCE);
+    run.toggle_press();
+    assert_eq!(run.next(0), vec![], "a press waits for the flow");
+    run.flow_finished();
+    assert_eq!(run.next(4), locked_start());
 }
 
 /// A second cancel of a dictation already cancelled while it is worked on

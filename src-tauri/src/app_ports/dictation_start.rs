@@ -8,7 +8,6 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
 
-use crate::tray::set_tray_state;
 use danywhere_audio::audio_feedback::play_feedback_sound_blocking;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::app_profiles::{CurrentDictation, OverlayProfile};
@@ -23,7 +22,6 @@ use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sound_type::SoundType;
 use danywhere_core::speech_failure::{SpeechFailed, SpeechFailure};
-use danywhere_core::tray_state::TrayIconState;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 
@@ -226,10 +224,6 @@ struct AppReport {
 }
 
 impl StartReport for AppReport {
-    fn tray(&self, state: TrayIconState) {
-        set_tray_state(&self.app, state);
-    }
-
     fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>) {
         crate::overlay::set_dictation_profile(&self.app, settings, shown);
     }

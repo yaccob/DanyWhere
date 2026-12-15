@@ -1090,6 +1090,8 @@ struct FakeEffects {
     recorder: Arc<std::sync::atomic::AtomicBool>,
     /// The clean-ups a cancel ran, one entry each.
     cleanups: Arc<std::sync::Mutex<Vec<&'static str>>>,
+    /// What each cancel found, in order.
+    cancellings: Arc<std::sync::Mutex<Vec<Cancelling>>>,
     /// While set, a start waits for a word on it before it returns, as a
     /// microphone that takes its time to open.
     start_gate: Option<mpsc::Receiver<()>>,
@@ -1146,13 +1148,17 @@ impl EffectRunner for FakeEffects {
             .push(to);
     }
 
-    fn cancel(&mut self, _cancelling: &Cancelling) {
+    fn cancel(&mut self, cancelling: &Cancelling) {
         self.recorder
             .store(false, std::sync::atomic::Ordering::SeqCst);
         self.cleanups
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .push("cancel");
+        self.cancellings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(*cancelling);
     }
 
     fn discard(&mut self, binding_id: &str) {
@@ -1196,6 +1202,8 @@ struct Running {
     recorder: Arc<std::sync::atomic::AtomicBool>,
     /// The clean-ups cancels ran (`FakeEffects::cleanups`).
     cleanups: Arc<std::sync::Mutex<Vec<&'static str>>>,
+    /// What the cancels found (`FakeEffects::cancellings`).
+    cancellings: Arc<std::sync::Mutex<Vec<Cancelling>>>,
     /// Lets a start held open by [`running_gated`] return.
     open_microphone: Option<mpsc::Sender<()>>,
     /// The phases published (`FakeEffects::phases`).
@@ -1252,6 +1260,7 @@ fn running_built(
     let (tx, did) = mpsc::channel();
     let recorder = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let cleanups = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let cancellings = Arc::new(std::sync::Mutex::new(Vec::new()));
     let phases = Arc::new(std::sync::Mutex::new(Vec::new()));
     let (open_microphone, start_gate) = if gated {
         let (open, gate) = mpsc::channel();
@@ -1273,6 +1282,7 @@ fn running_built(
         panicking_stops,
         recorder: Arc::clone(&recorder),
         cleanups: Arc::clone(&cleanups),
+        cancellings: Arc::clone(&cancellings),
         start_gate,
         phases: Arc::clone(&phases),
     });
@@ -1282,6 +1292,7 @@ fn running_built(
         mode,
         recorder,
         cleanups,
+        cancellings,
         open_microphone,
         phases,
     }
@@ -1338,6 +1349,20 @@ impl Running {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
+    }
+
+    /// What the cancels found so far.
+    fn cancellings(&self) -> Vec<Cancelling> {
+        self.cancellings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// The phase, once the coordinator's thread took what it was sent.
+    fn settled_phase(&self) -> DictationPhase {
+        std::thread::sleep(QUIET_FOR);
+        self.coordinator.phase()
     }
 
     /// A start held open by [`running_gated`] returns.

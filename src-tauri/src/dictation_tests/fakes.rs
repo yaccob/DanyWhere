@@ -40,9 +40,8 @@ use danywhere_core::profiles::ProfileValues;
 use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::settings::{AppSettings, RecordingStorageLimit};
 use danywhere_core::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
-use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
+use danywhere_core::transcription_coordinator::{FlowStep, TranscriptionCoordinator};
 use danywhere_core::transcription_result::Transcription;
-use danywhere_core::tray_state::TrayIconState;
 use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
 use danywhere_storage::history::HistoryManager;
 
@@ -382,7 +381,6 @@ pub enum Event {
     /// The dictation was done with its selection (`discard_selection`;
     /// recorded only when the script has one).
     SelectionDiscarded,
-    Tray(TrayIconState),
     Overlay(Overlay),
     StopSound,
     InstructionSound,
@@ -447,6 +445,16 @@ pub struct Fake {
     coordinator: Mutex<std::sync::Weak<TranscriptionCoordinator>>,
     /// DanyWhere: a paste thread held by `Script::hold_paste`.
     held_paste: Mutex<Option<std::thread::JoinHandle<()>>>,
+    /// [`FakePorts::flow_told`].
+    flow_told: Mutex<Vec<Told>>,
+}
+
+/// DanyWhere: what the flow told the coordinator of how far it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Told {
+    Step(FlowStep),
+    Inserting,
+    Inserted,
 }
 
 impl Drop for Fake {
@@ -518,7 +526,13 @@ impl FakePorts {
             _dir: dir,
             coordinator: Mutex::new(std::sync::Weak::new()),
             held_paste: Mutex::new(None),
+            flow_told: Mutex::new(Vec::new()),
         }))
+    }
+
+    /// DanyWhere: what the flow told the coordinator so far, in order.
+    pub fn flow_told(&self) -> Vec<Told> {
+        self.0.flow_told.lock().unwrap().clone()
     }
 
     /// DanyWhere: the flow tells `coordinator` of its end from now on, as
@@ -1322,10 +1336,6 @@ impl Deliver for FakePorts {
 }
 
 impl Report for FakePorts {
-    fn tray(&self, state: TrayIconState) {
-        self.record(Event::Tray(state));
-    }
-
     fn overlay(&self, overlay: Overlay) {
         self.record(Event::Overlay(overlay));
     }
@@ -1441,6 +1451,29 @@ impl Session for FakePorts {
         std::thread::spawn(run)
             .join()
             .map_err(|_| std::io::Error::other("the paste thread panicked"))
+    }
+
+    /// DanyWhere: told to the coordinator, if any ([`FakePorts::tell`]),
+    /// and kept ([`FakePorts::flow_told`]); not an event of the list.
+    fn step(&self, step: FlowStep) {
+        self.0.flow_told.lock().unwrap().push(Told::Step(step));
+        if let Some(coordinator) = self.coordinator() {
+            coordinator.flow_step(step);
+        }
+    }
+
+    fn inserting(&self) {
+        self.0.flow_told.lock().unwrap().push(Told::Inserting);
+        if let Some(coordinator) = self.coordinator() {
+            coordinator.inserting();
+        }
+    }
+
+    fn inserted(&self) {
+        self.0.flow_told.lock().unwrap().push(Told::Inserted);
+        if let Some(coordinator) = self.coordinator() {
+            coordinator.inserted();
+        }
     }
 
     fn finished(&self) {

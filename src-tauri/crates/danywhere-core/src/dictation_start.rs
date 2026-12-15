@@ -20,7 +20,6 @@ use crate::insertion::InputMethod;
 use crate::notices::NoticeCode;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
-use crate::tray_state::TrayIconState;
 
 /// One recording session's first-sample notification. Waiting on this never
 /// blocks the shortcut coordinator: callers hand it to a dedicated worker.
@@ -372,10 +371,10 @@ pub trait Microphone: Send + Sync {
     fn is_recording(&self) -> bool;
 }
 
-/// What the user sees and hears of a dictation that starts: tray, overlay,
-/// sounds, the system's sound and notices.
+/// What the user sees and hears of a dictation that starts: overlay,
+/// sounds, the system's sound and notices. The tray follows the
+/// coordinator's phase.
 pub trait StartReport: Send + Sync {
-    fn tray(&self, state: TrayIconState);
     /// The dictation's profile on its pills (from two profiles on); the
     /// pills take their look from the dictation's `settings`.
     fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>);
@@ -505,9 +504,8 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // DanyWhere: the dictation's window is captured when its recording ends
     // (`stop_transcription`), as its profile is chosen then.
     ports.session.begin();
-    let tray_started = Instant::now();
-    ports.report.tray(TrayIconState::Recording);
-    let tray_elapsed = tray_started.elapsed();
+    // DanyWhere: the tray shows the recording since the coordinator
+    // published `DictationPhase::Starting`, before this start ran.
 
     // DanyWhere: with the values of the dictation's own profile, if any.
     let plan_started = Instant::now();
@@ -549,9 +547,8 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // Everything above runs before capture can begin, so each span here is
     // added keypress->capture latency.
     debug!(
-        "start-path pre-recording steps: model_kickoff={:?} tray={:?} settings+stream_plan={:?} selection_read={:?} overlay={:?}",
+        "start-path pre-recording steps: model_kickoff={:?} settings+stream_plan={:?} selection_read={:?} overlay={:?}",
         kickoff_elapsed,
-        tray_elapsed,
         plan_elapsed,
         selection_elapsed,
         overlay_started.elapsed()
@@ -623,7 +620,6 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                 }
                 ports.model.cancel_stream();
                 ports.profile.end();
-                ports.report.tray(TrayIconState::Idle);
                 ports.report.notice(StartNotice::RecordingFailed {
                     code: failure.code,
                     detail: failure.detail,
@@ -729,7 +725,6 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     let muted = mute_before_the_microphone(settings, &*ports.report);
 
     ports.session.begin();
-    ports.report.tray(TrayIconState::Recording);
     if plan.live_decode {
         ports.model.start_stream(settings);
     }
@@ -777,7 +772,6 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
             }
             ports.model.cancel_stream();
             ports.profile.end();
-            ports.report.tray(TrayIconState::Idle);
             ports.report.notice(StartNotice::RecordingFailed {
                 code: failure.code,
                 detail: failure.detail,
@@ -1481,7 +1475,6 @@ mod tests {
     }
 
     impl StartReport for OldFailure {
-        fn tray(&self, _state: TrayIconState) {}
         fn profile(&self, _settings: &AppSettings, _shown: Option<OverlayProfile>) {}
         fn context_bubble(&self, _sends: bool) {}
         fn collected_context(&self, _goes: bool) {}

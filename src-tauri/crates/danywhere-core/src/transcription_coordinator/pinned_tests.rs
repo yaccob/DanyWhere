@@ -106,30 +106,67 @@ fn a_cancel_while_recording_drops_it_and_tells_the_windows() {
     starts_afresh(&run);
 }
 
-/// Transcribing, post-processing and inserting are one stage to the
-/// coordinator: the dictation flow runs them, and the coordinator waits for
-/// its end however a cancel cut it short.
+/// Stops a locked recording with the end shortcut; the flow works on it.
+fn stopped_and_worked_on(run: &Running) {
+    run.toggle_press();
+    assert_eq!(run.next(4), locked_start());
+    run.coordinator.finish_with_end_key(SEND);
+    assert_eq!(run.next(3), stopped(send(), true));
+}
+
+/// A cancel while the flow works on the recording cuts it short, and the
+/// coordinator waits for the flow's end: a press meanwhile is remembered
+/// and starts once the flow ended.
+fn a_cancel_waits_for_the_flow(run: &Running) {
+    run.cancel();
+    assert_eq!(run.next(1), vec![Did::Phase(RecordingPhase::Cancelled)]);
+    let found = run.cancellings();
+    assert!(
+        found[0].processing && found[0].ends_a_running_dictation(),
+        "{found:?}"
+    );
+    std::thread::sleep(AFTER_DEBOUNCE);
+    run.toggle_press();
+    assert_eq!(run.next(0), vec![], "remembered while busy");
+    run.flow_finished();
+    assert_eq!(run.next(4), locked_start());
+}
+
 #[test]
-fn a_cancel_while_the_dictation_is_worked_on_waits_for_the_flow_to_end() {
-    for step in ["transcribing", "post-processing", "inserting"] {
-        let run = with_send();
-        run.toggle_press();
-        assert_eq!(run.next(4), locked_start(), "{step}");
-        run.coordinator.finish_with_end_key(SEND);
-        assert_eq!(run.next(3), stopped(send(), true), "{step}");
-        run.cancel();
-        assert_eq!(
-            run.next(1),
-            vec![Did::Phase(RecordingPhase::Cancelled)],
-            "{step}"
-        );
-        // Still busy: a press now waits for the flow's end.
-        std::thread::sleep(AFTER_DEBOUNCE);
-        run.toggle_press();
-        assert_eq!(run.next(0), vec![], "{step}: remembered while busy");
-        run.flow_finished();
-        assert_eq!(run.next(4), locked_start(), "{step}");
-    }
+fn a_cancel_while_transcribing_waits_for_the_flow_to_end() {
+    let run = with_send();
+    stopped_and_worked_on(&run);
+    a_cancel_waits_for_the_flow(&run);
+}
+
+#[test]
+fn a_cancel_while_post_processing_waits_for_the_flow_to_end() {
+    let run = with_send();
+    stopped_and_worked_on(&run);
+    run.coordinator.flow_step(FlowStep::PostProcessing);
+    a_cancel_waits_for_the_flow(&run);
+}
+
+/// The flow ended and its paste thread puts the text in: a cancel cuts it
+/// short where it still can and sounds, as the person sees the dictation at
+/// work, but no window hears `Cancelled` (the recording's take had ended),
+/// and the coordinator takes the next press at once.
+#[test]
+fn a_cancel_while_inserting_sounds_and_the_next_press_starts_at_once() {
+    let run = with_send();
+    stopped_and_worked_on(&run);
+    run.coordinator.inserting();
+    run.flow_finished();
+    run.cancel();
+    assert_eq!(run.next(0), vec![], "nothing told");
+    let found = run.cancellings();
+    assert!(
+        found[0].inserting && found[0].ends_a_running_dictation(),
+        "{found:?}"
+    );
+    assert!(!found[0].processing && !found[0].recording, "{found:?}");
+    starts_afresh(&run);
+    run.coordinator.inserted();
 }
 
 #[test]
@@ -187,21 +224,48 @@ fn a_start_that_fails_leaves_the_coordinator_idle() {
     starts_afresh(&run);
 }
 
-/// A recognition or a post-processing that fails ends the dictation flow
-/// as any other end does (its `Finished` guard); the coordinator is idle
-/// then.
+/// A recognition that fails ends the dictation flow as any other end does
+/// (its `Finished` guard), in the step it failed in; the coordinator is
+/// idle then.
 #[test]
-fn a_failed_recognition_or_post_processing_ends_as_the_flow_ends() {
-    for failure in ["recognition", "post-processing"] {
-        let run = with_send();
-        run.toggle_press();
-        assert_eq!(run.next(4), locked_start(), "{failure}");
-        run.coordinator.finish_with_end_key(SEND);
-        assert_eq!(run.next(3), stopped(send(), true), "{failure}");
-        run.flow_finished();
-        assert_eq!(run.next(0), vec![], "{failure}: nothing more is done");
-        starts_afresh(&run);
-    }
+fn a_failed_recognition_ends_as_the_flow_ends() {
+    let run = with_send();
+    stopped_and_worked_on(&run);
+    run.flow_finished();
+    assert_eq!(run.next(0), vec![], "nothing more is done");
+    assert_eq!(
+        run.phases()[2..],
+        [
+            DictationPhase::Processing {
+                step: FlowStep::Transcribing,
+                cancelled: false
+            },
+            DictationPhase::Idle
+        ]
+    );
+    starts_afresh(&run);
+}
+
+/// A post-processing that fails ends the flow without a text to insert:
+/// from its step, idle.
+#[test]
+fn a_failed_post_processing_ends_as_the_flow_ends() {
+    let run = with_send();
+    stopped_and_worked_on(&run);
+    run.coordinator.flow_step(FlowStep::PostProcessing);
+    run.flow_finished();
+    assert_eq!(run.next(0), vec![], "nothing more is done");
+    assert_eq!(
+        run.phases()[3..],
+        [
+            DictationPhase::Processing {
+                step: FlowStep::PostProcessing,
+                cancelled: false
+            },
+            DictationPhase::Idle
+        ]
+    );
+    starts_afresh(&run);
 }
 
 /// Shutting down hands in no cancel: the coordinator's thread ends with

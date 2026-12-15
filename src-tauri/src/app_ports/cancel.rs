@@ -84,8 +84,8 @@ pub fn clean_up(app: &AppHandle, how: CleanUp) {
     app.state::<danywhere_core::app_profiles::CurrentDictation>()
         .end();
 
-    // Update tray icon and hide overlay
-    app.set_tray_state(danywhere_core::tray_state::TrayIconState::Idle);
+    // DanyWhere: hide the overlay; the tray follows the coordinator's phase,
+    // which the cancel changed.
     app.hide_overlay();
 
     // Unload model if immediate unload is enabled, before the coordinator

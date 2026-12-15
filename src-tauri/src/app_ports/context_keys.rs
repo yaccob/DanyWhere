@@ -16,6 +16,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::actions::ShortcutAction;
 use crate::app_ports::AppSide;
+use crate::app_surface::SurfaceExt;
 
 impl ContextKeyHost for AppSide {
     fn collection(&self) -> Option<Arc<ContextCollection>> {
@@ -44,7 +45,7 @@ impl ContextKeyHost for AppSide {
     }
 
     fn overlay_busy(&self) -> bool {
-        crate::overlay::is_session_showing() || crate::tray::dictation_in_progress(&self.0)
+        crate::overlay::is_session_showing() || self.0.dictation_in_progress()
     }
 
     fn show_collected_notice(&self, notice: &CollectedNotice, duration: Duration) {

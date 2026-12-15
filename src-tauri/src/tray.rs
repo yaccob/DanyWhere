@@ -1,8 +1,11 @@
 //! System tray icon and menu.
 //!
 //! The tray is driven by a single *desired state* snapshot ([`TrayDesired`])
-//! that callers update through [`set_tray_state`], [`refresh_tray_icon`] and
-//! [`update_tray_menu`]. Every such call just records intent and schedules a
+//! that callers update through [`refresh_tray_icon`] and
+//! [`update_tray_menu`]; the recording state it shows is the transcription
+//! coordinator's phase (`DictationPhase::tray`), read at each sync, and the
+//! coordinator's executor syncs at each change of it
+//! (`coordinator_effects`). Every such call just records intent and schedules a
 //! single applier on the main thread, which diffs the desired snapshot against
 //! what is currently displayed and touches the native tray only for the parts
 //! that actually changed. Requests that arrive while an apply is pending are
@@ -20,6 +23,7 @@
 //! a hidden tray relies on tray-icon recreating it from the last applied
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
+use crate::app_surface::SurfaceExt;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::context_collection::ContextCollection;
@@ -184,8 +188,6 @@ struct TrayDesired {
 }
 
 struct TrayInner {
-    /// Intent set by [`set_tray_state`].
-    icon_state: TrayIconState,
     /// Latest computed snapshot, waiting to be (or just) applied.
     desired: Option<TrayDesired>,
     /// Icon the native tray currently shows. Only updated when `set_icon`
@@ -212,7 +214,6 @@ pub struct TrayState(Mutex<TrayInner>);
 impl TrayState {
     pub fn new() -> Self {
         Self(Mutex::new(TrayInner {
-            icon_state: TrayIconState::Idle,
             desired: None,
             applied_icon: None,
             applied_menu: None,
@@ -343,26 +344,6 @@ pub fn get_icon_path(
     }
 }
 
-/// Sets the recording state shown by the tray (icon + Cancel/model menu).
-pub fn set_tray_state(app: &AppHandle, state: TrayIconState) {
-    sync_tray_with(app, |inner| inner.icon_state = state);
-}
-
-/// Whether a dictation is recording, transcribing or delivering. Every start,
-/// finish and cancel sets the tray state, so it's the record of that.
-pub fn dictation_in_progress(app: &AppHandle) -> bool {
-    app.try_state::<TrayState>()
-        .is_some_and(|state| state.lock().icon_state.is_busy())
-}
-
-/// DanyWhere: whether a dictation is recording, transcribing or done, as the
-/// tray shows it (the "Insert Last Dictation" service ends a recording).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn dictation_phase(app: &AppHandle) -> TrayIconState {
-    app.try_state::<TrayState>()
-        .map_or(TrayIconState::Idle, |state| state.lock().icon_state)
-}
-
 /// Re-syncs the tray after something other than the recording state changed
 /// (theme, Secure Input warning, notices). The recording state itself is
 /// preserved.
@@ -400,11 +381,14 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
 
     // Record intent and claim a sequence number in one critical section, so
     // sequence order == the order in which state changes were requested.
+    // DanyWhere: the coordinator's phase, read in the same critical
+    // section: it publishes a change before it syncs, so a later sequence
+    // number never carries an older phase.
     let (seq, icon_state) = {
         let mut inner = state.lock();
         update(&mut inner);
         inner.next_seq += 1;
-        (inner.next_seq, inner.icon_state)
+        (inner.next_seq, app.dictation_phase())
     };
 
     // Tray not built yet (early secure-input monitor callbacks). The intent

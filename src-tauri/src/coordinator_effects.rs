@@ -145,7 +145,8 @@ impl EffectRunner for AppEffects {
     /// shortcuts) are registered and a hold shortcut's press is the
     /// shortcut's at once (`handy_keys`); a locked recording releases the
     /// dictation shortcuts (`dictation_key_inserts`); the end of the
-    /// dictation gives them back, however it came about.
+    /// dictation gives them back, however it came about; the tray shows the
+    /// phase.
     fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase) {
         debug!("Dictation phase {from:?} -> {to:?}");
         let change = PhaseChange::between(from, to);
@@ -162,6 +163,10 @@ impl EffectRunner for AppEffects {
         }
         if change.went_idle {
             crate::app_dictation_keys::dictation_went_idle(&self.app);
+        }
+        // DanyWhere: the tray shows the phase (`DictationPhase::tray`).
+        if change.tray.is_some() {
+            crate::tray::refresh_tray_icon(&self.app);
         }
     }
 
