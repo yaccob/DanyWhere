@@ -687,6 +687,8 @@
       "contextShort": "上下文",
       "sendCollectedContext": "傳送收集的上下文",
       "sendCollectedContextHint": "收集的上下文中的文字會一併傳送。僅在聽寫進行後處理時才有作用。",
+      "contextAfterInstruction": "兩者僅在按下指令快捷鍵之後才有作用，指令快捷鍵會要求後處理。",
+      "contextOnlyWithPostProcessing": "僅在聽寫進行後處理時才會傳送上下文。勾選「後處理」即可傳送。",
       "sendContextHint": "同一視窗或同一 App 中先前的聽寫和開始時選取的文字會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
       "sendContextHintWithoutAccessibility": "同一視窗或同一 App 中先前的聽寫會作為上下文一併傳送。沒有輔助使用權限時，DanyWhere 會從你可以輸入的文字欄位（需已加入輸入方式「DanyWhere」）和 iTerm2 讀取選取的文字。僅在聽寫進行後處理時才有作用。",
       "sendContextHintWithoutSelection": "同一視窗或同一 App 中先前的聽寫會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",

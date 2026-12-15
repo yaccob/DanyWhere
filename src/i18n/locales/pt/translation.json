@@ -687,6 +687,8 @@
       "contextShort": "Contexto",
       "sendCollectedContext": "Enviar contexto coletado",
       "sendCollectedContextHint": "Os textos do contexto coletado são enviados junto. Só conta quando o ditado é pós-processado.",
+      "contextAfterInstruction": "Ambas só contam depois de um atalho de instrução, que pede o pós-processamento.",
+      "contextOnlyWithPostProcessing": "O contexto só é enviado quando o ditado é pós-processado. Marque Pós-processar para enviá-lo.",
       "sendContextHint": "Os ditados anteriores da mesma janela ou do mesmo app e o texto selecionado no início são enviados como contexto. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutAccessibility": "Os ditados anteriores da mesma janela ou do mesmo app são enviados como contexto. Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutSelection": "Os ditados anteriores da mesma janela ou do mesmo app são enviados como contexto. Só conta quando o ditado é pós-processado.",

@@ -687,6 +687,8 @@
       "contextShort": "Kontekst",
       "sendCollectedContext": "Pošlji zbrani kontekst",
       "sendCollectedContextHint": "Besedila zbranega konteksta se pošljejo zraven. Učinkuje samo, kadar se narek naknadno obdela.",
+      "contextAfterInstruction": "Oboje učinkuje samo po bližnjici za navodila, ki zahteva naknadno obdelavo.",
+      "contextOnlyWithPostProcessing": "Kontekst se pošlje samo, kadar se narek naknadno obdela. Za pošiljanje označite Naknadno obdelaj.",
       "sendContextHint": "Prejšnji nareki iz istega okna ali iste aplikacije in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutSelection": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",

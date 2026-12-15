@@ -687,6 +687,8 @@
       "contextShort": "Contesto",
       "sendCollectedContext": "Invia contesto raccolto",
       "sendCollectedContextHint": "I testi del contesto raccolto vengono inviati insieme. Conta solo quando la dettatura viene post-elaborata.",
+      "contextAfterInstruction": "Entrambe contano solo dopo una scorciatoia di istruzione, che chiede la post-elaborazione.",
+      "contextOnlyWithPostProcessing": "Il contesto viene inviato solo quando la dettatura viene post-elaborata. Spunta Post-elabora per inviarlo.",
       "sendContextHint": "Le dettature precedenti della stessa finestra o della stessa app e il testo selezionato all'avvio vengono inviati come contesto. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutAccessibility": "Le dettature precedenti della stessa finestra o della stessa app vengono inviate come contesto. Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutSelection": "Le dettature precedenti della stessa finestra o della stessa app vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",

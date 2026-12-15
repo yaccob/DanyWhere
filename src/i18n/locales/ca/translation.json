@@ -687,6 +687,8 @@
       "contextShort": "Context",
       "sendCollectedContext": "Envia el context recollit",
       "sendCollectedContextHint": "Els textos del context recollit s'envien també. Només compta quan el dictat es posprocessa.",
+      "contextAfterInstruction": "Tots dos només compten després d'una drecera d'instrucció, que demana el posprocessament.",
+      "contextOnlyWithPostProcessing": "El context només s'envia quan el dictat es posprocessa. Marca Posprocessa per enviar-lo.",
       "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app i el text seleccionat en començar s'envien com a context. Només compta quan el dictat es posprocessa.",
       "sendContextHintWithoutAccessibility": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Sense Accessibilitat, el DanyWhere llegeix el text seleccionat de camps on podeu escriure (amb la font d'entrada DanyWhere afegida) i de l'iTerm2. Només compta quan el dictat es posprocessa.",
       "sendContextHintWithoutSelection": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es posprocessa.",
