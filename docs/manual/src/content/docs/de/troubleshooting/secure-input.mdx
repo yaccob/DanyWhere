@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps } from '@astrojs/starlight/components';
 
-Manchmal tut eine Tastenkombination, die immer funktioniert hat, plötzlich nichts: Du beendest ein Diktat im Terminal mit <kbd>↩</kbd>, und statt deines Textes führt das Terminal die Zeile aus, während DanyWhere weiter aufnimmt. Auf dem Mac steckt meist Secure Input dahinter, ein Schutz von macOS, den eine andere App eingeschaltet hat. Diese Seite erklärt, was dieser Schutz tut, was trotzdem geht, wie DanyWhere dich darauf hinweist und wie du ihn wieder ausschaltest.
+Manchmal tut eine Tastenkombination, die immer funktioniert hat, plötzlich nichts: Du hältst die <kbd>Leertaste</kbd>, um zu diktieren, und statt aufzunehmen, schreibt sie Leerzeichen. Auf dem Mac steckt meist Secure Input dahinter, ein Schutz von macOS, den eine andere App eingeschaltet hat. Diese Seite erklärt, was dieser Schutz tut, was trotzdem geht, wie DanyWhere dich darauf hinweist und wie du ihn wieder ausschaltest.
 
 ## Was Secure Input tut
 
@@ -21,25 +21,25 @@ Solange Secure Input eingeschaltet ist, bemerkt DanyWhere zwar noch die Sonderta
 
 ## Was DanyWhere dagegen tut
 
-Ein Passwortfeld, das kurz den Fokus hat, ist normal, und DanyWhere lässt es in Ruhe. Bleibt Secure Input länger als drei Sekunden eingeschaltet, lauscht DanyWhere auf anderem Weg auf seine Tastenkombinationen: über das eigene System von macOS für Tastenkombinationen, das Secure Input nicht blockiert. Die Start- und Haltetasten und die weiteren Tastenkombinationen wie **Letzte Transkription einfügen** funktionieren weiter, und du merkst nichts davon. Während einer Aufnahme bricht <kbd>Esc</kbd> sie weiterhin ab.
+Ein Passwortfeld, das kurz den Fokus hat, ist normal, und DanyWhere lässt es in Ruhe. Bleibt Secure Input länger als drei Sekunden eingeschaltet, lauscht DanyWhere auf anderem Weg auf seine Tastenkombinationen: über das eigene System von macOS für Tastenkombinationen, das Secure Input nicht blockiert. Die Start- und Haltetasten und die weiteren Tastenkombinationen wie **Letzte Transkription einfügen** funktionieren weiter, und du merkst nichts davon. Während einer Aufnahme gilt das auch für die End- und Anweisungstasten, etwa <kbd>↩</kbd>, <kbd>⌥↩</kbd> oder <kbd>⇥</kbd>, und <kbd>Esc</kbd> bricht sie weiterhin ab.
 
 Eine Start- oder Haltetaste ohne ⌃, ⌥ oder ⌘, etwa die <kbd>Leertaste</kbd> allein, belegt DanyWhere auf diesem anderen Weg nicht: Die Tastenkombinationen von macOS würden die Taste dem Schreiben wegnehmen, solange Secure Input anhält. Sobald Secure Input endet, funktioniert sie wieder. Sonst reicht DanyWhere ein kurzes Antippen einer solchen Haltetaste an die App im Vordergrund weiter; während Secure Input schreibt die Taste einfach.
 
-End- und Anweisungstasten mit eigener Tastenkombination kommen auf diesem Weg nicht durch. Während einer Aufnahme gehen <kbd>↩</kbd>, <kbd>⌥↩</kbd> oder <kbd>⇥</kbd> dann an die App, die vorn ist: Das Terminal führt die Zeile aus oder ergänzt ein Wort. Beende das Diktat stattdessen mit einer Start- oder Haltetaste: Tipp <kbd>⌃ Leertaste</kbd> erneut an, oder lass die Haltetaste los. Mit den Tastenkombinationen ab Werk kannst du währenddessen keine Anweisung sprechen. Auch den markierten Text liest DanyWhere nicht, solange Secure Input eingeschaltet ist; die Nachbearbeitung bekommt ihn dann nicht.
+In den ersten Sekunden von Secure Input, bevor DanyWhere auf diesem anderen Weg lauscht, geht eine End- oder Anweisungstaste noch an die App, die vorn ist: Drück sie einen Moment später noch einmal. Sobald DanyWhere lauscht, gehören ihm diese Tasten, solange die Aufnahme läuft, auch wenn du gerade in einem Passwortfeld bist. Beende das Diktat also, bevor du ein Passwort tippst. Den markierten Text liest DanyWhere nicht, solange Secure Input eingeschaltet ist; die Nachbearbeitung bekommt ihn dann nicht.
 
-Bei Start-, Halte- und weiteren Tastenkombinationen warnt dich DanyWhere, wo sein anderer Weg nicht reicht:
+DanyWhere warnt dich, wo sein anderer Weg nicht reicht:
 
 - Eine Tastenkombination, die linke und rechte Sondertasten unterscheidet, reagiert jetzt auf beide Seiten.
 - Eine Tastenkombination mit der fn-Taste (Globustaste) reagiert gar nicht.
 - Legst du eine neue Tastenkombination fest, sieht DanyWhere die Tasten nicht, die du drückst, und nimmt sie nicht an.
 
-Dann sagt eine gelbe Leiste oben im Einstellungsfenster, wie viele Tastenkombinationen betroffen sind, etwa **Terminal blockiert möglicherweise 2 Tastenkürzel**, oder **macOS blockiert vorübergehend 2 Tastenkürzel**, wenn macOS nicht verrät, welche App Secure Input eingeschaltet hält. End- und Anweisungstasten zählt die Leiste nicht mit. Das Tray-Symbol bekommt ein Warnzeichen, und das Tray-Menü zeigt **⚠ Tastenkürzel durch Secure Input blockiert**. **So behebst du das** in der Leiste öffnet diese Seite; ihr × blendet die Leiste bis zum nächsten Mal aus.
+Dann sagt eine gelbe Leiste oben im Einstellungsfenster, wie viele Tastenkombinationen betroffen sind, etwa **Terminal blockiert möglicherweise 2 Tastenkürzel**, oder **macOS blockiert vorübergehend 2 Tastenkürzel**, wenn macOS nicht verrät, welche App Secure Input eingeschaltet hält. Das Tray-Symbol bekommt ein Warnzeichen, und das Tray-Menü zeigt **⚠ Tastenkürzel durch Secure Input blockiert**. **So behebst du das** in der Leiste öffnet diese Seite; ihr × blendet die Leiste bis zum nächsten Mal aus.
 
 Sobald Secure Input endet, merkt DanyWhere das innerhalb einer Sekunde: Leiste und Warnzeichen verschwinden, und jede Tastenkombination funktioniert wie vorher. Du musst DanyWhere nicht neu starten.
 
 ## Secure Input ausschalten
 
-Geh diese Schritte durch, bis die Leiste verschwindet oder <kbd>↩</kbd> deine Diktate wieder beendet:
+Geh diese Schritte durch, bis die Leiste verschwindet:
 
 <Steps>
 

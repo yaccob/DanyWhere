@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps } from '@astrojs/starlight/components';
 
-Il arrive qu'un raccourci qui a toujours fonctionné ne fasse plus rien : vous terminez une dictée dans le terminal avec <kbd>↩</kbd>, et au lieu de votre texte, le terminal exécute la ligne pendant que DanyWhere continue d'enregistrer. Sur un Mac, la cause habituelle est Secure Input, une protection de macOS qu'une autre app a activée. Cette page explique ce que fait Secure Input, ce qui fonctionne encore, comment DanyWhere vous le signale et comment le désactiver.
+Il arrive qu'un raccourci qui a toujours fonctionné ne fasse plus rien : vous maintenez la <kbd>barre d'espace</kbd> pour dicter, et au lieu d'enregistrer, elle écrit des espaces. Sur un Mac, la cause habituelle est Secure Input, une protection de macOS qu'une autre app a activée. Cette page explique ce que fait Secure Input, ce qui fonctionne encore, comment DanyWhere vous le signale et comment le désactiver.
 
 ## Ce que fait Secure Input
 
@@ -21,25 +21,25 @@ Tant que Secure Input est actif, DanyWhere remarque toujours les touches de modi
 
 ## Ce que fait DanyWhere
 
-Qu'un champ de mot de passe ait le focus un instant est normal, et DanyWhere ne s'en occupe pas. Quand Secure Input reste actif plus de trois secondes, DanyWhere écoute ses raccourcis autrement, par le système de raccourcis de macOS lui-même, que Secure Input ne bloque pas. Les raccourcis de début et de maintien et les autres raccourcis, comme **Coller la dernière transcription**, continuent de fonctionner, et vous ne remarquez rien. Pendant un enregistrement, <kbd>Esc</kbd> l'annule toujours.
+Qu'un champ de mot de passe ait le focus un instant est normal, et DanyWhere ne s'en occupe pas. Quand Secure Input reste actif plus de trois secondes, DanyWhere écoute ses raccourcis autrement, par le système de raccourcis de macOS lui-même, que Secure Input ne bloque pas. Les raccourcis de début et de maintien et les autres raccourcis, comme **Coller la dernière transcription**, continuent de fonctionner, et vous ne remarquez rien. Pendant un enregistrement, les raccourcis de fin et d'instruction, comme <kbd>↩</kbd>, <kbd>⌥↩</kbd> ou <kbd>⇥</kbd>, fonctionnent aussi, et <kbd>Esc</kbd> l'annule toujours.
 
 Un raccourci de début ou de maintien sans ⌃, ⌥ ou ⌘, comme la <kbd>barre d'espace</kbd> seule, n'est pas pris par cette autre voie : les raccourcis de macOS lui-même retireraient la touche à la saisie tant que dure Secure Input. Il fonctionne de nouveau dès que Secure Input prend fin. D'habitude, DanyWhere transmet un appui bref d'un tel raccourci de maintien à l'app au premier plan ; pendant Secure Input, la touche écrit simplement.
 
-Les raccourcis de fin et d'instruction qui ont leur propre combinaison ne passent pas par cette voie. Pendant un enregistrement, <kbd>↩</kbd>, <kbd>⌥↩</kbd> ou <kbd>⇥</kbd> vont alors à l'app au premier plan : le terminal exécute la ligne ou complète un mot. Terminez plutôt la dictée avec un raccourci de début ou de maintien : appuyez de nouveau brièvement sur <kbd>⌃ Espace</kbd>, ou relâchez le raccourci de maintien. Avec les raccourcis d'usine, vous ne pouvez pas donner d'instruction orale pendant ce temps. Tant que Secure Input est actif, DanyWhere ne lit pas non plus le texte sélectionné, si bien que le post-traitement ne le reçoit pas.
+Dans les premières secondes de Secure Input, avant que DanyWhere n'écoute par cette autre voie, un raccourci de fin ou d'instruction va encore à l'app au premier plan : appuyez de nouveau dessus un instant plus tard. Dès que DanyWhere écoute, il prend ces touches tant que dure l'enregistrement, même si vous êtes dans un champ de mot de passe ; terminez donc la dictée avant de saisir un mot de passe. Tant que Secure Input est actif, DanyWhere ne lit pas le texte sélectionné, si bien que le post-traitement ne le reçoit pas.
 
-Pour les raccourcis de début, de maintien et les autres, DanyWhere ne vous prévient que là où son autre voie ne suffit pas :
+DanyWhere vous prévient là où son autre voie ne suffit pas :
 
 - un raccourci qui distingue les touches de modification de gauche et de droite réagit désormais des deux côtés ;
 - un raccourci avec la touche fn (Globe) ne réagit plus du tout ;
 - quand vous définissez un nouveau raccourci, DanyWhere ne voit pas les touches que vous pressez et refuse.
 
-Un bandeau jaune, en haut de la fenêtre des réglages, indique alors combien de raccourcis sont concernés, par exemple **Terminal bloque peut-être 2 raccourcis**, ou **macOS bloque temporairement 2 raccourcis** quand macOS ne dit pas quelle app maintient Secure Input actif. Le bandeau ne compte ni les raccourcis de fin ni ceux d'instruction. L'icône de la barre système reçoit un badge d'avertissement, et le menu de la barre système affiche **⚠ Raccourcis bloqués par Secure Input**. **Comment résoudre ce problème**, dans le bandeau, ouvre cette page ; sa croix × masque le bandeau jusqu'à la prochaine fois.
+Un bandeau jaune, en haut de la fenêtre des réglages, indique alors combien de raccourcis sont concernés, par exemple **Terminal bloque peut-être 2 raccourcis**, ou **macOS bloque temporairement 2 raccourcis** quand macOS ne dit pas quelle app maintient Secure Input actif. L'icône de la barre système reçoit un badge d'avertissement, et le menu de la barre système affiche **⚠ Raccourcis bloqués par Secure Input**. **Comment résoudre ce problème**, dans le bandeau, ouvre cette page ; sa croix × masque le bandeau jusqu'à la prochaine fois.
 
 Dès que Secure Input prend fin, DanyWhere le remarque en moins d'une seconde : le bandeau et le badge disparaissent, et chaque raccourci fonctionne comme avant. Vous n'avez pas besoin de redémarrer DanyWhere.
 
 ## Désactiver Secure Input
 
-Suivez ces étapes jusqu'à ce que le bandeau disparaisse ou que <kbd>↩</kbd> termine de nouveau vos dictées :
+Suivez ces étapes jusqu'à ce que le bandeau disparaisse :
 
 <Steps>
 
