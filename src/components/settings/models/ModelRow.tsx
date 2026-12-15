@@ -17,6 +17,7 @@ import {
 } from "./modelEntries";
 import { MODEL_NOTE_TEXT } from "./modelNote";
 import { useSettingsScope } from "../profiles/scope/SettingsScope";
+import { deleteSpeechModel, useDeleteQuestion } from "./deleteQuestion";
 
 /** A Models page row: the shared table row plus use, stop and delete. */
 export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
@@ -39,10 +40,6 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
     if (!locked) setTold(false);
   }, [locked]);
 
-  useEffect(() => {
-    if (asking) askRef.current?.querySelector("button")?.focus();
-  }, [asking]);
-
   const onDisk = place === "active" || place === "ready" || place === "loading";
   const on = place === "active";
   // DanyWhere: the chosen model without files here, which dictates through
@@ -52,6 +49,15 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const deletable = onDisk && !(locked && on);
   const inert = locked && place === "ready";
   const size = formatModelSize(entry.sizeMb);
+  // DanyWhere: who dictates with it, asked when the question opens; the
+  // question shows once the answer is there.
+  const question = useDeleteQuestion(entry.id, entry.name, size, asking);
+  const shown = asking && question !== null;
+
+  useEffect(() => {
+    if (shown) askRef.current?.querySelector("button")?.focus();
+  }, [shown]);
+
   const download =
     place === "downloading" || place === "checking"
       ? { state: place, percent }
@@ -82,13 +88,8 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const note = onDisk && noted ? t(MODEL_NOTE_TEXT[noted]) : undefined;
 
   // Page-only states; the table handles downloads, custom and old models.
-  const state = asking ? (
-    <span className="text-text">
-      {t(on ? "settings.models.deleteAskActive" : "settings.models.deleteAsk", {
-        name: entry.name,
-        size,
-      })}
-    </span>
+  const state = shown ? (
+    <span className="text-text">{question}</span>
   ) : (locked && on) || (told && inert) ? (
     t("modelSelector.lockedWhileTranscribing")
   ) : place === "loading" ? (
@@ -155,7 +156,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
     return <span />;
   })();
 
-  const ask = asking && (
+  const ask = shown && (
     <span
       ref={askRef}
       className="col-span-2 flex items-center justify-end gap-[6px]"
@@ -176,7 +177,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
         onClick={(e) => {
           e.stopPropagation();
           setAsking(false);
-          void useModelStore.getState().deleteModel(entry.id);
+          void deleteSpeechModel(t, entry.id, entry.name);
         }}
       >
         {t("common.delete")}

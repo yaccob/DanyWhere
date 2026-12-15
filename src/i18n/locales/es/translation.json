@@ -835,6 +835,10 @@
       },
       "deleteAsk": "¿Eliminar {{name}}? Libera {{size}}.",
       "deleteAskActive": "¿Eliminar {{name}}? DanyWhere no podrá transcribir hasta que elijas otro.",
+      "deleteAskUsedBy": "¿Eliminar {{name}}? Es el modelo de voz en: {{users}}. Libera {{size}}.",
+      "deleteAskUsedByActive": "¿Eliminar {{name}}? Es el modelo de voz en: {{users}}. DanyWhere no podrá transcribir hasta que elijas otro.",
+      "usedByProfile": "«{{name}}»",
+      "deleteFailed": "{{name}} no eliminado",
       "cancel": "Cancelar",
       "deleteModel": "Eliminar {{name}}",
       "cancelDownload": "Detener la descarga de {{name}}",
@@ -1238,6 +1242,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modelos de voz",
       "localModel": {
         "downloaded": "{{size}}, para el post proceso en este ordenador",
         "partial": "Descargado en parte: {{done}} de {{total}}",
@@ -2562,7 +2567,20 @@
     "textReady": "Texto transcrito",
     "selectionGoesAlong": "El texto seleccionado ({{length}}) se envía como contexto",
     "selectionStays": "El texto seleccionado ({{length}}) no se envía",
-    "loadingLocalModel": "Cargando modelo local..."
+    "loadingLocalModel": "Cargando modelo local...",
+    "keyLock": {
+      "insert": "Insertar",
+      "ends": "Bloqueadas: {{keys}}. Termina con {{start}}.",
+      "endsOnly": "Bloqueadas: {{keys}}.",
+      "holds": "Ahora no funciona mantener pulsado: {{keys}}",
+      "elevated": "La ventana en primer plano se ejecuta como administrador.",
+      "elevatedStep": "Allí tus teclas no llegan a DanyWhere. Haz clic en otra ventana.",
+      "textField": "Probablemente bloquea {{name}}: haz clic allí en un campo de texto.",
+      "terminalMenu": "En el menú Terminal, desactiva «Entrada de teclado segura».",
+      "itermMenu": "En el menú iTerm2, desactiva «Secure Keyboard Entry».",
+      "passwordManager": "Desbloquea {{name}} o cierra su ventana.",
+      "lockScreen": "Bloquea la pantalla (⌃⌘Q) y desbloquéala con la contraseña."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} puede estar bloqueando 1 atajo",
@@ -2572,6 +2590,9 @@
     "recorderBlockedWithCulprit": "{{name}} puede estar bloqueando los cambios de atajos",
     "recorderBlockedNoCulprit": "macOS está bloqueando temporalmente los cambios de atajos",
     "learnMore": "Cómo solucionarlo",
+    "affected": "Afectados: {{keys}}",
+    "hold": "mantener {{keys}}",
+    "clickTextField": "Haz clic en un campo de texto normal de {{name}}.",
     "recorderBlocked": "Ahora mismo no se pueden grabar atajos: Secure Input de macOS está bloqueando los eventos de teclado. Resuelve primero el aviso de Secure Input.",
     "dismiss": "Descartar"
   }

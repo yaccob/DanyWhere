@@ -272,6 +272,13 @@ pub struct WaitingKeysChanged {
     pub keys: u32,
 }
 
+/// DanyWhere: what the overlay says while another app holds the keys
+/// (`danywhere_core::key_lock`); none: nothing any more.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct KeyLockHintChanged {
+    pub hint: Option<danywhere_core::key_lock::KeyLockHint>,
+}
+
 /// DanyWhere: the collected context changed
 /// (`danywhere_core::context_collection::listing`): how many pieces it
 /// holds now, with how many characters, and never a text. The settings'

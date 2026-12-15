@@ -835,6 +835,10 @@
       },
       "deleteAsk": "Xóa {{name}}? Việc này giải phóng {{size}}.",
       "deleteAskActive": "Xóa {{name}}? DanyWhere không thể chuyển đổi giọng nói cho đến khi bạn chọn mô hình khác.",
+      "deleteAskUsedBy": "Xóa {{name}}? Đây là mô hình giọng nói trong: {{users}}. Việc này giải phóng {{size}}.",
+      "deleteAskUsedByActive": "Xóa {{name}}? Đây là mô hình giọng nói trong: {{users}}. DanyWhere không thể chuyển đổi giọng nói cho đến khi bạn chọn mô hình khác.",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "Chưa xóa được {{name}}",
       "cancel": "Hủy",
       "deleteModel": "Xóa {{name}}",
       "cancelDownload": "Dừng tải xuống {{name}}",
@@ -1238,6 +1242,7 @@
       }
     },
     "storage": {
+      "speechModels": "Mô hình giọng nói",
       "localModel": {
         "downloaded": "{{size}}, cho xử lý sau trên máy tính này",
         "partial": "Đã tải một phần: {{done}} trên {{total}}",
@@ -2562,7 +2567,20 @@
     "textReady": "Đã chuyển thành văn bản",
     "selectionGoesAlong": "Văn bản đã chọn ({{length}}) được gửi làm ngữ cảnh",
     "selectionStays": "Văn bản đã chọn ({{length}}) không được gửi",
-    "loadingLocalModel": "Đang tải mô hình cục bộ..."
+    "loadingLocalModel": "Đang tải mô hình cục bộ...",
+    "keyLock": {
+      "insert": "Chèn",
+      "ends": "Bị chặn: {{keys}}. Kết thúc bằng {{start}}.",
+      "endsOnly": "Bị chặn: {{keys}}.",
+      "holds": "Hiện không giữ được: {{keys}}",
+      "elevated": "Cửa sổ phía trước đang chạy với quyền quản trị viên.",
+      "elevatedStep": "Ở đó các phím của bạn không đến được DanyWhere. Hãy nhấp vào cửa sổ khác.",
+      "textField": "Có thể bị {{name}} chặn: hãy nhấp vào một trường văn bản ở đó.",
+      "terminalMenu": "Trong menu Terminal, hãy tắt “Nhập dùng Bàn phím An Toàn”.",
+      "itermMenu": "Trong menu iTerm2, hãy tắt “Secure Keyboard Entry”.",
+      "passwordManager": "Mở khóa {{name}} hoặc đóng cửa sổ của ứng dụng đó.",
+      "lockScreen": "Khóa màn hình (⌃⌘Q) rồi mở khóa bằng mật khẩu."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",
@@ -2572,6 +2590,9 @@
     "recorderBlockedWithCulprit": "{{name}} có thể đang chặn việc thay đổi phím tắt",
     "recorderBlockedNoCulprit": "macOS đang tạm thời chặn việc thay đổi phím tắt",
     "learnMore": "Cách khắc phục",
+    "affected": "Bị ảnh hưởng: {{keys}}",
+    "hold": "giữ {{keys}}",
+    "clickTextField": "Nhấp vào một trường văn bản thông thường trong {{name}}.",
     "recorderBlocked": "Hiện không thể ghi phím tắt — Secure Input của macOS đang chặn các sự kiện phím. Hãy xử lý cảnh báo Secure Input trước.",
     "dismiss": "Bỏ qua"
   }

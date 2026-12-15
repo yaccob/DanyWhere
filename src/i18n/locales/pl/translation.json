@@ -835,6 +835,10 @@
       },
       "deleteAsk": "Usunąć {{name}}? Zwolni to {{size}}.",
       "deleteAskActive": "Usunąć {{name}}? DanyWhere nie będzie mogło transkrybować, dopóki nie wybierzesz innego modelu.",
+      "deleteAskUsedBy": "Usunąć {{name}}? To model mowy w: {{users}}. Zwolni to {{size}}.",
+      "deleteAskUsedByActive": "Usunąć {{name}}? To model mowy w: {{users}}. DanyWhere nie będzie mogło transkrybować, dopóki nie wybierzesz innego modelu.",
+      "usedByProfile": "„{{name}}”",
+      "deleteFailed": "Nie usunięto {{name}}",
       "cancel": "Anuluj",
       "deleteModel": "Usuń {{name}}",
       "cancelDownload": "Zatrzymaj pobieranie {{name}}",
@@ -1238,6 +1242,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modele mowy",
       "localModel": {
         "downloaded": "{{size}}, do postprocesu na tym komputerze",
         "partial": "Pobrano częściowo: {{done}} z {{total}}",
@@ -2562,7 +2567,20 @@
     "textReady": "Transkrypcja gotowa",
     "selectionGoesAlong": "Zaznaczony tekst ({{length}}) jest wysyłany jako kontekst",
     "selectionStays": "Zaznaczony tekst ({{length}}) nie jest wysyłany",
-    "loadingLocalModel": "Wczytywanie modelu lokalnego..."
+    "loadingLocalModel": "Wczytywanie modelu lokalnego...",
+    "keyLock": {
+      "insert": "Wstaw",
+      "ends": "Zablokowane: {{keys}}. Zakończ przez {{start}}.",
+      "endsOnly": "Zablokowane: {{keys}}.",
+      "holds": "Przytrzymywanie teraz nie działa dla: {{keys}}",
+      "elevated": "Okno na pierwszym planie działa jako administrator.",
+      "elevatedStep": "Twoje klawisze nie docierają tam do DanyWhere. Kliknij inne okno.",
+      "textField": "Prawdopodobnie blokuje {{name}}: kliknij tam pole tekstowe.",
+      "terminalMenu": "W menu Terminal wyłącz „Bezpieczne wprowadzanie z klawiatury”.",
+      "itermMenu": "W menu iTerm2 wyłącz „Secure Keyboard Entry”.",
+      "passwordManager": "Odblokuj {{name}} lub zamknij jego okno.",
+      "lockScreen": "Zablokuj ekran (⌃⌘Q) i odblokuj go hasłem."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",
@@ -2572,6 +2590,9 @@
     "recorderBlockedWithCulprit": "{{name}} może blokować zmiany skrótów",
     "recorderBlockedNoCulprit": "macOS tymczasowo blokuje zmiany skrótów",
     "learnMore": "Jak to naprawić",
+    "affected": "Dotyczy: {{keys}}",
+    "hold": "przytrzymaj {{keys}}",
+    "clickTextField": "Kliknij zwykłe pole tekstowe w {{name}}.",
     "recorderBlocked": "Nie można teraz nagrać skrótu — Secure Input w macOS blokuje zdarzenia klawiszy. Najpierw rozwiąż ostrzeżenie o Secure Input.",
     "dismiss": "Odrzuć"
   }

@@ -835,6 +835,10 @@
       },
       "deleteAsk": "{{name}} मेटाउने? {{size}} खाली हुन्छ।",
       "deleteAskActive": "{{name}} मेटाउने? अर्को मोडेल नछान्दासम्म DanyWhere ले ट्रान्सक्राइब गर्न सक्दैन।",
+      "deleteAskUsedBy": "{{name}} मेटाउने? यो यिनीहरूको स्पिच मोडेल हो: {{users}}। {{size}} खाली हुन्छ।",
+      "deleteAskUsedByActive": "{{name}} मेटाउने? यो यिनीहरूको स्पिच मोडेल हो: {{users}}। अर्को मोडेल नछान्दासम्म DanyWhere ले ट्रान्सक्राइब गर्न सक्दैन।",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} मेटिएन",
       "cancel": "रद्द गर्नुहोस्",
       "deleteModel": "{{name}} मेटाउनुहोस्",
       "cancelDownload": "{{name}} को डाउनलोड रोक्नुहोस्",
@@ -1238,6 +1242,7 @@
       }
     },
     "storage": {
+      "speechModels": "स्पिच मोडेलहरू",
       "localModel": {
         "downloaded": "{{size}}, यही कम्प्युटरमा पोस्ट-प्रोसेसिङका लागि",
         "partial": "आंशिक रूपमा डाउनलोड: {{total}} मध्ये {{done}}",
@@ -2562,7 +2567,20 @@
     "textReady": "पाठ ट्रान्सक्राइब भयो",
     "selectionGoesAlong": "चयन गरिएको पाठ ({{length}}) सन्दर्भको रूपमा पठाइन्छ",
     "selectionStays": "चयन गरिएको पाठ ({{length}}) पठाइँदैन",
-    "loadingLocalModel": "स्थानीय मोडेल लोड गरिँदैछ..."
+    "loadingLocalModel": "स्थानीय मोडेल लोड गरिँदैछ...",
+    "keyLock": {
+      "insert": "घुसाउनुहोस्",
+      "ends": "रोकिएको: {{keys}}. {{start}} ले समाप्त गर्नुहोस्।",
+      "endsOnly": "रोकिएको: {{keys}}.",
+      "holds": "थिचिराख्नु अहिले यीसँग काम गर्दैन: {{keys}}",
+      "elevated": "अगाडिको विन्डो प्रशासकको रूपमा चलिरहेको छ।",
+      "elevatedStep": "त्यहाँ तपाईंका कुञ्जीहरू DanyWhere सम्म पुग्दैनन्। अर्को विन्डोमा क्लिक गर्नुहोस्।",
+      "textField": "सम्भवतः {{name}} ले रोकेको छ: त्यहाँ टेक्स्ट फिल्डमा क्लिक गर्नुहोस्।",
+      "terminalMenu": "Terminal मेनुमा “Secure Keyboard Entry” बन्द गर्नुहोस्।",
+      "itermMenu": "iTerm2 मेनुमा “Secure Keyboard Entry” बन्द गर्नुहोस्।",
+      "passwordManager": "{{name}} अनलक गर्नुहोस् वा यसको विन्डो बन्द गर्नुहोस्।",
+      "lockScreen": "स्क्रिन लक गर्नुहोस् (⌃⌘Q) र पासवर्डले अनलक गर्नुहोस्।"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} ले 1 सर्टकट रोकिरहेको हुन सक्छ",
@@ -2572,6 +2590,9 @@
     "recorderBlockedWithCulprit": "{{name}} ले सर्टकट परिवर्तन रोकिरहेको हुन सक्छ",
     "recorderBlockedNoCulprit": "macOS ले अस्थायी रूपमा सर्टकट परिवर्तन रोकिरहेको छ",
     "learnMore": "यसलाई कसरी ठिक गर्ने",
+    "affected": "प्रभावित: {{keys}}",
+    "hold": "{{keys}} थिचिराख्ने",
+    "clickTextField": "{{name}} मा सामान्य टेक्स्ट फिल्डमा क्लिक गर्नुहोस्।",
     "recorderBlocked": "अहिले सर्टकट रेकर्ड गर्न सकिँदैन — macOS Secure Input ले कुञ्जी इभेन्टहरू रोकिरहेको छ। पहिले Secure Input चेतावनी समाधान गर्नुहोस्।",
     "dismiss": "हटाउनुहोस्"
   }

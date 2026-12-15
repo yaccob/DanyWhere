@@ -835,6 +835,10 @@
       },
       "deleteAsk": "Slet {{name}}? Det frigør {{size}}.",
       "deleteAskActive": "Slet {{name}}? DanyWhere kan ikke transskribere, før du vælger en anden.",
+      "deleteAskUsedBy": "Slet {{name}}? Det er talemodellen i: {{users}}. Det frigør {{size}}.",
+      "deleteAskUsedByActive": "Slet {{name}}? Det er talemodellen i: {{users}}. DanyWhere kan ikke transskribere, før du vælger en anden.",
+      "usedByProfile": "»{{name}}«",
+      "deleteFailed": "{{name}} blev ikke slettet",
       "cancel": "Annuller",
       "deleteModel": "Slet {{name}}",
       "cancelDownload": "Stop download af {{name}}",
@@ -1238,6 +1242,7 @@
       }
     },
     "storage": {
+      "speechModels": "Talemodeller",
       "localModel": {
         "downloaded": "{{size}}, til efterbehandling på denne computer",
         "partial": "Delvist downloadet: {{done}} af {{total}}",
@@ -2562,7 +2567,20 @@
     "textReady": "Tekst transskriberet",
     "selectionGoesAlong": "Markeret tekst ({{length}}) sendes med som kontekst",
     "selectionStays": "Markeret tekst ({{length}}) sendes ikke med",
-    "loadingLocalModel": "Indlæser lokal model..."
+    "loadingLocalModel": "Indlæser lokal model...",
+    "keyLock": {
+      "insert": "Indsæt",
+      "ends": "Blokeret: {{keys}}. Afslut med {{start}}.",
+      "endsOnly": "Blokeret: {{keys}}.",
+      "holds": "Det virker ikke lige nu at holde: {{keys}}",
+      "elevated": "Vinduet forrest kører som administrator.",
+      "elevatedStep": "Dine taster når ikke DanyWhere der. Klik i et andet vindue.",
+      "textField": "Blokeres nok af {{name}}: klik i et tekstfelt der.",
+      "terminalMenu": "Slå »Sikker indtastning via tastatur« fra i menuen Terminal.",
+      "itermMenu": "Slå »Secure Keyboard Entry« fra i menuen iTerm2.",
+      "passwordManager": "Lås {{name}} op, eller luk vinduet.",
+      "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",
@@ -2572,6 +2590,9 @@
     "recorderBlockedWithCulprit": "{{name}} blokerer muligvis ændringer af genveje",
     "recorderBlockedNoCulprit": "macOS blokerer midlertidigt ændringer af genveje",
     "learnMore": "Sådan løser du det",
+    "affected": "Berørt: {{keys}}",
+    "hold": "hold {{keys}}",
+    "clickTextField": "Klik i et almindeligt tekstfelt i {{name}}.",
     "recorderBlocked": "Genveje kan ikke optages lige nu — macOS Secure Input blokerer tastehændelser. Løs advarslen om Secure Input først.",
     "dismiss": "Afvis"
   }

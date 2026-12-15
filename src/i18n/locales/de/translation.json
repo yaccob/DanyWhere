@@ -835,6 +835,10 @@
       },
       "deleteAsk": "{{name}} löschen? Das gibt {{size}} frei.",
       "deleteAskActive": "{{name}} löschen? DanyWhere kann erst wieder transkribieren, wenn du ein anderes wählst.",
+      "deleteAskUsedBy": "{{name}} löschen? Es ist das Sprachmodell in: {{users}}. Das gibt {{size}} frei.",
+      "deleteAskUsedByActive": "{{name}} löschen? Es ist das Sprachmodell in: {{users}}. DanyWhere kann erst wieder transkribieren, wenn du ein anderes wählst.",
+      "usedByProfile": "„{{name}}“",
+      "deleteFailed": "{{name}} nicht gelöscht",
       "cancel": "Abbrechen",
       "deleteModel": "{{name}} löschen",
       "cancelDownload": "Download von {{name}} abbrechen",
@@ -1238,6 +1242,7 @@
       }
     },
     "storage": {
+      "speechModels": "Sprachmodelle",
       "localModel": {
         "downloaded": "{{size}}, für die Nachbearbeitung auf diesem Computer",
         "partial": "Angefangener Download: {{done}} von {{total}}",
@@ -2562,7 +2567,20 @@
     "textReady": "Text transkribiert",
     "selectionGoesAlong": "Markierter Text ({{length}}) geht als Kontext mit",
     "selectionStays": "Markierter Text ({{length}}) geht nicht mit",
-    "loadingLocalModel": "Lokales Modell wird geladen..."
+    "loadingLocalModel": "Lokales Modell wird geladen...",
+    "keyLock": {
+      "insert": "Einfügen",
+      "ends": "Gesperrt: {{keys}}. Beende mit {{start}}.",
+      "endsOnly": "Gesperrt: {{keys}}.",
+      "holds": "Halten geht gerade nicht mit: {{keys}}",
+      "elevated": "Das Fenster vorn läuft als Administrator.",
+      "elevatedStep": "Deine Tasten kommen dort nicht bei DanyWhere an. Klick in ein anderes Fenster.",
+      "textField": "Vermutlich sperrt {{name}}: Klick dort in ein Textfeld.",
+      "terminalMenu": "Schalte im Menü „Terminal“ die Option „Sichere Tastatureingabe“ aus.",
+      "itermMenu": "Schalte im Menü „iTerm2“ die Option „Secure Keyboard Entry“ aus.",
+      "passwordManager": "Entsperr {{name}} oder schließ sein Fenster.",
+      "lockScreen": "Sperr den Bildschirm (⌃⌘Q) und entsperr ihn mit dem Passwort."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",
@@ -2572,6 +2590,9 @@
     "recorderBlockedWithCulprit": "{{name}} blockiert möglicherweise Änderungen an Tastenkürzeln",
     "recorderBlockedNoCulprit": "macOS blockiert vorübergehend Änderungen an Tastenkürzeln",
     "learnMore": "So behebst du das",
+    "affected": "Betroffen: {{keys}}",
+    "hold": "{{keys}} halten",
+    "clickTextField": "Klick in {{name}} in ein normales Textfeld.",
     "recorderBlocked": "Tastenkürzel können gerade nicht aufgezeichnet werden — macOS Secure Input blockiert Tastenereignisse. Behebe zuerst die Secure-Input-Warnung.",
     "dismiss": "Ausblenden"
   }

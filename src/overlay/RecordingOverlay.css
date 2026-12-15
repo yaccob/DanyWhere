@@ -163,6 +163,85 @@
   width: var(--ov-work-w);
 }
 
+/* DanyWhere: while another app holds the keys (KeyLockLines.tsx) the card is
+   as wide as the open Live panel, in both looks, with two texts under its row.
+   OVERLAY_KEY_LOCK_HEIGHT in overlay.rs is their room: two lines each. */
+.scard.locked {
+  width: var(--ov-open-w);
+  border-radius: 16px;
+}
+.slock {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 7px 14px 8px;
+  border-top: 1px solid var(--s-border);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--s-muted);
+}
+.slock p {
+  margin: 0;
+}
+.slock .slock-what {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.slock-glyph {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--color-warning);
+}
+/* From a top overlay's column-reverse: the row, these lines, the live text. */
+.ov-stage.top .slock {
+  order: 1;
+}
+.ov-stage.top .scard.locked .sbase {
+  order: 2;
+}
+/* The button takes room beside the cancel button, so a long profile name
+   gives way. */
+.scard.locked .sbase {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+.scard.locked .sbase > :nth-child(2) {
+  justify-self: center;
+  max-width: 100%;
+}
+.scard.locked .sprofile,
+.scard.locked .sprofile-name {
+  min-width: 0;
+  flex-shrink: 1;
+}
+.sinsert {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding-block: 0;
+  padding-inline: 7px 9px;
+  border: 0;
+  border-radius: 11px;
+  -webkit-appearance: none;
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--color-text);
+  background: var(--s-accent-soft);
+  cursor: pointer;
+}
+.sinsert svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.sinsert:active {
+  transform: scale(0.96);
+}
+
 /* Notice: badge and title, in the pill and the Live panel. */
 .scard.cnotice {
   cursor: pointer;

@@ -36,6 +36,7 @@ fn roles_in(
         hold: (mode != ShortcutActivation::Toggle).then(|| binding_id.to_string()),
         end,
         instruction: None,
+        way_out: false,
     }
 }
 
@@ -2054,6 +2055,7 @@ fn roles(start: Option<&str>, hold: Option<&str>, end: Option<&str>) -> Roles {
         hold: hold.map(str::to_string),
         end: end.map(str::to_string),
         instruction: None,
+        way_out: false,
     }
 }
 
@@ -2847,3 +2849,6 @@ fn the_hold_keys_release_waiting_out_its_grace_and_the_recordings_own_both_resol
     assert!(state.on_grace_expired().is_none());
     assert_eq!(state.stage, Stage::Processing);
 }
+
+#[path = "key_lock_tests.rs"]
+mod key_lock;

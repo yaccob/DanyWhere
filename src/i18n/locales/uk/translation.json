@@ -835,6 +835,10 @@
       },
       "deleteAsk": "Видалити {{name}}? Це звільнить {{size}}.",
       "deleteAskActive": "Видалити {{name}}? DanyWhere не зможе транскрибувати, доки ви не оберете іншу модель.",
+      "deleteAskUsedBy": "Видалити {{name}}? Це модель розпізнавання мовлення в: {{users}}. Це звільнить {{size}}.",
+      "deleteAskUsedByActive": "Видалити {{name}}? Це модель розпізнавання мовлення в: {{users}}. DanyWhere не зможе транскрибувати, доки ви не оберете іншу модель.",
+      "usedByProfile": "«{{name}}»",
+      "deleteFailed": "{{name}} не видалено",
       "cancel": "Скасувати",
       "deleteModel": "Видалити {{name}}",
       "cancelDownload": "Зупинити завантаження {{name}}",
@@ -1238,6 +1242,7 @@
       }
     },
     "storage": {
+      "speechModels": "Моделі розпізнавання мовлення",
       "localModel": {
         "downloaded": "{{size}}, для постобробки на цьому комп’ютері",
         "partial": "Завантажено частково: {{done}} з {{total}}",
@@ -2562,7 +2567,20 @@
     "textReady": "Текст розпізнано",
     "selectionGoesAlong": "Виділений текст ({{length}}) надсилається як контекст",
     "selectionStays": "Виділений текст ({{length}}) не надсилається",
-    "loadingLocalModel": "Завантаження локальної моделі..."
+    "loadingLocalModel": "Завантаження локальної моделі...",
+    "keyLock": {
+      "insert": "Вставити",
+      "ends": "Заблоковано: {{keys}}. Завершіть за допомогою {{start}}.",
+      "endsOnly": "Заблоковано: {{keys}}.",
+      "holds": "Утримання зараз не працює з: {{keys}}",
+      "elevated": "Вікно на передньому плані запущено від імені адміністратора.",
+      "elevatedStep": "Там ваші клавіші не доходять до DanyWhere. Клацніть інше вікно.",
+      "textField": "Імовірно, блокує {{name}}: клацніть там текстове поле.",
+      "terminalMenu": "У меню «Термінал» вимкніть «Захищений ввід із клавіатури».",
+      "itermMenu": "У меню iTerm2 вимкніть «Secure Keyboard Entry».",
+      "passwordManager": "Розблокуйте {{name}} або закрийте його вікно.",
+      "lockScreen": "Заблокуйте екран (⌃⌘Q) і розблокуйте його паролем."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може блокувати 1 комбінацію клавіш",
@@ -2572,6 +2590,9 @@
     "recorderBlockedWithCulprit": "{{name}} може блокувати зміну комбінацій клавіш",
     "recorderBlockedNoCulprit": "macOS тимчасово блокує зміну комбінацій клавіш",
     "learnMore": "Як це виправити",
+    "affected": "Зачеплено: {{keys}}",
+    "hold": "утримувати {{keys}}",
+    "clickTextField": "Клацніть звичайне текстове поле в {{name}}.",
     "recorderBlocked": "Зараз неможливо записати комбінацію — Secure Input у macOS блокує події клавіш. Спершу усуньте попередження про Secure Input.",
     "dismiss": "Приховати"
   }

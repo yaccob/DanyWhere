@@ -835,6 +835,10 @@
       },
       "deleteAsk": "{{name}} हटाएं? इससे {{size}} जगह खाली होगी.",
       "deleteAskActive": "{{name}} हटाएं? दूसरा मॉडल चुनने तक DanyWhere ट्रांसक्राइब नहीं कर पाएगा.",
+      "deleteAskUsedBy": "{{name}} हटाएं? यह इनका स्पीच मॉडल है: {{users}}। इससे {{size}} जगह खाली होगी।",
+      "deleteAskUsedByActive": "{{name}} हटाएं? यह इनका स्पीच मॉडल है: {{users}}। दूसरा मॉडल चुनने तक DanyWhere ट्रांसक्राइब नहीं कर पाएगा।",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} हटाया नहीं गया",
       "cancel": "रद्द करें",
       "deleteModel": "{{name}} हटाएं",
       "cancelDownload": "{{name}} का डाउनलोड रोकें",
@@ -1238,6 +1242,7 @@
       }
     },
     "storage": {
+      "speechModels": "स्पीच मॉडल",
       "localModel": {
         "downloaded": "{{size}}, इसी कंप्यूटर पर पोस्ट-प्रोसेसिंग के लिए",
         "partial": "आंशिक रूप से डाउनलोड: {{total}} में से {{done}}",
@@ -2562,7 +2567,20 @@
     "textReady": "टेक्स्ट ट्रांसक्राइब हुआ",
     "selectionGoesAlong": "चुना गया टेक्स्ट ({{length}}) संदर्भ के रूप में भेजा जाता है",
     "selectionStays": "चुना गया टेक्स्ट ({{length}}) नहीं भेजा जाता",
-    "loadingLocalModel": "लोकल मॉडल लोड हो रहा है..."
+    "loadingLocalModel": "लोकल मॉडल लोड हो रहा है...",
+    "keyLock": {
+      "insert": "डालें",
+      "ends": "ब्लॉक: {{keys}}. {{start}} से समाप्त करें.",
+      "endsOnly": "ब्लॉक: {{keys}}.",
+      "holds": "दबाए रखना अभी इनके साथ काम नहीं करता: {{keys}}",
+      "elevated": "सामने की विंडो व्यवस्थापक के रूप में चल रही है.",
+      "elevatedStep": "वहाँ आपकी कुंजियाँ DanyWhere तक नहीं पहुँचतीं. किसी दूसरी विंडो पर क्लिक करें.",
+      "textField": "शायद {{name}} ब्लॉक कर रहा है: वहाँ किसी टेक्स्ट फ़ील्ड पर क्लिक करें.",
+      "terminalMenu": "Terminal मेनू में “सुरक्षित कीबोर्ड एंट्री” बंद करें.",
+      "itermMenu": "iTerm2 मेनू में “Secure Keyboard Entry” बंद करें.",
+      "passwordManager": "{{name}} को अनलॉक करें या उसकी विंडो बंद करें.",
+      "lockScreen": "स्क्रीन लॉक करें (⌃⌘Q) और पासवर्ड से अनलॉक करें."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} शायद 1 शॉर्टकट को ब्लॉक कर रहा है",
@@ -2572,6 +2590,9 @@
     "recorderBlockedWithCulprit": "{{name}} शायद शॉर्टकट में बदलाव को ब्लॉक कर रहा है",
     "recorderBlockedNoCulprit": "macOS अस्थायी रूप से शॉर्टकट में बदलाव को ब्लॉक कर रहा है",
     "learnMore": "इसे कैसे ठीक करें",
+    "affected": "प्रभावित: {{keys}}",
+    "hold": "{{keys}} दबाए रखें",
+    "clickTextField": "{{name}} में किसी सामान्य टेक्स्ट फ़ील्ड पर क्लिक करें.",
     "recorderBlocked": "अभी शॉर्टकट रिकॉर्ड नहीं किए जा सकते — macOS Secure Input कुंजी इवेंट ब्लॉक कर रहा है. पहले Secure Input चेतावनी हल करें.",
     "dismiss": "खारिज करें"
   }

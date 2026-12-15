@@ -645,6 +645,12 @@ impl SelectionPlatform for MacPlatform {
     fn pause(&self, duration: Duration) {
         std::thread::sleep(duration);
     }
+
+    fn window_title(&self, pid: i32) -> Option<String> {
+        AxElement::application(pid)?
+            .element("AXFocusedWindow")?
+            .string("AXTitle")
+    }
 }
 
 /// The application in front, from NSWorkspace (no Accessibility needed).

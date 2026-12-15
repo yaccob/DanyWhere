@@ -6,18 +6,16 @@ import { ModelUnloadTimeoutSetting } from "../ModelUnloadTimeout";
 import { AppDataDirectory } from "../AppDataDirectory";
 import { LogDirectory } from "../debug";
 import { LocalModelStorage } from "./LocalModelStorage";
+import { SpeechModelStorage } from "./SpeechModelStorage";
 
 /** DanyWhere: Application settings › Storage (P11): what the app keeps on
  * disk and in memory. The recordings' limit was in Advanced › History, the
  * model unloading in Advanced › App, the folders on About.
  *
- * The model on this computer for post-processing is listed with its size
- * and a delete (`LocalModelStorage`, sidecar qa 2026-11-28_1346).
- *
- * TODO(P11): list the downloaded speech models with their size and a delete
- * here too. Today they are deleted from their row in the Models page's table
- * ("Yours"), which also chooses the model; that table has no list of its own
- * to move. */
+ * The speech models on this computer are listed with their size and a
+ * delete that asks the Models page's question (`SpeechModelStorage`), and
+ * so are the models on this computer for post-processing
+ * (`LocalModelStorage`, sidecar qa 2026-11-28_1346). */
 export const StorageSettings: React.FC = () => {
   const { t } = useTranslation();
   return (
@@ -31,6 +29,7 @@ export const StorageSettings: React.FC = () => {
       <SettingsGroup title={t("sidebar.models")}>
         <ModelUnloadTimeoutSetting descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>
+      <SpeechModelStorage />
       <LocalModelStorage />
       <SettingsGroup>
         <AppDataDirectory descriptionMode="tooltip" grouped={true} />
