@@ -8,6 +8,9 @@ use super::*;
 use danywhere_core::audio_stream::LiveFrames;
 use danywhere_core::events::CoreEvent;
 use danywhere_core::speech_engine::StreamUpdate;
+use std::sync::mpsc;
+
+use crate::transcription::live::FrameStep;
 
 /// One frame as the recorder hands them out: 32 ms at 16 kHz.
 const FRAME: [f32; 512] = [0.25; 512];
@@ -228,6 +231,11 @@ fn a_file_whose_stream_gives_no_text_says_that_no_stream_wrote_it() {
     assert_eq!(again.streamed_by, Some(Engine::Sharplight));
 }
 
+/// The stream shows text of a frame before the file's thread has moved on
+/// from that frame's hand-over: the frame counts. The test hands the frames over one by one
+/// and holds the file's thread right after each hand-over until it has
+/// reported what the stream shows by then, so no pace and no load decide
+/// the order.
 #[test]
 fn a_file_streamed_in_the_helper_says_after_how_much_audio_its_first_text_showed() {
     let (test, _fakes) = held_by_the_helper(UNIFIED);
@@ -235,31 +243,47 @@ fn a_file_streamed_in_the_helper_says_after_how_much_audio_its_first_text_showed
     streams.answer_finish(Some("Heute prüfen wir"));
     let manager = test.manager.clone();
     let settings = test.settings.clone();
-    // Six frames, one every 150 ms, as a recording hands them out slowed
-    // down.
-    let pace = Duration::from_millis(150);
-    let streaming =
-        std::thread::spawn(move || manager.stream_file(&[0.25; 6 * FRAME.len()], &settings, pace));
+    let (handed, after) = mpsc::channel();
+    let (go_on, held) = mpsc::channel::<()>();
+    let streaming = std::thread::spawn(move || {
+        manager.stream_file_stepped(&[0.25; 6 * FRAME.len()], &settings, |step| {
+            if let FrameStep::Handed(index) = step {
+                handed.send(index).unwrap();
+                held.recv().unwrap();
+            }
+        })
+    });
 
-    // Blank text shows nothing.
-    assert!(wait_until(|| streams.samples() >= 2 * FRAME.len()));
-    assert!(streams.report(StreamUpdate::Partial("  ".to_string())));
-    // The first text, once three frames are in.
-    assert!(wait_until(|| streams.samples() >= 3 * FRAME.len()));
-    assert!(streams.report(StreamUpdate::Partial(" Heute".to_string())));
-    // A later one moves nothing.
-    assert!(wait_until(|| streams.samples() >= 5 * FRAME.len()));
-    assert!(streams.report(StreamUpdate::Final(" Heute prüfen".to_string())));
+    // What the stream shows once each frame is in: blank text shows
+    // nothing, the first text comes with the third frame, and a later one
+    // moves nothing.
+    let shown = |index| match index {
+        1 => Some(StreamUpdate::Partial("  ".to_string())),
+        2 => Some(StreamUpdate::Partial(" Heute".to_string())),
+        4 => Some(StreamUpdate::Final(" Heute prüfen".to_string())),
+        _ => None,
+    };
+    for index in 0..6 {
+        assert_eq!(after.recv_timeout(WAIT), Ok(index));
+        assert!(
+            wait_until(|| streams.samples() == (index + 1) * FRAME.len()),
+            "frame {index} reaches the stream"
+        );
+        if let Some(update) = shown(index) {
+            assert!(streams.report(update), "frame {index}");
+        }
+        go_on.send(()).unwrap();
+    }
 
     let streamed = streaming.join().unwrap().unwrap();
     assert_eq!(streamed.text, "Heute prüfen wir");
     assert_eq!(streamed.streamed_by, Some(Engine::Sharplight));
-    let first = streamed
-        .first_text_after_audio
-        .expect("the stream showed text while the file went");
-    // Three frames of 32 ms had been handed over then, a fourth at most.
-    let frame = Duration::from_millis(32);
-    assert!(first >= 3 * frame && first <= 4 * frame, "{first:?}");
+    // Three frames of 32 ms.
+    assert_eq!(
+        streamed.first_text_after_audio,
+        Some(Duration::from_millis(96)),
+        "the stream showed text while the file went"
+    );
 }
 
 #[test]

@@ -474,8 +474,12 @@ fn with_server_missing(settings: AppSettings, missing: &[&str]) -> WithServer {
 }
 
 /// Waits until `done`, two seconds at most; whether it came.
+/// How long a test waits for what must come: long, since only a failing
+/// test waits that long, and a busy machine takes its time.
+const WAIT: Duration = Duration::from_secs(30);
+
 fn wait_until(done: impl Fn() -> bool) -> bool {
-    let limit = Instant::now() + Duration::from_secs(2);
+    let limit = Instant::now() + WAIT;
     while !done() {
         if Instant::now() > limit {
             return false;
