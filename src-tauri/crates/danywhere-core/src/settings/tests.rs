@@ -1466,7 +1466,7 @@ fn debug_output_redacts_api_keys() {
 
 /// A store from before the newer profile values: flat ones for them, a
 /// second profile without them, which still has Handy's trailing space.
-fn stored_before_new_profile_values() -> serde_json::Value {
+pub(super) fn stored_before_new_profile_values() -> serde_json::Value {
     serde_json::json!({
         "selected_microphone": "USB Mic",
         "overlay_position": "top",
