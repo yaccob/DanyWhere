@@ -73,6 +73,9 @@ pub mod language_guess;
 pub mod languages;
 // DanyWhere: where a recording's live preview comes from.
 pub mod live_preview;
+// DanyWhere: the live overlay once a dictation's text is complete: it
+// stays a moment for its last words, and nothing waits for it.
+pub mod live_text_end;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
 pub mod llm_timeouts;
@@ -178,5 +181,6 @@ pub mod tray_i18n;
 pub mod tray_state;
 pub mod typed_keys;
 pub mod variant;
+pub mod window_fit;
 pub mod word_list_check;
 pub mod word_lists;

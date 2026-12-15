@@ -9,7 +9,7 @@ use log::{debug, info};
 
 use super::chunked::{ChunkSetup, ChunkedDecode};
 use super::run_setup::RunSetup;
-use super::stream::LiveEnd;
+use super::stream::{emit_stream_text, LiveEnd};
 use super::text::{echoes_vocabulary, finish_text};
 use super::{without_files, TranscriptionManager};
 use crate::cancels::CancelMark;
@@ -56,7 +56,27 @@ impl TranscriptionManager {
     ) -> Result<Transcription> {
         let started = Instant::now();
         let live = self.finalize_live(samples.len())?;
-        self.complete(started, samples, live, settings)
+        let showed_words = live.showed_words;
+        let transcription = self.complete(started, samples, live, settings)?;
+        self.show_final_text(showed_words, &transcription.text);
+        Ok(transcription)
+    }
+
+    /// DanyWhere: the recording's final text as the live overlay's last
+    /// text, where the overlay showed its words while it ran
+    /// (`danywhere_core::live_text_end`). Whatever showed them had words
+    /// left when the recording ended: the own stream showed what it had
+    /// heard so far, a preview's model (beside the dictation's model, or
+    /// in a server) ended with the recording without its last words. The
+    /// final text is what goes in, so the overlay ends on it, all of it
+    /// confirmed; after a preview it replaces the preview's guess rather
+    /// than adding to it, which would show some words twice. An empty text
+    /// leaves what showed, as before.
+    fn show_final_text(&self, showed_words: bool, text: &str) {
+        let text = text.trim();
+        if showed_words && !text.is_empty() {
+            emit_stream_text(self.events.as_ref(), text, "", false);
+        }
     }
 
     /// DanyWhere: [`transcribe_recording`](Self::transcribe_recording) for
@@ -73,7 +93,10 @@ impl TranscriptionManager {
     ) -> Result<Transcription> {
         let started = Instant::now();
         let live = self.finalize_live(samples.len())?;
-        self.complete_with(started, samples, live, false, settings)
+        let showed_words = live.showed_words;
+        let transcription = self.complete_with(started, samples, live, false, settings)?;
+        self.show_final_text(showed_words, &transcription.text);
+        Ok(transcription)
     }
 
     /// The final text of one transcription, from its live result or else a
@@ -101,6 +124,7 @@ impl TranscriptionManager {
         let LiveEnd {
             outcome: live,
             previewed_by_server,
+            showed_words: _,
         } = live;
         #[cfg(debug_assertions)]
         if danywhere_core::env_vars::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {

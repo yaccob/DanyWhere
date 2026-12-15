@@ -39,6 +39,9 @@ mod sharplight_away;
 // (`danywhere_core::speech_here`).
 mod server_only;
 mod word_lists;
+// DanyWhere: the recording's final text in the live overlay once its
+// recording ended, whatever showed its words while it ran.
+mod final_text;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -63,7 +66,9 @@ use danywhere_core::speech_server::testing::{offered, FakeLink};
 use danywhere_core::speech_server::ServerRecognition;
 use tempfile::TempDir;
 
-use super::super::testing::{manager_with_recognition, manager_with_server, Fakes};
+use super::super::testing::{
+    manager_with_recognition, manager_with_recognition_and_preview, manager_with_server, Fakes,
+};
 use super::super::TranscriptionManager;
 use super::helper::{CPU_LOAD_LIMIT, MAX_RUN_SAMPLES, PREPARED_LOAD_LIMIT};
 use super::{lock, LOAD_LIMIT};
@@ -306,6 +311,18 @@ fn setup_on_missing(
     journal: Journal,
     missing: &[&str],
 ) -> (Setup, Fakes) {
+    setup_previewed(settings, server, journal, missing, None)
+}
+
+/// [`setup_on_missing`], with `preview` as the engine that shows a
+/// dictation's words beside its model, if there is one.
+fn setup_previewed(
+    settings: AppSettings,
+    server: Option<Arc<ServerRecognition>>,
+    journal: Journal,
+    missing: &[&str],
+    preview: Option<Arc<dyn danywhere_core::live_preview::PreviewEngine>>,
+) -> (Setup, Fakes) {
     let data = tempfile::tempdir().unwrap();
     let models = data.path().join("models");
     std::fs::create_dir_all(&models).unwrap();
@@ -326,9 +343,12 @@ fn setup_on_missing(
         helper.clone(),
         Arc::new(host.clone()),
     ));
-    let (manager, fakes) = match server {
-        Some(server) => manager_with_server(data.path(), &settings, recognition, server),
-        None => manager_with_recognition(data.path(), &settings, recognition),
+    let (manager, fakes) = match (server, preview) {
+        (Some(server), _) => manager_with_server(data.path(), &settings, recognition, server),
+        (None, Some(preview)) => {
+            manager_with_recognition_and_preview(data.path(), &settings, recognition, preview)
+        }
+        (None, None) => manager_with_recognition(data.path(), &settings, recognition),
     };
     let setup = Setup {
         manager,

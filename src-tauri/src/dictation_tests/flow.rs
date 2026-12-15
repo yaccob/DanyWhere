@@ -2228,13 +2228,16 @@ fn the_live_overlay_and_the_end_profiles_model_follow_the_snapshot() {
             streaming: true,
         })
     );
+    // DanyWhere: the live text is complete once transcribed
+    // (`live_text_end`), before post-processing begins.
     assert_eq!(
-        after(&events, &Event::StopRecording)[..2],
+        after(&events, &Event::StopRecording)[..3],
         [
             Event::Transcribe {
                 samples: SAMPLES,
                 load_end_model: true,
             },
+            Event::Overlay(Overlay::TextComplete),
             Event::Overlay(Overlay::Working {
                 working: Working::PostProcessing,
                 streaming: true,
@@ -3707,3 +3710,7 @@ mod names_flow;
 // DanyWhere: the coordinator as the one place that knows how far a
 // dictation is, with the flow telling it (`flow/one_state_flow.rs`).
 mod one_state_flow;
+
+// DanyWhere: a dictation's live text complete, and nothing waiting for
+// the overlay (`flow/live_text_flow.rs`, `danywhere_core::live_text_end`).
+mod live_text_flow;

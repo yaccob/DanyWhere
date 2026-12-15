@@ -654,7 +654,6 @@ pub fn run(cli_args: CliArgs) {
             commands::post_process_setup::cancel_post_process_sign_in,
             commands::post_process_setup::disconnect_post_process_sign_in,
             commands::post_process_setup::refresh_openrouter_connection,
-            commands::system::get_system_memory_bytes,
             commands::post_process_settings::add_post_process_prompt,
             commands::post_process_settings::update_post_process_prompt,
             commands::post_process_settings::delete_post_process_prompt,
@@ -692,6 +691,7 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_end_keys_setting,
             commands::key_lists::change_start_keys_setting,
             commands::key_lists::change_hold_keys_setting,
+            commands::key_lists::change_practice_keys_setting,
             commands::key_lists::change_instruction_keys_setting,
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,
@@ -734,7 +734,6 @@ pub fn run(cli_args: CliArgs) {
             commands::app_settings::change_show_whats_new_on_update_setting,
             commands::app_settings::change_whats_new_last_seen_version_setting,
             commands::shortcuts::change_keyboard_implementation_setting,
-            commands::shortcuts::get_keyboard_implementation,
             commands::app_settings::change_show_tray_icon_setting,
             commands::transcription_settings::change_transcribe_accelerator_setting,
             commands::transcription_settings::get_available_accelerators,
@@ -744,7 +743,6 @@ pub fn run(cli_args: CliArgs) {
             commands::system::get_secure_input_status,
             commands::system::get_key_lock,
             commands::system::run_keyboard_diagnostic,
-            commands::app_settings::trigger_update_check,
             commands::app_settings::show_main_window_command,
             commands::cancel_operation,
             commands::end_recording_inserting_only,
@@ -773,7 +771,6 @@ pub fn run(cli_args: CliArgs) {
             commands::models::get_model_info,
             commands::models::get_speech_here,
             commands::models::download_model,
-            commands::local_llm::get_local_model_status,
             commands::local_llm::list_local_models,
             commands::local_llm::get_local_model_offer,
             commands::local_llm::download_local_model,
@@ -795,39 +792,30 @@ pub fn run(cli_args: CliArgs) {
             commands::models::use_server_model,
             commands::models::get_current_model,
             commands::models::get_transcription_model_status,
-            commands::models::is_model_loading,
             commands::models::rescan_local_models,
             commands::audio::update_microphone_mode,
-            commands::audio::get_microphone_mode,
             commands::audio::get_windows_microphone_permission_status,
             commands::audio::open_microphone_privacy_settings,
             commands::audio::get_available_microphones,
             commands::audio::set_selected_microphone,
-            commands::audio::get_selected_microphone,
             commands::audio::get_available_output_devices,
             commands::audio::set_selected_output_device,
-            commands::audio::get_selected_output_device,
             commands::audio::play_test_sound,
             commands::audio::check_custom_sounds,
             commands::audio::set_clamshell_microphone,
-            commands::audio::get_clamshell_microphone,
             commands::audio::is_recording,
             commands::audio::get_microphone_channels,
             commands::audio::set_selected_channel,
             commands::audio::change_airpods_mode_setting,
             commands::transcription::set_model_unload_timeout,
-            commands::transcription::get_model_load_status,
             commands::transcription::get_language_status,
-            commands::transcription::unload_model_manually,
             commands::history::get_history_entries,
             commands::history::get_dictation_in_progress,
             commands::collected_context::get_collected_context,
             commands::collected_context::remove_collected_piece,
             commands::collected_context::remove_all_collected_context,
             commands::history::toggle_history_entry_saved,
-            commands::history::get_audio_file_path,
             commands::history::delete_history_entry,
-            commands::history::retry_history_entry_transcription,
             commands::history::reprocess_history_entry,
             commands::history::post_process_history_entry_in_app_profile,
             commands::field_dictation::dictate_into_field,
@@ -1152,6 +1140,10 @@ pub fn run(cli_args: CliArgs) {
             )]
             let main_window = win_builder.build()?;
 
+            // DanyWhere: the smallest inner size, which `fit_main_window`
+            // keeps the window at when it fits it into a screen.
+            #[allow(unused_mut)]
+            let mut min_size = app_ports::main_window::MAIN_WINDOW_SIZE;
             // macOS draws the title bar inside the inner size; grow the window to fit it.
             #[cfg(target_os = "macos")]
             {
@@ -1162,8 +1154,10 @@ pub fn run(cli_args: CliArgs) {
                     let _ = main_window.set_min_size(Some(size));
                     let _ = main_window.set_size(size);
                     let _ = main_window.center();
+                    min_size = (width, height + bar);
                 }
             }
+            app.manage(app_ports::main_window::MainWindowMinSize(min_size.0, min_size.1));
 
             // Disable WebView2 browser accelerators (F5, F6, Ctrl+F, F12, ...).
             // A settings window has no use for them, and pressing F6 while
