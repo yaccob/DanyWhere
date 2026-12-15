@@ -64,6 +64,8 @@ Now the text goes where your cursor is.
 
 DanyWhere pastes it, puts back what was on the clipboard before, and then sends the key press from **Append**, if there is one.
 
+What comes back is everything the clipboard held: formatted text, an image, copied files, several formats at once, a password your password manager marked as one, and an empty clipboard is empty again. If you copy something while the dictation waits on the clipboard, your copy stays. While it waits there, the dictation is marked so that the clipboard's history leaves it out: clipboard managers on a Mac, **Win+V** and the cloud clipboard on Windows, Klipper on KDE Plasma. If reading everything takes longer than three quarters of a second or holds more than 32 MB, DanyWhere puts back only the text or the image; where there is neither, the dictation stays on the clipboard rather than an empty one. On Linux with GNOME on Wayland, DanyWhere can read only text and images from the clipboard, so anything else you had copied, such as files, is replaced by the dictation there, and an empty clipboard keeps the dictation.
+
 <Tabs syncKey="os">
 <TabItem label="macOS">
 

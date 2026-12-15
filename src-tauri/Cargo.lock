@@ -1538,6 +1538,8 @@ dependencies = [
  "tokio",
  "webkit2gtk-sys",
  "windows 0.61.3",
+ "wl-clipboard-rs",
+ "x11rb",
 ]
 
 [[package]]

@@ -64,6 +64,8 @@ Ahora el texto va donde está el cursor.
 
 DanyWhere lo pega, devuelve al portapapeles lo que había antes y luego envía la pulsación de tecla de **Añadir al final**, si la hay.
 
+Vuelve todo lo que había en el portapapeles: texto con formato, una imagen, archivos copiados, varios formatos a la vez, una contraseña que tu gestor de contraseñas marcó como tal, y un portapapeles vacío vuelve a estar vacío. Si copias algo mientras el dictado espera en el portapapeles, tu copia se queda. Mientras espera ahí, el dictado está marcado para que el historial del portapapeles lo omita: los gestores del portapapeles en un Mac, **Win+V** y el portapapeles en la nube en Windows, Klipper en KDE Plasma. Si leerlo todo tarda más de tres cuartos de segundo o son más de 32 MB, DanyWhere devuelve solo el texto o la imagen; si no hay ninguno de los dos, el dictado se queda en el portapapeles en lugar de dejarlo vacío. En Linux con GNOME en Wayland, DanyWhere solo puede leer texto e imágenes del portapapeles, así que lo demás que hubieras copiado, como archivos, queda sustituido por el dictado, y un portapapeles vacío conserva el dictado.
+
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
