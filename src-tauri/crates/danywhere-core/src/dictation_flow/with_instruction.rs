@@ -1,6 +1,7 @@
 //! DanyWhere: the end of a dictation whose recording went on to a spoken
-//! instruction, moved here from `dictation_flow`'s own file unchanged when
-//! it grew past 2000 lines (AGENTS.md rule 7).
+//! instruction, moved here from `dictation_flow`'s own file when it grew
+//! past 2000 lines (AGENTS.md rule 7); it keeps the dictation's note and
+//! row (`in_progress`) as a dictation without an instruction does.
 
 use std::time::Instant;
 
