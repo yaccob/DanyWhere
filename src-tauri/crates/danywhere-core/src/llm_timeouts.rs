@@ -765,8 +765,9 @@ mod tests {
 
     // The local model's server takes up to a minute to start (Sharplight's
     // first start compiles its kernels), so the limit counts from the
-    // moment it is ready (user, 2026-12-01, option a). Real time, scaled
-    // down: a limit of 400 ms, a start of 1200 ms.
+    // moment it is ready (user, 2026-12-01, option a). On a paused clock,
+    // which moves only when every task waits, so a busy machine changes
+    // nothing: a limit of 400 ms, a start of 1200 ms.
     const LIMIT: Duration = Duration::from_millis(400);
     const START: Duration = Duration::from_millis(1200);
 
@@ -776,9 +777,9 @@ mod tests {
         tokio::time::sleep(wait).await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn the_start_of_the_local_server_does_not_count_toward_the_limit() {
-        let started = std::time::Instant::now();
+        let started = tokio::time::Instant::now();
         let answer = within_limit_once_ready(LIMIT, async {
             wait_for_the_server(START).await;
             tokio::time::sleep(Duration::from_millis(200)).await;
@@ -786,53 +787,41 @@ mod tests {
         })
         .await;
         assert_eq!(answer, Ok("answer"), "after {:?}", started.elapsed());
-        assert!(started.elapsed() >= START + Duration::from_millis(200));
+        assert_eq!(started.elapsed(), START + Duration::from_millis(200));
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn the_limit_counts_once_the_local_server_is_ready() {
-        let started = std::time::Instant::now();
+        let started = tokio::time::Instant::now();
         let answer = within_limit_once_ready(LIMIT, async {
             wait_for_the_server(START).await;
             std::future::pending::<()>().await;
         })
         .await;
-        let elapsed = started.elapsed();
         assert_eq!(answer, Err(LimitReached));
-        assert!(
-            elapsed >= START + LIMIT && elapsed < START + LIMIT + Duration::from_secs(1),
-            "gave up after {elapsed:?}"
-        );
+        assert_eq!(started.elapsed(), START + LIMIT);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn the_time_before_the_wait_counts_too() {
         // 300 ms of the 400 ms are used before the start, 100 ms remain.
-        let started = std::time::Instant::now();
+        let started = tokio::time::Instant::now();
         let answer = within_limit_once_ready(LIMIT, async {
             tokio::time::sleep(Duration::from_millis(300)).await;
             wait_for_the_server(START).await;
             std::future::pending::<()>().await;
         })
         .await;
-        let elapsed = started.elapsed();
         assert_eq!(answer, Err(LimitReached));
-        assert!(
-            elapsed >= START + LIMIT && elapsed < START + LIMIT + Duration::from_millis(250),
-            "gave up after {elapsed:?}"
-        );
+        assert_eq!(started.elapsed(), START + LIMIT);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn without_the_local_server_the_limit_counts_from_the_start() {
-        let started = std::time::Instant::now();
+        let started = tokio::time::Instant::now();
         let answer = within_limit_once_ready(LIMIT, std::future::pending::<()>()).await;
-        let elapsed = started.elapsed();
         assert_eq!(answer, Err(LimitReached));
-        assert!(
-            elapsed >= LIMIT && elapsed < LIMIT + Duration::from_secs(1),
-            "gave up after {elapsed:?}"
-        );
+        assert_eq!(started.elapsed(), LIMIT);
         assert_eq!(
             within_limit_once_ready(LIMIT, async { 7 }).await,
             Ok(7),
