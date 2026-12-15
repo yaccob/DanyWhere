@@ -373,6 +373,11 @@ pub enum Overlay {
         streaming: bool,
     },
     Hide,
+    /// DanyWhere: the live overlay's text is complete: the recognition's
+    /// final text went to it (`live_text_end`). Sent only for a dictation
+    /// with the live overlay and a text that isn't empty; the overlay's end
+    /// after the dictation lets it stay a moment.
+    TextComplete,
     /// DanyWhere: the recording went on to a spoken instruction
     /// (`app_ports::dictation_flow::begin_instruction`): the pill says "Instruction" while
     /// the waveform goes on; `text_ready`: the text's transcription has
