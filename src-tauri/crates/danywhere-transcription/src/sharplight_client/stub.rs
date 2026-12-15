@@ -313,7 +313,10 @@ fn read_chunks(
             data.drain(..line + 2 + size + 2);
             let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
             script.arrived += size;
-            if script.hang_up_after.is_some_and(|after| body.len() >= after) {
+            if script
+                .hang_up_after
+                .is_some_and(|after| body.len() >= after)
+            {
                 script.hang_up_after = None;
                 return None;
             }
