@@ -22,10 +22,11 @@ Ideas and questions are welcome as ordinary issues.
   bun run check:translations
   bun run check:layers
   bun run check:docs
+  bun run check:version
   (cd src-tauri && cargo test --workspace)
   ```
 
-  The backend is a Cargo workspace: the app in `src-tauri/` and the crates under `src-tauri/crates/`. `cargo test --workspace` runs the tests of every crate; a plain `cargo test --lib` would test only the app crate, not the core. `check:layers` fails when a crate reaches past its layer ([AGENTS.md](AGENTS.md#backend-layers-crates) explains the layers), `check:docs` when AGENTS.md, CONTRIBUTING.md or BUILD.md name a path that doesn't exist.
+  The backend is a Cargo workspace: the app in `src-tauri/` and the crates under `src-tauri/crates/`. `cargo test --workspace` runs the tests of every crate; a plain `cargo test --lib` would test only the app crate, not the core. `check:layers` fails when a crate reaches past its layer ([AGENTS.md](AGENTS.md#backend-layers-crates) explains the layers), `check:docs` when AGENTS.md, CONTRIBUTING.md or BUILD.md name a path that doesn't exist, `check:version` when a place names another version than `src-tauri/tauri.conf.json` (`package.json`, the Cargo manifest of a crate of the workspace or its entry in `src-tauri/Cargo.lock`, a download link in `README.md`): a release raises the version in all of them in one commit.
 
 - Use [conventional commit](https://www.conventionalcommits.org/) messages (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`) and say why a change is needed, not only what it does.
 - Contributions made with AI assistance are fine; say so in the pull request.
