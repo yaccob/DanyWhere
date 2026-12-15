@@ -38,6 +38,9 @@ const Field: React.FC<{
   );
 };
 
+/** A label on the screen that names a dropdown. */
+const LABEL = "Colour of the day";
+
 const field = () => screen.getByRole("combobox", { name: "Colour" });
 const list = () => screen.queryByRole("listbox", { name: "Colour" });
 const options = () => screen.queryAllByRole("option");
@@ -79,7 +82,7 @@ describe("the field", () => {
   test("can be named by an element on the screen", () => {
     render(
       <>
-        <span id="colour-label">Colour of the day</span>
+        <span id="colour-label">{LABEL}</span>
         <Dropdown
           ariaLabelledBy="colour-label"
           options={COLOURS}
@@ -88,9 +91,7 @@ describe("the field", () => {
         />
       </>,
     );
-    expect(
-      screen.getByRole("combobox", { name: "Colour of the day" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: LABEL })).toBeTruthy();
   });
 
   test("open, it controls a listbox of the same name", async () => {
