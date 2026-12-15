@@ -20,7 +20,12 @@ A recording passes when no passage of its text is missing (more than three words
 characters) and nothing stands after its end. Other spellings of single words pass: they differ between a graphics card
 and a processor.
 
-Exit code 0 when every recording passed, 1 otherwise, 2 on bad input.
+On a processor ("--provider cpu", or "auto" on a computer without a card) it looks at the load too: getting the model
+ready must take less than half of the quickest run. Whisper's encoder takes 30 s of audio whatever it is given, so a
+warm-up with a second of silence would cost a whole run, and there is nothing to compile that it would be good for
+(src-live-host/WarmUp.cs).
+
+Exit code 0 when every recording passed, and the load where it is looked at, 1 otherwise, 2 on bad input.
 """
 import argparse
 import array
@@ -196,6 +201,15 @@ def check(args, listed, home):
                     print(f"    added at the end: {added}")
                 print(f"    the helper wrote: {event['text']}")
                 print(f"    what keeps it whole: {clip['setting']}; without it, {clip['fault']}", flush=True)
+        ready = loaded.get("prepare_ms")
+        if loaded.get("provider") == "cpu" and ready is not None:
+            quickest = min(clip["ms"] for clip in report["clips"])
+            report["load_passed"] = ready < quickest / 2
+            print(
+                f"{'ok    ' if report['load_passed'] else 'FAILED'} the load: {ready} ms to get the model ready, "
+                f"{quickest} ms for the quickest run",
+                flush=True,
+            )
     except (RuntimeError, OSError) as error:
         report["error"] = str(error)
         print(f"FAILED {error}", flush=True)
@@ -241,8 +255,9 @@ def main():
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     passed = sum(1 for clip in report["clips"] if clip["passed"])
-    print(f"RESULT {passed} of {len(listed['clips'])} recordings whole on {args.provider}", flush=True)
-    return 0 if passed == len(listed["clips"]) else 1
+    late = "" if report.get("load_passed", True) else ", the load too slow"
+    print(f"RESULT {passed} of {len(listed['clips'])} recordings whole on {args.provider}{late}", flush=True)
+    return 0 if passed == len(listed["clips"]) and not late else 1
 
 
 if __name__ == "__main__":
