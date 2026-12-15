@@ -55,12 +55,17 @@ isolang = { workspace = true }
 # `test-support`. Code uses it as `rodio::cpal`.
 cpal = { version = "0.18.2", features = ["custom"], optional = true }
 
-# The recorder mutes and unmutes the system's output while recording.
+# The recorder mutes and unmutes the system's output while recording, and
+# raises the microphone's input level (`recorder::input_level`).
 [target.'cfg(target_os = "macos")'.dependencies]
 # DanyWhere: the output's mute read and set through Core Audio at once, before
 # a dictation's microphone opens, instead of two osascript calls; the version
 # rodio's cpal already brings.
 objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware"] }
+# DanyWhere: the microphone recorded from, found by its UID as a CFString
+# for its input level (`recorder::input_level`); the version objc2-core-audio
+# already brings.
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString"] }
 
 [target.'cfg(windows)'.dependencies]
 # IMMDevice::Activate needs Win32_System_Com_StructuredStorage and
