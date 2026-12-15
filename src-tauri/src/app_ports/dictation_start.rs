@@ -188,6 +188,18 @@ impl StartSession for AppStart {
     }
 
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
+        // DanyWhere (sidecar qa/2026-12-15_0118): a Sharplight server's link
+        // asks for the model list only every few minutes by itself; a
+        // dictation that starts has it ask first when its last ask is old,
+        // so the dictation finds what the server offers now and a connection
+        // open for its pieces and its post-processing (284 a). Nothing while
+        // no Sharplight server is in use.
+        if let Some(link) = self
+            .app
+            .try_state::<danywhere_transcription::sharplight_client::SharplightClient>()
+        {
+            link.before_use();
+        }
         // DanyWhere: a server that post-processes the dictation reads ahead
         // instead, or has nothing read ahead (`model_warmup::start_through`).
         let server = crate::chosen_server::PostProcessServer::of(&self.app, settings);

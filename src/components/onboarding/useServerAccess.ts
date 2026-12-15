@@ -26,10 +26,11 @@ export interface ServerAccess {
  * DanyWhere: the sign-in to DanyWhere's server and the link to it, as the
  * onboarding's server way shows them (sidecar qa 2026-12-11_1340). Asked
  * while `enabled`, again every `everyMs`, and at once after a sign-in
- * ended. The backend asks the server by itself: its link reads the offer
- * every few seconds, and a person not let in yet is asked about again a
- * minute later (`server_signin::session::REFUSED_PAUSE`), so asking here
- * often is what turns "Almost there" into "You're in" without a click.
+ * ended. Asking here also has the backend ask the server, while the window
+ * shows it, every few seconds at most (`get_server_state`, the link's
+ * `ASK_GAP`), and a person not let in yet is asked about again a minute
+ * later (`server_signin::session::REFUSED_PAUSE`), so asking here often is
+ * what turns "Almost there" into "You're in" without a click.
  */
 export const useServerAccess = (
   enabled: boolean,

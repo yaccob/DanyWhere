@@ -37,6 +37,16 @@ impl ChosenLink {
         })
     }
 
+    /// Somebody looks at what the server offers: a Sharplight server's link
+    /// asks it now (every few seconds at most); a DanyWhere server's session
+    /// tells its offer by itself.
+    pub fn looked_at(&self) {
+        match self {
+            Self::Danywhere(_) => {}
+            Self::Sharplight(link) => link.ask_now(),
+        }
+    }
+
     /// What the page Server says of the link now.
     pub fn settings_state(&self) -> ServerState {
         match self {
