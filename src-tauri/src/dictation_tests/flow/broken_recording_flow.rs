@@ -29,7 +29,6 @@ fn a_recording_that_broke_off_with_nothing_in_it_says_so() {
             vec![
                 Event::CancelStream,
                 Event::Raise(notice(NoticeCode::RecordingInterrupted)),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Failed, 0),
                 Event::Finished,
             ],
@@ -78,7 +77,6 @@ fn a_recording_cut_short_before_any_words_says_it_broke_off() {
         after(&ports.take_events(), &Event::Hook(String::new())),
         vec![
             Event::Raise(notice(NoticeCode::RecordingInterrupted)),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Failed, SAMPLES),
             Event::Finished,
         ]

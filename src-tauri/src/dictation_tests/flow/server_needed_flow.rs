@@ -32,7 +32,6 @@ fn a_dictation_the_server_did_not_take_says_why_and_keeps_its_recording() {
                     notice(NoticeCode::ServerNeededForDictation)
                         .with_detail(reason.id().to_string())
                 ),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Failed, SAMPLES),
                 Event::Finished,
             ],
