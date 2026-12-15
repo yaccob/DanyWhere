@@ -38,16 +38,22 @@ pub(super) fn loaded_with(
 ) -> (AppSettings, bool) {
     let (mut settings, mut changed) = match stored {
         Some(settings_value) => {
-            let (mut settings, mut updated) =
+            // What the migrations read: the stored value, or after a
+            // salvage what it kept, so that none of them brings a dropped
+            // value back or takes it for a missing one.
+            let (mut settings, mut updated, read) =
                 match serde_json::from_value::<AppSettings>(settings_value.clone()) {
-                    Ok(settings) => (settings, false),
-                    Err(e) => {
-                        warn!("Failed to parse stored settings ({e}); salvaging valid fields");
-                        (salvage_settings_with(facts, &settings_value), true)
+                    Ok(settings) => (settings, false, settings_value),
+                    Err(_) => {
+                        // The error quotes the value it failed on, which may
+                        // be a key or a person's text: not for the log.
+                        warn!("Failed to parse stored settings; salvaging valid fields");
+                        let salvaged = super::salvage::salvage(facts, &settings_value);
+                        (salvaged.settings, true, salvaged.json)
                     }
                 };
 
-            if apply_settings_migrations_with(facts, &mut settings, &settings_value) {
+            if apply_settings_migrations_with(facts, &mut settings, &read) {
                 updated = true;
             }
 
