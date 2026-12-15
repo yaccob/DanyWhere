@@ -10,7 +10,7 @@ This guide covers how to set up the development environment and build DanyWhere 
 - [Bun](https://bun.sh/) package manager
 - [Tauri Prerequisites](https://tauri.app/start/prerequisites/)
 - Optional, only for the local post-processing model: the [.NET SDK](https://dotnet.microsoft.com/download) in the exact version `src-llm-host/global.json` names (see [The local model helper](#the-local-model-helper-src-llm-host))
-- Optional, only for the live preview beside any speech model: the same .NET SDK (`src-live-host/global.json`) and the Sharplight packages that `src-live-host/sharplight.lock` pins (see [The live preview's helper](#the-live-previews-helper-src-live-host))
+- For speech recognition on this computer: the same .NET SDK (`src-live-host/global.json`) and the Sharplight packages that `src-live-host/sharplight.lock` pins, to build the speech helper (see [The speech helper](#the-speech-helper-src-live-host)). Without it the app builds and starts, but dictates through a server only
 
 ### Platform-Specific Requirements
 
@@ -29,25 +29,6 @@ This guide covers how to set up the development environment and build DanyWhere 
   winget install Kitware.CMake
   ```
 
-- [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) from LunarG — required to
-  build the Vulkan GPU backend (`vulkan-shaders-gen` needs the SDK's headers
-  and `glslc`):
-
-  ```powershell
-  winget install KhronosGroup.VulkanSDK
-  ```
-
-  Open a new terminal afterward so `VULKAN_SDK` is set.
-
-> [!NOTE]
-> Windows' 260-character path limit used to break the native Vulkan build in
-> most checkouts. Since `transcribe-cpp` 0.1.3 the build works around it
-> automatically (it compiles through a short NTFS junction — no admin rights
-> or setup needed), so a normal checkout just builds. If you still hit
-> path-limit errors, see
-> [Windows build fails with path-limit errors](#windows-build-fails-with-path-limit-errors-msb3491--ftk1011--msb6003)
-> in Troubleshooting.
-
 #### Linux
 
 - Build essentials
@@ -57,21 +38,17 @@ This guide covers how to set up the development environment and build DanyWhere 
   ```bash
   # Ubuntu/Debian
   sudo apt update
-  sudo apt install build-essential clang libclang-dev libevdev-dev libasound2-dev pkg-config libssl-dev libvulkan-dev vulkan-tools glslc spirv-headers glslang-tools libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libgtk-layer-shell0 libgtk-layer-shell-dev patchelf cmake libopenblas-dev
+  sudo apt install build-essential libevdev-dev libasound2-dev pkg-config libssl-dev libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libgtk-layer-shell0 libgtk-layer-shell-dev patchelf cmake
 
   # Fedora/RHEL
   sudo dnf groupinstall "Development Tools"
-  sudo dnf install alsa-lib-devel pkgconf openssl-devel vulkan-devel glslc \
-    clang clang-devel libevdev-devel \
-    spirv-headers-devel spirv-tools-devel glslang \
+  sudo dnf install alsa-lib-devel pkgconf openssl-devel libevdev-devel \
     gtk3-devel webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel \
-    gtk-layer-shell gtk-layer-shell-devel \
-    cmake openblas-devel
+    gtk-layer-shell gtk-layer-shell-devel cmake
 
   # Arch Linux
-  sudo pacman -S base-devel clang libevdev shaderc spirv-headers glslang alsa-lib pkgconf openssl vulkan-devel \
-    gtk3 webkit2gtk-4.1 libappindicator-gtk3 librsvg gtk-layer-shell \
-    cmake blas-openblas
+  sudo pacman -S base-devel libevdev alsa-lib pkgconf openssl \
+    gtk3 webkit2gtk-4.1 libappindicator-gtk3 librsvg gtk-layer-shell cmake
   ```
 
 ## Setup Instructions
@@ -152,25 +129,27 @@ src-llm-host/build.sh --rid <rid> --out <dir> [--publish jit|aot] [--sign <ident
 
 - The CI does both in `.github/workflows/build.yml` (steps "Determine the danywhere-llm-host build", "Build danywhere-llm-host (Windows, Linux)" and "Build and sign danywhere-llm-host (macOS)"), with the SDK from `src-llm-host/global.json` through GitHub's setup-dotnet action.
 
-## The live preview's helper (`src-live-host/`)
+## The speech helper (`src-live-host/`)
 
-With the setting "Live Preview with Any Speech Model" (`live_preview_beside_model`, per profile, off out of the box), the Live overlay shows a dictation's words while the recording runs, whatever speech model writes the text that is inserted. The words come from a second helper program, `danywhere-live-host`: a .NET Native AOT program built on Sharplight that holds one streaming speech model, Nemotron Streaming 3.5 from the GGUF file the Models page downloads. It is a process of its own, apart from `danywhere-llm-host`: the preview must not wait behind a post-processing request, and it needs a newer Sharplight than that helper is pinned to.
+All speech recognition on this computer runs in a helper program, `danywhere-live-host`: a .NET Native AOT program built on Sharplight that holds one speech model, read from its GGUF file. It is apart from `danywhere-llm-host`: a dictation must not wait behind a post-processing request, and it needs a newer Sharplight than that helper is pinned to. The app runs it in up to three processes.
 
-The same program recognizes speech: a second process of it holds the dictation's own speech model and transcribes its recordings, with every model DanyWhere offers and with model files of one's own of the same families. What it fails is tried again in a fresh process and then on the CPU; after that the dictation fails with a notice, and its recording waits in History. On an Intel Mac or an x86_64 processor without AVX2 the helper doesn't run, and such a computer dictates on a server only.
+The first holds the dictation's own speech model and transcribes its recordings, with every model DanyWhere offers and with model files of one's own of the same families. What it fails is tried again in a fresh process and then on the CPU; after that the dictation fails with a notice, and its recording waits in History. On an Intel Mac or an x86_64 processor without AVX2 the helper doesn't run, and such a computer dictates on a server only.
+
+The second shows words while the recording runs: with the setting "Live Preview with Any Speech Model" (`live_preview_beside_model`, per profile), the Live overlay shows them whatever speech model writes the text that is inserted. It holds one streaming speech model, Nemotron Streaming 3.5 from the GGUF file the Models page downloads.
 
 The app sends it binary frames on standard input (load a model, begin a stream, audio, drop the stream; for a whole recording `R`: a JSON header with the run's number and the language, then the samples) and reads one JSON object per line from its standard output (confirmed and tentative text; `transcript` with a whole recording's text). A load with `"live": false` leaves out the warm-up of the live path, for a model that only transcribes whole recordings. A third process of it holds the spoken-language identifier for Auto (SpeechBrain's VoxLingua107 ECAPA-TDNN, a folder of four files that Sharplight's PyTorch checkpoint importer reads, hence the package `Sharplight.Import.PyTorch` in the lock file) and answers `I` with every language and its probability (`language`). The head of `src-live-host/Program.cs` documents the protocol. The helper ends when its standard input closes, so it never outlives the app.
 
-**Without the helper** DanyWhere builds and runs as usual: `bun run tauri dev` and `bun run tauri build` don't build it. The switch's row then says "Not possible on this computer.", and only a speech model that streams itself shows words while you talk.
+**Without the helper** DanyWhere builds and starts, but this computer recognizes no speech: a dictation needs a server, and without one it fails with a notice and its recording waits in History. `bun run tauri dev` and `bun run tauri build` don't build the helper.
 
 **The packages for Macs with Apple silicon, Windows and Linux carry it; Intel Macs get none**, as with the other helper. `.github/workflows/build.yml` builds the helper on each of those runners (steps "Determine the danywhere-live-host build", "Fetch the Sharplight packages for danywhere-live-host", then "Build danywhere-live-host (Windows, Linux)" or "Build and sign danywhere-live-host (macOS)"):
 
 - `scripts/ci/sharplight-feed.sh prebuilt <feed dir>` fills a NuGet feed with Sharplight's own prerelease packages of the commit `src-live-host/sharplight.lock` pins, and compares the archive and each package with the checksums there. GitHub hands out that archive only to a signed-in caller, so the script needs `GH_TOKEN`; a workflow run's own token is enough, no secret of the repository. `scripts/ci/sharplight-feed.sh check <feed dir>` downloads nothing: it says whether a folder already holds those packages with those checksums.
 - `scripts/ci/build-live-host.sh <rid> <feed dir> <version> <out dir>` builds the helper against that feed, without debug symbols, and starts it once with `--info`.
-- Windows and Linux: the folder is `src-tauri/live-host/`, which `src-tauri/tauri.windows.conf.json` and `src-tauri/tauri.linux.conf.json` bundle as `<resources>/danywhere-live-host/`. `src-tauri/build.rs` creates it empty, so a build without the helper works as before.
+- Windows and Linux: the folder is `src-tauri/live-host/`, which `src-tauri/tauri.windows.conf.json` and `src-tauri/tauri.linux.conf.json` bundle as `<resources>/danywhere-live-host/`. `src-tauri/build.rs` creates it empty, so that the app also builds without the helper.
 - macOS: the folder is one of its own outside the checkout, and the build adds it as `Contents/Resources/danywhere-live-host/` with a configuration of one line, as for the other helper (`{"bundle":{"macOS":{"files":{"Resources/danywhere-live-host":"/abs/path/to/helper"}}}}`, passed with its own `--config`; Tauri merges the two). Tauri doesn't sign what `bundle.macOS.files` adds, so the script signs every Mach-O file of the folder before it starts the helper: the libraries first and the executable last, with the identity in `SIGN_IDENTITY` (`-` signs ad hoc, as a build without a certificate does), the identifier in `SIGN_IDENTIFIER` (`<app id>.live-host`) and, with `SIGN_HARDENED=1`, the hardened runtime and a timestamp for notarization. It needs no entitlements.
 - The package checks start the helper from each package with `--info` and compare the Sharplight build it names with the commit in the lock file: `scripts/ci/live-host-info-smoke.sh` on Linux, PowerShell in the workflow on Windows, and on macOS `scripts/ci/macos-helper-audit.sh`, which also checks where both helpers lie in the app, the signature of each of their Mach-O files and the app's own signature around them.
 
-With `bun run tauri dev` on any system, the preview runs only where you build the helper yourself and point the app at it, as below.
+With `bun run tauri dev` on any system, the app recognizes speech only where you build the helper yourself and point the app at it, as below.
 
 **The app's side:**
 
@@ -234,7 +213,7 @@ To try the recognition of whole recordings without a window, `--transcribe-file 
 
 ## Linux Install (from source)
 
-The raw binary (`src-tauri/target/release/danywhere`) cannot run standalone — it needs Tauri resource files (tray icons, sounds, VAD model) to be co-located at the expected path.
+The raw binary (`src-tauri/target/release/danywhere`) cannot run standalone — it needs Tauri resource files (tray icons, sounds) and the helpers at the expected path.
 
 **Install from the deb bundle** (works on any Linux distro):
 
@@ -248,17 +227,15 @@ sudo cp -r usr/share/icons/hicolor/* /usr/share/icons/hicolor/
 sudo cp usr/share/applications/DanyWhere.desktop /usr/share/applications/
 ```
 
-The runtime libraries live in the app-private `/usr/lib/DanyWhere/` (on the binary's rpath), so no `ldconfig` step is needed.
+The app's resources and its helpers live in the app-private `/usr/lib/DanyWhere/`.
 
-After subsequent rebuilds, copy the binary and any refreshed runtime libraries:
+After subsequent rebuilds, copy the binary:
 
 ```bash
 sudo cp src-tauri/target/release/danywhere /usr/bin/
-sudo mkdir -p /usr/lib/DanyWhere
-sudo cp -a src-tauri/transcribe-libs/. /usr/lib/DanyWhere/
 ```
 
-Resources only need re-copying if they change (new icons, sounds, models, etc.).
+Resources and helpers only need re-copying if they change.
 
 ## Troubleshooting
 
@@ -320,56 +297,3 @@ bun run tauri build -- --bundles deb
 ```
 
 Then install using the deb extraction method above.
-
-### Windows build fails with path-limit errors (`MSB3491` / `FTK1011` / `MSB6003`)
-
-On Windows the native build can fail partway through `transcribe-cpp-sys` with
-any of these (all the same root cause):
-
-```
-error MSB3491: Could not write lines to file "...VCTargetsPath.tlog\VCTargetsPath.lastbuildstate".
-Path: ... exceeds the OS max path limit. The fully qualified file name must be less than 260 characters.
-```
-
-```
-FileTracker : error FTK1011: could not create the new file tracking log file:
-...\vulkan-shaders-gen-build\...\cmTC_xxxxx.tlog\link.write.1.tlog.
-The system cannot find the path specified.
-```
-
-```
-error MSB6003: The specified task executable "CL.exe" could not be run.
-System.IO.DirectoryNotFoundException: Could not find a part of the path ...
-```
-
-This is **not** a code or toolchain problem — it's Windows' legacy 260-character
-path limit (`MAX_PATH`), overflowed by the Vulkan shader generator's nested
-CMake build tree on top of Cargo's already-deep
-`target\release\build\<crate>-<hash>\out\build\...` directory.
-
-Since `transcribe-cpp` 0.1.3 this is mitigated automatically: the native build
-compiles through a short NTFS junction under `%LOCALAPPDATA%\tcs` (created
-without admin rights), so a normal checkout builds with no setup. Enabling
-Windows long paths does **not** reliably help here — MSBuild's native
-`FileTracker` (`tracker.exe`) ignores the long-paths flag — which is why the
-junction, not the registry flag, is the fix.
-
-If you still see the errors above, junction creation was likely blocked
-(filesystem or corporate policy) — the failing build's log then contains a
-`transcribe-cpp-sys: could not create short build junction ...` warning — or
-your checkout is deep enough to overflow even the shortened layout. Work
-around either case with a short Cargo target directory:
-
-```powershell
-# Per-shell:
-$env:CARGO_TARGET_DIR = "C:\h"
-
-# Or persist it for all future terminals (note: redirects ALL your
-# Rust projects' build output, not just DanyWhere's):
-[Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR', 'C:\h', 'User')
-```
-
-Artifacts then land in `C:\h\release\...` instead of the repo's
-`src-tauri\target\`. Open a **new terminal** if you persisted the variable —
-it is only picked up by freshly started processes. Then `bun run tauri dev`
-and `bun run tauri build` work normally.

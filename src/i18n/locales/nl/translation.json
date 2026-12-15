@@ -2202,7 +2202,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Krachtige tensorbibliotheek voor lokale AI-verwerking",
-          "details": "DanyWhere's lokale spraak-naar-tekst is gebouwd op transcribe.cpp en ggml. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
+          "details": "De spraakmodellen van DanyWhere zijn bestanden in GGUF, het formaat van ggml, en zijn omgezet voor transcribe.cpp. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
         }
       }
     },

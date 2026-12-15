@@ -11,9 +11,8 @@ name: "live host speech check (trial)"
 #
 # With the input "app-release" it checks something else instead, and only that: the app out of that release's packages
 # for Windows on ARM64 and on x64, installed on GitHub's machines as a person installs it, with every speech model named
-# in "app-models", one after the other, each with transcribe.cpp and with Sharplight (scripts/ci/app-models-check.py). A
-# model gets its row for Windows on ARM64 in SHARPLIGHT_RECOGNIZES (src-tauri/crates/danywhere-core/src/recognition.rs)
-# only after such a run; nobody here has a computer of that kind. "<id>@<quantization>" checks another file of a model,
+# in "app-models", one after the other (scripts/ci/app-models-check.py). It is the only look at a model on Windows on
+# ARM64 that we have: nobody here has a computer of that kind. "<id>@<quantization>" checks another file of a model,
 # or one DanyWhere doesn't offer: what a person puts into the models folder goes to Sharplight by its family.
 #
 # It runs only when started by hand, on the branch it is started for. It uses no secret and no environment, and

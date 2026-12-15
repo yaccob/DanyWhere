@@ -108,12 +108,13 @@ while True:
             recording = True
             if fault == "dies":
                 sys.exit(1)
-            say("danywhere_transcription::transcription::live", "INFO", "Live streaming transcription started (model '${MODEL_ID}', backend 'CPU')")
+            say("danywhere_transcription::transcription::live::helper_stream", "INFO", "Live streaming transcription started in the helper (model '${MODEL_ID}', backend 'cpu', language None)")
         else:
             recording = False
             if os.path.exists(overlay):
                 os.remove(overlay)
-            say("danywhere_transcription::transcription", "INFO", f"Live preview finalized in 1.00s model compute for 2.00s streamed audio (2.00x real-time): {updates} updates emitted, 106 chars")
+            say("danywhere_transcription::transcription::live::helper_stream", "INFO", "Live transcription in the helper: 2.00 s of audio, its text 60 ms after the end")
+            say("danywhere_transcription::speech_host", "INFO", f"Speech host: stream 1 of process 1 ended after 2.00 s of audio and {updates} updates; first text: after 0.30 s of audio (0.40 s after its start); first confirmed text: after 2.00 s of audio (2.06 s after its start)")
             db = sqlite3.connect(os.path.join(data, "history.db"))
             db.execute("CREATE TABLE IF NOT EXISTS transcription_history (id INTEGER PRIMARY KEY AUTOINCREMENT, transcription_text TEXT NOT NULL)")
             db.execute("INSERT INTO transcription_history (transcription_text) VALUES (?)", ("${SPOKEN}",))
@@ -123,8 +124,6 @@ while True:
         updates += 1
         with open(overlay, "w") as picture:
             picture.write(str(updates))
-        if updates == 1:
-            say("danywhere_transcription::transcription", "DEBUG", "Live preview perf: 0.30s streamed audio, 1 updates emitted")
 `;
 
 /** The stand-ins for what the image brings. sway opens the socket a
@@ -784,7 +783,7 @@ test("an AppImage is unpacked, not installed, beside a desktop's libraries and n
     assert.ok(run.dnf[0].includes(library), `${library} in: ${run.dnf[0]}`);
   }
   assert.match(run.dnf[0], /install_weak_deps=False/);
-  assert.doesNotMatch(run.dnf[0], /AppImage|webkit|layer-shell|openblas/i);
+  assert.doesNotMatch(run.dnf[0], /AppImage|webkit|layer-shell/i);
   assert.deepEqual(run.rpm, [], "nothing asks rpm for a package");
   assert.ok(
     existsSync(join(run.root, "opt/danywhere-appimage/squashfs-root/AppRun")),

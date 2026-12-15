@@ -1,5 +1,7 @@
 {
-  description = "DanyWhere - free, open-source speech-to-text that inserts your dictation in any app; speech recognition runs offline";
+  # Speech recognition runs in the helper danywhere-live-host (src-live-host/), which this flake doesn't build: the
+  # package recognizes no speech on its computer and dictates through a server.
+  description = "DanyWhere - free, open-source speech-to-text that inserts your dictation in any app; this package needs a server for speech recognition";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -43,9 +45,6 @@
         libxtst
         gtk-layer-shell
         openssl
-        vulkan-loader
-        vulkan-headers
-        shaderc
       ];
 
       # GStreamer plugins for WebKitGTK audio/video
@@ -145,11 +144,9 @@
               pkgs.bun2nix.hook # Sets up node_modules from pre-fetched bun cache
               jq
               cmake
-              rustPlatform.bindgenHook
-              shaderc
             ];
 
-            # Tests require runtime resources (audio devices, model files, GPU/Vulkan)
+            # Tests require runtime resources (audio devices, model files)
             # not available in the Nix build sandbox
             doCheck = false;
 
@@ -181,7 +178,7 @@
             '';
 
             meta = {
-              description = "Free, open-source speech-to-text that inserts your dictation in any app; speech recognition runs offline";
+              description = "Free, open-source speech-to-text that inserts your dictation in any app; this package needs a server for speech recognition";
               homepage = "https://github.com/yaccob/DanyWhere";
               license = lib.licenses.mit;
               # cargo-tauri.hook installs the deb's usr/ tree, whose binary is
@@ -233,13 +230,13 @@
               # Build tools
               cargo-tauri
               pkg-config
-              rustPlatform.bindgenHook
               cmake
             ]);
 
             inherit (commonEnv pkgs)
               GST_PLUGIN_SYSTEM_PATH_1_0;
 
+            # The helpers load the Vulkan loader by themselves.
             LD_LIBRARY_PATH = "${pkgs.lib.makeLibraryPath [ pkgs.libayatana-appindicator pkgs.vulkan-loader ]}";
 
             # Same as wrapGAppsHook4

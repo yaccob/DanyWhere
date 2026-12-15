@@ -9,7 +9,7 @@ This file provides guidance to AI coding assistants working with code in this re
 - [Rust](https://rustup.rs/) (latest stable)
 - [Bun](https://bun.sh/) package manager
 - Only for the local post-processing model: the [.NET SDK](https://dotnet.microsoft.com/download) named in `src-llm-host/global.json`, to build the helper `src-llm-host/` (see [BUILD.md](BUILD.md#the-local-model-helper-src-llm-host))
-- Only for the live preview beside any speech model: the same .NET SDK (`src-live-host/global.json`) and the Sharplight packages that `src-live-host/sharplight.lock` pins, to build the helper `src-live-host/` (see [BUILD.md](BUILD.md#the-live-previews-helper-src-live-host))
+- For speech recognition on this computer: the same .NET SDK (`src-live-host/global.json`) and the Sharplight packages that `src-live-host/sharplight.lock` pins, to build the speech helper `src-live-host/` (see [BUILD.md](BUILD.md#the-speech-helper-src-live-host)); without it the app dictates through a server only
 
 **Core Development:**
 
@@ -225,14 +225,13 @@ The program `danywhere-server --config <file> [--listen <address:port>]`: it hol
 
 **Core Libraries:**
 
-- `transcribe-cpp` - Local speech recognition (Whisper, Parakeet, Moonshine, SenseVoice, etc.; GGML/GGUF) with GPU acceleration
 - `handy-recorder` - Microphone capture: device selection, resampling to 16 kHz, failure detection
 - `earshot` (pure Rust) - Voice Activity Detection
 - `handy-keys` - Global keyboard shortcuts
 - `rodio` - Audio playback for feedback sounds
 - `rusqlite` - The History database
 - Sharplight (.NET, in the helper `src-llm-host/`) - Runs the local post-processing model; the app talks to the helper over HTTP on `127.0.0.1`
-- Sharplight (.NET, a newer state in the helper `src-live-host/`, pinned by `src-live-host/sharplight.lock`) - Runs the streaming speech model of the live preview beside any speech model, in a second process the dictation's own model, and in a third the spoken-language identifier for Auto; the app talks to the helper over its standard input and output
+- Sharplight (.NET, a newer state in the helper `src-live-host/`, pinned by `src-live-host/sharplight.lock`) - Local speech recognition (Whisper, Parakeet, Canary, Nemotron, Qwen3-ASR; GGUF) with GPU acceleration: the dictation's own model, in a second process the streaming model of the live preview beside it, and in a third the spoken-language identifier for Auto; the app talks to the helper over its standard input and output
 
 ### Application Flow
 
@@ -370,7 +369,7 @@ DanyWhere supports command-line parameters on all platforms for integration with
 | `--list-devices`                | List the speech helper's compute devices with their indices and exit                                                         |
 | `--list-models`                 | List the available models with their ids and exit                                                                            |
 
-The result of `--transcribe-file` names the engine that held the model in the end (`engine` in the JSON, `engine=` in the text line: `sharplight`, the speech helper) and what it ran on (`bound_backend`, `sharplight-cpu` after a GPU that failed). The JSON also gives the language the runs were set up with (`language`, `null` when the model detects it itself, and `language_source`) and `cut_short` (`repetition` or `limit` when the model stopped before the end of the audio). `--stream-file` is for a model whose own stream writes the text: its result names, per run, the engine whose stream wrote the text (`streamed_by`; `null` when no stream gave one and the recording was run as a whole) the time from the last frame to the text (`after_last_frame_ms`), and the seconds of audio handed over when the model's own stream first showed text (`first_text_after_audio_s`; `null` when it showed none); every sample goes, without voice activity detection.
+The result of `--transcribe-file` names the engine that held the model in the end (`engine` in the JSON, `engine=` in the text line: `sharplight`, the speech helper) and what it ran on (`bound_backend`, `sharplight-cpu` after a GPU that failed). The JSON also gives the language the runs were set up with (`language`, `null` when the model detects it itself, and `language_source`). `--stream-file` is for a model whose own stream writes the text: its result names, per run, the engine whose stream wrote the text (`streamed_by`; `null` when no stream gave one and the recording was run as a whole) the time from the last frame to the text (`after_last_frame_ms`), and the seconds of audio handed over when the model's own stream first showed text (`first_text_after_audio_s`; `null` when it showed none); every sample goes, without voice activity detection.
 
 **Signals (macOS and Linux):** `SIGUSR2` toggles recording like `--toggle-transcription`. On macOS `SIGUSR1` toggles recording with post-processing; on Linux it is left to WebKitGTK's garbage collector, so use `--toggle-post-process` there.
 
@@ -386,9 +385,9 @@ Access debug features: `Cmd+Shift+D` (macOS) or `Ctrl+Shift+D` (Windows/Linux)
 
 ## Platform Notes
 
-- **macOS**: Metal acceleration. Accessibility lets DanyWhere watch the keyboard (handy-keys) and paste; "Continue without Accessibility" in onboarding switches to Tauri's shortcut plugin, and the text then waits for the input method or the "Insert Last Dictation" service (`src-tauri/crates/danywhere-core/src/accessibility_choice.rs`)
-- **Windows**: Vulkan acceleration, code signing. Implicit Vulkan layers (overlays, capture hooks) are disabled for the DanyWhere process via `VK_LOADER_LAYERS_DISABLE=~implicit~` set in `src-tauri/src/main.rs`; opt out with `DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS=1` or by setting `VK_LOADER_LAYERS_DISABLE` yourself
-- **Linux**: OpenBLAS + Vulkan, limited Wayland support, overlay uses GTK layer shell (disable with `DANYWHERE_NO_GTK_LAYER_SHELL=1`). The factory overlay follows what `setup` finds: "Live" where the overlay shows through the layer shell, "None" where it would be an ordinary window (`overlay::layer_shell_found`, `SystemFacts::overlay_layer_shell`, `src-tauri/crates/danywhere-core/src/overlay_look.rs`); for that, Linux hands the settings' facts over at the start of `setup` instead of the start of `run`
+- **macOS**: Metal acceleration in the helpers. Accessibility lets DanyWhere watch the keyboard (handy-keys) and paste; "Continue without Accessibility" in onboarding switches to Tauri's shortcut plugin, and the text then waits for the input method or the "Insert Last Dictation" service (`src-tauri/crates/danywhere-core/src/accessibility_choice.rs`)
+- **Windows**: Vulkan acceleration in the helpers (x64; on ARM64 they compute on the processor), code signing. Implicit Vulkan layers (overlays, capture hooks) are disabled for the DanyWhere process via `VK_LOADER_LAYERS_DISABLE=~implicit~` set in `src-tauri/src/main.rs`; opt out with `DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS=1` or by setting `VK_LOADER_LAYERS_DISABLE` yourself
+- **Linux**: Vulkan acceleration in the helpers (x64; on ARM64 they compute on the processor), limited Wayland support, overlay uses GTK layer shell (disable with `DANYWHERE_NO_GTK_LAYER_SHELL=1`). The factory overlay follows what `setup` finds: "Live" where the overlay shows through the layer shell, "None" where it would be an ordinary window (`overlay::layer_shell_found`, `SystemFacts::overlay_layer_shell`, `src-tauri/crates/danywhere-core/src/overlay_look.rs`); for that, Linux hands the settings' facts over at the start of `setup` instead of the start of `run`
 - **Nix/NixOS**: the Nix package sets `DANYWHERE_DISABLE_UPDATER=1` to force-disable the self-updater at runtime without touching the persisted setting (self-update can't work against an immutable `/nix/store`)
 - **Test builds (Dev, NoAX)**: started with `DANYWHERE_TEST_AUDIO_FILE=<absolute path>` (e.g. `open -g --env DANYWHERE_TEST_AUDIO_FILE=/path/to/dictation.wav "DanyWhere Dev.app"`), every recording plays that file at real-time pace instead of opening the microphone, so scripted checks need neither the microphone nor a quiet room (`danywhere_core::test_audio`, `danywhere_audio::test_audio`). A file that can't be read makes every recording fail rather than fall back to the microphone. Only the test builds' bundle identifiers honour it; the release ignores it
 - **Environment variables** are named `DANYWHERE_*`. Up to 0.6.2 they were `HANDY_*`; `utils::env_var_os` and `utils::env_flag_enabled` read the new name and fall back to the old one, and a test fails on code that reads a `HANDY_*` name directly. `DANYWHERE_LLM_HOST` and `DANYWHERE_LIVE_HOST` each name a program to try in a development build, before the one inside the app: the local model's helper and the speech helper (see [BUILD.md](BUILD.md))

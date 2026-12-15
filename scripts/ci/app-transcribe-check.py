@@ -1,35 +1,34 @@
 #!/usr/bin/env python3
 """Transcription check of the app out of a package: does DanyWhere, as the package puts it on a machine, load a speech
-model and recognize a recording, with each of its engines?
+model and recognize a recording?
 
 Runs the program the way a script runs it, without a window and without a microphone (src-tauri/src/headless.rs):
 
-  <app> --list-models --json                                             does the app find the model in its folder?
-  <app> --transcribe-file <wav> --model <id> --engine <engine> --json    once per engine
-  <app> --stream-file <wav> --model <id> --engine <engine> --json        after it, with --stream
+  <app> --list-models --json                           does the app find the model in its folder?
+  <app> --transcribe-file <wav> --model <id> --json    the recording as a whole
+  <app> --stream-file <wav> --model <id> --json        after it, with --stream
 
   app-transcribe-check.py --app <program> --wav <16 kHz mono 16 bit> --model-file <gguf> --models-dir <dir>
-                          [--model-id <id>] [--engines worker,sharplight] [--expect "<the words spoken>"]
+                          [--model-id <id>] [--expect "<the words spoken>"]
                           [--stream] [--repeat <n>]
                           [--run-with "<words before the program>"] [--label <text>] [--report <json>] [--timeout 900]
 
 The app downloads nothing in such a run: the model must be in its models folder. So the check puts --model-file into
 --models-dir (the folder `models` of the app's data, which the caller knows for its kind of installation) for its runs
-and takes it out again; a file of that name that is there already stays. The engines are the app's two for a whole
-recording: `worker` is transcribe.cpp in the app's worker process, `sharplight` the helper danywhere-live-host out of
-the same package, which the app has to find and start by itself.
+and takes it out again; a file of that name that is there already stays. What recognizes speech is the helper
+danywhere-live-host out of the same package, on Sharplight, which the app has to find and start by itself.
 
-A run counts when the app ends with 0, its result names the engine that was asked for, the text has the expected
-words (at most a quarter of them wrong) and the model didn't stop early. The app answers `worker` to a run that asked
-for `sharplight` when the helper wasn't there or didn't load the model, and goes on in silence: here that fails, and
-the end of the app's log says why. Every engine runs, whatever the one before it did.
+A run counts when the app ends with 0, its result says that the helper held the model (`sharplight`) and the text has
+the expected words (at most a quarter of them wrong). A text from anywhere else, such as a server the app's settings
+name, says nothing about the package: here that fails. The end of the app's log says why a run failed.
 
---stream is for a model whose own stream writes a dictation's text: each engine then also gets the recording in a
-recording's pace, and that run counts only when the engine's stream wrote the text itself (the app runs the recording
-as a whole, in silence, where no stream gave one). --repeat has the app transcribe the file that often and report the
-fastest run, for times that are to be compared; a stream runs once.
+--stream is for a model whose own stream writes a dictation's text: the app then also gets the recording in a
+recording's pace, and that run counts only when the model's stream wrote the text itself (the app runs the recording
+as a whole, in silence, where no stream gave one). It runs whatever the first run did. --repeat has the app
+transcribe the file that often and report the fastest run, for times that are to be compared; a stream runs once.
 
-Exit code 0 when every engine's run counted; 1 otherwise; 2 on bad input. The report is a few kilobytes of JSON.
+Exit code 0 when every run counted; 1 otherwise; 2 on bad input. The report is a few kilobytes of JSON: `run`, and
+`stream` with --stream.
 """
 import argparse
 import json
@@ -47,7 +46,8 @@ from pathlib import Path
 # Nemotron Streaming 3.5 as DanyWhere offers it (PREVIEW_MODEL_ID in src-tauri/crates/danywhere-core/src/live_preview.rs),
 # the file scripts/ci/live-host-speech-fetch.sh downloads.
 MODEL_ID = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"
-ENGINES = ("worker", "sharplight")
+# What the app's result calls the helper, as the engine that held the model.
+HELPER = "sharplight"
 # At most this share of the expected words may be wrong for a run to count as recognized.
 MAX_WORD_ERROR = 0.25
 # How much of the app's log a failed run shows.
@@ -72,7 +72,7 @@ def word_error(expected, got):
 
 
 def stop(process):
-    """Ends the program with everything it started: the app's worker process and its helper hold the model too."""
+    """Ends the program with everything it started: the app's helper holds the model."""
     if os.name == "nt":
         subprocess.run(
             ["taskkill", "/F", "/T", "/PID", str(process.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
@@ -157,10 +157,10 @@ def before_the_list(run):
     return [line for line in lines if line.strip()][-LOG_TAIL_LINES:]
 
 
-def check_engine(args, command, engine, streamed=False):
-    """One engine's run, of the whole recording or as a stream, and what is wrong with it."""
+def check_run(args, command, streamed):
+    """One run, of the whole recording or as a stream, and what is wrong with it."""
     way = "--stream-file" if streamed else "--transcribe-file"
-    arguments = [way, args.wav, "--model", args.model_id, "--engine", engine, "--json"]
+    arguments = [way, args.wav, "--model", args.model_id, "--json"]
     if args.repeat > 1 and not streamed:
         arguments += ["--repeat", str(args.repeat)]
     run = run_app(command + arguments, args.timeout)
@@ -185,7 +185,6 @@ def check_engine(args, command, engine, streamed=False):
             rtf=result.get("rtf"),
             audio_secs=result.get("audio_secs"),
             language=result.get("language"),
-            cut_short=result.get("cut_short"),
             text=text,
         )
         if streamed:
@@ -194,28 +193,19 @@ def check_engine(args, command, engine, streamed=False):
                 after_last_frame_ms=result.get("best_after_last_frame_ms"),
                 first_text_after_audio_s=result.get("first_text_after_audio_s"),
             )
-            if any(wrote != engine for wrote in result.get("streamed_by") or [None]):
+            if any(wrote != HELPER for wrote in result.get("streamed_by") or [None]):
                 problems.append(
-                    f"no stream of {engine}'s wrote the text (streamed_by {result.get('streamed_by')}): the app ran "
-                    "the recording as a whole"
+                    f"the model's own stream didn't write the text (streamed_by {result.get('streamed_by')}): the app "
+                    "ran the recording as a whole"
                 )
-        if result.get("engine") != engine:
-            problems.append(
-                f"asked for {engine}, and {result.get('engine')} held the model: "
-                + (
-                    "the helper wasn't there or didn't load the model (the app's log below says why)"
-                    if engine == "sharplight"
-                    else "the app didn't take the engine it was told"
-                )
-            )
+        if result.get("engine") != HELPER:
+            problems.append(f"{result.get('engine')} held the model, not the package's helper")
         if not text.strip():
             problems.append("no text")
         if args.expect:
             checked["word_error"] = round(word_error(args.expect, text), 3)
             if text.strip() and checked["word_error"] > MAX_WORD_ERROR:
                 problems.append(f"word error {checked['word_error']:.0%}, got: {text!r}")
-        if result.get("cut_short") is not None:
-            problems.append(f"the text was cut short ({result.get('cut_short')})")
     checked["ok"] = not problems
     if problems:
         checked["problems"] = problems
@@ -270,7 +260,6 @@ def main():
     parser.add_argument("--model-file", required=True)
     parser.add_argument("--models-dir", required=True)
     parser.add_argument("--model-id", default=MODEL_ID)
-    parser.add_argument("--engines", default=",".join(ENGINES))
     parser.add_argument("--stream", action="store_true")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--expect", default="")
@@ -280,10 +269,6 @@ def main():
     parser.add_argument("--timeout", type=float, default=900)
     args = parser.parse_args()
 
-    engines = [engine.strip() for engine in args.engines.split(",") if engine.strip()]
-    unknown = [engine for engine in engines if engine not in ENGINES]
-    if not engines or unknown:
-        return bad_input(f"--engines takes {' and '.join(ENGINES)}, got {args.engines!r}")
     if args.timeout <= 0:
         return bad_input("--timeout must be more than 0")
     if args.repeat < 1:
@@ -306,10 +291,7 @@ def main():
         "expected": args.expect,
         "machine": {"system": platform.system(), "machine": platform.machine(), "cores": os.cpu_count()},
         "model_seen": False,
-        "engines": {},
     }
-    if args.stream:
-        report["streams"] = {}
     placed = place_model(model_file, models_dir)
     say(f"{model_file.name} {'put into' if placed else 'was already in'} {models_dir}")
     failed = False
@@ -335,11 +317,10 @@ def main():
                 print(f"    {line}")
         else:
             say(f"the app lists {args.model_id} as installed")
-            runs = [(engine, streamed) for engine in engines for streamed in ([False, True] if args.stream else [False])]
-            for engine, streamed in runs:
-                checked = check_engine(args, command, engine, streamed)
-                report["streams" if streamed else "engines"][engine] = checked
-                say(f"{engine}{', its stream' if streamed else ''}: {describe(checked)}")
+            for streamed in [False, True] if args.stream else [False]:
+                checked = check_run(args, command, streamed)
+                report["stream" if streamed else "run"] = checked
+                say(("the model's stream: " if streamed else "") + describe(checked))
                 if checked["ok"]:
                     print(f"    text: {checked['text']}", flush=True)
                 else:

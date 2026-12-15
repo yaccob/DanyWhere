@@ -517,19 +517,6 @@ pub fn run(cli_args: CliArgs) {
     // the log, once the log plugin is up (`panic_log`, review finding 8).
     danywhere_core::panic_log::install();
 
-    // Avoid ggml-metal residency-set teardown assertions when a native engine
-    // outlives the Tauri shutdown sequence (#1902). This must happen before
-    // transcribe-cpp initializes its Metal device. Advanced users can restore
-    // upstream residency behavior with DANYWHERE_METAL_RESIDENCY=1.
-    #[cfg(target_os = "macos")]
-    if danywhere_core::env_vars::env_var("DANYWHERE_METAL_RESIDENCY").as_deref() == Some("1") {
-        // ggml treats GGML_METAL_NO_RESIDENCY as presence-based, so remove an
-        // inherited value as well when explicitly opting back in.
-        std::env::remove_var("GGML_METAL_NO_RESIDENCY");
-    } else {
-        std::env::set_var("GGML_METAL_NO_RESIDENCY", "1");
-    }
-
     // Pin glibc's dynamic mmap threshold before the first large allocation,
     // so per-dictation transient buffers are returned to the OS on free
     // instead of accumulating in malloc arenas (#1792). No-op off Linux/glibc.
@@ -1024,9 +1011,8 @@ pub fn run(cli_args: CliArgs) {
 
             // Headless one-shot path (`--transcribe-file` / `--list-devices` /
             // `--list-models`): initialize only what transcription needs — the
-            // store/paths plugins, the model + transcription managers, and the
-            // transcribe-cpp backend + accelerator settings — then run on a worker
-            // thread and exit. Deliberately skips the window, tray, overlay, audio
+            // store/paths plugins, the model + transcription managers and the
+            // speech helper — then run on a thread of its own and exit. Deliberately skips the window, tray, overlay, audio
             // recorder (so it never opens the mic, even with always_on_microphone),
             // signal handlers, and autostart that initialize_core_logic sets up.
             if headless_mode {
@@ -1214,8 +1200,7 @@ pub fn run(cli_args: CliArgs) {
             // more (the user's 173 a), as a notice.
             commands::models::report_dropped_choices(&app_handle);
             // DanyWhere: the speech helper's language detector, for an
-            // installation that has only transcribe.cpp's, in a thread of
-            // its own.
+            // installation that has none yet, in a thread of its own.
             app_managers::fetch_due_language_identifier(&app_handle.state::<Arc<ModelManager>>());
 
             // Secure Input monitor (macOS): detects stuck secure input that
@@ -1349,10 +1334,10 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: the last change on disk, and a backup of it.
             settings_store::finish(app);
         }
-        // No transcription teardown on exit: transcribe.cpp runs only in the
-        // worker process, which exits by itself as soon as this process's end
-        // of its stdin closes, even if it is hung. Waiting on an unload here
-        // could block quitting behind a hung model load.
+        // No transcription teardown on exit: the speech helper's processes
+        // exit by themselves as soon as this process's end of their stdin
+        // closes. Waiting on an unload here could block quitting behind a hung
+        // model load.
         _ => {}
     });
 }

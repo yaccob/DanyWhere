@@ -1,12 +1,9 @@
 //! DanyWhere: a speech engine in a process of its own, as the core sees it.
 //!
-//! The transcription worker's contract (`Hello`, `Load`, `Run`,
-//! `StreamBegin`, `Feed`, `Finalize`, `StreamReset`:
-//! `danywhere_transcription::engine_supervisor::protocol`) as a port, so that
-//! more than one engine fits behind it. The first one behind it is the
-//! helper `danywhere-live-host` on Sharplight
+//! A port, so that more than one engine fits behind it: the helper
+//! `danywhere-live-host` on Sharplight
 //! (`danywhere_transcription::speech_host`), which holds the live preview's
-//! model ([`crate::live_preview`]).
+//! model ([`crate::live_preview`]), and a server.
 //!
 //! The port has what a preview needs: load a model, begin a stream, feed it,
 //! drop it, let the model go. A whole recording (`Run`) comes with the

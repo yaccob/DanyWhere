@@ -2202,7 +2202,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Nagy teljesítményű tenzorkönyvtár eszközön futó gépi tanulási következtetéshez",
-          "details": "A DanyWhere helyi beszédfelismerése a transcribe.cpp és a ggml könyvtárakra épül. Köszönet Georgi Gerganov és a közreműködők nagyszerű munkájáért."
+          "details": "A DanyWhere beszédmodelljei a ggml GGUF formátumában tárolt fájlok, amelyeket a transcribe.cpp számára alakítottak át. Köszönet Georgi Gerganov és a közreműködők nagyszerű munkájáért."
         }
       }
     },

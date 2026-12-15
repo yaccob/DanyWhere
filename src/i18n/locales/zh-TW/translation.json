@@ -2198,7 +2198,7 @@
         "ggml": {
           "title": "ggml",
           "description": "針對 OpenAI Whisper 自動語音辨識模型的高效能推理引擎",
-          "details": "DanyWhere 使用 ggml 進行快速的本機語音轉文字處理。感謝 Georgi Gerganov 和貢獻者們的傑出工作"
+          "details": "DanyWhere 的語音模型是 ggml 的 GGUF 格式檔案，為 transcribe.cpp 轉換而成。感謝 Georgi Gerganov 和貢獻者們的傑出工作。"
         }
       },
       "whatsNewUpdates": {

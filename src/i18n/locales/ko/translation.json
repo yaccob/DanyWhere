@@ -2198,7 +2198,7 @@
         "ggml": {
           "title": "ggml",
           "description": "OpenAI의 Whisper 자동 음성 인식 모델의 고성능 추론",
-          "details": "DanyWhere는 빠르고 로컬 음성-텍스트 처리를 위해 ggml를 사용합니다. Georgi Gerganov와 기여자들의 놀라운 작업에 감사드립니다."
+          "details": "DanyWhere의 음성 모델은 ggml의 형식인 GGUF 파일이며 transcribe.cpp용으로 변환되었습니다. Georgi Gerganov와 기여자들의 놀라운 작업에 감사드립니다."
         }
       },
       "whatsNewUpdates": {

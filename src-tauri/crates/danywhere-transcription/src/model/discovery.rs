@@ -30,7 +30,7 @@ fn probed_display_name(probe: &CapabilityProbe) -> Option<String> {
 /// Capability fields for a locally-discovered on-disk model, derived from its
 /// GGUF header probe. Anything without readable GGUF metadata — a legacy `.bin`
 /// file, or a header that simply omits a key — collapses to "no advertised
-/// capability"; transcribe-cpp still reconciles the real values at load time.
+/// capability"; a load still settles the real values.
 /// Shared by both local discovery paths (custom models dir + HF cache) so they
 /// surface capabilities identically.
 struct LocalCaps {
@@ -193,7 +193,7 @@ impl ModelManager {
                 probed_display_name(&probe).unwrap_or_else(|| dropped::name_from_file(&model_id));
 
             info!(
-                "Discovered custom transcribe-cpp model: {} ({}, {} MB, streaming={})",
+                "Discovered custom model: {} ({}, {} MB, streaming={})",
                 model_id, filename, size_mb, caps.supports_streaming
             );
 
@@ -226,10 +226,10 @@ impl ModelManager {
         Ok(dropped)
     }
 
-    /// Discover transcribe-cpp-compatible GGUF models already present in the
+    /// Discover GGUF speech models already present in the
     /// shared Hugging Face cache, so models downloaded by Handy (or any other
     /// tool) appear in "Your Models" without re-downloading. Only architectures
-    /// transcribe-cpp recognises are surfaced; arbitrary (e.g. LLM) GGUFs that
+    /// of speech models are surfaced; arbitrary (e.g. LLM) GGUFs that
     /// share the cache are ignored.
     pub(super) fn discover_hf_cache_models(
         paths: &AppPaths,
@@ -327,7 +327,7 @@ impl ModelManager {
 
                     let path = snapshot.join(&fname);
                     let probe = prober.probe_file(&path);
-                    // Only surface models transcribe-cpp recognises.
+                    // Only surface speech models.
                     if probe.verdict != Compatibility::Compatible {
                         continue;
                     }

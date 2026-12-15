@@ -65,9 +65,9 @@ on:
       # danywhere-live-host out of each package and send it a recording at a
       # microphone's pace (scripts/ci/live-host-speech-check.py). With the
       # same model and recording, the app out of each Windows and Linux
-      # package then recognizes the recording itself, once with each of its
-      # engines (scripts/ci/app-transcribe-check.py). It downloads 750 MB and
-      # takes a few minutes per package, so only on request.
+      # package then recognizes the recording itself
+      # (scripts/ci/app-transcribe-check.py). It downloads 750 MB and takes a
+      # few minutes per package, so only on request.
       live-host-speech-check:
         required: false
         type: boolean

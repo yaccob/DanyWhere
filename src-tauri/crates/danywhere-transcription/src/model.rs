@@ -107,7 +107,7 @@ impl ModelManager {
         // find. Additive — see `seed_catalog_models`.
         Self::seed_catalog_models(&mut available_models);
 
-        // Auto-discover custom transcribe-cpp models (.bin / .gguf) in the models directory
+        // Auto-discover custom speech models (.gguf) in the models directory
         let mut dropped =
             match Self::discover_custom_transcribe_models(&models_dir, &mut available_models) {
                 Ok(dropped) => dropped,
@@ -117,7 +117,7 @@ impl ModelManager {
                 }
             };
 
-        // Auto-discover transcribe-cpp GGUF models already in the shared HF cache.
+        // Auto-discover speech models already in the shared HF cache.
         dropped.extend(Self::discover_hf_cache_models(paths, &mut available_models));
 
         let manager = Self {

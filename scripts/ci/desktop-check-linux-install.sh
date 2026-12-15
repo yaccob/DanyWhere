@@ -10,10 +10,10 @@
 #   rpm       installed with dnf, the way README.md tells a user; what it depends on comes with it.
 #   AppImage  nothing installs an AppImage, and it declares no dependencies. The image gets the libraries of a desktop
 #             that an AppImage takes from the system (DESKTOP_LIBRARIES below) and nothing of what the rpm would pull
-#             in: WebKitGTK, the layer shell and OpenBLAS the AppImage has to bring itself. It is copied, made
-#             executable and unpacked (a container has no FUSE), and /usr/bin/danywhere becomes a launcher that sets
-#             what an AppImage's runtime sets (APPIMAGE, APPDIR) and becomes the AppImage's AppRun. It has to become
-#             it, not start it: the check signals the process it started, and that process must be the app.
+#             in: WebKitGTK and the layer shell the AppImage has to bring itself. It is copied, made executable and
+#             unpacked (a container has no FUSE), and /usr/bin/danywhere becomes a launcher that sets what an
+#             AppImage's runtime sets (APPIMAGE, APPDIR) and becomes the AppImage's AppRun. It has to become it, not
+#             start it: the check signals the process it started, and that process must be the app.
 #
 # Exit code 0 when /usr/bin/danywhere is there, 1 when the package could not be put into the image, 2 on wrong use.
 #
