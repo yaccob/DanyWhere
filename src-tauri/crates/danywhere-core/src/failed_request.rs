@@ -94,6 +94,20 @@ impl FailureReason {
     }
 }
 
+impl FailureReason {
+    /// [`FailureReason::reached`] for a failure kept before requests were
+    /// (`FailedRequest::inferred`). A missing key may have stopped the
+    /// request before it went (the setup's check, `post_process_setup`,
+    /// kept it as this reason too) or come back as a 401 to a request
+    /// without one; the reason alone can't tell, so it may have gone.
+    pub fn reached_as_kept_before(&self) -> Reached {
+        match self {
+            FailureReason::NoApiKey => Reached::Maybe,
+            other => other.reached(),
+        }
+    }
+}
+
 /// The server that was to post-process: what reached it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ServerReached {
@@ -170,7 +184,7 @@ impl FailedRequest {
     /// notice's `detail` (`PostProcessFailure::notice_detail`; `"{}"` for a
     /// reason not known) of a post-processing that ended at `at`. Its
     /// provider by the detail's `providerId`, how far it got by its reason
-    /// ([`FailureReason::reached`]); a reason this build doesn't know, or
+    /// ([`FailureReason::reached_as_kept_before`]); a reason this build doesn't know, or
     /// none, may have reached it. A server's part isn't in the detail:
     /// where the server didn't post-process, it may have got it.
     pub fn inferred(detail: &str, at: i64) -> Self {
@@ -190,7 +204,7 @@ impl FailedRequest {
             .as_deref()
             .and_then(FailureReason::named)
             .unwrap_or(FailureReason::Unknown);
-        let reached = reason.reached();
+        let reached = reason.reached_as_kept_before();
         let mut request = Self {
             inferred: true,
             ..Self::new(at)

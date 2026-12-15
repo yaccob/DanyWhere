@@ -598,6 +598,20 @@ mod tests {
                 .reached,
             Reached::Maybe
         );
+        // A missing key: found before the request, or a 401 to one
+        // without a key; it can't tell, so it may have gone.
+        let no_key = as_0_10_wrote_it(
+            &conn,
+            r#"{"reason":"no-api-key","providerId":"openai","provider":"OpenAI","model":"gpt-x"}"#,
+        );
+        assert_eq!(
+            failed_requests(&conn, no_key)[0]
+                .provider
+                .as_ref()
+                .unwrap()
+                .reached,
+            Reached::Maybe
+        );
         // No connection: nothing went.
         let unreachable = as_0_10_wrote_it(
             &conn,

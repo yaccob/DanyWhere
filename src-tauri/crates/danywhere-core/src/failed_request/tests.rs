@@ -40,7 +40,11 @@ fn every_reason() -> Vec<FailureReason> {
 #[test]
 fn an_answer_of_any_kind_came_from_whoever_got_the_request() {
     // Refused (401, 403), limited (429), an error (5xx), an answer that
-    // couldn't be used or was empty: the provider had the request.
+    // couldn't be used or was empty: the provider had the request. A
+    // missing key counts here only as an answer (a 401 to a request
+    // without one); the setup's own check comes before any request and
+    // keeps nothing sent, and one kept before says neither
+    // (`a_missing_key_kept_before_may_have_sent_nothing`).
     for reason in [
         FailureReason::KeyRefused,
         FailureReason::NoApiKey,
@@ -180,6 +184,23 @@ fn a_failure_kept_before_says_what_its_reason_tells() {
     );
     assert_eq!(server.server.unwrap().reached, Reached::Maybe);
     assert_eq!(server.provider, None);
+}
+
+#[test]
+fn a_missing_key_kept_before_may_have_sent_nothing() {
+    // 0.9.2 to 0.10.1 kept "no-api-key" mostly for a provider whose key
+    // wasn't set, found before any request (`post_process_setup`), and
+    // also for a 401 to a provider that asks for none: it can't tell.
+    let read = FailedRequest::inferred(
+        r#"{"reason":"no-api-key","providerId":"openai","model":"gpt-x"}"#,
+        1_795_300_000,
+    );
+    let to = read.provider.expect("names the provider");
+    assert_eq!(to.id, "openai");
+    assert_eq!(to.reached, Reached::Maybe);
+    // As it happens, the app finds a missing key before the request and
+    // keeps nothing sent; one that comes back is an answer.
+    assert_eq!(FailureReason::NoApiKey.reached(), Reached::Yes);
 }
 
 #[test]
