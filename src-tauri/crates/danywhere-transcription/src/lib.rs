@@ -17,6 +17,9 @@
 //! `download_tokens`, `event_sink`).
 
 pub mod engine_supervisor;
+// DanyWhere: the speech engine's data in DanyWhere's own types, which only
+// the worker process turns into transcribe.cpp's.
+pub mod engine_types;
 pub mod gguf_meta;
 pub mod language_detection;
 pub mod memory;

@@ -23,7 +23,6 @@
 //! - `supervisor`: the parent side ([`EngineSupervisor`]).
 //! - `worker`: the child process.
 
-mod capabilities;
 mod protocol;
 mod supervisor;
 mod worker;
