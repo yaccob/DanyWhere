@@ -1,0 +1,16 @@
+{
+  "about": "What became of the values of 0.9.6's file today. Every value not named here must be where it was, with the value it had.",
+  "gone": {
+    "/transcribe_gpu_device": "\"Hardware Acceleration\" is Auto or CPU since 0.9.10: no card is chosen any more, transcribe_accelerator holds the choice",
+    "/vad_backend": "Earshot is the only voice detector since 0.10.0; the choice between detectors went with transcribe.cpp",
+    "/recognition_through_sharplight": "Sharplight recognizes every dictation on this computer since 0.10.0; the switch of the trial has nothing left to choose",
+    "/whisper_through_sharplight": "the same: Whisper runs in the Sharplight helper since 0.10.0",
+    "/speech_worker_in_rust": "the trial of a speech worker in Rust ended in 0.10.0"
+  },
+  "changed": {
+    "/settings_schema_version": {
+      "now": 4,
+      "why": "the migration to schema 4 brings a file of schema 3 up to it (it chose the voice detector, a choice that is gone since)"
+    }
+  }
+}
