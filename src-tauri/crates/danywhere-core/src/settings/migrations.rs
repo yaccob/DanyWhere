@@ -328,6 +328,19 @@ pub(super) fn apply_settings_migrations_with(
         }
     }
 
+    // DanyWhere: stage C of removing transcribe.cpp (357 c, the
+    // coordinator's A158). Where the table's rows came with it, a store
+    // without the marker kept the old factory value, off, and gets
+    // Sharplight's recognition once; the marker keeps it from happening
+    // again, so whoever switches it off afterwards keeps it off.
+    if settings_value.get("recognition_stage_c_applied").is_none() {
+        if crate::recognition::switched_on_by_stage_c(facts.computer()) {
+            settings.recognition_through_sharplight = true;
+        }
+        settings.recognition_stage_c_applied = true;
+        updated = true;
+    }
+
     // DanyWhere: the switch "Post Processing" becomes the mode
     // (`post_process_mode`, 2026-11-26), first in the flat values, which
     // the filling below gives the layers that lack it.

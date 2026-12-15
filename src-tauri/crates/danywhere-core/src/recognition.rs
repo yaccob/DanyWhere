@@ -396,6 +396,22 @@ pub fn tried_on(computer: Computer) -> bool {
     TRIED_ON.contains(&computer)
 }
 
+/// DanyWhere: the kinds of computer of [`TRIED_ON`] that came with stage C
+/// of removing transcribe.cpp (357 c). An installation there kept the old
+/// factory value of `recognition_through_sharplight`, off, which is no
+/// choice, so the settings switch it on once (`settings::migrations`, the
+/// coordinator's A158): they are to run a week through Sharplight before
+/// transcribe.cpp leaves the package, with transcribe.cpp as the fallback.
+/// Not Apple silicon, where the setting was on as it came, so that "off"
+/// there is a choice.
+pub const TRIED_ON_SINCE_STAGE_C: [Computer; 3] = [WINDOWS_X64, LINUX_X64, LINUX_ARM64];
+
+/// Whether stage C switches a stored `recognition_through_sharplight` on
+/// once on `computer` ([`TRIED_ON_SINCE_STAGE_C`]).
+pub fn switched_on_by_stage_c(computer: Computer) -> bool {
+    TRIED_ON_SINCE_STAGE_C.contains(&computer)
+}
+
 /// Whether the setting `switch` is on as DanyWhere comes on `computer`.
 ///
 /// - `recognition_through_sharplight`: where Sharplight's recognition has
