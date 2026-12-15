@@ -239,6 +239,26 @@ fn finish_interrupted<P: Report + Session>(
     ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
 }
 
+/// DanyWhere: ends a dictation left without text because its
+/// post-processing failed (`failure`): nothing is inserted, and the
+/// failure's notice names the reason, as for a text that went in unchanged
+/// (`pasted_dictation_notice`).
+fn finish_post_process_failed<P: Report + Session>(
+    ports: &P,
+    failure: &PostProcessFailure,
+    sample_count: usize,
+    stop_time: Instant,
+) {
+    log::info!(
+        "The post-processing failed ({:?}) and left no text; nothing is inserted.",
+        failure.reason
+    );
+    ports.discard_selection();
+    ports.raise(failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation));
+    ports.tray(TrayIconState::Idle);
+    ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
+}
+
 /// DanyWhere: `transcription` with the candidates the word list check
 /// confirmed replaced by their terms (`checked`), and what was replaced;
 /// as heard when the check failed (`word_list_check`).
@@ -855,6 +875,22 @@ async fn finish_transcribed<P: DictationPorts>(
             );
             ports.tray(TrayIconState::Idle);
             ports.complete(TranscriptionOutcome::Empty, sample_count, stop_time);
+            return;
+        }
+        // DanyWhere: no text because its post-processing failed (an
+        // instruction alone whose time ran out, whose account has no credit,
+        // whose key was refused, or a hook that made nothing of the
+        // transcript it got back): the failure's notice says why, as after a
+        // dictation whose text went in unchanged, instead of silence. It
+        // weighs more than a recording that broke off, which would still
+        // have given a text; a microphone that sent only digital silence
+        // keeps its own notice.
+        if let Some(failure) = processed
+            .post_process_failure
+            .as_ref()
+            .filter(|_| !input_silent)
+        {
+            finish_post_process_failed(ports, failure, sample_count, stop_time);
             return;
         }
         match recording_fault {
