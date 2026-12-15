@@ -770,7 +770,6 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         remove_models_on_server: false,
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),
-        vad_backend: VadBackend::default(),
         long_form_chunking: default_long_form_chunking(),
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),

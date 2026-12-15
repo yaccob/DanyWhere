@@ -1301,14 +1301,6 @@ async changeServerPostProcessingFallbackSetting(value: ServerFallback) : Promise
     else return { status: "error", error: e  as any };
 }
 },
-async changeVadBackendSetting(backend: VadBackend) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_vad_backend_setting", { backend }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async changeFillerWordRemovalEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_filler_word_removal_enabled_setting", { enabled }) };
@@ -1756,18 +1748,16 @@ async downloadLanguageDetector() : Promise<Result<null, string>> {
 }
 },
 /**
- * Whether the language detector this computer asks for Auto is on disk:
- * the speech helper's identifier where the helper runs, else
- * transcribe.cpp's (`ModelManager::language_detector_ready`).
+ * Whether the language detector this computer asks for Auto is on disk
+ * (`ModelManager::language_detector_ready`).
  */
 async isLanguageDetectorDownloaded() : Promise<boolean> {
     return await TAURI_INVOKE("is_language_detector_downloaded");
 },
 /**
- * How many bytes the language detector this computer fetches for Auto has:
- * the speech helper's identifier where the helper runs, else
- * transcribe.cpp's (`ModelManager::language_detector_size_bytes`); 0 where
- * there is none to fetch.
+ * How many bytes the language detector this computer fetches for Auto has
+ * (`ModelManager::language_detector_size_bytes`); 0 where there is none to
+ * fetch.
  */
 async getLanguageDetectorSizeBytes() : Promise<number> {
     return await TAURI_INVOKE("get_language_detector_size_bytes");
@@ -2757,10 +2747,6 @@ server_only_offer_seen?: boolean;
  * the person chooses a model themselves.
  */
 remove_models_on_server?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
-/**
- * Experimental detector implementation. Silero remains the stable default.
- */
-vad_backend?: VadBackend; 
 /**
  * Decode long audio in chunks cut at pauses, for models whose accuracy
  * degrades on long audio. Independent of `vad_enabled`, which only
@@ -5693,15 +5679,6 @@ export type Unavailable =
  * The helper keeps failing to start, to load or to run.
  */
 "failing"
-export type VadBackend = 
-/**
- * Through transcribe.cpp; the way back until it leaves the package.
- */
-"silero" | 
-/**
- * In pure Rust; the factory's since stage 3a of replacing transcribe.cpp.
- */
-"earshot"
 /**
  * Who made a version, or one step of it.
  */

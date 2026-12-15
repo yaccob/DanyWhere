@@ -121,7 +121,6 @@ impl<'a> LiveSession<'a> {
             }
             LiveDecode::Chunked => {
                 info!("Live long-form chunking started (model '{}')", model_id);
-                let backend = settings.vad_backend;
                 let chunks = ChunkedDecode::new(
                     tm,
                     tm.cancels.mark(),
@@ -131,7 +130,6 @@ impl<'a> LiveSession<'a> {
                         settings,
                     })),
                     model_id,
-                    backend,
                     tm.piece_limits(),
                 );
                 LiveDecoder::Chunked(Box::new(chunks.sent_while_spoken(heard)))

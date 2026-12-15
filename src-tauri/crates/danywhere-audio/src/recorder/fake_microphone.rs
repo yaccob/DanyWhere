@@ -18,7 +18,6 @@ pub fn settings() -> AppSettings {
     settings.lazy_stream_close = false;
     settings.mute_while_recording = false;
     settings.extra_recording_buffer_ms = 0;
-    settings.vad_backend = VadBackend::Earshot;
     settings
 }
 
@@ -35,11 +34,7 @@ pub fn host(mic: &FakeMic, settings: AppSettings) -> AudioHost {
     AudioHost {
         settings: Arc::new(move || settings.clone()),
         forget_microphone: Arc::new(|_| {}),
-        create_vad: Arc::new(|backend| {
-            let detector = EarshotVad::new(EARSHOT_VAD_THRESHOLD)
-                .map_err(|e| anyhow::anyhow!("Failed to create EarshotVad: {e}"))?;
-            Ok(capture_vad(smooth(Box::new(detector)), backend))
-        }),
+        create_vad: Arc::new(create_capture_vad),
         open_recorder: Arc::new(move |config, handler| {
             mic.open(config, Some(handler), Duration::from_secs(2))
         }),

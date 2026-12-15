@@ -1221,14 +1221,6 @@
         "downloadHint": "När du slår på det laddas en liten språkidentifiering ned",
         "downloadingHint": "Språkidentifieringen laddas ned. Stäng av för att avbryta"
       },
-      "vadBackend": {
-        "title": "Backend för röstdetektering",
-        "description": "Välj detektorn som används för att filtrera bort tystnad. Earshot är standard; byt till Silero om tal klipps eller brus behålls.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Ta bort utfyllnadsord",
         "description": "Tar bort vanliga tvekljud från transkriberingar. Stäng av för att behålla dem."

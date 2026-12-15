@@ -49,7 +49,7 @@ use danywhere_core::recognition::{
     Engine, LoadError, LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
     SharplightRecognition, Unavailable,
 };
-use danywhere_core::settings::{AppSettings, VadBackend};
+use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink};
 use danywhere_core::speech_server::testing::{offered, FakeLink};
 use danywhere_core::speech_server::ServerRecognition;
@@ -383,8 +383,6 @@ fn settings(switch: bool) -> AppSettings {
     settings.selected_model = id(ULTRA);
     settings.selected_language = "de".to_string();
     settings.long_form_chunking = true;
-    // Scores audio without a model file.
-    settings.vad_backend = VadBackend::Earshot;
     settings.recognition_through_sharplight = switch;
     settings.whisper_through_sharplight = false;
     settings

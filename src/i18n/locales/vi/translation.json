@@ -1221,14 +1221,6 @@
         "downloadHint": "Bật lên sẽ tải xuống một trình nhận diện ngôn ngữ nhỏ",
         "downloadingHint": "Đang tải xuống trình nhận diện ngôn ngữ. Tắt để hủy"
       },
-      "vadBackend": {
-        "title": "Bộ phát hiện giọng nói",
-        "description": "Chọn bộ phát hiện dùng để lọc khoảng lặng. Earshot là mặc định; hãy chuyển sang Silero nếu giọng nói bị cắt hoặc tiếng ồn vẫn còn.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Loại bỏ từ đệm",
         "description": "Loại bỏ các từ ngập ngừng phổ biến khỏi bản chép lời. Tắt để giữ lại các từ này."

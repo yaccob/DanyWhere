@@ -377,9 +377,6 @@ pub struct AppSettings {
     pub extra_recording_buffer_ms: u64,
     #[serde(default = "default_vad_enabled")]
     pub vad_enabled: bool,
-    /// Experimental detector implementation. Silero remains the stable default.
-    #[serde(default)]
-    pub vad_backend: VadBackend,
     /// Decode long audio in chunks cut at pauses, for models whose accuracy
     /// degrades on long audio. Independent of `vad_enabled`, which only
     /// decides whether silence is dropped from recordings.

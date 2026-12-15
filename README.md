@@ -131,7 +131,7 @@ Besides Handy (see [Origin and thanks](#origin-and-thanks)), DanyWhere relies on
 
 - **Whisper** by OpenAI, **Parakeet**, **Canary** and **Nemotron** by NVIDIA for the speech recognition models
 - **ggml** for an amazing cross-platform tensor library
-- **Earshot** and **Silero** for great lightweight VAD
+- **Earshot** for great lightweight VAD
 - **Tauri** team for the excellent Rust-based app framework
 
 ## Origin and thanks

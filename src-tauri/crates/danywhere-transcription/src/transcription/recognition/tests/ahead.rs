@@ -5,7 +5,7 @@
 
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::audio_toolkit::vad::VadFrame;
-use danywhere_audio::audio_toolkit::{SpeechScorer, VoiceActivityDetector};
+use danywhere_audio::audio_toolkit::{SegmentThresholds, SpeechScorer, VoiceActivityDetector};
 use danywhere_core::live_preview::testing::RecordingPreview;
 use danywhere_core::recognition::testing::{AheadEnd, AheadSeen};
 use danywhere_core::settings::OverlayStyle;
@@ -207,6 +207,10 @@ impl SpeechScorer for Scripted {
     fn score(&mut self, frames: &[f32]) -> anyhow::Result<Vec<f32>> {
         Ok(frames.chunks(FRAME).map(|frame| frame[0]).collect())
     }
+
+    fn segment_thresholds(&self) -> SegmentThresholds {
+        SegmentThresholds::EARSHOT
+    }
 }
 
 /// A recording's chunks, cut where its samples are zero.
@@ -228,7 +232,6 @@ fn chunks(with: &WithServer) -> ChunkedDecode<'_> {
         manager.cancels.mark(),
         setup,
         &id(ULTRA),
-        VadBackend::Earshot,
         manager.piece_limits(),
     )
     .sent_while_spoken(true)

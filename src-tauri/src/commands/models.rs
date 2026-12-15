@@ -85,19 +85,17 @@ pub async fn download_model(
     result
 }
 
-/// Whether the language detector this computer asks for Auto is on disk:
-/// the speech helper's identifier where the helper runs, else
-/// transcribe.cpp's (`ModelManager::language_detector_ready`).
+/// Whether the language detector this computer asks for Auto is on disk
+/// (`ModelManager::language_detector_ready`).
 #[tauri::command]
 #[specta::specta]
 pub fn is_language_detector_downloaded(model_manager: State<'_, Arc<ModelManager>>) -> bool {
     model_manager.language_detector_ready()
 }
 
-/// How many bytes the language detector this computer fetches for Auto has:
-/// the speech helper's identifier where the helper runs, else
-/// transcribe.cpp's (`ModelManager::language_detector_size_bytes`); 0 where
-/// there is none to fetch.
+/// How many bytes the language detector this computer fetches for Auto has
+/// (`ModelManager::language_detector_size_bytes`); 0 where there is none to
+/// fetch.
 #[tauri::command]
 #[specta::specta]
 pub fn get_language_detector_size_bytes(model_manager: State<'_, Arc<ModelManager>>) -> u64 {

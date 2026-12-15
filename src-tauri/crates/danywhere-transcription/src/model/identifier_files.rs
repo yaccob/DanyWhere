@@ -1,17 +1,19 @@
-//! DanyWhere: which spoken-language detector this computer keeps on disk for
-//! Auto, and where. Where the speech helper runs, it is the identifier the
-//! helper runs on Sharplight (`danywhere_core::model_selection::
-//! language_identifier`: SpeechBrain's folder of four files); elsewhere the
-//! catalog's GGUF, which only transcribe.cpp reads. The folder lies in the
-//! models dir under its mirror release's name, or in the Hugging Face cache's
-//! snapshot of its revision; it counts only with every one of its files.
+//! DanyWhere: the spoken-language detector this computer keeps on disk for
+//! Auto, and where: the identifier the speech helper runs on Sharplight
+//! (`danywhere_core::model_selection::language_identifier`: SpeechBrain's
+//! folder of four files), on a computer that runs the helper. The folder lies
+//! in the models dir under its mirror release's name, or in the Hugging Face
+//! cache's snapshot of its revision; it counts only with every one of its
+//! files. Versions before 0.10 kept the same model as a GGUF for
+//! transcribe.cpp, which nothing reads any more
+//! ([`ModelManager::remove_old_language_detector`]).
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use anyhow::Result;
-use danywhere_core::catalog::{LanguageDetectorFile, MirrorFile, PinnedFile};
+use danywhere_core::catalog::{MirrorFile, PinnedFile};
 use danywhere_core::events::{CoreEvent, DownloadEvent};
 use danywhere_core::model_selection::LanguageIdentifier;
 use hf_hub::api::tokio::CancellationToken;
@@ -45,25 +47,6 @@ pub fn fetch_after(tries: &[Duration], wait: impl Fn(Duration), fetch: impl Fn()
     }
 }
 
-/// The files of the detector a computer fetches.
-#[derive(Clone, Copy)]
-pub(super) enum DetectorFiles {
-    /// The catalog's GGUF, for transcribe.cpp.
-    Gguf(&'static LanguageDetectorFile),
-    /// The speech helper's identifier, a folder of files.
-    Folder(&'static LanguageIdentifier),
-}
-
-impl DetectorFiles {
-    /// The bytes to fetch for all of it.
-    pub(super) fn size_bytes(&self) -> u64 {
-        match self {
-            Self::Gguf(file) => file.size_bytes,
-            Self::Folder(identifier) => identifier.size_bytes(),
-        }
-    }
-}
-
 impl ModelManager {
     /// Says that the speech helper identifies spoken languages on this
     /// computer: the identifier it runs is the detector to keep here.
@@ -92,18 +75,45 @@ impl ModelManager {
         whole(&snapshot, identifier).then_some(snapshot)
     }
 
-    /// Whether Auto has a detector on this computer to ask: the helper's
-    /// identifier where the helper identifies, or transcribe.cpp's GGUF.
+    /// Whether Auto has a detector on this computer to ask.
     pub fn language_detector_ready(&self) -> bool {
-        (self.identify_through_helper.load(Ordering::Relaxed)
-            && self.language_identifier_folder().is_some())
-            || self.language_detector_path().is_some()
+        self.identify_through_helper.load(Ordering::Relaxed)
+            && self.language_identifier_folder().is_some()
+    }
+
+    /// Deletes the language detector older versions downloaded for
+    /// transcribe.cpp, where it lies in DanyWhere's models folder, and what
+    /// an interrupted download of it left there: nothing reads it, and no
+    /// list shows it. A copy in Hugging Face's cache stays, which other
+    /// programs share. Says whether there was one.
+    pub fn remove_old_language_detector(&self) -> bool {
+        let Some(detector) = danywhere_core::catalog::LANGUAGE_DETECTOR.as_ref() else {
+            return false;
+        };
+        let mut removed = false;
+        for name in [
+            detector.filename.clone(),
+            format!("{}.partial", detector.filename),
+        ] {
+            let file = self.models_dir.join(name);
+            if !file.is_file() {
+                continue;
+            }
+            match std::fs::remove_file(&file) {
+                Ok(()) => {
+                    info!("Deleted the old language detector {}", file.display());
+                    removed = true;
+                }
+                Err(error) => warn!("Couldn't delete {}: {error}", file.display()),
+            }
+        }
+        removed
     }
 
     /// Whether the app is to fetch the speech helper's identifier by itself
-    /// ([`identifier_due`]): an installation from before it has
-    /// transcribe.cpp's GGUF, and its next model download, which would bring
-    /// the identifier along, may never come.
+    /// ([`identifier_due`]): an installation from before it has none, and its
+    /// next model download, which would bring the identifier along, may never
+    /// come.
     pub fn language_identifier_due(&self) -> bool {
         identifier_due(
             self.identify_through_helper.load(Ordering::Relaxed),
@@ -135,29 +145,18 @@ impl ModelManager {
         fetched.map(|()| true)
     }
 
-    /// The detector this computer fetches for Auto.
-    pub(super) fn detector_for_this_computer(&self) -> Option<DetectorFiles> {
-        if self.identify_through_helper.load(Ordering::Relaxed) {
-            danywhere_core::model_selection::language_identifier().map(DetectorFiles::Folder)
-        } else {
-            danywhere_core::catalog::LANGUAGE_DETECTOR
-                .as_ref()
-                .map(DetectorFiles::Gguf)
-        }
+    /// The detector this computer fetches for Auto; `None` where no helper
+    /// runs to ask it.
+    pub(super) fn detector_for_this_computer(&self) -> Option<&'static LanguageIdentifier> {
+        self.identify_through_helper
+            .load(Ordering::Relaxed)
+            .then(danywhere_core::model_selection::language_identifier)?
     }
 
     /// How many bytes [`Self::detector_for_this_computer`] has; 0 without one.
     pub fn language_detector_size_bytes(&self) -> u64 {
         self.detector_for_this_computer()
             .map_or(0, |detector| detector.size_bytes())
-    }
-
-    /// Whether `detector`'s files are all on disk.
-    pub(super) fn detector_on_disk(&self, detector: DetectorFiles) -> bool {
-        match detector {
-            DetectorFiles::Gguf(_) => self.language_detector_path().is_some(),
-            DetectorFiles::Folder(_) => self.language_identifier_folder().is_some(),
-        }
     }
 }
 
@@ -246,8 +245,7 @@ impl ModelManager {
 /// Whether a computer is to fetch the speech helper's identifier without
 /// being asked: the helper identifies there (`helper_identifies`), the
 /// identifier's folder isn't whole (`folder_here`), and a dictation there may
-/// ask a detector (`needed`). Transcribe.cpp's GGUF on disk is no reason: it
-/// may be left from a model that is gone.
+/// ask a detector (`needed`).
 fn identifier_due(helper_identifies: bool, folder_here: bool, needed: bool) -> bool {
     helper_identifies && !folder_here && needed
 }
@@ -317,20 +315,16 @@ mod tests {
     #[test]
     fn a_computer_whose_helper_identifies_fetches_the_helpers_identifier() {
         let (_data, manager) = manager();
-        assert!(matches!(
-            manager.detector_for_this_computer(),
-            Some(DetectorFiles::Gguf(_))
-        ));
-        assert_eq!(manager.language_detector_size_bytes(), 45_299_872);
+        // Where no helper runs, there is nothing to ask and nothing to fetch.
+        assert!(manager.detector_for_this_computer().is_none());
+        assert_eq!(manager.language_detector_size_bytes(), 0);
         manager.identify_through_helper(true);
         assert_eq!(manager.language_detector_size_bytes(), 85_240_633);
-        match manager.detector_for_this_computer() {
-            Some(DetectorFiles::Folder(found)) => {
-                assert_eq!(found.id, "voxlingua107-ecapa");
-                assert_eq!(DetectorFiles::Folder(found).size_bytes(), 85_240_633);
-            }
-            _ => panic!("the helper's identifier"),
-        }
+        let found = manager.detector_for_this_computer();
+        assert_eq!(
+            found.map(|found| found.id.as_str()),
+            Some("voxlingua107-ecapa")
+        );
     }
 
     #[test]
@@ -344,10 +338,7 @@ mod tests {
         assert!(manager.language_detector_ready());
         // A computer whose helper doesn't identify can't use the folder.
         manager.identify_through_helper(false);
-        assert_eq!(
-            manager.language_detector_ready(),
-            manager.language_detector_path().is_some()
-        );
+        assert!(!manager.language_detector_ready());
     }
 
     #[test]
@@ -355,17 +346,14 @@ mod tests {
         assert!(identifier_due(true, false, true));
         assert!(!identifier_due(true, false, false), "nothing asks for one");
         assert!(!identifier_due(true, true, true), "it is here already");
-        assert!(
-            !identifier_due(false, false, true),
-            "transcribe.cpp's detector is this computer's"
-        );
+        assert!(!identifier_due(false, false, true), "nothing runs it");
     }
 
     #[test]
     fn an_installation_from_before_the_identifier_is_due_for_it() {
         let (_data, manager) = manager();
         manager.identify_through_helper(true);
-        // transcribe.cpp's detector alone, without a model that needs one.
+        // The old detector alone, without a model that needs one.
         let gguf = danywhere_core::catalog::LANGUAGE_DETECTOR
             .as_ref()
             .expect("the catalog names one");
@@ -379,7 +367,7 @@ mod tests {
         manager.rescan_local_models().unwrap();
         assert!(manager.language_identifier_due());
 
-        // A computer whose helper doesn't identify keeps the GGUF.
+        // A computer whose helper doesn't identify has no use for it.
         manager.identify_through_helper(false);
         assert!(!manager.language_identifier_due());
         manager.identify_through_helper(true);
@@ -390,6 +378,29 @@ mod tests {
         let last = identifier().files.last().unwrap();
         fs::write(folder.join(&last.name), b"x").unwrap();
         assert!(!manager.language_identifier_due());
+    }
+
+    #[test]
+    fn the_old_detector_goes_from_the_models_folder_and_nothing_else_does() {
+        let (_data, manager) = manager();
+        assert!(!manager.remove_old_language_detector(), "nothing is there");
+        let old = &danywhere_core::catalog::LANGUAGE_DETECTOR
+            .as_ref()
+            .expect("the catalog names one")
+            .filename;
+        let dir = manager.models_dir().to_path_buf();
+        let partial = format!("{old}.partial");
+        for name in [old.as_str(), partial.as_str(), "my-own.gguf"] {
+            fs::write(dir.join(name), b"x").unwrap();
+        }
+        let folder = all_but_one(&manager);
+
+        assert!(manager.remove_old_language_detector());
+
+        assert!(!dir.join(old).exists() && !dir.join(&partial).exists());
+        assert!(dir.join("my-own.gguf").is_file());
+        assert!(folder.is_dir(), "the helper's identifier stays");
+        assert!(!manager.remove_old_language_detector());
     }
 
     /// What [`fetch_after`] did with three tries and these `answers`: what it

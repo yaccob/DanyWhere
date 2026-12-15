@@ -5,11 +5,8 @@ use crate::audio_toolkit::vad::{
     frames_for_duration_ms, EarshotVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
     VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
 };
-use crate::audio_toolkit::{
-    CaptureSink, CaptureVad, SileroVad, SpeechScorer, VoiceActivityDetector,
-};
+use crate::audio_toolkit::{CaptureSink, CaptureVad, SpeechScorer, VoiceActivityDetector};
 use crate::helpers::clamshell;
-use danywhere_core::app_paths::AppPaths;
 use danywhere_core::audio_stream::LiveFrames;
 use danywhere_core::decode_policy::VadPolicy;
 use danywhere_core::dictation_flow::ports::RecordingFault;
@@ -17,7 +14,7 @@ use danywhere_core::dictation_microphone::MicrophoneChoice;
 use danywhere_core::events::{CoreEvent, EventSink};
 use danywhere_core::notices::NoticeCode;
 use danywhere_core::profiles::ProfileValues;
-use danywhere_core::settings::{AppSettings, SettingsFile, VadBackend};
+use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::surface::Surface;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
@@ -29,7 +26,6 @@ use std::time::{Duration, Instant};
 mod core_audio_mute;
 
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
-const SILERO_VAD_THRESHOLD: f32 = 0.3;
 const EARSHOT_VAD_THRESHOLD: f32 = 0.5;
 
 fn set_mute(mute: bool) {
@@ -377,45 +373,26 @@ pub fn recording_notice_code(error: &anyhow::Error) -> NoticeCode {
 
 /* ──────────────────────────────────────────────────────────────── */
 
-/// A fresh detector for `backend`, without Handy's smoothing: what a
-/// recording's VAD wraps, and what scores audio for long-form chunking, so
-/// every path uses the selected backend.
-pub fn create_detector(
-    backend: VadBackend,
-    paths: &AppPaths,
-) -> Result<Box<dyn SpeechScorer>, anyhow::Error> {
-    Ok(match backend {
-        VadBackend::Silero => {
-            let vad_path = paths
-                .resource("resources/models/silero-vad-v6.2-F32.gguf")
-                .map_err(|e| anyhow::anyhow!("Failed to resolve VAD path: {e}"))?;
-            Box::new(
-                SileroVad::new(vad_path, SILERO_VAD_THRESHOLD)
-                    .map_err(|e| anyhow::anyhow!("Failed to create SileroVad: {e}"))?,
-            )
-        }
-        VadBackend::Earshot => Box::new(
-            EarshotVad::new(EARSHOT_VAD_THRESHOLD)
-                .map_err(|e| anyhow::anyhow!("Failed to create EarshotVad: {e}"))?,
-        ),
-    })
+/// A fresh voice detector, without Handy's smoothing: what a recording's VAD
+/// wraps, and what scores audio for long-form chunking.
+pub fn create_detector() -> Result<Box<dyn SpeechScorer>, anyhow::Error> {
+    Ok(Box::new(EarshotVad::new(EARSHOT_VAD_THRESHOLD).map_err(
+        |e| anyhow::anyhow!("Failed to create EarshotVad: {e}"),
+    )?))
 }
 
-/// A detector for `backend` with a recording's smoothing (pre-roll, onset,
-/// offline hangover): what keeps speech in a recording, and what cuts the
-/// silence out of other audio the same way.
-pub fn create_smoothed_detector(
-    backend: VadBackend,
-    paths: &AppPaths,
-) -> Result<SmoothedVad, anyhow::Error> {
-    Ok(smooth(create_detector(backend, paths)?))
+/// A detector with a recording's smoothing (pre-roll, onset, offline
+/// hangover): what keeps speech in a recording, and what cuts the silence
+/// out of other audio the same way.
+pub fn create_smoothed_detector() -> Result<SmoothedVad, anyhow::Error> {
+    Ok(smooth(create_detector()?))
 }
 
 /// DanyWhere: a recording's smoothing around `detector`.
 fn smooth(detector: Box<dyn VoiceActivityDetector>) -> SmoothedVad {
-    // Earshot uses 16 ms frames while Silero uses 32 ms. Convert the existing
-    // time-based capture profile to each detector's frame size so selecting a
-    // backend does not shorten pre-roll, onset, or post-speech audio.
+    // The capture profile is in milliseconds: rounded up to whole frames of
+    // the detector, so that no frame size shortens pre-roll, onset or
+    // post-speech audio.
     let frame_samples = detector.frame_samples();
     SmoothedVad::new(
         detector,
@@ -425,24 +402,18 @@ fn smooth(detector: Box<dyn VoiceActivityDetector>) -> SmoothedVad {
     )
 }
 
-fn create_capture_vad(backend: VadBackend, paths: &AppPaths) -> Result<CaptureVad, anyhow::Error> {
-    Ok(capture_vad(
-        create_smoothed_detector(backend, paths)?,
-        backend,
-    ))
+fn create_capture_vad() -> Result<CaptureVad, anyhow::Error> {
+    Ok(capture_vad(create_smoothed_detector()?))
 }
 
-/// DanyWhere: the capture VAD around `smoothed_vad`, a detector of `backend`.
-fn capture_vad(smoothed_vad: SmoothedVad, backend: VadBackend) -> CaptureVad {
+/// DanyWhere: the capture VAD around `smoothed_vad`.
+fn capture_vad(smoothed_vad: SmoothedVad) -> CaptureVad {
     let frame_samples = smoothed_vad.frame_samples();
     let offline_hangover_frames = frames_for_duration_ms(VAD_OFFLINE_HANGOVER_MS, frame_samples);
     let streaming_hangover_frames =
         frames_for_duration_ms(VAD_STREAMING_HANGOVER_MS, frame_samples);
 
-    info!(
-        "Initialized {:?} VAD backend ({} samples/frame)",
-        backend, frame_samples
-    );
+    info!("Initialized the voice detector ({frame_samples} samples/frame)");
 
     CaptureVad::new(
         Box::new(smoothed_vad),
@@ -538,8 +509,8 @@ pub struct AudioHost {
     /// Clears the selected microphone of this name from the settings after
     /// the default stood in for it, and tells the frontend.
     pub forget_microphone: Arc<dyn Fn(&str) + Send + Sync>,
-    /// A recording's VAD for the backend.
-    pub create_vad: Arc<dyn Fn(VadBackend) -> Result<CaptureVad, anyhow::Error> + Send + Sync>,
+    /// A recording's VAD.
+    pub create_vad: Arc<dyn Fn() -> Result<CaptureVad, anyhow::Error> + Send + Sync>,
     pub open_recorder: OpenRecorder,
     /// The microphones there are now (`audio_toolkit::audio::list_microphones`),
     /// to find the selected or the clamshell microphone by its name.
@@ -697,13 +668,11 @@ impl AudioRecordingManager {
 
     /// The system's devices: the settings in `settings`, the selected
     /// device opened through `microphone` ([`system_microphone`], or a test
-    /// build's file), the VAD model in the app's resources (`paths`), levels
-    /// to the overlay (`surface`), a forgotten microphone told to `events`
-    /// and frames to the live stream (`live_frames`, the core's port that
-    /// the transcription implements). Needs no app (layer rework, step 1e-a)
+    /// build's file), levels to the overlay (`surface`), a forgotten
+    /// microphone told to `events` and frames to the live stream
+    /// (`live_frames`, the core's port that the transcription implements). Needs no app (layer rework, step 1e-a)
     /// and nothing of the transcription (strand A2).
     pub fn new(
-        paths: &AppPaths,
         live_frames: Arc<dyn LiveFrames>,
         settings: Arc<dyn SettingsFile + Send + Sync>,
         events: Arc<dyn EventSink>,
@@ -711,13 +680,12 @@ impl AudioRecordingManager {
         microphone: OpenRecorder,
     ) -> Result<Self, anyhow::Error> {
         let forget_settings = Arc::clone(&settings);
-        let vad_paths = paths.clone();
         let host = AudioHost {
             settings: Arc::new(move || danywhere_core::settings::load(&*settings)),
             forget_microphone: Arc::new(move |name: &str| {
                 forget_microphone(&*forget_settings, &*events, name)
             }),
-            create_vad: Arc::new(move |backend| create_capture_vad(backend, &vad_paths)),
+            create_vad: Arc::new(create_capture_vad),
             open_recorder: microphone,
             list_microphones: Arc::new(crate::audio_toolkit::audio::list_microphones),
             is_clamshell: Arc::new(|| clamshell::is_clamshell().unwrap_or(false)),
@@ -958,8 +926,7 @@ impl AudioRecordingManager {
     pub fn preload_vad(&self) -> Result<(), anyhow::Error> {
         let mut vad = self.vad.lock().unwrap();
         if matches!(*vad, VadSlot::Unloaded) {
-            let settings = (self.host.settings)();
-            *vad = VadSlot::Idle((self.host.create_vad)(settings.vad_backend)?);
+            *vad = VadSlot::Idle((self.host.create_vad)()?);
         }
         Ok(())
     }
@@ -1407,50 +1374,6 @@ impl AudioRecordingManager {
                 }
             }
         }
-    }
-
-    /// Replace the VAD implementation while idle. If the microphone stream is
-    /// currently warm (always-on or lazy-close mode), reopen it with the new
-    /// detector's chunk size before reporting success. A failed reopen restores
-    /// the previous detector so the persisted setting can remain unchanged.
-    pub fn update_vad_backend(&self, backend: VadBackend) -> Result<(), anyhow::Error> {
-        let state = self.state.lock().unwrap();
-        if !matches!(*state, RecordingState::Idle) {
-            return Err(anyhow::anyhow!(
-                "Cannot change the VAD backend while recording"
-            ));
-        }
-
-        let replacement = (self.host.create_vad)(backend)?;
-        let was_open = *self.is_open.lock().unwrap();
-
-        // Invalidate any delayed close before swapping the detector.
-        self.close_generation.fetch_add(1, Ordering::SeqCst);
-        if was_open {
-            self.stop_microphone_stream();
-        }
-
-        let previous =
-            std::mem::replace(&mut *self.vad.lock().unwrap(), VadSlot::Idle(replacement));
-        if was_open {
-            if let Err(change_error) = self.start_microphone_stream() {
-                *self.vad.lock().unwrap() = previous;
-
-                if let Err(rollback_error) = self.start_microphone_stream() {
-                    error!(
-                        "Failed to restore microphone stream after VAD backend change failed: {rollback_error}"
-                    );
-                }
-                return Err(anyhow::anyhow!(
-                    "Failed to reopen microphone with {:?} VAD: {change_error}",
-                    backend
-                ));
-            }
-        }
-
-        info!("VAD backend changed to {:?}", backend);
-        drop(state);
-        Ok(())
     }
 
     /// The stored microphone choice changed (`set_selected_microphone`

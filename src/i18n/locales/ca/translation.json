@@ -1221,14 +1221,6 @@
         "downloadHint": "Activar-ho baixa un petit detector d'idioma",
         "downloadingHint": "S'està baixant el detector d'idioma. Desactiva-ho per cancel·lar"
       },
-      "vadBackend": {
-        "title": "Motor de detecció d'activitat de veu",
-        "description": "Trieu el detector utilitzat per filtrar els silencis. L'Earshot és el predeterminat; canvieu al Silero si es talla la parla o es conserva el soroll.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Elimina les falques",
         "description": "Elimina les expressions de vacil·lació habituals de les transcripcions. Desactiveu aquesta opció per conservar-les."

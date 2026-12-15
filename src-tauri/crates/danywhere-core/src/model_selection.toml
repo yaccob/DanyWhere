@@ -66,8 +66,8 @@ recommended = false # tiny, en/de/es/fr
 # DanyWhere's own server and the mirror under the release
 # voxlingua107-ecapa-0253049ae131, each fetched from Hugging Face at this
 # revision and checked against the size and SHA-256 below. The same 107
-# languages by the same codes as the catalog's GGUF detector, which
-# transcribe.cpp reads where the helper doesn't run.
+# languages by the same codes as the catalog's entry of it
+# (`catalog::LANGUAGE_DETECTOR`).
 [language_identifier]
 id = "voxlingua107-ecapa"
 repository = "speechbrain/lang-id-voxlingua107-ecapa"

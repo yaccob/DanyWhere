@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager};
 use crate::tray;
 use danywhere_core::events::CoreEvent;
 use danywhere_core::settings;
-use danywhere_core::settings::{ChineseScript, LanguageDetectionMode, VadBackend};
+use danywhere_core::settings::{ChineseScript, LanguageDetectionMode};
 use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState};
 
 #[tauri::command]
@@ -159,32 +159,6 @@ pub fn get_live_preview_unavailable(
 #[specta::specta]
 pub fn get_live_preview_model_id() -> String {
     danywhere_core::live_preview::PREVIEW_MODEL_ID.to_string()
-}
-
-#[tauri::command]
-#[specta::specta]
-pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {
-    if crate::settings_store::get_settings(&app).vad_backend == backend {
-        return Ok(());
-    }
-
-    // Construct/swap the detector and, when necessary, reopen cpal away from
-    // the webview thread. Persist only after the runtime change succeeds so a
-    // rejected in-progress switch or failed microphone reopen rolls back cleanly.
-    let manager = app
-        .state::<std::sync::Arc<danywhere_audio::recorder::AudioRecordingManager>>()
-        .inner()
-        .clone();
-    tokio::task::spawn_blocking(move || manager.update_vad_backend(backend))
-        .await
-        .map_err(|e| format!("audio task join failed: {e}"))?
-        .map_err(|e| format!("Failed to update VAD backend: {e}"))?;
-
-    crate::settings_store::update_settings(&app, |current_settings| {
-        current_settings.vad_backend = backend;
-        Ok(())
-    })?;
-    Ok(())
 }
 
 #[tauri::command]

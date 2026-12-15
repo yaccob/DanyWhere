@@ -6,7 +6,7 @@
 use super::TranscriptionManager;
 use crate::engine_types::{LoadedInfo, RunOptions, Task};
 use crate::language_detection::speech::speech_head;
-use crate::language_detection::Plan;
+use crate::language_detection::{IdentifyError, Plan};
 use danywhere_audio::audio_toolkit::OutputLanguageEvidence;
 use danywhere_audio::recorder::create_smoothed_detector;
 use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
@@ -92,15 +92,20 @@ impl TranscriptionManager {
         audio: &[f32],
     ) -> RunSetup {
         // No VAD pass when the detector isn't there to use the speech.
+        let identifier = self
+            .host
+            .language
+            .as_ref()
+            .filter(|identifier| plan.detects() && identifier.ready());
         let speech = if !plan.detects() {
             Some(Vec::new())
-        } else if self.identifiers.ready() {
-            Some(self.detection_speech(settings, audio))
         } else {
-            None
+            identifier.map(|_| self.detection_speech(settings, audio))
         };
         let language = plan.decide(speech.as_deref(), |speech, allowed| {
-            self.identifiers.identify(speech, allowed)
+            identifier.map_or(Err(IdentifyError::Missing), |identifier| {
+                identifier.identify(speech, allowed)
+            })
         });
         info!(
             "Transcription language: {} ({:?})",
@@ -113,7 +118,7 @@ impl TranscriptionManager {
     /// The first window of speech in `audio`: silence is always cut out by
     /// VAD first, whatever `vad_enabled` says, so the window is all speech.
     fn detection_speech(&self, settings: &AppSettings, audio: &[f32]) -> Vec<f32> {
-        create_smoothed_detector(settings.vad_backend, &self.host.paths)
+        create_smoothed_detector()
             .and_then(|mut vad| {
                 speech_head(
                     &mut vad,

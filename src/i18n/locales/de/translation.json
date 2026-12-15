@@ -1221,14 +1221,6 @@
         "downloadHint": "Beim Einschalten wird eine kleine Spracherkennung heruntergeladen",
         "downloadingHint": "Die Spracherkennung wird heruntergeladen. Zum Abbrechen ausschalten"
       },
-      "vadBackend": {
-        "title": "VAD-Backend",
-        "description": "Wählt den Detektor zum Herausfiltern von Stille. Earshot ist die Werkseinstellung; wechseln Sie zu Silero, wenn Sprache abgeschnitten oder Rauschen beibehalten wird.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Füllwörter entfernen",
         "description": "Entfernt häufige Verzögerungslaute aus Transkriptionen. Deaktivieren Sie diese Option, um sie beizubehalten."

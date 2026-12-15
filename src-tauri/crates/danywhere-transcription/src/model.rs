@@ -758,22 +758,6 @@ impl ModelManager {
         Ok(model_path)
     }
 
-    /// The spoken-language detector's file, when it is fully on disk: in the
-    /// HF cache, or in the models dir (mirror fallback / manual drop-in).
-    pub fn language_detector_path(&self) -> Option<PathBuf> {
-        let detector = danywhere_core::catalog::LANGUAGE_DETECTOR.as_ref()?;
-        hf_cached_path(
-            &self.paths,
-            &detector.repo_id,
-            &detector.revision,
-            &detector.filename,
-        )
-        .or_else(|| {
-            let local = self.models_dir.join(&detector.filename);
-            local.is_file().then_some(local)
-        })
-    }
-
     /// Where the models are; the local post-processing model's folder is
     /// inside it.
     pub fn models_dir(&self) -> &Path {

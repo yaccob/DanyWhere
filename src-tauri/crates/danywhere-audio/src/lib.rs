@@ -16,7 +16,7 @@
 //! builds' switch `DANYWHERE_TEST_AUDIO_FILE` (`test_audio`) plays a file
 //! through it instead of opening the microphone.
 //!
-//! The bundled sounds and the Silero model stay in the app's resources
+//! The bundled sounds stay in the app's resources
 //! (`src-tauri/resources`); the code finds them through `AppPaths`, the
 //! tests through `../../resources`.
 

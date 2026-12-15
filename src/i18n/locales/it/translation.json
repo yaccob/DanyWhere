@@ -1221,14 +1221,6 @@
         "downloadHint": "Attivandolo si scarica un piccolo rilevatore di lingua",
         "downloadingHint": "Download del rilevatore di lingua in corso. Disattiva per annullare"
       },
-      "vadBackend": {
-        "title": "Backend di rilevamento vocale",
-        "description": "Scegli il rilevatore usato per filtrare il silenzio. Earshot è quello predefinito; passa a Silero se il parlato viene tagliato o il rumore viene mantenuto.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Rimuovi le parole riempitive",
         "description": "Rimuove le parole di esitazione più comuni dalle trascrizioni. Disattiva per mantenerle."

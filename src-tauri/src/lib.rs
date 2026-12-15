@@ -115,7 +115,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // says so (`recognition`), in a process of its own.
     let speech_helper = app_managers::speech_helper(&paths);
     let mut transcription_host =
-        app_managers::transcription_host(app_handle, &paths, &speech_helper, &model_manager);
+        app_managers::transcription_host(app_handle, &speech_helper, &model_manager);
     // DanyWhere: the link to a DanyWhere server, which shows a dictation's
     // words where it offers the preview's model and holds the dictation's
     // model where it offers that; without a server set it dials nothing and
@@ -186,7 +186,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     }
     let recording_manager = Arc::new(
         danywhere_audio::recorder::AudioRecordingManager::new(
-            &paths,
             transcription_manager.stream_router(),
             settings.clone(),
             events.clone(),
@@ -702,7 +701,6 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_dictation_place,
             commands::transcription_settings::change_server_post_processing_setting,
             commands::transcription_settings::change_server_post_processing_fallback_setting,
-            commands::transcription_settings::change_vad_backend_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
             commands::transcription_settings::change_word_list_llm_check_setting,
             commands::transcription_settings::change_chinese_script_setting,
@@ -1054,7 +1052,6 @@ pub fn run(cli_args: CliArgs) {
                         // measures the app's own way through Sharplight.
                         app_managers::transcription_host(
                             &app_handle,
-                            &paths,
                             &speech_helper,
                             &model_manager,
                         ),

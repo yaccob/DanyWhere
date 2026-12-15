@@ -1221,14 +1221,6 @@
         "downloadHint": "L'activer télécharge un petit détecteur de langue",
         "downloadingHint": "Téléchargement du détecteur de langue. Désactivez pour annuler"
       },
-      "vadBackend": {
-        "title": "Backend de détection vocale",
-        "description": "Choisissez le détecteur utilisé pour filtrer le silence. Earshot est le détecteur par défaut ; passez à Silero si la parole est coupée ou si le bruit est conservé.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Supprimer les mots de remplissage",
         "description": "Supprime les hésitations courantes des transcriptions. Désactivez cette option pour les conserver."

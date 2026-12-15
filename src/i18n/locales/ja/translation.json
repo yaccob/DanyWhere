@@ -1221,14 +1221,6 @@
         "downloadHint": "オンにすると小さな言語検出がダウンロードされます",
         "downloadingHint": "言語検出をダウンロード中です。キャンセルするにはオフにしてください"
       },
-      "vadBackend": {
-        "title": "音声区間検出バックエンド",
-        "description": "無音のフィルタリングに使用する検出器を選択します。既定は Earshot です。音声が途切れたりノイズが残る場合は Silero に切り替えてください。",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "フィラー語を削除",
         "description": "文字起こしから一般的なフィラー語を削除します。残すにはオフにしてください。"

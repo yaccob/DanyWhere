@@ -11,7 +11,6 @@ import type {
   TranscribeAcceleratorSetting,
   StartKey,
   EndKey,
-  VadBackend,
   LanguageDetectionMode,
   RecordingStorageLimit,
   DictationServiceWhenIdle,
@@ -276,7 +275,6 @@ const settingUpdaters: {
   long_form_chunking: (value) =>
     commands.changeLongFormChunkingSetting(value as boolean),
   // As with AirPods mode: a refused switch rolls the dropdown back.
-  vad_backend: (value) => commands.changeVadBackendSetting(value as VadBackend),
   filler_word_removal_enabled: (value) =>
     commands.changeFillerWordRemovalEnabledSetting(value as boolean),
   // DanyWhere: the LLM check of the word lists for models without

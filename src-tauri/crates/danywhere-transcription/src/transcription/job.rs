@@ -65,14 +65,9 @@ impl TranscriptionManager {
             ..
         } = self.batch_context(&audio, settings)?;
 
-        let backend = settings.vad_backend;
-        let paths = self.host.paths.clone();
         // DanyWhere: pieces as long as the engine that holds the model takes
         // whole (`recognition`).
-        let mut chunker = Chunker::with_limits(
-            Box::new(move || create_detector(backend, &paths)),
-            self.piece_limits(),
-        );
+        let mut chunker = Chunker::with_limits(Box::new(create_detector), self.piece_limits());
         let mut pieces = audio.chunks(FEED_SAMPLES);
 
         let mut transcripts: Vec<Decoded> = Vec::new();

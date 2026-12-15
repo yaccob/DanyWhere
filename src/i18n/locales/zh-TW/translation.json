@@ -1221,14 +1221,6 @@
         "downloadHint": "開啟後會下載一個小型語言偵測器",
         "downloadingHint": "正在下載語言偵測器。關閉此項即可取消"
       },
-      "vadBackend": {
-        "title": "語音活動偵測後端",
-        "description": "選擇用於過濾靜音的偵測器。預設使用 Earshot；若語音被截斷或雜訊被保留，請切換到 Silero。",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "移除語助詞",
         "description": "從轉錄中移除常見的語助詞。關閉此選項即可保留這些詞。"

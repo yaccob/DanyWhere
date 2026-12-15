@@ -20,7 +20,6 @@ import { AccelerationSelector } from "../AccelerationSelector";
 import { RecognitionThroughSharplight } from "../RecognitionThroughSharplight";
 import { WhisperThroughSharplight } from "../WhisperThroughSharplight";
 import { LazyStreamClose } from "../LazyStreamClose";
-import { VadBackendSelector } from "../VadBackendSelector";
 // DanyWhere: an application setting, formerly next to the post-processing's
 // time limit on Advanced.
 import { ModelListTimeout } from "../PostProcessTimeouts";
@@ -88,7 +87,6 @@ export const DebugSettings: React.FC<DebugSettingsProps> = ({
         />
         <WhisperThroughSharplight descriptionMode="tooltip" grouped={true} />
         <LazyStreamClose descriptionMode="tooltip" grouped={true} />
-        <VadBackendSelector descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>
     </div>
   );

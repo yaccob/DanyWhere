@@ -1221,14 +1221,6 @@
         "downloadHint": "Zapnutím se stáhne malý detektor jazyka",
         "downloadingHint": "Stahuje se detektor jazyka. Vypnutím stahování zrušíte"
       },
-      "vadBackend": {
-        "title": "Backend detekce hlasu",
-        "description": "Vyberte detektor používaný k filtrování ticha. Earshot je výchozí; pokud je řeč ořezávána nebo zůstává šum, přepněte na Silero.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Odstranit výplňová slova",
         "description": "Odstraňuje běžná slova vyjadřující váhání z přepisů. Vypnutím je zachováte."

@@ -51,48 +51,32 @@ fn voice_onset_probe() {
         speech_ends
     );
 
-    let silero = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../resources/models/silero-vad-v6.2-F32.gguf"
-    );
-    let detectors: [(&str, Box<dyn VoiceActivityDetector>); 2] = [
-        (
-            "Silero",
-            Box::new(SileroVad::new(silero, SILERO_VAD_THRESHOLD).expect("the bundled model")),
-        ),
-        (
-            "Earshot",
-            Box::new(EarshotVad::new(EARSHOT_VAD_THRESHOLD).expect("earshot")),
-        ),
-    ];
-    for (name, detector) in detectors {
-        let mut vad = smooth(detector);
-        let frame = vad.frame_samples();
-        let mut open = false;
-        let mut opened = 0;
-        for (index, chunk) in audio.chunks_exact(frame).enumerate() {
-            let now = ((index + 1) * frame) as f32 / rate;
-            match vad.push_frame(chunk).expect("the detector scores") {
-                VadFrame::Speech(passed) if !open => {
-                    open = true;
-                    opened += 1;
-                    println!(
-                        "PROBE {name}: opens at {now:.3} s ({:+.3} s from the first sound), \
-                         passing {:.3} s at once",
-                        now - speech_begins,
-                        passed.len() as f32 / rate
-                    );
-                }
-                VadFrame::Noise if open => {
-                    open = false;
-                    println!(
-                        "PROBE {name}: closes at {now:.3} s ({:+.3} s from the last sound)",
-                        now - speech_ends
-                    );
-                }
-                _ => {}
+    let mut vad = create_smoothed_detector().expect("the voice detector");
+    let frame = vad.frame_samples();
+    let mut open = false;
+    let mut opened = 0;
+    for (index, chunk) in audio.chunks_exact(frame).enumerate() {
+        let now = ((index + 1) * frame) as f32 / rate;
+        match vad.push_frame(chunk).expect("the detector scores") {
+            VadFrame::Speech(passed) if !open => {
+                open = true;
+                opened += 1;
+                println!(
+                    "PROBE opens at {now:.3} s ({:+.3} s from the first sound), \
+                     passing {:.3} s at once",
+                    now - speech_begins,
+                    passed.len() as f32 / rate
+                );
             }
+            VadFrame::Noise if open => {
+                open = false;
+                println!(
+                    "PROBE closes at {now:.3} s ({:+.3} s from the last sound)",
+                    now - speech_ends
+                );
+            }
+            _ => {}
         }
-        println!("PROBE {name}: opened {opened} times, frames of {frame} samples");
     }
+    println!("PROBE opened {opened} times, frames of {frame} samples");
 }

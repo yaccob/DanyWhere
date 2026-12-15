@@ -15,7 +15,7 @@ use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
 use danywhere_core::decode_policy::PieceLimits;
 use danywhere_core::recognition::RunAhead;
-use danywhere_core::settings::{AppSettings, VadBackend};
+use danywhere_core::settings::AppSettings;
 
 /// How a chunked decode's runs are set up: known up front (a whole clip), or
 /// once the first chunk's audio can pick the language (a live recording).
@@ -72,20 +72,15 @@ impl<'a> ChunkedDecode<'a> {
         mark: CancelMark,
         setup: ChunkSetup,
         model_id: &str,
-        backend: VadBackend,
         limits: PieceLimits,
     ) -> Self {
-        // The VAD is only loaded if the audio turns out long enough to cut.
-        let paths = tm.host.paths.clone();
+        // The VAD is only made if the audio turns out long enough to cut.
         Self {
             tm,
             mark,
             setup,
             model_id: model_id.to_string(),
-            chunker: Chunker::with_limits(
-                Box::new(move || create_detector(backend, &paths)),
-                limits,
-            ),
+            chunker: Chunker::with_limits(Box::new(create_detector), limits),
             ahead: PieceAhead::when(false),
             transcripts: Vec::new(),
             failure: None,
@@ -115,10 +110,9 @@ impl<'a> ChunkedDecode<'a> {
         setup: ChunkSetup,
         audio: Vec<f32>,
         model_id: &str,
-        backend: VadBackend,
         limits: PieceLimits,
     ) -> Result<(Vec<Decoded>, RunSetup), EngineError> {
-        let mut decode = Self::new(tm, mark, setup, model_id, backend, limits);
+        let mut decode = Self::new(tm, mark, setup, model_id, limits);
         decode.push(audio);
         decode.finish()
     }

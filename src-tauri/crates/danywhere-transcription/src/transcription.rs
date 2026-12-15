@@ -1,13 +1,10 @@
 use crate::cancels::Cancels;
 use crate::engine_supervisor::EngineSupervisor;
 use crate::engine_types::LoadSpec;
-use crate::language_detection::identifier::{
-    Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
-};
+use crate::language_detection::identifier::LanguageIdentifier;
 use crate::model::ModelManager;
 use acceleration::transcribe_gpu_disabled_for_host;
 use anyhow::Result;
-use danywhere_core::app_paths::AppPaths;
 use danywhere_core::events::EventSink;
 use danywhere_core::live_preview::PreviewEngine;
 use danywhere_core::notice_board::NoticeBoard;
@@ -73,8 +70,6 @@ pub(crate) fn panic_payload_message(payload: &(dyn std::any::Any + Send)) -> Str
 pub struct TranscriptionHost {
     /// The stored settings, read each time they are needed.
     pub settings: Arc<dyn SettingsFile + Send + Sync>,
-    /// The app's folders: the VAD model among its resources.
-    pub paths: AppPaths,
     /// Whether the overlay shows a dictation, which keeps it when a model
     /// notice comes.
     pub surface: Arc<dyn Surface>,
@@ -98,9 +93,8 @@ pub struct TranscriptionHost {
     /// where the app has none.
     pub server: Option<Arc<ServerRecognition>>,
     /// DanyWhere: the speech helper's identifier of the spoken language for
-    /// Auto, asked before transcribe.cpp's detector; `None` where the
-    /// helper doesn't identify (no helper here, or a computer that doesn't
-    /// run it).
+    /// Auto, loaded on first use and unloaded with the model; `None` where no
+    /// helper runs.
     pub language: Option<Arc<dyn LanguageIdentifier>>,
 }
 
@@ -159,11 +153,6 @@ pub struct TranscriptionManager {
     /// True while a background job is queued or running. It holds the model,
     /// so one transcript is never written by two models.
     job_active: Arc<AtomicBool>,
-    /// What identifies the spoken language for Auto, in the order asked:
-    /// the speech helper's identifier where it runs, then transcribe.cpp's
-    /// detector in this process; each loaded on first use and unloaded with
-    /// the model.
-    identifiers: Arc<Identifiers>,
 }
 
 impl TranscriptionManager {
@@ -176,18 +165,6 @@ impl TranscriptionManager {
     ) -> Result<Self> {
         let cancels = Cancels::default();
         let engine = EngineSupervisor::new(!transcribe_gpu_disabled_for_host(), cancels.clone());
-        let identifiers: Vec<Arc<dyn LanguageIdentifier>> = {
-            let models = Arc::clone(&model_manager);
-            let transcribe_cpp: Arc<dyn LanguageIdentifier> =
-                Arc::new(TranscribeCppIdentifier::new(Arc::new(move || {
-                    models.language_detector_path()
-                })));
-            host.language
-                .iter()
-                .cloned()
-                .chain([transcribe_cpp])
-                .collect()
-        };
         let manager = Self {
             worker: Arc::new(engine.clone()),
             worker_spec: Arc::default(),
@@ -211,7 +188,6 @@ impl TranscriptionManager {
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
             job_active: Arc::new(AtomicBool::new(false)),
-            identifiers: Arc::new(Identifiers::new(identifiers)),
         };
 
         // Start the idle watcher
@@ -494,7 +470,6 @@ pub(crate) mod testing {
             fakes.events.clone(),
             TranscriptionHost {
                 settings: fakes.settings.clone(),
-                paths,
                 surface: fakes.surface.clone(),
                 notices: fakes.notices.clone(),
                 is_recording: Arc::new(|| false),

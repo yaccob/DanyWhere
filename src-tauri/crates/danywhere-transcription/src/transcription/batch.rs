@@ -271,7 +271,6 @@ impl TranscriptionManager {
                 ChunkSetup::Ready(Box::new(setup)),
                 audio,
                 &active_model,
-                settings.vad_backend,
                 limits,
             )
             .map_err(engine_error)?,

@@ -109,14 +109,12 @@ impl JobPostProcessing for AppSide {
 /// `models`.
 pub fn transcription_host(
     app: &AppHandle,
-    paths: &AppPaths,
     speech: &SpeechHelper,
     models: &Arc<ModelManager>,
 ) -> TranscriptionHost {
     let recording_app = app.clone();
     TranscriptionHost {
         settings: settings_file(app),
-        paths: paths.clone(),
         surface: surface(app),
         notices: notice_board(app),
         is_recording: Arc::new(move || {
@@ -142,9 +140,8 @@ pub fn transcription_host(
 /// The speech helper's identifier of the spoken language for Auto
 /// (`danywhere_transcription::language_detection::identifier`), in a process
 /// of the helper of its own: on a computer that runs the helper, in a build
-/// that has it. Tells `models` so, which then keeps the helper's identifier
-/// on disk instead of transcribe.cpp's detector. `None` elsewhere: there
-/// transcribe.cpp's detector identifies, as before.
+/// that has it. Tells `models` so, which then keeps its files on disk.
+/// `None` elsewhere.
 pub fn language_identifier(
     speech: &SpeechHelper,
     models: &Arc<ModelManager>,
@@ -161,13 +158,15 @@ pub fn language_identifier(
 
 /// Fetches the speech helper's language detector in the background where it
 /// is due (`ModelManager::language_identifier_due`): an installation from
-/// before it would ask transcribe.cpp's until its next model download. A
-/// while after the start, and again after a failure (`IDENTIFIER_TRIES`).
+/// before it would have none until its next model download. A while after
+/// the start, and again after a failure (`IDENTIFIER_TRIES`). First deletes
+/// the detector that installation kept for transcribe.cpp.
 pub fn fetch_due_language_identifier(models: &Arc<ModelManager>) {
     let models = Arc::clone(models);
     let spawned = std::thread::Builder::new()
         .name("language-identifier".to_string())
         .spawn(move || {
+            models.remove_old_language_detector();
             fetch_after(&IDENTIFIER_TRIES, std::thread::sleep, || {
                 tauri::async_runtime::block_on(models.fetch_due_language_identifier())
             })

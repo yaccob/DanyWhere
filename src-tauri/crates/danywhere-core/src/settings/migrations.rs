@@ -264,13 +264,7 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
     if stored_schema_version < 4 {
-        // DanyWhere stage 3a: Earshot detects speech instead of Silero, which
-        // runs through transcribe.cpp. Every release stored the detector, so
-        // a store from before holds Silero without anyone having chosen it;
-        // it moves to Earshot once. Silero chosen after this stays chosen.
-        if settings.vad_backend == VadBackend::Silero {
-            settings.vad_backend = VadBackend::Earshot;
-        }
+        // Version 4 chose another voice detector; the choice is gone since.
         settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
         updated = true;
     }

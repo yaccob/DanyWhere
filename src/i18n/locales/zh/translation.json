@@ -1221,14 +1221,6 @@
         "downloadHint": "打开后会下载一个小型语言检测器",
         "downloadingHint": "正在下载语言检测器。关闭此项即可取消"
       },
-      "vadBackend": {
-        "title": "语音活动检测后端",
-        "description": "选择用于过滤静音的检测器。默认使用 Earshot；如果语音被截断或噪音被保留，请切换到 Silero。",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "移除语气词",
         "description": "从转录中移除常见的语气词。关闭此选项即可保留这些词。"

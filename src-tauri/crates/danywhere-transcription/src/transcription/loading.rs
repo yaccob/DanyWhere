@@ -144,7 +144,9 @@ impl TranscriptionManager {
     fn begin_unload(&self) -> recognition::LettingGo {
         // DanyWhere: the worker and, where it holds the model, Sharplight.
         let unloading = self.let_go();
-        self.identifiers.unload();
+        if let Some(identifier) = &self.host.language {
+            identifier.unload();
+        }
         // DanyWhere: the preview's model goes with the dictation's: after
         // the same time without use, at once after a dictation, or by hand
         // (`live_preview`).

@@ -1221,14 +1221,6 @@
         "downloadHint": "Bekapcsoláskor letölt egy kis nyelvfelismerőt",
         "downloadingHint": "A nyelvfelismerő letöltése folyamatban. A megszakításhoz kapcsolja ki"
       },
-      "vadBackend": {
-        "title": "Beszédérzékelő",
-        "description": "Válassza ki, melyik érzékelő szűrje ki a csendet. Az Earshot az alapértelmezett; váltson a Silero érzékelőre, ha a beszédből levágódik valami, vagy a zaj megmarad.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Töltelékszavak eltávolítása",
         "description": "Eltávolítja az átiratokból a gyakori töltelékszavakat és hezitáló hangokat. Kapcsolja ki, ha meg szeretné tartani őket."

@@ -1221,14 +1221,6 @@
         "downloadHint": "Mengaktifkan ini akan mengunduh pendeteksi bahasa kecil",
         "downloadingHint": "Mengunduh pendeteksi bahasa. Nonaktifkan untuk membatalkan"
       },
-      "vadBackend": {
-        "title": "Backend Deteksi Aktivitas Suara",
-        "description": "Pilih detektor yang digunakan untuk menyaring keheningan. Earshot adalah bawaan; beralih ke Silero jika ucapan terpotong atau kebisingan tetap terekam.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Hapus Kata Pengisi",
         "description": "Menghapus kata pengisi umum dari transkripsi. Nonaktifkan untuk mempertahankannya."

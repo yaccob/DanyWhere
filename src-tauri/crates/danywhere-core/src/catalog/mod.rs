@@ -325,35 +325,26 @@ pub static CATALOG: Lazy<Vec<ModelDescriptor>> = Lazy::new(|| {
         .collect()
 });
 
-/// The spoken-language detector the catalog names (`languageDetector`): the
-/// file Handy fetches, at the package's default quant, and the labels it can
-/// tell apart.
-pub struct LanguageDetectorFile {
-    /// Catalog id (DanyWhere's mirror names its releases after it).
-    pub id: String,
-    pub repo_id: String,
-    pub revision: String,
+/// The spoken-language detector the catalog names (`languageDetector`), a
+/// GGUF for transcribe.cpp, which DanyWhere no longer has. The speech helper
+/// runs the same model from its makers' files
+/// (`crate::model_selection::language_identifier`); this entry says which
+/// languages it tells apart, and which file older versions downloaded.
+pub struct LanguageDetector {
+    /// Its file at the package's default quant.
     pub filename: String,
-    pub size_bytes: u64,
-    sha256: String,
     /// The detector's own codes (`iw`, `jw`, `tl`, `no` included).
     pub labels: Vec<String>,
 }
 
-pub static LANGUAGE_DETECTOR: Lazy<Option<LanguageDetectorFile>> = Lazy::new(|| {
+pub static LANGUAGE_DETECTOR: Lazy<Option<LanguageDetector>> = Lazy::new(|| {
     let id = ROOT.language_detector.as_deref()?;
     let model = ROOT
         .models
         .iter()
         .find(|m| m.id == id && m.role == "langid")?;
-    let file = model.default_file()?;
-    Some(LanguageDetectorFile {
-        id: model.id.clone(),
-        repo_id: model.repository.clone(),
-        revision: model.revision.clone(),
-        filename: file.filename.clone(),
-        size_bytes: file.size,
-        sha256: file.sha256.clone(),
+    Some(LanguageDetector {
+        filename: model.default_file()?.filename.clone(),
         labels: model.languages.clone(),
     })
 });
@@ -393,21 +384,6 @@ pub fn mirror_fallbacks(model_id: &str) -> Vec<MirrorFile> {
             size_bytes: file.size,
         })
         .collect()
-}
-
-/// Copies of the language detector's file, from DanyWhere's own server and
-/// mirror like the offered models (Hugging Face remains the fallback).
-pub fn language_detector_mirrors() -> Vec<MirrorFile> {
-    LANGUAGE_DETECTOR.as_ref().map_or_else(Vec::new, |d| {
-        crate::model_selection::mirror_urls(&d.id, &d.revision, &d.filename)
-            .into_iter()
-            .map(|url| MirrorFile {
-                url,
-                sha256: d.sha256.clone(),
-                size_bytes: d.size_bytes,
-            })
-            .collect()
-    })
 }
 
 /// The size and SHA-256 the catalog pins for one file: the trust anchor for
@@ -778,15 +754,6 @@ mod tests {
                 checked += 1;
             }
         }
-        let detector = LANGUAGE_DETECTOR
-            .as_ref()
-            .expect("the catalog names a detector");
-        let pinned = pinned_file(&detector.repo_id, &detector.revision, &detector.filename)
-            .expect("the language detector is pinned");
-        assert_eq!(
-            (pinned.size_bytes, pinned.sha256.as_str()),
-            (detector.size_bytes, detector.sha256.as_str())
-        );
         assert!(checked > CATALOG.len(), "only {checked} files checked");
     }
 
@@ -794,21 +761,15 @@ mod tests {
     // pinned, so it gets no hash to be checked against.
     #[test]
     fn a_file_at_another_revision_or_repository_is_not_pinned() {
-        let detector = LANGUAGE_DETECTOR
-            .as_ref()
-            .expect("the catalog names a detector");
-        assert_eq!(
-            pinned_file(&detector.repo_id, "main", &detector.filename),
-            None
-        );
-        assert_eq!(
-            pinned_file("someone/else-gguf", &detector.revision, &detector.filename),
-            None
-        );
-        assert_eq!(
-            pinned_file(&detector.repo_id, &detector.revision, "other.gguf"),
-            None
-        );
+        let model = CATALOG.first().expect("the catalog offers a model");
+        let ModelSource::HuggingFace { repo_id, revision } = &model.source else {
+            panic!("{}: not from Hugging Face", model.id);
+        };
+        let file = &model.files.first().expect("the model has a file").filename;
+        assert!(pinned_file(repo_id, revision, file).is_some());
+        assert_eq!(pinned_file(repo_id, "main", file), None);
+        assert_eq!(pinned_file("someone/else-gguf", revision, file), None);
+        assert_eq!(pinned_file(repo_id, revision, "other.gguf"), None);
     }
 
     fn catalog_id_of(descriptor: &ModelDescriptor) -> &'static str {
@@ -1089,13 +1050,17 @@ mod tests {
                 mirrors[0].url
             );
         }
-        let detector = language_detector_mirrors();
-        assert_eq!(detector.len(), 2);
-        assert_eq!(
-            detector[0].url,
-            "https://danywhere.net/models/lang-id-voxlingua107-ecapa-41cf26039e31/\
-             lang-id-voxlingua107-ecapa-F16.gguf"
-        );
+        let identifier =
+            crate::model_selection::language_identifier().expect("the offer names a detector");
+        for file in &identifier.files {
+            let urls = identifier.mirror_urls(file);
+            assert!(
+                urls[0].starts_with("https://danywhere.net/models/"),
+                "{}: {}",
+                file.name,
+                urls[0]
+            );
+        }
         assert!(crate::model_selection::own_server().starts_with("https://danywhere.net/"));
     }
 

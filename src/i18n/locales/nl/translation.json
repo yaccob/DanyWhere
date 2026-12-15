@@ -1221,14 +1221,6 @@
         "downloadHint": "Aanzetten downloadt een kleine taaldetector",
         "downloadingHint": "De taaldetector wordt gedownload. Zet dit uit om te annuleren"
       },
-      "vadBackend": {
-        "title": "VAD-backend",
-        "description": "Kies de detector die stilte filtert. Earshot is de standaard; schakel over naar Silero als spraak wordt afgekapt of ruis behouden blijft.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Opvulwoorden verwijderen",
         "description": "Verwijdert veelvoorkomende aarzelwoorden uit transcripties. Schakel dit uit om ze te behouden."

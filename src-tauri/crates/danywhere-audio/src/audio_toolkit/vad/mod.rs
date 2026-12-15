@@ -78,14 +78,6 @@ pub struct SegmentThresholds {
 }
 
 impl SegmentThresholds {
-    /// Silero's `get_speech_timestamps` defaults, as `VadSession::run`
-    /// applies them.
-    pub const SILERO: Self = Self {
-        speech: 0.5,
-        pause: 0.35,
-        min_pause_ms: 100,
-    };
-
     /// Earshot's, measured on 208 recordings with pauses known from their
     /// clean versions, on the audio a recording keeps, as the chunker sees it
     /// (`qa/2026-12-10_2150_auftrag-earshot-statt-silero.md` in the sidecar).
@@ -105,9 +97,7 @@ pub trait SpeechScorer: VoiceActivityDetector {
     fn score(&mut self, frames: &[f32]) -> Result<Vec<f32>>;
 
     /// How chunking reads these probabilities.
-    fn segment_thresholds(&self) -> SegmentThresholds {
-        SegmentThresholds::SILERO
-    }
+    fn segment_thresholds(&self) -> SegmentThresholds;
 }
 
 fn check_whole_frames(frames: &[f32], frame_samples: usize) -> Result<()> {
@@ -137,11 +127,9 @@ pub struct VadTailReport {
 }
 
 mod earshot;
-mod silero;
 mod smoothed;
 
 pub use earshot::EarshotVad;
-pub use silero::SileroVad;
 pub use smoothed::SmoothedVad;
 
 #[cfg(test)]
@@ -149,7 +137,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn duration_profiles_preserve_silero_timings() {
+    fn duration_profiles_fit_frames_of_32_ms() {
         assert_eq!(frames_for_duration_ms(VAD_PREFILL_MS, 512), 15);
         assert_eq!(frames_for_duration_ms(VAD_OFFLINE_HANGOVER_MS, 512), 15);
         assert_eq!(frames_for_duration_ms(VAD_STREAMING_HANGOVER_MS, 512), 52);

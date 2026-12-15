@@ -1221,14 +1221,6 @@
         "downloadHint": "Bunu açmak küçük bir dil algılayıcı indirir",
         "downloadingHint": "Dil algılayıcı indiriliyor. İptal etmek için kapatın"
       },
-      "vadBackend": {
-        "title": "Ses Etkinliği Arka Ucu",
-        "description": "Sessizliği filtrelemek için kullanılan algılayıcıyı seçin. Earshot varsayılandır; konuşma kesiliyorsa veya gürültü korunuyorsa Silero'ya geçin.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Dolgu Sözcüklerini Kaldır",
         "description": "Transkripsiyonlardaki yaygın duraksama sözcüklerini kaldırır. Bunları korumak için kapatın."

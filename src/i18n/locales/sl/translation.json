@@ -1221,14 +1221,6 @@
         "downloadHint": "Ob vklopu se prenese majhen zaznavalnik jezika",
         "downloadingHint": "Prenašanje zaznavalnika jezika. Za preklic to izklopite"
       },
-      "vadBackend": {
-        "title": "Zaledje za zaznavanje govora",
-        "description": "Izberite zaznavalnik, ki odstranjuje tišino. Earshot je privzet; če je govor odrezan ali šum ostaja, preklopite na Silero.",
-        "options": {
-          "silero": "Silero",
-          "earshot": "Earshot"
-        }
-      },
       "fillerWordRemoval": {
         "title": "Odstrani mašila",
         "description": "Iz prepisov odstrani pogosta mašila. Izklopite, če jih želite ohraniti."
