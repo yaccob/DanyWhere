@@ -65,7 +65,7 @@ use tauri::image::Image;
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Listener, Manager};
 use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_log::{Builder as LogBuilder, RotationStrategy, Target, TargetKind};
+use tauri_plugin_log::{Builder as LogBuilder, Target, TargetKind};
 
 use crate::settings_store::get_settings;
 
@@ -876,6 +876,8 @@ pub fn run(cli_args: CliArgs) {
     // note below), not forward to an already-running app.
     let headless_mode = cli_args.runs_headless();
 
+    let (log_folder, log_file_target) = log_file::file_target();
+
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
@@ -883,14 +885,12 @@ pub fn run(cli_args: CliArgs) {
         // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
         .plugin(portable::app_paths_plugin())
         .plugin(tauri_plugin_dialog::init())
-        // DanyWhere: renames an old handy.log before the log plugin opens
-        // the file (`log_file`).
-        .plugin(log_file::adopt_legacy_log_plugin())
+        // DanyWhere: finds the log folder for the log's files and renames an
+        // old handy.log before the log plugin starts the logger (`log_file`).
+        .plugin(log_file::log_folder_plugin(log_folder))
         .plugin(
             LogBuilder::new()
                 .level(log::LevelFilter::Trace) // Set to most verbose level globally
-                .max_file_size(500_000)
-                .rotation_strategy(RotationStrategy::KeepOne)
                 // DanyWhere (user, 2026-12-12, 284 a): the plugin's lines,
                 // in UTC as before, with the time to the millisecond.
                 .format(|out, message, record| {
@@ -914,20 +914,13 @@ pub fn run(cli_args: CliArgs) {
                         let console_filter = console_filter.clone();
                         move |metadata| console_filter.enabled(metadata)
                     }),
-                    // File logs respect the user's settings (stored in logging::FILE_LOG_LEVEL atomic)
-                    Target::new(if let Some(data_dir) = portable::data_dir() {
-                        TargetKind::Folder {
-                            path: data_dir.join("logs"),
-                            file_name: Some(log_file::LOG_FILE_NAME.into()),
-                        }
-                    } else {
-                        TargetKind::LogDir {
-                            file_name: Some(log_file::LOG_FILE_NAME.into()),
-                        }
-                    })
-                    // DanyWhere: Debug and Trace only from its own crates,
-                    // libraries from Warn (`logging::file_takes`).
-                    .filter(logging::file_takes),
+                    // File logs respect the user's settings (stored in logging::FILE_LOG_LEVEL atomic).
+                    // DanyWhere: `danywhere.log` and up to nine older files of
+                    // 2 MB each, for the user only (`log_file::LIMITS`).
+                    Target::new(log_file_target)
+                        // DanyWhere: Debug and Trace only from its own crates,
+                        // libraries from Warn (`logging::file_takes`).
+                        .filter(logging::file_takes),
                     // Stream logs to the webview (via the `log://log` event) so the
                     // debug panel's live log viewer can show them in real time. Only
                     // active while debug mode is on (its sole consumer), and shares the
