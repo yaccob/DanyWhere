@@ -910,6 +910,10 @@
         "label": "Geluid als alles klaar is",
         "description": "Een geluid afspelen zodra een dictaat helemaal klaar is, naverwerking inbegrepen, of het nu geplakt is, op het klembord staat of klaarstaat om in te voegen"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Microfoonniveau verhogen",
+        "description": "Verhoogt bij het begin van een dictaat het invoerniveau van de microfoon naar 75 % als het lager is en instelbaar, en zet het daarna terug. Andere programma's horen de wijziging ook, zoals de andere kant van een gesprek."
+      },
       "outputDevice": {
         "title": "Afspeelapparaat",
         "description": "Selecteer het gewenste audioapparaat voor feedbackgeluiden",

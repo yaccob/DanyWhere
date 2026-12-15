@@ -910,6 +910,10 @@
         "label": "So en acabar",
         "description": "Reprodueix un so quan un dictat ha acabat del tot, postprocessament inclòs, tant si s'ha enganxat com si s'ha deixat al porta-retalls o està a punt per inserir-lo"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Apuja el nivell del micròfon",
+        "description": "En començar un dictat, apuja el nivell d'entrada del micròfon al 75 % si és més baix i es pot ajustar, i després el restableix. Els altres programes també noten el canvi, com ara l'altra persona d'una trucada."
+      },
       "outputDevice": {
         "title": "Dispositiu de sortida",
         "description": "Selecciona el dispositiu de sortida d'àudio preferit per als avisos sonors",

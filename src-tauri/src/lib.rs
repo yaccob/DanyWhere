@@ -198,6 +198,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             events.clone(),
             app_managers::surface(app_handle),
             app_managers::microphone(app_handle),
+            app_managers::input_level(app_handle),
         )
         .expect("Failed to initialize recording manager"),
     );
@@ -680,6 +681,7 @@ pub fn run(cli_args: CliArgs) {
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,
             commands::sound::change_mute_while_recording_setting,
+            commands::sound::change_raise_microphone_level_setting,
             commands::text_output::change_append_trailing_space_setting,
             commands::append_text::append_key_options,
             commands::append_text::split_append_text,
@@ -1355,6 +1357,13 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {
             local_llm::shutdown();
+            // DanyWhere: a microphone level a recording raised goes back
+            // before the process ends.
+            if let Some(recorder) =
+                app.try_state::<Arc<danywhere_audio::recorder::AudioRecordingManager>>()
+            {
+                recorder.put_input_level_back_now();
+            }
             // DanyWhere: a paste's pending restore would end with the
             // process and leave the dictation on the clipboard.
             danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));

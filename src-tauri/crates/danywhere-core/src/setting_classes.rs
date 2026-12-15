@@ -307,6 +307,7 @@ mod tests {
             "sound_theme",
             "done_sound",
             "mute_while_recording",
+            "raise_microphone_level",
             "always_on_microphone",
             "selected_microphone",
             "selected_channel",

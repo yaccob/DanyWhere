@@ -910,6 +910,10 @@
         "label": "Suara Saat Selesai",
         "description": "Putar suara saat dikte benar-benar selesai, termasuk pascaproses, baik ditempel, ditinggalkan di papan klip, maupun siap disisipkan"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Naikkan level mikrofon",
+        "description": "Saat dikte dimulai, menaikkan level input mikrofonnya ke 75 % jika lebih rendah dan dapat diatur, lalu mengembalikannya setelahnya. Program lain juga mendengar perubahan ini, misalnya lawan bicara dalam panggilan."
+      },
       "outputDevice": {
         "title": "Perangkat Keluaran",
         "description": "Pilih perangkat keluaran audio yang Anda inginkan untuk suara umpan balik",

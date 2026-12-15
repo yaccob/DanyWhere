@@ -910,6 +910,10 @@
         "label": "Ljud när allt är klart",
         "description": "Spela upp ett ljud när en diktering är helt klar, efterbearbetning inräknad, oavsett om den klistrades in, lämnades i urklipp eller är redo att infogas"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Höj mikrofonnivån",
+        "description": "Höjer mikrofonens ingångsnivå till 75 % när en diktering börjar, om den är lägre och går att ställa in, och återställer den efteråt. Andra program hör också ändringen, till exempel motparten i ett samtal."
+      },
       "outputDevice": {
         "title": "Utmatningsenhet",
         "description": "Välj din föredragna ljudutmatningsenhet för återkopplingsljud",

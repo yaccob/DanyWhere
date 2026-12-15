@@ -27,6 +27,20 @@ pub fn manager(mic: &FakeMic, settings: AppSettings) -> AudioRecordingManager {
         .expect("a manager over the fake microphone")
 }
 
+/// DanyWhere: [`manager`] whose microphone's input level is `level`'s.
+pub fn manager_with_level(
+    mic: &FakeMic,
+    settings: AppSettings,
+    level: &FakeLevel,
+) -> AudioRecordingManager {
+    let host = AudioHost {
+        input_level: level.host(),
+        ..host(mic, settings)
+    };
+    AudioRecordingManager::with_host(host, Arc::new(|_| {}))
+        .expect("a manager over the fake microphone")
+}
+
 /// The host of [`manager`]: `mic` is the system default and the only
 /// device opened; no microphone is listed, and the lid is open.
 pub fn host(mic: &FakeMic, settings: AppSettings) -> AudioHost {
@@ -42,6 +56,154 @@ pub fn host(mic: &FakeMic, settings: AppSettings) -> AudioHost {
         is_clamshell: Arc::new(|| false),
         on_levels: Arc::new(|_| {}),
         output_mute: FakeOutput::default().port(),
+        input_level: FakeLevel::default().host(),
+    }
+}
+
+/// DanyWhere: one call to a device's input level.
+#[derive(Debug, Clone, PartialEq)]
+pub enum LevelCall {
+    Read(String),
+    Set(String, Vec<f32>),
+}
+
+/// DanyWhere: the microphones' input levels of a test, by device id, and
+/// the note of a raised level in memory, written as the note's text.
+/// Every read and set by the recorder is written down; what the test does
+/// as somebody else isn't. A device it doesn't know has no level. Clones
+/// share everything.
+#[derive(Clone, Default)]
+pub struct FakeLevel {
+    levels: Arc<Mutex<std::collections::HashMap<String, Vec<f32>>>>,
+    calls: Arc<Mutex<Vec<LevelCall>>>,
+    note: Arc<Mutex<Option<String>>>,
+    sets_fail: Arc<AtomicBool>,
+    /// How long each read and set takes, as a process on Linux may.
+    delay: Arc<Mutex<Duration>>,
+    /// The steps a set is rounded to, `k / steps`, as a device with a
+    /// coarse volume control rounds; `None` keeps what is set.
+    steps: Arc<Mutex<Option<u32>>>,
+}
+
+impl FakeLevel {
+    /// One device, `device`, at `levels`.
+    pub fn with(device: &str, levels: &[f32]) -> Self {
+        let level = Self::default();
+        level.change(device, levels);
+        level
+    }
+
+    /// The recorder's ports to it.
+    pub fn host(&self) -> input_level::InputLevelHost {
+        input_level::InputLevelHost {
+            level: Arc::new(self.clone()),
+            note: Arc::new(self.clone()),
+        }
+    }
+
+    /// Somebody else sets `device`'s levels (or a device is plugged in).
+    pub fn change(&self, device: &str, levels: &[f32]) {
+        self.levels
+            .lock()
+            .unwrap()
+            .insert(device.to_string(), levels.to_vec());
+    }
+
+    /// The device goes, and its level with it.
+    pub fn unplug(&self, device: &str) {
+        self.levels.lock().unwrap().remove(device);
+    }
+
+    /// Each read and set takes `delay` from now on.
+    pub fn answer_after(&self, delay: Duration) {
+        *self.delay.lock().unwrap() = delay;
+    }
+
+    /// Every set from now on lands on the nearest of `steps` even steps.
+    pub fn round_to_steps(&self, steps: u32) {
+        *self.steps.lock().unwrap() = Some(steps);
+    }
+
+    /// Every set fails from now on.
+    pub fn fail_sets(&self) {
+        self.sets_fail.store(true, Ordering::Release);
+    }
+
+    /// Sets work again.
+    pub fn let_sets_through(&self) {
+        self.sets_fail.store(false, Ordering::Release);
+    }
+
+    pub fn levels(&self, device: &str) -> Option<Vec<f32>> {
+        self.levels.lock().unwrap().get(device).cloned()
+    }
+
+    pub fn calls(&self) -> Vec<LevelCall> {
+        self.calls.lock().unwrap().clone()
+    }
+
+    /// Every set, in order.
+    pub fn sets(&self) -> Vec<LevelCall> {
+        self.calls()
+            .into_iter()
+            .filter(|call| matches!(call, LevelCall::Set(..)))
+            .collect()
+    }
+
+    /// The note's text, as a run left it.
+    pub fn note(&self) -> Option<String> {
+        self.note.lock().unwrap().clone()
+    }
+
+    /// A note left by a run that ended without its put-back.
+    pub fn leave_note(&self, raised: &input_level::Raised) {
+        *self.note.lock().unwrap() = Some(raised.to_text());
+    }
+}
+
+impl input_level::InputLevel for FakeLevel {
+    fn read(&self, device: &str) -> Option<Vec<f32>> {
+        std::thread::sleep(*self.delay.lock().unwrap());
+        self.calls
+            .lock()
+            .unwrap()
+            .push(LevelCall::Read(device.to_string()));
+        self.levels(device)
+    }
+
+    fn set(&self, device: &str, levels: &[f32]) -> bool {
+        std::thread::sleep(*self.delay.lock().unwrap());
+        self.calls
+            .lock()
+            .unwrap()
+            .push(LevelCall::Set(device.to_string(), levels.to_vec()));
+        let mut known = self.levels.lock().unwrap();
+        match known.get_mut(device) {
+            Some(now) if !self.sets_fail.load(Ordering::Acquire) && now.len() == levels.len() => {
+                let steps = *self.steps.lock().unwrap();
+                *now = levels
+                    .iter()
+                    .map(|&level| match steps {
+                        Some(steps) => (level * steps as f32).round() / steps as f32,
+                        None => level,
+                    })
+                    .collect();
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
+impl input_level::RaiseNote for FakeLevel {
+    fn load(&self) -> Vec<input_level::Raised> {
+        self.note()
+            .map(|text| input_level::notes_from_text(&text))
+            .unwrap_or_default()
+    }
+
+    fn save(&self, all: &[input_level::Raised]) {
+        *self.note.lock().unwrap() = (!all.is_empty()).then(|| input_level::notes_text(all));
     }
 }
 
@@ -196,7 +358,26 @@ impl Microphones {
     /// [`manager`](Self::manager) with settings a test changes as it
     /// goes, as the settings page writes them while the app runs.
     pub fn manager_with(&self, settings: Arc<Mutex<AppSettings>>) -> AudioRecordingManager {
+        self.manager_over(settings, &FakeLevel::default())
+    }
+
+    /// DanyWhere: [`manager`](Self::manager) whose microphones' input
+    /// levels are `level`'s.
+    pub fn manager_with_level(
+        &self,
+        settings: AppSettings,
+        level: &FakeLevel,
+    ) -> AudioRecordingManager {
+        self.manager_over(Arc::new(Mutex::new(settings)), level)
+    }
+
+    fn manager_over(
+        &self,
+        settings: Arc<Mutex<AppSettings>>,
+        level: &FakeLevel,
+    ) -> AudioRecordingManager {
         let mut host = host(&self.default, settings.lock().unwrap().clone());
+        host.input_level = level.host();
         host.settings = Arc::new(move || settings.lock().unwrap().clone());
         let this = self.clone();
         host.open_recorder = Arc::new(move |config, handler| this.open(config, handler));

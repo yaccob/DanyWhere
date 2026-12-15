@@ -910,6 +910,10 @@
         "label": "Suono al termine",
         "description": "Riproduci un suono quando un dettato è completamente terminato, post-elaborazione inclusa, sia che sia stato incollato, lasciato negli appunti o sia pronto per essere inserito"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Alza il livello del microfono",
+        "description": "All'inizio di una dettatura alza il livello di ingresso del suo microfono al 75 % se è più basso e regolabile, e poi lo ripristina. Anche gli altri programmi sentono il cambiamento, per esempio l'interlocutore di una chiamata."
+      },
       "outputDevice": {
         "title": "Dispositivo di Output",
         "description": "Scegli il dispositivo di output per il feedback audio",

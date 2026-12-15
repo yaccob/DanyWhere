@@ -910,6 +910,10 @@
         "label": "Zvok ob dokončanju",
         "description": "Predvajanje zvoka, ko je narek povsem končan, vključno z naknadno obdelavo, ne glede na to, ali je bil prilepljen, ostal v odložišču ali je pripravljen za vstavljanje"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Dvigni raven mikrofona",
+        "description": "Ob začetku nareka dvigne vhodno raven mikrofona na 75 %, če je nižja in jo je mogoče nastaviti, ter jo nato povrne. Spremembo slišijo tudi drugi programi, na primer sogovornik v klicu."
+      },
       "outputDevice": {
         "title": "Izhodna naprava",
         "description": "Izberite želeno zvočno izhodno napravo za zvoke odziva",

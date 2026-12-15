@@ -910,6 +910,10 @@
         "label": "Som ao concluir",
         "description": "Reproduzir um som quando um ditado estiver totalmente concluído, pós-processamento incluído, seja colado, deixado na área de transferência ou pronto para inserir"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Aumentar o nível do microfone",
+        "description": "Ao iniciar um ditado, aumenta o nível de entrada do microfone para 75 % quando for menor e puder ser ajustado, e depois o restaura. Os outros programas também percebem a mudança, como a outra pessoa em uma chamada."
+      },
       "outputDevice": {
         "title": "Dispositivo de Saída",
         "description": "Selecione seu dispositivo de saída de áudio preferido para sons de feedback",

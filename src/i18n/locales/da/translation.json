@@ -910,6 +910,10 @@
         "label": "Lyd, når alt er færdigt",
         "description": "Afspil en lyd, når en diktering er helt færdig, inklusive efterbehandling, uanset om den blev indsat, lagt på udklipsholderen eller er klar til at blive indsat"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Hæv mikrofonniveau",
+        "description": "Hæver mikrofonens indgangsniveau til 75 %, når en diktering starter, hvis det er lavere og kan indstilles, og sætter det tilbage bagefter. Andre programmer hører også ændringen, fx den anden part i et opkald."
+      },
       "outputDevice": {
         "title": "Outputenhed",
         "description": "Vælg din foretrukne lydoutputenhed til feedbacklyde",
