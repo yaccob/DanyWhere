@@ -62,10 +62,15 @@ impl TranscriptionManager {
             // Nothing says the helper is prepared for a model it is named
             // for.
             Some(engine) => (Wish::Forced(engine), LOAD_LIMIT),
-            // The rule hands over only a model the helper is prepared for.
+            // The rule hands over a model the helper is prepared for, and
+            // one only Sharplight reads, whose load may compile first.
             None => (
                 Wish::Settings(Switches::stored(&self.stored_settings())),
-                PREPARED_LOAD_LIMIT,
+                if recognition.prepared(&spec.path) {
+                    PREPARED_LOAD_LIMIT
+                } else {
+                    LOAD_LIMIT
+                },
             ),
         };
         let catalog_id = danywhere_core::catalog::catalog_id(model_id);

@@ -5,6 +5,7 @@
 //! whole, with the word lists, and once more where it looks failed.
 
 use super::*;
+use danywhere_core::recognition::FileFamily;
 
 const OWN: &str = "my-whisper";
 
@@ -148,4 +149,67 @@ fn a_file_under_another_name_is_known_by_the_variant_its_header_names() {
     assert!(!test.runs.loads()[0].live);
     let info = test.manager.loaded_info().unwrap();
     assert!(!info.capabilities.supports_streaming);
+}
+
+/// Dictations with the person's own file [`OWN`] of the family
+/// `architecture`, with the setting for the tables' models on and no engine
+/// named.
+fn dictating_with_an_own_file(architecture: &str) -> Setup {
+    let mut settings = settings(true);
+    settings.selected_model = OWN.to_string();
+    let test = setup_with(settings);
+    let file = test.data.path().join("models").join(format!("{OWN}.gguf"));
+    std::fs::write(&file, gguf_of(architecture)).unwrap();
+    test.manager.model_manager.rescan_local_models().unwrap();
+    test.host.of_family(FileFamily {
+        architecture: Some(architecture.to_string()),
+        parakeet_head: None,
+    });
+    test
+}
+
+#[test]
+fn a_dictation_with_an_own_file_is_sharplights_once_the_helper_is_prepared_for_it() {
+    let test = dictating_with_an_own_file("canary");
+    test.host.not_prepared();
+    test.manager.load_model(OWN).unwrap();
+    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+    assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
+
+    test.host.prepared_now();
+    test.manager.load_model(OWN).unwrap();
+    assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
+    assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
+    assert_eq!(test.helper.load_limits(), vec![PREPARED_LOAD_LIMIT]);
+
+    // Whisper waits for its own setting.
+    let test = dictating_with_an_own_file("whisper");
+    test.manager.load_model(OWN).unwrap();
+    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+}
+
+#[test]
+fn a_file_only_sharplight_reads_is_loaded_there_at_once_and_may_take_its_time() {
+    let test = dictating_with_an_own_file("asr");
+    test.host.not_prepared();
+    test.manager.load_model(OWN).unwrap();
+    assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
+    assert_eq!(test.helper.load_limits(), vec![LOAD_LIMIT]);
+    assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
+}
+
+#[test]
+fn a_file_the_helper_refused_is_the_workers_without_asking_the_helper() {
+    let test = dictating_with_an_own_file("canary");
+    let recognition = test.manager.host.recognition.clone().unwrap();
+    let file = test.manager.model_manager.get_model_path(OWN).unwrap();
+    recognition.file_refused(&file, "no provider loads the model");
+    test.manager.load_model(OWN).unwrap();
+    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+    assert!(test.runs.loads().is_empty(), "the helper isn't asked");
+    assert_eq!(
+        test.manager.recognition_state(OWN).unavailable,
+        Some(Unavailable::FileRefused)
+    );
+    assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
 }

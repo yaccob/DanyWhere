@@ -15,6 +15,7 @@
 
 use super::{tried_on, Computer, Switch, SHARPLIGHT_RECOGNIZES, WHISPER_MODELS, WHISPER_ONLY_ON};
 use crate::model_families;
+use crate::model_spec::KNOWN_ARCHES;
 use crate::profiles::{default_values, ProfileValues};
 use crate::settings::AppSettings;
 
@@ -37,6 +38,15 @@ impl FileFamily {
             self.parakeet_head.as_deref(),
         )
         .is_none()
+    }
+
+    /// Whether the transcription worker runs files of this family too
+    /// (transcribe.cpp, [`KNOWN_ARCHES`]). NVIDIA's own files (`asr`) only
+    /// Sharplight reads.
+    pub fn worker_runs(&self) -> bool {
+        self.architecture
+            .as_deref()
+            .is_some_and(|architecture| KNOWN_ARCHES.contains(&architecture))
     }
 
     /// Whether it is Whisper's.
@@ -285,6 +295,37 @@ mod tests {
             engine_for(&recognition, on(true, false)),
             Engine::Sharplight
         );
+    }
+
+    #[test]
+    fn a_file_only_sharplight_reads_doesnt_wait_for_its_preparation() {
+        // The worker would fail it: a first load that takes its time is
+        // better than a dictation without a text.
+        let (recognition, _engine, host) = recognition();
+        host.of_family(family("asr", None));
+        host.not_prepared();
+        assert!(!recognition.prepared(Path::new(OWN)));
+        assert_eq!(
+            engine_for(&recognition, on(true, false)),
+            Engine::Sharplight
+        );
+        assert_eq!(recognition.ready(None, Path::new(OWN), false), Ok(()));
+        // Every other condition holds for it as for the others.
+        assert_eq!(engine_for(&recognition, on(false, true)), Engine::Worker);
+        recognition.file_refused(Path::new(OWN), "no such tensor");
+        assert_eq!(engine_for(&recognition, on(true, false)), Engine::Worker);
+    }
+
+    #[test]
+    fn the_worker_runs_every_family_that_stays_but_nvidias_own() {
+        for (architecture, head) in KEPT.into_iter().chain([("whisper", None)]) {
+            assert_eq!(
+                family(architecture, head).worker_runs(),
+                architecture != "asr",
+                "{architecture}"
+            );
+        }
+        assert!(!FileFamily::default().worker_runs());
     }
 
     #[test]

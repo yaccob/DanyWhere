@@ -783,6 +783,24 @@ impl SharplightRecognition {
         self.host.refused(model, reason);
     }
 
+    /// DanyWhere: whether the helper is prepared for the file `model`
+    /// ([`RecognitionHost::prepared`]), so that its load takes a second. One
+    /// only Sharplight reads is loaded before that too, and may compile
+    /// first.
+    pub fn prepared(&self, model: &Path) -> bool {
+        self.host.prepared(model)
+    }
+
+    /// Whether the transcription worker can hold the model at `model` until
+    /// the helper is prepared for it. Not a file of a family only Sharplight
+    /// reads ([`FileFamily::worker_runs`]); one whose header says nothing is
+    /// left to the worker.
+    fn worker_runs(&self, model: &Path) -> bool {
+        self.host
+            .family(model)
+            .is_none_or(|family| !family.stays() || family.worker_runs())
+    }
+
     /// Whether Sharplight takes the model at `model`, the catalog's
     /// `catalog_id`, now, were the setting `recognition_through_sharplight`
     /// on ([`Self::ready_on`] with [`Switch::Measured`]); else why not.
@@ -838,7 +856,7 @@ impl SharplightRecognition {
             if self.host.refuses(model) {
                 return Err(Unavailable::FileRefused);
             }
-            if !self.host.prepared(model) {
+            if !self.host.prepared(model) && self.worker_runs(model) {
                 return Err(Unavailable::NotPrepared);
             }
         }
