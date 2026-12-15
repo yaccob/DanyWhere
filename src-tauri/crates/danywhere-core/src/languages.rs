@@ -35,13 +35,14 @@ pub fn language_name(code: &str) -> String {
         .unwrap_or(identity)
 }
 
-// `NAMES`: per app language, its `(code, name)` pairs in the order of its
-// collation, from `data/language-names.json` (see `build.rs`).
+// `NAMES`: per app language a line `code\tname` for each language, in the
+// order of its collation, from `data/language-names.json` (see `build.rs`).
 include!(concat!(env!("OUT_DIR"), "/language_names.rs"));
 
-/// The table's names in the app language `locale`, found as the tray's
-/// texts are (`tray_i18n::locale_candidates`), else the English ones.
-fn names_in(locale: &str) -> &'static [(&'static str, &'static str)] {
+/// The table's `(code, name)` pairs in the app language `locale`, found as
+/// the tray's texts are (`tray_i18n::locale_candidates`), else the English
+/// ones.
+fn names_in(locale: &str) -> impl Iterator<Item = (&'static str, &'static str)> {
     let (normalized, fallback) = crate::tray_i18n::locale_candidates(locale);
     let find = |wanted: &str| {
         NAMES
@@ -49,10 +50,11 @@ fn names_in(locale: &str) -> &'static [(&'static str, &'static str)] {
             .find(|(locale, _)| locale.eq_ignore_ascii_case(wanted))
             .map(|(_, names)| *names)
     };
-    find(&normalized)
+    let lines = find(&normalized)
         .or_else(|| find(&fallback))
         .or_else(|| find("en"))
-        .unwrap_or(&[])
+        .unwrap_or("");
+    lines.lines().filter_map(|line| line.split_once('\t'))
 }
 
 /// A language's name in the app language `locale`, as the window shows it,
@@ -60,14 +62,13 @@ fn names_in(locale: &str) -> &'static [(&'static str, &'static str)] {
 /// name there gets its English name.
 pub fn language_name_in(code: &str, locale: &str) -> String {
     let identity = crate::catalog::language_identity(code);
-    let named = |names: &[(&str, &'static str)]| {
-        names
-            .iter()
+    let named = |locale: &str| {
+        names_in(locale)
             .find(|(code, _)| *code == identity)
             .map(|(_, name)| name.to_string())
     };
-    named(names_in(locale))
-        .or_else(|| named(names_in("en")))
+    named(locale)
+        .or_else(|| named("en"))
         .unwrap_or_else(|| language_name(&identity))
 }
 
@@ -75,15 +76,15 @@ pub fn language_name_in(code: &str, locale: &str) -> String {
 /// them: by its collation for the languages the table names there, then
 /// the others by name.
 pub fn sort_by_name(locale: &str, languages: &mut [(String, String)]) {
-    let names = names_in(locale);
+    let order: Vec<&str> = names_in(locale).map(|(code, _)| code).collect();
     let rank = |code: &str| {
         let identity = crate::catalog::language_identity(code);
-        names
+        order
             .iter()
-            .position(|(code, _)| *code == identity)
+            .position(|code| *code == identity)
             .unwrap_or(usize::MAX)
     };
-    languages.sort_by(|a, b| rank(&a.0).cmp(&rank(&b.0)).then_with(|| a.1.cmp(&b.1)));
+    languages.sort_by_cached_key(|(code, name)| (rank(code), name.clone()));
 }
 
 #[cfg(test)]

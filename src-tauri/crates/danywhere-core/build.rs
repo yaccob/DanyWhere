@@ -11,8 +11,9 @@ fn main() {
 }
 
 /// DanyWhere: `data/language-names.json`, which `scripts/language-names.ts`
-/// writes, as `NAMES`: per app language, its `(code, name)` pairs in the
-/// order of its collation.
+/// writes, as `NAMES`: per app language one string, a line `code\tname`
+/// for each language in the order of its collation (one string rather than
+/// a slice of pairs keeps the program about a third as large).
 fn generate_language_names() {
     use std::fs;
     use std::path::Path;
@@ -28,16 +29,20 @@ fn generate_language_names() {
 
     let mut out = String::from(
         "// Auto-generated from data/language-names.json - do not edit\n\n\
-         pub(crate) static NAMES: &[(&str, &[(&str, &str)])] = &[\n",
+         pub(crate) static NAMES: &[(&str, &str)] = &[\n",
     );
     for (locale, pairs) in names {
-        out.push_str(&format!("    ({locale:?}, &[\n"));
+        let mut lines = String::new();
         for pair in pairs.as_array().unwrap() {
             let code = pair[0].as_str().unwrap();
             let name = pair[1].as_str().unwrap();
-            out.push_str(&format!("        ({code:?}, {name:?}),\n"));
+            assert!(
+                !format!("{code}{name}").contains(['\t', '\n']),
+                "{locale} {code}: a tab or a line break in {name:?}"
+            );
+            lines.push_str(&format!("{code}\t{name}\n"));
         }
-        out.push_str("    ]),\n");
+        out.push_str(&format!("    ({locale:?}, {lines:?}),\n"));
     }
     out.push_str("];\n");
 
