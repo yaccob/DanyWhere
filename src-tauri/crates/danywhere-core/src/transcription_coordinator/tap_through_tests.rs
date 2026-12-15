@@ -199,7 +199,14 @@ impl EffectRunner for Recorder {
     fn phase(&mut self, phase: RecordingPhase) {
         self.did.push(format!("phase {phase:?}"));
     }
-    fn recording_locked_changed(&mut self, _locked: bool) {}
+    fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase) {
+        if let Some(paused) = PhaseChange::between(from, to).recording_shown {
+            self.did.push(format!("paused {paused}"));
+        }
+    }
+    fn cancel(&mut self, _cancelling: &Cancelling) {
+        self.did.push("cancel".to_string());
+    }
     fn roles(&mut self, binding_id: &str) -> crate::start_keys::Roles {
         crate::start_keys::Roles {
             hold: Some(binding_id.to_string()),
@@ -216,9 +223,6 @@ impl EffectRunner for Recorder {
     }
     fn discard_secret(&mut self, binding_id: &str) {
         self.did.push(format!("drop {binding_id}"));
-    }
-    fn tap_through_paused(&mut self, paused: bool) {
-        self.did.push(format!("paused {paused}"));
     }
 }
 
