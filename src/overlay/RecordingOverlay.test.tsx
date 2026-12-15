@@ -583,6 +583,18 @@ describe("the collected context in a dictation's pill", () => {
     );
   });
 
+  test("says one character in the singular, and a short length by its number", async () => {
+    await recording(false, null);
+    await pieces({ pieces: 3, chars: 1, goes: false });
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "Collected context (3 pieces, 1 character) doesn't go along",
+    );
+    await pieces({ pieces: 1, chars: 2, goes: true });
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "Collected context (1 piece, 2 characters) goes along",
+    );
+  });
+
   test("changes while the recording runs, and when the end changes", async () => {
     await recording(true, null);
     await pieces({ pieces: 1, chars: 40, goes: true });
@@ -690,7 +702,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(document.querySelector(".sctx")!.nextElementSibling).toBe(clip());
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "السياق المجمّع (2 نصان، 1.2\u00a0ألف حرف) يُرسل",
+      "السياق المجمّع (2 نصان، 1.2\u00a0ألف حرفًا) يُرسل",
     );
     expect(rawTextIn()).toEqual([]);
   });

@@ -695,7 +695,14 @@ const RecordingOverlay: React.FC = () => {
               dictationPiecesGlyph === "pieces"
                 ? "overlay.piecesGoAlong"
                 : "overlay.piecesStay",
-              { count: dictationPieces.pieces, length: piecesLengthText },
+              {
+                count: dictationPieces.pieces,
+                // The length with its unit, in the plural its number takes.
+                size: t("settings.collectedContext.characters", {
+                  count: dictationPieces.chars,
+                  n: piecesLengthText,
+                }),
+              },
             )}
           >
             <PaperclipGlyphIcon
