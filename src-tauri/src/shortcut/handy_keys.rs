@@ -716,7 +716,7 @@ impl HandyKeysState {
 }
 
 /// DanyWhere: whether a recording shows, so tap-through pauses meanwhile
-/// (`transcription_coordinator::EffectRunner::tap_through_paused`). Nothing
+/// (`transcription_coordinator::PhaseChange::recording_shown`). Nothing
 /// without a running manager.
 pub(crate) fn set_tap_through_paused(app: &AppHandle, paused: bool) {
     if let Some(state) = app.try_state::<HandyKeysState>() {

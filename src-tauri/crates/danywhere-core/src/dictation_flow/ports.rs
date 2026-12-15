@@ -30,8 +30,8 @@ use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
 use crate::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use crate::transcript_text::WordListMatch;
+use crate::transcription_coordinator::FlowStep;
 use crate::transcription_result::Transcription;
-use crate::tray_state::TrayIconState;
 
 /// A stopped recording.
 #[derive(Debug, Clone, PartialEq)]
@@ -391,7 +391,6 @@ pub enum Overlay {
 
 /// What the user sees and hears.
 pub trait Report {
-    fn tray(&self, state: TrayIconState);
     fn overlay(&self, overlay: Overlay);
     /// Unmutes the output muted while recording, then plays the stop sound.
     fn stop_sound(&self);
@@ -458,6 +457,13 @@ pub trait Session {
     /// The dictation is done with the transcription pipeline: its profile
     /// ends, the model may unload, the coordinator may start the next one.
     fn finished(&self);
+    /// DanyWhere: the flow went on to `step`; the coordinator publishes it
+    /// (`TranscriptionCoordinator::flow_step`).
+    fn step(&self, step: FlowStep);
+    /// DanyWhere: the text goes to the paste thread now; `inserted` follows
+    /// once that thread ends, however (`TranscriptionCoordinator::inserting`).
+    fn inserting(&self);
+    fn inserted(&self);
     /// The dictation post-processes now, whatever its start planned (a
     /// spoken instruction): a post-processing model on this computer starts
     /// loading while the instruction is spoken (`model_warmup`).

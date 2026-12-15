@@ -20,7 +20,6 @@ use crate::insertion::InputMethod;
 use crate::notices::NoticeCode;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
-use crate::tray_state::TrayIconState;
 
 /// One recording session's first-sample notification. Waiting on this never
 /// blocks the shortcut coordinator: callers hand it to a dedicated worker.
@@ -368,10 +367,10 @@ pub trait Microphone: Send + Sync {
     fn is_recording(&self) -> bool;
 }
 
-/// What the user sees and hears of a dictation that starts: tray, overlay,
-/// sounds, the system's sound and notices.
+/// What the user sees and hears of a dictation that starts: overlay,
+/// sounds, the system's sound and notices. The tray follows the
+/// coordinator's phase.
 pub trait StartReport: Send + Sync {
-    fn tray(&self, state: TrayIconState);
     /// The dictation's profile on its pills (from two profiles on); the
     /// pills take their look from the dictation's `settings`.
     fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>);
@@ -413,10 +412,6 @@ pub trait StartSession {
     /// (`selected_text::begin_read`); `sends`: the end it is expected to
     /// take sends context.
     fn read_selection(&self, settings: &AppSettings, sends: bool);
-    /// Registers the cancel shortcut while the recording runs.
-    fn register_cancel_shortcut(&self);
-    /// Unregisters the cancel shortcut and the end shortcuts again.
-    fn unregister_cancel_shortcut(&self);
     /// Warms up a local post-processing model, if the dictation needs one.
     fn warm_up(&self, settings: &AppSettings, post_process: bool);
     /// DanyWhere's input method (`input_method::current`), whose source the
@@ -501,9 +496,8 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // DanyWhere: the dictation's window is captured when its recording ends
     // (`stop_transcription`), as its profile is chosen then.
     ports.session.begin();
-    let tray_started = Instant::now();
-    ports.report.tray(TrayIconState::Recording);
-    let tray_elapsed = tray_started.elapsed();
+    // DanyWhere: the tray shows the recording since the coordinator
+    // published `DictationPhase::Starting`, before this start ran.
 
     // DanyWhere: with the values of the dictation's own profile, if any.
     let plan_started = Instant::now();
@@ -544,9 +538,8 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // Everything above runs before capture can begin, so each span here is
     // added keypress->capture latency.
     debug!(
-        "start-path pre-recording steps: model_kickoff={:?} tray={:?} settings+stream_plan={:?} selection_read={:?} overlay={:?}",
+        "start-path pre-recording steps: model_kickoff={:?} settings+stream_plan={:?} selection_read={:?} overlay={:?}",
         kickoff_elapsed,
-        tray_elapsed,
         plan_elapsed,
         selection_elapsed,
         overlay_started.elapsed()
@@ -578,7 +571,9 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                     settings.clone(),
                     muted,
                 );
-                ports.session.register_cancel_shortcut();
+                // DanyWhere: the cancel shortcut and the end shortcuts are
+                // registered once the coordinator publishes the recording
+                // (`transcription_coordinator::PhaseChange`).
                 // DanyWhere: a post-processing model on this computer starts
                 // loading now, so its cold start falls into the speaking time.
                 ports.session.warm_up(settings, plan.post_process);
@@ -592,16 +587,14 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                 {
                     ports.session.keep_input_source(hold);
                 }
-                // DanyWhere: a cancel on another thread that came while the
-                // microphone opened unregistered the keys before they were
-                // registered above, and stopped this recording (review
-                // finding 14). Nothing records, so the keys go again; the
-                // app tells the coordinator that nothing records
-                // (`coordinator_effects::start`), and the cues' thread ends
-                // without cues.
+                // DanyWhere: a recorder that stopped while the microphone
+                // opened records nothing: the app tells the coordinator so
+                // (`coordinator_effects::start`), which then registers no
+                // keys, and the cues' thread ends without cues. A cancel
+                // can't come in between any more: it runs on the
+                // coordinator's thread, after this start.
                 if !ports.microphone.is_recording() {
-                    debug!("The recording was cancelled while it started; its keys go again");
-                    ports.session.unregister_cancel_shortcut();
+                    debug!("The recording stopped while it started");
                     if muted {
                         ports.report.unmute();
                     }
@@ -618,7 +611,6 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                 }
                 ports.model.cancel_stream();
                 ports.profile.end();
-                ports.report.tray(TrayIconState::Idle);
                 ports.report.notice(StartNotice::RecordingFailed {
                     code: failure.code,
                     detail: failure.detail,
@@ -724,7 +716,6 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     let muted = mute_before_the_microphone(settings, &*ports.report);
 
     ports.session.begin();
-    ports.report.tray(TrayIconState::Recording);
     if plan.live_decode {
         ports.model.start_stream(settings);
     }
@@ -748,7 +739,6 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     match microphone {
         Ok(readiness) => {
             ports.session.prime_title_query(settings);
-            ports.session.register_cancel_shortcut();
             ports.session.warm_up(settings, plan.post_process);
             if let Some(hold) =
                 crate::delivery::begin_input_source(settings, &ports.session.input_method())
@@ -772,7 +762,6 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
             }
             ports.model.cancel_stream();
             ports.profile.end();
-            ports.report.tray(TrayIconState::Idle);
             ports.report.notice(StartNotice::RecordingFailed {
                 code: failure.code,
                 detail: failure.detail,
@@ -1423,7 +1412,6 @@ mod tests {
     }
 
     impl StartReport for OldFailure {
-        fn tray(&self, _state: TrayIconState) {}
         fn profile(&self, _settings: &AppSettings, _shown: Option<OverlayProfile>) {}
         fn context_bubble(&self, _sends: bool) {}
         fn overlay(&self, _overlay: StartOverlay) {}
@@ -1442,8 +1430,6 @@ mod tests {
         fn begin(&self) {}
         fn prime_title_query(&self, _settings: &AppSettings) {}
         fn read_selection(&self, _settings: &AppSettings, _sends: bool) {}
-        fn register_cancel_shortcut(&self) {}
-        fn unregister_cancel_shortcut(&self) {}
         fn warm_up(&self, _settings: &AppSettings, _post_process: bool) {}
         fn input_method(&self) -> Arc<dyn InputMethod> {
             Arc::new(crate::insertion::testing::FakeInputMethod::new(

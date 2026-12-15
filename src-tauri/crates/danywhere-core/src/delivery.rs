@@ -413,7 +413,8 @@ pub trait PasteLastPorts {
         notice: bool,
     ) -> Result<(), String>;
     /// Whether a recording or its transcription is under way
-    /// (`tray::dictation_in_progress`): its overlay and microphone are busy.
+    /// (`Surface::dictation_in_progress`, the coordinator's phase): its
+    /// overlay and microphone are busy.
     fn dictating(&self) -> bool;
     /// DanyWhere's input method (`input_method::current`).
     fn input_method(&self) -> Arc<dyn InputMethod>;

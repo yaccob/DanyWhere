@@ -16,7 +16,7 @@ use danywhere_core::dictation_start::{SecretStart, StartOutcome};
 use danywhere_core::end_keys::EndChoice;
 use danywhere_core::start_keys::Roles;
 use danywhere_core::transcription_coordinator::{
-    EffectRunner, RecordingPhase, TranscriptionCoordinator,
+    Cancelling, DictationPhase, EffectRunner, PhaseChange, RecordingPhase, TranscriptionCoordinator,
 };
 
 /// The coordinator with the app as its executor. A function, not an
@@ -77,7 +77,16 @@ impl EffectRunner for AppEffects {
             self.drop_secret_silently();
             return;
         }
-        crate::app_ports::cancel::discard_current_recording(&self.app);
+        crate::app_ports::cancel::clean_up(&self.app, crate::app_ports::cancel::CleanUp::Discard);
+    }
+
+    /// DanyWhere: a cancel handed in from anywhere (`app_ports::cancel`):
+    /// the coordinator found `cancelling`; the clean-up runs here only.
+    fn cancel(&mut self, cancelling: &Cancelling) {
+        crate::app_ports::cancel::clean_up(
+            &self.app,
+            crate::app_ports::cancel::CleanUp::Cancel(*cancelling),
+        );
     }
 
     /// DanyWhere: a hold shortcut's tap-through press: only the microphone
@@ -131,10 +140,34 @@ impl EffectRunner for AppEffects {
         self.drop_secret_silently();
     }
 
-    /// DanyWhere: while a recording shows, a hold shortcut's press is the
-    /// shortcut's at once (`handy_keys`).
-    fn tap_through_paused(&mut self, paused: bool) {
-        crate::shortcut::handy_keys::set_tap_through_paused(&self.app, paused);
+    /// DanyWhere: what follows the dictation's phase. While a recording
+    /// shows, its own shortcuts (Escape, the end and instruction
+    /// shortcuts) are registered and a hold shortcut's press is the
+    /// shortcut's at once (`handy_keys`); a locked recording releases the
+    /// dictation shortcuts (`dictation_key_inserts`); the end of the
+    /// dictation gives them back, however it came about; the tray shows the
+    /// phase.
+    fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase) {
+        debug!("Dictation phase {from:?} -> {to:?}");
+        let change = PhaseChange::between(from, to);
+        if let Some(locked) = change.locked {
+            crate::app_dictation_keys::recording_locked_changed(&self.app, locked);
+        }
+        if let Some(shown) = change.recording_shown {
+            if shown {
+                crate::shortcut::register_cancel_shortcut(&self.app);
+            } else {
+                crate::shortcut::unregister_cancel_shortcut(&self.app);
+            }
+            crate::shortcut::handy_keys::set_tap_through_paused(&self.app, shown);
+        }
+        if change.went_idle {
+            crate::app_dictation_keys::dictation_went_idle(&self.app);
+        }
+        // DanyWhere: the tray shows the phase (`DictationPhase::tray`).
+        if change.tray.is_some() {
+            crate::tray::refresh_tray_icon(&self.app);
+        }
     }
 
     fn phase(&mut self, phase: RecordingPhase) {
@@ -146,10 +179,6 @@ impl EffectRunner for AppEffects {
         // DanyWhere: a window that takes every key is told while it records.
         crate::app_ports::key_lock::on_phase(&self.app, phase);
         emit_recording_phase(&self.app, phase);
-    }
-
-    fn recording_locked_changed(&mut self, locked: bool) {
-        crate::app_dictation_keys::recording_locked_changed(&self.app, locked);
     }
 
     fn roles(&mut self, binding_id: &str) -> Roles {
@@ -187,7 +216,7 @@ impl EffectRunner for AppEffects {
         // A secret start goes with the take; the cancel below ends its
         // profile.
         self.secret = None;
-        crate::app_ports::cancel::discard_current_recording(&self.app);
+        crate::app_ports::cancel::clean_up(&self.app, crate::app_ports::cancel::CleanUp::Discard);
         danywhere_core::notices::raise(
             &crate::app_ports::AppSide::of(&self.app),
             danywhere_core::notices::Notice::new(

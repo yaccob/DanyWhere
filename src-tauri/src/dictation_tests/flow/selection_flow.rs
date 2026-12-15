@@ -861,10 +861,9 @@ fn a_rework_whose_answer_is_no_text_inserts_nothing_and_leaves_the_selection() {
     );
     assert!(!events.contains(&Event::SpawnPaste), "{events:#?}");
     assert_eq!(
-        events[events.len() - 4..],
+        events[events.len() - 3..],
         [
             Event::Raise(rework_failed("implausible-reply")),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Failed, SAID),
             Event::Finished,
         ]
@@ -1143,10 +1142,9 @@ fn an_instruction_alone_without_a_selection_that_gets_nothing_says_why() {
         let (ports, events) = instruction_alone(selection, send_context, access, Some(answer));
         assert!(!events.contains(&Event::SpawnPaste), "{case}: {events:#?}");
         assert_eq!(
-            events[events.len() - 4..],
+            events[events.len() - 3..],
             [
                 Event::Raise(gave_no_text(why)),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Empty, SAID),
                 Event::Finished,
             ],
@@ -1154,7 +1152,7 @@ fn an_instruction_alone_without_a_selection_that_gets_nothing_says_why() {
         );
         // Done with a selection that was read, before the notice.
         if read {
-            let raised = events.len() - 4;
+            let raised = events.len() - 3;
             assert_eq!(discarded(&events), [raised - 1], "{case}: {events:#?}");
         }
         // History keeps it as it keeps every recorded dictation that ends
