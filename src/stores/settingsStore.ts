@@ -250,6 +250,8 @@ const settingUpdaters: {
     commands.changePostProcessPromptOrderSetting(value as PromptOrderEntry[]),
   mute_while_recording: (value) =>
     commands.changeMuteWhileRecordingSetting(value as boolean),
+  raise_microphone_level: (value) =>
+    commands.changeRaiseMicrophoneLevelSetting(value as boolean),
   append_trailing_space: (value) =>
     commands.changeAppendTrailingSpaceSetting(value as boolean),
   dictation_key_inserts: (value) =>
