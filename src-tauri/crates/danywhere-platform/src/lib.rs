@@ -20,6 +20,7 @@ pub mod accessibility;
 pub mod clipboard;
 pub mod clipboard_probe;
 pub mod clipboard_restore;
+pub mod hotkey_time;
 pub mod input;
 pub mod input_method;
 pub mod insert_service;

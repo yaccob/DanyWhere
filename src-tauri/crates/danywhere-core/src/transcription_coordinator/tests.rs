@@ -1655,12 +1655,17 @@ impl Running {
 
     /// A key's edge, its combination in the lists of `mode`.
     fn key(&self, mode: ShortcutActivation, is_pressed: bool, threshold: Duration) {
+        self.key_at(mode, is_pressed, threshold, Instant::now());
+    }
+
+    /// [`Running::key`], heard of only now although it was at `at`.
+    fn key_at(&self, mode: ShortcutActivation, is_pressed: bool, threshold: Duration, at: Instant) {
         *self
             .mode
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = mode;
         self.coordinator
-            .send_input(TRANSCRIBE, "ctrl+space", is_pressed, threshold);
+            .send_input(TRANSCRIBE, "ctrl+space", is_pressed, threshold, at);
     }
 
     fn toggle_press(&self) {
@@ -1750,10 +1755,10 @@ fn the_thread_goes_on_to_the_instruction_and_a_held_release_sends_it() {
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO);
+        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO);
+        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
     assert_eq!(
         run.next(3),
         stopped(EndChoice::Instruction("tab".into()), true)
@@ -1767,10 +1772,12 @@ fn the_thread_sends_a_tapped_instruction_with_an_end_shortcut() {
     assert_eq!(run.next(4), locked_start());
     // A threshold no release reaches, however slow the machine.
     let threshold = Duration::from_secs(2);
-    run.coordinator.send_instruction_key("tab", true, threshold);
     run.coordinator
-        .send_instruction_key("tab", false, threshold);
-    run.coordinator.send_instruction_key("tab", true, threshold);
+        .send_instruction_key("tab", true, threshold, Instant::now());
+    run.coordinator
+        .send_instruction_key("tab", false, threshold, Instant::now());
+    run.coordinator
+        .send_instruction_key("tab", true, threshold, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()], "once only");
     run.coordinator.finish_with_end_key("send");
     assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
@@ -1790,7 +1797,7 @@ fn the_thread_leaves_the_end_to_an_instruction_key_that_is_down() {
         ]
     );
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO);
+        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
     run.key(ShortcutActivation::PushToTalk, false, Duration::ZERO);
     // The grace window passes: the recording outlives its key now.
@@ -1799,7 +1806,7 @@ fn the_thread_leaves_the_end_to_an_instruction_key_that_is_down() {
         vec![Did::Phase(RecordingPhase::Locked), Did::LockedChanged(true)]
     );
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO);
+        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
     assert_eq!(
         run.next(3),
         stopped(EndChoice::Instruction("tab".into()), true)
@@ -1812,11 +1819,11 @@ fn the_thread_records_the_text_on_when_the_recording_was_not_cut() {
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO);
+        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
     // Its release sends nothing: the recording records its text.
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO);
+        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
     assert!(run.next(0).is_empty());
     run.coordinator.finish_with_end_key("send");
     assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
@@ -1826,9 +1833,9 @@ fn the_thread_records_the_text_on_when_the_recording_was_not_cut() {
 fn the_thread_ignores_an_instruction_key_without_a_recording() {
     let run = running(&[], &[]);
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO);
+        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO);
+        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
     assert!(run.next(0).is_empty());
 }
 

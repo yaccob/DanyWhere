@@ -194,6 +194,7 @@ impl HandyKeysState {
                             &registered.binding_id,
                             &registered.hotkey_string,
                             is_pressed,
+                            std::time::Instant::now(),
                         );
                     }
                 }
