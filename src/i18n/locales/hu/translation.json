@@ -2150,6 +2150,15 @@
         "title": "Megbízható beillesztés (béta)",
         "description": "A vágólap visszaállítása csak azután, hogy a célapp ténylegesen beolvasta az átiratot, nem pedig egy rögzített késleltetés után. Azt hivatott megakadályozni, hogy a rendszer terhelésekor a vágólap régi tartalma illesztődjön be. Vágólapos beillesztési módot igényel; csak macOS és Windows rendszeren."
       },
+      "forwardTypedKeys": {
+        "title": "Begépelt billentyűk utólagos küldése",
+        "description": "A diktálás felvétele és feldolgozása közben lenyomott billentyűk a szöveg után érkeznek meg az alkalmazásba, abban a sorrendben, ahogy begépelted őket. A DanyWhere saját billentyűparancsai, egy egérkattintás és az ablakváltás azonnal hatnak; amit a váltás előtt gépeltél, az elhagyott ablakba kerül.",
+        "unavailable": {
+          "needsAccessibility": "Csak kisegítő lehetőségekkel: nélkülük a DanyWhere nem látja a begépelt billentyűket.",
+          "needsKeyboardLibrary": "Csak ezzel: „{{option}}”.",
+          "notYetOnThisSystem": "Ezen a rendszeren még nem érhető el."
+        }
+      },
       "recordingBuffer": {
         "title": "További felvételi puffer",
         "description": "További idő (ezredmásodpercben), ameddig a felvétel a billentyű felengedése után is folytatódik, hogy a beszéd vége is rögzüljön. 0 = nincs további puffer."

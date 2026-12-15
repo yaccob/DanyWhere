@@ -2150,6 +2150,15 @@
         "title": "Incolla affidabile (Beta)",
         "description": "Ripristina gli appunti solo dopo che l'app di destinazione ha effettivamente letto la trascrizione, anziché dopo un ritardo fisso. Serve a risolvere l'incollaggio del vecchio contenuto degli appunti quando il sistema è sotto carico. Richiede un metodo di incollaggio tramite appunti; solo macOS e Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Inoltra i tasti digitati",
+        "description": "I tasti che premi mentre una dettatura viene registrata ed elaborata arrivano all'app dopo il suo testo, nell'ordine in cui li hai digitati. Le scorciatoie di DanyWhere, un clic del mouse e un cambio di finestra agiscono subito; ciò che hai digitato prima del cambio va nella finestra che lasci.",
+        "unavailable": {
+          "needsAccessibility": "Solo con Accessibilità: senza, DanyWhere non vede i tasti che digiti.",
+          "needsKeyboardLibrary": "Solo con «{{option}}».",
+          "notYetOnThisSystem": "Non ancora disponibile su questo sistema."
+        }
+      },
       "recordingBuffer": {
         "title": "Buffer di registrazione extra",
         "description": "Tempo extra (in millisecondi) per continuare a registrare dopo aver rilasciato il tasto, per catturare l'audio finale. 0 = nessun buffer extra."

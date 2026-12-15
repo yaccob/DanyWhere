@@ -2150,6 +2150,15 @@
         "title": "Betrouwbaar plakken (Beta)",
         "description": "Herstel het klembord pas nadat de doelapp de transcriptie daadwerkelijk heeft gelezen, in plaats van na een vaste vertraging. Bedoeld om te verhelpen dat bij systeembelasting de oude klembordinhoud wordt geplakt. Vereist een plakmethode via het klembord; alleen macOS en Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Getypte toetsen nasturen",
+        "description": "Toetsen die je indrukt terwijl een dictaat wordt opgenomen en verwerkt, komen na de tekst in de app aan, in de volgorde waarin je ze typte. De sneltoetsen van DanyWhere, een muisklik en een vensterwissel werken meteen; wat je vóór de wissel typte, gaat naar het venster dat je verlaat.",
+        "unavailable": {
+          "needsAccessibility": "Alleen met Toegankelijkheid: zonder ziet DanyWhere de toetsen die je typt niet.",
+          "needsKeyboardLibrary": "Alleen met ‘{{option}}’.",
+          "notYetOnThisSystem": "Nog niet beschikbaar op dit systeem."
+        }
+      },
       "recordingBuffer": {
         "title": "Extra opnamebuffer",
         "description": "Extra tijd (in milliseconden) om te blijven opnemen nadat je de toets loslaat, om naloopaudio op te vangen. 0 = geen extra buffer."

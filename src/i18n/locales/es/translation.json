@@ -2150,6 +2150,15 @@
         "title": "Pegado fiable (Beta)",
         "description": "Restaura el portapapeles solo después de que la aplicación de destino lea realmente la transcripción, en lugar de tras un retraso fijo. Pensado para corregir que se pegue el contenido antiguo del portapapeles cuando el sistema está cargado. Requiere un método de pegado por portapapeles; solo macOS y Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Reenviar las teclas pulsadas",
+        "description": "Las teclas que pulsas mientras se graba y se procesa un dictado llegan a la aplicación después de su texto, en el orden en que las pulsaste. Los atajos de DanyWhere, un clic del ratón y un cambio de ventana actúan al momento; lo que escribiste antes del cambio va a la ventana que dejas.",
+        "unavailable": {
+          "needsAccessibility": "Solo con Accesibilidad: sin ella, DanyWhere no ve las teclas que pulsas.",
+          "needsKeyboardLibrary": "Solo con «{{option}}».",
+          "notYetOnThisSystem": "Todavía no disponible en este sistema."
+        }
+      },
       "recordingBuffer": {
         "title": "Búfer de grabación adicional",
         "description": "Tiempo adicional (en milisegundos) para seguir grabando después de soltar la tecla, para capturar el audio restante. 0 = sin búfer adicional."

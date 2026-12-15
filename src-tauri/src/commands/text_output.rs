@@ -84,6 +84,32 @@ pub fn change_reliable_paste_setting(app: AppHandle, enabled: bool) -> Result<()
     Ok(())
 }
 
+/// DanyWhere: "Forward typed keys" (`danywhere_core::typed_keys`).
+#[tauri::command]
+#[specta::specta]
+pub fn change_forward_typed_keys_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.forward_typed_keys = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// DanyWhere: whether "Forward typed keys" can work here, and why not.
+#[tauri::command]
+#[specta::specta]
+pub fn get_forward_typed_keys_availability(
+    app: AppHandle,
+) -> danywhere_core::typed_keys::Availability {
+    let settings = crate::settings_store::get_settings(&app);
+    danywhere_core::typed_keys::availability(
+        danywhere_core::append_text::KeyPlatform::current(),
+        settings.keyboard_implementation,
+        danywhere_core::accessibility_choice::AccessibilityChoice::of(&settings)
+            .runs_without_accessibility(),
+    )
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn get_available_typing_tools() -> Vec<String> {

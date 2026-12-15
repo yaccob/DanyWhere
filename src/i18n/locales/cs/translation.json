@@ -2150,6 +2150,15 @@
         "title": "Spolehlivé vložení (Beta)",
         "description": "Obnoví schránku teprve poté, co cílová aplikace skutečně přečte přepis, místo po pevně daném zpoždění. Má odstranit vkládání starého obsahu schránky při zatížení systému. Vyžaduje způsob vložení přes schránku; pouze macOS a Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Poslat napsané klávesy potom",
+        "description": "Klávesy, které stisknete během nahrávání a zpracování diktátu, dorazí do aplikace až po jeho textu, v pořadí, v jakém jste je napsali. Zkratky DanyWhere, kliknutí myší a přepnutí okna působí hned; co jste napsali před přepnutím, jde do okna, které opouštíte.",
+        "unavailable": {
+          "needsAccessibility": "Jen se zpřístupněním: bez něj DanyWhere nevidí klávesy, které píšete.",
+          "needsKeyboardLibrary": "Jen s volbou „{{option}}“.",
+          "notYetOnThisSystem": "Na tomto systému zatím není k dispozici."
+        }
+      },
       "recordingBuffer": {
         "title": "Extra vyrovnávací paměť nahrávání",
         "description": "Extra čas (v milisekundách) pro pokračování nahrávání po uvolnění klávesy, pro zachycení zbývajícího zvuku. 0 = žádná extra vyrovnávací paměť."
