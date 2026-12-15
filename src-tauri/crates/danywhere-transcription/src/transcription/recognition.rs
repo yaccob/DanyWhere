@@ -62,6 +62,7 @@ use danywhere_core::decode_policy::{piece_limits, PieceLimits, PieceModel};
 use danywhere_core::helper_rescue::run_limit;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::recognition::{Engine, LoadRequest, RunAhead};
+use danywhere_core::server_sign::Holder;
 use helper::{request_of, MAX_RUN_SAMPLES};
 use log::warn;
 use rescue::Ended;
@@ -174,6 +175,22 @@ impl TranscriptionManager {
         lock(&self.sharplight.held)
             .as_ref()
             .map(|_| Engine::Sharplight)
+    }
+
+    /// Who holds the model now, as the overlay's sign is asked with
+    /// (`danywhere_core::server_sign`). A snapshot; never waits.
+    pub fn holder(&self) -> Holder {
+        if let Some(held) = lock(&self.sharplight.server).as_ref() {
+            return Holder::Server {
+                name: held.name.clone(),
+                runs_here: held.runs_here,
+            };
+        }
+        if lock(&self.sharplight.held).is_some() {
+            Holder::Here
+        } else {
+            Holder::Nobody
+        }
     }
 
     /// How long the pieces of a long recording are for the model held now:
