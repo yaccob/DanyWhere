@@ -32,6 +32,9 @@ mod older_stores;
 // (`danywhere_core::helper_rescue`).
 mod rescue;
 mod server;
+// DanyWhere: what a dictation loses to a Sharplight server that is away,
+// with the offer kept from before the start (`sharplight_client`).
+mod sharplight_away;
 // DanyWhere: a computer that runs no speech models
 // (`danywhere_core::speech_here`).
 mod server_only;

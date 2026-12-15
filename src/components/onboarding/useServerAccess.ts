@@ -26,11 +26,16 @@ export interface ServerAccess {
  * DanyWhere: the sign-in to DanyWhere's server and the link to it, as the
  * onboarding's server way shows them (sidecar qa 2026-12-11_1340). Asked
  * while `enabled`, again every `everyMs`, and at once after a sign-in
- * ended. Asking here also has the backend ask the server, while the window
- * shows it, every few seconds at most (`get_server_state`, the link's
- * `ASK_GAP`), and a person not let in yet is asked about again a minute
- * later (`server_signin::session::REFUSED_PAUSE`), so asking here often is
- * what turns "Almost there" into "You're in" without a click.
+ * ended. Asking here reads what the backend's link knows; it has the link
+ * ask the server only as a look (`get_server_state`, the link's `look`):
+ * once when the screen opens or its window gets the focus again (at most
+ * every `ASK_GAP`), and while the screen stays in front only while the
+ * server isn't reached, in the retry rhythm. A person not let in yet is
+ * asked about at least once a minute while the screen is in front
+ * (`UNLOCK_LOOK_EVERY`, as the sign-in's own `REFUSED_PAUSE`), and in the
+ * retry rhythm, up to every five minutes, while nobody looks; so "Almost
+ * there" turns into "You're in" without a click, and these asks only read
+ * the answer.
  */
 export const useServerAccess = (
   enabled: boolean,

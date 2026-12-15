@@ -163,6 +163,21 @@ impl TranscriptionManager {
             job_active: Arc::new(AtomicBool::new(false)),
         };
 
+        // DanyWhere: a server the link finds unreachable for a dictation
+        // hands a model it holds back to this computer at once, while the
+        // person still speaks; once the link reaches it again, the model
+        // goes back to it at its next use.
+        if let Some(server) = manager.host.server.clone() {
+            let away = manager.clone();
+            server
+                .link()
+                .when_unreachable(Arc::new(move || away.server_not_reached()));
+            let back = manager.clone();
+            server
+                .link()
+                .when_reached_again(Arc::new(move || back.server_reached_again()));
+        }
+
         // Start the idle watcher
         {
             let host = manager.host.clone();

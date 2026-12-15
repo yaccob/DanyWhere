@@ -864,11 +864,18 @@ pub fn server_target(settings: &AppSettings) -> Option<Target> {
         .and_then(|(address, key)| Target::from_settings(address, key))
 }
 
+/// The file in the app's data directory where the link to a Sharplight
+/// server keeps what the server offered last (no key, token or person in
+/// it: `sharplight_client/known.rs`).
+pub const SHARPLIGHT_OFFER_FILE: &str = "sharplight-offer.json";
+
 /// The app's link to a Sharplight server
-/// (`danywhere_transcription::sharplight_client`). It asks nothing until the
-/// settings choose a Sharplight server.
-pub fn sharplight_client() -> SharplightClient {
-    SharplightClient::start()
+/// (`danywhere_transcription::sharplight_client`), keeping what the server
+/// offered last in `offer_file`. It asks nothing until the settings choose a
+/// Sharplight server, and with a known offer only when a dictation starts,
+/// somebody looks at the server's page or the settings change.
+pub fn sharplight_client(offer_file: Option<std::path::PathBuf>) -> SharplightClient {
+    SharplightClient::start_keeping(offer_file)
 }
 
 /// The Sharplight server that link is to ask, as `settings` have it now
