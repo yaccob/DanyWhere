@@ -106,7 +106,11 @@ fn send_auto_submit(shared: &WinTxShared) {
     if let Some(enigo_state) = shared.host.enigo() {
         match enigo_state.0.try_lock() {
             Ok(mut enigo) => {
-                let _ = send_keys(&mut enigo, &shared.append_keys);
+                let _ = send_keys(
+                    &mut enigo,
+                    &shared.append_keys,
+                    shared.host.own_keys().as_ref(),
+                );
             }
             Err(_) => warn!("[reliable-paste] skipping auto-submit: input state busy"),
         }
