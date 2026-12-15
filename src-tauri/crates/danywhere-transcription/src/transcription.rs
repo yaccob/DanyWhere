@@ -1,41 +1,32 @@
-use crate::engine_supervisor::{
-    CancelMark, Decoded, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
-};
-use crate::engine_types::RunOptions;
+use crate::engine_supervisor::{EngineError, EngineSupervisor, LoadSpec};
 use crate::language_detection::identifier::{
     Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
 };
-use crate::language_detection::speech::speech_head;
-use crate::language_detection::Plan;
 use crate::model::ModelManager;
 use acceleration::{transcribe_gpu_disabled_for_host, worker_load_target};
 use anyhow::Result;
-use chunked::{ChunkSetup, ChunkedDecode};
-use danywhere_audio::audio_toolkit::chunking;
-use danywhere_audio::recorder::create_smoothed_detector;
+use batch::RunOutcome;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::audio_stream::LiveFrames;
-use danywhere_core::decode_policy::{batch_decode, BatchDecode};
 use danywhere_core::events::{CoreEvent, EventSink, ModelState, ModelStateKind};
 use danywhere_core::live_preview::{PreviewEngine, PreviewStream};
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
-use danywhere_core::recognition::{Engine, RunAhead, SharplightRecognition};
+use danywhere_core::recognition::{Engine, SharplightRecognition};
 use danywhere_core::settings::{AppSettings, ModelUnloadTimeout, SettingsFile};
 use danywhere_core::speech_server::ServerRecognition;
 use danywhere_core::surface::Surface;
 use log::{debug, error, info, warn};
-use run_setup::{run_setup, RunSetup};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime};
-use text::{echoes_vocabulary, finish_text};
+use std::time::{Duration, SystemTime};
 
+mod acceleration;
 // DanyWhere: the piece being spoken, sent to the server before the recording
 // ends.
-mod acceleration;
 mod ahead;
+mod batch;
 mod chunked;
 pub(crate) mod emulation;
 mod job;
@@ -1132,389 +1123,7 @@ impl TranscriptionManager {
             kind: Some(kind),
         });
     }
-
-    /// Transcribe a whole clip in batch: a re-transcribed history entry, or
-    /// a file from the CLI. DanyWhere: with `settings` (here and below:
-    /// the settings the work runs with, its profile's values over the
-    /// stored ones).
-    pub fn transcribe(&self, audio: Vec<f32>, settings: &AppSettings) -> Result<String> {
-        Ok(self
-            .complete(Instant::now(), audio, LiveEnd::none(), settings)?
-            .text)
-    }
-
-    /// DanyWhere: [`transcribe`](Self::transcribe) with the language and the
-    /// word list's replacements, for redoing a dictation for another profile
-    /// (`profile_redo`). Never touches a live decode, which may belong to a
-    /// dictation in progress.
-    pub fn transcribe_batch(
-        &self,
-        audio: Vec<f32>,
-        settings: &AppSettings,
-    ) -> Result<Transcription> {
-        self.complete(Instant::now(), audio, LiveEnd::none(), settings)
-    }
-
-    /// Transcribe a finished recording: what its live decode produced, or a
-    /// batch run of the whole recording when there is no live result.
-    pub fn transcribe_recording(
-        &self,
-        samples: Vec<f32>,
-        settings: &AppSettings,
-    ) -> Result<Transcription> {
-        let started = Instant::now();
-        let live = self.finalize_live(samples.len())?;
-        self.complete(started, samples, live, settings)
-    }
-
-    /// DanyWhere: [`transcribe_recording`](Self::transcribe_recording) for
-    /// the text section of a recording cut for a spoken instruction
-    /// (`dictation_flow::instruction`): its live decode ended at the cut.
-    /// Keeps the model loaded even when it unloads right after use: the
-    /// instruction is transcribed with it next, and the dictation's end
-    /// unloads it once both sections are dealt with, the instruction heard
-    /// or not (`dictation_flow::ports::Transcribe::release_model`).
-    pub fn transcribe_text_section(
-        &self,
-        samples: Vec<f32>,
-        settings: &AppSettings,
-    ) -> Result<Transcription> {
-        let started = Instant::now();
-        let live = self.finalize_live(samples.len())?;
-        self.complete_with(started, samples, live, false, settings)
-    }
-
-    /// The final text of one transcription, from its live result or else a
-    /// batch run of `audio`. Every transcription finishes here.
-    fn complete(
-        &self,
-        started: Instant,
-        audio: Vec<f32>,
-        live: LiveEnd,
-        settings: &AppSettings,
-    ) -> Result<Transcription> {
-        self.complete_with(started, audio, live, true, settings)
-    }
-
-    /// [`complete`](Self::complete); `unload`: unload the model afterwards
-    /// if it unloads right after use.
-    fn complete_with(
-        &self,
-        started: Instant,
-        audio: Vec<f32>,
-        live: LiveEnd,
-        unload: bool,
-        settings: &AppSettings,
-    ) -> Result<Transcription> {
-        let LiveEnd {
-            outcome: live,
-            previewed_by_server,
-        } = live;
-        #[cfg(debug_assertions)]
-        if danywhere_core::env_vars::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {
-            return Err(anyhow::anyhow!(
-                "Simulated transcription failure (DANYWHERE_FORCE_TRANSCRIPTION_FAILURE)"
-            ));
-        }
-
-        let audio_len = audio.len();
-        debug!("Audio vector length: {}", audio_len);
-        if audio.is_empty() {
-            debug!("Empty audio vector");
-            if unload {
-                self.maybe_unload_immediately("empty audio");
-            }
-            return Ok(Transcription {
-                text: String::new(),
-                language: None,
-                word_replacements: Vec::new(),
-                model_id: None,
-                takes_vocabulary: false,
-                cut_short: None,
-                server: None,
-            });
-        }
-
-        let outcome = match live {
-            Some(outcome) => outcome,
-            None => self.decode_batch(audio, settings)?,
-        };
-        let language = outcome
-            .setup
-            .spoken_language(outcome.model_detected_language.as_deref());
-        let model_id = outcome.model_id.clone();
-        let takes_vocabulary = outcome.setup.takes_vocabulary;
-        let cut_short = outcome.cut_short;
-        // DanyWhere: what a DanyWhere server had to do with the text
-        // (`recognition`): what its runs say, and for a text no run of the
-        // engines here says anything of (the worker's own stream), why this
-        // computer wrote it. A preview in the server sent it the recording
-        // whoever wrote the text.
-        let server = outcome
-            .server
-            .clone()
-            .or_else(|| self.server_part_here(false));
-        let server = if previewed_by_server {
-            StepServer::heard_by_a_server(server)
-        } else {
-            server
-        };
-        let (final_result, word_replacements) = finish_text(outcome, settings);
-
-        let translation_note = if settings.translate_to_english {
-            " (translated)"
-        } else {
-            ""
-        };
-        // Real-time factor. Input PCM is 16 kHz mono, so audio length in seconds
-        // is samples / 16000. `speedup` is audio_secs / elapsed_secs — e.g. 4.00x
-        // means transcribed 4x faster than real time
-        let elapsed_secs = started.elapsed().as_secs_f64();
-        let audio_secs = audio_len as f64 / 16_000.0;
-        let speedup = real_time_factor(audio_secs, elapsed_secs);
-        info!(
-            "Transcription completed in {:.2}s for {:.2}s of audio ({:.2}x real-time){}",
-            elapsed_secs, audio_secs, speedup, translation_note
-        );
-
-        if final_result.is_empty() {
-            info!("Transcription result is empty");
-        } else {
-            info!(
-                "Transcription result: {}",
-                danywhere_core::redaction::redact_text(&final_result)
-            );
-        }
-
-        if unload {
-            self.maybe_unload_immediately("transcription");
-        }
-
-        Ok(Transcription {
-            text: final_result,
-            language: Some(language),
-            word_replacements,
-            model_id: Some(model_id),
-            takes_vocabulary,
-            cut_short,
-            server,
-        })
-    }
-
-    /// Decode a whole clip with the loaded model, loading it first if a load
-    /// is under way.
-    fn decode_batch(&self, audio: Vec<f32>, settings: &AppSettings) -> Result<RunOutcome> {
-        // A cancel from here on (during the model-load wait or chunk planning
-        // included) stops every run of this transcription.
-        let mark = self.engine.cancel_mark();
-        self.touch_activity();
-        let batch = self.batch_context(&audio, settings)?;
-        self.transcribe_cpp(mark, batch, audio)
-    }
-
-    /// Waits out any model load, then reads what a batch transcription of
-    /// `audio` with `settings` runs with: the loaded model, the settings,
-    /// and the language resolved for it.
-    fn batch_context(&self, audio: &[f32], settings: &AppSettings) -> Result<BatchContext> {
-        {
-            let mut is_loading = self.is_loading.lock().unwrap();
-            while *is_loading {
-                is_loading = self.loading_condvar.wait(is_loading).unwrap();
-            }
-        }
-        let Some(info) = self.loaded_info() else {
-            // DanyWhere: typed for a model without files here, which only a
-            // server could have held (`server_dictation`).
-            return Err(self.not_loaded_error(&settings.selected_model));
-        };
-
-        let settings = settings.clone();
-        // Validate against the model that's actually loaded (which can differ
-        // from settings.selected_model when a caller loaded a specific model —
-        // e.g. the --transcribe-file path's --model), not the persisted
-        // selection.
-        let active_model = self
-            .get_current_model()
-            .unwrap_or_else(|| settings.selected_model.clone());
-        let plan = self.language_plan(&settings, &active_model, &info);
-        let setup = self.setup_for(&info, &settings, &plan, audio);
-        Ok(BatchContext {
-            info,
-            settings,
-            active_model,
-            setup,
-        })
-    }
-
-    /// How a transcription on `model_id` picks its language, decided before
-    /// any audio. Computed fresh each time and never written back to
-    /// settings, so the persisted intent survives switching models and back.
-    fn language_plan(&self, settings: &AppSettings, model_id: &str, info: &LoadedInfo) -> Plan {
-        let model = self.model_manager.get_model_info(model_id);
-        crate::language_detection::plan_for(
-            settings,
-            model.as_ref(),
-            info.capabilities.supports_streaming,
-            self.server_needs_language(),
-        )
-    }
-
-    /// Resolves `plan` with the transcription's `audio` into the run setup
-    /// every run of it uses. Detection runs only for a detect plan.
-    fn setup_for(
-        &self,
-        info: &LoadedInfo,
-        settings: &AppSettings,
-        plan: &Plan,
-        audio: &[f32],
-    ) -> RunSetup {
-        // No VAD pass when the detector isn't there to use the speech.
-        let speech = if !plan.detects() {
-            Some(Vec::new())
-        } else if self.identifiers.ready() {
-            Some(self.detection_speech(settings, audio))
-        } else {
-            None
-        };
-        let language = plan.decide(speech.as_deref(), |speech, allowed| {
-            self.identifiers.identify(speech, allowed)
-        });
-        info!(
-            "Transcription language: {} ({:?})",
-            language.intent(),
-            language.source
-        );
-        run_setup(info, settings, language)
-    }
-
-    /// The first window of speech in `audio`: silence is always cut out by
-    /// VAD first, whatever `vad_enabled` says, so the window is all speech.
-    fn detection_speech(&self, settings: &AppSettings, audio: &[f32]) -> Vec<f32> {
-        create_smoothed_detector(settings.vad_backend, &self.host.paths)
-            .and_then(|mut vad| {
-                speech_head(
-                    &mut vad,
-                    audio,
-                    settings.language_detection_window_samples(),
-                )
-            })
-            .unwrap_or_else(|e| {
-                warn!("Language detection: VAD failed: {e:#}");
-                Vec::new()
-            })
-    }
-
-    fn transcribe_cpp(
-        &self,
-        mark: CancelMark,
-        batch: BatchContext,
-        audio: Vec<f32>,
-    ) -> Result<RunOutcome> {
-        let BatchContext {
-            info,
-            settings,
-            active_model,
-            setup,
-        } = batch;
-        // `mark` covers every chunk, so a cancel between two stops the rest.
-        // A failed chunk fails the whole transcription.
-        // DanyWhere: a clip that isn't to be cut is cut all the same where
-        // the engine that holds the model takes no more in one run.
-        let limits = match batch_decode(policy::traits_of(&info), settings.long_form_chunking) {
-            BatchDecode::Chunked => Some(self.piece_limits()),
-            BatchDecode::Whole => self
-                .whole_limits()
-                .filter(|limits| audio.len() > limits.max_samples()),
-        };
-        let (transcripts, setup) = match limits {
-            Some(limits) => ChunkedDecode::decode_clip(
-                self,
-                mark,
-                ChunkSetup::Ready(Box::new(setup)),
-                audio,
-                &active_model,
-                settings.vad_backend,
-                limits,
-            )
-            .map_err(engine_error)?,
-            None => {
-                let transcript = self
-                    .run_batch(mark, audio, &setup.run_options, &active_model)
-                    .map_err(engine_error)?;
-                (vec![transcript], setup)
-            }
-        };
-        let Joined {
-            text,
-            model_detected_language,
-            cut_short,
-            server,
-        } = join_chunks(transcripts);
-        Ok(RunOutcome {
-            setup,
-            text,
-            model_detected_language,
-            model_id: active_model,
-            cut_short,
-            server,
-        })
-    }
-
-    /// One batch run of a transcription that began at `mark`, so a cancel
-    /// since then stops it. Keeps the idle watcher from unloading the model
-    /// between the runs of a chunked transcription.
-    fn run_batch(
-        &self,
-        mark: CancelMark,
-        pcm: Vec<f32>,
-        run_options: &RunOptions,
-        active_model: &str,
-    ) -> Result<Decoded, EngineError> {
-        self.run_batch_ahead(mark, pcm, None, run_options, active_model)
-    }
-
-    /// DanyWhere: [`run_batch`](Self::run_batch) of audio a server may have
-    /// already (`ahead`).
-    fn run_batch_ahead(
-        &self,
-        mark: CancelMark,
-        pcm: Vec<f32>,
-        ahead: Option<Box<dyn RunAhead>>,
-        run_options: &RunOptions,
-        active_model: &str,
-    ) -> Result<Decoded, EngineError> {
-        self.touch_activity();
-        // DanyWhere: by the engine that holds the model (`recognition`).
-        self.run_piece(mark, pcm, ahead, run_options)
-            .inspect_err(|e| {
-                if !matches!(e, EngineError::Cancelled) {
-                    self.forget_model_if_engine_dropped(active_model, &e.to_string());
-                }
-            })
-            .map(|mut decoded| {
-                if echoes_vocabulary(&decoded.transcript.text, &run_options.vocabulary) {
-                    info!("The model returned the custom words, not speech; dropping them");
-                    decoded.transcript.text.clear();
-                }
-                decoded
-            })
-    }
 }
-
-/// What a batch transcription runs with, read once before its first run.
-struct BatchContext {
-    info: LoadedInfo,
-    settings: AppSettings,
-    active_model: String,
-    setup: RunSetup,
-}
-
-// DanyWhere: a finished transcription, a value of the core since the
-// dictation ports were cleaned (`transcription_result`).
-use danywhere_core::transcription_result::{CutShort, Transcription};
-
-// DanyWhere: what a DanyWhere server had to do with a transcription.
-use danywhere_core::history_versions::StepServer;
 
 /// DanyWhere: what a recording's live side left when the recording ended.
 struct LiveEnd {
@@ -1537,78 +1146,6 @@ impl LiveEnd {
     }
 }
 
-/// What one transcription decoded (live or in batch), with how its runs were
-/// set up, which post-processing needs to know.
-struct RunOutcome {
-    setup: RunSetup,
-    text: String,
-    /// The language the model itself detected, if it reported one.
-    model_detected_language: Option<String>,
-    /// DanyWhere: the id of the model that decoded it.
-    model_id: String,
-    /// DanyWhere: a run stopped before the end of its audio, and why.
-    cut_short: Option<CutShort>,
-    /// DanyWhere: what a DanyWhere server had to do with its runs
-    /// (`StepServer::of_runs`); `None` without a server set.
-    server: Option<StepServer>,
-}
-
-/// A batch run's error: a cancel stays recognisable as one.
-fn engine_error(e: EngineError) -> anyhow::Error {
-    match e {
-        EngineError::Cancelled => EngineError::Cancelled.into(),
-        e @ EngineError::ServerNeeded { .. } => without_files::engine_error_as_is(e),
-        e => anyhow::anyhow!("transcribe-cpp transcription failed: {}", e),
-    }
-}
-
-/// One transcription's text from its chunks, in order, and the model's
-/// detected language (Whisper's audio-based LID, auto mode only; `None` when a
-/// language hint was passed). Chunks that disagree leave it unknown. A single
-/// transcript passes through untouched.
-fn join_chunks(decoded: Vec<Decoded>) -> Joined {
-    let model_detected_language = agreed_language(&decoded);
-    let cut_short = CutShort::of_runs(decoded.iter().map(|d| d.cut_short));
-    let server = StepServer::of_runs(decoded.iter().map(|d| d.server.clone()));
-    let text = match <[Decoded; 1]>::try_from(decoded) {
-        Ok([one]) => one.transcript.text,
-        Err(many) => chunking::join_transcripts(
-            &many
-                .iter()
-                .map(|d| d.transcript.text.as_str())
-                .collect::<Vec<_>>(),
-        ),
-    };
-    Joined {
-        text,
-        model_detected_language,
-        cut_short,
-        server,
-    }
-}
-
-/// One transcription's chunks joined ([`join_chunks`]).
-#[derive(Debug)]
-struct Joined {
-    text: String,
-    model_detected_language: Option<String>,
-    /// DanyWhere: a chunk's run stopped before the end of its audio
-    /// (`CutShort::of_runs`).
-    cut_short: Option<CutShort>,
-    /// DanyWhere: what a DanyWhere server had to do with the chunks' runs
-    /// (`StepServer::of_runs`).
-    server: Option<StepServer>,
-}
-
-/// The language every chunk's model reported, if they all agree.
-fn agreed_language(decoded: &[Decoded]) -> Option<String> {
-    let mut detected = decoded.iter().map(|d| d.transcript.language.clone());
-    detected
-        .next()
-        .flatten()
-        .filter(|first| detected.all(|language| language.as_ref() == Some(first)))
-}
-
 /// Sends the overlay's live text. `confirms_while_recording`: its source
 /// confirms text while the recording runs (DanyWhere: the preview's model),
 /// which the overlay shows by a paler tentative part.
@@ -1623,14 +1160,6 @@ fn emit_stream_text(
         tentative: tentative.to_string(),
         confirms_while_recording,
     });
-}
-
-fn real_time_factor(audio_secs: f64, compute_secs: f64) -> f64 {
-    if compute_secs > 0.0 {
-        audio_secs / compute_secs
-    } else {
-        0.0
-    }
 }
 
 /// DanyWhere: whether the model `wanted` has to be loaded before it is used:
@@ -1714,7 +1243,6 @@ fn holder_name(holder: Engine) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine_types::Transcript;
 
     #[test]
     fn a_server_is_named_without_its_kind() {
@@ -1723,44 +1251,6 @@ mod tests {
         assert_eq!(holder_name(Engine::Server), "a server");
         assert_eq!(holder_name(Engine::Worker), "the transcription worker");
         assert_eq!(holder_name(Engine::Sharplight), "Sharplight");
-    }
-
-    fn chunk(text: &str, cut_short: Option<CutShort>) -> Decoded {
-        Decoded {
-            transcript: Transcript {
-                text: text.to_string(),
-                ..Default::default()
-            },
-            cut_short,
-            server: None,
-        }
-    }
-
-    /// DanyWhere: a chunk whose run stopped early keeps its text and marks
-    /// the whole transcription; the chunks after it still count.
-    #[test]
-    fn a_chunk_cut_short_marks_the_transcription_and_keeps_every_text() {
-        let joined = join_chunks(vec![
-            chunk("First part.", None),
-            chunk("Second part.", Some(CutShort::Repetition)),
-            chunk("Third part.", None),
-        ]);
-        assert_eq!(joined.cut_short, Some(CutShort::Repetition));
-        for part in ["First part.", "Second part.", "Third part."] {
-            assert!(joined.text.contains(part), "{part} in {:?}", joined.text);
-        }
-        let one = join_chunks(vec![chunk("Only part.", Some(CutShort::Limit))]);
-        assert_eq!(
-            (one.text.as_str(), one.cut_short),
-            ("Only part.", Some(CutShort::Limit))
-        );
-        let both = join_chunks(vec![
-            chunk("One.", Some(CutShort::Limit)),
-            chunk("Two.", Some(CutShort::Repetition)),
-        ]);
-        assert_eq!(both.cut_short, Some(CutShort::Repetition));
-        let whole = join_chunks(vec![chunk("One.", None), chunk("Two.", None)]);
-        assert_eq!(whole.cut_short, None);
     }
 
     /// The recorder hands its frames to the router through the core's port

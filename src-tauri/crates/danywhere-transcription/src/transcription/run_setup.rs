@@ -3,12 +3,16 @@
 //! advertises, the word lists where it takes them, and what is known of the
 //! output's language.
 
+use super::TranscriptionManager;
 use crate::engine_supervisor::LoadedInfo;
 use crate::engine_types::{RunOptions, Task};
+use crate::language_detection::speech::speech_head;
+use crate::language_detection::Plan;
 use danywhere_audio::audio_toolkit::OutputLanguageEvidence;
+use danywhere_audio::recorder::create_smoothed_detector;
 use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
 use danywhere_core::settings::AppSettings;
-use log::{debug, warn};
+use log::{debug, info, warn};
 
 /// How every run of one transcription (each chunk, or a whole clip) is
 /// configured on the loaded model, and what post-processing needs to know.
@@ -57,6 +61,71 @@ impl RunSetup {
             ),
             model_detected_language,
         )
+    }
+}
+
+impl TranscriptionManager {
+    /// How a transcription on `model_id` picks its language, decided before
+    /// any audio. Computed fresh each time and never written back to
+    /// settings, so the persisted intent survives switching models and back.
+    pub(super) fn language_plan(
+        &self,
+        settings: &AppSettings,
+        model_id: &str,
+        info: &LoadedInfo,
+    ) -> Plan {
+        let model = self.model_manager.get_model_info(model_id);
+        crate::language_detection::plan_for(
+            settings,
+            model.as_ref(),
+            info.capabilities.supports_streaming,
+            self.server_needs_language(),
+        )
+    }
+
+    /// Resolves `plan` with the transcription's `audio` into the run setup
+    /// every run of it uses. Detection runs only for a detect plan.
+    pub(super) fn setup_for(
+        &self,
+        info: &LoadedInfo,
+        settings: &AppSettings,
+        plan: &Plan,
+        audio: &[f32],
+    ) -> RunSetup {
+        // No VAD pass when the detector isn't there to use the speech.
+        let speech = if !plan.detects() {
+            Some(Vec::new())
+        } else if self.identifiers.ready() {
+            Some(self.detection_speech(settings, audio))
+        } else {
+            None
+        };
+        let language = plan.decide(speech.as_deref(), |speech, allowed| {
+            self.identifiers.identify(speech, allowed)
+        });
+        info!(
+            "Transcription language: {} ({:?})",
+            language.intent(),
+            language.source
+        );
+        run_setup(info, settings, language)
+    }
+
+    /// The first window of speech in `audio`: silence is always cut out by
+    /// VAD first, whatever `vad_enabled` says, so the window is all speech.
+    fn detection_speech(&self, settings: &AppSettings, audio: &[f32]) -> Vec<f32> {
+        create_smoothed_detector(settings.vad_backend, &self.host.paths)
+            .and_then(|mut vad| {
+                speech_head(
+                    &mut vad,
+                    audio,
+                    settings.language_detection_window_samples(),
+                )
+            })
+            .unwrap_or_else(|e| {
+                warn!("Language detection: VAD failed: {e:#}");
+                Vec::new()
+            })
     }
 }
 

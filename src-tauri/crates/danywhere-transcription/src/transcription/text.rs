@@ -4,7 +4,8 @@
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-use super::{panic_payload_message, RunOutcome};
+use super::batch::RunOutcome;
+use super::panic_payload_message;
 use danywhere_audio::audio_toolkit::{
     detect_output_language, normalize_transcription_output, remove_filler_words,
     OutputLanguageEvidence,

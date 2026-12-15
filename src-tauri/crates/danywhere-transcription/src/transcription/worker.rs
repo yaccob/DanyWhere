@@ -14,11 +14,10 @@ use danywhere_audio::audio_toolkit::OutputLanguageEvidence;
 use danywhere_core::settings::AppSettings;
 use log::{debug, error, info, warn};
 
+use super::batch::real_time_factor;
 use super::run_setup::RunSetup;
 use super::text::PreviewScript;
-use super::{
-    emit_stream_text, real_time_factor, transcribe_gpu_disabled_for_host, TranscriptionManager,
-};
+use super::{emit_stream_text, transcribe_gpu_disabled_for_host, TranscriptionManager};
 use crate::engine_supervisor::{
     CancelMark, Decoded, DeviceInfo, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
     StreamHandle, StreamProgress, Unloading,
