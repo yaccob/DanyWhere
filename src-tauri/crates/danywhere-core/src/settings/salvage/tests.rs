@@ -127,6 +127,7 @@ fn person_store() -> Value {
             shortcut: "ctrl+alt+k".into(),
             ..EndKey::default()
         });
+        v.context_excluded_apps.push("com.example.ledger".into());
     });
     second.apps = words(&["com.example.lark"]);
     let third = profiles::profile_for_test(&s, "profile_1795300000003", "Egret", |v| {
@@ -137,67 +138,130 @@ fn person_store() -> Value {
     as_json(&s)
 }
 
+const SECOND: &str = "profile_1795300000002";
+
+/// [`person_store`] with its second profile in use: the flat fields hold
+/// that profile's values, so each of them stands in the store twice.
+fn in_use_store() -> Value {
+    let mut s: AppSettings =
+        serde_json::from_value(person_store()).expect("the person store reads");
+    profiles::switch_to(&mut s, SECOND, false).expect("the second profile exists");
+    let (s, _) = loaded_with(&facts(), Some(as_json(&s)));
+    as_json(&s)
+}
+
+/// The store with the defaults in use and the one with the second profile
+/// in use: every test that breaks a value runs on both.
+fn both_stores() -> [(bool, Value); 2] {
+    [(false, person_store()), (true, in_use_store())]
+}
+
 fn second_values(store: &mut Value) -> &mut Value {
     &mut store["profiles"][1]["values"]
 }
 
+/// The flat copy of profile value `field`: the settings' field of that
+/// name, or for `context_…` the field of `dictation_context`.
+fn flat_mut<'a>(store: &'a mut Value, field: &str) -> &'a mut Value {
+    if store.get(field).is_some() {
+        return &mut store[field];
+    }
+    let inner = field
+        .strip_prefix("context_")
+        .unwrap_or_else(|| panic!("{field} has no flat copy"));
+    assert!(store["dictation_context"].get(inner).is_some(), "{field}");
+    &mut store["dictation_context"][inner]
+}
+
+/// The top-level keys that hold a flat copy of a profile value.
+fn mirrored_keys() -> Vec<String> {
+    let base = person_store();
+    profiles::value_names()
+        .iter()
+        .map(|field| match base.get(field) {
+            Some(_) => field.clone(),
+            None => "dictation_context".to_string(),
+        })
+        .collect()
+}
+
 #[test]
 fn the_person_store_is_readable_and_stable() {
-    let base = person_store();
-    let (settings, changed) = loaded_with(&facts(), Some(base.clone()));
-    assert!(!changed);
-    assert_eq!(as_json(&settings), base);
-    assert_eq!(settings.profiles.len(), 3);
-    assert!(settings.profiles[1].own.contains("sound_theme"));
-    assert!(settings.profiles[1].own_entries.contains_key("word_lists"));
+    for (second_in_use, base) in both_stores() {
+        let (settings, changed) = loaded_with(&facts(), Some(base.clone()));
+        assert!(!changed);
+        assert_eq!(as_json(&settings), base);
+        assert_eq!(settings.profiles.len(), 3);
+        assert!(settings.profiles[1].own.contains("sound_theme"));
+        assert!(settings.profiles[1].own_entries.contains_key("word_lists"));
+        let theme = if second_in_use {
+            PROFILES_THEME
+        } else {
+            PERSONS_THEME
+        };
+        assert_eq!(settings.sound_theme, theme);
+        assert_eq!(settings.active_profile_id == SECOND, second_in_use);
+    }
 }
 
 // ---- 1, 2: one unknown variant in one profile ---------------------------
 
 #[test]
 fn an_unknown_variant_in_one_profile_costs_that_value_only() {
-    let base = person_store();
-    let mut broken = base.clone();
-    second_values(&mut broken)["sound_theme"] = json!("theremin-4711");
-    assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
+    for (second_in_use, base) in both_stores() {
+        let mut broken = base.clone();
+        second_values(&mut broken)["sound_theme"] = json!("theremin-4711");
+        assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
 
-    let loaded = as_json(&load(&broken));
-    let profiles = loaded["profiles"].as_array().expect("profiles");
-    assert_eq!(profiles.len(), 3);
-    assert_eq!(profiles[0], base["profiles"][0]);
-    assert_eq!(profiles[2], base["profiles"][2]);
+        let loaded = as_json(&load(&broken));
+        let profiles = loaded["profiles"].as_array().expect("profiles");
+        assert_eq!(profiles.len(), 3);
+        assert_eq!(profiles[0], base["profiles"][0]);
+        assert_eq!(profiles[2], base["profiles"][2]);
+        assert_eq!(loaded["default_values"], base["default_values"]);
 
-    let mut expected = base["profiles"][1].clone();
-    expected["values"]["sound_theme"] = base["default_values"]["sound_theme"].clone();
-    let own = expected["own"].as_array_mut().expect("own");
-    own.retain(|name| name != "sound_theme");
-    assert_eq!(profiles[1], expected);
+        let mut expected = base["profiles"][1].clone();
+        if !second_in_use {
+            expected["values"]["sound_theme"] = base["default_values"]["sound_theme"].clone();
+            let own = expected["own"].as_array_mut().expect("own");
+            own.retain(|name| name != "sound_theme");
+        }
+        // In use, the flat copy still holds the profile's value.
+        assert_eq!(profiles[1], expected, "second in use: {second_in_use}");
+    }
 }
 
 #[test]
 fn an_unreadable_value_follows_the_persons_defaults_again() {
-    let base = person_store();
-    assert_eq!(
-        base["default_values"]["sound_theme"],
-        theme_json(PERSONS_THEME)
-    );
-    let mut broken = base.clone();
-    second_values(&mut broken)["sound_theme"] = json!("theremin-4711");
+    for (second_in_use, base) in both_stores() {
+        assert_eq!(
+            base["default_values"]["sound_theme"],
+            theme_json(PERSONS_THEME)
+        );
+        let mut broken = base.clone();
+        second_values(&mut broken)["sound_theme"] = json!("theremin-4711");
+        if second_in_use {
+            // Only when its flat copy can't be read either.
+            broken["sound_theme"] = json!("theremin-4711");
+        }
 
-    let mut settings = load(&broken);
-    let second = &settings.profiles[1];
-    assert_eq!(second.values.sound_theme, PERSONS_THEME);
-    assert_ne!(second.values.sound_theme, default_sound_theme());
-    assert!(!second.own.contains("sound_theme"));
+        let mut settings = load(&broken);
+        let second = &settings.profiles[1];
+        assert_eq!(second.values.sound_theme, PERSONS_THEME);
+        assert_ne!(second.values.sound_theme, default_sound_theme());
+        assert!(!second.own.contains("sound_theme"));
+        assert_eq!(settings.sound_theme, PERSONS_THEME);
 
-    profile_layers::set_value(
-        &mut settings,
-        &Scope::Defaults,
-        "sound_theme",
-        theme_json(SoundTheme::Marimba),
-    )
-    .expect("the defaults take a theme");
-    assert_eq!(settings.profiles[1].values.sound_theme, SoundTheme::Marimba);
+        profile_layers::set_value(
+            &mut settings,
+            &Scope::Defaults,
+            "sound_theme",
+            theme_json(SoundTheme::Marimba),
+        )
+        .expect("the defaults take a theme");
+        assert_eq!(settings.profiles[1].values.sound_theme, SoundTheme::Marimba);
+        assert_eq!(settings.sound_theme, SoundTheme::Marimba);
+    }
 }
 
 // ---- 3, 4: every field ---------------------------------------------------
@@ -219,69 +283,123 @@ fn following_the_defaults(store: &Value, index: usize, field: &str) -> Value {
 
 #[test]
 fn every_profile_value_that_cant_be_read_costs_only_itself() {
-    let base = person_store();
     let mut failed = Vec::new();
-    for field in profiles::value_names() {
-        let mut broken = base.clone();
-        second_values(&mut broken)[field] = unreadable_object();
-        assert!(
-            serde_json::from_value::<AppSettings>(broken.clone()).is_err(),
-            "{field} reads the unreadable object"
-        );
-        let expected = as_json(&load(&following_the_defaults(&base, 1, field)));
-        if as_json(&load(&broken)) != expected {
-            failed.push(field.clone());
+    for (second_in_use, base) in both_stores() {
+        for field in profiles::value_names() {
+            let mut broken = base.clone();
+            second_values(&mut broken)[field] = unreadable_object();
+            assert!(
+                serde_json::from_value::<AppSettings>(broken.clone()).is_err(),
+                "{field} reads the unreadable object"
+            );
+            // In use, the flat copy still holds the profile's value.
+            let expected = if second_in_use {
+                as_json(&load(&base))
+            } else {
+                as_json(&load(&following_the_defaults(&base, 1, field)))
+            };
+            if as_json(&load(&broken)) != expected {
+                failed.push(format!("{field} (second in use: {second_in_use})"));
+            }
         }
     }
     assert!(failed.is_empty(), "more than the value changed: {failed:?}");
 }
 
+/// A value of the defaults that can't be read takes the one a profile that
+/// follows them holds; or, while they are in use, its flat copy, which holds
+/// their latest value. Either way nothing is lost.
 #[test]
-fn every_default_value_that_cant_be_read_takes_the_factorys() {
-    let base = person_store();
+fn every_default_value_that_cant_be_read_costs_nothing_a_profile_or_the_flat_copy_holds() {
+    let mut failed = Vec::new();
+    for (second_in_use, base) in both_stores() {
+        let expected = as_json(&load(&base));
+        for field in profiles::value_names() {
+            let mut broken = base.clone();
+            broken["default_values"][field] = unreadable_object();
+            assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
+            let salvaged = salvage(&facts(), &broken).settings;
+            let defaults = serde_json::to_value(&salvaged.default_values).expect("defaults");
+            let once = as_json(&load(&broken));
+            let (twice, changed) = loaded_with(&facts(), Some(once.clone()));
+            if defaults != base["default_values"]
+                || once != expected
+                || changed
+                || as_json(&twice) != once
+            {
+                failed.push(format!("{field} (second in use: {second_in_use})"));
+            }
+        }
+    }
+    assert!(failed.is_empty(), "more than the value changed: {failed:?}");
+}
+
+/// Where no profile follows the defaults and their flat copy can't be read
+/// either, a value of the defaults that can't be read takes the factory's,
+/// and the defaults never become `None` for it.
+#[test]
+fn every_default_value_that_nothing_else_holds_takes_the_factorys() {
     let factory_values = serde_json::to_value(profiles::ProfileValues::from_settings(
         &get_default_settings_for(&facts()),
     ))
     .expect("values serialize");
+    let mut base = person_store();
+    base["profiles"] = json!([]);
+    let base = as_json(&load(&base));
     let mut failed = Vec::new();
     for field in profiles::value_names() {
         let mut broken = base.clone();
         broken["default_values"][field] = unreadable_object();
-        assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
+        *flat_mut(&mut broken, field) = unreadable_object();
         let mut expected = base.clone();
         expected["default_values"][field] = factory_values[field].clone();
+        *flat_mut(&mut expected, field) = factory_values[field].clone();
         let salvaged = salvage(&facts(), &broken).settings;
         let defaults = serde_json::to_value(&salvaged.default_values).expect("defaults");
+        let once = as_json(&load(&broken));
+        let (_, changed) = loaded_with(&facts(), Some(once.clone()));
+        // An empty list of spoken languages is filled in at the next load,
+        // in a readable store as here.
+        let refilled = field == "spoken_languages";
         if defaults != expected["default_values"]
-            || as_json(&load(&broken)) != as_json(&load(&expected))
+            || once != as_json(&load(&expected))
+            || (changed && !refilled)
         {
             failed.push(field.clone());
         }
     }
-    assert!(failed.is_empty(), "more than the value changed: {failed:?}");
+    assert!(failed.is_empty(), "not the factory's: {failed:?}");
 }
 
+/// A top-level value that can't be read takes the value of what is in use
+/// where it is the flat copy of a profile value, else the factory's.
 #[test]
 fn every_top_level_value_that_cant_be_read_takes_the_factorys() {
-    let base = person_store();
     let factory = factory();
+    let mirrored = mirrored_keys();
     let mut failed = Vec::new();
-    let mut tried = 0;
-    for key in base.as_object().expect("an object").keys() {
-        let mut broken = base.clone();
-        broken[key] = unreadable_object();
-        if serde_json::from_value::<AppSettings>(broken.clone()).is_ok() {
-            // Read as it is (a struct whose fields all have defaults).
-            continue;
+    for (second_in_use, base) in both_stores() {
+        let mut tried = 0;
+        for key in base.as_object().expect("an object").keys() {
+            let mut broken = base.clone();
+            broken[key] = unreadable_object();
+            if serde_json::from_value::<AppSettings>(broken.clone()).is_ok() {
+                // Read as it is (a struct whose fields all have defaults).
+                continue;
+            }
+            tried += 1;
+            let mut expected = base.clone();
+            if !mirrored.contains(key) {
+                expected[key] = factory[key].clone();
+            }
+            let once = as_json(&load(&broken));
+            let (_, changed) = loaded_with(&facts(), Some(once.clone()));
+            if once != as_json(&load(&expected)) || changed {
+                failed.push(format!("{key} (second in use: {second_in_use})"));
+            }
         }
-        tried += 1;
-        let mut expected = base.clone();
-        expected[key] = factory[key].clone();
-        if as_json(&load(&broken)) != as_json(&load(&expected)) {
-            failed.push(key.clone());
-        }
+        assert!(tried > 50, "only {tried} keys tried");
     }
-    assert!(tried > 50, "only {tried} keys tried");
     assert!(failed.is_empty(), "more than the value changed: {failed:?}");
 }
 
@@ -321,16 +439,17 @@ fn with_bad_entry(container: &mut Value, name: &str) {
 
 #[test]
 fn one_bad_entry_at_the_top_level_costs_that_entry_only() {
-    let base = person_store();
-    let expected = as_json(&load(&base));
     let mut failed = Vec::new();
-    for name in LISTS {
-        let mut broken = base.clone();
-        with_bad_entry(&mut broken[name], name);
-        assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
-        let salvaged = as_json(&salvage(&facts(), &broken).settings);
-        if salvaged[name] != base[name] || as_json(&load(&broken)) != expected {
-            failed.push(name);
+    for (second_in_use, base) in both_stores() {
+        let expected = as_json(&load(&base));
+        for name in LISTS {
+            let mut broken = base.clone();
+            with_bad_entry(&mut broken[name], name);
+            assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
+            let salvaged = as_json(&salvage(&facts(), &broken).settings);
+            if salvaged[name] != base[name] || as_json(&load(&broken)) != expected {
+                failed.push(format!("{name} (second in use: {second_in_use})"));
+            }
         }
     }
     assert!(failed.is_empty(), "other entries lost: {failed:?}");
@@ -338,18 +457,19 @@ fn one_bad_entry_at_the_top_level_costs_that_entry_only() {
 
 #[test]
 fn one_bad_entry_in_a_profile_costs_that_entry_only() {
-    let base = person_store();
-    let expected = as_json(&load(&base));
     let mut failed = Vec::new();
-    for name in LISTS {
-        if !profiles::value_names().iter().any(|field| field == name) {
-            continue;
-        }
-        let mut broken = base.clone();
-        with_bad_entry(&mut second_values(&mut broken)[name], name);
-        assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
-        if as_json(&load(&broken)) != expected {
-            failed.push(name);
+    for (second_in_use, base) in both_stores() {
+        let expected = as_json(&load(&base));
+        for name in LISTS {
+            if !profiles::value_names().iter().any(|field| field == name) {
+                continue;
+            }
+            let mut broken = base.clone();
+            with_bad_entry(&mut second_values(&mut broken)[name], name);
+            assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
+            if as_json(&load(&broken)) != expected {
+                failed.push(format!("{name} (second in use: {second_in_use})"));
+            }
         }
     }
     assert!(failed.is_empty(), "other entries lost: {failed:?}");
@@ -357,26 +477,33 @@ fn one_bad_entry_in_a_profile_costs_that_entry_only() {
 
 #[test]
 fn a_word_that_isnt_text_costs_the_word_only() {
-    let base = person_store();
-    let mut broken = base.clone();
-    broken["word_lists"][0]["words"]
-        .as_array_mut()
-        .expect("words")
-        .insert(1, json!(4711));
-    second_values(&mut broken)["word_lists"][2]["words"]
-        .as_array_mut()
-        .expect("words")
-        .insert(0, json!({ "word": "Tweed" }));
+    for (second_in_use, base) in both_stores() {
+        let mut broken = base.clone();
+        broken["word_lists"][0]["words"]
+            .as_array_mut()
+            .expect("words")
+            .insert(1, json!(4711));
+        let break_rivers = |values: &mut Value| {
+            values["word_lists"][2]["words"]
+                .as_array_mut()
+                .expect("words")
+                .insert(0, json!({ "word": "Tweed" }));
+        };
+        break_rivers(second_values(&mut broken));
+        if second_in_use {
+            // The flat copy too, else the profile takes it whole from there.
+            break_rivers(&mut broken);
+        }
 
-    let salvaged = salvage(&facts(), &broken).settings;
-    assert_eq!(
-        salvaged.word_lists[0].words,
-        words(&["Kestrel", "Merlin", "Hobby"])
-    );
-    assert_eq!(salvaged.word_lists.len(), 2);
-    let rivers = &salvaged.profiles[1].values.word_lists[2];
-    assert_eq!(rivers.id, "list_1795300000103");
-    assert_eq!(rivers.words, words(&["Tay", "Spey"]));
+        let salvaged = salvage(&facts(), &broken).settings;
+        let birds = &salvaged.word_lists[0];
+        assert_eq!(birds.id, "list_1795300000101");
+        assert_eq!(birds.words, words(&["Kestrel", "Merlin", "Hobby"]));
+        let rivers = &salvaged.profiles[1].values.word_lists[2];
+        assert_eq!(rivers.id, "list_1795300000103");
+        assert_eq!(rivers.words, words(&["Tay", "Spey"]));
+        assert_eq!(as_json(&load(&broken)), as_json(&load(&base)));
+    }
 }
 
 #[test]
@@ -391,105 +518,117 @@ fn a_word_list_without_a_readable_id_goes_as_a_whole() {
 
 #[test]
 fn an_end_shortcut_read_half_goes_as_a_whole() {
-    let base = person_store();
-    let mut broken = base.clone();
-    let ends = second_values(&mut broken)["end_keys"]
-        .as_array_mut()
-        .expect("end keys");
-    let own = ends
-        .iter_mut()
-        .find(|end| end["id"] == "end_1795307930035")
-        .expect("the profile's own end");
-    own["post_processes"] = json!("future-step-4711");
+    for (second_in_use, base) in both_stores() {
+        let mut broken = base.clone();
+        let break_own_end = |values: &mut Value| {
+            let ends = values["end_keys"].as_array_mut().expect("end keys");
+            let own = ends
+                .iter_mut()
+                .find(|end| end["id"] == "end_1795307930035")
+                .expect("the profile's own end");
+            own["post_processes"] = json!("future-step-4711");
+        };
+        break_own_end(second_values(&mut broken));
+        if second_in_use {
+            // The flat copy too, else the profile takes it whole from there.
+            break_own_end(&mut broken);
+        }
 
-    let salvaged = salvage(&facts(), &broken).settings;
-    let base_ids: Vec<Value> = base["profiles"][1]["values"]["end_keys"]
-        .as_array()
-        .expect("end keys")
-        .iter()
-        .map(|end| end["id"].clone())
-        .filter(|id| id != "end_1795307930035")
-        .collect();
-    let ids: Vec<Value> = salvaged.profiles[1]
-        .values
-        .end_keys
-        .iter()
-        .map(|end| json!(end.id))
-        .collect();
-    assert_eq!(ids, base_ids);
-    assert!(base_ids.len() >= 2);
+        let salvaged = salvage(&facts(), &broken).settings;
+        let base_ids: Vec<Value> = base["profiles"][1]["values"]["end_keys"]
+            .as_array()
+            .expect("end keys")
+            .iter()
+            .map(|end| end["id"].clone())
+            .filter(|id| id != "end_1795307930035")
+            .collect();
+        let ids: Vec<Value> = salvaged.profiles[1]
+            .values
+            .end_keys
+            .iter()
+            .map(|end| json!(end.id))
+            .collect();
+        assert_eq!(ids, base_ids);
+        assert!(base_ids.len() >= 2);
 
-    // The whole load: the profile has lost its own end, and keeps the
-    // defaults' ends it follows.
-    let loaded = load(&broken);
-    let loaded_ids: Vec<Value> = loaded.profiles[1]
-        .values
-        .end_keys
-        .iter()
-        .map(|end| json!(end.id))
-        .collect();
-    assert_eq!(loaded_ids, base_ids);
+        // The whole load: the profile has lost its own end, and keeps the
+        // defaults' ends it follows.
+        let loaded = load(&broken);
+        let loaded_ids: Vec<Value> = loaded.profiles[1]
+            .values
+            .end_keys
+            .iter()
+            .map(|end| json!(end.id))
+            .collect();
+        assert_eq!(loaded_ids, base_ids);
+        assert_eq!(as_json(&loaded)["default_values"], base["default_values"]);
+    }
 }
 
 // ---- 7: the applications whose text isn't read ---------------------------
 
 #[test]
 fn excluded_apps_survive_a_wrong_type_beside_them() {
-    let base = person_store();
-    let mut broken = base.clone();
-    broken["dictation_context"]["char_budget"] = json!("lots-4711");
-    assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
-    let loaded = load(&broken);
-    assert_eq!(
-        loaded.dictation_context.excluded_apps,
-        words(&["com.example.vault", "com.example.diary"])
-    );
-    let factory_context = get_default_settings_for(&facts()).dictation_context;
-    assert_eq!(
-        loaded.dictation_context.char_budget,
-        factory_context.char_budget
-    );
+    for (second_in_use, base) in both_stores() {
+        let mut broken = base.clone();
+        broken["dictation_context"]["char_budget"] = json!("lots-4711");
+        assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
+        let loaded = load(&broken);
+        let mut apps = words(&["com.example.vault", "com.example.diary"]);
+        if second_in_use {
+            apps.push("com.example.ledger".into());
+        }
+        assert_eq!(loaded.dictation_context.excluded_apps, apps);
+        // The budget of what is in use, which the defaults and the second
+        // profile share.
+        assert_eq!(
+            json!(loaded.dictation_context.char_budget),
+            base["default_values"]["context_char_budget"]
+        );
+    }
 }
 
 // ---- 8: ids --------------------------------------------------------------
 
 #[test]
 fn profiles_without_a_readable_or_with_a_repeated_id_go() {
-    let base = person_store();
-    let mut broken = base.clone();
-    let second = base["profiles"][1].clone();
-    let mut twin = base["profiles"][0].clone();
-    twin["name"] = json!("Twin");
-    let mut numbered = second.clone();
-    numbered["id"] = json!(4711);
-    let mut empty = second.clone();
-    empty["id"] = json!("");
-    let mut without = second.clone();
-    without.as_object_mut().expect("a profile").remove("id");
-    let mut unreadable_second = second.clone();
-    unreadable_second["values"]["sound_theme"] = json!("theremin-4711");
-    broken["profiles"] = json!([
-        numbered,
-        base["profiles"][0],
-        empty,
-        twin,
-        without,
-        unreadable_second,
-        "a-profile-that-is-text",
-    ]);
-    // The profile in use is one that goes.
-    broken["active_profile_id"] = json!("");
-    broken["selected_language"] = json!("pt");
+    for (_, base) in both_stores() {
+        let mut broken = base.clone();
+        let second = base["profiles"][1].clone();
+        let mut twin = base["profiles"][0].clone();
+        twin["name"] = json!("Twin");
+        let mut numbered = second.clone();
+        numbered["id"] = json!(4711);
+        let mut empty = second.clone();
+        empty["id"] = json!("");
+        let mut without = second.clone();
+        without.as_object_mut().expect("a profile").remove("id");
+        let mut unreadable_second = second.clone();
+        unreadable_second["values"]["sound_theme"] = json!("theremin-4711");
+        broken["profiles"] = json!([
+            numbered,
+            base["profiles"][0],
+            empty,
+            twin,
+            without,
+            unreadable_second,
+            "a-profile-that-is-text",
+        ]);
+        // The profile in use is one that goes.
+        broken["active_profile_id"] = json!("");
+        broken["selected_language"] = json!("pt");
 
-    let loaded = load(&broken);
-    let ids: Vec<&str> = loaded.profiles.iter().map(|p| p.id.as_str()).collect();
-    assert_eq!(ids, ["profile_1795300000001", "profile_1795300000002"]);
-    assert_eq!(loaded.profiles[0].name, "Lark");
-    assert_eq!(loaded.active_profile_id, DEFAULT_PROFILE_ID);
-    assert_eq!(
-        loaded.selected_language,
-        base["default_values"]["selected_language"]
-    );
+        let loaded = load(&broken);
+        let ids: Vec<&str> = loaded.profiles.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, ["profile_1795300000001", "profile_1795300000002"]);
+        assert_eq!(loaded.profiles[0].name, "Lark");
+        assert_eq!(loaded.active_profile_id, DEFAULT_PROFILE_ID);
+        assert_eq!(
+            loaded.selected_language,
+            base["default_values"]["selected_language"]
+        );
+        assert_eq!(as_json(&loaded)["default_values"], base["default_values"]);
+    }
 }
 
 #[test]
@@ -514,20 +653,21 @@ fn a_name_that_isnt_text_becomes_the_id_and_values_that_arent_an_object_follow_t
 
 #[test]
 fn what_the_salvage_wrote_loads_without_a_change() {
-    let base = person_store();
-    let mut broken = base.clone();
-    second_values(&mut broken)["sound_theme"] = json!("theremin-4711");
-    broken["word_lists"][1]["words"]
-        .as_array_mut()
-        .expect("words")
-        .push(json!(4711));
-    broken["dictation_context"]["char_budget"] = json!("lots-4711");
-    broken["post_process_api_keys"]["mistral"] = json!(["key-4711"]);
-    let (once, changed) = loaded_with(&facts(), Some(broken));
-    assert!(changed);
-    let (twice, changed) = loaded_with(&facts(), Some(as_json(&once)));
-    assert!(!changed);
-    assert_eq!(as_json(&twice), as_json(&once));
+    for (_, base) in both_stores() {
+        let mut broken = base.clone();
+        second_values(&mut broken)["sound_theme"] = json!("theremin-4711");
+        broken["word_lists"][1]["words"]
+            .as_array_mut()
+            .expect("words")
+            .push(json!(4711));
+        broken["dictation_context"]["char_budget"] = json!("lots-4711");
+        broken["post_process_api_keys"]["mistral"] = json!(["key-4711"]);
+        let (once, changed) = loaded_with(&facts(), Some(broken));
+        assert!(changed);
+        let (twice, changed) = loaded_with(&facts(), Some(as_json(&once)));
+        assert!(!changed);
+        assert_eq!(as_json(&twice), as_json(&once));
+    }
 }
 
 // ---- 10: the log ---------------------------------------------------------
@@ -585,40 +725,44 @@ mod log_capture {
 fn no_line_of_the_log_holds_a_stored_value() {
     log_capture::start();
     let secret = "secret-value-4711";
-    let base = person_store();
-    let mut broken = base.clone();
-    broken["post_process_api_keys"]["openai"] = json!(secret);
-    broken["post_process_api_keys"]["mistral"] = json!([secret]);
-    broken["sound_theme"] = json!(secret);
-    broken["paste_delay_ms"] = json!(secret);
-    broken["custom_words"]
-        .as_array_mut()
-        .expect("words")
-        .push(json!({ "word": secret }));
-    second_values(&mut broken)["sound_theme"] = json!(secret);
-    second_values(&mut broken)["post_process_api_keys"]["openai"] = json!(secret);
-    second_values(&mut broken)["post_process_api_keys"]["groq"] = json!({ "key": secret });
-    broken["profiles"][2]["name"] = json!([secret]);
+    for (second_in_use, base) in both_stores() {
+        let mut broken = base.clone();
+        broken["post_process_api_keys"]["openai"] = json!(secret);
+        broken["post_process_api_keys"]["mistral"] = json!([secret]);
+        broken["sound_theme"] = json!(secret);
+        broken["paste_delay_ms"] = json!(secret);
+        broken["custom_words"]
+            .as_array_mut()
+            .expect("words")
+            .push(json!({ "word": secret }));
+        second_values(&mut broken)["sound_theme"] = json!(secret);
+        second_values(&mut broken)["post_process_api_keys"]["openai"] = json!(secret);
+        second_values(&mut broken)["post_process_api_keys"]["groq"] = json!({ "key": secret });
+        broken["profiles"][2]["name"] = json!([secret]);
 
-    let loaded = load(&broken);
-    assert_eq!(loaded.post_process_api_keys["openai"], secret);
+        let loaded = load(&broken);
+        if !second_in_use {
+            // Changed in the flat copy of the defaults in use: kept.
+            assert_eq!(loaded.post_process_api_keys["openai"], secret);
+        }
 
-    let lines = log_capture::mine();
-    let leaking: Vec<&String> = lines.iter().filter(|line| line.contains(secret)).collect();
-    assert!(leaking.is_empty(), "lines with a stored value: {leaking:?}");
-    for place in [
-        "post_process_api_keys.mistral",
-        "sound_theme",
-        "paste_delay_ms",
-        "profiles[1].values.sound_theme",
-        "profiles[1].values.post_process_api_keys.groq",
-        "profiles[2].name",
-    ] {
-        let line = format!("Dropping invalid settings value '{place}'");
-        assert!(
-            lines.iter().any(|logged| logged.contains(&line)),
-            "no line names {place}: {lines:?}"
-        );
+        let lines = log_capture::mine();
+        let leaking: Vec<&String> = lines.iter().filter(|line| line.contains(secret)).collect();
+        assert!(leaking.is_empty(), "lines with a stored value: {leaking:?}");
+        for place in [
+            "post_process_api_keys.mistral",
+            "sound_theme",
+            "paste_delay_ms",
+            "profiles[1].values.sound_theme",
+            "profiles[1].values.post_process_api_keys.groq",
+            "profiles[2].name",
+        ] {
+            let line = format!("Dropping invalid settings value '{place}'");
+            assert!(
+                lines.iter().any(|logged| logged.contains(&line)),
+                "no line names {place}: {lines:?}"
+            );
+        }
     }
 }
 
@@ -677,3 +821,5 @@ fn twenty_profiles_with_one_unreadable_value_each_are_salvaged_within_a_second()
     assert_eq!(settings.profiles.len(), 20);
     assert!(took < std::time::Duration::from_secs(1), "took {took:?}");
 }
+
+mod in_use;

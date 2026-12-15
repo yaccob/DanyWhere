@@ -16,9 +16,17 @@
 //!   do something else than the person set. A word list is the exception: its
 //!   words go one by one, and it goes as a whole only without a readable id;
 //! - a value of the settings that can't be read takes the factory's; one of
-//!   the defaults (`default_values`) too, and they never become `None` for
-//!   it; one of a profile follows the person's defaults again
-//!   ([`profile`]); a profile without a readable id of its own goes.
+//!   the defaults (`default_values`) the value a profile that follows them
+//!   holds ([`followed_by_profiles`]), else the factory's too, and they never
+//!   become `None` for it; one of a profile follows the person's defaults
+//!   again ([`profile`]); a profile without a readable id of its own goes;
+//! - except for what is in use, whose values stand in the store twice, in
+//!   the profile in use (or the defaults) and in the flat fields: a copy
+//!   that can't be read takes the other one ([`in_use`]), so that the
+//!   routing of the flat values after the salvage
+//!   (`profile_layers::route_flat`) changes neither the person's defaults
+//!   nor another profile. Not in a store from before the defaults, whose
+//!   flat values become them.
 //!
 //! Each thing dropped is logged once by its place
 //! (`profiles[2].values.sound_theme`), never with its value: a value may be
@@ -28,6 +36,8 @@
 //! which the migrations read instead of the stored one: a value it dropped
 //! holds what it was replaced with there, so that none of them takes it for
 //! a missing one or brings it back.
+
+use std::collections::HashSet;
 
 use serde_json::{Map, Value};
 
@@ -63,15 +73,32 @@ pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
     // The settings' own fields first, the defaults with them; the profiles
     // need both.
     let mut kept = Map::new();
+    let mut fell_back = HashSet::new();
+    let mut defaults_fell_back = Vec::new();
+    // The defaults as stored, where a value that can't be read stands as the
+    // profile that follows them holds it.
+    let mut defaults_as_followed = Map::new();
+    let factory_values = to_object(&ProfileValues::from_settings(&factory_settings));
     for (key, value) in stored_map {
         match key.as_str() {
             "profiles" => continue,
             "default_values" if value.is_object() || value.is_null() => {
                 let defaults = match value {
                     Value::Object(values) => {
-                        let factory_values =
-                            to_object(&ProfileValues::from_settings(&factory_settings));
-                        Value::Object(salvage_values("default_values", values, &factory_values).0)
+                        let (mut kept_values, mut names) =
+                            salvage_values("default_values", values, &factory_values);
+                        // What a profile that follows them holds instead.
+                        let followed = followed_by_profiles(stored_map.get("profiles"));
+                        defaults_as_followed = values.clone();
+                        for (name, value) in followed {
+                            if values.get(&name) != kept_values.get(&name) {
+                                kept_values.insert(name.clone(), value.clone());
+                                defaults_as_followed.insert(name.clone(), value);
+                                names.retain(|fell| *fell != name);
+                            }
+                        }
+                        defaults_fell_back = names;
+                        Value::Object(kept_values)
                     }
                     _ => Value::Null,
                 };
@@ -90,6 +117,7 @@ pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
                 }
                 None => {
                     dropped(key);
+                    fell_back.insert(key.clone());
                     if let Some(value) = factory.get(key) {
                         kept.insert(key.clone(), value.clone());
                     }
@@ -97,12 +125,40 @@ pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
             },
         }
     }
+
+    // What is in use: the defaults, or the profile with this id. In a store
+    // from before the defaults the flat values become them, as they are.
+    let flat = Flat {
+        stored: stored_map,
+        fell_back,
+        factory: &factory,
+    };
+    let active = kept
+        .get("active_profile_id")
+        .and_then(Value::as_str)
+        .unwrap_or(&factory_settings.active_profile_id)
+        .to_string();
+    let with_defaults = kept.get("default_values").is_some_and(Value::is_object);
+    if with_defaults && active == DEFAULT_PROFILE_ID {
+        if let Some(Value::Object(mut defaults)) = kept.remove("default_values") {
+            // A value neither copy can read takes the factory's.
+            flat.reconcile(
+                &defaults_as_followed,
+                &mut defaults,
+                &defaults_fell_back,
+                &factory_values,
+                &mut kept,
+            );
+            kept.insert("default_values".into(), Value::Object(defaults));
+        }
+    }
+
     if let Some(profiles) = stored_map.get("profiles") {
         let without_profiles = assemble(&kept).unwrap_or_else(|| factory_settings.clone());
-        kept.insert(
-            "profiles".into(),
-            salvage_profiles(profiles, &kept, &without_profiles),
-        );
+        let in_use =
+            (with_defaults && active != DEFAULT_PROFILE_ID).then_some((&flat, active.as_str()));
+        let profiles = salvage_profiles(profiles, &without_profiles, in_use, &mut kept);
+        kept.insert("profiles".into(), profiles);
     }
 
     let settings = assemble(&kept).unwrap_or_else(|| {
@@ -301,6 +357,130 @@ impl Judge {
     }
 }
 
+// ---- The flat copies of what is in use -------------------------------------
+
+/// The flat fields of the settings as stored and as the salvage keeps them:
+/// they hold the values of what is in use ([`in_use`]).
+struct Flat<'a> {
+    stored: &'a Map<String, Value>,
+    /// The fields that couldn't be read at all and took the factory's value.
+    fell_back: HashSet<String>,
+    factory: &'a Map<String, Value>,
+}
+
+/// Where a profile value stands among the flat fields: a field of the
+/// settings, or a field inside one.
+type FlatPath<'n> = (&'n str, Option<&'n str>);
+
+impl Flat<'_> {
+    /// Where profile value `name` stands among the flat fields: the field of
+    /// that name, or for `context_…` the field of `dictation_context`
+    /// (`ProfileValues::from_settings`).
+    fn path<'n>(&self, name: &'n str) -> Option<FlatPath<'n>> {
+        if self.factory.contains_key(name) {
+            return Some((name, None));
+        }
+        let inner = name.strip_prefix("context_")?;
+        self.factory.get("dictation_context")?.get(inner)?;
+        Some(("dictation_context", Some(inner)))
+    }
+
+    /// The stored value at `path`; an outer field that isn't an object
+    /// stands for each of its fields.
+    fn stored_at(&self, (key, inner): FlatPath) -> Option<&Value> {
+        let outer = self.stored.get(key)?;
+        match (inner, outer) {
+            (Some(inner), Value::Object(fields)) => fields.get(inner),
+            _ => Some(outer),
+        }
+    }
+
+    /// What `kept` holds at `path` of what was read; `None` where it was
+    /// replaced.
+    fn kept_at<'k>(
+        &self,
+        kept: &'k Map<String, Value>,
+        (key, inner): FlatPath,
+    ) -> Option<&'k Value> {
+        if self.fell_back.contains(key) {
+            return None;
+        }
+        let outer = kept.get(key)?;
+        match inner {
+            Some(inner) => outer.get(inner),
+            None => Some(outer),
+        }
+    }
+
+    fn set(kept: &mut Map<String, Value>, (key, inner): FlatPath, value: Value) {
+        match inner {
+            None => {
+                kept.insert(key.to_string(), value);
+            }
+            Some(inner) => {
+                if let Some(Value::Object(fields)) = kept.get_mut(key) {
+                    fields.insert(inner.to_string(), value);
+                }
+            }
+        }
+    }
+
+    /// Makes `values`, the values of what is in use as `stored` and as kept
+    /// (`fell_back` the names of those that couldn't be read), and their flat
+    /// copies in `kept` agree where the salvage touched either
+    /// ([`in_use::reconcile`]), where a value or an entry neither copy can
+    /// read takes the one of `follows`; returns what follows it again.
+    fn reconcile(
+        &self,
+        stored: &Map<String, Value>,
+        values: &mut Map<String, Value>,
+        fell_back: &[String],
+        follows: &Map<String, Value>,
+        kept: &mut Map<String, Value>,
+    ) -> Following {
+        let mut follow = Following::default();
+        for name in crate::profiles::value_names() {
+            let Some(path) = self.path(name) else {
+                continue;
+            };
+            let outcome = {
+                let mine = in_use::Copy {
+                    stored: stored.get(name),
+                    kept: values.get(name).filter(|_| !fell_back.contains(name)),
+                };
+                let theirs = in_use::Copy {
+                    stored: self.stored_at(path),
+                    kept: self.kept_at(kept, path),
+                };
+                in_use::reconcile(name, mine, theirs, follows.get(name))
+            };
+            if let Some(value) = outcome.in_use {
+                values.insert(name.clone(), value);
+            }
+            if let Some(value) = outcome.flat {
+                Self::set(kept, path, value);
+            }
+            if outcome.follows_defaults {
+                follow.values.push(name.clone());
+            }
+            for id in outcome.entries_follow {
+                follow.entries.push((name.clone(), id));
+            }
+        }
+        follow
+    }
+}
+
+/// What of the values in use follows the defaults again after
+/// [`Flat::reconcile`].
+#[derive(Default)]
+struct Following {
+    /// Values, by name.
+    values: Vec<String>,
+    /// Entries of a list, by its name and their id.
+    entries: Vec<(String, String)>,
+}
+
 // ---- A profile's values and the defaults ---------------------------------
 
 /// `stored` values (of a profile or the defaults at `root`) without what
@@ -332,6 +512,57 @@ fn salvage_values(
         }
     }
     (kept, fell_back)
+}
+
+/// The values of the defaults that a stored profile follows, as it holds
+/// them: a profile holds the defaults' value wherever it doesn't hold its
+/// own (`profile_layers`: a coupled value always equals the default, a list
+/// without own entries is the defaults' list), so a value of the defaults
+/// that can't be read takes it from there, and no profile that follows it
+/// changes. Only values a profile holds readable; the first profile wins.
+fn followed_by_profiles(stored_profiles: Option<&Value>) -> Map<String, Value> {
+    let mut followed = Map::new();
+    let Some(Value::Array(profiles)) = stored_profiles else {
+        return followed;
+    };
+    let judge = Judge::new("", |doc| {
+        serde_json::from_value::<ProfileValues>(doc).is_ok()
+    });
+    let names_in = |value: Option<&Value>| -> Vec<String> {
+        match value {
+            Some(Value::Array(names)) => names
+                .iter()
+                .filter_map(|name| name.as_str().map(str::to_string))
+                .collect(),
+            _ => Vec::new(),
+        }
+    };
+    for profile in profiles {
+        let Some(Value::Object(values)) = profile.get("values") else {
+            continue;
+        };
+        let own = names_in(profile.get("own"));
+        let own_entries = profile.get("own_entries").and_then(Value::as_object);
+        for name in crate::profiles::value_names() {
+            if followed.contains_key(name) || own.contains(name) {
+                continue;
+            }
+            // A list with entries of its own is the profile's, not the
+            // defaults'.
+            let held = own_entries.and_then(|entries| entries.get(name));
+            if held.is_some_and(|held| {
+                !names_in(held.get("own")).is_empty() || !names_in(held.get("off")).is_empty()
+            }) {
+                continue;
+            }
+            if let Some(value) = values.get(name) {
+                if judge.reads_at(&[Seg::Key(name)], value) {
+                    followed.insert(name.clone(), value.clone());
+                }
+            }
+        }
+    }
+    followed
 }
 
 /// The person's defaults as a profile's unreadable value follows them:
@@ -382,8 +613,15 @@ fn persons_defaults(
 // ---- Profiles ------------------------------------------------------------
 
 /// The stored `profiles` without those that can't be told apart and
-/// without what can't be read of the others.
-fn salvage_profiles(stored: &Value, kept: &Map<String, Value>, settings: &AppSettings) -> Value {
+/// without what can't be read of the others; `settings` as kept so far
+/// (`kept`, without profiles), `in_use` the flat fields and the id of the
+/// profile in use, whose values they hold.
+fn salvage_profiles(
+    stored: &Value,
+    settings: &AppSettings,
+    in_use: Option<(&Flat, &str)>,
+    kept: &mut Map<String, Value>,
+) -> Value {
     let Value::Array(stored) = stored else {
         dropped("profiles");
         return Value::Array(Vec::new());
@@ -401,11 +639,16 @@ fn salvage_profiles(stored: &Value, kept: &Map<String, Value>, settings: &AppSet
             dropped(&root);
             continue;
         };
-        if serde_json::from_value::<crate::profiles::Profile>(profile.clone()).is_ok() {
+        let flat = in_use
+            .filter(|(_, active)| *active == id)
+            .map(|(flat, _)| (flat, &mut *kept));
+        if flat.is_none()
+            && serde_json::from_value::<crate::profiles::Profile>(profile.clone()).is_ok()
+        {
             profiles.push(profile.clone());
             continue;
         }
-        match self::profile(&root, id, profile, &defaults) {
+        match self::profile(&root, id, profile, &defaults, flat) {
             Some(profile) => profiles.push(profile),
             None => dropped(&root),
         }
@@ -415,26 +658,51 @@ fn salvage_profiles(stored: &Value, kept: &Map<String, Value>, settings: &AppSet
 
 /// Profile `id` at `root` (its place, for the log) without what can't be
 /// read: a value that can't be read follows the person's `defaults` again,
-/// so it takes their value and leaves `own` (and, for a list, `own_entries`).
-fn profile(root: &str, id: &str, stored: &Value, defaults: &Map<String, Value>) -> Option<Value> {
+/// so it takes their value and leaves `own` (and, for a list, `own_entries`);
+/// in the profile in use (`flat`: the flat fields, which hold its values)
+/// only where its flat copy can't be read either.
+fn profile(
+    root: &str,
+    id: &str,
+    stored: &Value,
+    defaults: &Map<String, Value>,
+    flat: Option<(&Flat, &mut Map<String, Value>)>,
+) -> Option<Value> {
     let mut profile = stored.as_object()?.clone();
     if !profile.get("name").is_some_and(Value::is_string) {
         dropped(&format!("{root}.name"));
         profile.insert("name".into(), Value::String(id.to_string()));
     }
-    let fell_back = match profile.get("values") {
+    let names = crate::profiles::value_names();
+    let (stored_values, mut values, fell_back) = match profile.get("values") {
         Some(Value::Object(values)) => {
-            let (values, fell_back) = salvage_values(&format!("{root}.values"), values, defaults);
-            profile.insert("values".into(), Value::Object(values));
-            Some(fell_back)
+            let (kept, fell_back) = salvage_values(&format!("{root}.values"), values, defaults);
+            (values.clone(), kept, fell_back)
         }
-        _ => {
-            // No value can be read: the profile follows the defaults in all.
+        other => {
+            // No value can be read: each stands for one that can't be.
             dropped(&format!("{root}.values"));
-            profile.insert("values".into(), Value::Object(defaults.clone()));
-            None
+            let unreadable = other.cloned().unwrap_or(Value::Null);
+            let stored = names
+                .iter()
+                .map(|name| (name.clone(), unreadable.clone()))
+                .collect();
+            (stored, defaults.clone(), names.to_vec())
         }
     };
+    let follow = match flat {
+        Some((flat, kept)) => {
+            flat.reconcile(&stored_values, &mut values, &fell_back, defaults, kept)
+        }
+        None => Following {
+            values: fell_back,
+            entries: Vec::new(),
+        },
+    };
+    profile.insert("values".into(), Value::Object(values));
+    let entries_follow = follow.entries;
+    // `None`: the profile follows the defaults in all.
+    let fell_back = (follow.values.len() < names.len()).then_some(follow.values);
     let strings = |value: &Value| serde_json::from_value::<String>(value.clone()).is_ok();
     let own_entries = |value: &Value| serde_json::from_value::<OwnEntries>(value.clone()).is_ok();
     let apps = items(&format!("{root}.apps"), profile.get("apps"), strings);
@@ -451,6 +719,13 @@ fn profile(root: &str, id: &str, stored: &Value, defaults: &Map<String, Value>) 
                 own.retain(|name| !names.iter().any(|fell| name == fell));
                 for name in &names {
                     entries.remove(name);
+                }
+                for (name, id) in &entries_follow {
+                    if let Some(Value::Array(ids)) =
+                        entries.get_mut(name).and_then(|held| held.get_mut("own"))
+                    {
+                        ids.retain(|held| held != id);
+                    }
                 }
             }
         }
@@ -516,6 +791,8 @@ fn members(place: &str, value: Option<&Value>, reads: impl Fn(&Value) -> bool) -
         }
     }
 }
+
+mod in_use;
 
 #[cfg(test)]
 mod tests;
