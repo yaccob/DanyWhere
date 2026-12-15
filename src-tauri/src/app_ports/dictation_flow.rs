@@ -20,11 +20,14 @@ use danywhere_core::delivery::DictationEnd;
 use danywhere_core::dictation_context::{
     CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, WordReplacement,
 };
+use danywhere_core::dictation_flow::in_progress::{
+    DictationInProgress, DictationNote, InProgressBoard,
+};
 use danywhere_core::dictation_flow::instruction;
 use danywhere_core::dictation_flow::instruction::Cut;
 use danywhere_core::dictation_flow::ports::{
-    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, RecordingFault, Report,
-    Session, Transcribe,
+    CheckWordList, Deliver, History, InProgress, Overlay, PostProcess, Recording, RecordingFault,
+    Report, Session, Transcribe,
 };
 use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use danywhere_core::dictation_key_inserts::ClipboardReason;
@@ -52,7 +55,7 @@ use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::transcription_result::Transcription;
 use danywhere_core::tray_state::TrayIconState;
 use danywhere_platform::utils;
-use danywhere_storage::dictation_history::{entry_in, save_recording_in_background};
+use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
 use danywhere_transcription::transcription::TranscriptionManager;
 
 /// The ports of one dictation in the app: its session, cancel generation
@@ -227,17 +230,17 @@ impl CheckWordList for AppPorts {
 }
 
 impl History for AppPorts {
-    fn save_recording(&self, samples: Vec<f32>) -> (String, RecordingSave) {
-        save_recording_in_background(self.hm.recordings_dir(), samples)
+    fn save_recording(&self, samples: Vec<f32>, note: DictationNote) -> (String, RecordingSave) {
+        save_recording_with_note(self.hm.recordings_dir(), samples, note)
     }
 
     fn discard_recording(&self, file_name: &str) {
         self.hm.discard_recording(file_name);
     }
 
-    fn keep_transcript(&self, file_name: &str, text: &str) {
-        if let Err(e) = self.hm.keep_transcript(file_name, text) {
-            log::warn!("Couldn't keep the transcript of {file_name} until its entry is saved: {e}");
+    fn keep_note(&self, file_name: &str, note: &DictationNote) {
+        if let Err(e) = self.hm.keep_note(file_name, note) {
+            log::warn!("Couldn't keep the note of {file_name} until its entry is saved: {e}");
         }
     }
 
@@ -309,6 +312,36 @@ impl History for AppPorts {
 
     fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()> {
         self.hm.recording_not_saved(entry_id)
+    }
+}
+
+/// DanyWhere: the dictation in progress goes onto the app's board, for a
+/// page that opens later, and to History's page as a typed event.
+impl InProgress for AppPorts {
+    fn show_in_progress(&self, dictation: &DictationInProgress) {
+        if let Some(board) = self.app.try_state::<InProgressBoard>() {
+            board.show(dictation);
+        }
+        tell_in_progress(&self.app, Some(dictation.clone()));
+    }
+
+    fn end_in_progress(&self, file_name: &str) {
+        let ended = self
+            .app
+            .try_state::<InProgressBoard>()
+            .is_some_and(|board| board.end(file_name));
+        if ended {
+            tell_in_progress(&self.app, None);
+        }
+    }
+}
+
+/// Tells History's page which dictation is in progress now.
+fn tell_in_progress(app: &AppHandle, dictation: Option<DictationInProgress>) {
+    use tauri_specta::Event;
+    let event = crate::app_events::DictationInProgressChanged { dictation };
+    if let Err(e) = event.emit(app) {
+        log::warn!("Failed to send DictationInProgressChanged: {e}");
     }
 }
 

@@ -249,6 +249,16 @@ pub struct FieldDictation {
     pub text: Option<String>,
 }
 
+/// DanyWhere: the dictation between the end of its recording and its
+/// History entry changed (`danywhere_core::dictation_flow::in_progress`);
+/// History's page shows it as its newest row. Sent after the entry was
+/// added, so the page never shows both or neither.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct DictationInProgressChanged {
+    /// `None`: none is in progress.
+    pub dictation: Option<danywhere_core::dictation_flow::in_progress::DictationInProgress>,
+}
+
 /// DanyWhere: how many keys typed during the dictation in progress wait for
 /// its text ("Forward typed keys", `danywhere_core::typed_keys::Forwarding`);
 /// the overlay shows the number beside its marks, and nothing at 0. Sent

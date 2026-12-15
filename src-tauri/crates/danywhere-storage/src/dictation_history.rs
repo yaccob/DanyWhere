@@ -7,8 +7,10 @@
 
 use std::path::Path;
 
+use danywhere_core::dictation_flow::in_progress::DictationNote;
 use danywhere_core::dictation_flow::RecordingSave;
 use danywhere_core::history_entry::HistoryEntry;
+use log::warn;
 
 use crate::history::HistoryManager;
 
@@ -32,6 +34,35 @@ pub fn save_recording_in_background_at(
     samples: Vec<f32>,
     seconds: i64,
 ) -> (String, RecordingSave) {
+    save_with_note_at(recordings_dir, samples, seconds, None)
+}
+
+/// DanyWhere: [`save_recording_in_background`] for a dictation whose
+/// recording ended now, with what is known of it, `note`: the background
+/// task writes the note beside the recording before its audio
+/// (`History::save_recording`), so nothing is written before the
+/// dictation's transcription starts, and a cancel that waits for the task
+/// finds the note to delete. A note that can't be written only warns.
+pub fn save_recording_with_note(
+    recordings_dir: &Path,
+    samples: Vec<f32>,
+    note: DictationNote,
+) -> (String, RecordingSave) {
+    save_with_note_at(
+        recordings_dir,
+        samples,
+        chrono::Utc::now().timestamp(),
+        Some(note),
+    )
+}
+
+/// [`save_recording_in_background_at`] with the note to write first.
+fn save_with_note_at(
+    recordings_dir: &Path,
+    samples: Vec<f32>,
+    seconds: i64,
+    note: Option<DictationNote>,
+) -> (String, RecordingSave) {
     let sample_count = samples.len();
     let (file_name, taken) = match crate::recording::names::take_recording_name(
         recordings_dir,
@@ -43,7 +74,14 @@ pub fn save_recording_in_background_at(
         Err(not_taken) => (not_taken.name, Err(not_taken.error)),
     };
     let path = recordings_dir.join(&file_name);
+    let dir = recordings_dir.to_path_buf();
+    let name = file_name.clone();
     let saving = danywhere_core::runtime::spawn_blocking(move || {
+        if let Some(note) = note.filter(|_| taken.is_ok()) {
+            if let Err(e) = crate::recordings_without_entry::write_note(&dir, &name, &note) {
+                warn!("Couldn't keep the note of {name} until its entry is saved: {e}");
+            }
+        }
         taken
             .map_err(|e| (false, anyhow::Error::from(e)))
             .and_then(|()| {
