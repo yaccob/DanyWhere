@@ -1475,7 +1475,7 @@ mod tests {
         );
         assert!(own.asked().is_empty(), "nobody asked for it yet");
         assert!(!host.prepared(&model), "nothing is noted yet");
-        assert_eq!(own.asked(), [model.clone()]);
+        assert_eq!(own.asked(), std::slice::from_ref(&model));
 
         let asks = Arc::new(std::sync::Mutex::new(Vec::new()));
         let seen = Arc::clone(&asks);
