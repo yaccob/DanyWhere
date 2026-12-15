@@ -1943,6 +1943,19 @@
         "viaServer": "Verstuurd naar de server {{server}} en via die server naar {{provider}}: {{items}}",
         "viaServerUnnamed": "Verstuurd naar de server en via die server naar {{provider}}: {{items}}",
         "keyToServer": "De API-sleutel van het profiel voor {{provider}} ging mee naar de server.",
+        "failedTo": "Verstuurd naar {{provider}}, zonder resultaat: {{items}}",
+        "failedMaybeTo": "Mogelijk aangekomen bij {{provider}}; er kwam geen antwoord: {{items}}",
+        "failedToUnknown": "Verstuurd naar de aanbieder van de naverwerking, zonder resultaat: {{items}}",
+        "failedMaybeToUnknown": "Mogelijk aangekomen bij de aanbieder van de naverwerking; er kwam geen antwoord: {{items}}",
+        "failedToServer": "Verstuurd naar de server {{server}}, zonder resultaat: {{items}}",
+        "failedToServerUnnamed": "Verstuurd naar de server, zonder resultaat: {{items}}",
+        "failedMaybeToServer": "Mogelijk aangekomen bij de server {{server}}; er kwam geen antwoord: {{items}}",
+        "failedMaybeToServerUnnamed": "Mogelijk aangekomen bij de server; er kwam geen antwoord: {{items}}",
+        "failedPassedOn": "De server gaf het door aan {{provider}}.",
+        "failedMaybePassedOn": "De server heeft het mogelijk doorgegeven aan {{provider}}.",
+        "keyMaybeToServer": "De API-sleutel van het profiel voor {{provider}} ging mogelijk mee naar de server.",
+        "fromHistory": "Vanuit de geschiedenis: {{sent}}",
+        "unknownWhetherSent": "De naverwerking gaf geen resultaat. Of de dictering daarvoor is verstuurd, is niet bekend.",
         "forVersion": "Versie {{number}}: {{sent}}",
         "asContext": "Als context verstuurd naar {{provider}} ({{times}})",
         "asContextLocal": "Als context gegeven aan {{provider}} ({{times}}), bleef op deze computer",
@@ -1966,6 +1979,7 @@
         "deleteKeepsText": "Als context van latere dicteringen verstuurd: de tekst blijft in hun opgeslagen verzoeken.",
         "item": {
           "dictation": "dictering",
+          "dictationAndMore": "de dictering en wat ermee meeging",
           "recording": "opname",
           "spokenInstruction": "gesproken instructie",
           "typedInstruction": "je instructie",
@@ -2496,6 +2510,7 @@
     "serverNeededSignIn": "Aanmelden",
     "modelNoLongerSupportedTitle": "Spraakmodel niet meer ondersteund",
     "modelNoLongerSupported": "DanyWhere voert {{models}}, dat je had gekozen, niet meer uit: sommige modelfamilies en Whisper-bestanden in het oude .bin-formaat worden niet meer ondersteund. Controleer je keuze onder Modellen.",
+    "wrongPackageTitle": "Versie voor een andere processor",
     "serverNeededReason": {
       "noServer": "Er is geen server ingesteld.",
       "notSignedIn": "Je bent niet aangemeld bij de server.",
@@ -2685,5 +2700,12 @@
     "replaced": "Deze pagina hoort bij een eerdere poging. Ga verder in het nieuwere tabblad.",
     "signedIn": "Deze aanmelding is voltooid. Je kunt dit venster sluiten.",
     "ended": "Deze aanmelding is afgelopen. Start haar opnieuw in DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Dit is DanyWhere voor Macs met een Intel-processor, maar deze Mac heeft Apple silicon. Met DanyWhere voor Apple silicon zet deze Mac spraak zelf om in tekst.",
+    "windows_arm64": "Dit is DanyWhere voor Intel- en AMD-processors, maar deze computer heeft een ARM-processor. Met DanyWhere voor ARM-processors zet hij spraak veel sneller om in tekst.",
+    "stays": "Je instellingen, modellen en geschiedenis blijven zoals ze zijn: beide versies gebruiken dezelfde mappen.",
+    "download": "Juiste versie downloaden",
+    "computerCard": "Niet met deze versie van DanyWhere: het is die voor een andere processor."
   }
 }

@@ -518,6 +518,30 @@ fn outside_a_dictation_a_failed_post_processing_raises_its_notice() {
     );
 }
 
+/// DanyWhere: a redo for the application's profile whose post-processing
+/// gave no text keeps whom its request went to, for History's line "Sent";
+/// one that gave its text keeps none.
+#[test]
+fn a_redo_whose_post_processing_failed_keeps_whom_its_request_went_to() {
+    use testing::FakeRedo;
+    let settings = choosing_mail(formal);
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let made = made_in_defaults(&settings, e.id, end_with(false), true);
+    let done = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made.clone()));
+    for_insert_outside_dictation(&done, &e).expect("choosing");
+    assert_eq!(done.failed_requests_kept(), vec![]);
+    let mut ports = FakeRedo::new(settings, Some("com.apple.mail"), Some(made));
+    ports.post_processed = Err(PostProcessFailure::unknown());
+    for_insert_outside_dictation(&ports, &e).expect("choosing");
+    assert_eq!(
+        ports.failed_requests_kept(),
+        vec![(e.id, testing::sent_to_provider())]
+    );
+}
+
 /// DanyWhere (review of 2026-11-26, finding 1): an entry with a spoken
 /// instruction, inserted into an application whose profile has another
 /// model and never post-processes: it is transcribed again, and nothing

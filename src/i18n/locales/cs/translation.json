@@ -1943,6 +1943,19 @@
         "viaServer": "Odesláno na server {{server}} a přes něj poskytovateli {{provider}}: {{items}}",
         "viaServerUnnamed": "Odesláno na server a přes něj poskytovateli {{provider}}: {{items}}",
         "keyToServer": "Spolu s tím šel na server i API klíč profilu pro poskytovatele {{provider}}.",
+        "failedTo": "Odesláno poskytovateli {{provider}}, bez výsledku: {{items}}",
+        "failedMaybeTo": "Možná dorazilo k poskytovateli {{provider}}; nepřišla odpověď: {{items}}",
+        "failedToUnknown": "Odesláno poskytovateli následného zpracování, bez výsledku: {{items}}",
+        "failedMaybeToUnknown": "Možná dorazilo k poskytovateli následného zpracování; nepřišla odpověď: {{items}}",
+        "failedToServer": "Odesláno na server {{server}}, bez výsledku: {{items}}",
+        "failedToServerUnnamed": "Odesláno na server, bez výsledku: {{items}}",
+        "failedMaybeToServer": "Možná dorazilo na server {{server}}; nepřišla odpověď: {{items}}",
+        "failedMaybeToServerUnnamed": "Možná dorazilo na server; nepřišla odpověď: {{items}}",
+        "failedPassedOn": "Server to předal poskytovateli {{provider}}.",
+        "failedMaybePassedOn": "Server to možná předal poskytovateli {{provider}}.",
+        "keyMaybeToServer": "Spolu s tím šel na server možná i API klíč profilu pro poskytovatele {{provider}}.",
+        "fromHistory": "Z historie: {{sent}}",
+        "unknownWhetherSent": "Následné zpracování nepřineslo výsledek. Není známo, zda byl diktát kvůli němu odeslán.",
         "forVersion": "Verze {{number}}: {{sent}}",
         "asContext": "Odesláno jako kontext poskytovateli {{provider}} ({{times}})",
         "asContextLocal": "Předáno jako kontext poskytovateli {{provider}} ({{times}}), zůstalo na tomto počítači",
@@ -1966,6 +1979,7 @@
         "deleteKeepsText": "Odesláno jako kontext pozdějších diktátů: jeho text zůstává v jejich uložených požadavcích.",
         "item": {
           "dictation": "diktát",
+          "dictationAndMore": "diktát a to, co šlo s ním",
           "recording": "nahrávka",
           "spokenInstruction": "mluvený pokyn",
           "typedInstruction": "váš pokyn",
@@ -2496,6 +2510,7 @@
     "serverNeededSignIn": "Přihlásit se",
     "modelNoLongerSupportedTitle": "Řečový model už není podporován",
     "modelNoLongerSupported": "DanyWhere už nespouští {{models}}, který jste zvolili: některé rodiny modelů a soubory Whisper ve starém formátu .bin už nepodporuje. Zkontrolujte svou volbu v části Modely.",
+    "wrongPackageTitle": "Verze pro jiný procesor",
     "serverNeededReason": {
       "noServer": "Není nastaven žádný server.",
       "notSignedIn": "Nejste přihlášeni k serveru.",
@@ -2685,5 +2700,12 @@
     "replaced": "Tato stránka patří k dřívějšímu pokusu. Pokračujte na novější kartě.",
     "signedIn": "Toto přihlášení je hotové. Toto okno můžete zavřít.",
     "ended": "Toto přihlášení skončilo. Začněte ho znovu v DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Toto je DanyWhere pro Macy s procesorem Intel, ale tento Mac má Apple silicon. S DanyWhere pro Apple silicon tento Mac sám převádí řeč na text.",
+    "windows_arm64": "Toto je DanyWhere pro procesory Intel a AMD, ale tento počítač má procesor ARM. S DanyWhere pro procesory ARM převádí řeč na text mnohem rychleji.",
+    "stays": "Vaše nastavení, modely a historie zůstanou, jak jsou: obě verze používají stejné složky.",
+    "download": "Stáhnout správnou verzi",
+    "computerCard": "Ne s touto verzí DanyWhere: je to verze pro jiný procesor."
   }
 }

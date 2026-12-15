@@ -1,0 +1,279 @@
+// DanyWhere: the line "Sent" for a post-processing that gave no text. It
+// said "Sent: nothing. Everything stayed on this computer." although the
+// provider had refused the key, failed, or never answered: the line read
+// the steps that succeeded only. The entry's record now keeps whom such a
+// request was for and whether it reached them (`failed_requests`), and an
+// entry from before reads as what its failure tells (the storage's
+// `FailedRequest::inferred`); one from before records were kept doesn't
+// say "nothing" either.
+import { describe, expect, test } from "bun:test";
+import { render } from "@testing-library/react";
+import React from "react";
+import type {
+  DictationRecord,
+  EntryWindowContext,
+  FailedRequest,
+  HistoryVersion,
+} from "@/bindings";
+import { SentLine, type SentLineEntry } from "./SentLine";
+import { switchTestLanguage } from "@/test/i18n";
+import { rawTextIn, visibleText } from "@/test/visible";
+
+const AT = Math.floor(new Date(2026, 11, 15, 9, 12).getTime() / 1000);
+
+const transcription: HistoryVersion = {
+  text: "Übergib das Nachsehen bitte an die Koordinatorin",
+  steps: [{ by: "transcription", at: AT * 1000, prompt_name: null }],
+};
+
+const context = (): EntryWindowContext => ({
+  window_app_id: "com.googlecode.iterm2",
+  window_app_name: "iTerm2",
+  window_title: "hetzner-gex45-gpu-angebot",
+  context_requested: false,
+  context_entry_ids: [],
+  sent_as_context_at: null,
+  word_replacements: [],
+});
+
+const failedRequest = (fields: Partial<FailedRequest> = {}): FailedRequest => ({
+  at: AT + 4,
+  ...fields,
+});
+
+const toAnthropic = (
+  reached: "yes" | "maybe" | "no",
+): FailedRequest["provider"] => ({
+  id: "anthropic",
+  model: "claude-fable-5-2",
+  reached,
+});
+
+const record = (fields: Partial<DictationRecord> = {}): DictationRecord => ({
+  profile: { id: "profile_1795300000001", name: "Arbeit" },
+  end: {
+    id: "end_1795307930035",
+    name: "",
+    shortcut: "ctrl+space",
+    prompt_id: "",
+  },
+  post_process_failure:
+    '{"reason":"key-refused","providerId":"anthropic","provider":"Anthropic"}',
+  delivered: null,
+  ...fields,
+});
+
+const sentLine = (fields: Partial<SentLineEntry> = {}) =>
+  render(
+    <SentLine
+      entry={{
+        id: 1858,
+        timestamp: AT,
+        versions: [transcription],
+        spoken_instruction: null,
+        window_context: context(),
+        post_processed_text: null,
+        post_process_prompt: null,
+        post_process_requested: true,
+        ...fields,
+      }}
+      contextUsers={[]}
+      providers={[
+        { id: "anthropic", label: "Anthropic" },
+        { id: "openai", label: "OpenAI" },
+        { id: "local", label: "DanyWhere (local)" },
+      ]}
+    />,
+  );
+
+const NOTHING = "Sent: nothing. Everything stayed on this computer.";
+
+const lineOf = (
+  failed: FailedRequest[],
+  fields: Partial<SentLineEntry> = {},
+) => {
+  sentLine({ dictation: record({ failed_requests: failed }), ...fields });
+  return visibleText(document.body);
+};
+
+describe("the line Sent after a post-processing that gave no text", () => {
+  test("a provider that refused the key got the dictation", () => {
+    const text = lineOf([failedRequest({ provider: toAnthropic("yes") })]);
+    expect(text).toContain(
+      "Sent to Anthropic (claude-fable-5-2), without a result: the dictation and what went with it",
+    );
+    expect(text).not.toContain(NOTHING);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("a request without an answer may have reached the provider", () => {
+    const text = lineOf([failedRequest({ provider: toAnthropic("maybe") })]);
+    expect(text).toContain(
+      "May have reached Anthropic (claude-fable-5-2); no answer came: the dictation and what went with it",
+    );
+    expect(text).not.toContain(NOTHING);
+  });
+
+  test("a request that never went out leaves the line at nothing", () => {
+    expect(lineOf([failedRequest({ provider: toAnthropic("no") })])).toContain(
+      NOTHING,
+    );
+  });
+
+  test("a request nobody was to get leaves the line at nothing", () => {
+    expect(lineOf([failedRequest()])).toContain(NOTHING);
+  });
+
+  test("the model on this computer kept it here", () => {
+    const text = lineOf([
+      failedRequest({
+        provider: { id: "local", model: "gemma", reached: "yes" },
+      }),
+    ]);
+    expect(text).toContain(NOTHING);
+  });
+
+  test("a provider not known is named as the post-processing provider", () => {
+    const text = lineOf([
+      failedRequest({ provider: { id: "", reached: "maybe" }, inferred: true }),
+    ]);
+    expect(text).toContain(
+      "May have reached the post-processing provider; no answer came",
+    );
+    expect(text).not.toContain(NOTHING);
+  });
+
+  test("a server that failed the job of its own model got the dictation", () => {
+    const text = lineOf([
+      failedRequest({
+        server: { name: "trooper-frankfurt", reached: "yes" },
+      }),
+    ]);
+    expect(text).toContain(
+      "Sent to the server trooper-frankfurt, without a result: the dictation and what went with it",
+    );
+    expect(text).not.toContain(NOTHING);
+  });
+
+  test("a job lost on the way may have reached the server", () => {
+    const text = lineOf([failedRequest({ server: { reached: "maybe" } })]);
+    expect(text).toContain("May have reached the server; no answer came");
+  });
+
+  test("a job to hand on names the provider and the key", () => {
+    const text = lineOf([
+      failedRequest({
+        server: { name: "trooper-frankfurt", reached: "yes", with_key: true },
+        provider: {
+          id: "openai",
+          model: "gpt-5",
+          reached: "yes",
+          through_server: true,
+        },
+      }),
+    ]);
+    expect(text).toContain(
+      "Sent to the server trooper-frankfurt, without a result: the dictation and what went with it",
+    );
+    expect(text).toContain("The server passed it on to OpenAI (gpt-5).");
+    expect(text).toContain(
+      "The profile's API key for OpenAI went to the server with it.",
+    );
+  });
+
+  test("a job lost on the way may have taken the key", () => {
+    const text = lineOf([
+      failedRequest({
+        server: { name: "trooper-frankfurt", reached: "maybe", with_key: true },
+        provider: { id: "openai", reached: "maybe", through_server: true },
+      }),
+    ]);
+    expect(text).toContain("The server may have passed it on to OpenAI.");
+    expect(text).toContain(
+      "The profile's API key for OpenAI may have gone to the server with it.",
+    );
+  });
+
+  test("the server refused and the provider asked from here failed too", () => {
+    const text = lineOf([
+      failedRequest({
+        server: { name: "trooper-frankfurt", reached: "yes" },
+        provider: toAnthropic("yes"),
+      }),
+    ]);
+    expect(text).toContain(
+      "Sent to the server trooper-frankfurt, without a result",
+    );
+    expect(text).toContain(
+      "Sent to Anthropic (claude-fable-5-2), without a result",
+    );
+  });
+
+  test("History's own post-processing is named as such", () => {
+    const text = lineOf([
+      failedRequest({ provider: toAnthropic("yes") }),
+      failedRequest({ from_history: true, provider: toAnthropic("maybe") }),
+    ]);
+    expect(text).toContain(
+      "Sent to Anthropic (claude-fable-5-2), without a result",
+    );
+    expect(text).toContain(
+      "From History: May have reached Anthropic (claude-fable-5-2); no answer came",
+    );
+  });
+
+  test("German", async () => {
+    await switchTestLanguage("de");
+    lineOf([
+      failedRequest({ provider: toAnthropic("yes") }),
+      failedRequest({
+        from_history: true,
+        server: { name: "trooper-frankfurt", reached: "maybe", with_key: true },
+        provider: { id: "openai", reached: "maybe", through_server: true },
+      }),
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+    expect(visibleText(document.body)).not.toContain("Gesendet: nichts");
+  });
+});
+
+describe("entries from before", () => {
+  test("0.10: a failure the storage read as reaching the provider names it", () => {
+    // As the storage hands such an entry over: its failure, and what the
+    // failure's reason tells (`FailedRequest::inferred`).
+    const text = lineOf([
+      failedRequest({
+        at: AT,
+        inferred: true,
+        provider: { id: "anthropic", reached: "yes" },
+      }),
+    ]);
+    expect(text).toContain("Sent to Anthropic, without a result");
+    expect(text).not.toContain(NOTHING);
+  });
+
+  test("0.10: a failure without a connection still says nothing went", () => {
+    const text = lineOf([
+      failedRequest({
+        at: AT,
+        inferred: true,
+        provider: { id: "anthropic", reached: "no" },
+      }),
+    ]);
+    expect(text).toContain(NOTHING);
+  });
+
+  test("0.9.0: no record, post-processing asked for, no result: not known", () => {
+    sentLine({ dictation: null });
+    const text = visibleText(document.body);
+    expect(text).not.toContain(NOTHING);
+    expect(text).toContain(
+      "Post-processing gave no result. Whether the dictation was sent for it isn't known.",
+    );
+  });
+
+  test("0.9.0: no record and no post-processing asked for: nothing", () => {
+    sentLine({ dictation: null, post_process_requested: false });
+    expect(visibleText(document.body)).toContain(NOTHING);
+  });
+});

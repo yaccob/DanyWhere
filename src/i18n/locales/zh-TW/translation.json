@@ -1943,6 +1943,19 @@
         "viaServer": "已傳送給伺服器 {{server}}，並經由它傳送給 {{provider}}：{{items}}",
         "viaServerUnnamed": "已傳送給伺服器，並經由它傳送給 {{provider}}：{{items}}",
         "keyToServer": "設定檔的 API 金鑰（用於 {{provider}}）也隨之傳送到了伺服器。",
+        "failedTo": "已傳送給 {{provider}}，沒有結果：{{items}}",
+        "failedMaybeTo": "可能已送達 {{provider}}；沒有收到回覆：{{items}}",
+        "failedToUnknown": "已傳送給後處理服務商，沒有結果：{{items}}",
+        "failedMaybeToUnknown": "可能已送達後處理服務商；沒有收到回覆：{{items}}",
+        "failedToServer": "已傳送給伺服器 {{server}}，沒有結果：{{items}}",
+        "failedToServerUnnamed": "已傳送給伺服器，沒有結果：{{items}}",
+        "failedMaybeToServer": "可能已送達伺服器 {{server}}；沒有收到回覆：{{items}}",
+        "failedMaybeToServerUnnamed": "可能已送達伺服器；沒有收到回覆：{{items}}",
+        "failedPassedOn": "伺服器已將其轉交給 {{provider}}。",
+        "failedMaybePassedOn": "伺服器可能已將其轉交給 {{provider}}。",
+        "keyMaybeToServer": "設定檔的 API 金鑰（用於 {{provider}}）可能也隨之傳送到了伺服器。",
+        "fromHistory": "來自歷史紀錄：{{sent}}",
+        "unknownWhetherSent": "後處理沒有結果。不知道聽寫是否為此被傳送。",
         "forVersion": "版本 {{number}}：{{sent}}",
         "asContext": "已作為上下文傳送給 {{provider}}（{{times}}）",
         "asContextLocal": "已作為上下文交給 {{provider}}（{{times}}），留在這台電腦上",
@@ -1966,6 +1979,7 @@
         "deleteKeepsText": "已作為之後聽寫的上下文傳送：其文字仍保留在這些聽寫已儲存的請求中。",
         "item": {
           "dictation": "聽寫",
+          "dictationAndMore": "聽寫及隨附內容",
           "recording": "錄音",
           "spokenInstruction": "語音指令",
           "typedInstruction": "你的指令",
@@ -2496,6 +2510,7 @@
     "serverNeededSignIn": "登入",
     "modelNoLongerSupportedTitle": "語音模型不再受支援",
     "modelNoLongerSupported": "DanyWhere 不再執行你選擇的 {{models}}：部分模型系列和舊 .bin 格式的 Whisper 檔案已不再受支援。請在「模型」中檢查你的選擇。",
+    "wrongPackageTitle": "適用於其他處理器的版本",
     "serverNeededReason": {
       "noServer": "尚未設定伺服器。",
       "notSignedIn": "尚未登入伺服器。",
@@ -2685,5 +2700,12 @@
     "replaced": "此頁面屬於先前的一次嘗試。請在較新的分頁中繼續。",
     "signedIn": "這次登入已完成。可以關閉這個視窗。",
     "ended": "這次登入已結束。請在 DanyWhere 中重新開始。"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "這是適用於 Intel 處理器 Mac 的 DanyWhere，但這台 Mac 使用的是 Apple 晶片。換用適用於 Apple 晶片的 DanyWhere，這台 Mac 就能自己把語音轉成文字。",
+    "windows_arm64": "這是適用於 Intel 和 AMD 處理器的 DanyWhere，但這台電腦使用的是 ARM 處理器。換用適用於 ARM 處理器的 DanyWhere，語音轉文字會快得多。",
+    "stays": "你的設定、模型和歷史記錄保持不變：兩個版本使用相同的資料夾。",
+    "download": "下載正確的版本",
+    "computerCard": "此版本的 DanyWhere 不行：它是適用於其他處理器的版本。"
   }
 }

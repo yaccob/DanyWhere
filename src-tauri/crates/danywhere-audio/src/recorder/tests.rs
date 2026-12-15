@@ -1039,6 +1039,7 @@ mod split {
 
 mod input_level;
 mod late_start;
+mod output_mute;
 
 // DanyWhere: the mute of a dictation comes before its microphone opens
 // (`dictation_start`, user 2026-12-11, question 262) and lasts until the

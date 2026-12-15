@@ -7,6 +7,7 @@ import {
 } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { useSpeechHere } from "@/hooks/useSpeechHere";
+import { useRightPackage } from "@/hooks/useRightPackage";
 import {
   clearOnboardingProgress,
   stepsOf,
@@ -141,6 +142,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const speechHere = useSpeechHere();
   const speechRunsHere = speechModelsRunHere(speechHere);
   const noSpeechReason = noSpeechReasonKey(speechHere);
+  // DanyWhere: the package for another processor (`package_fit`), said
+  // before the choice where speech becomes text; where it is why no speech
+  // model runs here, this computer's card points to it.
+  const rightPackage = useRightPackage();
   /** The way the choice starts on (230 b). */
   const recommendedWay = preselectedWay({
     tier: models.tier,
@@ -428,7 +433,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               : !(previewReason && NO_LIVE_HERE.includes(previewReason))
           }
           ownModelHere={localModelRunsHere(settings?.post_process_providers)}
-          computerLacks={noSpeechReason ? t(noSpeechReason) : null}
+          computerLacks={
+            noSpeechReason
+              ? t(rightPackage ? "wrongPackage.computerCard" : noSpeechReason)
+              : null
+          }
+          wrongPackage={rightPackage}
           onChoose={setPicked}
           onBack={back}
           onContinue={() => void chooseWay(chosenWay)}

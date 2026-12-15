@@ -116,6 +116,10 @@ struct PostProcessReport {
     /// DanyWhere: the server was to run it and didn't, and no other
     /// provider was asked: no model read the collected context.
     nobody_ran_it: bool,
+    /// DanyWhere: whom its request was for and how far it got to each
+    /// (`failed_request`), for History's line "Sent" where it gave no
+    /// text; `None` where nothing was asked of anybody.
+    request: Option<danywhere_core::failed_request::FailedRequest>,
 }
 
 impl From<PostProcessOutcome> for PostProcessReport {
@@ -127,6 +131,7 @@ impl From<PostProcessOutcome> for PostProcessReport {
             server_fallback: None,
             nothing_left: false,
             nobody_ran_it: false,
+            request: None,
         }
     }
 }
@@ -183,7 +188,10 @@ async fn post_process_within_time_limit_through(
     )
     .await
     {
-        Ok(report) => report,
+        Ok(report) => PostProcessReport {
+            request: Some(at_server.failed_request(crate::server_signin::unix_now())),
+            ..report
+        },
         Err(_) => {
             warn!(
                 "Post-processing timed out after {:?}; pasting the original transcription",
@@ -195,7 +203,11 @@ async fn post_process_within_time_limit_through(
                 }
                 None => PostProcessFailure::timed_out(settings, limit),
             };
-            PostProcessOutcome::Failed(failure).into()
+            // DanyWhere: a request still under way may have reached them.
+            PostProcessReport {
+                request: Some(at_server.failed_request(crate::server_signin::unix_now())),
+                ..PostProcessOutcome::Failed(failure).into()
+            }
         }
     }
 }
@@ -295,6 +307,8 @@ async fn post_process_dictation_through(
         server_fallback: beyond.server_fallback.filter(|_| done),
         nothing_left: beyond.nothing_left,
         nobody_ran_it: beyond.nobody_ran_it,
+        // Whoever holds `at_server` reads it once this ended.
+        request: None,
     }
 }
 
@@ -634,6 +648,14 @@ async fn post_process_outcome(
     let _tier_check =
         crate::post_process_signin::openrouter_tier::AfterRequest::new(settings, &provider.id);
 
+    // DanyWhere: its tries go into `at_server`, so that a request that
+    // gives no text says whether it reached the provider
+    // (`failed_request`), also when the time runs out meanwhile.
+    at_server.provider_asked(&provider.id, &model);
+    let asked = danywhere_llm::flow::Logged {
+        model: &asked,
+        log: at_server.provider_log(),
+    };
     let asked_at = Instant::now();
     let answer = danywhere_llm::flow::ask(&request, &asked).await;
     log::info!(
@@ -812,6 +834,7 @@ pub(crate) async fn process_transcription_through(
     let mut post_process_prompt_name: Option<String> = None;
     let mut post_process_details = danywhere_core::history_versions::AiStepDetails::default();
     let mut post_process_failure: Option<PostProcessFailure> = None;
+    let mut post_process_sent: Option<danywhere_core::failed_request::FailedRequest> = None;
     let mut post_process_effort_refused_by: Option<String> = None;
     let mut post_process_server_fallback = false;
     let mut context_entry_ids: Vec<i64> = Vec::new();
@@ -876,6 +899,7 @@ pub(crate) async fn process_transcription_through(
         let server_fallback = report.server_fallback;
         let nothing_left = report.nothing_left;
         let nobody_ran_it = report.nobody_ran_it;
+        let request_sent = report.request;
         // DanyWhere: nor is one that is no text at all (`reply_check`),
         // judged by what it was given, the selection included.
         let material = danywhere_core::reply_check::Material {
@@ -915,7 +939,17 @@ pub(crate) async fn process_transcription_through(
         }
         match outcome {
             PostProcessOutcome::Skipped => {}
-            PostProcessOutcome::Failed(failure) => post_process_failure = Some(failure),
+            PostProcessOutcome::Failed(failure) => {
+                post_process_failure = Some(failure);
+                // DanyWhere: whom its request was for and how far it got
+                // (`failed_request`); a failure before anybody was asked
+                // keeps that nobody was.
+                post_process_sent = Some(request_sent.unwrap_or_else(|| {
+                    danywhere_core::failed_request::FailedRequest::new(
+                        crate::server_signin::unix_now(),
+                    )
+                }));
+            }
             PostProcessOutcome::Done {
                 text: processed_text,
                 request,
@@ -976,6 +1010,7 @@ pub(crate) async fn process_transcription_through(
         post_process_prompt_name,
         post_process_details,
         post_process_failure,
+        post_process_sent,
         post_process_effort_refused_by,
         post_process_server_fallback,
         context_entry_ids,

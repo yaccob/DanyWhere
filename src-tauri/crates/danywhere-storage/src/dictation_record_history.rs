@@ -3,20 +3,27 @@
 //! `qa/2026-12-06_0515_verlauf-angaben-einheitlich.md`), its columns and
 //! their reading and writing.
 //!
-//! Four nullable TEXT columns added outside the migrations
+//! Five nullable TEXT columns added outside the migrations
 //! (`history::ADDED_COLUMNS`), so released builds still open the database
 //! and never see them: `dictation_profile` (JSON: id, name),
 //! `dictation_end` (JSON: id, name, shortcut), `post_process_failure` (the
-//! failure's notice detail) and `delivered` (JSON: way, paste method, app,
-//! text, "Append" text, time). The profile, the end and the failure are
-//! written with the entry; the delivery once the text went
-//! ([`record_entry_delivered`]). History's search doesn't look into them.
+//! failure's notice detail), `delivered` (JSON: way, paste method, app,
+//! text, "Append" text, time) and `failed_requests` (JSON: a list of the
+//! post-processings' requests that gave no text, whom each was for and
+//! whether it reached them, `danywhere_core::failed_request`; no text, key
+//! or address). The profile, the end, the failure and the dictation's
+//! failed request are written with the entry; the delivery once the text
+//! went ([`record_entry_delivered`]); a failed request of History's once
+//! it ended ([`add_failed_request`]). An entry whose failure was kept
+//! before `failed_requests` was reads as what the failure's reason tells
+//! (`FailedRequest::inferred`). History's search doesn't look into them.
 
 use anyhow::Result;
 use rusqlite::{params, Connection};
 
 use crate::history::HistoryManager;
 use danywhere_core::dictation_record::{DictationRecord, RecordedDelivery};
+use danywhere_core::failed_request::FailedRequest;
 
 /// The column with the profile the dictation ended with.
 pub const PROFILE_COLUMN: &str = "dictation_profile";
@@ -26,6 +33,8 @@ pub const END_COLUMN: &str = "dictation_end";
 pub const FAILURE_COLUMN: &str = "post_process_failure";
 /// The column with how and where its text went.
 pub const DELIVERED_COLUMN: &str = "delivered";
+/// The column with its post-processings' requests that gave no text.
+pub const FAILED_REQUESTS_COLUMN: &str = "failed_requests";
 
 /// An entry's record from its row (`HistoryManager::map_history_entry`);
 /// `None` when nothing is recorded. A part this build can't read is left
@@ -46,13 +55,60 @@ pub fn record_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Dicta
             }
         }
     }
+    let post_process_failure: Option<String> = row.get(FAILURE_COLUMN)?;
+    let failed_requests = match part(row, FAILED_REQUESTS_COLUMN)? {
+        Some(requests) => requests,
+        None => kept_before(post_process_failure.as_deref(), row.get("timestamp")?),
+    };
     let record = DictationRecord {
         profile: part(row, PROFILE_COLUMN)?,
         end: part(row, END_COLUMN)?,
-        post_process_failure: row.get(FAILURE_COLUMN)?,
+        post_process_failure,
         delivered: part(row, DELIVERED_COLUMN)?,
+        failed_requests,
     };
     Ok((!record.is_empty()).then_some(record))
+}
+
+/// The failed request of an entry whose `failure` was kept before its
+/// requests were (0.9.2 to 0.10.1), at the entry's `timestamp`: what the
+/// failure's reason tells; none without a failure.
+fn kept_before(failure: Option<&str>, timestamp: i64) -> Vec<FailedRequest> {
+    failure
+        .map(|detail| FailedRequest::inferred(detail, timestamp))
+        .into_iter()
+        .collect()
+}
+
+/// Adds `request`, a post-processing of entry `id` that gave no text, to
+/// its failed requests. An entry from before they were kept keeps what its
+/// failure tells first.
+pub fn add_failed_request(conn: &Connection, id: i64, request: &FailedRequest) -> Result<()> {
+    let (stored, failure, timestamp): (Option<String>, Option<String>, i64) = conn.query_row(
+        &format!(
+            "SELECT {FAILED_REQUESTS_COLUMN}, {FAILURE_COLUMN}, timestamp \
+             FROM transcription_history WHERE id = ?1"
+        ),
+        params![id],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    )?;
+    let mut requests = match stored
+        .as_deref()
+        .map(serde_json::from_str::<Vec<FailedRequest>>)
+    {
+        Some(Ok(requests)) => requests,
+        Some(Err(e)) => {
+            log::warn!("Can't read an entry's {FAILED_REQUESTS_COLUMN} ({e}); starting it anew");
+            Vec::new()
+        }
+        None => kept_before(failure.as_deref(), timestamp),
+    };
+    requests.push(request.clone());
+    conn.execute(
+        &format!("UPDATE transcription_history SET {FAILED_REQUESTS_COLUMN} = ?1 WHERE id = ?2"),
+        params![serde_json::to_string(&requests)?, id],
+    )?;
+    Ok(())
 }
 
 /// Stores `record` with entry `id`: each part it has, leaving the others as
@@ -69,16 +125,27 @@ pub fn record_entry_made(conn: &Connection, id: i64, record: &DictationRecord) -
         .as_ref()
         .map(serde_json::to_string)
         .transpose()?;
+    let failed_requests = (!record.failed_requests.is_empty())
+        .then(|| serde_json::to_string(&record.failed_requests))
+        .transpose()?;
     conn.execute(
         &format!(
             "UPDATE transcription_history SET \
              {PROFILE_COLUMN} = COALESCE(?1, {PROFILE_COLUMN}), \
              {END_COLUMN} = COALESCE(?2, {END_COLUMN}), \
              {FAILURE_COLUMN} = COALESCE(?3, {FAILURE_COLUMN}), \
-             {DELIVERED_COLUMN} = COALESCE(?4, {DELIVERED_COLUMN}) \
-             WHERE id = ?5"
+             {DELIVERED_COLUMN} = COALESCE(?4, {DELIVERED_COLUMN}), \
+             {FAILED_REQUESTS_COLUMN} = COALESCE(?5, {FAILED_REQUESTS_COLUMN}) \
+             WHERE id = ?6"
         ),
-        params![profile, end, record.post_process_failure, delivered, id],
+        params![
+            profile,
+            end,
+            record.post_process_failure,
+            delivered,
+            failed_requests,
+            id
+        ],
     )?;
     Ok(())
 }
@@ -97,6 +164,15 @@ pub fn record_entry_delivered(
 }
 
 impl HistoryManager {
+    /// See [`add_failed_request`]; tells the frontend about the entry.
+    pub fn add_failed_request(&self, id: i64, request: &FailedRequest) -> Result<()> {
+        let conn = self.get_connection()?;
+        add_failed_request(&conn, id, request)?;
+        let entry = HistoryManager::entry_with_conn(&conn, id)?;
+        self.emit_entry(&entry);
+        Ok(())
+    }
+
     /// See [`record_entry_delivered`]; tells the frontend about the entry.
     pub fn record_entry_delivered(&self, id: i64, delivered: &RecordedDelivery) -> Result<()> {
         let conn = self.get_connection()?;
@@ -122,6 +198,7 @@ impl HistoryManager {
 mod tests {
     use super::*;
     use danywhere_core::dictation_record::{DeliveryWay, RecordedEnd};
+    use danywhere_core::failed_request::{ProviderReached, Reached, ServerReached};
     use danywhere_core::history_versions::StepProfile;
     use danywhere_core::settings::PasteMethod;
 
@@ -156,6 +233,15 @@ mod tests {
             }),
             post_process_failure: Some(r#"{"reason":"timeout","seconds":30}"#.to_string()),
             delivered: None,
+            failed_requests: vec![FailedRequest {
+                provider: Some(ProviderReached {
+                    id: "anthropic".to_string(),
+                    model: Some("claude-fable-5-2".to_string()),
+                    reached: Reached::Maybe,
+                    through_server: false,
+                }),
+                ..FailedRequest::new(1_795_300_030)
+            }],
         }
     }
 
@@ -173,7 +259,13 @@ mod tests {
     #[test]
     fn an_old_database_gets_the_columns_and_its_entries_have_no_record() {
         let conn = database();
-        for column in [PROFILE_COLUMN, END_COLUMN, FAILURE_COLUMN, DELIVERED_COLUMN] {
+        for column in [
+            PROFILE_COLUMN,
+            END_COLUMN,
+            FAILURE_COLUMN,
+            DELIVERED_COLUMN,
+            FAILED_REQUESTS_COLUMN,
+        ] {
             let found: bool = conn
                 .query_row(
                     "SELECT COUNT(*) > 0 FROM pragma_table_info('transcription_history') WHERE name = ?1",
@@ -414,5 +506,210 @@ mod tests {
             );
         }
         println!("{} copies checked", copies.len());
+    }
+
+    /// What 0.10.0 and 0.10.1 read of an entry: a database this build
+    /// wrote failed requests into must still answer it.
+    const COLUMNS_OF_0_10_1: &str = "id, file_name, timestamp, saved, title, transcription_text, \
+        post_processed_text, post_process_prompt, post_process_requested, source_name, language, \
+        language_source, recording_removed, transcription_correction, post_processed_correction, \
+        post_processed_from_correction, window_app_id, window_app_name, window_title, \
+        context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
+        spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
+        dictation_profile, dictation_end, post_process_failure, delivered, context_outcome";
+
+    /// An entry as 0.10.0 and 0.10.1 wrote a dictation whose
+    /// post-processing failed with the notice's `detail`: its record has
+    /// the failure, and nothing of whom its request was for.
+    fn as_0_10_wrote_it(conn: &Connection, detail: &str) -> i64 {
+        conn.execute(
+            "INSERT INTO transcription_history (
+                file_name, timestamp, saved, title, transcription_text,
+                post_process_requested, dictation_profile, dictation_end,
+                post_process_failure, context_outcome
+            ) VALUES ('handy-1795300000.opus', 1795300000, 0, 't', 'eins', 1,
+                '{\"id\":\"default\",\"name\":\"\"}',
+                '{\"id\":\"end_1795307930035\",\"name\":\"\",\"shortcut\":\"ctrl+space\"}',
+                ?1, NULL)",
+            params![detail],
+        )
+        .expect("insert entry");
+        conn.last_insert_rowid()
+    }
+
+    fn failed_requests(conn: &Connection, id: i64) -> Vec<FailedRequest> {
+        HistoryManager::entry_with_conn(conn, id)
+            .expect("entry")
+            .dictation
+            .map(|record| record.failed_requests)
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn an_entry_of_0_9_0_has_no_record_and_no_failed_request() {
+        // 0.9.0 kept no record: an entry with post-processing asked for
+        // and no version of it says nothing of its request.
+        let conn = database();
+        conn.execute(
+            "INSERT INTO transcription_history (
+                file_name, timestamp, saved, title, transcription_text,
+                post_process_requested
+            ) VALUES ('handy-1795300000.opus', 1795300000, 0, 't', 'eins', 1)",
+            [],
+        )
+        .unwrap();
+        let id = conn.last_insert_rowid();
+        let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
+        assert!(entry.post_process_requested);
+        assert_eq!(entry.dictation, None);
+    }
+
+    #[test]
+    fn an_entry_of_0_10_says_what_its_failure_tells() {
+        let conn = database();
+        // Refused: the provider had the dictation.
+        let refused = as_0_10_wrote_it(
+            &conn,
+            r#"{"reason":"key-refused","providerId":"anthropic","provider":"Anthropic","model":"claude-fable-5-2"}"#,
+        );
+        let read = failed_requests(&conn, refused);
+        assert_eq!(read.len(), 1, "{read:?}");
+        assert!(read[0].inferred);
+        assert_eq!(read[0].at, 1_795_300_000);
+        assert_eq!(
+            read[0].provider,
+            Some(ProviderReached {
+                id: "anthropic".to_string(),
+                model: Some("claude-fable-5-2".to_string()),
+                reached: Reached::Yes,
+                through_server: false,
+            })
+        );
+        // A timeout may have reached it.
+        let timeout = as_0_10_wrote_it(
+            &conn,
+            r#"{"reason":"timeout","providerId":"openai","provider":"OpenAI","seconds":30}"#,
+        );
+        assert_eq!(
+            failed_requests(&conn, timeout)[0]
+                .provider
+                .as_ref()
+                .unwrap()
+                .reached,
+            Reached::Maybe
+        );
+        // A missing key: found before the request, or a 401 to one
+        // without a key; it can't tell, so it may have gone.
+        let no_key = as_0_10_wrote_it(
+            &conn,
+            r#"{"reason":"no-api-key","providerId":"openai","provider":"OpenAI","model":"gpt-x"}"#,
+        );
+        assert_eq!(
+            failed_requests(&conn, no_key)[0]
+                .provider
+                .as_ref()
+                .unwrap()
+                .reached,
+            Reached::Maybe
+        );
+        // No connection: nothing went.
+        let unreachable = as_0_10_wrote_it(
+            &conn,
+            r#"{"reason":"unreachable","providerId":"openai","provider":"OpenAI"}"#,
+        );
+        assert!(!failed_requests(&conn, unreachable)[0].went_out());
+        // A reason not known: it may have.
+        let unknown = as_0_10_wrote_it(&conn, "{}");
+        let read = failed_requests(&conn, unknown);
+        assert_eq!(read[0].provider.as_ref().unwrap().reached, Reached::Maybe);
+        // A server that didn't post-process may have got it.
+        let server = as_0_10_wrote_it(&conn, r#"{"reason":"server-did-not-post-process"}"#);
+        let read = failed_requests(&conn, server);
+        assert_eq!(read[0].server.as_ref().unwrap().reached, Reached::Maybe);
+        // Reading changes nothing stored.
+        let stored: Option<String> = conn
+            .query_row(
+                &format!(
+                    "SELECT {FAILED_REQUESTS_COLUMN} FROM transcription_history WHERE id = ?1"
+                ),
+                [refused],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored, None);
+    }
+
+    fn sent_again(at: i64) -> FailedRequest {
+        FailedRequest {
+            from_history: true,
+            server: Some(ServerReached {
+                name: Some("Büro".to_string()),
+                reached: Reached::Yes,
+                with_key: false,
+            }),
+            ..FailedRequest::new(at)
+        }
+    }
+
+    #[test]
+    fn a_failed_request_of_history_goes_after_those_before_it() {
+        let conn = database();
+        // An entry of 0.10 keeps what its failure tells first.
+        let id = as_0_10_wrote_it(
+            &conn,
+            r#"{"reason":"status","providerId":"groq","provider":"Groq","status":503}"#,
+        );
+        add_failed_request(&conn, id, &sent_again(1_795_300_100)).expect("added");
+        let read = failed_requests(&conn, id);
+        assert_eq!(read.len(), 2, "{read:?}");
+        assert_eq!(read[0].provider.as_ref().unwrap().id, "groq");
+        assert_eq!(read[0].provider.as_ref().unwrap().reached, Reached::Yes);
+        assert_eq!(read[1], sent_again(1_795_300_100));
+        // A new entry takes its dictation's, then History's.
+        let new = insert(&conn, "zwei");
+        record_entry_made(&conn, new, &made()).expect("record");
+        add_failed_request(&conn, new, &sent_again(1_795_300_200)).expect("added");
+        let read = failed_requests(&conn, new);
+        assert_eq!(read[..1], made().failed_requests[..]);
+        assert_eq!(read[1], sent_again(1_795_300_200));
+        // An entry without a record takes one with the request alone.
+        let bare = insert(&conn, "drei");
+        add_failed_request(&conn, bare, &sent_again(1_795_300_300)).expect("added");
+        assert_eq!(
+            failed_requests(&conn, bare),
+            vec![sent_again(1_795_300_300)]
+        );
+    }
+
+    #[test]
+    fn what_is_stored_holds_no_text_and_0_10_1_still_reads_the_entry() {
+        let conn = database();
+        let id = insert(&conn, "Übergib das Nachsehen bitte an die Koordinatorin");
+        record_entry_made(&conn, id, &made()).expect("record");
+        add_failed_request(&conn, id, &sent_again(1_795_300_100)).expect("added");
+        let stored: String = conn
+            .query_row(
+                &format!(
+                    "SELECT {FAILED_REQUESTS_COLUMN} FROM transcription_history WHERE id = ?1"
+                ),
+                [id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(!stored.contains("Koordinatorin"), "{stored}");
+        assert!(!stored.contains("http"), "{stored}");
+        // Every column 0.10.1 reads keeps its meaning: the failure is its
+        // notice's detail as before.
+        let (count, failure): (i64, Option<String>) = conn
+            .query_row(
+                &format!(
+                    "SELECT COUNT(*), MAX(post_process_failure) FROM (SELECT {COLUMNS_OF_0_10_1} FROM transcription_history)"
+                ),
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(count, 1);
+        assert_eq!(failure, made().post_process_failure);
     }
 }

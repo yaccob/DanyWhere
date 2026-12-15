@@ -1943,6 +1943,19 @@
         "viaServer": "Sent to the server {{server}} and through it to {{provider}}: {{items}}",
         "viaServerUnnamed": "Sent to the server and through it to {{provider}}: {{items}}",
         "keyToServer": "The profile's API key for {{provider}} went to the server with it.",
+        "failedTo": "Sent to {{provider}}, without a result: {{items}}",
+        "failedMaybeTo": "May have reached {{provider}}; no answer came: {{items}}",
+        "failedToUnknown": "Sent to the post-processing provider, without a result: {{items}}",
+        "failedMaybeToUnknown": "May have reached the post-processing provider; no answer came: {{items}}",
+        "failedToServer": "Sent to the server {{server}}, without a result: {{items}}",
+        "failedToServerUnnamed": "Sent to the server, without a result: {{items}}",
+        "failedMaybeToServer": "May have reached the server {{server}}; no answer came: {{items}}",
+        "failedMaybeToServerUnnamed": "May have reached the server; no answer came: {{items}}",
+        "failedPassedOn": "The server passed it on to {{provider}}.",
+        "failedMaybePassedOn": "The server may have passed it on to {{provider}}.",
+        "keyMaybeToServer": "The profile's API key for {{provider}} may have gone to the server with it.",
+        "fromHistory": "From History: {{sent}}",
+        "unknownWhetherSent": "Post-processing gave no result. Whether the dictation was sent for it isn't known.",
         "forVersion": "Version {{number}}: {{sent}}",
         "asContext": "Sent as context of {{times}} to {{provider}}",
         "asContextLocal": "Given as context of {{times}} to {{provider}}, stayed on this computer",
@@ -1966,6 +1979,7 @@
         "deleteKeepsText": "Sent as context of later dictations: its text stays in their stored requests.",
         "item": {
           "dictation": "dictation",
+          "dictationAndMore": "the dictation and what went with it",
           "recording": "recording",
           "spokenInstruction": "spoken instruction",
           "typedInstruction": "your instruction",
@@ -2496,6 +2510,7 @@
     "serverNeededSignIn": "Sign In",
     "modelNoLongerSupportedTitle": "Speech Model No Longer Supported",
     "modelNoLongerSupported": "DanyWhere no longer runs {{models}}, which you had chosen: it no longer supports some model families or Whisper files in the old .bin format. Check your choice under Models.",
+    "wrongPackageTitle": "Version for Another Processor",
     "serverNeededReason": {
       "noServer": "No server is set up.",
       "notSignedIn": "You aren't signed in to the server.",
@@ -2685,5 +2700,12 @@
     "replaced": "This page belongs to an earlier try. Go on in the newer tab.",
     "signedIn": "This sign-in is done. You can close this window.",
     "ended": "This sign-in has ended. Start it again in DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "This is DanyWhere for Macs with an Intel processor, but this Mac has Apple silicon. With DanyWhere for Apple silicon, this Mac turns speech into text itself.",
+    "windows_arm64": "This is DanyWhere for Intel and AMD processors, but this computer has an ARM processor. With DanyWhere for ARM processors, it turns speech into text much faster.",
+    "stays": "Your settings, models and History stay as they are: both versions use the same folders.",
+    "download": "Download the Right Version",
+    "computerCard": "Not in this version of DanyWhere: it is the one for another processor."
   }
 }

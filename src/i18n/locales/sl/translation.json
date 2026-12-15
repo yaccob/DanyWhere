@@ -1943,6 +1943,19 @@
         "viaServer": "Poslano strežniku {{server}} in prek njega ponudniku {{provider}}: {{items}}",
         "viaServerUnnamed": "Poslano strežniku in prek njega ponudniku {{provider}}: {{items}}",
         "keyToServer": "Ključ API profila za ponudnika {{provider}} je šel zraven na strežnik.",
+        "failedTo": "Poslano ponudniku {{provider}}, brez rezultata: {{items}}",
+        "failedMaybeTo": "Morda je prispelo do ponudnika {{provider}}; odgovora ni bilo: {{items}}",
+        "failedToUnknown": "Poslano ponudniku naknadne obdelave, brez rezultata: {{items}}",
+        "failedMaybeToUnknown": "Morda je prispelo do ponudnika naknadne obdelave; odgovora ni bilo: {{items}}",
+        "failedToServer": "Poslano strežniku {{server}}, brez rezultata: {{items}}",
+        "failedToServerUnnamed": "Poslano strežniku, brez rezultata: {{items}}",
+        "failedMaybeToServer": "Morda je prispelo do strežnika {{server}}; odgovora ni bilo: {{items}}",
+        "failedMaybeToServerUnnamed": "Morda je prispelo do strežnika; odgovora ni bilo: {{items}}",
+        "failedPassedOn": "Strežnik ga je posredoval ponudniku {{provider}}.",
+        "failedMaybePassedOn": "Strežnik ga je morda posredoval ponudniku {{provider}}.",
+        "keyMaybeToServer": "Ključ API profila za ponudnika {{provider}} je morda šel zraven na strežnik.",
+        "fromHistory": "Iz zgodovine: {{sent}}",
+        "unknownWhetherSent": "Naknadna obdelava ni dala rezultata. Ni znano, ali je bil narek zanjo poslan.",
         "forVersion": "Različica {{number}}: {{sent}}",
         "asContext": "Poslano kot kontekst ponudniku {{provider}} ({{times}})",
         "asContextLocal": "Predano kot kontekst ponudniku {{provider}} ({{times}}), ostalo je na tem računalniku",
@@ -1966,6 +1979,7 @@
         "deleteKeepsText": "Poslano kot kontekst poznejših narekov: njegovo besedilo ostane v njihovih shranjenih zahtevah.",
         "item": {
           "dictation": "narek",
+          "dictationAndMore": "narek in kar je šlo z njim",
           "recording": "posnetek",
           "spokenInstruction": "izgovorjeno navodilo",
           "typedInstruction": "vaše navodilo",
@@ -2496,6 +2510,7 @@
     "serverNeededSignIn": "Prijava",
     "modelNoLongerSupportedTitle": "Govorni model ni več podprt",
     "modelNoLongerSupported": "DanyWhere ne izvaja več modela {{models}}, ki ste ga izbrali: nekaterih družin modelov in datotek Whisper v starem formatu .bin ne podpira več. Preverite izbiro v razdelku Modeli.",
+    "wrongPackageTitle": "Različica za drug procesor",
     "serverNeededReason": {
       "noServer": "Nastavljen ni noben strežnik.",
       "notSignedIn": "V strežnik niste prijavljeni.",
@@ -2685,5 +2700,12 @@
     "replaced": "Ta stran pripada prejšnjemu poskusu. Nadaljujte v novejšem zavihku.",
     "signedIn": "Ta prijava je opravljena. To okno lahko zaprete.",
     "ended": "Ta prijava se je končala. Znova jo začnite v aplikaciji DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "To je DanyWhere za Mac računalnike s procesorjem Intel, ta Mac pa ima Apple silicon. Z DanyWhere za Apple silicon ta Mac sam pretvarja govor v besedilo.",
+    "windows_arm64": "To je DanyWhere za procesorje Intel in AMD, ta računalnik pa ima procesor ARM. Z DanyWhere za procesorje ARM pretvarja govor v besedilo veliko hitreje.",
+    "stays": "Vaše nastavitve, modeli in zgodovina ostanejo, kot so: obe različici uporabljata iste mape.",
+    "download": "Prenesi pravo različico",
+    "computerCard": "Ne s to različico DanyWhere: ta je za drug procesor."
   }
 }

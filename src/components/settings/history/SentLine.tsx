@@ -31,6 +31,13 @@
 // switch for the one field per message it showed before
 // (`SentRequestView`).
 //
+// A post-processing that gave no text names whom its request was for, from
+// the entry's record (`SentSummary.failed`): sent there, or, where no
+// answer came, that it may have reached them, with the server it went
+// through and the key a job to hand on carried. An entry from before
+// records were kept whose post-processing gave nothing says that nobody
+// can tell (`SentSummary.unknownWhetherSent`), never "nothing".
+//
 // Since his "C 15: a" (2026-12-08) the button under the line is named by
 // what it shows: "Show the text" where it has only the text as it left
 // DanyWhere to show and none of that text was sent, "Show what was sent"
@@ -57,6 +64,7 @@ import {
   sentSummary,
   type ContextSend,
   type ContextUser,
+  type FailedSend,
   type RecordingSend,
   type SentItem,
   type SentRequestOfStep,
@@ -70,7 +78,8 @@ const KEYS = "settings.history.sent";
 const MADE = "settings.history.madeWith";
 
 export type SentLineEntry = MadeWithEntry &
-  Pick<HistoryEntry, "id" | "timestamp" | "window_context" | "dictation">;
+  Pick<HistoryEntry, "id" | "timestamp" | "window_context" | "dictation"> &
+  Partial<Pick<HistoryEntry, "post_process_requested">>;
 
 export interface SentLineProps {
   entry: SentLineEntry;
@@ -300,6 +309,75 @@ export const SentLine: React.FC<SentLineProps> = ({
     ];
   };
 
+  // DanyWhere: a post-processing that gave no text: a row for the server
+  // it went to and one for the provider, each saying whether it got there
+  // or may have; a row for the key a job to hand on carried; History's own
+  // named as such. Nothing that stayed on this computer (a provider here,
+  // a try without a connection) has a row.
+  const failedLines = (send: FailedSend): string[] => {
+    const items = phraseList(language, [t(`${KEYS}.item.dictationAndMore`)]);
+    const lines: string[] = [];
+    const server = send.server;
+    if (server !== null && server.reached !== "no") {
+      const maybe = server.reached === "maybe";
+      lines.push(
+        server.name === null
+          ? t(
+              `${KEYS}.${maybe ? "failedMaybeToServerUnnamed" : "failedToServerUnnamed"}`,
+              { items },
+            )
+          : t(`${KEYS}.${maybe ? "failedMaybeToServer" : "failedToServer"}`, {
+              server: ownRunIn(items, server.name),
+              items,
+            }),
+      );
+    }
+    const provider =
+      send.provider === null
+        ? null
+        : ownRun(providerWithModel(send.provider, send.model));
+    if (send.throughServer && provider !== null && send.reached !== "no") {
+      lines.push(
+        t(
+          `${KEYS}.${send.reached === "maybe" ? "failedMaybePassedOn" : "failedPassedOn"}`,
+          { provider },
+        ),
+      );
+    }
+    if (
+      server !== null &&
+      server.withKey &&
+      server.reached !== "no" &&
+      send.provider !== null
+    ) {
+      const name = ownRun(providerLabel(send.provider));
+      lines.push(
+        server.reached === "maybe"
+          ? t(`${KEYS}.keyMaybeToServer`, { provider: name })
+          : t(`${KEYS}.keyToServer`, { provider: name }),
+      );
+    }
+    if (!send.throughServer && !send.local && send.reached !== "no") {
+      const maybe = send.reached === "maybe";
+      lines.push(
+        send.provider === null
+          ? t(`${KEYS}.${maybe ? "failedMaybeToUnknown" : "failedToUnknown"}`, {
+              items,
+            })
+          : t(`${KEYS}.${maybe ? "failedMaybeTo" : "failedTo"}`, {
+              provider: ownRunIn(
+                items,
+                providerWithModel(send.provider, send.model),
+              ),
+              items,
+            }),
+      );
+    }
+    return send.fromHistory
+      ? lines.map((line) => t(`${KEYS}.fromHistory`, { sent: line }))
+      : lines;
+  };
+
   // DanyWhere: a recording a DanyWhere server got, for its text or for the
   // words it showed while the recording ran.
   const recordingLine = (recording: RecordingSend): string => {
@@ -316,6 +394,8 @@ export const SentLine: React.FC<SentLineProps> = ({
   const rows = [
     ...summary.recordings.map(recordingLine),
     ...summary.requests.flatMap(requestLines),
+    ...summary.failed.flatMap(failedLines),
+    ...(summary.unknownWhetherSent ? [t(`${KEYS}.unknownWhetherSent`)] : []),
     ...summary.asContext.flatMap(contextLines),
     ...(summary.contextFallbackAt === null
       ? []
@@ -325,7 +405,8 @@ export const SentLine: React.FC<SentLineProps> = ({
           }),
         ]),
   ];
-  const Icon = summary.leftComputer ? CloudUpload : Laptop;
+  const Icon =
+    summary.leftComputer || summary.unknownWhetherSent ? CloudUpload : Laptop;
 
   // DanyWhere (user, 2026-12-08, "C 15: a", and his "c" on how far it
   // reaches): the one place that says what the button under the line is
