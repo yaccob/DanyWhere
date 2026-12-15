@@ -990,6 +990,93 @@ describe("the wand with a model of the DanyWhere server's own", () => {
   });
 });
 
+// DanyWhere: the wand's item with the profile the entry's application has
+// today (`appProfile.ts`), which post-processes the version shown as a
+// dictation into that application would be.
+describe("the wand with the profile of the entry's application", () => {
+  const MAIL_PROFILE = "profile_1795300000001";
+  const GRAMMAR = {
+    id: "prompt_1795300000001",
+    name: "Grammar",
+    prompt: "Fix the grammar",
+  };
+  const ITEM = "With the profile “Work Mail” (for Mail)";
+  const READY = {
+    post_process_mode: "always",
+    post_process_provider_id: "anthropic",
+    post_process_providers: [
+      { id: "anthropic", label: "Anthropic", base_url: "https://api" },
+    ],
+    post_process_models: { anthropic: "claude" },
+    post_process_prompt_order: [{ id: GRAMMAR.id, active: true }],
+  };
+  /** History with E7, from Mail, which "Work Mail" is assigned to; the
+   * defaults in use with `inUse` over `READY`. */
+  const show = async (
+    inUse: Record<string, unknown> = {},
+    app: Partial<AppSettings> = {},
+  ) => {
+    answerHistory([E7]);
+    return renderPage(<HistorySettings />, {
+      settings: settingsWith({
+        defaults: { ...READY, ...inUse } as never,
+        profiles: [
+          {
+            id: MAIL_PROFILE,
+            name: "Work Mail",
+            values: READY as never,
+            apps: ["com.apple.mail"],
+          },
+        ],
+        app: { post_process_prompts: [GRAMMAR], ...app },
+      }),
+    });
+  };
+  const openMenu = () =>
+    press(
+      within(entryElement(7)).getByRole("button", {
+        name: "Post-process with an instruction or one prompt",
+      }),
+    );
+  const item = () => screen.queryByRole("menuitem", { name: ITEM });
+
+  test("post-processes the version shown with that profile", async () => {
+    await show();
+    await openMenu();
+    expect(item()).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+    await press(item()!);
+    const calls = callsOf("postProcessHistoryEntryInAppProfile");
+    expect(calls).toHaveLength(1);
+    expect([calls[0][0], calls[0][2]]).toEqual([7, MAIL_PROFILE]);
+    expect(callsOf("reprocessHistoryEntry")).toEqual([]);
+  });
+
+  test("also while the profile in use never post-processes", async () => {
+    await show({ post_process_mode: "never" });
+    await openMenu();
+    await press(item()!);
+    expect(callsOf("postProcessHistoryEntryInAppProfile")).toHaveLength(1);
+  });
+
+  test("no item while choosing the profile by application is off", async () => {
+    await show({}, { profile_auto_by_app: false });
+    await openMenu();
+    expect(item()).toBeNull();
+  });
+
+  test("the wand itself post-processes as before", async () => {
+    await show();
+    await press(
+      within(entryElement(7)).getByRole("button", {
+        name: "Post-Process Further",
+      }),
+    );
+    expect(callsOf("reprocessHistoryEntry")).toHaveLength(1);
+    expect(callsOf("postProcessHistoryEntryInAppProfile")).toEqual([]);
+  });
+});
+
 // DanyWhere (review of 2026-12-05, finding 24): an entry whose recording
 // couldn't be saved says so, not that the storage limit removed it.
 describe("an entry without its recording", () => {
