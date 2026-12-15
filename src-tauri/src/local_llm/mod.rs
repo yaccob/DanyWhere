@@ -1391,6 +1391,155 @@ mod tests {
         assert!(error.contains("not set up"), "{error}");
     }
 
+    /// The local model as a post-processing asks it: [`resolve_with`]
+    /// starts the helper, the providers' client sends the request, and the
+    /// reason of a failure is `classify_provider_error`'s, as
+    /// `actions::ProfileModel` does through `llm_client`.
+    struct AskedLocally<'a> {
+        server: &'a server::LocalServer,
+        paths: &'a Paths,
+        provider: PostProcessProvider,
+    }
+
+    impl AskedLocally<'_> {
+        async fn ask_with(
+            &self,
+            user: String,
+            system: Option<String>,
+            schema: Option<serde_json::Value>,
+            answer_limit: Option<u64>,
+        ) -> Result<danywhere_llm::flow::Answer, danywhere_llm::flow::AskError> {
+            let failed = |error: String| {
+                danywhere_llm::flow::AskError::Failed(
+                    danywhere_core::post_process_failure::classify_provider_error(
+                        PROVIDER_ID,
+                        &error,
+                        false,
+                    ),
+                )
+            };
+            let (resolved, key) = resolve_with(
+                Some(self.server),
+                Some(self.paths),
+                true,
+                catalog::models(),
+                &self.provider,
+                "",
+                "gemma-4-12b",
+                Asker::Request,
+            )
+            .await
+            .map_err(failed)?;
+            let reasoning = danywhere_llm::client::ReasoningRequest {
+                answer_limit,
+                ..Default::default()
+            };
+            let completion = danywhere_llm::client::send_chat_completion_with_schema(
+                &resolved,
+                key,
+                "gemma-4-12b",
+                user,
+                system,
+                schema,
+                &reasoning,
+            )
+            .await
+            .map_err(failed)?;
+            Ok(danywhere_llm::flow::Answer {
+                content: completion.content,
+                effort_ignored: completion.effort_ignored,
+                form: danywhere_llm::flow::AnswerForm::Text,
+            })
+        }
+    }
+
+    impl danywhere_llm::flow::Model for AskedLocally<'_> {
+        fn provider_id(&self) -> &str {
+            PROVIDER_ID
+        }
+
+        fn structured(&self) -> bool {
+            true
+        }
+
+        async fn ask_structured(
+            &self,
+            system: String,
+            user: String,
+            schema: serde_json::Value,
+            answer_limit: Option<u64>,
+        ) -> Result<danywhere_llm::flow::Answer, danywhere_llm::flow::AskError> {
+            self.ask_with(user, Some(system), Some(schema), answer_limit)
+                .await
+        }
+
+        async fn ask(
+            &self,
+            message: String,
+            answer_limit: Option<u64>,
+        ) -> Result<danywhere_llm::flow::Answer, danywhere_llm::flow::AskError> {
+            self.ask_with(message, None, None, answer_limit).await
+        }
+    }
+
+    // A helper that doesn't start is started once, and the dictation waits
+    // for it once: the post-processing ends after the start's limit, not
+    // after twice that, and says what the start said.
+    #[tokio::test]
+    async fn a_helper_that_does_not_start_is_started_once() {
+        for (behaviour, error) in [
+            (
+                Behaviour::Hangs,
+                "The local model's server did not answer within 1 s",
+            ),
+            (
+                Behaviour::Exits,
+                "The local model's server ended while it was loading",
+            ),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let paths = downloaded(dir.path());
+            let launcher = FakeLauncher::new(behaviour);
+            let launches = launcher.launches.clone();
+            let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(1));
+            let model = AskedLocally {
+                server: &server,
+                paths: &paths,
+                provider: provider(PROVIDER_ID, BASE_URL),
+            };
+            let request = danywhere_llm::flow::Request {
+                text: "heute ist ein schöner tag",
+                instruction: None,
+                instructions: "Correct the punctuation.",
+                known_terms: &[],
+                misheard: &[],
+                context: None,
+                time_limit: Some(Duration::from_secs(30)),
+            };
+            let began = std::time::Instant::now();
+            let outcome = danywhere_llm::flow::run(&request, &model).await;
+            let took = began.elapsed();
+            eprintln!("{error}: ended after {took:?}");
+            assert_eq!(
+                outcome,
+                danywhere_llm::flow::Outcome::Failed(
+                    danywhere_core::post_process_failure::FailureReason::Other(error.to_string())
+                )
+            );
+            assert_eq!(launches.load(Ordering::SeqCst), 1, "{error}");
+            // One start's wait, not two: the start ends between two tries to
+            // reach the helper, and on Windows one refused try alone takes
+            // two seconds.
+            let once = if cfg!(windows) { 3800 } else { 1800 };
+            if matches!(behaviour, Behaviour::Hangs) {
+                assert!(
+                    took >= Duration::from_secs(1) && took < Duration::from_millis(once),
+                    "{took:?}"
+                );
+            }
+        }
+    }
+
     // Several models for the same computers (user, 2026-12-04).
 
     use catalog::testing::{MODEL_A, MODEL_B, TWO};

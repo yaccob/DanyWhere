@@ -560,19 +560,62 @@ mod tests {
         );
         assert_eq!(rig.launcher.exchange().asked().len(), 1);
 
-        // A status that says nothing more goes back as the status, after
-        // the one message was tried as well.
+        // A status that says nothing more goes back as the status.
         let rig = self::rig(Behaviour::LoadsAfter(0));
-        rig.launcher.exchange().reply(Reply::status(503, "{}"));
         rig.launcher.exchange().reply(Reply::status(503, "{}"));
         assert_eq!(
             rig.host.run(&job(), &not_cancelled()),
             Err((JobFailure::Status, Some(503)))
         );
-        let asked = rig.launcher.exchange().asked();
-        assert_eq!(asked.len(), 2, "{asked:?}");
-        assert!(asked[0].message("system").is_some());
-        assert_eq!(asked[1].message("system"), None);
+        assert_eq!(rig.launcher.exchange().asked().len(), 1);
+    }
+
+    // As the app's local model (`danywhere_llm::flow`): a helper that
+    // can't run the model is asked once, and only a request it refused may
+    // have failed for its schema. Its words stay here (`without_words`).
+    #[test]
+    fn a_model_held_here_that_can_t_run_is_asked_once() {
+        for (reply, failure) in [
+            (
+                Reply::status(
+                    500,
+                    r#"{"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#,
+                ),
+                (JobFailure::Other, None),
+            ),
+            (Reply::status(500, ""), (JobFailure::Status, Some(500))),
+            (Reply::status(503, "{}"), (JobFailure::Status, Some(503))),
+        ] {
+            let rig = rig(Behaviour::LoadsAfter(0));
+            let status = reply.status;
+            rig.launcher.exchange().reply(reply);
+            rig.launcher.exchange().reply(Reply::completion(WRITTEN));
+            assert_eq!(
+                rig.host.run(&job(), &not_cancelled()),
+                Err(failure),
+                "{status}"
+            );
+            let asked = rig.launcher.exchange().asked();
+            assert_eq!(asked.len(), 1, "{status}: {asked:?}");
+            assert_eq!(rig.launcher.launches(), 1, "{status}");
+        }
+        for status in [400, 422] {
+            let rig = rig(Behaviour::LoadsAfter(0));
+            rig.launcher.exchange().reply(Reply::status(
+                status,
+                r#"{"error":{"message":"response_format is not supported","type":"invalid_request_error","param":null,"code":null}}"#,
+            ));
+            rig.launcher.exchange().reply(Reply::completion(WRITTEN));
+            let done = rig
+                .host
+                .run(&job(), &not_cancelled())
+                .expect("the one message answers");
+            assert_eq!(done.text, WRITTEN, "{status}");
+            let asked = rig.launcher.exchange().asked();
+            assert_eq!(asked.len(), 2, "{status}: {asked:?}");
+            assert!(asked[0].message("system").is_some());
+            assert_eq!(asked[1].message("system"), None);
+        }
     }
 
     #[test]
@@ -1067,13 +1110,12 @@ mod tests {
             .run(&job, &not_cancelled())
             .expect("the plain request is answered");
         assert!(done.effort_refused);
-        // Then it fails for good, repeating everything again, to the
-        // request with the schema and to the one message.
-        exchange.reply(Reply::status(500, echo.clone()));
+        // Then it fails for good, repeating everything again: a model held
+        // here is asked once, and its message stays here.
         exchange.reply(Reply::status(500, echo.clone()));
         assert_eq!(
             rig.host.run(&job, &not_cancelled()),
-            Err((JobFailure::Status, Some(500)))
+            Err((JobFailure::Other, None))
         );
         // And a warm-up it refuses in the same words.
         exchange.reply(Reply::status(500, echo));
@@ -1084,7 +1126,7 @@ mod tests {
 
         // The helper did get all of it …
         let asked = exchange.asked();
-        assert_eq!(asked.len(), 5, "{asked:?}");
+        assert_eq!(asked.len(), 4, "{asked:?}");
         for word in IN_A_JOB {
             assert!(asked[0].body.contains(word), "{word} was not sent");
         }
