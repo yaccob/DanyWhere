@@ -786,6 +786,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription::get_language_status,
             commands::transcription::unload_model_manually,
             commands::history::get_history_entries,
+            commands::history::get_dictation_in_progress,
             commands::history::toggle_history_entry_saved,
             commands::history::get_audio_file_path,
             commands::history::delete_history_entry,
@@ -840,6 +841,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::ShowSettingsPage,
             app_events::DictationPlaceChanged,
             app_events::WaitingKeysChanged,
+            app_events::DictationInProgressChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
@@ -980,6 +982,9 @@ pub fn run(cli_args: CliArgs) {
         // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
         .manage(danywhere_core::app_profiles::CurrentDictation::default())
         .manage(danywhere_core::dictation_state::DictationState::default())
+        // DanyWhere: the dictation between its recording's end and its
+        // History entry, for History's page (`dictation_flow::in_progress`).
+        .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
         .setup(move |app| {
             // DanyWhere, Linux: the system's facts for the settings' defaults
             // (see the start of `run`), first of all here, where GTK can say

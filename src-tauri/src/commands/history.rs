@@ -20,6 +20,17 @@ pub async fn get_history_entries(
         .map_err(|e| e.to_string())
 }
 
+/// DanyWhere: the dictation between the end of its recording and its
+/// History entry, for History's page when it opens; each change after that
+/// comes as `DictationInProgressChanged`. `None`: none is in progress.
+#[tauri::command]
+#[specta::specta]
+pub fn get_dictation_in_progress(
+    board: State<'_, danywhere_core::dictation_flow::in_progress::InProgressBoard>,
+) -> Option<danywhere_core::dictation_flow::in_progress::DictationInProgress> {
+    board.current()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn toggle_history_entry_saved(

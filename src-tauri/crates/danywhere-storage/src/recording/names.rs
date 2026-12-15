@@ -3,8 +3,9 @@
 //! further recording of that second gets a number, `handy-<seconds>-2.opus`,
 //! then `-3`, so that no two dictations share a file. Everything kept
 //! beside a recording is named after it: the audio of its spoken
-//! instruction ([`spoken_instruction_file_name`]), the transcript kept
-//! until its entry is saved ([`transcript_file_name`]) and what is written
+//! instruction ([`spoken_instruction_file_name`]), the note kept until its
+//! entry is saved ([`note_file_name`], and a version before's transcript,
+//! [`transcript_file_name`]) and what is written
 //! aside first (`.partial`).
 
 use std::fs::OpenOptions;
@@ -13,7 +14,7 @@ use std::path::Path;
 
 use crate::history::spoken_instruction_file_name;
 use crate::recording::recording_file_name;
-use crate::recordings_without_entry::transcript_file_name;
+use crate::recordings_without_entry::{note_file_name, transcript_file_name};
 
 /// A name [`take_recording_name`] couldn't take: `name` is the one it
 /// tried, which nothing in the folder belonged to when it looked, and
@@ -65,14 +66,16 @@ fn numbered(stem: &str, number: u64) -> String {
 }
 
 /// Every file that belongs to a recording with the stem `stem`: the
-/// recording in either format, its transcript, the audio of its spoken
+/// recording in either format, its note and the transcript a version
+/// before kept, the audio of its spoken
 /// instruction, and each of them written aside.
 fn files_of(stem: &str) -> Vec<String> {
     let opus = recording_file_name(stem);
     let wav = format!("{stem}.wav");
-    let mut files = Vec::with_capacity(12);
+    let mut files = Vec::with_capacity(16);
     for recording in [opus.clone(), wav] {
         files.push(transcript_file_name(&recording));
+        files.push(note_file_name(&recording));
         files.push(recording);
     }
     files.push(spoken_instruction_file_name(&opus));

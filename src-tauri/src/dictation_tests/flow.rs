@@ -3635,9 +3635,9 @@ fn the_transcript_is_kept_with_the_recording_until_the_entry_is_saved() {
         .iter()
         .position(|event| matches!(event, Event::PostProcess { .. }))
         .unwrap_or_else(|| panic!("{events:#?}"));
-    let kept = ports.transcripts_kept();
+    let kept = ports.notes_kept();
     assert_eq!(kept.len(), 1, "{kept:?}");
-    assert_eq!(kept[0].0, "hello");
+    assert_eq!(kept[0].0.text.as_deref(), Some("hello"));
     assert!(kept[0].1 <= post_processed, "{kept:?} {events:#?}");
     let entries = ports.entries();
     assert_eq!(entries.len(), 1);
@@ -3652,7 +3652,7 @@ fn a_cancel_during_post_processing_leaves_no_transcript() {
         ..Script::default()
     });
     finish(&ports, snapshot_with(pasting_with_keys(Access::With, "")));
-    assert_eq!(ports.transcripts_kept().len(), 1);
+    assert_eq!(ports.notes_kept().len(), 1);
     assert!(ports.entries().is_empty());
     assert_eq!(ports.recordings(), Vec::<String>::new());
 }
@@ -3705,3 +3705,7 @@ mod record_flow;
 // DanyWhere: a dictation whose model has no files here and that the server
 // didn't take (`flow/server_needed_flow.rs`).
 mod server_needed_flow;
+
+// DanyWhere: a dictation between the end of its recording and its entry
+// (`flow/in_progress_flow.rs`).
+mod in_progress_flow;
