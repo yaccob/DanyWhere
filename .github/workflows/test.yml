@@ -62,7 +62,7 @@ jobs:
   # compiled only for macOS (input method, window titles, the selection) or
   # only for Windows, and Clippy sees only the code of the system it runs on.
   # macOS runs on the maintainers' rented Mac instead of here: the same
-  # `cargo test --workspace --no-fail-fast` and both Clippy passes, with every
+  # `cargo test --workspace --locked --no-fail-fast` and both Clippy passes, with every
   # other macOS check, in one run per commit, which the release check reads.
   rust-tests:
     name: Rust tests (${{ matrix.name }})
@@ -121,7 +121,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         if: runner.os == 'Linux'
         with:
-          bun-version: latest
+          bun-version-file: package.json
 
       - name: Check the crate layers
         if: runner.os == 'Linux'
@@ -131,7 +131,7 @@ jobs:
       # so a run shows every failing test at once.
       - name: Run Rust tests
         working-directory: src-tauri
-        run: cargo test --workspace --no-fail-fast
+        run: cargo test --workspace --locked --no-fail-fast
 
       # Clippy runs after failed tests too, for the same reason. A lint
       # denied in one crate would leave the crates built on it unchecked, so
@@ -141,8 +141,8 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: src-tauri
         run: |
-          cargo clippy --workspace --all-targets --keep-going
-          cargo clippy --workspace --all-targets --keep-going -- -D warnings
+          cargo clippy --workspace --all-targets --locked --keep-going
+          cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
 
   # The helper's own tests (src-llm-host-tests): its command line and the
   # candidates --recommend reads, without a model or a GPU. The same on

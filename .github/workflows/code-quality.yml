@@ -39,6 +39,11 @@ on:
       - "AGENTS.md"
       - "CONTRIBUTING.md"
       - "BUILD.md"
+      # The places that name the version (bun run check:version)
+      - "README.md"
+      - "src-tauri/Cargo.toml"
+      - "src-tauri/crates/*/Cargo.toml"
+      - "src-tauri/tauri.*.conf.json"
   pull_request:
     paths:
       - "src/**"
@@ -76,6 +81,11 @@ on:
       - "AGENTS.md"
       - "CONTRIBUTING.md"
       - "BUILD.md"
+      # The places that name the version (bun run check:version)
+      - "README.md"
+      - "src-tauri/Cargo.toml"
+      - "src-tauri/crates/*/Cargo.toml"
+      - "src-tauri/tauri.*.conf.json"
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -94,7 +104,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: latest
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -120,6 +130,11 @@ jobs:
       # (scripts/check-doc-paths.ts; its own tests run with the test scripts).
       - name: Check the paths the developer docs name
         run: bun run check:docs
+
+      # Every place names the version of src-tauri/tauri.conf.json
+      # (scripts/check-version.ts).
+      - name: Check every place names the same version
+        run: bun run check:version
 
       - name: Check the types
         run: bun run typecheck

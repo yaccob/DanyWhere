@@ -201,6 +201,7 @@ function main() {
       [
         "cargo",
         "tree",
+        "--locked",
         "-p",
         p.name,
         "-e",
