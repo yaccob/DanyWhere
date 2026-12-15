@@ -55,6 +55,7 @@ export const OutputDeviceSelector: React.FC<OutputDeviceSelectorProps> =
         >
           <div className="flex items-center space-x-1">
             <Dropdown
+              ariaLabel={t("settings.sound.outputDevice.title")}
               options={outputDeviceOptions}
               selectedValue={selectedOutputDevice}
               onSelect={handleOutputDeviceSelect}

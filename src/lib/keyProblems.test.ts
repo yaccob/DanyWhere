@@ -155,13 +155,39 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
-    "a side of the keys is another combination",
+    "a side of the keys is the same press as the keys without one",
     () => {
+      // The left Ctrl with Space fires both, so the backend refuses the
+      // pair (`key_sides::same_press`).
       const lists = factory();
       lists.end.push(key("end_1795307833333", "ctrl_left+space"));
       lists.instruction.push(key("instruction_1795307833333", "ctrl+tab"));
+      assert.deepEqual(codes("end", "end_1795307833333", lists), [
+        "error end-key-shortcut-twice:end_1795307833333",
+      ]);
+      assert.deepEqual(codes("end", "plain", lists), [
+        "error end-key-shortcut-twice:plain",
+      ]);
+    },
+  ],
+  [
+    "the left and the right side are two combinations",
+    () => {
+      const lists = factory();
+      lists.end[0] = key("plain", "ctrl_right+space");
+      lists.end.push(key("end_1795307833333", "ctrl_left+space"));
+      lists.instruction.push(key("instruction_1795307833333", "control+Tab"));
       assert.deepEqual(codes("end", "end_1795307833333", lists), []);
       assert.deepEqual(codes("end", "plain", lists), []);
+      // However it is written, Tab is Tab.
+      assert.deepEqual(
+        codes("instruction", "instruction_1795307833333", lists),
+        [],
+      );
+      lists.end.push(key("end_1795307844444", "ctrl+tab"));
+      assert.deepEqual(codes("end", "end_1795307844444", lists), [
+        "error conflict:instruction_key:instruction_1795307833333",
+      ]);
     },
   ],
   [

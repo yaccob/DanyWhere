@@ -1,0 +1,367 @@
+{
+  "about": "Whether two stored combinations are the same press (`key_sides::same_press`: one press fires both) and exactly the same combination (`key_sides::identical_press`). The core's test (`key_sides`) and the window's (`src/lib/keyPress.test.ts`) both read this file. The rule asks no system; `note` says what each one does where they differ.",
+  "cases": [
+    {
+      "a": "ctrl+return",
+      "b": "ctrl_left+return",
+      "same_press": true,
+      "identical_press": false,
+      "note": "One press with the left key fires both on macOS, Windows and Linux: a combination without a side takes either key."
+    },
+    {
+      "a": "ctrl+return",
+      "b": "ctrl_right+return",
+      "same_press": true,
+      "identical_press": false
+    },
+    {
+      "a": "ctrl_left+return",
+      "b": "ctrl_right+return",
+      "same_press": false,
+      "identical_press": false,
+      "note": "Told apart on macOS, Windows and Linux: each reports which of the two keys is held. A press holding both Ctrl keys fires both, which the rule leaves out: it counts one key of each modifier."
+    },
+    {
+      "a": "lctrl+return",
+      "b": "ctrl_left+return",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "control+e",
+      "b": "ctrl+e",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl_left+ctrl_right+e",
+      "b": "ctrl+e",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "option+e",
+      "b": "alt+e",
+      "same_press": true,
+      "identical_press": true,
+      "note": "Alt on Windows and Linux is Option on macOS."
+    },
+    {
+      "a": "opt+e",
+      "b": "option+e",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "alt+e",
+      "b": "alt_left+e",
+      "same_press": true,
+      "identical_press": false
+    },
+    {
+      "a": "alt_left+e",
+      "b": "alt_right+e",
+      "same_press": false,
+      "identical_press": false,
+      "note": "Off macOS the right Alt is AltGr: Windows reports it as the right Alt (its phantom left Ctrl is dropped), Linux as KEY_RIGHTALT."
+    },
+    {
+      "a": "altgr+q",
+      "b": "alt_right+q",
+      "same_press": true,
+      "identical_press": true,
+      "note": "AltGr is the right Alt."
+    },
+    {
+      "a": "altgr+q",
+      "b": "option_right+q",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "alt+q",
+      "b": "altgr+q",
+      "same_press": true,
+      "identical_press": false,
+      "note": "A sideless Alt+Q fires on AltGr+Q too, on Windows and Linux; that is why the recorder keeps Alt's side off macOS."
+    },
+    {
+      "a": "alt_left+q",
+      "b": "altgr+q",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "option",
+      "b": "option_right",
+      "same_press": true,
+      "identical_press": false,
+      "note": "A modifier alone keeps its side when recorded; a sideless one fires on either key."
+    },
+    {
+      "a": "option_left",
+      "b": "option_right",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "option",
+      "b": "option+space",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "shift+f5",
+      "b": "shift_left+f5",
+      "same_press": true,
+      "identical_press": false
+    },
+    {
+      "a": "shift_right+f5",
+      "b": "rshift+f5",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "shift_left+f5",
+      "b": "shift_right+f5",
+      "same_press": false,
+      "identical_press": false,
+      "note": "Told apart on macOS, Windows and Linux: each reports which of the two keys is held."
+    },
+    {
+      "a": "shift_left",
+      "b": "shift",
+      "same_press": true,
+      "identical_press": false
+    },
+    {
+      "a": "command+k",
+      "b": "cmd+k",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "super+k",
+      "b": "command+k",
+      "same_press": true,
+      "identical_press": true,
+      "note": "One modifier: ⌘ on macOS, the Windows key on Windows, Super on Linux."
+    },
+    {
+      "a": "win+k",
+      "b": "meta+k",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "super+k",
+      "b": "super_left+k",
+      "same_press": true,
+      "identical_press": false
+    },
+    {
+      "a": "cmd_left+k",
+      "b": "cmd_right+k",
+      "same_press": false,
+      "identical_press": false,
+      "note": "Told apart on macOS, Windows and Linux: each reports which of the two keys is held."
+    },
+    {
+      "a": "win_right+k",
+      "b": "command_right+k",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "fn+f5",
+      "b": "f5",
+      "same_press": false,
+      "identical_press": false,
+      "note": "macOS tells fn apart; on Windows and Linux no press carries fn, so a combination with fn never fires there."
+    },
+    {
+      "a": "fn+f5",
+      "b": "function+f5",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "fn+dictation",
+      "b": "dictation",
+      "same_press": false,
+      "identical_press": false,
+      "note": "The dictation key's presses carry fn on macOS: only the one with fn fires there."
+    },
+    {
+      "a": "globe",
+      "b": "dictation",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl+enter",
+      "b": "ctrl+return",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl+keypadenter",
+      "b": "ctrl+return",
+      "same_press": false,
+      "identical_press": false,
+      "note": "The keypad's Enter is its own key on macOS (its key code), Windows (the extended flag) and Linux (KEY_KPENTER)."
+    },
+    {
+      "a": "keypadenter",
+      "b": "enter",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "esc",
+      "b": "escape",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "backspace",
+      "b": "delete",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "del",
+      "b": "forwarddelete",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "delete",
+      "b": "forwarddelete",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "ctrl+1",
+      "b": "ctrl+num1",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl+keypad1",
+      "b": "ctrl+1",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "ctrl+left",
+      "b": "ctrl+leftarrow",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl+-",
+      "b": "ctrl+minus",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl+`",
+      "b": "ctrl+backtick",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "Ctrl+Return",
+      "b": "ctrl+return",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": " ctrl + return ",
+      "b": "ctrl+return",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "shift+ctrl+e",
+      "b": "ctrl+shift+e",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl++return",
+      "b": "ctrl+return",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl+ctrl+e",
+      "b": "ctrl+e",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl+return",
+      "b": "ctrl+shift+return",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "ctrl+return",
+      "b": "ctrl+space",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "ctrl+e",
+      "b": "e",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "ctrl+foo",
+      "b": "ctrl+foo",
+      "same_press": true,
+      "identical_press": true,
+      "note": "A combination that doesn't parse is never registered; it counts as the same only when written the same, case aside."
+    },
+    {
+      "a": "CTRL+FOO",
+      "b": "ctrl+foo",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "ctrl + foo",
+      "b": "ctrl+foo",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "ctrl+a+b",
+      "b": "ctrl+b+a",
+      "same_press": false,
+      "identical_press": false
+    },
+    {
+      "a": "ctrl+keypad+",
+      "b": "ctrl+keypad+",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "",
+      "b": "",
+      "same_press": true,
+      "identical_press": true
+    },
+    {
+      "a": "",
+      "b": "ctrl+e",
+      "same_press": false,
+      "identical_press": false
+    }
+  ]
+}

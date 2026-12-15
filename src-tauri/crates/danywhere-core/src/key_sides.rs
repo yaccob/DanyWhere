@@ -541,6 +541,37 @@ mod tests {
         assert!(!same_press("option", "option+space"));
     }
 
+    /// The cases the window's copy of both rules is checked against too
+    /// (`src/lib/keyPress.test.ts`).
+    #[test]
+    fn every_shared_case_is_the_same_press_as_the_window_expects() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("key_sides_cases.json")).expect("the table");
+        let cases = table["cases"].as_array().expect("its cases");
+        assert!(cases.len() > 50, "too few cases: {}", cases.len());
+        for case in cases {
+            let text = |field: &str| case[field].as_str().expect(field).to_string();
+            let flag = |field: &str| case[field].as_bool().expect(field);
+            let (a, b) = (text("a"), text("b"));
+            assert_eq!(same_press(&a, &b), flag("same_press"), "same_press: {case}");
+            assert_eq!(
+                same_press(&b, &a),
+                flag("same_press"),
+                "same_press, b first: {case}"
+            );
+            assert_eq!(
+                identical_press(&a, &b),
+                flag("identical_press"),
+                "identical_press: {case}"
+            );
+            assert_eq!(
+                identical_press(&b, &a),
+                flag("identical_press"),
+                "identical_press, b first: {case}"
+            );
+        }
+    }
+
     // ---- The stored settings -----------------------------------------------
 
     fn binding(id: &str, keys: &str) -> ShortcutBinding {
@@ -855,5 +886,46 @@ mod tests {
             "{}",
             imported.end_keys[0].shortcut
         );
+    }
+
+    /// A store from before the window followed [`same_press`] may hold two
+    /// entries one press fires both of, written differently: the window
+    /// now marks them, and opening the store leaves them as they are.
+    #[test]
+    fn a_store_with_a_pair_one_press_fires_both_of_opens_unchanged() {
+        use crate::settings::testing::MemoryFile;
+        let first = MemoryFile::holding(
+            serde_json::to_value(crate::settings::get_default_settings()).expect("serializes"),
+        );
+        let mut settings = crate::settings::load(&first);
+        let ends = vec![
+            end("end_1795307930035", "ctrl+shift+return"),
+            end("end_1795307930036", "shift+ctrl+return"),
+            end("end_1795307930037", "option"),
+            end("end_1795307930038", "option_right"),
+            end("end_1795307930039", "ctrl+tab"),
+        ];
+        let instructions = vec![end("instruction_1795307930040", "control+tab")];
+        settings.end_keys = ends.clone();
+        settings.instruction_keys = instructions.clone();
+        for values in settings.default_values.iter_mut().chain(
+            settings
+                .profiles
+                .iter_mut()
+                .map(|profile| &mut profile.values),
+        ) {
+            values.end_keys = ends.clone();
+            values.instruction_keys = instructions.clone();
+        }
+        let stored = serde_json::to_value(&settings).expect("serializes");
+        let file = MemoryFile::holding(stored.clone());
+        let opened = crate::settings::load(&file);
+        assert_eq!(file.writes(), 0, "the store was written");
+        assert_eq!(file.stored(), Some(stored));
+        assert_eq!(opened.end_keys, ends);
+        assert_eq!(opened.instruction_keys, instructions);
+        assert!(same_press("ctrl+shift+return", "shift+ctrl+return"));
+        assert!(same_press("option", "option_right"));
+        assert!(same_press("ctrl+tab", "control+tab"));
     }
 }

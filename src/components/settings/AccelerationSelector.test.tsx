@@ -30,17 +30,13 @@ const renderRow = (
 };
 
 /** The dropdown's button, which shows the chosen value. */
-const trigger = () =>
-  screen
-    .getAllByRole("button")
-    .find((button) => button.hasAttribute("aria-expanded"))!;
+const trigger = () => screen.getByRole("combobox");
 
 /** The names in the open list. */
 const optionNames = () =>
   screen
-    .getAllByRole("button")
-    .filter((button) => !button.hasAttribute("aria-expanded"))
-    .map((button) => button.textContent?.trim())
+    .queryAllByRole("option")
+    .map((option) => option.textContent?.trim())
     .filter(Boolean);
 
 describe("Hardware Acceleration: only Auto and CPU", () => {
@@ -66,7 +62,7 @@ describe("Hardware Acceleration: only Auto and CPU", () => {
   test("choosing CPU sends the accelerator and nothing about a card", async () => {
     await renderRow("auto");
     await press(trigger());
-    await press(screen.getByRole("button", { name: CPU }));
+    await press(screen.getByRole("option", { name: CPU }));
     expect(callsOf("changeTranscribeAcceleratorSetting")).toEqual([["cpu"]]);
     expect(
       commandCalls()
@@ -78,7 +74,7 @@ describe("Hardware Acceleration: only Auto and CPU", () => {
   test("choosing Auto again sends auto", async () => {
     await renderRow("cpu");
     await press(trigger());
-    await press(screen.getByRole("button", { name: AUTO }));
+    await press(screen.getByRole("option", { name: AUTO }));
     expect(callsOf("changeTranscribeAcceleratorSetting")).toEqual([["auto"]]);
   });
 

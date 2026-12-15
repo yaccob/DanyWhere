@@ -82,17 +82,6 @@ export const removeEndKey = <T extends { id: string }>(
  * can always be ended. */
 export const canRemove = (list: readonly EndKey[]): boolean => list.length > 1;
 
-/** Whether two stored combinations are the same, compared without spacing
- * and case; a side (`ctrl_left`) is another combination. */
-export const sameKeys = (a: string, b: string): boolean => {
-  const normal = (keys: string) =>
-    keys
-      .split("+")
-      .map((part) => part.trim().toLowerCase())
-      .join("+");
-  return normal(a) === normal(b);
-};
-
 /** The translation key for a refusal of the end shortcuts' own codes, if
  * it is one. */
 export const endKeyErrorKey = (error: string): string | null => {

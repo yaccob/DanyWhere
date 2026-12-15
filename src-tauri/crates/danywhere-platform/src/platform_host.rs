@@ -54,17 +54,41 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// password manager marks a copied password so that clipboard managers
     /// and the clipboard history skip it (macOS: the types of
     /// nspasteboard.org; Windows: the formats that keep it out of monitors,
-    /// Win+V and the cloud clipboard). None where DanyWhere reads no such
-    /// marks (Linux).
+    /// Win+V and the cloud clipboard). None on Linux, where KDE's mark comes
+    /// back as one of the whole clipboard's targets instead.
     fn clipboard_marks(&self) -> Vec<String>;
     /// Puts `text` on the clipboard with `marks` (from `clipboard_marks`);
     /// without marks as `clipboard_write_text` does.
     fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String>;
+    /// Everything on the clipboard, every item with every type
+    /// (`clipboard_snapshot`), where the platform can read it and does so
+    /// within its limits; None where it can't (GNOME on Wayland) and when a
+    /// limit is passed, and the paste saves text or an image instead.
+    fn clipboard_snapshot(&self) -> Option<crate::clipboard_snapshot::ClipboardSnapshot> {
+        None
+    }
+    /// Puts a snapshot back, replacing what the clipboard holds.
+    fn clipboard_restore_snapshot(
+        &self,
+        _snapshot: &crate::clipboard_snapshot::ClipboardSnapshot,
+    ) -> Result<(), String> {
+        Err("this platform doesn't save the whole clipboard".into())
+    }
+    /// Puts a dictation on the clipboard that is only there to be inserted
+    /// and not to stay: marked so that clipboard managers and the
+    /// clipboard's history skip it (macOS, Windows, Linux where the whole
+    /// clipboard is saved), and kept on this computer where the platform has
+    /// such a thing (macOS; Windows: out of the cloud clipboard). Plain text
+    /// where it has not.
+    fn clipboard_write_transient_text(&self, text: &str) -> Result<(), String> {
+        self.clipboard_write_text(text)
+    }
     /// A count that moves whenever anything is put on the clipboard, by
     /// any program (macOS: the pasteboard's `changeCount`, Windows: the
-    /// clipboard's sequence number); a paste reads in it whether the
-    /// dictation is still what the clipboard holds. None where the platform
-    /// has no such count (Linux).
+    /// clipboard's sequence number; Linux: the number of DanyWhere's own
+    /// offer while it holds the clipboard, 0 once another program took it);
+    /// a paste reads in it whether the dictation is still what the clipboard
+    /// holds. None where the platform has no such count (GNOME on Wayland).
     fn clipboard_change_count(&self) -> Option<i64>;
     /// Where a paste keeps the clipboard it puts back once the app in
     /// front could pick up the dictation (`clipboard_restore`). None where
@@ -79,6 +103,12 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// recording still waited for it (`selected_text`): the overlay shows
     /// it, if that recording is still the one in progress.
     fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>);
+
+    /// The keys DanyWhere sent itself and hasn't heard back from
+    /// (`danywhere_core::own_keys`): every key [`crate::clipboard::send_keys`]
+    /// sends is written there first, so no shortcut takes it for the
+    /// person's.
+    fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys>;
 
     /// Answers a call of one of DanyWhere's services (`insert_service`):
     /// the text to insert, or `None`. `pump` lets the main thread's other
@@ -122,6 +152,10 @@ pub mod testing {
             text: String,
             marks: Vec<String>,
         },
+        /// Several items with every type, as `clipboard_snapshot` reads them.
+        Items(crate::clipboard_snapshot::ClipboardSnapshot),
+        /// A dictation that is only there to be inserted (the transient marks).
+        TransientText(String),
     }
 
     /// A host with its settings in memory, a clipboard of its own, no
@@ -129,23 +163,31 @@ pub mod testing {
     pub struct FakeHost {
         pub settings: MemoryFile,
         pub clipboard: Mutex<Clip>,
-        /// Whether the platform can tell an empty clipboard (as macOS and
-        /// Windows can, Linux not); without, `clipboard_is_empty` fails.
+        /// Whether the platform can tell an empty clipboard (as macOS,
+        /// Windows and Linux mostly can, GNOME's Wayland not); without,
+        /// `clipboard_is_empty` fails.
         pub tells_empty: bool,
         /// Every write to the clipboard, in order.
         pub clipboard_writes: Mutex<Vec<Clip>>,
-        /// Whether the platform counts the clipboard's changes (as macOS
-        /// and Windows do, Linux not); without, `clipboard_change_count`
-        /// says none.
+        /// Whether the platform counts the clipboard's changes (as macOS,
+        /// Windows and Linux mostly do, GNOME's Wayland not); without,
+        /// `clipboard_change_count` says none.
         pub counts_changes: bool,
         /// The clipboard's change count: one more with every write.
         pub changes: AtomicI64,
+        /// Whether the platform saves the whole clipboard (macOS, Windows,
+        /// Linux but GNOME's Wayland).
+        pub snapshots: bool,
+        /// Whether reading the whole clipboard passes its limits.
+        pub snapshot_hangs: std::sync::atomic::AtomicBool,
         /// The clipboard a paste puts back later (`clipboard_restore`).
         pub pending: PendingRestore,
         /// Every selection handed to the overlay, as `(session, shown)`.
         pub shown: Mutex<Vec<(u64, Option<DictationSelection>)>>,
         /// The answer every service call gets.
         pub answer: Option<String>,
+        /// The keys sent (`PlatformHost::own_keys`).
+        pub own_keys: danywhere_core::own_keys::OwnKeys,
     }
 
     impl FakeHost {
@@ -158,9 +200,12 @@ pub mod testing {
                 clipboard_writes: Mutex::new(Vec::new()),
                 counts_changes: true,
                 changes: AtomicI64::new(0),
+                snapshots: false,
+                snapshot_hangs: std::sync::atomic::AtomicBool::new(false),
                 pending: PendingRestore::default(),
                 shown: Mutex::new(Vec::new()),
                 answer: None,
+                own_keys: Default::default(),
             }
         }
 
@@ -223,7 +268,16 @@ pub mod testing {
 
         fn clipboard_read_text(&self) -> Result<String, String> {
             match self.clip() {
-                Clip::Text(text) | Clip::MarkedText { text, .. } => Ok(text),
+                Clip::Text(text) | Clip::MarkedText { text, .. } | Clip::TransientText(text) => {
+                    Ok(text)
+                }
+                Clip::Items(snapshot) => snapshot
+                    .items
+                    .iter()
+                    .flatten()
+                    .find(|(kind, _)| kind == "public.utf8-plain-text")
+                    .map(|(_, data)| String::from_utf8_lossy(data).into_owned())
+                    .ok_or_else(|| "no text on the clipboard".to_string()),
                 _ => Err("no text on the clipboard".into()),
             }
         }
@@ -275,6 +329,44 @@ pub mod testing {
             Ok(())
         }
 
+        fn clipboard_snapshot(&self) -> Option<crate::clipboard_snapshot::ClipboardSnapshot> {
+            use crate::clipboard_snapshot::ClipboardSnapshot;
+            if !self.snapshots || self.snapshot_hangs.load(Ordering::SeqCst) {
+                return None;
+            }
+            match self.clip() {
+                Clip::Empty => Some(ClipboardSnapshot::default()),
+                Clip::Items(snapshot) => Some(snapshot),
+                Clip::Text(text) => Some(ClipboardSnapshot {
+                    items: vec![vec![("public.utf8-plain-text".into(), text.into_bytes())]],
+                }),
+                _ => None,
+            }
+        }
+
+        fn clipboard_restore_snapshot(
+            &self,
+            snapshot: &crate::clipboard_snapshot::ClipboardSnapshot,
+        ) -> Result<(), String> {
+            self.put(if snapshot.is_empty() {
+                Clip::Empty
+            } else {
+                Clip::Items(snapshot.clone())
+            });
+            Ok(())
+        }
+
+        fn clipboard_write_transient_text(&self, text: &str) -> Result<(), String> {
+            // Only where the platform marks (where it saves the whole
+            // clipboard); elsewhere the default: plain text.
+            self.put(if self.snapshots {
+                Clip::TransientText(text.to_string())
+            } else {
+                Clip::Text(text.to_string())
+            });
+            Ok(())
+        }
+
         fn clipboard_change_count(&self) -> Option<i64> {
             self.counts_changes
                 .then(|| self.changes.load(Ordering::SeqCst))
@@ -290,6 +382,10 @@ pub mod testing {
 
         fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
             self.shown.lock().unwrap().push((session, shown));
+        }
+
+        fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {
+            Some(self.own_keys.clone())
         }
 
         #[cfg(target_os = "macos")]

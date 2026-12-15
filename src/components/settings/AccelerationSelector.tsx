@@ -64,6 +64,7 @@ export const AccelerationSelector: FC<AccelerationSelectorProps> = ({
       layout="horizontal"
     >
       <Dropdown
+        ariaLabel={t("settings.advanced.acceleration.transcribe.title")}
         options={options}
         selectedValue={displayed}
         onSelect={handleChange}

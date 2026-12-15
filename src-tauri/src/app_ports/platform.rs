@@ -60,6 +60,11 @@ impl PlatformHost for AppSide {
     }
 
     fn clipboard_clear(&self) -> Result<(), String> {
+        // Where DanyWhere saves and puts back the whole clipboard itself,
+        // it empties it the same way as it puts it back.
+        if danywhere_platform::clipboard_snapshot::whole_clipboard() {
+            return danywhere_platform::clipboard_snapshot::write_back_general(&Default::default());
+        }
         self.0.clipboard().clear().map_err(|e| e.to_string())
     }
 
@@ -76,6 +81,26 @@ impl PlatformHost for AppSide {
             return self.clipboard_write_text(text);
         }
         danywhere_platform::clipboard_probe::write_marked_text(text, marks)
+    }
+
+    fn clipboard_snapshot(
+        &self,
+    ) -> Option<danywhere_platform::clipboard_snapshot::ClipboardSnapshot> {
+        danywhere_platform::clipboard_snapshot::capture_general()
+    }
+
+    fn clipboard_restore_snapshot(
+        &self,
+        snapshot: &danywhere_platform::clipboard_snapshot::ClipboardSnapshot,
+    ) -> Result<(), String> {
+        danywhere_platform::clipboard_snapshot::write_back_general(snapshot)
+    }
+
+    fn clipboard_write_transient_text(&self, text: &str) -> Result<(), String> {
+        if !danywhere_platform::clipboard_snapshot::whole_clipboard() {
+            return self.clipboard_write_text(text);
+        }
+        danywhere_platform::clipboard_snapshot::write_dictation_general(text, true)
     }
 
     fn clipboard_change_count(&self) -> Option<i64> {
@@ -96,6 +121,12 @@ impl PlatformHost for AppSide {
         if crate::actions::current_recording_session(&self.0) == session {
             danywhere_core::surface::Surface::set_dictation_selection(self, shown);
         }
+    }
+
+    fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {
+        self.0
+            .try_state::<danywhere_core::dictation_state::DictationState>()
+            .map(|state| state.own_keys().clone())
     }
 
     #[cfg(target_os = "macos")]
