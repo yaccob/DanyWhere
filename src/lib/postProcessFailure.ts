@@ -3,6 +3,7 @@
 // sends the reason as the notice's detail, a small JSON object
 // (src-tauri/src/post_process_failure.rs); this turns it into a sentence
 // after the notice's explanation.
+import { ownRunIn } from "./bidi";
 import { providerName, type Translate } from "./displayNames";
 
 /** The notice's detail as the backend sends it. */
@@ -18,6 +19,9 @@ interface Failure {
    * selection was the text worked on; nothing was inserted and the
    * selection stayed as it was (user, 2026-11-30). */
   rework?: unknown;
+  /** DanyWhere: History's wand ran with the profile of the entry's
+   * application, not the one in use: its name. */
+  profile?: unknown;
 }
 
 const parse = (detail?: string | null): Failure | null => {
@@ -25,11 +29,18 @@ const parse = (detail?: string | null): Failure | null => {
   try {
     const value: unknown = JSON.parse(detail);
     if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-      const fields = value as { reason?: unknown; rework?: unknown };
+      const fields = value as {
+        reason?: unknown;
+        rework?: unknown;
+        profile?: unknown;
+      };
       if (typeof fields.reason === "string") return value as Failure;
       // A failed rework whose reason isn't known comes as `{"rework": true}`
-      // alone: still a rework, with no reason sentence.
-      if (fields.rework === true) return { ...fields, reason: "" };
+      // alone: still a rework, with no reason sentence; so does a failure
+      // with the profile of the entry's application, `{"profile": "…"}`.
+      if (fields.rework === true || typeof fields.profile === "string") {
+        return { ...fields, reason: "" };
+      }
     }
   } catch {
     // A raw error, not a reason.
@@ -126,6 +137,11 @@ const reasonSentence = (t: Translate, failure: Failure): string | null => {
     // (src-tauri/crates/danywhere-core/src/post_process_place.rs).
     case "server-did-not-post-process":
       return t(`${KEY}.serverDidNotPostProcess`);
+    // DanyWhere: History's wand with the profile of the entry's
+    // application, and that profile was deleted before the job ran
+    // (src-tauri/crates/danywhere-core/src/entry_app_profile.rs).
+    case "profile-gone":
+      return t(`${KEY}.profileGone`);
     case "other": {
       const error = text(failure.error);
       return error === null ? null : t(`${KEY}.other`, { error });
@@ -144,7 +160,17 @@ export const withPostProcessFailureReason = (
 ): string => {
   const failure = parse(detail);
   const reason = failure === null ? null : reasonSentence(t, failure);
-  return reason === null ? base : `${base} ${reason}`;
+  const profile = failure === null ? null : profileSentence(t, failure);
+  return [base, reason, profile].filter((part) => part !== null).join(" ");
+};
+
+/** DanyWhere: the profile the post-processing ran with, where that was the
+ * one of the entry's application (History's wand); else null. */
+const profileSentence = (t: Translate, failure: Failure): string | null => {
+  const name = text(failure.profile);
+  if (name === null) return null;
+  const sentence = t(`${KEY}.inProfile`);
+  return t(`${KEY}.inProfile`, { profile: ownRunIn(sentence, name) });
 };
 
 /** The sentence for the reason `detail` names, or null when it names

@@ -357,7 +357,7 @@ fn a_failed_post_processing_job_raises_its_notice_without_the_app() {
         vec![Queued, PostProcessing, Finished]
     );
     assert_eq!(top_text(&built.history, built.entry_id), "hello world");
-    let raised = post_process_failure_notice(&PostProcessFailure::unknown(), false);
+    let raised = post_process_failure_notice(&PostProcessFailure::unknown(), false, None);
     assert_eq!(raised.code, NoticeCode::HistoryPostProcessFailed);
     assert_eq!(
         built.fakes.notices.take(),

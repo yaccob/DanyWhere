@@ -808,6 +808,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history::delete_history_entry,
             commands::history::retry_history_entry_transcription,
             commands::history::reprocess_history_entry,
+            commands::history::post_process_history_entry_in_app_profile,
             commands::field_dictation::dictate_into_field,
             commands::field_dictation::stop_field_dictation,
             commands::field_dictation::release_field_dictation,

@@ -1978,7 +1978,13 @@
         "title": "Nachbearbeiten mit",
         "active": "aktiv",
         "withoutSpokenInstruction": "Ohne die gesprochene Anweisung",
-        "withInstruction": "Mit Anweisung …"
+        "withInstruction": "Mit Anweisung …",
+        "withAppProfile": "Mit dem Profil „{{profile}}“ (für {{app}})",
+        "withAppProfileHint": "Bearbeitet diese Version nach, wie ein Diktat in {{app}} heute nachbearbeitet würde. Das Ergebnis kommt als neue Version dazu.",
+        "appProfileOff": "Dieses Profil bearbeitet nie nach.",
+        "appProfileNoProvider": "Dieses Profil hat keinen Anbieter für die Nachbearbeitung.",
+        "appProfileNoModel": "Dieses Profil hat kein Modell für die Nachbearbeitung.",
+        "appProfileNoPrompt": "Dieses Profil hat keinen aktiven Prompt."
       },
       "instructionField": {
         "label": "Deine Anweisung für diese Nachbearbeitung",
@@ -2463,7 +2469,9 @@
         "manageUsage": "Nutzung verwalten",
         "changeSetup": "Einrichtung ändern",
         "signInAgain": "Neu anmelden"
-      }
+      },
+      "profileGone": "Das Profil der Anwendung des Eintrags wurde inzwischen gelöscht; nichts wurde gesendet.",
+      "inProfile": "Profil: „{{profile}}“."
     },
     "appMissedShortcutTitle": "Kopiert – App neu starten",
     "appMissedShortcut": "{{app}} war schon offen, als DanyWhere die Tastenkombination fürs Diktieren eingerichtet hat, und kennt sie erst nach einem Neustart. Der Text liegt in der Zwischenablage.",
