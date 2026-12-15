@@ -1210,9 +1210,11 @@ impl ServerLink for SharplightClient {
     /// the map's limits at most; at once where none is.
     fn once_settled(&self, told: Box<dyn FnOnce() + Send>) {
         let mut status = self.0.status.subscribe();
+        // `use_waits` too: the link takes a wish before it marks its ask
+        // as under way, and a failed piece's wish set it before either.
         let (asking, before) = {
             let now = status.borrow_and_update();
-            (now.asking, now.asked_at)
+            (now.asking || now.use_waits, now.asked_at)
         };
         if !asking && self.0.wish.borrow().is_none() {
             told();

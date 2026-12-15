@@ -1058,17 +1058,20 @@ fn a_piece_goes_out_with_a_token_of_the_sign_in() {
     assert_eq!(sent.len(), 1);
     assert!(sent[0].starts_with("Bearer slt_"), "{sent:?}");
 
+    // A sign-in the server doesn't let in sends nothing. Before the lost
+    // piece below: that one has the link ask, and once the link knows the
+    // server unreachable every run after it ends at once, as unreachable.
+    source.fail_with(Some(BearerFault::NotUnlocked));
+    assert!(matches!(
+        runs.run(&[0.0; 160], &RunRequest::default(), LIMIT),
+        Err(RunError::Failed(_))
+    ));
     // A sign-in whose server isn't reached sends nothing, and says so.
     source.fail_with(Some(BearerFault::Unreachable));
     match runs.run(&[0.0; 160], &RunRequest::default(), LIMIT) {
         Err(RunError::Unreachable { sent, .. }) => assert!(!sent),
         other => panic!("{other:?}"),
     }
-    source.fail_with(Some(BearerFault::NotUnlocked));
-    assert!(matches!(
-        runs.run(&[0.0; 160], &RunRequest::default(), LIMIT),
-        Err(RunError::Failed(_))
-    ));
     assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
 }
 
