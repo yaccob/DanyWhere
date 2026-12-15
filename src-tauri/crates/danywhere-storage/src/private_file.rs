@@ -220,17 +220,16 @@ fn sync_folder(folder: &Path) {
     let _ = folder;
 }
 
-#[cfg(test)]
+// Windows has nothing here to test: its rights are the folder's.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
-    #[cfg(unix)]
     fn mode_of(path: &Path) -> u32 {
         use std::os::unix::fs::PermissionsExt;
         std::fs::metadata(path).unwrap().permissions().mode() & 0o777
     }
 
-    #[cfg(unix)]
     fn set_mode(path: &Path, mode: u32) {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
@@ -238,7 +237,6 @@ mod tests {
 
     /// The temporary file is the one a write fills: it is for the user from
     /// its creation on, before a byte is in it.
-    #[cfg(unix)]
     #[test]
     fn the_temporary_file_is_for_the_user_from_its_creation() {
         let dir = tempfile::TempDir::new().unwrap();
@@ -248,7 +246,6 @@ mod tests {
         drop(file);
     }
 
-    #[cfg(unix)]
     #[test]
     fn the_system_closes_what_others_may_reach_and_says_so() {
         let dir = tempfile::TempDir::new().unwrap();
@@ -270,7 +267,6 @@ mod tests {
     }
 
     /// A file the user made only less open stays as it is.
-    #[cfg(unix)]
     #[test]
     fn a_file_closed_further_stays_as_it_is() {
         let dir = tempfile::TempDir::new().unwrap();
