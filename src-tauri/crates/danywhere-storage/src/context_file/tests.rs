@@ -609,6 +609,12 @@ fn a_file_no_piece_can_be_read_from_is_set_aside() {
             1
         );
     }
+    assert!(
+        log_capture::lines()
+            .iter()
+            .any(|line| line.contains("collected context's file was unreadable")),
+        "the log is captured"
+    );
     assert_quiet();
 }
 

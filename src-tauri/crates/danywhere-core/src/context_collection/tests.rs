@@ -373,6 +373,7 @@ fn removing_from_nothing_or_an_id_that_is_gone_changes_nothing_and_says_so() {
         .unwrap();
     let before = file.bytes();
     let writes = file.state().writes;
+    let removes = file.state().removes;
     for gone in [id.as_str(), "", "no-such-id"] {
         assert_eq!(
             collection.remove(gone),
@@ -386,7 +387,7 @@ fn removing_from_nothing_or_an_id_that_is_gone_changes_nothing_and_says_so() {
     }
     assert_eq!(file.bytes(), before);
     assert_eq!(file.state().writes, writes);
-    assert_eq!(file.state().removes, 0);
+    assert_eq!(file.state().removes, removes);
 }
 
 #[test]
@@ -681,13 +682,10 @@ fn a_file_that_cant_be_opened_is_neither_overwritten_nor_removed() {
         }
     );
     assert_eq!(collection.pieces(), Vec::new());
-    for error in [collection
+    let error = collection
         .add(piece("axolotlmarker", "Mail", "Inbox"), AT)
-        .map(|_| ())
-        .unwrap_err()]
-    {
-        assert!(matches!(error, CollectionError::Blocked(_)), "{error:?}");
-    }
+        .unwrap_err();
+    assert!(matches!(error, CollectionError::Blocked(_)), "{error:?}");
     // Nothing to remove in memory: says so, and touches nothing.
     assert!(matches!(
         collection.remove_all(),
@@ -695,7 +693,8 @@ fn a_file_that_cant_be_opened_is_neither_overwritten_nor_removed() {
     ));
     assert_eq!(file.bytes(), Some(bytes));
     assert!(file.state().set_aside.is_empty());
-    assert_eq!(file.state().writes + file.state().removes, 0);
+    let state = file.state();
+    assert_eq!(state.writes + state.removes, 0);
 }
 
 // ---- 8: unknown fields -----------------------------------------------------

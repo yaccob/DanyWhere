@@ -1,8 +1,8 @@
 //! DanyWhere's storage adapter: the History database (entries, their
 //! versions, the window and selection they were dictated in, search), the
 //! recording files it keeps (Ogg Opus, older WAV), the settings file
-//! (`settings_disk`) and reading a profile's file to import
-//! (`profile_file`).
+//! (`settings_disk`), the collected context's file (`context_file`) and
+//! reading a profile's file to import (`profile_file`).
 //!
 //! An adapter of the backend's layers (core < adapters < app): it builds on
 //! danywhere-core and implements the core's History ports
