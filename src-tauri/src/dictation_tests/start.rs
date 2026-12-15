@@ -18,7 +18,6 @@ use danywhere_core::notices::NoticeCode;
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::server_dictation::ServerNeeded;
 use danywhere_core::settings::{AppSettings, OverlayStyle};
-use danywhere_core::tray_state::TrayIconState;
 
 const MODEL: &str = "parakeet-tdt-0.6b-v3";
 /// The factory start shortcut and hold shortcuts (`start_keys`).
@@ -38,12 +37,9 @@ enum Did {
     SelectionRead {
         sends: bool,
     },
-    CancelShortcutRegistered,
-    CancelShortcutUnregistered,
     WarmUp {
         post_process: bool,
     },
-    Tray(TrayIconState),
     PillProfile,
     ContextBubble(bool),
     Overlay(StartOverlay),
@@ -161,8 +157,7 @@ impl StartSession for FakeApp {
     fn prime_title_query(&self, settings: &AppSettings) {
         note(&self.log, Did::TitleQueryPrimed);
         self.got("title", &settings.selected_model);
-        // Right after the microphone opened and before the start registers
-        // its keys: where a cancel on another thread can come in.
+        // Right after the microphone opened: where the recorder may stop.
         if let Some(rm) = &self.cancel_while_opening {
             rm.cancel_recording();
         }
@@ -170,12 +165,6 @@ impl StartSession for FakeApp {
     fn read_selection(&self, settings: &AppSettings, sends: bool) {
         note(&self.log, Did::SelectionRead { sends });
         self.got("selection", &settings.selected_model);
-    }
-    fn register_cancel_shortcut(&self) {
-        note(&self.log, Did::CancelShortcutRegistered);
-    }
-    fn unregister_cancel_shortcut(&self) {
-        note(&self.log, Did::CancelShortcutUnregistered);
     }
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
         note(&self.log, Did::WarmUp { post_process });
@@ -199,9 +188,6 @@ impl StartSession for FakeApp {
 struct FakeReport(Log, Arc<Mutex<Vec<(&'static str, String)>>>, FakeMic);
 
 impl StartReport for FakeReport {
-    fn tray(&self, state: TrayIconState) {
-        note(&self.0, Did::Tray(state));
-    }
     fn profile(&self, settings: &AppSettings, _shown: Option<OverlayProfile>) {
         note(&self.0, Did::PillProfile);
         self.1
@@ -359,13 +345,11 @@ fn a_dictation_records_gives_its_cues_in_order_and_stops_with_the_microphones_sa
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::Tray(TrayIconState::Recording),
             Did::SelectionRead { sends: false },
             Did::PillProfile,
             Did::ContextBubble(false),
             Did::Overlay(StartOverlay::Recording),
             Did::TitleQueryPrimed,
-            Did::CancelShortcutRegistered,
             Did::WarmUp {
                 post_process: false
             },
@@ -390,7 +374,7 @@ fn a_microphone_that_does_not_start_takes_the_start_back_with_its_notice() {
     assert!(!bench.rm.is_recording());
 
     let log = bench.log();
-    let (start, taken_back) = log.split_at(8);
+    let (start, taken_back) = log.split_at(7);
     assert_eq!(start.last(), Some(&Did::Overlay(StartOverlay::Recording)));
     assert!(
         matches!(
@@ -398,7 +382,6 @@ fn a_microphone_that_does_not_start_takes_the_start_back_with_its_notice() {
             [
                 Did::StreamCancelled,
                 Did::ProfileEnded,
-                Did::Tray(TrayIconState::Idle),
                 Did::Notice(StartNotice::RecordingFailed {
                     code: NoticeCode::MicPermissionDenied,
                     ..
@@ -455,12 +438,11 @@ fn a_streaming_model_starts_its_worker_and_the_live_overlay_before_the_microphon
     let outcome = bench.start(HOLD_NO_SPACE);
     assert!(matches!(outcome, StartOutcome::Recording(_)));
     assert_eq!(
-        bench.log()[..10],
+        bench.log()[..9],
         [
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::Tray(TrayIconState::Recording),
             Did::StreamStarted,
             Did::SelectionRead { sends: false },
             Did::PillProfile,
@@ -635,13 +617,11 @@ fn a_recording_whose_text_goes_through_the_input_method_selects_its_source() {
                 Did::ProfileBegun,
                 Did::LoadAsked,
                 Did::SessionBegun,
-                Did::Tray(TrayIconState::Recording),
                 Did::SelectionRead { sends: false },
                 Did::PillProfile,
                 Did::ContextBubble(false),
                 Did::Overlay(StartOverlay::Recording),
                 Did::TitleQueryPrimed,
-                Did::CancelShortcutRegistered,
                 Did::WarmUp {
                     post_process: false
                 },
@@ -718,26 +698,17 @@ fn a_recording_whose_text_does_not_go_through_the_input_method_leaves_the_source
     }
 }
 
-/// Review finding 14: a cancel that runs while the microphone opens
-/// unregisters the recording's keys before this start registers them, and
-/// stops its recording. The start then takes its keys back, or Escape, the
-/// end shortcuts and the instruction key stay registered with nothing
-/// recording.
+/// Review finding 14: a recorder stopped while the microphone opens
+/// leaves a start that records nothing. The start registers no keys of its
+/// own any more: Escape, the end shortcuts and the instruction key follow
+/// the coordinator's phase, which stays idle when the start reports that
+/// nothing records (`coordinator_effects::start`).
 #[test]
-fn a_start_whose_recording_a_cancel_stopped_meanwhile_unregisters_its_keys_again() {
+fn a_start_whose_recording_was_stopped_meanwhile_records_nothing() {
     let mut bench = Bench::new(fake_microphone::mic());
     bench.app.cancel_while_opening = Some(Arc::clone(&bench.rm));
     let _ = bench.start(START);
-    assert!(!bench.rm.is_recording(), "the cancel stopped it");
-    let log = bench.log();
-    let registered = log
-        .iter()
-        .position(|did| *did == Did::CancelShortcutRegistered);
-    let unregistered = log
-        .iter()
-        .rposition(|did| *did == Did::CancelShortcutUnregistered);
-    assert!(registered.is_some(), "{log:?}");
-    assert!(unregistered > registered, "{log:?}");
+    assert!(!bench.rm.is_recording(), "the stop stopped it");
 }
 
 #[test]
@@ -789,13 +760,11 @@ fn the_reveal_does_the_rest_in_order_and_keeps_what_was_said_before_it() {
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::Tray(TrayIconState::Recording),
             Did::SelectionRead { sends: false },
             Did::PillProfile,
             Did::ContextBubble(false),
             Did::Overlay(StartOverlay::Recording),
             Did::TitleQueryPrimed,
-            Did::CancelShortcutRegistered,
             Did::WarmUp {
                 post_process: false
             },
@@ -865,12 +834,11 @@ fn a_preview_beside_the_model_starts_the_worker_and_the_live_overlay() {
     let outcome = bench.start(START);
     assert!(matches!(outcome, StartOutcome::Recording(_)));
     assert_eq!(
-        bench.log()[..9],
+        bench.log()[..8],
         [
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::Tray(TrayIconState::Recording),
             // The worker feeds the preview: the model has nothing to decode
             // while the recording runs.
             Did::StreamStarted,

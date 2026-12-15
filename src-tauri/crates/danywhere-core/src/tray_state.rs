@@ -1,8 +1,7 @@
-//! The recording state the tray shows, a value type in the core. The
-//! dictation reports it (`dictation_flow::ports::Report::tray`,
-//! `dictation_start`) and the tray (`tray`) draws it. Every start, finish and
-//! cancel of a dictation sets it, so it's also the record of whether one is
-//! running (`surface::Surface::dictation_phase`).
+//! The recording state the tray shows, a value type in the core. It is
+//! what the coordinator's phase looks like in the tray
+//! (`transcription_coordinator::DictationPhase::tray`), which the tray
+//! (`tray`) draws and `surface::Surface::dictation_phase` answers with.
 
 /// What the tray icon shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

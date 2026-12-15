@@ -40,8 +40,8 @@ use crate::speech_failure::notice_detail;
 use crate::text_selection::{
     BeforeInsert, Collapsed, CursorAtEnd, Placement, SelectedText, SelectionUse,
 };
+use crate::transcription_coordinator::FlowStep;
 use crate::transcription_result::Transcription;
-use crate::tray_state::TrayIconState;
 use ports::RecordingFault;
 // DanyWhere: the spoken instruction (its cut, its state, its building
 // blocks); the coordinator cuts with `begin_instruction` when an
@@ -94,7 +94,6 @@ pub struct Dictation {
 /// What the user sees and hears right when the recording of `snapshot`'s
 /// dictation stops, before it is finished in the background.
 pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
-    ports.tray(TrayIconState::Transcribing);
     // Stop should give immediate visual feedback. Live streaming can keep
     // the larger panel, but it still switches from listening to a working
     // spinner while the stream finalizes. Non-streaming paths use the
@@ -126,6 +125,21 @@ struct Finished<'a, P: Session>(&'a P);
 impl<P: Session> Drop for Finished<'_, P> {
     fn drop(&mut self) {
         self.0.finished();
+    }
+}
+
+/// DanyWhere: tells the session a paste thread puts the dictation's text
+/// in, and that it ended when dropped, however it ends.
+struct Inserting<P: Session>(P);
+impl<P: Session> Inserting<P> {
+    fn begin(ports: P) -> Self {
+        ports.inserting();
+        Self(ports)
+    }
+}
+impl<P: Session> Drop for Inserting<P> {
+    fn drop(&mut self) {
+        self.0.inserted();
     }
 }
 
@@ -165,7 +179,6 @@ impl DictationInputSource {
 fn end_cancelled<P: Report + Session>(ports: &P) {
     ports.discard_selection();
     ports.overlay(Overlay::Hide);
-    ports.tray(TrayIconState::Idle);
 }
 
 /// DanyWhere: [`end_cancelled`] for a dictation whose recording was saved
@@ -226,7 +239,6 @@ fn finish_without_text<P: Report + Session>(
     } else {
         ports.overlay(Overlay::Hide);
     }
-    ports.tray(TrayIconState::Idle);
     ports.complete(empty_outcome(input_silent), sample_count, stop_time);
 }
 
@@ -246,7 +258,6 @@ fn finish_interrupted<P: Report + Session>(
         NoticeCode::RecordingInterrupted,
         NoticeSource::Dictation,
     ));
-    ports.tray(TrayIconState::Idle);
     ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
 }
 
@@ -266,7 +277,6 @@ fn finish_post_process_failed<P: Report + Session>(
     );
     ports.discard_selection();
     ports.raise(failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation));
-    ports.tray(TrayIconState::Idle);
     ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
 }
 
@@ -467,7 +477,6 @@ fn finish_into_field<P: DictationPorts>(
         Ok(transcription) if !transcription.text.trim().is_empty() => {
             ports.deliver_to_field(Some(transcription.text.trim().to_string()));
             ports.overlay(Overlay::Hide);
-            ports.tray(TrayIconState::Idle);
             ports.complete(TranscriptionOutcome::Typed, sample_count, stop_time);
         }
         Ok(_) => {
@@ -478,7 +487,6 @@ fn finish_into_field<P: DictationPorts>(
             warn!("The dictation into the instruction field failed: {err}");
             ports.deliver_to_field(None);
             ports.overlay(Overlay::Hide);
-            ports.tray(TrayIconState::Idle);
             ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
         }
     }
@@ -609,6 +617,7 @@ async fn finish_transcribed<P: DictationPorts>(
     ));
 
     let transcription = if checks_words {
+        ports.step(FlowStep::PostProcessing);
         ports.overlay(Overlay::Working {
             working: Working::PostProcessing,
             streaming: use_streaming_overlay,
@@ -651,6 +660,7 @@ async fn finish_transcribed<P: DictationPorts>(
         });
     }
     if snapshot.post_process {
+        ports.step(FlowStep::PostProcessing);
         ports.overlay(Overlay::Working {
             working: Working::PostProcessing,
             streaming: use_streaming_overlay,
@@ -869,7 +879,6 @@ async fn finish_transcribed<P: DictationPorts>(
             ports.raise(
                 failure.rework_notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation),
             );
-            ports.tray(TrayIconState::Idle);
             ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
             return;
         }
@@ -910,7 +919,6 @@ async fn finish_transcribed<P: DictationPorts>(
                 Notice::new(NoticeCode::InstructionGaveNoText, NoticeSource::Dictation)
                     .with_detail(why.code().to_string()),
             );
-            ports.tray(TrayIconState::Idle);
             ports.complete(TranscriptionOutcome::Empty, sample_count, stop_time);
             return;
         }
@@ -969,16 +977,20 @@ async fn finish_transcribed<P: DictationPorts>(
         // is done, whichever way it ends (`typed_keys`); a thread that
         // can't start drops its guard at once.
         let delivering = crate::typed_keys::Delivering::begin(ports.typed_keys());
+        // DanyWhere: the dictation is in progress until the paste thread
+        // ends, however (the coordinator's `DictationPhase::Inserting`); a
+        // thread that can't start drops its guard at once.
+        let inserting = Inserting::begin(ports.clone());
         // Off the main thread: paste sleeps between steps, and a
         // paste into Handy's own windows needs the main thread free.
         if let Err(e) = ports.spawn_paste(Box::new(move || {
             let _delivering = delivering;
+            let _inserting = inserting;
             deliver_dictation(&paste_ports, delivery)
         })) {
             error!("Failed to start the paste thread: {:?}", e);
             ports.discard_selection();
             ports.overlay(Overlay::Hide);
-            ports.tray(TrayIconState::Idle);
             ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
         }
     }
@@ -1105,7 +1117,6 @@ fn fail_transcription<P: DictationPorts>(
         (NoticeCode::TranscriptionFailed, notice_detail(&err))
     };
     ports.raise(Notice::new(code, NoticeSource::Dictation).with_detail(detail));
-    ports.tray(TrayIconState::Idle);
     ports.complete(
         TranscriptionOutcome::Failed,
         failure.sample_count,
@@ -1449,7 +1460,8 @@ struct Delivery {
 }
 
 /// The paste thread: puts the dictation's text where it goes, says how it
-/// went, and ends the overlay and tray state of the dictation.
+/// went, and ends the overlay state of the dictation (the tray follows the
+/// coordinator's phase, which [`Inserting`] keeps until this thread ends).
 fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     let Delivery {
         snapshot,
@@ -1559,7 +1571,6 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         let notice = failure.rework_notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation);
         if owns_ui() {
             ports.raise(notice);
-            ports.tray(TrayIconState::Idle);
         } else {
             ports.raise_without_overlay(notice);
         }
@@ -1801,9 +1812,6 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // not while it waits for ⌃⇧V.
     if inserted_by_input_method || inserted_by_service {
         ports.after_text_inserted();
-    }
-    if owns_ui() {
-        ports.tray(TrayIconState::Idle);
     }
     ports.complete(outcome, sample_count, stop_time);
 }

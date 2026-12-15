@@ -140,7 +140,6 @@ fn polished_and_pasted(values: &ProfileValues, append_text: &str, samples: usize
             Event::ClearNotice,
             Event::SoundAfterDictation(pasted_end()),
             Event::Overlay(Overlay::AfterDictation(None)),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Typed, samples),
             Event::Finished,
         ],
@@ -558,7 +557,6 @@ fn neither_a_dictation_nor_an_instruction_ends_as_an_empty_dictation() {
     expected.extend([
         Event::StopRecording,
         Event::Overlay(Overlay::Hide),
-        Event::Tray(TrayIconState::Idle),
         Event::Complete(TranscriptionOutcome::Empty, 0),
         Event::Finished,
     ]);
@@ -577,7 +575,7 @@ fn escape_after_the_cut_throws_the_instruction_away() {
     assert!(press(&ports, slot, false));
     assert!(ports.wait_for(&Event::TranscribeTextSection { samples: SAMPLES }, LONG));
 
-    // `utils::cancel_current_operation`: the dictation is cancelled and the
+    // `app_ports::cancel::cancel_current_operation`: the dictation is cancelled and the
     // waiting instruction thrown away.
     ports.cancel();
     assert!(slot.discard(), "one waited");
@@ -622,7 +620,6 @@ fn escape_while_it_ends_saves_and_pastes_nothing() {
         Event::StopRecording,
         Event::CancelStream,
         Event::Overlay(Overlay::Hide),
-        Event::Tray(TrayIconState::Idle),
         Event::Finished,
     ]);
     assert_eq!(ports.take_events(), expected);
@@ -636,7 +633,6 @@ fn cancelled_after_the_stop() -> Vec<Event> {
     expected.extend([
         Event::StopRecording,
         Event::Overlay(Overlay::Hide),
-        Event::Tray(TrayIconState::Idle),
         Event::Finished,
     ]);
     expected
@@ -738,11 +734,7 @@ fn escape_while_the_text_is_transcribed_again_transcribes_no_instruction() {
                 load_end_model: true,
             }
         ),
-        [
-            Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
-            Event::Finished,
-        ]
+        [Event::Overlay(Overlay::Hide), Event::Finished,]
     );
     assert!(ports.entries().is_empty());
     assert_eq!(ports.recordings(), Vec::<String>::new());
@@ -772,7 +764,6 @@ fn escape_while_it_is_post_processed_saves_and_pastes_nothing() {
                 with_window: false,
             },
             Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
             Event::Finished,
         ]
     );
@@ -876,7 +867,6 @@ fn a_failed_instruction_keeps_its_text_ready_for_paste_last_and_pastes_nothing()
             notice(NoticeCode::InstructionTranscriptionFailed)
                 .with_detail("the model failed".to_string()),
         ),
-        Event::Tray(TrayIconState::Idle),
         Event::Complete(TranscriptionOutcome::Failed, SAMPLES + SAID),
         Event::Finished,
     ]);
