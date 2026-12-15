@@ -29,6 +29,23 @@ fn integrity_blocks_input(foreground: ForegroundIntegrity, ours: Option<u32>) ->
 /// an app started with "Run as administrator", and `SendInput` isn't documented
 /// to report it. Always `false` on other platforms. See issue #434.
 pub fn foreground_window_is_elevated() -> bool {
+    foreground_window_blocks_input(true)
+}
+
+/// DanyWhere: whether the focused window keeps the keys typed into it from
+/// DanyWhere's keyboard hook: the same windows, asked again and again while
+/// a recording runs, so without a line in the log.
+pub fn foreground_window_takes_keys() -> bool {
+    foreground_window_blocks_input(false)
+}
+
+/// DanyWhere: whether there are such windows on this system.
+pub fn elevated_windows_take_keys() -> bool {
+    cfg!(target_os = "windows")
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(unused_variables))]
+fn foreground_window_blocks_input(logs: bool) -> bool {
     #[cfg(target_os = "windows")]
     {
         use windows::Win32::System::Threading::GetCurrentProcess;
@@ -37,7 +54,9 @@ pub fn foreground_window_is_elevated() -> bool {
         // needs no closing.
         let ours = unsafe { process_integrity_level(GetCurrentProcess()) }.ok();
         let foreground = foreground_integrity();
-        log::debug!("Integrity levels: foreground {foreground:?}, Handy {ours:?}");
+        if logs {
+            log::debug!("Integrity levels: foreground {foreground:?}, Handy {ours:?}");
+        }
         integrity_blocks_input(foreground, ours)
     }
 

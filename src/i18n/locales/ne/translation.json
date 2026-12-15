@@ -2613,6 +2613,19 @@
       "ownApp": "केही थपिएन: DanyWhere आफैँबाट होइन",
       "noAccessibility": "केही थपिएन: एक्सेसिबिलिटीमा DanyWhere अनुमति दिनुहोस्",
       "unavailable": "चयन गरिएको पाठ थप्न यहाँ अझै उपलब्ध छैन"
+    },
+    "keyLock": {
+      "insert": "घुसाउनुहोस्",
+      "ends": "रोकिएको: {{keys}}. {{start}} ले समाप्त गर्नुहोस्।",
+      "endsOnly": "रोकिएको: {{keys}}.",
+      "holds": "थिचिराख्नु अहिले यीसँग काम गर्दैन: {{keys}}",
+      "elevated": "अगाडिको विन्डो प्रशासकको रूपमा चलिरहेको छ।",
+      "elevatedStep": "त्यहाँ तपाईंका कुञ्जीहरू DanyWhere सम्म पुग्दैनन्। अर्को विन्डोमा क्लिक गर्नुहोस्।",
+      "textField": "सम्भवतः {{name}} ले रोकेको छ: त्यहाँ टेक्स्ट फिल्डमा क्लिक गर्नुहोस्।",
+      "terminalMenu": "Terminal मेनुमा “Secure Keyboard Entry” बन्द गर्नुहोस्।",
+      "itermMenu": "iTerm2 मेनुमा “Secure Keyboard Entry” बन्द गर्नुहोस्।",
+      "passwordManager": "{{name}} अनलक गर्नुहोस् वा यसको विन्डो बन्द गर्नुहोस्।",
+      "lockScreen": "स्क्रिन लक गर्नुहोस् (⌃⌘Q) र पासवर्डले अनलक गर्नुहोस्।"
     }
   },
   "secureInput": {
@@ -2623,6 +2636,9 @@
     "recorderBlockedWithCulprit": "{{name}} ले सर्टकट परिवर्तन रोकिरहेको हुन सक्छ",
     "recorderBlockedNoCulprit": "macOS ले अस्थायी रूपमा सर्टकट परिवर्तन रोकिरहेको छ",
     "learnMore": "यसलाई कसरी ठिक गर्ने",
+    "affected": "प्रभावित: {{keys}}",
+    "hold": "{{keys}} थिचिराख्ने",
+    "clickTextField": "{{name}} मा सामान्य टेक्स्ट फिल्डमा क्लिक गर्नुहोस्।",
     "recorderBlocked": "अहिले सर्टकट रेकर्ड गर्न सकिँदैन — macOS Secure Input ले कुञ्जी इभेन्टहरू रोकिरहेको छ। पहिले Secure Input चेतावनी समाधान गर्नुहोस्।",
     "dismiss": "हटाउनुहोस्"
   }

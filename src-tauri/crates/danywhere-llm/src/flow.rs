@@ -1190,6 +1190,7 @@ mod tests {
             FailureReason::Unavailable,
             FailureReason::LocalModelMissing,
             FailureReason::ServerDidNotPostProcess,
+            FailureReason::ProfileGone,
             FailureReason::Other("Insufficient Memory".to_string()),
             FailureReason::Unknown,
         ]
@@ -1230,6 +1231,7 @@ mod tests {
             | FailureReason::Unavailable
             | FailureReason::LocalModelMissing
             | FailureReason::ServerDidNotPostProcess
+            | FailureReason::ProfileGone
             | FailureReason::Other(_)
             | FailureReason::Unknown => (true, false),
         }

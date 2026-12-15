@@ -45,8 +45,9 @@ pub trait SecureInputHost: danywhere_core::settings_access::SettingsAccess + Sen
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String>;
     /// Unregisters `binding` from Carbon.
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String>;
-    /// Tells the windows the status ([`status`]).
-    fn publish(&self, status: SecureInputStatus);
+    /// Tells the windows the status ([`status`]), and whether the end
+    /// shortcuts in it are a recording's that runs.
+    fn publish(&self, status: SecureInputStatus, recording: bool);
     /// Has the tray show the warning as it stands now; nothing before the
     /// tray is built.
     fn refresh_tray(&self);
@@ -169,10 +170,10 @@ mod imp {
         unsafe { IsSecureEventInputEnabled() != 0 }
     }
 
-    #[derive(Debug, Clone)]
-    struct Culprit {
-        pid: i32,
-        name: String,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Culprit {
+        pub pid: i32,
+        pub name: String,
     }
 
     #[derive(Default)]
@@ -201,6 +202,8 @@ mod imp {
         recorder_blocked: AtomicBool,
         cancel_requested: AtomicBool,
         monitor_started: AtomicBool,
+        /// Who holds Secure Input ([`lookup_culprit`], a test's answer).
+        lookup: fn() -> Option<Culprit>,
         /// The app, as the monitor needs it.
         host: Box<dyn SecureInputHost>,
     }
@@ -209,6 +212,7 @@ mod imp {
         pub fn new(host: Box<dyn SecureInputHost>) -> Self {
             Self {
                 host,
+                lookup: lookup_culprit,
                 enabled: AtomicBool::new(false),
                 sustained: AtomicBool::new(false),
                 enabled_since: Mutex::new(None),
@@ -225,6 +229,12 @@ mod imp {
         #[cfg(test)]
         pub fn hold_for_test(&self) {
             self.sustained.store(true, Ordering::SeqCst);
+        }
+
+        /// `lookup` says who holds Secure Input.
+        #[cfg(test)]
+        pub fn held_by_for_test(&mut self, lookup: fn() -> Option<Culprit>) {
+            self.lookup = lookup;
         }
 
         /// A recording runs, or no longer does.
@@ -282,7 +292,7 @@ mod imp {
                 (!trimmed.is_empty())
                     .then(|| trimmed.rsplit('/').next().unwrap_or(trimmed).to_string())
             })
-            .unwrap_or_else(|| "(process no longer running)".to_string());
+            .unwrap_or_else(|| danywhere_core::key_lock::GONE_HOLDER.to_string());
 
         Some(Culprit { pid, name })
     }
@@ -317,7 +327,31 @@ mod imp {
     }
 
     fn emit_status(state: &Arc<SecureInputState>) {
-        state.host.publish(status(state));
+        let recording = state.cancel_requested.load(Ordering::SeqCst);
+        state.host.publish(status(state), recording);
+    }
+
+    /// Asks again who holds Secure Input, at the start of a recording, and
+    /// tells the windows when it is another app than at the lock's start.
+    pub fn refresh_culprit(state: &Arc<SecureInputState>) {
+        if !state.is_sustained() {
+            return;
+        }
+        let culprit = (state.lookup)();
+        {
+            let mut known = state.culprit.lock().unwrap();
+            if *known == culprit {
+                return;
+            }
+            known.clone_from(&culprit);
+        }
+        debug!("SecureInput is held by {culprit:?} now");
+        // Not amid a reconciliation, whose lists are empty for a moment.
+        let operation = state.fallback_operation.lock().unwrap();
+        let now = status(state);
+        drop(operation);
+        let recording = state.cancel_requested.load(Ordering::SeqCst);
+        state.host.publish(now, recording);
     }
 
     fn refresh_tray(state: &Arc<SecureInputState>) {
@@ -340,7 +374,7 @@ mod imp {
                 let was_enabled = state.enabled.swap(now_enabled, Ordering::SeqCst);
 
                 if now_enabled && !was_enabled {
-                    let culprit = lookup_culprit();
+                    let culprit = (state.lookup)();
                     match &culprit {
                         Some(c) => {
                             info!("SecureInput ENABLED (held by pid {} '{}')", c.pid, c.name)
@@ -637,6 +671,11 @@ mod imp {
         // state transition for every recording start.
         if state.is_sustained() {
             schedule_reconcile(state);
+            // DanyWhere: the overlay names who holds it; the app that did at
+            // the lock's start may have passed it on. After the shortcuts,
+            // since asking macOS takes a moment.
+            let state = state.clone();
+            danywhere_core::runtime::spawn_blocking(move || refresh_culprit(&state));
         }
     }
 
@@ -715,12 +754,17 @@ mod fallback_tests {
         }
     }
 
+    /// What the windows were told: who holds Secure Input, and whether a
+    /// recording runs.
+    type Told = (Option<String>, bool);
+
     /// The app: a start and a hold shortcut always, two end shortcuts while
     /// recording; Carbon refuses the binding `refused`.
     struct App {
         settings: FakeHost,
         refused: &'static str,
         calls: Arc<Mutex<Vec<String>>>,
+        told: Arc<Mutex<Vec<Told>>>,
     }
 
     impl SettingsAccess for App {
@@ -756,7 +800,10 @@ mod fallback_tests {
             self.calls.lock().unwrap().push(format!("-{}", binding.id));
             Ok(())
         }
-        fn publish(&self, _status: SecureInputStatus) {}
+        fn publish(&self, status: SecureInputStatus, recording: bool) {
+            let told = (status.culprit_name, recording);
+            self.told.lock().unwrap().push(told);
+        }
         fn refresh_tray(&self) {}
     }
 
@@ -770,6 +817,7 @@ mod fallback_tests {
             settings: FakeHost::with_settings(&settings),
             refused,
             calls: calls.clone(),
+            told: Arc::default(),
         })));
         state.hold_for_test();
         (state, calls)
@@ -805,6 +853,39 @@ mod fallback_tests {
         let mut after = taken(&calls);
         after.sort();
         assert_eq!(after, ["-cancel", "-end_key:return", "-end_key:space"]);
+    }
+
+    #[test]
+    fn the_windows_hear_whether_a_recording_runs_and_who_holds_it_now() {
+        let told = Arc::new(Mutex::new(Vec::new()));
+        let mut settings = get_default_settings();
+        settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+        let mut state = SecureInputState::new(Box::new(App {
+            settings: FakeHost::with_settings(&settings),
+            refused: "",
+            calls: Arc::default(),
+            told: told.clone(),
+        }));
+        state.held_by_for_test(|| {
+            Some(imp::Culprit {
+                pid: 7,
+                name: "Google Chrome".to_string(),
+            })
+        });
+        state.hold_for_test();
+        let state = Arc::new(state);
+        let chrome = || Some("Google Chrome".to_string());
+
+        imp::reconcile_fallback(&state);
+        state.record_for_test(true);
+        imp::reconcile_fallback(&state);
+        assert_eq!(
+            std::mem::take(&mut *told.lock().unwrap()),
+            [(None, false), (None, true)]
+        );
+        imp::refresh_culprit(&state);
+        imp::refresh_culprit(&state);
+        assert_eq!(*told.lock().unwrap(), [(chrome(), true)], "told once");
     }
 
     #[test]

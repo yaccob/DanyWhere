@@ -33,7 +33,14 @@ DanyWhere vous prévient là où son autre voie ne suffit pas :
 - un raccourci avec la touche fn (Globe) ne réagit plus du tout ;
 - quand vous définissez un nouveau raccourci, DanyWhere ne voit pas les touches que vous pressez et refuse.
 
-Un bandeau jaune, en haut de la fenêtre des réglages, indique alors combien de raccourcis sont concernés, par exemple **Terminal bloque peut-être 2 raccourcis**, ou **macOS bloque temporairement 2 raccourcis** quand macOS ne dit pas quelle app maintient Secure Input actif. L'icône de la barre système reçoit un badge d'avertissement, et le menu de la barre système affiche **⚠ Raccourcis bloqués par Secure Input**. **Comment résoudre ce problème**, dans le bandeau, ouvre cette page ; sa croix × masque le bandeau jusqu'à la prochaine fois.
+Un bandeau jaune, en haut de la fenêtre des réglages, indique alors combien de raccourcis sont concernés, par exemple **Terminal bloque peut-être 2 raccourcis**, ou **macOS bloque temporairement 2 raccourcis** quand macOS ne dit pas quelle app maintient Secure Input actif. L'icône de la barre système reçoit un badge d'avertissement, et le menu de la barre système affiche **⚠ Raccourcis bloqués par Secure Input**. **Comment résoudre ce problème**, dans le bandeau, ouvre cette page ; sa croix × masque le bandeau jusqu'à la prochaine fois. Sous son message, le bandeau nomme les raccourcis concernés et l'étape qui aide le plus probablement.
+
+Pendant un enregistrement, l'overlay vous dit quand des touches ne passent pas :
+
+- Quand un raccourci de fin ne passe pas, parce qu'il utilise la touche fn ou qu'une autre app l'a pris, l'overlay le nomme et dit comment terminer quand même l'enregistrement : appuyez de nouveau sur votre raccourci de début, ou cliquez sur **Insérer** dans l'overlay. Les deux insèrent le texte seul, sans rien après, quoi qu'ajoutent vos raccourcis de fin.
+- Quand seul un raccourci de maintien ne passe pas, l'overlay le dit pendant quelques secondes, une fois à chaque activation de Secure Input. Vos raccourcis de fin fonctionnent comme toujours.
+
+En dessous figure l'app qui maintient probablement Secure Input actif, avec l'étape qui y met fin.
 
 Dès que Secure Input prend fin, DanyWhere le remarque en moins d'une seconde : le bandeau et le badge disparaissent, et chaque raccourci fonctionne comme avant. Vous n'avez pas besoin de redémarrer DanyWhere.
 
@@ -45,7 +52,7 @@ Suivez ces étapes jusqu'à ce que le bandeau disparaisse :
 
 1. Regardez le bandeau. S'il nomme une app, commencez par celle-ci.
 
-2. Quittez tout champ de mot de passe : cliquez dans un autre champ, ou fermez la fenêtre qui demande un mot de passe, comme une fenêtre de connexion dans le navigateur.
+2. Quittez tout champ de mot de passe : cliquez dans un autre champ, ou fermez la fenêtre qui demande un mot de passe, comme une fenêtre de connexion dans le navigateur. Un navigateur peut laisser Secure Input actif alors que vous êtes déjà connecté et que le champ de mot de passe a disparu : cliquez-y une fois dans un champ de texte ordinaire.
 
 3. Dans **Terminal**, ouvrez le menu **Terminal** et décochez **Saisie clavier sécurisée**. Dans **iTerm2**, ouvrez le menu **iTerm2** et décochez **Secure Keyboard Entry**.
 
@@ -60,6 +67,10 @@ Une fois Secure Input désactivé, vous pouvez à nouveau définir des raccourci
 :::note
 L'app que nomme le bandeau est un indice, pas une preuve. macOS n'a aucun moyen fiable de dire quelle app maintient Secure Input actif : il indique parfois l'app qui a lancé la vraie, la fenêtre de connexion, ou une app qui a déjà été quittée.
 :::
+
+## Sous Windows : une fenêtre exécutée en tant qu'administrateur
+
+Windows n'a pas de Secure Input, mais il cache les touches que vous tapez dans une fenêtre exécutée en tant qu'administrateur à toute app qui ne l'est pas, DanyWhere compris. Tant qu'une telle fenêtre est au premier plan, aucun raccourci de DanyWhere ne réagit. Si cela arrive pendant un enregistrement, l'overlay dit **La fenêtre au premier plan s'exécute en tant qu'administrateur.** Cliquez dans une autre fenêtre et vos raccourcis fonctionnent de nouveau, ou cliquez sur **Insérer** dans l'overlay pour terminer l'enregistrement.
 
 ## Un raccourci avec fn ne réagit jamais
 

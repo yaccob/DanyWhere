@@ -143,6 +143,8 @@ impl EffectRunner for AppEffects {
         if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
             typed.on_phase(phase);
         }
+        // DanyWhere: a window that takes every key is told while it records.
+        crate::app_ports::key_lock::on_phase(&self.app, phase);
         emit_recording_phase(&self.app, phase);
     }
 
@@ -156,7 +158,15 @@ impl EffectRunner for AppEffects {
             &settings,
             &danywhere_platform::window_capture::SystemFrontmost,
         );
-        danywhere_core::start_keys::roles_now(&settings, frontmost.as_deref(), binding_id)
+        Roles {
+            // DanyWhere: while another app holds the keys and an end
+            // shortcut doesn't get through, a start shortcut ends too.
+            way_out: danywhere_core::key_lock::way_out(
+                &crate::app_ports::secure_input::uncovered(&self.app),
+                binding_id,
+            ),
+            ..danywhere_core::start_keys::roles_now(&settings, frontmost.as_deref(), binding_id)
+        }
     }
 
     fn recording_cancelled(&mut self) {

@@ -2613,6 +2613,19 @@
       "ownApp": "Intet tilføjet: ikke fra DanyWhere selv",
       "noAccessibility": "Intet tilføjet: tillad DanyWhere under Tilgængelighed",
       "unavailable": "Tilføjelse af markeret tekst er ikke tilgængelig her endnu"
+    },
+    "keyLock": {
+      "insert": "Indsæt",
+      "ends": "Blokeret: {{keys}}. Afslut med {{start}}.",
+      "endsOnly": "Blokeret: {{keys}}.",
+      "holds": "Det virker ikke lige nu at holde: {{keys}}",
+      "elevated": "Vinduet forrest kører som administrator.",
+      "elevatedStep": "Dine taster når ikke DanyWhere der. Klik i et andet vindue.",
+      "textField": "Blokeres nok af {{name}}: klik i et tekstfelt der.",
+      "terminalMenu": "Slå »Sikker indtastning via tastatur« fra i menuen Terminal.",
+      "itermMenu": "Slå »Secure Keyboard Entry« fra i menuen iTerm2.",
+      "passwordManager": "Lås {{name}} op, eller luk vinduet.",
+      "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
     }
   },
   "secureInput": {
@@ -2623,6 +2636,9 @@
     "recorderBlockedWithCulprit": "{{name}} blokerer muligvis ændringer af genveje",
     "recorderBlockedNoCulprit": "macOS blokerer midlertidigt ændringer af genveje",
     "learnMore": "Sådan løser du det",
+    "affected": "Berørt: {{keys}}",
+    "hold": "hold {{keys}}",
+    "clickTextField": "Klik i et almindeligt tekstfelt i {{name}}.",
     "recorderBlocked": "Genveje kan ikke optages lige nu — macOS Secure Input blokerer tastehændelser. Løs advarslen om Secure Input først.",
     "dismiss": "Afvis"
   }

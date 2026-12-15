@@ -29,7 +29,6 @@ pub mod context_keys;
 pub mod decode_policy;
 pub mod delivery;
 pub mod dictation_context;
-pub mod selection_request;
 // DanyWhere: the end of a dictation, from the stopped recording to its text.
 pub mod dictation_flow;
 pub mod dictation_key_inserts;
@@ -66,6 +65,7 @@ pub mod history_versions;
 pub mod insertion;
 pub mod instruction_keys;
 pub mod key_combo;
+pub mod key_lock;
 pub mod key_sides;
 pub mod language_decision;
 pub mod language_guess;
@@ -124,6 +124,7 @@ pub mod redaction;
 pub mod reply_check;
 pub mod runtime;
 pub mod selected_model;
+pub mod selection_request;
 pub mod send_context;
 // DanyWhere: the server the settings choose, a DanyWhere or a Sharplight
 // server, behind the ports that ask a server.
