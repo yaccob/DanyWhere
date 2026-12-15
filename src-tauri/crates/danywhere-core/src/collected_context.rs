@@ -23,11 +23,21 @@ use crate::prompt_frame::{OUTPUT_PLACEHOLDER, SELECTED_TEXT_TAG, SPOKEN_INSTRUCT
 
 /// One piece of collected context: its text, and the name of the
 /// application it was taken from, if that is known.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ContextPiece {
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
+}
+
+/// Without the text, which never goes into the log: its length only.
+impl std::fmt::Debug for ContextPiece {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ContextPiece")
+            .field("text_chars", &self.text.chars().count())
+            .field("app", &self.app)
+            .finish()
+    }
 }
 
 /// The tag around the pieces.

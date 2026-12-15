@@ -25,7 +25,7 @@ use rusqlite::ErrorCode;
 
 use crate::history::{HistoryManager, StorageLimit};
 // The settings file's: a file set aside has the same form whatever it held.
-use crate::settings_disk::set_aside;
+use crate::private_file::set_aside;
 
 /// How often an unavailable History is tried again, at most.
 pub const RETRY_EVERY: Duration = Duration::from_secs(30);
