@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
 import type {
+  KeyLockHint,
   Notice,
   StreamPhase,
   StreamPhaseEvent,
@@ -37,6 +38,7 @@ import type {
 import type { ModelStateEvent } from "@/lib/types/events";
 import { getLanguageDirection } from "@/lib/utils/rtl";
 import { LabelPill } from "./LabelPill";
+import { InsertButton, KeyLockLines } from "./KeyLockLines";
 import { ReadyNotice } from "./ReadyNotice";
 
 type OverlayState =
@@ -164,6 +166,10 @@ const RecordingOverlay: React.FC = () => {
   const [waitingKeys, setWaitingKeys] = useState(0);
   const [waitingCountWidth, setWaitingCountWidth] = useState(0);
   const waitingProbeRef = useRef<HTMLSpanElement>(null);
+  // DanyWhere: what the recording says under its row while another app holds
+  // the keys (`danywhere_core::key_lock`). The backend sends only changes and
+  // takes it away when the recording ends, so a new one doesn't reset it.
+  const [keyLock, setKeyLock] = useState<KeyLockHint | null>(null);
   const [instructionLabelWidth, setInstructionLabelWidth] = useState(0);
   const instructionProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: measured widths of the profile's name and the working label,
@@ -231,6 +237,10 @@ const RecordingOverlay: React.FC = () => {
 
       const unlistenWaitingKeys = await events.waitingKeysChanged.listen(
         (event) => setWaitingKeys(event.payload.keys),
+      );
+
+      const unlistenKeyLock = await events.keyLockHintChanged.listen((event) =>
+        setKeyLock(event.payload.hint),
       );
 
       const unlistenInsertKeys = await listen<{ keys: string | null }>(
@@ -368,6 +378,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenDictationSelection();
         unlistenInstruction();
         unlistenWaitingKeys();
+        unlistenKeyLock();
         unlistenInsertKeys();
         unlistenShow();
         unlistenHide();
@@ -549,6 +560,18 @@ const RecordingOverlay: React.FC = () => {
     </button>
   );
 
+  // DanyWhere: only a recording has keys to miss; what follows needs none.
+  const keyLockHint =
+    state === "recording" || (state === "streaming" && phase !== "working")
+      ? keyLock
+      : null;
+  // Where only holding doesn't work, the end shortcuts still do.
+  const insertBtn = keyLockHint && keyLockHint.kind !== "holds" && (
+    <InsertButton onInsert={() => commands.endRecordingInsertingOnly()} />
+  );
+  const keyLockLines = keyLockHint && <KeyLockLines hint={keyLockHint} />;
+  const lockedClass = keyLockHint ? "locked" : "";
+
   // DanyWhere: the glyph of choosing the profile by application.
   const glyphElement = (glyph: ProfileGlyph | null) =>
     glyph === "dot" ? (
@@ -694,6 +717,7 @@ const RecordingOverlay: React.FC = () => {
       )}
       <div className="sbase-r">
         {showTimer && <span className="stimer">{fmtTime(elapsed)}</span>}
+        {insertBtn}
         {showCancel && cancelBtn}
       </div>
     </div>
@@ -745,6 +769,7 @@ const RecordingOverlay: React.FC = () => {
       </div>
       <div className="sbase-r">
         {showTimer && <span className="stimer">{fmtTime(elapsed)}</span>}
+        {insertBtn}
         {cancelBtn}
       </div>
     </div>
@@ -851,8 +876,8 @@ const RecordingOverlay: React.FC = () => {
           key={session}
           className={`scard ${open ? "open" : ""} ${collapsed ? "working" : ""} ${
             isVisible ? "" : "leaving"
-          } ${noticeClass}`}
-          style={liveStyle}
+          } ${noticeClass} ${lockedClass}`}
+          style={keyLockHint ? undefined : liveStyle}
           onClick={dismissNotice}
         >
           <div className="stext">
@@ -904,6 +929,7 @@ const RecordingOverlay: React.FC = () => {
               : instruction
                 ? instructionRow(open, instruction.textReady, liveLayout)
                 : listeningRow(open, true, liveLayout)}
+          {keyLockLines}
         </div>
       </div>
     );
@@ -1007,11 +1033,11 @@ const RecordingOverlay: React.FC = () => {
       {profileProbes}
       {instructionProbe}
       <div
-        className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass}`}
+        className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass} ${lockedClass}`}
         style={
           shownNotice
             ? { width: noticeWidth }
-            : segmentShown || compactInstruction
+            : (segmentShown || compactInstruction) && !keyLockHint
               ? { width: compactLayout.width }
               : undefined
         }
@@ -1024,6 +1050,7 @@ const RecordingOverlay: React.FC = () => {
             : instruction
               ? instructionRow(false, instruction.textReady, compactLayout)
               : listeningRow(false, true, compactLayout)}
+        {keyLockLines}
       </div>
     </div>
   );

@@ -2531,7 +2531,20 @@
     "textReady": "Szöveg átírva",
     "selectionGoesAlong": "A kijelölt szöveg ({{length}}) kontextusként vele megy",
     "selectionStays": "A kijelölt szöveg ({{length}}) nem megy vele",
-    "loadingLocalModel": "Helyi modell betöltése..."
+    "loadingLocalModel": "Helyi modell betöltése...",
+    "keyLock": {
+      "insert": "Beszúrás",
+      "ends": "Blokkolva: {{keys}}. Befejezés: {{start}}.",
+      "endsOnly": "Blokkolva: {{keys}}.",
+      "holds": "A nyomva tartás most nem működik ezekkel: {{keys}}",
+      "elevated": "Az elöl lévő ablak rendszergazdaként fut.",
+      "elevatedStep": "Ott a billentyűi nem jutnak el a DanyWhere-hez. Kattintson egy másik ablakba.",
+      "textField": "Valószínűleg ez blokkolja: {{name}}. Kattintson ott egy szövegmezőbe.",
+      "terminalMenu": "A Terminál menüben kapcsolja ki ezt: „Biztonságos bevitel billentyűzetről”.",
+      "itermMenu": "Az iTerm2 menüben kapcsolja ki ezt: „Secure Keyboard Entry”.",
+      "passwordManager": "Oldja fel a zárolását, vagy zárja be az ablakát: {{name}}.",
+      "lockScreen": "Zárolja a képernyőt (⌃⌘Q), és oldja fel a jelszavával."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkolhat 1 billentyűparancsot",
@@ -2541,6 +2554,9 @@
     "recorderBlockedWithCulprit": "{{name}} blokkolhatja a billentyűparancsok módosítását",
     "recorderBlockedNoCulprit": "A macOS átmenetileg blokkolja a billentyűparancsok módosítását",
     "learnMore": "Megoldás",
+    "affected": "Érintett: {{keys}}",
+    "hold": "{{keys}} nyomva tartása",
+    "clickTextField": "Kattintson egy szokásos szövegmezőbe itt: {{name}}.",
     "recorderBlocked": "A billentyűparancsok most nem rögzíthetők – a macOS Secure Input funkciója blokkolja a billentyűleütéseket. Először hárítsa el a Secure Input figyelmeztetés okát.",
     "dismiss": "Elrejtés"
   }

@@ -812,6 +812,10 @@ impl CoordinatorState {
                     let end = match (input.roles.end, input.external) {
                         (_, Some(end)) => end,
                         (Some(end_id), None) => EndChoice::Key(end_id),
+                        // DanyWhere: while another app holds the keys and
+                        // an end shortcut doesn't get through, a start
+                        // shortcut ends too (`key_lock`).
+                        (None, None) if input.roles.way_out => EndChoice::InsertOnly,
                         (None, None) => {
                             debug!(
                                 "Ignoring press for '{}': no end shortcut has its combination",

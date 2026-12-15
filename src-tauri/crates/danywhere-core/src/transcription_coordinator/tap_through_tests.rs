@@ -17,6 +17,7 @@ fn tap(binding: &str, phase: TapThroughPhase, end: Option<&str>) -> InputEvent {
             hold: Some(binding.to_string()),
             end: end.map(str::to_string),
             instruction: None,
+            way_out: false,
         },
     }
 }
