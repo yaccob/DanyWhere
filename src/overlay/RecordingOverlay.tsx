@@ -60,7 +60,6 @@ type OverlayState =
   | "not_ready"
   | "word_list"
   | "profile"
-  | "context"
   | "collected";
 
 const isNoticeState = (state: OverlayState) =>
@@ -151,13 +150,8 @@ const RecordingOverlay: React.FC = () => {
   // waveform and working label; null: only one profile, nothing to show.
   const [dictationProfile, setDictationProfile] =
     useState<OverlayProfile | null>(null);
-  // DanyWhere: "Send Context" (`send_context.rs`): the profile and new state
-  // its shortcut or tray item names, and whether this dictation sends
-  // context, shown as a speech bubble after its profile.
-  const [noticeContext, setNoticeContext] = useState<{
-    name: string;
-    sends: boolean;
-  } | null>(null);
+  // DanyWhere: whether this dictation sends context, shown as a speech
+  // bubble after its profile.
   const [dictationContext, setDictationContext] = useState(false);
   // DanyWhere: the text selected when this recording started
   // (`selected_text.rs`), shown with its length after the bubble, crossed
@@ -235,11 +229,6 @@ const RecordingOverlay: React.FC = () => {
       const unlistenDictationProfile = await listen<OverlayProfile | null>(
         "overlay-dictation-profile",
         (event) => setDictationProfile(event.payload),
-      );
-
-      const unlistenContext = await listen<{ name: string; sends: boolean }>(
-        "overlay-context",
-        (event) => setNoticeContext(event.payload),
       );
 
       const unlistenDictationContext = await listen<boolean>(
@@ -401,7 +390,6 @@ const RecordingOverlay: React.FC = () => {
         unlistenCollected();
         unlistenProfile();
         unlistenDictationProfile();
-        unlistenContext();
         unlistenDictationContext();
         unlistenDictationSelection();
         unlistenInstruction();
@@ -483,18 +471,14 @@ const RecordingOverlay: React.FC = () => {
     ? processingLabel
     : transcribingLabel;
   // DanyWhere: the profile name a pill shows: the switch's in its notice
-  // (choosing by application, or Send Context), the dictation's in a session.
+  // (choosing by application), the dictation's in a session.
   const probedName =
-    state === "profile"
-      ? noticeProfile?.name
-      : state === "context"
-        ? noticeContext?.name
-        : dictationProfile?.name;
+    state === "profile" ? noticeProfile?.name : dictationProfile?.name;
   // A dictation's pill shows a segment after its waveform or label for its
   // profile (from two profiles on), the bubble of Send Context, or the text
   // selected at the start; the selection goes along exactly when the
   // dictation sends context.
-  const dictationContextGlyph = contextGlyph(dictationContext, "dictation");
+  const dictationContextGlyph = contextGlyph(dictationContext);
   const dictationSelectionGlyph = selectionGlyph(
     dictationSelection,
     dictationContext,
@@ -1119,14 +1103,9 @@ const RecordingOverlay: React.FC = () => {
   // ---- DanyWhere: profile notice, after a switch in the sidebar or the tray
   // or the shortcut of choosing the profile by application: the switch's
   // glyph (the dot without assignments) and the profile's name, as wide as
-  // they are. After turning Send Context over by its shortcut or the tray,
-  // the same notice with the speech bubble (crossed out while off).
-  if (state === "profile" || state === "context") {
+  // they are.
+  if (state === "profile") {
     const { width, nameMax } = profileNoticeLayout(profileNameWidth);
-    const noticeContextGlyph = contextGlyph(
-      noticeContext?.sends ?? false,
-      "notice",
-    );
     return (
       <div
         dir={direction}
@@ -1135,15 +1114,8 @@ const RecordingOverlay: React.FC = () => {
         {profileProbes}
         <div className="scard compact" style={{ width }}>
           <div className="sbase snotice">
-            {state === "context" && noticeContextGlyph ? (
-              <ContextGlyphIcon
-                glyph={noticeContextGlyph}
-                className={`sglyph ${noticeContextGlyph}`}
-              />
-            ) : (
-              glyphElement(
-                profileGlyph(noticeProfile?.mode ?? "none", "notice"),
-              )
+            {glyphElement(
+              profileGlyph(noticeProfile?.mode ?? "none", "notice"),
             )}
             <span className="nlabel" style={{ maxWidth: nameMax }}>
               {probedName}
