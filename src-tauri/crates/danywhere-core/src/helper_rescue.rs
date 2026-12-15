@@ -10,7 +10,8 @@
 //!   same order ends on the CPU, and what fails there fails with an error.
 //! - **A helper that hangs is given up soon** ([`run_limit`]), and then the
 //!   same isn't asked again: the person has waited once, so the next try is
-//!   on the CPU.
+//!   on the CPU. Someone who cancels a run after half its time has waited for
+//!   a hang too ([`hung_when_cancelled_after`]).
 //! - **Not at every dictation anew.** Two failures in a row on a device make
 //!   the helper rest there ([`Rest`]). While it rests on the GPU it runs on
 //!   the CPU, while it rests on both the worker has the model; once the rest
@@ -179,9 +180,46 @@ pub fn retry_limit(on_gpu: bool, followed: bool, samples: usize) -> Duration {
     run_limit(on_gpu || followed, samples)
 }
 
+/// How long a run of the helper's on `samples` of 16 kHz audio must have
+/// gone without its text for a cancel of it to count as a hang: someone who
+/// waits for a hung helper rarely waits for the limit, and the next dictation
+/// would wait for the same hang again.
+///
+/// Half of what a run may take on the device the model is on, whatever this
+/// one was given: ten times what the slowest run on a GPU took and more than
+/// three times the slowest on a CPU. A cancel on a slow computer that works
+/// mustn't cost it the GPU. Even a GPU as slow as that CPU is done by then.
+pub fn hung_when_cancelled_after(on_gpu: bool, samples: usize) -> Duration {
+    run_limit(on_gpu, samples) / 2
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Runs measured on a CPU and on a GPU: seconds of audio, then of time.
+    const ON_A_CPU: [(f64, f64); 6] = [
+        // A Xeon E5-2697 v4: Whisper Large v3 Turbo, Canary 1B v2.
+        (5.86, 8.5),
+        (11.59, 8.8),
+        (120.4, 45.3),
+        (123.16, 45.7),
+        (123.16, 18.8),
+        // Windows x64, Whisper Large v3 Turbo.
+        (123.16, 23.2),
+    ];
+    const ON_A_GPU: [(f64, f64); 4] = [
+        // An Apple M6, Whisper Large v3 Turbo and Canary 180M.
+        (123.16, 5.8),
+        (21.39, 0.66),
+        (123.16, 3.0),
+        // An NVIDIA RTX PRO 4000 through Vulkan, Whisper Large v3 Turbo.
+        (123.16, 2.18),
+    ];
+
+    fn samples(seconds: f64) -> usize {
+        (seconds * 16_000.0) as usize
+    }
 
     const MINUTE: Duration = Duration::from_secs(60);
 
@@ -338,25 +376,9 @@ mod tests {
     /// in seconds.
     #[test]
     fn the_limits_leave_every_measured_run_twice_its_time() {
-        let cpu = [
-            // A Xeon E5-2697 v4: Whisper Large v3 Turbo, Canary 1B v2.
-            (5.86, 8.5),
-            (11.59, 8.8),
-            (120.4, 45.3),
-            (123.16, 45.7),
-            (123.16, 18.8),
-            // Windows x64, Whisper Large v3 Turbo.
-            (123.16, 23.2),
-        ];
-        let gpu = [
-            // An Apple M6, Whisper Large v3 Turbo and Canary 180M.
-            (123.16, 5.8),
-            (21.39, 0.66),
-            (123.16, 3.0),
-        ];
-        for (on_gpu, runs) in [(false, &cpu[..]), (true, &gpu[..])] {
+        for (on_gpu, runs) in [(false, &ON_A_CPU[..]), (true, &ON_A_GPU[..])] {
             for (audio, took) in runs {
-                let samples = (audio * 16_000.0) as usize;
+                let samples = samples(*audio);
                 for limit in [
                     run_limit(on_gpu, samples),
                     retry_limit(on_gpu, true, samples),
@@ -367,6 +389,34 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    #[test]
+    fn a_cancel_counts_as_a_hang_after_half_of_what_a_run_may_take_on_its_device() {
+        let after = |on_gpu, audio| hung_when_cancelled_after(on_gpu, samples(audio)).as_secs();
+        assert_eq!(after(true, 2.0), 10);
+        assert_eq!(after(true, 120.0), 60);
+        assert_eq!(after(false, 2.0), 30);
+        assert_eq!(after(false, 120.0), 180);
+    }
+
+    /// Someone who cancels on a slow computer mustn't lose the GPU for it.
+    #[test]
+    fn no_measured_run_comes_near_to_where_its_cancel_counts_as_a_hang() {
+        for (on_gpu, runs) in [(false, &ON_A_CPU[..]), (true, &ON_A_GPU[..])] {
+            for (audio, took) in runs {
+                let after = hung_when_cancelled_after(on_gpu, samples(*audio));
+                assert!(
+                    after.as_secs_f64() >= 3.0 * took && after < run_limit(on_gpu, samples(*audio)),
+                    "{audio} s of audio in {took} s, on a GPU: {on_gpu}; after {after:?}"
+                );
+            }
+        }
+        // Not even a GPU as slow as the slowest CPU measured.
+        for (audio, took) in ON_A_CPU {
+            let after = hung_when_cancelled_after(true, samples(audio));
+            assert!(after.as_secs_f64() > took, "{audio} s of audio in {took} s");
         }
     }
 

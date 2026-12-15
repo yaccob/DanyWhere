@@ -238,19 +238,20 @@ impl TranscriptionManager {
                 .is_some_and(|recognition| !recognition.engine().rests(self.helper_on_cpu()))
     }
 
-    /// Whether the helper holds the model on the GPU and rests there since:
-    /// the model's own stream hung, and a cancel came before the recording's
-    /// run, which moves the model otherwise. Its next use loads it on the
-    /// CPU instead of waiting for the same hang.
+    /// Whether the helper holds the model on a device it rests on since: a
+    /// run or the model's own stream hung there, and a cancel came before
+    /// another try, which moves the model otherwise. Its next use loads it
+    /// where it runs, from the GPU on the CPU and from there in the worker,
+    /// instead of waiting for the same hang. A model the worker doesn't run
+    /// stays on the CPU: there is no other place.
     pub(in crate::transcription) fn helper_rests_where_it_holds(&self) -> bool {
-        let on_gpu = lock(&self.sharplight.held)
+        let held = lock(&self.sharplight.held)
             .as_ref()
-            .is_some_and(|held| !held.request.cpu_only);
-        on_gpu
-            && self
-                .host
-                .recognition
-                .as_ref()
-                .is_some_and(|recognition| recognition.engine().rests(false))
+            .map(|held| held.request.clone());
+        let (Some(held), Some(recognition)) = (held, &self.host.recognition) else {
+            return false;
+        };
+        recognition.engine().rests(held.cpu_only)
+            && (!held.cpu_only || self.worker_takes_over(&held.model))
     }
 }
