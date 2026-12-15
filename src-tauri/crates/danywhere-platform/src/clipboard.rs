@@ -1085,6 +1085,33 @@ pub fn paste_with_values(
     Ok(PasteOutcome::Blocked)
 }
 
+/// DanyWhere: pastes only what an end shortcut appends (`append_text`, its
+/// text and then its key presses), after a dictation's text went in on its
+/// own and the keys typed before the end shortcut followed it
+/// (`typed_keys::paste_around_typed`). An "Append" value without text only
+/// presses its keys: an empty paste would put nothing on the clipboard.
+pub fn paste_append_with_values(
+    host: Host,
+    values: Option<danywhere_core::profiles::ProfileValues>,
+    append_text: &str,
+) -> Result<PasteOutcome, String> {
+    let append = danywhere_core::append_text::for_value(append_text);
+    if !append.text.is_empty() {
+        return paste_with_values(String::new(), host, values, append_text);
+    }
+    let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let settings = danywhere_core::app_profiles::with_values(
+        &danywhere_core::settings_access::read(&*host),
+        values.as_ref(),
+    );
+    let keys = keys_after_paste_for(&append, &settings);
+    if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
+        std::thread::sleep(Duration::from_millis(50));
+        with_enigo(&host, move |enigo| send_keys(enigo, &keys))?;
+    }
+    Ok(PasteOutcome::Pasted)
+}
+
 /// DanyWhere: puts a dictation's `text`, its "Append" text included, on the
 /// clipboard without pasting it, where DanyWhere doesn't paste
 /// (`delivery::delivery_for`): what a paste with method "None" does when

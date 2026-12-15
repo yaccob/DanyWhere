@@ -133,6 +133,28 @@ pub fn paste_around_typed<T>(
     paste_append(append_text)
 }
 
+/// One paste thread's part in [`Keeper`]: begun when the thread is about to
+/// start, ended when it is dropped, however the thread ends (or if it never
+/// starts).
+pub struct Delivering(Option<std::sync::Arc<dyn TypedKeys>>);
+
+impl Delivering {
+    pub fn begin(typed: Option<std::sync::Arc<dyn TypedKeys>>) -> Self {
+        if let Some(typed) = &typed {
+            typed.delivery_begins();
+        }
+        Self(typed)
+    }
+}
+
+impl Drop for Delivering {
+    fn drop(&mut self) {
+        if let Some(typed) = &self.0 {
+            typed.delivery_ends();
+        }
+    }
+}
+
 /// How long the keyboard library holds without hearing from DanyWhere: the
 /// sluice's own hold time, which [`Keeper`] refreshes more often.
 pub const HOLD_WITHOUT_WORD: Duration = Duration::from_secs(10);
@@ -473,6 +495,37 @@ mod tests {
         assert_eq!(k.on_stopped(), KeeperAction::Nothing);
         assert_eq!(k.on_finished(), KeeperAction::Nothing);
         assert_eq!(k.on_delivery_ends(), KeeperAction::Nothing);
+    }
+
+    #[derive(Default)]
+    struct Counted(Mutex<Vec<&'static str>>);
+
+    impl TypedKeys for Counted {
+        fn held_before_end(&self) -> usize {
+            0
+        }
+        fn release_before_end(&self) {}
+        fn delivery_begins(&self) {
+            self.0.lock().unwrap().push("begins");
+        }
+        fn delivery_ends(&self) {
+            self.0.lock().unwrap().push("ends");
+        }
+    }
+
+    #[test]
+    fn a_paste_thread_ends_its_delivery_however_it_ends() {
+        let typed = Arc::new(Counted::default());
+        let delivering = Delivering::begin(Some(typed.clone() as Arc<dyn TypedKeys>));
+        assert_eq!(*typed.0.lock().unwrap(), vec!["begins"]);
+        let thread = std::thread::spawn(move || {
+            let _delivering = delivering;
+            panic!("a paste that failed badly");
+        });
+        assert!(thread.join().is_err());
+        assert_eq!(*typed.0.lock().unwrap(), vec!["begins", "ends"]);
+        // Without the library nothing happens.
+        drop(Delivering::begin(None));
     }
 
     #[test]

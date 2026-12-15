@@ -275,6 +275,23 @@ pub trait Deliver {
         values: Option<ProfileValues>,
         append_text: &str,
     ) -> Result<PasteOutcome, String>;
+    /// DanyWhere: pastes only what the end shortcut appends, its text and
+    /// then its key presses, after the dictation's text went in on its own
+    /// and the keys typed before the end shortcut followed it
+    /// (`typed_keys::paste_around_typed`).
+    fn paste_append(
+        &self,
+        values: Option<ProfileValues>,
+        append_text: &str,
+    ) -> Result<PasteOutcome, String> {
+        self.paste(String::new(), values, append_text)
+    }
+    /// DanyWhere: the keys typed while this dictation ran, held by the
+    /// keyboard library ("Forward typed keys", `typed_keys`); `None` where
+    /// nothing holds them.
+    fn typed_keys(&self) -> Option<Arc<dyn crate::typed_keys::TypedKeys>> {
+        None
+    }
     /// Puts a dictation's text, its "Append" text included, on the
     /// clipboard without pasting it (`clipboard::leave_on_clipboard`).
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String>;
