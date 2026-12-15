@@ -922,7 +922,7 @@
       },
       "sharplightRecognition": {
         "title": "תמלול באמצעות Sharplight",
-        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp, במודלים שעמם הוא נבדק בסוג המחשב הזה. במחשבי Mac עם שבב של Apple, שם זה נוסה, זה מופעל כברירת מחדל. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
+        "description": "Sharplight הופך הקלטה לטקסט במקום transcribe.cpp, במודלים שעמם הוא נבדק בסוג המחשב הזה. בכל סוג מחשב שבו זה נוסה, זה מופעל כברירת מחדל. היכן ש-Sharplight אינו יכול, transcribe.cpp עושה זאת כמו עד כה.",
         "wayBack": "המתג הזה הוא דרך חזרה זמנית: הוא ייעלם כאשר DanyWhere לא יכלול עוד את transcribe.cpp.",
         "inSharplight": "Sharplight טען את המודל {{model}} ומתמלל באמצעותו.",
         "next": "Sharplight יטען את המודל {{model}} בפעם הבאה שיהיה בו צורך.",

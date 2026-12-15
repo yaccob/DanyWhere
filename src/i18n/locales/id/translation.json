@@ -922,7 +922,7 @@
       },
       "sharplightRecognition": {
         "title": "Transkripsi dengan Sharplight",
-        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp, untuk model yang sudah diperiksa dengannya di jenis komputer ini. Di Mac dengan chip Apple, tempat fitur ini sudah dicoba, fitur ini aktif secara bawaan. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
+        "description": "Sharplight mengubah rekaman menjadi teks sebagai pengganti transcribe.cpp, untuk model yang sudah diperiksa dengannya di jenis komputer ini. Di setiap jenis komputer tempat fitur ini sudah dicoba, fitur ini aktif secara bawaan. Jika Sharplight tidak bisa, transcribe.cpp melakukannya seperti sebelumnya.",
         "wayBack": "Sakelar ini adalah jalan kembali untuk sementara: sakelar ini akan dihapus setelah DanyWhere tidak lagi menyertakan transcribe.cpp.",
         "inSharplight": "Sharplight telah memuat model {{model}} dan mentranskripsi dengannya.",
         "next": "Sharplight akan memuat model {{model}} saat berikutnya diperlukan.",

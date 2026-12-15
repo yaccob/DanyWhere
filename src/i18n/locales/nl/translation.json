@@ -922,7 +922,7 @@
       },
       "sharplightRecognition": {
         "title": "Transcriberen met Sharplight",
-        "description": "Sharplight zet een opname om in tekst in plaats van transcribe.cpp, voor de modellen waarmee het op dit soort computer is gecontroleerd. Op Macs met een Apple-chip, waar het is geprobeerd, staat dit standaard aan. Waar Sharplight het niet kan, doet transcribe.cpp het zoals voorheen.",
+        "description": "Sharplight zet een opname om in tekst in plaats van transcribe.cpp, voor de modellen waarmee het op dit soort computer is gecontroleerd. Op elk soort computer waar het is geprobeerd, staat dit standaard aan. Waar Sharplight het niet kan, doet transcribe.cpp het zoals voorheen.",
         "wayBack": "Deze schakelaar is een tijdelijke weg terug: hij verdwijnt zodra DanyWhere transcribe.cpp niet meer meelevert.",
         "inSharplight": "Sharplight heeft het model {{model}} geladen en transcribeert ermee.",
         "next": "Sharplight laadt het model {{model}} zodra het nodig is.",

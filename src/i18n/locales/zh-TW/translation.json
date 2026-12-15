@@ -922,7 +922,7 @@
       },
       "sharplightRecognition": {
         "title": "使用 Sharplight 轉錄",
-        "description": "由 Sharplight 取代 transcribe.cpp 將錄音轉換為文字，適用於已在此類電腦上驗證過的模型。在已試用過的搭載 Apple 晶片的 Mac 上，預設為開啟。Sharplight 無法處理時，仍由 transcribe.cpp 照常處理。",
+        "description": "由 Sharplight 取代 transcribe.cpp 將錄音轉換為文字，適用於已在此類電腦上驗證過的模型。在已試用過的各類電腦上，預設為開啟。Sharplight 無法處理時，仍由 transcribe.cpp 照常處理。",
         "wayBack": "此開關是暫時的退路：一旦 DanyWhere 不再附帶 transcribe.cpp，它就會被移除。",
         "inSharplight": "Sharplight 已載入模型 {{model}}，並用它進行轉錄。",
         "next": "下次需要時，Sharplight 會載入模型 {{model}}。",

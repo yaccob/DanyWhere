@@ -2667,6 +2667,15 @@ recognition_through_sharplight?: boolean;
  */
 whisper_through_sharplight?: boolean; 
 /**
+ * DanyWhere: whether stage C's one-time switch of
+ * `recognition_through_sharplight` has been made
+ * (`recognition::switched_on_by_stage_c`): a store without it from
+ * Windows or Linux has the setting switched on once, and whoever
+ * switches it off afterwards keeps it off. A new installation has it
+ * made, since its factory value is already Sharplight's.
+ */
+recognition_stage_c_applied?: boolean; 
+/**
  * DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API
  * holds the speech models instead of the helper `danywhere-live-host`
  * where this build has one (`speech_program`), from the app's next

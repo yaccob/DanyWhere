@@ -922,7 +922,7 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight로 음성 인식",
-        "description": "transcribe.cpp 대신 Sharplight가 녹음을 텍스트로 변환합니다. 이 종류의 컴퓨터에서 확인된 모델에만 적용됩니다. 시험을 마친 Apple 칩 탑재 Mac에서는 기본으로 켜져 있습니다. Sharplight가 처리할 수 없는 경우에는 이전처럼 transcribe.cpp가 처리합니다.",
+        "description": "transcribe.cpp 대신 Sharplight가 녹음을 텍스트로 변환합니다. 이 종류의 컴퓨터에서 확인된 모델에만 적용됩니다. 시험을 마친 종류의 컴퓨터에서는 기본으로 켜져 있습니다. Sharplight가 처리할 수 없는 경우에는 이전처럼 transcribe.cpp가 처리합니다.",
         "wayBack": "이 스위치는 당분간 되돌아가기 위한 방법이며, DanyWhere에 transcribe.cpp가 더 이상 포함되지 않으면 없어집니다.",
         "inSharplight": "Sharplight가 {{model}} 모델을 불러와 음성 인식에 사용하고 있습니다.",
         "next": "{{model}} 모델은 다음에 필요할 때 Sharplight가 불러옵니다.",

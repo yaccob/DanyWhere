@@ -922,7 +922,7 @@
       },
       "sharplightRecognition": {
         "title": "Chuyển đổi giọng nói bằng Sharplight",
-        "description": "Sharplight chuyển bản ghi âm thành văn bản thay cho transcribe.cpp, với những mô hình đã được kiểm tra cùng nó trên loại máy tính này. Trên máy Mac dùng chip Apple, nơi đã thử, tính năng này được bật mặc định. Khi Sharplight không làm được, transcribe.cpp sẽ làm như trước.",
+        "description": "Sharplight chuyển bản ghi âm thành văn bản thay cho transcribe.cpp, với những mô hình đã được kiểm tra cùng nó trên loại máy tính này. Trên mọi loại máy tính đã thử, tính năng này được bật mặc định. Khi Sharplight không làm được, transcribe.cpp sẽ làm như trước.",
         "wayBack": "Công tắc này là đường quay lại tạm thời: nó sẽ bị gỡ bỏ khi DanyWhere không còn kèm transcribe.cpp.",
         "inSharplight": "Sharplight đã tải mô hình {{model}} và đang dùng nó để chuyển đổi giọng nói.",
         "next": "Sharplight sẽ tải mô hình {{model}} vào lần tới khi cần đến.",

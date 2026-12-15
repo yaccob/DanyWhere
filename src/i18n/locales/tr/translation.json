@@ -922,7 +922,7 @@
       },
       "sharplightRecognition": {
         "title": "Sharplight ile Transkripsiyon",
-        "description": "Sharplight, bir kaydı transcribe.cpp yerine metne dönüştürür; bu tür bilgisayarda sınandığı modeller için geçerlidir. Denendiği Apple çipli Mac'lerde varsayılan olarak açıktır. Sharplight'ın yapamadığı yerde bunu eskisi gibi transcribe.cpp yapar.",
+        "description": "Sharplight, bir kaydı transcribe.cpp yerine metne dönüştürür; bu tür bilgisayarda sınandığı modeller için geçerlidir. Denendiği her bilgisayar türünde varsayılan olarak açıktır. Sharplight'ın yapamadığı yerde bunu eskisi gibi transcribe.cpp yapar.",
         "wayBack": "Bu anahtar şimdilik bir geri dönüş yoludur: DanyWhere artık transcribe.cpp içermediğinde kaldırılacaktır.",
         "inSharplight": "Sharplight {{model}} modelini yükledi ve onunla transkripsiyon yapıyor.",
         "next": "Sharplight, {{model}} modelini bir sonraki gerektiğinde yükleyecek.",

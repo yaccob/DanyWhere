@@ -2343,16 +2343,20 @@ mod tests {
     fn the_settings_lines_are_told_whether_sharplight_has_run_on_this_kind_of_computer() {
         let test = setup(true);
         assert!(test.manager.recognition_state(&id(ULTRA)).tried_here);
-        // Elsewhere nobody has tried it yet, whatever the settings say.
-        for (os, arch) in [
-            ("macos", "x86_64"),
-            ("windows", "x86_64"),
-            ("linux", "x86_64"),
-            ("linux", "aarch64"),
+        // DanyWhere: tried on Windows and Linux, on x64 and ARM64, too
+        // (357 c); elsewhere
+        // nobody has tried it yet, whatever the settings say.
+        for (os, arch, tried) in [
+            ("macos", "x86_64", false),
+            ("windows", "x86_64", true),
+            ("windows", "aarch64", true),
+            ("linux", "x86_64", true),
+            ("linux", "aarch64", true),
         ] {
             test.host.on(os, arch);
-            assert!(
-                !test.manager.recognition_state(&id(TURBO)).tried_here,
+            assert_eq!(
+                test.manager.recognition_state(&id(TURBO)).tried_here,
+                tried,
                 "{os} {arch}"
             );
         }

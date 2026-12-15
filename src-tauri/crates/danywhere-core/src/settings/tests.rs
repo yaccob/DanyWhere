@@ -1282,7 +1282,8 @@ fn current_store_with_accelerator(accelerator: &str, card: Option<&str>) -> serd
         "hold_keys": settings.hold_keys,
         "post_process_mode": settings.post_process_mode,
         "recognition_through_sharplight": settings.recognition_through_sharplight,
-        "whisper_through_sharplight": settings.whisper_through_sharplight
+        "whisper_through_sharplight": settings.whisper_through_sharplight,
+        "recognition_stage_c_applied": settings.recognition_stage_c_applied
     });
     if let Some(card) = card {
         raw["transcribe_gpu_device"] = serde_json::json!(card);
@@ -1624,10 +1625,10 @@ fn facts_at(os: &'static str, arch: &'static str) -> SystemFacts {
 const SHARPLIGHT_TRIED: [(&str, &str, bool); 6] = [
     ("macos", "aarch64", true),
     ("macos", "x86_64", false),
-    ("windows", "x86_64", false),
-    ("windows", "aarch64", false),
-    ("linux", "x86_64", false),
-    ("linux", "aarch64", false),
+    ("windows", "x86_64", true),
+    ("windows", "aarch64", true),
+    ("linux", "x86_64", true),
+    ("linux", "aarch64", true),
 ];
 
 /// The two settings that hand speech models to Sharplight, as stored: the
@@ -1663,6 +1664,74 @@ fn of_sharplights_settings_only_the_tables_is_on_as_it_comes_and_only_where_it_h
         let (new, _) = loaded_with(&facts, None);
         assert_eq!(new.recognition_through_sharplight, tried, "{os} {arch}");
         assert!(!new.whisper_through_sharplight, "{os} {arch}");
+    }
+}
+
+/// DanyWhere: the kinds of computer whose rows came with stage C of removing
+/// transcribe.cpp (357 c): an installation there stored the old factory
+/// value of `recognition_through_sharplight`, off.
+const STAGE_C_COMPUTERS: [(&str, &str); 4] = [
+    ("windows", "x86_64"),
+    ("windows", "aarch64"),
+    ("linux", "x86_64"),
+    ("linux", "aarch64"),
+];
+
+/// The marker of stage C's one-time switch, as stored.
+const STAGE_C_MARK: &str = "recognition_stage_c_applied";
+
+#[test]
+fn a_store_from_before_stage_c_gets_sharplights_recognition_once_where_its_rows_came() {
+    // The coordinator's A158: the installations there are to run a week
+    // through Sharplight before transcribe.cpp leaves the package. On Apple
+    // silicon the setting was on as it came, so a stored "off" is a choice.
+    for (os, arch, _) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
+        let fields = stored.as_object_mut().unwrap();
+        fields.insert(
+            "recognition_through_sharplight".to_string(),
+            serde_json::Value::Bool(false),
+        );
+        fields.remove(STAGE_C_MARK);
+
+        let (settings, changed) = loaded_with(&facts, Some(stored));
+        let stage_c = STAGE_C_COMPUTERS.contains(&(os, arch));
+        assert_eq!(
+            settings.recognition_through_sharplight, stage_c,
+            "{os} {arch}"
+        );
+        assert!(changed, "{os} {arch}");
+        // Whisper's setting is left alone.
+        assert!(!settings.whisper_through_sharplight, "{os} {arch}");
+
+        // Once: whoever switches it off afterwards keeps it off.
+        let mut written = serde_json::to_value(&settings).unwrap();
+        assert_eq!(
+            written.get(STAGE_C_MARK),
+            Some(&serde_json::Value::Bool(true)),
+            "{os} {arch}"
+        );
+        written["recognition_through_sharplight"] = serde_json::Value::Bool(false);
+        let (again, _) = loaded_with(&facts, Some(written));
+        assert!(!again.recognition_through_sharplight, "{os} {arch}");
+    }
+}
+
+#[test]
+fn a_new_installation_has_no_switch_of_stage_c_left_to_make() {
+    for (os, arch, _) in SHARPLIGHT_TRIED {
+        let facts = facts_at(os, arch);
+        let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
+        assert_eq!(
+            stored.get(STAGE_C_MARK),
+            Some(&serde_json::Value::Bool(true)),
+            "{os} {arch}"
+        );
+        // Switched off in a new installation, it stays off.
+        stored["recognition_through_sharplight"] = serde_json::Value::Bool(false);
+        let (settings, _) = loaded_with(&facts, Some(stored));
+        assert!(!settings.recognition_through_sharplight, "{os} {arch}");
     }
 }
 

@@ -922,7 +922,7 @@
       },
       "sharplightRecognition": {
         "title": "Přepis přes Sharplight",
-        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp, a to u modelů, se kterými byl na tomto typu počítače ověřen. Na Macích s čipem Apple, kde je to vyzkoušeno, je to ve výchozím stavu zapnuté. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
+        "description": "Sharplight převádí nahrávku na text místo transcribe.cpp, a to u modelů, se kterými byl na tomto typu počítače ověřen. Na každém typu počítače, kde je to vyzkoušeno, je to ve výchozím stavu zapnuté. Kde to Sharplight nezvládne, udělá to transcribe.cpp jako dosud.",
         "wayBack": "Tento přepínač je dočasná cesta zpět: zmizí, jakmile DanyWhere přestane obsahovat transcribe.cpp.",
         "inSharplight": "Sharplight načetl model {{model}} a přepisuje s ním.",
         "next": "Sharplight načte model {{model}}, až bude příště potřeba.",

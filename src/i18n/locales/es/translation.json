@@ -922,7 +922,7 @@
       },
       "sharplightRecognition": {
         "title": "Transcribir con Sharplight",
-        "description": "Sharplight convierte una grabación en texto en lugar de transcribe.cpp, con los modelos de voz con los que se ha comprobado en este tipo de equipo. En los Mac con chip de Apple, donde se ha probado, viene activado de fábrica. Donde Sharplight no puede, lo hace transcribe.cpp como hasta ahora.",
+        "description": "Sharplight convierte una grabación en texto en lugar de transcribe.cpp, con los modelos de voz con los que se ha comprobado en este tipo de equipo. En cada tipo de equipo donde se ha probado, viene activado de fábrica. Donde Sharplight no puede, lo hace transcribe.cpp como hasta ahora.",
         "wayBack": "Este interruptor es un camino de vuelta provisional: desaparecerá cuando DanyWhere deje de incluir transcribe.cpp.",
         "inSharplight": "Sharplight ha cargado el modelo de voz {{model}} y transcribe con él.",
         "next": "Sharplight cargará el modelo de voz {{model}} la próxima vez que haga falta.",
