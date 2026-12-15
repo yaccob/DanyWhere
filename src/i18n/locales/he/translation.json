@@ -930,6 +930,7 @@
         "inServer": "שרת DanyWhere מתמלל באמצעות המודל {{model}}. המחשב הזה לא טען אף מודל.",
         "preparing": "DanyWhere מכין את Sharplight למודל {{model}} במחשב הזה. עד אז transcribe.cpp מתמלל כמו עד כה.",
         "otherModel": "עדיין לא למודל {{model}}: transcribe.cpp מתמלל באמצעותו כמו עד כה.",
+        "fileRefused": "Sharplight אינו יכול לקרוא את הקובץ של המודל {{model}}. transcribe.cpp מתמלל באמצעותו כמו עד כה.",
         "notThisComputer": "לא אפשרי במחשב הזה.",
         "noHelper": "גרסה זו של DanyWhere אינה כוללת תוכנית עזר של Sharplight לתמלול.",
         "failing": "Sharplight נכשל כאן שוב ושוב. בינתיים transcribe.cpp מתמלל; מאוחר יותר DanyWhere ינסה שוב את Sharplight."

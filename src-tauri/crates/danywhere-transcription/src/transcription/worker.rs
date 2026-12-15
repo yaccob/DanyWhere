@@ -5,6 +5,7 @@
 //! set up, where a model is loaded) is not here. This file goes when the
 //! worker does.
 
+use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -70,11 +71,15 @@ impl WorkerEngine for EngineSupervisor {
 }
 
 impl TranscriptionManager {
-    /// Whether the worker takes over what the speech helper fails
-    /// (`danywhere_core::helper_rescue::next`): always, as long as there is
-    /// a worker. Only a test says otherwise, to see what is left without it.
-    pub(super) fn worker_takes_over(&self) -> bool {
+    /// Whether the worker takes over the model at `model` when the speech
+    /// helper fails it (`danywhere_core::helper_rescue::next`): as long as
+    /// there is a worker, unless only Sharplight reads the file
+    /// (`danywhere_core::recognition::FileFamily::worker_runs`). A test may
+    /// take the worker away, to see what is left without it.
+    pub(super) fn worker_takes_over(&self, model: &Path) -> bool {
+        let recognition = self.host.recognition.as_ref();
         !self.without_worker.load(Ordering::Relaxed)
+            && recognition.is_none_or(|recognition| recognition.worker_runs(model))
     }
 
     /// Loads `spec` in the worker, and what fails there once more on the

@@ -225,6 +225,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 // The worker holds the model meanwhile: its next use loads
                 // it again, now in Sharplight.
                 prepared: Arc::new(move || transcription.reload_model_on_next_use()),
+                chosen: danywhere_core::recognition::chosen_models(
+                    &danywhere_core::settings::load(&*settings),
+                ),
             },
         );
     }

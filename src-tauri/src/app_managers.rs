@@ -22,7 +22,7 @@ use danywhere_core::live_preview::{
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{
-    Computer, PreparedModel, RecognitionHost, SharplightRecognition, Switch,
+    Computer, FileFamily, PreparedModel, RecognitionHost, SharplightRecognition, Switch,
 };
 use danywhere_core::server_choice::{ChosenServer, ChosenStreams};
 use danywhere_core::settings::{AppSettings, SettingsFile};
@@ -41,7 +41,10 @@ use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
 use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
 use danywhere_transcription::speech_devices::HelperDevices;
 use danywhere_transcription::speech_host::HostEngine;
-use danywhere_transcription::speech_prepare::{Background, HelperJob, Item, Place, Timing};
+use danywhere_transcription::speech_prepare::own_files::{file_key, model_of, OwnFiles};
+use danywhere_transcription::speech_prepare::{
+    Background, HelperJob, Item, Kind, Place, Standing, Timing,
+};
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
 use danywhere_transcription::transcription_jobs::{JobHost, JobPostProcessing};
 
@@ -259,6 +262,10 @@ pub struct SpeechHelper {
     /// The background preparation, once the app has started it; never in a
     /// headless run.
     background: Arc<OnceLock<Background>>,
+    /// The model files in use that the core's tables don't name, which the
+    /// helper is prepared for as well
+    /// (`danywhere_core::recognition::switch_of_file`).
+    own: Arc<OwnFiles>,
     /// The compute devices the helper `danywhere-live-host` sees, read once
     /// when first asked (`danywhere_transcription::speech_devices`): none
     /// where no helper runs.
@@ -363,6 +370,7 @@ fn speech_helper_from(found: Found) -> SpeechHelper {
         home: chosen.home,
         place,
         background: Arc::new(OnceLock::new()),
+        own: Arc::default(),
         devices,
     }
 }
@@ -467,12 +475,67 @@ fn recognition_files(computer: Computer) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The name of the marker of the model file `model` among `models`
+/// ([`recognition_files`]), by the file's name; `None` for a file the core's
+/// tables don't name, whose marker its path names ([`file_key`]).
+fn tables_marker<'a>(models: &'a [(String, String)], model: &Path) -> Option<&'a str> {
+    let name = model.file_name().and_then(|name| name.to_str());
+    models
+        .iter()
+        .find(|(file, _)| Some(file.as_str()) == name)
+        .map(|(_, key)| key.as_str())
+}
+
+/// The preparations of the model files in use that the core's tables don't
+/// name (`own`), on `computer`, each while the setting that hands its family
+/// over is on. A file whose own stream runs in the helper, another
+/// quantization of such a model, is prepared as that model is.
+fn own_preparations(
+    own: &OwnFiles,
+    computer: Computer,
+    recognition: &RecognitionPreparation,
+) -> Vec<Item> {
+    own.asked()
+        .into_iter()
+        .filter_map(|file| {
+            let family = own.family(&file)?;
+            let switch = danywhere_core::recognition::switch_of_file(None, &family, computer)?;
+            let model = model_of(&file);
+            let live = danywhere_core::recognition::streams_in_helper(model);
+            let wanted = Arc::clone(&recognition.wanted);
+            let prepared = Arc::clone(&recognition.prepared);
+            Some(Item {
+                key: file_key(&file),
+                kind: Kind::OwnFile,
+                model: Box::new(move || file.is_file().then(|| file.clone())),
+                wanted: Box::new(move || wanted(switch)),
+                live,
+                update_ms: danywhere_core::recognition::own_stream_update_ms(model)
+                    .filter(|_| live),
+                on_prepared: Box::new(move || prepared()),
+            })
+        })
+        .collect()
+}
+
 /// What Sharplight's recognition of whole recordings needs of this computer
 /// and this app (`danywhere_core::recognition::RecognitionHost`).
 struct AppRecognitionHost {
     speech: SpeechHelper,
     /// [`recognition_files`] of this computer.
     models: Vec<(String, String)>,
+}
+
+impl AppRecognitionHost {
+    /// How the model file `model` stands with the helper, and whether the
+    /// core's tables name it; `None` where nothing can be told.
+    fn standing(&self, model: &Path) -> Option<(Standing, bool)> {
+        let place = self.speech.place.as_ref()?;
+        match tables_marker(&self.models, model) {
+            Some(key) => Some((place.standing(key, model)?, true)),
+            None => Some((place.standing(&file_key(model), model)?, false)),
+        }
+    }
 }
 
 impl RecognitionHost for AppRecognitionHost {
@@ -489,28 +552,38 @@ impl RecognitionHost for AppRecognitionHost {
     }
 
     fn prepared(&self, model: &Path) -> bool {
-        let Some(place) = &self.speech.place else {
-            return false;
-        };
-        let name = model.file_name().and_then(|name| name.to_str());
-        let Some((_, key)) = self
-            .models
-            .iter()
-            .find(|(file, _)| Some(file.as_str()) == name)
-        else {
-            return false;
-        };
-        match place.due(key, model) {
-            Some(false) => true,
-            Some(true) => {
+        match self.standing(model) {
+            Some((Standing::Prepared, _)) => true,
+            Some((Standing::Due, named)) => {
                 // Whoever asks while it is due sets the preparation going;
                 // the worker runs it only while the setting is on. Until it
                 // is noted, the transcription worker holds the model.
+                if !named {
+                    self.speech.own.ask(model);
+                }
                 self.speech.nudge();
                 false
             }
-            // What can't be told stays with the worker.
-            None => false,
+            // A file the helper refused, and what can't be told, stays with
+            // the worker.
+            Some((Standing::Refused(_), _)) | None => false,
+        }
+    }
+
+    fn family(&self, model: &Path) -> Option<FileFamily> {
+        self.speech.own.family(model)
+    }
+
+    fn refuses(&self, model: &Path) -> bool {
+        matches!(self.standing(model), Some((Standing::Refused(_), _)))
+    }
+
+    fn refused(&self, model: &Path, reason: &str) {
+        if let Some(place) = &self.speech.place {
+            let key = tables_marker(&self.models, model)
+                .map(str::to_string)
+                .unwrap_or_else(|| file_key(model));
+            place.refuse(&key, model, reason);
         }
     }
 }
@@ -610,6 +683,7 @@ pub struct LivePreviewPreparation {
     place: Option<Place>,
     models: Arc<ModelManager>,
     background: Arc<OnceLock<Background>>,
+    own: Arc<OwnFiles>,
 }
 
 /// What the preparation of the models Sharplight recognizes whole recordings
@@ -622,6 +696,12 @@ pub struct RecognitionPreparation {
     /// A model's preparation is noted: Sharplight takes it from its next
     /// load on.
     pub prepared: Arc<dyn Fn() + Send + Sync>,
+    /// The models the settings chose when the app started
+    /// (`danywhere_core::recognition::chosen_models`): a file among them that
+    /// the core's tables don't name is prepared as well, so that the first
+    /// dictation after an update doesn't wait for it. One chosen later is
+    /// asked for by its first load.
+    pub chosen: Vec<String>,
 }
 
 impl LivePreviewPreparation {
@@ -644,6 +724,7 @@ impl LivePreviewPreparation {
         let models = Arc::clone(&self.models);
         let mut items = vec![Item {
             key: PREVIEW_PREPARED.to_string(),
+            kind: Kind::Preview,
             model: Box::new(move || preview_model(&models)),
             wanted: Box::new(wanted),
             live: true,
@@ -662,6 +743,7 @@ impl LivePreviewPreparation {
             let update_ms = prepared_update_ms(&model);
             items.push(Item {
                 key: model.key,
+                kind: Kind::CatalogFile,
                 model: Box::new(move || {
                     models
                         .get_model_path(model.model_id)
@@ -674,10 +756,23 @@ impl LivePreviewPreparation {
                 on_prepared: Box::new(move || prepared()),
             });
         }
+        // … and the files in use that the tables don't name: those the
+        // settings chose, and what a load asks for later.
+        let tables = recognition_files(Computer::this());
+        for model in &recognition.chosen {
+            if let Ok(file) = self.models.get_model_path(model) {
+                if tables_marker(&tables, &file).is_none() {
+                    self.own.ask(&file);
+                }
+            }
+        }
+        let own = self.own;
         let job = HelperJob {
             place,
             busy: Box::new(busy),
             items,
+            own: Box::new(move || own_preparations(&own, Computer::this(), &recognition)),
+            failed: Default::default(),
         };
         let background = Background::start(Arc::new(job), Timing::APP);
         // For a setting that is on when the app starts.
@@ -752,6 +847,7 @@ pub fn live_preview(
         place: speech.place.clone(),
         models: Arc::clone(models),
         background: Arc::clone(&speech.background),
+        own: Arc::clone(&speech.own),
     };
     (preview, preparation)
 }
@@ -1104,6 +1200,7 @@ mod tests {
                 system: "26A123".to_string(),
             }),
             background: Arc::new(OnceLock::new()),
+            own: Arc::default(),
             devices: Arc::new(HelperDevices::new(None, None)),
         }
     }
@@ -1338,6 +1435,149 @@ mod tests {
         // A newer file of the model is due again.
         std::fs::write(&model, b"a newer file of the model").unwrap();
         assert!(!host.prepared(&model));
+    }
+
+    /// A GGUF header that names `architecture` and nothing else.
+    fn gguf_of(architecture: &str) -> Vec<u8> {
+        fn push(out: &mut Vec<u8>, text: &str) {
+            out.extend_from_slice(&(text.len() as u64).to_le_bytes());
+            out.extend_from_slice(text.as_bytes());
+        }
+        let mut out = b"GGUF".to_vec();
+        out.extend_from_slice(&3u32.to_le_bytes());
+        out.extend_from_slice(&0u64.to_le_bytes());
+        out.extend_from_slice(&1u64.to_le_bytes());
+        push(&mut out, "general.architecture");
+        out.extend_from_slice(&8u32.to_le_bytes());
+        push(&mut out, architecture);
+        out
+    }
+
+    #[test]
+    fn a_file_of_the_persons_own_is_prepared_once_a_load_asks_for_it() {
+        use danywhere_transcription::speech_prepare::{marker_path, write_marker, Prepared};
+        let folder = tempfile::tempdir().unwrap();
+        let speech = speech_in(folder.path());
+        let (place, own) = (speech.place.clone().unwrap(), Arc::clone(&speech.own));
+        let model = folder.path().join("my-canary.gguf");
+        std::fs::write(&model, gguf_of("canary")).unwrap();
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        let host = AppRecognitionHost {
+            speech,
+            models: recognition_files(apple),
+        };
+        assert_eq!(
+            host.family(&model).and_then(|family| family.architecture),
+            Some("canary".to_string())
+        );
+        assert!(own.asked().is_empty(), "nobody asked for it yet");
+        assert!(!host.prepared(&model), "nothing is noted yet");
+        assert_eq!(own.asked(), std::slice::from_ref(&model));
+
+        let asks = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = Arc::clone(&asks);
+        let recognition = RecognitionPreparation {
+            wanted: Arc::new(move |switch| {
+                seen.lock().unwrap().push(switch);
+                true
+            }),
+            prepared: Arc::new(|| {}),
+            chosen: Vec::new(),
+        };
+        let items = own_preparations(&own, apple, &recognition);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].key, file_key(&model));
+        assert_eq!(items[0].kind, Kind::OwnFile);
+        assert!(!items[0].live);
+        assert!((items[0].wanted)());
+        assert_eq!(*asks.lock().unwrap(), [Switch::Measured]);
+        assert_eq!((items[0].model)(), Some(model.clone()));
+
+        let noted = Prepared::now(&place.helper, &model, &place.system).unwrap();
+        write_marker(&marker_path(&place.home, &file_key(&model)), &noted).unwrap();
+        assert!(host.prepared(&model), "the preparation is noted");
+
+        // The helper refuses it all the same: remembered for this file.
+        assert!(!host.refuses(&model));
+        host.refused(&model, "no provider loads the model (metal: a; cpu: a)");
+        assert!(host.refuses(&model));
+        assert!(!host.prepared(&model));
+        std::fs::write(&model, [gguf_of("canary"), vec![0; 64]].concat()).unwrap();
+        assert!(!host.refuses(&model), "another file in its place");
+    }
+
+    #[test]
+    fn a_whisper_file_of_the_persons_own_is_prepared_with_whispers_setting_alone() {
+        let folder = tempfile::tempdir().unwrap();
+        let own = OwnFiles::default();
+        let model = folder.path().join("my-whisper.gguf");
+        std::fs::write(&model, gguf_of("whisper")).unwrap();
+        let moonshine = folder.path().join("my-moonshine.gguf");
+        std::fs::write(&moonshine, gguf_of("moonshine")).unwrap();
+        own.ask(&model);
+        own.ask(&moonshine);
+        own.ask(Path::new("/nowhere/gone.gguf"));
+        let recognition = RecognitionPreparation {
+            wanted: Arc::new(|switch| switch == Switch::Whisper),
+            prepared: Arc::new(|| {}),
+            chosen: Vec::new(),
+        };
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        let items = own_preparations(&own, apple, &recognition);
+        assert_eq!(
+            items.len(),
+            1,
+            "a family that stays, and a file that is there"
+        );
+        assert_eq!(items[0].key, file_key(&model));
+        assert!((items[0].wanted)());
+    }
+
+    #[test]
+    fn another_quantization_of_a_model_that_streams_is_prepared_as_the_model_is() {
+        let folder = tempfile::tempdir().unwrap();
+        let own = OwnFiles::default();
+        for (file, head) in [
+            ("parakeet-unified-en-0.6b-Q4_K_M.gguf", "rnnt"),
+            ("nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf", "rnnt"),
+            ("parakeet-ultra-Q4_K_M.gguf", "tdt"),
+        ] {
+            let path = folder.path().join(file);
+            let mut header = gguf_of("parakeet");
+            // A second key: the head.
+            header[16..24].copy_from_slice(&2u64.to_le_bytes());
+            for (text, kind) in [("stt.parakeet.head_kind", Some(8u32)), (head, None)] {
+                header.extend_from_slice(&(text.len() as u64).to_le_bytes());
+                header.extend_from_slice(text.as_bytes());
+                if let Some(kind) = kind {
+                    header.extend_from_slice(&kind.to_le_bytes());
+                }
+            }
+            std::fs::write(&path, header).unwrap();
+            own.ask(&path);
+        }
+        let recognition = RecognitionPreparation {
+            wanted: Arc::new(|_| true),
+            prepared: Arc::new(|| {}),
+            chosen: Vec::new(),
+        };
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        let prepared: Vec<(bool, Option<u32>)> = own_preparations(&own, apple, &recognition)
+            .iter()
+            .map(|item| (item.live, item.update_ms))
+            .collect();
+        // In the order of their names: Nemotron 3.5, Parakeet Ultra, Parakeet
+        // Unified.
+        assert_eq!(prepared, [(true, None), (false, None), (true, Some(1040))]);
     }
 
     #[test]

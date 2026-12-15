@@ -930,6 +930,7 @@
         "inServer": "Một máy chủ DanyWhere đang chuyển đổi giọng nói bằng mô hình {{model}}. Máy tính này chưa tải mô hình nào.",
         "preparing": "DanyWhere đang chuẩn bị Sharplight cho mô hình {{model}} trên máy tính này. Cho đến khi xong, transcribe.cpp vẫn chuyển đổi giọng nói như trước.",
         "otherModel": "Chưa hỗ trợ mô hình {{model}}: transcribe.cpp vẫn chuyển đổi giọng nói bằng mô hình này như trước.",
+        "fileRefused": "Sharplight không đọc được tệp của mô hình {{model}}. transcribe.cpp vẫn chuyển đổi giọng nói bằng mô hình này như trước.",
         "notThisComputer": "Không thể thực hiện trên máy tính này.",
         "noHelper": "Bản dựng DanyWhere này không có chương trình trợ giúp Sharplight cho việc chuyển đổi giọng nói.",
         "failing": "Sharplight liên tục gặp lỗi ở đây. Tạm thời transcribe.cpp sẽ chuyển đổi giọng nói; DanyWhere sẽ thử lại Sharplight sau."

@@ -51,13 +51,20 @@ pub(super) const MAX_RUN_SAMPLES: usize = 16_000 * 60 * 9;
 const WHISPER: &str = "whisper";
 
 impl TranscriptionManager {
-    /// How long the helper may take to load a model: a prepared one, which
-    /// is all the rule hands over, or one a run names it for (`--engine`),
-    /// for which nothing says that it is prepared.
-    pub(super) fn helper_load_limit(&self) -> Duration {
-        match *lock(&self.sharplight.forced) {
-            Some(_) => LOAD_LIMIT,
-            None => PREPARED_LOAD_LIMIT,
+    /// How long the helper may take to load the file `model`: one it is
+    /// prepared for, or one nothing says so of, whose load may compile
+    /// first: a run names the helper for it (`--engine`), or only Sharplight
+    /// reads it (`danywhere_core::recognition::FileFamily::worker_runs`).
+    pub(super) fn helper_load_limit(&self, model: &Path) -> Duration {
+        let named = lock(&self.sharplight.forced).is_some();
+        let prepared = || {
+            let recognition = self.host.recognition.as_ref();
+            recognition.is_some_and(|recognition| recognition.prepared(model))
+        };
+        if !named && prepared() {
+            PREPARED_LOAD_LIMIT
+        } else {
+            LOAD_LIMIT
         }
     }
 
@@ -92,7 +99,7 @@ impl TranscriptionManager {
             Some(engine) => Wish::Forced(engine),
             None => Wish::Settings(Switches::stored(&self.stored_settings())),
         };
-        let limit = self.helper_load_limit();
+        let limit = self.helper_load_limit(&spec.path);
         let engine = recognition.engine();
         let catalog_id = danywhere_core::catalog::catalog_id(model_id);
         let rests = recognition.only_rests(wish, catalog_id, &spec.path, pinned);
@@ -103,7 +110,7 @@ impl TranscriptionManager {
         }
         let wanted_on_cpu = spec.backend == Accelerator::Cpu;
         let cpu_only = wanted_on_cpu || engine.rests(false);
-        if cpu_only && engine.rests(true) && self.worker_takes_over() {
+        if cpu_only && engine.rests(true) && self.worker_takes_over(&spec.path) {
             info!(
                 "Sharplight failed on this computer a moment ago and rests; the transcription \
                  worker loads the model '{model_id}'"
@@ -118,6 +125,10 @@ impl TranscriptionManager {
             );
             self.sharplight.fell_back.store(true, Ordering::SeqCst);
         }
+        // DanyWhere: the model this file is, also in another quantization or
+        // under another name: what was measured of it holds for this file.
+        let catalog_id =
+            catalog_id.or_else(|| crate::speech_prepare::own_files::model_of(&spec.path));
         // Only one engine holds a model: the worker's has gone before the
         // helper loads.
         self.worker.unload().wait();
@@ -132,6 +143,13 @@ impl TranscriptionManager {
             Ok(loaded) => Ok((loaded, request)),
             Err(failed) => self.load_another_way(recognition, request, failed, limit),
         };
+        // DanyWhere: a file it refuses, on the CPU too, isn't asked of it
+        // again until the file or the helper is another one.
+        if let Err(failed) = &loaded {
+            if failed.how == Failure::Refused {
+                recognition.file_refused(&spec.path, &failed.reason);
+            }
+        }
         match loaded {
             Ok((loaded, request)) => {
                 let info = sharplight_info(catalog_id, &spec.path, model, &loaded);
@@ -142,7 +160,7 @@ impl TranscriptionManager {
                 });
                 Ok(Some(info))
             }
-            Err(failed) if self.worker_takes_over() => {
+            Err(failed) if self.worker_takes_over(&spec.path) => {
                 warn!(
                     "Sharplight didn't load the model '{model_id}' ({failed}); \
                      the transcription worker loads it"

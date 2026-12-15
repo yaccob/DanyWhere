@@ -177,7 +177,7 @@ impl ModelManager {
             if let Some(reason) = danywhere_core::model_families::drop_reason(
                 &filename,
                 probe.architecture.as_deref(),
-                probe.parakeet_head.as_deref(),
+                probe.head.as_deref(),
             ) {
                 dropped.push(dropped::in_models_folder(
                     &filename,
@@ -345,7 +345,7 @@ impl ModelManager {
                     if let Some(reason) = danywhere_core::model_families::drop_reason(
                         &fname,
                         probe.architecture.as_deref(),
-                        probe.parakeet_head.as_deref(),
+                        probe.head.as_deref(),
                     ) {
                         info!(
                             "Not listing {model_id} from the HF cache: {}, which DanyWhere doesn't run any more",
