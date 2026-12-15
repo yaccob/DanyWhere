@@ -507,7 +507,8 @@ fn the_settings_model_is_the_newest_files() {
     let newest = files.last().unwrap();
     let stored = std::fs::read_to_string(newest.dir.join("model.txt")).unwrap();
     let today = model::Model::of_app_settings().text();
-    if stored == today {
+    // By lines, so that a checkout with CRLF line ends reads the same.
+    if stored.lines().eq(today.lines()) {
         return;
     }
     let lines = |text: &str| text.lines().map(str::to_string).collect::<BTreeSet<_>>();
