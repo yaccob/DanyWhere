@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "登录",
     "modelNoLongerSupportedTitle": "语音模型不再受支持",
     "modelNoLongerSupported": "DanyWhere 不再运行你选择的 {{models}}：部分模型系列和旧 .bin 格式的 Whisper 文件已不再受支持。请在“模型”中检查你的选择。",
+    "wrongPackageTitle": "适用于其他处理器的版本",
     "serverNeededReason": {
       "noServer": "尚未设置服务器。",
       "notSignedIn": "尚未登录服务器。",
@@ -2685,5 +2686,12 @@
     "replaced": "此页面属于之前的一次尝试。请在较新的标签页中继续。",
     "signedIn": "你已经登录。可以关闭此窗口。",
     "ended": "此次登录已结束。请在 DanyWhere 中重新开始。"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "这是适用于 Intel 处理器 Mac 的 DanyWhere，但这台 Mac 使用的是 Apple 芯片。换用适用于 Apple 芯片的 DanyWhere，这台 Mac 就能自己把语音转成文字。",
+    "windows_arm64": "这是适用于 Intel 和 AMD 处理器的 DanyWhere，但这台电脑使用的是 ARM 处理器。换用适用于 ARM 处理器的 DanyWhere，语音转文字会快得多。",
+    "stays": "你的设置、模型和历史记录保持不变：两个版本使用相同的文件夹。",
+    "download": "下载正确的版本",
+    "computerCard": "此版本的 DanyWhere 不行：它是适用于其他处理器的版本。"
   }
 }

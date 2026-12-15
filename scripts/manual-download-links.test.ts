@@ -105,3 +105,30 @@ assert.deepEqual(
 );
 
 console.log(`manual download links: all ${count} lead into stable`);
+
+// The app's own download of the right package (src/lib/rightPackage.ts,
+// the notice "Version for Another Processor"): each link leads into stable
+// and is one the manual's getting-started page names.
+{
+  const file = "src/lib/rightPackage.ts";
+  const links = downloadLinks(file, readFileSync(join(ROOT, file), "utf8"));
+  const manual = downloadLinks(
+    "getting-started.mdx",
+    readFileSync(join(DOCS, "getting-started.mdx"), "utf8"),
+  ).map((link) => link.name);
+  assert.deepEqual(
+    links.map((link) => link.name).sort(),
+    ["DanyWhere-mac-apple-silicon.dmg", "DanyWhere-windows-arm64-setup.exe"],
+    `${file} names the downloads of the two right packages`,
+  );
+  for (const link of links) {
+    assert.equal(problem(link), null);
+    assert.ok(
+      manual.includes(link.name),
+      `${file}: ${link.name} is not on the manual's getting-started page`,
+    );
+  }
+  console.log(
+    `the app's right-package downloads: ${links.length}, as the manual names them`,
+  );
+}

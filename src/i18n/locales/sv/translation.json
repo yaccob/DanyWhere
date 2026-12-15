@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "Logga in",
     "modelNoLongerSupportedTitle": "Talmodellen stöds inte längre",
     "modelNoLongerSupported": "DanyWhere kör inte längre {{models}}, som du hade valt: vissa modellfamiljer och Whisper-filer i det gamla .bin-formatet stöds inte längre. Kontrollera ditt val under Modeller.",
+    "wrongPackageTitle": "Version för en annan processor",
     "serverNeededReason": {
       "noServer": "Ingen server är konfigurerad.",
       "notSignedIn": "Du är inte inloggad på servern.",
@@ -2685,5 +2686,12 @@
     "replaced": "Den här sidan hör till ett tidigare försök. Fortsätt i den nyare fliken.",
     "signedIn": "Du är redan inloggad. Du kan stänga det här fönstret.",
     "ended": "Den här inloggningen har avslutats. Starta den igen i DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Det här är DanyWhere för Mac med Intel-processor, men den här Macen har Apple silicon. Med DanyWhere för Apple silicon gör den här Macen själv om tal till text.",
+    "windows_arm64": "Det här är DanyWhere för Intel- och AMD-processorer, men den här datorn har en ARM-processor. Med DanyWhere för ARM-processorer gör den om tal till text mycket snabbare.",
+    "stays": "Dina inställningar, modeller och din historik blir kvar som de är: båda versionerna använder samma mappar.",
+    "download": "Ladda ner rätt version",
+    "computerCard": "Inte med den här versionen av DanyWhere: den är för en annan processor."
   }
 }

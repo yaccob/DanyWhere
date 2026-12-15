@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "Entrar",
     "modelNoLongerSupportedTitle": "Modelo de voz não é mais compatível",
     "modelNoLongerSupported": "O DanyWhere não executa mais {{models}}, que você tinha escolhido: algumas famílias de modelos e os arquivos do Whisper no antigo formato .bin não são mais compatíveis. Confira sua escolha em Modelos.",
+    "wrongPackageTitle": "Versão para outro processador",
     "serverNeededReason": {
       "noServer": "Nenhum servidor está configurado.",
       "notSignedIn": "Você não entrou no servidor.",
@@ -2685,5 +2686,12 @@
     "replaced": "Esta página é de uma tentativa anterior. Continue na aba mais recente.",
     "signedIn": "Você já entrou. Pode fechar esta janela.",
     "ended": "Este login terminou. Comece de novo no DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Este é o DanyWhere para Macs com processador Intel, mas este Mac tem Apple silicon. Com o DanyWhere para Apple silicon, este Mac transforma a fala em texto sozinho.",
+    "windows_arm64": "Este é o DanyWhere para processadores Intel e AMD, mas este computador tem um processador ARM. Com o DanyWhere para processadores ARM, ele transforma a fala em texto muito mais rápido.",
+    "stays": "Suas configurações, modelos e histórico continuam como estão: as duas versões usam as mesmas pastas.",
+    "download": "Baixar a versão certa",
+    "computerCard": "Não nesta versão do DanyWhere: ela é a de outro processador."
   }
 }

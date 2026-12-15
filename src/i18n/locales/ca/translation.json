@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "Inicia la sessió",
     "modelNoLongerSupportedTitle": "Model de veu ja no compatible",
     "modelNoLongerSupported": "DanyWhere ja no executa {{models}}, que havies triat: ja no admet algunes famílies de models ni els fitxers de Whisper en l'antic format .bin. Revisa la teva tria a Models.",
+    "wrongPackageTitle": "Versió per a un altre processador",
     "serverNeededReason": {
       "noServer": "No hi ha cap servidor configurat.",
       "notSignedIn": "No has iniciat la sessió al servidor.",
@@ -2685,5 +2686,12 @@
     "replaced": "Aquesta pàgina és d'un intent anterior. Continueu a la pestanya més nova.",
     "signedIn": "Ja heu iniciat la sessió. Podeu tancar aquesta finestra.",
     "ended": "Aquest inici de sessió ha acabat. Torneu-lo a començar a DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Aquest és DanyWhere per a Mac amb processador Intel, però aquest Mac té Apple silicon. Amb DanyWhere per a Apple silicon, aquest Mac converteix la veu en text per si mateix.",
+    "windows_arm64": "Aquest és DanyWhere per a processadors Intel i AMD, però aquest ordinador té un processador ARM. Amb DanyWhere per a processadors ARM, converteix la veu en text molt més de pressa.",
+    "stays": "La configuració, els models i l'historial es queden com estan: les dues versions fan servir les mateixes carpetes.",
+    "download": "Baixa la versió correcta",
+    "computerCard": "No amb aquesta versió de DanyWhere: és la d'un altre processador."
   }
 }

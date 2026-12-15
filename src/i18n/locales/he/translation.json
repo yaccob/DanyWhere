@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "התחברות",
     "modelNoLongerSupportedTitle": "מודל הדיבור כבר לא נתמך",
     "modelNoLongerSupported": "DanyWhere כבר לא מריץ את {{models}} שבחרת: הוא כבר לא תומך בחלק ממשפחות המודלים ובקובצי Whisper בפורמט ‎.bin הישן. בדוק את הבחירה שלך במודלים.",
+    "wrongPackageTitle": "גרסה למעבד אחר",
     "serverNeededReason": {
       "noServer": "לא הוגדר שרת.",
       "notSignedIn": "לא התחברתם לשרת.",
@@ -2685,5 +2686,12 @@
     "replaced": "הדף הזה שייך לניסיון קודם. ממשיכים בכרטיסייה החדשה יותר.",
     "signedIn": "כבר התחברת. אפשר לסגור את החלון הזה.",
     "ended": "ההתחברות הזו הסתיימה. מתחילים אותה מחדש ב-DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "זוהי DanyWhere למחשבי Mac עם מעבד Intel, אבל ב-Mac הזה יש Apple silicon. עם DanyWhere ל-Apple silicon, ה-Mac הזה הופך דיבור לטקסט בעצמו.",
+    "windows_arm64": "זוהי DanyWhere למעבדי Intel ו-AMD, אבל במחשב הזה יש מעבד ARM. עם DanyWhere למעבדי ARM הוא הופך דיבור לטקסט מהר הרבה יותר.",
+    "stays": "ההגדרות, המודלים וההיסטוריה שלך נשארים כפי שהם: שתי הגרסאות משתמשות באותן תיקיות.",
+    "download": "הורדת הגרסה הנכונה",
+    "computerCard": "לא בגרסה הזו של DanyWhere: היא מיועדת למעבד אחר."
   }
 }

@@ -2496,6 +2496,7 @@
     "serverNeededSignIn": "Prijava",
     "modelNoLongerSupportedTitle": "Govorni model ni več podprt",
     "modelNoLongerSupported": "DanyWhere ne izvaja več modela {{models}}, ki ste ga izbrali: nekaterih družin modelov in datotek Whisper v starem formatu .bin ne podpira več. Preverite izbiro v razdelku Modeli.",
+    "wrongPackageTitle": "Različica za drug procesor",
     "serverNeededReason": {
       "noServer": "Nastavljen ni noben strežnik.",
       "notSignedIn": "V strežnik niste prijavljeni.",
@@ -2685,5 +2686,12 @@
     "replaced": "Ta stran pripada prejšnjemu poskusu. Nadaljujte v novejšem zavihku.",
     "signedIn": "Že ste prijavljeni. To okno lahko zaprete.",
     "ended": "Ta prijava se je končala. Znova jo začnite v aplikaciji DanyWhere."
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "To je DanyWhere za Mac računalnike s procesorjem Intel, ta Mac pa ima Apple silicon. Z DanyWhere za Apple silicon ta Mac sam pretvarja govor v besedilo.",
+    "windows_arm64": "To je DanyWhere za procesorje Intel in AMD, ta računalnik pa ima procesor ARM. Z DanyWhere za procesorje ARM pretvarja govor v besedilo veliko hitreje.",
+    "stays": "Vaše nastavitve, modeli in zgodovina ostanejo, kot so: obe različici uporabljata iste mape.",
+    "download": "Prenesi pravo različico",
+    "computerCard": "Ne s to različico DanyWhere: ta je za drug procesor."
   }
 }
