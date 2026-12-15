@@ -1,3 +1,4 @@
+use crate::clipboard_snapshot::ClipboardSnapshot;
 use crate::input;
 use crate::platform_host::{ClipboardImage, Host, PlatformHost};
 #[cfg(target_os = "linux")]
@@ -57,14 +58,29 @@ fn with_enigo<T: Send + 'static>(
 }
 
 fn write_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
+    write_text(host, text, false)
+}
+
+/// DanyWhere: the text of a paste, which is only on the clipboard to be
+/// inserted: marked as transient and kept on this computer where the
+/// platform can ([`PlatformHost::clipboard_write_transient_text`]).
+fn write_inserted_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
+    write_text(host, text, true)
+}
+
+fn write_text(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     if is_wayland() && is_wl_copy_available() {
         info!("Using wl-copy for clipboard write on Wayland");
         return write_clipboard_via_wl_copy(text);
     }
 
-    host.clipboard_write_text(text)
-        .map_err(|e| format!("Failed to write to clipboard: {}", e))
+    if transient {
+        host.clipboard_write_transient_text(text)
+    } else {
+        host.clipboard_write_text(text)
+    }
+    .map_err(|e| format!("Failed to write to clipboard: {}", e))
 }
 
 fn finish_clipboard_paste(
@@ -81,6 +97,9 @@ fn finish_clipboard_paste(
 /// after it ([`save_clipboard`], [`restore_clipboard`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum SavedClipboard {
+    /// DanyWhere: every item with every type, where the platform saves them
+    /// (macOS, `clipboard_snapshot`): put back as they were.
+    Full(ClipboardSnapshot),
     /// Text, put back as plain text.
     Text(String),
     /// DanyWhere: text with marks of nspasteboard.org, such as a password a
@@ -104,6 +123,15 @@ pub(crate) enum SavedClipboard {
 
 /// What the clipboard holds now, for [`restore_clipboard`] after a paste.
 pub(crate) fn save_clipboard(host: &dyn PlatformHost) -> SavedClipboard {
+    // DanyWhere: the whole clipboard first; past its limits (or where the
+    // platform has no such read) text or an image as before.
+    if let Some(snapshot) = host.clipboard_snapshot() {
+        return if snapshot.is_empty() {
+            SavedClipboard::Empty
+        } else {
+            SavedClipboard::Full(snapshot)
+        };
+    }
     if let Some(text) = host.clipboard_read_text().ok().filter(|t| !t.is_empty()) {
         let marks = host.clipboard_marks();
         if marks.is_empty() {
@@ -136,6 +164,11 @@ pub(crate) fn save_clipboard(host: &dyn PlatformHost) -> SavedClipboard {
 /// Puts back what [`save_clipboard`] found, after a paste.
 pub(crate) fn restore_clipboard(host: &dyn PlatformHost, saved: &SavedClipboard) {
     match saved {
+        SavedClipboard::Full(snapshot) => {
+            if let Err(e) = host.clipboard_restore_snapshot(snapshot) {
+                log::warn!("Could not put the whole clipboard back ({e})");
+            }
+        }
         SavedClipboard::Text(text) => {
             let _ = write_text_to_clipboard(host, text);
         }
@@ -245,7 +278,7 @@ fn paste_via_clipboard_with(
 
     // Write text to clipboard first; on Linux, a failure gives the primary
     // selection back first.
-    let written = write_text_to_clipboard(&**host, text);
+    let written = write_inserted_text_to_clipboard(&**host, text);
     #[cfg(target_os = "linux")]
     if let Err(e) = written {
         if let Some(saved) = saved_primary {
@@ -290,7 +323,14 @@ fn paste_via_clipboard_with(
         // Text takes priority so this path stays identical to the previous behavior;
         // an image is only restored when the clipboard held no text at all, which is
         // the case that used to silently wipe screenshots.
-        restore_clipboard(&**host, &saved);
+        // DanyWhere: the whole clipboard only where nobody wrote since the
+        // dictation did (the scheduled restore asks the same).
+        if matches!(saved, SavedClipboard::Full(_)) && host.clipboard_change_count() != change_count
+        {
+            info!("The clipboard changed since the paste; leaving it as it is");
+        } else {
+            restore_clipboard(&**host, &saved);
+        }
         #[cfg(target_os = "linux")]
         if let Some(saved) = saved_primary {
             crate::primary_selection::restore(saved);
@@ -1633,6 +1673,148 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             host.clipboard_write_text("Hallo Welt").unwrap();
             restore_clipboard(&*host, &saved);
             assert_eq!(fake.clip(), concealed_password());
+        }
+
+        // Where the platform saves the whole clipboard (macOS), a
+        // paste puts it back as it was, and marks the dictation it inserts.
+
+        use crate::clipboard_snapshot::ClipboardSnapshot;
+
+        fn formatted() -> Clip {
+            Clip::Items(ClipboardSnapshot {
+                items: vec![
+                    vec![
+                        ("public.rtf".into(), b"{\\rtf1 \\b fett}".to_vec()),
+                        ("public.html".into(), b"<b>fett</b>".to_vec()),
+                        ("public.utf8-plain-text".into(), b"fett".to_vec()),
+                    ],
+                    vec![("public.file-url".into(), b"file:///tmp/a.txt".to_vec())],
+                ],
+            })
+        }
+
+        fn host_saving(clip: Clip) -> (Arc<FakeHost>, Host) {
+            FakeHost {
+                clipboard: Mutex::new(clip),
+                snapshots: true,
+                ..FakeHost::with_settings(&get_default_settings())
+            }
+            .host()
+        }
+
+        #[test]
+        fn formatted_text_and_files_come_back_after_the_paste() {
+            let (fake, host) = host_saving(formatted());
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            assert_eq!(settled(&fake), formatted());
+        }
+
+        #[test]
+        fn an_empty_clipboard_is_empty_again_with_the_whole_clipboard_saved() {
+            let (fake, host) = host_saving(Clip::Empty);
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            assert_eq!(settled(&fake), Clip::Empty);
+        }
+
+        #[test]
+        fn what_is_copied_after_the_dictation_stays_with_the_whole_clipboard_saved() {
+            let (fake, host) = host_saving(formatted());
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            fake.copy(Clip::Text("neu kopiert".into()));
+            assert_eq!(settled(&fake), Clip::Text("neu kopiert".into()));
+        }
+
+        #[test]
+        fn what_is_copied_while_the_keys_fail_stays_with_the_whole_clipboard_saved() {
+            let (fake, host) = host_saving(formatted());
+            let copier = fake.clone();
+            let result = paste_via_clipboard_with(
+                "Hallo Welt",
+                &host,
+                &PasteMethod::CtrlV,
+                0,
+                0,
+                WINDOW,
+                |_| {
+                    copier.copy(Clip::Text("neu kopiert".into()));
+                    Err("keys failed".into())
+                },
+            );
+            assert_eq!(result, Err("keys failed".to_string()));
+            assert_eq!(fake.clip(), Clip::Text("neu kopiert".into()));
+        }
+
+        #[test]
+        fn the_whole_clipboard_comes_back_when_the_keys_fail() {
+            let (fake, host) = host_saving(formatted());
+            let result = paste_via_clipboard_with(
+                "Hallo Welt",
+                &host,
+                &PasteMethod::CtrlV,
+                0,
+                0,
+                WINDOW,
+                |_| Err("keys failed".into()),
+            );
+            assert_eq!(result, Err("keys failed".to_string()));
+            assert_eq!(fake.clip(), formatted());
+        }
+
+        #[test]
+        fn a_read_that_passes_its_limits_falls_back_to_the_text_and_never_empties() {
+            let (fake, host) = host_saving(Clip::Text("vorher".into()));
+            fake.snapshot_hangs
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            assert_eq!(settled(&fake), Clip::Text("vorher".into()));
+        }
+
+        // The ways in which a text ends up on the clipboard, and whether it
+        // carries the mark: the paste (marked, while it is inserted),
+        // `leave_on_clipboard` (plain: a dictation that isn't pasted),
+        // "Copy to Clipboard" after a paste (plain), and the reliable
+        // paste's `preserve_transcript` (plain, `paste_tx/macos.rs`, which a
+        // test here can't reach: it needs the main thread's Enigo).
+        #[test]
+        fn the_dictation_is_marked_while_it_is_inserted() {
+            let (fake, host) = host_saving(formatted());
+            let seen = Mutex::new(None);
+            paste_via_clipboard_with(
+                "Hallo Welt",
+                &host,
+                &PasteMethod::CtrlV,
+                0,
+                0,
+                WINDOW,
+                |_| {
+                    *seen.lock().unwrap() = Some(fake.clip());
+                    Ok(())
+                },
+            )
+            .unwrap();
+            assert_eq!(
+                seen.into_inner().unwrap(),
+                Some(Clip::TransientText("Hallo Welt".into()))
+            );
+            settled(&fake);
+        }
+
+        #[test]
+        fn a_dictation_meant_to_stay_is_plain() {
+            let (fake, host) = host_saving(Clip::Empty);
+            leave_on_clipboard(&*host, "Hallo").unwrap();
+            assert_eq!(fake.clip(), Clip::Text("Hallo".into()));
+
+            let mut settings = get_default_settings();
+            settings.paste_method = PasteMethod::None;
+            settings.clipboard_handling = ClipboardHandling::CopyToClipboard;
+            let (fake, host) = FakeHost {
+                snapshots: true,
+                ..FakeHost::with_settings(&settings)
+            }
+            .host();
+            paste_with_values("Hallo Welt".into(), host, None, r"\s").unwrap();
+            assert_eq!(fake.clip(), Clip::Text("Hallo Welt ".into()));
         }
 
         // ROADMAP 0.9.2, point 5: the old clipboard comes back once the

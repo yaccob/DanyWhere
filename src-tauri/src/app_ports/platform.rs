@@ -78,6 +78,26 @@ impl PlatformHost for AppSide {
         danywhere_platform::clipboard_probe::write_marked_text(text, marks)
     }
 
+    #[cfg(target_os = "macos")]
+    fn clipboard_snapshot(
+        &self,
+    ) -> Option<danywhere_platform::clipboard_snapshot::ClipboardSnapshot> {
+        danywhere_platform::clipboard_snapshot::capture_general()
+    }
+
+    #[cfg(target_os = "macos")]
+    fn clipboard_restore_snapshot(
+        &self,
+        snapshot: &danywhere_platform::clipboard_snapshot::ClipboardSnapshot,
+    ) -> Result<(), String> {
+        danywhere_platform::clipboard_snapshot::write_back_general(snapshot)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn clipboard_write_transient_text(&self, text: &str) -> Result<(), String> {
+        danywhere_platform::clipboard_snapshot::write_dictation_general(text, true)
+    }
+
     fn clipboard_change_count(&self) -> Option<i64> {
         danywhere_platform::clipboard_probe::change_count()
     }
