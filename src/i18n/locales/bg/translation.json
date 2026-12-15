@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Преглед на живо на 28 езика. Точността варира силно според езика."
+    },
+    "facts": {
+      "onlyLanguage": "Само {{language}}.",
+      "namedLanguages": "Езици: {{languages}}.",
+      "languageCount_zero": "{{n}} езика.",
+      "languageCount_one": "{{n}} език.",
+      "languageCount_two": "{{n}} езика.",
+      "languageCount_few": "{{n}} езика.",
+      "languageCount_many": "{{n}} езика.",
+      "languageCount_other": "{{n}} езика.",
+      "veryAccurate": "Много точен.",
+      "veryAccurateIn": "Много точен: {{languages}}.",
+      "veryAccurateInCount_zero": "Много точен в {{n}} от тях.",
+      "veryAccurateInCount_one": "Много точен в {{n}} от тях.",
+      "veryAccurateInCount_two": "Много точен в {{n}} от тях.",
+      "veryAccurateInCount_few": "Много точен в {{n}} от тях.",
+      "veryAccurateInCount_many": "Много точен в {{n}} от тях.",
+      "veryAccurateInCount_other": "Много точен в {{n}} от тях.",
+      "livePreview": "Преглед на живо.",
+      "translates": "Превежда на английски.",
+      "speechModel": "Модел за реч за диктуване."
     }
   },
   "languagePicker": {

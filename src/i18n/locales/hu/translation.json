@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Élő előnézet 28 nyelven. A pontosság nyelvenként erősen eltér."
+    },
+    "facts": {
+      "onlyLanguage": "Csak {{language}}.",
+      "namedLanguages": "Nyelvek: {{languages}}.",
+      "languageCount_zero": "{{n}} nyelv.",
+      "languageCount_one": "{{n}} nyelv.",
+      "languageCount_two": "{{n}} nyelv.",
+      "languageCount_few": "{{n}} nyelv.",
+      "languageCount_many": "{{n}} nyelv.",
+      "languageCount_other": "{{n}} nyelv.",
+      "veryAccurate": "Nagyon pontos.",
+      "veryAccurateIn": "Nagyon pontos: {{languages}}.",
+      "veryAccurateInCount_zero": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_one": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_two": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_few": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_many": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_other": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "livePreview": "Élő előnézet.",
+      "translates": "Angolra fordít.",
+      "speechModel": "Beszédmodell diktáláshoz."
     }
   },
   "languagePicker": {

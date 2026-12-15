@@ -20,7 +20,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
   locked = false,
   onModelSelect,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const downloadedModels = models.filter((m) => m.is_downloaded);
 
   const handleModelClick = (modelId: string) => {
@@ -76,7 +76,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
                     )}
                   </div>
                   <div className="text-xs text-ink-3 italic pe-4">
-                    {getTranslatedModelDescription(model, t)}
+                    {getTranslatedModelDescription(model, t, i18n.language)}
                   </div>
                 </div>
                 {currentModelId === model.id && (

@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "معاينة مباشرة بـ 28 لغة. تختلف الدقة كثيرًا من لغة إلى أخرى."
+    },
+    "facts": {
+      "onlyLanguage": "{{language}} فقط.",
+      "namedLanguages": "اللغات: {{languages}}.",
+      "languageCount_zero": "{{n}} لغة.",
+      "languageCount_one": "{{n}} لغة.",
+      "languageCount_two": "{{n}} لغة.",
+      "languageCount_few": "{{n}} لغات.",
+      "languageCount_many": "{{n}} لغة.",
+      "languageCount_other": "{{n}} لغة.",
+      "veryAccurate": "دقيق جدًا.",
+      "veryAccurateIn": "دقيق جدًا: {{languages}}.",
+      "veryAccurateInCount_zero": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_one": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_two": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_few": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_many": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_other": "دقيق جدًا في {{n}} منها.",
+      "livePreview": "معاينة مباشرة.",
+      "translates": "يترجم إلى الإنجليزية.",
+      "speechModel": "نموذج كلام للإملاء."
     }
   },
   "languagePicker": {

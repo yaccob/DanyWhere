@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "28言語でライブプレビュー。精度は言語によって大きく異なります。"
+    },
+    "facts": {
+      "onlyLanguage": "{{language}}のみ。",
+      "namedLanguages": "対応言語：{{languages}}。",
+      "languageCount_zero": "{{n}}言語。",
+      "languageCount_one": "{{n}}言語。",
+      "languageCount_two": "{{n}}言語。",
+      "languageCount_few": "{{n}}言語。",
+      "languageCount_many": "{{n}}言語。",
+      "languageCount_other": "{{n}}言語。",
+      "veryAccurate": "精度が非常に高い。",
+      "veryAccurateIn": "{{languages}}で精度が非常に高い。",
+      "veryAccurateInCount_zero": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_one": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_two": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_few": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_many": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_other": "うち{{n}}言語で精度が非常に高い。",
+      "livePreview": "ライブプレビュー。",
+      "translates": "英語に翻訳可能。",
+      "speechModel": "音声入力用の音声モデル。"
     }
   },
   "languagePicker": {

@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "28개 언어에서 실시간 미리보기. 정확도는 언어에 따라 크게 다릅니다."
+    },
+    "facts": {
+      "onlyLanguage": "{{language}} 전용.",
+      "namedLanguages": "지원 언어: {{languages}}.",
+      "languageCount_zero": "{{n}}개 언어.",
+      "languageCount_one": "{{n}}개 언어.",
+      "languageCount_two": "{{n}}개 언어.",
+      "languageCount_few": "{{n}}개 언어.",
+      "languageCount_many": "{{n}}개 언어.",
+      "languageCount_other": "{{n}}개 언어.",
+      "veryAccurate": "정확도가 매우 높음.",
+      "veryAccurateIn": "{{languages}}에서 정확도가 매우 높음.",
+      "veryAccurateInCount_zero": "그중 {{n}}개 언어에서 정확도가 매우 높음.",
+      "veryAccurateInCount_one": "그중 {{n}}개 언어에서 정확도가 매우 높음.",
+      "veryAccurateInCount_two": "그중 {{n}}개 언어에서 정확도가 매우 높음.",
+      "veryAccurateInCount_few": "그중 {{n}}개 언어에서 정확도가 매우 높음.",
+      "veryAccurateInCount_many": "그중 {{n}}개 언어에서 정확도가 매우 높음.",
+      "veryAccurateInCount_other": "그중 {{n}}개 언어에서 정확도가 매우 높음.",
+      "livePreview": "실시간 미리보기.",
+      "translates": "영어로 번역.",
+      "speechModel": "받아쓰기용 음성 모델."
     }
   },
   "languagePicker": {

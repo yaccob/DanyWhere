@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Predogled v živo v 28 jezikih. Natančnost se med jeziki močno razlikuje."
+    },
+    "facts": {
+      "onlyLanguage": "Samo {{language}}.",
+      "namedLanguages": "Jeziki: {{languages}}.",
+      "languageCount_zero": "{{n}} jezikov.",
+      "languageCount_one": "{{n}} jezik.",
+      "languageCount_two": "{{n}} jezika.",
+      "languageCount_few": "{{n}} jeziki.",
+      "languageCount_many": "{{n}} jezikov.",
+      "languageCount_other": "{{n}} jezikov.",
+      "veryAccurate": "Zelo natančen.",
+      "veryAccurateIn": "Zelo natančen: {{languages}}.",
+      "veryAccurateInCount_zero": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_one": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_two": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_few": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_many": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_other": "Zelo natančen v {{n}} od njih.",
+      "livePreview": "Predogled v živo.",
+      "translates": "Prevaja v angleščino.",
+      "speechModel": "Model za govor za narekovanje."
     }
   },
   "languagePicker": {

@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Živý náhled ve 28 jazycích. Přesnost se podle jazyka výrazně liší."
+    },
+    "facts": {
+      "onlyLanguage": "Pouze {{language}}.",
+      "namedLanguages": "Jazyky: {{languages}}.",
+      "languageCount_zero": "{{n}} jazyků.",
+      "languageCount_one": "{{n}} jazyk.",
+      "languageCount_two": "{{n}} jazyky.",
+      "languageCount_few": "{{n}} jazyky.",
+      "languageCount_many": "{{n}} jazyka.",
+      "languageCount_other": "{{n}} jazyků.",
+      "veryAccurate": "Velmi přesný.",
+      "veryAccurateIn": "Velmi přesný: {{languages}}.",
+      "veryAccurateInCount_zero": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_one": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_two": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_few": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_many": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_other": "Velmi přesný v {{n}} z nich.",
+      "livePreview": "Živý náhled.",
+      "translates": "Překládá do angličtiny.",
+      "speechModel": "Model řeči pro diktování."
     }
   },
   "languagePicker": {

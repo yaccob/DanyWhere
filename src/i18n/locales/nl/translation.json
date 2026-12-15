@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Live voorvertoning in 28 talen. De nauwkeurigheid verschilt sterk per taal."
+    },
+    "facts": {
+      "onlyLanguage": "Alleen {{language}}.",
+      "namedLanguages": "{{languages}}.",
+      "languageCount_zero": "{{n}} talen.",
+      "languageCount_one": "{{n}} taal.",
+      "languageCount_two": "{{n}} talen.",
+      "languageCount_few": "{{n}} talen.",
+      "languageCount_many": "{{n}} talen.",
+      "languageCount_other": "{{n}} talen.",
+      "veryAccurate": "Zeer nauwkeurig.",
+      "veryAccurateIn": "Zeer nauwkeurig in het {{languages}}.",
+      "veryAccurateInCount_zero": "Zeer nauwkeurig in {{n}} daarvan.",
+      "veryAccurateInCount_one": "Zeer nauwkeurig in {{n}} daarvan.",
+      "veryAccurateInCount_two": "Zeer nauwkeurig in {{n}} daarvan.",
+      "veryAccurateInCount_few": "Zeer nauwkeurig in {{n}} daarvan.",
+      "veryAccurateInCount_many": "Zeer nauwkeurig in {{n}} daarvan.",
+      "veryAccurateInCount_other": "Zeer nauwkeurig in {{n}} daarvan.",
+      "livePreview": "Live voorvertoning.",
+      "translates": "Vertaalt naar het Engels.",
+      "speechModel": "Spraakmodel om te dicteren."
     }
   },
   "languagePicker": {
