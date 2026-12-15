@@ -31,7 +31,9 @@
 //   - R7: no `AppHandle` under crates/ (test code included); in the app only
 //     in commands/, app_ports/, lib.rs and the files listed as wiring or
 //     adapter.
-//   - R8: global state and untyped events per file, at most a ceiling each.
+//   - R8: global state and untyped events (`.emit(name, payload)`,
+//     `.emit_to`, `.emit_filter`, `Emitter::emit…`) per file, at most a
+//     ceiling each.
 //   - R9: no .rs file past 2000 lines, except those listed with a ceiling.
 //
 // The lists are in scripts/check-layers/rules.ts, the reading of Rust (no
@@ -383,8 +385,36 @@ export function globalStateLines(code: string): number[] {
   return found.sort((a, b) => a - b).map(line);
 }
 
+/** The number of top-level arguments of a call's blanked argument text: a
+ *  comma inside brackets or the generic arguments of a turbofish
+ *  (`pick::<A, B>(app)`) separates none. */
+export function argumentCount(args: string): number {
+  const text = args.trim().replace(/,$/, "").trimEnd();
+  if (text === "") return 0;
+  let depth = 0;
+  /** The bracket depths at which a turbofish's `<` was opened. */
+  const generics: number[] = [];
+  let commas = 0;
+  for (let k = 0; k < text.length; k++) {
+    const ch = text[k];
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") depth--;
+    else if (ch === "<") {
+      const inGenerics = generics.length > 0 && generics.at(-1) === depth;
+      if (inGenerics || /::\s*$/.test(text.slice(0, k))) generics.push(depth);
+    } else if (ch === ">") {
+      if (text[k - 1] === "-") continue; // Fn() -> T
+      if (generics.length > 0 && generics.at(-1) === depth) generics.pop();
+    } else if (ch === "," && depth === 0 && generics.length === 0) commas++;
+  }
+  return commas + 1;
+}
+
 /** The lines of blanked, test-free code with an untyped event:
- *  `.emit(name, payload)`, `.emit_to(…)`, `.emit_filter(…)`. */
+ *  `.emit(name, payload)`, `.emit_to(…)`, `.emit_filter(…)`, and Tauri's
+ *  trait called by its name, `Emitter::emit(&app, name, payload)` (also
+ *  `tauri::Emitter::…` and `<AppHandle as Emitter<_>>::…`). A typed
+ *  event's own `SomeEvent::emit(&event, &app)` names no `Emitter`. */
 export function untypedEventLines(code: string): number[] {
   const line = lineIndex(code);
   const found: number[] = [];
@@ -397,20 +427,16 @@ export function untypedEventLines(code: string): number[] {
     }
     const open = match.index + match[0].length - 1;
     const close = closingBracket(code, open);
-    const args = code
-      .slice(open + 1, close)
-      .trim()
-      .replace(/,$/, "");
-    let depth = 0;
-    let commas = 0;
-    for (const ch of args) {
-      if (ch === "(" || ch === "[" || ch === "{") depth++;
-      else if (ch === ")" || ch === "]" || ch === "}") depth--;
-      else if (ch === "," && depth === 0) commas++;
+    if (argumentCount(code.slice(open + 1, close)) >= 2) {
+      found.push(match.index);
     }
-    if (commas >= 1) found.push(match.index);
   }
-  return found.map(line);
+  for (const match of code.matchAll(
+    /\bEmitter\b(?:\s*<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\s*>?\s*::\s*(?:emit_to|emit_filter|emit)\b\s*(?:::\s*<[^()]*>\s*)?\(/g,
+  )) {
+    found.push(match.index);
+  }
+  return found.sort((a, b) => a - b).map(line);
 }
 
 // ---------------------------------------------------------------------------

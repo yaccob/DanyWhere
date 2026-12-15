@@ -36,7 +36,7 @@
 //! | `implausible-reply` | the answer was no text: a placeholder, the answer format as text, an echo of the frame (`reply_check`) | |
 //! | `too-long-for-local-model` | the model on this computer: the request and its answer don't fit into what it holds at once (an answer cut off, or `context_length_exceeded`; [`classify_provider_error`]) | |
 //! | `unavailable`     | the provider can't run here (Apple Intelligence)            |           |
-//! | `other`           | anything else                                               | `error`, the raw error, shortened |
+//! | `other`           | anything else; also the message of an error answer 5xx of the model on this computer ([`classify_provider_error`]) | `error`, the raw error or that message, shortened |
 //!
 //! A failure whose reason isn't known ([`FailureReason::Unknown`]) has no
 //! detail, and the frontend shows what it showed before; so does a detail it
@@ -359,7 +359,10 @@ pub fn classify_llm_error(error: &str, api_key_set: bool) -> FailureReason {
 /// dictation too long for it (user, 2026-12-05 16:32, option a of the time
 /// limit's session): its answer limit grows with the dictation up to the
 /// context (`llm_timeouts::local_answer_limit`), so only a request past
-/// what it holds ends there. Other providers keep their reasons.
+/// what it holds ends there. Its error answer with a status of 500 to 599
+/// and a message is [`FailureReason::Other`] with the message, shortened
+/// and cleaned ([`FailureReason::other`]); without one it stays the
+/// status. Other providers keep their reasons.
 pub fn classify_provider_error(provider_id: &str, error: &str, api_key_set: bool) -> FailureReason {
     let reason = classify_llm_error(error, api_key_set);
     if provider_id != crate::settings::LOCAL_MODEL_PROVIDER_ID {
@@ -368,10 +371,33 @@ pub fn classify_provider_error(provider_id: &str, error: &str, api_key_set: bool
     let context_exceeded =
         error_status(error) == Some(400) && error.contains(CONTEXT_LENGTH_EXCEEDED);
     if reason == FailureReason::Truncated || context_exceeded {
-        FailureReason::TooLongForLocalModel
-    } else {
-        reason
+        return FailureReason::TooLongForLocalModel;
     }
+    // DanyWhere: the helper's 5xx says why the model can't run
+    // ("Insufficient Memory"), which "status 500" doesn't.
+    if let FailureReason::Status(500..=599) = reason {
+        if let Some(message) = error_message(error) {
+            return FailureReason::other(&message);
+        }
+    }
+    reason
+}
+
+/// The message of an error answer in `llm_client`'s form: OpenAI's
+/// `{"error":{"message":…}}` (Sharplight's endpoints), a `message` of its
+/// own or an `error` that is a text; `None` for a body without one, or one
+/// that is blank.
+fn error_message(error: &str) -> Option<String> {
+    let answer = error.strip_prefix(STATUS_ERROR_PREFIX)?;
+    let (_, body) = answer.split_once(": ")?;
+    let body: serde_json::Value = serde_json::from_str(body).ok()?;
+    let message = body
+        .pointer("/error/message")
+        .or_else(|| body.get("message"))
+        .or_else(|| body.get("error"))?
+        .as_str()?
+        .trim();
+    (!message.is_empty()).then(|| message.to_string())
 }
 
 /// The code of an OpenAI-compatible error answer for a request longer than
@@ -1077,6 +1103,94 @@ mod tests {
                 "{error}"
             );
         }
+    }
+
+    /// What Sharplight's OpenAI endpoints answer to a model that can't run
+    /// (the form of its error answers, as `context_length_exceeded`'s).
+    const LOCAL_500_MEMORY: &str = r#"API request failed with status 500 Internal Server Error: {"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#;
+
+    // The notice says what the helper said, where "status 500" said
+    // nothing to the person.
+    #[test]
+    fn the_local_model_s_error_answer_names_its_message() {
+        let reason = classify_provider_error(LOCAL, LOCAL_500_MEMORY, false);
+        assert_eq!(
+            reason,
+            FailureReason::Other("Insufficient Memory".to_string())
+        );
+        let mut settings = get_default_settings();
+        settings.post_process_provider_id = LOCAL.to_string();
+        let detail = detail_of(&PostProcessFailure::new(&settings, reason));
+        assert_eq!(detail["reason"], json!("other"));
+        assert_eq!(detail["error"], json!("Insufficient Memory"));
+        // Any 5xx, also a message without the envelope.
+        assert_eq!(
+            classify_provider_error(
+                LOCAL,
+                r#"API request failed with status 503 Service Unavailable: {"message":"The model is loading"}"#,
+                false
+            ),
+            FailureReason::Other("The model is loading".to_string())
+        );
+    }
+
+    #[test]
+    fn the_local_model_s_error_answer_without_a_message_stays_its_status() {
+        for (error, status) in [
+            (
+                "API request failed with status 500 Internal Server Error: ",
+                500,
+            ),
+            (
+                "API request failed with status 503 Service Unavailable: {}",
+                503,
+            ),
+            (
+                r#"API request failed with status 502 Bad Gateway: {"error":{"message":"  "}}"#,
+                502,
+            ),
+            (SERVER_500, 500),
+        ] {
+            assert_eq!(
+                classify_provider_error(LOCAL, error, false),
+                FailureReason::Status(status),
+                "{error}"
+            );
+        }
+    }
+
+    #[test]
+    fn another_provider_s_error_answer_keeps_its_status() {
+        for provider in ["openai", "openrouter", "custom", "anthropic"] {
+            assert_eq!(
+                classify_provider_error(provider, LOCAL_500_MEMORY, true),
+                FailureReason::Status(500),
+                "{provider}"
+            );
+        }
+    }
+
+    // The message goes into the notice as `FailureReason::other` takes any
+    // raw error: `redact_secrets` removes an account's id and OpenRouter's
+    // keys, nothing else, and the rest is cut to `MAX_ERROR_CHARS`.
+    #[test]
+    fn the_local_model_s_long_message_is_shortened_and_cleaned() {
+        let message = format!(
+            "Cannot map /home/someone/.local/share/DanyWhere/models/llm/gemma.gguf for someone@example.org (sk-or-v1-abc): {}",
+            "x".repeat(300)
+        );
+        let error = format!(
+            "API request failed with status 500 Internal Server Error: {}",
+            serde_json::json!({ "error": { "message": message } })
+        );
+        let FailureReason::Other(shown) = classify_provider_error(LOCAL, &error, false) else {
+            panic!("no message: {error}");
+        };
+        assert_eq!(shown.chars().count(), MAX_ERROR_CHARS, "{shown}");
+        assert!(shown.ends_with('…'), "{shown}");
+        assert!(shown.starts_with("Cannot map /home/someone/"), "{shown}");
+        assert!(!shown.contains("sk-or-v1-abc"), "{shown}");
+        assert!(shown.contains("sk-or-[REDACTED]"), "{shown}");
     }
 
     #[test]

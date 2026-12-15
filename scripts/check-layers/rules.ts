@@ -382,10 +382,6 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 1,
     why: "one clipboard access at a time, across threads",
   },
-  "src-tauri/crates/danywhere-platform/src/clipboard_probe.rs": {
-    max: 1,
-    why: 'a test lock in a #[cfg(all(test, windows))] module, which is test code the check doesn\'t know as such (only cfg(test) and cfg(any(test, feature = "test-support")) count)',
-  },
   "src-tauri/src/post_process_signin/session.rs": {
     max: 2,
     why: "one renewal of the ChatGPT session at a time, and the session store installed at the start",
@@ -405,7 +401,8 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
 };
 
 /** R8: untyped events (`.emit(name, payload)`, `.emit_to(…)`,
- *  `.emit_filter(…)`) outside test code, per file. AGENTS.md rule 4 forbids
+ *  `.emit_filter(…)`, and the same through `Emitter::`) outside test code,
+ *  per file. AGENTS.md rule 4 forbids
  *  new ones. */
 export const UNTYPED_EVENT_CEILINGS: Record<string, Ceiling> = {
   "src-tauri/crates/danywhere-transcription/src/transcription_jobs.rs": {

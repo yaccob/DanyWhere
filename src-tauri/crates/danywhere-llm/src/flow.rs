@@ -26,7 +26,7 @@ use danywhere_core::prompt_frame::{
 };
 use danywhere_core::prompt_library;
 use danywhere_core::reply_check::{self, strip_think_block};
-use danywhere_core::settings::LLMPrompt;
+use danywhere_core::settings::{LLMPrompt, LOCAL_MODEL_PROVIDER_ID};
 use danywhere_core::transcript_text::WordListMatch;
 use log::{debug, error, info, warn};
 
@@ -57,7 +57,7 @@ pub struct Answer {
 pub enum AskError {
     /// The request failed. After [`Model::ask_structured`] the same request
     /// as one message may still work, unless the reason is one that would
-    /// fail it as well ([`ends_without_fallback`]).
+    /// fail it as well ([`asks_again`]).
     Failed(FailureReason),
     /// The model can't answer at all: nothing is asked again.
     Final(FailureReason),
@@ -322,6 +322,23 @@ pub fn ends_without_fallback(reason: &FailureReason) -> bool {
     )
 }
 
+/// DanyWhere: whether a structured request to `provider_id` that failed
+/// for `reason` is asked again as one message. A provider is, unless the
+/// reason is one the one message would meet as well
+/// ([`ends_without_fallback`]). A model of DanyWhere's own
+/// (`LOCAL_MODEL_PROVIDER_ID`, in the app and in danywhere-server) is only
+/// when the schema can be the cause: its helper refused the request with
+/// 400 or 422, for another reason than its length (that one is
+/// [`FailureReason::TooLongForLocalModel`]). Anything else (a helper that
+/// didn't start, a file that goes, no connection, a 5xx, a timeout) would
+/// start the helper again or wait as long again for the same failure.
+pub fn asks_again(provider_id: &str, reason: &FailureReason) -> bool {
+    if provider_id == LOCAL_MODEL_PROVIDER_ID {
+        return matches!(reason, FailureReason::Status(400 | 422));
+    }
+    !ends_without_fallback(reason)
+}
+
 /// Post-processes `request` with `model`: [`ask`] under the request's time
 /// limit, which counts once the model is ready
 /// (`llm_timeouts::within_limit_once_ready`), then the checks of the answer
@@ -517,8 +534,9 @@ async fn asked<M: Model>(
             Err(AskError::Final(reason)) => return Err(reason),
             // DanyWhere (lead, 2026-11-26): a limit, an ended sign-in or a
             // plan that may not be used fails the request without the
-            // schema too; only a schema not taken is worth one.
-            Err(AskError::Failed(reason)) if ends_without_fallback(&reason) => {
+            // schema too; only a schema not taken is worth one. For a model
+            // of DanyWhere's own only a request its helper refused is.
+            Err(AskError::Failed(reason)) if !asks_again(provider_id, &reason) => {
                 warn!(
                     "Structured output failed for provider '{provider_id}' ({reason:?}). Not asking again without it."
                 );
@@ -995,6 +1013,213 @@ mod tests {
             Outcome::Failed(FailureReason::Unreachable)
         );
         assert_eq!(model.asked().len(), 2);
+    }
+
+    /// How the providers' client and the app's start of the local model
+    /// word the failures of a request to it (`client.rs`, `helper.rs`, the
+    /// app's `local_llm`), with the reason the flow is told: the one
+    /// `classify_provider_error` gives, as the app and the server find it.
+    fn local_failure(error: &str) -> AskError {
+        AskError::Failed(
+            danywhere_core::post_process_failure::classify_provider_error(
+                LOCAL_MODEL_PROVIDER_ID,
+                error,
+                true,
+            ),
+        )
+    }
+
+    /// What Sharplight's OpenAI endpoints answer to a model that can't run
+    /// (its error answers' form, as `context_length_exceeded`'s).
+    const LOCAL_500_MEMORY: &str = r#"API request failed with status 500 Internal Server Error: {"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#;
+
+    // A failure the one message would meet as well: the helper that didn't
+    // start, a file that goes, no connection, the helper's own error, a
+    // timeout. Each was asked twice, and the helper started twice.
+    #[test]
+    fn the_local_model_that_can_t_run_is_asked_once() {
+        for (error, reason) in [
+            (
+                "The local model's server ended while it was loading",
+                FailureReason::Other(
+                    "The local model's server ended while it was loading".to_string(),
+                ),
+            ),
+            (
+                "The local model's server did not answer within 1 s",
+                FailureReason::Other(
+                    "The local model's server did not answer within 1 s".to_string(),
+                ),
+            ),
+            (
+                "The local model is being deleted or was deleted",
+                FailureReason::Other(
+                    "The local model is being deleted or was deleted".to_string(),
+                ),
+            ),
+            (
+                "HTTP request failed (kind: request, connect, url: http://127.0.0.1:9/v1/chat/completions): caused by: error sending request -> client error (Connect) -> tcp connect error -> Connection refused (os error 111)",
+                FailureReason::Unreachable,
+            ),
+            (
+                LOCAL_500_MEMORY,
+                FailureReason::Other("Insufficient Memory".to_string()),
+            ),
+            (
+                "API request failed with status 500 Internal Server Error: ",
+                FailureReason::Status(500),
+            ),
+            (
+                "API request failed with status 503 Service Unavailable: {}",
+                FailureReason::Status(503),
+            ),
+            (
+                "HTTP request failed (kind: request, timeout, url: http://127.0.0.1:9/v1/chat/completions): caused by: operation timed out",
+                FailureReason::Timeout,
+            ),
+        ] {
+            let model = Scripted::new(
+                LOCAL_MODEL_PROVIDER_ID,
+                true,
+                vec![Err(local_failure(error)), text(WRITTEN)],
+            );
+            assert_eq!(
+                block_on(run(&dictation(SPOKEN), &model)),
+                Outcome::Failed(reason),
+                "{error}"
+            );
+            let asked = model.asked();
+            assert_eq!(asked.len(), 1, "{error}: {asked:?}");
+            structured(&asked, 0);
+        }
+    }
+
+    // What the schema can be the cause of: the helper refused the request
+    // (400, 422) for another reason than its length.
+    #[test]
+    fn the_local_model_that_refused_the_schema_is_asked_as_one_message() {
+        for error in [
+            r#"API request failed with status 400 Bad Request: {"error":{"message":"response_format is not supported","type":"invalid_request_error","param":"response_format","code":null}}"#,
+            r#"API request failed with status 422 Unprocessable Entity: {"error":{"message":"The schema can't be compiled to a grammar.","type":"invalid_request_error","param":null,"code":null}}"#,
+        ] {
+            let model = Scripted::new(
+                LOCAL_MODEL_PROVIDER_ID,
+                true,
+                vec![Err(local_failure(error)), text(WRITTEN)],
+            );
+            let done = done(block_on(run(&dictation(SPOKEN), &model)));
+            assert_eq!(done.text, WRITTEN, "{error}");
+            let asked = model.asked();
+            assert_eq!(asked.len(), 2, "{error}: {asked:?}");
+            assert_eq!(done.request.user, single(&asked, 1));
+        }
+    }
+
+    /// Every reason a structured request can fail with, once: the match in
+    /// [`asked_again`] has no wildcard, so a new reason must be placed.
+    fn every_reason() -> Vec<FailureReason> {
+        vec![
+            FailureReason::NotSetUp,
+            FailureReason::NoProvider,
+            FailureReason::NoModel,
+            FailureReason::NoPrompt,
+            FailureReason::NoApiKey,
+            FailureReason::NoSignIn,
+            FailureReason::KeyRefused,
+            FailureReason::NoCredit,
+            FailureReason::FreeDailyLimit,
+            FailureReason::KeyLimit,
+            FailureReason::FreeBusy,
+            FailureReason::PlanLimit,
+            FailureReason::PlanNotEligible,
+            FailureReason::SignInExpired,
+            FailureReason::RateLimited,
+            FailureReason::ModelNotFound,
+            FailureReason::Unreachable,
+            FailureReason::Timeout,
+            FailureReason::Status(400),
+            FailureReason::Status(422),
+            FailureReason::Status(404),
+            FailureReason::Status(500),
+            FailureReason::Status(503),
+            FailureReason::EmptyReply,
+            FailureReason::Truncated,
+            FailureReason::ImplausibleReply,
+            FailureReason::TooLongForLocalModel,
+            FailureReason::Unavailable,
+            FailureReason::LocalModelMissing,
+            FailureReason::ServerDidNotPostProcess,
+            FailureReason::Other("Insufficient Memory".to_string()),
+            FailureReason::Unknown,
+        ]
+    }
+
+    /// Whether a structured request that failed for `reason` is asked again
+    /// as one message: (for a provider in the cloud, for the model of
+    /// DanyWhere's own).
+    fn asked_again(reason: &FailureReason) -> (bool, bool) {
+        match reason {
+            // A limit, an ended sign-in, a plan that may not be used, a
+            // dictation too long for the model: the one message meets it too.
+            FailureReason::TooLongForLocalModel
+            | FailureReason::PlanLimit
+            | FailureReason::FreeBusy
+            | FailureReason::FreeDailyLimit
+            | FailureReason::NoCredit
+            | FailureReason::KeyLimit
+            | FailureReason::RateLimited
+            | FailureReason::SignInExpired
+            | FailureReason::PlanNotEligible => (false, false),
+            // Only a request the helper refused may have failed for its
+            // schema.
+            FailureReason::Status(status) => (true, matches!(status, 400 | 422)),
+            FailureReason::NotSetUp
+            | FailureReason::NoProvider
+            | FailureReason::NoModel
+            | FailureReason::NoPrompt
+            | FailureReason::NoApiKey
+            | FailureReason::NoSignIn
+            | FailureReason::KeyRefused
+            | FailureReason::ModelNotFound
+            | FailureReason::Unreachable
+            | FailureReason::Timeout
+            | FailureReason::EmptyReply
+            | FailureReason::Truncated
+            | FailureReason::ImplausibleReply
+            | FailureReason::Unavailable
+            | FailureReason::LocalModelMissing
+            | FailureReason::ServerDidNotPostProcess
+            | FailureReason::Other(_)
+            | FailureReason::Unknown => (true, false),
+        }
+    }
+
+    #[test]
+    fn which_failure_is_asked_again_as_one_message_for_each_kind_of_model() {
+        for reason in every_reason() {
+            let (cloud, own) = asked_again(&reason);
+            for (provider, again) in [
+                ("openai", cloud),
+                ("openrouter", cloud),
+                ("custom", cloud),
+                (LOCAL_MODEL_PROVIDER_ID, own),
+            ] {
+                let model = Scripted::new(
+                    provider,
+                    true,
+                    vec![Err(AskError::Failed(reason.clone())), text(WRITTEN)],
+                );
+                let outcome = block_on(run(&dictation(SPOKEN), &model));
+                let asked = model.asked().len();
+                if again {
+                    assert_eq!(asked, 2, "{provider}, {reason:?}");
+                    assert_eq!(done(outcome).text, WRITTEN, "{provider}, {reason:?}");
+                } else {
+                    assert_eq!(asked, 1, "{provider}, {reason:?}");
+                    assert_eq!(outcome, Outcome::Failed(reason.clone()), "{provider}");
+                }
+            }
+        }
     }
 
     #[test]

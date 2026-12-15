@@ -12,9 +12,10 @@ import {
   findViolations,
   parseKindTree,
   parseTree,
+  untypedEventLines,
 } from "./check-layers";
 import { type DepKind, RULES, type Rules } from "./check-layers/rules";
-import { blankRust, scanCrate } from "./check-layers/rust-source";
+import { blankRust, isTestCfg, scanCrate } from "./check-layers/rust-source";
 
 const failed: string[] = [];
 let passed = 0;
@@ -1204,6 +1205,161 @@ test("scanCrate: an inline test module's own files are test code", () => {
       ["src/a/t.rs", true],
       ["src/b.rs", true],
     ],
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Test code by the structure of its cfg predicate, #[path] test modules,
+// and events in the other spelling
+
+test("isTestCfg: a predicate that can only hold under test is test code", () => {
+  for (const attribute of [
+    "cfg(test)",
+    "cfg(all(test, unix))",
+    'cfg(all(test, target_os = "macos"))',
+    "cfg(all(unix, test))",
+    'cfg(any(test, feature = "test-support"))',
+    'cfg(any(feature = "test-support", test))',
+    "cfg(any(all(test, unix), all(test, windows)))",
+    "cfg(all(any(test, all(test, windows)), unix))",
+    "cfg( all ( test , unix ) )",
+    'cfg(feature = "test-support")',
+  ]) {
+    assert.equal(isTestCfg(attribute), true, attribute);
+  }
+  for (const attribute of [
+    "cfg(any(test, windows))",
+    "cfg(not(test))",
+    "cfg(all(not(test), unix))",
+    "cfg_attr(test, derive(Debug))",
+    "cfg(any())",
+    "cfg(all())",
+    'cfg(feature = "test")',
+    "cfg(unix)",
+    "allow(dead_code)",
+    "cfg(testing)",
+  ]) {
+    assert.equal(isTestCfg(attribute), false, attribute);
+  }
+});
+
+test("R4/R5: code under cfg(all(test, …)) is test code, cfg(any(test, windows)) isn't", () => {
+  const violations = r4(
+    [
+      "#[cfg(all(test, unix))]", // 1
+      "mod unix_tests { use std::fs; }", // 2
+      '#[cfg(all(test, target_os = "macos"))]', // 3
+      'fn t() { std::process::Command::new("x"); }', // 4
+      "#[cfg(any(all(test, unix), all(test, windows)))]", // 5
+      "mod both { use std::net::TcpStream; }", // 6
+      "#[cfg(any(test, windows))]", // 7
+      'fn w() { std::fs::read("y"); }', // 8
+      "#[cfg(not(test))]", // 9
+      'fn n() { std::fs::read("z"); }', // 10
+    ].join("\n"),
+  );
+  assert.equal(violations.length, 3, violations.join("\n"));
+  const found = violations.join("\n");
+  assert.match(found, /x\.rs:7 asks cfg for windows/);
+  assert.match(found, /x\.rs:8 names std::fs/);
+  assert.match(found, /x\.rs:10 names std::fs/);
+});
+
+test("scanCrate: a test module with #[path] makes its file test code, relative to the file's folder", () => {
+  const files = scanCrate(CORE_DIR, [
+    file(`${CORE_DIR}/src/lib.rs`, "pub mod coord;", "pub mod plain;"),
+    file(
+      `${CORE_DIR}/src/coord/tap.rs`,
+      "fn a() {}",
+      "#[cfg(test)]",
+      '#[path = "tap_tests.rs"]',
+      "mod tests;",
+    ),
+    file(`${CORE_DIR}/src/coord/tap_tests.rs`, "use std::fs;", "mod sub;"),
+    file(`${CORE_DIR}/src/coord/sub.rs`, "use std::fs;"),
+    file(
+      `${CORE_DIR}/src/plain.rs`,
+      '#[path = "elsewhere.rs"]',
+      "#[cfg(all(test, unix))]",
+      "mod t;",
+      '#[path = "real.rs"]',
+      "mod r;",
+    ),
+    file(`${CORE_DIR}/src/elsewhere.rs`, "use std::fs;"),
+    file(`${CORE_DIR}/src/real.rs`, "use std::fs;"),
+    file(`${CORE_DIR}/src/plain/t.rs`, "use std::fs;"),
+  ]);
+  assert.deepEqual(
+    files.map((f) => [f.rel, f.test]),
+    [
+      ["src/lib.rs", false],
+      ["src/coord/tap.rs", false],
+      ["src/coord/tap_tests.rs", true],
+      ["src/coord/sub.rs", true],
+      ["src/plain.rs", false],
+      ["src/elsewhere.rs", true],
+      ["src/real.rs", false],
+      ["src/plain/t.rs", false],
+    ],
+  );
+});
+
+test("scanCrate: #[path] inside an inline module is relative to the module's folder", () => {
+  const files = scanCrate(CORE_DIR, [
+    file(
+      `${CORE_DIR}/src/a.rs`,
+      "mod inner {",
+      "    #[cfg(test)]",
+      '    #[path = "t.rs"]',
+      "    mod tests;",
+      "}",
+    ),
+    file(`${CORE_DIR}/src/a/inner/t.rs`, "use std::fs;"),
+    file(`${CORE_DIR}/src/t.rs`, "use std::fs;"),
+  ]);
+  assert.deepEqual(
+    files.map((f) => [f.rel, f.test]),
+    [
+      ["src/a.rs", false],
+      ["src/a/inner/t.rs", true],
+      ["src/t.rs", false],
+    ],
+  );
+});
+
+test("R8: a comma between generic arguments is no second argument", () => {
+  assert.deepEqual(
+    untypedEventLines(
+      [
+        "event.emit(pick::<A, B>(app));", // 1
+        "event.emit(Vec::<(u8, u8)>::new());", // 2
+        "e.emit(f::<A, B>(app), payload);", // 3
+        "e.emit(a < b, c);", // 4
+        "e.emit(x.cmp::<A>(&y) as u8 >> 2);", // 5
+      ].join("\n"),
+    ),
+    [3, 4],
+  );
+});
+
+test("R8: Emitter::emit, emit_to and emit_filter count, a typed event's own emit doesn't", () => {
+  assert.deepEqual(
+    untypedEventLines(
+      [
+        'Emitter::emit(&app, "name", payload);', // 1
+        'tauri::Emitter::emit(&app, "name", payload);', // 2
+        '<AppHandle as Emitter<_>>::emit(&app, "n", p);', // 3
+        'Emitter::emit_to(&app, "main", "n", p);', // 4
+        'tauri::Emitter::emit_filter(&app, "n", p, |t| true);', // 5
+        "SomeEvent::emit(&event, &app);", // 6
+        "<SomeEvent as Event>::emit(&event, &app);", // 7
+        "MyEmitter::emit(&a, b);", // 8
+        "Emitter :: emit (", // 9
+        "    &app,", // 10
+        '    "n", p);', // 11
+      ].join("\n"),
+    ),
+    [1, 2, 3, 4, 5, 9],
   );
 });
 
