@@ -1636,19 +1636,9 @@ const SHARPLIGHT_SETTINGS: [&str; 2] = [
     "whisper_through_sharplight",
 ];
 
-/// What the setting `key` is as DanyWhere comes on a computer where
-/// Sharplight's recognition has run (`tried`) or hasn't: the one of the
-/// table's models is on where it has run, Whisper's is off everywhere
-/// (`recognition::on_from_the_factory`).
-fn sharplight_from_the_factory(key: &str, tried: bool) -> bool {
-    key == SHARPLIGHT_SETTINGS[0] && tried
-}
-
 #[test]
-fn of_sharplights_settings_only_the_tables_is_on_as_it_comes_and_only_where_it_has_run() {
-    // DanyWhere: `recognition::on_from_the_factory`. Whisper's setting is
-    // off on every computer: through Sharplight, Whisper Large v3 Turbo
-    // left out a passage of a two-minute recording.
+fn sharplights_settings_are_on_as_they_come_where_it_has_run() {
+    // DanyWhere: `recognition::on_from_the_factory`.
     for (os, arch, tried) in SHARPLIGHT_TRIED {
         let facts = facts_at(os, arch);
         let settings = get_default_settings_for(&facts);
@@ -1656,12 +1646,12 @@ fn of_sharplights_settings_only_the_tables_is_on_as_it_comes_and_only_where_it_h
             settings.recognition_through_sharplight, tried,
             "{os} {arch}"
         );
-        assert!(!settings.whisper_through_sharplight, "{os} {arch}");
+        assert_eq!(settings.whisper_through_sharplight, tried, "{os} {arch}");
 
         // A new installation is what the defaults are.
         let (new, _) = loaded_with(&facts, None);
         assert_eq!(new.recognition_through_sharplight, tried, "{os} {arch}");
-        assert!(!new.whisper_through_sharplight, "{os} {arch}");
+        assert_eq!(new.whisper_through_sharplight, tried, "{os} {arch}");
     }
 }
 
@@ -1683,7 +1673,7 @@ fn a_store_from_before_stage_c_gets_sharplights_recognition_once_where_its_rows_
     // The coordinator's A158: the installations there are to run a week
     // through Sharplight before transcribe.cpp leaves the package. On Apple
     // silicon the setting was on as it came, so a stored "off" is a choice.
-    for (os, arch, _) in SHARPLIGHT_TRIED {
+    for (os, arch, tried) in SHARPLIGHT_TRIED {
         let facts = facts_at(os, arch);
         let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
         let fields = stored.as_object_mut().unwrap();
@@ -1701,7 +1691,7 @@ fn a_store_from_before_stage_c_gets_sharplights_recognition_once_where_its_rows_
         );
         assert!(changed, "{os} {arch}");
         // Whisper's setting is left alone.
-        assert!(!settings.whisper_through_sharplight, "{os} {arch}");
+        assert_eq!(settings.whisper_through_sharplight, tried, "{os} {arch}");
 
         // Once: whoever switches it off afterwards keeps it off.
         let mut written = serde_json::to_value(&settings).unwrap();
@@ -1749,24 +1739,14 @@ fn settings_stored_without_a_sharplight_setting_get_this_computers_factory_value
             let mut stored = serde_json::to_value(get_default_settings_for(&facts)).unwrap();
             let fields = stored.as_object_mut().unwrap();
             for key in SHARPLIGHT_SETTINGS {
-                fields.insert(
-                    key.to_string(),
-                    serde_json::Value::Bool(!sharplight_from_the_factory(key, tried)),
-                );
+                fields.insert(key.to_string(), serde_json::Value::Bool(!tried));
             }
             for key in missing {
                 assert!(fields.remove(*key).is_some());
             }
 
             let (settings, changed) = loaded_with(&facts, Some(stored));
-            let expected = |key: &str| {
-                let factory = sharplight_from_the_factory(key, tried);
-                if missing.contains(&key) {
-                    factory
-                } else {
-                    !factory
-                }
-            };
+            let expected = |key: &str| missing.contains(&key) == tried;
             assert_eq!(
                 settings.recognition_through_sharplight,
                 expected(SHARPLIGHT_SETTINGS[0]),

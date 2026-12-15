@@ -6,12 +6,9 @@
 //! [`SHARPLIGHT_RECOGNIZES`] says it is at least as good there. Whisper has
 //! a setting of its own, `whisper_through_sharplight`
 //! ([`WHISPER_MODELS`]): Sharplight runs it with the same texts, its word
-//! lists as the prompt included, but more slowly on the M1 Pro it was
-//! measured on, and Whisper Large v3 Turbo left out part of a long
-//! recording there. The first setting is on as DanyWhere comes where
-//! Sharplight's recognition has run, Whisper's is off everywhere
-//! ([`on_from_the_factory`]); both go when transcribe.cpp leaves the
-//! package. A model file no table names, such as one of the person's own,
+//! lists as the prompt included. Both settings are on as DanyWhere comes
+//! where Sharplight's recognition has run ([`on_from_the_factory`]); both go
+//! when transcribe.cpp leaves the package. A model file no table names, such as one of the person's own,
 //! goes by its family with the same two settings ([`switch_of_file`]).
 //!
 //! This module decides ([`SharplightRecognition::engine_for`]), says why
@@ -392,11 +389,10 @@ impl Switches {
 /// two, each by its catalog id.
 ///
 /// Not rows of [`SHARPLIGHT_RECOGNIZES`]: on the GPU of an M1 Pro, the one
-/// computer it was measured on, Sharplight takes 14 to 22 % longer for them
-/// than the worker, and that table holds only what is at least as good. Who
-/// switches this on takes that, to be rid of transcribe.cpp for Whisper too,
-/// and with Whisper Large v3 Turbo the risk that a long dictation loses a
-/// passage ([`on_from_the_factory`]).
+/// computer it was measured on then, Sharplight took 14 to 22 % longer for
+/// them than the worker, and that table holds only what is at least as good.
+/// On an Apple M6 it is faster since (a median of 394 ms against 515 ms over
+/// 1383 short recordings).
 pub const WHISPER_MODELS: [&str; 2] = ["whisper-large-v3-turbo", "whisper-small"];
 
 /// The one kind of computer [`WHISPER_MODELS`] go to Sharplight on, or
@@ -466,18 +462,19 @@ pub fn switched_on_by_stage_c(computer: Computer) -> bool {
 /// - `recognition_through_sharplight`: where Sharplight's recognition has
 ///   run ([`TRIED_ON`]). Its table holds what is at least as good there, and
 ///   Parakeet Ultra kept every word of a two-minute recording.
-/// - `whisper_through_sharplight`: nowhere, not where it was tried either.
-///   Through Sharplight, Whisper Large v3 Turbo left out a passage of 42
-///   words of that recording: of a piece DanyWhere had cut at a pause it
-///   wrote the end alone (sidecar note
-///   `qa/2026-12-08_0135_auftrag-whisper-ueber-sharplight-abschluss.md`,
-///   run 10). It comes on once a long dictation keeps all its words.
+/// - `whisper_through_sharplight`: there too, since the helper sets three of
+///   Whisper's settings itself (`src-live-host/WhisperDecoding.cs`). Before,
+///   Whisper Large v3 Turbo left out a passage in 145 of 1383 short
+///   recordings; with them in two, against transcribe.cpp on the same audio
+///   (sidecar note
+///   `qa/2026-12-15_0338_auftrag-whisper-umweg-fuer-kurze-aufnahmen-messen.md`).
+///   The helper's checks notice a Sharplight that drops one of them
+///   (`scripts/ci/live-host-whisper-check.py`).
 ///
 /// Whoever switches one off or on has chosen; the settings keep that.
 pub fn on_from_the_factory(switch: Switch, computer: Computer) -> bool {
     match switch {
-        Switch::Measured => tried_on(computer),
-        Switch::Whisper => false,
+        Switch::Measured | Switch::Whisper => tried_on(computer),
     }
 }
 
@@ -1888,7 +1885,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tables_setting_is_on_as_it_comes_where_sharplight_has_run_and_whispers_nowhere() {
+    fn both_settings_are_on_as_they_come_where_sharplight_has_run() {
         // A new entry needs its run on a real computer of that kind: this
         // test is the place that asks for it.
         assert_eq!(
@@ -1899,19 +1896,13 @@ mod tests {
             let computer = Computer { os, arch };
             let tried = TRIED.contains(&(os, arch));
             assert_eq!(tried_on(computer), tried, "{os} {arch}");
-            assert_eq!(
-                on_from_the_factory(Switch::Measured, computer),
-                tried,
-                "{os} {arch}"
-            );
-            // Not where it was tried either: there Whisper Large v3 Turbo
-            // left out a passage of a two-minute recording through
-            // Sharplight. Whisper's setting comes on only once a long
-            // dictation keeps all its words.
-            assert!(
-                !on_from_the_factory(Switch::Whisper, computer),
-                "{os} {arch}"
-            );
+            for switch in [Switch::Measured, Switch::Whisper] {
+                assert_eq!(
+                    on_from_the_factory(switch, computer),
+                    tried,
+                    "{switch:?} {os} {arch}"
+                );
+            }
         }
     }
 
