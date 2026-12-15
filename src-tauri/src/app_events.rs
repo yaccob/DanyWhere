@@ -100,6 +100,10 @@ pub fn wire(event: CoreEvent) -> (&'static str, Value) {
             free_tier: finished.free_tier,
         }),
         CoreEvent::ShowSettingsPage(page) => typed(ShowSettingsPage { page }),
+        CoreEvent::CollectedContextChanged(tally) => typed(CollectedContextChanged {
+            pieces: tally.pieces,
+            chars: tally.chars,
+        }),
     }
 }
 
@@ -266,6 +270,17 @@ pub struct DictationInProgressChanged {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct WaitingKeysChanged {
     pub keys: u32,
+}
+
+/// DanyWhere: the collected context changed
+/// (`danywhere_core::context_collection::listing`): how many pieces it
+/// holds now, with how many characters, and never a text. The settings'
+/// group asks for the list again
+/// (`src/components/settings/collected-context/CollectedContextSettings.tsx`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct CollectedContextChanged {
+    pub pieces: u32,
+    pub chars: u32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
@@ -569,6 +584,22 @@ mod tests {
         assert_eq!(
             wire(CoreEvent::ShowSettingsPage(SettingsPage::Server)),
             ("show-settings-page", json!({ "page": "server" }))
+        );
+    }
+
+    #[test]
+    fn the_collected_context_says_its_tally_only() {
+        assert_eq!(
+            wire(CoreEvent::CollectedContextChanged(
+                danywhere_core::context_collection::listing::ContextTally {
+                    pieces: 3,
+                    chars: 80,
+                }
+            )),
+            (
+                "collected-context-changed",
+                json!({ "pieces": 3, "chars": 80 })
+            )
         );
     }
 

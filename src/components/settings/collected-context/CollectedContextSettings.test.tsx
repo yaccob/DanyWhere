@@ -1,0 +1,480 @@
+// DanyWhere: the group "Collected Context" on the page Post Process, below
+// "Context from Earlier Dictations". It shows what is collected (pieces of
+// text that go along with later post-processed dictations, to whatever
+// provider a profile uses, and that never expire), lets the person remove
+// one at once or all after a question, and follows changes made elsewhere
+// through the event `collectedContextChanged`. A file that couldn't be read
+// or opened is named in one sentence, and Remove All deletes it.
+import { describe, expect, test } from "bun:test";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import type { CollectedContext, ListedPiece } from "@/bindings";
+import { CollectedContextSettings } from "./CollectedContextSettings";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
+import { switchTestLanguage } from "@/test/i18n";
+import { press, raisedNotices, renderPage, settle } from "@/test/render";
+import { isVisible, rawTextIn, visibleText } from "@/test/visible";
+
+const TITLE = "Collected Context";
+const EMPTY =
+  "Nothing is collected. Texts collected here go along with your post-processed dictations, to the provider the profile uses, until you remove them.";
+const SET_ASIDE =
+  "The collected context couldn't be read and its file was set aside. Remove All deletes it.";
+const BLOCKED =
+  "The collected context's file can't be opened, so nothing can be collected now. Remove All deletes it.";
+const UNKNOWN_APP = "Unknown application";
+
+// 2026-12-15 09:30 and later, local time of the test.
+const AT = new Date(2026, 11, 15, 9, 30).getTime();
+
+const piece = (
+  id: string,
+  text: string,
+  part: Partial<ListedPiece> = {},
+): ListedPiece => ({
+  id,
+  text,
+  app_name: "Mail",
+  window_title: "Re: the quarterly figures",
+  taken_at_ms: AT,
+  chars: [...text].length,
+  ...part,
+});
+
+const collection = (
+  pieces: ListedPiece[],
+  unreadable: CollectedContext["unreadable"] = null,
+): CollectedContext => ({
+  pieces,
+  tally: {
+    pieces: pieces.length,
+    chars: pieces.reduce((sum, p) => sum + p.chars, 0),
+  },
+  unreadable,
+});
+
+const MAIL = piece(
+  "8c1f2a9b0d3e4f51",
+  "Dear Ingrid,\nthe figures for March are attached.",
+);
+const CHAT = piece("2b7e0c4d9a1f3e62", "Lunch at noon?", {
+  app_name: "Chat",
+  window_title: "Ottokar Brennwald",
+  taken_at_ms: AT + 60_000,
+});
+const NOTES = piece("f04a6b2c8e1d7395", "Buy oat milk", {
+  app_name: "Notes",
+  window_title: null,
+  taken_at_ms: AT + 120_000,
+});
+
+/** What the backend holds: the list answers it, the removals change it. */
+let held: CollectedContext = collection([]);
+
+const hold = (next: CollectedContext) => {
+  held = next;
+  mockCommand("getCollectedContext", async () => held);
+  mockCommand("removeCollectedPiece", async (id) => {
+    const pieces = held.pieces.filter((p) => p.id !== id);
+    held = collection(pieces, held.unreadable);
+    return ok(held);
+  });
+  mockCommand("removeAllCollectedContext", async () => {
+    held = collection([]);
+    return ok(held);
+  });
+};
+
+const renderGroup = async (shown: CollectedContext) => {
+  hold(shown);
+  const result = await renderPage(<CollectedContextSettings />);
+  return result;
+};
+
+const group = () =>
+  document.querySelector("[data-collected-context]") as HTMLElement;
+const rows = () =>
+  Array.from(document.querySelectorAll<HTMLElement>("[data-piece]"));
+const rowOf = (id: string) =>
+  document.querySelector(`[data-piece="${id}"]`) as HTMLElement;
+const opener = (id: string) =>
+  rowOf(id).querySelector("[aria-expanded]") as HTMLButtonElement;
+const removerOf = (id: string) =>
+  rowOf(id).querySelector("[data-remove]") as HTMLButtonElement;
+const wholeTextOf = (id: string) =>
+  rowOf(id).querySelector("[data-whole-text]") as HTMLElement | null;
+const removeAll = () => screen.queryByRole("button", { name: "Remove All" });
+const focused = () => document.activeElement;
+
+describe("what the group shows", () => {
+  test("nothing collected: one sentence, no list and no Remove All", async () => {
+    await renderGroup(collection([]));
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+    expect(visibleText(group())).toContain(EMPTY);
+    expect(rows()).toEqual([]);
+    expect(removeAll()).toBeNull();
+    expect(visibleText(group())).not.toContain("piece");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("before the answer comes, nothing is claimed", async () => {
+    mockCommand("getCollectedContext", () => new Promise(() => {}));
+    await renderPage(<CollectedContextSettings />);
+    expect(visibleText(group())).not.toContain(EMPTY);
+    expect(rows()).toEqual([]);
+  });
+
+  test("one piece: its application, title, time, beginning and length", async () => {
+    await renderGroup(collection([MAIL]));
+    expect(rows()).toHaveLength(1);
+    const row = visibleText(rowOf(MAIL.id));
+    expect(row).toContain("Mail");
+    expect(row).toContain("Re: the quarterly figures");
+    expect(row).toContain("Dec 15, 2026");
+    expect(row).toContain("9:30");
+    // The beginning on one line: its line break is a space.
+    expect(row).toContain("Dear Ingrid, the figures for March are attached.");
+    expect(row).toContain("48 characters");
+    expect(visibleText(group())).toContain("1 piece, 48 characters");
+    expect(visibleText(group())).not.toContain(EMPTY);
+    expect(wholeTextOf(MAIL.id)).toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the newest first, as the backend lists them", async () => {
+    await renderGroup(collection([NOTES, CHAT, MAIL]));
+    expect(rows().map((row) => row.dataset.piece)).toEqual([
+      NOTES.id,
+      CHAT.id,
+      MAIL.id,
+    ]);
+    expect(visibleText(group())).toContain("3 pieces, 74 characters");
+  });
+
+  test("fifty pieces: fifty rows and their sum", async () => {
+    const fifty = Array.from({ length: 50 }, (_, index) =>
+      piece(`a${String(index).padStart(15, "0")}`, `Piece number ${index}`, {
+        taken_at_ms: AT - index * 60_000,
+      }),
+    );
+    await renderGroup(collection(fifty));
+    expect(rows()).toHaveLength(50);
+    const chars = fifty.reduce((sum, p) => sum + p.chars, 0);
+    expect(chars).toBe(740);
+    expect(visibleText(group())).toContain("50 pieces, 740 characters");
+    expect(visibleText(rows()[49])).toContain("Piece number 49");
+  });
+
+  test("a large number is written as the language writes it", async () => {
+    const long = piece("0a0b0c0d0e0f0102", "x".repeat(12_345));
+    await renderGroup(collection([long]));
+    expect(visibleText(group())).toContain("1 piece, 12,345 characters");
+    await switchTestLanguage("de");
+    await settle();
+    expect(visibleText(group())).toContain("1 Text, 12.345 Zeichen");
+  });
+
+  test("a text of 200,000 characters renders within 300 ms, opened too", async () => {
+    const huge = piece(
+      "1234567890abcdef",
+      `Start of a long text. ${"lorem ipsum dolor ".repeat(11_110)}`.slice(
+        0,
+        200_000,
+      ),
+    );
+    expect(huge.chars).toBe(200_000);
+    hold(collection([huge]));
+    const started = performance.now();
+    await renderPage(<CollectedContextSettings />);
+    const rendered = performance.now() - started;
+    console.log(`200,000 characters: rendered in ${rendered.toFixed(1)} ms`);
+    expect(rendered).toBeLessThan(300);
+    // The row's line holds the beginning only, not the whole text.
+    const line = rowOf(huge.id).querySelector("[data-beginning]")!;
+    expect(line.textContent!.length).toBeLessThan(400);
+    expect(line.textContent).toStartWith("Start of a long text.");
+    expect(visibleText(rowOf(huge.id))).toContain("200,000 characters");
+
+    const opening = performance.now();
+    await press(opener(huge.id));
+    const opened = performance.now() - opening;
+    console.log(`200,000 characters: opened in ${opened.toFixed(1)} ms`);
+    expect(opened).toBeLessThan(300);
+    expect(wholeTextOf(huge.id)!.textContent).toBe(huge.text);
+  });
+
+  test("a piece without application or title", async () => {
+    const bare = piece("9f8e7d6c5b4a3921", "Bare words", {
+      app_name: null,
+      window_title: null,
+    });
+    await renderGroup(collection([bare]));
+    const row = visibleText(rowOf(bare.id));
+    expect(row).toContain(UNKNOWN_APP);
+    expect(row).toContain("Bare words");
+    expect(row).not.toContain("null");
+    expect(rowOf(bare.id).querySelector("[data-window-title]")).toBeNull();
+    expect(removerOf(bare.id).getAttribute("aria-label")).toContain(
+      UNKNOWN_APP,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a window title of 200 characters ends in an ellipsis, whole in its tooltip", async () => {
+    const title = `${"Quarterly report draft, ".repeat(9)}end`.slice(0, 200);
+    expect(title).toHaveLength(200);
+    const long = piece("5a5b5c5d5e5f5051", "Short text", {
+      window_title: title,
+    });
+    await renderGroup(collection([long]));
+    const shown = rowOf(long.id).querySelector(
+      "[data-window-title]",
+    ) as HTMLElement;
+    expect(shown.textContent).toBe(title);
+    expect(shown.getAttribute("title")).toBe(title);
+    // The line cuts with an ellipsis (`truncate`) and may shrink (`min-w-0`).
+    expect(shown.className).toContain("truncate");
+    expect(shown.className).toContain("min-w-0");
+    // Its length and the remove button never shrink under it.
+    expect(
+      (rowOf(long.id).querySelector("[data-length]") as HTMLElement).className,
+    ).toContain("shrink-0");
+    expect(removerOf(long.id).className).toContain("shrink-0");
+  });
+
+  test("right to left: the texts are the language's and the sides logical", async () => {
+    await switchTestLanguage("ar");
+    await renderGroup(collection([MAIL, CHAT]));
+    expect(rawTextIn()).toEqual([]);
+    expect(visibleText(group())).not.toContain("Remove All");
+    for (const element of group().querySelectorAll<HTMLElement>("*")) {
+      // Only logical sides, which follow the direction.
+      expect(element.className).not.toMatch(
+        /\b(text-left|text-right|ml-|mr-|pl-|pr-|left-|right-)/,
+      );
+    }
+  });
+
+  test("a file that was set aside, and one that can't be opened, say so", async () => {
+    await renderGroup(collection([], "set_aside"));
+    expect(visibleText(group())).toContain(SET_ASIDE);
+    expect(visibleText(group())).not.toContain(EMPTY);
+    expect(removeAll()).toBeTruthy();
+  });
+
+  test("a file that can't be opened says so beside the pieces", async () => {
+    await renderGroup(collection([MAIL], "blocked"));
+    expect(visibleText(group())).toContain(BLOCKED);
+    expect(rows()).toHaveLength(1);
+  });
+});
+
+describe("opening a row", () => {
+  test("opens to the whole text and closes again", async () => {
+    await renderGroup(collection([CHAT, MAIL]));
+    const toggle = opener(MAIL.id);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await press(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const whole = wholeTextOf(MAIL.id)!;
+    expect(isVisible(whole)).toBe(true);
+    expect(whole.textContent).toBe(MAIL.text);
+    expect(toggle.getAttribute("aria-controls")).toBe(whole.id);
+    // At most 12 lines, scrolling inside, reachable by the keyboard.
+    expect(whole.className).toContain("max-h-60");
+    expect(whole.className).toContain("leading-5");
+    expect(whole.className).toContain("overflow-y-auto");
+    expect(whole.className).toContain("whitespace-pre-wrap");
+    expect(whole.tabIndex).toBe(0);
+    // Nothing was asked of the backend for it.
+    expect(callsOf("getCollectedContext")).toHaveLength(1);
+    // The other row stays closed.
+    expect(wholeTextOf(CHAT.id)).toBeNull();
+    await press(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(wholeTextOf(MAIL.id)).toBeNull();
+  });
+
+  test("Escape in an open row closes it and leaves the focus on its toggle", async () => {
+    await renderGroup(collection([MAIL]));
+    await press(opener(MAIL.id));
+    const whole = wholeTextOf(MAIL.id)!;
+    whole.focus();
+    await act(async () => {
+      fireEvent.keyDown(whole, { key: "Escape", code: "Escape" });
+    });
+    await settle();
+    expect(wholeTextOf(MAIL.id)).toBeNull();
+    expect(focused()).toBe(opener(MAIL.id));
+  });
+
+  test("a row stays open while the collection changes elsewhere", async () => {
+    await renderGroup(collection([CHAT, MAIL]));
+    await press(opener(MAIL.id));
+    // A piece added elsewhere, then another removed elsewhere.
+    hold(collection([NOTES, CHAT, MAIL]));
+    await act(async () => {
+      emitEvent("collectedContextChanged", { pieces: 3, chars: 74 });
+    });
+    await settle();
+    expect(rows().map((row) => row.dataset.piece)).toEqual([
+      NOTES.id,
+      CHAT.id,
+      MAIL.id,
+    ]);
+    expect(wholeTextOf(MAIL.id)!.textContent).toBe(MAIL.text);
+    hold(collection([NOTES, MAIL]));
+    await act(async () => {
+      emitEvent("collectedContextChanged", { pieces: 2, chars: 60 });
+    });
+    await settle();
+    expect(rows().map((row) => row.dataset.piece)).toEqual([NOTES.id, MAIL.id]);
+    expect(opener(MAIL.id).getAttribute("aria-expanded")).toBe("true");
+    expect(visibleText(group())).toContain("2 pieces, 60 characters");
+  });
+
+  test("an event shows the first piece in an empty group without reopening", async () => {
+    await renderGroup(collection([]));
+    expect(visibleText(group())).toContain(EMPTY);
+    hold(collection([CHAT]));
+    await act(async () => {
+      emitEvent("collectedContextChanged", { pieces: 1, chars: 14 });
+    });
+    await settle();
+    expect(rows()).toHaveLength(1);
+    expect(visibleText(group())).not.toContain(EMPTY);
+  });
+});
+
+describe("removing one piece", () => {
+  test("goes at once, without a question, and the focus moves to the next row", async () => {
+    await renderGroup(collection([NOTES, CHAT, MAIL]));
+    removerOf(CHAT.id).focus();
+    await press(removerOf(CHAT.id));
+    expect(callsOf("removeCollectedPiece")).toEqual([[CHAT.id]]);
+    expect(rowOf(CHAT.id)).toBeNull();
+    expect(focused()).toBe(removerOf(MAIL.id));
+    expect(visibleText(group())).toContain("2 pieces, 60 characters");
+  });
+
+  test("the open one goes, and the last row's removal moves the focus up", async () => {
+    await renderGroup(collection([CHAT, MAIL]));
+    await press(opener(MAIL.id));
+    await press(removerOf(MAIL.id));
+    expect(rowOf(MAIL.id)).toBeNull();
+    expect(document.querySelector("[data-whole-text]")).toBeNull();
+    expect(focused()).toBe(removerOf(CHAT.id));
+  });
+
+  test("after the last piece the focus stays in the group, never at the page's top", async () => {
+    await renderGroup(collection([CHAT]));
+    await press(removerOf(CHAT.id));
+    expect(visibleText(group())).toContain(EMPTY);
+    expect(focused()).not.toBe(document.body);
+    expect(group().contains(focused())).toBe(true);
+  });
+
+  test("a removal that fails keeps the row and says so", async () => {
+    await renderGroup(collection([CHAT, MAIL]));
+    mockCommand("removeCollectedPiece", async () =>
+      err("the collected context can't be written: disk full"),
+    );
+    await press(removerOf(CHAT.id));
+    expect(rowOf(CHAT.id)).toBeTruthy();
+    expect(raisedNotices()).toEqual([
+      "Collected Context Not Removed | the collected context can't be written: disk full",
+    ]);
+  });
+});
+
+describe("Remove All", () => {
+  const asks = async () => {
+    await press(removeAll()!);
+    return screen.getByRole("group", { name: "Remove All" });
+  };
+
+  test("asks first, saying how many pieces go, and Cancel keeps them", async () => {
+    await renderGroup(collection([NOTES, CHAT, MAIL]));
+    const question = await asks();
+    expect(visibleText(question)).toContain(
+      "Remove all 3 pieces of collected context?",
+    );
+    // The question's first button has the focus.
+    expect(focused()).toBe(
+      within(question).getByRole("button", { name: "Cancel" }),
+    );
+    await press(within(question).getByRole("button", { name: "Cancel" }));
+    expect(callsOf("removeAllCollectedContext")).toEqual([]);
+    expect(rows()).toHaveLength(3);
+    expect(focused()).toBe(removeAll());
+  });
+
+  test("one piece is named as one", async () => {
+    await renderGroup(collection([MAIL]));
+    expect(visibleText(await asks())).toContain(
+      "Remove the 1 piece of collected context?",
+    );
+  });
+
+  test("Escape keeps them too", async () => {
+    await renderGroup(collection([CHAT, MAIL]));
+    const question = await asks();
+    await act(async () => {
+      fireEvent.keyDown(focused()!, { key: "Escape", code: "Escape" });
+    });
+    await settle();
+    expect(screen.queryByRole("group", { name: "Remove All" })).toBeNull();
+    expect(question.isConnected).toBe(false);
+    expect(callsOf("removeAllCollectedContext")).toEqual([]);
+    expect(rows()).toHaveLength(2);
+    expect(focused()).toBe(removeAll());
+  });
+
+  test("its button removes them all, and the focus stays in the group", async () => {
+    await renderGroup(collection([CHAT, MAIL]));
+    await press(opener(MAIL.id));
+    const question = await asks();
+    await press(within(question).getByRole("button", { name: "Remove All" }));
+    expect(callsOf("removeAllCollectedContext")).toHaveLength(1);
+    expect(rows()).toEqual([]);
+    expect(visibleText(group())).toContain(EMPTY);
+    expect(focused()).not.toBe(document.body);
+    expect(group().contains(focused())).toBe(true);
+  });
+
+  test("with a file set aside it names the file and deletes it", async () => {
+    await renderGroup(collection([], "set_aside"));
+    const question = await asks();
+    expect(visibleText(question)).toContain(
+      "Delete the file that couldn't be read?",
+    );
+    await press(within(question).getByRole("button", { name: "Remove All" }));
+    expect(callsOf("removeAllCollectedContext")).toHaveLength(1);
+    expect(visibleText(group())).not.toContain(SET_ASIDE);
+    expect(visibleText(group())).toContain(EMPTY);
+  });
+
+  test("with pieces and a file that can't be opened it names both", async () => {
+    await renderGroup(collection([CHAT, MAIL], "blocked"));
+    expect(visibleText(await asks())).toContain(
+      "Remove all 2 pieces of collected context? The file that couldn't be read goes too.",
+    );
+  });
+});
+
+describe("the keyboard alone", () => {
+  test("every control is a button in the tab order", async () => {
+    await renderGroup(collection([CHAT, MAIL]));
+    const controls = Array.from(
+      group().querySelectorAll<HTMLElement>("button"),
+    );
+    // Two toggles, two removes, Remove All.
+    expect(controls).toHaveLength(5);
+    for (const control of controls) {
+      expect(control.tabIndex).toBe(0);
+      expect(control.getAttribute("type")).toBe("button");
+      expect(
+        control.getAttribute("aria-label") ?? control.textContent,
+      ).toBeTruthy();
+    }
+  });
+});
