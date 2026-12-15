@@ -109,9 +109,14 @@ pub struct SpeechDevices {
     pub gpu: bool,
 }
 
+/// Whether one of `devices` is a GPU that computes speech.
+pub fn has_gpu(devices: &[SpeechDevice]) -> bool {
+    devices.iter().any(SpeechDevice::is_gpu)
+}
+
 /// The report of `devices` for the frontend.
 pub fn report(devices: Vec<SpeechDevice>, gpu_disabled: bool) -> SpeechDevices {
-    let gpu = !gpu_disabled && devices.iter().any(SpeechDevice::is_gpu);
+    let gpu = !gpu_disabled && has_gpu(&devices);
     SpeechDevices { devices, gpu }
 }
 
@@ -234,6 +239,21 @@ impl HelperDevices {
             limit,
             read: Mutex::new(None),
         }
+    }
+
+    /// The devices as `devices`, read already: for a test of what follows
+    /// from them.
+    pub fn of(devices: Vec<SpeechDevice>) -> Self {
+        Self {
+            read: Mutex::new(Some(devices)),
+            ..Self::new(None, None)
+        }
+    }
+
+    /// The devices if they were read before. Never waits, not for a read
+    /// under way either.
+    pub fn known(&self) -> Option<Vec<SpeechDevice>> {
+        self.read.try_lock().ok()?.clone()
     }
 
     /// The devices, read now unless they were read before. Without a helper
@@ -414,8 +434,10 @@ mod tests {
                 count.display()
             );
             let devices = HelperDevices::new(Some(helper(folder.path(), &script)), None);
+            assert_eq!(devices.known(), None, "nobody read them yet");
             let first = devices.get().unwrap();
             assert_eq!(first.len(), 2);
+            assert_eq!(devices.known(), Some(first.clone()));
             assert_eq!(devices.get().unwrap(), first);
             assert_eq!(std::fs::read_to_string(&count).unwrap(), "x\n");
         }

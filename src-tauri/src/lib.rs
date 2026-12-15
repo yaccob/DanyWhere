@@ -202,6 +202,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         let recording = recording_manager.clone();
         let preview_settings = settings.clone();
         let recognition_settings = settings.clone();
+        let chosen_settings = settings.clone();
         preview_preparation.start(
             move || recording.is_recording(),
             move || {
@@ -219,9 +220,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     )
                 }),
                 prepared: Arc::new(|| {}),
-                chosen: danywhere_core::recognition::chosen_models(
-                    &danywhere_core::settings::load(&*settings),
-                ),
+                chosen: Arc::new(move || {
+                    danywhere_core::recognition::chosen_models(&danywhere_core::settings::load(
+                        &*chosen_settings,
+                    ))
+                }),
             },
         );
     }

@@ -6,7 +6,7 @@
 //! is a crate of its own), and builds their hosts.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use tauri::{AppHandle, Manager};
 
@@ -38,11 +38,11 @@ use danywhere_transcription::language_detection::identifier::{
 use danywhere_transcription::model::{fetch_after, ModelManager, IDENTIFIER_TRIES};
 use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
 use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
-use danywhere_transcription::speech_devices::HelperDevices;
+use danywhere_transcription::speech_devices::{has_gpu, HelperDevices};
 use danywhere_transcription::speech_host::HostEngine;
 use danywhere_transcription::speech_prepare::own_files::{file_key, model_of, OwnFiles};
 use danywhere_transcription::speech_prepare::{
-    Background, HelperJob, Item, Kind, Place, Standing, Timing,
+    Background, HelperJob, Item, Kind, Place, Standing, Timing, Tries,
 };
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
 use danywhere_transcription::transcription_jobs::{JobHost, JobPostProcessing};
@@ -229,6 +229,11 @@ pub struct SpeechHelper {
     /// is prepared for as well
     /// (`danywhere_core::recognition::switch_of_file`).
     own: Arc<OwnFiles>,
+    /// The model file a load asked for last while its preparation was due: the
+    /// CPU runs it until then, so it is prepared before all others.
+    waiting: Arc<Mutex<Option<PathBuf>>>,
+    /// What became of the background's preparations.
+    tries: Arc<Tries>,
     /// The compute devices the helper `danywhere-live-host` sees, read once
     /// when first asked (`danywhere_transcription::speech_devices`): none
     /// where no helper runs.
@@ -255,6 +260,34 @@ impl SpeechHelper {
     pub fn devices(&self) -> &Arc<HelperDevices> {
         &self.devices
     }
+
+    /// Whether this computer has no GPU for speech, so that there is nothing
+    /// to prepare: the helper runs every model on the CPU, where nothing is
+    /// compiled. Not while the devices haven't been read, which the app does
+    /// at its start. Never waits.
+    fn has_no_gpu(&self) -> bool {
+        self.devices
+            .known()
+            .is_some_and(|devices| !devices.is_empty() && !has_gpu(&devices))
+    }
+
+    /// The model file a load asked for last while its preparation was due.
+    fn waiting(&self) -> MutexGuard<'_, Option<PathBuf>> {
+        self.waiting.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// The files to prepare before all others, the most urgent first: the one a
+/// dictation runs on the CPU until then (`waiting`), then those of the models
+/// the settings chose (`chosen`, the profile in use first), where `file` finds
+/// them on disk.
+fn urgent_files(
+    waiting: Option<PathBuf>,
+    chosen: Vec<String>,
+    file: impl Fn(&str) -> Option<PathBuf>,
+) -> Vec<PathBuf> {
+    let chosen = chosen.iter().filter_map(|model| file(model));
+    waiting.into_iter().chain(chosen).collect()
 }
 
 /// What [`speech_helper`] found on this computer.
@@ -304,6 +337,8 @@ fn speech_helper_from(found: Found) -> SpeechHelper {
         place,
         background: Arc::new(OnceLock::new()),
         own: Arc::default(),
+        waiting: Arc::default(),
+        tries: Arc::default(),
         devices: Arc::new(HelperDevices::new(here, home)),
     }
 }
@@ -437,6 +472,9 @@ impl RecognitionHost for AppRecognitionHost {
     }
 
     fn preparation(&self, model: &Path) -> Preparation {
+        if self.speech.has_no_gpu() {
+            return Preparation::NoGpu;
+        }
         match self.standing(model) {
             Some((Standing::Prepared, _)) => Preparation::Done,
             Some((Standing::Due, offered)) => {
@@ -444,8 +482,15 @@ impl RecognitionHost for AppRecognitionHost {
                 if !offered {
                     self.speech.own.ask(model);
                 }
-                self.speech.nudge();
-                Preparation::AtLoad
+                let Some(background) = self.speech.background.get() else {
+                    return Preparation::AtLoad;
+                };
+                *self.speech.waiting() = Some(model.to_path_buf());
+                background.nudge();
+                // Also where it was given up or is put off: the CPU runs the
+                // model, instead of a dictation that waits for a GPU the
+                // helper fails on or has no room on.
+                Preparation::Pending
             }
             Some((Standing::Refused(_), _)) | None => Preparation::AtLoad,
         }
@@ -504,26 +549,20 @@ fn preview_model(models: &ModelManager) -> Option<PathBuf> {
 /// What the preview's model needs of this computer and this app
 /// (`danywhere_core::live_preview::PreviewHost`).
 struct AppPreviewHost {
-    /// This computer runs a Sharplight helper at all
-    /// (`local_llm::engine::runs_here`: no Intel Mac, an x86_64 processor
-    /// with the instructions the helpers are built for).
-    runs_here: bool,
-    /// The helper found at startup, if this build has one.
-    helper: Option<PathBuf>,
+    speech: SpeechHelper,
     models: Arc<ModelManager>,
-    /// Where the helper prepares: `None` in a build without the helper.
-    place: Option<Place>,
-    /// The background preparation, once the app has started it.
-    background: Arc<OnceLock<Background>>,
+    /// Whether the settings have the helper run on the CPU
+    /// (`speech_devices::helper_on_cpu`), where nothing is compiled.
+    on_cpu: Arc<dyn Fn() -> bool + Send + Sync>,
 }
 
 impl PreviewHost for AppPreviewHost {
     fn runs_here(&self) -> bool {
-        self.runs_here
+        self.speech.runs_here
     }
 
     fn has_helper(&self) -> bool {
-        self.helper.is_some()
+        self.speech.helper.is_some()
     }
 
     fn model(&self) -> Option<PathBuf> {
@@ -531,29 +570,38 @@ impl PreviewHost for AppPreviewHost {
     }
 
     fn prepared(&self, model: &Path) -> bool {
-        // What can't be told is not held back: the helper then prepares at
-        // its first load, and that dictation's words show late.
-        let due = self
-            .place
-            .as_ref()
-            .and_then(|place| place.due(PREVIEW_PREPARED, model))
-            .unwrap_or(false);
-        if due {
-            if let Some(background) = self.background.get() {
-                // A preparation that keeps failing holds nothing back: the
-                // helper then gets its chance at a dictation, and shows
-                // there whether it can run.
-                if background.gave_up() {
-                    return true;
-                }
-                // Whoever asks while it is due sets the preparation going;
-                // the worker runs it only while a setting has the preview
-                // on.
-                background.nudge();
-            }
-        }
-        !due
+        preview_prepared(&self.speech, (self.on_cpu)(), model)
     }
+}
+
+/// Whether the helper of `speech` is prepared for the preview's model file
+/// `model`, so that the preview's words need not wait; `on_cpu`: the settings
+/// have the helper run on the CPU, where there is nothing to prepare.
+fn preview_prepared(speech: &SpeechHelper, on_cpu: bool, model: &Path) -> bool {
+    if on_cpu || speech.has_no_gpu() {
+        return true;
+    }
+    // What can't be told is not held back: the helper then prepares at its
+    // first load, and that dictation's words show late.
+    let due = speech
+        .place
+        .as_ref()
+        .and_then(|place| place.due(PREVIEW_PREPARED, model))
+        .unwrap_or(false);
+    if due {
+        if let Some(background) = speech.background.get() {
+            // A preparation that keeps failing holds nothing back: the
+            // helper then gets its chance at a dictation, and shows there
+            // whether it can run.
+            if background.gave_up() {
+                return true;
+            }
+            // Whoever asks while it is due sets the preparation going; the
+            // worker runs it only while a setting has the preview on.
+            background.nudge();
+        }
+    }
+    !due
 }
 
 /// The background preparation of the helper
@@ -561,27 +609,26 @@ impl PreviewHost for AppPreviewHost {
 /// for the models Sharplight recognizes whole recordings with, to be started
 /// once the app can say whether a recording runs.
 pub struct LivePreviewPreparation {
-    place: Option<Place>,
+    speech: SpeechHelper,
     models: Arc<ModelManager>,
-    background: Arc<OnceLock<Background>>,
-    own: Arc<OwnFiles>,
 }
 
 /// What the preparation of the models Sharplight recognizes whole recordings
 /// with asks and tells the app.
 pub struct RecognitionPreparation {
-    /// Whether anything is to be prepared: where the settings have the
-    /// helper run on the CPU alone, it compiles nothing
-    /// (`speech_devices::helper_on_cpu`).
+    /// Whether anything is to be prepared, the preview's model included:
+    /// where the settings have the helper run on the CPU alone, it compiles
+    /// nothing (`speech_devices::helper_on_cpu`). On a computer without a GPU
+    /// nothing is prepared whatever this says.
     pub wanted: Arc<dyn Fn() -> bool + Send + Sync>,
     /// A model's preparation is noted.
     pub prepared: Arc<dyn Fn() + Send + Sync>,
-    /// The models the settings chose when the app started
-    /// (`danywhere_core::recognition::chosen_models`): a file among them that
-    /// is no offered model's is prepared as well, so that the first
-    /// dictation after an update doesn't wait for it. One chosen later is
-    /// asked for by its first load.
-    pub chosen: Vec<String>,
+    /// The models the settings choose now, the profile in use first
+    /// (`danywhere_core::recognition::chosen_models`): they are prepared
+    /// before the others. A file among them that is no offered model's when the
+    /// app starts is prepared as well; one chosen later is asked for by its
+    /// first load.
+    pub chosen: Arc<dyn Fn() -> Vec<String> + Send + Sync>,
 }
 
 impl LivePreviewPreparation {
@@ -596,17 +643,27 @@ impl LivePreviewPreparation {
         wanted: impl Fn() -> bool + Send + Sync + 'static,
         recognition: RecognitionPreparation,
     ) {
-        let Some(place) = self.place else {
+        let Self { speech, models } = self;
+        let Some(place) = speech.place.clone() else {
             return;
+        };
+        // Nothing is compiled on the CPU.
+        let on_a_gpu: Arc<dyn Fn() -> bool + Send + Sync> = {
+            let (speech, wanted) = (speech.clone(), Arc::clone(&recognition.wanted));
+            Arc::new(move || wanted() && !speech.has_no_gpu())
+        };
+        let recognition = RecognitionPreparation {
+            wanted: Arc::clone(&on_a_gpu),
+            ..recognition
         };
         // One entry per model the helper is used for: the preview's, which
         // streams, …
-        let models = Arc::clone(&self.models);
+        let preview = Arc::clone(&models);
         let mut items = vec![Item {
             key: PREVIEW_PREPARED.to_string(),
             kind: Kind::Preview,
-            model: Box::new(move || preview_model(&models)),
-            wanted: Box::new(wanted),
+            model: Box::new(move || preview_model(&preview)),
+            wanted: Box::new(move || wanted() && on_a_gpu()),
             live: true,
             // The preview's process streams at the helper's own interval.
             update_ms: None,
@@ -615,7 +672,7 @@ impl LivePreviewPreparation {
         // … and each model DanyWhere offers, without its live path unless
         // its own stream runs there.
         for model in models_to_prepare() {
-            let models = Arc::clone(&self.models);
+            let models = Arc::clone(&models);
             let wanted = Arc::clone(&recognition.wanted);
             let prepared = Arc::clone(&recognition.prepared);
             let live = prepares_live_path(&model);
@@ -638,25 +695,34 @@ impl LivePreviewPreparation {
         // … and the files in use that are no offered model's: those the
         // settings chose, and what a load asks for later.
         let offered = recognition_files();
-        for model in &recognition.chosen {
-            if let Ok(file) = self.models.get_model_path(model) {
+        for model in (recognition.chosen)() {
+            if let Ok(file) = models.get_model_path(&model) {
                 if offered_marker(&offered, &file).is_none() {
-                    self.own.ask(&file);
+                    speech.own.ask(&file);
                 }
             }
         }
-        let own = self.own;
+        let (own, asks, chosen) = (
+            Arc::clone(&speech.own),
+            speech.clone(),
+            Arc::clone(&recognition.chosen),
+        );
         let job = HelperJob {
             place,
             busy: Box::new(busy),
             items,
             own: Box::new(move || own_preparations(&own, &recognition)),
-            failed: Default::default(),
+            urgent: Box::new(move || {
+                urgent_files(asks.waiting().clone(), chosen(), |model| {
+                    models.get_model_path(model).ok()
+                })
+            }),
+            tries: Arc::clone(&speech.tries),
         };
         let background = Background::start(Arc::new(job), Timing::APP);
         // For a setting that is on when the app starts.
         background.nudge();
-        let _ = self.background.set(background);
+        let _ = speech.background.set(background);
     }
 }
 
@@ -682,26 +748,26 @@ pub fn live_preview(
 ) -> (Arc<dyn PreviewEngine>, LivePreviewPreparation) {
     // The preview computes where the application's setting says, as a
     // dictation's whole recordings do (`speech_devices::helper_on_cpu`).
+    let on_cpu: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || {
+        danywhere_transcription::speech_devices::helper_on_cpu(
+            danywhere_core::settings::load(&*settings).transcribe_accelerator,
+            danywhere_transcription::speech_devices::gpu_disabled_for_host(),
+        )
+    });
+    let streams_on_cpu = Arc::clone(&on_cpu);
     let engine = Arc::new(
         HostEngine::new(
             speech.helper.clone().unwrap_or_default(),
             speech.home.clone(),
         )
-        .streams_on_cpu_when(move || {
-            danywhere_transcription::speech_devices::helper_on_cpu(
-                danywhere_core::settings::load(&*settings).transcribe_accelerator,
-                danywhere_transcription::speech_devices::gpu_disabled_for_host(),
-            )
-        }),
+        .streams_on_cpu_when(move || streams_on_cpu()),
     );
     let preview: Arc<dyn PreviewEngine> = Arc::new(ModelPreview::new(
         engine,
         Arc::new(AppPreviewHost {
-            runs_here: speech.runs_here,
-            helper: speech.helper.clone(),
+            speech: speech.clone(),
             models: Arc::clone(models),
-            place: speech.place.clone(),
-            background: Arc::clone(&speech.background),
+            on_cpu,
         }),
     ));
     let preview: Arc<dyn PreviewEngine> = match danywhere_core::speech_server::preview_model() {
@@ -723,10 +789,8 @@ pub fn live_preview(
         None => preview,
     };
     let preparation = LivePreviewPreparation {
-        place: speech.place.clone(),
+        speech: speech.clone(),
         models: Arc::clone(models),
-        background: Arc::clone(&speech.background),
-        own: Arc::clone(&speech.own),
     };
     (preview, preparation)
 }
@@ -984,8 +1048,123 @@ mod tests {
             }),
             background: Arc::new(OnceLock::new()),
             own: Arc::default(),
+            waiting: Arc::default(),
+            tries: Arc::default(),
             devices: Arc::new(HelperDevices::new(None, None)),
         }
+    }
+
+    /// A worker that has nothing to do, as the app's once everything is
+    /// prepared.
+    struct Idle;
+
+    impl danywhere_transcription::speech_prepare::Job for Idle {
+        fn due(&self) -> bool {
+            false
+        }
+
+        fn busy(&self) -> bool {
+            false
+        }
+
+        fn prepare(&self, _: &dyn Fn() -> bool) -> danywhere_transcription::speech_prepare::RunEnd {
+            unreachable!("nothing is due")
+        }
+    }
+
+    /// [`speech_in`], with the background preparation started, as the app
+    /// with a window has it.
+    fn speech_with_a_window_in(folder: &Path) -> SpeechHelper {
+        let speech = speech_in(folder);
+        let _ = speech
+            .background
+            .set(Background::start(Arc::new(Idle), Timing::APP));
+        speech
+    }
+
+    /// The devices of a computer whose only one is the CPU, and of one with
+    /// a GPU beside it.
+    fn devices(with_a_gpu: bool) -> Arc<HelperDevices> {
+        use danywhere_transcription::speech_devices::{SpeechDevice, SpeechDeviceKind};
+        let device = |provider: &str, kind| SpeechDevice {
+            provider: provider.to_string(),
+            index: 0,
+            name: provider.to_string(),
+            kind,
+            memory_mb: 8192,
+        };
+        let mut devices = vec![device("cpu", SpeechDeviceKind::Cpu)];
+        if with_a_gpu {
+            devices.insert(0, device("vulkan", SpeechDeviceKind::DiscreteGpu));
+        }
+        Arc::new(HelperDevices::of(devices))
+    }
+
+    #[test]
+    fn a_model_whose_preparation_is_due_is_pending_only_where_the_app_prepares() {
+        let folder = tempfile::tempdir().unwrap();
+        let model = folder.path().join("parakeet-ultra-Q8_0.gguf");
+        std::fs::write(&model, b"a model").unwrap();
+        let of = |speech: SpeechHelper| {
+            let host = AppRecognitionHost {
+                speech: speech.clone(),
+                models: recognition_files(),
+            };
+            (host.preparation(&model), speech.waiting().clone())
+        };
+        // A run without a window: nothing prepares it, so the load compiles.
+        let headless = speech_in(folder.path());
+        assert_eq!(of(headless.clone()), (Preparation::AtLoad, None));
+        // The app prepares it, and before all others.
+        let app = speech_with_a_window_in(folder.path());
+        assert_eq!(of(app.clone()), (Preparation::Pending, Some(model.clone())));
+        // Without a GPU nothing is prepared, with or without a window.
+        for speech in [headless, app.clone()] {
+            let speech = SpeechHelper {
+                waiting: Arc::default(),
+                devices: devices(false),
+                ..speech
+            };
+            assert_eq!(of(speech), (Preparation::NoGpu, None));
+        }
+        let with_a_gpu = SpeechHelper {
+            devices: devices(true),
+            ..app
+        };
+        assert_eq!(of(with_a_gpu).0, Preparation::Pending);
+    }
+
+    #[test]
+    fn the_model_a_dictation_waits_for_is_prepared_first_then_the_chosen_ones() {
+        let file = |model: &str| (model != "deleted").then(|| PathBuf::from(model));
+        let chosen = || vec!["a".to_string(), "deleted".to_string(), "b".to_string()];
+        assert_eq!(
+            urgent_files(None, chosen(), file),
+            [PathBuf::from("a"), PathBuf::from("b")]
+        );
+        assert_eq!(
+            urgent_files(Some(PathBuf::from("b")), chosen(), file),
+            [PathBuf::from("b"), PathBuf::from("a"), PathBuf::from("b")]
+        );
+    }
+
+    /// The preview holds its words back until the GPU is prepared; on the CPU
+    /// there is nothing to wait for.
+    #[test]
+    fn the_preview_waits_for_a_preparation_only_on_a_gpu() {
+        let folder = tempfile::tempdir().unwrap();
+        let model = folder.path().join("nemotron.gguf");
+        std::fs::write(&model, b"the preview's model").unwrap();
+        let prepared = |with_a_gpu: bool, on_cpu: bool| {
+            let speech = SpeechHelper {
+                devices: devices(with_a_gpu),
+                ..speech_with_a_window_in(folder.path())
+            };
+            preview_prepared(&speech, on_cpu, &model)
+        };
+        assert!(!prepared(true, false), "nothing is noted yet");
+        assert!(prepared(true, true), "the settings chose the CPU");
+        assert!(prepared(false, false), "there is no GPU");
     }
 
     /// A model's file and the name of its marker, as [`recognition_files`]
@@ -1164,7 +1343,7 @@ mod tests {
         let recognition = RecognitionPreparation {
             wanted: Arc::new(move || on_the_gpu.load(std::sync::atomic::Ordering::SeqCst)),
             prepared: Arc::new(|| {}),
-            chosen: Vec::new(),
+            chosen: Arc::new(Vec::new),
         };
         let items = own_preparations(&own, &recognition);
         assert_eq!(items.len(), 1);
@@ -1204,7 +1383,7 @@ mod tests {
         let recognition = RecognitionPreparation {
             wanted: Arc::new(|| true),
             prepared: Arc::new(|| {}),
-            chosen: Vec::new(),
+            chosen: Arc::new(Vec::new),
         };
         let items = own_preparations(&own, &recognition);
         assert_eq!(
@@ -1242,7 +1421,7 @@ mod tests {
         let recognition = RecognitionPreparation {
             wanted: Arc::new(|| true),
             prepared: Arc::new(|| {}),
-            chosen: Vec::new(),
+            chosen: Arc::new(Vec::new),
         };
         let prepared: Vec<(bool, Option<u32>)> = own_preparations(&own, &recognition)
             .iter()

@@ -80,6 +80,10 @@ pub async fn download_model(
             model_id: model_id.clone(),
             error: error.clone(),
         }));
+    } else if let Some(speech) = app_handle.try_state::<crate::app_managers::SpeechHelper>() {
+        // DanyWhere: the helper is prepared for the new model now, so that
+        // its first dictation finds the GPU ready.
+        speech.nudge();
     }
 
     result

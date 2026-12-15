@@ -21,6 +21,11 @@
 //! `{"event":"prepared",…}` with exit code 0, or `{"event":"error",
 //! "message":…}` and another code ([`outcome`]).
 //!
+//! The most urgent model comes first ([`HelperJob::urgent`]): the one a
+//! dictation runs on the CPU until the GPU is ready. Where the GPU has no room
+//! for a model, the helper runs it on the CPU, so nothing is prepared: it is
+//! tried again later ([`RunEnd::PassedOver`]).
+//!
 //! A model file the helper refuses (a damaged one, or one laid out for
 //! another program) is noted as refused and not asked for again
 //! ([`refusal`]). What a file that is none of the core's tables does to the
@@ -37,7 +42,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc, Mutex, PoisonError};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
@@ -125,10 +130,18 @@ pub fn write_marker(marker: &Path, prepared: &Prepared) -> io::Result<()> {
     std::fs::rename(&temp, marker)
 }
 
+/// How long a preparation is put off after the helper passed over the GPU: what
+/// fills its memory (a game, another model) rarely goes within seconds, and each
+/// try reads the whole model.
+const PUT_OFF: Duration = Duration::from_secs(600);
+
 /// How a preparation run ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RunEnd {
     Prepared,
+    /// The helper ran the model on the CPU because it passed over the GPU, whose
+    /// memory was full, say: nothing was compiled for the GPU.
+    PassedOver(String),
     /// Ended early because a recording began.
     Interrupted,
     /// The helper ran and refused the model's file. [`Job::prepare`] answers
@@ -150,7 +163,9 @@ pub fn outcome(success: bool, stdout: &str) -> RunEnd {
         .and_then(|line| serde_json::from_str::<serde_json::Value>(line).ok());
     let name = event.as_ref().and_then(|event| event["event"].as_str());
     match (name, success) {
-        (Some("prepared"), true) => RunEnd::Prepared,
+        (Some("prepared"), true) => passed_over(event.as_ref())
+            .map(RunEnd::PassedOver)
+            .unwrap_or(RunEnd::Prepared),
         (Some("error"), _) => {
             let message = event
                 .as_ref()
@@ -166,6 +181,19 @@ pub fn outcome(success: bool, stdout: &str) -> RunEnd {
         (_, true) => RunEnd::Failed("the helper ended without saying that it prepared".into()),
         (_, false) => RunEnd::Failed("the helper ended with an error".into()),
     }
+}
+
+/// The devices the helper passed over, each with why, where it ran the model on
+/// the CPU instead, as its line `event` says; `None` where it ran on a GPU, and
+/// where it had none to pass over.
+fn passed_over(event: Option<&serde_json::Value>) -> Option<String> {
+    let event = event.filter(|event| event["provider"] == "cpu")?;
+    let devices: Vec<&str> = event["passed_over"]
+        .as_array()?
+        .iter()
+        .filter_map(|device| device.as_str())
+        .collect();
+    (!devices.is_empty()).then(|| devices.join(", "))
 }
 
 /// Runs the helper's preparation for `model` and waits for it. `interrupted`
@@ -369,46 +397,34 @@ pub struct HelperJob {
     /// The files nobody knows beforehand ([`own_files`]), looked up each
     /// time and prepared after `items`.
     pub own: Box<dyn Fn() -> Vec<Item> + Send + Sync>,
-    /// How often each item failed by itself since the app started
-    /// ([`FAILURES_BEFORE_GIVING_UP`]), by its key, with the state of the
-    /// file it failed with: another file in its place starts anew.
-    pub failed: Mutex<HashMap<String, (Option<FileStamp>, u32)>>,
+    /// The files to prepare before all others, the most urgent first: the
+    /// one a dictation runs on the CPU until then, those the settings chose.
+    pub urgent: Box<dyn Fn() -> Vec<PathBuf> + Send + Sync>,
+    pub tries: Arc<Tries>,
 }
 
-impl HelperJob {
-    /// The first item to prepare, with its model's file, handed to `with`.
-    fn next<R>(&self, with: impl FnOnce(&Item, PathBuf) -> R) -> Option<R> {
-        let first = |items: &[Item]| {
-            items
-                .iter()
-                .enumerate()
-                .find_map(|(at, item)| Some((at, self.due_model(item)?)))
-        };
-        if let Some((at, model)) = first(&self.items) {
-            return Some(with(&self.items[at], model));
-        }
-        let own = (self.own)();
-        let (at, model) = first(&own)?;
-        Some(with(&own[at], model))
-    }
+/// What became of the preparations since the app started.
+#[derive(Default)]
+pub struct Tries {
+    /// How often each item failed by itself ([`FAILURES_BEFORE_GIVING_UP`]),
+    /// by its key, with the state of the file it failed with: another file in
+    /// its place starts anew.
+    failed: Mutex<HashMap<String, (Option<FileStamp>, u32)>>,
+    /// Until when each item is put off, by its key ([`PUT_OFF`]).
+    put_off: Mutex<HashMap<String, Instant>>,
+}
 
-    /// The model's file of `item` while its preparation is wanted and due.
-    fn due_model(&self, item: &Item) -> Option<PathBuf> {
-        if !(item.wanted)() {
-            return None;
-        }
-        let model = (item.model)()?;
-        if self.failures(&item.key, &model) >= FAILURES_BEFORE_GIVING_UP {
-            return None;
-        }
-        self.place.due(&item.key, &model)?.then_some(model)
+impl Tries {
+    /// Whether the file `model` of the item `key` failed too often by itself,
+    /// as it is now: it isn't tried again before the app starts again.
+    pub fn gave_up(&self, key: &str, model: &Path) -> bool {
+        self.failures(key, model) >= FAILURES_BEFORE_GIVING_UP
     }
 
     /// How often the item `key` failed by itself with the file `model` as
     /// it is now.
     fn failures(&self, key: &str, model: &Path) -> u32 {
-        let failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
-        match failed.get(key) {
+        match locked(&self.failed).get(key) {
             Some((of, times)) if *of == FileStamp::of(model).ok() => *times,
             _ => 0,
         }
@@ -417,8 +433,56 @@ impl HelperJob {
     /// Counts `times` failures of the item `key` by itself with `model`.
     fn count(&self, key: &str, model: &Path, times: u32) {
         let before = self.failures(key, model);
-        let mut failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
-        failed.insert(key.to_string(), (FileStamp::of(model).ok(), before + times));
+        locked(&self.failed).insert(key.to_string(), (FileStamp::of(model).ok(), before + times));
+    }
+
+    /// Whether the item `key` is put off now.
+    fn is_put_off(&self, key: &str) -> bool {
+        locked(&self.put_off)
+            .get(key)
+            .is_some_and(|until| Instant::now() < *until)
+    }
+
+    /// Puts the item `key` off until `until`.
+    fn put_off(&self, key: &str, until: Instant) {
+        locked(&self.put_off).insert(key.to_string(), until);
+    }
+}
+
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl HelperJob {
+    /// The item to prepare next, with its model's file, handed to `with`: the
+    /// most urgent one that is due, else the first in order.
+    fn next<R>(&self, with: impl FnOnce(&Item, PathBuf) -> R) -> Option<R> {
+        let own = (self.own)();
+        let urgent = (self.urgent)();
+        let (item, model) = self
+            .items
+            .iter()
+            .chain(&own)
+            .filter_map(|item| Some((item, self.due_model(item)?)))
+            .min_by_key(|(_, model)| {
+                urgent
+                    .iter()
+                    .position(|file| file == model)
+                    .unwrap_or(urgent.len())
+            })?;
+        Some(with(item, model))
+    }
+
+    /// The model's file of `item` while its preparation is wanted and due.
+    fn due_model(&self, item: &Item) -> Option<PathBuf> {
+        if !(item.wanted)() {
+            return None;
+        }
+        let model = (item.model)()?;
+        if self.tries.gave_up(&item.key, &model) || self.tries.is_put_off(&item.key) {
+            return None;
+        }
+        self.place.due(&item.key, &model)?.then_some(model)
     }
 }
 
@@ -469,16 +533,21 @@ impl HelperJob {
                 (item.on_prepared)();
                 RunEnd::Prepared
             }
+            (RunEnd::PassedOver(why), _) => {
+                self.tries.put_off(&item.key, Instant::now() + PUT_OFF);
+                RunEnd::PassedOver(why)
+            }
             (RunEnd::Refused(reason), Kind::Preview) => RunEnd::Failed(reason),
             (RunEnd::Refused(reason), _) => {
                 // Noted or not, it isn't asked for again before the app
                 // starts again.
                 place.refuse(&item.key, model, &reason);
-                self.count(&item.key, model, FAILURES_BEFORE_GIVING_UP);
+                self.tries
+                    .count(&item.key, model, FAILURES_BEFORE_GIVING_UP);
                 RunEnd::Refused(reason)
             }
             (RunEnd::Failed(why), Kind::OwnFile) => {
-                self.count(&item.key, model, 1);
+                self.tries.count(&item.key, model, 1);
                 RunEnd::FileFailed(why)
             }
             (end, _) => end,
@@ -570,10 +639,13 @@ fn work(job: &dyn Job, timing: Timing, inbox: &mpsc::Receiver<()>, gave_up: &Ato
                     info!("Live preview: a recording began; the preparation runs again afterwards");
                     thread::sleep(timing.busy_retry);
                 }
-                RunEnd::Refused(why) => warn!(
-                    "Speech helper: it refuses this model's file; the transcription worker \
-                     keeps it ({why})"
+                RunEnd::PassedOver(why) => info!(
+                    "Speech helper: the GPU had no room to prepare this model; the CPU runs it \
+                     for now ({why})"
                 ),
+                RunEnd::Refused(why) => {
+                    warn!("Speech helper: it refuses this model's file ({why})")
+                }
                 RunEnd::FileFailed(why) => {
                     warn!("Speech helper: the preparation of this model's file failed ({why})");
                     thread::sleep(timing.busy_retry);
@@ -691,6 +763,21 @@ mod tests {
             ),
             RunEnd::Failed("no device runs the model".to_string())
         );
+        // One that ran the model on the CPU because the GPU was full compiled
+        // nothing for it; on a computer without a GPU there is nothing more to
+        // prepare.
+        let on_the_cpu = |passed_over: &str| {
+            format!(
+                "{{\"event\":\"prepared\",\"provider\":\"cpu\",\"passed_over\":[{passed_over}]}}\n"
+            )
+        };
+        assert_eq!(
+            outcome(true, &on_the_cpu("\"vulkan:0 (not enough free memory)\"")),
+            RunEnd::PassedOver("vulkan:0 (not enough free memory)".to_string())
+        );
+        assert_eq!(outcome(true, &on_the_cpu("")), RunEnd::Prepared);
+        let second_card = "{\"event\":\"prepared\",\"provider\":\"vulkan\",\"passed_over\":[\"vulkan:0 (full)\"]}\n";
+        assert_eq!(outcome(true, second_card), RunEnd::Prepared);
         // A helper that ends well without saying so did not prepare, and
         // neither did one that says so and fails.
         assert!(matches!(outcome(true, ""), RunEnd::Failed(_)));
@@ -978,7 +1065,8 @@ mod tests {
                     item("recognition-unified", &unified, None, true, Some(1040)),
                 ],
                 own: Box::new(Vec::new),
-                failed: Mutex::default(),
+                urgent: Box::new(Vec::new),
+                tries: Arc::default(),
             };
             Setup {
                 _folder: folder,
@@ -1113,6 +1201,60 @@ mod tests {
             assert_eq!(setup.told.load(Ordering::SeqCst), 2);
         }
 
+        /// A dictation with a model the helper isn't prepared for runs on the
+        /// CPU until then, so that model comes before all others.
+        #[test]
+        fn the_urgent_files_are_prepared_before_all_others() {
+            let mut setup = setup(PREPARES);
+            std::fs::write(&setup.other, b"other").unwrap();
+            std::fs::write(&setup.unified, b"unified").unwrap();
+            let items = std::mem::take(&mut setup.job.items);
+            let files = with_own_files(&mut setup, &["first.gguf", "mine.gguf"]);
+            setup.job.items = items;
+            let urgent = vec![
+                files[1].clone(),
+                PathBuf::from("/nowhere/deleted.gguf"),
+                setup.unified.clone(),
+            ];
+            setup.job.urgent = Box::new(move || urgent.clone());
+
+            while setup.job.due() {
+                assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            }
+            let in_this_order: Vec<String> = [
+                &files[1],
+                &setup.unified,
+                &setup.preview,
+                &setup.other,
+                &files[0],
+            ]
+            .iter()
+            .map(|file| file.display().to_string())
+            .collect();
+            assert_eq!(calls(&setup), in_this_order);
+        }
+
+        #[test]
+        fn a_model_the_gpu_had_no_room_for_stays_due_and_is_put_off() {
+            let mut setup = setup(
+                "echo '{\"event\":\"prepared\",\"provider\":\"cpu\",\"passed_over\":[\"metal:0 (full)\"]}'",
+            );
+            let file = with_own_files(&mut setup, &["mine.gguf"]).remove(0);
+            let key = own_files::file_key(&file);
+
+            assert_eq!(
+                setup.job.prepare(&|| false),
+                RunEnd::PassedOver("metal:0 (full)".to_string())
+            );
+            assert_eq!(setup.told.load(Ordering::SeqCst), 0, "it isn't prepared");
+            assert_eq!(setup.job.place.due(&key, &file), Some(true));
+            assert!(!setup.job.due(), "but not tried again at once");
+            assert!(!setup.job.tries.gave_up(&key, &file));
+
+            setup.job.tries.put_off(&key, Instant::now());
+            assert!(setup.job.due(), "only after a while");
+        }
+
         #[test]
         fn a_file_the_helper_refuses_is_noted_and_not_asked_for_again() {
             let mut setup = setup(&refuses_bad_and_crashes_on_crash());
@@ -1128,7 +1270,7 @@ mod tests {
             ));
             assert_eq!(setup.told.load(Ordering::SeqCst), 0);
             // The note outlives the app.
-            setup.job.failed = Mutex::default();
+            setup.job.tries = Arc::default();
             assert!(!setup.job.due());
 
             // A better file in its place is asked for.
@@ -1156,7 +1298,7 @@ mod tests {
                 Some(Standing::Due),
                 "nothing is held against the file"
             );
-            setup.job.failed = Mutex::default();
+            setup.job.tries = Arc::default();
             assert!(setup.job.due());
         }
 
