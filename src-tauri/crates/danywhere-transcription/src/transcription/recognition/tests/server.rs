@@ -96,7 +96,7 @@ fn a_server_that_is_there_and_does_not_take_the_model_leaves_it_here_without_a_w
     with.link
         .connected(vec![offered("another-model", false, true)]);
     with.remote
-        .answer_load(Err("the server doesn't offer the model".to_string()));
+        .answer_load(Err("the server doesn't offer the model".to_string().into()));
 
     with.test.manager.load_model(&id(ULTRA)).unwrap();
 
@@ -113,7 +113,7 @@ fn a_server_without_a_session_when_the_model_loads_leaves_it_here_and_a_notice_s
     let with = with_server(false);
     with.link.set();
     with.remote
-        .answer_load(Err("no session with the server".to_string()));
+        .answer_load(Err("no session with the server".to_string().into()));
 
     with.test.manager.load_model(&id(ULTRA)).unwrap();
 
@@ -266,7 +266,7 @@ fn a_load_this_computer_takes_ends_what_the_server_held() {
 
     // Nemotron is none of the server's models.
     with.remote
-        .answer_load(Err("the server doesn't offer the model".to_string()));
+        .answer_load(Err("the server doesn't offer the model".to_string().into()));
     with.test.manager.load_model(&id(NEMOTRON)).unwrap();
 
     assert_eq!(with.remote.unloads(), 1);
@@ -304,7 +304,7 @@ fn once_the_server_has_a_session_again_the_model_goes_back_to_it_at_its_next_use
     let with = with_server(false);
     with.link.set();
     with.remote
-        .answer_load(Err("no session with the server".to_string()));
+        .answer_load(Err("no session with the server".to_string().into()));
     let manager = &with.test.manager;
     manager.load_model(&id(ULTRA)).unwrap();
     assert_eq!(manager.holding_engine(), Some(Engine::Worker));
@@ -402,7 +402,7 @@ fn a_text_written_here_for_lack_of_a_session_says_the_server_was_not_reached() {
     let with = with_server(false);
     with.link.set();
     with.remote
-        .answer_load(Err("no session with the server".to_string()));
+        .answer_load(Err("no session with the server".to_string().into()));
     with.test.manager.load_model(&id(ULTRA)).unwrap();
 
     // No session ever told the server's name.
@@ -418,7 +418,7 @@ fn a_text_written_here_because_the_server_does_not_offer_the_model_says_so() {
     with.link
         .connected(vec![offered("another-model", false, true)]);
     with.remote
-        .answer_load(Err("the server doesn't offer the model".to_string()));
+        .answer_load(Err("the server doesn't offer the model".to_string().into()));
     with.test.manager.load_model(&id(ULTRA)).unwrap();
 
     assert_eq!(

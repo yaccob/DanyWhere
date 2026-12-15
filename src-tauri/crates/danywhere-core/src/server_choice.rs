@@ -18,7 +18,9 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use crate::recognition::{LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText};
+use crate::recognition::{
+    LoadError, LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
+};
 use crate::server_protocol::OfferedModel;
 use crate::speech_engine::{Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink};
 use crate::speech_server::{ServerDown, ServerLink, ServerRecognition};
@@ -83,9 +85,9 @@ impl ServerLink for ChosenServer {
 }
 
 impl RunEngine for ChosenServer {
-    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String> {
+    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, LoadError> {
         let Some(kind) = self.chosen() else {
-            return Err("no server is set".to_string());
+            return Err("no server is set".to_string().into());
         };
         let loaded = self.kinds[kind].engine.load(request, limit)?;
         *self.loaded() = Some(kind);

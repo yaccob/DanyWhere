@@ -933,7 +933,7 @@
         "fileRefused": "Sharplight 無法讀取模型 {{model}} 的檔案。仍由 transcribe.cpp 照常用它轉錄。",
         "notThisComputer": "這台電腦無法使用。",
         "noHelper": "此版本的 DanyWhere 不包含用於轉錄的 Sharplight 輔助程式。",
-        "failing": "Sharplight 在這裡反覆失敗。重新啟動 DanyWhere 之前，由 transcribe.cpp 轉錄。"
+        "failing": "Sharplight 在這裡反覆失敗。目前由 transcribe.cpp 轉錄；DanyWhere 稍後會再次嘗試 Sharplight。"
       },
       "sharplightWhisper": {
         "title": "使用 Sharplight 執行 Whisper",

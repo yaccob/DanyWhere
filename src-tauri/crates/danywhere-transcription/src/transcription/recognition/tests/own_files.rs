@@ -221,3 +221,30 @@ fn a_file_the_helper_refused_is_the_workers_without_asking_the_helper() {
     );
     assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
 }
+
+#[test]
+fn a_file_the_helper_refuses_in_a_dictation_is_remembered() {
+    let test = dictating_with_an_own_file("canary");
+    let refusal = "no provider loads the model (metal: a; cpu: a)".to_string();
+    test.runs.answer_load(Err(refusal.clone().into()));
+    test.manager.load_model(OWN).unwrap();
+    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+    let file = test.manager.model_manager.get_model_path(OWN).unwrap();
+    assert_eq!(test.host.refusals(), [(file, refusal)]);
+
+    let asked = test.runs.loads().len();
+    test.manager.load_model(OWN).unwrap();
+    assert_eq!(test.dictate(2).unwrap(), WORKER_TEXT);
+    assert_eq!(test.runs.loads().len(), asked, "the helper isn't asked");
+}
+
+#[test]
+fn a_file_only_sharplight_reads_is_never_the_workers() {
+    let test = dictating_with_an_own_file("asr");
+    test.manager.load_model(OWN).unwrap();
+    test.runs
+        .answer_load(Err("no such tensor".to_string().into()));
+    let error = test.manager.load_model(OWN).expect_err("nothing loads it");
+    assert!(error.to_string().contains("no such tensor"), "{error}");
+    assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
+}

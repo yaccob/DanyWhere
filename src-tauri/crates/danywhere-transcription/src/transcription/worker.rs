@@ -5,6 +5,7 @@
 //! set up, where a model is loaded) is not here. This file goes when the
 //! worker does.
 
+use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -67,6 +68,77 @@ impl WorkerEngine for EngineSupervisor {
     ) -> Result<Decoded, EngineError> {
         EngineSupervisor::transcribe_since(self, mark, pcm, run)
     }
+}
+
+impl TranscriptionManager {
+    /// Whether the worker takes over the model at `model` when the speech
+    /// helper fails it (`danywhere_core::helper_rescue::next`): as long as
+    /// there is a worker, unless only Sharplight reads the file
+    /// (`danywhere_core::recognition::FileFamily::worker_runs`). A test may
+    /// take the worker away, to see what is left without it.
+    pub(super) fn worker_takes_over(&self, model: &Path) -> bool {
+        let recognition = self.host.recognition.as_ref();
+        !self.without_worker.load(Ordering::Relaxed)
+            && recognition.is_none_or(|recognition| recognition.worker_runs(model))
+    }
+
+    /// Loads `spec` in the worker, and what fails there once more on the
+    /// CPU: a GPU without enough free memory refuses the model without
+    /// ending the worker, which the supervisor takes for the model's fault.
+    /// Not for a device the load names itself.
+    pub(super) fn load_in_worker(&self, spec: LoadSpec) -> Result<LoadedInfo, EngineError> {
+        let on_cpu = (!spec.pinned() && !spec.cpu_only()).then(|| spec.cpu());
+        let loaded = match (self.worker.load(spec.clone()), on_cpu) {
+            (Err(error @ EngineError::Cancelled), _) => Err(error),
+            (Err(error), Some(on_cpu)) => {
+                warn!(
+                    "The transcription worker didn't load the model ({error}); it loads it on \
+                     the CPU"
+                );
+                // What the first load said tells more of a model that loads
+                // nowhere.
+                self.worker.load(on_cpu).map_err(|_| error)
+            }
+            (loaded, _) => loaded,
+        };
+        *lock_spec(&self.worker_spec) = loaded.is_ok().then_some(spec);
+        loaded
+    }
+
+    /// One run in the worker. A run the GPU fails while the worker goes on
+    /// (no memory left there) is run again on the CPU, where the model stays
+    /// until it is loaded again.
+    pub(super) fn run_in_worker(
+        &self,
+        mark: CancelMark,
+        pcm: Vec<f32>,
+        run: &RunOptions,
+    ) -> Result<Decoded, EngineError> {
+        let on_gpu = || self.worker.loaded().is_some_and(|info| info.on_gpu);
+        let spec = lock_spec(&self.worker_spec)
+            .clone()
+            .filter(|spec| !spec.pinned() && on_gpu());
+        let Some(spec) = spec else {
+            return self.worker.transcribe_since(mark, pcm, run.clone());
+        };
+        match self.worker.transcribe_since(mark, pcm.clone(), run.clone()) {
+            // A crash or a hang the supervisor has tried again by itself, on
+            // the CPU in the end.
+            Err(error) if !matches!(error, EngineError::Cancelled) && on_gpu() => {
+                warn!(
+                    "The transcription worker didn't run the audio on the GPU ({error}); it \
+                     loads the model on the CPU and runs it there"
+                );
+                self.worker.load(spec.cpu())?;
+                self.worker.transcribe_since(mark, pcm, run.clone())
+            }
+            result => result,
+        }
+    }
+}
+
+fn lock_spec(spec: &Mutex<Option<LoadSpec>>) -> MutexGuard<'_, Option<LoadSpec>> {
+    spec.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// Log the compute devices transcribe-cpp registers.

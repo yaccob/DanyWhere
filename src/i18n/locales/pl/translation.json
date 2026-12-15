@@ -933,7 +933,7 @@
         "fileRefused": "Sharplight nie może odczytać pliku modelu {{model}}. transcribe.cpp transkrybuje z nim jak dotąd.",
         "notThisComputer": "Niemożliwe na tym komputerze.",
         "noHelper": "Ta kompilacja DanyWhere nie zawiera programu pomocniczego Sharplight do transkrypcji.",
-        "failing": "Sharplight wciąż tu zawodzi. Do ponownego uruchomienia DanyWhere transkrybuje transcribe.cpp."
+        "failing": "Sharplight wciąż tu zawodzi. Na razie transkrybuje transcribe.cpp; DanyWhere później ponownie wypróbuje Sharplight."
       },
       "sharplightWhisper": {
         "title": "Whisper przez Sharplight",

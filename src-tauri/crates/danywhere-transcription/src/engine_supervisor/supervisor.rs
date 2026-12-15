@@ -126,15 +126,15 @@ pub struct LoadSpec {
 impl LoadSpec {
     /// An explicitly chosen device (`--device-index`) never falls back to
     /// CPU: its failures are reported, not hidden.
-    fn pinned(&self) -> bool {
+    pub(crate) fn pinned(&self) -> bool {
         matches!(self.device, DeviceSelector::Index(_))
     }
 
-    fn cpu_only(&self) -> bool {
+    pub(crate) fn cpu_only(&self) -> bool {
         self.backend == Accelerator::Cpu
     }
 
-    fn cpu(&self) -> Self {
+    pub(crate) fn cpu(&self) -> Self {
         Self {
             path: self.path.clone(),
             backend: Accelerator::Cpu,

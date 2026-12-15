@@ -24,9 +24,10 @@
 //!
 //! Only one engine holds a model at a time, so the memory a dictation needs
 //! doesn't grow. The way back is silent: a model Sharplight can't take is
-//! loaded by the worker as it always was, and a run that fails there is run
-//! again by the worker with the same audio
-//! (`danywhere_transcription::transcription`). A cancel is no failure.
+//! loaded by the worker as it always was, and a load or a run that fails there
+//! is tried another way with the same audio, the worker last
+//! ([`crate::helper_rescue`]; `danywhere_transcription::transcription`). A
+//! cancel is no failure.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -35,6 +36,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::helper_rescue::Failure;
 use crate::speech_engine::{SpeechStream, StreamRequest, StreamSink};
 
 mod own_files;
@@ -667,14 +669,50 @@ pub struct RunText {
     pub language: Option<String>,
 }
 
+/// Why an engine didn't load a model.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadError {
+    /// How the load ended, which decides what is tried next
+    /// (`crate::helper_rescue::next`).
+    pub how: Failure,
+    /// Why, as a sentence for the log.
+    pub reason: String,
+}
+
+impl LoadError {
+    /// A load that ended as `how`, for `reason`.
+    pub fn new(how: Failure, reason: impl Into<String>) -> Self {
+        Self {
+            how,
+            reason: reason.into(),
+        }
+    }
+}
+
+/// The engine doesn't take this model, as it says itself.
+impl From<String> for LoadError {
+    fn from(reason: String) -> Self {
+        Self::new(Failure::Refused, reason)
+    }
+}
+
+impl std::fmt::Display for LoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.reason)
+    }
+}
+
 /// How a run ended without a text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RunError {
     /// [`RunEngine::cancel`] stopped it. No failure: nothing runs it again.
     Cancelled,
-    /// The engine failed, ended or took too long. The worker runs the same
-    /// audio.
+    /// The engine failed it or ended. The same audio is run another way
+    /// (`crate::helper_rescue`).
     Failed(String),
+    /// The engine didn't answer in time. The same audio is run another way,
+    /// not in this engine as it was.
+    TimedOut(String),
     /// The engine wasn't reached, or not any more: no session with it
     /// opened in time, or its connection went before it answered. `sent`:
     /// the audio had gone out to it by then. The worker runs the same
@@ -699,9 +737,9 @@ pub trait RunAhead: Send {
 pub trait RunEngine: Send + Sync {
     /// `Load`: starts the engine's process unless it runs, has it load the
     /// model unless it holds it, and waits until it is loaded, `limit` at
-    /// most. `Err` says why it isn't: the process didn't start, refused the
-    /// model or didn't answer in time.
-    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String>;
+    /// most. `Err` says why it isn't: the process didn't start or ended,
+    /// refused the model or didn't answer in time.
+    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, LoadError>;
 
     /// `Run`: transcribes `pcm` (16 kHz mono) with the loaded model and
     /// waits for its text, `limit` at most. A process that ended since the
@@ -716,9 +754,23 @@ pub trait RunEngine: Send + Sync {
     /// Lets the model go and ends the process.
     fn unload(&self);
 
-    /// Whether the engine keeps failing: asking it again would only make a
-    /// dictation wait for nothing. It says so until the app ends.
+    /// Whether the engine keeps failing wherever it runs and rests for a
+    /// while: asking it now would only make a dictation wait for nothing
+    /// (`crate::helper_rescue::Rest`).
     fn failing(&self) -> bool;
+
+    /// Whether the engine rests on one device: on the CPU (`on_cpu`), or on
+    /// the one it takes by itself, its system's GPU where there is one. As
+    /// [`Self::failing`] for an engine that tells no devices apart.
+    fn rests(&self, on_cpu: bool) -> bool {
+        let _ = on_cpu;
+        self.failing()
+    }
+
+    /// Forgets its failures, and a rest with them: the person changed what
+    /// the engine runs on, and the next load is to try that. Nothing to
+    /// forget, the default, for an engine that keeps no count.
+    fn forget_failures(&self) {}
 
     /// A run on the model the engine holds whose audio isn't all spoken yet,
     /// `longest` samples at most: for an engine behind a connection, which
@@ -795,7 +847,7 @@ impl SharplightRecognition {
     /// the helper is prepared for it. Not a file of a family only Sharplight
     /// reads ([`FileFamily::worker_runs`]); one whose header says nothing is
     /// left to the worker.
-    fn worker_runs(&self, model: &Path) -> bool {
+    pub fn worker_runs(&self, model: &Path) -> bool {
         self.host
             .family(model)
             .is_none_or(|family| !family.stays() || family.worker_runs())
@@ -877,6 +929,23 @@ impl SharplightRecognition {
         })
     }
 
+    /// Whether Sharplight would take the model now ([`Self::engine_for`])
+    /// were its engine not resting after failures.
+    pub fn only_rests(
+        &self,
+        wish: Wish,
+        catalog_id: Option<&str>,
+        model: &Path,
+        pinned_device: bool,
+    ) -> bool {
+        let switches = match wish {
+            Wish::Forced(Engine::Worker | Engine::Server) => return false,
+            Wish::Forced(Engine::Sharplight) => None,
+            Wish::Settings(switches) => Some(switches),
+        };
+        !pinned_device && self.ready_with(catalog_id, model, switches) == Err(Unavailable::Failing)
+    }
+
     /// The engine that loads the model at `model`, the catalog's
     /// `catalog_id`. `pinned_device`: the load names its compute device
     /// (`--device-index`), which only the worker knows.
@@ -911,8 +980,8 @@ impl SharplightRecognition {
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::{
-        Computer, FileFamily, LoadRequest, Loaded, RecognitionHost, RunAhead, RunEngine, RunError,
-        RunRequest, RunText,
+        Computer, FileFamily, LoadError, LoadRequest, Loaded, RecognitionHost, RunAhead, RunEngine,
+        RunError, RunRequest, RunText,
     };
     use crate::speech_engine::testing::RecordingEngine;
     use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest, StreamSink};
@@ -930,9 +999,13 @@ pub mod testing {
         unloads: usize,
         /// What the next loads and runs answer; without one a load
         /// succeeds and a run gives [`RecordingRuns::TEXT`].
-        load_answers: VecDeque<Result<Loaded, String>>,
+        load_answers: VecDeque<Result<Loaded, LoadError>>,
         run_answers: VecDeque<Result<RunText, RunError>>,
         failing: bool,
+        /// The devices it rests on, beside `failing`: the GPU's, the CPU's.
+        rests: [bool; 2],
+        /// How often its failures were to be forgotten.
+        forgotten: usize,
         /// Whether it takes a run's audio while it is spoken, what it was
         /// handed so, and what the next of them answer at their finish.
         takes_runs_ahead: bool,
@@ -1005,7 +1078,7 @@ pub mod testing {
         }
 
         /// The next load not answered yet answers `answer`.
-        pub fn answer_load(&self, answer: Result<Loaded, String>) {
+        pub fn answer_load(&self, answer: Result<Loaded, LoadError>) {
             self.seen().load_answers.push_back(answer);
         }
 
@@ -1017,6 +1090,17 @@ pub mod testing {
         /// From now on the engine says it keeps failing.
         pub fn fail(&self) {
             self.seen().failing = true;
+        }
+
+        /// From now on the engine says it rests on the CPU (`on_cpu`) or on
+        /// the GPU; or, with `rests` false, no longer.
+        pub fn rest(&self, on_cpu: bool, rests: bool) {
+            self.seen().rests[usize::from(on_cpu)] = rests;
+        }
+
+        /// How often the engine was told to forget its failures.
+        pub fn forgotten(&self) -> usize {
+            self.seen().forgotten
         }
 
         /// From now on the engine takes a run's audio while it is spoken.
@@ -1070,7 +1154,7 @@ pub mod testing {
     }
 
     impl RunEngine for RecordingRuns {
-        fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, String> {
+        fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, LoadError> {
             let mut seen = self.seen();
             seen.loads.push(request.clone());
             seen.load_answers.pop_front().unwrap_or_else(|| {
@@ -1109,7 +1193,20 @@ pub mod testing {
         }
 
         fn failing(&self) -> bool {
-            self.seen().failing
+            let seen = self.seen();
+            seen.failing || seen.rests == [true, true]
+        }
+
+        fn rests(&self, on_cpu: bool) -> bool {
+            let seen = self.seen();
+            seen.failing || seen.rests[usize::from(on_cpu)]
+        }
+
+        fn forget_failures(&self) {
+            let mut seen = self.seen();
+            seen.forgotten += 1;
+            seen.failing = false;
+            seen.rests = [false, false];
         }
 
         fn begin_run(&self, longest: usize) -> Option<Box<dyn RunAhead>> {
@@ -1946,8 +2043,9 @@ mod tests {
             live: false,
         };
         let limit = Duration::from_secs(1);
-        engine.answer_load(Err("no device".to_string()));
-        assert_eq!(engine.load(&load, limit), Err("no device".to_string()));
+        let refused = LoadError::from("no device".to_string());
+        engine.answer_load(Err(refused.clone()));
+        assert_eq!(engine.load(&load, limit), Err(refused));
         assert!(engine.load(&load, limit).is_ok());
 
         let german = RunRequest {
@@ -2045,7 +2143,7 @@ mod tests {
         /// Runs whole recordings and says nothing of streams.
         struct WholeOnly;
         impl RunEngine for WholeOnly {
-            fn load(&self, _: &LoadRequest, _: Duration) -> Result<Loaded, String> {
+            fn load(&self, _: &LoadRequest, _: Duration) -> Result<Loaded, LoadError> {
                 Ok(Loaded::default())
             }
             fn run(&self, _: &[f32], _: &RunRequest, _: Duration) -> Result<RunText, RunError> {

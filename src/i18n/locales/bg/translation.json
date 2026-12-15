@@ -933,7 +933,7 @@
         "fileRefused": "Sharplight не може да прочете файла на модела {{model}}. transcribe.cpp транскрибира с него както досега.",
         "notThisComputer": "Не е възможно на този компютър.",
         "noHelper": "Тази компилация на DanyWhere няма помощна програма на Sharplight за транскрипция.",
-        "failing": "Sharplight тук се проваля многократно. До рестартирането на DanyWhere транскрибира transcribe.cpp."
+        "failing": "Sharplight тук се проваля многократно. Засега транскрибира transcribe.cpp; по-късно DanyWhere опитва отново със Sharplight."
       },
       "sharplightWhisper": {
         "title": "Whisper чрез Sharplight",

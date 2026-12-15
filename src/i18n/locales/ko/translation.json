@@ -933,7 +933,7 @@
         "fileRefused": "Sharplight가 {{model}} 모델의 파일을 읽을 수 없습니다. 이 모델로는 이전처럼 transcribe.cpp가 음성 인식을 수행합니다.",
         "notThisComputer": "이 컴퓨터에서는 사용할 수 없습니다.",
         "noHelper": "이 DanyWhere 빌드에는 음성 인식용 Sharplight 도우미 프로그램이 없습니다.",
-        "failing": "여기서는 Sharplight가 계속 실패합니다. DanyWhere를 다시 시작할 때까지 transcribe.cpp가 음성 인식을 수행합니다."
+        "failing": "여기서는 Sharplight가 계속 실패합니다. 당분간 transcribe.cpp가 음성 인식을 수행하며, DanyWhere는 나중에 Sharplight를 다시 시도합니다."
       },
       "sharplightWhisper": {
         "title": "Sharplight로 Whisper",

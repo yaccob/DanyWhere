@@ -933,7 +933,7 @@
         "fileRefused": "Sharplight kan ikke læse filen til modellen {{model}}. transcribe.cpp transskriberer med den som hidtil.",
         "notThisComputer": "Ikke muligt på denne computer.",
         "noHelper": "Denne version af DanyWhere har ikke noget Sharplight-hjælpeprogram til transskription.",
-        "failing": "Sharplight bliver ved med at fejle her. Indtil DanyWhere genstartes, transskriberer transcribe.cpp."
+        "failing": "Sharplight bliver ved med at fejle her. Indtil videre transskriberer transcribe.cpp; DanyWhere prøver Sharplight igen senere."
       },
       "sharplightWhisper": {
         "title": "Whisper med Sharplight",
