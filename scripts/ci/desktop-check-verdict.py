@@ -20,14 +20,14 @@ Five checks, one line each, "<label>: <check>: passed|FAILED: <what was found>":
     app           the log names the version and the commit (the one of --commit), and the app lived to the end
     overlay       the overlay took the way the variant asks for: the layer shell, a regular Wayland window with
                   DANYWHERE_NO_GTK_LAYER_SHELL, or an X11 window with DANYWHERE_GDK_BACKEND=x11
-    live preview  the live stream started, the log reports words before the audio had ended, and the preview ended
-                  with words
+    live preview  the model's stream in the speech helper started, showed its first words before the audio had ended,
+                  and gave the recording's text
     screen        the overlay was on the screen, and its picture changed while the audio ran
     history       the entry in History says the spoken sentence, a quarter of its words at most wrong
 
 What the screen check is and is not: it compares pictures byte by byte. It shows that something was drawn where the
 idle screen had nothing and that it changed several times while the recording played. It reads no text; that the
-words grew is what the log's count of updates says. The pictures that differ are kept as PNG (--frames) for a person
+words grew is what the log's count of the stream's updates says. The pictures that differ are kept as PNG (--frames) for a person
 to look at.
 
 Not checked, on purpose: lines at ERROR in the app's log (PulseAudio in a container reports "Client disconnected" at
@@ -160,41 +160,42 @@ def check_live_preview(log, events):
     audio_end = events["audio end"]
     problems = []
 
-    backend = None
-    for _, text in log:
-        started = re.search(r"Live streaming transcription started \(.*backend '([^']*)'\)", text)
+    began = backend = None
+    for when, text in log:
+        started = re.search(r"Live streaming transcription started in the helper \(.*backend '([^']*)'", text)
         if started:
-            backend = started.group(1)
+            began, backend = when, started.group(1)
             break
-    if backend is None:
+    if began is None:
         problems.append("the log has no line that the live stream started")
 
-    # The log's times have no fraction: a line counts as before the audio's end only when its whole second is.
-    early = None
-    for when, text in log:
-        progress = re.search(r"Live preview perf: .*?(\d+) updates emitted", text)
-        if progress and int(progress.group(1)) >= 1 and when + datetime.timedelta(seconds=1) <= audio_end:
-            early = (int(progress.group(1)), (audio_end - when).total_seconds())
-            break
-    if early is None:
-        problems.append(f"the log reports no word before the audio ended at {audio_end:%H:%M:%S}")
-
-    final = None
+    # What the helper's client says of a stream once it is over: how many updates it showed and when the first came.
+    ended = None
     for _, text in log:
-        ended = re.search(r"Live preview finalized .*?(\d+) updates emitted, (\d+) chars", text)
-        if ended:
-            final = (int(ended.group(1)), int(ended.group(2)))
-    if final is None:
-        problems.append("the preview was never finalized")
-    elif final[0] < 1 or final[1] < 1:
-        problems.append(f"the preview ended with {final[0]} updates and {final[1]} chars, so without a word")
+        ended = re.search(
+            r"Speech host: stream \d+ .*?and (\d+) updates; "
+            r"first text: (?:after ([\d.]+) s of audio \(([\d.]+) s after its start\)|none)",
+            text,
+        ) or ended
+    if ended is None:
+        problems.append("the log has no line that the stream ended")
+    elif int(ended.group(1)) < 1 or ended.group(2) is None:
+        problems.append(f"the stream ended with {ended.group(1)} updates, without a word")
+    elif began is not None:
+        # The log's times have no fraction: the stream may have begun up to a second after its line's.
+        first = began + datetime.timedelta(seconds=1 + float(ended.group(3)))
+        if first > audio_end:
+            problems.append(
+                f"the first words came {ended.group(3)} s after the stream's start at {began:%H:%M:%S}, not before the "
+                f"audio ended at {audio_end:%H:%M:%S}"
+            )
+
+    if not any(re.search(r"Live transcription in the helper: .* its text ", text) for _, text in log):
+        problems.append("the stream gave no text: the recording was transcribed as a whole, or not at all")
 
     if problems:
         raise Failed("; ".join(problems))
-    return (
-        f"started on {backend}; {early[0]} updates {early[1]:.0f} s before the audio ended, "
-        f"{final[0]} in the end ({final[1]} chars)"
-    )
+    return f"started on {backend}; first words after {ended.group(2)} s of audio, {ended.group(1)} updates in all"
 
 
 def read_shots(folder):

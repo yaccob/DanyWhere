@@ -95,15 +95,15 @@ class Desktop:
     def run(self, command, limit):
         self.calls.append({"run": command, "limit": limit})
         if "--list-models" in command:
-            listed = [{"id": "handy-computer/whisper-tiny.en-gguf/whisper-tiny.en-Q8_0.gguf",
-                       "filename": "whisper-tiny.en-Q8_0.gguf", "is_downloaded": False}]
+            listed = [{"id": "handy-computer/whisper-small-gguf/whisper-small-Q8_0.gguf",
+                       "filename": "whisper-small-Q8_0.gguf", "is_downloaded": False}]
             if scenario.get("model") != "unlisted":
                 # As run 48234454211 listed it: a file the catalog does not seed is a custom model, named by its file.
-                listed.append({"id": "moonshine-tiny-Q8_0", "filename": "moonshine-tiny-Q8_0.gguf",
+                listed.append({"id": "whisper-tiny.en-Q8_0", "filename": "whisper-tiny.en-Q8_0.gguf",
                                "is_downloaded": True})
             # The app's log goes to the same output as the list, before and after it.
             return 0, (
-                AT + "[danywhere_transcription::model][INFO] Discovered custom transcribe-cpp model: moonshine-tiny-Q8_0\n"
+                AT + "[danywhere_transcription::model][INFO] Discovered custom model: whisper-tiny.en-Q8_0\n"
                 + json.dumps(listed, indent=2) + "\n"
                 + AT + "[danywhere_app_lib][INFO] [done]\n"
             )
@@ -738,8 +738,8 @@ test("an app that dies at its second start is not waited for to the limit", () =
 });
 
 const MODEL_URL =
-  "https://huggingface.co/handy-computer/moonshine-tiny-gguf/resolve/f5c11906eba3f44cf305eed30feb9cbfb0b4b9d0/moonshine-tiny-Q8_0.gguf";
-const MODEL_ID = "moonshine-tiny-Q8_0";
+  "https://huggingface.co/handy-computer/whisper-tiny.en-gguf/resolve/becb8bcb804405dc97b380a523d9975888820986/whisper-tiny.en-Q8_0.gguf";
+const MODEL_ID = "whisper-tiny.en-Q8_0";
 
 function storedSettings(outcome: Outcome): Record<string, unknown> {
   const path = join(dirname(outcome.dir), "settings_store.json");
@@ -753,11 +753,11 @@ test("a model's address: downloaded beside the settings, found in the app's list
   assert.equal(download?.download, MODEL_URL);
   assert.equal(
     download?.to,
-    join(dirname(outcome.dir), "models", "moonshine-tiny-Q8_0.gguf"),
+    join(dirname(outcome.dir), "models", "whisper-tiny.en-Q8_0.gguf"),
   );
   assert.ok(
     outcome.events.includes(
-      "model downloaded: moonshine-tiny-Q8_0.gguf, 4 bytes",
+      "model downloaded: whisper-tiny.en-Q8_0.gguf, 4 bytes",
     ),
     outcome.out,
   );
@@ -792,7 +792,7 @@ test("a model the app does not list is not selected, and the second start goes o
   assert.equal(outcome.code, 0, outcome.out);
   assert.ok(
     outcome.events.includes(
-      "model not listed by the app: moonshine-tiny-Q8_0.gguf",
+      "model not listed by the app: whisper-tiny.en-Q8_0.gguf",
     ),
     outcome.out,
   );
