@@ -13,7 +13,9 @@
 //!   the file is removed.
 //! - A file nothing can be read from is set aside, as the settings file
 //!   is (`collected_context.unreadable-20261215-101500.json`); one that
-//!   can't be read at all stays where it is and nothing is written.
+//!   can't be read at all stays where it is and nothing is written. The
+//!   settings' "Remove All" (`ContextCollection::clear`) removes both, and
+//!   every file set aside by an earlier run.
 //! - The log gets the number of pieces and the reasons only, never a text
 //!   or a window title.
 
@@ -23,7 +25,9 @@ use std::time::Duration;
 
 use danywhere_core::context_collection::{CollectionFile, ContextCollection, Opened};
 
-use crate::private_file::{remove_durably, remove_stale_temporaries, set_aside, write_atomically};
+use crate::private_file::{
+    remove_durably, remove_set_aside, remove_stale_temporaries, set_aside, write_atomically,
+};
 use crate::settings_disk::Clock;
 
 /// The file's name, in the folder of the settings file.
@@ -85,6 +89,10 @@ impl CollectionFile for ContextFile {
         set_aside(&self.path, (self.clock)())
             .map(|target| target.display().to_string())
             .map_err(|error| format!("{error}"))
+    }
+
+    fn remove_set_aside(&self) -> Result<usize, String> {
+        remove_set_aside(&self.path).map_err(|error| format!("{error}"))
     }
 }
 

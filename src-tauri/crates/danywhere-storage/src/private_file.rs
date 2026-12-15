@@ -47,6 +47,36 @@ pub(crate) fn set_aside(path: &Path, now: NaiveDateTime) -> std::io::Result<Path
     Ok(target)
 }
 
+/// Removes every file [`set_aside`] made of `path`, of any run
+/// (`<stem>.unreadable-<stamp>[-<count>]<extension>` beside it), each
+/// durably, and says how many went. A folder that isn't there holds none;
+/// a folder of such a name is left alone.
+pub(crate) fn remove_set_aside(path: &Path) -> std::io::Result<usize> {
+    let (stem, extension) = name_parts(path);
+    let prefix = format!("{stem}.unreadable-");
+    let entries = match std::fs::read_dir(folder_of(path)) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(error) => return Err(error),
+    };
+    let mut removed = 0;
+    for entry in entries {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let stamp_and_count = name
+            .strip_prefix(&prefix)
+            .and_then(|rest| rest.strip_suffix(&extension));
+        let is_stamp = stamp_and_count.is_some_and(|middle| {
+            !middle.is_empty() && middle.chars().all(|c| c.is_ascii_digit() || c == '-')
+        });
+        if is_stamp && entry.file_type()?.is_file() {
+            remove_durably(&entry.path())?;
+            removed += 1;
+        }
+    }
+    Ok(removed)
+}
+
 pub(crate) fn temporary_for(path: &Path) -> PathBuf {
     let name = path
         .file_name()
