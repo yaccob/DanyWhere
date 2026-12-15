@@ -223,8 +223,8 @@ pub(super) fn resolve_output_language_evidence(
 
     // Stored language intent is only evidence when this specific engine run
     // actually received the hint. Some multilingual engines (notably Parakeet
-    // V3) always auto-detect and ignore Handy's selection; transcribe-cpp also
-    // drops a requested hint when the loaded model does not advertise it.
+    // V3) always auto-detect and ignore the selection, and a requested hint is
+    // dropped when the loaded model does not advertise it (`run_plan_for`).
     if let Some(language) = applied_language_hint.filter(|lang| !lang.is_empty() && *lang != "auto")
     {
         if detected {
@@ -268,10 +268,9 @@ fn with_model_detected_language(
     }
 }
 
-/// Custom words for transcribe-cpp's `vocabulary` slot, in priority order:
-/// the active additional word list, then the global one. Empty for models
-/// without Feature::Vocabulary, which would warn on every run and rely on
-/// fuzzy correction instead.
+/// Custom words for the run's `vocabulary`, in priority order: the active
+/// additional word list, then the global one. Empty for models that take no
+/// vocabulary and rely on fuzzy correction instead.
 fn vocabulary_for_model(supports_vocabulary: bool, settings: &AppSettings) -> Vec<String> {
     if supports_vocabulary {
         danywhere_core::word_lists::merged_vocabulary(settings)
@@ -286,8 +285,8 @@ struct RunPlan {
     target_language: Option<String>,
 }
 
-/// Build the transcribe-cpp language/task options shared by batch and live
-/// streaming paths.
+/// Build the language and task of a run, shared by batch and live streaming
+/// paths.
 fn run_plan_for(
     translate_to_english: bool,
     effective_language: &str,
@@ -298,12 +297,11 @@ fn run_plan_for(
         "auto" => None,
         other => Some(other.to_string()),
     };
-    // Only pass a language the loaded model actually advertises (per
-    // capabilities().languages); otherwise auto-detect rather than failing with
-    // UNSUPPORTED_LANGUAGE. Language-agnostic models report an empty list, so
-    // they always stay on auto.
+    // Only pass a language the loaded model actually advertises; otherwise
+    // auto-detect rather than failing. Language-agnostic models report an empty
+    // list, so they always stay on auto.
     let language = requested_language.filter(|lang| model_languages.iter().any(|l| l == lang));
-    let (task, target_language) = cpp_translation_task(
+    let (task, target_language) = translation_task(
         translate_to_english,
         model_supports_translate,
         language.as_deref(),
@@ -316,18 +314,15 @@ fn run_plan_for(
     }
 }
 
-/// Decide a transcribe-cpp run's task + translation target from settings.
+/// Decide a run's task + translation target from settings.
 ///
-/// "Translate to English" only fires where the model advertises translation.
-/// Unlike transcribe-rs (which forces the target to English itself when its
-/// `translate` flag is set), transcribe-cpp requires an explicit
-/// `target_language`: a null target defaults to the *source*, so a non-English
-/// source silently becomes e.g. es→es and Canary rejects the unadvertised pair.
+/// "Translate to English" only fires where the model advertises translation,
+/// and then names its target: without one a model may take the *source* for it.
 /// An English source is skipped entirely — en→en is not a real translation, and
 /// it's reachable by default since auto-detect-less models coerce intent to "en".
 ///
 /// Returns `(task, target_language)` ready to drop into `RunOptions`.
-fn cpp_translation_task(
+fn translation_task(
     translate_to_english: bool,
     model_supports_translate: bool,
     source_language: Option<&str>,
@@ -428,7 +423,7 @@ mod tests {
     }
 
     #[test]
-    fn unapplied_transcribe_cpp_language_is_not_output_evidence() {
+    fn an_unapplied_language_is_not_output_evidence() {
         let settings = AppSettings {
             selected_language: "en".to_string(),
             ..Default::default()

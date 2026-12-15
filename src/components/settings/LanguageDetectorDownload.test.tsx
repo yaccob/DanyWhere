@@ -1,7 +1,6 @@
 // DanyWhere: the size beside the language detector's download is the size of
-// the detector this computer fetches: the speech helper's folder (85 MB)
-// where the helper runs, transcribe.cpp's one file (45 MB) elsewhere. The
-// page used to say the file's size everywhere.
+// what this computer fetches for it: the speech helper's folder, four files
+// together (85 MB).
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import React from "react";
@@ -12,11 +11,9 @@ import { LanguageDetectorDownload } from "./LanguageDetectorDownload";
 
 /** The speech helper's identifier, four files together. */
 const FOLDER_BYTES = 85_240_633;
-/** transcribe.cpp's detector. */
-const GGUF_BYTES = 45_299_872;
 
-const show = (bytes: number, downloading = false) => {
-  mockCommand("getLanguageDetectorSizeBytes", async () => bytes);
+const show = (downloading = false) => {
+  mockCommand("getLanguageDetectorSizeBytes", async () => FOLDER_BYTES);
   return renderPage(
     <LanguageDetectorDownload downloading={downloading} percent={40} />,
   );
@@ -24,17 +21,12 @@ const show = (bytes: number, downloading = false) => {
 
 describe("the language detector's download", () => {
   test("names the size of what this computer fetches", async () => {
-    await show(FOLDER_BYTES);
+    await show();
     expect(visibleText()).toContain("81.3 MB");
   });
 
-  test("names the file's size where transcribe.cpp detects", async () => {
-    await show(GGUF_BYTES);
-    expect(visibleText()).toContain("43.2 MB");
-  });
-
   test("shows the progress instead of a size while it downloads", async () => {
-    await show(FOLDER_BYTES, true);
+    await show(true);
     expect(screen.getByRole("status").textContent).toContain("40%");
     expect(visibleText()).not.toContain("MB");
   });

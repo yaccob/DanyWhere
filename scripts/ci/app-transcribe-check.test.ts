@@ -27,23 +27,25 @@ const MODEL_FILE = "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf";
 const SPOKEN =
   "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.";
 
-/** The stand-in. `FAKE_FAULT` is `<engine>:<fault>` and applies to that
- * engine's runs alone, a fault that begins with `stream-` to its streams; `FAKE_MODELS_DIR` is the folder it takes for its
- * models folder; every call's arguments go to `FAKE_CALLS`, one JSON line
- * each, with whether `FAKE_WRAPPED` was set. */
+/** The stand-in. `FAKE_FAULT` is what goes wrong in its runs, with `list-` in
+ * its list of models and with `stream-` in its streams; `FAKE_MODELS_DIR` is
+ * the folder it takes for its models folder; every call's arguments go to
+ * `FAKE_CALLS`, one JSON line each, with whether `FAKE_WRAPPED` was set. Like
+ * the app it refuses an option it doesn't know. */
 const FAKE_APP = `#!/usr/bin/env python3
 import json, os, sys, time
 
 args = sys.argv[1:]
 models_dir = os.environ["FAKE_MODELS_DIR"]
 here = os.path.exists(os.path.join(models_dir, "${MODEL_FILE}"))
+fault = os.environ.get("FAKE_FAULT", "")
 with open(os.environ["FAKE_CALLS"], "a") as calls:
     calls.write(json.dumps({"args": args, "wrapped": os.environ.get("FAKE_WRAPPED", ""), "model_here": here}) + "\\n")
 
 # The app's log goes to standard error in a run without a window, a line like this at every start.
 print("[2026-12-08][19:26:30][danywhere_app_lib][INFO] DanyWhere 0.9.5 (commit 0123456)", file=sys.stderr)
 if "--list-models" in args:
-    if os.environ.get("FAKE_FAULT") == "list:garbage":
+    if fault == "list-garbage":
         print("this is no list")
         sys.exit(0)
     print(json.dumps([
@@ -52,31 +54,31 @@ if "--list-models" in args:
     ], indent=2))
     sys.exit(0)
 
-engine = args[args.index("--engine") + 1]
-fault = ""
-wanted, _, name = os.environ.get("FAKE_FAULT", "").partition(":")
-if wanted == engine:
-    fault = name
+known = ("--transcribe-file", "--stream-file", "--model", "--repeat", "--json")
+for option in args:
+    if option.startswith("--") and option not in known:
+        print(f"error: unexpected argument '{option}' found", file=sys.stderr)
+        sys.exit(2)
 print("[portable] data dir: somewhere", file=sys.stderr)
-print(f"Sharplight: the helper loads the model for the {engine} run", file=sys.stderr)
+print("Sharplight: the helper loads the model", file=sys.stderr)
 if not here:
     print("error: load_model failed: Model not available", file=sys.stderr)
     sys.exit(1)
 if fault == "hang":
     time.sleep(60)
 if fault == "exit-1":
-    print("error: transcribe failed: the engine gave up", file=sys.stderr)
+    print("error: load_model failed: the speech helper is missing", file=sys.stderr)
     sys.exit(1)
 if fault == "no-json":
-    print("model=x engine=worker")
+    print("model=x engine=sharplight")
     sys.exit(0)
 if "--stream-file" in args:
     spoken = "${SPOKEN}"
     print(json.dumps({
         "model": args[args.index("--model") + 1],
         "language": "auto",
-        "engine": "worker" if fault == "stream-fallback" else engine,
-        "streamed_by": [None if fault == "stream-none" else engine],
+        "engine": "server" if fault == "stream-server" else "sharplight",
+        "streamed_by": [None if fault == "stream-none" else "sharplight"],
         "audio_secs": 11.0,
         "load_ms": 1300,
         "after_last_frame_ms": [60],
@@ -89,7 +91,7 @@ result = {
     "model": args[args.index("--model") + 1],
     "requested_device": "settings",
     "bound_backend": "cpu",
-    "engine": "worker" if fault == "fallback" else engine,
+    "engine": "server" if fault == "server" else "sharplight",
     "audio_secs": 11.0,
     "load_ms": 1200,
     "transcribe_ms": [2500],
@@ -98,7 +100,6 @@ result = {
     "text": "Thank you for watching." if fault == "wrong-text" else "${SPOKEN}",
     "language": "en",
     "language_source": "settings",
-    "cut_short": "repetition" if fault == "cut-short" else None,
 }
 print(json.dumps(result))
 `;
@@ -113,7 +114,7 @@ type Run = {
 };
 
 type Setup = {
-  /** `<engine>:<fault>` for the stand-in. */
+  /** What goes wrong in the stand-in. */
   fault?: string;
   /** The stand-in looks for its models in another folder than the check fills. */
   appLooksElsewhere?: boolean;
@@ -195,29 +196,25 @@ const streams = (run: Run) =>
 const tests: [string, () => void][] = [];
 const test = (name: string, body: () => void) => tests.push([name, body]);
 
-test("both engines recognize: exit 0, and the report gives each engine's own answer", () => {
+test("the app recognizes the recording: exit 0, and the report gives its answer", () => {
   const run = check();
   assert.equal(run.code, 0, run.out);
-  assert.deepEqual(Object.keys(run.report.engines), ["worker", "sharplight"]);
-  for (const engine of ["worker", "sharplight"]) {
-    const result = run.report.engines[engine];
-    assert.equal(result.ok, true);
-    assert.equal(result.engine, engine);
-    assert.equal(result.text, SPOKEN);
-    assert.equal(result.word_error, 0);
-    assert.equal(result.load_ms, 1200);
-    assert.equal(result.best_ms, 2500);
-    assert.equal(result.backend, "cpu");
-  }
+  const result = run.report.run;
+  assert.equal(result.ok, true);
+  assert.equal(result.engine, "sharplight");
+  assert.equal(result.text, SPOKEN);
+  assert.equal(result.word_error, 0);
+  assert.equal(result.load_ms, 1200);
+  assert.equal(result.best_ms, 2500);
+  assert.equal(result.backend, "cpu");
   assert.equal(run.report.label, "the stand-in");
   assert.equal(run.report.model_id, MODEL_ID);
-  assert.match(run.out, /worker.*recognized/);
-  assert.match(run.out, /sharplight.*recognized/);
+  assert.match(run.out, /the stand-in: recognized on cpu/);
 });
 
-test("it asks the app as a script would: the models' list first, then one run per engine", () => {
+test("it asks the app as a script would: the models' list first, then the recording", () => {
   const run = check();
-  assert.equal(run.calls.length, 3, run.out);
+  assert.equal(run.calls.length, 2, run.out);
   assert.deepEqual(run.calls[0].args, ["--list-models", "--json"]);
   const wav = run.calls[1].args[1];
   assert.match(wav, /jfk\.wav$/);
@@ -226,23 +223,16 @@ test("it asks the app as a script would: the models' list first, then one run pe
     wav,
     "--model",
     MODEL_ID,
-    "--engine",
-    "worker",
-    "--json",
-  ]);
-  assert.deepEqual(run.calls[2].args.slice(4), [
-    "--engine",
-    "sharplight",
     "--json",
   ]);
 });
 
 test("the model file is in the app's models folder for the runs and gone afterwards", () => {
   const run = check();
-  assert.equal(run.calls.length, 3, run.out);
+  assert.equal(run.calls.length, 2, run.out);
   assert.deepEqual(
     run.calls.map((call) => call.model_here),
-    [true, true, true],
+    [true, true],
   );
   assert.deepEqual(readdirSync(run.modelsDir), []);
 });
@@ -250,52 +240,42 @@ test("the model file is in the app's models folder for the runs and gone afterwa
 test("a model file that was there before stays, with its content", () => {
   const run = check({ modelAlreadyThere: true });
   assert.equal(run.code, 0, run.out);
-  assert.equal(run.calls.length, 3);
+  assert.equal(run.calls.length, 2);
   assert.equal(
     readFileSync(join(run.modelsDir, MODEL_FILE), "utf8"),
     "the model, from before",
   );
 });
 
-test("Sharplight asked and the worker answered: fails, says so, and the worker's own run still counts", () => {
-  const run = check({ fault: "sharplight:fallback" });
+test("a text from anywhere but the package's helper fails and says where it came from", () => {
+  const run = check({ fault: "server" });
   assert.equal(run.code, 1, run.out);
-  assert.equal(run.report.engines.worker.ok, true);
-  assert.equal(run.report.engines.sharplight.ok, false);
-  assert.equal(run.report.engines.sharplight.engine, "worker");
-  assert.match(run.out, /asked for sharplight.*worker/i);
+  assert.equal(run.report.run.ok, false);
+  assert.equal(run.report.run.engine, "server");
+  assert.match(run.out, /server held the model, not the package's helper/);
   // What the app wrote to its log says why; the check shows its end.
-  assert.match(run.out, /the helper loads the model for the sharplight run/);
+  assert.match(run.out, /the helper loads the model/);
 });
 
 test("other words than the spoken ones fail", () => {
-  const run = check({ fault: "worker:wrong-text" });
+  const run = check({ fault: "wrong-text" });
   assert.equal(run.code, 1, run.out);
-  assert.equal(run.report.engines.worker.ok, false);
-  assert.ok(run.report.engines.worker.word_error > 0.25);
-  assert.equal(run.report.engines.sharplight.ok, true);
-});
-
-test("a text the model cut short fails", () => {
-  const run = check({ fault: "sharplight:cut-short" });
-  assert.equal(run.code, 1, run.out);
-  assert.equal(run.report.engines.sharplight.ok, false);
-  assert.match(run.out, /cut short.*repetition/i);
+  assert.equal(run.report.run.ok, false);
+  assert.ok(run.report.run.word_error > 0.25);
 });
 
 test("a run the app ends with an error fails and shows the end of its log", () => {
-  const run = check({ fault: "worker:exit-1" });
+  const run = check({ fault: "exit-1" });
   assert.equal(run.code, 1, run.out);
-  assert.equal(run.report.engines.worker.ok, false);
-  assert.equal(run.report.engines.worker.exit_code, 1);
-  assert.match(run.out, /transcribe failed: the engine gave up/);
-  assert.equal(transcriptions(run).length, 2);
+  assert.equal(run.report.run.ok, false);
+  assert.equal(run.report.run.exit_code, 1);
+  assert.match(run.out, /load_model failed: the speech helper is missing/);
 });
 
 test("a run without a result in JSON fails", () => {
-  const run = check({ fault: "sharplight:no-json" });
+  const run = check({ fault: "no-json" });
   assert.equal(run.code, 1, run.out);
-  assert.equal(run.report.engines.sharplight.ok, false);
+  assert.equal(run.report.run.ok, false);
   assert.match(run.out, /no result/i);
 });
 
@@ -303,80 +283,73 @@ test("an app that doesn't see the model fails before any run and names the folde
   const run = check({ appLooksElsewhere: true });
   assert.equal(run.code, 1, run.out);
   assert.equal(transcriptions(run).length, 0);
+  assert.equal(run.report.run, undefined);
   assert.ok(run.out.includes(run.modelsDir), run.out);
   assert.deepEqual(readdirSync(run.modelsDir), []);
 });
 
 test("an app that gives no answer is stopped at the time limit", () => {
   const run = check({
-    fault: "worker:hang",
+    fault: "hang",
     args: (usual) => [...flat(usual), "--timeout", "2"],
   });
   assert.equal(run.code, 1, run.out);
   assert.ok(run.ms < 30_000, `took ${run.ms} ms`);
   assert.match(run.out, /no answer within 2 s/);
-  assert.equal(run.report.engines.sharplight.ok, true);
-});
-
-test("only the engines named run", () => {
-  const run = check({
-    args: (usual) => [...flat(usual), "--engines", "worker"],
-  });
-  assert.equal(run.code, 0, run.out);
-  assert.deepEqual(Object.keys(run.report.engines), ["worker"]);
-  assert.equal(transcriptions(run).length, 1);
 });
 
 test("without --stream no recording is streamed", () => {
   const run = check();
   assert.equal(streams(run).length, 0);
-  assert.equal(run.report.streams, undefined);
+  assert.equal(run.report.stream, undefined);
 });
 
-test("with --stream every engine streams the recording too, after its run", () => {
+test("with --stream the recording is streamed too, after the run", () => {
   const run = check({ args: (usual) => [...flat(usual), "--stream"] });
   assert.equal(run.code, 0, run.out);
   assert.deepEqual(
-    run.calls.slice(1).map((call) => [call.args[0], call.args[5]]),
-    [
-      ["--transcribe-file", "worker"],
-      ["--stream-file", "worker"],
-      ["--transcribe-file", "sharplight"],
-      ["--stream-file", "sharplight"],
-    ],
+    run.calls.slice(1).map((call) => call.args[0]),
+    ["--transcribe-file", "--stream-file"],
   );
-  for (const engine of ["worker", "sharplight"]) {
-    const result = run.report.streams[engine];
-    assert.equal(result.ok, true);
-    assert.deepEqual(result.streamed_by, [engine]);
-    assert.equal(result.after_last_frame_ms, 60);
-    assert.deepEqual(result.first_text_after_audio_s, [2.1]);
-    assert.equal(result.word_error, 0);
-  }
-  assert.match(run.out, /sharplight, its stream.*60 ms after the last frame/);
+  const result = run.report.stream;
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.streamed_by, ["sharplight"]);
+  assert.equal(result.after_last_frame_ms, 60);
+  assert.deepEqual(result.first_text_after_audio_s, [2.1]);
+  assert.equal(result.word_error, 0);
+  assert.match(run.out, /the model's stream: .*60 ms after the last frame/);
+});
+
+test("the recording is streamed although its run as a whole failed", () => {
+  const run = check({
+    fault: "wrong-text",
+    args: (usual) => [...flat(usual), "--stream"],
+  });
+  assert.equal(run.code, 1, run.out);
+  assert.equal(run.report.run.ok, false);
+  assert.equal(run.report.stream.ok, true);
 });
 
 test("a stream that wrote no text of its own fails, although the text is right", () => {
   const run = check({
-    fault: "sharplight:stream-none",
+    fault: "stream-none",
     args: (usual) => [...flat(usual), "--stream"],
   });
   assert.equal(run.code, 1, run.out);
-  assert.equal(run.report.engines.sharplight.ok, true);
-  assert.equal(run.report.streams.sharplight.ok, false);
-  assert.equal(run.report.streams.worker.ok, true);
-  assert.match(run.out, /no stream of sharplight's wrote the text/);
+  assert.equal(run.report.run.ok, true);
+  assert.equal(run.report.stream.ok, false);
+  assert.match(run.out, /the model's own stream didn't write the text/);
 });
 
-test("a stream with other words or on another engine fails", () => {
-  for (const fault of ["stream-wrong-text", "stream-fallback"]) {
+test("a stream with other words or from somewhere else fails", () => {
+  for (const fault of ["stream-wrong-text", "stream-server"]) {
     const run = check({
-      fault: `sharplight:${fault}`,
+      fault,
       args: (usual) => [...flat(usual), "--stream"],
     });
     assert.equal(run.code, 1, run.out);
-    assert.equal(run.report.engines.sharplight.ok, true);
-    assert.equal(run.report.streams.sharplight.ok, false);
+    assert.equal(run.report.run.ok, true);
+    assert.equal(run.report.stream.ok, false);
   }
 });
 
@@ -385,12 +358,8 @@ test("--repeat has the app transcribe the recording that often; a stream runs on
     args: (usual) => [...flat(usual), "--repeat", "3", "--stream"],
   });
   assert.equal(run.code, 0, run.out);
-  for (const call of transcriptions(run)) {
-    assert.deepEqual(call.args.slice(-2), ["--repeat", "3"]);
-  }
-  for (const call of streams(run)) {
-    assert.ok(!call.args.includes("--repeat"), call.args.join(" "));
-  }
+  assert.deepEqual(transcriptions(run)[0].args.slice(-2), ["--repeat", "3"]);
+  assert.ok(!streams(run)[0].args.includes("--repeat"));
 });
 
 // xvfb-run, which the Linux audit starts the app with, writes what the app
@@ -403,22 +372,21 @@ test("the app's log in its standard output, as under xvfb-run, doesn't hide its 
     args: (usual) => [...flat(usual), "--run-with", MERGED],
   });
   assert.equal(run.code, 0, run.out);
-  assert.equal(run.report.engines.worker.ok, true);
-  assert.equal(run.report.engines.sharplight.ok, true);
+  assert.equal(run.report.run.ok, true);
 });
 
 test("a failed run shows the end of the app's log also where it comes with the standard output", () => {
   const run = check({
-    fault: "sharplight:fallback",
+    fault: "server",
     args: (usual) => [...flat(usual), "--run-with", MERGED],
   });
   assert.equal(run.code, 1, run.out);
-  assert.equal(run.report.engines.worker.ok, true);
-  assert.match(run.out, /the helper loads the model for the sharplight run/);
+  assert.equal(run.report.run.ok, false);
+  assert.match(run.out, /the helper loads the model/);
 });
 
 test("an app that lists no models shows what it wrote instead", () => {
-  const run = check({ fault: "list:garbage" });
+  const run = check({ fault: "list-garbage" });
   assert.equal(run.code, 1, run.out);
   assert.match(run.out, /gave no list of models/);
   assert.match(run.out, /this is no list/);
@@ -431,7 +399,7 @@ test("the words of --run-with come before the program", () => {
   assert.equal(run.code, 0, run.out);
   assert.deepEqual(
     run.calls.map((call) => call.wrapped),
-    ["yes", "yes", "yes"],
+    ["yes", "yes"],
   );
 });
 
@@ -442,7 +410,6 @@ test("bad input ends with 2 and never starts the app", () => {
     missing("--wav"),
     missing("--model-file"),
     missing("--app"),
-    (usual: Record<string, string>) => [...flat(usual), "--engines", "gpu"],
     (usual: Record<string, string>) => [...flat(usual), "--repeat", "0"],
     (usual: Record<string, string>) => flat(usual).slice(2),
   ]) {

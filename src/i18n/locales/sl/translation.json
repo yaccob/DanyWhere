@@ -2197,7 +2197,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Visokozmogljiva knjižnica tenzorjev za sklepanje s strojnim učenjem kar v napravi",
-          "details": "Lokalno pretvarjanje govora v besedilo v aplikaciji DanyWhere temelji na transcribe.cpp in ggml. Hvala Georgiju Gerganovu in sodelavcem za izjemno delo."
+          "details": "Govorni modeli DanyWhere so datoteke v zapisu GGUF, ki ga uporablja ggml, in so bili pretvorjeni za transcribe.cpp. Hvala Georgiju Gerganovu in sodelavcem za izjemno delo."
         }
       }
     },

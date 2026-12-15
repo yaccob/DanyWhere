@@ -11,20 +11,16 @@
 #   PROFILE=release|debug   cargo's profile (default: release)
 #   SERVER_TARGET_DIR       cargo's target directory for this build (default: src-tauri/target/server)
 #
-# Only the server and what it needs is built (-p), with the features the server asks for: no Tauri, and
-# transcribe-cpp without a GPU backend. That builds more than ends up in the program. What the program of the Build
-# Test of 2026-12-08 (run 48085154917) needs, as scripts/ci/server-smoke.sh printed it:
-#   Linux, x64 and ARM (ldd): libssl, libcrypto, libm, libgcc_s and libc, and no C++ runtime; so the linker left
-#     transcribe-cpp out, which the server does not call. libssl and libcrypto come from the system for the deb and
-#     the rpm, which ask for them, and from the image for the AppImage, over the program's run path.
-#   macOS, Apple silicon (otool -L): system libraries only, among them libc++ and Accelerate; so some C++ is in it
-#     there. What exactly was not looked at.
+# Only the server and what it needs is built (-p), with the features the server asks for: no Tauri. What its program
+# needs at run time, as scripts/ci/server-smoke.sh prints it:
+#   Linux, x64 and ARM (ldd): libssl, libcrypto, libm, libgcc_s and libc. libssl and libcrypto come from the system
+#     for the deb and the rpm, which ask for them, and from the image for the AppImage, over the program's run path.
+#   macOS, Apple silicon (otool -L): system libraries only.
 #   Windows: not looked at. The audit reads no imports; the program lies beside the app's, where the VC++ runtime is.
 #
-# A target directory of its own, out of caution: the Linux pre-build in build.yml takes the newest transcribe-cpp
-# build it finds in the app's target directory for the app's, and this build makes a second one. Whether that second
-# one would be found there was never tried. The target triple is handed to cargo only where it is not the
-# toolchain's own, which keeps the paths short on Windows.
+# A target directory of its own: the server's crates are built with other features than the app's, and neither build
+# then makes the other's again. The target triple is handed to cargo only where it is not the toolchain's own, which
+# keeps the paths short on Windows.
 #
 # macOS only, since Tauri does not sign what bundle.macOS.files puts into the app:
 #   SIGN_IDENTITY    sign the program with this identity ("-" signs ad hoc), before it is started

@@ -160,7 +160,7 @@ pub fn language_identifier(
 /// is due (`ModelManager::language_identifier_due`): an installation from
 /// before it would have none until its next model download. A while after
 /// the start, and again after a failure (`IDENTIFIER_TRIES`). First deletes
-/// the detector that installation kept for transcribe.cpp.
+/// the detector older versions downloaded, which nothing reads any more.
 pub fn fetch_due_language_identifier(models: &Arc<ModelManager>) {
     let models = Arc::clone(models);
     let spawned = std::thread::Builder::new()

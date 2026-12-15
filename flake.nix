@@ -43,9 +43,6 @@
         libxtst
         gtk-layer-shell
         openssl
-        vulkan-loader
-        vulkan-headers
-        shaderc
       ];
 
       # GStreamer plugins for WebKitGTK audio/video
@@ -145,11 +142,9 @@
               pkgs.bun2nix.hook # Sets up node_modules from pre-fetched bun cache
               jq
               cmake
-              rustPlatform.bindgenHook
-              shaderc
             ];
 
-            # Tests require runtime resources (audio devices, model files, GPU/Vulkan)
+            # Tests require runtime resources (audio devices, model files)
             # not available in the Nix build sandbox
             doCheck = false;
 
@@ -233,13 +228,13 @@
               # Build tools
               cargo-tauri
               pkg-config
-              rustPlatform.bindgenHook
               cmake
             ]);
 
             inherit (commonEnv pkgs)
               GST_PLUGIN_SYSTEM_PATH_1_0;
 
+            # The helpers load the Vulkan loader by themselves.
             LD_LIBRARY_PATH = "${pkgs.lib.makeLibraryPath [ pkgs.libayatana-appindicator pkgs.vulkan-loader ]}";
 
             # Same as wrapGAppsHook4

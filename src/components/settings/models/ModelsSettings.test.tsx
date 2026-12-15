@@ -2,8 +2,7 @@
 // and a processor without AVX2, run no speech models; they dictate on a
 // server. The Models page offers them no model to download, says why and
 // leads to the page Server; the models already on such a computer stay
-// listed, since they keep working for as long as transcribe.cpp is in the
-// package.
+// listed, so that the person can delete them.
 import { describe, expect, mock, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import type { ModelInfo, SpeechHere } from "@/bindings";

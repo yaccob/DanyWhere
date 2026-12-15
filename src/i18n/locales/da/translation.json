@@ -2197,7 +2197,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Højtydende tensor-bibliotek til maskinlæringsinferens på enheden",
-          "details": "DanyWheres lokale tale-til-tekst funktionalitet er bygget på transcribe.cpp og ggml. Tak for det fantastiske arbejde af Georgi Gerganov og bidragyderne."
+          "details": "DanyWheres talemodeller er filer i GGUF, ggmls format, og blev konverteret til transcribe.cpp. Tak for det fantastiske arbejde af Georgi Gerganov og bidragyderne."
         }
       }
     },

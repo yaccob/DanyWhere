@@ -2,8 +2,8 @@
 //!
 //! `catalog.json` is a verbatim copy of the `@handy-computer/models` package's
 //! catalog (the version pinned in `package.json`; `bun run check:catalog`
-//! keeps the two identical). It lists every model transcribe.cpp publishes,
-//! with pinned revisions, per-quant hashes and benchmark results, and marks
+//! keeps the two identical). It lists every model the package's makers
+//! converted to GGUF, with pinned revisions, per-quant hashes and benchmark results, and marks
 //! the curated subset. It is compiled into the binary so Handy ships a
 //! complete model list with zero network access.
 //!
@@ -257,7 +257,7 @@ impl From<&CatalogModel> for ModelDescriptor {
                 m.description.clone()
             },
             caps: CapabilityProbe {
-                verdict: Compatibility::Compatible, // published by transcribe.cpp
+                verdict: Compatibility::Compatible, // the catalog's own files
                 display_name: None,
                 architecture: Some(m.family.clone()),
                 variant: None,

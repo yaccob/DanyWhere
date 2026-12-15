@@ -783,7 +783,7 @@ test("an AppImage is unpacked, not installed, beside a desktop's libraries and n
     assert.ok(run.dnf[0].includes(library), `${library} in: ${run.dnf[0]}`);
   }
   assert.match(run.dnf[0], /install_weak_deps=False/);
-  assert.doesNotMatch(run.dnf[0], /AppImage|webkit|layer-shell|openblas/i);
+  assert.doesNotMatch(run.dnf[0], /AppImage|webkit|layer-shell/i);
   assert.deepEqual(run.rpm, [], "nothing asks rpm for a package");
   assert.ok(
     existsSync(join(run.root, "opt/danywhere-appimage/squashfs-root/AppRun")),

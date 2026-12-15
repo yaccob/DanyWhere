@@ -1,7 +1,6 @@
-// DanyWhere (the user's 173 a, stage A6 of removing transcribe.cpp): model
-// files in the models folder DanyWhere no longer runs (Whisper files in the
-// old .bin format, models of other families placed by hand) are no models
-// in the list any more. The Models page names them, says what they take
+// DanyWhere (the user's 173 a): model files in the models folder DanyWhere
+// no longer runs (Whisper files in the old .bin format, models of other
+// families placed by hand) are no models in the list any more. The Models page names them, says what they take
 // up, and deletes them with one click.
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";

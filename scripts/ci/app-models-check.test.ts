@@ -46,7 +46,7 @@ function wavOfOneSecond(): Buffer {
 
 /** The stand-in hears the sentence once per two seconds of audio: the short
  * recording has one second, the long one a second of silence after each.
- * `FAKE_FAULT` is `<file name>:<engine>` and makes that run hear nothing. */
+ * `FAKE_FAULT` is a model's file name and makes its runs hear nothing. */
 const FAKE_APP = `#!/usr/bin/env python3
 import json, os, sys, wave
 
@@ -60,17 +60,20 @@ if "--list-models" in args:
         return stem if stem.startswith("own") else f"org/{stem.split('-Q')[0]}-gguf/{name}"
     print(json.dumps([{"id": known(name), "is_downloaded": True} for name in files]))
     sys.exit(0)
-model, engine = args[args.index("--model") + 1], args[args.index("--engine") + 1]
+if "--engine" in args:
+    print("error: unexpected argument '--engine' found", file=sys.stderr)
+    sys.exit(2)
+model = args[args.index("--model") + 1]
 with wave.open(args[1]) as wav:
     seconds = wav.getnframes() / wav.getframerate()
 text = " ".join(["${SPOKEN}"] * max(1, int(seconds) // 2))
-if os.environ.get("FAKE_FAULT") == f"{model.split('/')[-1]}:{engine}":
+if os.environ.get("FAKE_FAULT") == model.split("/")[-1]:
     text = ""
-result = {"model": model, "engine": engine, "audio_secs": seconds, "load_ms": 700, "text": text}
+result = {"model": model, "engine": "sharplight", "audio_secs": seconds, "load_ms": 700, "text": text}
 if "--stream-file" in args:
-    result.update(streamed_by=[engine], best_after_last_frame_ms=40, first_text_after_audio_s=[0.5])
+    result.update(streamed_by=["sharplight"], best_after_last_frame_ms=40, first_text_after_audio_s=[0.5])
 else:
-    result.update(bound_backend="cpu", best_ms=250, rtf=4.0, cut_short=None)
+    result.update(bound_backend="cpu", best_ms=250, rtf=4.0)
 print(json.dumps(result))
 `;
 
@@ -204,7 +207,7 @@ function check(
 const tests: [string, () => void][] = [];
 const test = (name: string, body: () => void) => tests.push([name, body]);
 
-test("each model runs with both engines, short and long, a streaming one as a stream too", () => {
+test("each model runs with the short recording and the long one, a streaming one as a stream too", () => {
   const run = check();
   assert.equal(run.code, 0, run.out);
   const ran = run.calls
@@ -213,41 +216,14 @@ test("each model runs with both engines, short and long, a streaming one as a st
       call.args[3].split("/").pop(),
       call.args[0],
       call.args[1].split("/").pop(),
-      call.args[5],
       call.args.includes("--repeat"),
     ]);
-  const short = (model: string, engine: string) => [
-    `${model}.gguf`,
-    "--transcribe-file",
-    "spoken.wav",
-    engine,
-    true,
-  ];
-  const stream = (engine: string) => [
-    "streaming.gguf",
-    "--stream-file",
-    "spoken.wav",
-    engine,
-    false,
-  ];
-  const long = (model: string, engine: string) => [
-    `${model}.gguf`,
-    "--transcribe-file",
-    "long.wav",
-    engine,
-    false,
-  ];
   assert.deepEqual(ran, [
-    short("whole", "worker"),
-    short("whole", "sharplight"),
-    long("whole", "worker"),
-    long("whole", "sharplight"),
-    short("streaming", "worker"),
-    stream("worker"),
-    short("streaming", "sharplight"),
-    stream("sharplight"),
-    long("streaming", "worker"),
-    long("streaming", "sharplight"),
+    ["whole.gguf", "--transcribe-file", "spoken.wav", true],
+    ["whole.gguf", "--transcribe-file", "long.wav", false],
+    ["streaming.gguf", "--transcribe-file", "spoken.wav", true],
+    ["streaming.gguf", "--stream-file", "spoken.wav", false],
+    ["streaming.gguf", "--transcribe-file", "long.wav", false],
   ]);
   assert.deepEqual(run.reports, [
     "streaming-long.json",
@@ -264,19 +240,16 @@ test("another quantization, and a model that isn't offered, come from Hugging Fa
   assert.equal(run.code, 0, run.out);
   const ran = run.calls
     .filter((call) => call.args[0] !== "--list-models")
-    .map((call) => [call.args[3], call.args[5], call.files]);
-  const rounded = "org/whole-gguf/whole-Q4_K_M.gguf";
+    .map((call) => [call.args[3], call.files]);
   assert.deepEqual(ran, [
-    [rounded, "worker", ["whole-Q4_K_M.gguf"]],
-    [rounded, "sharplight", ["whole-Q4_K_M.gguf"]],
-    ["own-Q4_K_M", "worker", ["own-Q4_K_M.gguf"]],
-    ["own-Q4_K_M", "sharplight", ["own-Q4_K_M.gguf"]],
+    ["org/whole-gguf/whole-Q4_K_M.gguf", ["whole-Q4_K_M.gguf"]],
+    ["own-Q4_K_M", ["own-Q4_K_M.gguf"]],
   ]);
   assert.deepEqual(run.reports, [
     "own-Q4_K_M-short.json",
     "whole-Q4_K_M-short.json",
   ]);
-  assert.match(run.summary, /\| own@Q4_K_M \| short \| sharplight \| ok/);
+  assert.match(run.summary, /\| own@Q4_K_M \| short \| ok/);
 });
 
 test("one model at a time is on the disk, and none when the check is through", () => {
@@ -292,24 +265,24 @@ test("the long recording holds the short one that often, and its words are expec
   const report = JSON.parse(
     readFileSync(join(run.dir, "reports", "whole-long.json"), "utf8"),
   );
-  assert.equal(report.engines.sharplight.audio_secs, 6);
-  assert.equal(report.engines.sharplight.word_error, 0);
+  assert.equal(report.run.audio_secs, 6);
+  assert.equal(report.run.word_error, 0);
   assert.equal(report.expected, [SPOKEN, SPOKEN, SPOKEN].join(" "));
 });
 
 test("the table has a row per run, on standard output and in the summary", () => {
   const run = check();
   const row =
-    /\| streaming \| short, stream \| sharplight \| ok \| .*40 after the last frame/;
+    /\| streaming \| short, stream \| ok \| .*40 after the last frame/;
   assert.match(run.out, row);
   assert.match(run.summary, row);
   assert.match(
     run.summary,
-    /\| whole \| long \| worker \| ok \| cpu \| 700 \| 250 \| 4\.0 \| 0\.0% \|/,
+    /\| whole \| long \| ok \| cpu \| 700 \| 250 \| 4\.0 \| 0\.0% \|/,
   );
   assert.equal(
     run.summary.split("\n").filter((l) => /\| ok \|/.test(l)).length,
-    10,
+    5,
   );
 });
 
@@ -319,16 +292,13 @@ test("without copies there is no long recording", () => {
   assert.deepEqual(run.reports, ["streaming-short.json", "whole-short.json"]);
 });
 
-test("a model that fails with one engine fails the check, and the next model still runs", () => {
-  const run = check({ fault: "whole.gguf:sharplight" });
+test("a model that fails fails the check, and the next model still runs", () => {
+  const run = check({ fault: "whole.gguf" });
   assert.equal(run.code, 1, run.out);
   assert.match(run.out, /FAILED: whole$/m);
   assert.match(run.out, /1 of 2 models recognized/);
-  assert.match(
-    run.summary,
-    /\| whole \| short \| sharplight \| FAILED: no text/,
-  );
-  assert.match(run.summary, /\| streaming \| long \| sharplight \| ok/);
+  assert.match(run.summary, /\| whole \| short \| FAILED: no text/);
+  assert.match(run.summary, /\| streaming \| long \| ok/);
 });
 
 test("a file that isn't the catalog's never reaches the app", () => {

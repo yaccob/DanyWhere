@@ -12,7 +12,7 @@
 # For each image it starts one container (docker, or the program CONTAINER_RUNTIME names) from the distribution's own
 # image, with nothing added, and runs scripts/ci/linux-install-check-inside.sh in it, which says what is checked. The
 # container sees this checkout at /repo and the package's folder at /package, both read-only. With --speech (the folder
-# scripts/ci/live-host-speech-fetch.sh fills) the installed app also recognizes the recording, with each of its engines
+# scripts/ci/live-host-speech-fetch.sh fills) the installed app also recognizes the recording
 # (scripts/ci/app-transcribe-check.py), and writes its report into --reports.
 #
 # Every image runs, whatever the one before it did. Exit code 0 when the check passed in every image; 1 otherwise;

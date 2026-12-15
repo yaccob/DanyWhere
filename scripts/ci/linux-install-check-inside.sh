@@ -11,10 +11,10 @@
 #   2. Before anything else is installed, ldd looks at the program, at each library in the app's own folder and at the
 #      helpers: a library that is "not found" now is one the package doesn't say it depends on.
 #   3. Only then come the check's own tools (a display without a screen, Python, awk), and the program starts: --version
-#      names the commit, --list-devices lists the compute devices.
+#      names the commit, --list-devices lists the compute devices of the speech helper, which the app has to find where
+#      its package put it.
 #   4. Each Sharplight helper the package brings gets the smoke test of the package audit.
-#   5. With --speech, the installed app recognizes the recording with each of its engines
-#      (scripts/ci/app-transcribe-check.py).
+#   5. With --speech, the installed app recognizes the recording (scripts/ci/app-transcribe-check.py).
 #
 # An AppImage goes the same way, with two differences. Nothing installs it: it is copied, made executable and unpacked
 # (a container has no FUSE), and it starts as the file itself, told to unpack itself (APPIMAGE_EXTRACT_AND_RUN). And
@@ -278,6 +278,15 @@ else
 fi
 if devices=$("$program" --list-devices 2>&1); then
   echo "$devices"
+  # Without the helper the app says so and ends with 0.
+  case "$devices" in
+    *"Speech helper compute devices:"*) ;;
+    *)
+      if [ -d "$lib/danywhere-live-host" ]; then
+        problem "$binary doesn't find the speech helper its package brings: $devices"
+      fi
+      ;;
+  esac
 else
   problem "$binary --list-devices failed: $devices"
 fi

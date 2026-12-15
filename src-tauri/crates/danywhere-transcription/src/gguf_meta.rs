@@ -9,8 +9,8 @@
 //!
 //! This is intentionally not a full GGUF library — it reads what Handy needs to
 //! display a model's capabilities before download. Format reference: GGUF v2/v3,
-//! little-endian. v1 (32-bit lengths) is not supported; every transcribe-cpp
-//! model is v3.
+//! little-endian. v1 (32-bit lengths) is not supported; every speech model is
+//! v3.
 
 use std::collections::HashMap;
 

@@ -2193,7 +2193,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Hochleistungs-Inferenz des Whisper-Spracherkennungsmodells von OpenAI",
-          "details": "DanyWhere verwendet ggml für schnelle, lokale Sprach-zu-Text-Verarbeitung. Dank an Georgi Gerganov und die Mitwirkenden für ihre großartige Arbeit."
+          "details": "DanyWheres Sprachmodelle sind Dateien im Format GGUF von ggml und wurden für transcribe.cpp umgewandelt. Danke an Georgi Gerganov und alle Mitwirkenden für die großartige Arbeit."
         }
       },
       "whatsNewUpdates": {

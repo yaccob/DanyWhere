@@ -228,8 +228,7 @@ const renderFlow = async ({
   mockIpc(CHECK_ACCESSIBILITY, () => true);
   mockIpc(CHECK_MICROPHONE, () => microphone);
   // Whether this computer has a GPU comes from the speech helper's devices
-  // (`speech_devices`), not from transcribe.cpp's list, which still names
-  // one here: the tier must not follow it.
+  // (`speech_devices`).
   mockCommand("getSpeechDevices", async () => ({
     devices: gpu
       ? [
