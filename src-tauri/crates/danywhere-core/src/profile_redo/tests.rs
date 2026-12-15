@@ -245,6 +245,7 @@ fn made_in_defaults(
         values: default_values(settings),
         end,
         instruction_key,
+        misheard: false,
     }
 }
 
@@ -1188,6 +1189,7 @@ fn only_the_last_dictation_is_remembered() {
         values: default_values(&settings),
         end: end_with(true),
         instruction_key: false,
+        misheard: false,
     };
     let last = LastDictation::default();
     last.remember(made(41));
@@ -1205,6 +1207,7 @@ fn two_owners_remember_their_own_last_dictation() {
         values: default_values(&settings),
         end: end_with(true),
         instruction_key: false,
+        misheard: false,
     };
     let one = LastDictation::default();
     let other = LastDictation::default();
@@ -1379,3 +1382,7 @@ fn the_redo_for_another_profile_sends_the_pieces_the_entry_keeps() {
         }
     }
 }
+
+// DanyWhere: the word lists' names when the redo transcribes again
+// (`word_list_check::Names`).
+mod names;

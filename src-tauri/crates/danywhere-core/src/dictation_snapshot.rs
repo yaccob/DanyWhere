@@ -82,6 +82,9 @@ impl DictationSnapshot {
             values: self.values.clone(),
             end: self.end.clone(),
             instruction_key: self.instruction_key,
+            // The flow says what its transcript had
+            // (`MadeWith::with_misheard`).
+            misheard: false,
         }
     }
 

@@ -25,7 +25,7 @@ use specta::Type;
 
 use crate::cancellation::complete_unless_cancelled;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
-use crate::dictation_context::{ContextQuery, PromptSelection, WordReplacement};
+use crate::dictation_context::{ContextQuery, PromptSelection};
 use crate::dictation_record::DeliveryWay;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::history_entry::{EntrySelection, SpokenInstruction, TranscribedWith};
@@ -40,7 +40,6 @@ use crate::speech_failure::notice_detail;
 use crate::text_selection::{
     BeforeInsert, Collapsed, CursorAtEnd, Placement, SelectedText, SelectionUse,
 };
-use crate::transcript_text::WordListMatch;
 use crate::transcription_result::Transcription;
 use crate::tray_state::TrayIconState;
 use ports::RecordingFault;
@@ -269,39 +268,6 @@ fn finish_post_process_failed<P: Report + Session>(
     ports.raise(failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation));
     ports.tray(TrayIconState::Idle);
     ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
-}
-
-/// DanyWhere: `transcription` with the candidates the word list check
-/// confirmed replaced by their terms (`checked`), and what was replaced;
-/// as heard when the check failed (`word_list_check`).
-fn apply_word_list_check(
-    settings: &AppSettings,
-    transcription: String,
-    checked: Result<Vec<WordListMatch>, String>,
-) -> (String, Vec<WordReplacement>) {
-    match checked {
-        Ok(confirmed) => {
-            let terms = crate::word_lists::merged_vocabulary(settings);
-            let (text, replaced) = crate::transcript_text::apply_word_list_matches(
-                &transcription,
-                &terms,
-                crate::word_list_check::CANDIDATE_THRESHOLD,
-                &confirmed,
-            );
-            let replaced = replaced
-                .into_iter()
-                .map(|(original, replacement)| WordReplacement {
-                    original,
-                    replacement,
-                })
-                .collect();
-            (text, replaced)
-        }
-        Err(e) => {
-            warn!("The word list check failed, keeping the transcript as heard: {e}");
-            (transcription, Vec::new())
-        }
-    }
 }
 
 /// Finishes `dictation`: stops its recording, transcribes it, post-processes
@@ -608,10 +574,13 @@ async fn finish_transcribed<P: DictationPorts>(
     // wants it, else a hint for post-processing
     // (`word_list_check`). A dictation with a spoken instruction
     // post-processes unless its profile never does, so the hint goes along.
-    let candidates =
-        crate::word_list_check::candidates(&snapshot.settings, &transcription, takes_vocabulary);
-    let checks_words = !candidates.is_empty()
-        && crate::word_list_check::wanted(&snapshot.settings, snapshot.post_process);
+    let names = crate::word_list_check::Names::of(
+        &snapshot.settings,
+        &transcription,
+        takes_vocabulary,
+        snapshot.post_process,
+    );
+    let checks_words = names.checks;
 
     // DanyWhere: the text and the spoken instruction are kept in the note
     // next to the recording until the entry is saved, so the app ending
@@ -644,8 +613,10 @@ async fn finish_transcribed<P: DictationPorts>(
             working: Working::PostProcessing,
             streaming: use_streaming_overlay,
         });
-        let Some(checked) = complete_unless_cancelled(
-            ports.check_word_list(&snapshot.settings, &transcription, &candidates),
+        let Some((text, replaced)) = crate::word_list_check::settle(
+            &snapshot.settings,
+            &transcription,
+            ports.check_word_list(&snapshot.settings, &transcription, &names.candidates),
             || ports.cancelled(),
         )
         .await
@@ -654,18 +625,13 @@ async fn finish_transcribed<P: DictationPorts>(
             end_cancelled_discarding(ports, &file_name);
             return;
         };
-        let (text, replaced) = apply_word_list_check(&snapshot.settings, transcription, checked);
         if !replaced.is_empty() && !text.trim().is_empty() {
             // The text as checked, for the next start too.
             note = note.with_text(&text);
             ports.keep_note(&file_name, &note);
         }
         ports.show_in_progress(&recorded.with_text(&text, stage_after_check));
-        for replacement in replaced {
-            if !word_replacements.contains(&replacement) {
-                word_replacements.push(replacement);
-            }
-        }
+        crate::word_list_check::add_replaced(&mut word_replacements, replaced);
         text
     } else {
         transcription
@@ -737,7 +703,7 @@ async fn finish_transcribed<P: DictationPorts>(
         ContextQuery::for_new_dictation(None, word_replacements.clone()).without_context()
     };
     let context_query = asked_for
-        .with_misheard(candidates)
+        .with_misheard(names.candidates.clone())
         .with_selection(prompt_selection.clone())
         // DanyWhere: the collected context taken when the recording ended.
         .with_pieces(snapshot.pieces_to_send())
@@ -837,7 +803,7 @@ async fn finish_transcribed<P: DictationPorts>(
             // what it was made with.
             Ok(entry) => {
                 saved_entry_id = Some(entry.id);
-                ports.remember(snapshot.made_with(entry.id));
+                ports.remember(snapshot.made_with(entry.id).with_misheard(names.misheard()));
                 if let Err(err) = ports.record_entry_context(
                     entry.id,
                     window.as_ref(),
