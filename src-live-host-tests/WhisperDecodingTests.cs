@@ -42,4 +42,34 @@ public sealed class WhisperDecodingTests
         Assert.False(parakeet.Timestamps);
         Assert.Empty(parakeet.Switches);
     }
+
+    /// <summary>The bytes of a text over those of its zlib stream: how Sharplight measures a window's text
+    /// (EncoderDecoderSpeechRecognizer.CompressionRatio).</summary>
+    private static double Ratio(string text)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text);
+        using var compressed = new MemoryStream();
+        using (var zlib = new System.IO.Compression.ZLibStream(compressed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+        {
+            zlib.Write(bytes);
+        }
+
+        return (double)bytes.Length / compressed.Length;
+    }
+
+    [Theory]
+    [InlineData("And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.", 3)]
+    [InlineData("Bitte schick mir bis Freitag die Zahlen aus dem letzten Quartal, damit ich den Bericht fertig machen kann.", 3)]
+    [InlineData("The meeting takes place on Tuesday in the large conference room.", 6)]
+    [InlineData("Eins, zwei, drei, Test, Test.", 8)]
+    public void A_sentence_said_again_and_again_in_one_window_is_no_loop(string sentence, int times)
+        => Assert.InRange(Ratio(string.Join(" ", Enumerable.Repeat(sentence, times))), 1, WhisperDecoding.LoopRatio);
+
+    [Theory]
+    [InlineData("President Obama, ", 70)]
+    [InlineData("Thank you. ", 70)]
+    [InlineData("Vielen Dank. ", 55)]
+    [InlineData("I'm going to go to the next one. ", 22)]
+    public void A_text_that_fills_the_window_with_one_phrase_is_a_loop(string phrase, int times)
+        => Assert.True(Ratio(string.Concat(Enumerable.Repeat(phrase, times))) > WhisperDecoding.LoopRatio);
 }

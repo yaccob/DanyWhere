@@ -24,6 +24,18 @@ namespace DanyWhere.LiveHost;
 /// once; the app keeps one model per process.</param>
 internal sealed record WhisperDecoding(bool Timestamps, IReadOnlyDictionary<string, string> Switches)
 {
+    /// <summary>
+    /// How many times its compressed size a window's text may have before it counts as a loop and is decoded again, for a run that asks
+    /// for second tries.
+    /// <para>
+    /// Whisper's own limit is 2.4. transcribe.cpp measures the numbers of the tokens by it, as Hugging Face transformers do, Sharplight the
+    /// text, which compresses far better: a sentence said three times in one window is over it there, and second tries at rising
+    /// temperatures take its place, which leave speech out. Said again and again, a sentence comes to 3 to 7, a loop that fills the
+    /// window to 16 and more.
+    /// </para>
+    /// </summary>
+    public const double LoopRatio = 10;
+
     /// <summary>Every other model: decoded as Sharplight comes, without timestamps.</summary>
     private static readonly WhisperDecoding s_others = new(false, new Dictionary<string, string>());
 
