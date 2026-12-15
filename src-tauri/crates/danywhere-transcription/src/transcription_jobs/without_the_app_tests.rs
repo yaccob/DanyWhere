@@ -443,3 +443,44 @@ fn the_wand_post_processes_again_with_the_prompt_of_the_end_it_took() {
         vec![Some("Translate into English.".to_string())]
     );
 }
+
+// DanyWhere: a transcribed file's recording takes its name by an empty file
+// (`recording::names::take_recording_name`) and replaces it.
+#[test]
+fn two_files_transcribed_in_a_row_keep_a_recording_each_and_nothing_beside() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let built = jobs_without_the_app(dir.path(), FakePostProcessing::answering(None));
+    let tone = |n: usize| -> Vec<f32> { (0..n).map(|i| 0.3 * (i as f32 * 0.07).sin()).collect() };
+    let mut entries = Vec::new();
+    for samples in [8_000, 12_000] {
+        let file = dir.path().join(format!("talk-{samples}.wav"));
+        danywhere_storage::recording::save_wav_file(&file, &tone(samples)).expect("the file");
+        entries.push((built.jobs.transcribe_file(file).expect("queued"), samples));
+    }
+    let recordings = built.history.recordings_dir();
+    for (entry, samples) in &entries {
+        assert!(
+            entry.file_name.starts_with("handy-file-"),
+            "{}",
+            entry.file_name
+        );
+        let read =
+            danywhere_storage::recording::read_recording_samples(recordings.join(&entry.file_name))
+                .expect("its recording");
+        assert_eq!(read.len(), *samples, "{}", entry.file_name);
+    }
+    assert_ne!(entries[0].0.file_name, entries[1].0.file_name);
+    let mut files: Vec<String> = std::fs::read_dir(recordings)
+        .expect("the recordings")
+        .map(|e| {
+            e.expect("a file")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    files.sort();
+    let mut expected: Vec<String> = entries.iter().map(|(e, _)| e.file_name.clone()).collect();
+    expected.sort();
+    assert_eq!(files, expected, "no .partial and no empty file left");
+}
