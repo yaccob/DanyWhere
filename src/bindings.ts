@@ -1646,6 +1646,14 @@ async getModelInfo(modelId: string) : Promise<Result<ModelInfo | null, string>> 
 async getSpeechHere() : Promise<SpeechHere> {
     return await TAURI_INVOKE("get_speech_here");
 },
+/**
+ * The package this computer should run, where DanyWhere runs in the one
+ * for another processor (`danywhere_core::package_fit`); `None` where it
+ * fits or the system doesn't say.
+ */
+async getRightPackage() : Promise<RightPackage | null> {
+    return await TAURI_INVOKE("get_right_package");
+},
 async downloadModel(modelId: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("download_model", { modelId }) };
@@ -3252,7 +3260,15 @@ post_process_failure?: string | null;
 /**
  * How and where its text went.
  */
-delivered?: RecordedDelivery | null }
+delivered?: RecordedDelivery | null; 
+/**
+ * DanyWhere: the requests of its post-processings that gave no text,
+ * the dictation's and History's, oldest first: whom each was for and
+ * whether it reached them (`failed_request`), so that History's line
+ * "Sent" names them. A failure kept before this was reads as what its
+ * reason tells (`FailedRequest::inferred`, by the storage).
+ */
+failed_requests?: FailedRequest[] }
 /**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS
@@ -3507,6 +3523,24 @@ word_replacements: WordReplacement[];
  * post-processed since. Left out when `None`.
  */
 context_outcome?: EntryContextOutcome | null }
+/**
+ * A post-processing's request that gave no text: whom it was for and
+ * whether it reached them. Both `None`: nobody was to get it.
+ */
+export type FailedRequest = { 
+/**
+ * When it ended, in Unix seconds.
+ */
+at: number; 
+/**
+ * History ran it again for an entry; otherwise the dictation did.
+ */
+from_history?: boolean; server?: ServerReached | null; provider?: ProviderReached | null; 
+/**
+ * Read from a failure kept before this was (`Self::inferred`), not
+ * kept as it happened.
+ */
+inferred?: boolean }
 /**
  * A failure as the setup's commands return it: the reason's name
  * (`post_process_failure`) and the notice's detail, a JSON object that
@@ -4415,7 +4449,15 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * hand. Raised at the start, once the choice has been given up. Detail:
  * the models' names.
  */
-"ModelNoLongerSupported"
+"ModelNoLongerSupported" | 
+/**
+ * DanyWhere: the app runs in the package for another processor (the
+ * Intel package on a Mac with Apple silicon, the x64 one on Windows on
+ * ARM), so this computer turns speech into text itself not at all (the
+ * Mac) or much slower (Windows) (`package_fit`). Raised at a start, once
+ * per version. Detail: the right package's id (`RightPackage::id`).
+ */
+"WrongPackage"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -4453,7 +4495,11 @@ export type NoticeSource = "dictation" | "file" | "model" |
 /**
  * DanyWhere: the History database (`danywhere_storage::history_open`).
  */
-"history"
+"history" | 
+/**
+ * DanyWhere: the package the app runs in (`package_fit`).
+ */
+"package"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
@@ -4865,6 +4911,37 @@ id: string;
  */
 active: boolean }
 /**
+ * The provider that was to post-process: what reached it.
+ */
+export type ProviderReached = { 
+/**
+ * The provider's id in the settings (`openai`, `local`, …).
+ */
+id: string; model?: string | null; reached: Reached; 
+/**
+ * The server was to hand the request on to it; otherwise this
+ * computer asked it.
+ */
+through_server?: boolean }
+/**
+ * Whether a request reached whoever was to get it. Ordered: a request
+ * asked twice reached them as far as the furthest of its tries.
+ */
+export type Reached = 
+/**
+ * Nothing was sent: no request was begun, or no connection was made.
+ */
+"no" | 
+/**
+ * It may have reached them: it went out and no answer came (a time
+ * limit, a connection that broke), or how it ended isn't known.
+ */
+"maybe" | 
+/**
+ * It reached them: they answered, if with a refusal or an error.
+ */
+"yes"
+/**
  * Whether post-processing can run, or what it lacks.
  */
 export type Readiness = "ready" | 
@@ -5001,6 +5078,18 @@ export type ReprocessMode =
 /**
  * A retired ONNX model found on disk.
  */
+/**
+ * The package this computer should run, where it runs another one.
+ */
+export type RightPackage = 
+/**
+ * DanyWhere for Macs with Apple silicon, running here as the Intel one.
+ */
+"mac_apple_silicon" | 
+/**
+ * DanyWhere for Windows on ARM64, running here as the x64 one.
+ */
+"windows_arm64"
 export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
 /**
  * One window, as History's "same window" filter names it.
@@ -5254,6 +5343,21 @@ export type ServerPostProcessing =
  * profile's key, which goes to the server with the dictation.
  */
 { kind: "forward" }
+/**
+ * The server that was to post-process: what reached it.
+ */
+export type ServerReached = { 
+/**
+ * Its name as its operator set it, as the app knew it then; `None`
+ * when no session had told it.
+ */
+name?: string | null; reached: Reached; 
+/**
+ * The job carried the profile's API key, to hand on to the provider
+ * (`post_process_job::JobModel::Forwarded`): the key went as far as
+ * the job did.
+ */
+with_key?: boolean }
 /**
  * The overlay's sign for a dictation whose audio goes to a server; `None`
  * (no sign) while this computer transcribes it.

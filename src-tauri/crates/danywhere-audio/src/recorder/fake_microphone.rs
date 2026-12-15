@@ -207,43 +207,199 @@ impl input_level::RaiseNote for FakeLevel {
     }
 }
 
-/// DanyWhere: the system's output mute of a test: unmuted unless built
-/// [`muted_before`](Self::muted_before), and every change written down.
-/// Clones share it.
-#[derive(Clone, Default)]
-pub struct FakeOutput {
-    muted: Arc<Mutex<bool>>,
-    changes: Arc<Mutex<Vec<bool>>>,
+/// DanyWhere: the default output device of a [`FakeOutput`].
+pub const SPEAKERS: &str = "fake:speakers";
+
+/// DanyWhere: one thing that happened to a [`FakeOutput`], in order.
+#[derive(Debug, Clone, PartialEq)]
+pub enum OutputCall {
+    /// The note written with these entries; none: removed.
+    Noted(Vec<output_mute::Muted>),
+    /// The device muted (`true`) or unmuted by the recorder.
+    Set(String, bool),
+    /// Something else a test writes down between them, such as the
+    /// microphone's open.
+    Mark(&'static str),
+}
+
+#[derive(Default)]
+struct Outputs {
+    /// Each device there is, with its mute.
+    muted: std::collections::HashMap<String, bool>,
+    default: Option<String>,
+    note: Option<String>,
+    calls: Vec<OutputCall>,
+    /// Devices whose sets fail.
+    refusing: std::collections::HashSet<String>,
+}
+
+/// DanyWhere: the system's output devices of a test: one, [`SPEAKERS`],
+/// the default and unmuted unless built [`muted_before`](Self::muted_before),
+/// and the note of a mute in memory, as the note's text. Every set and
+/// every note written by the recorder is written down
+/// ([`calls`](Self::calls)); what the test does as the person or the
+/// system isn't. Clones share everything.
+#[derive(Clone)]
+pub struct FakeOutput(Arc<Mutex<Outputs>>);
+
+impl Default for FakeOutput {
+    fn default() -> Self {
+        let mut outputs = Outputs::default();
+        outputs.muted.insert(SPEAKERS.to_string(), false);
+        outputs.default = Some(SPEAKERS.to_string());
+        Self(Arc::new(Mutex::new(outputs)))
+    }
 }
 
 impl FakeOutput {
     /// An output the user had muted already.
     pub fn muted_before() -> Self {
         let output = Self::default();
-        *output.muted.lock().unwrap() = true;
+        output.person_sets(SPEAKERS, true);
         output
     }
 
-    /// The manager's port to it.
+    fn lock(&self) -> std::sync::MutexGuard<'_, Outputs> {
+        self.0.lock().unwrap()
+    }
+
+    /// The manager's ports to it.
     pub fn port(&self) -> OutputMute {
-        let read = self.clone();
-        let set = self.clone();
         OutputMute {
-            read: Arc::new(move || Some(*read.muted.lock().unwrap())),
-            set: Arc::new(move |muted| {
-                *set.muted.lock().unwrap() = muted;
-                set.changes.lock().unwrap().push(muted);
-            }),
+            devices: Arc::new(self.clone()),
+            note: Arc::new(self.clone()),
         }
     }
 
+    /// Whether the default output is muted.
     pub fn is_muted(&self) -> bool {
-        *self.muted.lock().unwrap()
+        let outputs = self.lock();
+        outputs
+            .default
+            .as_ref()
+            .and_then(|device| outputs.muted.get(device).copied())
+            .unwrap_or(false)
     }
 
-    /// Every mute (`true`) and unmute (`false`) set, in order.
+    /// Whether `device` is muted; `None`: it isn't there.
+    pub fn muted(&self, device: &str) -> Option<bool> {
+        self.lock().muted.get(device).copied()
+    }
+
+    /// Every mute (`true`) and unmute (`false`) set, on any device, in
+    /// order.
     pub fn changes(&self) -> Vec<bool> {
-        self.changes.lock().unwrap().clone()
+        self.lock()
+            .calls
+            .iter()
+            .filter_map(|call| match call {
+                OutputCall::Set(_, muted) => Some(*muted),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Everything written down, in order.
+    pub fn calls(&self) -> Vec<OutputCall> {
+        self.lock().calls.clone()
+    }
+
+    /// Writes `mark` down between the recorder's calls.
+    pub fn mark(&self, mark: &'static str) {
+        self.lock().calls.push(OutputCall::Mark(mark));
+    }
+
+    /// The person mutes or unmutes `device` (plugged in if it wasn't).
+    pub fn person_sets(&self, device: &str, muted: bool) {
+        self.lock().muted.insert(device.to_string(), muted);
+    }
+
+    /// `device` is unplugged: it can't be read or set; the default is
+    /// `then_default` (`None`: no output).
+    pub fn unplug(&self, device: &str, then_default: Option<&str>) {
+        let mut outputs = self.lock();
+        outputs.muted.remove(device);
+        outputs.default = then_default.map(str::to_string);
+    }
+
+    /// `device` is plugged in, its mute as it is in `muted`; `default`:
+    /// it becomes the default output.
+    pub fn plug(&self, device: &str, muted: bool, default: bool) {
+        let mut outputs = self.lock();
+        outputs.muted.insert(device.to_string(), muted);
+        if default {
+            outputs.default = Some(device.to_string());
+        }
+    }
+
+    /// `device`'s sets fail from now on (`false`: no longer).
+    pub fn refuse(&self, device: &str, refusing: bool) {
+        let mut outputs = self.lock();
+        if refusing {
+            outputs.refusing.insert(device.to_string());
+        } else {
+            outputs.refusing.remove(device);
+        }
+    }
+
+    /// The note's text; `None`: there is no note.
+    pub fn note_text(&self) -> Option<String> {
+        self.lock().note.clone()
+    }
+
+    /// A note as an earlier run (or a damaged file) left it.
+    pub fn leave_note(&self, text: &str) {
+        self.lock().note = Some(text.to_string());
+    }
+}
+
+impl output_mute::OutputDevices for FakeOutput {
+    fn default_output(&self) -> Option<String> {
+        self.lock().default.clone()
+    }
+
+    fn read(&self, device: &str) -> Option<bool> {
+        self.muted(device)
+    }
+
+    fn set(&self, device: &str, muted: bool) -> bool {
+        let mut outputs = self.lock();
+        outputs
+            .calls
+            .push(OutputCall::Set(device.to_string(), muted));
+        if outputs.refusing.contains(device) {
+            return false;
+        }
+        match outputs.muted.get_mut(device) {
+            Some(state) => {
+                *state = muted;
+                true
+            }
+            None => false,
+        }
+    }
+}
+
+impl output_mute::MuteNote for FakeOutput {
+    fn load(&self) -> Vec<output_mute::Muted> {
+        self.note_text()
+            .map(|text| {
+                note_file::entries(&text)
+                    .filter_map(output_mute::Muted::from_text)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn save(&self, all: &[output_mute::Muted]) {
+        let mut outputs = self.lock();
+        outputs.note = (!all.is_empty()).then(|| {
+            all.iter()
+                .map(output_mute::Muted::to_text)
+                .collect::<Vec<_>>()
+                .join("\n")
+        });
+        outputs.calls.push(OutputCall::Noted(all.to_vec()));
     }
 }
 

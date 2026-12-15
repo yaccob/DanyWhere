@@ -44,6 +44,8 @@ pub enum NoticeSource {
     Update,
     /// DanyWhere: the History database (`danywhere_storage::history_open`).
     History,
+    /// DanyWhere: the package the app runs in (`package_fit`).
+    Package,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -162,6 +164,12 @@ pub enum NoticeCode {
     /// hand. Raised at the start, once the choice has been given up. Detail:
     /// the models' names.
     ModelNoLongerSupported,
+    /// DanyWhere: the app runs in the package for another processor (the
+    /// Intel package on a Mac with Apple silicon, the x64 one on Windows on
+    /// ARM), so this computer turns speech into text itself not at all (the
+    /// Mac) or much slower (Windows) (`package_fit`). Raised at a start, once
+    /// per version. Detail: the right package's id (`RightPackage::id`).
+    WrongPackage,
 }
 
 impl NoticeCode {
@@ -208,7 +216,9 @@ impl NoticeCode {
             // instead of the server.
             | Self::ServerDidNotPostProcess
             // Another model dictates, or none until the user picks one.
-            | Self::ModelNoLongerSupported => NoticeLevel::Warning,
+            | Self::ModelNoLongerSupported
+            // DanyWhere runs, but not as fast or as fully as it would.
+            | Self::WrongPackage => NoticeLevel::Warning,
         }
     }
 
@@ -250,6 +260,7 @@ impl NoticeCode {
             Self::ServerDidNotPostProcess => &strings.server_did_not_post_process_title,
             Self::ServerNeededForDictation => &strings.server_needed_for_dictation_title,
             Self::ModelNoLongerSupported => &strings.model_no_longer_supported_title,
+            Self::WrongPackage => &strings.wrong_package_title,
         }
     }
 }

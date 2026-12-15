@@ -523,6 +523,45 @@ impl FailureReason {
         })
     }
 
+    /// DanyWhere: the reason named `name` in a notice's detail, the
+    /// inverse of [`Self::name`]; `None` for a name this build doesn't
+    /// know. A status or an error isn't in the name: `status` reads as
+    /// status 0, `other` with no error (`failed_request::FailedRequest::inferred`
+    /// needs the kind alone).
+    pub fn named(name: &str) -> Option<Self> {
+        Some(match name {
+            "not-set-up" => FailureReason::NotSetUp,
+            "no-provider" => FailureReason::NoProvider,
+            "no-model" => FailureReason::NoModel,
+            "no-prompt" => FailureReason::NoPrompt,
+            "no-api-key" => FailureReason::NoApiKey,
+            "no-sign-in" => FailureReason::NoSignIn,
+            "key-refused" => FailureReason::KeyRefused,
+            "no-credit" => FailureReason::NoCredit,
+            "free-daily-limit" => FailureReason::FreeDailyLimit,
+            "key-limit" => FailureReason::KeyLimit,
+            "free-busy" => FailureReason::FreeBusy,
+            "plan-limit" => FailureReason::PlanLimit,
+            "plan-not-eligible" => FailureReason::PlanNotEligible,
+            "sign-in-expired" => FailureReason::SignInExpired,
+            "rate-limited" => FailureReason::RateLimited,
+            "model-not-found" => FailureReason::ModelNotFound,
+            "unreachable" => FailureReason::Unreachable,
+            "timeout" => FailureReason::Timeout,
+            "status" => FailureReason::Status(0),
+            "empty-reply" => FailureReason::EmptyReply,
+            "truncated" => FailureReason::Truncated,
+            "implausible-reply" => FailureReason::ImplausibleReply,
+            "too-long-for-local-model" => FailureReason::TooLongForLocalModel,
+            "unavailable" => FailureReason::Unavailable,
+            "local-model-missing" => FailureReason::LocalModelMissing,
+            "server-did-not-post-process" => FailureReason::ServerDidNotPostProcess,
+            "profile-gone" => FailureReason::ProfileGone,
+            "other" => FailureReason::Other(String::new()),
+            _ => return None,
+        })
+    }
+
     /// [`FailureReason::Other`] with `error`, shortened to
     /// [`MAX_ERROR_CHARS`].
     pub fn other(error: &str) -> Self {
