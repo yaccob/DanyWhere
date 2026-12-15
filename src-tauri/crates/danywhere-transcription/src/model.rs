@@ -22,6 +22,7 @@ mod progress;
 mod retired;
 
 pub use dropped::DroppedModel;
+pub use identifier_files::{fetch_after, IDENTIFIER_TRIES};
 pub use language::effective_language;
 pub(crate) use language::supported_code;
 pub use progress::{ProgressTarget, LANGUAGE_DETECTOR_ID};

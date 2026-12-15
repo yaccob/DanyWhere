@@ -5,6 +5,7 @@
 mod compare;
 mod detector;
 pub mod identifier;
+pub mod need;
 pub mod policy;
 pub mod speech;
 
