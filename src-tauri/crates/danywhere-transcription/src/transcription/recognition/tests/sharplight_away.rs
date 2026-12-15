@@ -273,12 +273,13 @@ fn a_short_dictation_loses_no_more_than_the_starts_ask_may_still_take() {
 }
 
 /// A server that refuses the connection: the start's ask knows it at once,
-/// and this computer holds the model long before the recording ends.
+/// on Windows after about two seconds or once the ask's limit is over, and
+/// this computer holds the model before the recording ends.
 #[test]
 fn a_server_that_refuses_costs_the_first_dictation_after_the_start_nothing() {
     let (with, _stub) = started_after_a_kept_offer(Server::Refuses, false);
 
-    let dictated = with.dictate(rhythm().models_limit, Duration::ZERO);
+    let dictated = with.dictate(rhythm().models_limit * 2, Duration::ZERO);
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
     assert_eq!(dictated.held_at_end, Some(Engine::Sharplight));
