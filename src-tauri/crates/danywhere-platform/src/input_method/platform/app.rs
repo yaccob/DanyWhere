@@ -1659,12 +1659,10 @@ mod tests {
             took >= short().total - Duration::from_millis(20),
             "{took:?}"
         );
-        // The answer gets `min_answer` even past `total`.
+        // Every wait is cut to what is left of `total`; the answer's least
+        // time, `min_answer`, fits into it here.
         let asked = s.link.asked();
-        assert!(
-            asked <= short().total + short().min_answer,
-            "asked to wait {asked:?}"
-        );
+        assert!(asked <= short().total, "asked to wait {asked:?}");
     }
 
     // --- installing ---
