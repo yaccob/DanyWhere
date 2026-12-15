@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "28 भाषामा लाइभ प्रिभ्यू। शुद्धता भाषाअनुसार धेरै फरक पर्छ।"
+    },
+    "facts": {
+      "onlyLanguage": "केवल {{language}}।",
+      "namedLanguages": "भाषाहरू: {{languages}}।",
+      "languageCount_zero": "{{n}} भाषा।",
+      "languageCount_one": "{{n}} भाषा।",
+      "languageCount_two": "{{n}} भाषा।",
+      "languageCount_few": "{{n}} भाषा।",
+      "languageCount_many": "{{n}} भाषा।",
+      "languageCount_other": "{{n}} भाषा।",
+      "veryAccurate": "धेरै शुद्ध।",
+      "veryAccurateIn": "धेरै शुद्ध: {{languages}}।",
+      "veryAccurateInCount_zero": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_one": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_two": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_few": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_many": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_other": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "livePreview": "लाइभ प्रिभ्यू।",
+      "translates": "अंग्रेजीमा अनुवाद गर्छ।",
+      "speechModel": "डिक्टेसनका लागि स्पिच मोडेल।"
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "यसले पोस्ट-प्रोसेस गर्नुहोस्",
         "active": "सक्रिय",
         "withoutSpokenInstruction": "बोलिएको निर्देशनबिना",
-        "withInstruction": "निर्देशनसहित…"
+        "withInstruction": "निर्देशनसहित…",
+        "withAppProfile": "प्रोफाइल “{{profile}}” सँग ({{app}} का लागि)",
+        "withAppProfileHint": "आज {{app}} मा गरिएको डिक्टेसन जसरी प्रशोधन हुन्थ्यो, यो संस्करणलाई त्यसरी नै प्रशोधन गर्छ। नतिजा नयाँ संस्करणको रूपमा थपिन्छ।",
+        "appProfileOff": "यो प्रोफाइलले कहिल्यै प्रशोधन गर्दैन।",
+        "appProfileNoProvider": "यो प्रोफाइलमा प्रशोधनका लागि कुनै प्रदायक छैन।",
+        "appProfileNoModel": "यो प्रोफाइलमा प्रशोधनका लागि कुनै मोडेल छैन।",
+        "appProfileNoPrompt": "यो प्रोफाइलमा कुनै सक्रिय प्रम्प्ट छैन।"
       },
       "instructionField": {
         "label": "यो पोस्ट-प्रोसेसिङका लागि तपाईंको निर्देशन",
@@ -2463,7 +2490,9 @@
         "manageUsage": "प्रयोग व्यवस्थापन गर्नुहोस्",
         "changeSetup": "सेटअप बदल्नुहोस्",
         "signInAgain": "फेरि साइन इन गर्नुहोस्"
-      }
+      },
+      "profileGone": "यस प्रविष्टिको एपको प्रोफाइल बीचमै मेटाइयो; केही पठाइएन।",
+      "inProfile": "प्रोफाइल: “{{profile}}”।"
     },
     "appMissedShortcutTitle": "कपी भयो – एप फेरि सुरु गर्नुहोस्",
     "appMissedShortcut": "DanyWhere ले डिक्टेसन सर्टकट मिलाउँदा {{app}} पहिले नै खुला थियो, त्यसैले यसले फेरि सुरु गरेपछि मात्र सर्टकट चिन्छ। टेक्स्ट क्लिपबोर्डमा छ।",

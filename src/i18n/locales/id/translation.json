@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Pratinjau langsung dalam 28 bahasa. Akurasinya sangat bervariasi menurut bahasa."
+    },
+    "facts": {
+      "onlyLanguage": "Hanya bahasa {{language}}.",
+      "namedLanguages": "Bahasa: {{languages}}.",
+      "languageCount_zero": "{{n}} bahasa.",
+      "languageCount_one": "{{n}} bahasa.",
+      "languageCount_two": "{{n}} bahasa.",
+      "languageCount_few": "{{n}} bahasa.",
+      "languageCount_many": "{{n}} bahasa.",
+      "languageCount_other": "{{n}} bahasa.",
+      "veryAccurate": "Sangat akurat.",
+      "veryAccurateIn": "Sangat akurat dalam bahasa {{languages}}.",
+      "veryAccurateInCount_zero": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_one": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_two": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_few": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_many": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_other": "Sangat akurat dalam {{n}} di antaranya.",
+      "livePreview": "Pratinjau langsung.",
+      "translates": "Menerjemahkan ke bahasa Inggris.",
+      "speechModel": "Model ucapan untuk dikte."
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "Pascaproses dengan",
         "active": "aktif",
         "withoutSpokenInstruction": "Tanpa instruksi lisan",
-        "withInstruction": "Dengan instruksi…"
+        "withInstruction": "Dengan instruksi…",
+        "withAppProfile": "Dengan profil “{{profile}}” (untuk {{app}})",
+        "withAppProfileHint": "Melakukan pascaproses pada versi ini seperti dikte di {{app}} akan dipascaproses hari ini. Hasilnya ditambahkan sebagai versi baru.",
+        "appProfileOff": "Profil ini tidak pernah melakukan pascaproses.",
+        "appProfileNoProvider": "Profil ini tidak memiliki penyedia untuk pascaproses.",
+        "appProfileNoModel": "Profil ini tidak memiliki model untuk pascaproses.",
+        "appProfileNoPrompt": "Profil ini tidak memiliki prompt aktif."
       },
       "instructionField": {
         "label": "Instruksi Anda untuk pascaproses ini",
@@ -2463,7 +2490,9 @@
         "manageUsage": "Kelola penggunaan",
         "changeSetup": "Ubah pengaturan",
         "signInAgain": "Masuk lagi"
-      }
+      },
+      "profileGone": "Profil aplikasi entri ini telah dihapus sementara itu; tidak ada yang dikirim.",
+      "inProfile": "Profil: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Disalin – Mulai Ulang Aplikasi",
     "appMissedShortcut": "{{app}} sudah terbuka saat DanyWhere menyiapkan pintasan dikte, jadi aplikasi itu baru mengenalinya setelah dimulai ulang. Teksnya ada di papan klip.",

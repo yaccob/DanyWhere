@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Živý náhled ve 28 jazycích. Přesnost se podle jazyka výrazně liší."
+    },
+    "facts": {
+      "onlyLanguage": "Pouze {{language}}.",
+      "namedLanguages": "Jazyky: {{languages}}.",
+      "languageCount_zero": "{{n}} jazyků.",
+      "languageCount_one": "{{n}} jazyk.",
+      "languageCount_two": "{{n}} jazyky.",
+      "languageCount_few": "{{n}} jazyky.",
+      "languageCount_many": "{{n}} jazyka.",
+      "languageCount_other": "{{n}} jazyků.",
+      "veryAccurate": "Velmi přesný.",
+      "veryAccurateIn": "Velmi přesný: {{languages}}.",
+      "veryAccurateInCount_zero": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_one": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_two": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_few": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_many": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_other": "Velmi přesný v {{n}} z nich.",
+      "livePreview": "Živý náhled.",
+      "translates": "Překládá do angličtiny.",
+      "speechModel": "Model řeči pro diktování."
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "Následně zpracovat pomocí",
         "active": "aktivní",
         "withoutSpokenInstruction": "Bez mluveného pokynu",
-        "withInstruction": "S pokynem…"
+        "withInstruction": "S pokynem…",
+        "withAppProfile": "S profilem „{{profile}}“ (pro {{app}})",
+        "withAppProfileHint": "Následně zpracuje tuto verzi tak, jak by se dnes následně zpracovalo diktování do {{app}}. Výsledek se přidá jako nová verze.",
+        "appProfileOff": "Tento profil nikdy následně nezpracovává.",
+        "appProfileNoProvider": "Tento profil nemá poskytovatele pro následné zpracování.",
+        "appProfileNoModel": "Tento profil nemá model pro následné zpracování.",
+        "appProfileNoPrompt": "Tento profil nemá žádný aktivní prompt."
       },
       "instructionField": {
         "label": "Váš pokyn pro toto následné zpracování",
@@ -2463,7 +2490,9 @@
         "manageUsage": "Spravovat využití",
         "changeSetup": "Změnit nastavení",
         "signInAgain": "Přihlásit se znovu"
-      }
+      },
+      "profileGone": "Profil aplikace tohoto záznamu byl mezitím smazán; nic nebylo odesláno.",
+      "inProfile": "Profil: „{{profile}}“."
     },
     "appMissedShortcutTitle": "Zkopírováno – nutný restart",
     "appMissedShortcut": "{{app}} už byla otevřená, když DanyWhere nastavil zkratku diktování, takže ji rozpozná až po restartu. Text je ve schránce.",

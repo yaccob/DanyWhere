@@ -41,6 +41,7 @@ pub mod end_keys;
 // DanyWhere: what follows an end or hold shortcut, as steps (stage 1 of
 // the workflows), and its prompt in a post-processing.
 pub mod end_steps;
+pub mod entry_app_profile;
 pub mod env_vars;
 pub mod events;
 // DanyWhere: the factory prompt's translations, as data.
@@ -94,6 +95,8 @@ pub mod notices;
 pub mod openrouter_way;
 pub mod overlay_look;
 pub mod panic_log;
+// DanyWhere: how loud History's player plays a quiet recording.
+pub mod playback_gain;
 pub mod post_process_effort;
 pub mod post_process_failure;
 pub mod post_process_job;
@@ -120,6 +123,7 @@ pub mod redaction;
 pub mod reply_check;
 pub mod runtime;
 pub mod selected_model;
+pub mod selection_request;
 pub mod send_context;
 // DanyWhere: the server the settings choose, a DanyWhere or a Sharplight
 // server, behind the ports that ask a server.

@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Live-forhåndsvisning på 28 sprog. Nøjagtigheden varierer meget fra sprog til sprog."
+    },
+    "facts": {
+      "onlyLanguage": "Kun {{language}}.",
+      "namedLanguages": "Sprog: {{languages}}.",
+      "languageCount_zero": "{{n}} sprog.",
+      "languageCount_one": "{{n}} sprog.",
+      "languageCount_two": "{{n}} sprog.",
+      "languageCount_few": "{{n}} sprog.",
+      "languageCount_many": "{{n}} sprog.",
+      "languageCount_other": "{{n}} sprog.",
+      "veryAccurate": "Meget nøjagtig.",
+      "veryAccurateIn": "Meget nøjagtig på {{languages}}.",
+      "veryAccurateInCount_zero": "Meget nøjagtig på {{n}} af dem.",
+      "veryAccurateInCount_one": "Meget nøjagtig på {{n}} af dem.",
+      "veryAccurateInCount_two": "Meget nøjagtig på {{n}} af dem.",
+      "veryAccurateInCount_few": "Meget nøjagtig på {{n}} af dem.",
+      "veryAccurateInCount_many": "Meget nøjagtig på {{n}} af dem.",
+      "veryAccurateInCount_other": "Meget nøjagtig på {{n}} af dem.",
+      "livePreview": "Live-forhåndsvisning.",
+      "translates": "Oversætter til engelsk.",
+      "speechModel": "Talemodel til diktat."
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "Efterbehandl med",
         "active": "aktiv",
         "withoutSpokenInstruction": "Uden den talte instruktion",
-        "withInstruction": "Med en instruktion …"
+        "withInstruction": "Med en instruktion …",
+        "withAppProfile": "Med profilen »{{profile}}« (til {{app}})",
+        "withAppProfileHint": "Efterbehandler denne version, som en diktering i {{app}} ville blive efterbehandlet i dag. Resultatet tilføjes som en ny version.",
+        "appProfileOff": "Denne profil efterbehandler aldrig.",
+        "appProfileNoProvider": "Denne profil har ingen udbyder til efterbehandling.",
+        "appProfileNoModel": "Denne profil har ingen model til efterbehandling.",
+        "appProfileNoPrompt": "Denne profil har ingen aktiv prompt."
       },
       "instructionField": {
         "label": "Din instruktion til denne efterbehandling",
@@ -2463,7 +2490,9 @@
         "manageUsage": "Administrer brug",
         "changeSetup": "Ændr opsætning",
         "signInAgain": "Log ind igen"
-      }
+      },
+      "profileGone": "Profilen for postens program er slettet i mellemtiden; intet blev sendt.",
+      "inProfile": "Profil: »{{profile}}«."
     },
     "appMissedShortcutTitle": "Kopieret – genstart appen",
     "appMissedShortcut": "{{app}} var allerede åben, da DanyWhere satte dikteringsgenvejen op, så den kender den først efter en genstart. Teksten er i udklipsholderen.",

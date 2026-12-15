@@ -22,14 +22,19 @@ const CATALOG_BY_REPO = new Map(
     .map((m) => [m.repository, m] as const),
 );
 
-/** An app model as the table shows it, joined to its catalog entry by repo. */
-export const toTableModel = (info: ModelInfo, t: TFunction): TableModel => {
+/** An app model as the table shows it, joined to its catalog entry by repo;
+ * `language` (the app's) writes its description's names and numbers. */
+export const toTableModel = (
+  info: ModelInfo,
+  t: TFunction,
+  language: string,
+): TableModel => {
   const repo = repoIdOf(info);
   const model = info.is_custom || !repo ? undefined : CATALOG_BY_REPO.get(repo);
   return {
     id: info.id,
     name: getTranslatedModelName(info, t),
-    description: getTranslatedModelDescription(info, t),
+    description: getTranslatedModelDescription(info, t, language),
     languages: info.supported_languages,
     streaming: info.supports_streaming,
     translate: info.supports_translation,

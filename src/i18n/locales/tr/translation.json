@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "28 dilde canlı önizleme. Doğruluk dile göre büyük ölçüde değişir."
+    },
+    "facts": {
+      "onlyLanguage": "Yalnızca {{language}}.",
+      "namedLanguages": "Diller: {{languages}}.",
+      "languageCount_zero": "{{n}} dil.",
+      "languageCount_one": "{{n}} dil.",
+      "languageCount_two": "{{n}} dil.",
+      "languageCount_few": "{{n}} dil.",
+      "languageCount_many": "{{n}} dil.",
+      "languageCount_other": "{{n}} dil.",
+      "veryAccurate": "Doğruluğu çok yüksek.",
+      "veryAccurateIn": "Doğruluğu çok yüksek: {{languages}}.",
+      "veryAccurateInCount_zero": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_one": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_two": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_few": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_many": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_other": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "livePreview": "Canlı önizleme.",
+      "translates": "İngilizceye çevirir.",
+      "speechModel": "Dikte için konuşma modeli."
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "Şununla son işlem",
         "active": "etkin",
         "withoutSpokenInstruction": "Sesli talimat olmadan",
-        "withInstruction": "Talimatla…"
+        "withInstruction": "Talimatla…",
+        "withAppProfile": "“{{profile}}” profiliyle ({{app}} için)",
+        "withAppProfileHint": "Bu sürüme, bugün {{app}} içine yapılan bir dikteye uygulanacak son işlemi uygular. Sonuç yeni bir sürüm olarak eklenir.",
+        "appProfileOff": "Bu profil hiçbir zaman son işlem yapmaz.",
+        "appProfileNoProvider": "Bu profilin son işlem için sağlayıcısı yok.",
+        "appProfileNoModel": "Bu profilin son işlem için modeli yok.",
+        "appProfileNoPrompt": "Bu profilin etkin istemi yok."
       },
       "instructionField": {
         "label": "Bu son işlem için talimatınız",
@@ -2463,7 +2490,9 @@
         "manageUsage": "Kullanımı yönet",
         "changeSetup": "Ayarı değiştir",
         "signInAgain": "Yeniden oturum aç"
-      }
+      },
+      "profileGone": "Bu kaydın uygulamasının profili bu arada silindi; hiçbir şey gönderilmedi.",
+      "inProfile": "Profil: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Kopyalandı – yeniden başlatın",
     "appMissedShortcut": "DanyWhere dikte kısayolunu ayarladığında {{app}} zaten açıktı, bu yüzden kısayolu ancak yeniden başlatıldıktan sonra tanır. Metin panoda.",

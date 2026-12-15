@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Anteprima in tempo reale in 28 lingue. L'accuratezza varia molto a seconda della lingua."
+    },
+    "facts": {
+      "onlyLanguage": "Solo {{language}}.",
+      "namedLanguages": "Lingue: {{languages}}.",
+      "languageCount_zero": "{{n}} lingue.",
+      "languageCount_one": "{{n}} lingua.",
+      "languageCount_two": "{{n}} lingue.",
+      "languageCount_few": "{{n}} lingue.",
+      "languageCount_many": "{{n}} di lingue.",
+      "languageCount_other": "{{n}} lingue.",
+      "veryAccurate": "Molto accurato.",
+      "veryAccurateIn": "Molto accurato in {{languages}}.",
+      "veryAccurateInCount_zero": "Molto accurato in {{n}} di esse.",
+      "veryAccurateInCount_one": "Molto accurato in {{n}} di esse.",
+      "veryAccurateInCount_two": "Molto accurato in {{n}} di esse.",
+      "veryAccurateInCount_few": "Molto accurato in {{n}} di esse.",
+      "veryAccurateInCount_many": "Molto accurato in {{n}} di esse.",
+      "veryAccurateInCount_other": "Molto accurato in {{n}} di esse.",
+      "livePreview": "Anteprima in tempo reale.",
+      "translates": "Traduce in inglese.",
+      "speechModel": "Modello vocale per la dettatura."
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "Post-elabora con",
         "active": "attiva",
         "withoutSpokenInstruction": "Senza l'istruzione vocale",
-        "withInstruction": "Con un'istruzione…"
+        "withInstruction": "Con un'istruzione…",
+        "withAppProfile": "Con il profilo «{{profile}}» (per {{app}})",
+        "withAppProfileHint": "Post-elabora questa versione come verrebbe post-elaborata oggi una dettatura in {{app}}. Il risultato viene aggiunto come nuova versione.",
+        "appProfileOff": "Questo profilo non post-elabora mai.",
+        "appProfileNoProvider": "Questo profilo non ha un fornitore per la post-elaborazione.",
+        "appProfileNoModel": "Questo profilo non ha un modello per la post-elaborazione.",
+        "appProfileNoPrompt": "Questo profilo non ha alcun prompt attivo."
       },
       "instructionField": {
         "label": "La tua istruzione per questa post-elaborazione",
@@ -2463,7 +2490,9 @@
         "manageUsage": "Gestisci l'utilizzo",
         "changeSetup": "Cambia configurazione",
         "signInAgain": "Accedi di nuovo"
-      }
+      },
+      "profileGone": "Nel frattempo il profilo dell'applicazione della voce è stato eliminato; non è stato inviato nulla.",
+      "inProfile": "Profilo: «{{profile}}»."
     },
     "appMissedShortcutTitle": "Copiato – riavvia l'app",
     "appMissedShortcut": "{{app}} era già aperta quando DanyWhere ha impostato la scorciatoia di dettatura, quindi la riconoscerà solo dopo un riavvio. Il testo è negli appunti.",

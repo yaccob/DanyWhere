@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Предпросмотр на 28 языках. Точность сильно зависит от языка."
+    },
+    "facts": {
+      "onlyLanguage": "Только {{language}}.",
+      "namedLanguages": "Языки: {{languages}}.",
+      "languageCount_zero": "{{n}} языков.",
+      "languageCount_one": "{{n}} язык.",
+      "languageCount_two": "{{n}} языка.",
+      "languageCount_few": "{{n}} языка.",
+      "languageCount_many": "{{n}} языков.",
+      "languageCount_other": "{{n}} языка.",
+      "veryAccurate": "Очень точная.",
+      "veryAccurateIn": "Очень точная: {{languages}}.",
+      "veryAccurateInCount_zero": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_one": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_two": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_few": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_many": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_other": "Очень точная в {{n}} из них.",
+      "livePreview": "Предпросмотр.",
+      "translates": "Переводит на английский.",
+      "speechModel": "Модель распознавания речи для диктовки."
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "Обработать с помощью",
         "active": "активен",
         "withoutSpokenInstruction": "Без голосовой инструкции",
-        "withInstruction": "С инструкцией…"
+        "withInstruction": "С инструкцией…",
+        "withAppProfile": "С профилем «{{profile}}» (для {{app}})",
+        "withAppProfileHint": "Применяет к этой версии постобработку, которую сегодня получила бы диктовка в {{app}}. Результат добавляется как новая версия.",
+        "appProfileOff": "Этот профиль никогда не выполняет постобработку.",
+        "appProfileNoProvider": "У этого профиля нет поставщика для постобработки.",
+        "appProfileNoModel": "У этого профиля нет модели для постобработки.",
+        "appProfileNoPrompt": "У этого профиля нет активного промпта."
       },
       "instructionField": {
         "label": "Ваша инструкция для этой постобработки",
@@ -2463,7 +2490,9 @@
         "manageUsage": "Управлять использованием",
         "changeSetup": "Изменить настройку",
         "signInAgain": "Войти снова"
-      }
+      },
+      "profileGone": "Профиль приложения этой записи тем временем удалён; ничего не отправлено.",
+      "inProfile": "Профиль: «{{profile}}»."
     },
     "appMissedShortcutTitle": "Скопировано – нужен перезапуск",
     "appMissedShortcut": "{{app}} уже было открыто, когда DanyWhere настроил сочетание клавиш для диктовки, поэтому узнает его только после перезапуска. Текст в буфере обмена.",

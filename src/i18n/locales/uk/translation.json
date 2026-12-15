@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Перегляд наживо 28 мовами. Точність дуже залежить від мови."
+    },
+    "facts": {
+      "onlyLanguage": "Лише {{language}}.",
+      "namedLanguages": "Мови: {{languages}}.",
+      "languageCount_zero": "{{n}} мов.",
+      "languageCount_one": "{{n}} мова.",
+      "languageCount_two": "{{n}} мови.",
+      "languageCount_few": "{{n}} мови.",
+      "languageCount_many": "{{n}} мов.",
+      "languageCount_other": "{{n}} мови.",
+      "veryAccurate": "Дуже точна.",
+      "veryAccurateIn": "Дуже точна: {{languages}}.",
+      "veryAccurateInCount_zero": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_one": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_two": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_few": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_many": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_other": "Дуже точна в {{n}} з них.",
+      "livePreview": "Перегляд наживо.",
+      "translates": "Перекладає англійською.",
+      "speechModel": "Модель розпізнавання мовлення для диктування."
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "Обробити за допомогою",
         "active": "активний",
         "withoutSpokenInstruction": "Без голосової інструкції",
-        "withInstruction": "З інструкцією…"
+        "withInstruction": "З інструкцією…",
+        "withAppProfile": "З профілем «{{profile}}» (для {{app}})",
+        "withAppProfileHint": "Застосовує до цієї версії постобробку, яку сьогодні отримало б диктування в {{app}}. Результат додається як нова версія.",
+        "appProfileOff": "Цей профіль ніколи не виконує постобробку.",
+        "appProfileNoProvider": "Цей профіль не має постачальника для постобробки.",
+        "appProfileNoModel": "Цей профіль не має моделі для постобробки.",
+        "appProfileNoPrompt": "Цей профіль не має активного промпту."
       },
       "instructionField": {
         "label": "Ваша інструкція для цієї постобробки",
@@ -2463,7 +2490,9 @@
         "manageUsage": "Керувати використанням",
         "changeSetup": "Змінити налаштування",
         "signInAgain": "Увійти знову"
-      }
+      },
+      "profileGone": "Профіль застосунку цього запису тим часом видалено; нічого не надіслано.",
+      "inProfile": "Профіль: «{{profile}}»."
     },
     "appMissedShortcutTitle": "Скопійовано – потрібен перезапуск",
     "appMissedShortcut": "{{app}} уже був відкритий, коли DanyWhere налаштував комбінацію клавіш для диктування, тому розпізнає її лише після перезапуску. Текст у буфері обміну.",

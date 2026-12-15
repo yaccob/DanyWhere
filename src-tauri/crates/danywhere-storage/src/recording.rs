@@ -3,6 +3,7 @@
 //! goes through here, so both formats keep working.
 
 use anyhow::{anyhow, bail, Result};
+use danywhere_core::playback_gain;
 use std::path::{Path, PathBuf};
 
 pub mod names;
@@ -54,13 +55,55 @@ pub fn verify_recording<P: AsRef<Path>>(path: P, expected_samples: usize) -> Res
     Ok(())
 }
 
-/// A WAV the history player can play: the recording itself when it is a
-/// WAV, otherwise a decoded copy in `cache_dir`. Copies older than a minute
-/// are removed on the way: the player reads a copy right after asking.
+/// The rate of every recording's samples.
+const RECORDING_RATE: u32 = 16_000;
+
+/// A WAV the history player can play, at a loudness one can listen to: a
+/// decoded copy in `cache_dir` of an Opus recording, raised where it is
+/// quiet (`danywhere_core::playback_gain`); a WAV recording itself, or a
+/// raised copy of it where it is quiet. The recording stays as it was.
+/// Copies older than a minute are removed on the way: the player reads a
+/// copy right after asking.
 pub fn write_playback_wav(recording: &Path, cache_dir: &Path) -> Result<PathBuf> {
     if !is_opus(recording) {
-        return Ok(recording.to_path_buf());
+        return Ok(match quiet_wav_samples(recording) {
+            Ok(Some(samples)) => playback_copy(recording, cache_dir, samples)?,
+            Ok(None) => recording.to_path_buf(),
+            Err(e) => {
+                log::warn!("Playing {recording:?} as it is, its loudness unknown: {e}");
+                recording.to_path_buf()
+            }
+        });
     }
+    let mut samples = read_opus_samples(recording)?;
+    let factor = playback_gain::gain(&samples, RECORDING_RATE);
+    playback_gain::apply(&mut samples, factor);
+    playback_copy(recording, cache_dir, samples)
+}
+
+/// A WAV recording's samples raised for playback, or `None` where it plays
+/// as it is: loud enough, or not in a recording's format (16 kHz mono,
+/// 16 bits), whose samples a copy would change.
+fn quiet_wav_samples(recording: &Path) -> Result<Option<Vec<f32>>> {
+    let spec = hound::WavReader::open(recording)?.spec();
+    let recording_format = spec.channels == 1
+        && spec.sample_rate == RECORDING_RATE
+        && spec.bits_per_sample == 16
+        && spec.sample_format == hound::SampleFormat::Int;
+    if !recording_format {
+        return Ok(None);
+    }
+    let mut samples = read_wav_samples(recording)?;
+    let factor = playback_gain::gain(&samples, RECORDING_RATE);
+    if factor == 1.0 {
+        return Ok(None);
+    }
+    playback_gain::apply(&mut samples, factor);
+    Ok(Some(samples))
+}
+
+/// Write `samples` as the player's copy of `recording` in `cache_dir`.
+fn playback_copy(recording: &Path, cache_dir: &Path, samples: Vec<f32>) -> Result<PathBuf> {
     std::fs::create_dir_all(cache_dir)?;
     remove_stale_playback_copies(cache_dir, std::time::Duration::from_secs(60));
 
@@ -73,7 +116,7 @@ pub fn write_playback_wav(recording: &Path, cache_dir: &Path) -> Result<PathBuf>
         .map(|d| d.as_nanos())
         .unwrap_or_default();
     let wav = cache_dir.join(format!("{stem}-{nanos}.wav"));
-    save_wav_file(&wav, &read_opus_samples(recording)?)?;
+    save_wav_file(&wav, &samples)?;
     Ok(wav)
 }
 
@@ -154,5 +197,85 @@ mod tests {
         save_wav_file(&wav, &tone(1_000)).unwrap();
         let played = write_playback_wav(&wav, &dir.path().join("playback")).unwrap();
         assert_eq!(played, wav);
+    }
+
+    /// A tone with an RMS of `level` dBFS.
+    fn tone_at(n: usize, level: f32) -> Vec<f32> {
+        let amplitude = 10f32.powf(level / 20.0) * std::f32::consts::SQRT_2;
+        (0..n)
+            .map(|i| amplitude * (i as f32 * 0.07).sin())
+            .collect::<Vec<_>>()
+    }
+
+    fn rms_dbfs(samples: &[f32]) -> f32 {
+        let power = samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32;
+        10.0 * power.log10()
+    }
+
+    #[test]
+    fn plays_a_quiet_opus_recording_louder_and_leaves_it_as_it_was() {
+        let dir = tempfile::tempdir().unwrap();
+        let opus = dir.path().join("handy-5.opus");
+        save_opus_file(&opus, &tone_at(32_000, -40.0)).unwrap();
+        let bytes = std::fs::read(&opus).unwrap();
+
+        let wav = write_playback_wav(&opus, &dir.path().join("playback")).unwrap();
+        let played = rms_dbfs(&read_wav_samples(&wav).unwrap());
+        assert!((played + 20.0).abs() <= 1.0, "plays at {played} dBFS");
+        assert_eq!(std::fs::read(&opus).unwrap(), bytes, "the recording");
+    }
+
+    #[test]
+    fn plays_an_opus_recording_at_normal_loudness_sample_for_sample() {
+        let dir = tempfile::tempdir().unwrap();
+        let opus = dir.path().join("handy-6.opus");
+        save_opus_file(&opus, &tone_at(32_000, -15.0)).unwrap();
+        let decoded = dir.path().join("decoded.wav");
+        save_wav_file(&decoded, &read_opus_samples(&opus).unwrap()).unwrap();
+
+        let wav = write_playback_wav(&opus, &dir.path().join("playback")).unwrap();
+        assert_eq!(
+            read_wav_samples(&wav).unwrap(),
+            read_wav_samples(&decoded).unwrap()
+        );
+    }
+
+    #[test]
+    fn plays_a_quiet_wav_recording_as_a_louder_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = dir.path().join("playback");
+        let wav = dir.path().join("handy-7.wav");
+        save_wav_file(&wav, &tone_at(32_000, -40.0)).unwrap();
+        let bytes = std::fs::read(&wav).unwrap();
+
+        let played = write_playback_wav(&wav, &cache).unwrap();
+        assert!(played.starts_with(&cache), "{played:?} is in the cache");
+        let level = rms_dbfs(&read_wav_samples(&played).unwrap());
+        assert!((level + 20.0).abs() <= 0.5, "plays at {level} dBFS");
+        assert_eq!(std::fs::read(&wav).unwrap(), bytes, "the recording");
+    }
+
+    #[test]
+    fn plays_a_wav_it_cannot_measure_as_it_is() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = dir.path().join("playback");
+        // Damaged: no WAV header.
+        let damaged = dir.path().join("handy-8.wav");
+        std::fs::write(&damaged, b"not a wave file at all").unwrap();
+        assert_eq!(write_playback_wav(&damaged, &cache).unwrap(), damaged);
+        // Another format than a recording's: a quiet stereo WAV at 44.1 kHz.
+        let stereo = dir.path().join("handy-9.wav");
+        let spec = hound::WavSpec {
+            channels: 2,
+            sample_rate: 44_100,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::create(&stereo, spec).unwrap();
+        for s in tone_at(88_200, -40.0) {
+            writer.write_sample((s * i16::MAX as f32) as i16).unwrap();
+        }
+        writer.finalize().unwrap();
+        assert_eq!(write_playback_wav(&stereo, &cache).unwrap(), stereo);
     }
 }

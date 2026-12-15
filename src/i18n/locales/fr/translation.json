@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Aperçu en direct dans 28 langues. La précision varie beaucoup selon la langue."
+    },
+    "facts": {
+      "onlyLanguage": "Une seule langue : {{language}}.",
+      "namedLanguages": "Langues : {{languages}}.",
+      "languageCount_zero": "{{n}} langues.",
+      "languageCount_one": "{{n}} langue.",
+      "languageCount_two": "{{n}} langues.",
+      "languageCount_few": "{{n}} langues.",
+      "languageCount_many": "{{n}} de langues.",
+      "languageCount_other": "{{n}} langues.",
+      "veryAccurate": "Très précis.",
+      "veryAccurateIn": "Très précis en {{languages}}.",
+      "veryAccurateInCount_zero": "Très précis dans {{n}} d'entre elles.",
+      "veryAccurateInCount_one": "Très précis dans {{n}} d'entre elles.",
+      "veryAccurateInCount_two": "Très précis dans {{n}} d'entre elles.",
+      "veryAccurateInCount_few": "Très précis dans {{n}} d'entre elles.",
+      "veryAccurateInCount_many": "Très précis dans {{n}} d'entre elles.",
+      "veryAccurateInCount_other": "Très précis dans {{n}} d'entre elles.",
+      "livePreview": "Aperçu en direct.",
+      "translates": "Traduit en anglais.",
+      "speechModel": "Modèle vocal pour la dictée."
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "Post-traiter avec",
         "active": "active",
         "withoutSpokenInstruction": "Sans l'instruction orale",
-        "withInstruction": "Avec une instruction…"
+        "withInstruction": "Avec une instruction…",
+        "withAppProfile": "Avec le profil « {{profile}} » (pour {{app}})",
+        "withAppProfileHint": "Post-traite cette version comme une dictée dans {{app}} serait post-traitée aujourd'hui. Le résultat est ajouté comme nouvelle version.",
+        "appProfileOff": "Ce profil ne post-traite jamais.",
+        "appProfileNoProvider": "Ce profil n'a pas de fournisseur pour le post-traitement.",
+        "appProfileNoModel": "Ce profil n'a pas de modèle pour le post-traitement.",
+        "appProfileNoPrompt": "Ce profil n'a aucun prompt actif."
       },
       "instructionField": {
         "label": "Votre instruction pour ce post-traitement",
@@ -2463,7 +2490,9 @@
         "manageUsage": "Gérer l'utilisation",
         "changeSetup": "Modifier la configuration",
         "signInAgain": "Se reconnecter"
-      }
+      },
+      "profileGone": "Le profil de l'application de l'entrée a été supprimé entre-temps ; rien n'a été envoyé.",
+      "inProfile": "Profil : « {{profile}} »."
     },
     "appMissedShortcutTitle": "Copié – redémarrez l'app",
     "appMissedShortcut": "{{app}} était déjà ouverte quand DanyWhere a configuré le raccourci de dictée ; elle ne le reconnaîtra qu'après un redémarrage. Le texte est dans le presse-papiers.",

@@ -2082,6 +2082,17 @@ async reprocessHistoryEntry(id: number, mode: ReprocessMode, version: number | n
     await TAURI_INVOKE("reprocess_history_entry", { id, mode, version, promptIds, useSpokenInstruction, instruction });
 },
 /**
+ * DanyWhere: queues the entry to be post-processed again, version
+ * `version` (`None`: the top), as a dictation into its application would be
+ * today: with the profile that application has, which History's menu named
+ * `profile_id` (`entry_app_profile`). The result goes on top; nothing is
+ * sent when that profile is gone by then. Its progress and outcome arrive
+ * as `TranscriptionJob` events.
+ */
+async postProcessHistoryEntryInAppProfile(id: number, version: number | null, profileId: string) : Promise<void> {
+    await TAURI_INVOKE("post_process_history_entry_in_app_profile", { id, version, profileId });
+},
+/**
  * Starts a dictation whose text goes into the instruction field, with the
  * profile in use, as `--toggle-transcription` starts one. Errors: `busy`
  * while a dictation is under way; `not_started` when none started in
@@ -2273,7 +2284,8 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
 /**
  * A WAV of the recording for the history player: Opus recordings are
  * decoded into a short-lived copy, because the webview of older macOS
- * versions can't play Ogg Opus.
+ * versions can't play Ogg Opus. A quiet recording's copy is raised to a
+ * normal loudness; the recording stays as it was.
  */
 async getRecordingPlaybackPath(fileName: string) : Promise<Result<string, string>> {
     try {
@@ -3221,7 +3233,9 @@ export type EffortSource =
  */
 "common"
 /**
- * One end shortcut.
+ * One end shortcut. A field a stored entry lacks takes its value from
+ * [`EndKey::default`]: an entry from before the collected context's box
+ * sends it.
  */
 export type EndKey = { 
 /**

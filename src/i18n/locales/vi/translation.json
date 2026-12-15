@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Xem trước trực tiếp bằng 28 ngôn ngữ. Độ chính xác thay đổi nhiều tùy theo ngôn ngữ."
+    },
+    "facts": {
+      "onlyLanguage": "Chỉ {{language}}.",
+      "namedLanguages": "Ngôn ngữ: {{languages}}.",
+      "languageCount_zero": "{{n}} ngôn ngữ.",
+      "languageCount_one": "{{n}} ngôn ngữ.",
+      "languageCount_two": "{{n}} ngôn ngữ.",
+      "languageCount_few": "{{n}} ngôn ngữ.",
+      "languageCount_many": "{{n}} ngôn ngữ.",
+      "languageCount_other": "{{n}} ngôn ngữ.",
+      "veryAccurate": "Rất chính xác.",
+      "veryAccurateIn": "Rất chính xác với {{languages}}.",
+      "veryAccurateInCount_zero": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_one": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_two": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_few": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_many": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_other": "Rất chính xác với {{n}} trong số đó.",
+      "livePreview": "Xem trước trực tiếp.",
+      "translates": "Dịch sang tiếng Anh.",
+      "speechModel": "Mô hình giọng nói để đọc chính tả."
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "Hậu xử lý bằng",
         "active": "đang bật",
         "withoutSpokenInstruction": "Không có hướng dẫn bằng giọng nói",
-        "withInstruction": "Kèm hướng dẫn…"
+        "withInstruction": "Kèm hướng dẫn…",
+        "withAppProfile": "Với hồ sơ “{{profile}}” (cho {{app}})",
+        "withAppProfileHint": "Hậu xử lý phiên bản này như một bản đọc chính tả vào {{app}} sẽ được hậu xử lý hôm nay. Kết quả được thêm thành phiên bản mới.",
+        "appProfileOff": "Hồ sơ này không bao giờ hậu xử lý.",
+        "appProfileNoProvider": "Hồ sơ này không có nhà cung cấp để hậu xử lý.",
+        "appProfileNoModel": "Hồ sơ này không có mô hình để hậu xử lý.",
+        "appProfileNoPrompt": "Hồ sơ này không có lời nhắc nào đang bật."
       },
       "instructionField": {
         "label": "Hướng dẫn của bạn cho lần hậu xử lý này",
@@ -2463,7 +2490,9 @@
         "manageUsage": "Quản lý mức sử dụng",
         "changeSetup": "Đổi thiết lập",
         "signInAgain": "Đăng nhập lại"
-      }
+      },
+      "profileGone": "Hồ sơ của ứng dụng của mục này đã bị xóa trong lúc đó; không có gì được gửi.",
+      "inProfile": "Hồ sơ: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Đã sao chép – cần khởi động lại",
     "appMissedShortcut": "{{app}} đã mở sẵn khi DanyWhere thiết lập phím tắt đọc chính tả, nên chỉ nhận ra phím tắt sau khi khởi động lại. Văn bản đang ở trong bảng nhớ tạm.",

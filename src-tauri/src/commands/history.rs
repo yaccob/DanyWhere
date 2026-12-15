@@ -59,7 +59,8 @@ pub async fn get_audio_file_path(
 
 /// A WAV of the recording for the history player: Opus recordings are
 /// decoded into a short-lived copy, because the webview of older macOS
-/// versions can't play Ogg Opus.
+/// versions can't play Ogg Opus. A quiet recording's copy is raised to a
+/// normal loudness; the recording stays as it was.
 #[tauri::command]
 #[specta::specta]
 pub async fn get_recording_playback_path(
@@ -170,6 +171,26 @@ pub fn reprocess_history_entry(
         use_spoken_instruction,
         instruction,
     );
+}
+
+/// DanyWhere: queues the entry to be post-processed again, version
+/// `version` (`None`: the top), as a dictation into its application would be
+/// today: with the profile that application has, which History's menu named
+/// `profile_id` (`entry_app_profile`). The result goes on top; nothing is
+/// sent when that profile is gone by then. Its progress and outcome arrive
+/// as `TranscriptionJob` events.
+#[tauri::command]
+#[specta::specta]
+pub fn post_process_history_entry_in_app_profile(
+    app: AppHandle,
+    jobs: State<'_, Arc<TranscriptionJobManager>>,
+    id: i64,
+    version: Option<u32>,
+    profile_id: String,
+) {
+    // DanyWhere: a Sharplight server is asked first where its offer is old.
+    crate::chosen_server::about_to_use(&app);
+    jobs.post_process_in_app_profile(id, version, profile_id);
 }
 
 /// Stops the entry's background transcription: a queued one is dropped, a

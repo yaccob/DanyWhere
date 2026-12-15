@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "支持 28 种语言的实时预览。准确度因语言而异，差别很大。"
+    },
+    "facts": {
+      "onlyLanguage": "仅支持{{language}}。",
+      "namedLanguages": "支持{{languages}}。",
+      "languageCount_zero": "支持 {{n}} 种语言。",
+      "languageCount_one": "支持 {{n}} 种语言。",
+      "languageCount_two": "支持 {{n}} 种语言。",
+      "languageCount_few": "支持 {{n}} 种语言。",
+      "languageCount_many": "支持 {{n}} 种语言。",
+      "languageCount_other": "支持 {{n}} 种语言。",
+      "veryAccurate": "准确度很高。",
+      "veryAccurateIn": "{{languages}}准确度很高。",
+      "veryAccurateInCount_zero": "其中 {{n}} 种准确度很高。",
+      "veryAccurateInCount_one": "其中 {{n}} 种准确度很高。",
+      "veryAccurateInCount_two": "其中 {{n}} 种准确度很高。",
+      "veryAccurateInCount_few": "其中 {{n}} 种准确度很高。",
+      "veryAccurateInCount_many": "其中 {{n}} 种准确度很高。",
+      "veryAccurateInCount_other": "其中 {{n}} 种准确度很高。",
+      "livePreview": "实时预览。",
+      "translates": "可翻译成英语。",
+      "speechModel": "用于听写的语音模型。"
     }
   },
   "languagePicker": {
@@ -1978,7 +1999,13 @@
         "title": "后处理使用",
         "active": "启用",
         "withoutSpokenInstruction": "不含语音指令",
-        "withInstruction": "附带指令…"
+        "withInstruction": "附带指令…",
+        "withAppProfile": "使用配置文件“{{profile}}”（用于 {{app}}）",
+        "withAppProfileHint": "按今天在 {{app}} 中听写会得到的后处理方式处理此版本。结果作为新版本添加。",
+        "appProfileOff": "此配置文件从不进行后处理。",
+        "appProfileNoProvider": "此配置文件没有用于后处理的提供商。",
+        "appProfileNoModel": "此配置文件没有用于后处理的模型。",
+        "appProfileNoPrompt": "此配置文件没有启用的提示词。"
       },
       "instructionField": {
         "label": "本次后处理的指令",
@@ -2463,7 +2490,9 @@
         "manageUsage": "管理用量",
         "changeSetup": "更改设置",
         "signInAgain": "重新登录"
-      }
+      },
+      "profileGone": "此条目所属应用的配置文件已在此期间被删除；未发送任何内容。",
+      "inProfile": "配置文件：“{{profile}}”。"
     },
     "appMissedShortcutTitle": "已复制 – 请重启该应用",
     "appMissedShortcut": "DanyWhere 设置听写快捷键时 {{app}} 已经打开，因此要重启后才能识别该快捷键。文本已在剪贴板中。",
