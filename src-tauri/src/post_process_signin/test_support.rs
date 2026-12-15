@@ -33,7 +33,7 @@ pub(super) fn page() -> CallbackPage {
         success: "Connected.".to_string(),
         failure: "That did not work.".to_string(),
         replaced: "Go on in the newer tab.".to_string(),
-        signed_in: "You are signed in already.".to_string(),
+        signed_in: "This sign-in is done.".to_string(),
         ended: "This sign-in has ended.".to_string(),
         language: "en".to_string(),
         rtl: false,

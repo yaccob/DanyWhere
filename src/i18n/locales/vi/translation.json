@@ -2683,7 +2683,7 @@
   },
   "signInBrowser": {
     "replaced": "Trang này thuộc về một lần thử trước. Hãy tiếp tục ở thẻ mới hơn.",
-    "signedIn": "Bạn đã đăng nhập rồi. Bạn có thể đóng cửa sổ này.",
+    "signedIn": "Lần đăng nhập này đã hoàn tất. Bạn có thể đóng cửa sổ này.",
     "ended": "Lần đăng nhập này đã kết thúc. Hãy bắt đầu lại trong DanyWhere."
   }
 }

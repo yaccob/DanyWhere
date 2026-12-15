@@ -2683,7 +2683,7 @@
   },
   "signInBrowser": {
     "replaced": "Diese Seite gehört zu einem früheren Versuch. Mach im neueren Tab weiter.",
-    "signedIn": "Du bist schon angemeldet. Du kannst dieses Fenster schließen.",
+    "signedIn": "Diese Anmeldung ist erledigt. Du kannst dieses Fenster schließen.",
     "ended": "Diese Anmeldung ist beendet. Starte sie in DanyWhere neu."
   }
 }

@@ -2929,7 +2929,7 @@ export type CallbackPage = { success: string; failure: string;
  */
 replaced: string; 
 /**
- * A tab of a try that signed the person in.
+ * A tab of a try that signed the person in: that it is done.
  */
 signed_in: string; 
 /**

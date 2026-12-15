@@ -49,7 +49,7 @@ pub(crate) struct CallbackPage {
     pub(crate) failure: String,
     /// A tab of a try a newer one replaced.
     pub(crate) replaced: String,
-    /// A tab of a try that signed the person in.
+    /// A tab of a try that signed the person in: that it is done.
     pub(crate) signed_in: String,
     /// A tab of a try that was cancelled, ran out of time or failed.
     pub(crate) ended: String,
@@ -215,13 +215,10 @@ impl SignIns {
                 Flow::ChatGpt(ChatGptFlow::new(client_id, host_id)?)
             }
         };
-        let pending = PendingSignIn::start(flow.sign_in_flow(), page.callback())?;
+        let pending = PendingSignIn::start(flow.sign_in_flow(), page.callback())?
+            .in_language(&page.language, page.rtl);
         let old_tabs = page.old_tabs();
         let auth_url = pending.auth_url().to_string();
-        log::debug!(
-            "The {provider:?} sign-in calls back on {}",
-            pending.redirect_uri()
-        );
         host.open_url(&auth_url)
             .map_err(|error| format!("Cannot open the sign-in page in the browser: {error}"))?;
 
@@ -253,29 +250,32 @@ impl SignIns {
                 let came_back = matches!(waited, Ok(_) | Err(SignInError::Denied(_)));
                 let event = match waited {
                     // Replaced by a newer sign-in, which reports for itself.
-                    Err(SignInError::Cancelled) if !inner.is_current(id) => {
-                        inner.kept.keep(leftover, TryEnded::Replaced, &old_tabs);
-                        return;
-                    }
+                    Err(SignInError::Cancelled) if !inner.is_current(id) => None,
                     Err(error) => {
                         if provider == SignInProvider::Chatgpt && refuses_the_client(&error) {
                             forget_dead_client(host.as_ref());
                         }
-                        failed(provider, wait_failure(provider, &error))
+                        Some(failed(provider, wait_failure(provider, &error)))
                     }
                     Ok(code) => danywhere_core::runtime::block_on(complete(
                         flow,
                         code,
                         host.as_ref(),
                         &endpoints,
+                        &|| inner.is_current(id),
                     )),
+                };
+                // The port is kept only once the result is handed on.
+                let Some(event) = event else {
+                    log::info!("A replaced {provider:?} sign-in ended");
+                    inner.kept.keep(leftover, TryEnded::Replaced, &old_tabs);
+                    return;
                 };
                 let ended = if event.ok {
                     TryEnded::SignedIn
                 } else {
                     TryEnded::Ended
                 };
-                inner.kept.keep(leftover, ended, &old_tabs);
                 if inner.finish(id) {
                     if came_back {
                         host.bring_to_front();
@@ -284,6 +284,7 @@ impl SignIns {
                 } else {
                     log::info!("A replaced {provider:?} sign-in ended: {:?}", event.error);
                 }
+                inner.kept.keep(leftover, ended, &old_tabs);
             });
         if let Err(error) = spawned {
             self.inner.finish(id);

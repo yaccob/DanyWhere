@@ -436,7 +436,8 @@ impl ServerSignIns {
             .await
             .ok_or_else(|| format!("The sign-in page of '{provider}' can't be found"))?;
         let flow = ProviderFlow::new(&chosen, &discovery);
-        let pending = PendingSignIn::start(&flow, page.callback())?;
+        let pending =
+            PendingSignIn::start(&flow, page.callback())?.in_language(&page.language, page.rtl);
         let old_tabs = page.old_tabs();
         let auth_url = pending.auth_url().to_string();
         host.open_url(&auth_url)
@@ -471,29 +472,35 @@ impl ServerSignIns {
                 // The browser called back: the user just acted there and
                 // wants to see the result.
                 let came_back = matches!(waited, Ok(_) | Err(SignInError::Denied(_)));
-                let error = match waited {
+                let completed = match waited {
                     // Replaced by a newer sign-in, which reports for itself.
-                    Err(SignInError::Cancelled) if !inner.is_current(id) => {
-                        inner.kept.keep(leftover, TryEnded::Replaced, &old_tabs);
-                        return;
-                    }
+                    Err(SignInError::Cancelled) if !inner.is_current(id) => Completed::Replaced,
                     Err(error) => {
                         log::info!("The sign-in to the server ended without a code ({error})");
-                        Some(wait_failure(&error))
+                        Completed::Ended(Some(wait_failure(&error)))
                     }
                     Ok(code) => danywhere_core::runtime::block_on(complete(
                         &inner.session,
                         &after,
                         code,
                         host.as_ref(),
+                        &|| inner.is_current(id),
                     )),
+                };
+                // The port is kept only once the result is handed on.
+                let error = match completed {
+                    Completed::Replaced => {
+                        log::info!("A replaced sign-in to the server ended");
+                        inner.kept.keep(leftover, TryEnded::Replaced, &old_tabs);
+                        return;
+                    }
+                    Completed::Ended(error) => error,
                 };
                 // A person the server doesn't let in yet stays signed in.
                 let ended = match error {
                     None | Some(ServerSignInFailure::NotUnlocked) => TryEnded::SignedIn,
                     Some(_) => TryEnded::Ended,
                 };
-                inner.kept.keep(leftover, ended, &old_tabs);
                 let event = ServerSignInFinished { provider, error };
                 if inner.finish(id) {
                     if came_back {
@@ -503,6 +510,7 @@ impl ServerSignIns {
                 } else {
                     log::info!("A replaced sign-in to the server ended: {:?}", event.error);
                 }
+                inner.kept.keep(leftover, ended, &old_tabs);
             });
         if let Err(error) = spawned {
             self.inner.finish(id);
@@ -559,20 +567,33 @@ impl ServerSignIns {
     }
 }
 
+/// What became of a sign-in once the browser called back.
+enum Completed {
+    /// A newer try replaced it before it kept anything.
+    Replaced,
+    /// It ended; `None` when the server let the person in.
+    Ended(Option<ServerSignInFailure>),
+}
+
 /// The rest of a sign-in once the browser called back: the code redeemed,
-/// the sign-in kept, and the ID token exchanged once. `None` when the server
-/// let the person in.
+/// the sign-in kept, and the ID token exchanged once, while `still_current`
+/// says the try is still the one in progress (asked before the code is
+/// redeemed and again before the sign-in is kept).
 async fn complete(
     session: &Session,
     pending: &Pending,
     code: SignInCode,
     host: &dyn ServerSignInHost,
-) -> Option<ServerSignInFailure> {
+    still_current: &dyn Fn() -> bool,
+) -> Completed {
+    if !still_current() {
+        return Completed::Replaced;
+    }
     let http = match super::token_client(super::exchange::EXCHANGE_LIMIT) {
         Ok(http) => http,
         Err(error) => {
             log::error!("{error}");
-            return Some(ServerSignInFailure::Failed);
+            return Completed::Ended(Some(ServerSignInFailure::Failed));
         }
     };
     let chosen = &pending.provider;
@@ -586,16 +607,16 @@ async fn complete(
         Ok(tokens) => tokens,
         Err(error) => {
             log::warn!("The provider didn't redeem the sign-in's code ({error:?})");
-            return Some(error.into());
+            return Completed::Ended(Some(error.into()));
         }
     };
     let Some(refresh_token) = tokens.refresh_token.clone() else {
-        return Some(ServerSignInFailure::Failed);
+        return Completed::Ended(Some(ServerSignInFailure::Failed));
     };
     let Some(claims) = provider::read_id_token(&tokens.id_token, &chosen.issuer, &chosen.client_id)
     else {
         log::warn!("The provider's ID token names another issuer or client, or no person");
-        return Some(ServerSignInFailure::Failed);
+        return Completed::Ended(Some(ServerSignInFailure::Failed));
     };
     let now = super::unix_now();
     let stored = ServerSignInStored {
@@ -614,9 +635,12 @@ async fn complete(
         signed_in_at: now,
         last_used_at: now,
     };
+    if !still_current() {
+        return Completed::Replaced;
+    }
     if let Err(error) = session.begin(stored, tokens.id_token, claims).await {
         log::error!("Cannot keep the sign-in to the server: {error}");
-        return Some(ServerSignInFailure::Failed);
+        return Completed::Ended(Some(ServerSignInFailure::Failed));
     }
     // Once now, so the person hears at once whether the server lets them
     // in; the link then finds the token there.
@@ -627,7 +651,7 @@ async fn complete(
         chosen.id,
         first.as_ref().err()
     );
-    first.err().map(ServerSignInFailure::from)
+    Completed::Ended(first.err().map(ServerSignInFailure::from))
 }
 
 #[cfg(test)]
@@ -646,7 +670,7 @@ mod tests {
             success: "Signed in.".to_string(),
             failure: "That did not work.".to_string(),
             replaced: "Go on in the newer tab.".to_string(),
-            signed_in: "You are signed in already.".to_string(),
+            signed_in: "This sign-in is done.".to_string(),
             ended: "This sign-in has ended.".to_string(),
             language: "en".to_string(),
             rtl: false,
@@ -712,6 +736,17 @@ mod tests {
     }
 
     async fn server(revocable: bool) -> Server {
+        server_gated(revocable, None).await
+    }
+
+    /// Holds the provider's first redemption of a code: it says so on
+    /// `reached` and answers once `release` says so.
+    struct Gate {
+        reached: Mutex<Option<std::sync::mpsc::Sender<()>>>,
+        release: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
+    }
+
+    async fn server_gated(revocable: bool, gate: Option<Arc<Gate>>) -> Server {
         let base = Arc::new(Mutex::new(String::new()));
         let exchange = Arc::new(Mutex::new((
             "200 OK".to_string(),
@@ -746,6 +781,19 @@ mod tests {
                         ok(document)
                     }
                     "/dex/token" => {
+                        let first = gate
+                            .as_ref()
+                            .and_then(|gate| gate.reached.lock().unwrap().take());
+                        if let (Some(gate), Some(reached)) = (&gate, first) {
+                            let _ = reached.send(());
+                            let release = gate.release.lock().unwrap().take();
+                            if let Some(release) = release {
+                                // The fake's other connections go on meanwhile.
+                                tokio::task::block_in_place(|| {
+                                    let _ = release.recv_timeout(Duration::from_secs(20));
+                                });
+                            }
+                        }
                         let now = super::super::unix_now();
                         ok(json!({
                             "id_token": jwt(&json!({"iss": issuer, "aud": CLIENT, "sub": "dex-sub-1",
@@ -1128,7 +1176,7 @@ mod tests {
         assert_eq!(next_event(&mut events).await.error, None);
         assert_eq!(server.fake.seen_at("/dex/token").len(), 1);
         let body = old_tab(&second).await;
-        assert!(body.contains("You are signed in already."), "{body}");
+        assert!(body.contains("This sign-in is done."), "{body}");
         assert_eq!(server.fake.seen_at("/dex/token").len(), 1);
 
         // A cancelled try's tab: ended.
@@ -1146,6 +1194,45 @@ mod tests {
         assert_eq!(server.fake.seen_at("/dex/token").len(), 1);
         let quiet = tokio::time::timeout(Duration::from_millis(400), events.recv()).await;
         assert!(quiet.is_err(), "unexpected event: {quiet:?}");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_try_replaced_while_its_code_is_redeemed_keeps_nothing_and_its_tab_says_so() {
+        let (reached, reached_rx) = std::sync::mpsc::channel();
+        let (release, release_rx) = std::sync::mpsc::channel();
+        let gate = Arc::new(Gate {
+            reached: Mutex::new(Some(reached)),
+            release: Mutex::new(Some(release_rx)),
+        });
+        let server = server_gated(false, Some(gate)).await;
+        let (sign_ins, store) = sign_ins();
+        let (host, mut events) = fake_host();
+        let first = sign_ins
+            .start(&server.address(), "github", page(), host.clone(), WAIT)
+            .await
+            .unwrap();
+        play_browser(&first, &[("code", "dex-code-1")]).await;
+        tokio::task::spawn_blocking(move || reached_rx.recv_timeout(Duration::from_secs(20)))
+            .await
+            .unwrap()
+            .expect("the first try redeems its code");
+        let second = sign_ins
+            .start(&server.address(), "github", page(), host.clone(), WAIT)
+            .await
+            .unwrap();
+        release.send(()).unwrap();
+
+        let body = old_tab(&first).await;
+        assert!(body.contains("Go on in the newer tab."), "{body}");
+        assert_eq!(store.load(), None);
+        assert_eq!(*host.changed.lock().unwrap(), 0);
+        let quiet = tokio::time::timeout(Duration::from_millis(400), events.recv()).await;
+        assert!(quiet.is_err(), "unexpected event: {quiet:?}");
+
+        play_browser(&second, &[("code", "dex-code-2")]).await;
+        assert_eq!(next_event(&mut events).await.error, None);
+        assert!(store.load().is_some());
+        assert_eq!(server.fake.seen_at("/dex/token").len(), 2);
     }
 
     #[tokio::test]

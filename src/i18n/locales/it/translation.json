@@ -2683,7 +2683,7 @@
   },
   "signInBrowser": {
     "replaced": "Questa pagina appartiene a un tentativo precedente. Continua nella scheda più recente.",
-    "signedIn": "Hai già effettuato l'accesso. Puoi chiudere questa finestra.",
+    "signedIn": "Questo accesso è stato completato. Puoi chiudere questa finestra.",
     "ended": "Questo accesso è terminato. Avvialo di nuovo in DanyWhere."
   }
 }

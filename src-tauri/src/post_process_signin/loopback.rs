@@ -16,8 +16,8 @@ use base64::Engine;
 use sha2::{Digest, Sha256};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, Condvar, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -26,8 +26,15 @@ pub use kept::{Clock, KeptPorts, Leftover, OldTabTexts, TryEnded};
 
 /// How often `wait` looks for connections, the cancel flag and the time.
 const POLL_INTERVAL: Duration = Duration::from_millis(20);
-/// How long one connection may take to send its request or read the answer.
+/// How long one connection may take in all, from its accept to the end of
+/// the answer, however slowly its bytes come.
 const CONNECTION_TIMEOUT: Duration = Duration::from_secs(5);
+/// The most connections one look at a listener takes; the rest wait in the
+/// system's queue for the next.
+const MAX_ACCEPT_PER_PASS: usize = 16;
+/// The most connections a runner's listeners answer at once (the newest
+/// try's, or the kept ports'); the rest wait in the system's queue.
+const MAX_OPEN: usize = 16;
 /// The most of a request the listener reads.
 const MAX_REQUEST_BYTES: usize = 16 * 1024;
 /// Tries at finding a port that is free on both loopback addresses.
@@ -145,6 +152,15 @@ pub struct PendingSignIn {
     redirect_uri: String,
     auth_url: String,
     page: CallbackPage,
+    language: PageLanguage,
+}
+
+/// The language of the pages after the callback: a BCP 47 tag (none is
+/// left out) and whether it is written right to left.
+#[derive(Debug, Clone, Default)]
+struct PageLanguage {
+    tag: String,
+    rtl: bool,
 }
 
 impl std::fmt::Debug for PendingSignIn {
@@ -192,6 +208,7 @@ impl PendingSignIn {
             redirect_uri,
             auth_url,
             page,
+            language: PageLanguage::default(),
         })
     }
 
@@ -201,7 +218,19 @@ impl PendingSignIn {
         &self.auth_url
     }
 
-    /// The redirect URI the provider calls back on.
+    /// The pages after the callback in `language` (a BCP 47 tag), right to
+    /// left where `rtl`.
+    pub fn in_language(mut self, language: &str, rtl: bool) -> PendingSignIn {
+        self.language = PageLanguage {
+            tag: language.to_string(),
+            rtl,
+        };
+        self
+    }
+
+    /// The redirect URI the provider calls back on. It stays out of the
+    /// log, as its port does.
+    #[cfg(test)]
     pub fn redirect_uri(&self) -> &str {
         &self.redirect_uri
     }
@@ -236,17 +265,19 @@ impl PendingSignIn {
             pkce,
             redirect_uri,
             page,
+            language,
             ..
         } = self;
-        let waited = wait_on(
-            &listeners,
-            Expected { path, state, page },
-            pkce,
-            redirect_uri,
-            timeout,
-            cancel,
-        );
-        (waited, Leftover::new(listeners))
+        let late = Arc::new(LatePage::default());
+        let expected = Expected {
+            path,
+            state,
+            page,
+            language,
+            late: late.clone(),
+        };
+        let waited = wait_on(&listeners, expected, pkce, redirect_uri, timeout, cancel);
+        (waited, Leftover::new(listeners, late))
     }
 }
 
@@ -261,37 +292,33 @@ fn wait_on(
 ) -> Result<super::SignInCode, SignInError> {
     let deadline = Instant::now() + timeout;
     let expected = Arc::new(expected);
-    let (sender, verdicts) = mpsc::channel::<Verdict>();
+    let open = OpenConnections::default();
+    let (sender, verdicts) = mpsc::channel::<Handed>();
     let mut saw_wrong_state = false;
     loop {
         if cancel.load(Ordering::SeqCst) {
             return Err(SignInError::Cancelled);
         }
         for listener in listeners {
-            loop {
-                match listener.accept() {
-                    Ok((stream, _)) => {
-                        let expected = expected.clone();
-                        let sender = sender.clone();
-                        // One thread per connection, so that a browser's
-                        // idle speculative connection holds up nothing.
-                        thread::spawn(move || answer(stream, &expected, &sender));
-                    }
-                    Err(error) if error.kind() == ErrorKind::WouldBlock => break,
-                    Err(error)
-                        if matches!(
-                            error.kind(),
-                            ErrorKind::Interrupted
-                                | ErrorKind::ConnectionAborted
-                                | ErrorKind::ConnectionReset
-                        ) => {}
-                    Err(error) => return Err(SignInError::Io(error.to_string())),
-                }
-            }
+            // One thread per connection, so that a browser's idle
+            // speculative connection holds up nothing.
+            accept_some(listener, &open, "sign-in-callback", |stream| {
+                let expected = expected.clone();
+                let sender = sender.clone();
+                move || answer(stream, &expected, &sender, CONNECTION_TIMEOUT)
+            })
+            .map_err(|error| SignInError::Io(error.to_string()))?;
         }
-        while let Ok(verdict) = verdicts.try_recv() {
+        while let Ok(Handed { verdict, taken }) = verdicts.try_recv() {
+            // The answer tells the browser what became of its callback.
+            let take = || {
+                if let Some(taken) = taken {
+                    let _ = taken.send(());
+                }
+            };
             match verdict {
                 Verdict::Code { code, client_id } => {
+                    take();
                     return Ok(super::SignInCode {
                         code,
                         redirect_uri,
@@ -299,7 +326,10 @@ fn wait_on(
                         client_id,
                     });
                 }
-                Verdict::Denied(reason) => return Err(SignInError::Denied(reason)),
+                Verdict::Denied(reason) => {
+                    take();
+                    return Err(SignInError::Denied(reason));
+                }
                 Verdict::BadRequest { wrong_state: true } => saw_wrong_state = true,
                 Verdict::BadRequest { wrong_state: false } | Verdict::NotFound => {}
             }
@@ -312,6 +342,139 @@ fn wait_on(
             });
         }
         thread::sleep(POLL_INTERVAL);
+    }
+}
+
+/// Counts the connections a runner's listeners answer, up to [`MAX_OPEN`].
+#[derive(Debug, Clone, Default)]
+struct OpenConnections(Arc<AtomicUsize>);
+
+/// One connection being answered; its place frees when it is dropped.
+struct OpenConnection(Arc<AtomicUsize>);
+
+impl OpenConnections {
+    /// A place for one more connection, unless [`MAX_OPEN`] are open.
+    fn take(&self) -> Option<OpenConnection> {
+        let mut open = self.0.load(Ordering::SeqCst);
+        while open < MAX_OPEN {
+            match self
+                .0
+                .compare_exchange(open, open + 1, Ordering::SeqCst, Ordering::SeqCst)
+            {
+                Ok(_) => return Some(OpenConnection(self.0.clone())),
+                Err(now) => open = now,
+            }
+        }
+        None
+    }
+
+    #[cfg(test)]
+    fn count(&self) -> usize {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
+impl Drop for OpenConnection {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// Accepts the connections waiting on `listener` (which doesn't block), at
+/// most [`MAX_ACCEPT_PER_PASS`] and only while `open` has a place, and runs
+/// what `answerer` makes of each on a thread of its own called `name`. An
+/// error is the listener's own failure.
+fn accept_some<F, A>(
+    listener: &TcpListener,
+    open: &OpenConnections,
+    name: &str,
+    mut answerer: A,
+) -> std::io::Result<()>
+where
+    A: FnMut(TcpStream) -> F,
+    F: FnOnce() + Send + 'static,
+{
+    for _ in 0..MAX_ACCEPT_PER_PASS {
+        let Some(place) = open.take() else {
+            return Ok(());
+        };
+        match listener.accept() {
+            Ok((stream, _)) => {
+                let answer = answerer(stream);
+                // A thread that can't start drops the connection.
+                let _ = thread::Builder::new()
+                    .name(name.to_string())
+                    .spawn(move || {
+                        answer();
+                        drop(place);
+                    });
+            }
+            Err(error) if error.kind() == ErrorKind::WouldBlock => return Ok(()),
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    ErrorKind::Interrupted
+                        | ErrorKind::ConnectionAborted
+                        | ErrorKind::ConnectionReset
+                ) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
+
+/// The page for a callback that came on a connection accepted while the
+/// try waited and that the wait didn't take, because the try was over by
+/// then: the page its kept port answers with, set by
+/// [`KeptPorts::keep`], so that the tab reads how the try ended rather than
+/// "done".
+#[derive(Default)]
+struct LatePage {
+    page: Mutex<Late>,
+    set: Condvar,
+}
+
+#[derive(Default)]
+enum Late {
+    /// The try's end isn't known yet.
+    #[default]
+    Waiting,
+    /// The kept port's page.
+    Page(Arc<str>),
+    /// The port is not kept.
+    Gone,
+}
+
+impl LatePage {
+    /// Sets the page, once.
+    fn set(&self, late: Late) {
+        let mut page = self.page.lock().unwrap_or_else(PoisonError::into_inner);
+        if matches!(*page, Late::Waiting) {
+            *page = late;
+            self.set.notify_all();
+        }
+    }
+
+    /// The page once it is set, waiting until `deadline` at most; `None`
+    /// when the port is not kept or the time is over.
+    fn by(&self, deadline: Instant) -> Option<Arc<str>> {
+        let mut page = self.page.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            match &*page {
+                Late::Page(text) => return Some(text.clone()),
+                Late::Gone => return None,
+                Late::Waiting => {}
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return None;
+            }
+            page = self
+                .set
+                .wait_timeout(page, left)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
     }
 }
 
@@ -342,16 +505,50 @@ struct Expected {
     path: &'static str,
     state: String,
     page: CallbackPage,
+    language: PageLanguage,
+    late: Arc<LatePage>,
 }
 
-/// Reads one request, answers it and reports what it meant.
-fn answer(mut stream: TcpStream, expected: &Expected, verdicts: &mpsc::Sender<Verdict>) {
+impl Expected {
+    #[cfg(test)]
+    fn new(path: &'static str, state: String, page: CallbackPage) -> Expected {
+        Expected {
+            path,
+            state,
+            page,
+            language: PageLanguage::default(),
+            late: Arc::default(),
+        }
+    }
+
+    /// The page after the callback for `text`, in the app's language.
+    fn page_for(&self, text: &str) -> String {
+        page_html_in(text, &self.language.tag, self.language.rtl)
+    }
+}
+
+/// A verdict handed to the wait; a code or a refusal comes with the way to
+/// say that the wait took it.
+struct Handed {
+    verdict: Verdict,
+    taken: Option<mpsc::Sender<()>>,
+}
+
+/// Reads one request, answers it and reports what it meant, all within
+/// `limit` from now. A code or a refusal gets the page of what became of
+/// it: the success or failure page where the wait took it, else, the try
+/// being over, the page its kept port answers with.
+fn answer(
+    mut stream: TcpStream,
+    expected: &Expected,
+    verdicts: &mpsc::Sender<Handed>,
+    limit: Duration,
+) {
+    let deadline = Instant::now() + limit;
     // A listener that does not block can hand out connections that do not
     // block either (BSD, macOS).
     let _ = stream.set_nonblocking(false);
-    let _ = stream.set_read_timeout(Some(CONNECTION_TIMEOUT));
-    let _ = stream.set_write_timeout(Some(CONNECTION_TIMEOUT));
-    let Some((method, target)) = read_request_line(&mut stream) else {
+    let Some((method, target)) = read_request_line(&mut stream, deadline) else {
         return;
     };
     if method != "GET" {
@@ -359,23 +556,49 @@ fn answer(mut stream: TcpStream, expected: &Expected, verdicts: &mpsc::Sender<Ve
             &mut stream,
             "405 Method Not Allowed",
             &page_html("Method not allowed"),
+            deadline,
         );
         return;
     }
     let verdict = judge(&target, expected.path, &expected.state);
-    let (status, text) = match &verdict {
-        Verdict::NotFound => ("404 Not Found", "Not found"),
-        Verdict::BadRequest { .. } => ("400 Bad Request", expected.page.failure.as_str()),
-        Verdict::Code { .. } => ("200 OK", expected.page.success.as_str()),
-        Verdict::Denied(_) => ("200 OK", expected.page.failure.as_str()),
+    let (status, page) = match &verdict {
+        Verdict::NotFound => ("404 Not Found", page_html("Not found")),
+        Verdict::BadRequest { .. } => {
+            ("400 Bad Request", expected.page_for(&expected.page.failure))
+        }
+        Verdict::Code { .. } | Verdict::Denied(_) => {
+            let text = match &verdict {
+                Verdict::Code { .. } => &expected.page.success,
+                _ => &expected.page.failure,
+            };
+            let mut page = expected.page_for(text);
+            let (taken, took) = mpsc::channel();
+            let handed = verdicts.send(Handed {
+                verdict,
+                taken: Some(taken),
+            });
+            let left = deadline.saturating_duration_since(Instant::now());
+            if handed.is_err() || took.recv_timeout(left).is_err() {
+                // The try was over: no "done" for a code nobody took.
+                page = match expected.late.by(deadline) {
+                    Some(late) => late.to_string(),
+                    None => expected.page_for(&expected.page.failure),
+                };
+            }
+            respond(&mut stream, "200 OK", &page, deadline);
+            return;
+        }
     };
-    respond(&mut stream, status, &page_html(text));
-    let _ = verdicts.send(verdict);
+    respond(&mut stream, status, &page, deadline);
+    let _ = verdicts.send(Handed {
+        verdict,
+        taken: None,
+    });
 }
 
 /// The method and target of the request on `stream`, once its head is in.
-fn read_request_line(stream: &mut TcpStream) -> Option<(String, String)> {
-    let request = read_head(stream);
+fn read_request_line(stream: &mut TcpStream, deadline: Instant) -> Option<(String, String)> {
+    let request = read_head(stream, deadline);
     let text = String::from_utf8_lossy(&request);
     let (line, _) = text.split_once("\r\n")?;
     let mut parts = line.split(' ');
@@ -385,11 +608,17 @@ fn read_request_line(stream: &mut TcpStream) -> Option<(String, String)> {
 }
 
 /// The bytes of the request on `stream` up to the end of its head (or
-/// [`MAX_REQUEST_BYTES`], the connection's end or its time limit).
-fn read_head(stream: &mut TcpStream) -> Vec<u8> {
+/// [`MAX_REQUEST_BYTES`], the connection's end or `deadline`).
+fn read_head(stream: &mut TcpStream, deadline: Instant) -> Vec<u8> {
     let mut request = Vec::new();
     let mut buffer = [0_u8; 2048];
     while !request.windows(4).any(|window| window == b"\r\n\r\n") {
+        // Each read gets what is left of the connection's time, so that a
+        // byte now and then doesn't keep it open.
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() || stream.set_read_timeout(Some(left)).is_err() {
+            break;
+        }
         match stream.read(&mut buffer) {
             Ok(0) => break,
             Ok(n) => request.extend_from_slice(&buffer[..n]),
@@ -403,7 +632,12 @@ fn read_head(stream: &mut TcpStream) -> Vec<u8> {
     request
 }
 
-fn respond(stream: &mut TcpStream, status: &str, body: &str) {
+/// Writes the answer by `deadline`, or nothing once it is past.
+fn respond(stream: &mut TcpStream, status: &str, body: &str, deadline: Instant) {
+    let left = deadline.saturating_duration_since(Instant::now());
+    if left.is_zero() || stream.set_write_timeout(Some(left)).is_err() {
+        return;
+    }
     let head = format!(
         "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n",
         body.len()
