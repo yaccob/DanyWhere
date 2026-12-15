@@ -585,8 +585,7 @@
 }
 /* DanyWhere: the speech bubble of "Send Context" (send_context.rs) after the
    profile's name in a dictation's pill, or alone after the separator with a
-   single profile: 14px and 6px after it (CONTEXT in overlayProfile.ts). In
-   the notice after turning the switch over it is the .sglyph. */
+   single profile: 14px and 6px after it (CONTEXT in overlayProfile.ts). */
 .sctx {
   display: block;
   width: 14px;
@@ -594,12 +593,6 @@
   margin-inline-end: 6px;
   flex: none;
   color: var(--color-moss);
-}
-.sglyph.context {
-  color: var(--color-moss);
-}
-.sglyph.context-off {
-  color: var(--color-text);
 }
 /* DanyWhere: the text selected when the recording started
    (selected_text.rs), after the bubble: its glyph and its length, both
