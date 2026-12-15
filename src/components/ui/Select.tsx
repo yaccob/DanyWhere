@@ -15,6 +15,9 @@ export type SelectOption = {
 };
 
 type BaseProps = {
+  /** DanyWhere: the label on the screen beside it, which names it for a
+   * screen reader. */
+  ariaLabel: string;
   value: string | null;
   options: SelectOption[];
   placeholder?: string;
@@ -116,6 +119,7 @@ const selectStyles: StylesConfig<SelectOption, false> = {
 
 export const Select: React.FC<SelectProps> = React.memo(
   ({
+    ariaLabel,
     value,
     options,
     placeholder,
@@ -144,6 +148,7 @@ export const Select: React.FC<SelectProps> = React.memo(
     };
 
     const sharedProps: Partial<ReactSelectProps<SelectOption, false>> = {
+      "aria-label": ariaLabel,
       className,
       classNamePrefix: "app-select",
       value: selectValue,

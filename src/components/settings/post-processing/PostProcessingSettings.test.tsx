@@ -557,6 +557,13 @@ describe("Context: where earlier dictations come from", () => {
     callsOf("setProfileValue").filter(([, field]) => field === "context_scope");
   /** How often `text` shows on the page. */
   const shown = (text: string) => visibleText().split(text).length - 1;
+  /** The selection that shows `name`, or the entry `name` of the open
+   * list; null where neither is. */
+  const shownOrOffered = (name: string): HTMLElement | null =>
+    screen
+      .queryAllByRole("combobox")
+      .find((field) => field.textContent === name) ??
+    screen.queryByRole("option", { name });
 
   test("the section's first row, the same window out of the box", async () => {
     answerStatus(notReady());
@@ -567,8 +574,8 @@ describe("Context: where earlier dictations come from", () => {
       text.indexOf("Context from Earlier Dictations"),
     );
     expect(row).toBeLessThan(text.indexOf("Age Limit"));
-    expect(button(WINDOW)).not.toBeNull();
-    expect(button(APP)).toBeNull();
+    expect(shownOrOffered(WINDOW)).not.toBeNull();
+    expect(shownOrOffered(APP)).toBeNull();
     expect(shown(HINT)).toBe(0);
     expect(rawTextIn()).toEqual([]);
   });
@@ -576,10 +583,10 @@ describe("Context: where earlier dictations come from", () => {
   test("the same app is chosen for the defaults, and says what goes along", async () => {
     answerStatus(notReady());
     await renderWith();
-    await press(button(WINDOW)!);
-    await press(button(APP)!);
+    await press(shownOrOffered(WINDOW)!);
+    await press(shownOrOffered(APP)!);
     expect(placeWrites()).toEqual([[DEFAULTS_SCOPE, "context_scope", "app"]]);
-    expect(button(APP)).not.toBeNull();
+    expect(shownOrOffered(APP)).not.toBeNull();
     expect(shown(HINT)).toBe(1);
     expect(rawTextIn()).toEqual([]);
   });
@@ -588,8 +595,8 @@ describe("Context: where earlier dictations come from", () => {
     answerStatus(notReady());
     await renderWith(work, inWork);
     expect(shown(HINT)).toBe(0);
-    await press(button(WINDOW)!);
-    await press(button(APP)!);
+    await press(shownOrOffered(WINDOW)!);
+    await press(shownOrOffered(APP)!);
     expect(placeWrites()).toEqual([[inWork, "context_scope", "app"]]);
     const text = visibleText();
     expect(shown(HINT)).toBe(1);
@@ -609,8 +616,8 @@ describe("Context: where earlier dictations come from", () => {
         },
       ],
     });
-    expect(button(WINDOW)).not.toBeNull();
-    expect(button(APP)).not.toBeNull();
+    expect(shownOrOffered(WINDOW)).not.toBeNull();
+    expect(shownOrOffered(APP)).not.toBeNull();
     expect(shown(HINT)).toBe(1);
     expect(placeWrites()).toEqual([]);
   });
@@ -623,11 +630,11 @@ describe("Context: where earlier dictations come from", () => {
       apps: [],
     }));
     await renderWith();
-    const choice = button(WINDOW)!;
+    const choice = shownOrOffered(WINDOW)!;
     expect(choice.hasAttribute("disabled")).toBe(true);
     expect(shown(NO_TITLES)).toBe(1);
     await press(choice);
-    expect(button(APP)).toBeNull();
+    expect(shownOrOffered(APP)).toBeNull();
     expect(placeWrites()).toEqual([]);
   });
 
@@ -639,7 +646,7 @@ describe("Context: where earlier dictations come from", () => {
       apps: [],
     }));
     await renderWith();
-    expect(button(WINDOW)!.hasAttribute("disabled")).toBe(false);
+    expect(shownOrOffered(WINDOW)!.hasAttribute("disabled")).toBe(false);
     expect(shown(NO_TITLES)).toBe(0);
   });
 
@@ -649,12 +656,12 @@ describe("Context: where earlier dictations come from", () => {
     await renderWith({ defaults: { context_scope: "app" } });
     const text = visibleText();
     expect(text).toContain("Frühere Diktate aus");
-    expect(button("derselben App")).not.toBeNull();
+    expect(shownOrOffered("derselben App")).not.toBeNull();
     expect(text).toContain(
       "Dann gehen auch Diktate aus anderen Fenstern dieser App mit, etwa aus einem anderen Tab, Chat oder Dokument.",
     );
-    await press(button("derselben App")!);
-    expect(button("demselben Fenster")).not.toBeNull();
+    await press(shownOrOffered("derselben App")!);
+    expect(shownOrOffered("demselben Fenster")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
 });

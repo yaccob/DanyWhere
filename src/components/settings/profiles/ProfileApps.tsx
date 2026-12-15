@@ -74,6 +74,7 @@ export const ProfileApps: React.FC<ProfileAppsProps> = ({
       ))}
       {applications.length > 0 ? (
         <Dropdown
+          ariaLabel={t("settings.profiles.apps.add")}
           compact
           selectedValue={null}
           placeholder={t("settings.profiles.apps.add")}

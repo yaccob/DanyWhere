@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useProfiles } from "@/hooks/useProfiles";
 import { DEFAULT_PROFILE_ID } from "@/lib/utils/profiles";
@@ -13,13 +13,18 @@ export const ProfileSelector: React.FC = () => {
   const { t } = useTranslation();
   const { profiles, activeId, busy, defaultName, displayName, switchTo } =
     useProfiles();
+  const labelId = useId();
 
   return (
     <div className="w-full mb-3 rounded-lg border border-line p-2">
-      <p className="px-1 pb-1 text-xs font-medium text-ink-3 uppercase tracking-wide">
+      <p
+        id={labelId}
+        className="px-1 pb-1 text-xs font-medium text-ink-3 uppercase tracking-wide"
+      >
         {t("sidebar.inUse")}
       </p>
       <Dropdown
+        ariaLabelledBy={labelId}
         compact
         selectedValue={activeId}
         options={[
