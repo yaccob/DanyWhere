@@ -16,6 +16,8 @@ struct FakePostProcessing {
     instructions: Mutex<Vec<Option<String>>>,
     /// What it says became of the context from earlier dictations.
     context_outcome: Option<EntryContextOutcome>,
+    /// The collected context's pieces each query carried.
+    pieces: Mutex<Vec<Vec<danywhere_core::collected_context::ContextPiece>>>,
 }
 
 impl FakePostProcessing {
@@ -31,6 +33,7 @@ impl FakePostProcessing {
             given: Mutex::default(),
             instructions: Mutex::default(),
             context_outcome,
+            pieces: Mutex::default(),
         })
     }
 }
@@ -41,11 +44,12 @@ impl JobPostProcessing for FakePostProcessing {
         _settings: &AppSettings,
         transcription: &str,
         _post_process: bool,
-        _context: &ContextQuery,
+        context: &ContextQuery,
         _prompt_ids: Option<&[String]>,
         spoken_instruction: Option<&str>,
     ) -> ProcessedTranscription {
         self.given.lock().unwrap().push(transcription.to_string());
+        self.pieces.lock().unwrap().push(context.pieces.clone());
         self.instructions
             .lock()
             .unwrap()
@@ -65,6 +69,7 @@ impl JobPostProcessing for FakePostProcessing {
             context_entry_ids: Vec::new(),
             selection_sent: None,
             context_outcome: self.context_outcome.clone(),
+            pieces_sent: Vec::new(),
         }
     }
 }
@@ -483,4 +488,52 @@ fn two_files_transcribed_in_a_row_keep_a_recording_each_and_nothing_beside() {
     let mut expected: Vec<String> = entries.iter().map(|(e, _)| e.file_name.clone()).collect();
     expected.sort();
     assert_eq!(files, expected, "no .partial and no empty file left");
+}
+
+/// DanyWhere: the wand post-processes an entry with the collected context
+/// it keeps, those that went along with its dictation, whatever the
+/// collection holds now; an entry that keeps none sends none.
+#[test]
+fn the_wand_sends_the_pieces_the_entry_keeps() {
+    use danywhere_core::collected_context::ContextPiece;
+    let kept = vec![
+        ContextPiece {
+            text: "Abholung Paket 4711 bis Freitag".to_string(),
+            app: Some("Paketdienst".to_string()),
+        },
+        ContextPiece {
+            text: "Tür hinten links".to_string(),
+            app: None,
+        },
+    ];
+    let dir = tempfile::tempdir().unwrap();
+    let post = FakePostProcessing::answering(Some("Hello, world."));
+    let built = jobs_without_the_app(dir.path(), post.clone());
+    let without = built
+        .history
+        .save_entry(
+            "b.opus".to_string(),
+            "hello again".to_string(),
+            false,
+            None,
+            Default::default(),
+        )
+        .expect("save")
+        .id;
+    built
+        .history
+        .record_entry_pieces(built.entry_id, &kept)
+        .expect("kept");
+
+    for id in [built.entry_id, without] {
+        built.jobs.reprocess(id, ReprocessMode::PostProcess, None);
+        assert_eq!(
+            states_until_done(&built.events, id),
+            vec![Queued, PostProcessing, Finished]
+        );
+    }
+    assert_eq!(*post.pieces.lock().unwrap(), vec![kept.clone(), Vec::new()]);
+    // The entry keeps them; the other gains none.
+    assert_eq!(built.history.entry_pieces(built.entry_id).unwrap(), kept);
+    assert!(built.history.entry_pieces(without).unwrap().is_empty());
 }

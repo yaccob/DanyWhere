@@ -80,6 +80,7 @@ fn snapshot_of(
         streaming: false,
         session: 1,
         cancel_generation: 0,
+        collected: &danywhere_core::context_collection::NoCollection,
     })
 }
 
@@ -2239,6 +2240,7 @@ fn the_live_overlay_and_the_end_profiles_model_follow_the_snapshot() {
         streaming: true,
         session: 1,
         cancel_generation: 0,
+        collected: &danywhere_core::context_collection::NoCollection,
     });
     assert!(snapshot.use_streaming_overlay);
     let ports = FakePorts::new(Script::default());
@@ -2308,6 +2310,7 @@ impl EffectRunner for FlowRunner {
             streaming: false,
             session: 1,
             cancel_generation: 0,
+            collected: &danywhere_core::context_collection::NoCollection,
         });
         stopped(&snapshot, &self.ports);
         danywhere_core::runtime::spawn(finish_dictation(
@@ -3685,6 +3688,10 @@ mod instruction_flow;
 // DanyWhere: a dictation with the selected text, as a whole
 // (`tests/selection_flow.rs`).
 mod selection_flow;
+
+// DanyWhere: a dictation with collected context, as a whole
+// (`flow/collected_context_flow.rs`).
+mod collected_context_flow;
 
 // DanyWhere: a dictation's language on its way to post-processing
 // (`tests/language_flow.rs`).

@@ -249,6 +249,22 @@ fn redo_query(
     )
 }
 
+/// DanyWhere: the collected context a redo of `entry` sends where it
+/// post-processes: the pieces the entry keeps, those that went along with
+/// its dictation, when the target's `end` lets them go along; never those
+/// collected since.
+fn pieces_for(
+    ports: &dyn RedoPorts,
+    entry: &HistoryEntry,
+    end: &EndKey,
+) -> Vec<crate::collected_context::ContextPiece> {
+    if end.send_collected_context {
+        ports.entry_pieces(entry.id)
+    } else {
+        Vec::new()
+    }
+}
+
 /// The values of profile `id`, or of the defaults (`profiles::values_of`).
 pub fn values_of(settings: &AppSettings, id: &str) -> Option<ProfileValues> {
     crate::profiles::values_of(settings, id)
@@ -463,6 +479,11 @@ pub trait RedoPorts {
     /// Marks the entry's selection as sent
     /// (`HistoryManager::mark_selection_sent`).
     fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()>;
+    /// DanyWhere: the collected context's pieces entry `entry_id` keeps,
+    /// those that went along with its dictation, in their order
+    /// (`HistoryManager::entry_pieces`); none when it keeps none or they
+    /// can't be read.
+    fn entry_pieces(&self, entry_id: i64) -> Vec<crate::collected_context::ContextPiece>;
     /// The entry's recording (`HistoryManager::recording_samples_in`).
     fn recording_samples(&self, entry: &HistoryEntry) -> anyhow::Result<Vec<f32>>;
     /// Transcribes `samples` with `settings`, after loading their model once
@@ -711,13 +732,15 @@ fn post_process_again(
 ) -> Result<String, PostProcessFailure> {
     let with_context = end.send_context;
     // The word list's hint goes along with the transcription it was made in.
-    // DanyWhere: and the selection, as the target's end says.
+    // DanyWhere: and the selection and the entry's collected context, as
+    // the target's end says.
     let query = redo_query(
         entry,
         transcription,
         entry.window_context.word_replacements.clone(),
         with_context,
-    );
+    )
+    .with_pieces(pieces_for(ports, entry, end));
     // DanyWhere: the dictation's spoken instruction goes along, after the
     // prompt of the end it takes in the target (`end_steps`).
     let instruction = instruction_of(entry);
@@ -812,7 +835,12 @@ fn transcribe_again(
             .language
             .as_ref()
             .and_then(|decision| decision.language.clone()),
-    );
+    )
+    .with_pieces(if post_process {
+        pieces_for(ports, entry, end)
+    } else {
+        Vec::new()
+    });
     // DanyWhere: the dictation's spoken instruction goes along, after the
     // prompt of the end it takes in the target when it post-processes
     // (`end_steps`).

@@ -107,6 +107,7 @@ pub fn factory_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
         send_context: macos,
         post_processes: false,
         prompt_id: String::new(),
+        send_collected_context: true,
     };
     vec![
         hold(HOLD_SPACE_ID, first, " "),
@@ -128,6 +129,7 @@ fn old_factory_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
         send_context,
         post_processes: false,
         prompt_id: String::new(),
+        send_collected_context: true,
     };
     vec![
         hold(HOLD_DIRECT_ID, direct, false),
@@ -897,6 +899,7 @@ pub fn from_old(
             send_context: old.send_context,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         };
         hold_keys.push(hold(HOLD_DIRECT_ID, &first, &holds[0]));
         if has_second {
@@ -1114,6 +1117,7 @@ mod tests {
             send_context: false,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         }
     }
 
