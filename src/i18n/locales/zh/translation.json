@@ -932,7 +932,7 @@
         "otherModel": "暂不支持模型 {{model}}：仍由 transcribe.cpp 照常用它转录。",
         "notThisComputer": "这台电脑无法使用。",
         "noHelper": "此版本的 DanyWhere 不包含用于转录的 Sharplight 辅助程序。",
-        "failing": "Sharplight 在这里反复失败。在重新启动 DanyWhere 之前，由 transcribe.cpp 转录。"
+        "failing": "Sharplight 在这里反复失败。目前由 transcribe.cpp 转录；DanyWhere 稍后会再次尝试 Sharplight。"
       },
       "sharplightWhisper": {
         "title": "使用 Sharplight 运行 Whisper",

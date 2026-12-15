@@ -932,7 +932,7 @@
         "otherModel": "עדיין לא למודל {{model}}: transcribe.cpp מתמלל באמצעותו כמו עד כה.",
         "notThisComputer": "לא אפשרי במחשב הזה.",
         "noHelper": "גרסה זו של DanyWhere אינה כוללת תוכנית עזר של Sharplight לתמלול.",
-        "failing": "Sharplight נכשל כאן שוב ושוב. עד להפעלה מחדש של DanyWhere, transcribe.cpp מתמלל."
+        "failing": "Sharplight נכשל כאן שוב ושוב. בינתיים transcribe.cpp מתמלל; מאוחר יותר DanyWhere ינסה שוב את Sharplight."
       },
       "sharplightWhisper": {
         "title": "Whisper באמצעות Sharplight",

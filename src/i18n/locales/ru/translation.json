@@ -932,7 +932,7 @@
         "otherModel": "Для модели {{model}} пока недоступно: транскрипцию с ней как и раньше выполняет transcribe.cpp.",
         "notThisComputer": "На этом компьютере невозможно.",
         "noHelper": "В этой сборке DanyWhere нет вспомогательной программы Sharplight для транскрипции.",
-        "failing": "Sharplight здесь раз за разом даёт сбой. До перезапуска DanyWhere транскрипцию выполняет transcribe.cpp."
+        "failing": "Sharplight здесь раз за разом даёт сбой. Пока транскрипцию выполняет transcribe.cpp; позже DanyWhere снова попробует Sharplight."
       },
       "sharplightWhisper": {
         "title": "Whisper через Sharplight",

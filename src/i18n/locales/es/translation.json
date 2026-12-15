@@ -932,7 +932,7 @@
         "otherModel": "Todavía no para el modelo de voz {{model}}: transcribe.cpp sigue transcribiendo con él como hasta ahora.",
         "notThisComputer": "No es posible en este equipo.",
         "noHelper": "Esta compilación de DanyWhere no incluye el componente de Sharplight para la transcripción.",
-        "failing": "Sharplight falla aquí una y otra vez. Hasta que DanyWhere se reinicie, la transcripción la hace transcribe.cpp."
+        "failing": "Sharplight falla aquí una y otra vez. Por ahora la transcripción la hace transcribe.cpp; DanyWhere vuelve a probar Sharplight más tarde."
       },
       "sharplightWhisper": {
         "title": "Whisper con Sharplight",
