@@ -1,10 +1,10 @@
 // scripts/check-layers.ts — Keep the backend's crates in their layers
 //
-// The Rust backend is split into layers (AGENTS.md, "Architecture"):
-// `danywhere-core` holds the domain logic and its ports, the adapter crates
-// under `src-tauri/crates/` talk to the outside world, and the app crate
-// (`src-tauri/`) wires them to Tauri. This check fails when a crate reaches
-// past its layer:
+// The Rust backend is split into layers (AGENTS.md, "Backend Layers
+// (crates)"): `danywhere-core` holds the domain logic and its ports, the
+// adapter crates under `src-tauri/crates/` talk to the outside world, and the
+// app crate (`src-tauri/`) wires them to Tauri. This check fails when a crate
+// reaches past its layer:
 //
 //   - danywhere-core: no Tauri, UI, network, audio, speech engine, key or
 //     clipboard library and no database anywhere in its normal dependencies
@@ -17,71 +17,95 @@
 //     danywhere-transcription; danywhere-server, the program beside the
 //     app, may name danywhere-transcription and with it those two, and
 //     danywhere-llm, which itself names the core only.
-//   - no `AppHandle` in the code under crates/ (comments don't count).
+//   - R1: the core's direct dependencies (normal, build, dev) are an
+//     allowlist, and an entry it no longer uses fails.
+//   - R2: build and dev dependencies of every crate under crates/ reach no
+//     Tauri and no workspace crate beyond the edges of normal ones.
+//   - R3: each adapter names no library of the kinds of outside world that
+//     aren't its own.
+//   - R4: outside test code the core names no process, file or socket API
+//     of std or tokio, and asks no Path about the disk.
+//   - R5: outside test code the core asks no `cfg` for the platform.
+//   - R6: no normal or build dependency between workspace crates, and no
+//     default feature, turns `test-support` on.
+//   - R7: no `AppHandle` under crates/ (test code included); in the app only
+//     in commands/, app_ports/, lib.rs and the files listed as wiring or
+//     adapter.
+//   - R8: global state and untyped events (`.emit(name, payload)`,
+//     `.emit_to`, `.emit_filter`, `Emitter::emit…`) per file, at most a
+//     ceiling each.
+//   - R9: no .rs file past 2000 lines, except those listed with a ceiling.
+//
+// The lists are in scripts/check-layers/rules.ts, the reading of Rust (no
+// comments, no literals, what is test code) in
+// scripts/check-layers/rust-source.ts. Every run prints the known breaches.
 //
 // Run with:
 //   bun run check:layers
 //
-// New crates under src-tauri/crates/ are checked without changing this file.
+// New crates under src-tauri/crates/ are checked without changing this file
+// (and fail until rules.ts says which outside world they may not reach).
 
 import { readdirSync, readFileSync, statSync } from "fs";
-import { join, relative, resolve } from "path";
+import { join, relative, resolve, sep } from "path";
 
-export const CORE = "danywhere-core";
+import {
+  ALLOWED_ADAPTER_EDGES,
+  CORE,
+  CORE_DISK_METHODS,
+  CORE_IO_MODULES,
+  CORE_NET_VALUE_TYPES,
+  type DepKind,
+  LAYERS_SECTION,
+  PLATFORM_CFG_WORDS,
+  RULES,
+  RULES_FILE,
+  type Rules,
+} from "./check-layers/rules";
+import {
+  blankRust,
+  closingBracket,
+  lineIndex,
+  type ScannedFile,
+  scanCrate,
+  type SourceFile,
+} from "./check-layers/rust-source";
 
-/** Workspace crates an adapter crate may name besides the core. */
-export const ALLOWED_ADAPTER_EDGES: Record<string, string[]> = {
-  "danywhere-transcription": ["danywhere-audio", "danywhere-storage"],
-  // The server holds its models in the transcription's helper process, and
-  // gets the transcription's own two edges with it. It post-processes with
-  // danywhere-llm, as the app does.
-  "danywhere-server": [
-    "danywhere-transcription",
-    "danywhere-audio",
-    "danywhere-storage",
-    "danywhere-llm",
-  ],
+export { ALLOWED_ADAPTER_EDGES, CORE };
+
+export type TreeNode = {
+  depth: number;
+  name: string;
+  chain: string[];
+  /** The kind of the root's own edge on the way (parseKindTree only). */
+  kind?: DepKind;
 };
 
-/** Crates the core must not reach at any depth. */
-const CORE_FORBIDDEN_ANYWHERE = [
-  /^tauri/,
-  /^objc2/,
-  /^reqwest$/,
-  /^cpal$/,
-  /^transcribe/,
-  /^enigo$/,
-  /^arboard$/,
-  /^rusqlite/,
-  /^rdev$/,
-  /^handy-keys$/,
-  /^rodio$/,
-  /^hf-hub$/,
-];
-
-/** OS bindings the core must not name itself. */
-const CORE_FORBIDDEN_DIRECT = [
-  /^windows$/,
-  /^windows-/,
-  /^winreg$/,
-  /^libc$/,
-  /^core-foundation/,
-  /^core-graphics/,
-  /^block2$/,
-  /^gtk/,
-];
-
-/** Crates no adapter crate may reach at any depth. */
-const ADAPTER_FORBIDDEN_ANYWHERE = [/^tauri/];
-
-export type TreeNode = { depth: number; name: string; chain: string[] };
+/** A direct dependency as `cargo metadata --no-deps` lists it. */
+export type DirectDep = {
+  name: string;
+  kind: DepKind;
+  /** `cfg(…)` or a target triple; null on every target. */
+  target: string | null;
+  features: string[];
+};
 
 export type CrateInfo = {
   name: string;
+  /** The crate's folder from the repository's root; by default
+   *  `src-tauri/crates/<name>`. */
+  dir?: string;
   /** `cargo tree -e normal --target all --prefix depth --format {p}` */
   tree: TreeNode[];
-  /** The crate's .rs files: path (for messages) and text. */
-  sources: { path: string; text: string }[];
+  /** `cargo tree -e normal,build,dev --target all --format {p}`, parsed
+   *  with parseKindTree; unchecked when absent. */
+  kindTree?: TreeNode[];
+  /** Direct dependencies; unchecked when absent. */
+  deps?: DirectDep[];
+  /** The crate's features; unchecked when absent. */
+  features?: Record<string, string[]>;
+  /** The crate's .rs files: path from the repository's root, and text. */
+  sources: SourceFile[];
 };
 
 /** Parses `cargo tree --prefix depth --format {p}` into nodes with their
@@ -101,137 +125,831 @@ export function parseTree(text: string): TreeNode[] {
   return nodes;
 }
 
-/** Lines that name `AppHandle` outside a `//` comment. */
-export function appHandleLines(text: string): number[] {
-  const lines: number[] = [];
-  text.split("\n").forEach((line, index) => {
-    const code = line.split("//")[0];
-    if (/\bAppHandle\b/.test(code)) lines.push(index + 1);
-  });
-  return lines;
+/** Parses `cargo tree -e normal,build,dev --format {p}` (the default indent
+ *  prefix, four characters a level) into nodes that know the kind of the
+ *  root's edge they hang from: `[build-dependencies]` and
+ *  `[dev-dependencies]` at the start of a line begin the root's build and
+ *  dev dependencies. */
+export function parseKindTree(text: string): TreeNode[] {
+  const nodes: TreeNode[] = [];
+  const stack: string[] = [];
+  let rootKind: DepKind = "normal";
+  for (const line of text.split("\n")) {
+    const match = /^([│├└─|`\-\s]*)(\S.*)$/.exec(line.replace(/\r$/, ""));
+    if (!match) continue;
+    const prefix = match[1].length;
+    const rest = match[2];
+    const header = /^\[(build|dev)-dependencies\]$/.exec(rest);
+    if (header) {
+      if (prefix === 0) rootKind = header[1] as DepKind;
+      continue;
+    }
+    const depth = prefix / 4;
+    const name = rest.split(" ")[0];
+    stack.length = depth;
+    stack.push(name);
+    nodes.push({
+      depth,
+      name,
+      chain: [...stack],
+      kind: depth === 0 ? undefined : rootKind,
+    });
+  }
+  return nodes;
 }
 
+/** Lines that name `AppHandle` outside comments and literals. */
+export function appHandleLines(text: string): number[] {
+  return namedLines(blankRust(text), /\bAppHandle\b/g);
+}
+
+/** The lines of blanked code a pattern (with the `g` flag) matches on, each
+ *  once. */
+function namedLines(code: string, pattern: RegExp): number[] {
+  const line = lineIndex(code);
+  const lines = new Set<number>();
+  for (const match of code.matchAll(pattern)) lines.add(line(match.index));
+  return [...lines];
+}
+
+/** Whether a node is forbidden and no node above it on its chain is: what
+ *  Tauri pulls in is reported once, as Tauri. */
+function firstOnChain(node: TreeNode, forbidden: RegExp[]): boolean {
+  const hit = (name: string) => forbidden.some((pattern) => pattern.test(name));
+  return hit(node.name) && !node.chain.slice(1, -1).some(hit);
+}
+
+/** Where a rule is written, for the end of its messages. */
+const where = (rule: string, list?: string) =>
+  ` — ${rule}, ${LAYERS_SECTION}` + (list ? `; ${list} in ${RULES_FILE}` : "");
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const lineList = (lines: number[]) =>
+  `${lines.length === 1 ? "line" : "lines"} ${lines.join(", ")}`;
+
+const dirOf = (crate: CrateInfo) =>
+  crate.dir ?? `src-tauri/crates/${crate.name}`;
+const manifestOf = (crate: CrateInfo) => `${dirOf(crate)}/Cargo.toml`;
+
+// ---------------------------------------------------------------------------
+// R4: processes, files and sockets in the core
+
+export type Finding = {
+  offset: number;
+  /** What a known breach names to excuse it: `std::fs`, `.is_file()`. */
+  key: string;
+  /** What the message shows: `std::net::TcpStream`. */
+  shown: string;
+};
+
+/** The paths of a `use` declaration's tree, each with the offset of its
+ *  last name: `use std::{fs, net::TcpStream as T};` gives std::fs and
+ *  std::net::TcpStream. */
+export function useTreePaths(
+  code: string,
+  from: number,
+  to: number,
+): { segments: string[]; offset: number }[] {
+  const tokens = [
+    ...code.slice(from, to).matchAll(/::|[{},*]|[A-Za-z_][A-Za-z0-9_]*/g),
+  ].map((m) => ({ text: m[0], offset: from + m.index }));
+  const paths: { segments: string[]; offset: number }[] = [];
+  let pos = 0;
+  const tree = (prefix: string[]) => {
+    const segments = [...prefix];
+    while (pos < tokens.length) {
+      const token = tokens[pos];
+      if (token.text === "::") {
+        pos++;
+      } else if (token.text === "{") {
+        pos++;
+        while (pos < tokens.length && tokens[pos].text !== "}") {
+          tree(segments);
+          if (tokens[pos]?.text === ",") pos++;
+        }
+        pos++;
+        return;
+      } else if (token.text === "*") {
+        pos++;
+        paths.push({ segments: [...segments, "*"], offset: token.offset });
+        return;
+      } else if (token.text === "}" || token.text === ",") {
+        return;
+      } else {
+        pos++;
+        if (token.text !== "self") segments.push(token.text);
+        if (tokens[pos]?.text === "::") continue;
+        if (tokens[pos]?.text === "as") pos += 2;
+        paths.push({ segments, offset: token.offset });
+        return;
+      }
+    }
+  };
+  while (pos < tokens.length) {
+    const before = pos;
+    tree([]);
+    if (tokens[pos]?.text === ",") pos++;
+    if (pos === before) pos++;
+  }
+  return paths;
+}
+
+/** What a path names of the core's forbidden I/O, if anything. */
+function ioOf(segments: string[]): { key: string; shown: string } | null {
+  if (segments.length < 2) return null;
+  const module = `${segments[0]}::${segments[1]}`;
+  if (!CORE_IO_MODULES.includes(module)) return null;
+  if (module === "std::net") {
+    if (segments.length >= 3 && CORE_NET_VALUE_TYPES.includes(segments[2])) {
+      return null;
+    }
+    return { key: module, shown: segments.slice(0, 3).join("::") };
+  }
+  return { key: module, shown: module };
+}
+
+/** Every process, file or socket API that blanked, test-free code names. */
+export function coreIoFindings(code: string): Finding[] {
+  const findings: Finding[] = [];
+  let rest = code;
+  for (const match of code.matchAll(/(?<![\w'])use\s/g)) {
+    const start = match.index;
+    let end = start;
+    let depth = 0;
+    for (; end < code.length; end++) {
+      const ch = code[end];
+      if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+      else if (ch === ";" && depth <= 0) break;
+    }
+    for (const path of useTreePaths(code, start + 3, end)) {
+      const io = ioOf(path.segments);
+      if (io) findings.push({ offset: path.offset, ...io });
+    }
+    rest =
+      rest.slice(0, start) +
+      rest.slice(start, end).replace(/[^\n]/g, " ") +
+      rest.slice(end);
+  }
+  for (const match of rest.matchAll(
+    /(?<![\w:])(?:::\s*)?(std|tokio)\s*::\s*(process|fs|net)\b(?:\s*::\s*([A-Za-z_]\w*))?/g,
+  )) {
+    const segments = [match[1], match[2], ...(match[3] ? [match[3]] : [])];
+    const io = ioOf(segments);
+    if (io) findings.push({ offset: match.index, ...io });
+  }
+  const methods = CORE_DISK_METHODS.join("|");
+  for (const match of rest.matchAll(
+    new RegExp(`\\.\\s*(${methods})\\s*\\(\\s*\\)`, "g"),
+  )) {
+    const key = `.${match[1]}()`;
+    findings.push({ offset: match.index, key, shown: key });
+  }
+  return findings.sort((a, b) => a.offset - b.offset);
+}
+
+// ---------------------------------------------------------------------------
+// R5: platform code in the core
+
+/** The offsets and platform words of every `cfg`, `cfg_attr` and `cfg!` in
+ *  blanked code that asks for the platform. */
+export function platformCfgs(code: string): { offset: number; word: string }[] {
+  const found: { offset: number; word: string }[] = [];
+  const words = new RegExp(`\\b(${PLATFORM_CFG_WORDS.join("|")})\\b`);
+  const ask = (offset: number, open: number, attr: boolean) => {
+    const close = closingBracket(code, open);
+    let predicate = code.slice(open + 1, close);
+    if (attr) {
+      let depth = 0;
+      for (let k = 0; k < predicate.length; k++) {
+        const ch = predicate[k];
+        if (ch === "(" || ch === "[" || ch === "{") depth++;
+        else if (ch === ")" || ch === "]" || ch === "}") depth--;
+        else if (ch === "," && depth === 0) {
+          predicate = predicate.slice(0, k);
+          break;
+        }
+      }
+    }
+    const word = words.exec(predicate);
+    if (word) found.push({ offset, word: word[1] });
+  };
+  for (const match of code.matchAll(/#\s*!?\s*\[\s*(cfg_attr|cfg)\s*\(/g)) {
+    ask(
+      match.index,
+      match.index + match[0].length - 1,
+      match[1] === "cfg_attr",
+    );
+  }
+  for (const match of code.matchAll(/\bcfg\s*!\s*\(/g)) {
+    ask(match.index, match.index + match[0].length - 1, false);
+  }
+  return found.sort((a, b) => a.offset - b.offset);
+}
+
+// ---------------------------------------------------------------------------
+// R8: global state and untyped events
+
+/** The lines of blanked, test-free code with global state: a `static` whose
+ *  type names Mutex, RwLock or RefCell, a `static mut`, each `static` of a
+ *  `thread_local!`. */
+export function globalStateLines(code: string): number[] {
+  const line = lineIndex(code);
+  const found: number[] = [];
+  const locals: [number, number][] = [];
+  for (const match of code.matchAll(/\bthread_local\s*!\s*[{([]/g)) {
+    const open = match.index + match[0].length - 1;
+    const close = closingBracket(code, open);
+    locals.push([open, close]);
+    for (const s of code.slice(open, close).matchAll(/(?<!')\bstatic\b/g)) {
+      found.push(open + s.index);
+    }
+  }
+  const inLocals = (offset: number) =>
+    locals.some(([open, close]) => open < offset && offset < close);
+  for (const match of code.matchAll(
+    /(?<!')\bstatic\s+(mut\b|(?:ref\s+)?[A-Za-z_]\w*\s*:)/g,
+  )) {
+    if (inLocals(match.index)) continue;
+    if (match[1].startsWith("mut")) {
+      found.push(match.index);
+      continue;
+    }
+    const typeStart = match.index + match[0].length;
+    const ends = [code.indexOf("=", typeStart), code.indexOf(";", typeStart)]
+      .filter((k) => k >= 0)
+      .concat(code.length);
+    const type = code.slice(typeStart, Math.min(...ends));
+    if (/\b(Mutex|RwLock|RefCell)\b/.test(type)) found.push(match.index);
+  }
+  return found.sort((a, b) => a - b).map(line);
+}
+
+/** The number of top-level arguments of a call's blanked argument text: a
+ *  comma inside brackets or the generic arguments of a turbofish
+ *  (`pick::<A, B>(app)`) separates none. */
+export function argumentCount(args: string): number {
+  const text = args.trim().replace(/,$/, "").trimEnd();
+  if (text === "") return 0;
+  let depth = 0;
+  /** The bracket depths at which a turbofish's `<` was opened. */
+  const generics: number[] = [];
+  let commas = 0;
+  for (let k = 0; k < text.length; k++) {
+    const ch = text[k];
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") depth--;
+    else if (ch === "<") {
+      const inGenerics = generics.length > 0 && generics.at(-1) === depth;
+      if (inGenerics || /::\s*$/.test(text.slice(0, k))) generics.push(depth);
+    } else if (ch === ">") {
+      if (text[k - 1] === "-") continue; // Fn() -> T
+      if (generics.length > 0 && generics.at(-1) === depth) generics.pop();
+    } else if (ch === "," && depth === 0 && generics.length === 0) commas++;
+  }
+  return commas + 1;
+}
+
+/** The lines of blanked, test-free code with an untyped event:
+ *  `.emit(name, payload)`, `.emit_to(…)`, `.emit_filter(…)`, and Tauri's
+ *  trait called by its name, `Emitter::emit(&app, name, payload)` (also
+ *  `tauri::Emitter::…` and `<AppHandle as Emitter<_>>::…`). A typed
+ *  event's own `SomeEvent::emit(&event, &app)` names no `Emitter`. */
+export function untypedEventLines(code: string): number[] {
+  const line = lineIndex(code);
+  const found: number[] = [];
+  for (const match of code.matchAll(
+    /\.\s*(emit_to|emit_filter|emit)\b\s*(?:::\s*<[^()]*>\s*)?\(/g,
+  )) {
+    if (match[1] !== "emit") {
+      found.push(match.index);
+      continue;
+    }
+    const open = match.index + match[0].length - 1;
+    const close = closingBracket(code, open);
+    if (argumentCount(code.slice(open + 1, close)) >= 2) {
+      found.push(match.index);
+    }
+  }
+  for (const match of code.matchAll(
+    /\bEmitter\b(?:\s*<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\s*>?\s*::\s*(?:emit_to|emit_filter|emit)\b\s*(?:::\s*<[^()]*>\s*)?\(/g,
+  )) {
+    found.push(match.index);
+  }
+  return found.sort((a, b) => a - b).map(line);
+}
+
+// ---------------------------------------------------------------------------
+// The check
+
+export type CheckResult = {
+  violations: string[];
+  /** Lines every run prints: the known breaches, ceilings to lower. */
+  notes: string[];
+};
+
 /** Every layer violation of `crates`, one message each; `members` are the
- *  workspace's package names (the app crate included). */
+ *  workspace's package names (the app crate included). With `app` the
+ *  whole workspace is described, and entries of the lists that match
+ *  nothing fail too. */
 export function findViolations(
   crates: CrateInfo[],
   members: string[],
+  app?: CrateInfo,
+  rules: Rules = RULES,
 ): string[] {
+  return checkLayers(crates, members, app, rules).violations;
+}
+
+/** findViolations with the lines a run prints besides. */
+export function checkLayers(
+  crates: CrateInfo[],
+  members: string[],
+  app?: CrateInfo,
+  rules: Rules = RULES,
+): CheckResult {
   const violations: string[] = [];
+  const notes: string[] = [];
+  const reported = new Set<string>();
+  const report = (message: string) => {
+    if (reported.has(message)) return;
+    reported.add(message);
+    violations.push(message);
+  };
+  const whole = app !== undefined;
+
+  const scanned = new Map<CrateInfo, ScannedFile[]>();
+  for (const crate of crates) {
+    scanned.set(crate, scanCrate(dirOf(crate), crate.sources));
+  }
+  const appFiles = app ? scanCrate(app.dir ?? "src-tauri", app.sources) : [];
+  const allFiles = [...[...scanned.values()].flat(), ...appFiles];
+
+  const breachUsed = new Set<string>();
+  for (const breach of rules.knownBreaches) {
+    notes.push(
+      `known breach: ${breach.file} names ${breach.names.join(", ")} (${breach.rule}): ${breach.why}`,
+    );
+  }
+
   for (const crate of crates) {
     const isCore = crate.name === CORE;
     const allowedMembers = new Set([
       crate.name,
       CORE,
-      ...(ALLOWED_ADAPTER_EDGES[crate.name] ?? []),
+      ...(rules.adapterEdges[crate.name] ?? []),
     ]);
     const anywhere = isCore
-      ? CORE_FORBIDDEN_ANYWHERE
-      : ADAPTER_FORBIDDEN_ANYWHERE;
-    const reported = new Set<string>();
-    const report = (message: string) => {
-      if (reported.has(message)) return;
-      reported.add(message);
-      violations.push(message);
-    };
+      ? rules.coreForbiddenAnywhere
+      : rules.adapterForbiddenAnywhere;
+    const anywhereList = isCore
+      ? "CORE_FORBIDDEN_ANYWHERE"
+      : "ADAPTER_FORBIDDEN_ANYWHERE";
 
+    // Normal dependencies at any depth.
     for (const node of crate.tree) {
       if (node.depth === 0) continue;
       const path = node.chain.join(" -> ");
-      if (anywhere.some((pattern) => pattern.test(node.name))) {
-        report(`${crate.name} depends on ${node.name} (${path})`);
+      if (firstOnChain(node, anywhere)) {
+        report(
+          `${crate.name} depends on ${node.name} (${path})` +
+            where("layers", anywhereList),
+        );
       }
       if (
         isCore &&
         node.depth === 1 &&
-        CORE_FORBIDDEN_DIRECT.some((pattern) => pattern.test(node.name))
+        rules.coreForbiddenDirect.some((pattern) => pattern.test(node.name))
       ) {
-        report(`${crate.name} names the OS binding ${node.name} directly`);
+        report(
+          `${crate.name} names the OS binding ${node.name} directly` +
+            where("layers", "CORE_FORBIDDEN_DIRECT"),
+        );
       }
       if (members.includes(node.name) && !allowedMembers.has(node.name)) {
         report(
-          `${crate.name} depends on the workspace crate ${node.name} (${path})`,
+          `${crate.name} depends on the workspace crate ${node.name} (${path})` +
+            where("layers", "ALLOWED_ADAPTER_EDGES"),
         );
       }
     }
 
-    for (const source of crate.sources) {
-      for (const line of appHandleLines(source.text)) {
-        report(`${source.path}:${line} names AppHandle`);
+    // R2: build and dev dependencies.
+    for (const node of crate.kindTree ?? []) {
+      if (node.depth === 0 || node.kind === "normal") continue;
+      const path = node.chain.join(" -> ");
+      if (firstOnChain(node, rules.adapterForbiddenAnywhere)) {
+        report(
+          `${crate.name} depends on ${node.name} as a ${node.kind} dependency (${path})` +
+            where("R2", "ADAPTER_FORBIDDEN_ANYWHERE"),
+        );
+      }
+      if (members.includes(node.name) && !allowedMembers.has(node.name)) {
+        report(
+          `${crate.name} depends on the workspace crate ${node.name} as a ${node.kind} dependency (${path})` +
+            where("R2", "ALLOWED_ADAPTER_EDGES"),
+        );
+      }
+    }
+
+    // R1: the core's direct dependencies.
+    if (isCore && crate.deps) {
+      const named: Record<DepKind, Set<string>> = {
+        normal: new Set(),
+        build: new Set(),
+        dev: new Set(),
+      };
+      for (const dep of crate.deps) {
+        named[dep.kind].add(dep.name);
+        if (!(dep.name in rules.coreDependencies[dep.kind])) {
+          report(
+            `${manifestOf(crate)}: ${crate.name} has the ${dep.kind} dependency ${dep.name}, which is not on its list` +
+              where("R1", `CORE_DEPENDENCIES.${dep.kind}`),
+          );
+        }
+      }
+      for (const kind of ["normal", "build", "dev"] as DepKind[]) {
+        for (const name of Object.keys(rules.coreDependencies[kind])) {
+          if (!named[kind].has(name)) {
+            report(
+              `${manifestOf(crate)}: CORE_DEPENDENCIES.${kind} names ${name}, which ${crate.name} no longer has as a ${kind} dependency; remove the entry` +
+                where("R1", `CORE_DEPENDENCIES.${kind}`),
+            );
+          }
+        }
+      }
+    }
+
+    // R3: one kind of outside world per adapter.
+    if (!isCore) {
+      const forbidden = rules.adapterWorlds[crate.name];
+      if (!forbidden) {
+        report(
+          `${dirOf(crate)}: ${crate.name} has no entry in ADAPTER_WORLDS in ${RULES_FILE}; add one that names the kinds of outside world it may not reach` +
+            where("R3"),
+        );
+      } else {
+        for (const dep of crate.deps ?? []) {
+          for (const world of forbidden) {
+            if ((rules.worlds[world] ?? []).some((p) => p.test(dep.name))) {
+              const target = dep.target ? ` on ${dep.target}` : "";
+              report(
+                `${manifestOf(crate)}: ${crate.name} names ${dep.name} (${world}) as a ${dep.kind} dependency${target}, and ${world} is not its world` +
+                  where("R3", "ADAPTER_WORLDS and WORLDS"),
+              );
+            }
+          }
+        }
+      }
+    }
+
+    const files = scanned.get(crate) ?? [];
+
+    // R4 and R5: the core's logic reaches the outside only through ports.
+    if (isCore) {
+      for (const file of files) {
+        if (file.test || !file.rel.startsWith("src/")) continue;
+        const line = lineIndex(file.code);
+        for (const finding of coreIoFindings(file.code)) {
+          const breach = rules.knownBreaches.find(
+            (b) => b.file === file.path && b.names.includes(finding.key),
+          );
+          if (breach) {
+            breachUsed.add(`${breach.file}\n${finding.key}`);
+            continue;
+          }
+          report(
+            `${file.path}:${line(finding.offset)} names ${finding.shown}; the core reaches processes, files and sockets only through ports` +
+              where("R4", "KNOWN_BREACHES"),
+          );
+        }
+        for (const cfg of platformCfgs(file.code)) {
+          report(
+            `${file.path}:${line(cfg.offset)} asks cfg for ${cfg.word}; platform code sits behind a trait in an adapter` +
+              where("R5"),
+          );
+        }
+      }
+    }
+
+    // R7: no AppHandle under crates/, test code included.
+    for (const file of files) {
+      for (const line of namedLines(file.blanked, /\bAppHandle\b/g)) {
+        report(`${file.path}:${line} names AppHandle` + where("R7"));
       }
     }
   }
-  return violations;
+
+  // R4: a known breach without a breach.
+  if (whole) {
+    for (const breach of rules.knownBreaches) {
+      for (const name of breach.names) {
+        if (!breachUsed.has(`${breach.file}\n${name}`)) {
+          report(
+            `${breach.file} no longer names ${name}, which its entry in KNOWN_BREACHES in ${RULES_FILE} excuses; remove it from the entry` +
+              where(breach.rule),
+          );
+        }
+      }
+    }
+  }
+
+  // R6: test-support stays out of release builds.
+  for (const crate of [...crates, ...(app ? [app] : [])]) {
+    for (const dep of crate.deps ?? []) {
+      if (
+        dep.kind !== "dev" &&
+        members.includes(dep.name) &&
+        dep.features.includes("test-support")
+      ) {
+        report(
+          `${manifestOf(crate)}: ${crate.name} names ${dep.name} with its feature test-support as a ${dep.kind} dependency` +
+            where("R6"),
+        );
+      }
+    }
+    const features = crate.features ?? {};
+    const seen = new Set<string>();
+    const walk = (feature: string, chain: string[]) => {
+      for (const item of features[feature] ?? []) {
+        const path = [...chain, item];
+        if (item === "test-support" || /\??\/test-support$/.test(item)) {
+          report(
+            `${manifestOf(crate)}: ${crate.name}'s default features turn test-support on (${path.join(" -> ")})` +
+              where("R6"),
+          );
+        } else if (item in features && !seen.has(item)) {
+          seen.add(item);
+          walk(item, path);
+        }
+      }
+    };
+    walk("default", ["default"]);
+  }
+
+  // R7: AppHandle in the app.
+  if (app) {
+    const named = new Set<string>();
+    for (const file of appFiles) {
+      if (file.test || !file.path.startsWith("src-tauri/src/")) continue;
+      const lines = namedLines(file.code, /\bAppHandle\b/g);
+      if (lines.length === 0) continue;
+      named.add(file.path);
+      const allowed = rules.appHandlePlaces.some((place) =>
+        place.endsWith("/") ? file.path.startsWith(place) : file.path === place,
+      );
+      if (allowed || file.path in rules.appHandleFiles) continue;
+      report(
+        `${file.path}:${lines[0]} names AppHandle outside commands/, app_ports/ and lib.rs; put the file on APP_HANDLE_FILES as wiring or adapter, or move the AppHandle out` +
+          where("R7", "APP_HANDLE_FILES"),
+      );
+    }
+    for (const path of Object.keys(rules.appHandleFiles)) {
+      if (!named.has(path)) {
+        report(
+          `${path}: APP_HANDLE_FILES in ${RULES_FILE} lists it, but it no longer names AppHandle outside test code; remove the entry` +
+            where("R7"),
+        );
+      }
+    }
+  }
+
+  // R8: ceilings for global state and untyped events.
+  const ceilings = [
+    {
+      list: "GLOBAL_STATE_CEILINGS",
+      word: "global state",
+      rule: "rule 3",
+      entries: rules.globalStateCeilings,
+      lines: globalStateLines,
+    },
+    {
+      list: "UNTYPED_EVENT_CEILINGS",
+      word: "untyped event",
+      rule: "rule 4",
+      entries: rules.untypedEventCeilings,
+      lines: untypedEventLines,
+    },
+  ];
+  for (const ceiling of ceilings) {
+    const counted = new Map<string, number>();
+    for (const file of allFiles) {
+      if (file.test) continue;
+      const lines = ceiling.lines(file.code);
+      counted.set(file.path, lines.length);
+      if (lines.length === 0) continue;
+      const entry = ceiling.entries[file.path];
+      const found = `${file.path} has ${plural(lines.length, ceiling.word)} (${lineList(lines)})`;
+      const rule = where(
+        `R8 (${ceiling.rule} of the rules for new code)`,
+        ceiling.list,
+      );
+      if (!entry) {
+        report(
+          `${found} and no entry in ${ceiling.list}; no new ${ceiling.word}s` +
+            rule,
+        );
+      } else if (lines.length > entry.max) {
+        report(`${found}, more than its ceiling of ${entry.max}` + rule);
+      } else if (lines.length < entry.max) {
+        notes.push(
+          `${file.path} has ${plural(lines.length, ceiling.word)}: its ceiling of ${entry.max} can be lowered to ${lines.length} in ${ceiling.list}`,
+        );
+      }
+    }
+    if (whole) {
+      for (const path of Object.keys(ceiling.entries)) {
+        const count = counted.get(path);
+        if (count === undefined) {
+          report(
+            `${path}: its entry in ${ceiling.list} names a file that is gone; remove the entry` +
+              where("R8", ceiling.list),
+          );
+        } else if (count === 0) {
+          report(
+            `${path}: its entry in ${ceiling.list} is for a file with none left; remove the entry` +
+              where("R8", ceiling.list),
+          );
+        }
+      }
+    }
+  }
+
+  // R9: file size.
+  const lengths = new Map<string, number>();
+  for (const file of allFiles) {
+    lengths.set(file.path, file.lines);
+    if (file.lines <= rules.maxFileLines) continue;
+    const ceiling = rules.fileSizeCeilings[file.path];
+    if (ceiling === undefined) {
+      report(
+        `${file.path} has ${file.lines} lines, more than ${rules.maxFileLines}; split it by responsibility (AGENTS.md rule 7)` +
+          where("R9", "FILE_SIZE_CEILINGS"),
+      );
+    } else if (file.lines > ceiling) {
+      report(
+        `${file.path} has ${file.lines} lines, more than its ceiling of ${ceiling}; split it by responsibility (AGENTS.md rule 7)` +
+          where("R9", "FILE_SIZE_CEILINGS"),
+      );
+    }
+  }
+  if (whole) {
+    for (const [path, ceiling] of Object.entries(rules.fileSizeCeilings)) {
+      const length = lengths.get(path);
+      if (length === undefined) {
+        report(
+          `${path}: its entry in FILE_SIZE_CEILINGS (${ceiling}) names a file that is gone; remove the entry` +
+            where("R9", "FILE_SIZE_CEILINGS"),
+        );
+      } else if (length <= rules.maxFileLines) {
+        report(
+          `${path} has ${length} lines, no more than ${rules.maxFileLines}: remove its entry from FILE_SIZE_CEILINGS` +
+            where("R9", "FILE_SIZE_CEILINGS"),
+        );
+      }
+    }
+  }
+
+  return { violations, notes };
 }
 
-function run(command: string[], cwd: string): string {
-  const result = Bun.spawnSync(command, { cwd, stderr: "pipe" });
-  if (result.exitCode !== 0) {
+// ---------------------------------------------------------------------------
+// Reading the workspace
+
+async function run(command: string[], cwd: string): Promise<string> {
+  const child = Bun.spawn(command, { cwd, stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  if (code !== 0) {
     console.error(`${command.join(" ")} failed:`);
-    console.error(result.stderr.toString());
+    console.error(stderr);
     process.exit(2);
   }
-  return result.stdout.toString();
+  return stdout;
 }
 
-function rustFiles(dir: string): string[] {
+/** The .rs files under `dir`, without build output and `skip`. */
+function rustFiles(dir: string, skip: Set<string> = new Set()): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
-    if (statSync(path).isDirectory()) return rustFiles(path);
+    if (entry === "target" || entry.startsWith(".") || skip.has(path)) {
+      return [];
+    }
+    if (statSync(path).isDirectory()) return rustFiles(path, skip);
     return path.endsWith(".rs") ? [path] : [];
   });
 }
 
-function main() {
+type Metadata = {
+  packages: {
+    name: string;
+    manifest_path: string;
+    features: Record<string, string[]>;
+    dependencies: {
+      name: string;
+      kind: "dev" | "build" | null;
+      target: string | null;
+      features: string[];
+    }[];
+  }[];
+};
+
+async function main() {
   const root = resolve(import.meta.dirname, "..");
   const backend = join(root, "src-tauri");
   const cratesDir = join(backend, "crates");
+  const fromRoot = (path: string) => relative(root, path).split(sep).join("/");
+  const sourcesOf = (paths: string[]): SourceFile[] =>
+    paths.map((path) => ({
+      path: fromRoot(path),
+      text: readFileSync(path, "utf8"),
+    }));
 
   const metadata = JSON.parse(
-    run(["cargo", "metadata", "--no-deps", "--format-version", "1"], backend),
-  ) as { packages: { name: string; manifest_path: string }[] };
+    await run(
+      ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+      backend,
+    ),
+  ) as Metadata;
   const members = metadata.packages.map((p) => p.name);
-  const layered = metadata.packages.filter((p) =>
-    resolve(p.manifest_path).startsWith(cratesDir + "/"),
-  );
+  const describe = (p: Metadata["packages"][number]) => ({
+    name: p.name,
+    dir: fromRoot(resolve(p.manifest_path, "..")),
+    deps: p.dependencies.map((d) => ({
+      name: d.name,
+      kind: (d.kind ?? "normal") as DepKind,
+      target: d.target,
+      features: d.features,
+    })),
+    features: p.features,
+  });
 
-  const crates: CrateInfo[] = layered.map((p) => {
-    const crateDir = resolve(p.manifest_path, "..");
-    const tree = run(
+  const layered = metadata.packages.filter((p) =>
+    resolve(p.manifest_path).startsWith(cratesDir + sep),
+  );
+  const tree = (name: string, edges: string, prefix: string[]) =>
+    run(
       [
         "cargo",
         "tree",
         "-p",
-        p.name,
+        name,
         "-e",
-        "normal",
+        edges,
         "--target",
         "all",
-        "--prefix",
-        "depth",
+        ...prefix,
         "--format",
         "{p}",
       ],
       backend,
     );
-    const sources = rustFiles(join(crateDir, "src")).map((path) => ({
-      path: relative(root, path),
-      text: readFileSync(path, "utf8"),
-    }));
-    return { name: p.name, tree: parseTree(tree), sources };
-  });
+  const crates: CrateInfo[] = await Promise.all(
+    layered.map(async (p) => {
+      const crateDir = resolve(p.manifest_path, "..");
+      const [normal, kinds] = await Promise.all([
+        tree(p.name, "normal", ["--prefix", "depth"]),
+        tree(p.name, "normal,build,dev", []),
+      ]);
+      return {
+        ...describe(p),
+        tree: parseTree(normal),
+        kindTree: parseKindTree(kinds),
+        sources: sourcesOf(rustFiles(crateDir)),
+      };
+    }),
+  );
 
-  const violations = findViolations(crates, members);
+  const appPackage = metadata.packages.find(
+    (p) => resolve(p.manifest_path) === join(backend, "Cargo.toml"),
+  );
+  if (!appPackage) {
+    console.error(
+      "The app crate (src-tauri/Cargo.toml) is not in the workspace.",
+    );
+    process.exit(2);
+  }
+  const app: CrateInfo = {
+    ...describe(appPackage),
+    tree: [],
+    sources: sourcesOf(rustFiles(backend, new Set([cratesDir]))),
+  };
+
+  const { violations, notes } = checkLayers(crates, members, app);
+  for (const note of notes) console.log(note);
   const names = crates.map((c) => c.name).join(", ");
   if (violations.length > 0) {
-    console.error(`Layer check failed (${names}):`);
+    console.error(`Layer check failed (${names}, ${app.name}):`);
     for (const violation of violations) console.error(`  - ${violation}`);
     console.error(
-      "The core holds logic and ports only; adapters reach the app through ports (AGENTS.md, Architecture).",
+      "The core holds logic and ports only; adapters reach the app through ports (AGENTS.md, Backend Layers (crates)).",
     );
     process.exit(1);
   }
-  console.log(`Layers ok: ${names}`);
+  console.log(`Layers ok: ${names}, ${app.name}`);
 }
 
-if (import.meta.main) main();
+if (import.meta.main) await main();
