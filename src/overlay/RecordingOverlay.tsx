@@ -7,6 +7,7 @@ import type {
   CollectedNotice,
   KeyLockHint,
   Notice,
+  ServerSign,
   StreamPhase,
   StreamPhaseEvent,
   StreamTextEvent,
@@ -47,6 +48,7 @@ import { LabelPill } from "./LabelPill";
 import { collectedNoticeText } from "./collectedNotice";
 import { InsertButton, KeyLockLines } from "./KeyLockLines";
 import { ReadyNotice } from "./ReadyNotice";
+import { ServerSignGlyph } from "./ServerSign";
 
 type OverlayState =
   | "recording"
@@ -183,6 +185,10 @@ const RecordingOverlay: React.FC = () => {
   // the keys (`danywhere_core::key_lock`). The backend sends only changes and
   // takes it away when the recording ends, so a new one doesn't reset it.
   const [keyLock, setKeyLock] = useState<KeyLockHint | null>(null);
+  // DanyWhere: the dictation's audio goes to a server
+  // (`danywhere_core::server_sign`), from its start on and on every change;
+  // null: this computer transcribes, no sign.
+  const [serverSign, setServerSign] = useState<ServerSign | null>(null);
   const [instructionLabelWidth, setInstructionLabelWidth] = useState(0);
   const instructionProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: measured widths of the profile's name and the working label,
@@ -257,6 +263,10 @@ const RecordingOverlay: React.FC = () => {
 
       const unlistenKeyLock = await events.keyLockHintChanged.listen((event) =>
         setKeyLock(event.payload.hint),
+      );
+
+      const unlistenServerSign = await events.serverSignChanged.listen(
+        (event) => setServerSign(event.payload.sign),
       );
 
       const unlistenInsertKeys = await listen<{ keys: string | null }>(
@@ -396,6 +406,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenWaitingKeys();
         unlistenPieces();
         unlistenKeyLock();
+        unlistenServerSign();
         unlistenInsertKeys();
         unlistenShow();
         unlistenHide();
@@ -504,7 +515,8 @@ const RecordingOverlay: React.FC = () => {
     dictationContextGlyph !== null ||
     dictationSelectionGlyph !== null ||
     dictationPiecesGlyph !== null ||
-    waitingText !== "";
+    waitingText !== "" ||
+    serverSign !== null;
 
   // Like the notice: a pill that shows a profile gets a measured width.
   useLayoutEffect(() => {
@@ -629,14 +641,17 @@ const RecordingOverlay: React.FC = () => {
       dictationPiecesGlyph !== null
         ? { count: piecesCountWidth, length: piecesLengthWidth }
         : null,
+    server: serverSign !== null,
   };
   // DanyWhere: separator, glyph and name of the dictation's profile, then
   // the bubble while it sends context, then the selected text's glyph and
   // length, then the collected context's paperclip with the number of
-  // pieces and their length, after the waveform or the working label; the
+  // pieces and their length, then the keys that wait, then the cloud while
+  // its audio goes to a server, after the waveform or the working label; the
   // layout's `nameMax` cuts a long name, its `count` says whether the
-  // selection's length fits and its `length` whether the pieces' does.
-  const profileSegment = ({ nameMax, count, length }: PillLayout) =>
+  // selection's length fits, its `length` whether the pieces' does and its
+  // `server` whether the cloud does.
+  const profileSegment = ({ nameMax, count, length, server }: PillLayout) =>
     segmentShown && (
       <span className="sprofile">
         <span className="ssep" />
@@ -726,6 +741,7 @@ const RecordingOverlay: React.FC = () => {
             <span className="skeys-count">{waitingText}</span>
           </span>
         )}
+        {serverSign && server && <ServerSignGlyph sign={serverSign} t={t} />}
       </span>
     );
   // DanyWhere: a pill's label is cut only where the pill wouldn't fit its
