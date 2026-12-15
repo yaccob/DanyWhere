@@ -108,6 +108,8 @@ type Setup = {
   args?: string[];
   /** Run in the folder of an earlier run, whose recordings are there. */
   again?: string;
+  /** The model's file name; "model.gguf" is none of the catalog's. */
+  model?: string;
 };
 
 function check(setup: Setup = {}) {
@@ -131,7 +133,7 @@ function check(setup: Setup = {}) {
     assert.equal(packed.status, 0, String(packed.stderr));
     writeFileSync(join(dir, "helper"), FAKE_HELPER);
     chmodSync(join(dir, "helper"), 0o755);
-    writeFileSync(join(dir, "model.gguf"), "the model");
+    writeFileSync(join(dir, setup.model ?? "model.gguf"), "the model");
   }
   const one = { config: "aa_aa", member: "test/1.wav", sha256: first.sha256 };
   const two = { config: "aa_aa", member: "test/2.wav", sha256: second.sha256 };
@@ -161,7 +163,8 @@ function check(setup: Setup = {}) {
       ...["--clips", join(dir, "clips"), "--list", join(dir, "list.json")],
       ...(setup.args ?? [
         ...["--helper", join(dir, "helper")],
-        ...["--model", join(dir, "model.gguf"), "--provider", "cpu"],
+        ...["--model", join(dir, setup.model ?? "model.gguf")],
+        ...["--provider", "cpu"],
         ...["--work", join(dir, "work"), "--report", join(dir, "report.json")],
       ]),
     ],
@@ -284,6 +287,77 @@ test("a load on the processor that takes as long as a run fails, and on a graphi
   assert.equal(card.report.load_passed, undefined);
 });
 
+test("a recording with word lists is sent with them, as often as it says, and judged by a passage of its own length", () => {
+  const long = (list: any) =>
+    Object.assign(list.clips[0], {
+      vocabulary: ["DanyWhere", "Kubernetes"],
+      times: 2,
+      passage: 6,
+      text: `${ENGLISH} ${ENGLISH}`,
+    });
+  const run = check({ list: long, texts: [`${ENGLISH} ${ENGLISH}`, JAPANESE] });
+  assert.equal(run.code, 0, run.out);
+  const [, english, japanese] = run.calls;
+  assert.deepEqual(english.asked, {
+    run: 1,
+    language: "en",
+    retry: true,
+    vocabulary: ["DanyWhere", "Kubernetes"],
+  });
+  // The whole recording twice, with its pause between the two as well.
+  assert.deepEqual(
+    english.samples.map((value: number) => value * 32768),
+    [100, -200, 300, 0, 0, 400, 500, 0, 0, 100, -200, 300, 0, 0, 400, 500],
+  );
+  assert.equal(japanese.asked.vocabulary, undefined);
+  // Four words of the second sentence are missing: not yet a passage here.
+  const short = check({
+    list: long,
+    texts: [`${ENGLISH} The hot chocolate is standards.`, JAPANESE],
+  });
+  assert.equal(short.code, 0, short.out);
+  const lost = check({ list: long, texts: [ENGLISH, JAPANESE] });
+  assert.equal(lost.code, 1, lost.out);
+});
+
+test("word lists written in the place of speech fail", () => {
+  const run = check({
+    list: (list) =>
+      Object.assign(list.clips[0], {
+        vocabulary: ["DanyWhere", "Kubernetes"],
+        text: `${ENGLISH} Fruit juices are pricey but excellent.`,
+      }),
+    texts: [`${ENGLISH} DanyWhere, Kubernetes excellent.`, JAPANESE],
+  });
+  assert.equal(run.code, 1, run.out);
+  assert.match(run.out, /the word lists stand in the text: danywhere/);
+});
+
+test("a recording that names models is heard by them alone", () => {
+  const named = (list: any) =>
+    Object.assign(list.clips[0], { models: ["whisper-small"] });
+  const small = check({
+    list: named,
+    model: "whisper-small-Q8_0.gguf",
+  });
+  assert.equal(small.code, 0, small.out);
+  assert.match(small.out, /RESULT 2 of 2 recordings whole/);
+  const other = check({
+    list: named,
+    model: "whisper-large-v3-turbo-Q8_0.gguf",
+    texts: [JAPANESE],
+  });
+  assert.equal(other.code, 0, other.out);
+  assert.match(other.out, /RESULT 1 of 1 recordings whole/);
+  // Nothing to hear says nothing: that is no pass.
+  const none = check({
+    list: (list) =>
+      list.clips.forEach((clip: any) => (clip.models = ["whisper-small"])),
+    model: "whisper-large-v3-turbo-Q8_0.gguf",
+  });
+  assert.equal(none.code, 2, none.out);
+});
+
 test("recordings that are there are not fetched again", () => {
   const run = check();
   rmSync(run.archive);
@@ -326,6 +400,21 @@ test("the pinned list: each of the two switches and the timestamps are guarded, 
     /^SPEECH_CONTINUE_END=0$/,
   ])
     assert.ok(list.clips.some((clip: any) => setting.test(clip.setting)));
+  // Both Whisper models DanyWhere offers hear a long recording with word
+  // lists, and one in which a sentence comes again and again.
+  for (const model of ["whisper-small", "whisper-large-v3-turbo"]) {
+    const heard = list.clips.filter((clip: any) =>
+      clip.models?.includes(model),
+    );
+    assert.ok(
+      heard.some((clip: any) => clip.vocabulary?.length > 0),
+      model,
+    );
+    assert.ok(
+      heard.some((clip: any) => clip.times > 1),
+      model,
+    );
+  }
   assert.match(list.source, /\/resolve\/[0-9a-f]{40}\//);
   for (const clip of list.clips)
     for (const utterance of clip.utterances)
