@@ -107,6 +107,10 @@ pub struct Script {
     /// What the word list check answers: the heard words of the candidates
     /// it confirms, or its error.
     pub word_list_check: Result<Vec<&'static str>, String>,
+    /// DanyWhere: the answers of a made-up provider the word list check
+    /// asks instead (`word_list_check::testing::FakeProvider`); `None`:
+    /// `word_list_check` answers.
+    pub check_answers: Option<Vec<Result<Option<String>, String>>>,
     pub cancel_at: Option<CancelAt>,
     /// No newer dictation has started.
     pub owns_ui: bool,
@@ -249,6 +253,7 @@ impl Default for Script {
             takes_vocabulary: false,
             server: None,
             word_list_check: Ok(Vec::new()),
+            check_answers: None,
             cancel_at: None,
             owns_ui: true,
             window: None,
@@ -898,16 +903,24 @@ impl PostProcess for FakePorts {
 }
 
 impl CheckWordList for FakePorts {
-    /// Confirms the candidates whose heard words the script names.
+    /// Confirms the candidates whose heard words the script names; or,
+    /// where the script gives the provider's answers
+    /// (`Script::check_answers`), asks a made-up provider with them through
+    /// `word_list_check::check`.
     fn check_word_list(
         &self,
-        _settings: &AppSettings,
-        _text: &str,
+        settings: &AppSettings,
+        text: &str,
         candidates: &[WordListMatch],
     ) -> impl std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send {
         self.record(Event::CheckWordList(candidates.to_vec()));
         self.checkpoint("word list check");
         let pend = self.cancel_if(CancelAt::WordListCheck);
+        let provider = self
+            .script()
+            .check_answers
+            .clone()
+            .map(danywhere_core::word_list_check::testing::FakeProvider::answering);
         let answer = self.script().word_list_check.clone().map(|heard| {
             candidates
                 .iter()
@@ -915,11 +928,19 @@ impl CheckWordList for FakePorts {
                 .cloned()
                 .collect()
         });
+        let (settings, text, candidates) =
+            (settings.clone(), text.to_string(), candidates.to_vec());
         async move {
             if pend {
                 std::future::pending::<()>().await;
             }
-            answer
+            match provider {
+                Some(provider) => {
+                    danywhere_core::word_list_check::check(&provider, &settings, &text, &candidates)
+                        .await
+                }
+                None => answer,
+            }
         }
     }
 }

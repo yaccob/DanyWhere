@@ -672,54 +672,7 @@ fn what_the_salvage_wrote_loads_without_a_change() {
 
 // ---- 10: the log ---------------------------------------------------------
 
-mod log_capture {
-    use log::{LevelFilter, Log, Metadata, Record};
-    use std::sync::{Mutex, Once, PoisonError};
-    use std::thread::ThreadId;
-
-    static LINES: Mutex<Vec<(ThreadId, String)>> = Mutex::new(Vec::new());
-
-    struct Capture;
-
-    impl Log for Capture {
-        fn enabled(&self, _: &Metadata) -> bool {
-            true
-        }
-
-        fn log(&self, record: &Record) {
-            LINES
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .push((std::thread::current().id(), record.args().to_string()));
-        }
-
-        fn flush(&self) {}
-    }
-
-    static CAPTURE: Capture = Capture;
-
-    /// Keeps the log of every thread from now on.
-    pub fn start() {
-        static ONCE: Once = Once::new();
-        ONCE.call_once(|| {
-            if log::set_logger(&CAPTURE).is_ok() {
-                log::set_max_level(LevelFilter::Trace);
-            }
-        });
-    }
-
-    /// The lines this thread logged.
-    pub fn mine() -> Vec<String> {
-        let me = std::thread::current().id();
-        LINES
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .iter()
-            .filter(|(thread, _)| *thread == me)
-            .map(|(_, line)| line.clone())
-            .collect()
-    }
-}
+use crate::log_capture;
 
 #[test]
 fn no_line_of_the_log_holds_a_stored_value() {

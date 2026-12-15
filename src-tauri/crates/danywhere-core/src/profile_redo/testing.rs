@@ -74,6 +74,18 @@ pub struct FakeRedo {
     /// DanyWhere: the collected context's pieces every entry keeps
     /// ([`RedoPorts::entry_pieces`]).
     pub entry_pieces: Vec<crate::collected_context::ContextPiece>,
+    /// DanyWhere: whether the model that transcribes again takes the word
+    /// lists as vocabulary.
+    pub heard_takes_vocabulary: bool,
+    /// DanyWhere: the provider the word list check asks, through
+    /// `word_list_check::check`; out of the box it has no answer.
+    pub provider: crate::word_list_check::testing::FakeProvider,
+    /// DanyWhere: the word replacements each record of an entry's context
+    /// stored, in order.
+    replacements: Mutex<Vec<Vec<WordReplacement>>>,
+    /// DanyWhere: the possibly misheard words each post-processing's query
+    /// carried, in order.
+    misheard: Mutex<Vec<Vec<crate::transcript_text::WordListMatch>>>,
     calls: Mutex<Vec<RedoCall>>,
     /// DanyWhere: the pieces of each post-processing's query.
     pieces: Mutex<Vec<Vec<crate::collected_context::ContextPiece>>>,
@@ -102,6 +114,10 @@ impl FakeRedo {
             heard_by: None,
             context_outcome: None,
             entry_pieces: Vec::new(),
+            heard_takes_vocabulary: false,
+            provider: crate::word_list_check::testing::FakeProvider::answering(Vec::new()),
+            replacements: Mutex::new(Vec::new()),
+            misheard: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             pieces: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
@@ -147,6 +163,24 @@ impl FakeRedo {
             .clone()
     }
 
+    /// DanyWhere: the word replacements each record of an entry's context
+    /// stored, in order.
+    pub fn replacements_kept(&self) -> Vec<Vec<WordReplacement>> {
+        self.replacements
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// DanyWhere: the possibly misheard words each post-processing's query
+    /// carried, in order.
+    pub fn misheard_sent(&self) -> Vec<Vec<crate::transcript_text::WordListMatch>> {
+        self.misheard
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
     /// The requests since the last call.
     pub fn take(&self) -> Vec<RedoCall> {
         std::mem::take(&mut *self.calls.lock().unwrap_or_else(PoisonError::into_inner))
@@ -157,6 +191,22 @@ impl FakeRedo {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(call);
+    }
+}
+
+impl crate::word_list_check::CheckNames for FakeRedo {
+    fn check_names<'a>(
+        &'a self,
+        settings: &'a AppSettings,
+        text: &'a str,
+        candidates: &'a [crate::transcript_text::WordListMatch],
+    ) -> crate::word_list_check::CheckAnswer<'a> {
+        Box::pin(crate::word_list_check::check(
+            &self.provider,
+            settings,
+            text,
+            candidates,
+        ))
     }
 }
 
@@ -219,6 +269,10 @@ impl RedoPorts for FakeRedo {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(query.pieces.clone());
+        self.misheard
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(query.misheard.clone());
         let (text, failure) = match (&self.post_processed, post_process) {
             (_, false) => (None, None),
             (Ok(text), true) => (Some(text.clone()), None),
@@ -258,9 +312,13 @@ impl RedoPorts for FakeRedo {
     fn record_entry_context(
         &self,
         entry_id: i64,
-        _word_replacements: &[WordReplacement],
+        word_replacements: &[WordReplacement],
         context_entry_ids: Option<&[i64]>,
     ) -> anyhow::Result<()> {
+        self.replacements
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(word_replacements.to_vec());
         self.push(RedoCall::RecordContext {
             entry_id,
             context_entry_ids: context_entry_ids.map(<[i64]>::to_vec),
@@ -309,7 +367,7 @@ impl RedoPorts for FakeRedo {
             }),
             word_replacements: Vec::new(),
             model_id: Some(settings.selected_model.clone()),
-            takes_vocabulary: false,
+            takes_vocabulary: self.heard_takes_vocabulary,
             server: self.heard_by.clone(),
         })
     }

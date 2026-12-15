@@ -30,7 +30,8 @@ export const InProgressRow: React.FC<{ dictation: DictationInProgress }> = ({
     <div
       data-history-in-progress
       aria-busy="true"
-      className="flex items-center gap-2 px-4 py-2.5 text-sm min-w-0"
+      // Its time stands under the entries' times, which follow their arrow.
+      className="flex items-center gap-2 ps-[34px] pe-4 py-2.5 text-sm min-w-0"
     >
       <time
         dateTime={new Date(dictation.recorded_at * 1000).toISOString()}
