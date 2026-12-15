@@ -3,8 +3,13 @@
 //! DanyWhere server (`server_client`).
 //!
 //! Sharplight has no session: the link asks the model list
-//! (`GET /models`) when a server is set and then every [`POLL_EVERY`], and
-//! what it offers is that list read through the app's table. The link's
+//! (`GET /models`) when a server is set and then in its [`Rhythm`]: every
+//! [`POLL_EVERY`] while the server answers, after a failure again soon and
+//! then less and less often ([`RETRY_FIRST`] doubled up to [`RETRY_MAX`]),
+//! at once for whoever looks ([`SharplightClient::ask_now`], every
+//! [`ASK_GAP`] at most) and before a dictation when its last ask is older
+//! than [`FRESH_FOR_USE`] ([`SharplightClient::before_use`]). What it offers
+//! is that list read through the app's table. The link's
 //! state is the one a DanyWhere server's link has ([`LinkState`]), with the
 //! server's host for its name, so the page Server, the tray and History say
 //! the same of either kind.
@@ -57,22 +62,43 @@ mod tests;
 
 pub use live::{SharplightStreams, OPEN_LIMIT};
 
-/// How often the link asks a server it reaches for its model list. A model
-/// that comes or goes shows within this time; a dictation in between asks
-/// the server whatever the list said last.
-pub const POLL_EVERY: Duration = Duration::from_secs(15);
+/// How often the link asks a server it reaches for its model list when
+/// nothing else made it ask. DanyWhere (sidecar qa/2026-12-15_0118): every
+/// 15 s before, 240 requests an hour from every app left running, day and
+/// night. A model that comes or goes shows within this time, at once for
+/// whoever looks ([`ASK_GAP`]), and a dictation that starts asks first when
+/// the last ask is older than [`FRESH_FOR_USE`]; one in between asks the
+/// server whatever the list said last.
+pub const POLL_EVERY: Duration = Duration::from_secs(5 * 60);
 
 /// How long the link keeps a connection to the server open that has
-/// nothing to do: longer than [`POLL_EVERY`], so the model list keeps one
-/// open, and a dictation's pieces and its post-processing
-/// ([`ChatAccess::connections`]) find it open instead of paying a new TCP
-/// and TLS handshake (0.1 to 0.2 s, measured 2026-12-11). reqwest's own
-/// default, named here because the link relies on it.
+/// nothing to do: longer than [`FRESH_FOR_USE`], so a dictation that found
+/// the last ask fresh finds that ask's connection still open when its
+/// pieces and its post-processing ([`ChatAccess::connections`]) go out,
+/// instead of paying a new TCP and TLS handshake (0.1 to 0.2 s, measured
+/// 2026-12-11). reqwest's own default, named here because the link relies
+/// on it.
 pub const KEEP_OPEN: Duration = Duration::from_secs(90);
 
-/// How often it asks while it reaches no server: a server that comes back
-/// is used again within this time.
-pub const POLL_DOWN_EVERY: Duration = Duration::from_secs(5);
+/// How long the link waits after an ask that failed; each failure in a row
+/// doubles the wait, up to [`RETRY_MAX`]: a server that comes back is used
+/// again soon after a short failure, and one that stays away is asked
+/// every few minutes.
+pub const RETRY_FIRST: Duration = Duration::from_secs(5);
+
+/// The longest wait between two asks while the link reaches no server.
+pub const RETRY_MAX: Duration = Duration::from_secs(5 * 60);
+
+/// The least time between two asks that somebody asked for: the page Server
+/// or the onboarding while the window shows them
+/// ([`SharplightClient::ask_now`]).
+pub const ASK_GAP: Duration = Duration::from_secs(10);
+
+/// How old the last ask may be for a dictation that starts
+/// ([`SharplightClient::before_use`]); older, and the link asks at once,
+/// so the dictation finds what the server offers now and a connection open
+/// for up to [`KEEP_OPEN`] minus this of speaking.
+pub const FRESH_FOR_USE: Duration = Duration::from_secs(30);
 
 /// So many polls must fail in a row before the link says that it keeps
 /// failing.
@@ -92,6 +118,77 @@ pub const MAP_EVERY: Duration = Duration::from_secs(5 * 60);
 
 /// How long reading that map may take.
 const MAP_LIMIT: Duration = Duration::from_secs(5);
+
+/// When the link asks the server for its model list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rhythm {
+    /// How often it asks a server it reaches, when nothing else made it ask.
+    pub every: Duration,
+    /// How long it waits after an ask that failed; each failure in a row
+    /// doubles the wait, up to [`retry_max`](Self::retry_max).
+    pub retry_first: Duration,
+    /// The longest wait between two asks while it reaches no server.
+    pub retry_max: Duration,
+    /// The least time between two asks that somebody asked for
+    /// ([`SharplightClient::ask_now`], the same server set again).
+    pub gap: Duration,
+    /// How old the last ask may be for a dictation that is about to use the
+    /// server ([`SharplightClient::before_use`]): older, and the link asks
+    /// at once, which opens a connection the dictation then finds open.
+    pub fresh_for_use: Duration,
+    /// How often it reads the map again while the server answers
+    /// ([`MAP_EVERY`]).
+    pub map_every: Duration,
+}
+
+impl Rhythm {
+    /// The app's rhythm.
+    pub const APP: Self = Self {
+        every: POLL_EVERY,
+        retry_first: RETRY_FIRST,
+        retry_max: RETRY_MAX,
+        gap: ASK_GAP,
+        fresh_for_use: FRESH_FOR_USE,
+        map_every: MAP_EVERY,
+    };
+
+    /// How long to wait after `failures` asks in a row that failed (at
+    /// least one): the first wait, doubled for each failure after the first,
+    /// and never longer than the longest.
+    fn retry_after(&self, failures: u32) -> Duration {
+        let doublings = failures.saturating_sub(1).min(16);
+        self.retry_first
+            .saturating_mul(1 << doublings)
+            .min(self.retry_max.max(self.retry_first))
+    }
+
+    /// Every wait `every`, for the tests.
+    #[cfg(test)]
+    fn every(every: Duration) -> Self {
+        Self {
+            every,
+            retry_first: every,
+            retry_max: every,
+            gap: Duration::ZERO,
+            fresh_for_use: every,
+            map_every: MAP_EVERY,
+        }
+    }
+
+    /// This rhythm `factor` times faster, for the tests: the app's five
+    /// minutes are 300 ms at a factor of 1000.
+    #[cfg(test)]
+    fn faster(self, factor: u32) -> Self {
+        Self {
+            every: self.every / factor,
+            retry_first: self.retry_first / factor,
+            retry_max: self.retry_max / factor,
+            gap: self.gap / factor,
+            fresh_for_use: self.fresh_for_use / factor,
+            map_every: self.map_every / factor,
+        }
+    }
+}
 
 /// Why a sign-in from the app gives no token for a request now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -274,6 +371,11 @@ struct Shared {
     /// How long a run waits before it tries once more to connect
     /// ([`CONNECT_AGAIN_AFTER`]).
     connect_again_after: Duration,
+    /// When the link asks.
+    rhythm: Rhythm,
+    /// What somebody wished since the link last looked: that it ask now if
+    /// its last ask is older than this; `None` while nobody wished anything.
+    wish: watch::Sender<Option<Duration>>,
 }
 
 /// The app's link to a Sharplight server. Cheap to clone; every clone is
@@ -284,36 +386,43 @@ pub struct SharplightClient(Arc<Shared>);
 impl SharplightClient {
     /// The client as the app runs it, on a thread and a runtime of its own.
     pub fn start() -> Self {
-        Self::start_polling(POLL_EVERY, POLL_DOWN_EVERY, CONNECT_AGAIN_AFTER, MAP_EVERY)
+        Self::start_polling(Rhythm::APP, CONNECT_AGAIN_AFTER)
+    }
+
+    /// [`start`](Self::start) in `rhythm`, for the tests.
+    #[cfg(test)]
+    fn start_with(rhythm: Rhythm) -> Self {
+        Self::start_polling(rhythm, CONNECT_AGAIN_AFTER)
     }
 
     /// [`start`](Self::start), asking every `every` whether or not a server
     /// answers, for the tests.
     #[cfg(test)]
     fn start_polling_every(every: Duration) -> Self {
-        Self::start_polling(every, every, CONNECT_AGAIN_AFTER, MAP_EVERY)
+        Self::start_polling(Rhythm::every(every), CONNECT_AGAIN_AFTER)
     }
 
     /// [`start_polling_every`](Self::start_polling_every), reading the map
     /// again after `map_every`, for the tests.
     #[cfg(test)]
     fn start_reading_the_map_every(every: Duration, map_every: Duration) -> Self {
-        Self::start_polling(every, every, CONNECT_AGAIN_AFTER, map_every)
+        Self::start_polling(
+            Rhythm {
+                map_every,
+                ..Rhythm::every(every)
+            },
+            CONNECT_AGAIN_AFTER,
+        )
     }
 
     /// [`start_polling_every`](Self::start_polling_every), with a run that
     /// waits `again` before it tries once more to connect, for the tests.
     #[cfg(test)]
     fn start_connecting_again_after(every: Duration, again: Duration) -> Self {
-        Self::start_polling(every, every, again, MAP_EVERY)
+        Self::start_polling(Rhythm::every(every), again)
     }
 
-    fn start_polling(
-        every: Duration,
-        down_every: Duration,
-        connect_again_after: Duration,
-        map_every: Duration,
-    ) -> Self {
+    fn start_polling(rhythm: Rhythm, connect_again_after: Duration) -> Self {
         let runtime = match tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -339,19 +448,20 @@ impl SharplightClient {
             .pool_idle_timeout(KEEP_OPEN)
             .build()
             .unwrap_or_else(|_| reqwest::Client::new());
+        let (wish, _) = watch::channel(None);
         let client = Self(Arc::new(Shared {
             http,
             target,
             status,
             tasks,
             connect_again_after,
+            rhythm,
+            wish,
         }));
         let polls = poll(
             Arc::downgrade(&client.0),
             client.0.target.subscribe(),
-            every,
-            down_every,
-            map_every,
+            rhythm,
         );
         match runtime {
             Some(runtime) => {
@@ -372,6 +482,29 @@ impl SharplightClient {
     /// Names the server to ask, or with `None` that there is none.
     pub fn set_target(&self, target: Option<SharplightTarget>) {
         self.0.target.send_replace(target);
+    }
+
+    /// Somebody looks at what the server offers: the link asks at once,
+    /// unless it asked less than the rhythm's `gap` ([`ASK_GAP`]) ago.
+    /// Nothing while no server is set.
+    pub fn ask_now(&self) {
+        self.wish(self.0.rhythm.gap);
+    }
+
+    /// A dictation is about to use the server: the link asks at once when
+    /// its last ask is older than the rhythm's `fresh_for_use`
+    /// ([`FRESH_FOR_USE`]), so the dictation finds what the server offers now
+    /// and a connection open. Nothing while no server is set.
+    pub fn before_use(&self) {
+        self.wish(self.0.rhythm.fresh_for_use);
+    }
+
+    /// Has the link ask now if its last ask is older than `at_most`; of two
+    /// wishes before the link looks, the stricter one holds.
+    fn wish(&self, at_most: Duration) {
+        self.0.wish.send_modify(|wish| {
+            *wish = Some(wish.map_or(at_most, |before| before.min(at_most)));
+        });
     }
 
     /// Where the link stands now.
@@ -586,10 +719,12 @@ fn offer_in(state: &LinkState) -> Option<ServerOffer> {
 async fn poll(
     shared: std::sync::Weak<Shared>,
     mut targets: watch::Receiver<Option<SharplightTarget>>,
-    every: Duration,
-    down_every: Duration,
-    map_every: Duration,
+    rhythm: Rhythm,
 ) {
+    let (every, map_every) = (rhythm.every, rhythm.map_every);
+    let Some(mut wishes) = shared.upgrade().map(|shared| shared.wish.subscribe()) else {
+        return;
+    };
     let mut asked: Option<SharplightTarget> = None;
     // The last map the server's file gave, by the file's address, and when
     // the file was last asked for.
@@ -600,6 +735,9 @@ async fn poll(
         let Some(client) = shared.upgrade().map(SharplightClient) else {
             return;
         };
+        // This ask meets whatever was wished before it.
+        client.0.wish.send_replace(None);
+        wishes.borrow_and_update();
         let wait = match target {
             None => {
                 asked = None;
@@ -703,7 +841,14 @@ async fn poll(
                 if let Some((level, line)) = state_line(&before, &after, &target) {
                     log::log!(level, "{line}");
                 }
-                Some(if reached { every } else { down_every })
+                let failures = client.0.status.borrow().failures;
+                let wait = if reached {
+                    every
+                } else {
+                    rhythm.retry_after(failures)
+                };
+                // How long to wait, and when this ask ended.
+                Some((wait, tokio::time::Instant::now()))
             }
         };
         drop(client);
@@ -713,10 +858,47 @@ async fn poll(
                     return;
                 }
             }
-            Some(wait) => {
-                tokio::select! {
-                    changed = targets.changed() => if changed.is_err() { return },
-                    _ = tokio::time::sleep(wait) => {}
+            Some((wait, ended)) => {
+                let due = ended + wait;
+                // Whether the last ask is older than `at_most`.
+                let older = |at_most: Duration| ended.elapsed() >= at_most;
+                loop {
+                    tokio::select! {
+                        changed = targets.changed() => {
+                            if changed.is_err() {
+                                return;
+                            }
+                            // Another server is asked at once; the same one
+                            // set again counts as somebody looking.
+                            if targets.borrow().as_ref() != asked.as_ref() || older(rhythm.gap) {
+                                break;
+                            }
+                        }
+                        changed = wishes.changed() => {
+                            if changed.is_err() {
+                                return;
+                            }
+                            let wish = *wishes.borrow_and_update();
+                            if wish.is_some_and(older) {
+                                break;
+                            }
+                            // A wish the last ask met is forgotten, so it
+                            // makes no later one stricter; one that came
+                            // meanwhile stays.
+                            if wish.is_some() {
+                                if let Some(shared) = shared.upgrade() {
+                                    shared.wish.send_if_modified(|now| {
+                                        let met = *now == wish;
+                                        if met {
+                                            *now = None;
+                                        }
+                                        met
+                                    });
+                                }
+                            }
+                        }
+                        _ = tokio::time::sleep_until(due) => break,
+                    }
                 }
             }
         }
@@ -726,7 +908,7 @@ async fn poll(
 /// The line the log gets when the link's state is another one than
 /// `before`: where the server stands, by its host, what it offers or why it
 /// isn't used; never the key. `None` while the state stays as it was, so a
-/// server that keeps refusing doesn't add a line every [`POLL_DOWN_EVERY`].
+/// server that keeps refusing doesn't add a line at every ask.
 fn state_line(
     before: &LinkState,
     after: &LinkState,
