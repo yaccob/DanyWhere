@@ -1772,7 +1772,9 @@ async downloadLanguageDetector() : Promise<Result<null, string>> {
 }
 },
 /**
- * Whether the language detector is on disk.
+ * Whether the language detector this computer asks for Auto is on disk:
+ * the speech helper's identifier where the helper runs, else
+ * transcribe.cpp's (`ModelManager::language_detector_ready`).
  */
 async isLanguageDetectorDownloaded() : Promise<boolean> {
     return await TAURI_INVOKE("is_language_detector_downloaded");

@@ -8,7 +8,8 @@
 #   pack      packed here from the commit, under a version of its own so that nothing takes it for Sharplight's.
 #
 # Lines: "<key> <value>", and "package <sha256> <id>" for each package the helper needs. The checksums are those of
-# the .nupkg files as nuget.org served them on 2026-12-12.
+# the .nupkg files as nuget.org served them on 2026-12-12 (Sharplight.Import.PyTorch, for the spoken-language identifier, on
+# 2026-12-14).
 commit d55c8e773b79a7e860ee73cb41e7936d86787335
 version 0.6.0-alpha.1721
 packed-version 0.6.0-danywhere.1721
@@ -18,5 +19,6 @@ package b8a55edee3873a7aac9b26de021dc3e62cd6e6d0ecf05d61d9dad3c1c5b3a535 Sharpli
 package a055d31d8753b6b439412c061ea85191b97aaf5f7128c5558ed817b87302f682 Sharplight.Shaders
 package 2a476993590a103c5d38a686373bf981dbe95858efe6c3fd4ac16bb576338d5d Sharplight.Cpu
 package aadb0e3678abe39e61fd72741759c44d557ae3af0a4ff6fef017a77181ac0a0a Sharplight.Import.Gguf
+package 0b75988ff845dcc03ed00219c0e348b6f9c39166fe73bc25b216d005afd2fdf9 Sharplight.Import.PyTorch
 package 95af8a738157f5b1bf1296b1fc3ac7cb6e93f85c34b2fc657210e1b44ce5298f Sharplight.Metal
 package f3310f37db8ffaf3a013f3f33443e88bb823a9ded474210eacf567c3e4a4dd6c Sharplight.Vulkan

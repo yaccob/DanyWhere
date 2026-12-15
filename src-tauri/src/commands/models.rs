@@ -85,11 +85,13 @@ pub async fn download_model(
     result
 }
 
-/// Whether the language detector is on disk.
+/// Whether the language detector this computer asks for Auto is on disk:
+/// the speech helper's identifier where the helper runs, else
+/// transcribe.cpp's (`ModelManager::language_detector_ready`).
 #[tauri::command]
 #[specta::specta]
 pub fn is_language_detector_downloaded(model_manager: State<'_, Arc<ModelManager>>) -> bool {
-    model_manager.language_detector_path().is_some()
+    model_manager.language_detector_ready()
 }
 
 /// Download the language detector on its own. Progress, completion,

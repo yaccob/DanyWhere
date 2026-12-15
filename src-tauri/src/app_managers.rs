@@ -33,6 +33,9 @@ use danywhere_core::speech_server::{PreviewThroughServer, ServerRecognition};
 use danywhere_core::surface::Surface;
 use danywhere_core::test_audio::TestAudio;
 use danywhere_storage::history::HistoryManager;
+use danywhere_transcription::language_detection::identifier::{
+    HelperIdentifier, LanguageIdentifier,
+};
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
 use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
@@ -100,11 +103,14 @@ impl JobPostProcessing for AppSide {
 /// The transcription's host in the app. The microphone is asked through the
 /// app's state when the idle watcher looks: it is set up after the
 /// transcription manager, and not at all in a headless run. `speech` is the
-/// helper Sharplight recognizes whole recordings in, in a headless run too.
+/// helper Sharplight recognizes whole recordings in, in a headless run too,
+/// and identifies the spoken language for Auto with the identifier among
+/// `models`.
 pub fn transcription_host(
     app: &AppHandle,
     paths: &AppPaths,
     speech: &SpeechHelper,
+    models: &Arc<ModelManager>,
 ) -> TranscriptionHost {
     let recording_app = app.clone();
     TranscriptionHost {
@@ -128,7 +134,32 @@ pub fn transcription_host(
         // ([`server_recognition`]); a run without a window is this
         // computer's.
         server: None,
+        language: language_identifier(speech, models),
     }
+}
+
+/// The speech helper's identifier of the spoken language for Auto
+/// (`danywhere_transcription::language_detection::identifier`), in a process
+/// of the helper of its own: on a computer that runs the helper, in a build
+/// that has it. Tells `models` so, which then keeps the helper's identifier
+/// on disk instead of transcribe.cpp's detector. `None` elsewhere, and while
+/// the worker in Rust is the program, which knows no such request: there
+/// transcribe.cpp's detector identifies, as before.
+pub fn language_identifier(
+    speech: &SpeechHelper,
+    models: &Arc<ModelManager>,
+) -> Option<Arc<dyn LanguageIdentifier>> {
+    let helper = speech
+        .helper
+        .clone()
+        .filter(|_| speech.runs_here && speech.kind == SpeechProgram::Helper)?;
+    models.identify_through_helper(true);
+    let found = Arc::clone(models);
+    let identifier: Arc<dyn LanguageIdentifier> = Arc::new(HelperIdentifier::new(
+        HostEngine::new(helper, speech.home.clone()),
+        Arc::new(move || found.language_identifier_folder()),
+    ));
+    Some(identifier)
 }
 
 /// Where the live preview's helper may be on `os`, in the order DanyWhere
