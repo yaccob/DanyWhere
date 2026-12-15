@@ -82,6 +82,26 @@ impl ServerLink for ChosenServer {
     fn down(&self) -> Option<ServerDown> {
         self.chosen().and_then(|kind| self.kinds[kind].link.down())
     }
+
+    fn last_down(&self) -> Option<ServerDown> {
+        self.chosen()
+            .and_then(|kind| self.kinds[kind].link.last_down())
+    }
+
+    /// Each kind's link tells: whoever is told asks the chosen one
+    /// ([`last_down`](Self::last_down)).
+    fn when_unreachable(&self, told: Arc<dyn Fn() + Send + Sync>) {
+        for kind in &self.kinds {
+            kind.link.when_unreachable(told.clone());
+        }
+    }
+
+    /// Each kind's link tells: whoever is told asks the chosen one.
+    fn when_reached_again(&self, told: Arc<dyn Fn() + Send + Sync>) {
+        for kind in &self.kinds {
+            kind.link.when_reached_again(told.clone());
+        }
+    }
 }
 
 impl RunEngine for ChosenServer {
@@ -178,6 +198,10 @@ impl ServerLink for ChosenStreams {
 
     fn down(&self) -> Option<ServerDown> {
         self.chosen().and_then(|kind| kind.link.down())
+    }
+
+    fn last_down(&self) -> Option<ServerDown> {
+        self.chosen().and_then(|kind| kind.link.last_down())
     }
 }
 

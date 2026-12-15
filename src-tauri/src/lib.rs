@@ -124,16 +124,23 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: the link to a Sharplight server, the other kind of server;
     // the settings choose at most one of the two
     // (`danywhere_core::server_choice`).
-    let sharplight = app_managers::sharplight_client();
-    {
+    let sharplight = app_managers::sharplight_client(
+        paths
+            .data_dir()
+            .ok()
+            .map(|dir| dir.join(app_managers::SHARPLIGHT_OFFER_FILE)),
+    );
+    // DanyWhere: the Sharplight link's target is set only once
+    // its followers below are in place and the link is in Tauri's state: with
+    // an offer kept from the last run it is connected at once, and whoever
+    // follows it (the tray, `server_model_choice`, `server_post_process_choice`)
+    // is to hear of that and find the link when told.
+    let sharplight_target = {
         let stored = danywhere_core::settings::load(&*settings);
         server.set_target(app_managers::server_target(&stored));
         let sign_ins = app_handle.try_state::<server_signin::commands::ServerSignIns>();
-        sharplight.set_target(app_managers::sharplight_target(
-            &stored,
-            sign_ins.as_ref().map(|state| state.inner()),
-        ));
-    }
+        app_managers::sharplight_target(&stored, sign_ins.as_ref().map(|state| state.inner()))
+    };
     // DanyWhere: the tray's menu says where a dictation is transcribed
     // (`dictation_place`), so it follows every change of either link's
     // state: the kind the settings choose is the one it names
@@ -255,7 +262,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(speech_helper);
     app_handle.manage(server);
-    app_handle.manage(sharplight);
+    app_handle.manage(sharplight.clone());
+    sharplight.set_target(sharplight_target);
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     // DanyWhere: what the main window was last told of where a dictation is

@@ -142,6 +142,8 @@ impl RunAhead for SpokenPiece {
         let _ = self.body.send(Part::Last(end));
         let ended = || RunError::Failed("the piece's request ended without an answer".to_string());
         let answer = self.answer.take().ok_or_else(ended)?;
+        // The link finds the server unreachable meanwhile: no answer comes.
+        let lost = self.client.until_unreachable();
         self.client
             .wait_for(async move {
                 tokio::select! {
@@ -156,9 +158,18 @@ impl RunAhead for SpokenPiece {
                         }),
                     },
                     _ = cancels.changed() => Err(RunError::Cancelled),
+                    _ = lost => Err(RunError::Unreachable {
+                        reason: "the link to the Sharplight server found it unreachable".to_string(),
+                        sent: true,
+                    }),
                 }
             })
             .unwrap_or_else(|| Err(ended()))
+            .inspect_err(|error| {
+                if matches!(error, RunError::Unreachable { .. }) {
+                    self.client.piece_lost();
+                }
+            })
     }
 }
 

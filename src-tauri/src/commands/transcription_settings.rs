@@ -361,18 +361,17 @@ pub fn get_server_models(app: AppHandle) -> Vec<danywhere_core::speech_server::S
 pub fn get_server_state(app: AppHandle) -> ServerState {
     match chosen_link(&app, &crate::settings_store::get_settings(&app)) {
         Some(link) => {
-            // DanyWhere (sidecar qa/2026-12-15_0118): a Sharplight server's
-            // link asks for the model list only every few minutes by itself;
-            // while the window shows what it offers (the page Server, the
-            // onboarding), it asks at once, every few seconds at most
-            // (`sharplight_client::ASK_GAP`). A window hidden in the tray, or
-            // minimized, has it ask nothing.
-            let shown = app.get_webview_window("main").is_some_and(|window| {
-                window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
+            // DanyWhere: a Sharplight server's link asks when the
+            // page Server or the onboarding opens or its window gets the
+            // focus again, and while it stays open only while the server
+            // isn't reached (`SharplightClient::look`). A window behind
+            // others, hidden in the tray or minimized looks at nothing.
+            let in_front = app.get_webview_window("main").is_some_and(|window| {
+                window.is_visible().unwrap_or(false)
+                    && !window.is_minimized().unwrap_or(false)
+                    && window.is_focused().unwrap_or(false)
             });
-            if shown {
-                link.looked_at();
-            }
+            link.looked_at(in_front);
             link.settings_state()
         }
         // A run without a window has no link.

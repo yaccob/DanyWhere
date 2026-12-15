@@ -145,10 +145,19 @@ impl From<ProviderError> for ServerSignInFailure {
 
 /// DanyWhere: what the link asks a Sharplight server with: a sign-in made
 /// for it (`signed_in`), with why its last request got no token
-/// (`problem`), else a pasted key (`pasted`), else nothing. A sign-in that
-/// has run its time is forgotten, and only its last problem says it ended.
-fn credential_of(signed_in: bool, problem: Option<BearerFault>, pasted: bool) -> ServerCredential {
+/// (`problem`), else a pasted key (`pasted`), else nothing. A sign-in whose
+/// dates say it has run its time (`ended`) has ended, without a request; one
+/// forgotten after it ended has only its last problem to say so.
+fn credential_of(
+    signed_in: bool,
+    ended: bool,
+    problem: Option<BearerFault>,
+    pasted: bool,
+) -> ServerCredential {
     if signed_in {
+        if ended {
+            return ServerCredential::Expired;
+        }
         return match problem {
             Some(BearerFault::NotUnlocked) => ServerCredential::NotUnlocked,
             Some(BearerFault::Expired) => ServerCredential::Expired,
@@ -277,13 +286,15 @@ impl ServerSignIns {
     /// chooses.
     pub fn credential_for(&self, address: &str) -> ServerCredential {
         let base = offer::sign_in_base(address);
-        let signed_in = self
+        let stored = self
             .inner
             .session
             .stored()
-            .is_some_and(|stored| base.as_deref() == Some(stored.server.as_str()));
+            .filter(|stored| base.as_deref() == Some(stored.server.as_str()));
         credential_of(
-            signed_in,
+            stored.is_some(),
+            stored
+                .is_some_and(|stored| super::session::has_run_its_time(&stored, super::unix_now())),
             self.inner.session.problem(),
             self.inner.store.pasted_key().is_some(),
         )
@@ -355,14 +366,20 @@ impl ServerSignIns {
             .session
             .stored()
             .filter(|stored| base.as_deref() == Some(stored.server.as_str()))
+            // One that has run its time has ended, also before a request
+            // found that: the page offers to sign in again.
+            .filter(|stored| !super::session::has_run_its_time(stored, super::unix_now()))
             .map(|stored| ServerSignInAccount {
                 provider: stored.provider,
                 email: stored.email,
             });
-        let problem = account
-            .as_ref()
-            .and(self.inner.session.problem())
-            .map(ServerSignInFailure::from);
+        // Without an account only an ended sign-in is a problem to name.
+        let problem = match &account {
+            Some(_) => self.inner.session.problem(),
+            None => (self.credential_for(address) == ServerCredential::Expired)
+                .then_some(BearerFault::Expired),
+        }
+        .map(ServerSignInFailure::from);
         ServerSignInState {
             providers: offer
                 .as_ref()
@@ -768,16 +785,16 @@ mod tests {
     #[test]
     fn the_credential_is_the_sign_in_with_its_last_problem_else_a_pasted_key() {
         use ServerCredential::*;
-        assert_eq!(credential_of(false, None, false), Nothing);
-        assert_eq!(credential_of(false, None, true), PastedKey);
-        assert_eq!(credential_of(true, None, false), SignedIn);
-        assert_eq!(credential_of(true, None, true), SignedIn);
+        assert_eq!(credential_of(false, false, None, false), Nothing);
+        assert_eq!(credential_of(false, false, None, true), PastedKey);
+        assert_eq!(credential_of(true, false, None, false), SignedIn);
+        assert_eq!(credential_of(true, false, None, true), SignedIn);
         assert_eq!(
-            credential_of(true, Some(BearerFault::NotUnlocked), true),
+            credential_of(true, false, Some(BearerFault::NotUnlocked), true),
             NotUnlocked
         );
         assert_eq!(
-            credential_of(true, Some(BearerFault::Expired), false),
+            credential_of(true, false, Some(BearerFault::Expired), false),
             Expired
         );
         for problem in [
@@ -786,19 +803,23 @@ mod tests {
             BearerFault::Misconfigured,
         ] {
             assert_eq!(
-                credential_of(true, Some(problem), false),
+                credential_of(true, false, Some(problem), false),
                 SignedIn,
                 "{problem:?}"
             );
         }
+        // A sign-in whose dates have run out has ended, without a request
+        // and whatever its last request found.
+        assert_eq!(credential_of(true, true, None, false), Expired);
+        assert_eq!(credential_of(true, true, None, true), Expired);
         // A sign-in that ran its time is forgotten; its problem says it ended.
         assert_eq!(
-            credential_of(false, Some(BearerFault::Expired), false),
+            credential_of(false, false, Some(BearerFault::Expired), false),
             Expired
         );
         // A pasted key is what the link asks with then.
         assert_eq!(
-            credential_of(false, Some(BearerFault::Expired), true),
+            credential_of(false, false, Some(BearerFault::Expired), true),
             PastedKey
         );
     }
@@ -826,16 +847,59 @@ mod tests {
             refresh_token: "refresh-0".to_string(),
             subject: "sub-1".to_string(),
             email: None,
+            signed_in_at: crate::server_signin::unix_now(),
+            last_used_at: crate::server_signin::unix_now(),
+        };
+        *store.stored.lock().unwrap() = Some(stored.clone());
+        assert_eq!(sign_ins.credential_for(ADDRESS), ServerCredential::SignedIn);
+        // Its dates have run out: ended, without a request.
+        *store.stored.lock().unwrap() = Some(ServerSignInStored {
             signed_in_at: 0,
             last_used_at: 0,
-        };
+            ..stored.clone()
+        });
+        assert_eq!(sign_ins.credential_for(ADDRESS), ServerCredential::Expired);
         *store.stored.lock().unwrap() = Some(stored);
-        assert_eq!(sign_ins.credential_for(ADDRESS), ServerCredential::SignedIn);
         // Made for another server: the pasted key is what is asked with.
         assert_eq!(
             sign_ins.credential_for("https://other.example.net/v1"),
             ServerCredential::PastedKey
         );
+    }
+
+    /// A sign-in that has run its time: the page says that it expired and
+    /// offers to sign in again, before a request found that out and after
+    /// one forgot the sign-in; not while a pasted key is what the app asks
+    /// with.
+    #[tokio::test]
+    async fn the_page_says_that_a_sign_in_expired_also_once_it_is_forgotten() {
+        let server = server(false).await;
+        let (sign_ins, store) = sign_ins();
+        let address = server.address();
+        *store.stored.lock().unwrap() = Some(ServerSignInStored {
+            server: offer::sign_in_base(&address).unwrap(),
+            provider: "google".to_string(),
+            refresh_token: "refresh-0".to_string(),
+            subject: "sub-1".to_string(),
+            signed_in_at: 0,
+            last_used_at: 0,
+            ..ServerSignInStored::default()
+        });
+        let source = sign_ins.source_for(&address).unwrap();
+
+        let before = sign_ins.state(&address).await;
+        assert_eq!(before.account, None, "the page offers to sign in");
+        assert!(!before.providers.is_empty());
+        assert_eq!(before.problem, Some(ServerSignInFailure::Expired));
+
+        assert_eq!(source.bearer().await, Err(BearerFault::Expired));
+        assert_eq!(store.load(), None);
+        let after = sign_ins.state(&address).await;
+        assert_eq!(after.account, None);
+        assert_eq!(after.problem, Some(ServerSignInFailure::Expired));
+
+        sign_ins.set_pasted_key("sl_pasted").unwrap();
+        assert_eq!(sign_ins.state(&address).await.problem, None);
     }
 
     #[tokio::test]
