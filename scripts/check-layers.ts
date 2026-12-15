@@ -27,62 +27,59 @@
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative, resolve } from "path";
 
-export const CORE = "danywhere-core";
+import {
+  ADAPTER_FORBIDDEN_ANYWHERE,
+  ALLOWED_ADAPTER_EDGES,
+  CORE,
+  CORE_FORBIDDEN_ANYWHERE,
+  CORE_FORBIDDEN_DIRECT,
+  type DepKind,
+  RULES,
+  type Rules,
+} from "./check-layers/rules";
+import { type SourceFile } from "./check-layers/rust-source";
 
-/** Workspace crates an adapter crate may name besides the core. */
-export const ALLOWED_ADAPTER_EDGES: Record<string, string[]> = {
-  "danywhere-transcription": ["danywhere-audio", "danywhere-storage"],
-  // The server holds its models in the transcription's helper process, and
-  // gets the transcription's own two edges with it. It post-processes with
-  // danywhere-llm, as the app does.
-  "danywhere-server": [
-    "danywhere-transcription",
-    "danywhere-audio",
-    "danywhere-storage",
-    "danywhere-llm",
-  ],
+export { ALLOWED_ADAPTER_EDGES, CORE };
+
+export type TreeNode = {
+  depth: number;
+  name: string;
+  chain: string[];
+  /** The kind of the root's own edge on the way (parseKindTree only). */
+  kind?: DepKind;
 };
 
-/** Crates the core must not reach at any depth. */
-const CORE_FORBIDDEN_ANYWHERE = [
-  /^tauri/,
-  /^objc2/,
-  /^reqwest$/,
-  /^cpal$/,
-  /^transcribe/,
-  /^enigo$/,
-  /^arboard$/,
-  /^rusqlite/,
-  /^rdev$/,
-  /^handy-keys$/,
-  /^rodio$/,
-  /^hf-hub$/,
-];
-
-/** OS bindings the core must not name itself. */
-const CORE_FORBIDDEN_DIRECT = [
-  /^windows$/,
-  /^windows-/,
-  /^winreg$/,
-  /^libc$/,
-  /^core-foundation/,
-  /^core-graphics/,
-  /^block2$/,
-  /^gtk/,
-];
-
-/** Crates no adapter crate may reach at any depth. */
-const ADAPTER_FORBIDDEN_ANYWHERE = [/^tauri/];
-
-export type TreeNode = { depth: number; name: string; chain: string[] };
+/** A direct dependency as `cargo metadata --no-deps` lists it. */
+export type DirectDep = {
+  name: string;
+  kind: DepKind;
+  /** `cfg(…)` or a target triple; null on every target. */
+  target: string | null;
+  features: string[];
+};
 
 export type CrateInfo = {
   name: string;
+  /** The crate's folder from the repository's root; by default
+   *  `src-tauri/crates/<name>`. */
+  dir?: string;
   /** `cargo tree -e normal --target all --prefix depth --format {p}` */
   tree: TreeNode[];
-  /** The crate's .rs files: path (for messages) and text. */
-  sources: { path: string; text: string }[];
+  /** `cargo tree -e normal,build,dev --target all --format {p}`, parsed
+   *  with parseKindTree; unchecked when absent. */
+  kindTree?: TreeNode[];
+  /** Direct dependencies; unchecked when absent. */
+  deps?: DirectDep[];
+  /** The crate's features; unchecked when absent. */
+  features?: Record<string, string[]>;
+  /** The crate's .rs files: path from the repository's root, and text. */
+  sources: SourceFile[];
 };
+
+/** STUB */
+export function parseKindTree(_text: string): TreeNode[] {
+  return [];
+}
 
 /** Parses `cargo tree --prefix depth --format {p}` into nodes with their
  *  chain from the root, e.g. ["danywhere-core", "tokio", "windows-sys"]. */
@@ -111,12 +108,36 @@ export function appHandleLines(text: string): number[] {
   return lines;
 }
 
+export type CheckResult = {
+  violations: string[];
+  /** Lines every run prints: the known breaches, ceilings to lower. */
+  notes: string[];
+};
+
 /** Every layer violation of `crates`, one message each; `members` are the
- *  workspace's package names (the app crate included). */
+ *  workspace's package names (the app crate included). With `app` the
+ *  whole workspace is described, and entries of the lists that match
+ *  nothing fail too. */
 export function findViolations(
   crates: CrateInfo[],
   members: string[],
+  app?: CrateInfo,
+  rules: Rules = RULES,
 ): string[] {
+  return checkLayers(crates, members, app, rules).violations;
+}
+
+/** STUB */
+export function checkLayers(
+  crates: CrateInfo[],
+  members: string[],
+  _app?: CrateInfo,
+  _rules: Rules = RULES,
+): CheckResult {
+  return { violations: oldViolations(crates, members), notes: [] };
+}
+
+function oldViolations(crates: CrateInfo[], members: string[]): string[] {
   const violations: string[] = [];
   for (const crate of crates) {
     const isCore = crate.name === CORE;
