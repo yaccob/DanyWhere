@@ -210,7 +210,7 @@ pub fn statuses_now(files: &dyn ModelFiles) -> Vec<LocalModelStatus> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::local_llm::catalog::testing::{MODEL_A, MODEL_B, TWO};
+    use crate::local_llm::catalog::testing::{file_of_its_size, MODEL_A, MODEL_B, TWO};
     use crate::local_llm::fit::testing::FakePlanner;
     use crate::local_llm::fit::FitVerdict;
     use std::collections::HashMap;
@@ -236,12 +236,7 @@ mod tests {
 
         /// `model`'s file, complete.
         fn download(&self, model: &LocalModel) {
-            let path = model_path(self.folder.path(), model);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::File::create(&path)
-                .unwrap()
-                .set_len(model.size_bytes)
-                .unwrap();
+            file_of_its_size(&model_path(self.folder.path(), model), model);
         }
     }
 

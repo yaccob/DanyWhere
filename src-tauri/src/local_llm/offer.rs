@@ -136,7 +136,7 @@ pub fn offer_now(files: &dyn ModelFiles, settings: &AppSettings) -> LocalModelOf
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::local_llm::catalog::testing::MODEL_A;
+    use crate::local_llm::catalog::testing::{file_of_its_size, MODEL_A};
     use crate::local_llm::model_path;
     use crate::local_llm::recommend::{Machine, Misfit, Placement};
     use danywhere_core::local_models::view::OfferFit;
@@ -159,12 +159,7 @@ mod tests {
         }
 
         fn download(&self, model: &LocalModel) {
-            let path = model_path(self.folder.path(), model);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::File::create(&path)
-                .unwrap()
-                .set_len(model.size_bytes)
-                .unwrap();
+            file_of_its_size(&model_path(self.folder.path(), model), model);
         }
     }
 

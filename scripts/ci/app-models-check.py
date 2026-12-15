@@ -4,7 +4,7 @@ after the other, on this computer?
 
   app-models-check.py --app <program> --models-dir <dir> --models "<catalog id> …" --wav <16 kHz mono 16 bit>
                       --expect "<the words spoken>" --work <dir> --reports <dir>
-                      [--long-copies 10] [--label <text>] [--summary <file>] [--catalog <catalog.json>]
+                      [--long-copies 10] [--ordinary <id>] [--label <text>] [--summary <file>] [--catalog <catalog.json>]
                       [--mirror <url>] [--hugging-face <url>] [--selection <model_selection.toml>]
 
 For each model, by its id in DanyWhere's catalog (src-tauri/crates/danywhere-core/src/catalog/catalog.json):
@@ -17,6 +17,11 @@ For each model, by its id in DanyWhere's catalog (src-tauri/crates/danywhere-cor
      says the model streams, its own stream, which writes a dictation's text there
   3. the same check with a longer recording: --long-copies times the same one, a second of silence after each, which
      the app cuts into pieces (a run of one piece says nothing about the seams); 0 leaves it out
+  4. with --ordinary the same check with an ordinary long recording, about two minutes of different sentences: the one of
+     that id in live-host-whisper-clips.json, fetched and checked as live-host-whisper-check.py does it. The app's
+     settings hold the recording's word lists for this run, as many people's do, and the settings that were there come
+     back after it. Here a passage that is missing fails too, however few of all words it has: a whole sentence of a
+     long recording is less than the quarter of wrong words a run may have
 
 Only what app-transcribe-check.py counts as a failure fails here (no text, other words, a text that isn't the
 package's helper's, a stream that wrote nothing). How fast and how good a model is, is for the reader of the table at
@@ -25,7 +30,9 @@ the end, which --summary also gets in Markdown (a job's GITHUB_STEP_SUMMARY).
 Exit code 0 when every run of every model counted, 1 otherwise, 2 on bad input. Standard library only.
 """
 import argparse
+import contextlib
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -105,6 +112,44 @@ def longer(wav, copies, target):
     return target
 
 
+def whisper_check():
+    """How a recording of live-host-whisper-clips.json is fetched and put together, from the check next to this file."""
+    spec = importlib.util.spec_from_file_location("live_host_whisper_check", HERE / "live-host-whisper-check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def ordinary_recording(listed, wanted, clips, target):
+    """The recording `wanted` of the list as a WAV, its utterances fetched where `clips` lacks them."""
+    whisper = whisper_check()
+    whisper.fetch({**listed, "clips": [wanted]}, clips)
+    with wave.open(str(target), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(whisper.RATE)
+        out.writeframes(whisper.raw_of(wanted, clips))
+    return target
+
+
+@contextlib.contextmanager
+def word_lists(models_dir, words):
+    """The app's settings with `words` as its word list; the file is as it was afterwards. It lies beside the models
+    folder, and the app takes one that names a single setting, with its defaults for the rest."""
+    store = Path(models_dir).parent / "settings_store.json"
+    before = store.read_bytes() if store.is_file() else None
+    stored = json.loads(before) if before else {}
+    stored["settings"] = {**stored.get("settings", {}), "custom_words": words}
+    store.write_text(json.dumps(stored), encoding="utf-8")
+    try:
+        yield
+    finally:
+        if before is None:
+            store.unlink(missing_ok=True)
+        else:
+            store.write_bytes(before)
+
+
 def check(args, named, model_id, model_file, wav, expect, name, extra):
     """One call of app-transcribe-check.py: whether every run counted, and its report. `model_id` is the app's."""
     report = Path(args.reports) / f"{named.replace('@', '-')}-{name}.json"
@@ -174,6 +219,9 @@ def main():
     parser.add_argument("--work", required=True)
     parser.add_argument("--reports", required=True)
     parser.add_argument("--long-copies", type=int, default=10)
+    parser.add_argument("--ordinary", default="")
+    parser.add_argument("--ordinary-list", type=Path, default=HERE / "live-host-whisper-clips.json")
+    parser.add_argument("--ordinary-clips", type=Path)
     parser.add_argument("--label", default="danywhere")
     parser.add_argument("--summary")
     parser.add_argument("--catalog", default=str(CORE / "catalog" / "catalog.json"))
@@ -192,6 +240,10 @@ def main():
         return bad_input(f"--models takes ids of the catalog, not {', '.join(unknown) or 'none at all'}")
     if args.long_copies < 0:
         return bad_input("--long-copies must be 0 or more")
+    listed = json.loads(args.ordinary_list.read_text(encoding="utf-8")) if args.ordinary else {"clips": []}
+    ordinary = next((clip for clip in listed["clips"] if clip["id"] == args.ordinary), None)
+    if args.ordinary and ordinary is None:
+        return bad_input(f"--ordinary: {args.ordinary_list.name} has no recording {args.ordinary}")
     args.mirror = args.mirror or mirror_of(Path(args.selection))
     offered = offered_in(Path(args.selection))
     work = Path(args.work)
@@ -202,6 +254,9 @@ def main():
     if args.long_copies:
         long_wav = longer(args.wav, args.long_copies, work / "long.wav")
         recordings.append(("long", long_wav, " ".join([args.expect] * args.long_copies)))
+    if ordinary:
+        clips = args.ordinary_clips or work / "clips"
+        recordings.append(("ordinary", ordinary_recording(listed, ordinary, clips, work / "ordinary.wav"), ordinary["text"]))
 
     rows, failed = [], []
     for model_id in ids:
@@ -220,7 +275,10 @@ def main():
             extra = ["--repeat", str(REPEAT)] if name == "short" else []
             if name == "short" and model["capabilities"]["streaming"]:
                 extra.append("--stream")
-            counted, report = check(args, model_id, app_id, model_file, wav, expect, name, extra)
+            if name == "ordinary":
+                extra += ["--passage", str(ordinary["passage"])]
+            with word_lists(args.models_dir, ordinary["vocabulary"]) if name == "ordinary" else contextlib.nullcontext():
+                counted, report = check(args, model_id, app_id, model_file, wav, expect, name, extra)
             rows += rows_of(model_id, name, report)
             if not counted and model_id not in failed:
                 failed.append(model_id)

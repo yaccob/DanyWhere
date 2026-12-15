@@ -92,3 +92,48 @@ fn a_server_that_holds_another_model_keeps_its_pieces_of_30_s() {
     assert!(pieces.iter().all(|len| *len <= 480_000), "{pieces:?}");
     assert_eq!(pieces.iter().sum::<usize>(), 100 * SECOND);
 }
+
+/// Lets a background transcription run through.
+struct Unhindered;
+
+impl crate::transcription::ChunkControl for Unhindered {
+    fn proceed(&self) -> bool {
+        true
+    }
+
+    fn progress(&self, _done: usize, _total: usize) {}
+}
+
+#[test]
+fn whisper_gets_the_word_lists_with_the_whole_recording_on_every_way_to_a_text() {
+    // The helper gives a long recording's start alone the word lists
+    // (src-live-host/PromptedStart.cs). That holds for every transcription
+    // because each hands it the recording whole, in one run.
+    let whole = |test: &Setup| {
+        let runs = test.runs.runs();
+        assert_eq!(runs.len(), 1, "{runs:?}");
+        assert_eq!(runs[0].0, 100 * SECOND);
+        assert_eq!(runs[0].1.vocabulary, words());
+        assert!(runs[0].1.retry_failed);
+    };
+
+    // A dictation or a file, with and without Long Audio Chunking.
+    let test = whisper_in_the_helper();
+    test.dictate(100).unwrap();
+    whole(&test);
+    let mut settings = settings_with_words(TURBO);
+    settings.long_form_chunking = false;
+    let test = setup_with(settings);
+    test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
+    test.manager.load_model(&id(TURBO)).unwrap();
+    test.dictate(100).unwrap();
+    whole(&test);
+
+    // Transcribing a History entry again.
+    let test = whisper_in_the_helper();
+    test.manager
+        .transcribe_in_chunks(vec![0.0; 100 * SECOND], &test.settings, &Unhindered)
+        .unwrap()
+        .unwrap();
+    whole(&test);
+}
