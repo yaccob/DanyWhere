@@ -1,0 +1,368 @@
+//! A server as the engine that holds the dictation's model: asking it to take
+//! the model, its runs, the way back to this computer, and what History says
+//! of the server's part in a text. The rules are told in `recognition`.
+
+use std::path::Path;
+
+use log::{info, warn};
+
+use super::helper::sharplight_info;
+use super::{lock, LOAD_LIMIT};
+use crate::engine_supervisor::{
+    run_deadline, CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo,
+};
+use crate::engine_types::{RunOptions, Transcript};
+use crate::transcription::TranscriptionManager;
+use danywhere_core::history_versions::{ServerPart, StepServer};
+use danywhere_core::model_spec::ModelInfo;
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
+use danywhere_core::recognition::{Engine, LoadRequest, Loaded, RunAhead, RunError, RunRequest};
+use danywhere_core::speech_server::ServerRecognition;
+
+/// A model a DanyWhere server holds: what it reads as meanwhile, and what
+/// this computer loads when the server hands it back.
+#[derive(Clone)]
+pub(super) struct ServerHeld {
+    pub(super) info: LoadedInfo,
+    pub(super) spec: LoadSpec,
+    pub(super) model_id: String,
+    pub(super) model: ModelInfo,
+    /// The server's name when it took the model, for what History says of
+    /// the texts it writes.
+    pub(super) name: Option<String>,
+    /// DanyWhere: the model's files are on this computer, so it can take
+    /// the model back; without them the server alone holds it
+    /// (`danywhere_core::server_dictation`).
+    pub(super) files_here: bool,
+    /// The server wants the model told the language wherever the app can
+    /// tell it (`danywhere_core::recognition::Loaded::needs_language`).
+    pub(super) needs_language: bool,
+}
+
+/// How a run that began with the model in a server ended.
+pub(super) enum ServerRun {
+    /// With its text, a cancel or an error of this computer's own. Boxed:
+    /// a run's text with what a server had to do with it is far larger than
+    /// the other variant.
+    Done(Box<Result<Decoded, EngineError>>),
+    /// The server didn't run it and holds the model no more: this computer
+    /// has loaded it and runs the same audio. `sent`: the server got the
+    /// audio, and failed the run or wasn't reached any more; not so when no
+    /// session took the run, or when the model was let go of, or handed
+    /// back, while the run waited.
+    BackHere { sent: bool },
+}
+
+impl ServerRun {
+    /// The run ended with `result`.
+    fn done(result: Result<Decoded, EngineError>) -> Self {
+        Self::Done(Box::new(result))
+    }
+}
+
+/// Why this computer holds the model although a DanyWhere server is set,
+/// where the reason lasts until the model is loaded again: the load was this
+/// computer's by its own words, or the server failed a run, or it wasn't
+/// reached for one. History says it
+/// of every text written meanwhile ([`TranscriptionManager::server_part_here`]).
+#[derive(Clone)]
+pub(super) struct KeptHere {
+    pub(super) part: ServerPart,
+    /// The server's name where it was known then (a server that failed a
+    /// run may have no session to tell it any more).
+    pub(super) name: Option<String>,
+}
+
+impl TranscriptionManager {
+    /// The server's part of a load, in its turn: `Err` when no server is
+    /// set, the load is this computer's by its own words (a device, an
+    /// engine named for measuring), the model is none of the catalog's, or
+    /// the server didn't take it. A server that is set and has no session
+    /// to take the model in leaves a notice. The error says why this
+    /// computer loads where that lasts until the next load ([`KeptHere`]:
+    /// the server wasn't asked); `None` where no server is set, or where
+    /// what the server says now gives the reason.
+    pub(super) fn load_in_server(
+        &self,
+        model_id: &str,
+        model: &ModelInfo,
+        spec: &LoadSpec,
+        pinned: bool,
+        files_here: bool,
+    ) -> Result<LoadedInfo, Option<KeptHere>> {
+        let Some(server) = self.host.server.as_ref() else {
+            return Err(None);
+        };
+        if !server.wanted() {
+            return Err(None);
+        }
+        let not_asked = Some(KeptHere {
+            part: ServerPart::NotAsked,
+            name: None,
+        });
+        if pinned {
+            return Err(not_asked);
+        }
+        // A run that names an engine of this computer measures that one.
+        if matches!(
+            *lock(&self.sharplight.forced),
+            Some(Engine::Worker | Engine::Sharplight)
+        ) {
+            return Err(not_asked);
+        }
+        // A file of the user's is no model a server knows.
+        let Some(catalog_id) = danywhere_core::catalog::catalog_id(model_id) else {
+            return Err(not_asked);
+        };
+        let request = LoadRequest {
+            model: spec.path.clone(),
+            cpu_only: false,
+            live: false,
+        };
+        match server.engine().load(&request, LOAD_LIMIT) {
+            Ok(loaded) => {
+                // Only one engine holds a model: this computer's let go.
+                self.worker.unload().wait();
+                if lock(&self.sharplight.held).take().is_some() {
+                    if let Some(recognition) = &self.host.recognition {
+                        recognition.engine().unload();
+                    }
+                }
+                let info = server_info(catalog_id, &spec.path, model, &loaded);
+                *lock(&self.sharplight.server) = Some(ServerHeld {
+                    info: info.clone(),
+                    spec: spec.clone(),
+                    model_id: model_id.to_string(),
+                    model: model.clone(),
+                    name: server.name(),
+                    files_here,
+                    needs_language: loaded.needs_language,
+                });
+                // The server transcribes again: what was said of it ends.
+                self.host.notices.clear_matching(
+                    NoticeSource::Model,
+                    Some(NoticeCode::ServerDidNotTranscribe),
+                );
+                Ok(info)
+            }
+            Err(reason) if server.reachable() => {
+                // It is there and doesn't offer this model: nothing failed.
+                info!(
+                    "The DanyWhere server doesn't take the model '{model_id}' ({reason}); \
+                     this computer loads it"
+                );
+                Err(None)
+            }
+            // DanyWhere: without the model's files nothing loads it here,
+            // so nothing is said to have transcribed here either.
+            Err(reason) if !files_here => {
+                warn!("The server didn't take the model '{model_id}' ({reason})");
+                Err(None)
+            }
+            Err(reason) => {
+                warn!(
+                    "The DanyWhere server didn't take the model '{model_id}' ({reason}); \
+                     this computer loads it"
+                );
+                self.raise_server_did_not_transcribe();
+                Err(None)
+            }
+        }
+    }
+
+    /// DanyWhere: whether a server holds the model loaded now and wants it
+    /// told the language wherever the app can tell it
+    /// (`danywhere_core::recognition::Loaded::needs_language`): the language
+    /// is then planned for as with "Always" (`language_detection::policy`).
+    pub(in crate::transcription) fn server_needs_language(&self) -> bool {
+        lock(&self.sharplight.server)
+            .as_ref()
+            .is_some_and(|held| held.needs_language)
+    }
+
+    /// DanyWhere: whether the model loaded now is one the server alone
+    /// holds, without its files here.
+    pub(in crate::transcription) fn held_by_server_alone(&self) -> bool {
+        lock(&self.sharplight.server)
+            .as_ref()
+            .is_some_and(|held| !held.files_here)
+    }
+
+    /// DanyWhere: what History says of a text this computer writes: nothing
+    /// (`None`) without a DanyWhere server set, else why this computer wrote
+    /// it although one is. `sent`: the server got the audio all the same.
+    ///
+    /// The reason is the one that lasts until the model is loaded again
+    /// ([`KeptHere`]), else what the server says now: no session with it, or
+    /// a session in which it doesn't offer the model.
+    pub(in crate::transcription) fn server_part_here(&self, sent: bool) -> Option<StepServer> {
+        let server = self.host.server.as_ref()?;
+        if !server.wanted() {
+            return None;
+        }
+        if let Some(kept) = lock(&self.sharplight.kept_here).clone() {
+            let name = kept.name.or_else(|| server.name());
+            return Some(StepServer::here(name, kept.part, sent));
+        }
+        let part = if !server.reachable() {
+            ServerPart::Unreachable
+        } else {
+            let current = self.get_current_model();
+            let catalog_id = current
+                .as_deref()
+                .and_then(danywhere_core::catalog::catalog_id);
+            if server.takes(catalog_id) {
+                // It would take the model and wasn't asked for this text:
+                // the model goes to it at its next load.
+                ServerPart::NotAsked
+            } else {
+                ServerPart::NotOffered
+            }
+        };
+        Some(StepServer::here(server.name(), part, sent))
+    }
+
+    /// The server has a session (again): a model this computer holds only
+    /// because the server didn't take it goes back to the server at its next
+    /// use. The app calls it whenever a session opens.
+    pub fn server_session_opened(&self) {
+        let Some(server) = &self.host.server else {
+            return;
+        };
+        if !matches!(
+            self.holding_engine(),
+            Some(Engine::Worker | Engine::Sharplight)
+        ) {
+            return;
+        }
+        let current = self.get_current_model();
+        let catalog_id = current
+            .as_deref()
+            .and_then(danywhere_core::catalog::catalog_id);
+        if server.takes(catalog_id) {
+            info!("The DanyWhere server is there again: it takes the model at its next use");
+            self.reload_model_on_next_use();
+        }
+    }
+
+    /// Says that the server didn't transcribe and this computer did. Not on
+    /// the overlay: the dictation it is about goes on there.
+    fn raise_server_did_not_transcribe(&self) {
+        self.host.notices.raise_without_overlay(Notice::new(
+            NoticeCode::ServerDidNotTranscribe,
+            NoticeSource::Model,
+        ));
+    }
+
+    /// A run of a transcription that began at `mark`, while a server holds
+    /// the model, in its turn. `ahead`: what it was sent of the audio while
+    /// it was spoken.
+    pub(super) fn run_in_server(
+        &self,
+        server: &ServerRecognition,
+        mark: CancelMark,
+        pcm: &[f32],
+        ahead: Option<Box<dyn RunAhead>>,
+        run: &RunOptions,
+    ) -> ServerRun {
+        let _turn = lock(&self.sharplight.turn);
+        // Let go of, or handed back, while this run waited.
+        let Some(held) = lock(&self.sharplight.server).clone() else {
+            return ServerRun::BackHere { sent: false };
+        };
+        if self.engine.cancelled_since(mark) {
+            return ServerRun::done(Err(EngineError::Cancelled));
+        }
+        let seconds = pcm.len() as f64 / 16_000.0;
+        // The protocol with a server gives a run its language and nothing
+        // else: no word lists, no translating.
+        let request = RunRequest {
+            language: run.language.clone(),
+            ..Default::default()
+        };
+        // The deadline of a run on a GPU; a connection that is gone ends
+        // the run far sooner.
+        let limit = run_deadline(true, pcm.len());
+        // What the server had to do with a run that gave no text: it had the
+        // run and failed it, or it wasn't reached, with or without the audio.
+        let (reason, part, sent) = match self.ask_server(server, ahead, pcm, &request, limit) {
+            Ok(text) => {
+                // A cancel that came too late to stop the run still drops
+                // its text.
+                if self.engine.cancelled_since(mark) {
+                    return ServerRun::done(Err(EngineError::Cancelled));
+                }
+                return ServerRun::done(Ok(Decoded {
+                    transcript: Transcript {
+                        text: text.text,
+                        language: text.language,
+                    },
+                    cut_short: None,
+                    server: Some(StepServer::ran(held.name.clone())),
+                }));
+            }
+            Err(RunError::Cancelled) => return ServerRun::done(Err(EngineError::Cancelled)),
+            Err(RunError::Failed(reason)) => (reason, ServerPart::Failed, true),
+            Err(RunError::Unreachable { reason, sent }) => (reason, ServerPart::Unreachable, sent),
+        };
+        if self.engine.cancelled_since(mark) {
+            return ServerRun::done(Err(EngineError::Cancelled));
+        }
+        // DanyWhere: without the model's files nothing runs the audio here,
+        // and nothing says that this computer did: the dictation fails, its
+        // recording waits in History, and its end says why. The server
+        // lets go, so that the next use asks it again.
+        if !held.files_here {
+            warn!(
+                "The server didn't run {seconds:.1} s of audio ({reason}); the model has no \
+                 files on this computer, so nothing runs it here"
+            );
+            *lock(&self.sharplight.server) = None;
+            server.engine().unload();
+            self.forget_model_if_engine_dropped(&held.model_id, &reason);
+            return ServerRun::done(Err(EngineError::ServerNeeded {
+                model: held.model_id,
+            }));
+        }
+        warn!(
+            "The DanyWhere server didn't run {seconds:.1} s of audio ({reason}); \
+             this computer loads the model and runs the same audio"
+        );
+        *lock(&self.sharplight.server) = None;
+        // Until the model is loaded again, this computer writes the texts
+        // for the reason this run gave: the server failed it, or wasn't
+        // reached.
+        *lock(&self.sharplight.kept_here) = Some(KeptHere {
+            part,
+            name: held.name.clone(),
+        });
+        server.engine().unload();
+        self.raise_server_did_not_transcribe();
+        // This computer's engines, by the rule they had before there were
+        // servers.
+        if self
+            .load_in_sharplight(&held.model_id, &held.model, &held.spec, false)
+            .is_none()
+        {
+            if let Err(error) = self.worker.load(held.spec) {
+                return ServerRun::done(Err(error));
+            }
+        }
+        ServerRun::BackHere { sent }
+    }
+}
+
+/// What a model reads as while a DanyWhere server holds it: as while
+/// Sharplight holds it ([`sharplight_info`]), which runs it there, with the
+/// server's name as its device. Never as taking a word list or translating,
+/// whatever the server says of its load: the protocol with a server gives a
+/// run its language and nothing else.
+fn server_info(catalog_id: &str, file: &Path, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
+    let mut info = sharplight_info(Some(catalog_id), file, model, loaded);
+    info.backend = "server".to_string();
+    info.supports_vocabulary = false;
+    info.capabilities.supports_translate = false;
+    // DanyWhere: a server's streams show words only; its text is a run's.
+    info.capabilities.supports_streaming = false;
+    info
+}

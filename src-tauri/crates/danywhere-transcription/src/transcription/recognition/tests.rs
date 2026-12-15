@@ -52,7 +52,8 @@ use tempfile::TempDir;
 use super::super::testing::{manager, manager_with_recognition, manager_with_server, Fakes};
 use super::super::worker::WorkerEngine;
 use super::super::TranscriptionManager;
-use super::{lock, RecognitionState, LOAD_LIMIT, MAX_RUN_SAMPLES, PREPARED_LOAD_LIMIT};
+use super::helper::{MAX_RUN_SAMPLES, PREPARED_LOAD_LIMIT};
+use super::{lock, RecognitionState, LOAD_LIMIT};
 use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading};
 
 /// A model of the rule's rows.
