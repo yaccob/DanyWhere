@@ -1,7 +1,6 @@
 use crate::app_ports::AppSide;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
-use crate::shortcut;
 use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
@@ -1045,8 +1044,8 @@ pub fn stop_transcription(
         app.state::<Arc<AudioRecordingManager>>()
             .invalidate_recording_readiness();
 
-        // Unregister the cancel shortcut when transcription stops
-        shortcut::unregister_cancel_shortcut(app);
+        // DanyWhere: the cancel shortcut and the end shortcuts go with the
+        // coordinator's phase (`coordinator_effects`), once this stop ran.
 
         let stop_time = Instant::now();
         debug!("TranscribeAction::stop called for binding: {}", binding_id);

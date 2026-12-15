@@ -136,10 +136,9 @@ fn ends_with_the_failure(ports: &FakePorts, events: &[Event], expected: &Notice,
         "{case}: nothing inserted: {events:#?}"
     );
     assert_eq!(
-        events[events.len() - 4..],
+        events[events.len() - 3..],
         [
             Event::Raise(expected.clone()),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Failed, SAID),
             Event::Finished,
         ],
@@ -365,12 +364,8 @@ fn a_cancel_after_a_failed_post_processing_still_says_nothing() {
         "{events:#?}"
     );
     assert_eq!(
-        events[events.len() - 3..],
-        [
-            Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
-            Event::Finished,
-        ]
+        events[events.len() - 2..],
+        [Event::Overlay(Overlay::Hide), Event::Finished,]
     );
     assert!(ports.entries().is_empty());
 }
@@ -393,7 +388,6 @@ fn a_dictated_text_the_hook_empties_after_a_failed_post_processing_says_why() {
         after(&events, &Event::Hook("hello".to_string())),
         [
             Event::Raise(failed(&failure)),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Failed, SAMPLES),
             Event::Finished,
         ]
@@ -412,7 +406,6 @@ fn a_dictated_text_the_hook_empties_without_a_failure_still_ends_quietly() {
         after(&events, &Event::Hook("hello".to_string())),
         [
             Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Empty, SAMPLES),
             Event::Finished,
         ]

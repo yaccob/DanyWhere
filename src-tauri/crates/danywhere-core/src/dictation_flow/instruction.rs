@@ -37,7 +37,7 @@
 //!   dictation post-processes unless the profile it ends with never does
 //!   (`dictation_snapshot::wants_post_processing`); then nothing goes to a
 //!   provider, and History keeps the instruction as text.
-//! - **Escape** (`utils::cancel_current_operation`) and a **new start**
+//! - **Escape** (`app_ports::cancel::cancel_current_operation`) and a **new start**
 //!   (`dictation_start`) throw it away ([`discard_pending`]): the text's
 //!   transcription goes nowhere, and the audio manager drops the second
 //!   section with the recording.

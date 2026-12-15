@@ -95,9 +95,6 @@ impl Surface for FakeApp {
     fn dictation_phase(&self) -> TrayIconState {
         self.surface.dictation_phase()
     }
-    fn set_tray_state(&self, state: TrayIconState) {
-        self.surface.set_tray_state(state);
-    }
     fn refresh_tray(&self) {
         self.surface.refresh_tray();
     }
