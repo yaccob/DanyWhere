@@ -1037,7 +1037,7 @@ pub fn set_waiting_keys(app_handle: &AppHandle, keys: u32) {
     }
     let event = crate::app_events::WaitingKeysChanged { keys };
     if let Err(e) = event.emit(app_handle) {
-        debug!("Failed to send WaitingKeysChanged: {e}");
+        log::debug!("Failed to send WaitingKeysChanged: {e}");
     }
 }
 
