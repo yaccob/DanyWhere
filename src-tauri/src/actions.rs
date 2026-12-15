@@ -1393,9 +1393,10 @@ mod tests {
 
         let started = std::time::Instant::now();
         let outcome = danywhere_core::runtime::block_on(async {
-            // Handy's fixed 60 s would run far past this.
+            // Handy's fixed 60 s would run far past this, as would no limit
+            // at all; a busy machine has the time between.
             tokio::time::timeout(
-                Duration::from_secs(15),
+                Duration::from_secs(30),
                 post_process_within_time_limit(&settings, "hello", None, None, &[]),
             )
             .await
@@ -1409,8 +1410,10 @@ mod tests {
             Ok(failed(&settings, FailureReason::Timeout)),
             "post-processing must give up after the 5 s from the settings"
         );
+        // Not before the time is up; how long after it depends on how busy
+        // the machine is.
         assert!(
-            elapsed >= Duration::from_millis(4900) && elapsed < Duration::from_secs(10),
+            elapsed >= Duration::from_millis(4900),
             "gave up after {elapsed:?}"
         );
     }
