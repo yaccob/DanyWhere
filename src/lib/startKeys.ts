@@ -182,25 +182,3 @@ export const practiceShortcut = (
   starts: readonly StartKey[] | null | undefined,
   holds: readonly EndKey[] | null | undefined,
 ): string => starts?.[0]?.shortcut ?? holds?.[0]?.shortcut ?? "";
-
-/** The lists after the onboarding changed the practised keys to
- * `shortcut`: the first start shortcut takes them, and so does the first
- * hold shortcut if it had the same keys (it practises holding); without a
- * start shortcut, the first hold shortcut. `null` for a list that stays. */
-export const practiceChange = (
-  starts: readonly StartKey[] | null | undefined,
-  holds: readonly EndKey[] | null | undefined,
-  shortcut: string,
-): { start_keys: StartKey[] | null; hold_keys: EndKey[] | null } => {
-  const start = starts?.[0];
-  const hold = holds?.[0];
-  const withFirst = <T extends { shortcut: string }>(list: readonly T[]) =>
-    list.map((entry, index) => (index === 0 ? { ...entry, shortcut } : entry));
-  const holdFollows =
-    hold !== undefined &&
-    (start === undefined || identicalPress(hold.shortcut, start.shortcut));
-  return {
-    start_keys: start && starts ? withFirst(starts) : null,
-    hold_keys: holdFollows && holds ? withFirst(holds) : null,
-  };
-};

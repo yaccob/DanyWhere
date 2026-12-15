@@ -676,6 +676,7 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_end_keys_setting,
             commands::key_lists::change_start_keys_setting,
             commands::key_lists::change_hold_keys_setting,
+            commands::key_lists::change_practice_keys_setting,
             commands::key_lists::change_instruction_keys_setting,
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,

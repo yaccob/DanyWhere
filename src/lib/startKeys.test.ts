@@ -21,7 +21,6 @@ import {
   keyRefusal,
   newStartKey,
   parseKeyRef,
-  practiceChange,
   practiceShortcut,
   type StartKey,
 } from "./startKeys";
@@ -360,31 +359,6 @@ check("the onboarding practises with the first start shortcut's keys", () => {
   assert.equal(practiceShortcut([], []), "");
   assert.equal(practiceShortcut(undefined, null), "");
 });
-
-check(
-  "changing the practised keys changes the first start shortcut and its hold shortcut",
-  () => {
-    assert.deepEqual(practiceChange(STARTS, HOLDS, "ctrl+alt+d"), {
-      start_keys: [start("start", "ctrl+alt+d")],
-      hold_keys: [{ ...HOLDS[0], shortcut: "ctrl+alt+d" }, HOLDS[1]],
-    });
-    // A first hold shortcut on other keys stays as it is.
-    const apart = [hold("hold_direct", "ctrl+alt+h"), HOLDS[1]];
-    assert.deepEqual(practiceChange(STARTS, apart, "ctrl+alt+d"), {
-      start_keys: [start("start", "ctrl+alt+d")],
-      hold_keys: null,
-    });
-    // Without a start shortcut, the first hold shortcut.
-    assert.deepEqual(practiceChange([], HOLDS, "ctrl+alt+d"), {
-      start_keys: null,
-      hold_keys: [{ ...HOLDS[0], shortcut: "ctrl+alt+d" }, HOLDS[1]],
-    });
-    assert.deepEqual(practiceChange([], [], "ctrl+alt+d"), {
-      start_keys: null,
-      hold_keys: null,
-    });
-  },
-);
 
 /** The texts of the cards Start Shortcuts and Hold Shortcuts (qa
  * 2026-11-26_1713, table "Texte"). */
