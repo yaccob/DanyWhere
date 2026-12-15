@@ -194,8 +194,16 @@ fn a_busy_server_says_so_and_a_front_that_lost_it_doesnt_answer() {
     });
     assert_eq!(client.offer(), None);
 
-    // The front answers for a server behind it that is gone or restarts.
-    for status in [502, 503, 504] {
+    // A server that can't take more now: 503, busy as well.
+    let full = Stub::start();
+    full.answer("/v1/models", vec![Answer::json(503, "{}"); 4]);
+    client.set_target(SharplightTarget::from_settings(&full.base(), KEY));
+    until("503: busy", || {
+        client.settings_state().status == ServerStatus::Busy
+    });
+
+    // The front answers for a server behind it that is gone.
+    for status in [502, 504] {
         let front = Stub::start();
         front.answer(
             "/v1/models",
@@ -1438,7 +1446,7 @@ fn set_to(client: SharplightClient, stub: &Stub) -> SharplightClient {
 #[test]
 fn a_link_that_reaches_no_server_asks_less_and_less_often() {
     let stub = Stub::start();
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     let client = set_to(
         SharplightClient::start_with(Rhythm::APP.faster(1000)),
         &stub,

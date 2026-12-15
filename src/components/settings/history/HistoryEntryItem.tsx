@@ -68,8 +68,8 @@ import {
 } from "./sent";
 import { InstructionField } from "./InstructionField";
 import {
-  MISSING_BUTTON,
-  MISSING_TEXT,
+  missingButton,
+  missingText as missingTextOf,
   type ServerMissing,
 } from "./serverMissing";
 import { openLocation } from "@/stores/navigationRequestStore";
@@ -680,7 +680,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   const missingText = entry.source_name
     ? t("settings.history.notTranscribed")
     : missingBecause
-      ? t(MISSING_TEXT[missingBecause])
+      ? missingTextOf(t, missingBecause)
       : t("settings.history.transcriptionFailed");
 
   // A click on the line, but on none of its controls, opens or closes it.
@@ -973,7 +973,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                   size="sm"
                   onClick={() => openLocation(SERVER_PAGE)}
                 >
-                  {t(MISSING_BUTTON[missingBecause])}
+                  {t(missingButton(missingBecause))}
                 </Button>
               </div>
             )}

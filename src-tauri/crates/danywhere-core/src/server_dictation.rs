@@ -31,23 +31,26 @@ pub const SERVER_ONLY: &str = "/server_only";
 
 /// Why the server in use can't take a dictation whose model has no files
 /// on this computer. Its [`id`](Self::id) is the notice's detail, which the
-/// frontend says in words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// frontend says in words. The tray's and the footer's line name the same
+/// reason (`dictation_place`), serialized as that id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
 pub enum ServerNeeded {
     /// The settings use no server.
     NoServer,
     /// A Sharplight server, and nobody is signed in to it, and no key is
     /// pasted.
     NotSignedIn,
-    /// Signed in, and the server hasn't unlocked the person yet.
+    /// Signed in, and the server doesn't let the person in: not yet, or no
+    /// longer.
     NotUnlocked,
     /// The sign-in has ended.
     SignInExpired,
-    /// The server refuses the key or the sign-in the app asks with: a
-    /// DanyWhere server's access key, a pasted key, a sign-in the server's
-    /// set-up can't take.
+    /// The server refuses the key the app asks with: a DanyWhere server's
+    /// access key, or a pasted key.
     KeyRefused,
-    /// The server isn't reached.
+    /// The server isn't reached, or something in between answers in its
+    /// place.
     Unreachable,
     /// The server is busy.
     Busy,
@@ -188,9 +191,11 @@ pub fn why(blocked: Blocked, credential: ServerCredential) -> ServerNeeded {
             ServerCredential::Nothing => ServerNeeded::NotSignedIn,
             ServerCredential::NotUnlocked => ServerNeeded::NotUnlocked,
             ServerCredential::Expired => ServerNeeded::SignInExpired,
-            ServerCredential::AccessKey
-            | ServerCredential::PastedKey
-            | ServerCredential::SignedIn => ServerNeeded::KeyRefused,
+            ServerCredential::AccessKey | ServerCredential::PastedKey => ServerNeeded::KeyRefused,
+            // The sign-in gave a token and the server refused it: the server
+            // doesn't let this account in, yet or any more. It is no key of
+            // the person's to check.
+            ServerCredential::SignedIn => ServerNeeded::NotUnlocked,
         },
     }
 }
@@ -389,7 +394,9 @@ mod tests {
         assert_eq!(why(refused, Nothing), ServerNeeded::NotSignedIn);
         assert_eq!(why(refused, NotUnlocked), ServerNeeded::NotUnlocked);
         assert_eq!(why(refused, Expired), ServerNeeded::SignInExpired);
-        for credential in [AccessKey, PastedKey, SignedIn] {
+        // A token the server refuses: not let in (any more), not a key.
+        assert_eq!(why(refused, SignedIn), ServerNeeded::NotUnlocked);
+        for credential in [AccessKey, PastedKey] {
             assert_eq!(
                 why(refused, credential),
                 ServerNeeded::KeyRefused,

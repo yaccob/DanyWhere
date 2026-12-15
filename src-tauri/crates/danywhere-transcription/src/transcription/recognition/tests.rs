@@ -38,6 +38,9 @@ mod sharplight_away;
 // DanyWhere: a computer that runs no speech models
 // (`danywhere_core::speech_here`).
 mod server_only;
+// DanyWhere: each way DanyWhere's service can't take a dictation, and what
+// the person reads then.
+mod service_states;
 mod word_lists;
 // DanyWhere: the recording's final text in the live overlay once its
 // recording ended, whatever showed its words while it ran.

@@ -62,6 +62,7 @@ const link = (status: ServerState["status"]): ServerState => ({
   post_process_models: [],
   post_process_forwards: [],
   speech_models: null,
+  reason: null,
 });
 
 const TWO_MODELS: Offer = { models: 2, size_mb: 1640, speech_here: "yes" };

@@ -331,7 +331,7 @@ fn a_server_back_after_a_moment_writes_the_next_dictations() {
     let stub = stub.unwrap();
     stub.answer(
         "/v1/models",
-        vec![Answer::json(503, "{}"), Answer::json(200, MODELS)],
+        vec![Answer::json(502, "{}"), Answer::json(200, MODELS)],
     );
 
     let first = with.dictate(rhythm().models_limit * 2, Duration::ZERO);
@@ -439,7 +439,7 @@ fn a_model_without_files_here_is_run_by_a_server_back_before_the_recording_ended
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     stub.answer(
         "/v1/models",
-        vec![Answer::json(503, "{}"), Answer::json(200, MODELS)],
+        vec![Answer::json(502, "{}"), Answer::json(200, MODELS)],
     );
 
     let dictated = with.dictate(rhythm().retry_first / 4, rhythm().models_limit);
@@ -496,7 +496,7 @@ fn a_server_back_after_the_link_fell_silent_writes_the_next_dictation() {
         SharplightTarget::from_settings(address, KEY)
     });
     let stub = stub.unwrap();
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
 
     let away = with.dictate(rhythm.models_limit, Duration::ZERO);
     assert_eq!(away.text.as_deref(), Ok(RecordingRuns::TEXT));

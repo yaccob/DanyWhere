@@ -79,6 +79,14 @@ pub trait ServerLink: Send + Sync {
     fn when_reached_again(&self, told: Arc<dyn Fn() + Send + Sync>) {
         let _ = told;
     }
+
+    /// Which of the server's models writes and shows which language, as
+    /// far as it lists them now: a Sharplight server's map
+    /// (`speech_model_map`); `None` for a DanyWhere server and while no
+    /// model list is known.
+    fn speech_map(&self) -> Option<Arc<crate::speech_model_map::SpeechModelMap>> {
+        None
+    }
 }
 
 /// Why no session with a server is open, as far as its link knows.

@@ -3168,31 +3168,21 @@ export type DictationPlace =
 { kind: "local"; model: string } | 
 /**
  * This computer transcribes it, since no session with the server in
- * use is open.
+ * use is open, for `reason`, as a dictation's notice names it.
  */
-{ kind: "local_server_not_connected"; model: string } | 
+{ kind: "local_server_down"; model: string; reason: ServerNeeded } | 
 /**
  * Nothing transcribes it now: the server doesn't offer the model of
  * this shown name, and its files aren't on this computer.
  */
 { kind: "server_does_not_offer_no_files"; model: string } | 
 /**
- * Nothing transcribes it now: no session with the server is open, and
- * the model's files aren't on this computer.
+ * Nothing transcribes it now, for `reason`, as a dictation's notice
+ * names it: no session with the server is open (signed out, not let
+ * in, busy, not reached), or the server writes none of the person's
+ * languages; the recordings wait in History.
  */
-{ kind: "server_not_connected_no_files" } | 
-/**
- * Nothing transcribes it now: the server refuses the app because
- * nobody is signed in to it (or the sign-in has ended), and the
- * model's files aren't on this computer.
- */
-{ kind: "signed_out_no_files" } | 
-/**
- * Nothing transcribes it now: the person is signed in and the server
- * hasn't unlocked them yet, and the model's files aren't on this
- * computer.
- */
-{ kind: "not_unlocked_no_files" } | 
+{ kind: "waits_in_history"; reason: ServerNeeded } | 
 /**
  * Nothing transcribes it now: no server is in use, and the files of
  * the model of this shown name aren't on this computer.
@@ -5338,7 +5328,67 @@ post_process_forwards: string[];
  * as it lists them: a Sharplight server's file beside its API, or the
  * app's own map; `None` for a DanyWhere server and without a link.
  */
-speech_models: SpeechModelMap | null }
+speech_models: SpeechModelMap | null; 
+/**
+ * Why no dictation goes to the server now, as a dictation's notice and
+ * the tray's line name it (`server_dictation::why`); `None` while the
+ * link is connected, connecting or off.
+ */
+reason: ServerNeeded | null }
+/**
+ * Why the server in use can't take a dictation whose model has no files
+ * on this computer. Its [`id`](Self::id) is the notice's detail, which the
+ * frontend says in words. The tray's and the footer's line name the same
+ * reason (`dictation_place`), serialized as that id.
+ */
+export type ServerNeeded = 
+/**
+ * The settings use no server.
+ */
+"no_server" | 
+/**
+ * A Sharplight server, and nobody is signed in to it, and no key is
+ * pasted.
+ */
+"not_signed_in" | 
+/**
+ * Signed in, and the server doesn't let the person in: not yet, or no
+ * longer.
+ */
+"not_unlocked" | 
+/**
+ * The sign-in has ended.
+ */
+"sign_in_expired" | 
+/**
+ * The server refuses the key the app asks with: a DanyWhere server's
+ * access key, or a pasted key.
+ */
+"key_refused" | 
+/**
+ * The server isn't reached, or something in between answers in its
+ * place.
+ */
+"unreachable" | 
+/**
+ * The server is busy.
+ */
+"busy" | 
+/**
+ * A session is open, and the server doesn't offer the model for whole
+ * recordings.
+ */
+"not_offered" | 
+/**
+ * No model is chosen, and the server in use writes none of the
+ * person's languages with a model it lists now
+ * (`server_model_choice`).
+ */
+"no_model_for_languages" | 
+/**
+ * Anything else, or nothing the app knows.
+ */
+"unknown"
 /**
  * Where the link to the DanyWhere server stands, for the settings to say.
  */

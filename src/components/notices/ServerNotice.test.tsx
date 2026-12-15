@@ -98,8 +98,10 @@ describe("the notice that a dictation needs the server", () => {
   test("names the reason, says what to do, and opens the page Server", async () => {
     await showToast(serverNeeded("unreachable"));
     const toast = visibleText();
-    expect(toast).toContain("Server Unreachable");
-    expect(toast).toContain(`The server can't be reached. ${NEEDED_GENERAL}`);
+    expect(toast).toContain("Server Can't Be Reached");
+    expect(toast).toContain(
+      `The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first. ${NEEDED_GENERAL}`,
+    );
     // The id itself never shows.
     expect(toast).not.toContain("unreachable");
     const open = button("Open Server Settings");
@@ -115,7 +117,7 @@ describe("the notice that a dictation needs the server", () => {
     expect(toast).toContain("Signed Out of the Server");
     expect(toast).not.toContain("Server Needed for Dictation");
     expect(toast).toContain(
-      `You aren't signed in to the server. ${NEEDED_SIGN_IN}`,
+      `You aren't signed in to the server: sign in again. ${NEEDED_SIGN_IN}`,
     );
     expect(toast).not.toContain("not_signed_in");
     const signIn = button("Sign In");
@@ -138,9 +140,9 @@ describe("the notice that a dictation needs the server", () => {
     await switchTestLanguage("de");
     await showToast(serverNeeded("busy"));
     const toast = visibleText();
-    expect(toast).toContain("Server zum Diktieren nötig");
+    expect(toast).toContain("Server ausgelastet");
     expect(toast).toContain(
-      "Der Server ist ausgelastet. Dieser Computer hat kein eigenes Sprachmodell",
+      "Der Server ist ausgelastet: Versuche es gleich noch einmal. Dieser Computer hat kein eigenes Sprachmodell",
     );
     expect(button("Server-Einstellungen öffnen") === null).toBe(false);
   });

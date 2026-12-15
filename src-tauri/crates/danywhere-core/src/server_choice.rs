@@ -79,6 +79,11 @@ impl ServerLink for ChosenServer {
         self.chosen().and_then(|kind| self.kinds[kind].link.name())
     }
 
+    fn speech_map(&self) -> Option<Arc<crate::speech_model_map::SpeechModelMap>> {
+        self.chosen()
+            .and_then(|kind| self.kinds[kind].link.speech_map())
+    }
+
     fn down(&self) -> Option<ServerDown> {
         self.chosen().and_then(|kind| self.kinds[kind].link.down())
     }
@@ -194,6 +199,10 @@ impl ServerLink for ChosenStreams {
 
     fn name(&self) -> Option<String> {
         self.chosen().and_then(|kind| kind.link.name())
+    }
+
+    fn speech_map(&self) -> Option<Arc<crate::speech_model_map::SpeechModelMap>> {
+        self.chosen().and_then(|kind| kind.link.speech_map())
     }
 
     fn down(&self) -> Option<ServerDown> {
