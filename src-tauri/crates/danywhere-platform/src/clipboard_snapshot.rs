@@ -27,6 +27,13 @@
 
 use std::time::Duration;
 
+pub mod bounded;
+// The rules of each platform, compiled and tested on every system.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub mod linux_targets;
+#[cfg_attr(not(windows), allow(dead_code))]
+pub mod windows_formats;
+
 /// One type of one item with its data.
 pub type TypedData = (String, Vec<u8>);
 
