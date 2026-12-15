@@ -38,11 +38,14 @@ impl TranscriptionManager {
     /// dictation's `settings`; `None` when no model is loaded, the model has
     /// nothing to decode while the recording runs, or its decode couldn't
     /// begin. (The stream worker's steps, moved here unchanged when a
-    /// preview engine of its own came to run beside them.)
+    /// preview engine of its own came to run beside them.) DanyWhere:
+    /// `heard`: a server shows the recording's preview and gets its samples
+    /// as they come, so the piece being spoken may go there too (`ahead`).
     pub(super) fn begin_live_decode(
         &self,
         model_id: &str,
         settings: AppSettings,
+        heard: bool,
     ) -> Option<LiveSession<'_>> {
         // The loaded model (not the ModelManager copy) is the source of truth
         // for run-path capabilities.
@@ -70,7 +73,7 @@ impl TranscriptionManager {
             // DanyWhere: the dictation's profile's switch.
             settings.long_form_chunking,
         );
-        LiveSession::begin(self, mode, &info, model_id, settings)
+        LiveSession::begin(self, mode, &info, model_id, settings, heard)
     }
 }
 
@@ -97,6 +100,7 @@ impl<'a> LiveSession<'a> {
         info: &LoadedInfo,
         model_id: &str,
         settings: AppSettings,
+        heard: bool,
     ) -> Option<Self> {
         if mode == LiveDecode::None {
             return None;
@@ -124,7 +128,7 @@ impl<'a> LiveSession<'a> {
             LiveDecode::Chunked => {
                 info!("Live long-form chunking started (model '{}')", model_id);
                 let backend = settings.vad_backend;
-                LiveDecoder::Chunked(Box::new(ChunkedDecode::new(
+                let chunks = ChunkedDecode::new(
                     tm,
                     tm.engine.cancel_mark(),
                     ChunkSetup::Pending(Box::new(PendingSetup {
@@ -135,7 +139,8 @@ impl<'a> LiveSession<'a> {
                     model_id,
                     backend,
                     tm.piece_limits(),
-                )))
+                );
+                LiveDecoder::Chunked(Box::new(chunks.sent_while_spoken(heard)))
             }
         };
         Some(Self { decoder })
