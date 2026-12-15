@@ -97,17 +97,19 @@ pub struct Row {
 ///   word error rate of 0.99 % against the worker's 1.65 %, 24 of 26 texts
 ///   the same and both others nearer the script, the text 30 ms after the
 ///   last frame against 75.5 ms (medians), no word lost at the end.
+/// - DanyWhere: Parakeet Unified on Apple silicon, its own stream in the
+///   helper at 1040 ms ([`OWN_STREAM_UPDATE_MS`]), measured on the same Mac
+///   with the 13 English recordings against the worker (same note): a word
+///   error rate of 1.83 % against 1.83 %, all 13 texts the same, no word
+///   lost at the end, the preview's first word after 2.14 s of audio with
+///   both (median; never later than the worker's for any recording), the
+///   text 50.5 ms after the last frame against 100.5 ms (median).
 ///
-/// Not here, each for its reason: Parakeet Unified (its own stream in the
-/// helper lost words at the seams of its pieces at the helper's update
-/// interval of 320 ms, a word error rate of 3.40 % against the worker's
-/// 1.83 %; at 1040 ms, [`OWN_STREAM_UPDATE_MS`], it wrote the worker's text
-/// for all 13 recordings, but showed its first word only after 2.14 s of
-/// audio instead of 0.64 s; not decided yet), Whisper (slower on the M1 Pro
-/// it was measured on and leaves out part of a long recording; it has a
-/// setting of its own, [`WHISPER_MODELS`]), and everything on Windows and
-/// Linux (slower on the CPU, never measured on a GPU there).
-pub const SHARPLIGHT_RECOGNIZES: [Row; 4] = [
+/// Not here, each for its reason: Whisper (slower on the M1 Pro it was
+/// measured on and leaves out part of a long recording; it has a setting of
+/// its own, [`WHISPER_MODELS`]), and everything on Windows and Linux (slower
+/// on the CPU, never measured on a GPU there).
+pub const SHARPLIGHT_RECOGNIZES: [Row; 5] = [
     Row {
         model: "parakeet-ultra",
         computer: APPLE_SILICON,
@@ -122,6 +124,10 @@ pub const SHARPLIGHT_RECOGNIZES: [Row; 4] = [
     },
     Row {
         model: "nemotron-3.5-asr-streaming-0.6b",
+        computer: APPLE_SILICON,
+    },
+    Row {
+        model: "parakeet-unified-en-0.6b",
         computer: APPLE_SILICON,
     },
 ];
@@ -150,7 +156,7 @@ pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
 /// `Finalize` does. Who holds them follows [`SHARPLIGHT_RECOGNIZES`] alone:
 /// without a row there they stay with the worker, stream and all, unless one
 /// run without a window names Sharplight for measuring (`--engine`).
-/// Nemotron 3.5 has a row on Apple silicon, Parakeet Unified none.
+/// Nemotron 3.5 and Parakeet Unified each have a row on Apple silicon.
 pub const OWN_STREAM_IN_HELPER: [&str; 2] = [
     "parakeet-unified-en-0.6b",
     "nemotron-3.5-asr-streaming-0.6b",
@@ -172,13 +178,16 @@ pub fn streams_in_helper(catalog_id: Option<&str>) -> bool {
 /// whole recordings asks for it (`"update_ms"`), and its preparation warms
 /// the live path up at it; the live preview's process keeps its own.
 ///
-/// - Parakeet Unified: 1040 ms, a placeholder until the measurement of the
-///   intervals between. Measured on `macrental-m6` with the 13 English
-///   recordings (sidecar note
+/// - Parakeet Unified: 1040 ms. Sharplight takes the trained chunk nearest
+///   the interval. Measured on `macrental-m6` (Apple M6, Sharplight
+///   0.6.0-alpha.1721) with the 13 English recordings against the worker's
+///   word error rate of 1.83 % (sidecar note
 ///   `qa/2026-12-14_2305_auftrag-transcribe-cpp-ausbau-ergebnis-a2.md`): at
-///   320 ms a word error rate of 3.40 % against the worker's 1.83 %, words
-///   lost at the seams of its pieces; at 1040 ms all 13 texts the worker's,
-///   the first word shown after 2.14 s of audio instead of 0.64 s.
+///   320 ms 3.40 %, words lost at the seams of its pieces; at 480, 640 and
+///   800 ms the same texts as each other, 2.09 %, one word lost in 13
+///   recordings, the first word shown after 1.15 s of audio; at 960 and
+///   1040 ms the worker's texts, the first word after 2.14 s as with the
+///   worker.
 pub const OWN_STREAM_UPDATE_MS: [(&str, u32); 1] = [("parakeet-unified-en-0.6b", 1040)];
 
 /// The update interval of the catalog's model `catalog_id`'s own stream in
@@ -939,38 +948,48 @@ mod tests {
                     model: "nemotron-3.5-asr-streaming-0.6b",
                     computer: apple,
                 },
+                // DanyWhere: its own stream through the helper at its own
+                // update interval, 1040 ms, measured on the same Mac.
+                Row {
+                    model: "parakeet-unified-en-0.6b",
+                    computer: apple,
+                },
             ]
         );
     }
 
     #[test]
-    fn with_the_setting_sharplight_takes_nemotron_on_apple_silicon_and_nowhere_else() {
-        const NEMOTRON: Option<&str> = Some("nemotron-3.5-asr-streaming-0.6b");
-        for (os, arch) in COMPUTERS {
-            let (recognition, engine, host) = recognition();
-            host.on(os, arch);
-            let apple = (os, arch) == ("macos", "aarch64");
-            assert_eq!(
-                engine_for(&recognition, MEASURED, NEMOTRON),
-                if apple {
-                    Engine::Sharplight
-                } else {
-                    Engine::Worker
-                },
-                "{os} {arch}"
-            );
-            assert_eq!(
-                switch_of(NEMOTRON, Computer { os, arch }),
-                apple.then_some(Switch::Measured),
-                "{os} {arch}"
-            );
-            // Without the setting it stays with the worker everywhere.
-            assert_eq!(
-                engine_for(&recognition, NEITHER, NEMOTRON),
-                Engine::Worker,
-                "{os} {arch}"
-            );
-            assert!(engine.loads().is_empty());
+    fn with_the_setting_sharplight_takes_the_own_streams_on_apple_silicon_and_nowhere_else() {
+        for model in [
+            Some("nemotron-3.5-asr-streaming-0.6b"),
+            Some("parakeet-unified-en-0.6b"),
+        ] {
+            for (os, arch) in COMPUTERS {
+                let (recognition, engine, host) = recognition();
+                host.on(os, arch);
+                let apple = (os, arch) == ("macos", "aarch64");
+                assert_eq!(
+                    engine_for(&recognition, MEASURED, model),
+                    if apple {
+                        Engine::Sharplight
+                    } else {
+                        Engine::Worker
+                    },
+                    "{model:?} {os} {arch}"
+                );
+                assert_eq!(
+                    switch_of(model, Computer { os, arch }),
+                    apple.then_some(Switch::Measured),
+                    "{model:?} {os} {arch}"
+                );
+                // Without the setting it stays with the worker everywhere.
+                assert_eq!(
+                    engine_for(&recognition, NEITHER, model),
+                    Engine::Worker,
+                    "{model:?} {os} {arch}"
+                );
+                assert!(engine.loads().is_empty());
+            }
         }
     }
 
@@ -1018,9 +1037,17 @@ mod tests {
 
     #[test]
     fn a_model_without_a_row_stays_with_the_worker() {
+        // A model of the catalog's that isn't Whisper and has no row: every
+        // model DanyWhere offers for download has one on Apple silicon, or
+        // Whisper's switch.
+        const OTHER: &str = "parakeet-tdt-0.6b-v3";
+        assert!(
+            crate::catalog::app_model_id(OTHER).is_some(),
+            "{OTHER} is the catalog's"
+        );
         let (recognition, _engine, _host) = recognition();
         for model in [
-            Some("parakeet-unified-en-0.6b"),
+            Some(OTHER),
             Some("whisper-large-v3-turbo"),
             Some("whisper-small"),
             // A file of the user's own, which the catalog doesn't know.
@@ -1437,6 +1464,12 @@ mod tests {
                     key: "recognition-nemotron-3.5-asr-streaming-0.6b".to_string(),
                     model_id: "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
                 },
+                // DanyWhere: prepared with its live path at its own update
+                // interval (`own_stream_update_ms`).
+                PreparedModel {
+                    key: "recognition-parakeet-unified-en-0.6b".to_string(),
+                    model_id: "handy-computer/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf",
+                },
             ]
         );
         for (os, arch) in [
@@ -1519,15 +1552,16 @@ mod tests {
         for model in [ULTRA, CANARY, TURBO, None] {
             assert!(!streams_in_helper(model), "{model:?}");
         }
-        // Who holds them is the table's to say: Nemotron's stream there was
+        // Who holds them is the table's to say: both streams there were
         // measured to be at least as good as the worker's on Apple silicon,
-        // Parakeet Unified's not with the helper's update interval.
+        // Parakeet Unified's at its own update interval.
         let apple = Computer {
             os: "macos",
             arch: "aarch64",
         };
-        assert!(has_row(Some("nemotron-3.5-asr-streaming-0.6b"), apple));
-        assert!(!has_row(Some("parakeet-unified-en-0.6b"), apple));
+        for model in OWN_STREAM_IN_HELPER {
+            assert!(has_row(Some(model), apple), "{model}");
+        }
     }
 
     #[test]

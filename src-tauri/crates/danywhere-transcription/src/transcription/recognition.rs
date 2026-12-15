@@ -1039,9 +1039,18 @@ mod tests {
     /// Nemotron 3.5: a model of the rule's rows on Apple silicon, whose own
     /// stream writes the text and runs in the helper too.
     const NEMOTRON: &str = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/";
-    /// A model that streams and has no row: every model the catalog offers
-    /// that isn't Whisper and has no row streams.
+    /// Parakeet Unified: the other model of the rule's rows on Apple silicon
+    /// whose own stream writes the text and runs in the helper too, at an
+    /// update interval of its own.
     const UNIFIED: &str = "handy-computer/parakeet-unified-en-0.6b-gguf/";
+    /// A model without a row that isn't Whisper: Parakeet TDT 0.6B v3, which
+    /// runs whole recordings only. Every model DanyWhere offers for download
+    /// has a row on Apple silicon or Whisper's switch, so this one isn't on
+    /// offer; [`Setup::other`] lists it.
+    const OTHER: &str = "handy-computer/parakeet-tdt-0.6b-v3-gguf/";
+    /// The catalog's models the tests use that DanyWhere doesn't offer, by
+    /// their prefix and their catalog id.
+    const NOT_OFFERED: [(&str, &str); 1] = [(OTHER, "parakeet-tdt-0.6b-v3")];
     /// Whisper, which takes the word lists when it decodes.
     const TURBO: &str = "handy-computer/whisper-large-v3-turbo-gguf/";
     /// The smaller Whisper, which also translates into English.
@@ -1264,11 +1273,26 @@ mod tests {
             self.manager
                 .transcribe(vec![0.0; seconds * SECOND], &self.settings)
         }
+
+        /// [`OTHER`], which DanyWhere doesn't offer for download, listed as
+        /// the models' list knows a model it doesn't offer, with its file
+        /// here; its id.
+        fn other(&self) -> String {
+            let other = id(OTHER);
+            self.manager
+                .model_manager
+                .know_for_server(&other)
+                .expect("the catalog's model");
+            std::fs::write(self.file(OTHER), b"a model file").unwrap();
+            // Finds the file: the list counts it as downloaded.
+            self.manager.model_manager.rescan_local_models().unwrap();
+            other
+        }
     }
 
     /// The app's id of the catalog's model whose id begins with `prefix`.
     fn id(prefix: &str) -> String {
-        descriptor(prefix).id.clone()
+        descriptor(prefix).id
     }
 
     fn filename(prefix: &str) -> String {
@@ -1279,11 +1303,20 @@ mod tests {
             .clone()
     }
 
-    fn descriptor(prefix: &str) -> &'static danywhere_core::model_spec::ModelDescriptor {
+    /// The catalog's model whose id begins with `prefix`: one it offers, or
+    /// one of [`NOT_OFFERED`].
+    fn descriptor(prefix: &str) -> danywhere_core::model_spec::ModelDescriptor {
         CATALOG
             .iter()
             .find(|descriptor| descriptor.id.starts_with(prefix))
-            .unwrap_or_else(|| panic!("the catalog offers {prefix}"))
+            .cloned()
+            .or_else(|| {
+                let (_, catalog_id) = NOT_OFFERED.iter().find(|(known, _)| *known == prefix)?;
+                danywhere_core::catalog::descriptor_of(danywhere_core::catalog::app_model_id(
+                    catalog_id,
+                )?)
+            })
+            .unwrap_or_else(|| panic!("the catalog has {prefix}"))
     }
 
     /// German dictations with Parakeet Ultra, the setting of the table's
@@ -1620,12 +1653,12 @@ mod tests {
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
         assert_eq!(test.helper.load_limits(), vec![PREPARED_LOAD_LIMIT]);
 
-        // Named by a run without a window, for a model the helper was never
-        // prepared for: its first load there compiles.
+        // Named by a run without a window, for a model without a row the
+        // helper was never prepared for: its first load there compiles.
         let test = setup(false);
         test.host.not_prepared();
         test.manager.force_engine(Some(Engine::Sharplight));
-        test.manager.load_model(&id(UNIFIED)).unwrap();
+        test.manager.load_model(&test.other()).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
         assert_eq!(test.helper.load_limits(), vec![LOAD_LIMIT]);
 
@@ -1911,16 +1944,16 @@ mod tests {
         let test = setup(false);
         test.host.not_prepared();
         test.manager.force_engine(Some(Engine::Sharplight));
-        test.manager.load_model(&id(UNIFIED)).unwrap();
+        test.manager.load_model(&test.other()).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
         assert_eq!(
             test.runs.loads(),
             vec![LoadRequest {
-                model: test.file(UNIFIED),
+                model: test.file(OTHER),
                 cpu_only: false,
-                // DanyWhere: Parakeet Unified's own stream runs in the
-                // helper too.
-                live: true
+                // DanyWhere: no stream of its own (`tests/own_stream.rs`
+                // has the models whose stream runs in the helper).
+                live: false
             }]
         );
 
@@ -1946,13 +1979,13 @@ mod tests {
             .unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
 
-        test.manager.load_model(&id(UNIFIED)).unwrap();
+        test.manager.load_model(&test.other()).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
 
         assert!(test.runs.loads().is_empty(), "{:?}", test.runs.loads());
         assert_eq!(
             test.worker.loads(),
-            vec![test.file(ULTRA), test.file(UNIFIED)]
+            vec![test.file(ULTRA), test.file(OTHER)]
         );
     }
 
@@ -1981,7 +2014,7 @@ mod tests {
         test.manager.load_model(&id(ULTRA)).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
 
-        test.manager.load_model(&id(UNIFIED)).unwrap();
+        test.manager.load_model(&test.other()).unwrap();
 
         assert_eq!(test.runs.unloads(), 1);
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
@@ -2225,7 +2258,7 @@ mod tests {
         let test = setup(true);
         assert_eq!(test.manager.sharplight_unavailable(&id(ULTRA)), None);
         assert_eq!(
-            test.manager.sharplight_unavailable(&id(UNIFIED)),
+            test.manager.sharplight_unavailable(&id(OTHER)),
             Some(Unavailable::OtherModel)
         );
         test.host.not_prepared();
@@ -2254,9 +2287,9 @@ mod tests {
     fn the_settings_line_is_about_the_loaded_model_or_else_the_selected_one() {
         let test = setup(true);
         assert_eq!(
-            test.manager.recognition_state(&id(UNIFIED)),
+            test.manager.recognition_state(&id(OTHER)),
             RecognitionState {
-                model_id: id(UNIFIED),
+                model_id: id(OTHER),
                 unavailable: Some(Unavailable::OtherModel),
                 whisper_unavailable: Some(Unavailable::OtherModel),
                 holding: None,
@@ -2267,7 +2300,7 @@ mod tests {
 
         test.manager.load_model(&id(ULTRA)).unwrap();
         assert_eq!(
-            test.manager.recognition_state(&id(UNIFIED)),
+            test.manager.recognition_state(&id(OTHER)),
             RecognitionState {
                 model_id: id(ULTRA),
                 unavailable: None,
@@ -2280,7 +2313,7 @@ mod tests {
 
         // The frontend reads the names in snake case.
         assert_eq!(
-            serde_json::to_value(test.manager.recognition_state(&id(UNIFIED))).unwrap(),
+            serde_json::to_value(test.manager.recognition_state(&id(OTHER))).unwrap(),
             serde_json::json!({
                 "model_id": id(ULTRA),
                 "unavailable": null,
@@ -2376,20 +2409,25 @@ mod tests {
         // loaded with the two settings as said.
         let holder = |prefix: &str, measured: bool, whisper: bool| {
             let test = setup_with(settings_with_switches(prefix, measured, whisper));
+            if prefix == OTHER {
+                test.other();
+            }
             test.manager.load_model(&id(prefix)).unwrap();
             test.manager.holding_engine()
         };
         // Whisper's setting alone: Whisper, and not the table's model.
         assert_eq!(holder(SMALL, false, true), Some(Engine::Sharplight));
         assert_eq!(holder(ULTRA, false, true), Some(Engine::Worker));
+        assert_eq!(holder(UNIFIED, false, true), Some(Engine::Worker));
         // The other setting alone leaves Whisper where it was.
         assert_eq!(holder(TURBO, true, false), Some(Engine::Worker));
         assert_eq!(holder(ULTRA, true, false), Some(Engine::Sharplight));
         assert_eq!(holder(CANARY, true, false), Some(Engine::Sharplight));
+        assert_eq!(holder(UNIFIED, true, false), Some(Engine::Sharplight));
         // Both: each model by its own setting; a model of neither stays.
         assert_eq!(holder(TURBO, true, true), Some(Engine::Sharplight));
         assert_eq!(holder(ULTRA, true, true), Some(Engine::Sharplight));
-        assert_eq!(holder(UNIFIED, true, true), Some(Engine::Worker));
+        assert_eq!(holder(OTHER, true, true), Some(Engine::Worker));
         // Neither: everything as it always was.
         assert_eq!(holder(TURBO, false, false), Some(Engine::Worker));
     }
@@ -2399,7 +2437,7 @@ mod tests {
         let test = setup(false);
         assert_eq!(test.manager.whisper_unavailable(&id(TURBO)), None);
         assert_eq!(test.manager.whisper_unavailable(&id(SMALL)), None);
-        for other in [ULTRA, NEMOTRON, UNIFIED] {
+        for other in [ULTRA, NEMOTRON, UNIFIED, OTHER] {
             assert_eq!(
                 test.manager.whisper_unavailable(&id(other)),
                 Some(Unavailable::OtherModel),

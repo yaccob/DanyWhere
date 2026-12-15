@@ -1136,6 +1136,10 @@ mod tests {
                     Switch::Measured
                 ),
                 (
+                    "recognition-parakeet-unified-en-0.6b".to_string(),
+                    Switch::Measured
+                ),
+                (
                     "recognition-whisper-large-v3-turbo".to_string(),
                     Switch::Whisper
                 ),
@@ -1155,7 +1159,7 @@ mod tests {
 
     #[test]
     fn a_model_whose_own_stream_runs_in_the_helper_is_prepared_with_its_live_path() {
-        // As its row would name it once its stream there is measured.
+        // As its row names it.
         let prepared = |catalog_id: &str| PreparedModel {
             key: danywhere_core::recognition::prepared_key(catalog_id),
             model_id: danywhere_core::catalog::app_model_id(catalog_id)
@@ -1167,8 +1171,8 @@ mod tests {
         ] {
             assert!(prepares_live_path(&prepared(streams)), "{streams}");
         }
-        // Of the models prepared on Apple silicon, only Nemotron 3.5 streams
-        // there; the others transcribe whole recordings only.
+        // Of the models prepared on Apple silicon, Nemotron 3.5 and Parakeet
+        // Unified stream there; the others transcribe whole recordings only.
         let apple = Computer {
             os: "macos",
             arch: "aarch64",
@@ -1178,7 +1182,13 @@ mod tests {
             .filter(|(model, _)| prepares_live_path(model))
             .map(|(model, _)| model.key)
             .collect();
-        assert_eq!(live, ["recognition-nemotron-3.5-asr-streaming-0.6b"]);
+        assert_eq!(
+            live,
+            [
+                "recognition-nemotron-3.5-asr-streaming-0.6b",
+                "recognition-parakeet-unified-en-0.6b"
+            ]
+        );
     }
 
     #[test]
@@ -1202,6 +1212,20 @@ mod tests {
                 assert_eq!(prepared_update_ms(&model), None, "{}", model.key);
             }
         }
+        // Of the models prepared on Apple silicon, Parakeet Unified alone,
+        // at 1040 ms.
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        let at_their_own: Vec<(String, u32)> = recognition_to_prepare(apple)
+            .into_iter()
+            .filter_map(|(model, _)| prepared_update_ms(&model).map(|ms| (model.key, ms)))
+            .collect();
+        assert_eq!(
+            at_their_own,
+            [("recognition-parakeet-unified-en-0.6b".to_string(), 1040)]
+        );
     }
 
     #[test]

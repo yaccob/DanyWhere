@@ -3,9 +3,9 @@
 //! with its live path, reads as streaming, and a recording's stream runs in
 //! the helper, shows its words as the worker's stream does and ends with
 //! the recording's text. Without a text the recording is run as a whole, in
-//! the helper as before. Nemotron 3.5 goes there by the setting, as a row
-//! of the rule's on Apple silicon; Parakeet Unified only when a run names
-//! Sharplight.
+//! the helper as before. Nemotron 3.5 and Parakeet Unified go there by the
+//! setting, each as a row of the rule's on Apple silicon, and on any
+//! computer when a run names Sharplight.
 
 use super::*;
 use danywhere_core::audio_stream::LiveFrames;
@@ -16,8 +16,8 @@ use danywhere_core::speech_engine::StreamUpdate;
 const FRAME: [f32; 512] = [0.25; 512];
 
 /// English dictations with the model whose id begins with `prefix`, held by
-/// the helper: one run without a window names Sharplight (`--engine`), as no
-/// row of the table hands Parakeet Unified over.
+/// the helper: one run without a window names Sharplight (`--engine`), with
+/// the setting off.
 fn held_by_the_helper(prefix: &str) -> (Setup, Fakes) {
     let mut settings = settings(false);
     settings.selected_model = id(prefix);
@@ -250,63 +250,122 @@ fn a_file_streamed_in_the_helper_says_after_how_much_audio_its_first_text_showed
     assert!(first >= 3 * frame && first <= 4 * frame, "{first:?}");
 }
 
-/// English dictations with Nemotron 3.5 and the setting on: the rule hands
-/// it to the helper, and no run names an engine.
-fn nemotron_by_the_setting() -> (Setup, Fakes) {
+/// English dictations with the model whose id begins with `prefix` and the
+/// setting on, on the computer `host` sets up (an Apple silicon Mac unless
+/// it says otherwise), loaded with no run naming an engine.
+fn by_the_setting_on(prefix: &str, host: impl Fn(&FakeHost)) -> (Setup, Fakes) {
     let mut settings = settings(true);
-    settings.selected_model = id(NEMOTRON);
+    settings.selected_model = id(prefix);
     settings.selected_language = "en".to_string();
     let (test, fakes) = setup_on(settings, None, Journal::default());
-    test.manager.load_model(&id(NEMOTRON)).unwrap();
+    host(&test.host);
+    test.manager.load_model(&id(prefix)).unwrap();
     (test, fakes)
 }
 
-#[test]
-fn with_the_setting_nemotron_is_held_by_the_helper_with_its_live_path() {
-    let (test, _fakes) = nemotron_by_the_setting();
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
-    assert_eq!(
-        test.runs.loads(),
-        vec![LoadRequest {
-            model: test.file(NEMOTRON),
-            cpu_only: false,
-            live: true,
-        }]
-    );
-    assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
-    let info = test.manager.loaded_info().expect("a model is loaded");
-    assert!(info.capabilities.supports_streaming);
+/// [`by_the_setting_on`] an Apple silicon Mac, where the rule hands both
+/// models to the helper.
+fn by_the_setting(prefix: &str) -> (Setup, Fakes) {
+    by_the_setting_on(prefix, |_| {})
 }
 
 #[test]
-fn with_the_setting_a_recording_with_nemotron_streams_in_the_helper_and_its_end_is_the_text() {
-    let (test, _fakes) = nemotron_by_the_setting();
-    let streams = test.runs.streams();
-    streams.answer_finish(Some(" Today we check"));
-    record(&test, 3);
-    assert!(
-        wait_until(|| streams.samples() == 3 * FRAME.len()),
-        "the stream in the helper hears the recording: {:?} begun, {} samples",
-        streams.requests(),
-        streams.samples()
-    );
-    let text = test
-        .manager
-        .transcribe_recording(vec![0.25; 3 * FRAME.len()], &test.settings)
-        .unwrap()
-        .text;
-    assert_eq!(text, "Today we check");
-    assert!(test.runs.runs().is_empty(), "no run of the whole recording");
-    assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
+fn with_the_setting_both_own_streams_are_held_by_the_helper_with_their_live_path() {
+    for prefix in [NEMOTRON, UNIFIED] {
+        let (test, _fakes) = by_the_setting(prefix);
+        assert_eq!(
+            test.manager.holding_engine(),
+            Some(Engine::Sharplight),
+            "{prefix}"
+        );
+        assert_eq!(
+            test.runs.loads(),
+            vec![LoadRequest {
+                model: test.file(prefix),
+                cpu_only: false,
+                live: true,
+            }],
+            "{prefix}"
+        );
+        assert!(
+            test.worker.loads().is_empty(),
+            "{prefix}: {:?}",
+            test.worker.loads()
+        );
+        let info = test.manager.loaded_info().expect("a model is loaded");
+        assert!(info.capabilities.supports_streaming, "{prefix}");
+    }
 }
 
 #[test]
-fn with_the_setting_parakeet_unified_has_no_row_and_stays_with_the_worker() {
-    let mut settings = settings(true);
-    settings.selected_model = id(UNIFIED);
-    settings.selected_language = "en".to_string();
-    let (test, _fakes) = setup_on(settings, None, Journal::default());
-    test.manager.load_model(&id(UNIFIED)).unwrap();
-    assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
-    assert!(test.runs.loads().is_empty(), "{:?}", test.runs.loads());
+fn with_the_setting_parakeet_unified_is_loaded_at_its_own_update_interval() {
+    // What the helper's process is sent for the load: Parakeet Unified's
+    // streams there update every 1040 ms, Nemotron's at the helper's own.
+    let interval = |prefix: &str| {
+        let (test, _fakes) = by_the_setting(prefix);
+        let loads = test.runs.loads();
+        assert_eq!(loads.len(), 1, "{prefix}: {loads:?}");
+        let payload: serde_json::Value =
+            serde_json::from_slice(&crate::speech_host::run_load_payload(&loads[0])).unwrap();
+        payload.get("update_ms").cloned()
+    };
+    assert_eq!(interval(UNIFIED), Some(serde_json::json!(1040)));
+    assert_eq!(interval(NEMOTRON), None);
+}
+
+#[test]
+fn with_the_setting_a_recording_streams_in_the_helper_and_its_end_is_the_text() {
+    for prefix in [NEMOTRON, UNIFIED] {
+        let (test, _fakes) = by_the_setting(prefix);
+        let streams = test.runs.streams();
+        streams.answer_finish(Some(" Today we check"));
+        record(&test, 3);
+        assert!(
+            wait_until(|| streams.samples() == 3 * FRAME.len()),
+            "{prefix}: the stream in the helper hears the recording: {:?} begun, {} samples",
+            streams.requests(),
+            streams.samples()
+        );
+        let text = test
+            .manager
+            .transcribe_recording(vec![0.25; 3 * FRAME.len()], &test.settings)
+            .unwrap()
+            .text;
+        assert_eq!(text, "Today we check", "{prefix}");
+        assert!(
+            test.runs.runs().is_empty(),
+            "{prefix}: no run of the whole recording"
+        );
+        assert!(
+            test.worker.runs().is_empty(),
+            "{prefix}: {:?}",
+            test.worker.runs()
+        );
+    }
+}
+
+#[test]
+fn with_the_setting_on_another_computer_both_stay_with_the_worker() {
+    for prefix in [NEMOTRON, UNIFIED] {
+        for (os, arch) in [
+            ("macos", "x86_64"),
+            ("windows", "x86_64"),
+            ("windows", "aarch64"),
+            ("linux", "x86_64"),
+            ("linux", "aarch64"),
+        ] {
+            let (test, _fakes) = by_the_setting_on(prefix, |host| host.on(os, arch));
+            assert_eq!(
+                test.manager.holding_engine(),
+                Some(Engine::Worker),
+                "{prefix} {os} {arch}"
+            );
+            assert!(
+                test.runs.loads().is_empty(),
+                "{prefix} {os} {arch}: {:?}",
+                test.runs.loads()
+            );
+            assert_eq!(test.worker.loads(), vec![test.file(prefix)]);
+        }
+    }
 }
