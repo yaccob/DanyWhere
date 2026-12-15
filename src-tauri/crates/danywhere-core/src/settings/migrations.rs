@@ -86,50 +86,14 @@ pub(super) fn loaded_with(
 }
 
 /// Rebuilds settings from a store value that failed to deserialize as a whole.
-/// Every stored field that is individually valid is kept; only broken values
-/// (e.g. an enum variant written by a newer or older version) fall back to
-/// their default. This means one bad field can never reset the rest of the
-/// user's configuration (#1619).
+/// Every stored value that is valid by itself is kept, entries of lists and
+/// maps and a profile's values included; only broken ones (e.g. an enum
+/// variant written by a newer or older version) fall back (`salvage`). This
+/// means one bad value can never reset the rest of the user's configuration
+/// (#1619).
 #[cfg(test)]
 pub(super) fn salvage_settings(stored: &serde_json::Value) -> AppSettings {
-    salvage_settings_with(system_facts(), stored)
-}
-
-/// [`salvage_settings`] where `facts` hold.
-pub(super) fn salvage_settings_with(
-    facts: &SystemFacts,
-    stored: &serde_json::Value,
-) -> AppSettings {
-    let Some(stored_map) = stored.as_object() else {
-        warn!("Stored settings are not a JSON object; falling back to defaults");
-        return get_default_settings_for(facts);
-    };
-
-    let mut merged = serde_json::to_value(get_default_settings_for(facts))
-        .expect("default settings serialize to a JSON object");
-
-    for (key, value) in stored_map {
-        let previous = merged
-            .as_object_mut()
-            .expect("merged settings stay an object")
-            .insert(key.clone(), value.clone());
-        if serde_json::from_value::<AppSettings>(merged.clone()).is_err() {
-            // Log only the key: values may hold secrets (e.g. API keys).
-            warn!("Dropping invalid settings field '{key}', keeping its default");
-            let map = merged
-                .as_object_mut()
-                .expect("merged settings stay an object");
-            match previous {
-                Some(previous) => map.insert(key.clone(), previous),
-                None => map.remove(key),
-            };
-        }
-    }
-
-    serde_json::from_value(merged).unwrap_or_else(|e| {
-        warn!("Failed to reassemble salvaged settings ({e}); falling back to defaults");
-        get_default_settings_for(facts)
-    })
+    super::salvage::salvage(system_facts(), stored).settings
 }
 
 #[cfg(test)]

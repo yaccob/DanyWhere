@@ -96,7 +96,8 @@ fn person_store() -> Value {
         ..EndKey::default()
     };
     s.end_keys.push(own_end("end_1795307930036", "ctrl+alt+f5"));
-    s.hold_keys.push(own_end("hold_1795307930037", "ctrl+alt+f6"));
+    s.hold_keys
+        .push(own_end("hold_1795307930037", "ctrl+alt+f6"));
     s.instruction_keys
         .push(own_end("instruction_1795307930038", "ctrl+alt+f7"));
     s.start_keys.push(crate::start_keys::StartKey {
@@ -176,7 +177,10 @@ fn an_unknown_variant_in_one_profile_costs_that_value_only() {
 #[test]
 fn an_unreadable_value_follows_the_persons_defaults_again() {
     let base = person_store();
-    assert_eq!(base["default_values"]["sound_theme"], theme_json(PERSONS_THEME));
+    assert_eq!(
+        base["default_values"]["sound_theme"],
+        theme_json(PERSONS_THEME)
+    );
     let mut broken = base.clone();
     second_values(&mut broken)["sound_theme"] = json!("theremin-4711");
 
