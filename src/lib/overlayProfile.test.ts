@@ -9,6 +9,9 @@ import {
   contextGlyph,
   instructionPill,
   labelPill,
+  piecesCount,
+  piecesGlyph,
+  piecesLength,
   profileGlyph,
   profileNoticeLayout,
   recordingLayout,
@@ -589,6 +592,275 @@ const cases: Array<[string, () => void]> = [
       assert.match(cssRule(".skeys"), /margin-inline-end: 6px;/);
       assert.match(cssRule(".skeys-glyph"), /width: 14px;/);
       assert.match(cssRule(".skeys-count"), /margin-inline-start: 3px;/);
+    },
+  ],
+  // DanyWhere: the collected context (`collected_pill.rs`): a paperclip
+  // with how many pieces and their length, after the selection's glyph.
+  [
+    "the paperclip shows only with pieces, crossed out while they stay behind",
+    () => {
+      assert.strictEqual(piecesGlyph(null), null);
+      assert.strictEqual(
+        piecesGlyph({ pieces: 2, chars: 1200, goes: true }),
+        "pieces",
+      );
+      assert.strictEqual(
+        piecesGlyph({ pieces: 2, chars: 1200, goes: false }),
+        "pieces-off",
+      );
+      // No pieces: nothing, whatever the rest says.
+      assert.strictEqual(
+        piecesGlyph({ pieces: 0, chars: 0, goes: true }),
+        null,
+      );
+    },
+  ],
+  [
+    "the number of pieces and their length read in the language's short form",
+    () => {
+      const counts = (lang: string) =>
+        [0, 1, 12, 100].map((n) => piecesCount(n, lang));
+      const lengths = (lang: string) =>
+        [5, 8_000, 1_200_000].map((n) => piecesLength(n, lang));
+      assert.deepStrictEqual(counts("en"), ["", "1", "12", "100"]);
+      assert.deepStrictEqual(lengths("en"), ["5", "8K", "1.2M"]);
+      assert.deepStrictEqual(counts("de"), ["", "1", "12", "100"]);
+      assert.deepStrictEqual(lengths("de"), ["5", "8000", "1,2\u00a0Mio."]);
+      assert.deepStrictEqual(counts("ar"), ["", "1", "12", "100"]);
+      assert.deepStrictEqual(lengths("ar"), [
+        "5",
+        "8\u00a0آلاف",
+        "1.2\u00a0مليون",
+      ]);
+      assert.deepStrictEqual(counts("ja"), ["", "1", "12", "100"]);
+      assert.deepStrictEqual(lengths("ja"), ["5", "8000", "120万"]);
+      // As the selection's length does.
+      assert.strictEqual(
+        piecesLength(1234, "en"),
+        selectionCount(1234, false, "en"),
+      );
+      assert.strictEqual(piecesLength(1234, "no-such-language-tag-!"), "1.2K");
+      assert.strictEqual(piecesCount(12, "no-such-language-tag-!"), "12");
+    },
+  ],
+  [
+    "without pieces every pill is today's, to the pixel",
+    () => {
+      const shapes = [
+        { named: true, glyph: true, context: true },
+        { named: true, glyph: false, context: false, selection: 30 },
+        { named: false, glyph: false, context: true, waiting: 14 },
+        { named: false, glyph: false, context: false },
+        { named: true, glyph: true, context: true, selection: 40, waiting: 22 },
+      ];
+      for (const s of shapes) {
+        for (const name of [0, 40, 120, 600]) {
+          for (const pieces of [null, undefined]) {
+            const none = { ...s, pieces };
+            for (const live of [false, true]) {
+              assert.deepStrictEqual(
+                recordingPill(name, none, live),
+                recordingPill(name, s, live),
+              );
+              assert.deepStrictEqual(
+                workingPill(LABEL, name, none, live),
+                workingPill(LABEL, name, s, live),
+              );
+              assert.deepStrictEqual(
+                instructionPill(60, name, none, live),
+                instructionPill(60, name, s, live),
+              );
+            }
+          }
+          // And a layout says it shows no length.
+          assert.strictEqual(recordingPill(name, s).length, false);
+        }
+      }
+      // The resting pill alone: today's widths.
+      const alone = { named: false, glyph: false, context: false };
+      assert.strictEqual(recordingPill(0, alone).width, PILL.rest);
+      assert.strictEqual(workingPill(LABEL, 0, alone).width, PILL.work);
+    },
+  ],
+  [
+    "the paperclip widens the pill by its sign, its number and its length",
+    () => {
+      const bubble = { named: false, glyph: false, context: true };
+      const plain = { named: false, glyph: false, context: false };
+      // "2" is about 7px, " · 1.2K" about 34px in 12px text.
+      const pieces = { count: 7, length: 34 };
+      // 20 row padding, 44 sides, 68 waveform, 8 separator, 20 bubble:
+      // 160; the paperclip's 20, 3 and the number, 4 and the length.
+      assert.strictEqual(
+        recordingPill(0, { ...bubble, pieces }).width,
+        160 + 20 + 3 + 7 + 4 + 34,
+      );
+      // Alone after the separator.
+      assert.strictEqual(
+        recordingPill(0, { ...plain, pieces }).width,
+        132 + 8 + 20 + 3 + 7 + 4 + 34,
+      );
+      assert.strictEqual(recordingPill(0, { ...plain, pieces }).length, true);
+      // 20, 44, 16 and the label, 8 separator, 20 bubble: 196.
+      assert.strictEqual(
+        workingPill(LABEL, 0, { ...bubble, pieces }).width,
+        196 + 20 + 3 + 7 + 4 + 34,
+      );
+      // The instruction pill gets a segment for the paperclip alone.
+      assert.strictEqual(
+        instructionPill(60, 0, { ...plain, pieces }).width -
+          instructionPill(60, 0, plain).width,
+        8 + 20 + 3 + 7 + 4 + 34,
+      );
+      // The Live pill grows by it too.
+      assert.strictEqual(
+        recordingPill(0, { ...bubble, pieces }, true).width -
+          recordingPill(0, bubble, true).width,
+        20 + 3 + 7 + 4 + 34,
+      );
+    },
+  ],
+  [
+    "too narrow: the length gives way first, then the selection's count, then the name, then the label",
+    () => {
+      const all = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        pieces: { count: 7, length: 34 },
+      };
+      // 20, 44, 68 waveform, 33 glyph and name's room, 20 bubble, 20
+      // selection, 20 paperclip and 3 and 7: 235; the selection's count
+      // 33 more, the length 38.
+      const roomy = recordingPill(10, all);
+      assert.strictEqual(roomy.count, true);
+      assert.strictEqual(roomy.length, true);
+      assert.strictEqual(roomy.nameMax, 12);
+      assert.strictEqual(roomy.width, 235 + 33 + 38 + 10);
+      // A longer name: the length goes first; the count stays while it
+      // leaves the name 40px.
+      const longName = recordingPill(300, all);
+      assert.strictEqual(longName.length, false);
+      assert.strictEqual(longName.count, true);
+      assert.strictEqual(longName.nameMax, 50);
+      assert.strictEqual(longName.width, OVERLAY_WINDOW.session - 2);
+      // The working pill: 20, 44, 16 and 88 of label leave room for
+      // neither; the name is cut, the paperclip and its number stay.
+      const working = workingPill(LABEL, 300, all);
+      assert.strictEqual(working.count, false);
+      assert.strictEqual(working.length, false);
+      assert.strictEqual(working.nameMax, 318 - (168 + 103));
+      assert.strictEqual(working.labelMax, LABEL);
+      // A label of 140: nothing left for the name, and the label is cut by
+      // the 5px the pill would stick out.
+      const tight = workingPill(140, 300, all);
+      assert.strictEqual(tight.nameMax, 0);
+      assert.strictEqual(tight.labelMax, 135);
+      assert.strictEqual(tight.width, OVERLAY_WINDOW.session - 2);
+      // The instruction pill with a profile: its label gives way the same.
+      const instruction = instructionPill(60, 300, all);
+      assert.strictEqual(instruction.nameMax, 0);
+      assert.ok(instruction.labelMax! < 60);
+      assert.strictEqual(instruction.width, OVERLAY_WINDOW.session - 2);
+      // No label is cut where the pill fits.
+      assert.strictEqual(
+        workingPill(LABEL, 300, { ...all, pieces: null }).labelMax,
+        LABEL,
+      );
+      assert.strictEqual(
+        instructionPill(60, 20, { ...all, pieces: null }).labelMax,
+        60,
+      );
+    },
+  ],
+  [
+    "the number of pieces never gives way while there are pieces",
+    () => {
+      // What a pill shows besides the name: its width less the name's.
+      const chrome = (l: { width: number; nameMax: number }, name: number) =>
+        l.width - Math.min(name, l.nameMax);
+      for (let name = 0; name <= 600; name += 25) {
+        for (const count of [7, 14, 22]) {
+          for (const length of [7, 34, 60]) {
+            for (const [named, context] of [
+              [true, true],
+              [false, false],
+            ]) {
+              const s = {
+                named,
+                glyph: named,
+                context,
+                pieces: { count, length },
+              };
+              // The base, the separator (with the profile's glyph and the
+              // name's gap), the bubble, and the paperclip with its number.
+              const kept = (base: number) =>
+                base + (named ? 33 : 8) + (context ? 20 : 0) + 20 + 3 + count;
+              const what = `${name} ${count} ${length} ${named}`;
+              const shown = named ? name : 0;
+              assert.ok(
+                chrome(recordingPill(shown, s), shown) >= kept(132),
+                what,
+              );
+              assert.ok(
+                chrome(recordingPill(shown, s, true), shown) >= kept(PILL.live),
+                what,
+              );
+              assert.ok(
+                chrome(workingPill(LABEL, shown, s), shown) >= kept(168),
+                what,
+              );
+            }
+          }
+        }
+      }
+    },
+  ],
+  [
+    "no pill with the paperclip gets wider than its window",
+    () => {
+      for (let name = 0; name <= 600; name += 25) {
+        for (const [count, length] of [
+          [7, 7],
+          [14, 34],
+          [22, 60],
+        ]) {
+          for (const [named, glyph, context] of [
+            [true, true, true],
+            [true, false, false],
+            [false, false, true],
+            [false, false, false],
+          ]) {
+            for (const label of [LABEL, 140]) {
+              const s = {
+                named,
+                glyph,
+                context,
+                selection: 30,
+                pieces: { count, length },
+              };
+              const session = OVERLAY_WINDOW.session;
+              assert.ok(fits(recordingPill(name, s).width, session));
+              assert.ok(fits(workingPill(label, name, s).width, session));
+              assert.ok(fits(instructionPill(60, name, s).width, session));
+              const live = OVERLAY_WINDOW.live;
+              assert.ok(fits(recordingPill(name, s, true).width, live));
+              assert.ok(fits(instructionPill(60, name, s, true).width, live));
+              assert.ok(fits(workingPill(label, name, s, true).width, 394));
+            }
+          }
+        }
+      }
+    },
+  ],
+  [
+    "the paperclip's sizes are RecordingOverlay.css's",
+    () => {
+      assert.match(cssRule(".sclip"), /margin-inline-end: 6px;/);
+      assert.match(cssRule(".sclip-glyph"), /width: 14px;/);
+      assert.match(cssRule(".sclip-count"), /margin-inline-start: 3px;/);
+      assert.match(cssRule(".sclip-length"), /margin-inline-start: 4px;/);
     },
   ],
 ];
