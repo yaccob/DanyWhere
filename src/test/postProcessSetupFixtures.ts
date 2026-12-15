@@ -48,8 +48,8 @@ export const answerStatus = (status: SetupStatus | (() => SetupStatus)) =>
     typeof status === "function" ? status() : status,
   );
 
-/** The model on this computer as the backend describes it
- * (`get_local_model_status`): by default the suggested one, on a Mac where
+/** A model on this computer as the backend describes it
+ * (`list_local_models`): by default the suggested one, on a Mac where
  * it can run, not downloaded, 61 GB free. */
 export const localModel = (
   status: Partial<LocalModelStatus> = {},
@@ -199,8 +199,7 @@ export const offerOf = (
   prompt_languages: ["en"],
 });
 
-/** `list_local_models` answers `models` in the catalog's order, and
- * `get_local_model_status` the one asked for (else the suggested one), as
+/** `list_local_models` answers `models` in the catalog's order, as
  * `models()` gives them at the time of the call; `get_local_model_offer`
  * the offer without numbers (`offerFor`). */
 export const answerLocalModels = (
@@ -209,14 +208,6 @@ export const answerLocalModels = (
   const now = () => (typeof models === "function" ? models() : models);
   mockCommand("listLocalModels", async () => now());
   mockCommand("getLocalModelOffer", async () => offerFor(now()));
-  mockCommand("getLocalModelStatus", async (modelId) => {
-    const list = now();
-    return (
-      list.find((model) => model.model_id === modelId) ??
-      list.find((model) => model.suggested) ??
-      list[0]
-    );
-  });
 };
 
 /** One local model, as the catalog has it today: `status`, or what

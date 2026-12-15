@@ -93,7 +93,7 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         (OVERLAY_STREAM_WIDTH, OVERLAY_STREAM_HEIGHT)
     } else if matches!(
         state,
-        "clipboard" | "ready" | "not_ready" | "word_list" | "profile" | "context"
+        "clipboard" | "ready" | "not_ready" | "word_list" | "profile"
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
     } else {
@@ -1375,17 +1375,6 @@ mod tests {
         });
         assert!(!usable);
         assert!(!asked.get());
-    }
-
-    /// DanyWhere: the notice after turning "Send Context" over is as wide
-    /// as the profile notice it looks like.
-    #[test]
-    fn the_context_notice_gets_the_notice_window() {
-        assert_eq!(
-            overlay_dimensions("context"),
-            (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
-        );
-        assert_eq!(overlay_dimensions("context"), overlay_dimensions("profile"));
     }
 
     fn rect(x: f64, y: f64, width: f64, height: f64) -> ScreenRect {

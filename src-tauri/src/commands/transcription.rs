@@ -2,17 +2,8 @@ use crate::settings_store::{get_settings, update_settings};
 use danywhere_core::settings::ModelUnloadTimeout;
 use danywhere_transcription::language_detection::LanguageStatus;
 use danywhere_transcription::model::ModelManager;
-use danywhere_transcription::transcription::TranscriptionManager;
-use serde::Serialize;
-use specta::Type;
 use std::sync::Arc;
 use tauri::{AppHandle, State};
-
-#[derive(Serialize, Type)]
-pub struct ModelLoadStatus {
-    is_loaded: bool,
-    current_model: Option<String>,
-}
 
 #[tauri::command]
 #[specta::specta]
@@ -37,25 +28,4 @@ pub fn get_language_status(
         model_manager.get_model_info(&model_id).as_ref(),
         model_manager.language_detector_ready(),
     )
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn get_model_load_status(
-    transcription_manager: State<Arc<TranscriptionManager>>,
-) -> Result<ModelLoadStatus, String> {
-    Ok(ModelLoadStatus {
-        is_loaded: transcription_manager.is_model_loaded(),
-        current_model: transcription_manager.get_current_model(),
-    })
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn unload_model_manually(
-    transcription_manager: State<Arc<TranscriptionManager>>,
-) -> Result<(), String> {
-    transcription_manager.ensure_model_unlocked()?;
-    transcription_manager.request_unload();
-    Ok(())
 }

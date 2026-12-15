@@ -117,9 +117,8 @@ impl CatalogModel {
         self.files.get(&self.quant)
     }
 
-    /// Handy uses a flat models directory for mirror downloads, so only
-    /// transcription models with root-level default files can be offered.
-    /// Must match `offered_models` in `scripts/mirror_models.py`.
+    /// The models directory is flat, so only transcription models with
+    /// root-level default files can be offered.
     fn is_offered(&self) -> bool {
         self.role == "asr"
             && self
