@@ -7,7 +7,7 @@
 // too.
 import assert from "node:assert/strict";
 import table from "../../src-tauri/crates/danywhere-core/src/key_sides_cases.json";
-import { sameKeys as identicalPress, sameKeys as samePress } from "./endKeys";
+import { identicalPress, samePress } from "./keyPress";
 
 assert.ok(table.cases.length > 50, `too few cases: ${table.cases.length}`);
 let wrong = 0;
@@ -19,7 +19,9 @@ const check = (
 ) => {
   if (got === expected) return;
   wrong += 1;
-  console.error(`${rule} ${JSON.stringify(c.a)} ${JSON.stringify(c.b)}: got ${got}`);
+  console.error(
+    `${rule} ${JSON.stringify(c.a)} ${JSON.stringify(c.b)}: got ${got}`,
+  );
 };
 for (const c of table.cases) {
   check("samePress", samePress(c.a, c.b), c.same_press, c);

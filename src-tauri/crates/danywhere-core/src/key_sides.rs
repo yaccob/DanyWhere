@@ -887,4 +887,45 @@ mod tests {
             imported.end_keys[0].shortcut
         );
     }
+
+    /// A store from before the window followed [`same_press`] may hold two
+    /// entries one press fires both of, written differently: the window
+    /// now marks them, and opening the store leaves them as they are.
+    #[test]
+    fn a_store_with_a_pair_one_press_fires_both_of_opens_unchanged() {
+        use crate::settings::testing::MemoryFile;
+        let first = MemoryFile::holding(
+            serde_json::to_value(crate::settings::get_default_settings()).expect("serializes"),
+        );
+        let mut settings = crate::settings::load(&first);
+        let ends = vec![
+            end("end_1795307930035", "ctrl+shift+return"),
+            end("end_1795307930036", "shift+ctrl+return"),
+            end("end_1795307930037", "option"),
+            end("end_1795307930038", "option_right"),
+            end("end_1795307930039", "ctrl+tab"),
+        ];
+        let instructions = vec![end("instruction_1795307930040", "control+tab")];
+        settings.end_keys = ends.clone();
+        settings.instruction_keys = instructions.clone();
+        for values in settings.default_values.iter_mut().chain(
+            settings
+                .profiles
+                .iter_mut()
+                .map(|profile| &mut profile.values),
+        ) {
+            values.end_keys = ends.clone();
+            values.instruction_keys = instructions.clone();
+        }
+        let stored = serde_json::to_value(&settings).expect("serializes");
+        let file = MemoryFile::holding(stored.clone());
+        let opened = crate::settings::load(&file);
+        assert_eq!(file.writes(), 0, "the store was written");
+        assert_eq!(file.stored(), Some(stored));
+        assert_eq!(opened.end_keys, ends);
+        assert_eq!(opened.instruction_keys, instructions);
+        assert!(same_press("ctrl+shift+return", "shift+ctrl+return"));
+        assert!(same_press("option", "option_right"));
+        assert!(same_press("ctrl+tab", "control+tab"));
+    }
 }

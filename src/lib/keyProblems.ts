@@ -1,5 +1,5 @@
 import type { EndKey, StartKey } from "../bindings";
-import { sameKeys } from "./endKeys";
+import { samePress } from "./keyPress";
 import type { KeyboardImplementation } from "../bindings";
 import { keyRegistration } from "./keyRegistration";
 import { hasCombination, type KeyKind } from "./startKeys";
@@ -39,8 +39,11 @@ const LIST: Record<KeyKind, keyof KeyLists> = {
  * and an instruction shortcut can't share one (both are taken only during a
  * recording); and on Linux, where nothing is taken only during a recording,
  * an instruction or end shortcut without a start or hold shortcut's
- * combination isn't taken at all (`profile_sync.rs`). A side of the keys
- * (`ctrl_left`) is another combination.
+ * combination isn't taken at all (`profile_sync.rs`). Two entries share a
+ * combination when one press fires both (`samePress`, as the backend's
+ * `key_sides::same_press`): `ctrl+e` and `ctrl_left+e` do, `ctrl_left+e`
+ * and `ctrl_right+e` don't. Whether an end shortcut ends through a start or
+ * hold shortcut asks for exactly its combination (`hasCombination`).
  */
 export const keyProblems = (
   kind: KeyKind,
@@ -57,7 +60,7 @@ export const keyProblems = (
     (other) =>
       other.id !== entry.id &&
       other.shortcut.trim() !== "" &&
-      sameKeys(other.shortcut, entry.shortcut),
+      samePress(other.shortcut, entry.shortcut),
   );
   if (twice) {
     problems.push({
@@ -73,7 +76,7 @@ export const keyProblems = (
         : null;
   const holder = crossing?.list.find(
     (other) =>
-      other.shortcut.trim() !== "" && sameKeys(other.shortcut, entry.shortcut),
+      other.shortcut.trim() !== "" && samePress(other.shortcut, entry.shortcut),
   );
   if (crossing && holder) {
     problems.push({
