@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Servidor no connectat: dictat local (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ El servidor no ofereix {{model}}: els dictats esperen a l'Historial",
     "serverNotConnectedNoFiles": "⚠ Servidor no connectat: els dictats esperen a l'Historial",
+    "signedOutNoFiles": "⚠ Sessió tancada al servidor: els dictats esperen a l'Historial",
+    "notUnlockedNoFiles": "⚠ El servidor encara no ha desbloquejat el compte: els dictats esperen a l'Historial",
     "noServerNoFiles": "⚠ {{model}} no és en aquest ordinador: els dictats esperen a l'Historial",
     "serverLetYouIn": "Ja podeu dictar. El servidor del DanyWhere us ha donat accés.",
     "serverWillTellYou": "El DanyWhere us avisarà aquí tan aviat com pugueu dictar."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Dictar amb",
-          "inUse": "(en ús)"
+          "inUse": "(en ús)",
+          "notSignedIn": "No has iniciat la sessió. Inicia-la més amunt o enganxa una clau d'accés.",
+          "signInRefused": "El servidor no accepta el teu inici de sessió."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "S'està postprocessant...",
       "transcriptionFailed": "La transcripció ha fallat. Podeu tornar a transcriure amb la icona de reintent.",
       "notTranscribed": "No s'ha transcrit. Podeu transcriure-ho amb la icona de reintent.",
+      "missingSignedOut": "No s'ha transcrit: no has iniciat la sessió al servidor. Obre la configuració del servidor i inicia la sessió, després torna-ho a transcriure amb la icona de reintent.",
+      "missingNotUnlocked": "No s'ha transcrit: el servidor encara no ha desbloquejat el teu compte. Quan ho hagi fet, torna-ho a transcriure amb la icona de reintent.",
+      "missingNotConnected": "No s'ha transcrit: no hi ha connexió amb el servidor. Quan n'hi hagi, torna-ho a transcriure amb la icona de reintent.",
       "transcribeFile": "Transcriu un fitxer",
       "mediaFiles": "Àudio i vídeo",
       "fileUnsupported": "No s'ha pogut llegir l'àudio de {{name}}.",
@@ -2422,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
     "serverNeededForDictationTitle": "Cal un servidor per dictar",
     "serverNeededForDictation": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. L'enregistrament es conserva a l'Historial: torna'l a transcriure allà quan el servidor funcioni, o baixa un model de veu a Models.",
+    "serverNeededForDictationSignIn": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. Obre la configuració del servidor i inicia la sessió; l'enregistrament es conserva a l'Historial, on el podràs tornar a transcriure després.",
+    "serverNeededSignIn": "Inicia la sessió",
     "modelNoLongerSupportedTitle": "Model de veu ja no compatible",
     "modelNoLongerSupported": "DanyWhere ja no executa {{models}}, que havies triat: ja no admet algunes famílies de models ni els fitxers de Whisper en l'antic format .bin. Revisa la teva tria a Models.",
     "serverNeededReason": {
@@ -2435,6 +2444,12 @@
       "notOffered": "El servidor no ofereix aquest model de veu.",
       "noModelForLanguages": "El servidor encara no té cap model de veu per a les teves llengües.",
       "unknown": "El servidor no pot acceptar aquest dictat ara mateix."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Sessió tancada al servidor",
+      "signInExpired": "Sessió del servidor caducada",
+      "notUnlocked": "Compte no desbloquejat",
+      "unreachable": "Servidor inaccessible"
     },
     "postProcessFailure": {
       "noProvider": "No hi ha cap proveïdor seleccionat per al postprocessament.",

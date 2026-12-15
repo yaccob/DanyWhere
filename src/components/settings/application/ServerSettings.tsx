@@ -11,6 +11,7 @@ import {
   type ServerKind,
   type ServerModel,
   type ServerModelPlace,
+  type ServerSignInState,
   type ServerState,
   type ServerStatus,
 } from "@/bindings";
@@ -144,22 +145,58 @@ interface StateLine {
 }
 
 /**
+ * What a Sharplight server's refusal of the app (401, `unknown_key`) is
+ * about, by what the app asks it with (finding 3 of the sidecar's
+ * qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md:
+ * signed out, the page said that the server doesn't know the access key,
+ * although none was stored): a stored key, which keeps the sentence it
+ * had; nobody signed in and no key; a sign-in whose own line already says
+ * why (`problem`), which leaves the state line out; or a sign-in refused
+ * for no reason it knows. `undefined` while the sign-in hasn't been read
+ * yet, which says nothing for a moment rather than something wrong; `null`
+ * when it can't be read, which keeps the key's sentence.
+ */
+const sharplightRefusal = (
+  signIn: ServerSignInState | null | undefined,
+): "key" | "signed_out" | "said_above" | "sign_in" | "wait" => {
+  if (signIn === undefined) return "wait";
+  if (signIn === null || signIn.key_stored) return "key";
+  if (signIn.account === null) return "signed_out";
+  return signIn.problem ? "said_above" : "sign_in";
+};
+
+/**
  * The line for what the backend says of the link: none while no server is
  * set, "off" while one is stored and the switch is off, one sentence per
  * state without a session, and with one the server's name and build. A
  * Sharplight server has no session and names no build: connected, the line
- * names its host.
+ * names its host. A Sharplight server that refuses the app says why by the
+ * sign-in (`signIn`, see `sharplightRefusal`).
  */
 const stateLineFor = (
   state: ServerState | null,
   stored: { enabled: boolean; address: string; kind: ServerKind },
   t: TFunction,
+  signIn?: ServerSignInState | null,
 ): StateLine | null => {
   if (state === null) return null;
   if (state.status === "off") {
     return !stored.enabled && stored.address !== ""
       ? { kind: "off", text: t(`${TEXTS}.off`) }
       : null;
+  }
+  if (state.status === "unknown_key" && stored.kind === "sharplight") {
+    switch (sharplightRefusal(signIn)) {
+      case "wait":
+      case "said_above":
+        return null;
+      case "signed_out":
+        return { kind: "down", text: t(`${TEXTS}.sharplight.notSignedIn`) };
+      case "sign_in":
+        return { kind: "down", text: t(`${TEXTS}.sharplight.signInRefused`) };
+      case "key":
+        break;
+    }
   }
   if (state.status !== "connected") {
     const text =
@@ -423,6 +460,11 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   const listed = useModelStore((store) => store.models);
   const currentModel = useModelStore((store) => store.currentModel);
   const [state, setState] = useState<ServerState | null>(null);
+  // DanyWhere: the sign-in to a Sharplight server as its block last read it
+  // (`SharplightAccess`); `undefined` until then. The state line weighs it.
+  const [signIn, setSignIn] = useState<ServerSignInState | null | undefined>(
+    undefined,
+  );
   const [chosen, setChosen] = useState<ServerModel[]>([]);
   const [asked, setAsked] = useState(0);
   const askAgain = useCallback(() => setAsked((count) => count + 1), []);
@@ -507,7 +549,7 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   const listOf = (items: string[]): string =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(items);
 
-  const line = stateLineFor(state, { enabled, address, kind }, t);
+  const line = stateLineFor(state, { enabled, address, kind }, t, signIn);
   const session = line?.kind === "connected" ? state : null;
 
   /** Who chose a model: the defaults and the profiles, by their names. A
@@ -573,7 +615,11 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
             onStored={askAgain}
           />
           {fields.key === null ? (
-            <SharplightAccess asked={asked} onChanged={askAgain} />
+            <SharplightAccess
+              asked={asked}
+              onChanged={askAgain}
+              onState={setSignIn}
+            />
           ) : (
             <ServerField
               key={fields.key}

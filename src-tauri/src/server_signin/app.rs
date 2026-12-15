@@ -171,6 +171,11 @@ impl ServerSignInHost for TauriHost {
 
     fn credentials_changed(&self) {
         crate::commands::transcription_settings::apply_server_settings(&self.app);
+        // The tray's line, and with it the footer's, says whether the person
+        // is signed in or waits for the unlock (`dictation_place`): a
+        // sign-in that the server still refuses changes no state of the
+        // link, which the tray follows otherwise.
+        crate::tray::update_tray_menu(&self.app);
     }
 }
 

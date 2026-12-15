@@ -118,6 +118,12 @@ fn place_label(locale: &str, place: &DictationPlace) -> String {
             &own.server_not_connected_no_files,
             &english.server_not_connected_no_files,
         ),
+        DictationPlace::SignedOutNoFiles => {
+            text(&own.signed_out_no_files, &english.signed_out_no_files)
+        }
+        DictationPlace::NotUnlockedNoFiles => {
+            text(&own.not_unlocked_no_files, &english.not_unlocked_no_files)
+        }
         DictationPlace::NoServerNoFiles { model } => {
             with_model(&own.no_server_no_files, &english.no_server_no_files, model)
         }
@@ -1336,6 +1342,8 @@ mod tests {
             DictationPlace::LocalServerNotConnected { model: model() },
             DictationPlace::ServerDoesNotOfferNoFiles { model: model() },
             DictationPlace::ServerNotConnectedNoFiles,
+            DictationPlace::SignedOutNoFiles,
+            DictationPlace::NotUnlockedNoFiles,
             DictationPlace::NoServerNoFiles { model: model() },
         ]
     }
@@ -1355,6 +1363,8 @@ mod tests {
                 "⚠ Server not connected: local dictation (model Parakeet Ultra)",
                 "⚠ Server doesn't offer Parakeet Ultra: dictations wait in History",
                 "⚠ Server not connected: dictations wait in History",
+                "⚠ Signed out of the server: dictations wait in History",
+                "⚠ Not unlocked on the server yet: dictations wait in History",
                 "⚠ Parakeet Ultra isn't on this computer: dictations wait in History",
             ]
         );
@@ -1375,6 +1385,8 @@ mod tests {
                 "⚠ Server nicht verbunden: Diktat lokal (Modell Parakeet Ultra)",
                 "⚠ Server bietet Parakeet Ultra nicht an: Diktate warten im Verlauf",
                 "⚠ Server nicht verbunden: Diktate warten im Verlauf",
+                "⚠ Vom Server abgemeldet: Diktate warten im Verlauf",
+                "⚠ Am Server noch nicht freigeschaltet: Diktate warten im Verlauf",
                 "⚠ Parakeet Ultra ist nicht auf diesem Computer: Diktate warten im Verlauf",
             ]
         );
@@ -1405,7 +1417,9 @@ mod tests {
                     DictationPlace::DanywhereServer => {
                         assert!(label.contains("DanyWhere"), "{locale}: {label}")
                     }
-                    DictationPlace::ServerNotConnectedNoFiles => {}
+                    DictationPlace::ServerNotConnectedNoFiles
+                    | DictationPlace::SignedOutNoFiles
+                    | DictationPlace::NotUnlockedNoFiles => {}
                 }
                 // A warning reads as one, and only a warning does.
                 assert_eq!(label.starts_with('⚠'), place.warns(), "{locale}: {label}");

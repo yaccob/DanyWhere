@@ -2,6 +2,7 @@ use crate::engine_supervisor::{
     CancelMark, Decoded, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec,
     LoadedInfo,
 };
+use crate::engine_types::{Accelerator, RunOptions, StreamUpdate, Task};
 use crate::language_detection::identifier::{
     Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
 };
@@ -39,7 +40,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
-use transcribe_cpp::{Backend, RunOptions, Task};
 
 mod chunked;
 pub(crate) mod emulation;
@@ -699,13 +699,13 @@ impl TranscriptionManager {
         // to a device handle, and rejects an index that isn't a
         // loadable device (a host without GPU access lists none).
         let (backend, device) = match device_index {
-            Some(index) => (Backend::Auto, DeviceSelector::Index(index)),
+            Some(index) => (Accelerator::Auto, DeviceSelector::Index(index)),
             None => {
                 let settings = self.stored_settings();
                 let accelerator = settings.transcribe_accelerator;
                 match resolve_gpu_device(accelerator, settings.transcribe_gpu_device.as_deref()) {
-                    // Backend::Auto accepts an exact GPU device.
-                    Some(key) => (Backend::Auto, DeviceSelector::Key(key)),
+                    // Accelerator::Auto accepts an exact GPU device.
+                    Some(key) => (Accelerator::Auto, DeviceSelector::Key(key)),
                     // Without a valid exact device, backend selection
                     // handles the retired generic GPU state and host
                     // CPU guard.
@@ -1659,7 +1659,6 @@ fn run_setup(info: &LoadedInfo, settings: &AppSettings, language: LanguageDecisi
         language: run_plan.language,
         target_language: run_plan.target_language,
         vocabulary: vocabulary_for_model(info.supports_vocabulary, settings),
-        ..Default::default()
     };
 
     debug!(
@@ -1791,7 +1790,7 @@ impl StreamPerf {
         self.stream_compute_elapsed += elapsed;
     }
 
-    fn record_update(&mut self, update: &transcribe_cpp::StreamUpdate) {
+    fn record_update(&mut self, update: &StreamUpdate) {
         self.latest_revision = update.revision;
         self.latest_input_received_ms = update.input_received_ms;
         self.latest_audio_committed_ms = update.audio_committed_ms;
@@ -2250,24 +2249,25 @@ pub fn describe_compute_devices(tm: &TranscriptionManager) -> Result<Vec<String>
         .collect())
 }
 
-/// Map Handy's whisper accelerator setting to a transcribe-cpp [`Backend`].
+/// Map Handy's whisper accelerator setting to where the worker loads a
+/// model ([`Accelerator`]).
 ///
 /// `Auto` lets the library pick the best device (with CPU fallback), while
 /// `Cpu` forces strict CPU. `Gpu` only remains as the companion setting for an
 /// exact device; without a valid exact device it has the retired generic GPU
 /// state's new Auto semantics. An emulated x64 process on Windows ARM64 forces
 /// strict CPU for every setting.
-fn select_transcribe_backend(setting: TranscribeAcceleratorSetting) -> Backend {
+fn select_transcribe_backend(setting: TranscribeAcceleratorSetting) -> Accelerator {
     select_transcribe_backend_for_host(setting, transcribe_gpu_disabled_for_host())
 }
 
 fn select_transcribe_backend_for_host(
     setting: TranscribeAcceleratorSetting,
     gpu_disabled: bool,
-) -> Backend {
+) -> Accelerator {
     match effective_transcribe_accelerator(setting, gpu_disabled) {
-        TranscribeAcceleratorSetting::Cpu => Backend::Cpu,
-        TranscribeAcceleratorSetting::Auto | TranscribeAcceleratorSetting::Gpu => Backend::Auto,
+        TranscribeAcceleratorSetting::Cpu => Accelerator::Cpu,
+        TranscribeAcceleratorSetting::Auto | TranscribeAcceleratorSetting::Gpu => Accelerator::Auto,
     }
 }
 
@@ -2402,7 +2402,7 @@ fn holder_name(holder: Engine) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use transcribe_cpp::Transcript;
+    use crate::engine_types::Transcript;
 
     #[test]
     fn a_server_is_named_without_its_kind() {
@@ -2493,15 +2493,15 @@ mod tests {
         );
         assert_eq!(
             select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Auto, false),
-            Backend::Auto
+            Accelerator::Auto
         );
         assert_eq!(
             select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Cpu, false),
-            Backend::Cpu
+            Accelerator::Cpu
         );
         assert_eq!(
             select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Gpu, false),
-            Backend::Auto
+            Accelerator::Auto
         );
     }
 
@@ -2518,7 +2518,7 @@ mod tests {
             );
             assert_eq!(
                 select_transcribe_backend_for_host(setting, true),
-                Backend::Cpu
+                Accelerator::Cpu
             );
         }
         assert_eq!(available_transcribe_accelerators(true), ["cpu"]);
@@ -2944,16 +2944,11 @@ mod tests {
             backend: "cpu".to_string(),
             device: "cpu".to_string(),
             on_gpu: false,
-            capabilities: transcribe_cpp::Capabilities {
-                native_sample_rate: 16000,
+            capabilities: crate::engine_types::Capabilities {
                 languages: languages(&["en"]),
-                translate_target_languages: Vec::new(),
-                max_timestamp_kind: Default::default(),
                 supports_language_detect: true,
                 supports_translate: false,
                 supports_streaming: false,
-                supports_spec_decode: false,
-                max_audio_ms: 0,
             },
             supports_initial_prompt: supports_vocabulary,
             supports_long_form: false,

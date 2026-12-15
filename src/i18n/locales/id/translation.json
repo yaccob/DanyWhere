@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Server Tidak Terhubung: Dikte Lokal (Model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Server Tidak Menawarkan {{model}}: Dikte Menunggu di Riwayat",
     "serverNotConnectedNoFiles": "⚠ Server Tidak Terhubung: Dikte Menunggu di Riwayat",
+    "signedOutNoFiles": "⚠ Keluar dari Server: Dikte Menunggu di Riwayat",
+    "notUnlockedNoFiles": "⚠ Akun Belum Dibuka Server: Dikte Menunggu di Riwayat",
     "noServerNoFiles": "⚠ {{model}} Tidak Ada di Komputer Ini: Dikte Menunggu di Riwayat",
     "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk.",
     "serverWillTellYou": "DanyWhere akan memberi tahu Anda di sini segera setelah Anda bisa mendikte."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Dikte dengan",
-          "inUse": "(digunakan)"
+          "inUse": "(digunakan)",
+          "notSignedIn": "Anda belum masuk. Masuk di atas, atau tempel kunci akses.",
+          "signInRefused": "Server tidak menerima login Anda."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Menjalankan pascaproses...",
       "transcriptionFailed": "Transkripsi gagal. Anda dapat mentranskripsikan ulang menggunakan ikon coba lagi.",
       "notTranscribed": "Belum ditranskripsikan. Anda dapat mentranskripsikannya menggunakan ikon coba lagi.",
+      "missingSignedOut": "Belum ditranskripsikan: Anda telah keluar dari server. Buka pengaturan server dan masuk, lalu transkripsikan lagi menggunakan ikon coba lagi.",
+      "missingNotUnlocked": "Belum ditranskripsikan: server belum membuka akses akun Anda. Setelah dibuka, transkripsikan lagi menggunakan ikon coba lagi.",
+      "missingNotConnected": "Belum ditranskripsikan: tidak ada koneksi ke server. Setelah terhubung, transkripsikan lagi menggunakan ikon coba lagi.",
       "transcribeFile": "Transkripsikan File",
       "mediaFiles": "Audio dan video",
       "fileUnsupported": "Tidak dapat membaca audio dari {{name}}.",
@@ -2422,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Buka Pengaturan Server",
     "serverNeededForDictationTitle": "Perlu Server untuk Dikte",
     "serverNeededForDictation": "Komputer ini tidak punya model ucapan sendiri, jadi dikte ini tidak dapat ditranskripsi sekarang. Rekamannya disimpan di Riwayat: transkripsikan ulang di sana setelah server berfungsi, atau unduh model ucapan di Model.",
+    "serverNeededForDictationSignIn": "Komputer ini tidak punya model ucapan sendiri, jadi dikte ini tidak dapat ditranskripsi sekarang. Buka pengaturan server dan masuk; rekaman disimpan di Riwayat, tempat Anda dapat mentranskripsikannya lagi setelahnya.",
+    "serverNeededSignIn": "Masuk",
     "modelNoLongerSupportedTitle": "Model ucapan tidak lagi didukung",
     "modelNoLongerSupported": "DanyWhere tidak lagi menjalankan {{models}} yang Anda pilih: beberapa keluarga model dan file Whisper dalam format .bin lama tidak lagi didukung. Periksa pilihan Anda di Model.",
     "serverNeededReason": {
@@ -2435,6 +2444,12 @@
       "notOffered": "Server tidak menawarkan model ucapan ini.",
       "noModelForLanguages": "Server belum memiliki model ucapan untuk bahasa Anda.",
       "unknown": "Server tidak dapat menerima dikte ini sekarang."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Keluar dari Server",
+      "signInExpired": "Masa Masuk Server Habis",
+      "notUnlocked": "Akun Belum Dibuka",
+      "unreachable": "Server Tidak Terjangkau"
     },
     "postProcessFailure": {
       "noProvider": "Tidak ada penyedia yang dipilih untuk pascaproses.",

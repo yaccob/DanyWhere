@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Servern är inte ansluten: lokal diktering (modell {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Servern erbjuder inte {{model}}: dikteringar väntar i Historik",
     "serverNotConnectedNoFiles": "⚠ Servern är inte ansluten: dikteringar väntar i Historik",
+    "signedOutNoFiles": "⚠ Utloggad från servern: dikteringar väntar i Historik",
+    "notUnlockedNoFiles": "⚠ Servern har inte låst upp kontot än: dikteringar väntar i Historik",
     "noServerNoFiles": "⚠ {{model}} finns inte på den här datorn: dikteringar väntar i Historik",
     "serverLetYouIn": "Nu kan du diktera. DanyWheres server har släppt in dig.",
     "serverWillTellYou": "DanyWhere säger till här så snart du kan diktera."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Diktera med",
-          "inUse": "(används)"
+          "inUse": "(används)",
+          "notSignedIn": "Du är inte inloggad. Logga in ovan eller klistra in en åtkomstnyckel.",
+          "signInRefused": "Servern godtar inte din inloggning."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Efterbearbetar...",
       "transcriptionFailed": "Transkribering misslyckades. Du kan transkribera igen med hjälp av ikonen för nytt försök.",
       "notTranscribed": "Inte transkriberad. Du kan transkribera den med hjälp av ikonen för nytt försök.",
+      "missingSignedOut": "Inte transkriberad: du är utloggad från servern. Öppna serverinställningarna och logga in, och transkribera den sedan igen med ikonen för nytt försök.",
+      "missingNotUnlocked": "Inte transkriberad: servern har inte låst upp ditt konto än. När den har gjort det, transkribera den igen med ikonen för nytt försök.",
+      "missingNotConnected": "Inte transkriberad: det finns ingen anslutning till servern. När det finns, transkribera den igen med ikonen för nytt försök.",
       "transcribeFile": "Transkribera fil",
       "mediaFiles": "Ljud och video",
       "fileUnsupported": "Kunde inte läsa ljud från {{name}}.",
@@ -2422,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Öppna serverinställningar",
     "serverNeededForDictationTitle": "Server krävs för diktering",
     "serverNeededForDictation": "Den här datorn har ingen egen talmodell, så den här dikteringen kan inte transkriberas nu. Inspelningen sparas i Historik: transkribera den igen där när servern fungerar, eller ladda ned en talmodell under Modeller.",
+    "serverNeededForDictationSignIn": "Den här datorn har ingen egen talmodell, så den här dikteringen kan inte transkriberas nu. Öppna serverinställningarna och logga in; inspelningen sparas i Historik, där du sedan kan transkribera den igen.",
+    "serverNeededSignIn": "Logga in",
     "modelNoLongerSupportedTitle": "Talmodellen stöds inte längre",
     "modelNoLongerSupported": "DanyWhere kör inte längre {{models}}, som du hade valt: vissa modellfamiljer och Whisper-filer i det gamla .bin-formatet stöds inte längre. Kontrollera ditt val under Modeller.",
     "serverNeededReason": {
@@ -2435,6 +2444,12 @@
       "notOffered": "Servern erbjuder inte den här talmodellen.",
       "noModelForLanguages": "Servern har ännu ingen talmodell för dina språk.",
       "unknown": "Servern kan inte ta emot den här dikteringen just nu."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Utloggad från servern",
+      "signInExpired": "Inloggningen på servern har gått ut",
+      "notUnlocked": "Kontot inte upplåst",
+      "unreachable": "Servern kan inte nås"
     },
     "postProcessFailure": {
       "noProvider": "Ingen leverantör är vald för efterbearbetningen.",

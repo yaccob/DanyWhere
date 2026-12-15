@@ -3137,6 +3137,18 @@ export type DictationPlace =
  */
 { kind: "server_not_connected_no_files" } | 
 /**
+ * Nothing transcribes it now: the server refuses the app because
+ * nobody is signed in to it (or the sign-in has ended), and the
+ * model's files aren't on this computer.
+ */
+{ kind: "signed_out_no_files" } | 
+/**
+ * Nothing transcribes it now: the person is signed in and the server
+ * hasn't unlocked them yet, and the model's files aren't on this
+ * computer.
+ */
+{ kind: "not_unlocked_no_files" } | 
+/**
  * Nothing transcribes it now: no server is in use, and the files of
  * the model of this shown name aren't on this computer.
  */

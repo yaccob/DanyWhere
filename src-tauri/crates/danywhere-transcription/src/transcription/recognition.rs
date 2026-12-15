@@ -46,6 +46,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 use std::thread;
 use std::time::Duration;
 
+use crate::engine_types::{Accelerator, Capabilities, RunOptions, Task, Transcript};
 use danywhere_core::decode_policy::{piece_limits, PieceLimits, PieceModel};
 use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
@@ -58,7 +59,6 @@ use danywhere_core::speech_server::ServerRecognition;
 use log::{info, warn};
 use serde::Serialize;
 use specta::Type;
-use transcribe_cpp::{Backend, Capabilities, RunOptions, Task, Transcript};
 
 use super::TranscriptionManager;
 use crate::engine_supervisor::{
@@ -658,7 +658,6 @@ impl TranscriptionManager {
                     transcript: Transcript {
                         text: text.text,
                         language: text.language,
-                        ..Default::default()
                     },
                     cut_short: None,
                     server: Some(StepServer::ran(held.name.clone())),
@@ -743,7 +742,7 @@ impl TranscriptionManager {
         self.worker.unload().wait();
         let request = LoadRequest {
             model: spec.path.clone(),
-            cpu_only: spec.backend == Backend::Cpu,
+            cpu_only: spec.backend == Accelerator::Cpu,
             // DanyWhere: a model whose own stream writes the text streams
             // here too, so its live path is warmed up with it.
             live: danywhere_core::recognition::streams_in_helper(catalog_id),
@@ -844,7 +843,6 @@ impl TranscriptionManager {
                         transcript: Transcript {
                             text: text.text,
                             language: text.language,
-                            ..Default::default()
                         },
                         cut_short: None,
                         // What a server had to do with it says `run_piece`.
@@ -983,16 +981,11 @@ fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded)
         device: loaded.device.clone(),
         on_gpu: loaded.provider != "cpu",
         capabilities: Capabilities {
-            native_sample_rate: 16_000,
             languages: model.supported_languages.clone(),
-            translate_target_languages: Vec::new(),
-            max_timestamp_kind: Default::default(),
             supports_language_detect: model.supports_language_detection,
             supports_translate: model.supports_translation && loaded.translates,
             supports_streaming: model.supports_streaming
                 && danywhere_core::recognition::streams_in_helper(catalog_id),
-            supports_spec_decode: false,
-            max_audio_ms: 0,
         },
         supports_initial_prompt: false,
         // Long audio is cut at pauses into pieces the helper takes whole.
@@ -1021,6 +1014,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
+    use crate::engine_types::{Capabilities, RunOptions, Transcript};
     use danywhere_core::catalog::CATALOG;
     use danywhere_core::decode_policy::PieceLimits;
     use danywhere_core::notice_board::testing::{NoticeCall, RecordingNotices};
@@ -1035,7 +1029,6 @@ mod tests {
     use danywhere_core::speech_server::testing::{offered, FakeLink};
     use danywhere_core::speech_server::ServerRecognition;
     use tempfile::TempDir;
-    use transcribe_cpp::{Capabilities, RunOptions, Transcript};
 
     use super::super::testing::{manager, manager_with_recognition, manager_with_server, Fakes};
     use super::super::TranscriptionManager;
@@ -1119,15 +1112,10 @@ mod tests {
                 device: "a test".to_string(),
                 on_gpu: false,
                 capabilities: Capabilities {
-                    native_sample_rate: 16_000,
                     languages: vec!["de".to_string(), "en".to_string()],
-                    translate_target_languages: Vec::new(),
-                    max_timestamp_kind: Default::default(),
                     supports_language_detect: true,
                     supports_translate: false,
                     supports_streaming: false,
-                    supports_spec_decode: false,
-                    max_audio_ms: 0,
                 },
                 supports_initial_prompt: false,
                 supports_long_form: false,

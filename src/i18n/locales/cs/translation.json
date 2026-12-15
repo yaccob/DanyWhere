@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Server není připojen: místní diktování (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Server nenabízí model {{model}}: diktáty čekají v Historii",
     "serverNotConnectedNoFiles": "⚠ Server není připojen: diktáty čekají v Historii",
+    "signedOutNoFiles": "⚠ Odhlášeno ze serveru: diktáty čekají v Historii",
+    "notUnlockedNoFiles": "⚠ Server zatím neodemkl váš účet: diktáty čekají v Historii",
     "noServerNoFiles": "⚠ Model {{model}} není v tomto počítači: diktáty čekají v Historii",
     "serverLetYouIn": "Teď můžete diktovat. Server DanyWhere vás pustil.",
     "serverWillTellYou": "DanyWhere vám dá vědět zde, jakmile budete moci diktovat."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Diktovat pomocí",
-          "inUse": "(používá se)"
+          "inUse": "(používá se)",
+          "notSignedIn": "Nejste přihlášeni. Přihlaste se výše nebo vložte přístupový klíč.",
+          "signInRefused": "Server vaše přihlášení nepřijímá."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Probíhá následné zpracování...",
       "transcriptionFailed": "Přepis selhal. Můžete zkusit přepis znovu pomocí ikony opakování.",
       "notTranscribed": "Nepřepsáno. Můžete to přepsat pomocí ikony opakování.",
+      "missingSignedOut": "Nepřepsáno: jste odhlášeni ze serveru. Otevřete nastavení serveru a přihlaste se, pak to znovu přepište pomocí ikony opakování.",
+      "missingNotUnlocked": "Nepřepsáno: server zatím neodemkl váš účet. Až se tak stane, přepište to znovu pomocí ikony opakování.",
+      "missingNotConnected": "Nepřepsáno: k serveru není připojení. Až bude, přepište to znovu pomocí ikony opakování.",
       "transcribeFile": "Přepsat soubor",
       "mediaFiles": "Zvuk a video",
       "fileUnsupported": "Ze souboru {{name}} se nepodařilo načíst zvuk.",
@@ -2422,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Otevřít nastavení serveru",
     "serverNeededForDictationTitle": "K diktování je potřeba server",
     "serverNeededForDictation": "Tento počítač nemá vlastní model řeči, a proto teď tento diktát nelze přepsat. Nahrávka zůstává v Historii: přepište ji tam znovu, až bude server fungovat, nebo si stáhněte model řeči v části Modely.",
+    "serverNeededForDictationSignIn": "Tento počítač nemá vlastní model řeči, a proto teď tento diktát nelze přepsat. Otevřete nastavení serveru a přihlaste se; nahrávka zůstane v Historii, kde ji pak můžete znovu přepsat.",
+    "serverNeededSignIn": "Přihlásit se",
     "modelNoLongerSupportedTitle": "Řečový model už není podporován",
     "modelNoLongerSupported": "DanyWhere už nespouští {{models}}, který jste zvolili: některé rodiny modelů a soubory Whisper ve starém formátu .bin už nepodporuje. Zkontrolujte svou volbu v části Modely.",
     "serverNeededReason": {
@@ -2435,6 +2444,12 @@
       "notOffered": "Server tento model řeči nenabízí.",
       "noModelForLanguages": "Server zatím nemá model řeči pro vaše jazyky.",
       "unknown": "Server teď tento diktát nemůže přijmout."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Odhlášeno ze serveru",
+      "signInExpired": "Přihlášení k serveru vypršelo",
+      "notUnlocked": "Účet není odemčen",
+      "unreachable": "Server je nedostupný"
     },
     "postProcessFailure": {
       "noProvider": "Pro následné zpracování není vybrán žádný poskytovatel.",
