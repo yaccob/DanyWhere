@@ -2076,3 +2076,6 @@ mod pinned;
 
 #[path = "one_state_tests.rs"]
 mod one_state;
+
+#[path = "own_keys_tests.rs"]
+mod own_keys;

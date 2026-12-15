@@ -995,15 +995,20 @@ fn keys_after_paste_for(
 const KEY_GAP: std::time::Duration = std::time::Duration::from_millis(30);
 
 /// Sends the "Append" field's `keys` in their order (DanyWhere,
-/// `append_text`).
+/// `append_text`). Each is written into `own` before it goes out
+/// (`own_keys`), so a shortcut with its combination doesn't take it for
+/// the person's press.
 pub fn send_keys(
     enigo: &mut Enigo,
     keys: &[danywhere_core::append_text::AppendKey],
+    own: Option<&danywhere_core::own_keys::OwnKeys>,
 ) -> Result<(), String> {
     for (index, key) in keys.iter().enumerate() {
         if index > 0 {
             std::thread::sleep(KEY_GAP);
         }
+        // Went out when dropped, after the key's release, or on an error.
+        let _outgoing = own.map(|own| own.sending(*key));
         match key {
             danywhere_core::append_text::AppendKey::Enter => {
                 send_return_key(enigo, AutoSubmitKey::Enter)?
@@ -1147,7 +1152,8 @@ pub fn paste_append_with_values(
     let keys = keys_after_paste_for(&append, &settings);
     if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        with_enigo(&host, move |enigo| send_keys(enigo, &keys))?;
+        let own = host.own_keys();
+        with_enigo(&host, move |enigo| send_keys(enigo, &keys, own.as_ref()))?;
     }
     Ok(PasteOutcome::Pasted)
 }
@@ -1174,7 +1180,8 @@ pub fn press_keys(
         return Ok(());
     }
     std::thread::sleep(Duration::from_millis(50));
-    with_enigo(host, move |enigo| send_keys(enigo, &keys))
+    let own = host.own_keys();
+    with_enigo(host, move |enigo| send_keys(enigo, &keys, own.as_ref()))
 }
 
 fn paste_as_configured(
@@ -1264,7 +1271,10 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        if let Err(error) = with_enigo(&host, move |enigo| send_keys(enigo, &append_keys)) {
+        let own = host.own_keys();
+        if let Err(error) = with_enigo(&host, move |enigo| {
+            send_keys(enigo, &append_keys, own.as_ref())
+        }) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }

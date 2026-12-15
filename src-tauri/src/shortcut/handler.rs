@@ -3,7 +3,7 @@
 //! This module contains the common logic for handling shortcut events,
 //! used by both the Tauri and handy-keys implementations.
 
-use log::warn;
+use log::{debug, warn};
 use std::sync::Arc;
 use std::time::Instant;
 use tauri::{AppHandle, Manager};
@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager};
 use crate::actions::ACTION_MAP;
 use crate::settings_store::get_settings;
 use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::own_keys::Edge;
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 
 /// Handle a shortcut event from either implementation.
@@ -35,6 +36,13 @@ pub fn handle_shortcut_event(
     is_pressed: bool,
     at: Instant,
 ) {
+    // DanyWhere: a key DanyWhere sent after a dictation's text (`own_keys`)
+    // is nobody's shortcut.
+    let edge = if is_pressed { Edge::Down } else { Edge::Up };
+    if sent_by_danywhere(app, binding_id, hotkey_string, edge) {
+        return;
+    }
+
     // DanyWhere: an end shortcut (`end_keys`), registered only while a
     // recording runs, ends it on its press.
     if let Some(end_id) = danywhere_core::end_keys::end_id_of(binding_id) {
@@ -116,8 +124,31 @@ pub fn handle_tap_through_event(
     hotkey_string: &str,
     phase: danywhere_core::transcription_coordinator::TapThroughPhase,
 ) {
+    use danywhere_core::transcription_coordinator::TapThroughPhase;
+    let edge = match phase {
+        TapThroughPhase::Pressed => Edge::Down,
+        TapThroughPhase::Held => Edge::Held,
+        TapThroughPhase::Released | TapThroughPhase::Tapped => Edge::Up,
+    };
+    if sent_by_danywhere(app, binding_id, hotkey_string, edge) {
+        return;
+    }
     match app.try_state::<TranscriptionCoordinator>() {
         Some(coordinator) => coordinator.send_tap_through(binding_id, hotkey_string, phase),
         None => warn!("TranscriptionCoordinator is not initialized"),
     }
+}
+
+/// DanyWhere: whether `edge` of `binding_id`'s `hotkey_string` is a key
+/// DanyWhere sent itself and has now heard back (`own_keys`).
+fn sent_by_danywhere(app: &AppHandle, binding_id: &str, hotkey_string: &str, edge: Edge) -> bool {
+    let own = crate::app_ports::dictation_state(app).own_keys().is_own(
+        hotkey_string,
+        edge,
+        std::time::Instant::now(),
+    );
+    if own {
+        debug!("'{binding_id}' ({hotkey_string}, {edge:?}): a key DanyWhere sent itself; ignored");
+    }
+    own
 }
