@@ -1,0 +1,335 @@
+use super::*;
+use crate::app_profiles::{dictation_profile, DictationProfile};
+use crate::context_collection::NoCollection;
+use crate::dictation_snapshot::{build, SnapshotInputs};
+use crate::end_keys::{EndChoice, PLAIN_ID, POST_PROCESS_ID};
+use crate::profiles::{ensure_profiles, profile_for_test, ProfileValues, DEFAULT_PROFILE_ID};
+use crate::prompt_library::PromptOrderEntry;
+use crate::settings::PostProcessMode;
+
+const OUTLOOK: &str = "com.microsoft.Outlook";
+const NOTES: &str = "com.apple.Notes";
+const MAIL: &str = "profile_1795300000001";
+const CHAT: &str = "profile_1795300000002";
+const FORMAL: &str = "prompt_1797000000001";
+const ENGLISH: &str = "prompt_1797000000002";
+
+/// Settings as JSON, to compare them whole.
+fn json(settings: &AppSettings) -> serde_json::Value {
+    serde_json::to_value(settings).expect("settings as JSON")
+}
+
+fn library() -> Vec<LLMPrompt> {
+    vec![
+        LLMPrompt {
+            id: FORMAL.to_string(),
+            name: "Formal".to_string(),
+            prompt: "Write it as a formal mail.".to_string(),
+        },
+        LLMPrompt {
+            id: ENGLISH.to_string(),
+            name: "Auf Englisch".to_string(),
+            prompt: "Translate into English.".to_string(),
+        },
+    ]
+}
+
+/// The end `id` of `values`, changed by `change`.
+fn change_end(values: &mut ProfileValues, id: &str, change: impl FnOnce(&mut EndKey)) {
+    let end = values
+        .end_keys
+        .iter_mut()
+        .find(|end| end.id == id)
+        .expect("a built-in end");
+    change(end);
+}
+
+/// The defaults in use; "Mail" for Outlook post-processes with its own
+/// provider, model, effort, prompts, context limits and end; "Chat" has
+/// no application.
+fn settings() -> AppSettings {
+    let mut settings = crate::end_keys::with_builtin_ends(crate::settings::get_default_settings());
+    settings.post_process_prompts.extend(library());
+    ensure_profiles(&mut settings);
+    settings.profile_auto_by_app = true;
+    let mut mail = profile_for_test(&settings, MAIL, "Mail", |values| {
+        values.post_process_mode = PostProcessMode::Always;
+        values.post_process_provider_id = "anthropic".to_string();
+        values
+            .post_process_models
+            .insert("anthropic".to_string(), "claude-mail".to_string());
+        values
+            .post_process_efforts
+            .insert("anthropic".to_string(), "high".to_string());
+        values.post_process_prompt_order = vec![
+            PromptOrderEntry {
+                id: FORMAL.to_string(),
+                active: true,
+            },
+            PromptOrderEntry {
+                id: ENGLISH.to_string(),
+                active: false,
+            },
+        ];
+        values.context_max_entries = 7;
+        values.context_char_budget = 1234;
+        change_end(values, POST_PROCESS_ID, |end| {
+            end.post_processes = true;
+            end.prompt_id = ENGLISH.to_string();
+            end.send_context = true;
+            end.send_collected_context = false;
+        });
+    });
+    mail.apps = vec![OUTLOOK.to_string()];
+    let chat = profile_for_test(&settings, CHAT, "Chat", |_| {});
+    settings.profiles.push(mail);
+    settings.profiles.push(chat);
+    settings
+}
+
+fn recorded(id: &str) -> RecordedEnd {
+    RecordedEnd {
+        id: id.to_string(),
+        name: String::new(),
+        shortcut: "ctrl+e".to_string(),
+        prompt_id: String::new(),
+    }
+}
+
+#[test]
+fn the_menu_offers_the_profile_the_application_is_assigned_to() {
+    let settings = settings();
+    assert_eq!(
+        offered(&settings, Some(OUTLOOK)).map(|profile| profile.id.as_str()),
+        Some(MAIL)
+    );
+}
+
+#[test]
+fn the_menu_offers_nothing_where_the_application_has_the_profile_in_use() {
+    let mut settings = settings();
+    // Without an assignment, the profile in use.
+    assert_eq!(offered(&settings, Some(NOTES)), None);
+    // Assigned to the profile in use.
+    settings.active_profile_id = MAIL.to_string();
+    assert_eq!(offered(&settings, Some(OUTLOOK)), None);
+}
+
+#[test]
+fn the_menu_offers_nothing_without_an_application_or_choosing_by_application() {
+    let mut settings = settings();
+    assert_eq!(offered(&settings, None), None);
+    assert_eq!(offered(&settings, Some("")), None);
+    settings.profile_auto_by_app = false;
+    assert_eq!(offered(&settings, Some(OUTLOOK)), None);
+}
+
+#[test]
+fn a_job_runs_with_the_settings_a_dictation_into_the_application_gets_today() {
+    let stored = settings();
+    let run = resolve(
+        &stored,
+        Some(OUTLOOK),
+        MAIL,
+        Some(&recorded(POST_PROCESS_ID)),
+    )
+    .expect("runs");
+    // A dictation into Outlook now, ended with the same end shortcut.
+    let own = dictation_profile(&stored, Some(OUTLOOK)).map(|profile| DictationProfile {
+        id: profile.id.clone(),
+        values: profile.values.clone(),
+    });
+    let dictation = build(SnapshotInputs {
+        stored: &stored,
+        own_profile: own,
+        end: &EndChoice::Key(POST_PROCESS_ID.to_string()),
+        binding_id: "start_key:start",
+        transcribed_with_end_values: false,
+        streaming: false,
+        session: 1,
+        cancel_generation: 0,
+        collected: &NoCollection,
+    });
+    assert_eq!(run.profile_id, MAIL);
+    assert_eq!(run.profile_name, "Mail");
+    assert_eq!(json(&run.settings), json(&dictation.settings));
+    assert_eq!(run.end.as_ref(), Some(&dictation.end));
+    assert_eq!(run.with_context(false), dictation.with_context);
+    assert!(!run.sends_pieces());
+    let library = &stored.post_process_prompts;
+    assert_eq!(
+        run.request_instruction(Some(&recorded(POST_PROCESS_ID)), library, "hallo", None),
+        crate::end_steps::request_instruction(&dictation.end, library, "hallo", None)
+    );
+    assert_eq!(
+        run.request_instruction(Some(&recorded(POST_PROCESS_ID)), library, "hallo", None),
+        Some("Translate into English.".to_string())
+    );
+    // The profile's values, not those in use.
+    assert_eq!(run.settings.post_process_provider_id, "anthropic");
+    assert_eq!(run.settings.dictation_context.max_entries, 7);
+    assert_eq!(run.settings.active_profile_id, DEFAULT_PROFILE_ID);
+}
+
+#[test]
+fn without_the_end_in_that_profile_the_entry_keeps_what_it_had() {
+    let stored = settings();
+    let mut kept = recorded("end_1797000000009");
+    kept.prompt_id = FORMAL.to_string();
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, Some(&kept)).expect("runs");
+    assert_eq!(run.end, None);
+    assert!(run.with_context(true));
+    assert!(!run.with_context(false));
+    assert!(run.sends_pieces());
+    assert_eq!(
+        run.request_instruction(Some(&kept), &stored.post_process_prompts, "hallo", None),
+        Some("Write it as a formal mail.".to_string())
+    );
+    // An entry that kept no end has none in the profile either.
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, None).expect("runs");
+    assert_eq!(run.end, None);
+}
+
+#[test]
+fn the_end_with_the_same_id_takes_its_boxes_from_that_profile() {
+    let stored = settings();
+    // "plain" in Mail: no box, so no prompt and no context, the pieces go.
+    let mut kept = recorded(PLAIN_ID);
+    kept.prompt_id = FORMAL.to_string();
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, Some(&kept)).expect("runs");
+    assert_eq!(run.end.as_ref().map(|end| end.id.as_str()), Some(PLAIN_ID));
+    assert!(!run.with_context(true));
+    assert!(run.sends_pieces());
+    assert_eq!(
+        run.request_instruction(
+            Some(&kept),
+            &stored.post_process_prompts,
+            "hallo",
+            Some("kürzer")
+        ),
+        Some("kürzer".to_string())
+    );
+}
+
+#[test]
+fn a_renamed_profile_runs_under_its_new_name() {
+    let mut stored = settings();
+    stored
+        .profiles
+        .iter_mut()
+        .find(|profile| profile.id == MAIL)
+        .unwrap()
+        .name = "Post".to_string();
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, None).expect("runs");
+    assert_eq!(
+        (run.profile_id.as_str(), run.profile_name.as_str()),
+        (MAIL, "Post")
+    );
+}
+
+#[test]
+fn a_reassigned_application_runs_with_the_profile_it_has_now() {
+    let mut stored = settings();
+    for profile in &mut stored.profiles {
+        profile.apps = if profile.id == CHAT {
+            vec![OUTLOOK.to_string()]
+        } else {
+            Vec::new()
+        };
+    }
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, None).expect("runs");
+    assert_eq!(run.profile_id, CHAT);
+    assert_eq!(run.profile_name, "Chat");
+    // Assigned to nothing now: the profile in use, as a dictation gets.
+    for profile in &mut stored.profiles {
+        profile.apps.clear();
+    }
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, None).expect("runs");
+    assert_eq!(run.profile_id, DEFAULT_PROFILE_ID);
+    assert_eq!(json(&run.settings), json(&stored));
+}
+
+#[test]
+fn a_deleted_profile_runs_nothing() {
+    let mut stored = settings();
+    stored.profiles.retain(|profile| profile.id != MAIL);
+    assert_eq!(
+        resolve(&stored, Some(OUTLOOK), MAIL, None).err(),
+        Some(NotRun::ProfileGone)
+    );
+}
+
+#[test]
+fn the_stored_settings_are_left_as_they_are() {
+    let stored = settings();
+    let before = stored.clone();
+    let _ = resolve(
+        &stored,
+        Some(OUTLOOK),
+        MAIL,
+        Some(&recorded(POST_PROCESS_ID)),
+    );
+    assert_eq!(json(&stored), json(&before));
+}
+
+/// Where the job goes follows that profile, as a dictation's does
+/// (`post_process_place`): a DanyWhere server that hands its provider on,
+/// the provider from this computer, the local model.
+#[test]
+fn the_job_goes_where_that_profile_post_processes() {
+    use crate::post_process_job::JobModel;
+    use crate::post_process_place::{own_model, place_for, OwnModel, Place, ServerPostProcessing};
+    use crate::server_protocol::PostProcessOffer;
+    use crate::settings::LOCAL_MODEL_PROVIDER_ID;
+
+    let mut stored = settings();
+    for profile in &mut stored.profiles {
+        if profile.id == MAIL {
+            profile
+                .values
+                .post_process_api_keys
+                .insert("anthropic".to_string(), "test-key-mail".to_string());
+        }
+    }
+    let run = |stored: &AppSettings| resolve(stored, Some(OUTLOOK), MAIL, None).expect("runs");
+
+    // A provider, asked from this computer without a server.
+    assert_eq!(place_for(&run(&stored).settings, None), Place::Here);
+    assert_eq!(
+        run(&stored)
+            .settings
+            .active_post_process_provider()
+            .map(|p| p.id.clone()),
+        Some("anthropic".to_string())
+    );
+
+    // A DanyWhere server that hands the profile's provider on.
+    stored.server_address = "wss://server.invalid".to_string();
+    stored.server_enabled = true;
+    stored.server_post_processing = ServerPostProcessing::Forward;
+    let offer = PostProcessOffer {
+        forwards: vec!["anthropic".to_string(), "openai".to_string()],
+        ..Default::default()
+    };
+    match place_for(&run(&stored).settings, Some(&offer)) {
+        Place::Server(JobModel::Forwarded {
+            provider, model, ..
+        }) => {
+            assert_eq!(
+                (provider.as_str(), model.as_str()),
+                ("anthropic", "claude-mail")
+            );
+        }
+        other => panic!("not handed on: {other:?}"),
+    }
+
+    // The local model.
+    stored.server_post_processing = ServerPostProcessing::Off;
+    for profile in &mut stored.profiles {
+        if profile.id == MAIL {
+            profile.values.post_process_provider_id = LOCAL_MODEL_PROVIDER_ID.to_string();
+        }
+    }
+    assert_eq!(own_model(&run(&stored).settings), Some(OwnModel::Local));
+    assert_eq!(own_model(&stored), None);
+}
