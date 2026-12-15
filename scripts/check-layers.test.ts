@@ -14,7 +14,12 @@ import {
   parseTree,
   untypedEventLines,
 } from "./check-layers";
-import { type DepKind, RULES, type Rules } from "./check-layers/rules";
+import {
+  type DepKind,
+  type KnownBreach,
+  RULES,
+  type Rules,
+} from "./check-layers/rules";
 import { blankRust, isTestCfg, scanCrate } from "./check-layers/rust-source";
 
 const failed: string[] = [];
@@ -738,8 +743,24 @@ test("R4: the value types of std::net, comments and strings pass", () => {
   assert.deepEqual(findViolations([platform], ALL_MEMBERS), []);
 });
 
-const HOOK = `${CORE_DIR}/src/transcription_hook.rs`;
-const TRANSFER = `${CORE_DIR}/src/profile_transfer.rs`;
+// The real list is empty; these made-up breaches keep the mechanism and its
+// printed lines covered.
+const HOOK = `${CORE_DIR}/src/runs_a_hook.rs`;
+const TRANSFER = `${CORE_DIR}/src/reads_a_file.rs`;
+const KNOWN: KnownBreach[] = [
+  {
+    rule: "R4",
+    file: HOOK,
+    names: ["std::process", "tokio::process", ".is_file()"],
+    why: "a hook started as a process from the core",
+  },
+  {
+    rule: "R4",
+    file: TRANSFER,
+    names: ["std::fs"],
+    why: "a file read from the core",
+  },
+];
 const hookFile = (...extra: string[]) =>
   file(
     HOOK,
@@ -755,13 +776,33 @@ test("R4: a known breach is excused for what it names and printed", () => {
     [coreWith(hookFile(), transferFile)],
     MEMBERS,
     appWith(),
-    { ...EMPTY, knownBreaches: RULES.knownBreaches },
+    { ...EMPTY, knownBreaches: KNOWN },
   );
   assert.deepEqual(violations, []);
   const breaches = notes.filter((n) => n.startsWith("known breach: "));
   assert.equal(breaches.length, 2, notes.join("\n"));
-  assert.match(breaches[0], /transcription_hook\.rs.*std::process/);
-  assert.match(breaches[1], /profile_transfer\.rs.*std::fs/);
+  assert.match(
+    breaches[0],
+    /runs_a_hook\.rs names std::process.*\(R4\): a hook started/,
+  );
+  assert.match(
+    breaches[1],
+    /reads_a_file\.rs names std::fs \(R4\): a file read/,
+  );
+});
+
+test("R4: without known breaches nothing is printed for them", () => {
+  const { violations, notes } = checkLayers(
+    [coreWith(file(TRANSFER, "fn r() {}"))],
+    MEMBERS,
+    appWith(),
+    EMPTY,
+  );
+  assert.deepEqual(violations, []);
+  assert.deepEqual(
+    notes.filter((n) => n.startsWith("known breach: ")),
+    [],
+  );
 });
 
 test("R4: a known breach covers only what it names", () => {
@@ -774,13 +815,10 @@ test("R4: a known breach covers only what it names", () => {
     ],
     MEMBERS,
     appWith(),
-    { ...EMPTY, knownBreaches: RULES.knownBreaches },
+    { ...EMPTY, knownBreaches: KNOWN },
   );
   assert.equal(violations.length, 1, violations.join("\n"));
-  assert.match(
-    violations[0],
-    /transcription_hook\.rs:4 names std::net::TcpStream/,
-  );
+  assert.match(violations[0], /runs_a_hook\.rs:4 names std::net::TcpStream/);
 });
 
 test("R4: a known breach without a breach fails", () => {
@@ -788,10 +826,10 @@ test("R4: a known breach without a breach fails", () => {
     [coreWith(hookFile(), file(TRANSFER, "fn r() {}"))],
     MEMBERS,
     appWith(),
-    { ...EMPTY, knownBreaches: RULES.knownBreaches },
+    { ...EMPTY, knownBreaches: KNOWN },
   );
   assert.equal(violations.length, 1, violations.join("\n"));
-  assert.match(violations[0], /profile_transfer\.rs.*std::fs.*KNOWN_BREACHES/);
+  assert.match(violations[0], /reads_a_file\.rs.*std::fs.*KNOWN_BREACHES/);
 });
 
 // ---------------------------------------------------------------------------
