@@ -17,7 +17,8 @@ use super::super::run_setup::RunSetup;
 use super::super::stream::emit_stream_text;
 use super::super::text::PreviewScript;
 use super::super::TranscriptionManager;
-use crate::engine_supervisor::{CancelMark, EngineError, LoadedInfo};
+use crate::cancels::CancelMark;
+use crate::engine_types::{EngineError, LoadedInfo};
 use danywhere_core::helper_rescue::run_limit;
 
 /// The text the overlay shows: what the stream confirmed, then what is
@@ -76,7 +77,7 @@ impl<'a> HelperStream<'a> {
         let request = StreamRequest {
             language: setup.run_options.language.clone(),
         };
-        let mark = tm.engine.cancel_mark();
+        let mark = tm.cancels.mark();
         let Some(stream) = recognition.engine().begin_stream(&request, updates) else {
             warn!(
                 "Live preview: the helper began no stream of model '{model_id}'; the recording \
@@ -117,7 +118,7 @@ impl<'a> HelperStream<'a> {
         let limit = run_limit(self.on_gpu, self.fed);
         let asked = Instant::now();
         let text = self.stream.finish(limit);
-        if self.tm.engine.cancelled_since(self.mark) {
+        if self.tm.cancels.since(self.mark) {
             return Err(EngineError::Cancelled);
         }
         let seconds = self.fed as f64 / 16_000.0;

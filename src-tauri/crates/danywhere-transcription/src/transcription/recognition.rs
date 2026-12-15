@@ -47,7 +47,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use crate::engine_types::RunOptions;
+use crate::engine_types::{Decoded, EngineError, LoadSpec, LoadedInfo, RunOptions};
 use danywhere_core::decode_policy::{piece_limits, whole_limits, PieceLimits, PieceModel};
 use danywhere_core::helper_rescue::run_limit;
 use danywhere_core::model_spec::ModelInfo;
@@ -62,7 +62,8 @@ use server::{KeptHere, ServerHeld, ServerRun};
 use specta::Type;
 
 use super::TranscriptionManager;
-use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading};
+use crate::cancels::CancelMark;
+use crate::engine_supervisor::Unloading;
 
 // What the speech helper on Sharplight has of it alone.
 mod helper;
@@ -414,7 +415,7 @@ impl TranscriptionManager {
         let Some(held) = lock(&self.sharplight.held).clone() else {
             return self.run_in_worker(mark, pcm, run);
         };
-        if self.engine.cancelled_since(mark) {
+        if self.cancels.since(mark) {
             return Err(EngineError::Cancelled);
         }
         if pcm.len() > MAX_RUN_SAMPLES {

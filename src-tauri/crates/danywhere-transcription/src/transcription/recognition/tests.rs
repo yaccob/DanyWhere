@@ -36,7 +36,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::engine_types::{Accelerator, Capabilities, RunOptions, Transcript};
+use crate::engine_types::{
+    Accelerator, Capabilities, Decoded, EngineError, LoadSpec, LoadedInfo, RunOptions, Transcript,
+};
 use danywhere_core::catalog::CATALOG;
 use danywhere_core::decode_policy::PieceLimits;
 use danywhere_core::helper_rescue::Failure;
@@ -58,7 +60,8 @@ use super::super::worker::WorkerEngine;
 use super::super::TranscriptionManager;
 use super::helper::{MAX_RUN_SAMPLES, PREPARED_LOAD_LIMIT};
 use super::{lock, RecognitionState, LOAD_LIMIT};
-use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading};
+use crate::cancels::CancelMark;
+use crate::engine_supervisor::Unloading;
 
 /// A model of the rule's rows.
 const ULTRA: &str = "handy-computer/parakeet-ultra-gguf/";
@@ -754,14 +757,14 @@ fn a_cancel_ends_sharplights_run_too() {
 #[test]
 fn a_cancel_is_seen_from_a_mark_taken_before_it() {
     let test = setup(false);
-    let before = test.manager.engine.cancel_mark();
-    assert!(!test.manager.engine.cancelled_since(before));
+    let before = test.manager.cancels.mark();
+    assert!(!test.manager.cancels.since(before));
 
     test.manager.cancel_transcription();
 
-    assert!(test.manager.engine.cancelled_since(before));
-    let after = test.manager.engine.cancel_mark();
-    assert!(!test.manager.engine.cancelled_since(after));
+    assert!(test.manager.cancels.since(before));
+    let after = test.manager.cancels.mark();
+    assert!(!test.manager.cancels.since(after));
 }
 
 #[test]
@@ -771,7 +774,7 @@ fn a_cancel_before_a_run_stops_it_and_one_during_it_drops_its_text() {
     let run = RunOptions::default();
 
     // Before: Sharplight is not even asked.
-    let mark = test.manager.engine.cancel_mark();
+    let mark = test.manager.cancels.mark();
     test.manager.cancel_transcription();
     let stopped = test
         .manager
@@ -785,7 +788,7 @@ fn a_cancel_before_a_run_stops_it_and_one_during_it_drops_its_text() {
     // During, too late to stop it: its text is dropped, as the worker's.
     let manager = test.manager.clone();
     *lock(&test.helper.during_run) = Some(Box::new(move || manager.cancel_transcription()));
-    let mark = test.manager.engine.cancel_mark();
+    let mark = test.manager.cancels.mark();
     let dropped = test
         .manager
         .run_batch(mark, vec![0.0; SECOND], &run, &id(ULTRA));
@@ -900,7 +903,7 @@ fn the_workers_pieces_of_a_long_recording_are_what_they_were() {
 fn a_piece_longer_than_the_helper_takes_goes_to_the_worker_unasked() {
     let test = setup(true);
     test.manager.load_model(&id(ULTRA)).unwrap();
-    let mark = test.manager.engine.cancel_mark();
+    let mark = test.manager.cancels.mark();
 
     let decoded = test
         .manager

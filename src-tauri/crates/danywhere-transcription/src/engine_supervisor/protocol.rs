@@ -9,7 +9,8 @@
 //! transcribe.cpp's and back.
 
 use crate::engine_types::{
-    Accelerator, Capabilities, DeviceType, RunOptions, StreamText, StreamUpdate, Transcript,
+    Accelerator, DeviceSelector, DeviceType, LoadedInfo, RunOptions, StreamText, StreamUpdate,
+    Transcript,
 };
 use danywhere_core::transcription_result::CutShort;
 use serde::{Deserialize, Serialize};
@@ -52,19 +53,6 @@ pub enum Request {
         want_language: bool,
     },
     StreamReset,
-}
-
-/// How the worker should pick the device for a [`Request::Load`]. Device
-/// handles are process-local, so the parent names devices by stable key or by
-/// registry index and the worker resolves them.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum DeviceSelector {
-    Auto,
-    /// Persisted identity from [`device_key`]. Falls back to automatic
-    /// selection when the device is no longer present.
-    Key(String),
-    /// Registry index from `--list-devices`. Fails if not a usable device.
-    Index(usize),
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -137,24 +125,6 @@ pub fn device_key(kind: &str, device_id: Option<&str>, name: &str) -> String {
     };
     serde_json::to_string(&(kind, identity_kind, identity))
         .expect("transcribe device identity is always JSON serializable")
-}
-
-/// What the parent needs to know about a loaded model, read once at load.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct LoadedInfo {
-    pub arch: String,
-    pub variant: String,
-    pub backend: String,
-    /// Label of the device the model actually bound to.
-    pub device: String,
-    /// Whether that device is a GPU (a crash there may be the GPU's fault).
-    pub on_gpu: bool,
-    pub capabilities: Capabilities,
-    pub supports_initial_prompt: bool,
-    /// Whether the model handles audio longer than its native window in one
-    /// run (whisper today); other models' long audio is chunked by Handy.
-    pub supports_long_form: bool,
-    pub supports_vocabulary: bool,
 }
 
 /// Encode one frame. Refuses a section the reader would refuse, so an

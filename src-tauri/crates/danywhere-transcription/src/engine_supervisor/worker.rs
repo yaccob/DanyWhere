@@ -10,12 +10,10 @@
 //! transcribe.cpp's and back (`run_options`, `transcript`, `capabilities`,
 //! …); nothing else in the crate names transcribe.cpp's types.
 
-use super::protocol::{
-    device_key, read_message, write_message, DeviceInfo, DeviceSelector, LoadedInfo, Request,
-    Response,
-};
+use super::protocol::{device_key, read_message, write_message, DeviceInfo, Request, Response};
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV};
 use crate::engine_types as own;
+use crate::engine_types::{DeviceSelector, LoadedInfo};
 use danywhere_core::transcription_result::CutShort;
 use log::{debug, error, warn, LevelFilter, Log, Metadata, Record};
 use std::fs::File;

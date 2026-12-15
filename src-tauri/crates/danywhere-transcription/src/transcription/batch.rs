@@ -12,8 +12,8 @@ use super::run_setup::RunSetup;
 use super::stream::LiveEnd;
 use super::text::{echoes_vocabulary, finish_text};
 use super::{policy, without_files, TranscriptionManager};
-use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadedInfo};
-use crate::engine_types::RunOptions;
+use crate::cancels::CancelMark;
+use crate::engine_types::{Decoded, EngineError, LoadedInfo, RunOptions};
 use danywhere_audio::audio_toolkit::chunking;
 use danywhere_core::decode_policy::{batch_decode, BatchDecode};
 // DanyWhere: what a DanyWhere server had to do with a transcription.
@@ -198,7 +198,7 @@ impl TranscriptionManager {
     fn decode_batch(&self, audio: Vec<f32>, settings: &AppSettings) -> Result<RunOutcome> {
         // A cancel from here on (during the model-load wait or chunk planning
         // included) stops every run of this transcription.
-        let mark = self.engine.cancel_mark();
+        let mark = self.cancels.mark();
         self.touch_activity();
         let batch = self.batch_context(&audio, settings)?;
         self.transcribe_cpp(mark, batch, audio)

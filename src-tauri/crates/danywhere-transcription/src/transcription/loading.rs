@@ -11,7 +11,7 @@ use log::{debug, error, info, warn};
 
 use super::acceleration::{transcribe_gpu_disabled_for_host, worker_load_target};
 use super::{recognition, without_files, TranscriptionManager};
-use crate::engine_supervisor::LoadSpec;
+use crate::engine_types::LoadSpec;
 use danywhere_core::events::{CoreEvent, ModelState, ModelStateKind};
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::Engine;

@@ -16,6 +16,8 @@
 //! ([`model::ModelManager::download_http_resumable_with_events`],
 //! `download_tokens`, `event_sink`).
 
+// DanyWhere: the person's cancels, for every engine that runs something.
+pub mod cancels;
 pub mod engine_supervisor;
 // DanyWhere: the speech engine's data in DanyWhere's own types, which only
 // the worker process turns into transcribe.cpp's.

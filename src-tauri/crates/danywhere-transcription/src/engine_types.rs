@@ -11,6 +11,10 @@
 //! other field of transcribe.cpp's type keeps transcribe.cpp's default, as
 //! it did while DanyWhere handed transcribe.cpp's own types on.
 
+use std::fmt;
+use std::path::PathBuf;
+
+use danywhere_core::transcription_result::CutShort;
 use serde::{Deserialize, Serialize};
 
 pub use danywhere_core::speech_capabilities::Capabilities;
@@ -93,4 +97,106 @@ pub enum DeviceType {
     /// An accelerator that can't hold a model on its own.
     Accel,
     Unknown,
+}
+
+/// How the worker should pick the device for a [`Request::Load`]. Device
+/// handles are process-local, so the parent names devices by stable key or by
+/// registry index and the worker resolves them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DeviceSelector {
+    Auto,
+    /// Persisted identity from [`device_key`]. Falls back to automatic
+    /// selection when the device is no longer present.
+    Key(String),
+    /// Registry index from `--list-devices`. Fails if not a usable device.
+    Index(usize),
+}
+
+/// What to load, and where. Kept while a model is held, for loading it
+/// again another way.
+#[derive(Debug, Clone)]
+pub struct LoadSpec {
+    pub path: PathBuf,
+    pub backend: Accelerator,
+    pub device: DeviceSelector,
+}
+
+impl LoadSpec {
+    /// An explicitly chosen device (`--device-index`) never falls back to
+    /// CPU: its failures are reported, not hidden.
+    pub(crate) fn pinned(&self) -> bool {
+        matches!(self.device, DeviceSelector::Index(_))
+    }
+
+    pub(crate) fn cpu_only(&self) -> bool {
+        self.backend == Accelerator::Cpu
+    }
+
+    pub(crate) fn cpu(&self) -> Self {
+        Self {
+            path: self.path.clone(),
+            backend: Accelerator::Cpu,
+            device: DeviceSelector::Auto,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum EngineError {
+    /// A cancel stopped the work ([`crate::cancels`]).
+    Cancelled,
+    /// No model, an engine's error, or a failure nothing recovered from.
+    Failed(String),
+    /// DanyWhere: the server in use didn't take or didn't run the model
+    /// `model`, whose files aren't on this computer, so nothing here can
+    /// (`danywhere_core::server_dictation::ServerNeededForModel`).
+    ServerNeeded { model: String },
+}
+
+impl fmt::Display for EngineError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            EngineError::Cancelled => f.write_str("transcription was cancelled"),
+            EngineError::Failed(message) => f.write_str(message),
+            EngineError::ServerNeeded { model } => write!(
+                f,
+                "the server didn't transcribe with the model '{model}', whose files aren't on this computer"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for EngineError {}
+
+/// What a model reads as while an engine holds it, read once at its load.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LoadedInfo {
+    pub arch: String,
+    pub variant: String,
+    pub backend: String,
+    /// Label of the device the model actually bound to.
+    pub device: String,
+    /// Whether that device is a GPU (a crash there may be the GPU's fault).
+    pub on_gpu: bool,
+    pub capabilities: Capabilities,
+    pub supports_initial_prompt: bool,
+    /// Whether the model handles audio longer than its native window in one
+    /// run (whisper today); other models' long audio is chunked by Handy.
+    pub supports_long_form: bool,
+    pub supports_vocabulary: bool,
+}
+
+/// A batch run's transcript, and whether the model stopped before the end of
+/// the audio.
+#[derive(Debug)]
+pub struct Decoded {
+    pub transcript: Transcript,
+    /// `Some`: the model stopped early, and `transcript` is what it decoded
+    /// up to there.
+    pub cut_short: Option<CutShort>,
+    /// DanyWhere: what a DanyWhere server had to do with this run
+    /// (`transcription::recognition`): it ran it, or why this computer did;
+    /// `None` without a server set. The worker itself knows of no server
+    /// and says `None`.
+    pub server: Option<danywhere_core::history_versions::StepServer>,
 }

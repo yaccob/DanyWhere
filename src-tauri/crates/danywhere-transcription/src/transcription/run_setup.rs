@@ -4,8 +4,7 @@
 //! output's language.
 
 use super::TranscriptionManager;
-use crate::engine_supervisor::LoadedInfo;
-use crate::engine_types::{RunOptions, Task};
+use crate::engine_types::{LoadedInfo, RunOptions, Task};
 use crate::language_detection::speech::speech_head;
 use crate::language_detection::Plan;
 use danywhere_audio::audio_toolkit::OutputLanguageEvidence;

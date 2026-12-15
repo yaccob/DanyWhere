@@ -4,8 +4,7 @@
 //! helper as the CPU or not.
 
 use super::emulation;
-use crate::engine_supervisor::DeviceSelector;
-use crate::engine_types::Accelerator;
+use crate::engine_types::{Accelerator, DeviceSelector};
 use danywhere_core::settings::{AppSettings, TranscribeAcceleratorSetting};
 use serde::Serialize;
 use specta::Type;

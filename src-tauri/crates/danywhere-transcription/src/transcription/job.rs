@@ -8,7 +8,7 @@ use std::time::Instant;
 use super::batch::{agreed_language, engine_error, real_time_factor, BatchContext};
 use super::text::post_process_transcription_text_reporting;
 use super::TranscriptionManager;
-use crate::engine_supervisor::{Decoded, EngineError};
+use crate::engine_types::{Decoded, EngineError};
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
 use danywhere_core::settings::AppSettings;
@@ -97,7 +97,7 @@ impl TranscriptionManager {
                     attempts += 1;
                     // A fresh mark per chunk: a dictation's cancel stops only
                     // the chunk it caught, which is then tried again.
-                    let mark = self.engine.cancel_mark();
+                    let mark = self.cancels.mark();
                     match self.run_batch(mark, chunk.clone(), &setup.run_options, &active_model) {
                         Ok(transcript) => break transcript,
                         Err(EngineError::Cancelled) if attempts < MAX_CHUNK_ATTEMPTS => {

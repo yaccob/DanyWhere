@@ -12,8 +12,8 @@ use log::{info, warn};
 
 use super::helper::{placed, request_of};
 use super::{lock, Held};
-use crate::engine_supervisor::{CancelMark, Decoded, EngineError};
-use crate::engine_types::{RunOptions, Transcript};
+use crate::cancels::CancelMark;
+use crate::engine_types::{Decoded, EngineError, RunOptions, Transcript};
 use crate::transcription::TranscriptionManager;
 use danywhere_core::helper_rescue::{next, retry_limit, Failure, Next, Tried};
 use danywhere_core::recognition::{
@@ -134,7 +134,7 @@ impl TranscriptionManager {
         limit: Duration,
     ) -> Result<Decoded, Ended> {
         let text = recognition.engine().run(pcm, request, limit);
-        if self.engine.cancelled_since(mark) {
+        if self.cancels.since(mark) {
             return Err(Ended::Cancelled);
         }
         let text = text?;
@@ -179,7 +179,7 @@ impl TranscriptionManager {
                     spec: held.spec.clone(),
                     request: load.clone(),
                 });
-                if self.engine.cancelled_since(mark) {
+                if self.cancels.since(mark) {
                     return Err(Ended::Cancelled);
                 }
                 self.ask_helper(recognition, mark, &pcm, &request, limit)

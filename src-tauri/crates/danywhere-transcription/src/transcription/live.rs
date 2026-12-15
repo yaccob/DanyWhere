@@ -11,7 +11,7 @@ use super::run_setup::RunSetup;
 use super::stream::StreamFinalizeReply;
 use super::worker::StreamSession;
 use super::TranscriptionManager;
-use crate::engine_supervisor::{EngineError, LoadedInfo};
+use crate::engine_types::{EngineError, LoadedInfo};
 use danywhere_core::decode_policy::{live_decode, LiveDecode};
 use danywhere_core::recognition::Engine;
 use danywhere_core::settings::AppSettings;
@@ -124,7 +124,7 @@ impl<'a> LiveSession<'a> {
                 let backend = settings.vad_backend;
                 let chunks = ChunkedDecode::new(
                     tm,
-                    tm.engine.cancel_mark(),
+                    tm.cancels.mark(),
                     ChunkSetup::Pending(Box::new(PendingSetup {
                         plan,
                         info: info.clone(),

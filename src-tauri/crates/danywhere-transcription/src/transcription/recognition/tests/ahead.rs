@@ -225,7 +225,7 @@ fn chunks(with: &WithServer) -> ChunkedDecode<'_> {
     );
     ChunkedDecode::new(
         manager,
-        manager.engine.cancel_mark(),
+        manager.cancels.mark(),
         setup,
         &id(ULTRA),
         VadBackend::Earshot,

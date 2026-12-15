@@ -11,8 +11,9 @@ use std::time::Duration;
 use log::{info, warn};
 
 use super::{lock, Held, LOAD_LIMIT};
-use crate::engine_supervisor::{EngineError, LoadSpec, LoadedInfo};
-use crate::engine_types::{Accelerator, Capabilities, RunOptions, Task};
+use crate::engine_types::{
+    Accelerator, Capabilities, EngineError, LoadSpec, LoadedInfo, RunOptions, Task,
+};
 use crate::model_capabilities::{CapabilityProber, GgufHeaderProber};
 use crate::transcription::acceleration::{transcribe_gpu_disabled_for_host, worker_load_target};
 use crate::transcription::TranscriptionManager;

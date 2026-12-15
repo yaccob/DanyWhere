@@ -27,12 +27,8 @@ mod protocol;
 mod supervisor;
 mod worker;
 
-pub use protocol::{DeviceInfo, DeviceSelector, LoadedInfo};
-pub(crate) use supervisor::run_deadline;
-pub use supervisor::{
-    CancelMark, Decoded, EngineError, EngineSupervisor, Finalized, LoadSpec, StreamHandle,
-    StreamProgress, Unloading,
-};
+pub use protocol::DeviceInfo;
+pub use supervisor::{EngineSupervisor, Finalized, StreamHandle, StreamProgress, Unloading};
 
 /// Hidden first argument that turns the executable into a worker.
 pub const WORKER_FLAG: &str = "--transcribe-worker";

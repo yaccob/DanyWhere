@@ -11,17 +11,17 @@
 //!
 //! A worker that will only use the CPU is started CPU-only, so it never
 //! registers a GPU backend. One rule decides: the spec it loads asks for
-//! [`Accelerator::Cpu`] (the user's choice, or a fallback after a GPU failure),
+//! [`crate::engine_types::Accelerator::Cpu`] (the user's choice, or a fallback after a GPU failure),
 //! or the host must not use the GPU at all.
 
-use super::protocol::{
-    encode_message, read_message, DeviceInfo, DeviceSelector, LoadedInfo, Request, Response,
-};
+use super::protocol::{encode_message, read_message, DeviceInfo, Request, Response};
 use super::worker::LOG_LINE_PREFIX;
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV, WORKER_FLAG};
-use crate::engine_types::{Accelerator, RunOptions, StreamText, StreamUpdate, Transcript};
+use crate::cancels::{CancelMark, Cancels};
+use crate::engine_types::{
+    Decoded, EngineError, LoadSpec, LoadedInfo, RunOptions, StreamText, StreamUpdate,
+};
 use danywhere_core::speech_capabilities::{CapabilityCheck, CatalogCheck};
-use danywhere_core::transcription_result::CutShort;
 use log::{debug, error, info, warn, Level};
 use std::collections::VecDeque;
 use std::fmt;
@@ -103,77 +103,9 @@ impl Deadlines {
     }
 }
 
-/// DanyWhere: how long a batch run on `samples` of 16 kHz audio may take on
-/// a GPU or on the CPU: the worker's deadline, which Sharplight's runs keep
-/// too (`transcription::recognition`).
-pub(crate) fn run_deadline(on_gpu: bool, samples: usize) -> Duration {
-    Deadlines::for_device(on_gpu).run(samples)
-}
-
 fn ms_to_samples(ms: i64) -> usize {
     (ms.max(0) as usize) * (SAMPLE_RATE as usize / 1000)
 }
-
-/// What to load. The supervisor keeps it so a dead worker can be replaced
-/// transparently.
-#[derive(Debug, Clone)]
-pub struct LoadSpec {
-    pub path: PathBuf,
-    pub backend: Accelerator,
-    pub device: DeviceSelector,
-}
-
-impl LoadSpec {
-    /// An explicitly chosen device (`--device-index`) never falls back to
-    /// CPU: its failures are reported, not hidden.
-    pub(crate) fn pinned(&self) -> bool {
-        matches!(self.device, DeviceSelector::Index(_))
-    }
-
-    pub(crate) fn cpu_only(&self) -> bool {
-        self.backend == Accelerator::Cpu
-    }
-
-    pub(crate) fn cpu(&self) -> Self {
-        Self {
-            path: self.path.clone(),
-            backend: Accelerator::Cpu,
-            device: DeviceSelector::Auto,
-        }
-    }
-}
-
-#[derive(Debug)]
-pub enum EngineError {
-    /// [`EngineSupervisor::cancel`] stopped the work.
-    Cancelled,
-    /// No model, a transcribe.cpp error, or a worker failure that could not
-    /// be recovered.
-    Failed(String),
-    /// DanyWhere: the server in use didn't take or didn't run the model
-    /// `model`, whose files aren't on this computer, so nothing here can
-    /// (`danywhere_core::server_dictation::ServerNeededForModel`).
-    ServerNeeded { model: String },
-}
-
-impl fmt::Display for EngineError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            EngineError::Cancelled => f.write_str("transcription was cancelled"),
-            EngineError::Failed(message) => f.write_str(message),
-            EngineError::ServerNeeded { model } => write!(
-                f,
-                "the server didn't transcribe with the model '{model}', whose files aren't on this computer"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for EngineError {}
-
-/// See [`EngineSupervisor::cancel_mark`].
-#[derive(Debug, Clone, Copy)]
-pub struct CancelMark(u64);
 
 /// The result of one stream feed, handed to the stream's callback.
 pub struct StreamProgress {
@@ -182,21 +114,6 @@ pub struct StreamProgress {
     pub text: Option<StreamText>,
     /// Time from sending the frame to the worker until its answer.
     pub elapsed: Duration,
-}
-
-/// A batch run's transcript, and whether the model stopped before the end of
-/// the audio.
-#[derive(Debug)]
-pub struct Decoded {
-    pub transcript: Transcript,
-    /// `Some`: the model stopped early, and `transcript` is what it decoded
-    /// up to there.
-    pub cut_short: Option<CutShort>,
-    /// DanyWhere: what a DanyWhere server had to do with this run
-    /// (`transcription::recognition`): it ran it, or why this computer did;
-    /// `None` without a server set. The worker itself knows of no server
-    /// and says `None`.
-    pub server: Option<danywhere_core::history_versions::StepServer>,
 }
 
 pub struct Finalized {
@@ -216,7 +133,7 @@ enum Command {
     Transcribe {
         pcm: Vec<f32>,
         run: RunOptions,
-        epoch: u64,
+        mark: CancelMark,
         reply: Reply<Result<Decoded, EngineError>>,
     },
     StreamBegin {
@@ -231,7 +148,7 @@ enum Command {
     Finalize {
         id: u64,
         want_language: bool,
-        epoch: u64,
+        mark: CancelMark,
         reply: Reply<Result<Option<Finalized>, EngineError>>,
     },
     StreamReset {
@@ -257,9 +174,9 @@ struct Shared {
     /// Held for the length of a device probe, so concurrent callers wait for
     /// the one probe instead of starting their own.
     probing: Mutex<()>,
-    /// Bumped by every [`EngineSupervisor::cancel`]. Work queued before the
-    /// bump counts as cancelled.
-    cancel_epoch: AtomicU64,
+    /// The manager's cancels. Work queued before the latest counts as
+    /// cancelled.
+    cancels: Cancels,
     /// The call the owner is waiting on, if any. A cancel takes it and kills
     /// its worker.
     in_flight: Mutex<Option<InFlight>>,
@@ -333,14 +250,6 @@ impl Shared {
         }
     }
 
-    fn epoch(&self) -> u64 {
-        self.cancel_epoch.load(Ordering::SeqCst)
-    }
-
-    fn cancelled_since(&self, epoch: u64) -> bool {
-        self.epoch() != epoch
-    }
-
     fn next_id(&self) -> u64 {
         self.next_id.fetch_add(1, Ordering::Relaxed) + 1
     }
@@ -369,18 +278,26 @@ impl EngineSupervisor {
     ///
     /// DanyWhere: what a loaded model can do is settled by the catalog
     /// ([`CatalogCheck`]).
-    pub fn new(gpu_allowed: bool) -> Self {
-        Self::with_capability_check(gpu_allowed, Arc::new(CatalogCheck))
+    ///
+    /// `cancels` counts the cancels its work heeds: the transcription
+    /// manager's, which reads them for the other engines too.
+    pub fn new(gpu_allowed: bool, cancels: Cancels) -> Self {
+        Self::with_capability_check(gpu_allowed, cancels, Arc::new(CatalogCheck))
     }
 
     /// DanyWhere: [`new`](Self::new), with `check` settling what each
     /// loaded model can do from what the worker reports.
-    pub fn with_capability_check(gpu_allowed: bool, check: Arc<dyn CapabilityCheck>) -> Self {
+    pub fn with_capability_check(
+        gpu_allowed: bool,
+        cancels: Cancels,
+        check: Arc<dyn CapabilityCheck>,
+    ) -> Self {
         #[cfg(all(unix, not(test)))]
         record_launched_exe();
         let (commands, queue) = mpsc::channel();
         let shared = Arc::new(Shared {
             gpu_allowed,
+            cancels,
             ..Shared::default()
         });
         let owner = Owner {
@@ -447,21 +364,7 @@ impl EngineSupervisor {
     /// Transcribe 16 kHz mono PCM with the loaded model. A worker crash or
     /// hang is retried once in a fresh worker (on CPU if it was on the GPU).
     pub fn transcribe(&self, pcm: Vec<f32>, run: RunOptions) -> Result<Decoded, EngineError> {
-        self.transcribe_since(self.cancel_mark(), pcm, run)
-    }
-
-    /// A point to cancel from: every run given it is cancelled by any
-    /// [`cancel`](Self::cancel) after it was taken, so the runs that make up
-    /// one transcription (its chunks) stop together, even between runs.
-    pub fn cancel_mark(&self) -> CancelMark {
-        CancelMark(self.shared.epoch())
-    }
-
-    /// DanyWhere: whether a [`cancel`](Self::cancel) came since `mark` was
-    /// taken: what stops a run of the transcription `mark` belongs to that
-    /// another engine does (`transcription::recognition`).
-    pub fn cancelled_since(&self, mark: CancelMark) -> bool {
-        self.shared.cancelled_since(mark.0)
+        self.transcribe_since(self.shared.cancels.mark(), pcm, run)
     }
 
     /// [`transcribe`](Self::transcribe), cancelled by any cancel since `mark`.
@@ -471,11 +374,10 @@ impl EngineSupervisor {
         pcm: Vec<f32>,
         run: RunOptions,
     ) -> Result<Decoded, EngineError> {
-        let epoch = mark.0;
         self.ask(|reply| Command::Transcribe {
             pcm,
             run,
-            epoch,
+            mark,
             reply,
         })
         .unwrap_or_else(|| Err(engine_stopped()))
@@ -493,12 +395,12 @@ impl EngineSupervisor {
         let id = self.shared.next_id();
         // The stream is one piece of cancellable work: a cancel from here on
         // stops its feeds and its finalize.
-        let epoch = self.shared.epoch();
+        let mark = self.shared.cancels.mark();
         let closed = Arc::new(AtomicBool::new(false));
         self.ask(|reply| Command::StreamBegin {
             active: ActiveStream {
                 id,
-                epoch,
+                mark,
                 closed: Arc::clone(&closed),
                 on_progress: Box::new(on_progress),
                 pending_ms: 0,
@@ -509,7 +411,7 @@ impl EngineSupervisor {
         .unwrap_or_else(|| Err(engine_stopped()))?;
         Ok(StreamHandle {
             id,
-            epoch,
+            mark,
             closed,
             commands: self.commands.clone(),
             finished: false,
@@ -521,7 +423,7 @@ impl EngineSupervisor {
     /// next use starts a fresh one and reloads the model. Model loads are
     /// never cancelled.
     pub fn cancel(&self) {
-        self.shared.cancel_epoch.fetch_add(1, Ordering::SeqCst);
+        self.shared.cancels.cancel();
         // Taking the call tells the owner its worker was killed.
         if let Some(call) = lock(&self.shared.in_flight).take() {
             info!(
@@ -569,8 +471,8 @@ impl Unloading {
 /// with finalize. Dropping the handle without finalizing resets the stream.
 pub struct StreamHandle {
     id: u64,
-    /// Cancel epoch when the stream started.
-    epoch: u64,
+    /// Where the stream's cancels are read from: its start.
+    mark: CancelMark,
     /// Set when the handle is dropped; shared with the owner.
     closed: Arc<AtomicBool>,
     commands: mpsc::Sender<Command>,
@@ -591,7 +493,7 @@ impl StreamHandle {
         let command = Command::Finalize {
             id: self.id,
             want_language,
-            epoch: self.epoch,
+            mark: self.mark,
             reply,
         };
         if self.commands.send(command).is_err() {
@@ -679,8 +581,8 @@ fn unexpected(response: &Response) -> Failure {
 
 struct ActiveStream {
     id: u64,
-    /// Cancel epoch when the stream started; a later cancel stops it.
-    epoch: u64,
+    /// Where the stream's cancels are read from: its start; a later cancel stops it.
+    mark: CancelMark,
     /// Set when the caller drops its handle.
     closed: Arc<AtomicBool>,
     on_progress: OnProgress,
@@ -723,10 +625,10 @@ impl Owner {
                 Command::Transcribe {
                     pcm,
                     run,
-                    epoch,
+                    mark,
                     reply,
                 } => {
-                    let _ = reply.send(self.transcribe(&pcm, &run, epoch));
+                    let _ = reply.send(self.transcribe(&pcm, &run, mark));
                 }
                 Command::StreamBegin { active, run, reply } => {
                     let _ = reply.send(self.stream_begin(active, &run));
@@ -735,10 +637,10 @@ impl Owner {
                 Command::Finalize {
                     id,
                     want_language,
-                    epoch,
+                    mark,
                     reply,
                 } => {
-                    let _ = reply.send(self.finalize(id, want_language, epoch));
+                    let _ = reply.send(self.finalize(id, want_language, mark));
                 }
                 Command::StreamReset { id } => {
                     if self.stream.as_ref().is_some_and(|s| s.id == id) {
@@ -907,22 +809,22 @@ impl Owner {
     }
 
     /// A call that [`EngineSupervisor::cancel`] can stop. Returns
-    /// `Cancelled` if a cancel came after `epoch`, whatever the worker said.
+    /// `Cancelled` if a cancel came after `mark`, whatever the worker said.
     fn call_work(
         &mut self,
         request: &Request,
         pcm: Option<&[f32]>,
         deadline: Duration,
-        epoch: u64,
+        mark: CancelMark,
     ) -> Result<Response, Failure> {
         let worker = self.worker.as_mut().expect("caller ensured a worker");
         let frame = encode_request(request, pcm)?;
         let sent = {
             // Check, send and publish under the lock cancel() takes after
-            // bumping the epoch: either this sees the cancel and sends
+            // counting the cancel: either this sees the cancel and sends
             // nothing, or the cancel sees the call and kills its worker.
             let mut in_flight = lock(&self.shared.in_flight);
-            if self.shared.cancelled_since(epoch) {
+            if self.shared.cancels.since(mark) {
                 return Err(Failure::Cancelled);
             }
             let sent = worker.control.send(frame);
@@ -940,7 +842,7 @@ impl Owner {
         // Gone if cancel() took the call, which means it killed the worker
         // (possibly just after it answered).
         let killed = lock(&self.shared.in_flight).take().is_none();
-        if killed || self.shared.cancelled_since(epoch) {
+        if killed || self.shared.cancels.since(mark) {
             if killed || result.as_ref().is_err_and(Failure::worker_lost) {
                 // The next use starts a fresh worker.
                 self.worker = None;
@@ -965,7 +867,7 @@ impl Owner {
         &mut self,
         pcm: &[f32],
         run: &RunOptions,
-        epoch: u64,
+        mark: CancelMark,
     ) -> Result<Decoded, EngineError> {
         // A stream left open would make the worker refuse the run.
         self.end_stream();
@@ -974,14 +876,14 @@ impl Owner {
         };
         let mut retried = false;
         loop {
-            if self.shared.cancelled_since(epoch) {
+            if self.shared.cancels.since(mark) {
                 return Err(EngineError::Cancelled);
             }
             // A respawn here runs under the load deadline; the run's own
             // deadline starts only once the model is loaded.
             self.ensure_worker()?;
             let deadline = self.deadlines().run(pcm.len());
-            match self.call_work(&request, Some(pcm), deadline, epoch) {
+            match self.call_work(&request, Some(pcm), deadline, mark) {
                 Ok(Response::Transcript(transcript)) => {
                     self.run_succeeded();
                     return Ok(Decoded {
@@ -1028,7 +930,7 @@ impl Owner {
 
     fn stream_begin(&mut self, active: ActiveStream, run: &RunOptions) -> Result<(), EngineError> {
         self.end_stream();
-        if self.shared.cancelled_since(active.epoch) {
+        if self.shared.cancels.since(active.mark) {
             return Err(EngineError::Cancelled);
         }
         self.ensure_worker()?;
@@ -1059,17 +961,17 @@ impl Owner {
         };
         // Skipped once the caller dropped its handle or cancelled.
         if stream.closed.load(Ordering::Acquire)
-            || self.shared.cancelled_since(stream.epoch)
+            || self.shared.cancels.since(stream.mark)
             || self.worker.is_none()
         {
             return;
         }
-        let epoch = stream.epoch;
+        let mark = stream.mark;
         let deadline = self
             .deadlines()
             .audio(pcm.len() + ms_to_samples(stream.pending_ms));
         let started = Instant::now();
-        match self.call_work(&Request::Feed, Some(pcm), deadline, epoch) {
+        match self.call_work(&Request::Feed, Some(pcm), deadline, mark) {
             Ok(Response::Fed { update, text }) => {
                 let Some(stream) = self.stream.as_mut() else {
                     return;
@@ -1099,11 +1001,11 @@ impl Owner {
         &mut self,
         id: u64,
         want_language: bool,
-        epoch: u64,
+        mark: CancelMark,
     ) -> Result<Option<Finalized>, EngineError> {
         // Checked first: a stream lost to a cancel must report the cancel,
         // not "no result", which would start a batch run.
-        if self.shared.cancelled_since(epoch) {
+        if self.shared.cancels.since(mark) {
             if self.stream.as_ref().is_some_and(|s| s.id == id) {
                 self.end_stream();
             }
@@ -1118,7 +1020,7 @@ impl Owner {
         }
         let deadline = self.deadlines().audio(ms_to_samples(stream.pending_ms));
         let started = Instant::now();
-        match self.call_work(&Request::Finalize { want_language }, None, deadline, epoch) {
+        match self.call_work(&Request::Finalize { want_language }, None, deadline, mark) {
             Ok(Response::Finalized {
                 update,
                 text,
@@ -1749,6 +1651,8 @@ mod unit_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine_types::{Accelerator, DeviceSelector};
+    use danywhere_core::transcription_result::CutShort;
 
     fn env_path(name: &str) -> PathBuf {
         PathBuf::from(
@@ -1844,7 +1748,7 @@ mod tests {
     #[ignore]
     fn one_worker_at_a_time() {
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         for _ in 0..3 {
             engine.load(spec()).unwrap();
             assert_eq!(worker_count(), 1);
@@ -1863,9 +1767,9 @@ mod tests {
     #[ignore]
     fn cancel_between_runs_stops_the_rest_of_the_mark() {
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
-        let mark = engine.cancel_mark();
+        let mark = engine.shared.cancels.mark();
         engine
             .transcribe_since(mark, test_pcm(), RunOptions::default())
             .unwrap();
@@ -1886,7 +1790,7 @@ mod tests {
     fn crash_mid_stream_falls_back_to_batch() {
         let pcm = test_pcm();
         set_fault(Some("abort@feed"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
         assert!(stream_all(&engine, &pcm).unwrap().is_none());
         let t = Instant::now();
@@ -1912,7 +1816,7 @@ mod tests {
     fn hung_finalize_is_killed_and_recovers() {
         let pcm = test_pcm();
         set_fault(Some("hang@finalize"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
         let t = Instant::now();
         assert!(stream_all(&engine, &pcm).unwrap().is_none());
@@ -1937,7 +1841,7 @@ mod tests {
     fn cancel_during_finalize_is_cancelled() {
         let pcm = test_pcm();
         set_fault(Some("hang@finalize"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
         let stream = engine.start_stream(RunOptions::default(), |_| {}).unwrap();
         feed_paced(&stream, &pcm);
@@ -1962,7 +1866,7 @@ mod tests {
     fn cancel_during_hung_feed_is_cancelled() {
         let pcm = test_pcm();
         set_fault(Some("hang@feed"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
         let stream = engine.start_stream(RunOptions::default(), |_| {}).unwrap();
         feed_paced(&stream, &pcm);
@@ -1985,7 +1889,7 @@ mod tests {
     #[ignore]
     fn unload_reads_unloaded_at_once() {
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
         let run = {
             let engine = engine.clone();
@@ -2015,7 +1919,7 @@ mod tests {
     #[ignore]
     fn queued_unload_never_affects_a_later_load() {
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
         let run = {
             let engine = engine.clone();
@@ -2043,7 +1947,7 @@ mod tests {
     fn gpu_only_crash_recovers_on_cpu() {
         let pcm = test_pcm();
         set_fault(Some("abort@run"), true);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         let info = engine.load(spec()).unwrap();
         assert!(info.on_gpu, "needs a GPU to test GPU-only faults");
         let transcript = engine
@@ -2070,7 +1974,7 @@ mod tests {
     fn one_off_gpu_backend_error_retries_on_gpu() {
         let pcm = test_pcm();
         set_fault(Some("backend@run"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         let info = engine.load(spec()).unwrap();
         assert!(info.on_gpu, "needs a GPU to test GPU backend errors");
         let transcript = engine
@@ -2091,7 +1995,7 @@ mod tests {
     fn persistent_gpu_backend_error_recovers_on_cpu() {
         let pcm = test_pcm();
         set_fault(Some("backend@run"), true);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         let info = engine.load(spec()).unwrap();
         assert!(info.on_gpu, "needs a GPU to test GPU backend errors");
         let transcript = engine
@@ -2113,7 +2017,7 @@ mod tests {
     fn gpu_backend_init_crash_uses_cpu_only_worker() {
         let pcm = test_pcm();
         set_fault(Some("abort@init"), true);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         let info = engine.load(spec()).unwrap();
         assert!(!info.on_gpu, "loaded on '{}'", info.backend);
         assert!(engine.shared.gpu_unavailable());
@@ -2135,7 +2039,7 @@ mod tests {
     fn cpu_setting_uses_cpu_only_worker_and_probe_leaves_it_running() {
         let pcm = test_pcm();
         set_fault(Some("abort@init"), true);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         let info = engine
             .load(LoadSpec {
                 backend: Accelerator::Cpu,
@@ -2157,7 +2061,7 @@ mod tests {
     #[ignore]
     fn gpu_disallowed_host_never_registers_a_gpu_backend() {
         set_fault(Some("abort@init"), true);
-        let engine = EngineSupervisor::new(false);
+        let engine = EngineSupervisor::new(false, Cancels::default());
         let devices = engine.devices().expect("devices not listed");
         assert!(devices.iter().all(|d| !d.is_gpu()), "{devices:?}");
         assert!(!engine.load(spec()).unwrap().on_gpu);
@@ -2189,7 +2093,7 @@ mod tests {
     fn pinned_device_fails_loudly() {
         let pcm = test_pcm();
         set_fault(Some("abort@run"), true);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         let devices = engine.devices().expect("devices not listed");
         let gpu = devices.iter().find(|d| d.is_gpu()).expect("needs a GPU");
         let info = engine
@@ -2211,7 +2115,7 @@ mod tests {
     fn cancel_stops_a_run() {
         let pcm = long_pcm(60);
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
         let run = {
             let engine = engine.clone();
@@ -2241,7 +2145,7 @@ mod tests {
     fn cancel_kills_a_hung_run() {
         let pcm = test_pcm();
         set_fault(Some("hang@run"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
         let run = {
             let engine = engine.clone();
@@ -2320,7 +2224,7 @@ mod tests {
     #[ignore]
     fn a_run_stopped_on_repetition_keeps_its_text() {
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(true, Cancels::default());
         engine.load(spec()).unwrap();
         let clip = test_pcm();
         let looping = clip.repeat((60 * 16_000usize).div_ceil(clip.len()));

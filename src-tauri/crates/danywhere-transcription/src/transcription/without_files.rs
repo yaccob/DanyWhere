@@ -12,7 +12,7 @@ use danywhere_core::speech_server::{ServerLink, ServerRecognition};
 use log::info;
 
 use super::TranscriptionManager;
-use crate::engine_supervisor::EngineError;
+use crate::engine_types::EngineError;
 
 /// `e` with what its kind says kept for whoever downcasts it: a model
 /// without files that the server didn't take as [`ServerNeededForModel`],

@@ -1,7 +1,7 @@
 //! How audio is decoded: the decisions live in the core (`decode_policy`)
 //! since the dictation ports were cleaned; here the loaded model's traits.
 
-use crate::engine_supervisor::LoadedInfo;
+use crate::engine_types::LoadedInfo;
 
 use danywhere_core::decode_policy::ModelTraits;
 

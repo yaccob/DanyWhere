@@ -3,15 +3,14 @@
 //! of the server's part in a text. The rules are told in `recognition`.
 
 use std::path::Path;
+use std::time::Duration;
 
 use log::{info, warn};
 
 use super::helper::sharplight_info;
 use super::{lock, LOAD_LIMIT};
-use crate::engine_supervisor::{
-    run_deadline, CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo,
-};
-use crate::engine_types::{RunOptions, Transcript};
+use crate::cancels::CancelMark;
+use crate::engine_types::{Decoded, EngineError, LoadSpec, LoadedInfo, RunOptions, Transcript};
 use crate::transcription::TranscriptionManager;
 use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
@@ -270,7 +269,7 @@ impl TranscriptionManager {
         let Some(held) = lock(&self.sharplight.server).clone() else {
             return ServerRun::BackHere { sent: false };
         };
-        if self.engine.cancelled_since(mark) {
+        if self.cancels.since(mark) {
             return ServerRun::done(Err(EngineError::Cancelled));
         }
         let seconds = pcm.len() as f64 / 16_000.0;
@@ -280,16 +279,15 @@ impl TranscriptionManager {
             language: run.language.clone(),
             ..Default::default()
         };
-        // The deadline of a run on a GPU; a connection that is gone ends
-        // the run far sooner.
-        let limit = run_deadline(true, pcm.len());
+        // A connection that is gone ends the run far sooner.
+        let limit = server_run_limit(pcm.len());
         // What the server had to do with a run that gave no text: it had the
         // run and failed it, or it wasn't reached, with or without the audio.
         let (reason, part, sent) = match self.ask_server(server, ahead, pcm, &request, limit) {
             Ok(text) => {
                 // A cancel that came too late to stop the run still drops
                 // its text.
-                if self.engine.cancelled_since(mark) {
+                if self.cancels.since(mark) {
                     return ServerRun::done(Err(EngineError::Cancelled));
                 }
                 return ServerRun::done(Ok(Decoded {
@@ -307,7 +305,7 @@ impl TranscriptionManager {
             }
             Err(RunError::Unreachable { reason, sent }) => (reason, ServerPart::Unreachable, sent),
         };
-        if self.engine.cancelled_since(mark) {
+        if self.cancels.since(mark) {
             return ServerRun::done(Err(EngineError::Cancelled));
         }
         // DanyWhere: without the model's files nothing runs the audio here,
@@ -352,6 +350,12 @@ impl TranscriptionManager {
         }
         ServerRun::BackHere { sent }
     }
+}
+
+/// How long a server's run on `samples` of 16 kHz audio may take: a server
+/// computes on a GPU, and several people may wait for it.
+fn server_run_limit(samples: usize) -> Duration {
+    Duration::from_secs_f64(samples as f64 / 16_000.0 * 10.0).max(Duration::from_secs(60))
 }
 
 /// What a model reads as while a DanyWhere server holds it: as while

@@ -1,4 +1,6 @@
-use crate::engine_supervisor::{EngineSupervisor, LoadSpec};
+use crate::cancels::Cancels;
+use crate::engine_supervisor::EngineSupervisor;
+use crate::engine_types::LoadSpec;
 use crate::language_detection::identifier::{
     Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
 };
@@ -107,6 +109,8 @@ pub struct TranscriptionManager {
     /// The transcribe-cpp engine: owns the worker process, its model, and
     /// recovery from crashes and hangs.
     engine: EngineSupervisor,
+    /// DanyWhere: the person's cancels, which every engine's work heeds.
+    cancels: Cancels,
     /// DanyWhere: the same engine as what loads, holds, lets go and runs
     /// the model in the worker (`worker::WorkerEngine`); a test puts a
     /// fake in its place.
@@ -170,7 +174,8 @@ impl TranscriptionManager {
         events: Arc<dyn EventSink>,
         host: TranscriptionHost,
     ) -> Result<Self> {
-        let engine = EngineSupervisor::new(!transcribe_gpu_disabled_for_host());
+        let cancels = Cancels::default();
+        let engine = EngineSupervisor::new(!transcribe_gpu_disabled_for_host(), cancels.clone());
         let identifiers: Vec<Arc<dyn LanguageIdentifier>> = {
             let models = Arc::clone(&model_manager);
             let transcribe_cpp: Arc<dyn LanguageIdentifier> =
@@ -188,6 +193,7 @@ impl TranscriptionManager {
             worker_spec: Arc::default(),
             without_worker: Arc::default(),
             engine,
+            cancels,
             sharplight: Arc::default(),
             model_manager,
             host,
