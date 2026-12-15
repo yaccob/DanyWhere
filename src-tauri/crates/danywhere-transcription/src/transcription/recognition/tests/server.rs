@@ -587,6 +587,7 @@ fn the_holder_is_the_server_while_it_holds_the_model_and_this_computer_once_it_t
     assert_eq!(
         manager.holder(),
         Holder::Server {
+            model_id: id(ULTRA),
             name: named(),
             runs_here: true
         }
@@ -597,10 +598,32 @@ fn the_holder_is_the_server_while_it_holds_the_model_and_this_computer_once_it_t
     with.surface.take();
     manager.server_not_reached();
 
-    assert!(wait_until(|| manager.holder() == Holder::Here));
+    assert!(wait_until(|| manager.holder() == here(ULTRA)));
     // The tray and the overlay's sign look again once this computer holds
     // it.
     assert!(wait_until(|| looked_again(&with)));
+}
+
+/// The holder names the model it holds, so the sign of a dictation with
+/// another model (a profile's own) isn't taken from the previous
+/// dictation's.
+#[test]
+fn the_holder_names_the_model_it_holds() {
+    let with = with_server();
+    with.server_is_there();
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    assert_eq!(manager.holder().model_id(), Some(id(ULTRA).as_str()));
+
+    manager.load_model(&id(CANARY)).unwrap();
+    assert_eq!(manager.holder().model_id(), Some(id(CANARY).as_str()));
+}
+
+/// This computer holds `model`.
+fn here(model: &str) -> Holder {
+    Holder::Here {
+        model_id: id(model),
+    }
 }
 
 /// Whether the manager asked the tray to look again since the last look.
@@ -623,7 +646,7 @@ fn the_holder_is_this_computer_once_it_runs_what_the_server_failed_and_the_tray_
 
     assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
 
-    assert_eq!(manager.holder(), Holder::Here);
+    assert_eq!(manager.holder(), here(ULTRA));
     assert!(looked_again(&with));
 }
 
@@ -636,6 +659,7 @@ fn the_holder_of_a_model_without_files_stays_the_server_when_it_is_not_reached()
     with.server_is_there();
     manager.load_model(&id(ULTRA)).unwrap();
     let held = Holder::Server {
+        model_id: id(ULTRA),
         name: named(),
         runs_here: false,
     };

@@ -10,8 +10,11 @@
 //! - **Who holds the model decides** ([`Holder`], the transcription
 //!   manager's `holder`): a model this computer holds shows nothing, one a
 //!   server holds shows the server. While no engine holds it yet (the
-//!   dictation's load is under way), the place's rule says where the load
-//!   puts it ([`crate::dictation_place::of`], which follows the same
+//!   dictation's load is under way), or an engine holds another model (the
+//!   previous dictation's, where a profile has a model of its own), or a
+//!   server holds it although none is wanted any more (its next load puts
+//!   it here), the place's rule says where the load puts it
+//!   ([`crate::dictation_place::of`], which follows the same
 //!   `speech_server::place_of` as the load).
 //! - **A server that isn't reached and a model whose files are here** show
 //!   nothing: this computer takes the model back at once and transcribes
@@ -27,7 +30,7 @@
 //! The app asks [`of`] on each of the tray's looks, which follow every
 //! change of the link, the model and the settings, and at each dictation's
 //! start, and tells the overlay when the sign changed
-//! (`src-tauri/src/server_sign.rs`).
+//! (`begin_sign` and `look_at_sign` in `src-tauri/src/dictation_place.rs`).
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -37,21 +40,33 @@ use crate::server_dictation::ServerCredential;
 use crate::settings::AppSettings;
 use crate::speech_server::{ServerDown, ServerLink};
 
-/// Who holds the dictation's model now, as the transcription knows it.
+/// Who holds a model now, and which, as the transcription knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Holder {
-    /// No engine holds it: none is loaded yet, or its load is under way.
+    /// No engine holds a model: none is loaded yet, or its load is under
+    /// way.
     Nobody,
-    /// This computer's speech helper holds it.
-    Here,
-    /// A server holds it.
+    /// This computer's speech helper holds the model `model_id`.
+    Here { model_id: String },
+    /// A server holds the model `model_id`.
     Server {
+        model_id: String,
         /// The server's name when it took the model, where it was known.
         name: Option<String>,
         /// The model runs on this computer too, which takes it back when
         /// the server isn't reached.
         runs_here: bool,
     },
+}
+
+impl Holder {
+    /// The model held; `None` while nobody holds one.
+    pub fn model_id(&self) -> Option<&str> {
+        match self {
+            Holder::Nobody => None,
+            Holder::Here { model_id } | Holder::Server { model_id, .. } => Some(model_id),
+        }
+    }
 }
 
 /// Why a server that is to transcribe can't take the recording now, which
@@ -93,14 +108,27 @@ pub fn of(
 ) -> Option<ServerSign> {
     let place = crate::dictation_place::of(settings, link, model, credential);
     let waiting = place.as_ref().and_then(away);
+    // A holder of another model (the previous dictation's, where a profile
+    // has a model of its own) says nothing of this one: its load is still
+    // to come, and the place's rule says where it goes. Nor does a server
+    // that holds the model while no server is wanted any more (switched
+    // off, its address gone): the model is loaded here at its next use.
+    let wanted = link.is_some_and(|link| link.wanted());
+    let holder = match holder {
+        Holder::Server { .. } if !wanted => &Holder::Nobody,
+        _ if holder.model_id() != Some(model.id) => &Holder::Nobody,
+        _ => holder,
+    };
     match holder {
-        Holder::Here => None,
+        Holder::Here { .. } => None,
         Holder::Nobody => match place? {
             DictationPlace::DanywhereServer => Some(ServerSign::DanywhereServer),
             DictationPlace::Server { name } => Some(ServerSign::Server { name }),
             _ => waiting.map(|why| ServerSign::Waiting { why }),
         },
-        Holder::Server { name, runs_here } => {
+        Holder::Server {
+            name, runs_here, ..
+        } => {
             if let Some(why) = waiting {
                 return Some(ServerSign::Waiting { why });
             }
@@ -190,10 +218,28 @@ mod tests {
         )
     }
 
+    /// A model of the catalog the server doesn't offer in these tests.
+    const OTHER: &str = "whisper-large-v3-turbo";
+
+    fn id_of(model: &str) -> String {
+        crate::catalog::app_model_id(model)
+            .expect("a model of the catalog")
+            .to_string()
+    }
+
+    /// A server holds the dictation's model.
     fn server(runs_here: bool) -> Holder {
         Holder::Server {
+            model_id: id_of(TEXT),
             name: Some(SERVER_NAME.to_string()),
             runs_here,
+        }
+    }
+
+    /// This computer holds the dictation's model.
+    fn here() -> Holder {
+        Holder::Here {
+            model_id: id_of(TEXT),
         }
     }
 
@@ -246,7 +292,7 @@ mod tests {
     fn server_sign_is_none_where_this_computer_holds_the_model() {
         // Whatever the server would do: the model is here.
         for link in [serving(), unreachable(), FakeLink::default()] {
-            assert_eq!(sign(&other_server(), &link, true, Holder::Here), None);
+            assert_eq!(sign(&other_server(), &link, true, here()), None);
         }
     }
 
@@ -255,7 +301,7 @@ mod tests {
         let settings = crate::settings::get_default_settings();
         let off = FakeLink::default();
         assert_eq!(sign(&settings, &off, true, Holder::Nobody), None);
-        assert_eq!(sign(&settings, &off, true, Holder::Here), None);
+        assert_eq!(sign(&settings, &off, true, here()), None);
         assert_eq!(
             of(
                 &settings,
@@ -274,7 +320,7 @@ mod tests {
         // The server held it when the link found it away: this computer
         // takes it back at once, and holds it after.
         assert_eq!(sign(&other_server(), &link, true, server(true)), None);
-        assert_eq!(sign(&other_server(), &link, true, Holder::Here), None);
+        assert_eq!(sign(&other_server(), &link, true, here()), None);
         // Its load isn't through yet: it goes here.
         assert_eq!(sign(&other_server(), &link, true, Holder::Nobody), None);
     }
@@ -331,9 +377,60 @@ mod tests {
     fn server_sign_names_the_server_the_link_names_where_the_load_knew_none() {
         let link = serving();
         let holder = Holder::Server {
+            model_id: id_of(TEXT),
             name: None,
             runs_here: true,
         };
         assert_eq!(sign(&other_server(), &link, true, holder), named());
+    }
+
+    /// A profile with a model of its own starts a dictation while the
+    /// previous dictation's model is still held: until its load is through,
+    /// the place's rule speaks for it, as in its first moment.
+    #[test]
+    fn server_sign_is_none_while_a_server_holds_another_model_and_this_computer_runs_the_dictations(
+    ) {
+        let link = FakeLink::default();
+        link.connected(vec![offered(OTHER, false, true)]);
+        let previous = Holder::Server {
+            model_id: id_of(OTHER),
+            name: Some(SERVER_NAME.to_string()),
+            runs_here: true,
+        };
+        assert_eq!(sign(&other_server(), &link, true, previous), None);
+    }
+
+    #[test]
+    fn server_sign_shows_the_server_while_this_computer_holds_another_model_and_the_server_runs_the_dictations(
+    ) {
+        let previous = Holder::Here {
+            model_id: id_of(OTHER),
+        };
+        assert_eq!(sign(&other_server(), &serving(), true, previous), named());
+    }
+
+    /// With the server switched off, the model a server still holds is
+    /// loaded here at its next use: the dictation's audio stays here.
+    #[test]
+    fn server_sign_is_none_once_no_server_is_wanted_although_one_still_holds_the_model() {
+        let link = serving();
+        link.off();
+        for files_here in [true, false] {
+            assert_eq!(
+                sign(&other_server(), &link, files_here, server(files_here)),
+                None,
+                "files here: {files_here}"
+            );
+        }
+        assert_eq!(
+            of(
+                &other_server(),
+                None,
+                &model(true),
+                ServerCredential::AccessKey,
+                &server(true)
+            ),
+            None
+        );
     }
 }

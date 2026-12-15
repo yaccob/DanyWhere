@@ -88,6 +88,8 @@ const LOAD_LIMIT: Duration = Duration::from_secs(180);
 /// what it was loaded from.
 #[derive(Clone)]
 struct Held {
+    /// The model's id, as the app knows it.
+    model_id: String,
     info: LoadedInfo,
     spec: LoadSpec,
     /// What the helper was told to load it with.
@@ -177,20 +179,21 @@ impl TranscriptionManager {
             .map(|_| Engine::Sharplight)
     }
 
-    /// Who holds the model now, as the overlay's sign is asked with
+    /// Who holds which model now, as the overlay's sign is asked with
     /// (`danywhere_core::server_sign`). A snapshot; never waits.
     pub fn holder(&self) -> Holder {
         if let Some(held) = lock(&self.sharplight.server).as_ref() {
             return Holder::Server {
+                model_id: held.model_id.clone(),
                 name: held.name.clone(),
                 runs_here: held.runs_here,
             };
         }
-        if lock(&self.sharplight.held).is_some() {
-            Holder::Here
-        } else {
-            Holder::Nobody
-        }
+        lock(&self.sharplight.held)
+            .as_ref()
+            .map_or(Holder::Nobody, |held| Holder::Here {
+                model_id: held.model_id.clone(),
+            })
     }
 
     /// How long the pieces of a long recording are for the model held now:
