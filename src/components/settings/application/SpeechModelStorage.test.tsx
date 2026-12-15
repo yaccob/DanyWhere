@@ -16,6 +16,7 @@ import { modelInfo, settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectNotSame, expectSame } from "@/test/same";
 
 const WHISPER = "whisper-large-v3-turbo";
 const PARAKEET = "parakeet-ultra";
@@ -86,7 +87,7 @@ describe("Storage: the speech models on this computer", () => {
     await renderStorage({ models: [whisper({ is_downloaded: false })] });
     expect(visibleText()).not.toContain("Speech Models");
     expect(visibleText()).not.toContain("Whisper Turbo");
-    expect(document.querySelector("[data-speech-models]")).toBeNull();
+    expectSame(document.querySelector("[data-speech-models]"), null);
   });
 
   test("one: its name and size, as the Models page shows them", async () => {
@@ -140,7 +141,7 @@ describe("Storage: the speech models on this computer", () => {
     });
     expect(speechRows()).toEqual([PARAKEET, WHISPER]);
     expect(visibleText()).toContain("Parakeet Ultra Downloading …");
-    expect(button("Delete Parakeet Ultra")).toBeNull();
+    expectSame(button("Delete Parakeet Ultra"), null);
     expect(button("Delete Whisper Turbo")).not.toBeNull();
   });
 
@@ -151,7 +152,7 @@ describe("Storage: the speech models on this computer", () => {
         jobs: { 7: { state: "running" } as never },
       });
     });
-    expect(button("Delete Whisper Turbo")).toBeNull();
+    expectSame(button("Delete Whisper Turbo"), null);
     expect(visibleText()).toContain(
       "Whisper Turbo You can switch models once History finishes transcribing.",
     );
@@ -214,12 +215,12 @@ describe("Storage: deleting a speech model", () => {
   test("the question takes the focus; Escape leaves the model and gives it back", async () => {
     await renderStorage({ models: [whisper(), parakeet()] });
     await press(button("Delete Whisper Turbo")!);
-    expect(document.activeElement).toBe(button("Cancel"));
+    expectSame(document.activeElement, button("Cancel"));
     await escape();
     expect(visibleText()).not.toContain("It frees");
     expect(callsOf("deleteModel")).toEqual([]);
     expect(speechRows()).toEqual([PARAKEET, WHISPER]);
-    expect(document.activeElement).toBe(button("Delete Whisper Turbo"));
+    expectSame(document.activeElement, button("Delete Whisper Turbo"));
   });
 
   test("Cancel leaves the model and gives the focus back to its delete", async () => {
@@ -228,7 +229,7 @@ describe("Storage: deleting a speech model", () => {
     await press(button("Cancel")!);
     expect(visibleText()).not.toContain("It frees");
     expect(callsOf("deleteModel")).toEqual([]);
-    expect(document.activeElement).toBe(button("Delete Whisper Turbo"));
+    expectSame(document.activeElement, button("Delete Whisper Turbo"));
   });
 
   test("Delete deletes it once; the row goes and the focus moves to the next row", async () => {
@@ -245,7 +246,7 @@ describe("Storage: deleting a speech model", () => {
     expect(callsOf("deleteModel")).toEqual([[WHISPER]]);
     expect(speechRows()).toEqual([PARAKEET, CANARY]);
     expect(visibleText()).not.toContain("Whisper Turbo");
-    expect(document.activeElement).toBe(button("Delete Canary Flash"));
+    expectSame(document.activeElement, button("Delete Canary Flash"));
   });
 
   test("deleting the last one: the group goes, the focus stays on the page", async () => {
@@ -259,7 +260,7 @@ describe("Storage: deleting a speech model", () => {
     await press(button("Delete")!);
     expect(speechRows()).toEqual([]);
     expect(visibleText()).not.toContain("Speech Models");
-    expect(document.activeElement).not.toBe(document.body);
+    expectNotSame(document.activeElement, document.body);
     expect(document.activeElement).not.toBeNull();
   });
 
@@ -275,7 +276,7 @@ describe("Storage: deleting a speech model", () => {
     expect(raisedNotices()).toEqual([
       "Whisper Turbo Not Deleted | Failed to delete model: Permission denied (os error 13)",
     ]);
-    expect(document.activeElement).toBe(button("Delete Whisper Turbo"));
+    expectSame(document.activeElement, button("Delete Whisper Turbo"));
   });
 
   test("in German, with its quotation marks", async () => {

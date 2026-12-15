@@ -20,6 +20,7 @@ import { SentLine, type SentLineEntry } from "./SentLine";
 import { switchTestLanguage } from "@/test/i18n";
 import { press } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSameList } from "@/test/same";
 
 const PROVIDERS = [
   { id: "anthropic", label: "Anthropic" },
@@ -277,7 +278,7 @@ describe("Everything in one field, exactly as sent", () => {
     await shownWith();
     await press(oneField() as HTMLElement);
     expect(oneField()?.checked).toBe(true);
-    expect(rows()).toEqual([]);
+    expectSameList(rows(), []);
     expect(blocks()).toEqual([SYSTEM, TRANSCRIPT]);
     const text = visibleText(document.body);
     expect(text).toContain("System message");
@@ -321,7 +322,7 @@ describe("Everything in one field, exactly as sent", () => {
 describe("a request that is not split", () => {
   /** One field per message, as before, with nothing to switch. */
   const asBefore = (system: string | null, user: string) => {
-    expect(rows()).toEqual([]);
+    expectSameList(rows(), []);
     expect(oneField() === null).toBe(true);
     expect(blocks()).toEqual(system === null ? [user] : [system, user]);
   };
@@ -358,7 +359,7 @@ describe("a request that is not split", () => {
 
   test("a request from before it was recorded shows what is known", async () => {
     await shownWith({ request: null });
-    expect(rows()).toEqual([]);
+    expectSameList(rows(), []);
     expect(oneField() === null).toBe(true);
     expect(
       shows("The frame and tags of this request weren't recorded yet."),

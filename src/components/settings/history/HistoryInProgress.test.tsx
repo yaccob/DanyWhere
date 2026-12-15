@@ -17,6 +17,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { timeOfDay } from "./historyDays";
+import { expectSame, expectSameList } from "@/test/same";
 
 const now = Math.floor(Date.now() / 1000);
 
@@ -132,15 +133,15 @@ describe("the dictation in progress", () => {
     expect(visibleText(shown)).toBe(
       `${timeOfDay(RECORDED_AT, "en")} Transcribing...`,
     );
-    expect(within(shown).queryAllByRole("button")).toEqual([]);
-    expect(shown.querySelector("audio, input, textarea, a")).toBeNull();
+    expectSameList(within(shown).queryAllByRole("button"), []);
+    expectSame(shown.querySelector("audio, input, textarea, a"), null);
     expect(before(shown, 41)).toBe(true);
     expect(rawTextIn()).toEqual([]);
   });
 
   test("shows its text once there is one, and that it is post-processed", async () => {
     await showHistory(null);
-    expect(row()).toBeNull();
+    expectSame(row(), null);
     await tell(inProgress("transcribing"));
     expect(visibleText(shownRow())).toContain("Transcribing...");
     await tell(inProgress("post_processing", "danke für das Angebot"));
@@ -148,7 +149,7 @@ describe("the dictation in progress", () => {
     expect(visibleText(shown)).toBe(
       `${timeOfDay(RECORDED_AT, "en")} danke für das Angebot Post-processing...`,
     );
-    expect(within(shown).queryAllByRole("button")).toEqual([]);
+    expectSameList(within(shown).queryAllByRole("button"), []);
     // Only its text, once nothing more runs before its entry.
     await tell(inProgress("transcribed", "danke für das Angebot"));
     expect(visibleText(shownRow())).toBe(
@@ -176,10 +177,10 @@ describe("the dictation in progress", () => {
     });
     await settle();
     // The entry is there, the row gone, before the row is told to end.
-    expect(row()).toBeNull();
+    expectSame(row(), null);
     expect(document.getElementById("history-entry-42")).not.toBeNull();
     await tell(null);
-    expect(row()).toBeNull();
+    expectSame(row(), null);
     expect(document.getElementById("history-entry-42")).not.toBeNull();
   });
 
@@ -187,7 +188,7 @@ describe("the dictation in progress", () => {
     await showHistory(inProgress("transcribing"));
     shownRow();
     await tell(null);
-    expect(row()).toBeNull();
+    expectSame(row(), null);
     expect(document.getElementById("history-entry-41")).not.toBeNull();
   });
 
@@ -201,7 +202,7 @@ describe("the dictation in progress", () => {
     });
     await pause();
     await settle();
-    expect(row()).toBeNull();
+    expectSame(row(), null);
   });
 
   test("is hidden under the filter of kept recordings", async () => {
@@ -216,7 +217,7 @@ describe("the dictation in progress", () => {
     );
     await pause();
     await settle();
-    expect(row()).toBeNull();
+    expectSame(row(), null);
   });
 
   test("is hidden under an app's or a window's filter", async () => {
@@ -231,12 +232,12 @@ describe("the dictation in progress", () => {
     await pause();
     await settle();
     expect(visibleText()).toContain("App: Mail");
-    expect(row()).toBeNull();
+    expectSame(row(), null);
     await press(within(earlier()).getByRole("button", { name: "Re: Angebot" }));
     await pause();
     await settle();
     expect(visibleText()).toContain("Window: Mail – Re: Angebot");
-    expect(row()).toBeNull();
+    expectSame(row(), null);
   });
 
   test("speaks a right-to-left language", async () => {

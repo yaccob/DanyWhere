@@ -408,6 +408,24 @@ pub(crate) mod testing {
         )
     }
 
+    /// [`manager_with_recognition`] with `preview` as the engine that shows
+    /// a dictation's words beside its model.
+    pub(crate) fn manager_with_recognition_and_preview(
+        data: &Path,
+        stored: &AppSettings,
+        recognition: Arc<SharplightRecognition>,
+        preview: Arc<dyn PreviewEngine>,
+    ) -> (TranscriptionManager, Fakes) {
+        let stored = serde_json::to_value(stored).expect("settings as JSON");
+        build(
+            data,
+            Some(preview),
+            Some(recognition),
+            None,
+            MemoryFile::holding(stored),
+        )
+    }
+
     /// [`manager_with_recognition`] with `server` as a DanyWhere server's
     /// recognition of whole recordings.
     pub(crate) fn manager_with_server(

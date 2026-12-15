@@ -7,12 +7,12 @@ of Handy and of DanyWhere, comes first. After it come the parts of other
 people's software that DanyWhere includes, with their copyright notices and
 license texts:
 
-  1. Rust crates linked into the program (584)
+  1. Rust crates linked into the program (585)
   2. JavaScript packages in the interface (91)
   3. JavaScript packages in the bundled manual (9)
   4. Other components (17)
   5. Linux AppImage: bundled system libraries (180)
-  6. License texts (524), each once, with the components it belongs to
+  6. License texts (525), each once, with the components it belongs to
   7. Further notices of components (NOTICE and similar files)
 
 Where a component offers a choice of licenses, the texts below are those of
@@ -313,7 +313,7 @@ memmap2 0.9.10  (MIT OR Apache-2.0)  [L147]
 memoffset 0.9.1  (MIT)  [L148]
 mime 0.3.17  (MIT OR Apache-2.0)  [L149]
 minisign-verify 0.3.0  (MIT)  [L150]
-miniz_oxide 0.8.9  (MIT OR Zlib OR Apache-2.0)  [L151, L152]
+miniz_oxide 0.8.9  (MIT OR Zlib OR Apache-2.0)  [L152, L153]
 mio 1.1.1  (MIT)  [L153]
 moxcms 0.7.11  (BSD-3-Clause OR Apache-2.0)  [L154]
 muda 0.20.0  (Apache-2.0 OR MIT)  [L102]
@@ -415,7 +415,7 @@ regex-syntax 0.8.9  (MIT OR Apache-2.0)  [L26]
 reqwest 0.12.28  (MIT OR Apache-2.0)  [L211]
 reqwest 0.13.2  (MIT OR Apache-2.0)  [L212]
 rfd 0.16.0  (MIT)  [L213]
-ring 0.17.14  (Apache-2.0 AND ISC)  [L214, L98, L215]
+ring 0.17.14  (Apache-2.0 AND ISC)  [L215, L98, L216]
 rodio 0.23.0  (MIT OR Apache-2.0)  [L216]
 rtrb 0.4.0  (MIT OR Apache-2.0)  [L1]
 rubato 5.0.0  (MIT OR Apache-2.0)  [L217]
@@ -492,24 +492,24 @@ tap 1.0.1  (MIT)  [L250]
 tar 0.4.46  (MIT OR Apache-2.0)  [L251]
 tauri 2.12.7  (Apache-2.0 OR MIT)  [L252]
 tauri-nspanel 2.1.1  (MIT OR Apache-2.0)  [L253]
-tauri-plugin-autostart 2.5.1  (Apache-2.0 OR MIT)  [L254, L247, L252]
-tauri-plugin-clipboard-manager 2.3.2  (Apache-2.0 OR MIT)  [L254, L247, L252]
-tauri-plugin-dialog 2.6.0  (Apache-2.0 OR MIT)  [L254, L247, L252]
-tauri-plugin-fs 2.4.5  (Apache-2.0 OR MIT)  [L254, L247, L252]
-tauri-plugin-global-shortcut 2.3.2  (Apache-2.0 OR MIT)  [L254, L247, L252]
-tauri-plugin-log 2.8.0  (Apache-2.0 OR MIT)  [L254, L247, L252]
+tauri-plugin-autostart 2.5.1  (Apache-2.0 OR MIT)  [L255, L248, L253]
+tauri-plugin-clipboard-manager 2.3.2  (Apache-2.0 OR MIT)  [L255, L248, L253]
+tauri-plugin-dialog 2.6.0  (Apache-2.0 OR MIT)  [L255, L248, L253]
+tauri-plugin-fs 2.4.5  (Apache-2.0 OR MIT)  [L255, L248, L253]
+tauri-plugin-global-shortcut 2.3.2  (Apache-2.0 OR MIT)  [L255, L248, L253]
+tauri-plugin-log 2.8.0  (Apache-2.0 OR MIT)  [L255, L248, L253]
 tauri-plugin-macos-permissions 2.3.0  (MIT)  [L255]
-tauri-plugin-notification 2.8.1  (Apache-2.0 OR MIT)  [L254, L247, L252]
-tauri-plugin-opener 2.5.3  (Apache-2.0 OR MIT)  [L254, L247, L252]
-tauri-plugin-os 2.3.2  (Apache-2.0 OR MIT)  [L254, L247, L252]
-tauri-plugin-process 2.3.1  (Apache-2.0 OR MIT)  [L254, L247, L252]
-tauri-plugin-single-instance 2.4.0  (Apache-2.0 OR MIT)  [L254, L247, L256]
-tauri-plugin-updater 2.14.1  (Apache-2.0 OR MIT)  [L254, L247, L252]
+tauri-plugin-notification 2.8.1  (Apache-2.0 OR MIT)  [L255, L248, L253]
+tauri-plugin-opener 2.5.3  (Apache-2.0 OR MIT)  [L255, L248, L253]
+tauri-plugin-os 2.3.2  (Apache-2.0 OR MIT)  [L255, L248, L253]
+tauri-plugin-process 2.3.1  (Apache-2.0 OR MIT)  [L255, L248, L253]
+tauri-plugin-single-instance 2.4.0  (Apache-2.0 OR MIT)  [L255, L248, L257]
+tauri-plugin-updater 2.14.1  (Apache-2.0 OR MIT)  [L255, L248, L253]
 tauri-runtime 2.12.4  (Apache-2.0 OR MIT)  [L252]
 tauri-runtime-wry 2.12.5  (Apache-2.0 OR MIT)  [L252]
 tauri-specta 2.0.0-rc.21  (MIT)  [L257]
 tauri-utils 2.10.4  (Apache-2.0 OR MIT)  [L252]
-tauri-winrt-notification 0.8.1  (MIT OR Apache-2.0)  [L258, L247, L252]
+tauri-winrt-notification 0.8.1  (MIT OR Apache-2.0)  [L259, L248, L253]
 tempfile 3.25.0  (MIT OR Apache-2.0)  [L259]
 thiserror 1.0.69  (MIT OR Apache-2.0)  [L1]
 thiserror 2.0.21  (MIT OR Apache-2.0)  [L1]
@@ -533,7 +533,7 @@ tower-http 0.6.8  (MIT)  [L267]
 tower-layer 0.3.3  (MIT)  [L266]
 tower-service 0.3.3  (MIT)  [L266]
 tracing 0.1.44  (MIT)  [L263]
-tracing-core 0.1.36  (MIT)  [L263, L268]
+tracing-core 0.1.36  (MIT)  [L264, L269]
 transpose 0.2.3  (MIT OR Apache-2.0)  [L269]
 tray-icon 0.25.1  (MIT OR Apache-2.0)  [L102]
 tree_magic_mini 3.2.2  (MIT)  [L270]
@@ -542,7 +542,7 @@ tungstenite 0.30.0  (MIT OR Apache-2.0)  [L272]
 typed-path 0.13.0  (MIT OR Apache-2.0)  [L1]
 typeid 1.0.3  (MIT OR Apache-2.0)  [L1]
 typenum 1.19.0  (MIT OR Apache-2.0)  [L273]
-unicode-ident 1.0.24  ((MIT OR Apache-2.0) AND Unicode-3.0)  [L1, L274]
+unicode-ident 1.0.24  ((MIT OR Apache-2.0) AND Unicode-3.0)  [L1, L275]
 unicode-segmentation 1.12.0  (MIT OR Apache-2.0)  [L111]
 unicode-width 0.2.2  (MIT OR Apache-2.0)  [L111]
 unit-prefix 0.5.2  (MIT)  [L275]
@@ -563,7 +563,7 @@ walkdir 2.5.0  (Unlicense OR MIT)  [L4]
 want 0.3.1  (MIT)  [L286]
 wayland-backend 0.3.12  (MIT)  [L287]
 wayland-client 0.31.12  (MIT)  [L287]
-wayland-protocols 0.32.10  (MIT)  [L287, L288]
+wayland-protocols 0.32.10  (MIT)  [L288, L289]
 wayland-protocols-wlr 0.3.10  (MIT)  [L287]
 wayland-sys 0.31.8  (MIT)  [L287]
 web-time 1.1.0  (MIT OR Apache-2.0)  [L289]
@@ -579,40 +579,40 @@ winapi 0.3.9  (MIT OR Apache-2.0)  [L297]
 winapi-util 0.1.11  (Unlicense OR MIT)  [L225]
 window-vibrancy 0.8.1  (Apache-2.0 OR MIT)  [L298]
 windowfunctions 0.1.1  (MIT)  [L299]
-windows 0.58.0  (MIT OR Apache-2.0)  [L300, L301]
-windows 0.61.3  (MIT OR Apache-2.0)  [L300, L301]
-windows 0.62.2  (MIT OR Apache-2.0)  [L300, L301]
-windows-collections 0.2.0  (MIT OR Apache-2.0)  [L300, L301]
-windows-collections 0.3.2  (MIT OR Apache-2.0)  [L300, L301]
-windows-core 0.58.0  (MIT OR Apache-2.0)  [L300, L301]
-windows-core 0.61.2  (MIT OR Apache-2.0)  [L300, L301]
-windows-core 0.62.2  (MIT OR Apache-2.0)  [L300, L301]
-windows-future 0.2.1  (MIT OR Apache-2.0)  [L300, L301]
-windows-future 0.3.2  (MIT OR Apache-2.0)  [L300, L301]
-windows-link 0.1.3  (MIT OR Apache-2.0)  [L300, L301]
-windows-link 0.2.1  (MIT OR Apache-2.0)  [L300, L301]
-windows-numerics 0.2.0  (MIT OR Apache-2.0)  [L300, L301]
-windows-numerics 0.3.1  (MIT OR Apache-2.0)  [L300, L301]
-windows-registry 0.6.1  (MIT OR Apache-2.0)  [L300, L301]
-windows-result 0.2.0  (MIT OR Apache-2.0)  [L300, L301]
-windows-result 0.3.4  (MIT OR Apache-2.0)  [L300, L301]
-windows-result 0.4.1  (MIT OR Apache-2.0)  [L300, L301]
-windows-strings 0.1.0  (MIT OR Apache-2.0)  [L300, L301]
-windows-strings 0.4.2  (MIT OR Apache-2.0)  [L300, L301]
-windows-strings 0.5.1  (MIT OR Apache-2.0)  [L300, L301]
-windows-sys 0.52.0  (MIT OR Apache-2.0)  [L300, L301]
-windows-sys 0.59.0  (MIT OR Apache-2.0)  [L300, L301]
-windows-sys 0.60.2  (MIT OR Apache-2.0)  [L300, L301]
-windows-sys 0.61.2  (MIT OR Apache-2.0)  [L300, L301]
-windows-targets 0.52.6  (MIT OR Apache-2.0)  [L300, L301]
-windows-targets 0.53.5  (MIT OR Apache-2.0)  [L300, L301]
-windows-threading 0.1.0  (MIT OR Apache-2.0)  [L300, L301]
-windows-threading 0.2.1  (MIT OR Apache-2.0)  [L300, L301]
-windows-version 0.1.7  (MIT OR Apache-2.0)  [L300, L301]
-windows_aarch64_msvc 0.52.6  (MIT OR Apache-2.0)  [L300, L301]
-windows_aarch64_msvc 0.53.1  (MIT OR Apache-2.0)  [L300, L301]
-windows_x86_64_msvc 0.52.6  (MIT OR Apache-2.0)  [L300, L301]
-windows_x86_64_msvc 0.53.1  (MIT OR Apache-2.0)  [L300, L301]
+windows 0.58.0  (MIT OR Apache-2.0)  [L301, L302]
+windows 0.61.3  (MIT OR Apache-2.0)  [L301, L302]
+windows 0.62.2  (MIT OR Apache-2.0)  [L301, L302]
+windows-collections 0.2.0  (MIT OR Apache-2.0)  [L301, L302]
+windows-collections 0.3.2  (MIT OR Apache-2.0)  [L301, L302]
+windows-core 0.58.0  (MIT OR Apache-2.0)  [L301, L302]
+windows-core 0.61.2  (MIT OR Apache-2.0)  [L301, L302]
+windows-core 0.62.2  (MIT OR Apache-2.0)  [L301, L302]
+windows-future 0.2.1  (MIT OR Apache-2.0)  [L301, L302]
+windows-future 0.3.2  (MIT OR Apache-2.0)  [L301, L302]
+windows-link 0.1.3  (MIT OR Apache-2.0)  [L301, L302]
+windows-link 0.2.1  (MIT OR Apache-2.0)  [L301, L302]
+windows-numerics 0.2.0  (MIT OR Apache-2.0)  [L301, L302]
+windows-numerics 0.3.1  (MIT OR Apache-2.0)  [L301, L302]
+windows-registry 0.6.1  (MIT OR Apache-2.0)  [L301, L302]
+windows-result 0.2.0  (MIT OR Apache-2.0)  [L301, L302]
+windows-result 0.3.4  (MIT OR Apache-2.0)  [L301, L302]
+windows-result 0.4.1  (MIT OR Apache-2.0)  [L301, L302]
+windows-strings 0.1.0  (MIT OR Apache-2.0)  [L301, L302]
+windows-strings 0.4.2  (MIT OR Apache-2.0)  [L301, L302]
+windows-strings 0.5.1  (MIT OR Apache-2.0)  [L301, L302]
+windows-sys 0.52.0  (MIT OR Apache-2.0)  [L301, L302]
+windows-sys 0.59.0  (MIT OR Apache-2.0)  [L301, L302]
+windows-sys 0.60.2  (MIT OR Apache-2.0)  [L301, L302]
+windows-sys 0.61.2  (MIT OR Apache-2.0)  [L301, L302]
+windows-targets 0.52.6  (MIT OR Apache-2.0)  [L301, L302]
+windows-targets 0.53.5  (MIT OR Apache-2.0)  [L301, L302]
+windows-threading 0.1.0  (MIT OR Apache-2.0)  [L301, L302]
+windows-threading 0.2.1  (MIT OR Apache-2.0)  [L301, L302]
+windows-version 0.1.7  (MIT OR Apache-2.0)  [L301, L302]
+windows_aarch64_msvc 0.52.6  (MIT OR Apache-2.0)  [L301, L302]
+windows_aarch64_msvc 0.53.1  (MIT OR Apache-2.0)  [L301, L302]
+windows_x86_64_msvc 0.52.6  (MIT OR Apache-2.0)  [L301, L302]
+windows_x86_64_msvc 0.53.1  (MIT OR Apache-2.0)  [L301, L302]
 winnow 0.7.14  (MIT)  [L302]
 winnow 1.0.5  (MIT)  [L302]
 winreg 0.10.1  (MIT)  [L303]
@@ -660,9 +660,9 @@ zvariant_utils 3.3.0  (MIT)  [L1]
 @floating-ui/dom 1.7.4  (MIT)  [L316]
 @floating-ui/utils 0.2.10  (MIT)  [L316]
 @handy-computer/models 0.2.3  (MIT)  [L317]
-@tauri-apps/api 2.10.1  (Apache-2.0 OR MIT)  [L247, L252]
-@tauri-apps/api 2.12.5  (Apache-2.0 OR MIT)  [L247, L252]
-@tauri-apps/api 2.9.0  (Apache-2.0 OR MIT)  [L247, L252]
+@tauri-apps/api 2.10.1  (Apache-2.0 OR MIT)  [L248, L253]
+@tauri-apps/api 2.12.5  (Apache-2.0 OR MIT)  [L248, L253]
+@tauri-apps/api 2.9.0  (Apache-2.0 OR MIT)  [L248, L253]
 @tauri-apps/plugin-dialog 2.6.0  (MIT OR Apache-2.0)  [L254]
 @tauri-apps/plugin-fs 2.4.4  (MIT OR Apache-2.0)  [L254]
 @tauri-apps/plugin-opener 2.5.2  (MIT OR Apache-2.0)  [L254]
@@ -757,7 +757,7 @@ zustand 5.0.8  (MIT)  [L350]
 astro 7.4.13  (MIT)  [L354]
 astro-expressive-code 0.44.4  (MIT)  [L352]
     Writes the code blocks' script and styles.
-pagefind 1.6.0  (MIT)  [L355, L356]
+pagefind 1.6.0  (MIT)  [L356, L357]
     The search index and its scripts (pagefind/).
 
 ================================================================================
@@ -774,9 +774,9 @@ Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Sharplight.*.dll; in a Native AOT build compiled into the program; on macOS also libsharplight_cpu.dylib, on Linux x64 also libsharplight_cpu.so). Source: https://github.com/infernitytech/sharplight (0.6.0-alpha.1721 from main d55c8e773b), https://www.nuget.org/packages/Sharplight.Core
 Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders) 0.6.0-alpha.1721  (MIT)  [L360]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-live-host, the helper of the live preview, which shows a dictation's words while the recording runs (a Native AOT build: compiled into the program; on macOS also libsharplight_cpu.dylib, on Linux x64 also libsharplight_cpu.so). Source: https://github.com/infernitytech/sharplight (commit d55c8e773b; Sharplight's own prerelease packages 0.6.0-alpha.1721 of that commit, which src-live-host/sharplight.lock pins with their checksums)
-SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.1721 pins it  (Apache-2.0 WITH LLVM-exception)  [L361, L362, L363]
+SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.1721 pins it  (Apache-2.0 WITH LLVM-exception)  [L362, L363, L364]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1721 pins the same version (SlangShaderSharp.dll; in a Native AOT build compiled into the program). Source: https://github.com/DominicMaas/SlangShaderSharp, https://www.nuget.org/packages/SlangShaderSharp
-Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.1721 pins it)  (Apache-2.0 WITH LLVM-exception)  [L361, L362, L363]
+Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.1721 pins it)  (Apache-2.0 WITH LLVM-exception)  [L362, L363, L364]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1721 pins the same version: libslang-compiler (.dylib, .so, .dll), which compiles the model's GPU kernels. Source: https://github.com/shader-slang/slang (tag v2026.22)
 SPIRV-Headers (in Slang) the commit Slang 2026.22 pins (86f980c731e6)  (MIT-Khronos-old)  [L364]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler. Source: https://github.com/KhronosGroup/SPIRV-Headers
@@ -792,9 +792,9 @@ fast_float (in Slang) the commit Slang 2026.22 pins (e0b53eaf63c6)  (MIT OR Apac
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler. Source: https://github.com/fastfloat/fast_float
 Vortice.Vulkan 3.3.0, as Sharplight 0.6.0-alpha.1721 pins it  (MIT)  [L370]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1721 pins the same version (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program). Source: https://github.com/amerkoleci/Vortice.Vulkan, https://www.nuget.org/packages/Vortice.Vulkan
-.NET runtime (Microsoft.NETCore.App) 11.0.0, from the .NET SDK 11.0.100  (MIT)  [L371, L372]
+.NET runtime (Microsoft.NETCore.App) 11.0.0, from the .NET SDK 11.0.100  (MIT)  [L372, L373]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview (which also carries Microsoft.Extensions.DependencyInjection 11.0.0, from the same repository under the same license): the .NET runtime and base libraries (self-contained JIT build: libcoreclr, System.*.dll and the native System.* libraries, on Windows also msquic.dll; Native AOT build: compiled into the program). Source: https://github.com/dotnet/runtime (tag v11.0.0), https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.osx-arm64
-ASP.NET Core runtime (Microsoft.AspNetCore.App) 11.0.0, from the .NET SDK 11.0.100  (MIT)  [L371, L373]
+ASP.NET Core runtime (Microsoft.AspNetCore.App) 11.0.0, from the .NET SDK 11.0.100  (MIT)  [L372, L374]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: the web server (Kestrel) that answers DanyWhere's requests (Microsoft.AspNetCore.*.dll and Microsoft.Extensions.*.dll; Native AOT build: compiled into the program). Source: https://github.com/dotnet/aspnetcore (tag v11.0.0), https://www.nuget.org/packages/Microsoft.AspNetCore.App.Runtime.osx-arm64
 Unicode CLDR (language names) 48, as in ICU 78.3 of Bun 1.4.5  (Unicode-3.0)  [L374]
     Every platform: the tray menu's names of the dictation languages in the app's language, which scripts/language-names.ts writes into src-tauri/crates/danywhere-core/data/language-names.json, compiled into the program. Source: https://github.com/unicode-org/cldr (tag release-48)
@@ -836,19 +836,19 @@ Using a changed library: extract the AppImage
 replace the library in squashfs-root/usr/lib/ with an interface-compatible
 build of your own, and start squashfs-root/AppRun.
 
-gir1.2-atk-1.0 2.36.0-3build1  (LGPL-2+)  [L375, L376]
+gir1.2-atk-1.0 2.36.0-3build1  (LGPL-2+)  [L376, L377]
     amd64, arm64. Source package atk1.0.
     Files (amd64, arm64): usr/lib/girepository-1.0/Atk-1.0.typelib
-gir1.2-atspi-2.0 2.44.0-3  (LGPL-2+, AFL-2.1 or GPL-2+, GPL-2, public-domain)  [L377, L378, L376]
+gir1.2-atspi-2.0 2.44.0-3  (LGPL-2+, AFL-2.1 or GPL-2+, GPL-2, public-domain)  [L378, L379, L377]
     amd64, arm64. Source package at-spi2-core.
     Files (amd64, arm64): usr/lib/girepository-1.0/Atspi-2.0.typelib
-gir1.2-dazzle-1.0 3.44.0-1  (GPL-3+, LGPL-3+, LGPL-2.1+, GPL-2+, GPL-3+ or LGPL-2.1+)  [L379, L378, L380, L381, L382]
+gir1.2-dazzle-1.0 3.44.0-1  (GPL-3+, LGPL-3+, LGPL-2.1+, GPL-2+, GPL-3+ or LGPL-2.1+)  [L380, L379, L381, L382, L383]
     amd64, arm64. Source package libdazzle.
     Files (amd64, arm64): usr/lib/girepository-1.0/Dazzle-1.0.typelib
-gir1.2-dbusmenu-glib-0.4 16.04.1+18.10.20180917-0ubuntu8  (GPL-3, LGPL-2.1 | LGPL-3)  [L383, L380, L381, L382]
+gir1.2-dbusmenu-glib-0.4 16.04.1+18.10.20180917-0ubuntu8  (GPL-3, LGPL-2.1 | LGPL-3)  [L384, L381, L382, L383]
     amd64, arm64. Source package libdbusmenu.
     Files (amd64, arm64): usr/lib/girepository-1.0/Dbusmenu-0.4.typelib
-gir1.2-freedesktop 1.72.0-1  (GPL-2+, LGPL-2+, BSD-2-clause, MIT)  [L384, L378, L376]
+gir1.2-freedesktop 1.72.0-1  (GPL-2+, LGPL-2+, BSD-2-clause, MIT)  [L385, L379, L377]
     amd64, arm64. Source package gobject-introspection.
     Files (amd64, arm64): usr/lib/girepository-1.0/DBus-1.0.typelib,
       usr/lib/girepository-1.0/DBusGLib-1.0.typelib,
@@ -862,32 +862,32 @@ gir1.2-freedesktop 1.72.0-1  (GPL-2+, LGPL-2+, BSD-2-clause, MIT)  [L384, L378, 
       usr/lib/girepository-1.0/xft-2.0.typelib,
       usr/lib/girepository-1.0/xlib-2.0.typelib,
       usr/lib/girepository-1.0/xrandr-1.3.typelib
-gir1.2-gdkpixbuf-2.0 2.42.8+dfsg-1ubuntu0.5  (LGPL-2+ and LGPL-2.1+ and CC0-1.0, GPL-2+)  [L385, L69, L378, L376, L381]
+gir1.2-gdkpixbuf-2.0 2.42.8+dfsg-1ubuntu0.5  (LGPL-2+ and LGPL-2.1+ and CC0-1.0, GPL-2+)  [L386, L69, L379, L377, L382]
     amd64, arm64. Source package gdk-pixbuf.
     Files (amd64, arm64): usr/lib/girepository-1.0/GdkPixbuf-2.0.typelib,
       usr/lib/girepository-1.0/GdkPixdata-2.0.typelib
-gir1.2-glib-2.0 1.72.0-1  (GPL-2+, LGPL-2+, BSD-2-clause, MIT)  [L384, L378, L376]
+gir1.2-glib-2.0 1.72.0-1  (GPL-2+, LGPL-2+, BSD-2-clause, MIT)  [L385, L379, L377]
     amd64, arm64. Source package gobject-introspection.
     Files (amd64, arm64): usr/lib/girepository-1.0/GIRepository-2.0.typelib,
       usr/lib/girepository-1.0/GLib-2.0.typelib,
       usr/lib/girepository-1.0/GModule-2.0.typelib,
       usr/lib/girepository-1.0/GObject-2.0.typelib,
       usr/lib/girepository-1.0/Gio-2.0.typelib
-gir1.2-gtk-3.0 3.24.33-1ubuntu2.2  (LGPL-2+ and LGPL-2.1+ and Expat, LGPL-2+, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive)  [L386, L376, L381, L49]
+gir1.2-gtk-3.0 3.24.33-1ubuntu2.2  (LGPL-2+ and LGPL-2.1+ and Expat, LGPL-2+, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive)  [L387, L377, L382, L49]
     amd64, arm64. Source package gtk+3.0.
     Files (amd64, arm64): usr/lib/girepository-1.0/Gdk-3.0.typelib,
       usr/lib/girepository-1.0/GdkX11-3.0.typelib,
       usr/lib/girepository-1.0/Gtk-3.0.typelib
-gir1.2-gtklayershell-0.1 0.7.0-1  (Expat, LGPL-3+, MIT~OldStyleWithLegalDisclaimer)  [L387, L382]
+gir1.2-gtklayershell-0.1 0.7.0-1  (Expat, LGPL-3+, MIT~OldStyleWithLegalDisclaimer)  [L388, L383]
     amd64, arm64. Source package gtk-layer-shell.
     Files (amd64, arm64): usr/lib/girepository-1.0/GtkLayerShell-0.1.typelib
 gir1.2-harfbuzz-0.0 2.7.4-1ubuntu3.2  (MIT)  [L388]
     amd64, arm64. Source package harfbuzz.
     Files (amd64, arm64): usr/lib/girepository-1.0/HarfBuzz-0.0.typelib
-gir1.2-json-1.0 1.6.6-1build1  (LGPL-2.1+)  [L389, L381]
+gir1.2-json-1.0 1.6.6-1build1  (LGPL-2.1+)  [L390, L382]
     amd64, arm64. Source package json-glib.
     Files (amd64, arm64): usr/lib/girepository-1.0/Json-1.0.typelib
-gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
+gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L391, L49, L379, L381, L377, L382, L392]
     amd64, arm64. Source package pango1.0.
     Files (amd64, arm64): usr/lib/girepository-1.0/Pango-1.0.typelib,
       usr/lib/girepository-1.0/PangoCairo-1.0.typelib,
@@ -895,21 +895,21 @@ gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+,
       usr/lib/girepository-1.0/PangoFc-1.0.typelib,
       usr/lib/girepository-1.0/PangoOT-1.0.typelib,
       usr/lib/girepository-1.0/PangoXft-1.0.typelib
-gir1.2-polkit-1.0 0.105-33ubuntu0.2  (LGPL-2.0+, Apache-2.0)  [L392, L376, L49]
+gir1.2-polkit-1.0 0.105-33ubuntu0.2  (LGPL-2.0+, Apache-2.0)  [L393, L377, L49]
     amd64, arm64. Source package policykit-1.
     Files (amd64, arm64): usr/lib/girepository-1.0/Polkit-1.0.typelib,
       usr/lib/girepository-1.0/PolkitAgent-1.0.typelib
-gir1.2-rsvg-2.0 2.52.5+dfsg-3ubuntu0.2  (LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-BY-3.0, CC-zero-waive-1.0-us, OFL-1.1)  [L393, L376, L49, L394]
+gir1.2-rsvg-2.0 2.52.5+dfsg-3ubuntu0.2  (LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-BY-3.0, CC-zero-waive-1.0-us, OFL-1.1)  [L394, L377, L49, L395]
     amd64, arm64. Source package librsvg.
     Files (amd64, arm64): usr/lib/girepository-1.0/Rsvg-2.0.typelib
-gir1.2-soup-3.0 3.0.7-0ubuntu1  (LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat)  [L395, L381, L394]
+gir1.2-soup-3.0 3.0.7-0ubuntu1  (LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat)  [L396, L382, L395]
     amd64, arm64. Source package libsoup3.
     Files (amd64, arm64): usr/lib/girepository-1.0/Soup-3.0.typelib
-glib-networking 2.72.0-1  (LGPL-2+ and LGPL-2.1+)  [L396, L376, L381]
+glib-networking 2.72.0-1  (LGPL-2+ and LGPL-2.1+)  [L397, L377, L382]
     amd64, arm64. Source package glib-networking.
     Files (amd64): usr/lib/x86_64-linux-gnu/gio/modules/libgiognutls.so
     Files (arm64): usr/lib/aarch64-linux-gnu/gio/modules/libgiognutls.so
-gsettings-desktop-schemas 42.0-1ubuntu1  (LGPL-2.1+)  [L397, L381]
+gsettings-desktop-schemas 42.0-1ubuntu1  (LGPL-2.1+)  [L398, L382]
     amd64, arm64. Source package gsettings-desktop-schemas.
     Files (amd64, arm64): usr/share/glib-2.0/schemas/10_gsettings-desktop-schemas.gschema.override,
       usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.applications.gschema.xml,
@@ -942,10 +942,10 @@ gsettings-desktop-schemas 42.0-1ubuntu1  (LGPL-2.1+)  [L397, L381]
       usr/share/glib-2.0/schemas/org.gnome.system.locale.gschema.xml,
       usr/share/glib-2.0/schemas/org.gnome.system.location.gschema.xml,
       usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml
-gstreamer1.0-gl 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L398, L382]
+gstreamer1.0-gl 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L399, L383]
     amd64, arm64. Source package gst-plugins-base1.0.
     Files (amd64, arm64): usr/lib/gstreamer-1.0/libgstopengl.so
-gstreamer1.0-plugins-base 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L398, L382]
+gstreamer1.0-plugins-base 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L399, L383]
     amd64, arm64. Source package gst-plugins-base1.0.
     Files (amd64, arm64): usr/lib/gstreamer-1.0/libgstadder.so,
       usr/lib/gstreamer-1.0/libgstapp.so,
@@ -973,7 +973,7 @@ gstreamer1.0-plugins-base 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 
       usr/lib/gstreamer-1.0/libgstvideotestsrc.so,
       usr/lib/gstreamer-1.0/libgstvolume.so,
       usr/lib/gstreamer-1.0/libgstvorbis.so
-gstreamer1.0-plugins-good 1.20.3-0ubuntu1.12  (LGPL-2+, LGPL-2.1+, MIT/X11 (BSD like) LGPL-2+, GPL-2+, LGPL, LGPL-2, BSD (3 clause), BSD)  [L399, L382]
+gstreamer1.0-plugins-good 1.20.3-0ubuntu1.12  (LGPL-2+, LGPL-2.1+, MIT/X11 (BSD like) LGPL-2+, GPL-2+, LGPL, LGPL-2, BSD (3 clause), BSD)  [L400, L383]
     amd64, arm64. Source package gst-plugins-good1.0.
     Files (amd64, arm64): usr/lib/gstreamer-1.0/libgst1394.so,
       usr/lib/gstreamer-1.0/libgstaasink.so,
@@ -1040,45 +1040,45 @@ gstreamer1.0-plugins-good 1.20.3-0ubuntu1.12  (LGPL-2+, LGPL-2.1+, MIT/X11 (BSD 
       usr/lib/gstreamer-1.0/libgstwavparse.so,
       usr/lib/gstreamer-1.0/libgstximagesrc.so,
       usr/lib/gstreamer-1.0/libgsty4menc.so
-gstreamer1.0-x 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L398, L382]
+gstreamer1.0-x 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L399, L383]
     amd64, arm64. Source package gst-plugins-base1.0.
     Files (amd64, arm64): usr/lib/gstreamer-1.0/libgstpango.so,
       usr/lib/gstreamer-1.0/libgstximagesink.so,
       usr/lib/gstreamer-1.0/libgstxvimagesink.so
-libaa1 1.4p5-50build1  (LGPL-2.0+, Custom, Abstyles, MIT)  [L400, L376]
+libaa1 1.4p5-50build1  (LGPL-2.0+, Custom, Abstyles, MIT)  [L401, L377]
     amd64, arm64. Source package aalib.
     Files (amd64, arm64): usr/lib/libaa.so.1
-libapparmor1 3.0.4-2ubuntu2.5  (GPL-2+, BSD-3-clause or GPL-2+, LGPL-2.1+, GPL-2)  [L401, L378, L381]
+libapparmor1 3.0.4-2ubuntu2.5  (GPL-2+, BSD-3-clause or GPL-2+, LGPL-2.1+, GPL-2)  [L402, L379, L382]
     amd64, arm64. Source package apparmor.
     Files (amd64, arm64): usr/lib/libapparmor.so.1
-libappindicator3-1 12.10.1+20.10.20200706.1-0ubuntu1  (GPL v3, LGPL v2.1)  [L402, L380, L381]
+libappindicator3-1 12.10.1+20.10.20200706.1-0ubuntu1  (GPL v3, LGPL v2.1)  [L403, L381, L382]
     amd64, arm64. Source package libappindicator.
     Files (amd64, arm64): usr/lib/libappindicator3.so.1
-libasyncns0 0.8-6build2  (LGPL-2.1+)  [L403, L381]
+libasyncns0 0.8-6build2  (LGPL-2.1+)  [L404, L382]
     amd64, arm64. Source package libasyncns.
     Files (amd64, arm64): usr/lib/libasyncns.so.0
-libatk-bridge2.0-0 2.38.0-3  (LGPL-2+, GPL-2)  [L404, L378, L376]
+libatk-bridge2.0-0 2.38.0-3  (LGPL-2+, GPL-2)  [L405, L379, L377]
     amd64, arm64. Source package at-spi2-atk.
     Files (amd64, arm64): usr/lib/libatk-bridge-2.0.so.0
-libatk1.0-0 2.36.0-3build1  (LGPL-2+)  [L375, L376]
+libatk1.0-0 2.36.0-3build1  (LGPL-2+)  [L376, L377]
     amd64, arm64. Source package atk1.0.
     Files (amd64, arm64): usr/lib/libatk-1.0.so.0
-libatomic1 12.3.0-1ubuntu1~22.04.5  (GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat)  [L405, L406, L407, L378, L380, L381, L382]
+libatomic1 12.3.0-1ubuntu1~22.04.5  (GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat)  [L406, L407, L408, L379, L381, L382, L383]
     amd64, arm64. Source package gcc-12.
     Files (amd64, arm64): usr/lib/libatomic.so.1
-libatspi2.0-0 2.44.0-3  (LGPL-2+, AFL-2.1 or GPL-2+, GPL-2, public-domain)  [L377, L378, L376]
+libatspi2.0-0 2.44.0-3  (LGPL-2+, AFL-2.1 or GPL-2+, GPL-2, public-domain)  [L378, L379, L377]
     amd64, arm64. Source package at-spi2-core.
     Files (amd64, arm64): usr/lib/libatspi.so.0
-libavahi-client3 0.8-5ubuntu5.5  (LGPL-2+, GPL-2)  [L408, L378, L380, L376, L381]
+libavahi-client3 0.8-5ubuntu5.5  (LGPL-2+, GPL-2)  [L409, L379, L381, L377, L382]
     amd64, arm64. Source package avahi.
     Files (amd64, arm64): usr/lib/libavahi-client.so.3
-libavahi-common3 0.8-5ubuntu5.5  (LGPL-2+, GPL-2)  [L408, L378, L380, L376, L381]
+libavahi-common3 0.8-5ubuntu5.5  (LGPL-2+, GPL-2)  [L409, L379, L381, L377, L382]
     amd64, arm64. Source package avahi.
     Files (amd64, arm64): usr/lib/libavahi-common.so.3
-libavc1394-0 0.5.4-5build2  (LGPL-2.1+, GPL-2+)  [L409, L381, L378]
+libavc1394-0 0.5.4-5build2  (LGPL-2.1+, GPL-2+)  [L410, L382, L379]
     amd64, arm64. Source package libavc1394.
     Files (amd64, arm64): usr/lib/libavc1394.so.0, usr/lib/librom1394.so.0
-libblkid1 2.37.2-4ubuntu3.6  (GPL-2+, GPL-2, GPL-3+, public-domain, BSD-4-clause, MIT, BSD-2-clause, BSD-3-clause, LGPL-2+, LGPL-2.1+, LGPL, LGPL-3+)  [L410, L378, L380, L382, L376, L381]
+libblkid1 2.37.2-4ubuntu3.6  (GPL-2+, GPL-2, GPL-3+, public-domain, BSD-4-clause, MIT, BSD-2-clause, BSD-3-clause, LGPL-2+, LGPL-2.1+, LGPL, LGPL-3+)  [L411, L379, L381, L383, L377, L382]
     amd64, arm64. Source package util-linux.
     Files (amd64, arm64): usr/lib/libblkid.so.1
 libbrotli1 1.0.9-2ubuntu0.1  (MIT)  [L411]
@@ -1088,77 +1088,77 @@ libbrotli1 1.0.9-2ubuntu0.1  (MIT)  [L411]
 libbsd0 0.11.5-1  (BSD-3-clause, BSD-4-clause-Niels-Provos, BSD-4-clause-Christopher-G-Demetriou, BSD-3-clause-Regents, BSD-3-clause-Regents and BSD-2-clause-NetBSD, BSD-3-clause-author, BSD-3-clause-John-Birrell, BSD-5-clause-Peter-Wemm, BSD-2-clause-NetBSD, BSD-2-clause, BSD-2-clause-verbatim, BSD-2-clause-author, ISC, ISC-Original, Expat, public-domain, Beerware)  [L412]
     amd64, arm64. Source package libbsd.
     Files (amd64, arm64): usr/lib/libbsd.so.0
-libbz2-1.0 1.0.8-5ubuntu0.1  (BSD-variant, GPL-2)  [L413, L378]
+libbz2-1.0 1.0.8-5ubuntu0.1  (BSD-variant, GPL-2)  [L414, L379]
     amd64, arm64. Source package bzip2.
     Files (amd64, arm64): usr/lib/libbz2.so.1.0
-libcaca0 0.99.beta19-2.2ubuntu4.2  (WTFPL-2, LGPL-2.1+)  [L414, L381, L382]
+libcaca0 0.99.beta19-2.2ubuntu4.2  (WTFPL-2, LGPL-2.1+)  [L415, L382, L383]
     amd64, arm64. Source package libcaca.
     Files (amd64, arm64): usr/lib/libcaca.so.0
-libcairo-gobject2 1.16.0-5ubuntu2.1  (LGPL-2.1 or MPL-1.1, MIT/X11)  [L415, L381, L391]
+libcairo-gobject2 1.16.0-5ubuntu2.1  (LGPL-2.1 or MPL-1.1, MIT/X11)  [L416, L382, L392]
     amd64, arm64. Source package cairo.
     Files (amd64, arm64): usr/lib/libcairo-gobject.so.2
-libcairo2 1.16.0-5ubuntu2.1  (LGPL-2.1 or MPL-1.1, MIT/X11)  [L415, L381, L391]
+libcairo2 1.16.0-5ubuntu2.1  (LGPL-2.1 or MPL-1.1, MIT/X11)  [L416, L382, L392]
     amd64, arm64. Source package cairo.
     Files (amd64, arm64): usr/lib/libcairo.so.2
-libcap2 1:2.44-1ubuntu0.22.04.3  (BSD-3-clause or GPL-2, BSD-3-clause or GPL-2+)  [L416, L378]
+libcap2 1:2.44-1ubuntu0.22.04.3  (BSD-3-clause or GPL-2, BSD-3-clause or GPL-2+)  [L417, L379]
     amd64, arm64. Source package libcap2.
     Files (amd64, arm64): usr/lib/libcap.so.2
-libcdparanoia0 3.10.2+debian-14build2  (GPL-2+, LGPL-2.1+)  [L417, L378, L381]
+libcdparanoia0 3.10.2+debian-14build2  (GPL-2+, LGPL-2.1+)  [L418, L379, L382]
     amd64, arm64. Source package cdparanoia.
     Files (amd64, arm64): usr/lib/libcdda_interface.so.0,
       usr/lib/libcdda_paranoia.so.0
-libcolord2 1.4.6-1  (GPL-2+, LGPL-2.1+, GFDL-NIV, CC0)  [L418, L378]
+libcolord2 1.4.6-1  (GPL-2+, LGPL-2.1+, GFDL-NIV, CC0)  [L419, L379]
     amd64, arm64. Source package colord.
     Files (amd64, arm64): usr/lib/libcolord.so.2
-libcups2 2.4.1op1-1ubuntu4.24  (Apache-2.0-with-GPL2-LGPL2-Exception, FSFUL, Zlib, Apache-2.0, Apache-2.0-with-GPL2-LGPL2-Exception or BSD-2-clause)  [L419, L49]
+libcups2 2.4.1op1-1ubuntu4.24  (Apache-2.0-with-GPL2-LGPL2-Exception, FSFUL, Zlib, Apache-2.0, Apache-2.0-with-GPL2-LGPL2-Exception or BSD-2-clause)  [L420, L49]
     amd64, arm64. Source package cups.
     Files (amd64, arm64): usr/lib/libcups.so.2
-libdatrie1 0.2.13-2  (LGPL-2.1+, GPL-2+)  [L420, L381, L378]
+libdatrie1 0.2.13-2  (LGPL-2.1+, GPL-2+)  [L421, L382, L379]
     amd64, arm64. Source package libdatrie.
     Files (amd64, arm64): usr/lib/libdatrie.so.1
 libdb5.3 5.3.28+dfsg1-0.8ubuntu3  (Sleepycat, BSD-3-clause)  [L421]
     amd64, arm64. Source package db5.3.
     Files (amd64, arm64): usr/lib/libdb-5.3.so
-libdbus-1-3 1.12.20-2ubuntu4.3  (GPL-2+ or AFL-2.1, GPL-2+, Expat, BSD-3-clause, BSD-3-clause-generic, GPL-2+ or AFL-2.1, and Tcl-BSDish, g10-permissive)  [L422, L378]
+libdbus-1-3 1.12.20-2ubuntu4.3  (GPL-2+ or AFL-2.1, GPL-2+, Expat, BSD-3-clause, BSD-3-clause-generic, GPL-2+ or AFL-2.1, and Tcl-BSDish, g10-permissive)  [L423, L379]
     amd64, arm64. Source package dbus.
     Files (amd64, arm64): usr/lib/libdbus-1.so.3
-libdbusmenu-glib4 16.04.1+18.10.20180917-0ubuntu8  (GPL-3, LGPL-2.1 | LGPL-3)  [L383, L380, L381, L382]
+libdbusmenu-glib4 16.04.1+18.10.20180917-0ubuntu8  (GPL-3, LGPL-2.1 | LGPL-3)  [L384, L381, L382, L383]
     amd64, arm64. Source package libdbusmenu.
     Files (amd64, arm64): usr/lib/libdbusmenu-glib.so.4
-libdbusmenu-gtk3-4 16.04.1+18.10.20180917-0ubuntu8  (GPL-3, LGPL-2.1 | LGPL-3)  [L383, L380, L381, L382]
+libdbusmenu-gtk3-4 16.04.1+18.10.20180917-0ubuntu8  (GPL-3, LGPL-2.1 | LGPL-3)  [L384, L381, L382, L383]
     amd64, arm64. Source package libdbusmenu.
     Files (amd64, arm64): usr/lib/libdbusmenu-gtk3.so.4
 libdeflate0 1.10-2  (Expat)  [L423]
     amd64, arm64. Source package libdeflate.
     Files (amd64, arm64): usr/lib/libdeflate.so.0
-libdv4 1.0.0-14build1  (LGPL-2.1+, GPL-2+)  [L424, L381, L378]
+libdv4 1.0.0-14build1  (LGPL-2.1+, GPL-2+)  [L425, L382, L379]
     amd64, arm64. Source package libdv.
     Files (amd64, arm64): usr/lib/libdv.so.4
-libdw1 0.186-1ubuntu0.2  (LGPL-3+ or GPL-2+, GPL-3+)  [L425, L378, L380, L382]
+libdw1 0.186-1ubuntu0.2  (LGPL-3+ or GPL-2+, GPL-3+)  [L426, L379, L381, L383]
     amd64, arm64. Source package elfutils.
     Files (amd64, arm64): usr/lib/libdw.so.1
-libelf1 0.186-1ubuntu0.2  (LGPL-3+ or GPL-2+, GPL-3+)  [L425, L378, L380, L382]
+libelf1 0.186-1ubuntu0.2  (LGPL-3+ or GPL-2+, GPL-3+)  [L426, L379, L381, L383]
     amd64, arm64. Source package elfutils.
     Files (amd64, arm64): usr/lib/libelf.so.1
-libenchant-2-2 2.3.2-1ubuntu2  (LGPL-2.1+, Expat, LGPL-2.0+, LGPL-3.0+, GPL-3.0+, FSFAP, GPL-2.0+)  [L426, L376, L382, L380, L378, L381]
+libenchant-2-2 2.3.2-1ubuntu2  (LGPL-2.1+, Expat, LGPL-2.0+, LGPL-3.0+, GPL-3.0+, FSFAP, GPL-2.0+)  [L427, L377, L383, L381, L379, L382]
     amd64, arm64. Source package enchant-2.
     Files (amd64, arm64): usr/lib/libenchant-2.so.2
 libepoxy0 1.5.10-1  (Expat)  [L427]
     amd64, arm64. Source package libepoxy.
     Files (amd64, arm64): usr/lib/libepoxy.so.0
-libevdev2 1.12.1+dfsg-1  (MIT, Apache-2.0, BSD-3, GPL-2, GPL-2+)  [L428, L378, L49]
+libevdev2 1.12.1+dfsg-1  (MIT, Apache-2.0, BSD-3, GPL-2, GPL-2+)  [L429, L379, L49]
     amd64, arm64. Source package libevdev.
     Files (amd64, arm64): usr/lib/libevdev.so.2
-libffi8 3.4.2-4  (Expat, GPL-2+)  [L429, L378, L380]
+libffi8 3.4.2-4  (Expat, GPL-2+)  [L430, L379, L381]
     amd64, arm64. Source package libffi.
     Files (amd64, arm64): usr/lib/libffi.so.8
-libflac8 1.3.3-2ubuntu0.2  (GPL-2+ or LGPL-2.1+, GFDL-1.1+, GPL-2+, BSD-3-clause, LGPL-2.1+, LGPL-2+, Public-domain, ISC)  [L430, L407, L376, L378, L381]
+libflac8 1.3.3-2ubuntu0.2  (GPL-2+ or LGPL-2.1+, GFDL-1.1+, GPL-2+, BSD-3-clause, LGPL-2.1+, LGPL-2+, Public-domain, ISC)  [L431, L408, L377, L379, L382]
     amd64, arm64. Source package flac.
     Files (amd64, arm64): usr/lib/libFLAC.so.8
-libgcrypt20 1.9.4-3ubuntu3.3  (LGPL-2.1+, GPL-2+, BSD, public-domain)  [L431, L378, L381, L382]
+libgcrypt20 1.9.4-3ubuntu3.3  (LGPL-2.1+, GPL-2+, BSD, public-domain)  [L432, L379, L382, L383]
     amd64, arm64. Source package libgcrypt20.
     Files (amd64, arm64): usr/lib/libgcrypt.so.20
-libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5  (LGPL-2+ and LGPL-2.1+ and CC0-1.0, GPL-2+)  [L385, L69, L378, L376, L381]
+libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5  (LGPL-2+ and LGPL-2.1+ and CC0-1.0, GPL-2+)  [L386, L69, L379, L377, L382]
     amd64, arm64. Source package gdk-pixbuf.
     Files (amd64, arm64): usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-ani.so,
       usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-bmp.so,
@@ -1173,34 +1173,34 @@ libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5  (LGPL-2+ and LGPL-2.1+ and CC0-1.0, 
       usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-xpm.so,
       usr/lib/libgdk_pixbuf-2.0.so, usr/lib/libgdk_pixbuf-2.0.so.0,
       usr/lib/libgdk_pixbuf-2.0.so.0.4200.8
-libglib2.0-0 2.72.4-0ubuntu2.11  (Expat, GPL-2+)  [L432, L382]
+libglib2.0-0 2.72.4-0ubuntu2.11  (Expat, GPL-2+)  [L433, L383]
     amd64, arm64. Source package glib2.0.
     Files (amd64, arm64): usr/lib/libgio-2.0.so, usr/lib/libgio-2.0.so.0,
       usr/lib/libgio-2.0.so.0.7200.4, usr/lib/libglib-2.0.so.0,
       usr/lib/libgmodule-2.0.so.0, usr/lib/libgobject-2.0.so,
       usr/lib/libgobject-2.0.so.0, usr/lib/libgobject-2.0.so.0.7200.4
-libglib2.0-dev 2.72.4-0ubuntu2.11  (Expat, GPL-2+)  [L432, L382]
+libglib2.0-dev 2.72.4-0ubuntu2.11  (Expat, GPL-2+)  [L433, L383]
     amd64, arm64. Source package glib2.0.
     Files (amd64, arm64): usr/share/glib-2.0/schemas/gschema.dtd
-libgnutls30 3.7.3-4ubuntu1.9  (Apache-2.0, Expat, LGPLv2.1+, LGPLv3+_or_GPLv2+, GPLv3+, BSD-3-Clause)  [L433, L382, L380, L434, L49]
+libgnutls30 3.7.3-4ubuntu1.9  (Apache-2.0, Expat, LGPLv2.1+, LGPLv3+_or_GPLv2+, GPLv3+, BSD-3-Clause)  [L434, L383, L381, L435, L49]
     amd64, arm64. Source package gnutls28.
     Files (amd64, arm64): usr/lib/libgnutls.so.30
-libgpm2 1.20.7-10build1  (GPL-2.0+, GPL-3.0+)  [L435, L378, L380]
+libgpm2 1.20.7-10build1  (GPL-2.0+, GPL-3.0+)  [L436, L379, L381]
     amd64, arm64. Source package gpm.
     Files (amd64, arm64): usr/lib/libgpm.so.2
 libgraphene-1.0-0 1.10.8-1  (Expat)  [L436]
     amd64, arm64. Source package graphene.
     Files (amd64, arm64): usr/lib/libgraphene-1.0.so.0
-libgraphite2-3 1.3.14-1ubuntu0.1  (LGPL-2.1+ or MPL-1.1 or GPL-2+, LGPL-2.1+, public-domain, Artistic or GPL-1+, LGPL-2.1+ or GPL-2+ or MPL-1.1, custom-sil-open-font-license)  [L437, L406, L438, L378, L391, L381]
+libgraphite2-3 1.3.14-1ubuntu0.1  (LGPL-2.1+ or MPL-1.1 or GPL-2+, LGPL-2.1+, public-domain, Artistic or GPL-1+, LGPL-2.1+ or GPL-2+ or MPL-1.1, custom-sil-open-font-license)  [L438, L407, L439, L379, L392, L382]
     amd64, arm64. Source package graphite2.
     Files (amd64, arm64): usr/lib/libgraphite2.so.3
-libgssapi-krb5-2 1.19.2-2ubuntu0.12  (MIT/X11, BSD, GPL-2+)  [L439, L378]
+libgssapi-krb5-2 1.19.2-2ubuntu0.12  (MIT/X11, BSD, GPL-2+)  [L440, L379]
     amd64, arm64. Source package krb5.
     Files (amd64, arm64): usr/lib/libgssapi_krb5.so.2
-libgstreamer-gl1.0-0 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L398, L382]
+libgstreamer-gl1.0-0 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L399, L383]
     amd64, arm64. Source package gst-plugins-base1.0.
     Files (amd64, arm64): usr/lib/libgstgl-1.0.so.0
-libgstreamer-plugins-base1.0-0 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L398, L382]
+libgstreamer-plugins-base1.0-0 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+)  [L399, L383]
     amd64, arm64. Source package gst-plugins-base1.0.
     Files (amd64, arm64): usr/lib/libgstallocators-1.0.so.0,
       usr/lib/libgstapp-1.0.so.0, usr/lib/libgstaudio-1.0.so.0,
@@ -1208,11 +1208,11 @@ libgstreamer-plugins-base1.0-0 1.20.1-1ubuntu0.10  (LGPL-2+, BSD (2 clause), MIT
       usr/lib/libgstriff-1.0.so.0, usr/lib/libgstrtp-1.0.so.0,
       usr/lib/libgstrtsp-1.0.so.0, usr/lib/libgstsdp-1.0.so.0,
       usr/lib/libgsttag-1.0.so.0, usr/lib/libgstvideo-1.0.so.0
-libgstreamer-plugins-good1.0-0 1.20.3-0ubuntu1.12  (LGPL-2+, LGPL-2.1+, MIT/X11 (BSD like) LGPL-2+, GPL-2+, LGPL, LGPL-2, BSD (3 clause), BSD)  [L399, L382]
+libgstreamer-plugins-good1.0-0 1.20.3-0ubuntu1.12  (LGPL-2+, LGPL-2.1+, MIT/X11 (BSD like) LGPL-2+, GPL-2+, LGPL, LGPL-2, BSD (3 clause), BSD)  [L400, L383]
     amd64, arm64. Source package gst-plugins-good1.0.
     Files (amd64, arm64): usr/lib/libgstbasecamerabinsrc-1.0.so.0,
       usr/lib/libgstphotography-1.0.so.0
-libgstreamer1.0-0 1.20.3-0ubuntu1.2  (LGPL-2+, LGPL-2.1+, GPL-2+, GPL-3+)  [L440, L382]
+libgstreamer1.0-0 1.20.3-0ubuntu1.2  (LGPL-2+, LGPL-2.1+, GPL-2+, GPL-3+)  [L441, L383]
     amd64, arm64. Source package gstreamer1.0.
     Files (amd64, arm64): usr/lib/gstreamer-1.0/libgstcoreelements.so,
       usr/lib/gstreamer-1.0/libgstcoretracers.so,
@@ -1220,7 +1220,7 @@ libgstreamer1.0-0 1.20.3-0ubuntu1.2  (LGPL-2+, LGPL-2.1+, GPL-2+, GPL-3+)  [L440
       usr/lib/gstreamer1.0/gstreamer-1.0/gst-ptp-helper,
       usr/lib/libgstbase-1.0.so.0, usr/lib/libgstcontroller-1.0.so.0,
       usr/lib/libgstnet-1.0.so.0, usr/lib/libgstreamer-1.0.so.0
-libgtk-3-0 3.24.33-1ubuntu2.2  (LGPL-2+ and LGPL-2.1+ and Expat, LGPL-2+, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive)  [L386, L376, L381, L49]
+libgtk-3-0 3.24.33-1ubuntu2.2  (LGPL-2+ and LGPL-2.1+ and Expat, LGPL-2+, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive)  [L387, L377, L382, L49]
     amd64, arm64. Source package gtk+3.0.
     Files (amd64, arm64): usr/lib/gtk-3.0/3.0.0/immodules/im-am-et.so,
       usr/lib/gtk-3.0/3.0.0/immodules/im-broadway.so,
@@ -1241,80 +1241,80 @@ libgtk-3-0 3.24.33-1ubuntu2.2  (LGPL-2+ and LGPL-2.1+ and Expat, LGPL-2+, other,
       usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-lpr.so,
       usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-test.so,
       usr/lib/libgdk-3.so.0, usr/lib/libgtk-3.so.0
-libgtk-3-common 3.24.33-1ubuntu2.2  (LGPL-2+ and LGPL-2.1+ and Expat, LGPL-2+, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive)  [L386, L376, L381, L49]
+libgtk-3-common 3.24.33-1ubuntu2.2  (LGPL-2+ and LGPL-2.1+ and Expat, LGPL-2+, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive)  [L387, L377, L382, L49]
     amd64, arm64. Source package gtk+3.0.
     Files (amd64, arm64): usr/share/glib-2.0/schemas/org.gtk.Settings.ColorChooser.gschema.xml,
       usr/share/glib-2.0/schemas/org.gtk.Settings.Debug.gschema.xml,
       usr/share/glib-2.0/schemas/org.gtk.Settings.EmojiChooser.gschema.xml,
       usr/share/glib-2.0/schemas/org.gtk.Settings.FileChooser.gschema.xml
-libgtk-layer-shell0 0.7.0-1  (Expat, LGPL-3+, MIT~OldStyleWithLegalDisclaimer)  [L387, L382]
+libgtk-layer-shell0 0.7.0-1  (Expat, LGPL-3+, MIT~OldStyleWithLegalDisclaimer)  [L388, L383]
     amd64, arm64. Source package gtk-layer-shell.
     Files (amd64, arm64): usr/lib/libgtk-layer-shell.so.0
-libgudev-1.0-0 1:237-2build1  (LGPL-2+)  [L441, L376]
+libgudev-1.0-0 1:237-2build1  (LGPL-2+)  [L442, L377]
     amd64, arm64. Source package libgudev 237-2build1.
     Files (amd64, arm64): usr/lib/libgudev-1.0.so.0
 libharfbuzz-icu0 2.7.4-1ubuntu3.2  (MIT)  [L388]
     amd64, arm64. Source package harfbuzz.
     Files (amd64, arm64): usr/lib/libharfbuzz-icu.so.0
-libhogweed6 3.7.3-1build2  (LGPL-3+ or GPL-2+, LGPL-2+, Expat, GPL-3+, GPL-2+, GPL-3+ with Autoconf exception, public-domain, GPL-2, GAP)  [L442, L376, L378, L382, L380]
+libhogweed6 3.7.3-1build2  (LGPL-3+ or GPL-2+, LGPL-2+, Expat, GPL-3+, GPL-2+, GPL-3+ with Autoconf exception, public-domain, GPL-2, GAP)  [L443, L377, L379, L383, L381]
     amd64, arm64. Source package nettle.
     Files (amd64, arm64): usr/lib/libhogweed.so.6
-libhyphen0 2.8.8-7build2  (GPL-2+ or LGPL-2.1+ or MPL-1.1+, GPL-2+)  [L443, L378, L381]
+libhyphen0 2.8.8-7build2  (GPL-2+ or LGPL-2.1+ or MPL-1.1+, GPL-2+)  [L444, L379, L382]
     amd64, arm64. Source package hyphen.
     Files (amd64, arm64): usr/lib/libhyphen.so.0
-libicu70 70.1-2ubuntu1.2  (MIT, GPL-3)  [L444, L380]
+libicu70 70.1-2ubuntu1.2  (MIT, GPL-3)  [L445, L381]
     amd64, arm64. Source package icu.
     Files (amd64, arm64): usr/lib/libicudata.so.70, usr/lib/libicui18n.so.70,
       usr/lib/libicuuc.so.70
-libidn2-0 2.3.2-2build1  (GPL-3+, LGPL-3+ or GPL-2+, Unicode)  [L445, L380, L378, L382]
+libidn2-0 2.3.2-2build1  (GPL-3+, LGPL-3+ or GPL-2+, Unicode)  [L446, L381, L379, L383]
     amd64, arm64. Source package libidn2.
     Files (amd64, arm64): usr/lib/libidn2.so.0
-libiec61883-0 1.2.0-4build3  (LGPL-2.1+)  [L446, L381]
+libiec61883-0 1.2.0-4build3  (LGPL-2.1+)  [L447, L382]
     amd64, arm64. Source package libiec61883.
     Files (amd64, arm64): usr/lib/libiec61883.so.0
-libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1  (BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0)  [L447, L49, L378, L380, L376, L381, L391, L394]
+libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1  (BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0)  [L448, L49, L379, L381, L377, L382, L392, L395]
     amd64, arm64. Source package webkit2gtk.
     Files (amd64, arm64): usr/lib/libjavascriptcoregtk-4.1.so.0
-libjbig0 2.1-3.1ubuntu0.22.04.1  (GPL-2+)  [L448, L378]
+libjbig0 2.1-3.1ubuntu0.22.04.1  (GPL-2+)  [L449, L379]
     amd64, arm64. Source package jbigkit.
     Files (amd64, arm64): usr/lib/libjbig.so.0
-libjpeg-turbo8 2.1.2-0ubuntu1  (JPEG, LGPL-2.1)  [L449, L381]
+libjpeg-turbo8 2.1.2-0ubuntu1  (JPEG, LGPL-2.1)  [L450, L382]
     amd64, arm64. Source package libjpeg-turbo.
     Files (amd64, arm64): usr/lib/libjpeg.so.8
-libk5crypto3 1.19.2-2ubuntu0.12  (MIT/X11, BSD, GPL-2+)  [L439, L378]
+libk5crypto3 1.19.2-2ubuntu0.12  (MIT/X11, BSD, GPL-2+)  [L440, L379]
     amd64, arm64. Source package krb5.
     Files (amd64, arm64): usr/lib/libk5crypto.so.3
-libkeyutils1 1.6.1-2ubuntu3  (GPL-2+, LGPL-2+)  [L450, L378, L376]
+libkeyutils1 1.6.1-2ubuntu3  (GPL-2+, LGPL-2+)  [L451, L379, L377]
     amd64, arm64. Source package keyutils.
     Files (amd64, arm64): usr/lib/libkeyutils.so.1
-libkrb5-3 1.19.2-2ubuntu0.12  (MIT/X11, BSD, GPL-2+)  [L439, L378]
+libkrb5-3 1.19.2-2ubuntu0.12  (MIT/X11, BSD, GPL-2+)  [L440, L379]
     amd64, arm64. Source package krb5.
     Files (amd64, arm64): usr/lib/libkrb5.so.3
-libkrb5support0 1.19.2-2ubuntu0.12  (MIT/X11, BSD, GPL-2+)  [L439, L378]
+libkrb5support0 1.19.2-2ubuntu0.12  (MIT/X11, BSD, GPL-2+)  [L440, L379]
     amd64, arm64. Source package krb5.
     Files (amd64, arm64): usr/lib/libkrb5support.so.0
-liblcms2-2 2.12~rc1-2ubuntu0.1  (MIT, GPL-3, GPL-2+)  [L451, L380, L378]
+liblcms2-2 2.12~rc1-2ubuntu0.1  (MIT, GPL-3, GPL-2+)  [L452, L381, L379]
     amd64, arm64. Source package lcms2.
     Files (amd64, arm64): usr/lib/liblcms2.so.2
-liblz4-1 1.9.3-2build2  (BSD-2-clause, GPL-2+, GPL-2)  [L452, L378]
+liblz4-1 1.9.3-2build2  (BSD-2-clause, GPL-2+, GPL-2)  [L453, L379]
     amd64, arm64. Source package lz4.
     Files (amd64, arm64): usr/lib/liblz4.so.1
-liblzma5 5.2.5-2ubuntu1.2  (PD, probably-PD, GPL-2+, LGPL-2.1+, permissive-fsf, Autoconf, GPL-2, none, permissive-nowarranty, config-h, noderivs, PD-debian)  [L453, L378, L376, L381, L380]
+liblzma5 5.2.5-2ubuntu1.2  (PD, probably-PD, GPL-2+, LGPL-2.1+, permissive-fsf, Autoconf, GPL-2, none, permissive-nowarranty, config-h, noderivs, PD-debian)  [L454, L379, L377, L382, L381]
     amd64, arm64. Source package xz-utils.
     Files (amd64, arm64): usr/lib/liblzma.so.5
-libmanette-0.2-0 0.2.6-3build1  (LGPL-2.1+)  [L454, L381]
+libmanette-0.2-0 0.2.6-3build1  (LGPL-2.1+)  [L455, L382]
     amd64, arm64. Source package libmanette.
     Files (amd64, arm64): usr/lib/libmanette-0.2.so.0
 libmd0 1.0.4-1build1  (BSD-3-clause, BSD-3-clause-Aaron-D-Gifford, BSD-2-clause, BSD-2-clause-NetBSD, ISC, Beerware, public-domain-md4, public-domain-md5, public-domain-sha1)  [L455]
     amd64, arm64. Source package libmd.
     Files (amd64, arm64): usr/lib/libmd.so.0
-libmount1 2.37.2-4ubuntu3.6  (GPL-2+, GPL-2, GPL-3+, public-domain, BSD-4-clause, MIT, BSD-2-clause, BSD-3-clause, LGPL-2+, LGPL-2.1+, LGPL, LGPL-3+)  [L410, L378, L380, L382, L376, L381]
+libmount1 2.37.2-4ubuntu3.6  (GPL-2+, GPL-2, GPL-3+, public-domain, BSD-4-clause, MIT, BSD-2-clause, BSD-3-clause, LGPL-2+, LGPL-2.1+, LGPL, LGPL-3+)  [L411, L379, L381, L383, L377, L382]
     amd64, arm64. Source package util-linux.
     Files (amd64, arm64): usr/lib/libmount.so.1
-libmp3lame0 3.100-3build2  (LGPL-2+, LGPL-2.1+, zlib/libpng, BSD-3-clause, GPL-1+)  [L456, L438, L376, L381]
+libmp3lame0 3.100-3build2  (LGPL-2+, LGPL-2.1+, zlib/libpng, BSD-3-clause, GPL-1+)  [L457, L439, L377, L382]
     amd64, arm64. Source package lame.
     Files (amd64, arm64): usr/lib/libmp3lame.so.0
-libmpg123-0 1.29.3-1ubuntu0.1  (LGPL-2.1)  [L457, L381]
+libmpg123-0 1.29.3-1ubuntu0.1  (LGPL-2.1)  [L458, L382]
     amd64, arm64. Source package mpg123.
     Files (amd64, arm64): usr/lib/libmpg123.so.0
 libncurses6 6.3-2ubuntu0.4  (MIT/X11, X11, BSD-3-clause)  [L458]
@@ -1323,10 +1323,10 @@ libncurses6 6.3-2ubuntu0.4  (MIT/X11, X11, BSD-3-clause)  [L458]
 libncursesw6 6.3-2ubuntu0.4  (MIT/X11, X11, BSD-3-clause)  [L458]
     amd64, arm64. Source package ncurses.
     Files (amd64, arm64): usr/lib/libncursesw.so.6
-libnettle8 3.7.3-1build2  (LGPL-3+ or GPL-2+, LGPL-2+, Expat, GPL-3+, GPL-2+, GPL-3+ with Autoconf exception, public-domain, GPL-2, GAP)  [L442, L376, L378, L382, L380]
+libnettle8 3.7.3-1build2  (LGPL-3+ or GPL-2+, LGPL-2+, Expat, GPL-3+, GPL-2+, GPL-3+ with Autoconf exception, public-domain, GPL-2, GAP)  [L443, L377, L379, L383, L381]
     amd64, arm64. Source package nettle.
     Files (amd64, arm64): usr/lib/libnettle.so.8
-libnghttp2-14 1.43.0-1ubuntu0.5  (Expat, MIT, all-permissive, GPL-3+ with autoconf exception, BSD-2-clause, SIL-OFL-1.1)  [L459, L380]
+libnghttp2-14 1.43.0-1ubuntu0.5  (Expat, MIT, all-permissive, GPL-3+ with autoconf exception, BSD-2-clause, SIL-OFL-1.1)  [L460, L381]
     amd64, arm64. Source package nghttp2.
     Files (amd64, arm64): usr/lib/libnghttp2.so.14
 libogg0 1.3.5-0ubuntu3  (BSD-3-clause, rfc3533-license, rfc5334-license)  [L460]
@@ -1338,18 +1338,18 @@ libopus0 1.3.1-0.1build2  (BSD-3-clause)  [L461]
 liborc-0.4-0 1:0.4.32-2ubuntu0.1  (BSD-2-clause, BSD-3-clause)  [L462]
     amd64, arm64. Source package orc.
     Files (amd64, arm64): usr/lib/liborc-0.4.so.0
-libp11-kit0 0.24.0-6ubuntu0.1  (BSD-3-Clause, permissive-like-automake-output, ISC, ISC+IBM, LGPL-2.1+, Apache-2.0, same-as-rest-of-p11kit)  [L463, L381, L49]
+libp11-kit0 0.24.0-6ubuntu0.1  (BSD-3-Clause, permissive-like-automake-output, ISC, ISC+IBM, LGPL-2.1+, Apache-2.0, same-as-rest-of-p11kit)  [L464, L382, L49]
     amd64, arm64. Source package p11-kit.
     Files (amd64, arm64): usr/lib/libp11-kit.so.0
-libpango-1.0-0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
+libpango-1.0-0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L391, L49, L379, L381, L377, L382, L392]
     amd64, arm64. Source package pango1.0.
     Files (amd64, arm64): usr/lib/libpango-1.0.so, usr/lib/libpango-1.0.so.0,
       usr/lib/libpango-1.0.so.0.5000.6
-libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
+libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L391, L49, L379, L381, L377, L382, L392]
     amd64, arm64. Source package pango1.0.
     Files (amd64, arm64): usr/lib/libpangocairo-1.0.so,
       usr/lib/libpangocairo-1.0.so.0, usr/lib/libpangocairo-1.0.so.0.5000.6
-libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
+libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L391, L49, L379, L381, L377, L382, L392]
     amd64, arm64. Source package pango1.0.
     Files (amd64, arm64): usr/lib/libpangoft2-1.0.so,
       usr/lib/libpangoft2-1.0.so.0, usr/lib/libpangoft2-1.0.so.0.5000.6
@@ -1362,65 +1362,65 @@ libpcre3 2:8.39-13ubuntu0.22.04.1  (BSD-3-clause)  [L465]
 libpixman-1-0 0.40.0-1ubuntu0.22.04.1  (Expat)  [L466]
     amd64, arm64. Source package pixman.
     Files (amd64, arm64): usr/lib/libpixman-1.so.0
-libpng16-16 1.6.37-3ubuntu0.7  (libpng, expat, GPL-2+ or BSD-like-with-advertising-clause, libpng OR Apache-2.0 OR BSD-3-clause, Apache-2.0, GPL-2+)  [L467, L378, L49]
+libpng16-16 1.6.37-3ubuntu0.7  (libpng, expat, GPL-2+ or BSD-like-with-advertising-clause, libpng OR Apache-2.0 OR BSD-3-clause, Apache-2.0, GPL-2+)  [L468, L379, L49]
     amd64, arm64. Source package libpng1.6.
     Files (amd64, arm64): usr/lib/libpng16.so.16
 libpsl5 0.21.0-1.2build2  (MIT, Chromium)  [L468]
     amd64, arm64. Source package libpsl.
     Files (amd64, arm64): usr/lib/libpsl.so.5
-libpulse0 1:15.99.1+dfsg1-1ubuntu2.2  (LGPL-2.1+, other, GPL-2+, LGPL-2+)  [L469, L381, L376, L378]
+libpulse0 1:15.99.1+dfsg1-1ubuntu2.2  (LGPL-2.1+, other, GPL-2+, LGPL-2+)  [L470, L382, L377, L379]
     amd64, arm64. Source package pulseaudio.
     Files (amd64, arm64): usr/lib/libpulse.so.0, usr/lib/libpulsecommon-15.99.so
-libraw1394-11 2.1.2-2build2  (LGPL-2.1+, GPL-2)  [L470, L378, L380, L381, L382]
+libraw1394-11 2.1.2-2build2  (LGPL-2.1+, GPL-2)  [L471, L379, L381, L382, L383]
     amd64, arm64. Source package libraw1394.
     Files (amd64, arm64): usr/lib/libraw1394.so.11
-librsvg2-2 2.52.5+dfsg-3ubuntu0.2  (LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-BY-3.0, CC-zero-waive-1.0-us, OFL-1.1)  [L393, L376, L49, L394]
+librsvg2-2 2.52.5+dfsg-3ubuntu0.2  (LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-BY-3.0, CC-zero-waive-1.0-us, OFL-1.1)  [L394, L377, L49, L395]
     amd64, arm64. Source package librsvg.
     Files (amd64, arm64): usr/lib/librsvg-2.so, usr/lib/librsvg-2.so.2,
       usr/lib/librsvg-2.so.2.48.0
-librsvg2-common 2.52.5+dfsg-3ubuntu0.2  (LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-BY-3.0, CC-zero-waive-1.0-us, OFL-1.1)  [L393, L376, L49, L394]
+librsvg2-common 2.52.5+dfsg-3ubuntu0.2  (LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-BY-3.0, CC-zero-waive-1.0-us, OFL-1.1)  [L394, L377, L49, L395]
     amd64, arm64. Source package librsvg.
     Files (amd64, arm64): usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so
-libseccomp2 2.5.3-2ubuntu3~22.04.1  (LGPL-2.1)  [L471, L381]
+libseccomp2 2.5.3-2ubuntu3~22.04.1  (LGPL-2.1)  [L472, L382]
     amd64, arm64. Source package libseccomp.
     Files (amd64, arm64): usr/lib/libseccomp.so.2
-libsecret-1-0 0.20.5-2  (LGPL-2.1+, BSD-3-clause, GPL-2+, Apache-2.0)  [L472, L381, L49, L378]
+libsecret-1-0 0.20.5-2  (LGPL-2.1+, BSD-3-clause, GPL-2+, Apache-2.0)  [L473, L382, L49, L379]
     amd64, arm64. Source package libsecret.
     Files (amd64, arm64): usr/lib/libsecret-1.so.0
-libselinux1 3.3-1build2  (public-domain, GPL-2, LGPL-2.1+)  [L473, L378, L381]
+libselinux1 3.3-1build2  (public-domain, GPL-2, LGPL-2.1+)  [L474, L379, L382]
     amd64, arm64. Source package libselinux.
     Files (amd64, arm64): usr/lib/libselinux.so.1
-libshout3 2.4.5-1build3  (LGPL-2+, FSFULLR~Makefile.in, FSFULLR and GPL-2+ with Libtool exception, GPL-2+ with Autoconf exception, GPL-3+~file with Autoconf exception, NTP~Rushing, FSFUL, FSFULLR, X11, GPL-3+)  [L474, L376, L378, L380]
+libshout3 2.4.5-1build3  (LGPL-2+, FSFULLR~Makefile.in, FSFULLR and GPL-2+ with Libtool exception, GPL-2+ with Autoconf exception, GPL-3+~file with Autoconf exception, NTP~Rushing, FSFUL, FSFULLR, X11, GPL-3+)  [L475, L377, L379, L381]
     amd64, arm64. Source package libshout.
     Files (amd64, arm64): usr/lib/libshout.so.3
-libslang2 2.3.2-5ubuntu0.1  (GPL-2+)  [L475, L378]
+libslang2 2.3.2-5ubuntu0.1  (GPL-2+)  [L476, L379]
     amd64, arm64. Source package slang2.
     Files (amd64, arm64): usr/lib/libslang.so.2
-libsndfile1 1.0.31-2ubuntu0.4  (LGPL-2.1+, gsm, Apache-2.0, sun, GPL-2+, LGPL-2+, BSD-3-clause, BSD-3-clause and LGPL-2.1+, FSFAP)  [L476, L381, L376, L378, L49]
+libsndfile1 1.0.31-2ubuntu0.4  (LGPL-2.1+, gsm, Apache-2.0, sun, GPL-2+, LGPL-2+, BSD-3-clause, BSD-3-clause and LGPL-2.1+, FSFAP)  [L477, L382, L377, L379, L49]
     amd64, arm64. Source package libsndfile.
     Files (amd64, arm64): usr/lib/libsndfile.so.1
-libsoup-3.0-0 3.0.7-0ubuntu1  (LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat)  [L395, L381, L394]
+libsoup-3.0-0 3.0.7-0ubuntu1  (LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat)  [L396, L382, L395]
     amd64, arm64. Source package libsoup3.
     Files (amd64, arm64): usr/lib/libsoup-3.0.so.0
 libspeex1 1.2~rc1.2-1.1ubuntu3.1  (BSD-3-clause)  [L477]
     amd64, arm64. Source package speex.
     Files (amd64, arm64): usr/lib/libspeex.so.1
-libsqlite3-0 3.37.2-2ubuntu0.10  (public-domain, GPL-2+)  [L478, L378]
+libsqlite3-0 3.37.2-2ubuntu0.10  (public-domain, GPL-2+)  [L479, L379]
     amd64, arm64. Source package sqlite3.
     Files (amd64, arm64): usr/lib/libsqlite3.so.0
-libssl3 3.0.2-0ubuntu1.31  (Apache-2.0, Artistic or GPL-1+)  [L479, L49, L406, L438]
+libssl3 3.0.2-0ubuntu1.31  (Apache-2.0, Artistic or GPL-1+)  [L480, L49, L407, L439]
     amd64, arm64. Source package openssl.
     Files (amd64, arm64): usr/lib/libcrypto.so.3, usr/lib/libssl.so.3
-libsystemd0 249.11-0ubuntu3.23  (LGPL-2.1+, CC0-1.0, GPL-2, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+)  [L480, L378, L381, L69]
+libsystemd0 249.11-0ubuntu3.23  (LGPL-2.1+, CC0-1.0, GPL-2, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+)  [L481, L379, L382, L69]
     amd64, arm64. Source package systemd.
     Files (amd64, arm64): usr/lib/libsystemd.so.0
-libtag1v5-vanilla 1.11.1+dfsg.1-3ubuntu3.1  (LGPL-2.1 or MPL-1.1, LGPL-2.1, BSD-2-clause)  [L481, L381]
+libtag1v5-vanilla 1.11.1+dfsg.1-3ubuntu3.1  (LGPL-2.1 or MPL-1.1, LGPL-2.1, BSD-2-clause)  [L482, L382]
     amd64, arm64. Source package taglib.
     Files (amd64, arm64): usr/lib/libtag.so.1
-libtasn1-6 4.18.0-4ubuntu0.2  (LGPL-2.1+, GPL-3+)  [L482, L434, L380, L381, L382]
+libtasn1-6 4.18.0-4ubuntu0.2  (LGPL-2.1+, GPL-3+)  [L483, L435, L381, L382, L383]
     amd64, arm64. Source package libtasn1-6.
     Files (amd64, arm64): usr/lib/libtasn1.so.6
-libthai0 0.1.29-1build1  (LGPL-2.1+, GPL-2+)  [L483, L381, L378]
+libthai0 0.1.29-1build1  (LGPL-2.1+, GPL-2+)  [L484, L382, L379]
     amd64, arm64. Source package libthai.
     Files (amd64, arm64): usr/lib/libthai.so.0
 libtheora0 1.1.1+dfsg.1-15ubuntu4  (BSD-3-Clause)  [L484]
@@ -1433,25 +1433,25 @@ libtiff5 4.3.0-6ubuntu0.15  (Hylafax)  [L485]
 libtinfo6 6.3-2ubuntu0.4  (MIT/X11, X11, BSD-3-clause)  [L458]
     amd64, arm64. Source package ncurses.
     Files (amd64, arm64): usr/lib/libtinfo.so.6
-libtwolame0 0.4.0-2build2  (LGPL-2+)  [L486, L376]
+libtwolame0 0.4.0-2build2  (LGPL-2+)  [L487, L377]
     amd64, arm64. Source package twolame.
     Files (amd64, arm64): usr/lib/libtwolame.so.0
-libudev1 249.11-0ubuntu3.23  (LGPL-2.1+, CC0-1.0, GPL-2, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+)  [L480, L378, L381, L69]
+libudev1 249.11-0ubuntu3.23  (LGPL-2.1+, CC0-1.0, GPL-2, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+)  [L481, L379, L382, L69]
     amd64, arm64. Source package systemd.
     Files (amd64, arm64): usr/lib/libudev.so.1
-libunistring2 1.0-1  (LGPL-3+ or GPL-2+, FreeSoftware, GPL-3+ or GFDL-1.2+, GPL-3+, GPL-2+, GPL-2+ with distribution exception, MIT)  [L487, L382, L380, L378, L407]
+libunistring2 1.0-1  (LGPL-3+ or GPL-2+, FreeSoftware, GPL-3+ or GFDL-1.2+, GPL-3+, GPL-2+, GPL-2+ with distribution exception, MIT)  [L488, L383, L381, L379, L408]
     amd64, arm64. Source package libunistring.
     Files (amd64, arm64): usr/lib/libunistring.so.2
-libunwind8 1.3.2-2build2.1  (Expat, GPL-2+)  [L488, L378]
+libunwind8 1.3.2-2build2.1  (Expat, GPL-2+)  [L489, L379]
     amd64, arm64. Source package libunwind.
     Files (amd64, arm64): usr/lib/libunwind.so.8
-libv4l-0 1.22.1-2build1  (GPL-2, LGPL-2.1+, LGPL-2+, GPL-2+)  [L489, L378, L382]
+libv4l-0 1.22.1-2build1  (GPL-2, LGPL-2.1+, LGPL-2+, GPL-2+)  [L490, L379, L383]
     amd64, arm64. Source package v4l-utils.
     Files (amd64, arm64): usr/lib/libv4l2.so.0
-libv4lconvert0 1.22.1-2build1  (GPL-2, LGPL-2.1+, LGPL-2+, GPL-2+)  [L489, L378, L382]
+libv4lconvert0 1.22.1-2build1  (GPL-2, LGPL-2.1+, LGPL-2+, GPL-2+)  [L490, L379, L383]
     amd64, arm64. Source package v4l-utils.
     Files (amd64, arm64): usr/lib/libv4lconvert.so.0
-libvisual-0.4-0 0.4.0-17build2  (LGPL-2.1+, LGPL-2+)  [L490, L381, L376]
+libvisual-0.4-0 0.4.0-17build2  (LGPL-2.1+, LGPL-2+)  [L491, L382, L377]
     amd64, arm64. Source package libvisual.
     Files (amd64, arm64): usr/lib/libvisual-0.4.so.0
 libvorbis0a 1.3.7-1build2  (BSD-3-Clause, RFC-special)  [L491]
@@ -1475,7 +1475,7 @@ libwayland-egl1 1.20.0-1ubuntu0.1  (Expat, X11)  [L494]
 libwayland-server0 1.20.0-1ubuntu0.1  (Expat, X11)  [L494]
     amd64, arm64. Source package wayland.
     Files (amd64, arm64): usr/lib/libwayland-server.so.0
-libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1  (BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0)  [L447, L49, L378, L380, L376, L381, L391, L394]
+libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1  (BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0)  [L448, L49, L379, L381, L377, L382, L392, L395]
     amd64, arm64. Source package webkit2gtk.
     Files (amd64): usr/lib/libwebkit2gtk-4.1.so.0,
       usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess,
@@ -1485,13 +1485,13 @@ libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1  (BSD-2-clause, AFL-2.0 or LGPL-2+, 
       usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess,
       usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/injected-bundle/libwebkit2gtkinjectedbundle.so,
       usr/lib/libwebkit2gtk-4.1.so.0
-libwebp7 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L495, L49]
+libwebp7 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L496, L49]
     amd64, arm64. Source package libwebp.
     Files (amd64, arm64): usr/lib/libwebp.so.7
-libwebpdemux2 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L495, L49]
+libwebpdemux2 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L496, L49]
     amd64, arm64. Source package libwebp.
     Files (amd64, arm64): usr/lib/libwebpdemux.so.2
-libwebpmux3 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L495, L49]
+libwebpmux3 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L496, L49]
     amd64, arm64. Source package libwebp.
     Files (amd64, arm64): usr/lib/libwebpmux.so.3
 libwoff1 1.0.2-1build4  (Expat)  [L496]
@@ -1552,7 +1552,7 @@ libxslt1.1 1.1.34-4ubuntu0.22.04.5  (MIT/X11)  [L511]
 libxv1 2:1.0.11-1build2  (MIT/X11)  [L512]
     amd64, arm64. Source package libxv.
     Files (amd64, arm64): usr/lib/libXv.so.1
-libzstd1 1.4.8+dfsg-3build1  (BSD-3-clause and GPL-2, zlib, Expat)  [L513, L378]
+libzstd1 1.4.8+dfsg-3build1  (BSD-3-clause and GPL-2, zlib, Expat)  [L514, L379]
     amd64, arm64. Source package libzstd.
     Files (amd64, arm64): usr/lib/libzstd.so.1
 xdg-utils 1.1.3-4.1ubuntu3~22.04.1  (Expat)  [L514]
@@ -1560,7 +1560,7 @@ xdg-utils 1.1.3-4.1ubuntu3~22.04.1  (Expat)  [L514]
     Files (amd64, arm64): usr/bin/xdg-open
 AppImage runtime (type2-runtime) commit fedfad5  (MIT)  [L515]
     Linux AppImage: the program at the start of the .AppImage file, which mounts the image and starts AppRun. Source: https://github.com/AppImage/type2-runtime/tree/fedfad51acc2860b2916a1eef32ba4a500ff31ef
-libfuse (in the AppImage runtime) 3.15.0, with type2-runtime's patch of lib/mount.c  (LGPL-2.1)  [L516, L381]
+libfuse (in the AppImage runtime) 3.15.0, with type2-runtime's patch of lib/mount.c  (LGPL-2.1)  [L517, L382]
     Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it. Source: https://github.com/libfuse/libfuse/tree/fuse-3.15.0 and https://github.com/AppImage/type2-runtime/blob/fedfad51acc2860b2916a1eef32ba4a500ff31ef/patches/libfuse/mount.c.diff
 squashfuse (in the AppImage runtime) 0.5.2  (BSD-2-Clause)  [L517]
     Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it. Source: https://github.com/vasi/squashfuse/tree/0.5.2
@@ -1574,7 +1574,7 @@ musl libc (in the AppImage runtime) as in Alpine Linux 3.21  (MIT)  [L521]
     Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it. Source: https://musl.libc.org/
 AppRun of AppImageKit (via linuxdeploy) as linuxdeploy ships it  (MIT)  [L522]
     Linux AppImage: AppRun.wrapped, which AppRun starts and which starts usr/bin/danywhere. Source: https://github.com/AppImage/AppImageKit/blob/master/src/AppRun.c
-linuxdeploy and linuxdeploy-plugin-gtk as the CI downloads them (continuous, master)  (MIT)  [L523, L524]
+linuxdeploy and linuxdeploy-plugin-gtk as the CI downloads them (continuous, master)  (MIT)  [L524, L525]
     Linux AppImage: AppRun and apprun-hooks/linuxdeploy-plugin-gtk.sh, which they write; linuxdeploy-plugin-gstreamer, which writes apprun-hooks/linuxdeploy-plugin-gstreamer.sh, states no license. Source: https://github.com/linuxdeploy/linuxdeploy and https://github.com/tauri-apps/linuxdeploy-plugin-gtk
 
 ================================================================================

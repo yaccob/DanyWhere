@@ -30,6 +30,7 @@ import {
   signInStarts,
 } from "@/test/postProcessSetupFixtures";
 import type { AppSettings, SetupStatus } from "@/bindings";
+import { expectSame, expectSameList } from "@/test/same";
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -103,7 +104,7 @@ describe("onboarding: Improve your texts", () => {
     const primaries = screen
       .getAllByRole("button")
       .filter((b) => b.className.includes("bg-background-ui"));
-    expect(primaries).toEqual([later]);
+    expectSameList(primaries, [later]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -143,7 +144,7 @@ describe("onboarding: Improve your texts", () => {
   test("a server of one's own: where to set it up later, no button", async () => {
     await renderAt("postProcessSetup", notReady({ memory_bytes: 8 * GiB }));
     await press(screen.getByRole("radio", { name: /^Nowhere\./ }));
-    expect(button("Set up a server of your own")).toBeNull();
+    expectSame(button("Set up a server of your own"), null);
     expect(visibleText()).toContain(
       "You can enter a server of your own later under Defaults › Post Process, behind “All providers …”.",
     );
@@ -154,7 +155,7 @@ describe("onboarding: Improve your texts", () => {
   test("once set up, Continue", async () => {
     await renderAt("postProcessSetup", ready());
     expect(visibleText()).toContain("Connected to OpenRouter");
-    expect(button("Later")).toBeNull();
+    expectSame(button("Later"), null);
     await press(button("Continue")!);
     expect(step()).toBe("done");
     expect(lastAnswers()?.skipped ?? false).toBe(false);

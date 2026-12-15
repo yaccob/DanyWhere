@@ -312,6 +312,9 @@ impl TranscriptionManager {
     /// queue position, not a failure (#1841), and the engine bounds the
     /// finalize itself by the audio it still has to decode.
     pub(super) fn finalize_live(&self, recorded_samples: usize) -> Result<LiveEnd> {
+        // DanyWhere: asked before anything ends, while its worker still
+        // runs: whether the overlay showed this recording's words.
+        let showed_words = self.is_streaming();
         let route = self.router.take();
         // DanyWhere: the preview ends first, so it shows nothing more once
         // the recording's text is on its way. Ended here, it says whether a
@@ -323,6 +326,7 @@ impl TranscriptionManager {
         let ended = |outcome| LiveEnd {
             outcome,
             previewed_by_server,
+            showed_words,
         };
         let Some(route) = route else {
             return Ok(ended(None));
@@ -372,6 +376,9 @@ pub(super) struct LiveEnd {
     /// The recording's preview ran in a DanyWhere server, which got the
     /// recording for it.
     pub(super) previewed_by_server: bool,
+    /// The live overlay showed the recording's words while it ran: its own
+    /// stream or a preview did.
+    pub(super) showed_words: bool,
 }
 
 impl LiveEnd {
@@ -381,6 +388,7 @@ impl LiveEnd {
         Self {
             outcome: None,
             previewed_by_server: false,
+            showed_words: false,
         }
     }
 }

@@ -14,6 +14,7 @@ import {
 import { switchTestLanguage } from "@/test/i18n";
 import { press } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const AUDIO = "handy-1764180000-instruction.opus";
 
@@ -43,7 +44,7 @@ describe("the spoken instruction under an entry's text", () => {
     expect(visibleText()).toBe("Spoken instruction: translate it into Polish");
     expect(rawTextIn()).toEqual([]);
     // No audio kept: nothing to play.
-    expect(playButton()).toBeNull();
+    expectSame(playButton(), null);
   });
 
   test("shows nothing for an entry without one", () => {
@@ -78,7 +79,7 @@ describe("the spoken instruction under an entry's text", () => {
       }),
     );
     expect(visibleText()).toBe("Spoken instruction: make it formal");
-    expect(playButton()).toBeNull();
+    expectSame(playButton(), null);
   });
 
   test("marks where the search matches", () => {

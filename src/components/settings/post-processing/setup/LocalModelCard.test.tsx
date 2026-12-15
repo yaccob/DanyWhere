@@ -39,6 +39,7 @@ import type {
   SetupStatus,
 } from "@/bindings";
 import type { SetupAnswers } from "@/lib/postProcessSetup/questions";
+import { expectSame } from "@/test/same";
 
 const NOWHERE: SetupAnswers = { texts_may_go: "nowhere" };
 const SAMPLE_TEXT =
@@ -193,7 +194,7 @@ describe("the model on this computer: the suggestion", () => {
     expect(text).toContain(
       "This build of DanyWhere comes without the model for this computer",
     );
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
     expect(button("Set up a server of your own")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
@@ -208,7 +209,7 @@ describe("the model on this computer: the suggestion", () => {
       "A model on this computer needs more memory than this Mac has (32 GB).",
     );
     expect(text).not.toContain("16 GB");
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
   });
 
   test("too little memory on Linux: this computer, not this Mac", async () => {
@@ -228,7 +229,7 @@ describe("the model on this computer: the suggestion", () => {
       "The model doesn't fit into this computer's memory and graphics memory.",
     );
     expect(text).not.toContain("needs 16 GB");
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
     expect(button("Set up a server of your own")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
@@ -245,7 +246,7 @@ describe("the model on this computer: the suggestion", () => {
     );
     expect(text).not.toContain("needs 16 GB");
     expect(text).not.toContain("Intel Macs");
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
     expect(button("Set up a server of your own")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
@@ -361,7 +362,7 @@ describe("the model on this computer: by computer and language", () => {
     expect(text).toContain(
       "None of DanyWhere's models for this computer cleans up dictations in Japanese reliably enough.",
     );
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
     expect(button("Set up a server of your own")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
@@ -381,7 +382,7 @@ describe("the model on this computer: by computer and language", () => {
     expect(text).toContain(
       "No local model fits into the free space on this computer.",
     );
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
   });
 
   test("question 3 greys this computer out, and says why", async () => {
@@ -423,7 +424,7 @@ describe("the model on this computer: its engine", () => {
   test("the connected card names no engine and offers no choice", async () => {
     await renderLocal(localModel({ downloaded: true }), readyLocal());
     expect(visibleText()).toContain("On this computer: Gemma 4 12B");
-    expect(screen.queryByRole("radiogroup", { name: "Engine" })).toBeNull();
+    expectSame(screen.queryByRole("radiogroup", { name: "Engine" }), null);
     expect(visibleText()).not.toContain("llama.cpp");
     expect(visibleText()).not.toContain("Sharplight");
   });
@@ -457,7 +458,7 @@ describe("the model on this computer: the download", () => {
     await press(button("Download and set up")!);
     expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-12b"]]);
     expect(visibleText()).toContain("Starting the download …");
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
     expect(button("Cancel")).not.toBeNull();
 
     await progress(42.4, 12.34 * 1024 ** 2);
@@ -523,13 +524,13 @@ describe("the model on this computer: the download", () => {
     const text = visibleText();
     expect(text).toContain("2.0 GB of 6.5 GB downloaded so far.");
     expect(button("Continue download")).not.toBeNull();
-    expect(button("Cancel")).toBeNull();
+    expectSame(button("Cancel"), null);
   });
 
   test("a download already running when the page opens shows its progress", async () => {
     await renderLocal(localModel({ downloading: true, partial_bytes: GiB }));
     expect(button("Cancel")).not.toBeNull();
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
     await progress(60, 8 * 1024 ** 2);
     expect(visibleText()).toContain("60% of 6.5 GB, 8 MB/s");
   });
@@ -544,7 +545,7 @@ describe("the model on this computer: the download", () => {
 
     expect(visibleText()).toContain("2.0 GB of 6.5 GB downloaded so far.");
     expect(button("Continue download")).not.toBeNull();
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
 
     // Deleting takes a second click.
     await press(button("Delete the partial download")!);
@@ -552,7 +553,7 @@ describe("the model on this computer: the download", () => {
     await press(button("Click again to delete 2.0 GB")!);
     expect(callsOf("deleteLocalModel")).toEqual([["gemma-4-12b"]]);
     expect(button("Download and set up")).not.toBeNull();
-    expect(button("Continue download")).toBeNull();
+    expectSame(button("Continue download"), null);
   });
 
   test("a continued download needs room only for the rest", async () => {
@@ -662,7 +663,7 @@ describe("the model on this computer: the download", () => {
     await renderLocal(localModel({ downloaded: true }), () => status);
 
     expect(visibleText()).toContain("The model is already on this computer.");
-    expect(button("Download and set up")).toBeNull();
+    expectSame(button("Download and set up"), null);
     await press(button("Set up")!);
     expect(callsOf("downloadLocalModel")).toEqual([]);
     expect(callsOf("applyPostProcessChoice")).toEqual([
@@ -713,7 +714,7 @@ describe("the model on this computer: connected", () => {
     );
     expect(text).not.toContain("Model: gemma-4-12b");
     expect(button("Try it")).not.toBeNull();
-    expect(button("Disconnect")).toBeNull();
+    expectSame(button("Disconnect"), null);
 
     await press(button("Delete model")!);
     expect(callsOf("deleteLocalModel")).toEqual([]);
