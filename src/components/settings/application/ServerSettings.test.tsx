@@ -1563,7 +1563,7 @@ describe("a Sharplight server, on the page Server", () => {
   // Where a server comes from: signed in, whoever runs it unlocks the
   // account; a server without a sign-in takes a key.
   const WHERE_FROM_SHARPLIGHT =
-    "As it comes, the address is that of DanyWhere's own Sharplight server. Sign in below; whoever runs the server then unlocks your account. A server without a sign-in takes an access key from whoever runs it.";
+    "As it comes, the address is that of DanyWhere's own Sharplight server. Sign in below: with an invitation you're in right away; without one, whoever runs the server has to unlock your account first. A server without a sign-in takes an access key from whoever runs it.";
   const CONNECTED_SHARPLIGHT = `Connected to ${HOST}.`;
   const INVALID_SHARPLIGHT =
     "This is no address. It looks like https://server/v1.";

@@ -176,7 +176,7 @@
       "server": {
         "name": "在 DanyWhere 的服务器上",
         "line": "无需下载。您的录音会发送到 DanyWhere 的服务器，再由服务器把文字发回来。",
-        "testers": "使用 Google 登录。我们会逐一手动批准测试用户。",
+        "testers": "使用 Google 登录。受邀者可立即使用；没有邀请的话，需要先由我们批准。",
         "missing": "DanyWhere 的服务器暂时还不能转写{{languages}}。"
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "先继续",
       "almost": {
         "title": "就差一步",
-        "byHand": "我们会逐一手动批准每位测试用户。",
+        "byHand": "我们需要先批准这个账户。",
         "until": "在此之前，DanyWhere 无法使用服务器。",
+        "invited": "您有邀请吗？请在上方退出登录，改用受邀的 {{provider}} 账户。",
         "console": "请用同一个 {{provider}} 账户在 {{site}} 登录一次，这样我们才能看到您。",
         "open": "打开 {{site}}",
         "wait": "请等我们处理。DanyWhere 每分钟检查一次，获准后会自动继续。",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Sharplight 服务器",
           "about": "由 Sharplight 服务器代替这台电脑转录，并在您听写时显示文字，使用的是服务器提供的语音模型。服务器没有响应时，仍由这台电脑照常处理，并有通知提示。",
-          "whereFrom": "默认地址是 DanyWhere 自己的 Sharplight 服务器。请在下方登录；之后由运行该服务器的人批准您的账户。对于不提供登录的服务器，您需要从运行它的人那里获得访问密钥。",
+          "whereFrom": "默认地址是 DanyWhere 自己的 Sharplight 服务器。请在下方登录：受邀者可立即使用；没有邀请的话，需要先由运行该服务器的人批准您的账户。对于不提供登录的服务器，您需要从运行它的人那里获得访问密钥。",
           "addressPlaceholder": "https://server/v1",
           "connected": "已连接到 {{server}}。",
           "invalidAddress": "这不是地址。地址的格式类似 https://server/v1。",

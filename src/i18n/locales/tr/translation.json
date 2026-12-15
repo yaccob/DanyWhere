@@ -176,7 +176,7 @@
       "server": {
         "name": "DanyWhere sunucusunda",
         "line": "İndirilecek bir şey yok. Kayıtlarınız DanyWhere sunucusuna gider, sunucu da metni geri gönderir.",
-        "testers": "Google ile oturum açın. Test kullanıcılarını elle kabul ediyoruz.",
+        "testers": "Google ile oturum açın. Davetiniz varsa erişiminiz hemen açılır; yoksa önce sizi kabul etmemiz gerekir.",
         "missing": "DanyWhere sunucusu şu dilleri henüz yazmıyor: {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Bu arada devam et",
       "almost": {
         "title": "Az kaldı",
-        "byHand": "Her test kullanıcısını elle kabul ediyoruz.",
+        "byHand": "Önce bu hesabı kabul etmemiz gerekiyor.",
         "until": "O zamana kadar DanyWhere sunucuyu kullanamaz.",
+        "invited": "Davet edildiniz mi? O zaman yukarıdan oturumu kapatın ve davetin geçerli olduğu {{provider}} hesabını kullanın.",
         "console": "Sizi görebilmemiz için {{site}} adresinde aynı {{provider}} hesabıyla bir kez oturum açın.",
         "open": "{{site}} adresini aç",
         "wait": "Bizi bekleyin. DanyWhere her dakika kontrol eder ve kendiliğinden devam eder.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Sharplight Sunucusu",
           "about": "Bir Sharplight sunucusu, bu bilgisayarın yerine transkripsiyon yapar ve siz dikte ederken sözleri gösterir; bunu sunduğu konuşma modelleriyle yapar. Yanıt vermediğinde bu işi eskisi gibi bu bilgisayar yapar ve bir bildirim bunu haber verir.",
-          "whereFrom": "Varsayılan adres, DanyWhere tarafından işletilen Sharplight sunucusudur. Aşağıdan oturum açın; ardından sunucuyu işleten kişi hesabınızı etkinleştirir. Oturum açma olmayan bir sunucu için onu işleten kişiden bir erişim anahtarı almanız gerekir.",
+          "whereFrom": "Varsayılan adres, DanyWhere tarafından işletilen Sharplight sunucusudur. Aşağıdan oturum açın: davetiniz varsa erişiminiz hemen açılır; yoksa önce sunucuyu işleten kişinin hesabınızı etkinleştirmesi gerekir. Oturum açma olmayan bir sunucu için onu işleten kişiden bir erişim anahtarı almanız gerekir.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Bağlandı: {{server}}.",
           "invalidAddress": "Bu bir adres değil. Adres https://server/v1 biçimindedir.",

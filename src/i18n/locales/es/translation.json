@@ -176,7 +176,7 @@
       "server": {
         "name": "En el servidor de DanyWhere",
         "line": "No hay nada que descargar. Tus grabaciones van al servidor de DanyWhere, que te devuelve el texto.",
-        "testers": "Inicia sesión con Google. Aprobamos a los testers a mano.",
+        "testers": "Inicia sesión con Google. Con una invitación entras enseguida; sin ella, primero tenemos que darte acceso.",
         "missing": "El servidor de DanyWhere aún no escribe en {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Continuar mientras tanto",
       "almost": {
         "title": "Ya casi está",
-        "byHand": "Aprobamos a cada tester a mano.",
+        "byHand": "Primero tenemos que dar acceso a esta cuenta.",
         "until": "Hasta entonces, DanyWhere no puede usar el servidor.",
+        "invited": "¿Tienes una invitación? Entonces cierra la sesión arriba y usa la cuenta de {{provider}} para la que vale la invitación.",
         "console": "Inicia sesión una vez en {{site}} con la misma cuenta de {{provider}}, para que podamos verte.",
         "open": "Abrir {{site}}",
         "wait": "Espéranos. DanyWhere comprueba cada minuto y sigue solo.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Servidor Sharplight",
           "about": "Un servidor Sharplight transcribe en lugar de este equipo y muestra las palabras mientras dictas, con los modelos de voz que ofrece. Si no responde, lo hace este equipo como hasta ahora, y un aviso lo indica.",
-          "whereFrom": "De fábrica, la dirección es la del servidor Sharplight propio de DanyWhere. Inicia sesión abajo; después, quien administre el servidor desbloqueará tu cuenta. Un servidor sin inicio de sesión pide una clave de acceso de quien lo administre.",
+          "whereFrom": "De fábrica, la dirección es la del servidor Sharplight propio de DanyWhere. Inicia sesión abajo: con una invitación entras enseguida; sin ella, quien administre el servidor tiene que desbloquear antes tu cuenta. Un servidor sin inicio de sesión pide una clave de acceso de quien lo administre.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Conectado a {{server}}.",
           "invalidAddress": "Esto no es una dirección. Tiene la forma https://server/v1.",

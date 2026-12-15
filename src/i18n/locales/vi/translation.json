@@ -176,7 +176,7 @@
       "server": {
         "name": "Trên máy chủ của DanyWhere",
         "line": "Không cần tải gì. Bản ghi âm được gửi đến máy chủ của DanyWhere, máy chủ sẽ gửi lại văn bản.",
-        "testers": "Đăng nhập bằng Google. Chúng tôi duyệt người thử nghiệm thủ công.",
+        "testers": "Đăng nhập bằng Google. Có lời mời, bạn vào được ngay; không có, chúng tôi phải duyệt bạn trước.",
         "missing": "Máy chủ của DanyWhere chưa viết được {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Tiếp tục trong lúc chờ",
       "almost": {
         "title": "Sắp xong rồi",
-        "byHand": "Chúng tôi duyệt thủ công từng người thử nghiệm.",
+        "byHand": "Chúng tôi phải duyệt tài khoản này trước.",
         "until": "Cho đến lúc đó, DanyWhere chưa thể dùng máy chủ.",
+        "invited": "Bạn được mời? Vậy hãy đăng xuất ở trên và dùng đúng tài khoản {{provider}} được mời.",
         "console": "Hãy đăng nhập một lần tại {{site}} bằng cùng tài khoản {{provider}}, để chúng tôi thấy bạn.",
         "open": "Mở {{site}}",
         "wait": "Hãy chờ chúng tôi. DanyWhere kiểm tra mỗi phút và tự động tiếp tục.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Máy chủ Sharplight",
           "about": "Một máy chủ Sharplight chuyển đổi giọng nói thay cho máy tính này và hiển thị lời bạn nói trong khi bạn đọc, bằng các mô hình giọng nói mà nó cung cấp. Khi máy chủ không trả lời, máy tính này sẽ làm như trước và một thông báo sẽ cho biết điều đó.",
-          "whereFrom": "Theo mặc định, địa chỉ là máy chủ Sharplight của chính DanyWhere. Hãy đăng nhập bên dưới; sau đó người vận hành máy chủ sẽ mở khóa tài khoản của bạn. Với máy chủ không có đăng nhập, bạn cần khóa truy cập từ người vận hành nó.",
+          "whereFrom": "Theo mặc định, địa chỉ là máy chủ Sharplight của chính DanyWhere. Hãy đăng nhập bên dưới: có lời mời, bạn vào được ngay; không có, người vận hành máy chủ phải mở khóa tài khoản của bạn trước. Với máy chủ không có đăng nhập, bạn cần khóa truy cập từ người vận hành nó.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Đã kết nối với {{server}}.",
           "invalidAddress": "Đây không phải là địa chỉ. Địa chỉ có dạng https://server/v1.",
