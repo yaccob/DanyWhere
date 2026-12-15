@@ -69,38 +69,58 @@ fn only_the_second_may_change(base: &Value, broken: &Value) -> Result<AppSetting
 
 // ---- Every value, in each copy ---------------------------------------------
 
+/// Values of kinds a field may not read: each field is tried with those it
+/// can't.
+fn unreadable_shapes() -> [Value; 4] {
+    [
+        unreadable_object(),
+        json!("from-the-future-4711"),
+        unreadable(),
+        json!(-47.11),
+    ]
+}
+
 #[test]
 fn every_value_unreadable_in_either_copy_reaches_neither_the_defaults_nor_other_profiles() {
     let base = in_use_store();
     let expected = as_json(&load(&base));
     let mut failed = Vec::new();
+    let mut tried = 0;
     for field in profiles::value_names() {
         for copies in ALL_COPIES {
-            let broken = broken_in(&base, field, copies, |value| {
-                *value = unreadable_object();
-            });
-            match only_the_second_may_change(&base, &broken) {
-                Err(wrong) => failed.push(format!("{field} {copies:?}: {wrong}")),
-                Ok(loaded) => {
-                    let second = &loaded.profiles[1];
-                    let fine = match copies {
-                        // The other copy is read: nothing is lost.
-                        Copies::Profile | Copies::Flat => as_json(&loaded) == expected,
-                        // Neither: it follows the person's defaults again.
-                        Copies::Both => {
-                            let values = serde_json::to_value(&second.values).expect("values");
-                            values[field] == base["default_values"][field]
-                                && !second.own.contains(field)
-                                && !second.own_entries.contains_key(field)
+            for shape in unreadable_shapes() {
+                let broken = broken_in(&base, field, copies, |value| {
+                    *value = shape.clone();
+                });
+                if serde_json::from_value::<AppSettings>(broken.clone()).is_ok() {
+                    // A shape the field reads.
+                    continue;
+                }
+                tried += 1;
+                match only_the_second_may_change(&base, &broken) {
+                    Err(wrong) => failed.push(format!("{field} {copies:?} {shape}: {wrong}")),
+                    Ok(loaded) => {
+                        let second = &loaded.profiles[1];
+                        let fine = match copies {
+                            // The other copy is read: nothing is lost.
+                            Copies::Profile | Copies::Flat => as_json(&loaded) == expected,
+                            // Neither: it follows the person's defaults again.
+                            Copies::Both => {
+                                let values = serde_json::to_value(&second.values).expect("values");
+                                values[field] == base["default_values"][field]
+                                    && !second.own.contains(field)
+                                    && !second.own_entries.contains_key(field)
+                            }
+                        };
+                        if !fine {
+                            failed.push(format!("{field} {copies:?} {shape}: the second profile"));
                         }
-                    };
-                    if !fine {
-                        failed.push(format!("{field} {copies:?}: the second profile"));
                     }
                 }
             }
         }
     }
+    assert!(tried > 500, "only {tried} tried");
     assert!(failed.is_empty(), "{} faults: {failed:#?}", failed.len());
 }
 

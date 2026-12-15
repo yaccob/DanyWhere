@@ -306,26 +306,24 @@ fn every_profile_value_that_cant_be_read_costs_only_itself() {
     assert!(failed.is_empty(), "more than the value changed: {failed:?}");
 }
 
+/// A value of the defaults that can't be read takes the one a profile that
+/// follows them holds; or, while they are in use, its flat copy, which holds
+/// their latest value. Either way nothing is lost.
 #[test]
-fn every_default_value_that_cant_be_read_takes_the_factorys() {
-    let factory_values = serde_json::to_value(profiles::ProfileValues::from_settings(
-        &get_default_settings_for(&facts()),
-    ))
-    .expect("values serialize");
+fn every_default_value_that_cant_be_read_costs_nothing_a_profile_or_the_flat_copy_holds() {
     let mut failed = Vec::new();
     for (second_in_use, base) in both_stores() {
+        let expected = as_json(&load(&base));
         for field in profiles::value_names() {
             let mut broken = base.clone();
             broken["default_values"][field] = unreadable_object();
             assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
-            let mut expected = base.clone();
-            expected["default_values"][field] = factory_values[field].clone();
             let salvaged = salvage(&facts(), &broken).settings;
             let defaults = serde_json::to_value(&salvaged.default_values).expect("defaults");
             let once = as_json(&load(&broken));
             let (twice, changed) = loaded_with(&facts(), Some(once.clone()));
-            if defaults != expected["default_values"]
-                || once != as_json(&load(&expected))
+            if defaults != base["default_values"]
+                || once != expected
                 || changed
                 || as_json(&twice) != once
             {
@@ -334,6 +332,43 @@ fn every_default_value_that_cant_be_read_takes_the_factorys() {
         }
     }
     assert!(failed.is_empty(), "more than the value changed: {failed:?}");
+}
+
+/// Where no profile follows the defaults and their flat copy can't be read
+/// either, a value of the defaults that can't be read takes the factory's,
+/// and the defaults never become `None` for it.
+#[test]
+fn every_default_value_that_nothing_else_holds_takes_the_factorys() {
+    let factory_values = serde_json::to_value(profiles::ProfileValues::from_settings(
+        &get_default_settings_for(&facts()),
+    ))
+    .expect("values serialize");
+    let mut base = person_store();
+    base["profiles"] = json!([]);
+    let base = as_json(&load(&base));
+    let mut failed = Vec::new();
+    for field in profiles::value_names() {
+        let mut broken = base.clone();
+        broken["default_values"][field] = unreadable_object();
+        *flat_mut(&mut broken, field) = unreadable_object();
+        let mut expected = base.clone();
+        expected["default_values"][field] = factory_values[field].clone();
+        *flat_mut(&mut expected, field) = factory_values[field].clone();
+        let salvaged = salvage(&facts(), &broken).settings;
+        let defaults = serde_json::to_value(&salvaged.default_values).expect("defaults");
+        let once = as_json(&load(&broken));
+        let (_, changed) = loaded_with(&facts(), Some(once.clone()));
+        // An empty list of spoken languages is filled in at the next load,
+        // in a readable store as here.
+        let refilled = field == "spoken_languages";
+        if defaults != expected["default_values"]
+            || once != as_json(&load(&expected))
+            || (changed && !refilled)
+        {
+            failed.push(field.clone());
+        }
+    }
+    assert!(failed.is_empty(), "not the factory's: {failed:?}");
 }
 
 /// A top-level value that can't be read takes the value of what is in use
@@ -448,7 +483,7 @@ fn a_word_that_isnt_text_costs_the_word_only() {
             .as_array_mut()
             .expect("words")
             .insert(1, json!(4711));
-        let mut break_rivers = |values: &mut Value| {
+        let break_rivers = |values: &mut Value| {
             values["word_lists"][2]["words"]
                 .as_array_mut()
                 .expect("words")
