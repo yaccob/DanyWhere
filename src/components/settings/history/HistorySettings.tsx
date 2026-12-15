@@ -19,6 +19,8 @@ import {
 } from "@/bindings";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { useDictationPlace } from "@/hooks/useDictationPlace";
+import { useDictationInProgress } from "@/hooks/useDictationInProgress";
+import { InProgressRow } from "./InProgressRow";
 import { serverMissingOf } from "./serverMissing";
 import { AudioPlayerGroup } from "../../ui/AudioPlayer";
 import { Button } from "../../ui/Button";
@@ -70,6 +72,7 @@ import {
 // DanyWhere (V5): History by days, compact or detailed.
 import {
   dayCountKnown,
+  dayKey,
   dayLabel,
   groupByDay,
   untilMidnight,
@@ -182,6 +185,9 @@ export const HistorySettings: React.FC = () => {
   // qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md).
   const serverMissing = serverMissingOf(useDictationPlace());
   const reads = useFileReadsStore((state) => state.reads);
+  // DanyWhere: the dictation between the end of its recording and its entry
+  // (`dictation_flow::in_progress`).
+  const dictationInProgress = useDictationInProgress();
   // DanyWhere (V5): compact or detailed (remembered in localStorage), and
   // the entries the user opened or closed since; the others follow the
   // view (`isExpanded`).
@@ -669,6 +675,16 @@ export const HistorySettings: React.FC = () => {
   const placeColumn = shownEntries.some(
     (shown) => computePlace(transcriptStep(shown)?.step.server) !== null,
   );
+  // DanyWhere: the dictation in progress as the newest row of the plain
+  // list: not under a search or a filter, and no longer once its entry is
+  // there, which the backend adds before it says the dictation ended.
+  const inProgress =
+    dictationInProgress !== null &&
+    !query &&
+    !windowFilter &&
+    !entries.some((shown) => shown.file_name === dictationInProgress.file_name)
+      ? dictationInProgress
+      : null;
   // DanyWhere (V5): whether a next page may add to the last day shown; one
   // window's entries are loaded whole.
   const moreToCome = query ? searchHasMore : windowFilter ? false : hasMore;
@@ -742,7 +758,11 @@ export const HistorySettings: React.FC = () => {
         {t("settings.history.loading")}
       </div>
     );
-  } else if (shownEntries.length === 0 && reads.length === 0) {
+  } else if (
+    shownEntries.length === 0 &&
+    reads.length === 0 &&
+    inProgress === null
+  ) {
     content = (
       <div className="px-4 py-3 text-center text-ink-2">
         {query
@@ -755,6 +775,14 @@ export const HistorySettings: React.FC = () => {
   } else {
     // DanyWhere (V5): the entries by day, each day under its heading.
     const days = groupByDay(shownEntries);
+    // DanyWhere: the dictation in progress heads its day, which gets a
+    // heading of its own when it has no entry yet.
+    const inProgressDay =
+      inProgress === null
+        ? null
+        : days[0]?.key === dayKey(inProgress.recorded_at)
+          ? null
+          : dayKey(inProgress.recorded_at);
     content = (
       <>
         <TranscribePulseKeyframes />
@@ -765,6 +793,19 @@ export const HistorySettings: React.FC = () => {
                 <FileReadRow key={`read-${read.id}`} read={read} />
               ))}
             </div>
+          )}
+          {inProgress !== null && inProgressDay !== null && (
+            <section aria-labelledby={`history-day-${inProgressDay}`}>
+              <DayHeading
+                id={`history-day-${inProgressDay}`}
+                label={dayLabel(inProgress.recorded_at, now, i18n.language)}
+                count={null}
+                first={reads.length === 0}
+              />
+              <div className="divide-y divide-line border-b border-line">
+                <InProgressRow dictation={inProgress} />
+              </div>
+            </section>
           )}
           {days.map((day, index) => {
             const headingId = `history-day-${day.key}`;
@@ -778,9 +819,16 @@ export const HistorySettings: React.FC = () => {
                       ? day.entries.length
                       : null
                   }
-                  first={index === 0 && reads.length === 0}
+                  first={
+                    index === 0 && reads.length === 0 && inProgressDay === null
+                  }
                 />
                 <div className="divide-y divide-line">
+                  {index === 0 &&
+                    inProgress !== null &&
+                    inProgressDay === null && (
+                      <InProgressRow dictation={inProgress} />
+                    )}
                   {day.entries.map(renderEntry)}
                 </div>
               </section>

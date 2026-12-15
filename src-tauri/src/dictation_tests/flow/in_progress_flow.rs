@@ -194,7 +194,7 @@ fn without_post_processing_the_note_and_the_row_follow_the_dictation_until_its_e
     );
     assert_eq!(ports.look("saved"), saved_point());
     row_gave_way_to_the_entry(&ports, &rows);
-    assert_eq!(ports.recordings(), [rows.file_name.clone()]);
+    assert_eq!(ports.recordings(), std::slice::from_ref(&rows.file_name));
 }
 
 #[test]

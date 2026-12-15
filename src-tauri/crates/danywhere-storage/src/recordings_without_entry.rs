@@ -112,9 +112,10 @@ fn is_recording(name: &str) -> bool {
     audio && !instruction
 }
 
-/// DanyWhere: the end of the file that keeps a dictation's transcript next
-/// to its recording until its entry is saved
-/// ([`HistoryManager::keep_transcript`]). Not audio, so it is never taken
+/// DanyWhere: the end of the file in which a version before kept a
+/// dictation's bare transcript next to its recording until its entry was
+/// saved (review finding 12); the note ([`NOTE_SUFFIX`]) took its place, and
+/// a start still reads one that was left. Not audio, so it is never taken
 /// for a recording.
 const TRANSCRIPT_SUFFIX: &str = ".transcript.txt";
 
@@ -177,14 +178,14 @@ impl HistoryManager {
     /// before an entry named it, if it is there; whether it is gone.
     pub fn discard_recording(&self, file_name: &str) -> bool {
         // DanyWhere: and its transcript, if one was kept.
-        self.drop_transcript(file_name);
+        self.drop_kept(file_name);
         remove_recording_file(self.recordings_dir(), file_name)
     }
 
     /// DanyWhere: drops the note kept for recording `file_name`
     /// ([`Self::keep_note`]) and a transcript a version before kept, if
     /// there is one: its entry is saved, or its dictation cancelled.
-    pub(crate) fn drop_transcript(&self, file_name: &str) {
+    pub(crate) fn drop_kept(&self, file_name: &str) {
         remove_recording_file(self.recordings_dir(), &note_file_name(file_name));
         remove_recording_file(self.recordings_dir(), &transcript_file_name(file_name));
     }
@@ -331,7 +332,7 @@ impl HistoryManager {
                 .iter()
                 .any(|other| other.name == recording && !other.empty);
             if time < opened_at && (named.contains(recording) || !recording_there) {
-                self.drop_transcript(recording);
+                self.drop_kept(recording);
             }
         }
     }
@@ -638,7 +639,8 @@ mod tests {
     }
 
     // DanyWhere: a dictation's transcript kept next to its recording until
-    // its entry is saved (review finding 12).
+    // its entry is saved (review finding 12), as a version before the note
+    // kept it.
 
     #[test]
     fn the_next_start_gives_a_recording_left_behind_the_transcript_kept_with_it() {
@@ -886,7 +888,7 @@ mod tests {
             let history = open(dir.path());
             assert_eq!(
                 files_in(&history),
-                [orphan.clone()],
+                std::slice::from_ref(&orphan),
                 "{stage}: the note went"
             );
             assert!(
@@ -985,7 +987,7 @@ mod tests {
             )
             .expect("save the entry");
         assert_eq!(history.read_note(&kept), None);
-        assert_eq!(files_in(&history), [kept.clone()]);
+        assert_eq!(files_in(&history), std::slice::from_ref(&kept));
 
         let cancelled = save(&history);
         assert_eq!(history.read_note(&cancelled), Some(note));
