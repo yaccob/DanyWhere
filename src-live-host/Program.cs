@@ -19,7 +19,8 @@
 //        is dropped. "auto" takes this system's GPU provider (Metal on macOS, Vulkan elsewhere) and the CPU when that has no device
 //        or fails. A software renderer (llvmpipe) is no device for "auto": such a system goes to the CPU provider (DeviceChoice).
 //        "live": false leaves out the warm-up of the live path, for a model that only transcribes whole recordings; without
-//        the field the live path is warmed up. "update_ms": <ms> (a positive number) is the update interval of this model's
+//        the field the live path is warmed up. Whisper on the CPU is loaded without any warm-up of whole recordings, which would take
+//        as long as a run there (WarmUp). "update_ms": <ms> (a positive number) is the update interval of this model's
 //        streams, for its live path's warm-up and every 'B' until the next 'L'; without it, or null, the process's
 //        (--update-ms). A field of the wrong kind fails the load (LoadHead).
 //        A spoken-language identifier (kind spoken-language-identification, e.g.
@@ -50,9 +51,10 @@
 //
 // Standard output, one JSON object per line:
 //   {"event":"hello", …}                         the process runs (sent at once, before any request)
-//   {"event":"loaded", …}                        the model is loaded and warm, its live path included unless the load said
-//                                                "live": false ("live_ms" is 0 then). "vocabulary": true says that this helper
-//                                                passes a run's "vocabulary" on as the recognizer's prompt (whether the model
+//   {"event":"loaded", …}                        the model is loaded and warm (Whisper on the CPU only loaded), its live path
+//                                                included unless the load said "live": false ("live_ms" is 0 then).
+//                                                "vocabulary": true says that this helper passes a run's
+//                                                "vocabulary" on as the recognizer's prompt (whether the model
 //                                                takes a prompt is the app's to know); "translate" says whether the model
 //                                                translates into English. A helper from before these says neither, and the
 //                                                app then asks for neither. "update_ms" is the update interval of the
@@ -350,11 +352,14 @@ internal static class Program
                                 SpeechKeys.TimestampBeginId);
                             FeatureToggles.Apply(decoding.Switches);
 
-                            // CreateAsync warms up the path for whole recordings (one second of silence), or an identifier's one run …
+                            // CreateAsync warms up the path for whole recordings (one second of silence), or an identifier's one run;
+                            // Create leaves it out, where it costs a whole run and saves nothing (WarmUp) …
                             var clients = services.GetRequiredService<TaskClientProvider>();
                             ITaskClient client = model.Description.Kind == ModelKinds.SpokenLanguageIdentification
                                 ? await clients.CreateAsync<ISpokenLanguageIdentifier>(model)
-                                : await clients.CreateAsync<ISpeechRecognizer>(model);
+                                : WarmUp.Worth(name, whisper: decoding.Timestamps)
+                                    ? await clients.CreateAsync<ISpeechRecognizer>(model)
+                                    : clients.Create<ISpeechRecognizer>(model);
                             try
                             {
                                 var prepared = Clock.Elapsed;

@@ -57,7 +57,8 @@ while True:
     if tag == "L" and fault == "load":
         say("error", request="L", message="no provider loads the model")
     elif tag == "L":
-        say("loaded", sharplight="1.2.3", provider="cpu", device="the stand-in")
+        say("loaded", sharplight="1.2.3", provider=os.environ.get("FAKE_PROVIDER", "cpu"), device="the stand-in",
+            prepare_ms=float(os.environ.get("FAKE_PREPARE_MS", "1")))
     elif fault == "dies":
         sys.exit(1)
     else:
@@ -98,6 +99,10 @@ let runs = 0;
 type Setup = {
   texts?: string[];
   fault?: string;
+  /** How long the stand-in says it took to get the model ready, and on what it
+   * says it loaded it; its runs take 12.5 ms. */
+  prepareMs?: number;
+  provider?: string;
   /** Change the list before the check reads it. */
   list?: (list: any) => void;
   args?: string[];
@@ -168,6 +173,8 @@ function check(setup: Setup = {}) {
         FAKE_TEXTS: JSON.stringify(setup.texts ?? [ENGLISH, JAPANESE]),
         FAKE_FAULT: setup.fault ?? "",
         FAKE_CALLS: callsFile,
+        FAKE_PREPARE_MS: String(setup.prepareMs ?? 1),
+        FAKE_PROVIDER: setup.provider ?? "cpu",
       },
     },
   );
@@ -264,6 +271,17 @@ test("a model the helper doesn't load and a helper that ends fail, with the reas
   assert.equal(ended.code, 1, ended.out);
   assert.match(ended.report.error, /ended/);
   assert.match(ended.out, /RESULT 0 of 2/);
+});
+
+test("a load on the processor that takes as long as a run fails, and on a graphics card it doesn't", () => {
+  const slow = check({ prepareMs: 12 });
+  assert.equal(slow.code, 1, slow.out);
+  assert.match(slow.out, /FAILED the load: 12\.0 ms .* 12\.5 ms/);
+  assert.match(slow.out, /RESULT 2 of 2 .*, the load too slow/);
+  assert.equal(slow.report.load_passed, false);
+  const card = check({ prepareMs: 5000, provider: "metal" });
+  assert.equal(card.code, 0, card.out);
+  assert.equal(card.report.load_passed, undefined);
 });
 
 test("recordings that are there are not fetched again", () => {
