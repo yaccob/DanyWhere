@@ -19,6 +19,7 @@ import {
 } from "@/test/fixtures";
 import { press, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const NEUTEST = "profile_1795300000003";
 const GLISTE = wordList("word_list_1795306966443", "GListe");
@@ -110,7 +111,7 @@ describe("the bar after decoupling", () => {
     expect(callsOf("resetProfileEntry")).toEqual([
       [NEUTEST, "end_keys", PENDE.id],
     ]);
-    expect(screen.queryByRole("status")).toBeNull();
+    expectSame(screen.queryByRole("status"), null);
   });
 
   test("doesn't show on another profile's page", async () => {
@@ -122,7 +123,7 @@ describe("the bar after decoupling", () => {
         entry: GLISTE.id,
       });
     });
-    expect(screen.queryByRole("status")).toBeNull();
+    expectSame(screen.queryByRole("status"), null);
   });
 });
 
@@ -160,7 +161,7 @@ describe("a change of a coupled value on a profile's page", () => {
     await press(screen.getByRole("button", { name: "Undo" }));
 
     expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
-    expect(screen.queryByRole("status")).toBeNull();
+    expectSame(screen.queryByRole("status"), null);
   });
 
   test("Change the Default Instead gives the default the profile's value", async () => {

@@ -30,6 +30,7 @@ import {
   readableTexts,
   visibleText,
 } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const WORK = "profile_1795300000001";
 
@@ -260,9 +261,10 @@ describe("Advanced without them", () => {
       settings: settingsWith({ defaults: { post_process_mode: "always" } }),
       scope: DEFAULTS_SCOPE,
     });
-    expect(
+    expectSame(
       screen.queryByRole("heading", { level: 3, name: "Post Processing" }),
-    ).toBeNull();
+      null,
+    );
     expect(visibleText()).not.toContain("Post-Processing Time Limit");
     expect(visibleText()).not.toContain("On Request");
   });

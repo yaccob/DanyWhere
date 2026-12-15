@@ -20,6 +20,7 @@ import {
   signInStarts,
 } from "@/test/postProcessSetupFixtures";
 import { NoticePanel } from "./NoticePanel";
+import { expectSame } from "@/test/same";
 
 const OPENROUTER = { providerId: "openrouter", provider: "OpenRouter" };
 const CHATGPT = { providerId: "chatgpt", provider: "ChatGPT" };
@@ -92,7 +93,7 @@ describe("a post-processing notice with its next step", () => {
   ] as const) {
     test(`key-limit at ${provider.provider}: Manage usage opens its usage page`, async () => {
       await showToast(failedWith("key-limit", provider));
-      expect(button("Change limit")).toBeNull();
+      expectSame(button("Change limit"), null);
       await press(button("Manage usage")!);
       expect(openedUrls()).toEqual([url]);
     });
@@ -218,8 +219,8 @@ describe("a post-processing notice with its next step", () => {
     expect(visibleText()).toContain(
       "Groq limits how much may be sent per minute; wait a moment and dictate again.",
     );
-    expect(button("Top up")).toBeNull();
-    expect(button("Set up")).toBeNull();
+    expectSame(button("Top up"), null);
+    expectSame(button("Set up"), null);
   });
 
   test("a reason without a next step has no button", async () => {

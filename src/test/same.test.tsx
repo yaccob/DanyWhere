@@ -20,6 +20,10 @@ function failureOf(run: () => void): string {
   throw new Error("expected a failure, got none");
 }
 
+const SAVE = "Save";
+const NAME = "Name";
+const HERE = "Here";
+
 /** A window big enough that printing it would be megabytes. */
 function BigWindow() {
   return (
@@ -29,16 +33,16 @@ function BigWindow() {
           <p>{`Paragraph ${i} with some text in it`}</p>
         </section>
       ))}
-      <button type="button">Save</button>
-      <button type="button">Save</button>
+      <button type="button">{SAVE}</button>
+      <button type="button">{SAVE}</button>
       <button type="button" aria-label="Close the window">
         ×
       </button>
       <label>
-        Name
+        {NAME}
         <input type="text" />
       </label>
-      <a href="#here">Here</a>
+      <a href="#here">{HERE}</a>
     </main>
   );
 }
