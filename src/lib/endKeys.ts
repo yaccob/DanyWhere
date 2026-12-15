@@ -147,6 +147,37 @@ export const endKeyPostProcesses = (
   mode === "always" ||
   (mode === "with_instruction_key" && entry.post_processes);
 
+/** Whether context can go along with a dictation that ends with a
+ * shortcut: "yes", "after_instruction" (only once an instruction shortcut
+ * was pressed in it) or "never". */
+export type ContextReach = "yes" | "after_instruction" | "never";
+
+/**
+ * DanyWhere: whether "Send Context" and "Send Collected Context" of `entry`,
+ * an end, hold or instruction shortcut (`kind`) of a level, can have an
+ * effect, under the level's `mode` and with its `instructionKeys`. Context
+ * goes along only with post-processing (`dictation_snapshot::build` in the
+ * core): never with "Never" (and a mode not known); always with "Always";
+ * with "On Request" where the shortcut asks for it (its box "Post-process",
+ * or an instruction shortcut, which always asks), else only after an
+ * instruction shortcut, so only where the level has one with a key
+ * combination. The table `context_reach_cases.json` in the core holds the
+ * cases, which the core's test of what a dictation sends reads too.
+ */
+export const contextReach = (
+  mode: PostProcessMode | null | undefined,
+  kind: "end" | "hold" | "instruction",
+  entry: { post_processes: boolean },
+  instructionKeys: readonly { shortcut: string }[],
+): ContextReach => {
+  if (mode === "always") return "yes";
+  if (mode !== "with_instruction_key") return "never";
+  if (kind === "instruction" || entry.post_processes) return "yes";
+  return instructionKeys.some((key) => key.shortcut.trim() !== "")
+    ? "after_instruction"
+    : "never";
+};
+
 /** DanyWhere: the translation key of the hint next to "Send Context" on
  * `os`, which says where the selected text goes along (sidecar qa
  * 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D): on macOS
