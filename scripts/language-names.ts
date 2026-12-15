@@ -11,9 +11,14 @@
 // languages of every model in the catalog, by their `languageIdentity`: the
 // package's catalog and src-tauri's copy of it), the name the window's own
 // `languageName` gives. Its source is the CLDR data in the ICU of the Bun that
-// runs the script, the one package.json pins (`packageManager`), so the build
-// needs no network. Each app language's names are in the order of that
-// language's collation (`Intl.Collator`), which the tray sorts by.
+// runs the script, so the build needs no network. Each app language's names
+// are in the order of that language's collation (`Intl.Collator`), which the
+// tray sorts by.
+//
+// The same Bun has another ICU on macOS (the system's) than on Linux, and a
+// few names differ between two versions. So the table says which ICU it was
+// written with, and only a Bun with the same one compares the names; every
+// other one checks that no app language and no dictation language is missing.
 //
 // Run with:
 //   bun run language-names          write the table
@@ -105,8 +110,15 @@ export function render(table: Table): string {
   return lines.join("\n");
 }
 
+/** Whether the names of the two tables can be compared: both come from the
+ * same ICU. */
+export function sameIcu(table: Table, expected: Table): boolean {
+  return table.icu === expected.icu;
+}
+
 /** What is out of date in the file's text against the table it should hold,
- * each problem a line; none when it is up to date. */
+ * each problem a line; none when it is up to date. The names count only where
+ * both come from the same ICU. */
 export function staleness(current: string | null, expected: Table): string[] {
   if (current === null) return [`${TABLE} is missing; ${FIX}`];
   let table: Table;
@@ -131,11 +143,11 @@ export function staleness(current: string | null, expected: Table): string[] {
   const noName = wantCodes.filter((code) => !haveCodes.has(code));
   if (noName.length > 0)
     problems.push(`dictation languages without names: ${noName.join(", ")}`);
-  if (table.icu !== expected.icu)
-    problems.push(
-      `written with ICU ${table.icu}, this Bun has ICU ${expected.icu} (use the Bun package.json names)`,
-    );
-  if (problems.length === 0 && current !== render(expected))
+  if (
+    problems.length === 0 &&
+    sameIcu(table, expected) &&
+    current !== render(expected)
+  )
     problems.push("names or their order differ from the window's");
   return problems.map((problem) => `${TABLE}: ${problem}; ${FIX}`);
 }
@@ -165,8 +177,12 @@ if (import.meta.main) {
       for (const problem of problems) console.error(problem);
       process.exit(1);
     }
+    const { icu } = JSON.parse(current ?? "{}") as Table;
     console.log(
-      `${TABLE} names ${codes} dictation languages in ${locales} app languages`,
+      `${TABLE} names ${codes} dictation languages in ${locales} app languages` +
+        (icu === expected.icu
+          ? ""
+          : ` (written with ICU ${icu}; this Bun has ICU ${expected.icu}, so the names themselves weren't compared)`),
     );
   } else {
     writeFileSync(path, render(expected));

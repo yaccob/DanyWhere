@@ -12,6 +12,7 @@ import {
   buildTable,
   expectedTable,
   render,
+  sameIcu,
   staleness,
   TABLE,
   type Table,
@@ -58,9 +59,17 @@ check("every app language names every dictation language", () => {
   }
 });
 
-// The names the tray reads are the window's, name for name.
+// The names the tray reads are the window's, name for name. Another ICU (the
+// same Bun has the system's on macOS) names and orders a few differently.
+const comparable = table !== null && sameIcu(table, expected);
+if (!comparable)
+  console.log(
+    `     names and order not compared: ICU ${table?.icu} in the table, ${expected.icu} here`,
+  );
+
 check("the table's names are the window's", () => {
   assert.ok(table, `${TABLE} is missing`);
+  if (!comparable) return;
   let compared = 0;
   for (const [locale, pairs] of Object.entries(table.names)) {
     for (const [code, name] of pairs) {
@@ -73,6 +82,7 @@ check("the table's names are the window's", () => {
 
 check("each app language's names are in its collation's order", () => {
   assert.ok(table, `${TABLE} is missing`);
+  if (!comparable) return;
   for (const [locale, pairs] of Object.entries(table.names)) {
     const collator = new Intl.Collator(locale);
     for (let i = 1; i < pairs.length; i++)
@@ -96,16 +106,30 @@ check("a new app language without running the script fails", () => {
   assert.deepEqual(staleness(render(added), added), []);
 });
 
-check("a new dictation language or another ICU fails too", () => {
+check("a new dictation language fails too, with any ICU", () => {
   const old = buildTable(["en"], ["de", "en"], "78.3");
   const more = buildTable(["en"], ["de", "en", "fr"], "78.3");
   assert.match(
     staleness(render(old), more).join("\n"),
     /dictation languages without names: fr/,
   );
-  const otherIcu = buildTable(["en"], ["de", "en"], "79.1");
-  assert.match(staleness(render(old), otherIcu).join("\n"), /ICU 78\.3/);
+  const moreOtherIcu = buildTable(["en"], ["de", "en", "fr"], "78.1");
+  assert.match(
+    staleness(render(old), moreOtherIcu).join("\n"),
+    /dictation languages without names: fr/,
+  );
   assert.match(staleness(null, old).join("\n"), /missing/);
+});
+
+check("a name that differs counts only with the same ICU", () => {
+  const expected = buildTable(["en"], ["de", "en"], "78.3");
+  const renamed = buildTable(["en"], ["de", "en"], "78.3");
+  renamed.names.en[0][1] = "Ingles";
+  assert.match(staleness(render(renamed), expected).join("\n"), /differ/);
+  assert.deepEqual(
+    staleness(render({ ...renamed, icu: "78.1" }), expected),
+    [],
+  );
 });
 
 if (failures > 0) {

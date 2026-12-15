@@ -264,7 +264,7 @@ fn a_file_streamed_in_the_helper_says_after_how_much_audio_its_first_text_showed
         _ => None,
     };
     for index in 0..6 {
-        assert_eq!(after.recv_timeout(Duration::from_secs(2)), Ok(index));
+        assert_eq!(after.recv_timeout(WAIT), Ok(index));
         assert!(
             wait_until(|| streams.samples() == (index + 1) * FRAME.len()),
             "frame {index} reaches the stream"
