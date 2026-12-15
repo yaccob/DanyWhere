@@ -1527,9 +1527,13 @@ mod tests {
                 )
             );
             assert_eq!(launches.load(Ordering::SeqCst), 1, "{error}");
+            // One start's wait, not two: the start ends between two tries to
+            // reach the helper, and on Windows one refused try alone takes
+            // two seconds.
+            let once = if cfg!(windows) { 3800 } else { 1800 };
             if matches!(behaviour, Behaviour::Hangs) {
                 assert!(
-                    took >= Duration::from_secs(1) && took < Duration::from_millis(1800),
+                    took >= Duration::from_secs(1) && took < Duration::from_millis(once),
                     "{took:?}"
                 );
             }
