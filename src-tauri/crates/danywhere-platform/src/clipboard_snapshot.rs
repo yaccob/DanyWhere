@@ -1,5 +1,5 @@
-//! DanyWhere: the whole clipboard as a paste saves and puts it back
-//! (issue 27): every item with every type, in order, the marks of
+//! DanyWhere: the whole clipboard as a paste saves and puts it back:
+//! every item with every type, in order, the marks of
 //! nspasteboard.org included, so that after a dictation the clipboard is
 //! what it was: formatted text, cells from a spreadsheet, files copied in the
 //! Finder, a password that stays marked as concealed.

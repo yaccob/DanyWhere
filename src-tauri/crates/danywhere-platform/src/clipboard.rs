@@ -1675,7 +1675,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             assert_eq!(fake.clip(), concealed_password());
         }
 
-        // Issue 27: where the platform saves the whole clipboard (macOS), a
+        // Where the platform saves the whole clipboard (macOS), a
         // paste puts it back as it was, and marks the dictation it inserts.
 
         use crate::clipboard_snapshot::ClipboardSnapshot;
