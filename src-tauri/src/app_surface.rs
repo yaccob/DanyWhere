@@ -93,6 +93,12 @@ impl Surface for AppSide {
     fn set_waiting_keys(&self, keys: u32) {
         overlay::set_waiting_keys(&self.0, keys);
     }
+    fn set_dictation_pieces(
+        &self,
+        pieces: Option<danywhere_core::collected_pill::DictationPieces>,
+    ) {
+        overlay::set_dictation_pieces(&self.0, pieces);
+    }
     fn update_overlay_position(&self) {
         overlay::update_overlay_position(&self.0);
     }

@@ -2434,6 +2434,7 @@ export const events = __makeEvents__<{
 collectedContextChanged: CollectedContextChanged,
 collectedContextNotice: CollectedContextNotice,
 dictationInProgressChanged: DictationInProgressChanged,
+dictationPiecesChanged: DictationPiecesChanged,
 dictationPlaceChanged: DictationPlaceChanged,
 fieldDictation: FieldDictation,
 historyUpdatePayload: HistoryUpdatePayload,
@@ -2453,6 +2454,7 @@ waitingKeysChanged: WaitingKeysChanged
 collectedContextChanged: "collected-context-changed",
 collectedContextNotice: "collected-context-notice",
 dictationInProgressChanged: "dictation-in-progress-changed",
+dictationPiecesChanged: "dictation-pieces-changed",
 dictationPlaceChanged: "dictation-place-changed",
 fieldDictation: "field-dictation",
 historyUpdatePayload: "history-update-payload",
@@ -3173,6 +3175,29 @@ export type DictationInProgressChanged = {
  * `None`: none is in progress.
  */
 dictation: DictationInProgress | null }
+/**
+ * The collected context as a dictation's pill shows it.
+ */
+export type DictationPieces = { 
+/**
+ * How many pieces; never 0 (no pieces: nothing shows).
+ */
+pieces: number; 
+/**
+ * Their length in characters, all together.
+ */
+chars: number; 
+/**
+ * They go along with the dictation's post-processing.
+ */
+goes: boolean }
+/**
+ * DanyWhere: the collected context in the pill of the dictation in
+ * progress (`danywhere_core::collected_pill`): how many pieces, their
+ * length and whether they go along; `None`: no pieces, nothing shows.
+ * Numbers only. Only the overlay listens.
+ */
+export type DictationPiecesChanged = { shown: DictationPieces | null }
 /**
  * Where a dictation with the selected model is transcribed now.
  */

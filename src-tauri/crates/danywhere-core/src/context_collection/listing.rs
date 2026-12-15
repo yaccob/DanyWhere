@@ -66,6 +66,15 @@ impl From<Tally> for ContextTally {
     }
 }
 
+impl From<ContextTally> for Tally {
+    fn from(tally: ContextTally) -> Self {
+        Self {
+            pieces: tally.pieces as usize,
+            chars: tally.chars as usize,
+        }
+    }
+}
+
 /// The collection as the settings show it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct CollectedContext {

@@ -53,6 +53,10 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
         app.state::<danywhere_core::dictation_state::DictationState>()
             .instruction(),
     );
+    // DanyWhere: its pill no longer counts the collected context along.
+    app.state::<danywhere_core::dictation_state::DictationState>()
+        .collected_pill()
+        .cancel();
 
     // DanyWhere: a cancel the user asked for sounds, the lowest of the
     // sounds (user, 2026-11-27): after the output muted while recording is

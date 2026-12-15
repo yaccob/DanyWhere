@@ -43,13 +43,21 @@ impl EventSink for AppSide {
     fn send(&self, event: CoreEvent) {
         // DanyWhere: the menu bar shows the collected context's number and
         // hears of each change, wherever it was made, as the window does.
-        let collected = matches!(event, CoreEvent::CollectedContextChanged(_));
+        let collected = match &event {
+            CoreEvent::CollectedContextChanged(tally) => Some(*tally),
+            _ => None,
+        };
         let (name, payload) = wire(event);
         if let Err(e) = self.0.emit(name, payload) {
             warn!("Failed to send {name}: {e}");
         }
-        if collected {
+        if let Some(tally) = collected {
             crate::tray::sync_tray(&self.0);
+            // The pill of a dictation that records counts along
+            // (`collected_pill`).
+            crate::app_ports::dictation_state(&self.0)
+                .collected_pill()
+                .changed(self, tally.into());
         }
     }
 }
@@ -294,6 +302,15 @@ pub struct KeyLockHintChanged {
 pub struct CollectedContextChanged {
     pub pieces: u32,
     pub chars: u32,
+}
+
+/// DanyWhere: the collected context in the pill of the dictation in
+/// progress (`danywhere_core::collected_pill`): how many pieces, their
+/// length and whether they go along; `None`: no pieces, nothing shows.
+/// Numbers only. Only the overlay listens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct DictationPiecesChanged {
+    pub shown: Option<danywhere_core::collected_pill::DictationPieces>,
 }
 
 /// DanyWhere: what a shortcut of the collected context did

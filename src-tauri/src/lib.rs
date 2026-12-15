@@ -879,6 +879,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::KeyLockHintChanged,
             app_events::CollectedContextChanged,
             app_events::CollectedContextNotice,
+            app_events::DictationPiecesChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

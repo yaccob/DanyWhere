@@ -392,12 +392,18 @@ pub enum Event {
     Finished,
 }
 
+/// What a flow told the pill's paperclip: the recording session, whether
+/// the pieces go along, and what the dictation took at its end.
+pub type CollectedTold = (u64, bool, Option<danywhere_core::context_collection::Tally>);
+
 pub struct Fake {
     script: Mutex<Script>,
     events: Arc<Mutex<Vec<Event>>>,
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
+    /// [`FakePorts::collected_told`].
+    collected_told: Mutex<Vec<CollectedTold>>,
     /// [`FakePorts::notes_kept`].
     notes_kept: Mutex<Vec<(DictationNote, usize)>>,
     /// DanyWhere: [`FakePorts::rows`] and [`FakePorts::checkpoints`], and
@@ -479,6 +485,7 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
+            collected_told: Mutex::new(Vec::new()),
             notes_kept: Mutex::new(Vec::new()),
             rows: Mutex::new(Vec::new()),
             checkpoints: Mutex::new(Vec::new()),
@@ -552,6 +559,12 @@ impl FakePorts {
     fn checkpoint(&self, at: &'static str) {
         let seen = self.look(at);
         self.0.checkpoints.lock().unwrap().push(seen);
+    }
+
+    /// What the pill's paperclip was told (`Report::collected_context`), in
+    /// order; kept apart from the events, which tests compare as a whole.
+    pub fn collected_told(&self) -> Vec<CollectedTold> {
+        self.0.collected_told.lock().unwrap().clone()
     }
 
     /// How often a dictation's text was in the application in front
@@ -1295,6 +1308,19 @@ impl Report for FakePorts {
 
     fn sends_context(&self, sends: bool) {
         self.record(Event::SendsContext(sends));
+    }
+
+    fn collected_context(
+        &self,
+        session: u64,
+        goes: bool,
+        taken: Option<danywhere_core::context_collection::Tally>,
+    ) {
+        self.0
+            .collected_told
+            .lock()
+            .unwrap()
+            .push((session, goes, taken));
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {

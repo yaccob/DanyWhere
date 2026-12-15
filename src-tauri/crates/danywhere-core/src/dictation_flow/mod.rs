@@ -115,6 +115,12 @@ pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
     // with (`end_keys`, resolved in the snapshot).
     log::info!("The recording ends with end shortcut {}", snapshot.end.id);
     ports.sends_context(snapshot.with_context);
+    // DanyWhere: its pill keeps the collected pieces it took from here on.
+    ports.collected_context(
+        snapshot.session,
+        snapshot.pieces_go(),
+        Some(snapshot.collected_tally),
+    );
     // DanyWhere: the window this dictation ends in, for context from
     // earlier dictations there (`dictation_context`). In the background.
     ports.begin_window_capture(&snapshot.settings);

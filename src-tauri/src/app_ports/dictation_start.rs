@@ -247,6 +247,23 @@ impl StartReport for AppReport {
         danywhere_core::send_context::begin_dictation(&AppSide::of(&self.app), sends);
     }
 
+    fn collected_context(&self, goes: bool) {
+        // The recording session began before (`StartSession::begin`).
+        let state = super::dictation_state(&self.app);
+        let collection = self
+            .app
+            .try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
+        state.collected_pill().begin(
+            &AppSide::of(&self.app),
+            state.sessions().current(),
+            match &collection {
+                Some(collection) => collection.inner().as_ref(),
+                None => &danywhere_core::context_collection::NoCollection,
+            },
+            goes,
+        );
+    }
+
     fn overlay(&self, overlay: StartOverlay) {
         match overlay {
             StartOverlay::Streaming => crate::overlay::show_streaming_overlay(&self.app),

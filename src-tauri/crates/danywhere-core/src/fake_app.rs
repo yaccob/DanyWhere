@@ -152,6 +152,9 @@ impl Surface for FakeApp {
     fn set_waiting_keys(&self, keys: u32) {
         self.surface.set_waiting_keys(keys);
     }
+    fn set_dictation_pieces(&self, pieces: Option<crate::collected_pill::DictationPieces>) {
+        self.surface.set_dictation_pieces(pieces);
+    }
     fn update_overlay_position(&self) {
         self.surface.update_overlay_position();
     }

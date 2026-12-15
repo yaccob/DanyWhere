@@ -405,6 +405,16 @@ pub trait Report {
     /// Whether the dictation sends context, for the log and the pills
     /// (`send_context::decide_at_stop`).
     fn sends_context(&self, sends: bool);
+    /// DanyWhere: whether the collected pieces go along with the dictation
+    /// of recording session `session`, for its pill's paperclip, and what
+    /// it took once its recording ended (`taken`; `None` at the cut for a
+    /// spoken instruction, where it records on): `collected_pill`.
+    fn collected_context(
+        &self,
+        session: u64,
+        goes: bool,
+        taken: Option<crate::context_collection::Tally>,
+    );
     /// The one sound that ends a dictation, if any
     /// (`app_delivery::play_sound_after_dictation`).
     fn sound_after_dictation(&self, end: DictationEnd);
