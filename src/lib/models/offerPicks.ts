@@ -21,14 +21,25 @@ export const NEVER_SUGGESTED: ReadonlySet<string> = new Set([
 
 /**
  * DanyWhere's recommendation out of the box: Whisper large-v3-turbo, for
- * every language choice it speaks (100 languages), on every machine.
+ * every language choice it speaks (100 languages).
  */
-export const FACTORY_PICK = "whisper-large-v3-turbo";
+const FACTORY_PICK = "whisper-large-v3-turbo";
 
 /**
- * The picks for these languages on this machine from DanyWhere's offer:
- * `FACTORY_PICK` as Recommended wherever it is on offer and speaks every
- * one of them, else the catalog's picks as far as they are on offer and a
+ * Recommended before `FACTORY_PICK` on a computer without a GPU: Parakeet
+ * Ultra (25 European languages). Whisper large-v3-turbo takes about as long
+ * as the dictation itself on a processor.
+ */
+const CPU_PICK = "parakeet-ultra";
+
+/** DanyWhere's own recommendations on this machine, the first choice first. */
+const ownPicks = (tier: MachineTier): string[] =>
+  tier === "cpu" ? [CPU_PICK, FACTORY_PICK] : [FACTORY_PICK];
+
+/**
+ * The picks for these languages on this machine from DanyWhere's offer: the
+ * first of `ownPicks` that is on offer and speaks every one of them as
+ * Recommended, else the catalog's picks as far as they are on offer and a
  * fallback pick where none is (see `withFallbackPick`); never a model of
  * `NEVER_SUGGESTED`.
  */
@@ -39,7 +50,7 @@ export const picksForOffer = (
 ): ModelPick[] => {
   const suggestible = offered.filter((m) => !NEVER_SUGGESTED.has(m.id));
   const ids = new Set(suggestible.map((m) => m.id));
-  return withFactoryPick(
+  return withOwnPick(
     withFallbackPick(
       picksFor(languages, (m) => ids.has(m.id)),
       languages,
@@ -47,26 +58,29 @@ export const picksForOffer = (
       suggestible,
     ),
     languages,
+    tier,
     suggestible,
   );
 };
 
 /**
- * `FACTORY_PICK` becomes Recommended when it is on offer and speaks every
- * one of `languages`. The model that was Recommended before loses that role
- * and stays in the list; Faster and More accurate stay as they were, unless
- * `FACTORY_PICK` held one of them.
+ * The first of `ownPicks` that is on offer and speaks every one of
+ * `languages` becomes Recommended. The model that was Recommended before
+ * loses that role and stays in the list; Faster and More accurate stay as
+ * they were, unless the new one held one of them.
  */
-const withFactoryPick = (
+const withOwnPick = (
   picks: ModelPick[],
   languages: string[],
+  tier: MachineTier,
   offered: CatalogModel[],
 ): ModelPick[] => {
-  const model = offered.find((m) => m.id === FACTORY_PICK);
-  if (!model || !languages.every((l) => modelMatchesLanguage(model, l)))
-    return picks;
+  const model = ownPicks(tier)
+    .map((id) => offered.find((m) => m.id === id))
+    .find((m) => m && languages.every((l) => modelMatchesLanguage(m, l)));
+  if (!model) return picks;
   return [
     { model, role: "pick" },
-    ...picks.filter((p) => p.model.id !== FACTORY_PICK && p.role !== "pick"),
+    ...picks.filter((p) => p.model.id !== model.id && p.role !== "pick"),
   ];
 };

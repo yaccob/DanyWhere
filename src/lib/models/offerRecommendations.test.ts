@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CURATED_ASR, type MachineTier } from "./catalog";
+import { CURATED_ASR, groupModels, type MachineTier } from "./catalog";
 import { NEVER_SUGGESTED, picksForOffer } from "./offerPicks";
 
 // What onboarding's model step recommends for the common language choices,
@@ -91,19 +91,88 @@ for (const languages of CHOICES) {
   }
 }
 
-// Whisper large-v3-turbo is what onboarding recommends out of the box, for
-// every language choice on every machine (the user, 2026-12-10).
+// With a GPU, Whisper large-v3-turbo is what onboarding recommends out of the
+// box, for every language choice (the user, 2026-12-10). Without one it takes
+// about as long as the dictation itself, so Parakeet Ultra is recommended
+// there for every choice it speaks as a whole, and Whisper for the rest.
 const WHISPER_TURBO = "whisper-large-v3-turbo";
+const PARAKEET_ULTRA = "parakeet-ultra";
 check(offeredIds.has(WHISPER_TURBO), `${WHISPER_TURBO} is on offer`);
-for (const languages of CHOICES) {
+check(offeredIds.has(PARAKEET_ULTRA), `${PARAKEET_ULTRA} is on offer`);
+
+/** The choices with a language Parakeet Ultra doesn't speak, the last three
+ * beside one it does. */
+const BEYOND_PARAKEET: string[][] = [
+  ["tr"],
+  ["ja"],
+  ["zh"],
+  ["ar"],
+  ["hi"],
+  ["de", "ja"],
+  ["en", "zh"],
+  ["de", "en", "tr"],
+];
+const keyOf = (languages: string[]) => languages.join("+");
+const beyondParakeet = new Set(BEYOND_PARAKEET.map(keyOf));
+const ALL_CHOICES = [
+  ...CHOICES,
+  ...BEYOND_PARAKEET.filter((c) => !CHOICES.some((o) => keyOf(o) === keyOf(c))),
+];
+for (const languages of ALL_CHOICES) {
   for (const tier of TIERS) {
+    const expected =
+      tier === "cpu" && !beyondParakeet.has(keyOf(languages))
+        ? PARAKEET_ULTRA
+        : WHISPER_TURBO;
     const recommended = recommendedWith(offeredIds, languages, tier);
     check(
-      recommended === WHISPER_TURBO,
-      `${languages.join("+")} on ${tier}: recommended is ${WHISPER_TURBO} (it is ${recommended})`,
+      recommended === expected,
+      `${keyOf(languages)} on ${tier}: recommended is ${expected} (it is ${recommended})`,
     );
   }
 }
+
+// Each role keeps its word against the model that is recommended: "Faster"
+// is faster on this machine, "More accurate" makes fewer errors. One model
+// has one role.
+for (const languages of ALL_CHOICES) {
+  for (const tier of TIERS) {
+    const label = `${keyOf(languages)} on ${tier}`;
+    const picks = picksWith(offeredIds, languages, tier);
+    const rows = groupModels(
+      languages,
+      tier,
+      CURATED_ASR.filter((m) => offeredIds.has(m.id)),
+      picks,
+    ).picks;
+    check(
+      new Set(picks.map((p) => p.model.id)).size === picks.length,
+      `${label}: a model has two roles`,
+    );
+    const best = rows.find((r) => r.role === "pick");
+    for (const row of rows) {
+      if (row.role === "faster")
+        check(
+          (row.wait ?? Infinity) < (best?.wait ?? 0),
+          `${label}: ${row.model.id} is "Faster" with ${row.wait} s against ${best?.wait} s`,
+        );
+      if (row.role === "accurate")
+        check(
+          (row.error ?? Infinity) < (best?.error ?? 0),
+          `${label}: ${row.model.id} is "More accurate" with ${row.error} % against ${best?.error} %`,
+        );
+    }
+  }
+}
+
+// Where Parakeet Ultra isn't on offer, Whisper stays recommended without a GPU.
+const withoutParakeet = new Set(
+  [...offeredIds].filter((id) => id !== PARAKEET_ULTRA),
+);
+check(
+  recommendedWith(withoutParakeet, ["de"], "cpu") === WHISPER_TURBO,
+  `de on cpu without ${PARAKEET_ULTRA} on offer: recommended is ${WHISPER_TURBO}`,
+);
 
 // A model held back from the suggestions has to be on offer, or the entry is
 // a leftover.

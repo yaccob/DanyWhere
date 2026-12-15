@@ -324,6 +324,15 @@ describe("onboarding › where speech becomes text", () => {
     );
   });
 
+  test("without a GPU the card names Parakeet Ultra, which is recommended there", async () => {
+    await renderFlow({ at: "where", gpu: false, languages: ["de", "en"] });
+    await waitFor(() =>
+      expect(visibleText()).toContain(
+        "Download a speech model (Parakeet Ultra,",
+      ),
+    );
+  });
+
   test("with a GPU and DanyWhere's own model, this computer is chosen and recommended", async () => {
     await renderFlow({ at: "where" });
     const computer = screen.getByRole("radio", {
