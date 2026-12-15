@@ -19,7 +19,10 @@
 //        is dropped. "auto" takes this system's GPU provider (Metal on macOS, Vulkan elsewhere) and the CPU when that has no device
 //        or fails. A software renderer (llvmpipe) is no device for "auto": such a system goes to the CPU provider (DeviceChoice).
 //        "live": false leaves out the warm-up of the live path, for a model that only transcribes whole recordings; without
-//        the field the live path is warmed up. A spoken-language identifier (kind spoken-language-identification, e.g.
+//        the field the live path is warmed up. "update_ms": <ms> (a positive number) is the update interval of this model's
+//        streams, for its live path's warm-up and every 'B' until the next 'L'; without it, or null, the process's
+//        (--update-ms). A field of the wrong kind fails the load (LoadHead).
+//        A spoken-language identifier (kind spoken-language-identification, e.g.
 //        SpeechBrain's VoxLingua107 ECAPA-TDNN as its folder) is loaded as one: it answers 'I' and no other request.
 //   'B'  StreamBegin: a JSON object {"language": <code>}; without a language the model's default (it detects, where it can)
 //   'A'  Feed: 32-bit float samples, 16 kHz mono
@@ -50,7 +53,8 @@
 //                                                passes a run's "vocabulary" on as the recognizer's prompt (whether the model
 //                                                takes a prompt is the app's to know); "translate" says whether the model
 //                                                translates into English. A helper from before these says neither, and the
-//                                                app then asks for neither.
+//                                                app then asks for neither. "update_ms" is the update interval of the
+//                                                model's streams: the load's, else the process's.
 //   {"event":"begun","stream":n}
 //   {"event":"update","stream":n,"kind":"partial"|"final","text":…,"end_s":…,"received_s":…}
 //       final: confirmed text, to append; partial: the whole text after the last final one, which may still change
@@ -404,6 +408,9 @@ internal static class Program
         Loaded? loaded = null;
         Running? running = null;
         int streams = 0;
+
+        // The update interval of the loaded model's streams: the process's, unless its load asked for another.
+        var streamLive = live;
         try
         {
             while (await ReadExactlyAsync(input, header))
@@ -428,20 +435,26 @@ internal static class Program
                         running = null;
                         loaded?.Dispose();
                         loaded = null;
+                        streamLive = live;
                         try
                         {
-                            using var request = JsonDocument.Parse(payload);
-                            string model = request.RootElement.GetProperty("model").GetString()
-                                ?? throw new InvalidDataException("load without a model");
-                            string provider = request.RootElement.TryGetProperty("provider", out var named)
-                                ? named.GetString() ?? "auto"
-                                : "auto";
-                            bool warmLive = !request.RootElement.TryGetProperty("live", out var asked)
-                                || asked.ValueKind == JsonValueKind.Null
-                                || asked.GetBoolean();
-                            loaded = await LoadAsync(services, model, provider, live, warmLive);
+                            LoadHead asked;
+                            using (var request = JsonDocument.Parse(payload))
+                            {
+                                asked = LoadHead.Read(request.RootElement);
+                            }
+
+                            var modelLive = asked.UpdateMs is double interval
+                                ? new LiveTranscriptionOptions { UpdateInterval = TimeSpan.FromMilliseconds(interval) }
+                                : live;
+                            loaded = await LoadAsync(services, asked.Model, asked.Provider, modelLive, asked.Live);
+                            streamLive = modelLive;
                             var now = loaded;
-                            Emit("loaded", w => now.Describe(w));
+                            Emit("loaded", w =>
+                            {
+                                now.Describe(w);
+                                w.WriteNumber("update_ms", modelLive.UpdateInterval.TotalMilliseconds);
+                            });
                         }
                         catch (Exception e)
                         {
@@ -473,7 +486,7 @@ internal static class Program
                             var options = new SpeechRecognitionOptions
                             {
                                 Language = string.IsNullOrEmpty(language) ? null : language,
-                                Live = live,
+                                Live = streamLive,
                                 Timestamps = TimestampGranularity.None,
                             };
                             var channel = Channel.CreateUnbounded<AudioBuffer>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });

@@ -150,18 +150,28 @@ pub fn outcome(success: bool, stdout: &str) -> RunEnd {
 /// is asked every [`POLL`]; when it says so, the helper is ended at once.
 /// `home` becomes the helper's `SHARPLIGHT_HOME`. Without `live` the helper
 /// leaves out the model's live path (`--no-live`): a model that only
-/// transcribes whole recordings never uses it.
+/// transcribes whole recordings never uses it. DanyWhere: with it,
+/// `update_ms` is the update interval its streams will have where it isn't
+/// the helper's own (`--update-ms`), so that the warm-up compiles the live
+/// path the streams take.
 pub fn run(
     helper: &Path,
     model: &Path,
     home: Option<&Path>,
     live: bool,
+    update_ms: Option<u32>,
     interrupted: &dyn Fn() -> bool,
 ) -> RunEnd {
     let mut command = Command::new(helper);
     command.arg("--prepare").arg("--model").arg(model);
-    if !live {
-        command.arg("--no-live");
+    match (live, update_ms) {
+        (false, _) => {
+            command.arg("--no-live");
+        }
+        (true, Some(update_ms)) => {
+            command.arg("--update-ms").arg(update_ms.to_string());
+        }
+        (true, None) => {}
     }
     command
         .stdin(Stdio::null())
@@ -257,6 +267,10 @@ pub struct Item {
     /// Whether the model's live path is prepared too: the preview's model
     /// streams, a model that transcribes whole recordings doesn't.
     pub live: bool,
+    /// DanyWhere: the update interval its streams have where it isn't the
+    /// helper's own (`danywhere_core::recognition::own_stream_update_ms`);
+    /// its live path is prepared at it.
+    pub update_ms: Option<u32>,
     /// Told each time its preparation is noted: what waited for it can go
     /// on (a model that is loaded elsewhere meanwhile).
     pub on_prepared: Box<dyn Fn() + Send + Sync>,
@@ -314,6 +328,7 @@ impl Job for HelperJob {
             &model,
             Some(&place.home),
             item.live,
+            item.update_ms,
             interrupted,
         );
         if end == RunEnd::Prepared {
@@ -738,6 +753,9 @@ mod tests {
             calls: PathBuf,
             preview: PathBuf,
             other: PathBuf,
+            /// A third model, which streams at an update interval of its
+            /// own; not there until a test writes it.
+            unified: PathBuf,
             wanted: Arc<AtomicBool>,
             /// How often an item was told that its preparation is noted.
             told: Arc<AtomicU32>,
@@ -755,10 +773,15 @@ mod tests {
             );
             let preview = folder.path().join("nemotron.gguf");
             let other = folder.path().join("parakeet.gguf");
+            let unified = folder.path().join("parakeet-unified.gguf");
             std::fs::write(&preview, b"preview").unwrap();
             let wanted = Arc::new(AtomicBool::new(true));
             let told = Arc::new(AtomicU32::new(0));
-            let item = |key: &str, model: &Path, wanted: Option<Arc<AtomicBool>>, live: bool| {
+            let item = |key: &str,
+                        model: &Path,
+                        wanted: Option<Arc<AtomicBool>>,
+                        live: bool,
+                        update_ms: Option<u32>| {
                 let model = model.to_path_buf();
                 let told = told.clone();
                 Item {
@@ -770,6 +793,7 @@ mod tests {
                             .is_none_or(|wanted| wanted.load(Ordering::SeqCst))
                     }),
                     live,
+                    update_ms,
                     on_prepared: Box::new(move || {
                         told.fetch_add(1, Ordering::SeqCst);
                     }),
@@ -783,8 +807,9 @@ mod tests {
                 },
                 busy: Box::new(|| false),
                 items: vec![
-                    item("live-preview", &preview, Some(wanted.clone()), true),
-                    item("recognition", &other, None, false),
+                    item("live-preview", &preview, Some(wanted.clone()), true, None),
+                    item("recognition", &other, None, false, None),
+                    item("recognition-unified", &unified, None, true, Some(1040)),
                 ],
             };
             Setup {
@@ -793,6 +818,7 @@ mod tests {
                 calls,
                 preview,
                 other,
+                unified,
                 wanted,
                 told,
             }
@@ -891,6 +917,28 @@ mod tests {
         }
 
         #[test]
+        fn a_model_whose_stream_has_an_update_interval_of_its_own_is_prepared_at_it() {
+            let setup = setup(PREPARES);
+            std::fs::write(&setup.unified, b"unified").unwrap();
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            assert!(!setup.job.due(), "everything there is prepared");
+
+            let args = std::fs::read_to_string(setup.calls.with_extension("args")).unwrap();
+            let args: Vec<&str> = args.lines().collect();
+            assert_eq!(
+                args,
+                [
+                    format!("--prepare --model {}", setup.preview.display()),
+                    format!(
+                        "--prepare --model {} --update-ms 1040",
+                        setup.unified.display()
+                    ),
+                ]
+            );
+        }
+
+        #[test]
         fn what_cant_be_told_is_not_due() {
             let setup = setup(PREPARES);
             let place = &setup.job.place;
@@ -917,7 +965,7 @@ mod tests {
             );
             let model = folder.path().join("model.gguf");
             let home = folder.path().join("home");
-            let end = run(&helper, &model, Some(&home), true, &|| false);
+            let end = run(&helper, &model, Some(&home), true, None, &|| false);
             assert_eq!(end, RunEnd::Prepared);
             assert_eq!(
                 std::fs::read_to_string(&seen).unwrap().trim(),
@@ -925,7 +973,30 @@ mod tests {
             );
 
             // Without the live path, for a model that doesn't stream.
-            let end = run(&helper, &model, Some(&home), false, &|| false);
+            let end = run(&helper, &model, Some(&home), false, None, &|| false);
+            assert_eq!(end, RunEnd::Prepared);
+            assert_eq!(
+                std::fs::read_to_string(&seen).unwrap().trim(),
+                format!(
+                    "--prepare --model {} --no-live|{}",
+                    model.display(),
+                    home.display()
+                )
+            );
+
+            // With its live path at an update interval of its own; without
+            // the live path the interval asks for nothing.
+            let end = run(&helper, &model, Some(&home), true, Some(1040), &|| false);
+            assert_eq!(end, RunEnd::Prepared);
+            assert_eq!(
+                std::fs::read_to_string(&seen).unwrap().trim(),
+                format!(
+                    "--prepare --model {} --update-ms 1040|{}",
+                    model.display(),
+                    home.display()
+                )
+            );
+            let end = run(&helper, &model, Some(&home), false, Some(1040), &|| false);
             assert_eq!(end, RunEnd::Prepared);
             assert_eq!(
                 std::fs::read_to_string(&seen).unwrap().trim(),
@@ -950,6 +1021,7 @@ mod tests {
                     Path::new("/nowhere/model.gguf"),
                     None,
                     true,
+                    None,
                     &|| false
                 ),
                 RunEnd::Failed("the model is no speech model".to_string())
@@ -963,6 +1035,7 @@ mod tests {
                 Path::new("/nowhere/model.gguf"),
                 None,
                 true,
+                None,
                 &|| false,
             );
             assert!(matches!(end, RunEnd::Failed(_)), "{end:?}");
@@ -979,6 +1052,7 @@ mod tests {
                 Path::new("/nowhere/model.gguf"),
                 None,
                 true,
+                None,
                 &|| asked.fetch_add(1, Ordering::SeqCst) >= 2,
             );
             assert_eq!(end, RunEnd::Interrupted);
