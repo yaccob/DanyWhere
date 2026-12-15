@@ -32,6 +32,10 @@ function test(name: string, body: () => void) {
   }
 }
 
+/** The end of a message of the rules that were there before R1 to R9. */
+const layers = (list: string) =>
+  ` — layers, AGENTS.md "Backend Layers (crates)"; ${list} in scripts/check-layers/rules.ts`;
+
 const MEMBERS = [
   "danywhere",
   "danywhere-core",
@@ -102,8 +106,10 @@ test("The core reaching Tauri, the network or a database at any depth fails", ()
 test("The core naming an OS binding itself fails", () => {
   const core = crate("danywhere-core", ["1windows v0.58.0", "1libc v0.2.0"]);
   assert.deepEqual(findViolations([core], MEMBERS), [
-    "danywhere-core names the OS binding windows directly",
-    "danywhere-core names the OS binding libc directly",
+    "danywhere-core names the OS binding windows directly" +
+      layers("CORE_FORBIDDEN_DIRECT"),
+    "danywhere-core names the OS binding libc directly" +
+      layers("CORE_FORBIDDEN_DIRECT"),
   ]);
 });
 
@@ -111,7 +117,8 @@ test("The core naming an OS binding itself fails", () => {
 test("The core depending on an adapter or the app fails", () => {
   const core = crate("danywhere-core", ["1danywhere-storage v0.1.0"]);
   assert.deepEqual(findViolations([core], MEMBERS), [
-    "danywhere-core depends on the workspace crate danywhere-storage (danywhere-core -> danywhere-storage)",
+    "danywhere-core depends on the workspace crate danywhere-storage (danywhere-core -> danywhere-storage)" +
+      layers("ALLOWED_ADAPTER_EDGES"),
   ]);
 });
 
@@ -129,7 +136,8 @@ test("An adapter may use the core and OS libraries, but not Tauri", () => {
     "2tauri v2.0.0",
   ]);
   assert.deepEqual(findViolations([withTauri], MEMBERS), [
-    "danywhere-storage depends on tauri (danywhere-storage -> some-plugin -> tauri)",
+    "danywhere-storage depends on tauri (danywhere-storage -> some-plugin -> tauri)" +
+      layers("ADAPTER_FORBIDDEN_ANYWHERE"),
   ]);
 });
 
@@ -137,7 +145,8 @@ test("An adapter may use the core and OS libraries, but not Tauri", () => {
 test("An adapter may not use another adapter, except transcription → audio", () => {
   const storage = crate("danywhere-storage", ["1danywhere-audio v0.1.0"]);
   assert.deepEqual(findViolations([storage], MEMBERS), [
-    "danywhere-storage depends on the workspace crate danywhere-audio (danywhere-storage -> danywhere-audio)",
+    "danywhere-storage depends on the workspace crate danywhere-audio (danywhere-storage -> danywhere-audio)" +
+      layers("ALLOWED_ADAPTER_EDGES"),
   ]);
 
   const transcription = crate("danywhere-transcription", [
@@ -149,7 +158,8 @@ test("An adapter may not use another adapter, except transcription → audio", (
 
   const appBack = crate("danywhere-audio", ["1danywhere v0.7.3"]);
   assert.deepEqual(findViolations([appBack], MEMBERS), [
-    "danywhere-audio depends on the workspace crate danywhere (danywhere-audio -> danywhere)",
+    "danywhere-audio depends on the workspace crate danywhere (danywhere-audio -> danywhere)" +
+      layers("ALLOWED_ADAPTER_EDGES"),
   ]);
 });
 
@@ -169,7 +179,8 @@ test("transcription → storage is allowed too", () => {
     "1danywhere-transcription v0.1.0",
   ]);
   assert.deepEqual(findViolations([storageUp], MEMBERS), [
-    "danywhere-storage depends on the workspace crate danywhere-transcription (danywhere-storage -> danywhere-transcription)",
+    "danywhere-storage depends on the workspace crate danywhere-transcription (danywhere-storage -> danywhere-transcription)" +
+      layers("ALLOWED_ADAPTER_EDGES"),
   ]);
 });
 
@@ -200,7 +211,8 @@ test("AppHandle in code fails, in comments it doesn't", () => {
     ],
   );
   assert.deepEqual(findViolations([core], MEMBERS), [
-    "src-tauri/crates/danywhere-core/src/x.rs:1 names AppHandle",
+    "src-tauri/crates/danywhere-core/src/x.rs:1 names AppHandle" +
+      ' — R7, AGENTS.md "Backend Layers (crates)"',
   ]);
 });
 
@@ -445,6 +457,17 @@ const KIND_TREE = [
   "└── tempfile v3.0.0",
 ].join("\n");
 
+test("R2: parseKindTree reads cargo's ASCII prefix and CRLF as well", () => {
+  const ascii = KIND_TREE.replaceAll("├── ", "|-- ")
+    .replaceAll("└── ", "`-- ")
+    .replaceAll("│   ", "|   ")
+    .replaceAll("\n", "\r\n");
+  assert.deepEqual(
+    parseKindTree(ascii).map((n) => [n.depth, n.name, n.kind]),
+    parseKindTree(KIND_TREE).map((n) => [n.depth, n.name, n.kind]),
+  );
+});
+
 test("R2: parseKindTree knows the kind of the root's edge", () => {
   const nodes = parseKindTree(KIND_TREE);
   assert.deepEqual(
@@ -482,6 +505,7 @@ test("R2: Tauri in a build or dev dependency fails, and says which kind", () => 
     "    └── tauri-build v2.0.0",
     "[dev-dependencies]",
     "└── tauri v2.0.0",
+    "    └── tauri-utils v2.0.0",
   ]);
   const violations = findViolations([storage], MEMBERS);
   assert.equal(violations.length, 2, violations.join("\n"));
@@ -1018,11 +1042,12 @@ test("R8: global state in a file without an entry fails, every form counted", ()
     "}", // 10
     "static mut COUNT: u32 = 0;", // 11
     "pub(crate) static B: Arc<RwLock<u8>> = todo!();", // 12
+    "lazy_static! { static ref C: Mutex<u8> = Mutex::new(0); }", // 13
   );
   assert.equal(violations.length, 1, violations.join("\n"));
   assert.match(
     violations[0],
-    /state\.rs has 7 global states? .*lines 1, 2, 5, 8, 9, 11, 12.*GLOBAL_STATE_CEILINGS/,
+    /state\.rs has 8 global states .*lines 1, 2, 5, 8, 9, 11, 12, 13.*GLOBAL_STATE_CEILINGS/,
   );
   assert.match(violations[0], /R8/);
 });

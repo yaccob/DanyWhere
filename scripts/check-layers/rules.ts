@@ -307,7 +307,41 @@ export const APP_HANDLE_PLACES = [
 /** R7: every other file of the app that names `AppHandle` outside comments
  *  and test code, with what it is: wiring (sets the app up and connects its
  *  parts) or an adapter (the app's side of something the core decides). */
-export const APP_HANDLE_FILES: Record<string, "wiring" | "adapter"> = {};
+export const APP_HANDLE_FILES: Record<string, "wiring" | "adapter"> = {
+  "src-tauri/src/actions.rs": "adapter",
+  "src-tauri/src/app_delivery.rs": "adapter",
+  "src-tauri/src/app_dictation_keys.rs": "adapter",
+  "src-tauri/src/app_events.rs": "adapter",
+  "src-tauri/src/app_managers.rs": "wiring",
+  "src-tauri/src/app_surface.rs": "adapter",
+  "src-tauri/src/autostart.rs": "adapter",
+  "src-tauri/src/chosen_server.rs": "adapter",
+  "src-tauri/src/coordinator_effects.rs": "adapter",
+  "src-tauri/src/dictation_place.rs": "adapter",
+  "src-tauri/src/headless.rs": "wiring",
+  "src-tauri/src/last_dictation.rs": "adapter",
+  "src-tauri/src/license_notices.rs": "adapter",
+  "src-tauri/src/overlay.rs": "adapter",
+  "src-tauri/src/portable.rs": "wiring",
+  "src-tauri/src/post_process_signin/commands.rs": "adapter",
+  "src-tauri/src/post_process_signin/openrouter_tier.rs": "adapter",
+  "src-tauri/src/post_process_signin/vault.rs": "adapter",
+  "src-tauri/src/server_model_choice.rs": "adapter",
+  "src-tauri/src/server_post_process_choice.rs": "adapter",
+  "src-tauri/src/server_signin/app.rs": "adapter",
+  "src-tauri/src/settings_store.rs": "adapter",
+  "src-tauri/src/shortcut/backend.rs": "adapter",
+  "src-tauri/src/shortcut/handler.rs": "adapter",
+  "src-tauri/src/shortcut/handy_keys.rs": "adapter",
+  "src-tauri/src/shortcut/lifecycle.rs": "wiring",
+  "src-tauri/src/shortcut/mod.rs": "wiring",
+  "src-tauri/src/shortcut/profile_sync.rs": "adapter",
+  "src-tauri/src/shortcut/tauri_impl.rs": "adapter",
+  "src-tauri/src/shortcut/typed_keys.rs": "adapter",
+  "src-tauri/src/signal_handle.rs": "wiring",
+  "src-tauri/src/theme_file.rs": "adapter",
+  "src-tauri/src/tray.rs": "adapter",
+};
 
 export type Ceiling = {
   /** How many the file may have at most. */
@@ -319,12 +353,90 @@ export type Ceiling = {
 /** R8: global state (a `static` with a `Mutex`, `RwLock` or `RefCell` in its
  *  type, a `static mut`, each `static` of a `thread_local!`) outside test
  *  code, per file. AGENTS.md rule 3 forbids new ones. */
-export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {};
+export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
+  "src-tauri/crates/danywhere-core/src/settings/mod.rs": {
+    max: 2,
+    why: "the lock of settings::update, and the locks this thread holds of it, which tells a nested update from a deadlock",
+  },
+  "src-tauri/crates/danywhere-core/src/post_process_effort.rs": {
+    max: 2,
+    why: "the efforts a provider refused and the model lists' entries, remembered for the process",
+  },
+  "src-tauri/crates/danywhere-platform/src/window_capture.rs": {
+    max: 3,
+    why: "the apps that answered, the consent asks and the reasons logged, on macOS, for the process",
+  },
+  "src-tauri/crates/danywhere-platform/src/paste_tx/windows.rs": {
+    max: 1,
+    why: "the paste that holds the clipboard, settled by the next one",
+  },
+  "src-tauri/crates/danywhere-platform/src/paste_tx/macos.rs": {
+    max: 1,
+    why: "the paste that holds the clipboard, settled by the next one",
+  },
+  "src-tauri/crates/danywhere-platform/src/primary_selection.rs": {
+    max: 1,
+    why: "arboard serves X11 selections only while one Clipboard lives, so one is kept for the process",
+  },
+  "src-tauri/crates/danywhere-platform/src/clipboard.rs": {
+    max: 1,
+    why: "one clipboard access at a time, across threads",
+  },
+  "src-tauri/crates/danywhere-platform/src/clipboard_probe.rs": {
+    max: 1,
+    why: 'a test lock in a #[cfg(all(test, windows))] module, which is test code the check doesn\'t know as such (only cfg(test) and cfg(any(test, feature = "test-support")) count)',
+  },
+  "src-tauri/src/post_process_signin/session.rs": {
+    max: 2,
+    why: "one renewal of the ChatGPT session at a time, and the session store installed at the start",
+  },
+  "src-tauri/src/shortcut/profile_sync.rs": {
+    max: 1,
+    why: "the shortcuts that follow the profile in front",
+  },
+  "src-tauri/src/shortcut/mod.rs": {
+    max: 1,
+    why: "whether the cancel shortcut is registered; it also serializes the passes",
+  },
+  "src-tauri/src/app_dictation_keys.rs": {
+    max: 2,
+    why: "the dictation shortcuts released while a recording runs, and the lock that orders their release",
+  },
+};
 
 /** R8: untyped events (`.emit(name, payload)`, `.emit_to(…)`,
  *  `.emit_filter(…)`) outside test code, per file. AGENTS.md rule 4 forbids
  *  new ones. */
-export const UNTYPED_EVENT_CEILINGS: Record<string, Ceiling> = {};
+export const UNTYPED_EVENT_CEILINGS: Record<string, Ceiling> = {
+  "src-tauri/crates/danywhere-transcription/src/transcription_jobs.rs": {
+    max: 6,
+    why: "the job queue's own method emit(entry_id, status), which sends the typed CoreEvent::TranscriptionJob; counted because the check can't tell it from Tauri's emit",
+  },
+  "src-tauri/src/overlay.rs": {
+    max: 12,
+    why: "the recording overlay's events by name, from before typed events",
+  },
+  "src-tauri/src/app_events.rs": {
+    max: 1,
+    why: "the EventSink adapter: every typed CoreEvent goes onto Tauri's bus here, under its name",
+  },
+  "src-tauri/src/commands/app_settings.rs": {
+    max: 2,
+    why: "theme-changed and check-for-updates by name",
+  },
+  "src-tauri/src/lib.rs": {
+    max: 1,
+    why: "check-for-updates by name, from the tray",
+  },
+  "src-tauri/src/theme_file.rs": {
+    max: 1,
+    why: "the theme file's change by name",
+  },
+  "src-tauri/src/shortcut/handy_keys.rs": {
+    max: 1,
+    why: "handy-keys-event by name, for the shortcut recorder",
+  },
+};
 
 /** R9: the most lines a `.rs` file under src-tauri/ may have without an
  *  entry in FILE_SIZE_CEILINGS. */

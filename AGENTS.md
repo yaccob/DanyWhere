@@ -78,12 +78,14 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 **Rules for new code:**
 
 1. New logic takes no `AppHandle`. It gets values (settings, paths) and ports passed in. An `AppHandle` exists only in commands, wiring and app-side adapters.
-2. Settings are written only through `update_settings` (under its lock). New calls of `get_settings`/`write_settings` belong in commands and adapters only.
+2. Settings are written only through `update_settings` (under its lock). `get_settings` and `update_settings` are in `src-tauri/src/settings_store.rs`; new calls of them belong in commands and adapters only. `SettingsFile::write` is called by `settings::update` only, and by the migrations' write-back when they load the file (`src-tauri/crates/danywhere-core/src/settings/migrations.rs`), under the same lock.
 3. No new global state (`static` with a mutex, or thread-local) for domain data.
 4. New events are typed, not `emit("name", json!(…))`.
 5. A command holds no logic: get the state, call a core function, map the result.
 6. Platform code sits behind a trait, not as a `cfg` block inside logic.
 7. A file grown past 2000 lines is split by responsibility the next time it is worked on.
+
+**What `bun run check:layers` enforces** (its lists, each entry with its reason, are in `scripts/check-layers/rules.ts`; the messages name the rules R1 to R9): the table above for normal, build and dev dependencies (R2), the core's direct dependencies as an allowlist (R1) and one kind of outside world per adapter (R3); the core naming no process, file or socket API and asking no `cfg` for the platform outside test code (R4, R5, for rule 6); no `test-support` in a release build (R6); rule 1 as no `AppHandle` under `crates/` and, in the app, only in `src-tauri/src/commands/`, `src-tauri/src/app_ports/`, `src-tauri/src/lib.rs` and the files listed as wiring or adapter (R7). Rules 3, 4 and 7 it enforces only as ceilings per file (R8, R9): what is there may stay, nothing may be added, and a ceiling that can be lowered is printed. Code that breaks a rule today is listed as a known breach and printed on every run. A reviewer has to see the rest: rule 2, rule 5 (a command holds no logic, which no script can tell), the other half of rule 1 (logic that takes values and ports), rule 6 in the adapters and the app, and whether a new list entry's reason holds.
 
 **Ports and `AppSide`:** a port is a trait in the core (`EventSink`, `Surface`, `SettingsAccess`, `SettingsFile`, `NoticeStoreHost`, `Machinery`, …). The app can't implement a core trait for Tauri's `AppHandle` (the orphan rule, E0117), so it implements them on `app_ports::AppSide(AppHandle)` and passes `&AppSide::of(&app)` where a port is expected. `EventSinkExt` and `SurfaceExt` keep `app.send(…)` and similar calls working on an `AppHandle`. Tests use the core's fakes instead of an app.
 
