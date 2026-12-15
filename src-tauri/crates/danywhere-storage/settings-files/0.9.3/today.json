@@ -1,0 +1,13 @@
+{
+  "about": "What became of the values of 0.9.3's file today. Every value not named here must be where it was, with the value it had.",
+  "gone": {
+    "/transcribe_gpu_device": "\"Hardware Acceleration\" is Auto or CPU since 0.9.10: no card is chosen any more, transcribe_accelerator holds the choice",
+    "/vad_backend": "Earshot is the only voice detector since 0.10.0; the choice between detectors went with transcribe.cpp"
+  },
+  "changed": {
+    "/settings_schema_version": {
+      "now": 4,
+      "why": "the migration to schema 4 brings a file of schema 3 up to it (it chose the voice detector, a choice that is gone since)"
+    }
+  }
+}
