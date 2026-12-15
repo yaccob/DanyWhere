@@ -599,6 +599,7 @@ mod tests {
         LoadRequest {
             model: PathBuf::from(file),
             cpu_only: false,
+            live: false,
         }
     }
 

@@ -42,7 +42,8 @@ fn a_model_without_files_loads_in_the_server_that_offers_it_and_runs_there() {
         with.remote.loads(),
         vec![LoadRequest {
             model: with.test.file(ULTRA),
-            cpu_only: false
+            cpu_only: false,
+            live: false
         }]
     );
     assert!(!with.test.file(ULTRA).exists());

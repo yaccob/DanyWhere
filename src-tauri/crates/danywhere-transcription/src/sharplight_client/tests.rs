@@ -47,6 +47,7 @@ fn file(name: &str) -> LoadRequest {
     LoadRequest {
         model: PathBuf::from(format!("/models/{name}")),
         cpu_only: false,
+        live: false,
     }
 }
 

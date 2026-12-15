@@ -170,6 +170,7 @@ impl Pool {
             let request = LoadRequest {
                 model: queue.model.clone(),
                 cpu_only: false,
+                live: false,
             };
             let loaded = queue
                 .engine
@@ -528,7 +529,8 @@ mod tests {
             runs.loads(),
             vec![LoadRequest {
                 model: PathBuf::from(TEXT_FILE),
-                cpu_only: false
+                cpu_only: false,
+                live: false
             }]
         );
     }

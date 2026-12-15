@@ -414,6 +414,29 @@ fn recognition_to_prepare(computer: Computer) -> Vec<(PreparedModel, Switch)> {
     measured.chain(whisper).collect()
 }
 
+/// Whether the helper's preparation of `model` for whole recordings takes
+/// its live path along: for a model whose own stream writes the text and
+/// streams in the helper (`danywhere_core::recognition::streams_in_helper`),
+/// whose first stream should compile nothing either.
+fn prepares_live_path(model: &PreparedModel) -> bool {
+    danywhere_core::recognition::streams_in_helper(danywhere_core::catalog::catalog_id(
+        model.model_id,
+    ))
+}
+
+/// The update interval `model`'s live path is prepared at, where its own
+/// stream in the helper has one other than the helper's
+/// (`danywhere_core::recognition::own_stream_update_ms`), so that its
+/// streams compile nothing either.
+fn prepared_update_ms(model: &PreparedModel) -> Option<u32> {
+    if !prepares_live_path(model) {
+        return None;
+    }
+    danywhere_core::recognition::own_stream_update_ms(danywhere_core::catalog::catalog_id(
+        model.model_id,
+    ))
+}
+
 /// The models of [`recognition_to_prepare`] on `computer`: the name of each
 /// one's file, and the name of its marker among the helper's preparations.
 fn recognition_files(computer: Computer) -> Vec<(String, String)> {
@@ -606,14 +629,19 @@ impl LivePreviewPreparation {
             model: Box::new(move || preview_model(&models)),
             wanted: Box::new(wanted),
             live: true,
+            // The preview's process streams at the helper's own interval.
+            update_ms: None,
             on_prepared: Box::new(|| {}),
         }];
         // … and each model Sharplight recognizes whole recordings with
-        // here, without its live path, while its own setting is on.
+        // here, without its live path unless its own stream runs there,
+        // while its own setting is on.
         for (model, switch) in recognition_to_prepare(Computer::this()) {
             let models = Arc::clone(&self.models);
             let wanted = Arc::clone(&recognition.wanted);
             let prepared = Arc::clone(&recognition.prepared);
+            let live = prepares_live_path(&model);
+            let update_ms = prepared_update_ms(&model);
             items.push(Item {
                 key: model.key,
                 model: Box::new(move || {
@@ -623,7 +651,8 @@ impl LivePreviewPreparation {
                         .filter(|path| path.is_file())
                 }),
                 wanted: Box::new(move || wanted(switch)),
-                live: false,
+                live,
+                update_ms,
                 on_prepared: Box::new(move || prepared()),
             });
         }
@@ -1134,6 +1163,14 @@ mod tests {
                     Switch::Measured
                 ),
                 (
+                    "recognition-nemotron-3.5-asr-streaming-0.6b".to_string(),
+                    Switch::Measured
+                ),
+                (
+                    "recognition-parakeet-unified-en-0.6b".to_string(),
+                    Switch::Measured
+                ),
+                (
                     "recognition-whisper-large-v3-turbo".to_string(),
                     Switch::Whisper
                 ),
@@ -1149,6 +1186,77 @@ mod tests {
             .iter()
             .all(|(_, switch)| *switch == Switch::Whisper));
         assert_eq!(recognition_to_prepare(linux).len(), 2);
+    }
+
+    #[test]
+    fn a_model_whose_own_stream_runs_in_the_helper_is_prepared_with_its_live_path() {
+        // As its row names it.
+        let prepared = |catalog_id: &str| PreparedModel {
+            key: danywhere_core::recognition::prepared_key(catalog_id),
+            model_id: danywhere_core::catalog::app_model_id(catalog_id)
+                .expect("the catalog's model"),
+        };
+        for streams in [
+            "parakeet-unified-en-0.6b",
+            "nemotron-3.5-asr-streaming-0.6b",
+        ] {
+            assert!(prepares_live_path(&prepared(streams)), "{streams}");
+        }
+        // Of the models prepared on Apple silicon, Nemotron 3.5 and Parakeet
+        // Unified stream there; the others transcribe whole recordings only.
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        let live: Vec<String> = recognition_to_prepare(apple)
+            .into_iter()
+            .filter(|(model, _)| prepares_live_path(model))
+            .map(|(model, _)| model.key)
+            .collect();
+        assert_eq!(
+            live,
+            [
+                "recognition-nemotron-3.5-asr-streaming-0.6b",
+                "recognition-parakeet-unified-en-0.6b"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_model_whose_stream_has_an_update_interval_of_its_own_is_prepared_at_it() {
+        let prepared = |catalog_id: &str| PreparedModel {
+            key: danywhere_core::recognition::prepared_key(catalog_id),
+            model_id: danywhere_core::catalog::app_model_id(catalog_id)
+                .expect("the catalog's model"),
+        };
+        assert_eq!(
+            prepared_update_ms(&prepared("parakeet-unified-en-0.6b")),
+            Some(1040)
+        );
+        // At the helper's own: Nemotron, and every model of this computer.
+        assert_eq!(
+            prepared_update_ms(&prepared("nemotron-3.5-asr-streaming-0.6b")),
+            None
+        );
+        for (model, _) in recognition_to_prepare(Computer::this()) {
+            if model.key != "recognition-parakeet-unified-en-0.6b" {
+                assert_eq!(prepared_update_ms(&model), None, "{}", model.key);
+            }
+        }
+        // Of the models prepared on Apple silicon, Parakeet Unified alone,
+        // at 1040 ms.
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        let at_their_own: Vec<(String, u32)> = recognition_to_prepare(apple)
+            .into_iter()
+            .filter_map(|(model, _)| prepared_update_ms(&model).map(|ms| (model.key, ms)))
+            .collect();
+        assert_eq!(
+            at_their_own,
+            [("recognition-parakeet-unified-en-0.6b".to_string(), 1040)]
+        );
     }
 
     #[test]

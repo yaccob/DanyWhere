@@ -25,6 +25,9 @@
 //!   to translate where the model does, and a second try at what looks
 //!   failed, as whisper.cpp decodes out of the box. Only where the helper
 //!   says it passes these on: an older helper gets a run's language alone.
+//!   And as the worker, it gets the recording whole, up to the nine minutes
+//!   the helper takes in one frame (`PieceLimits::SHARPLIGHT_WHISPER`), here
+//!   as on a server: in DanyWhere's pieces of 30 s it left out a passage.
 //! - **A server set in the settings comes first.** A DanyWhere server that
 //!   offers the model holds it (`danywhere_core::speech_server`), and this
 //!   computer loads nothing. A server that doesn't answer when the model is
@@ -43,7 +46,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 use std::thread;
 use std::time::Duration;
 
-use danywhere_core::decode_policy::{piece_limits, PieceLimits};
+use danywhere_core::decode_policy::{piece_limits, PieceLimits, PieceModel};
 use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
@@ -355,15 +358,23 @@ impl TranscriptionManager {
     }
 
     /// How long the pieces of a long recording are for the engine that holds
-    /// the model.
+    /// the model, and for the model it holds there: Whisper in Sharplight
+    /// gets a recording of up to nine minutes whole, here as on a server,
+    /// which runs it on Sharplight too.
     pub(super) fn piece_limits(&self) -> PieceLimits {
-        piece_limits(if lock(&self.sharplight.server).is_some() {
-            Engine::Server
-        } else if lock(&self.sharplight.held).is_some() {
-            Engine::Sharplight
-        } else {
-            Engine::Worker
-        })
+        let server = lock(&self.sharplight.server)
+            .as_ref()
+            .map(|held| PieceModel::of_arch(&held.info.arch));
+        if let Some(model) = server {
+            return piece_limits(Engine::Server, model);
+        }
+        let here = lock(&self.sharplight.held)
+            .as_ref()
+            .map(|held| PieceModel::of_arch(&held.info.arch));
+        match here {
+            Some(model) => piece_limits(Engine::Sharplight, model),
+            None => piece_limits(Engine::Worker, PieceModel::Other),
+        }
     }
 
     /// Loads `spec`, the file of the model `model_id`: in a DanyWhere server
@@ -470,6 +481,7 @@ impl TranscriptionManager {
         let request = LoadRequest {
             model: spec.path.clone(),
             cpu_only: false,
+            live: false,
         };
         match server.engine().load(&request, LOAD_LIMIT) {
             Ok(loaded) => {
@@ -732,6 +744,9 @@ impl TranscriptionManager {
         let request = LoadRequest {
             model: spec.path.clone(),
             cpu_only: spec.backend == Backend::Cpu,
+            // DanyWhere: a model whose own stream writes the text streams
+            // here too, so its live path is warmed up with it.
+            live: danywhere_core::recognition::streams_in_helper(catalog_id),
         };
         match recognition.engine().load(&request, limit) {
             Ok(loaded) => {
@@ -935,13 +950,18 @@ fn server_info(catalog_id: &str, model: &ModelInfo, loaded: &Loaded) -> LoadedIn
     info.backend = "server".to_string();
     info.supports_vocabulary = false;
     info.capabilities.supports_translate = false;
+    // DanyWhere: a server's streams show words only; its text is a run's.
+    info.capabilities.supports_streaming = false;
     info
 }
 
 /// What a model reads as while the helper holds it: what the models'
 /// registry says of it (`model`), on what the helper loaded it (`loaded`).
 ///
-/// Never as streaming, whatever the registry says: a stream would go to the
+/// As streaming only where the registry says the model streams and its own
+/// stream runs in the helper too
+/// (`danywhere_core::recognition::streams_in_helper`): the dictation's stream
+/// then goes to the helper (`live.rs`); any other stream would go to the
 /// worker, which holds nothing. As taking the word lists only where the
 /// helper says it passes them on and the model is one that decodes with a
 /// prompt ([`WHISPER`]); as translating only where the registry says the
@@ -969,7 +989,8 @@ fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded)
             max_timestamp_kind: Default::default(),
             supports_language_detect: model.supports_language_detection,
             supports_translate: model.supports_translation && loaded.translates,
-            supports_streaming: false,
+            supports_streaming: model.supports_streaming
+                && danywhere_core::recognition::streams_in_helper(catalog_id),
             supports_spec_decode: false,
             max_audio_ms: 0,
         },
@@ -988,6 +1009,12 @@ mod tests {
     // DanyWhere: a model a server holds that is to be told the language
     // (`danywhere_core::recognition::Loaded::needs_language`).
     mod needs_language;
+    // DanyWhere: the own stream of a model the helper holds
+    // (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`).
+    mod own_stream;
+    // DanyWhere: Whisper in Sharplight gets a recording of up to nine
+    // minutes whole (`decode_policy::PieceLimits::SHARPLIGHT_WHISPER`).
+    mod whisper_pieces;
 
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -1004,6 +1031,7 @@ mod tests {
         SharplightRecognition, Unavailable,
     };
     use danywhere_core::settings::{AppSettings, VadBackend};
+    use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink};
     use danywhere_core::speech_server::testing::{offered, FakeLink};
     use danywhere_core::speech_server::ServerRecognition;
     use tempfile::TempDir;
@@ -1022,11 +1050,21 @@ mod tests {
     const ULTRA: &str = "handy-computer/parakeet-ultra-gguf/";
     /// Another model of the rule's rows.
     const CANARY: &str = "handy-computer/canary-1b-v2-gguf/";
-    /// A model without a row: every model the catalog offers that isn't
-    /// Whisper and has no row streams.
-    const OTHER: &str = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/";
-    /// A model that streams.
+    /// Nemotron 3.5: a model of the rule's rows on Apple silicon, whose own
+    /// stream writes the text and runs in the helper too.
+    const NEMOTRON: &str = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/";
+    /// Parakeet Unified: the other model of the rule's rows on Apple silicon
+    /// whose own stream writes the text and runs in the helper too, at an
+    /// update interval of its own.
     const UNIFIED: &str = "handy-computer/parakeet-unified-en-0.6b-gguf/";
+    /// A model without a row that isn't Whisper: Parakeet TDT 0.6B v3, which
+    /// runs whole recordings only. Every model DanyWhere offers for download
+    /// has a row on Apple silicon or Whisper's switch, so this one isn't on
+    /// offer; [`Setup::other`] lists it.
+    const OTHER: &str = "handy-computer/parakeet-tdt-0.6b-v3-gguf/";
+    /// The catalog's models the tests use that DanyWhere doesn't offer, by
+    /// their prefix and their catalog id.
+    const NOT_OFFERED: [(&str, &str); 1] = [(OTHER, "parakeet-tdt-0.6b-v3")];
     /// Whisper, which takes the word lists when it decodes.
     const TURBO: &str = "handy-computer/whisper-large-v3-turbo-gguf/";
     /// The smaller Whisper, which also translates into English.
@@ -1211,6 +1249,14 @@ mod tests {
         fn failing(&self) -> bool {
             self.runs.failing()
         }
+
+        fn begin_stream(
+            &self,
+            request: &StreamRequest,
+            updates: StreamSink,
+        ) -> Option<Box<dyn SpeechStream>> {
+            self.runs.begin_stream(request, updates)
+        }
     }
 
     /// A manager whose models are on disk, with both engines as fakes.
@@ -1241,11 +1287,26 @@ mod tests {
             self.manager
                 .transcribe(vec![0.0; seconds * SECOND], &self.settings)
         }
+
+        /// [`OTHER`], which DanyWhere doesn't offer for download, listed as
+        /// the models' list knows a model it doesn't offer, with its file
+        /// here; its id.
+        fn other(&self) -> String {
+            let other = id(OTHER);
+            self.manager
+                .model_manager
+                .know_for_server(&other)
+                .expect("the catalog's model");
+            std::fs::write(self.file(OTHER), b"a model file").unwrap();
+            // Finds the file: the list counts it as downloaded.
+            self.manager.model_manager.rescan_local_models().unwrap();
+            other
+        }
     }
 
     /// The app's id of the catalog's model whose id begins with `prefix`.
     fn id(prefix: &str) -> String {
-        descriptor(prefix).id.clone()
+        descriptor(prefix).id
     }
 
     fn filename(prefix: &str) -> String {
@@ -1256,11 +1317,20 @@ mod tests {
             .clone()
     }
 
-    fn descriptor(prefix: &str) -> &'static danywhere_core::model_spec::ModelDescriptor {
+    /// The catalog's model whose id begins with `prefix`: one it offers, or
+    /// one of [`NOT_OFFERED`].
+    fn descriptor(prefix: &str) -> danywhere_core::model_spec::ModelDescriptor {
         CATALOG
             .iter()
             .find(|descriptor| descriptor.id.starts_with(prefix))
-            .unwrap_or_else(|| panic!("the catalog offers {prefix}"))
+            .cloned()
+            .or_else(|| {
+                let (_, catalog_id) = NOT_OFFERED.iter().find(|(known, _)| *known == prefix)?;
+                danywhere_core::catalog::descriptor_of(danywhere_core::catalog::app_model_id(
+                    catalog_id,
+                )?)
+            })
+            .unwrap_or_else(|| panic!("the catalog has {prefix}"))
     }
 
     /// German dictations with Parakeet Ultra, the setting of the table's
@@ -1313,7 +1383,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         let models = data.path().join("models");
         std::fs::create_dir_all(&models).unwrap();
-        for prefix in [ULTRA, CANARY, OTHER, UNIFIED, TURBO, SMALL] {
+        for prefix in [ULTRA, CANARY, NEMOTRON, UNIFIED, TURBO, SMALL] {
             if missing.contains(&prefix) {
                 continue;
             }
@@ -1510,7 +1580,8 @@ mod tests {
             test.runs.loads(),
             vec![LoadRequest {
                 model: test.file(ULTRA),
-                cpu_only: false
+                cpu_only: false,
+                live: false
             }]
         );
         assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
@@ -1596,12 +1667,12 @@ mod tests {
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
         assert_eq!(test.helper.load_limits(), vec![PREPARED_LOAD_LIMIT]);
 
-        // Named by a run without a window, for a model the helper was never
-        // prepared for: its first load there compiles.
+        // Named by a run without a window, for a model without a row the
+        // helper was never prepared for: its first load there compiles.
         let test = setup(false);
         test.host.not_prepared();
         test.manager.force_engine(Some(Engine::Sharplight));
-        test.manager.load_model(&id(OTHER)).unwrap();
+        test.manager.load_model(&test.other()).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
         assert_eq!(test.helper.load_limits(), vec![LOAD_LIMIT]);
 
@@ -1887,13 +1958,16 @@ mod tests {
         let test = setup(false);
         test.host.not_prepared();
         test.manager.force_engine(Some(Engine::Sharplight));
-        test.manager.load_model(&id(OTHER)).unwrap();
+        test.manager.load_model(&test.other()).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
         assert_eq!(
             test.runs.loads(),
             vec![LoadRequest {
                 model: test.file(OTHER),
-                cpu_only: false
+                cpu_only: false,
+                // DanyWhere: no stream of its own (`tests/own_stream.rs`
+                // has the models whose stream runs in the helper).
+                live: false
             }]
         );
 
@@ -1919,7 +1993,7 @@ mod tests {
             .unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
 
-        test.manager.load_model(&id(OTHER)).unwrap();
+        test.manager.load_model(&test.other()).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
 
         assert!(test.runs.loads().is_empty(), "{:?}", test.runs.loads());
@@ -1942,7 +2016,8 @@ mod tests {
             test.runs.loads(),
             vec![LoadRequest {
                 model: test.file(ULTRA),
-                cpu_only: true
+                cpu_only: true,
+                live: false
             }]
         );
     }
@@ -1953,7 +2028,7 @@ mod tests {
         test.manager.load_model(&id(ULTRA)).unwrap();
         assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
 
-        test.manager.load_model(&id(OTHER)).unwrap();
+        test.manager.load_model(&test.other()).unwrap();
 
         assert_eq!(test.runs.unloads(), 1);
         assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
@@ -1963,8 +2038,12 @@ mod tests {
         );
     }
 
+    // DanyWhere: since its own stream runs in the helper too
+    // (`danywhere_core::recognition::OWN_STREAM_IN_HELPER`), Parakeet
+    // Unified reads as streaming there; a model that doesn't stream there
+    // never does (`tests/own_stream.rs`).
     #[test]
-    fn a_model_sharplight_holds_never_reads_as_streaming() {
+    fn a_model_sharplight_holds_reads_as_streaming_where_its_own_stream_runs_there() {
         let test = setup(false);
         let unified = id(UNIFIED);
         let streams = |manager: &TranscriptionManager| {
@@ -1980,7 +2059,7 @@ mod tests {
         test.manager.load_model(&unified).unwrap();
 
         let info = test.manager.loaded_info().unwrap();
-        assert!(!info.capabilities.supports_streaming);
+        assert!(info.capabilities.supports_streaming);
         assert!(!info.supports_long_form && !info.supports_vocabulary);
         assert_eq!(
             (info.arch.as_str(), info.variant.as_str()),
@@ -2316,7 +2395,8 @@ mod tests {
             test.runs.loads(),
             vec![LoadRequest {
                 model: test.file(TURBO),
-                cpu_only: false
+                cpu_only: false,
+                live: false
             }]
         );
         assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
@@ -2343,16 +2423,21 @@ mod tests {
         // loaded with the two settings as said.
         let holder = |prefix: &str, measured: bool, whisper: bool| {
             let test = setup_with(settings_with_switches(prefix, measured, whisper));
+            if prefix == OTHER {
+                test.other();
+            }
             test.manager.load_model(&id(prefix)).unwrap();
             test.manager.holding_engine()
         };
         // Whisper's setting alone: Whisper, and not the table's model.
         assert_eq!(holder(SMALL, false, true), Some(Engine::Sharplight));
         assert_eq!(holder(ULTRA, false, true), Some(Engine::Worker));
+        assert_eq!(holder(UNIFIED, false, true), Some(Engine::Worker));
         // The other setting alone leaves Whisper where it was.
         assert_eq!(holder(TURBO, true, false), Some(Engine::Worker));
         assert_eq!(holder(ULTRA, true, false), Some(Engine::Sharplight));
         assert_eq!(holder(CANARY, true, false), Some(Engine::Sharplight));
+        assert_eq!(holder(UNIFIED, true, false), Some(Engine::Sharplight));
         // Both: each model by its own setting; a model of neither stays.
         assert_eq!(holder(TURBO, true, true), Some(Engine::Sharplight));
         assert_eq!(holder(ULTRA, true, true), Some(Engine::Sharplight));
@@ -2366,7 +2451,7 @@ mod tests {
         let test = setup(false);
         assert_eq!(test.manager.whisper_unavailable(&id(TURBO)), None);
         assert_eq!(test.manager.whisper_unavailable(&id(SMALL)), None);
-        for other in [ULTRA, OTHER, UNIFIED] {
+        for other in [ULTRA, NEMOTRON, UNIFIED, OTHER] {
             assert_eq!(
                 test.manager.whisper_unavailable(&id(other)),
                 Some(Unavailable::OtherModel),
@@ -2408,7 +2493,8 @@ mod tests {
             with.remote.loads(),
             vec![LoadRequest {
                 model: with.test.file(ULTRA),
-                cpu_only: false
+                cpu_only: false,
+                live: false
             }]
         );
         let test = &with.test;
@@ -2646,11 +2732,11 @@ mod tests {
         // Nemotron is none of the server's models.
         with.remote
             .answer_load(Err("the server doesn't offer the model".to_string()));
-        with.test.manager.load_model(&id(OTHER)).unwrap();
+        with.test.manager.load_model(&id(NEMOTRON)).unwrap();
 
         assert_eq!(with.remote.unloads(), 1);
         assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
-        assert_eq!(with.test.worker.loads(), vec![with.test.file(OTHER)]);
+        assert_eq!(with.test.worker.loads(), vec![with.test.file(NEMOTRON)]);
     }
 
     #[test]
