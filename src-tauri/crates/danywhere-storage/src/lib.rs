@@ -21,4 +21,5 @@ pub mod profile_file;
 pub mod recording;
 pub mod recordings_without_entry;
 pub mod selection_history;
+mod private_file;
 pub mod settings_disk;
