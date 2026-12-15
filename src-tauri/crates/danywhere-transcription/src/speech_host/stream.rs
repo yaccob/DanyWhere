@@ -165,7 +165,7 @@ impl HostStream {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     /// The script lines a helper answers a stream with.
     mod lines {
