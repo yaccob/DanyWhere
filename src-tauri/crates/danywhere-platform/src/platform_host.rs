@@ -105,9 +105,9 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>);
 
     /// The keys DanyWhere sent itself and hasn't heard back from
-    /// (`danywhere_core::own_keys`): every key [`crate::clipboard::send_keys`]
-    /// sends is written there first, so no shortcut takes it for the
-    /// person's.
+    /// (`danywhere_core::own_keys`): a key [`crate::clipboard::send_keys`]
+    /// sends that a shortcut could take is written there first, so no
+    /// shortcut takes it for the person's.
     fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys>;
 
     /// Answers a call of one of DanyWhere's services (`insert_service`):

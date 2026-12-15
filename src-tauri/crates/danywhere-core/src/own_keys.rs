@@ -1,17 +1,43 @@
 //! The key presses DanyWhere sends itself, after a dictation's text (an end
-//! shortcut's "Then a key press", Handy's "Auto Submit"), that have not
-//! come back yet. A key DanyWhere sends goes through the system like the
-//! person's, so a shortcut that has its combination hears it too: an end
-//! shortcut on Enter would end the next recording with the Enter of the
-//! dictation before it, a cancel shortcut on Tab would cancel it. The
-//! shortcut handler asks [`OwnKeys::is_own`] about every edge first and
-//! drops those that are DanyWhere's own.
+//! shortcut's "Then a key press", Handy's "Auto Submit"): how each reaches
+//! the application in front, and which presses a shortcut hears are
+//! DanyWhere's own. A key DanyWhere sends goes through the system like the
+//! person's, so where a shortcut has its combination the system may hand
+//! it to DanyWhere instead of the application: the next recording's end
+//! shortcut on Enter would take the Enter of the dictation before it, and
+//! the message would stay unsent.
+//!
+//! How a key gets past the shortcuts depends on the backend that holds
+//! them ([`Reach::of`]):
+//!
+//! - handy-keys on macOS and Windows ([`Reach::Marked`]): its event tap and
+//!   its keyboard hook let an event with their mark pass without judging it
+//!   (`EventSourceUserData`, `dwExtraInfo`), so the key goes out with that
+//!   mark and reaches the application while the recording goes on; nothing
+//!   waits for it. Not while macOS's Secure Input is on: then handy-keys'
+//!   fallback holds the shortcuts as Carbon hot keys, which take the key as
+//!   Tauri's do ([`Reach::with_secure_input`]);
+//! - handy-keys on Linux ([`Reach::Unheard`]): it reads the keyboards'
+//!   devices, and a key Enigo sends goes to the display server, never
+//!   through them; no shortcut hears it, and nothing waits for it. The same
+//!   without built-in shortcuts;
+//! - Tauri's global-shortcut plugin ([`Reach::Taken`]): the system hands
+//!   every press of a registered combination to DanyWhere
+//!   (`RegisterHotKey`, Carbon's hot keys, X11's grab), and no mark changes
+//!   that. Letting go of the registration for the moment of the key would
+//!   hand the person's own press of that moment to the application, so it
+//!   isn't done. A key that comes back as the press of a shortcut
+//!   registered only while a recording runs ([`OwnKeys::is_own_in_recording`])
+//!   waits for the recording's end, and goes out then only into the window
+//!   it was meant for ([`OwnKeys::after_recording`]).
 //!
 //! A press is DanyWhere's own by what was sent, not by when it arrives:
-//! each key sent ([`OwnKeys::sending`]) lets exactly one press of a
-//! shortcut whose combination it is pass as DanyWhere's, the oldest first;
-//! any other press, and any press beyond those sent, is the person's. So
-//! the person's Enter right after DanyWhere's still ends the recording.
+//! each key sent while it may come back ([`OwnKeys::sending`]) lets exactly
+//! one press of a shortcut whose combination it is pass as DanyWhere's, the
+//! oldest first; any other press, and any press beyond those sent, is the
+//! person's. So the person's Enter right after DanyWhere's still ends the
+//! recording. A key that can't come back ([`Reach::Marked`],
+//! [`Reach::Unheard`]) lets none pass.
 //!
 //! What ends the waiting for a key sent:
 //! - it came back as the press of a shortcut, which it then was;
@@ -36,6 +62,11 @@ use crate::settings::KeyboardImplementation;
 /// never comes back.
 pub const RETURN_WITHIN: Duration = Duration::from_secs(1);
 
+/// How long a key a shortcut of the recording took waits for the recording
+/// to end before it is given up: a recording runs minutes, and an Enter
+/// that comes a quarter of an hour late is no longer the one meant.
+pub const HELD_AT_MOST: Duration = Duration::from_secs(15 * 60);
+
 /// An edge of a shortcut as its backend reports it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edge {
@@ -45,6 +76,70 @@ pub enum Edge {
     Held,
     /// It went up.
     Up,
+}
+
+/// What the shortcut backend in use does with a key DanyWhere sends (see
+/// the module).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reach {
+    /// A key with DanyWhere's mark passes every shortcut.
+    Marked,
+    /// The backend never sees a key DanyWhere sends.
+    Unheard,
+    /// A shortcut with its combination takes it from the application.
+    Taken,
+}
+
+impl Reach {
+    /// The reach of the keys DanyWhere sends while `implementation` holds
+    /// the shortcuts on `platform`.
+    pub fn of(implementation: KeyboardImplementation, platform: KeyPlatform) -> Self {
+        match (implementation, platform) {
+            (KeyboardImplementation::HandyKeys, KeyPlatform::Macos | KeyPlatform::Windows) => {
+                Reach::Marked
+            }
+            (KeyboardImplementation::HandyKeys, KeyPlatform::Linux)
+            | (KeyboardImplementation::None, _) => Reach::Unheard,
+            (KeyboardImplementation::Tauri, _) => Reach::Taken,
+        }
+    }
+
+    /// This reach while macOS's Secure Input is `on`: handy-keys' event tap
+    /// hears nothing then, and its fallback registers the shortcuts as
+    /// Carbon hot keys (`secure_input`), which take a key whatever its
+    /// mark.
+    pub fn with_secure_input(self, on: bool) -> Self {
+        match self {
+            Reach::Marked if on => Reach::Taken,
+            reach => reach,
+        }
+    }
+}
+
+/// The system as a key DanyWhere sends meets it: the platform's side.
+pub trait KeySender {
+    /// Presses and releases `key`; `marked`, with the mark a backend of
+    /// [`Reach::Marked`] lets pass.
+    fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String>;
+    /// Names the window in front, if the system can; two names are the same
+    /// window only if they are equal.
+    fn front_window(&mut self) -> Option<String>;
+}
+
+/// What becomes of a key a shortcut of the recording took, once the
+/// recording is over ([`OwnKeys::after_recording`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Held {
+    /// It goes out now.
+    Send(AppendKey),
+    /// Another window is in front than the one it was sent to: it isn't
+    /// sent.
+    OtherWindow(AppendKey),
+    /// The system names no window, so it can't be told the same: it isn't
+    /// sent.
+    WindowUnknown(AppendKey),
+    /// It was taken longer ago than [`HELD_AT_MOST`]: it isn't sent.
+    TooOld(AppendKey),
 }
 
 /// The keys DanyWhere sent and has not seen come back (see the module).
@@ -61,13 +156,23 @@ struct Ledger {
     /// The combinations whose press came back as DanyWhere's own and
     /// whose release hasn't yet, with when the press came.
     down: Vec<(Hotkey, Instant)>,
+    /// The keys a shortcut of the recording took, the oldest first.
+    taken: Vec<Taken>,
 }
 
 struct Waiting {
     id: u64,
-    sent: Hotkey,
+    key: AppendKey,
+    /// The window in front when it was sent.
+    window: Option<String>,
     /// When it went out; `None` while it is still being sent.
     went_out: Option<Instant>,
+}
+
+struct Taken {
+    key: AppendKey,
+    window: Option<String>,
+    at: Instant,
 }
 
 impl Ledger {
@@ -100,14 +205,48 @@ impl OwnKeys {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// DanyWhere is about to send `key`.
+    /// Sends `keys` in their order, `gap` apart, the way `reach` lets them
+    /// reach the application: with the mark, plainly, or plainly and
+    /// waited for, with the window in front, in case a shortcut takes it.
+    pub fn send(
+        &self,
+        keys: &[AppendKey],
+        reach: Reach,
+        sender: &mut dyn KeySender,
+        gap: Duration,
+    ) -> Result<(), String> {
+        for (index, key) in keys.iter().enumerate() {
+            if index > 0 {
+                std::thread::sleep(gap);
+            }
+            match reach {
+                Reach::Marked => sender.press(*key, true)?,
+                Reach::Unheard => sender.press(*key, false)?,
+                Reach::Taken => {
+                    let window = sender.front_window();
+                    // Went out when dropped, after the key's release, or on
+                    // an error.
+                    let _outgoing = self.sending_from(*key, window);
+                    sender.press(*key, false)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// DanyWhere is about to send `key`, which a shortcut may take.
     pub fn sending(&self, key: AppendKey) -> Outgoing {
+        self.sending_from(key, None)
+    }
+
+    fn sending_from(&self, key: AppendKey, window: Option<String>) -> Outgoing {
         let mut ledger = self.ledger();
         ledger.next += 1;
         let id = ledger.next;
         ledger.waiting.push(Waiting {
             id,
-            sent: combination_of(key),
+            key,
+            window,
             went_out: None,
         });
         Outgoing {
@@ -118,8 +257,20 @@ impl OwnKeys {
     }
 
     /// Whether `edge` of a shortcut with `combination` (as its backend
-    /// names it) at `at` is a key DanyWhere sent itself.
+    /// names it) at `at` is a key DanyWhere sent itself. A key it is was
+    /// taken from the application, and is dropped.
     pub fn is_own(&self, combination: &str, edge: Edge, at: Instant) -> bool {
+        self.came_back(combination, edge, at, false)
+    }
+
+    /// [`OwnKeys::is_own`] for a shortcut registered only while a recording
+    /// runs (an end, instruction or cancel shortcut): a key it is waits for
+    /// the recording's end ([`OwnKeys::after_recording`]).
+    pub fn is_own_in_recording(&self, combination: &str, edge: Edge, at: Instant) -> bool {
+        self.came_back(combination, edge, at, true)
+    }
+
+    fn came_back(&self, combination: &str, edge: Edge, at: Instant, hold: bool) -> bool {
         let Ok(bound) = combination.parse::<Hotkey>() else {
             return false;
         };
@@ -130,11 +281,18 @@ impl OwnKeys {
                 let Some(index) = ledger
                     .waiting
                     .iter()
-                    .position(|waiting| heard_as(&bound, &waiting.sent))
+                    .position(|waiting| heard_as(&bound, &combination_of(waiting.key)))
                 else {
                     return false;
                 };
-                ledger.waiting.remove(index);
+                let waiting = ledger.waiting.remove(index);
+                if hold {
+                    ledger.taken.push(Taken {
+                        key: waiting.key,
+                        window: waiting.window,
+                        at,
+                    });
+                }
                 ledger.down.push((bound, at));
                 true
             }
@@ -147,6 +305,32 @@ impl OwnKeys {
                 None => false,
             },
         }
+    }
+
+    /// Whether a shortcut of the recording took a key that waits for its
+    /// end.
+    pub fn holds_any(&self) -> bool {
+        !self.ledger().taken.is_empty()
+    }
+
+    /// The recording is over and its shortcuts are gone: what becomes of
+    /// each key they took, in the order sent, with `window_now` in front at
+    /// `at`. Each is answered once.
+    pub fn after_recording(&self, window_now: Option<&str>, at: Instant) -> Vec<Held> {
+        let taken = std::mem::take(&mut self.ledger().taken);
+        taken
+            .into_iter()
+            .map(|taken| {
+                if at.saturating_duration_since(taken.at) > HELD_AT_MOST {
+                    return Held::TooOld(taken.key);
+                }
+                match (taken.window.as_deref(), window_now) {
+                    (Some(then), Some(now)) if then == now => Held::Send(taken.key),
+                    (Some(_), Some(_)) => Held::OtherWindow(taken.key),
+                    _ => Held::WindowUnknown(taken.key),
+                }
+            })
+            .collect()
     }
 }
 
@@ -175,85 +359,6 @@ impl Drop for Outgoing {
         if !self.settled {
             self.settle(Instant::now());
         }
-    }
-}
-
-/// What the shortcut backend in use does with a key DanyWhere sends.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Reach {
-    /// A key with DanyWhere's mark passes every shortcut.
-    Marked,
-    /// The backend never sees a key DanyWhere sends.
-    Unheard,
-    /// A shortcut with its combination takes it from the application.
-    Taken,
-}
-
-impl Reach {
-    /// The reach of `implementation` on `platform`.
-    pub fn of(_implementation: KeyboardImplementation, _platform: KeyPlatform) -> Self {
-        Reach::Taken
-    }
-}
-
-/// The system as a key DanyWhere sends meets it.
-pub trait KeySender {
-    /// Presses and releases `key`; `marked`, with the mark a backend of
-    /// [`Reach::Marked`] lets pass.
-    fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String>;
-    /// The window in front, if the system names one.
-    fn front_window(&mut self) -> Option<String>;
-}
-
-/// What becomes of a key a shortcut of the recording took, once the
-/// recording is over ([`OwnKeys::after_recording`]).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Held {
-    /// It goes out now.
-    Send(AppendKey),
-    /// Another window is in front than the one it was sent to: it isn't
-    /// sent.
-    OtherWindow(AppendKey),
-    /// The system names no window, so it can't be told the same: it isn't
-    /// sent.
-    WindowUnknown(AppendKey),
-    /// It was taken longer ago than [`HELD_AT_MOST`]: it isn't sent.
-    TooOld(AppendKey),
-}
-
-/// How long a key a shortcut of the recording took waits for the recording
-/// to end before it is given up.
-pub const HELD_AT_MOST: Duration = Duration::from_secs(15 * 60);
-
-impl OwnKeys {
-    /// Sends `keys` in their order, `gap` apart, the way `reach` lets them
-    /// reach the application.
-    pub fn send(
-        &self,
-        keys: &[AppendKey],
-        _reach: Reach,
-        sender: &mut dyn KeySender,
-        gap: Duration,
-    ) -> Result<(), String> {
-        for (index, key) in keys.iter().enumerate() {
-            if index > 0 {
-                std::thread::sleep(gap);
-            }
-            let _outgoing = self.sending(*key);
-            sender.press(*key, false)?;
-        }
-        Ok(())
-    }
-
-    /// [`OwnKeys::is_own`] for a shortcut registered only while a
-    /// recording runs.
-    pub fn is_own_in_recording(&self, combination: &str, edge: Edge, at: Instant) -> bool {
-        self.is_own(combination, edge, at)
-    }
-
-    /// The keys a shortcut of the recording took, once it is over.
-    pub fn after_recording(&self, _window_now: Option<&str>, _at: Instant) -> Vec<Held> {
-        Vec::new()
     }
 }
 
@@ -534,6 +639,16 @@ mod tests {
     }
 
     #[test]
+    fn under_secure_input_a_marked_key_is_taken_as_tauris() {
+        assert_eq!(Reach::Marked.with_secure_input(true), Reach::Taken);
+        assert_eq!(Reach::Marked.with_secure_input(false), Reach::Marked);
+        for reach in [Reach::Unheard, Reach::Taken] {
+            assert_eq!(reach.with_secure_input(true), reach);
+            assert_eq!(reach.with_secure_input(false), reach);
+        }
+    }
+
+    #[test]
     fn a_marked_key_passes_and_nothing_waits_for_it() {
         let own = OwnKeys::new();
         let mut fake = Fake::new(&own, &["enter"], true);
@@ -574,6 +689,7 @@ mod tests {
             .unwrap();
         assert_eq!(fake.app, vec![], "taken by the recording's shortcut");
         assert_eq!(fake.taken, vec![], "and nobody's press");
+        assert!(own.holds_any());
         assert_eq!(
             own.after_recording(Some("editor 1"), Instant::now()),
             vec![Held::Send(AppendKey::Enter)]
@@ -583,6 +699,7 @@ mod tests {
             vec![],
             "once"
         );
+        assert!(!own.holds_any());
     }
 
     #[test]

@@ -361,19 +361,26 @@ fn a_s_auto_submit_enter_reaches_the_application_and_b_goes_on() {
 
 #[test]
 fn every_key_a_sends_reaches_the_application_and_b_goes_on() {
-    for system in SYSTEMS {
-        for (key, combinations) in KEYS {
-            let combination = combinations[0];
-            for shortcut in [Shortcut::End, Shortcut::Cancel, Shortcut::Instruction] {
-                let own = OwnKeys::new();
-                let run = b_records_while_a_goes_in();
-                let mut desktop = Desktop::new(system, &run, &own, &[(shortcut, combination)]);
-                desktop.a_sends(key);
-                b_goes_on(&run, &format!("{system:?}, {key:?} on {combination}"));
-                desktop.registered.clear();
-                desktop.recording_over();
-                assert_eq!(desktop.app, vec![key], "{system:?}, {key:?}");
-            }
+    // One system of each reach: every key on an end shortcut, and Enter on
+    // the other shortcuts of a recording.
+    let systems = [SYSTEMS[0], SYSTEMS[2], SYSTEMS[4]];
+    let cases = KEYS
+        .iter()
+        .map(|(key, combinations)| (*key, combinations[0], Shortcut::End))
+        .chain([
+            (AppendKey::Enter, "enter", Shortcut::Cancel),
+            (AppendKey::Enter, "enter", Shortcut::Instruction),
+        ]);
+    let cases: Vec<_> = cases.collect();
+    for system in systems {
+        for &(key, combination, shortcut) in &cases {
+            let own = OwnKeys::new();
+            let run = b_records_while_a_goes_in();
+            let mut desktop = Desktop::new(system, &run, &own, &[(shortcut, combination)]);
+            desktop.a_sends(key);
+            b_goes_on(&run, &format!("{system:?}, {key:?} on {combination}"));
+            desktop.recording_over();
+            assert_eq!(desktop.app, vec![key], "{system:?}, {key:?}");
         }
     }
 }
@@ -413,9 +420,14 @@ fn without_a_recording_a_s_enter_goes_to_the_application_at_once() {
             vec![],
             "{system:?}: nothing held"
         );
-        assert!(
-            !own.is_own_in_recording("enter", Edge::Down, Instant::now()),
-            "{system:?}: the person's next Enter is the person's"
+        // A key Tauri's shortcut could take waits for a recording that
+        // starts within `RETURN_WITHIN`, as before; the others can't come
+        // back.
+        let waits = Reach::of(system.0, system.1) == Reach::Taken;
+        assert_eq!(
+            own.is_own_in_recording("enter", Edge::Down, Instant::now()),
+            waits,
+            "{system:?}: whether the person's next Enter counts as A's"
         );
     }
 }
