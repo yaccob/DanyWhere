@@ -109,10 +109,7 @@ async fn send(
     .send()
     .await
     .map_err(|error| RunError::Unreachable {
-        reason: format!(
-            "the Sharplight server wasn't reached ({})",
-            kind_of(&error)
-        ),
+        reason: format!("the Sharplight server wasn't reached ({})", kind_of(&error)),
         sent: !error.is_connect(),
     })?;
     text_of(response).await

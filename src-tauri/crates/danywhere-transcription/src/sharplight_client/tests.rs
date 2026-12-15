@@ -429,7 +429,10 @@ fn a_piece_sent_while_spoken_says_why_it_gave_no_text() {
     let (client, runs) = runs_at(
         &stub,
         vec![
-            Answer::json(429, r#"{"error":{"message":"busy","code":"rate_limit_exceeded"}}"#),
+            Answer::json(
+                429,
+                r#"{"error":{"message":"busy","code":"rate_limit_exceeded"}}"#,
+            ),
             Answer::json(200, r#"{"text":"zu spät"}"#).after(Duration::from_secs(2)),
         ],
     );

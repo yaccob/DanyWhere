@@ -18,9 +18,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use crate::recognition::{
-    LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
-};
+use crate::recognition::{LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText};
 use crate::server_protocol::OfferedModel;
 use crate::speech_engine::{Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink};
 use crate::speech_server::{ServerDown, ServerLink, ServerRecognition};

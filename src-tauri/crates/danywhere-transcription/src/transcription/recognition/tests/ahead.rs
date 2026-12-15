@@ -287,10 +287,7 @@ fn the_recordings_frames_go_out_only_beside_a_preview_in_a_server() {
         assert!(wait_until(|| preview.languages().len() == 1));
         let router = with.test.manager.stream_router();
         for _ in 0..4 {
-            danywhere_core::audio_stream::LiveFrames::feed(
-                router.as_ref(),
-                &vec![0.0; SECOND / 2],
-            );
+            danywhere_core::audio_stream::LiveFrames::feed(router.as_ref(), &vec![0.0; SECOND / 2]);
         }
         if in_server {
             assert!(

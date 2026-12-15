@@ -191,10 +191,13 @@ impl<'a> ChunkedDecode<'a> {
             let samples = chunk.len();
             let audio_secs = samples as f64 / 16_000.0;
             let started = Instant::now();
-            match self
-                .tm
-                .run_batch_ahead(self.mark, chunk, ahead.take(), &run_options, &self.model_id)
-            {
+            match self.tm.run_batch_ahead(
+                self.mark,
+                chunk,
+                ahead.take(),
+                &run_options,
+                &self.model_id,
+            ) {
                 Ok(transcript) => {
                     self.transcripts.push(transcript);
                     // Real-time factor: audio seconds decoded per second of
