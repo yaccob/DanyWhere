@@ -50,7 +50,7 @@ const NOT_HERE = "Not possible on this computer.";
 const NO_HELPER =
   "This build of DanyWhere has no Sharplight helper for transcription.";
 const FAILING =
-  "Sharplight keeps failing here. Until DanyWhere restarts, transcribe.cpp transcribes.";
+  "Sharplight keeps failing here. For now, transcribe.cpp transcribes; DanyWhere tries Sharplight again later.";
 
 /** Every line the row can say under its switch. */
 const LINES = [

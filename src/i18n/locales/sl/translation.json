@@ -932,7 +932,7 @@
         "otherModel": "Za model {{model}} še ne: z njim kot doslej prepisuje transcribe.cpp.",
         "notThisComputer": "Na tem računalniku ni mogoče.",
         "noHelper": "Ta različica programa DanyWhere nima pomožnega programa Sharplight za prepisovanje.",
-        "failing": "Sharplight tukaj vedno znova odpove. Do ponovnega zagona programa DanyWhere prepisuje transcribe.cpp."
+        "failing": "Sharplight tukaj vedno znova odpove. Zaenkrat prepisuje transcribe.cpp; DanyWhere pozneje znova poskusi s Sharplightom."
       },
       "sharplightWhisper": {
         "title": "Sharplight za Whisper",

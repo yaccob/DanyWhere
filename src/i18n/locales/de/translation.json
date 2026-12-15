@@ -932,7 +932,7 @@
         "otherModel": "Für das Sprachmodell {{model}} noch nicht: Damit transkribiert transcribe.cpp wie bisher.",
         "notThisComputer": "Auf diesem Computer nicht möglich.",
         "noHelper": "Dieser Build von DanyWhere hat keinen Sharplight-Helfer für die Transkription.",
-        "failing": "Sharplight scheitert hier wiederholt. Bis zum Neustart von DanyWhere transkribiert transcribe.cpp."
+        "failing": "Sharplight scheitert hier wiederholt. Vorerst transkribiert transcribe.cpp; später versucht es DanyWhere wieder mit Sharplight."
       },
       "sharplightWhisper": {
         "title": "Whisper mit Sharplight",
