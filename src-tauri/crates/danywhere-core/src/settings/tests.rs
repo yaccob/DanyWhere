@@ -1266,10 +1266,7 @@ fn gpu_device_migration_maps_current_automatic_gpu_to_auto() {
 
 /// A current store as a build before 358 b wrote it, with "Hardware
 /// Acceleration" at `accelerator` and, where given, a particular card.
-fn current_store_with_accelerator(
-    accelerator: &str,
-    card: Option<&str>,
-) -> serde_json::Value {
+fn current_store_with_accelerator(accelerator: &str, card: Option<&str>) -> serde_json::Value {
     let settings = get_default_settings();
     let mut raw = serde_json::json!({
         "settings_schema_version": CURRENT_SETTINGS_SCHEMA_VERSION,
@@ -1298,10 +1295,7 @@ fn current_store_with_accelerator(
 /// still parses, and the card is not written back.
 #[test]
 fn a_card_chosen_before_becomes_auto_and_is_not_written_back() {
-    let raw = current_store_with_accelerator(
-        "gpu",
-        Some("[\"vulkan\",\"id\",\"0000:01:00.0\"]"),
-    );
+    let raw = current_store_with_accelerator("gpu", Some("[\"vulkan\",\"id\",\"0000:01:00.0\"]"));
     let mut settings: AppSettings =
         serde_json::from_value(raw.clone()).expect("a store with a card keeps parsing");
 
