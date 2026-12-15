@@ -184,6 +184,11 @@ pub struct Script {
     /// client for one. (`server` above is what a transcription says of a
     /// server; this is the session the post-processing asks.)
     pub server_session: Option<danywhere_core::post_process_place::testing::FakeServer>,
+    /// DanyWhere: the post-processing fails with this, without asking
+    /// anyone: its result is the transcript as heard and this failure, as
+    /// `actions::process_transcription_through` gives back for every
+    /// failure. `None`: post-processing runs for real.
+    pub post_process_fails: Option<danywhere_core::post_process_failure::PostProcessFailure>,
 }
 
 /// DanyWhere: holds a scripted step until a test opens it. Clones share it.
@@ -258,6 +263,7 @@ impl Default for Script {
             entry_save_fails: None,
             app_in_front: None,
             server_session: None,
+            post_process_fails: None,
         }
     }
 }
@@ -385,8 +391,25 @@ pub struct Fake {
     /// ([`FakePorts::recordings`]).
     saves_started: AtomicUsize,
     saves_ended: AtomicUsize,
+    /// The notices raised since the last dictation completed, and every
+    /// dictation's that raised more than one: no dictation raises two
+    /// notices for one failure, in any test (checked when the ports go).
+    raised: Mutex<Vec<Notice>>,
+    raised_twice: Mutex<Vec<Vec<Notice>>>,
     history: HistoryManager,
     _dir: tempfile::TempDir,
+}
+
+impl Drop for Fake {
+    fn drop(&mut self) {
+        let twice = self
+            .raised_twice
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !twice.is_empty() && !std::thread::panicking() {
+            panic!("a dictation raised more than one notice: {twice:#?}");
+        }
+    }
 }
 
 /// History's events as the test dictation's: an entry added or updated.
@@ -436,6 +459,8 @@ impl FakePorts {
             },
             saves_started: AtomicUsize::new(0),
             saves_ended: AtomicUsize::new(0),
+            raised: Mutex::new(Vec::new()),
+            raised_twice: Mutex::new(Vec::new()),
             history,
             _dir: dir,
         }))
@@ -582,6 +607,16 @@ impl FakePorts {
 
     fn record(&self, event: Event) {
         self.0.events.lock().unwrap().push(event);
+    }
+
+    /// Notes `notice` as raised by the dictation under way, and the
+    /// dictation as one that raised more than one.
+    fn raised_once(&self, notice: &Notice) {
+        let mut raised = self.0.raised.lock().unwrap();
+        raised.push(notice.clone());
+        if raised.len() > 1 {
+            self.0.raised_twice.lock().unwrap().push(raised.clone());
+        }
     }
 
     fn cancel_if(&self, at: CancelAt) -> bool {
@@ -741,9 +776,26 @@ impl PostProcess for FakePorts {
         let pend = self.cancel_if(CancelAt::PostProcessing);
         // DanyWhere: the DanyWhere server the script gives the app.
         let server = self.0.script.lock().unwrap().server_session.clone();
+        let fails = self.0.script.lock().unwrap().post_process_fails.clone();
         async move {
             if pend {
                 std::future::pending::<()>().await;
+            }
+            if let Some(failure) = fails.filter(|_| post_process) {
+                self.cancel_if(CancelAt::AfterPostProcessing);
+                return ProcessedTranscription {
+                    final_text: transcription.to_string(),
+                    post_processed_text: None,
+                    post_process_prompt: None,
+                    post_process_prompt_name: None,
+                    post_process_details: Default::default(),
+                    post_process_failure: Some(failure),
+                    post_process_effort_refused_by: None,
+                    post_process_server_fallback: false,
+                    context_entry_ids: Vec::new(),
+                    selection_sent: None,
+                    context_outcome: None,
+                };
             }
             let processed = post_process_dictation(
                 server.as_ref().map(|server| {
@@ -1110,10 +1162,12 @@ impl Report for FakePorts {
     }
 
     fn raise(&self, notice: Notice) {
+        self.raised_once(&notice);
         self.record(Event::Raise(notice));
     }
 
     fn raise_without_overlay(&self, notice: Notice) {
+        self.raised_once(&notice);
         self.record(Event::RaiseWithoutOverlay(notice));
     }
 
@@ -1122,6 +1176,7 @@ impl Report for FakePorts {
     }
 
     fn complete(&self, outcome: TranscriptionOutcome, sample_count: usize, _stop_time: Instant) {
+        self.0.raised.lock().unwrap().clear();
         self.record(Event::Complete(outcome, sample_count));
     }
 }
