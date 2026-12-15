@@ -135,8 +135,7 @@ pub mod sharplight_server;
 pub mod shortcut_startup;
 pub mod sound_queue;
 pub mod sound_type;
-// DanyWhere: what a loaded speech model can do, and the port that settles
-// it after a load.
+// DanyWhere: what a loaded speech model can do.
 pub mod speech_capabilities;
 pub mod speech_model_map;
 // DanyWhere: a speech engine in a process of its own, as a port.

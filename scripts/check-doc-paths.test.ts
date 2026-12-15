@@ -174,10 +174,10 @@ const TREE = tree([
 
 // A build output git ignores counts as present, a folder asked with its slash
 {
-  const t = tree([...TREE.files], ["src-tauri/transcribe-libs/"]);
-  assert.deepEqual(bad("Copy `src-tauri/transcribe-libs/` along.", t), []);
-  assert.deepEqual(bad("Copy `src-tauri/transcribe-libs/` along.", TREE), [
-    "1:src-tauri/transcribe-libs/",
+  const t = tree([...TREE.files], ["src-tauri/runtime-libs/"]);
+  assert.deepEqual(bad("Copy `src-tauri/runtime-libs/` along.", t), []);
+  assert.deepEqual(bad("Copy `src-tauri/runtime-libs/` along.", TREE), [
+    "1:src-tauri/runtime-libs/",
   ]);
 }
 

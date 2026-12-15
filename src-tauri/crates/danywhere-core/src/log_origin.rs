@@ -17,12 +17,6 @@ pub const THIRD_PARTY_LEVEL: LevelFilter = LevelFilter::Warn;
 /// file may hold dictated text and is not for sharing.
 pub const THIRD_PARTY_LEVEL_ENV: &str = "DANYWHERE_LOG_THIRD_PARTY";
 
-/// The target under which the app logs again what the transcription worker
-/// process logged; the worker's own target follows after `::`
-/// ([`worker_target`]). A line of the worker's native libraries has the
-/// target alone.
-pub const WORKER_TARGET: &str = "transcribe_worker";
-
 /// Where a log record comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
@@ -32,24 +26,10 @@ pub enum Origin {
     ThirdParty,
 }
 
-/// The target of a record the worker logged under `target`, as the app logs
-/// it again.
-pub fn worker_target(target: &str) -> String {
-    format!("{WORKER_TARGET}::{target}")
-}
-
 /// Where a record with `target` comes from. A record's target is its module
 /// path unless the call names one, so it starts with the crate's name;
 /// DanyWhere's crates are `danywhere` and those named `danywhere_…`.
 pub fn origin_of(target: &str) -> Origin {
-    // The worker's records carry their own target after the worker's.
-    let target = match target.strip_prefix(WORKER_TARGET) {
-        Some(rest) => match rest.strip_prefix("::") {
-            Some(own_target) => own_target,
-            None => return Origin::ThirdParty,
-        },
-        None => target,
-    };
     let krate = target.split("::").next().unwrap_or_default();
     if krate == "danywhere" || krate.starts_with("danywhere_") {
         Origin::Own
@@ -96,7 +76,7 @@ mod tests {
         "danywhere_core::dictation_flow",
         "danywhere_platform::input",
         "danywhere_audio::recorder",
-        "danywhere_transcription::engine_supervisor::supervisor",
+        "danywhere_transcription::transcription::recognition",
         "danywhere_storage::history",
     ];
 
@@ -130,24 +110,6 @@ mod tests {
         }
     }
 
-    /// The worker's records keep their origin on the way through the app: its
-    /// own code stays own, its libraries and its native output don't.
-    #[test]
-    fn a_worker_record_has_the_origin_of_its_own_target() {
-        assert_eq!(
-            origin_of(&worker_target("danywhere_transcription::worker")),
-            Origin::Own
-        );
-        assert_eq!(
-            origin_of(&worker_target("transcribe_cpp::engine")),
-            Origin::ThirdParty
-        );
-        assert_eq!(origin_of(WORKER_TARGET), Origin::ThirdParty);
-        assert_eq!(origin_of("transcribe_worker::"), Origin::ThirdParty);
-    }
-
-    /// The fault of 0.9.0: with the factory log level, Debug, the library
-    /// that types a dictation wrote it into the file.
     #[test]
     fn the_file_takes_no_debug_line_of_a_library_at_the_factory_level() {
         for target in THIRD_PARTY_TARGETS {

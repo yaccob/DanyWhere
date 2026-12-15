@@ -2481,9 +2481,6 @@
       "tooLittleMemory": "Memori Tidak Cukup",
       "fileDamaged": "Model Ucapan Rusak"
     },
-    "transcriptCutShortTitle": "Teks mungkin tidak lengkap",
-    "transcriptCutShortRepetition": "Model suara mulai mengulang dirinya dan dihentikan di situ, jadi apa yang Anda katakan setelahnya mungkin hilang. Riwayat menyimpan rekamannya: pilih model suara lain dan gunakan \"Transkripsikan ulang\" di sana.",
-    "transcriptCutShortLimit": "Model suara mencapai batas teks terbanyak yang ditulisnya untuk satu rekaman, jadi akhir ucapan Anda mungkin hilang. Riwayat menyimpan rekamannya: pilih model suara lain dan gunakan \"Transkripsikan ulang\" di sana, atau diktekan dalam bagian yang lebih pendek.",
     "instructionTranscriptionFailedTitle": "Instruksi Gagal – Teks Siap",
     "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip."
   },

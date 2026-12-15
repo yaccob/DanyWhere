@@ -1436,7 +1436,6 @@ dependencies = [
  "tempfile",
  "tokio",
  "toml 0.9.12+spec-1.1.0",
- "transcribe-cpp",
  "webview2-com",
  "windows 0.62.2",
  "winreg 0.55.0",
@@ -1465,7 +1464,6 @@ dependencies = [
  "symphonia-adapter-libopus",
  "tempfile",
  "toml 0.9.12+spec-1.1.0",
- "transcribe-cpp",
  "whatlang",
  "windows 0.61.3",
 ]
@@ -1602,7 +1600,6 @@ dependencies = [
  "tempfile",
  "tokio",
  "tokio-tungstenite",
- "transcribe-cpp",
  "windows 0.61.3",
 ]
 
@@ -7961,28 +7958,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
 dependencies = [
  "once_cell",
-]
-
-[[package]]
-name = "transcribe-cpp"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6cf6687b4c73890aea4515632afb1586d48998f22f38e02e3cfbcd7d1543cd4a"
-dependencies = [
- "log",
- "serde",
- "thiserror 2.0.21",
- "transcribe-cpp-sys",
-]
-
-[[package]]
-name = "transcribe-cpp-sys"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32f94fb1e9a3033101bbd500d02993cfc95e315f24417038fd42f1fd80e1059a"
-dependencies = [
- "cmake",
- "serde_json",
 ]
 
 [[package]]

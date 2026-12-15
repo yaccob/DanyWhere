@@ -25,10 +25,10 @@
  *   them) and in the manual's client code (an Astro build that records them),
  *   plus `appAlso` and `manualAlso` from licenses/config.json. `--check` runs
  *   the Vite build again and compares the manual's list with its lockfile.
- * - native parts (`native` in licenses/config.json; the VAD model, the
- *   CJK font, the WebView2 loader, the MSVC runtime, the Vulkan headers),
+ * - native parts (`native` in licenses/config.json; the CJK font, the
+ *   WebView2 loader, the MSVC runtime, the helpers' Sharplight and .NET),
  *   with texts in licenses/native/. `--check` checks each one's `pinnedBy`,
- *   so that a new model or font fails until its entry is updated.
+ *   so that a new font or Sharplight fails until its entry is updated.
  * - the Linux AppImage's system libraries (licenses/appimage-libraries.json:
  *   each Ubuntu package with the files of it that linuxdeploy bundles, plus
  *   the AppImage runtime and linuxdeploy's own files), with the packages'
@@ -94,7 +94,7 @@ interface NativeEntry extends Component {
   where: string;
   source: string;
   files: string[];
-  /** One pin or several (the Vulkan headers come from three SDKs). */
+  /** One pin or several. */
   pinnedBy: Pin | Pin[];
 }
 

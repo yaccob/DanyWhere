@@ -50,7 +50,6 @@ impl TranscriptionManager {
                 word_replacements: Vec::new(),
                 model_id: None,
                 takes_vocabulary: false,
-                cut_short: None,
                 server: None,
             }));
         }
@@ -154,7 +153,6 @@ impl TranscriptionManager {
             word_replacements,
             model_id: Some(active_model),
             takes_vocabulary: setup.takes_vocabulary,
-            cut_short: None,
             server,
         }))
     }

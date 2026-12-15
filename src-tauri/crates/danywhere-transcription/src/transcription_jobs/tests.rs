@@ -417,7 +417,6 @@ fn heard(len: usize, part: Part) -> Transcription {
         word_replacements: Vec::new(),
         model_id: Some("fake-model".into()),
         takes_vocabulary: false,
-        cut_short: None,
         server: None,
     }
 }

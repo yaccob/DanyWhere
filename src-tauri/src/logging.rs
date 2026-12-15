@@ -156,7 +156,6 @@ mod tests {
             Level::Info,
             "enigo::platform::win_impl"
         )));
-        assert!(!file_takes(&metadata(Level::Info, "transcribe_worker")));
         assert!(file_takes(&metadata(Level::Warn, "enigo")));
         assert!(file_takes(&metadata(Level::Error, "tauri::manager")));
     }

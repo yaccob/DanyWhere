@@ -44,15 +44,17 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
     // exit. DanyWhere: a computer without the helper says so and goes on; a
     // helper that can't list them is a runtime failure.
     if args.list_devices {
-        match app
-            .try_state::<crate::app_managers::SpeechHelper>()
-            .map(|speech| speech.devices().get())
-        {
+        let speech = app.try_state::<crate::app_managers::SpeechHelper>();
+        match speech.as_ref().map(|speech| speech.devices().get()) {
             Some(Ok(devices)) => {
                 println!("Speech helper compute devices:");
                 for device in &devices {
                     println!("  {}", device.list_line());
                 }
+            }
+            Some(Err(error)) if speech.is_some_and(|speech| speech.has_helper()) => {
+                eprintln!("error: the speech helper lists no devices: {error}");
+                return 1;
             }
             Some(Err(error)) => println!("No speech helper compute devices: {error}"),
             None => println!("No speech helper compute devices: no helper in this run"),
@@ -180,7 +182,6 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
     let mut times_ms: Vec<u64> = Vec::new();
     let mut text = String::new();
     let mut language = None;
-    let mut cut_short = None;
     for i in 0..runs {
         // If the model's unload-timeout is "Immediately", transcribe() unloads
         // the engine after each run; reload (untimed) so repeats keep working
@@ -197,7 +198,6 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
             Ok(out) => {
                 text = out.text;
                 language = out.language;
-                cut_short = out.cut_short;
             }
             Err(e) => {
                 eprintln!("error: transcribe failed: {}", e);
@@ -237,8 +237,6 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
                 // detection) and how it was chosen.
                 "language": language.as_ref().and_then(|l| l.language.clone()),
                 "language_source": language.as_ref().map(|l| l.source.as_str()),
-                // "repetition" or "limit" when the model stopped early.
-                "cut_short": cut_short.map(|cut| cut.code()),
             })
         );
     } else {

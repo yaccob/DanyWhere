@@ -1,7 +1,7 @@
 [package]
 name = "danywhere-transcription"
 version = "0.9.10"
-description = "DanyWhere's transcription adapter: the speech models and their downloads, the engine in its supervised worker, language detection and the transcription jobs"
+description = "DanyWhere's transcription adapter: the speech models and their downloads, the speech helper that runs them, language detection and the transcription jobs"
 authors = ["yaccob"]
 edition = "2021"
 license = "MIT"
@@ -11,11 +11,6 @@ publish = false
 # on the audio adapter (voice detection, decoding, the recorder's detector)
 # and on the storage adapter (the History its background jobs write), never
 # on tauri or on the platform adapter.
-#
-# transcribe-cpp's backend features (metal, vulkan, dynamic-backends) stay
-# in the app's Cargo.toml, per target: cargo unifies them into this crate,
-# and the app's build script needs every transcribe-cpp entry for itself
-# (DEP_TRANSCRIBE_CPP_*, the Linux rpath of the binary).
 
 [dependencies]
 danywhere-core = { path = "../danywhere-core" }
@@ -41,11 +36,7 @@ hf-hub = { git = "https://github.com/yaccob/hf-hub", rev = "fc273554a88ce5f5372c
 reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
 futures-util = { version = "0.3", features = ["sink"] }
 sha2 = "0.10"
-transcribe-cpp = { version = "0.4.2", default-features = false, features = [
-  "serde",
-] }
-# The engine worker (signals, its own stdout, the process name) and the
-# glibc allocator's tuning (memory).
+# The helper's processes (signals) and the glibc allocator's tuning (memory).
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]

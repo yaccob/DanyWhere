@@ -37,9 +37,6 @@ const SCHEMA: u32 = 2;
 #[serde(rename_all = "camelCase")]
 struct CatalogRoot {
     schema: u32,
-    /// The transcribe.cpp release the catalog was built from.
-    #[cfg_attr(not(test), allow(dead_code))]
-    transcribe_cpp: String,
     models: Vec<CatalogModel>,
     /// Catalog id of the spoken-language detector for transcription models
     /// without their own language detection.
@@ -73,9 +70,6 @@ struct CatalogModel {
     quant: String,
     /// `asr`, `langid`, `vad` or `diarize`; only `asr` models transcribe.
     role: String,
-    /// Oldest transcribe.cpp release that can load these files.
-    #[cfg_attr(not(test), allow(dead_code))]
-    min_engine: Option<String>,
     /// Every published file, keyed by quant.
     files: HashMap<String, CatalogFile>,
 }
@@ -411,20 +405,6 @@ pub fn pinned_file(repo_id: &str, revision: &str, filename: &str) -> Option<Pinn
         })
 }
 
-/// Capabilities the catalog states for a model variant (the catalog id equals
-/// the variant the engine reports). Covers every catalogued model, offered or
-/// not, so files from older releases (e.g. the legacy Whisper `.bin`s) are
-/// described correctly too.
-pub fn known_capabilities(variant: &str) -> Option<KnownCapabilities> {
-    transcription_models()
-        .find(|m| m.id == variant)
-        .map(|m| KnownCapabilities {
-            streaming: m.capabilities.streaming,
-            translate: m.capabilities.translate,
-            language_detection: m.capabilities.language_detection,
-        })
-}
-
 /// DanyWhere: every transcription model of the catalog, offered or not, by
 /// the id the app knows it under: its descriptor's,
 /// `"<repository>/<default file>"`.
@@ -533,14 +513,6 @@ pub fn architecture(catalog_id: &str) -> Option<&'static str> {
     transcription_models()
         .find(|model| model.id == catalog_id)
         .map(|model| model.family.as_str())
-}
-
-/// The catalog's view of what a model can do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct KnownCapabilities {
-    pub streaming: bool,
-    pub translate: bool,
-    pub language_detection: bool,
 }
 
 /// The catalog descriptor + specific `files[]` entry owning `filename`,
@@ -1062,54 +1034,6 @@ mod tests {
             );
         }
         assert!(crate::model_selection::own_server().starts_with("https://danywhere.net/"));
-    }
-
-    #[test]
-    fn catalog_capabilities_are_known_by_variant() {
-        // Whisper large-v3-turbo cannot translate; the engine reports that it
-        // can for the legacy .bin, so the catalog's answer has to win.
-        let turbo = known_capabilities("whisper-large-v3-turbo").expect("turbo is catalogued");
-        assert!(!turbo.translate);
-        assert!(turbo.language_detection);
-        let medium = known_capabilities("whisper-medium").expect("medium is catalogued");
-        assert!(medium.translate);
-        assert!(known_capabilities("not-a-model").is_none());
-    }
-
-    #[test]
-    fn catalog_matches_the_engine_handy_ships() {
-        // Every model must be loadable by the transcribe-cpp crate we link.
-        // The app crate links it, so its Cargo.toml pins the version.
-        let cargo = include_str!("../../../../Cargo.toml");
-        let engine = cargo
-            .lines()
-            .find_map(|line| {
-                line.strip_prefix("transcribe-cpp = { version = \"")
-                    .and_then(|rest| rest.split('"').next())
-            })
-            .expect("Cargo.toml pins a transcribe-cpp version");
-        let parse = |v: &str| -> Vec<u32> {
-            v.trim_start_matches('v')
-                .split(['.', '-', '+'])
-                .take(3)
-                .map(|p| p.parse().unwrap_or(0))
-                .collect()
-        };
-        assert!(
-            parse(&ROOT.transcribe_cpp) <= parse(engine),
-            "catalog built for transcribe.cpp {} but Handy links {}",
-            ROOT.transcribe_cpp,
-            engine
-        );
-        for m in transcription_models() {
-            if let Some(min) = &m.min_engine {
-                assert!(
-                    parse(min) <= parse(engine),
-                    "{} needs transcribe.cpp {min}, Handy links {engine}",
-                    m.id
-                );
-            }
-        }
     }
 
     #[test]

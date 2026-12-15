@@ -8,10 +8,10 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::HashSet;
 
-/// Architecture strings transcribe-cpp can load — the `.name` of each arch under
-/// its `src/arch/`, which is exactly the value stored in `general.architecture`.
-/// Keep this in sync with transcribe-cpp; an arch absent here still parses, it's
-/// just surfaced as [`Compatibility::MaybeIncompatible`] rather than promised.
+/// The architectures of speech models, as a GGUF's `general.architecture`
+/// names them: which files of a shared folder are speech models at all. Wider
+/// than what DanyWhere runs: a file of a family it doesn't run any more is
+/// known by it, and dropped with its reason (`model_families`).
 pub const KNOWN_ARCHES: &[&str] = &[
     "whisper",
     "parakeet",
@@ -42,7 +42,7 @@ pub const KNOWN_ARCHES: &[&str] = &[
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum Compatibility {
-    /// Parsed as GGUF and the architecture is one transcribe-cpp ships.
+    /// Parsed as GGUF and the architecture is a speech model's.
     Compatible,
     /// Parsed as GGUF, but the architecture is unknown to us — might work.
     MaybeIncompatible,
@@ -79,9 +79,8 @@ pub struct CapabilityProbe {
     pub supports_translation: Option<bool>,
     /// `stt.capability.lang_detect` — automatic language detection.
     pub supports_language_detect: Option<bool>,
-    /// DanyWhere: whether transcribe-cpp takes the word lists as vocabulary
-    /// for it (`Feature::Vocabulary`), see [`vocabulary_by_architecture`];
-    /// `None` where only a load can tell.
+    /// DanyWhere: whether it takes the word lists when it decodes, see
+    /// [`vocabulary_by_architecture`]; `None` for an unknown architecture.
     pub supports_vocabulary: Option<bool>,
 }
 
@@ -95,17 +94,12 @@ impl CapabilityProbe {
     }
 }
 
-/// DanyWhere: whether transcribe-cpp takes the word lists as vocabulary
-/// (`RunOptions::vocabulary`, `Feature::Vocabulary`) for a model of
-/// `architecture`, as far as the architecture alone tells. As transcribe-cpp
-/// 0.4.2 sets the feature: Whisper, Qwen3-ASR and FunASR-Nano always; Granite
-/// Speech only for files whose converter wrote `stt.capability.vocabulary`,
-/// MOSS only for weights with the instruction split, so for those two, and
-/// for an architecture we don't know, only the file or a load tells (`None`).
+/// DanyWhere: whether a model of `architecture` takes the word lists when it
+/// decodes: Whisper does, as its prompt (`RunRequest::vocabulary`); the other
+/// families take none. `None` for an architecture we don't know.
 pub fn vocabulary_by_architecture(architecture: &str) -> Option<bool> {
     match architecture {
-        "whisper" | "qwen3_asr" | "funasr_nano" => Some(true),
-        "granite" | "granite_speech" | "moss" => None,
+        "whisper" => Some(true),
         known if KNOWN_ARCHES.contains(&known) => Some(false),
         _ => None,
     }
@@ -142,12 +136,10 @@ pub struct ModelInfo {
     pub supported_languages: Vec<String>, // Languages this model can transcribe
     pub supports_language_selection: bool, // Whether the user can explicitly pick a language
     pub is_custom: bool,            // Whether this is a user-provided custom model
-    pub supports_streaming: bool, // Whether this model supports live streaming preview (transcribe-cpp)
+    pub supports_streaming: bool,   // Whether this model supports live streaming preview
     pub supports_language_detection: bool, // Whether the model can auto-detect language (gates the "Auto" option)
-    /// DanyWhere: whether the model takes the word lists as vocabulary while
-    /// it transcribes (transcribe-cpp's `Feature::Vocabulary`). Known from
-    /// the architecture before a load (`model_capabilities`) and reconciled
-    /// with the loaded model (`set_runtime_capabilities`).
+    /// DanyWhere: whether the model takes the word lists while it
+    /// transcribes ([`vocabulary_by_architecture`]).
     pub supports_vocabulary: bool,
 }
 

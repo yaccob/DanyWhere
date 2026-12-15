@@ -41,7 +41,7 @@ use crate::text_selection::{
     BeforeInsert, Collapsed, CursorAtEnd, Placement, SelectedText, SelectionUse,
 };
 use crate::transcript_text::WordListMatch;
-use crate::transcription_result::{CutShort, Transcription};
+use crate::transcription_result::Transcription;
 use crate::tray_state::TrayIconState;
 use ports::RecordingFault;
 // DanyWhere: the spoken instruction (its cut, its state, its building
@@ -535,7 +535,6 @@ async fn finish_transcribed<P: DictationPorts>(
                 mut word_replacements,
                 model_id,
                 takes_vocabulary,
-                cut_short,
                 server,
             },
         instruction,
@@ -874,7 +873,6 @@ async fn finish_transcribed<P: DictationPorts>(
             post_process_failure: processed.post_process_failure.clone(),
             effort_refused_by: processed.post_process_effort_refused_by.clone(),
             server_fell_back: processed.post_process_server_fallback,
-            cut_short,
             recording_fault,
             sample_count,
             stop_time,
@@ -1117,7 +1115,6 @@ async fn finish_with_instruction<P: DictationPorts>(
                 word_replacements: Vec::new(),
                 model_id: None,
                 takes_vocabulary: false,
-                cut_short: None,
                 server: None,
             })
         } else {
@@ -1259,11 +1256,9 @@ fn redo_for_app_in_front<P: DictationPorts>(
     ports.redo_for_app_in_front(&entry, show)
 }
 
-/// DanyWhere: the notice a pasted dictation gets: a transcript the speech
-/// model cut short (words may be missing, which weighs most), else a failed
-/// post-processing, else a refused effort (the text came, but at the
-/// model's default). The failure's notice names its reason
-/// (`post_process_failure`), the cut its own (`CutShort::code`).
+/// DanyWhere: the notice a pasted dictation gets: a failed post-processing,
+/// else a refused effort (the text came, but at the model's default). The
+/// failure's notice names its reason (`post_process_failure`).
 ///
 /// DanyWhere: between the failure and the refused effort comes a DanyWhere
 /// server that was to post-process and didn't (`server_fell_back`): the
@@ -1273,14 +1268,7 @@ pub fn pasted_dictation_notice(
     post_process_failure: Option<&PostProcessFailure>,
     server_fell_back: bool,
     effort_refused_by: Option<&str>,
-    cut_short: Option<CutShort>,
 ) -> Option<Notice> {
-    if let Some(cut) = cut_short {
-        return Some(
-            Notice::new(NoticeCode::TranscriptCutShort, NoticeSource::Dictation)
-                .with_detail(cut.code().to_string()),
-        );
-    }
     if let Some(failure) = post_process_failure {
         return Some(failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation));
     }
@@ -1563,8 +1551,6 @@ struct Delivery {
     /// DanyWhere: a DanyWhere server was to post-process it and didn't, and
     /// the profile's provider did instead (`post_process_place`).
     server_fell_back: bool,
-    /// DanyWhere: the speech model stopped before the end of the recording.
-    cut_short: Option<CutShort>,
     /// DanyWhere: how its recording broke off before the user ended it.
     recording_fault: Option<RecordingFault>,
     sample_count: usize,
@@ -1591,7 +1577,6 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         post_process_failure,
         effort_refused_by,
         server_fell_back,
-        cut_short,
         recording_fault,
         sample_count,
         stop_time,
@@ -1764,7 +1749,6 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 post_process_failure.as_ref(),
                 server_fell_back,
                 effort_refused_by.as_deref(),
-                cut_short,
             );
             (TranscriptionOutcome::Typed, notice)
         }

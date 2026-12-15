@@ -224,8 +224,8 @@ pub struct SpeechHelper {
     /// The background preparation, once the app has started it; never in a
     /// headless run.
     background: Arc<OnceLock<Background>>,
-    /// The model files in use that the core's tables don't name, which the
-    /// helper is prepared for as well
+    /// The model files in use that are no offered model's, which the helper
+    /// is prepared for as well
     /// (`danywhere_core::recognition::switch_of_file`).
     own: Arc<OwnFiles>,
     /// The compute devices the helper `danywhere-live-host` sees, read once
@@ -244,8 +244,13 @@ impl SpeechHelper {
         }
     }
 
+    /// Whether this computer runs the helper and this build has one.
+    pub fn has_helper(&self) -> bool {
+        self.runs_here && self.helper.is_some()
+    }
+
     /// The compute devices the speech helper sees: what tells whether this
-    /// computer has a GPU for speech, without transcribe.cpp.
+    /// computer has a GPU for speech.
     pub fn devices(&self) -> &Arc<HelperDevices> {
         &self.devices
     }

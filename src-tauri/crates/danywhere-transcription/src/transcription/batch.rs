@@ -122,7 +122,6 @@ impl TranscriptionManager {
                 word_replacements: Vec::new(),
                 model_id: None,
                 takes_vocabulary: false,
-                cut_short: None,
                 server: None,
             });
         }
@@ -186,9 +185,6 @@ impl TranscriptionManager {
             word_replacements,
             model_id: Some(model_id),
             takes_vocabulary,
-            // Neither the speech helper nor a server says that a run
-            // stopped early.
-            cut_short: None,
             server,
         })
     }

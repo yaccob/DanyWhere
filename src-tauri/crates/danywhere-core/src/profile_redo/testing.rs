@@ -285,7 +285,6 @@ impl RedoPorts for FakeRedo {
             word_replacements: Vec::new(),
             model_id: Some(settings.selected_model.clone()),
             takes_vocabulary: false,
-            cut_short: None,
             server: self.heard_by.clone(),
         })
     }

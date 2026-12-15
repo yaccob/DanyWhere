@@ -1,32 +1,25 @@
 //! Model capability probing — the seam between Handy's model UI and "what can
 //! this GGUF actually do".
 //!
-//! Capabilities are canonical *in the GGUF itself*: transcribe-cpp reads them
-//! from the model's metadata at load time, and the runtime reconciles the
-//! registry against that ground truth once a model is loaded — streaming,
-//! translation, language detection, and the supported-language set (see
-//! [`crate::model::ModelManager::set_runtime_capabilities`]). This
-//! module covers the other half — reading the same values from the GGUF header
-//! *before* download, so search/listing can show them honestly ahead of a load.
+//! Capabilities are canonical *in the GGUF itself*: streaming, translation,
+//! language detection and the languages stand in the model's metadata, which
+//! is read here from the header, without a load.
 //!
-//! Everything goes through the [`CapabilityProber`] trait. Today the only
-//! implementation, [`GgufHeaderProber`], parses a local GGUF's header directly
-//! via [`crate::gguf_meta`]. If transcribe-cpp later exposes a
-//! metadata-only probe (covering parakeet-style *inferred* streaming and legacy
-//! `.bin`), a `TranscribeCppProber` can be dropped in behind this same trait
-//! without touching any caller.
+//! Everything goes through the [`CapabilityProber`] trait; its implementation,
+//! [`GgufHeaderProber`], parses a local GGUF's header directly via
+//! [`crate::gguf_meta`].
 
 use std::path::Path;
 
 use super::gguf_meta::{self, GgufError, GgufMetadata};
 
-// DanyWhere: the probe's values and the architectures transcribe-cpp loads are
+// DanyWhere: the probe's values and the architectures of speech models are
 // value types in the core (`model_spec`); reading them from a header stays here.
 use danywhere_core::model_spec::{
     vocabulary_by_architecture, CapabilityProbe, Compatibility, KNOWN_ARCHES,
 };
 
-// GGUF metadata keys transcribe-cpp writes for ASR models.
+// GGUF metadata keys of the speech models converted for transcribe.cpp.
 const KEY_ARCH: &str = "general.architecture";
 const KEY_NAME: &str = "general.name";
 const KEY_VARIANT: &str = "stt.variant";
@@ -34,8 +27,6 @@ const KEY_LANGUAGES: &str = "general.languages";
 const KEY_CAP_STREAMING: &str = "stt.capability.streaming";
 const KEY_CAP_TRANSLATE: &str = "stt.capability.translate";
 const KEY_CAP_LANG_DETECT: &str = "stt.capability.lang_detect";
-// DanyWhere: Granite Speech writes whether it takes a vocabulary.
-const KEY_CAP_VOCABULARY: &str = "stt.capability.vocabulary";
 // DanyWhere: a Parakeet file's head, which decides whether Sharplight loads
 // it (`danywhere_core::model_families`).
 const KEY_PARAKEET_HEAD: &str = "stt.parakeet.head_kind";
@@ -51,15 +42,12 @@ const PROBE_KEYS: &[&str] = &[
     KEY_CAP_STREAMING,
     KEY_CAP_TRANSLATE,
     KEY_CAP_LANG_DETECT,
-    KEY_CAP_VOCABULARY,
 ];
 
 /// Build a probe from parsed GGUF metadata.
 ///
-/// Streaming for the parakeet family is *inferred* by transcribe-cpp's
-/// native loader from encoder hparams rather than a flat bool, so when the
-/// explicit `stt.capability.streaming` key is absent we leave it `None`
-/// (unknown) and let post-load reconciliation settle it — we never guess.
+/// When the explicit `stt.capability.streaming` key is absent we leave it
+/// `None` (unknown) — we never guess.
 ///
 /// DanyWhere: a function here rather than a method of [`CapabilityProbe`],
 /// since that type lives in the core crate and reading a header doesn't.
@@ -81,27 +69,12 @@ pub fn probe_from_metadata(meta: &GgufMetadata) -> CapabilityProbe {
         supports_streaming: meta.get_bool(KEY_CAP_STREAMING),
         supports_translation: meta.get_bool(KEY_CAP_TRANSLATE),
         supports_language_detect: meta.get_bool(KEY_CAP_LANG_DETECT),
-        supports_vocabulary: vocabulary_from_header(
-            architecture.as_deref(),
-            meta.get_bool(KEY_CAP_VOCABULARY),
-        ),
+        supports_vocabulary: architecture.as_deref().and_then(vocabulary_by_architecture),
         architecture,
     }
 }
 
-/// [`vocabulary_by_architecture`], completed by a GGUF header: Granite
-/// Speech takes a vocabulary exactly when its header says so; an absent key
-/// means no, as transcribe-cpp reads it.
-fn vocabulary_from_header(architecture: Option<&str>, flag: Option<bool>) -> Option<bool> {
-    match architecture? {
-        "granite" | "granite_speech" => Some(flag.unwrap_or(false)),
-        arch => vocabulary_by_architecture(arch),
-    }
-}
-
-/// Reads model capabilities from a local GGUF's header. See the module docs for
-/// the substitution story (`GgufHeaderProber` now, a transcribe-cpp-backed
-/// prober later).
+/// Reads model capabilities from a local GGUF's header.
 pub trait CapabilityProber: Send + Sync {
     /// Probe a GGUF already on disk (custom-dir + HF-cache scans, post-download).
     fn probe_file(&self, path: &Path) -> CapabilityProbe;
@@ -244,57 +217,22 @@ mod tests {
         );
     }
 
+    /// Whisper decodes with a prompt; what the speech helper does with the
+    /// word lists says `recognition::helper`.
     #[test]
     fn the_architecture_says_whether_a_model_takes_word_lists() {
-        // As transcribe-cpp 0.4.2 sets Feature::Vocabulary per architecture.
-        for arch in ["whisper", "qwen3_asr", "funasr_nano"] {
-            assert_eq!(vocabulary_by_architecture(arch), Some(true), "{arch}");
+        let of = |name: &str| {
+            let kvs = vec![("general.architecture", GgufValue::String(name.into()))];
+            probe_from_metadata(&meta_with(kvs)).supports_vocabulary
+        };
+        assert_eq!(of("whisper"), Some(true));
+        for arch in ["parakeet", "canary", "qwen3_asr", "granite_speech"] {
+            assert_eq!(of(arch), Some(false), "{arch}");
         }
-        for arch in [
-            "parakeet",
-            "canary",
-            "canary_qwen",
-            "moonshine",
-            "moonshine_streaming",
-            "sensevoice",
-            "gigaam",
-            "cohere_asr",
-            "voxtral",
-            "granite_speech_nar",
-            "granite5_ctc",
-        ] {
-            assert_eq!(vocabulary_by_architecture(arch), Some(false), "{arch}");
-        }
-        // Only the file tells: Granite Speech by a header flag, MOSS by its
-        // weights; and an architecture we don't know.
-        for arch in ["granite_speech", "moss", "llama"] {
-            assert_eq!(vocabulary_by_architecture(arch), None, "{arch}");
-        }
-    }
-
-    #[test]
-    fn a_header_says_whether_its_model_takes_word_lists() {
-        let arch = |name: &str| ("general.architecture", GgufValue::String(name.into()));
-        let probe = |kvs| probe_from_metadata(&meta_with(kvs));
-        assert_eq!(probe(vec![arch("whisper")]).supports_vocabulary, Some(true));
+        assert_eq!(of("llama"), None);
         assert_eq!(
-            probe(vec![arch("parakeet")]).supports_vocabulary,
-            Some(false)
+            probe_from_metadata(&meta_with(vec![])).supports_vocabulary,
+            None
         );
-        assert_eq!(
-            probe(vec![
-                arch("granite_speech"),
-                ("stt.capability.vocabulary", GgufValue::Bool(true)),
-            ])
-            .supports_vocabulary,
-            Some(true)
-        );
-        // An absent flag means no, as transcribe-cpp reads it.
-        assert_eq!(
-            probe(vec![arch("granite_speech")]).supports_vocabulary,
-            Some(false)
-        );
-        assert_eq!(probe(vec![arch("moss")]).supports_vocabulary, None);
-        assert_eq!(probe(vec![]).supports_vocabulary, None);
     }
 }

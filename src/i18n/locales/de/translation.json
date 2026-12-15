@@ -2481,9 +2481,6 @@
       "tooLittleMemory": "Zu wenig Arbeitsspeicher",
       "fileDamaged": "Sprachmodell beschädigt"
     },
-    "transcriptCutShortTitle": "Text womöglich unvollständig",
-    "transcriptCutShortRepetition": "Das Sprachmodell hat begonnen, sich zu wiederholen, und wurde dort angehalten; was du danach gesagt hast, fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“.",
-    "transcriptCutShortLimit": "Das Sprachmodell hat die größte Textmenge erreicht, die es für eine Aufnahme schreibt; das Ende des Gesagten fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“, oder diktiere in kürzeren Stücken.",
     "instructionTranscriptionFailedTitle": "Anweisung gescheitert – Text bereit",
     "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage."
   },

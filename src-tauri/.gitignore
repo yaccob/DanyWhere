@@ -6,11 +6,9 @@
 # will have schema files for capabilities auto-completion
 /gen/schemas
 
-# Staged by build.rs: transcribe-cpp shared runtime libraries (Windows DLLs /
-# Linux .so), bundled next to the executable — to the install root via
-# tauri.windows.conf.json on Windows, into /usr/lib/Handy (deb/rpm) via
-# tauri.conf.json on Linux.
-/transcribe-libs/
+# Staged by build.rs: the MSVC runtime's DLLs, bundled next to the executable
+# via tauri.windows.conf.json.
+/runtime-libs/
 
 # The Sharplight helper published for Windows and Linux packages
 # (src-llm-host/build.sh in the CI); build.rs creates it empty, and

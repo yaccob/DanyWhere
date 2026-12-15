@@ -3893,10 +3893,8 @@ whole?: string[];
 live?: string[] }
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean; 
 /**
- * DanyWhere: whether the model takes the word lists as vocabulary while
- * it transcribes (transcribe-cpp's `Feature::Vocabulary`). Known from
- * the architecture before a load (`model_capabilities`) and reconciled
- * with the loaded model (`set_runtime_capabilities`).
+ * DanyWhere: whether the model takes the word lists while it
+ * transcribes ([`vocabulary_by_architecture`]).
  */
 supports_vocabulary: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
@@ -4035,13 +4033,6 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * (`transcription_coordinator`).
  */
 "DictationInterrupted" | 
-/**
- * DanyWhere: the speech model stopped before the end of the recording,
- * so the text that came is what it decoded up to there and may miss the
- * rest (`transcription_result::CutShort`). Detail: the reason's code
- * (`CutShort::code`).
- */
-"TranscriptCutShort" | 
 /**
  * DanyWhere: the recording broke off before the user ended it (the
  * microphone failed, or the recording couldn't be stopped), and
