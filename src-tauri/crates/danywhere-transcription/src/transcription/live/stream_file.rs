@@ -38,8 +38,9 @@ pub struct StreamedFile {
     /// From the moment the last frame was handed over to the text.
     pub after_last_frame: Duration,
     /// How much of the file's audio had been handed over when the model's
-    /// own stream first showed text; `None`
-    /// when it showed none.
+    /// own stream first showed text; `None` when it showed none. A frame
+    /// counts from the moment its hand-over begins: the stream may have it,
+    /// and show text of it, before the hand-over returns.
     pub first_text_after_audio: Option<Duration>,
 }
 
@@ -90,6 +91,16 @@ impl FirstText {
     }
 }
 
+/// Where a file's streaming stands at one of its frames, by the frame's
+/// index ([`TranscriptionManager::stream_file_stepped`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FrameStep {
+    /// The frame is about to be handed over.
+    Due(usize),
+    /// The frame has been handed over, and the next one isn't due yet.
+    Handed(usize),
+}
+
 /// The audio in `samples` samples at 16 kHz.
 fn audio_of(samples: usize) -> Duration {
     Duration::from_micros(samples as u64 * 1_000_000 / SAMPLE_RATE)
@@ -109,6 +120,29 @@ impl TranscriptionManager {
         settings: &AppSettings,
         pace: Duration,
     ) -> Result<StreamedFile> {
+        let mut began = None;
+        self.stream_file_stepped(samples, settings, |step| {
+            if let FrameStep::Due(index) = step {
+                // A frame is handed over once its audio has been recorded.
+                let began = *began.get_or_insert_with(Instant::now);
+                let due = began + pace.saturating_mul(index as u32 + 1);
+                let now = Instant::now();
+                if due > now {
+                    thread::sleep(due - now);
+                }
+            }
+        })
+    }
+
+    /// [`Self::stream_file`], with `step` told of each frame before and
+    /// after its hand-over, on the streaming thread: it paces the frames,
+    /// and a test hands them over one by one.
+    pub(crate) fn stream_file_stepped(
+        &self,
+        samples: &[f32],
+        settings: &AppSettings,
+        mut step: impl FnMut(FrameStep),
+    ) -> Result<StreamedFile> {
         // The live decode of a file before ends a moment after its text is
         // handed over; a new one begins only once it has.
         let free_by = Instant::now() + Duration::from_secs(2);
@@ -118,21 +152,19 @@ impl TranscriptionManager {
         self.first_live_text.arm();
         self.start_stream(settings.clone());
         let router = self.stream_router();
-        let began = Instant::now();
-        // When each frame was handed over, with the samples handed over by
-        // then.
+        // When each frame's hand-over began, with the samples handed over
+        // by its end.
         let mut handed = Vec::with_capacity(samples.len() / FRAME_SAMPLES + 1);
         let mut sent = 0;
         for (index, frame) in samples.chunks(FRAME_SAMPLES).enumerate() {
-            // A frame is handed over once its audio has been recorded.
-            let due = began + pace.saturating_mul(index as u32 + 1);
-            let now = Instant::now();
-            if due > now {
-                thread::sleep(due - now);
-            }
-            router.feed(frame);
+            step(FrameStep::Due(index));
+            // Noted before the hand-over: the stream's worker may pass the
+            // frame on, and the stream show text of it, before `feed`
+            // returns.
             sent += frame.len();
             handed.push((Instant::now(), sent));
+            router.feed(frame);
+            step(FrameStep::Handed(index));
         }
         let last_frame = Instant::now();
         let live = self.finalize_live(samples.len())?;

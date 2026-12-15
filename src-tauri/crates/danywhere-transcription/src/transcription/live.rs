@@ -14,6 +14,8 @@ use danywhere_core::decode_policy::{live_decode, LiveDecode};
 use danywhere_core::settings::AppSettings;
 use helper_stream::HelperStream;
 pub(super) use stream_file::FirstText;
+#[cfg(test)]
+pub(crate) use stream_file::FrameStep;
 pub use stream_file::{StreamedFile, FRAME_SAMPLES, RECORDING_PACE};
 
 // DanyWhere: the own stream of a model the helper holds
