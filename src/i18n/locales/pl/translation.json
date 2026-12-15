@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Brak połączenia z serwerem: dyktowanie lokalne (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Serwer nie oferuje modelu {{model}}: dyktowania czekają w Historii",
     "serverNotConnectedNoFiles": "⚠ Brak połączenia z serwerem: dyktowania czekają w Historii",
+    "signedOutNoFiles": "⚠ Wylogowano z serwera: dyktowania czekają w Historii",
+    "notUnlockedNoFiles": "⚠ Serwer jeszcze nie odblokował konta: dyktowania czekają w Historii",
     "noServerNoFiles": "⚠ Modelu {{model}} nie ma na tym komputerze: dyktowania czekają w Historii",
     "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił.",
     "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Dyktuj za pomocą",
-          "inUse": "(w użyciu)"
+          "inUse": "(w użyciu)",
+          "notSignedIn": "Nie jesteś zalogowany. Zaloguj się powyżej albo wklej klucz dostępu.",
+          "signInRefused": "Serwer nie przyjmuje twojego logowania."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Trwa postproces...",
       "transcriptionFailed": "Transkrypcja nie powiodła się. Możesz transkrybować ponownie za pomocą ikony ponowienia.",
       "notTranscribed": "Nie przetranskrybowano. Możesz to przetranskrybować za pomocą ikony ponowienia.",
+      "missingSignedOut": "Nie przetranskrybowano: jesteś wylogowany z serwera. Otwórz ustawienia serwera i zaloguj się, a potem przetranskrybuj to ponownie za pomocą ikony ponowienia.",
+      "missingNotUnlocked": "Nie przetranskrybowano: serwer jeszcze nie odblokował twojego konta. Gdy to zrobi, przetranskrybuj to ponownie za pomocą ikony ponowienia.",
+      "missingNotConnected": "Nie przetranskrybowano: brak połączenia z serwerem. Gdy się pojawi, przetranskrybuj to ponownie za pomocą ikony ponowienia.",
       "transcribeFile": "Transkrybuj plik",
       "mediaFiles": "Audio i wideo",
       "fileUnsupported": "Nie udało się odczytać dźwięku z {{name}}.",
@@ -2413,6 +2420,8 @@
     "serverDidNotTranscribeOpen": "Otwórz ustawienia serwera",
     "serverNeededForDictationTitle": "Do dyktowania potrzebny serwer",
     "serverNeededForDictation": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Nagranie zostaje w Historii: przetranskrybuj je tam ponownie, gdy serwer zacznie działać, albo pobierz model mowy w sekcji Modele.",
+    "serverNeededForDictationSignIn": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Otwórz ustawienia serwera i zaloguj się; nagranie zostaje w Historii, gdzie możesz je potem ponownie przetranskrybować.",
+    "serverNeededSignIn": "Zaloguj się",
     "modelNoLongerSupportedTitle": "Model mowy nie jest już obsługiwany",
     "modelNoLongerSupported": "DanyWhere nie uruchamia już modelu {{models}}, który został wybrany: niektóre rodziny modeli i pliki Whisper w starym formacie .bin nie są już obsługiwane. Sprawdź wybór w sekcji Modele.",
     "serverNeededReason": {
@@ -2426,6 +2435,12 @@
       "notOffered": "Serwer nie oferuje tego modelu mowy.",
       "noModelForLanguages": "Serwer nie ma jeszcze modelu mowy dla Twoich języków.",
       "unknown": "Serwer nie może teraz przyjąć tego dyktowania."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Wylogowano z serwera",
+      "signInExpired": "Logowanie na serwerze wygasło",
+      "notUnlocked": "Konto nieodblokowane",
+      "unreachable": "Serwer niedostępny"
     },
     "postProcessFailure": {
       "noProvider": "Nie wybrano dostawcy dla postprocesu.",

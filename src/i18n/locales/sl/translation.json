@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Strežnik ni povezan: lokalno narekovanje (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Strežnik ne ponuja modela {{model}}: nareki čakajo v Zgodovini",
     "serverNotConnectedNoFiles": "⚠ Strežnik ni povezan: nareki čakajo v Zgodovini",
+    "signedOutNoFiles": "⚠ Odjavljeni s strežnika: nareki čakajo v Zgodovini",
+    "notUnlockedNoFiles": "⚠ Strežnik računa še ni odklenil: nareki čakajo v Zgodovini",
     "noServerNoFiles": "⚠ Modela {{model}} ni na tem računalniku: nareki čakajo v Zgodovini",
     "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter.",
     "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Narekujte z",
-          "inUse": "(v uporabi)"
+          "inUse": "(v uporabi)",
+          "notSignedIn": "Niste prijavljeni. Prijavite se zgoraj ali prilepite ključ za dostop.",
+          "signInRefused": "Strežnik vaše prijave ne sprejme."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Naknadna obdelava...",
       "transcriptionFailed": "Prepisovanje ni uspelo. Znova lahko prepišete z ikono za ponovni poskus.",
       "notTranscribed": "Ni prepisano. Prepišete ga lahko z ikono za ponovni poskus.",
+      "missingSignedOut": "Ni prepisano: odjavljeni ste s strežnika. Odprite nastavitve strežnika in se prijavite, nato ga znova prepišite z ikono za ponovni poskus.",
+      "missingNotUnlocked": "Ni prepisano: strežnik vašega računa še ni odklenil. Ko ga bo, ga znova prepišite z ikono za ponovni poskus.",
+      "missingNotConnected": "Ni prepisano: s strežnikom ni povezave. Ko bo, ga znova prepišite z ikono za ponovni poskus.",
       "transcribeFile": "Prepiši datoteko",
       "mediaFiles": "Zvok in video",
       "fileUnsupported": "Zvoka iz datoteke {{name}} ni bilo mogoče prebrati.",
@@ -2413,6 +2420,8 @@
     "serverDidNotTranscribeOpen": "Odpri nastavitve strežnika",
     "serverNeededForDictationTitle": "Za narek je potreben strežnik",
     "serverNeededForDictation": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval, ali prenesite model za govor v razdelku Modeli.",
+    "serverNeededForDictationSignIn": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Odprite nastavitve strežnika in se prijavite; posnetek ostane v Zgodovini, kjer ga lahko nato znova prepišete.",
+    "serverNeededSignIn": "Prijava",
     "modelNoLongerSupportedTitle": "Govorni model ni več podprt",
     "modelNoLongerSupported": "DanyWhere ne izvaja več modela {{models}}, ki ste ga izbrali: nekaterih družin modelov in datotek Whisper v starem formatu .bin ne podpira več. Preverite izbiro v razdelku Modeli.",
     "serverNeededReason": {
@@ -2426,6 +2435,12 @@
       "notOffered": "Strežnik ne ponuja tega modela za govor.",
       "noModelForLanguages": "Strežnik še nima modela za govor za vaše jezike.",
       "unknown": "Strežnik tega nareka trenutno ne more sprejeti."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Odjavljeni s strežnika",
+      "signInExpired": "Prijava v strežnik je potekla",
+      "notUnlocked": "Račun ni odklenjen",
+      "unreachable": "Strežnik ni dosegljiv"
     },
     "postProcessFailure": {
       "noProvider": "Za naknadno obdelavo ni izbran noben ponudnik.",

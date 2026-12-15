@@ -39,7 +39,10 @@ export const SharplightAccess: React.FC<{
   asked: number;
   /** The link's key or sign-in changed: the page asks again at once. */
   onChanged: () => void;
-}> = ({ asked, onChanged }) => {
+  /** What the backend said of the sign-in, each time it answered: `null`
+   * when it didn't. The page's state line weighs it (`stateLineFor`). */
+  onState?: (state: ServerSignInState | null) => void;
+}> = ({ asked, onChanged, onState }) => {
   const { t } = useTranslation();
   const keyId = useId();
   const [state, setState] = useState<ServerSignInState | null>(null);
@@ -56,15 +59,20 @@ export const SharplightAccess: React.FC<{
     Promise.resolve()
       .then(() => commands.getServerSignIn())
       .then((now) => {
-        if (current) setState(now ?? null);
+        if (!current) return;
+        setState(now ?? null);
+        onState?.(now ?? null);
       })
       .catch(() => {
         // Without an answer the page shows the key field alone.
-        if (current) setState(null);
+        if (!current) return;
+        setState(null);
+        onState?.(null);
       });
     return () => {
       current = false;
     };
+    // `onState` is left out: a new function from the page asks nothing anew.
   }, [asked, loaded]);
 
   useEffect(() => {

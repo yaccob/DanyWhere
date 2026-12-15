@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ A szerver nincs csatlakoztatva: helyi diktálás ({{model}} modell)",
     "serverDoesNotOfferNoFiles": "⚠ A szerver nem kínálja a(z) {{model}} modellt: a diktálások az Előzményekben várnak",
     "serverNotConnectedNoFiles": "⚠ A szerver nincs csatlakoztatva: a diktálások az Előzményekben várnak",
+    "signedOutNoFiles": "⚠ Kijelentkezett a szerverről: a diktálások az Előzményekben várnak",
+    "notUnlockedNoFiles": "⚠ A szerver még nem oldotta fel a fiókját: a diktálások az Előzményekben várnak",
     "noServerNoFiles": "⚠ A(z) {{model}} nincs ezen a számítógépen: a diktálások az Előzményekben várnak",
     "serverLetYouIn": "Most már diktálhat. A DanyWhere szervere beengedte Önt.",
     "serverWillTellYou": "A DanyWhere itt szól Önnek, amint diktálhat."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Diktálás ezzel",
-          "inUse": "(használatban)"
+          "inUse": "(használatban)",
+          "notSignedIn": "Nincs bejelentkezve. Jelentkezzen be fent, vagy illesszen be egy hozzáférési kulcsot.",
+          "signInRefused": "A szerver nem fogadja el a bejelentkezését."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Utófeldolgozás...",
       "transcriptionFailed": "Az átírás nem sikerült. Az újrapróbálás ikonnal újra átírhatja.",
       "notTranscribed": "Nincs átírva. Az újrapróbálás ikonnal átírhatja.",
+      "missingSignedOut": "Nincs átírva: kijelentkezett a szerverről. Nyissa meg a szerverbeállításokat, és jelentkezzen be, majd írja át újra az újrapróbálás ikonnal.",
+      "missingNotUnlocked": "Nincs átírva: a szerver még nem oldotta fel a fiókját. Ha megtörtént, írja át újra az újrapróbálás ikonnal.",
+      "missingNotConnected": "Nincs átírva: nincs kapcsolat a szerverrel. Ha lesz, írja át újra az újrapróbálás ikonnal.",
       "transcribeFile": "Fájl átírása",
       "mediaFiles": "Hang és videó",
       "fileUnsupported": "Nem sikerült hangot olvasni ebből a fájlból: {{name}}.",
@@ -2413,6 +2420,8 @@
     "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
     "serverNeededForDictationTitle": "A diktáláshoz szerver kell",
     "serverNeededForDictation": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik, vagy töltsön le egy beszédmodellt a Modellek oldalon.",
+    "serverNeededForDictationSignIn": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. Nyissa meg a szerverbeállításokat, és jelentkezzen be; a felvétel az Előzményekben marad, ahol utána újra átírhatja.",
+    "serverNeededSignIn": "Bejelentkezés",
     "modelNoLongerSupportedTitle": "A beszédmodell már nem támogatott",
     "modelNoLongerSupported": "A DanyWhere már nem futtatja ezt a modellt, amelyet választottál: {{models}}. Egyes modellcsaládokat és a régi .bin formátumú Whisper-fájlokat már nem támogatja. Ellenőrizd a választásodat a Modellek alatt.",
     "serverNeededReason": {
@@ -2426,6 +2435,12 @@
       "notOffered": "A szerver nem kínálja ezt a beszédmodellt.",
       "noModelForLanguages": "A szervernek még nincs beszédmodellje az Ön nyelveihez.",
       "unknown": "A szerver most nem tudja fogadni ezt a diktálást."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Kijelentkezve a szerverről",
+      "signInExpired": "A szerverbejelentkezés lejárt",
+      "notUnlocked": "A fiók nincs feloldva",
+      "unreachable": "A szerver nem érhető el"
     },
     "postProcessFailure": {
       "noProvider": "Nincs kiválasztva szolgáltató az utófeldolgozáshoz.",
