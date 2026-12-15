@@ -176,7 +176,7 @@
       "server": {
         "name": "Op de server van DanyWhere",
         "line": "Niets te downloaden. Je opnames gaan naar de server van DanyWhere, die de tekst terugstuurt.",
-        "testers": "Meld je aan met Google. We laten testers met de hand toe.",
+        "testers": "Meld je aan met Google. Met een uitnodiging ben je meteen binnen; zonder moeten we je eerst toelaten.",
         "missing": "De server van DanyWhere schrijft nog geen {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Ondertussen doorgaan",
       "almost": {
         "title": "Bijna klaar",
-        "byHand": "We laten elke tester met de hand toe.",
+        "byHand": "We moeten dit account eerst toelaten.",
         "until": "Tot dan kan DanyWhere de server niet gebruiken.",
+        "invited": "Ben je uitgenodigd? Meld je dan hierboven af en gebruik het {{provider}}-account waarvoor de uitnodiging geldt.",
         "console": "Meld je één keer aan op {{site}} met hetzelfde {{provider}}-account, zodat we je zien.",
         "open": "{{site}} openen",
         "wait": "Wacht op ons. DanyWhere kijkt elke minuut en gaat vanzelf verder.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Sharplight-server",
           "about": "Een Sharplight-server transcribeert in plaats van deze computer en toont de woorden terwijl je dicteert, met de spraakmodellen die hij aanbiedt. Antwoordt hij niet, dan doet deze computer het zoals voorheen, en een melding zegt dat.",
-          "whereFrom": "Standaard is het adres dat van de eigen Sharplight-server van DanyWhere. Meld je hieronder aan; wie de server beheert, geeft daarna je account vrij. Voor een server zonder aanmelding heb je een toegangssleutel nodig van wie hem beheert.",
+          "whereFrom": "Standaard is het adres dat van de eigen Sharplight-server van DanyWhere. Meld je hieronder aan: met een uitnodiging ben je meteen binnen; zonder moet wie de server beheert eerst je account vrijgeven. Voor een server zonder aanmelding heb je een toegangssleutel nodig van wie hem beheert.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Verbonden met {{server}}.",
           "invalidAddress": "Dit is geen adres. Het ziet eruit als https://server/v1.",

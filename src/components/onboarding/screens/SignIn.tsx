@@ -193,6 +193,15 @@ export const SignIn: React.FC<SignInProps> = ({
                 <b>{t("onboarding.signIn.almost.byHand")}</b>{" "}
                 {t("onboarding.signIn.almost.until")}
               </p>
+              {/* DanyWhere (user, 2026-12-15, "381: a"): an invited person
+                  gets here with another account than the invited one. The
+                  server only says "not unlocked", so this goes to everyone,
+                  before the steps that are not for them. */}
+              <p className="mt-[8px] mb-0">
+                {t("onboarding.signIn.almost.invited", {
+                  provider: providerName(providers, account.provider),
+                })}
+              </p>
               {site && (
                 <div className="mt-[12px] flex flex-col items-start gap-[8px]">
                   <p className="m-0">
