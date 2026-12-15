@@ -149,7 +149,7 @@ async fn send_responses_with(
     reasoning: &ReasoningRequest,
 ) -> Result<Completion, String> {
     use crate::post_process_signin::session;
-    let token_client = crate::post_process_signin::commands::token_client()?;
+    let token_client = crate::post_process_signin::token_client::token_client()?;
     let signed_in =
         session::fresh_session(store, &token_client, token_url, session::unix_now()).await?;
     let client = shared_client(&provider.base_url)?;

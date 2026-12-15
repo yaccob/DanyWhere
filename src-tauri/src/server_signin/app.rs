@@ -14,7 +14,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_specta::Event as _;
 
 use super::commands::{ServerSignInFinished, ServerSignInHost, ServerSignIns};
-use crate::post_process_signin::commands::app_ports;
+use crate::post_process_signin::app_side::app_ports;
 use crate::post_process_signin::vault::{self, move_pasted_key};
 
 /// Keeps the sign-in in Tauri's state, with the app's sign-in file; without

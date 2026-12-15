@@ -1,10 +1,10 @@
 //! DanyWhere: the app's side of the browser sign-in
-//! (`post_process_signin::commands::SignInAppPorts`): the stored settings,
+//! (`post_process_signin::app_side::SignInAppPorts`): the stored settings,
 //! the effects of changed settings, the sign-in's event and the window in front. The app keeps it
 //! in Tauri's state from the start (`lib.rs`).
 
 use crate::app_ports::AppSide;
-use crate::post_process_signin::commands::{SettingsChange, SignInAppPorts};
+use crate::post_process_signin::app_side::{SettingsChange, SignInAppPorts};
 use danywhere_core::events::{CoreEvent, EventSink, SignInFinished};
 use danywhere_core::settings::AppSettings;
 
@@ -34,16 +34,19 @@ impl SignInAppPorts for AppSide {
 }
 
 // What a dictation after an OpenRouter sign-in sends: the sign-in's part is
-// in `post_process_signin::commands`' tests, this is the app's
+// in `post_process_signin::openrouter_account`'s tests, this is the app's
 // post-processing with the settings it leaves (review of 2026-11-27, H1 and
 // M1).
 #[cfg(test)]
 mod tests {
-    use crate::post_process_signin::commands::{
-        apply_openrouter_sign_in, drop_retired_free_models, openrouter_model, OpenRouterSignedIn,
-        OpenRouterState, SignInIntent,
+    use crate::post_process_signin::completion::{
+        openrouter_model, OpenRouterSignedIn, OpenRouterState,
     };
     use crate::post_process_signin::openrouter::{self, KeyInfo};
+    use crate::post_process_signin::openrouter_account::{
+        apply_openrouter_sign_in, drop_retired_free_models,
+    };
+    use crate::post_process_signin::sign_ins::SignInIntent;
     use danywhere_core::post_process_setup::with_defaults;
     use danywhere_core::profile_layers;
     use danywhere_core::profile_layers::Scope;

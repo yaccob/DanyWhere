@@ -53,7 +53,7 @@ pub const PREFERRED_WITH_SCHEMA: usize = 2;
 /// Free models DanyWhere no longer asks: never chosen from the model list
 /// ([`choose_free_models`]), also when it has them as free models again, and
 /// taken out of a connection stored before
-/// (`commands::drop_retired_free_models`). ERNIE 5.5 Flash: OpenRouter
+/// (`openrouter_account::drop_retired_free_models`). ERNIE 5.5 Flash: OpenRouter
 /// stopped offering it for free (found 2026-12-07: not in the model list,
 /// and a request for it alone answered 404 "This model is unavailable for
 /// free"), and the user took it out of the free way that day.
@@ -776,7 +776,7 @@ mod tests {
     }
 
     // Without OpenRouter's model list the sign-in sends preferred models
-    // unchecked (`commands::openrouter_state`), always with a schema: each
+    // unchecked (`completion::openrouter_state`), always with a schema: each
     // of them has to take one and turn its reasoning off. Gemma, the next in
     // the preference, takes none.
     #[test]

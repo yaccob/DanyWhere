@@ -50,7 +50,7 @@ pub struct ReasoningRequest {
     pub effort: Option<String>,
     /// DanyWhere: more fields for a chat completion request's body, from the
     /// provider's sign-in (OpenRouter's free models to fall back on, or its
-    /// data policy with credit; `post_process_signin::commands`).
+    /// data policy with credit; `post_process_signin::openrouter_account`).
     pub extra_fields: serde_json::Map<String, Value>,
     /// DanyWhere: the longest answer, sent as `max_tokens`; `None` leaves it
     /// to the endpoint. Set for the model on this computer, whose answer

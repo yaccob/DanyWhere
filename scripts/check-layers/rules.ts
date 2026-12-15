@@ -323,7 +323,7 @@ export const APP_HANDLE_FILES: Record<string, "wiring" | "adapter"> = {
   "src-tauri/src/license_notices.rs": "adapter",
   "src-tauri/src/overlay.rs": "adapter",
   "src-tauri/src/portable.rs": "wiring",
-  "src-tauri/src/post_process_signin/commands.rs": "adapter",
+  "src-tauri/src/post_process_signin/app_side.rs": "adapter",
   "src-tauri/src/post_process_signin/openrouter_tier.rs": "adapter",
   "src-tauri/src/post_process_signin/vault.rs": "adapter",
   "src-tauri/src/server_model_choice.rs": "adapter",
@@ -446,7 +446,6 @@ export const MAX_FILE_LINES = 2000;
 export const FILE_SIZE_CEILINGS: Record<string, number> = {
   "src-tauri/src/actions.rs": 4100,
   "src-tauri/src/dictation_tests/flow.rs": 3800,
-  "src-tauri/src/post_process_signin/commands.rs": 3400,
   "src-tauri/crates/danywhere-storage/src/history.rs": 3000,
   "src-tauri/crates/danywhere-core/src/transcription_coordinator/tests.rs": 2900,
   "src-tauri/crates/danywhere-core/src/dictation_context.rs": 2700,

@@ -7,7 +7,7 @@
 //! when the user picked a model by hand, and only for a connection without
 //! an intent (stored before the setup asked). Signed in for the free models
 //! it stays with them; signed in for credit it has the paid model from the
-//! start (review of 2026-11-27, H1 and M1; `commands::openrouter_model`).
+//! start (review of 2026-11-27, H1 and M1; `completion::openrouter_model`).
 //!
 //! When it asks: after a post-processing request through a connected
 //! OpenRouter key on the free tier (at most once every
@@ -29,8 +29,9 @@
 //! Every request takes OpenRouter's site as a parameter, so tests point it
 //! at a fake server.
 
-use super::commands::{self, OpenRouterState};
+use super::completion::{self, OpenRouterState};
 use super::openrouter::{self, KeyInfo};
+use super::{app_side, openrouter_account, token_client};
 use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure;
 use danywhere_core::post_process_failure::FailureReason;
@@ -212,7 +213,7 @@ fn openrouter_key(settings: &AppSettings) -> String {
 /// The client of these requests: no redirects (they carry the key) and
 /// `timeout` for each.
 pub fn tier_client(timeout: Duration) -> Result<reqwest::Client, String> {
-    commands::short_token_client(timeout)
+    token_client::short_token_client(timeout)
 }
 
 /// Asks OpenRouter at `site` about the key in `settings` when its
@@ -234,7 +235,7 @@ pub async fn check_tier(
 /// After [`check_tier`] found credit at `now` (Unix seconds): the connection
 /// anew, and the defaults' OpenRouter model becomes
 /// [`openrouter::PAID_MODEL`] unless the user chose another
-/// (`commands::apply_openrouter_refresh`). Returns whether it changed
+/// (`openrouter_account::apply_openrouter_refresh`). Returns whether it changed
 /// anything.
 pub fn apply_paid_tier(
     settings: &mut AppSettings,
@@ -250,15 +251,15 @@ pub fn apply_paid_tier(
     // The free models stay in the connection: the model the sign-in chose
     // from them counts as DanyWhere's, not as one chosen by hand. Signed in
     // for the free models, the model stays a free one
-    // (`commands::openrouter_model`).
-    let intent = commands::connection_intent(&connection);
+    // (`completion::openrouter_model`).
+    let intent = openrouter_account::connection_intent(&connection);
     let state = OpenRouterState {
         info: info.clone(),
-        model: commands::openrouter_model(intent, false, &connection.free_models),
+        model: completion::openrouter_model(intent, false, &connection.free_models),
         free_models: connection.free_models,
         intent,
     };
-    commands::apply_openrouter_refresh(settings, &state, now)?;
+    openrouter_account::apply_openrouter_refresh(settings, &state, now)?;
     Ok(true)
 }
 
@@ -375,7 +376,7 @@ pub fn start(app: AppHandle) {
 /// One check with the app's settings; switches to the paid model when the
 /// account has credit now.
 fn check_now(app: &AppHandle) {
-    let defaults = with_defaults(&commands::app_ports(app).settings());
+    let defaults = with_defaults(&app_side::app_ports(app).settings());
     if !wants_check(&defaults, OPENROUTER_PROVIDER_ID) {
         return;
     }
@@ -394,7 +395,7 @@ fn check_now(app: &AppHandle) {
         Ok(None) => log::debug!("OpenRouter: still on the free tier"),
         Ok(Some(info)) => {
             let mut switched = false;
-            let changed = commands::change_app_settings(app, |settings| {
+            let changed = app_side::change_app_settings(app, |settings| {
                 switched = apply_paid_tier(settings, &info, unix_now())?;
                 Ok(())
             });
@@ -424,6 +425,7 @@ fn unix_now() -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::post_process_signin::sign_ins;
     use danywhere_core::post_process_setup::OpenRouterConnection;
     use danywhere_core::profile_layers;
     use danywhere_core::profile_layers::Scope;
@@ -450,20 +452,20 @@ mod tests {
     }
 
     /// Settings after an OpenRouter sign-in for `intent`.
-    fn signed_in_for(intent: Option<commands::SignInIntent>, free_tier: bool) -> AppSettings {
+    fn signed_in_for(intent: Option<sign_ins::SignInIntent>, free_tier: bool) -> AppSettings {
         let mut settings = get_default_settings();
         danywhere_core::profiles::ensure_profiles(&mut settings);
         let free_models = free_models();
-        let signed_in = commands::OpenRouterSignedIn {
+        let signed_in = completion::OpenRouterSignedIn {
             key: KEY.to_string(),
             state: OpenRouterState {
                 info: key_info(free_tier, Some(50)),
-                model: commands::openrouter_model(intent, free_tier, &free_models),
+                model: completion::openrouter_model(intent, free_tier, &free_models),
                 free_models,
                 intent,
             },
         };
-        commands::apply_openrouter_sign_in(&mut settings, &signed_in, 1_795_300_000)
+        openrouter_account::apply_openrouter_sign_in(&mut settings, &signed_in, 1_795_300_000)
             .expect("signs in");
         settings
     }
@@ -748,7 +750,10 @@ mod tests {
         assert!(!connection.free_tier);
         assert_eq!(connection.checked_at, NOW);
         assert_eq!(
-            Value::Object(commands::openrouter_request_fields(&settings, "openrouter")),
+            Value::Object(openrouter_account::openrouter_request_fields(
+                &settings,
+                "openrouter"
+            )),
             json!({"provider": {"data_collection": "deny"}})
         );
         // Once paid, nothing more to switch.
@@ -955,7 +960,7 @@ mod tests {
 
     // --- what the sign-in was for (review of 2026-11-27, H1 and M1) -------
 
-    use commands::SignInIntent;
+    use sign_ins::SignInIntent;
 
     #[tokio::test]
     async fn the_tier_check_never_switches_the_free_way_to_the_paid_model() {
@@ -972,7 +977,10 @@ mod tests {
         assert!(!connection.free_tier, "the account has credit now");
         assert!(connection.free_only, "still the free way");
         // Its requests keep the free models and no data policy.
-        let fields = Value::Object(commands::openrouter_request_fields(&settings, "openrouter"));
+        let fields = Value::Object(openrouter_account::openrouter_request_fields(
+            &settings,
+            "openrouter",
+        ));
         assert_eq!(fields, json!({"models": FREE}));
     }
 
