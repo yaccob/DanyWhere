@@ -305,6 +305,51 @@ describe("the Live overlay's text", () => {
   });
 });
 
+// DanyWhere: the live text ends on the recognition's final text, which
+// comes after the end shortcut, while the overlay works
+// (`danywhere_core::live_text_end`).
+describe("the Live overlay's final text", () => {
+  const text = async (
+    committed: string,
+    tentative: string,
+    confirms_while_recording: boolean,
+  ) => {
+    await act(async () => {
+      emitEvent("streamTextEvent", {
+        committed,
+        tentative,
+        confirms_while_recording,
+      });
+    });
+    await settle();
+  };
+  const paragraph = () => document.querySelector<HTMLElement>(".stext-cap p");
+
+  test("shows in place of the preview's words once the recording ended", async () => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("show-overlay", "streaming");
+    await text("Heute prüfen", " wi", true);
+    await act(async () => {
+      emitEvent("streamPhaseEvent", { phase: "working", kind: "transcribing" });
+    });
+    await settle();
+    await text("Heute prüfen wir den Plan", "", false);
+    expect(visibleText()).toContain("Heute prüfen wir den Plan");
+    expect(visibleText()).not.toContain(" wi ");
+    expect(paragraph()!.classList.contains("confirming")).toBe(false);
+  });
+
+  test("never shows in the next dictation's overlay", async () => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("show-overlay", "streaming");
+    await text("Heute prüfen wir den Plan", "", false);
+    await send("show-overlay", "streaming");
+    expect(visibleText()).not.toContain("Heute");
+  });
+});
+
 // DanyWhere: "Forward Typed Keys" holds what is typed while a dictation runs
 // until its text is in. The pill shows a keyboard sign with how many keys
 // wait, beside the speech bubble, and nothing while none wait.

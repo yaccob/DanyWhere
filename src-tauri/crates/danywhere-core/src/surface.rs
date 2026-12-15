@@ -41,6 +41,9 @@ pub trait Surface: Send + Sync {
     fn show_processing_overlay(&self);
     /// Hides the recording overlay.
     fn hide_overlay(&self);
+    /// Hides the recording overlay after `linger`'s delay, if it is still
+    /// due then (`live_text_end::TextOnScreen::due`); returns at once.
+    fn hide_overlay_after(&self, linger: crate::live_text_end::Linger);
     /// "On the clipboard" for `duration`.
     fn show_clipboard_notice(&self, duration: Duration);
     /// "Ready – <keys> to insert" for `duration`.
@@ -94,6 +97,7 @@ pub mod testing {
         ShowTranscribing,
         ShowProcessing,
         HideOverlay,
+        HideOverlayAfter(crate::live_text_end::Linger),
         ClipboardNotice(Duration),
         ReadyNotice(Option<String>, Duration),
         HideReadyNotice,
@@ -177,6 +181,9 @@ pub mod testing {
         }
         fn hide_overlay(&self) {
             self.push(SurfaceCall::HideOverlay);
+        }
+        fn hide_overlay_after(&self, linger: crate::live_text_end::Linger) {
+            self.push(SurfaceCall::HideOverlayAfter(linger));
         }
         fn show_clipboard_notice(&self, duration: Duration) {
             self.push(SurfaceCall::ClipboardNotice(duration));

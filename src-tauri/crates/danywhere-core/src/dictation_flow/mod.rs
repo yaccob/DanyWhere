@@ -575,6 +575,13 @@ async fn finish_transcribed<P: DictationPorts>(
         stop_time,
     } = transcribed;
     let use_streaming_overlay = snapshot.use_streaming_overlay;
+    // DanyWhere: the live overlay ends on the recognition's final text,
+    // which the transcription showed there; it is complete now, so the
+    // overlay may let it stay a moment after the text went in
+    // (`live_text_end`). Nothing waits for it.
+    if use_streaming_overlay && !transcription.trim().is_empty() {
+        ports.overlay(Overlay::TextComplete);
+    }
 
     // DanyWhere: words that resemble a word list's term,
     // after a model that didn't take the lists: checked
