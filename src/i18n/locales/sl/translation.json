@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Želite izbrisati {{name}}? Sprosti se {{size}}.",
       "deleteAskActive": "Želite izbrisati {{name}}? DanyWhere ne bo mogel prepisovati, dokler ne izberete drugega.",
+      "deleteAskUsedBy": "Želite izbrisati {{name}}? To je model za govor v: {{users}}. Sprosti se {{size}}.",
+      "deleteAskUsedByActive": "Želite izbrisati {{name}}? To je model za govor v: {{users}}. DanyWhere ne bo mogel prepisovati, dokler ne izberete drugega.",
+      "usedByProfile": "»{{name}}«",
+      "deleteFailed": "{{name}} ni bil izbrisan",
       "cancel": "Prekliči",
       "deleteModel": "Izbriši {{name}}",
       "cancelDownload": "Ustavi prenos modela {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modeli za govor",
       "localModel": {
         "downloaded": "{{size}}, za naknadno obdelavo v tem računalniku",
         "partial": "Delno preneseno: {{done}} od {{total}}",
@@ -2534,7 +2539,20 @@
     "textReady": "Besedilo je prepisano",
     "selectionGoesAlong": "Označeno besedilo ({{length}}) gre zraven kot kontekst",
     "selectionStays": "Označeno besedilo ({{length}}) ne gre zraven",
-    "loadingLocalModel": "Nalaganje lokalnega modela..."
+    "loadingLocalModel": "Nalaganje lokalnega modela...",
+    "keyLock": {
+      "insert": "Vstavi",
+      "ends": "Blokirano: {{keys}}. Končajte z: {{start}}.",
+      "endsOnly": "Blokirano: {{keys}}.",
+      "holds": "Držanje trenutno ne deluje z: {{keys}}",
+      "elevated": "Okno v ospredju se izvaja kot skrbnik.",
+      "elevatedStep": "Vaše tipke tam ne pridejo do DanyWhere. Kliknite v drugo okno.",
+      "textField": "Verjetno blokira {{name}}: tam kliknite v besedilno polje.",
+      "terminalMenu": "V meniju Terminal izklopite »Zaščiten vnos s tipkovnico«.",
+      "itermMenu": "V meniju iTerm2 izklopite »Secure Keyboard Entry«.",
+      "passwordManager": "Odklenite {{name}} ali zaprite njegovo okno.",
+      "lockScreen": "Zaklenite zaslon (⌃⌘Q) in ga odklenite z geslom."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} morda blokira 1 bližnjico",
@@ -2544,6 +2562,9 @@
     "recorderBlockedWithCulprit": "{{name}} morda blokira spreminjanje bližnjic",
     "recorderBlockedNoCulprit": "macOS začasno blokira spreminjanje bližnjic",
     "learnMore": "Kako to odpraviti",
+    "affected": "Prizadeto: {{keys}}",
+    "hold": "držite {{keys}}",
+    "clickTextField": "V {{name}} kliknite v navadno besedilno polje.",
     "recorderBlocked": "Bližnjic trenutno ni mogoče nastaviti – macOS Secure Input blokira pritiske tipk. Najprej odpravite opozorilo Secure Input.",
     "dismiss": "Opusti"
   }

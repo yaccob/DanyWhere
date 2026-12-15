@@ -1,4 +1,5 @@
 use danywhere_core::app_profiles::OverlayProfile;
+use danywhere_core::key_lock::KeyLockHint;
 use danywhere_core::notices::Notice;
 use danywhere_core::settings::{OverlayPosition, OverlayStyle};
 use danywhere_platform::input;
@@ -61,6 +62,10 @@ const OVERLAY_STREAM_WIDTH: f64 = 400.0;
 /// Wide enough for the "on the clipboard" notice text.
 const OVERLAY_NOTICE_WIDTH: f64 = 340.0;
 const OVERLAY_STREAM_HEIGHT: f64 = 120.0;
+/// DanyWhere: room for what a recording says under its row while another app
+/// holds the keys (`.slock`, two texts of up to two lines each); the card is
+/// as wide as the open Live panel then.
+const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
 
 const NOTICE_STATE: &str = "notice";
 const LIVE_NOTICE_STATE: &str = "live_notice";
@@ -93,6 +98,17 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
     } else {
         (OVERLAY_WIDTH, OVERLAY_HEIGHT)
+    }
+}
+
+/// DanyWhere: [`overlay_dimensions`] with room for what a recording says
+/// while another app holds the keys, where it has such a hint to show.
+fn overlay_window_size(state: &str, key_lock_hint: bool) -> (f64, f64) {
+    let (width, height) = overlay_dimensions(state);
+    if key_lock_hint && matches!(state, "recording" | "streaming") {
+        (OVERLAY_STREAM_WIDTH, height + OVERLAY_KEY_LOCK_HEIGHT)
+    } else {
+        (width, height)
     }
 }
 
@@ -674,7 +690,7 @@ fn show_overlay_state(app_handle: &AppHandle, state: &str) {
 
 fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
     // Size the overlay for this state (compact vs. streaming), then position it.
-    let (width, height) = overlay_dimensions(state);
+    let (width, height) = overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         // Invalidate any delayed hide still in flight from a previous session
         // (see `hide_recording_overlay`).
@@ -875,7 +891,8 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
             } else {
                 "recording"
             };
-            let (width, height) = overlay_dimensions(state);
+            let (width, height) =
+                overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
             if let Err(error) = place_windows_overlay(app_handle, &overlay_window, width, height) {
                 log::error!("Failed to update recording overlay position: {error}");
             }
@@ -1039,6 +1056,59 @@ pub fn set_waiting_keys(app_handle: &AppHandle, keys: u32) {
     if let Err(e) = event.emit(app_handle) {
         log::debug!("Failed to send WaitingKeysChanged: {e}");
     }
+}
+
+/// DanyWhere: whether the overlay has a [`KeyLockHint`] to show, so its
+/// window has the room.
+static KEY_LOCK_HINT_SHOWN: AtomicBool = AtomicBool::new(false);
+
+/// DanyWhere: what the overlay says under a recording's row while another
+/// app holds the keys (`danywhere_core::key_lock`); `None`: nothing any
+/// more. The window grows for it and shrinks again. A typed event, sent from
+/// the main thread, so after the recording's own show; `None` goes out with
+/// the overlay off too, so that no hint is left for a later recording.
+pub fn set_key_lock_hint(app_handle: &AppHandle, hint: Option<KeyLockHint>) {
+    KEY_LOCK_HINT_SHOWN.store(hint.is_some(), Ordering::SeqCst);
+    if hint.is_some()
+        && !crate::app_ports::dictation_state(app_handle)
+            .overlay_look()
+            .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
+        return;
+    }
+    let handle = app_handle.clone();
+    let _ = app_handle.run_on_main_thread(move || {
+        use tauri_specta::Event;
+        resize_for_key_lock_on_main(&handle);
+        if let Err(e) = (crate::app_events::KeyLockHintChanged { hint }).emit(&handle) {
+            log::debug!("Failed to send KeyLockHintChanged: {e}");
+        }
+    });
+}
+
+/// Gives the session's overlay the room its hint takes now.
+fn resize_for_key_lock_on_main(app_handle: &AppHandle) {
+    if !is_session_showing() {
+        return;
+    }
+    // Windows sizes and places in one step.
+    #[cfg(not(target_os = "windows"))]
+    if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
+        let state = if OVERLAY_SESSION_LIVE.load(Ordering::SeqCst) {
+            "streaming"
+        } else {
+            "recording"
+        };
+        let (width, height) =
+            overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+        let _ = overlay_window.set_size(tauri::Size::Logical(tauri::LogicalSize { width, height }));
+        if let Some((x, y)) = calculate_overlay_position(app_handle, width, height) {
+            let _ = overlay_window
+                .set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
+        }
+    }
+    #[cfg(target_os = "windows")]
+    update_overlay_position_on_main(app_handle);
 }
 
 /// DanyWhere: the dictation in progress went on to a spoken instruction
@@ -1220,6 +1290,28 @@ mod tests {
                 overlay_dimensions(session)
             );
             assert_eq!(is_live_state(session), live);
+        }
+    }
+
+    /// DanyWhere: what a recording says while another app holds the keys
+    /// needs a window as wide as the Live panel and taller; nothing else
+    /// grows.
+    #[test]
+    fn a_recording_with_a_key_lock_hint_gets_the_room_for_it() {
+        for state in ["recording", "streaming"] {
+            let (_, height) = overlay_dimensions(state);
+            assert_eq!(
+                overlay_window_size(state, true),
+                (OVERLAY_STREAM_WIDTH, height + OVERLAY_KEY_LOCK_HEIGHT),
+                "{state}"
+            );
+        }
+        for state in ["transcribing", "notice", "live_notice", "profile"] {
+            assert_eq!(
+                overlay_window_size(state, true),
+                overlay_dimensions(state),
+                "{state}"
+            );
         }
     }
 

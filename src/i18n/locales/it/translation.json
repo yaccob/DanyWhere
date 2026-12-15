@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Eliminare {{name}}? Libera {{size}}.",
       "deleteAskActive": "Eliminare {{name}}? DanyWhere non potrà trascrivere finché non ne scegli un altro.",
+      "deleteAskUsedBy": "Eliminare {{name}}? È il modello vocale in: {{users}}. Libera {{size}}.",
+      "deleteAskUsedByActive": "Eliminare {{name}}? È il modello vocale in: {{users}}. DanyWhere non potrà trascrivere finché non ne scegli un altro.",
+      "usedByProfile": "«{{name}}»",
+      "deleteFailed": "{{name}} non eliminato",
       "cancel": "Annulla",
       "deleteModel": "Elimina {{name}}",
       "cancelDownload": "Interrompi il download di {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modelli vocali",
       "localModel": {
         "downloaded": "{{size}}, per la post-elaborazione su questo computer",
         "partial": "Scaricato in parte: {{done}} di {{total}}",
@@ -2534,7 +2539,20 @@
     "textReady": "Testo trascritto",
     "selectionGoesAlong": "Il testo selezionato ({{length}}) viene inviato come contesto",
     "selectionStays": "Il testo selezionato ({{length}}) non viene inviato",
-    "loadingLocalModel": "Caricamento del modello locale..."
+    "loadingLocalModel": "Caricamento del modello locale...",
+    "keyLock": {
+      "insert": "Inserisci",
+      "ends": "Bloccati: {{keys}}. Termina con {{start}}.",
+      "endsOnly": "Bloccati: {{keys}}.",
+      "holds": "Al momento non funziona tenere premuto: {{keys}}",
+      "elevated": "La finestra in primo piano è eseguita come amministratore.",
+      "elevatedStep": "Lì i tuoi tasti non arrivano a DanyWhere. Fai clic in un'altra finestra.",
+      "textField": "Probabilmente blocca {{name}}: fai clic lì in un campo di testo.",
+      "terminalMenu": "Nel menu Terminale, disattiva «Input da tastiera sicuro».",
+      "itermMenu": "Nel menu iTerm2, disattiva «Secure Keyboard Entry».",
+      "passwordManager": "Sblocca {{name}} o chiudi la sua finestra.",
+      "lockScreen": "Blocca lo schermo (⌃⌘Q) e sbloccalo con la password."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",
@@ -2544,6 +2562,9 @@
     "recorderBlockedWithCulprit": "{{name}} potrebbe bloccare le modifiche alle scorciatoie",
     "recorderBlockedNoCulprit": "macOS sta bloccando temporaneamente le modifiche alle scorciatoie",
     "learnMore": "Come risolvere",
+    "affected": "Interessati: {{keys}}",
+    "hold": "tieni premuto {{keys}}",
+    "clickTextField": "Fai clic in un normale campo di testo di {{name}}.",
     "recorderBlocked": "Non è possibile registrare scorciatoie in questo momento: Secure Input di macOS sta bloccando gli eventi dei tasti. Risolvi prima l'avviso di Secure Input.",
     "dismiss": "Ignora"
   }

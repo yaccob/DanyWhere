@@ -409,6 +409,11 @@ pub enum EndChoice {
     /// combination, else the profile's first end shortcut. For the
     /// services, remote control and Handy's `stop`, which must always end.
     Start(String),
+    /// Inserting the text and nothing after it (user, 2026-12-15, questions
+    /// 389 and 391): the way out while another app holds the keys, by a start
+    /// shortcut's press (`key_lock::way_out`) or the overlay's button. A
+    /// Return of the entry's own could send a message unasked.
+    InsertOnly,
     /// With the values of the instruction shortcut of this id: it was held
     /// and released (in History `instruction:<id>`), after the recording
     /// went on to a spoken instruction (`instruction_keys`).
@@ -436,6 +441,17 @@ impl EndChoice {
         } else {
             Self::AfterInstructionKey(Box::new(self))
         }
+    }
+}
+
+/// The id the end of [`EndChoice::InsertOnly`] takes in History.
+pub const INSERT_ONLY_ID: &str = "insert_only";
+
+/// The end that only inserts.
+fn insert_only() -> EndKey {
+    EndKey {
+        id: INSERT_ONLY_ID.to_string(),
+        ..Default::default()
     }
 }
 
@@ -524,6 +540,7 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
             fallback_end(values)
         }),
         EndChoice::Start(id) => as_start(values, id),
+        EndChoice::InsertOnly => insert_only(),
         EndChoice::Instruction(id) => crate::instruction_keys::instruction_end(values, id)
             .unwrap_or_else(|| {
                 log::warn!(
@@ -536,13 +553,16 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
 }
 
 /// The end of id `id` in `values`: an end shortcut, a hold shortcut's end
-/// by its History id (`hold:<id>`), or a held instruction shortcut's
-/// (`instruction:<id>`); one of before hold shortcuts (`held:transcribe`,
+/// by its History id (`hold:<id>`), a held instruction shortcut's
+/// (`instruction:<id>`), or the end that only inserts; one of before hold shortcuts (`held:transcribe`,
 /// `held:transcribe_with_post_process`) is the first, or the second, hold
 /// shortcut, where the start shortcuts' hold ends went
 /// (`start_keys::from_old`). For redoing a dictation for another profile
 /// (`profile_redo`).
 pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
+    if id == INSERT_ONLY_ID {
+        return Some(insert_only());
+    }
     if let Some(hold) = id.strip_prefix(crate::start_keys::HOLD_END_PREFIX) {
         return hold_end(values, hold);
     }

@@ -62,6 +62,7 @@ pub mod history_versions;
 pub mod insertion;
 pub mod instruction_keys;
 pub mod key_combo;
+pub mod key_lock;
 pub mod key_sides;
 pub mod language_decision;
 pub mod language_guess;

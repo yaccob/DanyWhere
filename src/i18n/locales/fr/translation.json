@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Supprimer {{name}} ? Cela libère {{size}}.",
       "deleteAskActive": "Supprimer {{name}} ? DanyWhere ne pourra plus transcrire tant que vous n'en aurez pas choisi un autre.",
+      "deleteAskUsedBy": "Supprimer {{name}} ? C'est le modèle vocal de : {{users}}. Cela libère {{size}}.",
+      "deleteAskUsedByActive": "Supprimer {{name}} ? C'est le modèle vocal de : {{users}}. DanyWhere ne pourra plus transcrire tant que vous n'en aurez pas choisi un autre.",
+      "usedByProfile": "« {{name}} »",
+      "deleteFailed": "{{name}} non supprimé",
       "cancel": "Annuler",
       "deleteModel": "Supprimer {{name}}",
       "cancelDownload": "Arrêter le téléchargement de {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modèles vocaux",
       "localModel": {
         "downloaded": "{{size}}, pour le post-traitement sur cet ordinateur",
         "partial": "Téléchargé en partie : {{done}} sur {{total}}",
@@ -2534,7 +2539,20 @@
     "textReady": "Texte transcrit",
     "selectionGoesAlong": "Le texte sélectionné ({{length}}) est envoyé comme contexte",
     "selectionStays": "Le texte sélectionné ({{length}}) n'est pas envoyé",
-    "loadingLocalModel": "Chargement du modèle local..."
+    "loadingLocalModel": "Chargement du modèle local...",
+    "keyLock": {
+      "insert": "Insérer",
+      "ends": "Bloqués : {{keys}}. Terminez avec {{start}}.",
+      "endsOnly": "Bloqués : {{keys}}.",
+      "holds": "Le maintien ne fonctionne pas pour l'instant avec : {{keys}}",
+      "elevated": "La fenêtre au premier plan s'exécute en tant qu'administrateur.",
+      "elevatedStep": "Vos touches n'y parviennent pas à DanyWhere. Cliquez dans une autre fenêtre.",
+      "textField": "Blocage probable par {{name}} : cliquez-y dans un champ de texte.",
+      "terminalMenu": "Dans le menu Terminal, désactivez « Saisie clavier sécurisée ».",
+      "itermMenu": "Dans le menu iTerm2, désactivez « Secure Keyboard Entry ».",
+      "passwordManager": "Déverrouillez {{name}} ou fermez sa fenêtre.",
+      "lockScreen": "Verrouillez l'écran (⌃⌘Q) et déverrouillez-le avec le mot de passe."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",
@@ -2544,6 +2562,9 @@
     "recorderBlockedWithCulprit": "{{name}} bloque peut-être la modification des raccourcis",
     "recorderBlockedNoCulprit": "macOS bloque temporairement la modification des raccourcis",
     "learnMore": "Comment résoudre ce problème",
+    "affected": "Concernés : {{keys}}",
+    "hold": "maintenir {{keys}}",
+    "clickTextField": "Cliquez dans un champ de texte ordinaire de {{name}}.",
     "recorderBlocked": "Impossible d'enregistrer un raccourci pour le moment : Secure Input de macOS bloque les événements clavier. Résolvez d'abord l'avertissement Secure Input.",
     "dismiss": "Ignorer"
   }

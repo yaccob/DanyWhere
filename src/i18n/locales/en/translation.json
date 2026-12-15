@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Delete {{name}}? It frees {{size}}.",
       "deleteAskActive": "Delete {{name}}? DanyWhere can’t transcribe until you pick another.",
+      "deleteAskUsedBy": "Delete {{name}}? It is the speech model in {{users}}. It frees {{size}}.",
+      "deleteAskUsedByActive": "Delete {{name}}? It is the speech model in {{users}}, and DanyWhere can’t transcribe until you pick another.",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} Not Deleted",
       "cancel": "Cancel",
       "deleteModel": "Delete {{name}}",
       "cancelDownload": "Stop downloading {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Speech Models",
       "localModel": {
         "downloaded": "{{size}}, for post-processing on this computer",
         "partial": "Partly downloaded: {{done}} of {{total}}",
@@ -2534,7 +2539,20 @@
     "textReady": "Text transcribed",
     "selectionGoesAlong": "Selected text ({{length}}) goes along as context",
     "selectionStays": "Selected text ({{length}}) doesn't go along",
-    "loadingLocalModel": "Loading local model..."
+    "loadingLocalModel": "Loading local model...",
+    "keyLock": {
+      "insert": "Insert",
+      "ends": "Blocked: {{keys}}. End with {{start}}.",
+      "endsOnly": "Blocked: {{keys}}.",
+      "holds": "Holding doesn't work right now with: {{keys}}",
+      "elevated": "The window in front runs as administrator.",
+      "elevatedStep": "Your keys don't reach DanyWhere there. Click another window.",
+      "textField": "Probably blocked by {{name}}: click a text field there.",
+      "terminalMenu": "In the Terminal menu, turn off Secure Keyboard Entry.",
+      "itermMenu": "In the iTerm2 menu, turn off Secure Keyboard Entry.",
+      "passwordManager": "Unlock {{name}} or close its window.",
+      "lockScreen": "Lock the screen (⌃⌘Q) and unlock it with your password."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",
@@ -2544,6 +2562,9 @@
     "recorderBlockedWithCulprit": "{{name}} may be blocking shortcut changes",
     "recorderBlockedNoCulprit": "macOS is temporarily blocking shortcut changes",
     "learnMore": "How to fix",
+    "affected": "Affected: {{keys}}",
+    "hold": "hold {{keys}}",
+    "clickTextField": "Click an ordinary text field in {{name}}.",
     "recorderBlocked": "Can't record shortcuts right now — macOS Secure Input is blocking key events. Resolve the Secure Input warning first.",
     "dismiss": "Dismiss"
   }

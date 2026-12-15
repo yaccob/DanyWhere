@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Hapus {{name}}? Ini membebaskan {{size}}.",
       "deleteAskActive": "Hapus {{name}}? DanyWhere tidak dapat mentranskripsi sampai Anda memilih model lain.",
+      "deleteAskUsedBy": "Hapus {{name}}? Ini model ucapan di: {{users}}. Ini membebaskan {{size}}.",
+      "deleteAskUsedByActive": "Hapus {{name}}? Ini model ucapan di: {{users}}. DanyWhere tidak dapat mentranskripsi sampai Anda memilih model lain.",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} Tidak Terhapus",
       "cancel": "Batal",
       "deleteModel": "Hapus {{name}}",
       "cancelDownload": "Hentikan unduhan {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Model Ucapan",
       "localModel": {
         "downloaded": "{{size}}, untuk pascaproses di komputer ini",
         "partial": "Terunduh sebagian: {{done}} dari {{total}}",
@@ -2534,7 +2539,20 @@
     "textReady": "Teks ditranskripsi",
     "selectionGoesAlong": "Teks terpilih ({{length}}) ikut dikirim sebagai konteks",
     "selectionStays": "Teks terpilih ({{length}}) tidak ikut dikirim",
-    "loadingLocalModel": "Memuat model lokal..."
+    "loadingLocalModel": "Memuat model lokal...",
+    "keyLock": {
+      "insert": "Sisipkan",
+      "ends": "Diblokir: {{keys}}. Akhiri dengan {{start}}.",
+      "endsOnly": "Diblokir: {{keys}}.",
+      "holds": "Menahan tombol saat ini tidak berfungsi dengan: {{keys}}",
+      "elevated": "Jendela di depan berjalan sebagai administrator.",
+      "elevatedStep": "Di sana tombol Anda tidak sampai ke DanyWhere. Klik jendela lain.",
+      "textField": "Kemungkinan diblokir oleh {{name}}: klik bidang teks di sana.",
+      "terminalMenu": "Di menu Terminal, matikan “Entri Papan Ketik Aman”.",
+      "itermMenu": "Di menu iTerm2, matikan “Secure Keyboard Entry”.",
+      "passwordManager": "Buka kunci {{name}} atau tutup jendelanya.",
+      "lockScreen": "Kunci layar (⌃⌘Q) dan buka dengan kata sandi Anda."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",
@@ -2544,6 +2562,9 @@
     "recorderBlockedWithCulprit": "{{name}} mungkin memblokir perubahan pintasan",
     "recorderBlockedNoCulprit": "macOS untuk sementara memblokir perubahan pintasan",
     "learnMore": "Cara memperbaiki",
+    "affected": "Terpengaruh: {{keys}}",
+    "hold": "tahan {{keys}}",
+    "clickTextField": "Klik bidang teks biasa di {{name}}.",
     "recorderBlocked": "Pintasan tidak dapat direkam saat ini — macOS Secure Input memblokir peristiwa tombol. Selesaikan peringatan Secure Input terlebih dahulu.",
     "dismiss": "Tutup"
   }

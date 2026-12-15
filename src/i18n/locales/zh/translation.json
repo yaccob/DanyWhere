@@ -833,6 +833,10 @@
       },
       "deleteAsk": "删除{{name}}？这将释放 {{size}}。",
       "deleteAskActive": "删除{{name}}？在您选择其他模型之前，DanyWhere 无法转录。",
+      "deleteAskUsedBy": "删除{{name}}？它是以下各项的语音模型：{{users}}。这将释放 {{size}}。",
+      "deleteAskUsedByActive": "删除{{name}}？它是以下各项的语音模型：{{users}}。在您选择其他模型之前，DanyWhere 无法转录。",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}}未删除",
       "cancel": "取消",
       "deleteModel": "删除{{name}}",
       "cancelDownload": "停止下载{{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "语音模型",
       "localModel": {
         "downloaded": "{{size}}，用于此电脑上的后处理",
         "partial": "已下载部分：{{done}}，共 {{total}}",
@@ -2534,7 +2539,20 @@
     "textReady": "文本已转录",
     "selectionGoesAlong": "选中的文本（{{length}}）会作为上下文发送",
     "selectionStays": "选中的文本（{{length}}）不会发送",
-    "loadingLocalModel": "正在加载本地模型..."
+    "loadingLocalModel": "正在加载本地模型...",
+    "keyLock": {
+      "insert": "插入",
+      "ends": "已被阻止：{{keys}}。请用 {{start}} 结束。",
+      "endsOnly": "已被阻止：{{keys}}。",
+      "holds": "目前无法按住：{{keys}}",
+      "elevated": "前面的窗口正以管理员身份运行。",
+      "elevatedStep": "在那里，您的按键无法传到 DanyWhere。请点击另一个窗口。",
+      "textField": "可能被 {{name}} 阻止：请点击其中的文本框。",
+      "terminalMenu": "在“终端”菜单中关闭“安全键盘输入”。",
+      "itermMenu": "在 iTerm2 菜单中关闭“Secure Keyboard Entry”。",
+      "passwordManager": "请解锁 {{name}} 或关闭其窗口。",
+      "lockScreen": "锁定屏幕（⌃⌘Q），再用密码解锁。"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",
@@ -2544,6 +2562,9 @@
     "recorderBlockedWithCulprit": "{{name}} 可能正在阻止快捷键更改",
     "recorderBlockedNoCulprit": "macOS 正在暂时阻止快捷键更改",
     "learnMore": "如何解决",
+    "affected": "受影响：{{keys}}",
+    "hold": "按住 {{keys}}",
+    "clickTextField": "请点击 {{name}} 中的普通文本框。",
     "recorderBlocked": "当前无法录制快捷键——macOS 的 Secure Input 正在阻止按键事件。请先解决 Secure Input 警告。",
     "dismiss": "关闭"
   }

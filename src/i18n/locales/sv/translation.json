@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Ta bort {{name}}? Det frigör {{size}}.",
       "deleteAskActive": "Ta bort {{name}}? DanyWhere kan inte transkribera förrän du väljer en annan.",
+      "deleteAskUsedBy": "Ta bort {{name}}? Det är talmodellen i: {{users}}. Det frigör {{size}}.",
+      "deleteAskUsedByActive": "Ta bort {{name}}? Det är talmodellen i: {{users}}. DanyWhere kan inte transkribera förrän du väljer en annan.",
+      "usedByProfile": "”{{name}}”",
+      "deleteFailed": "{{name}} togs inte bort",
       "cancel": "Avbryt",
       "deleteModel": "Ta bort {{name}}",
       "cancelDownload": "Stoppa nedladdningen av {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Talmodeller",
       "localModel": {
         "downloaded": "{{size}}, för efterbearbetning på den här datorn",
         "partial": "Delvis nedladdad: {{done}} av {{total}}",
@@ -2534,7 +2539,20 @@
     "textReady": "Text transkriberad",
     "selectionGoesAlong": "Markerad text ({{length}}) skickas med som kontext",
     "selectionStays": "Markerad text ({{length}}) skickas inte med",
-    "loadingLocalModel": "Laddar lokal modell..."
+    "loadingLocalModel": "Laddar lokal modell...",
+    "keyLock": {
+      "insert": "Infoga",
+      "ends": "Blockerade: {{keys}}. Avsluta med {{start}}.",
+      "endsOnly": "Blockerade: {{keys}}.",
+      "holds": "Att hålla ned fungerar inte just nu med: {{keys}}",
+      "elevated": "Fönstret längst fram körs som administratör.",
+      "elevatedStep": "Dina tangenter når inte DanyWhere där. Klicka i ett annat fönster.",
+      "textField": "Blockeras troligen av {{name}}: klicka i ett textfält där.",
+      "terminalMenu": "Stäng av ”Säker tangentbordsinmatning” i menyn Terminal.",
+      "itermMenu": "Stäng av ”Secure Keyboard Entry” i menyn iTerm2.",
+      "passwordManager": "Lås upp {{name}} eller stäng dess fönster.",
+      "lockScreen": "Lås skärmen (⌃⌘Q) och lås upp den med lösenordet."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",
@@ -2544,6 +2562,9 @@
     "recorderBlockedWithCulprit": "{{name}} kanske blockerar ändringar av kortkommandon",
     "recorderBlockedNoCulprit": "macOS blockerar tillfälligt ändringar av kortkommandon",
     "learnMore": "Så här löser du det",
+    "affected": "Berörda: {{keys}}",
+    "hold": "håll ned {{keys}}",
+    "clickTextField": "Klicka i ett vanligt textfält i {{name}}.",
     "recorderBlocked": "Det går inte att spela in kortkommandon just nu — macOS Secure Input blockerar tangenthändelser. Lös varningen om Secure Input först.",
     "dismiss": "Avfärda"
   }

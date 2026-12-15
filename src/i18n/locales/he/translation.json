@@ -833,6 +833,10 @@
       },
       "deleteAsk": "למחוק את {{name}}? זה ישחרר {{size}}.",
       "deleteAskActive": "למחוק את {{name}}? DanyWhere לא יוכל לתמלל עד שתבחר מודל אחר.",
+      "deleteAskUsedBy": "למחוק את {{name}}? זה מודל הדיבור ב: {{users}}. זה ישחרר {{size}}.",
+      "deleteAskUsedByActive": "למחוק את {{name}}? זה מודל הדיבור ב: {{users}}. DanyWhere לא יוכל לתמלל עד שתבחר מודל אחר.",
+      "usedByProfile": "״{{name}}״",
+      "deleteFailed": "{{name}} לא נמחק",
       "cancel": "ביטול",
       "deleteModel": "מחק את {{name}}",
       "cancelDownload": "הפסק להוריד את {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "מודלי דיבור",
       "localModel": {
         "downloaded": "{{size}}, לעיבוד משלים במחשב הזה",
         "partial": "הורד חלקית: {{done}} מתוך {{total}}",
@@ -2534,7 +2539,20 @@
     "textReady": "הטקסט תומלל",
     "selectionGoesAlong": "הטקסט המסומן ({{length}}) נשלח כהקשר",
     "selectionStays": "הטקסט המסומן ({{length}}) לא נשלח",
-    "loadingLocalModel": "טוען מודל מקומי..."
+    "loadingLocalModel": "טוען מודל מקומי...",
+    "keyLock": {
+      "insert": "הוספה",
+      "ends": "חסום: {{keys}}. סיימו עם {{start}}.",
+      "endsOnly": "חסום: {{keys}}.",
+      "holds": "לחיצה ממושכת לא פועלת כרגע עם: {{keys}}",
+      "elevated": "החלון הקדמי פועל כמנהל מערכת.",
+      "elevatedStep": "המקשים שלכם לא מגיעים שם אל DanyWhere. לחצו על חלון אחר.",
+      "textField": "כנראה חסום על ידי {{name}}: לחצו שם על שדה טקסט.",
+      "terminalMenu": "בתפריט Terminal, כבו את ״כניסת מקלדת מאובטחת״.",
+      "itermMenu": "בתפריט iTerm2, כבו את ״Secure Keyboard Entry״.",
+      "passwordManager": "בטלו את הנעילה של {{name}} או סגרו את החלון שלו.",
+      "lockScreen": "נעלו את המסך (⌃⌘Q) ופתחו אותו עם הסיסמה."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "ייתכן ש-{{name}} חוסם קיצור דרך אחד",
@@ -2544,6 +2562,9 @@
     "recorderBlockedWithCulprit": "ייתכן ש-{{name}} חוסם שינויים בקיצורי דרך",
     "recorderBlockedNoCulprit": "macOS חוסם זמנית שינויים בקיצורי דרך",
     "learnMore": "איך לתקן את זה",
+    "affected": "מושפעים: {{keys}}",
+    "hold": "לחיצה ממושכת על {{keys}}",
+    "clickTextField": "לחצו על שדה טקסט רגיל ב-{{name}}.",
     "recorderBlocked": "לא ניתן להקליט קיצורים כרגע — Secure Input של macOS חוסם אירועי מקשים. פתור תחילה את אזהרת Secure Input.",
     "dismiss": "התעלם"
   }
