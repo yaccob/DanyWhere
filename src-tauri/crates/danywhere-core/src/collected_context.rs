@@ -250,6 +250,30 @@ fn without_earlier(block: ContextBlock) -> ContextBlock {
     }
 }
 
+/// `dictation_context::context_found` with the query's pieces
+/// ([`with_pieces`]), for a request with `transcript` and
+/// `spoken_instruction`: the block that goes out, with earlier dictations or
+/// without.
+pub fn context_found_with_pieces(
+    history: Option<&dyn crate::dictation_context::EarlierDictations>,
+    settings: &crate::settings::AppSettings,
+    prompt: &str,
+    query: &crate::dictation_context::ContextQuery,
+    transcript: &str,
+    spoken_instruction: Option<&str>,
+) -> crate::dictation_context::ContextFound {
+    let found = crate::dictation_context::context_found(history, settings, prompt, query);
+    crate::dictation_context::ContextFound {
+        block: with_pieces(
+            found.block,
+            query.pieces.clone(),
+            transcript,
+            spoken_instruction,
+        ),
+        outcome: found.outcome,
+    }
+}
+
 /// The bytes of the pieces' texts, for the sizes of a request
 /// (`llm_timeouts::RequestSize`).
 pub fn text_bytes(pieces: &[ContextPiece]) -> usize {

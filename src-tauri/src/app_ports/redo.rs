@@ -115,6 +115,10 @@ impl RedoPorts for AppSide {
         self.history().mark_selection_sent(entry_id)
     }
 
+    fn entry_pieces(&self, entry_id: i64) -> Vec<danywhere_core::collected_context::ContextPiece> {
+        self.history().entry_pieces_or_none(entry_id)
+    }
+
     fn recording_samples(&self, entry: &HistoryEntry) -> anyhow::Result<Vec<f32>> {
         HistoryManager::recording_samples_in(entry, self.history().recordings_dir())
     }

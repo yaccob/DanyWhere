@@ -37,6 +37,7 @@ fn end(id: &str, name: &str, shortcut: &str, append: &str, ctx: bool) -> EndKey 
         send_context: ctx,
         post_processes: false,
         prompt_id: String::new(),
+        send_collected_context: true,
     }
 }
 
@@ -1413,4 +1414,214 @@ fn real_stores_keep_no_box_alive() {
         "{} stores, {with_old_box} with the old box set: none comes back",
         paths.len()
     );
+}
+
+// ---- The collected context's box --------------------------------------
+
+/// The profile with an end shortcut of its own the tests of the box use.
+const MAIL: &str = "profile_1795300000001";
+/// That end shortcut.
+const MAIL_END: &str = "end_1795307930035";
+
+/// Every shortcut of `values` a dictation can end with: its end, hold and
+/// instruction shortcuts.
+fn every_shortcut(values: &ProfileValues) -> Vec<&EndKey> {
+    values
+        .end_keys
+        .iter()
+        .chain(&values.hold_keys)
+        .chain(&values.instruction_keys)
+        .collect()
+}
+
+/// `value` without the field `send_collected_context` anywhere, as a store
+/// or a profile's file from before it holds it.
+fn from_before_the_box(value: &mut serde_json::Value) -> usize {
+    match value {
+        serde_json::Value::Object(map) => {
+            let here = usize::from(map.remove("send_collected_context").is_some());
+            here + map.values_mut().map(from_before_the_box).sum::<usize>()
+        }
+        serde_json::Value::Array(items) => items.iter_mut().map(from_before_the_box).sum(),
+        _ => 0,
+    }
+}
+
+/// A new installation's settings with the profile [`MAIL`], whose end
+/// shortcut [`MAIL_END`] is its own.
+fn with_mail_profile() -> AppSettings {
+    let mut settings = get_default_settings();
+    crate::profiles::ensure_profiles(&mut settings);
+    let mail = crate::profiles::profile_for_test(&settings, MAIL, "Mail", |values| {
+        values.end_keys.push(EndKey {
+            send_collected_context: true,
+            ..end(MAIL_END, "Senden", "ctrl+shift+f9", "{Enter}", true)
+        });
+    });
+    settings.profiles.push(mail);
+    settings
+}
+
+/// Each layer's values with its name: the flat ones, the defaults' and
+/// every profile's.
+fn value_layers(settings: &AppSettings) -> Vec<(String, ProfileValues)> {
+    let mut layers = vec![
+        ("flat".to_string(), ProfileValues::from_settings(settings)),
+        (
+            "defaults".to_string(),
+            crate::profiles::default_values(settings),
+        ),
+    ];
+    for profile in &settings.profiles {
+        layers.push((profile.id.clone(), profile.values.clone()));
+    }
+    layers
+}
+
+/// What each profile holds as its own.
+fn owned(settings: &AppSettings) -> Vec<String> {
+    settings
+        .profiles
+        .iter()
+        .map(|profile| {
+            format!(
+                "{}: {:?} {:?}",
+                profile.id, profile.own, profile.own_entries
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn every_new_shortcut_sends_the_collected_context() {
+    assert!(EndKey::default().send_collected_context);
+    let settings = with_mail_profile();
+    for (layer, values) in value_layers(&settings) {
+        let shortcuts = every_shortcut(&values);
+        assert!(!shortcuts.is_empty(), "{layer}");
+        for shortcut in shortcuts {
+            assert!(shortcut.send_collected_context, "{layer}: {shortcut:?}");
+        }
+    }
+}
+
+#[test]
+fn a_store_from_before_the_box_sends_the_collected_context_with_every_shortcut() {
+    use crate::settings::testing::MemoryFile;
+    let settings = with_mail_profile();
+    let stored = serde_json::to_value(&settings).unwrap();
+    let current = MemoryFile::holding(stored.clone());
+    let as_stored = crate::settings::load(&current);
+
+    let mut older = stored;
+    assert!(from_before_the_box(&mut older) > 5, "{older}");
+    let file = MemoryFile::holding(older);
+    let read = crate::settings::load(&file);
+    for (layer, values) in value_layers(&read) {
+        for shortcut in every_shortcut(&values) {
+            assert!(shortcut.send_collected_context, "{layer}: {shortcut:?}");
+        }
+    }
+    // The profile's own entry is still its own, and nothing else became so.
+    assert_eq!(owned(&read), owned(&as_stored));
+    assert_eq!(
+        serde_json::to_value(&read).unwrap(),
+        serde_json::to_value(&as_stored).unwrap()
+    );
+    // The field alone writes nothing, and a second load changes nothing.
+    assert_eq!(file.writes(), current.writes());
+    let writes = file.writes();
+    let again = crate::settings::load(&file);
+    assert_eq!(file.writes(), writes);
+    assert_eq!(
+        serde_json::to_value(&again).unwrap(),
+        serde_json::to_value(&read).unwrap()
+    );
+}
+
+#[test]
+fn a_profile_file_from_before_the_box_sends_the_collected_context_and_couples() {
+    use crate::profile_transfer::{
+        apply_import, export_text, prepare_import_values, read_import, KeyConflictChoice,
+    };
+    let settings = with_mail_profile();
+    let yaml = export_text(&settings, MAIL, None).expect("export");
+    let mut file: serde_json::Value = serde_saphyr::from_str(&yaml).expect("reads");
+    assert!(from_before_the_box(&mut file) > 0, "{yaml}");
+    let older = serde_saphyr::to_string(&file).expect("writes");
+
+    let import = |text: &str| {
+        let (mut profile, key) = read_import(text, None).expect("import");
+        let mut into = settings.clone();
+        prepare_import_values(text, &mut profile.values, &into);
+        let imported = apply_import(
+            &mut into,
+            profile,
+            key,
+            KeyConflictChoice::Keep,
+            "Standard",
+            1_795_300_000_002,
+        )
+        .profile
+        .expect("a profile");
+        (imported.own, imported.own_entries, imported.values)
+    };
+    let (own, own_entries, values) = import(&older);
+    for shortcut in every_shortcut(&values) {
+        assert!(shortcut.send_collected_context, "{shortcut:?}");
+    }
+    let (own_now, own_entries_now, _) = import(&yaml);
+    assert_eq!((own, own_entries), (own_now, own_entries_now));
+}
+
+#[test]
+fn a_profile_that_keeps_the_collected_context_home_keeps_that_when_the_defaults_change() {
+    use crate::profile_layers::{set_entry, set_value, Scope};
+    let mut settings = with_mail_profile();
+    // Mail keeps it home with the first end of the defaults.
+    let first = crate::profiles::default_values(&settings).end_keys[0].clone();
+    let home = EndKey {
+        send_collected_context: false,
+        ..first.clone()
+    };
+    set_entry(
+        &mut settings,
+        &Scope::Profile {
+            id: MAIL.to_string(),
+        },
+        "end_keys",
+        &first.id,
+        serde_json::to_value(&home).unwrap(),
+    )
+    .expect("set in the profile");
+    // The defaults change that end and the context's box of every end.
+    let mut ends = crate::profiles::default_values(&settings).end_keys;
+    for end in &mut ends {
+        end.append_text = r"\n".to_string();
+        end.send_collected_context = true;
+    }
+    set_value(
+        &mut settings,
+        &Scope::Defaults,
+        "end_keys",
+        serde_json::to_value(&ends).unwrap(),
+    )
+    .expect("set in the defaults");
+    let mail = crate::profiles::values_of(&settings, MAIL).expect("mail");
+    let kept = mail
+        .end_keys
+        .iter()
+        .find(|end| end.id == first.id)
+        .expect("the first end");
+    assert!(!kept.send_collected_context);
+    // Its own end stays as it was too, and the defaults have it on.
+    assert!(mail
+        .end_keys
+        .iter()
+        .find(|end| end.id == MAIL_END)
+        .is_some_and(|end| end.send_collected_context));
+    assert!(crate::profiles::default_values(&settings)
+        .end_keys
+        .iter()
+        .all(|end| end.send_collected_context));
 }
