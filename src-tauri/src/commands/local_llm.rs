@@ -77,23 +77,8 @@ fn tell_downloaded(app: &AppHandle) {
     }
 }
 
-/// The status of the local model stored as `model_id`: `None`, or an id
-/// DanyWhere doesn't know, gives the suggested one's (the status names its
-/// model). Off the main thread: on Windows and Linux it may ask the
-/// Sharplight helper whether the model fits, which takes seconds once.
-#[tauri::command]
-#[specta::specta]
-pub async fn get_local_model_status(app: AppHandle, model_id: Option<String>) -> LocalModelStatus {
-    let model_manager = app.state::<Arc<ModelManager>>().inner().clone();
-    danywhere_core::runtime::spawn_blocking(move || {
-        status::status_now(model_manager.as_ref(), model_id.as_deref())
-    })
-    .await
-    .expect("the local model's status")
-}
-
 /// Every local model DanyWhere offers, in the catalog's order, each with
-/// its own status; off the main thread, as [`get_local_model_status`].
+/// its own status; off the main thread: it may ask the Sharplight helper.
 #[tauri::command]
 #[specta::specta]
 pub async fn list_local_models(app: AppHandle) -> Vec<LocalModelStatus> {

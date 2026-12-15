@@ -44,19 +44,6 @@ pub async fn toggle_history_entry_saved(
         .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-#[specta::specta]
-pub async fn get_audio_file_path(
-    _app: AppHandle,
-    history_manager: State<'_, Arc<HistoryManager>>,
-    file_name: String,
-) -> Result<String, String> {
-    let path = history_manager.get_audio_file_path(&file_name);
-    path.to_str()
-        .ok_or_else(|| "Invalid file path".to_string())
-        .map(|s| s.to_string())
-}
-
 /// A WAV of the recording for the history player: Opus recordings are
 /// decoded into a short-lived copy, because the webview of older macOS
 /// versions can't play Ogg Opus. A quiet recording's copy is raised to a
@@ -119,20 +106,6 @@ pub async fn delete_history_entry(
         .delete_entry(id)
         .await
         .map_err(|e| e.to_string())
-}
-
-/// Queues the entry to be transcribed again with the current model. Its
-/// progress and outcome arrive as `TranscriptionJob` events.
-#[tauri::command]
-#[specta::specta]
-pub fn retry_history_entry_transcription(
-    app: AppHandle,
-    jobs: State<'_, Arc<TranscriptionJobManager>>,
-    id: i64,
-) {
-    // DanyWhere: a Sharplight server is asked first where its offer is old.
-    crate::chosen_server::about_to_use(&app);
-    jobs.retry(id);
 }
 
 /// Queues the entry to be transcribed or post-processed again, as `mode`
