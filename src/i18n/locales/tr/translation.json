@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere bu diktenin ses kaydını saklayamadı, bu yüzden geçmişteki girdisinin kaydı yok; çalınamaz ve yeniden transkribe edilemez. Ayrıntılar: {{reason}}",
     "serverDidNotTranscribeTitle": "Sunucu transkripsiyon yapmadı",
     "serverDidNotTranscribe": "Sunucu yanıt vermedi veya bunu yapamadı, bu yüzden transkripsiyonu bu bilgisayar yaptı.",
+    "serverDidNotTranscribeHere": "Dikteyi bunun yerine bu bilgisayar yazıya döktü.",
     "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
     "serverNeededForDictationTitle": "Dikte için sunucu gerekli",
     "serverNeededForDictation": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Kayıt Geçmiş'te saklanıyor: sunucu çalıştığında orada yeniden transkribe edin veya Modeller bölümünden bir konuşma modeli indirin.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "Sunucu erişim anahtarını kabul etmiyor: Sunucu sayfasında kontrol edin.",
       "unreachable": "Sunucuya ulaşılamıyor: bağlantıyı kontrol edin; otel veya şirket ağında önce tarayıcıda ağa giriş yapın.",
       "busy": "Sunucu meşgul: birazdan yeniden deneyin.",
-      "notOffered": "Sunucu bu konuşma modelini sunmuyor.",
-      "noModelForLanguages": "Sunucuda henüz dilleriniz için bir konuşma modeli yok.",
+      "notOffered": "Sunucu bu konuşma modelini sunmuyor: Modeller bölümünden başka bir model seçin.",
+      "noModelForLanguages": "Sunucuda henüz dilleriniz için bir konuşma modeli yok: Modeller bölümünden bir konuşma modeli seçin.",
       "unknown": "Sunucu bu dikteyi şu anda alamıyor."
     },
     "serverNeededTitles": {

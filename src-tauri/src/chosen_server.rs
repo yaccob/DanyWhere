@@ -96,6 +96,13 @@ pub fn credential(app: &AppHandle, settings: &AppSettings) -> ServerCredential {
     }
 }
 
+/// DanyWhere: [`credential`] with the settings as they are now, for the
+/// recognition, which says with it why the server didn't let a dictation
+/// in (`danywhere_core::speech_server::ServerRecognition::reason`).
+pub fn credential_now(app: &AppHandle) -> ServerCredential {
+    credential(app, &crate::settings_store::get_settings(app))
+}
+
 /// DanyWhere: whether the server in use takes a dictation with `model`,
 /// whose files aren't on this computer, and why not, as the link and the
 /// sign-in tell it now (`danywhere_core::server_dictation::without_files`);

@@ -162,6 +162,8 @@ struct Rig {
     test: Setup,
     client: SharplightClient,
     notices: Arc<RecordingNotices>,
+    /// What [`Rig::server_did_not_transcribe`] took from `notices`.
+    seen: std::sync::Mutex<Vec<Option<String>>>,
     _stub: Option<Stub>,
     _dir: tempfile::TempDir,
 }
@@ -200,9 +202,13 @@ fn rig(state: &State, missing: bool) -> Rig {
         Arc::new(client.clone()) as Arc<dyn ServerLink>,
     )]);
     let missing: &[&str] = if missing { &[ULTRA] } else { &[] };
+    let credential = state.credential;
+    let recognition = chosen
+        .recognition()
+        .with_credential(Arc::new(move || credential));
     let (test, fakes) = setup_on_missing(
         settings(),
-        Some(Arc::new(chosen.recognition())),
+        Some(Arc::new(recognition)),
         Journal::default(),
         missing,
     );
@@ -210,6 +216,7 @@ fn rig(state: &State, missing: bool) -> Rig {
         test,
         client,
         notices: fakes.notices,
+        seen: std::sync::Mutex::default(),
         _stub: Some(stub),
         _dir: dir,
     }
@@ -257,11 +264,24 @@ impl Rig {
         )
     }
 
-    fn server_did_not_transcribe(&self) -> bool {
-        self.notices.take().iter().any(|call| {
-            matches!(call, NoticeCall::Raise(notice) | NoticeCall::RaiseWithoutOverlay(notice)
-                if notice.code == NoticeCode::ServerDidNotTranscribe)
-        })
+    /// The details of every notice that the server didn't transcribe,
+    /// raised so far, in order.
+    fn server_did_not_transcribe(&self) -> Vec<Option<String>> {
+        let mut seen = self.seen.lock().unwrap();
+        seen.extend(
+            self.notices
+                .take()
+                .into_iter()
+                .filter_map(|call| match call {
+                    NoticeCall::Raise(notice) | NoticeCall::RaiseWithoutOverlay(notice)
+                        if notice.code == NoticeCode::ServerDidNotTranscribe =>
+                    {
+                        Some(notice.detail)
+                    }
+                    _ => None,
+                }),
+        );
+        seen.clone()
     }
 }
 
@@ -322,9 +342,20 @@ fn with_files(state: State) {
         "{}: this computer writes the text",
         state.name
     );
+    // The notice names the state's reason, as the line does: it is raised
+    // once the link's ask after a failed piece has answered.
+    let reason = Some(state.reason.id().to_string());
+    wait_until(|| rig.server_did_not_transcribe().last() == Some(&reason));
+    let raised = rig.server_did_not_transcribe();
     assert!(
-        rig.server_did_not_transcribe(),
+        !raised.is_empty(),
         "{}: a notice says that the server didn't",
+        state.name
+    );
+    assert_eq!(
+        raised.last(),
+        Some(&reason),
+        "{}: the notice's reason, of {raised:?}",
         state.name
     );
     // The line follows the link, whose ask after a failed piece may still

@@ -22,6 +22,7 @@ use crate::live_preview::{
     PreviewEngine, PreviewSink, PreviewStream, PreviewText, PreviewUnavailable, PREVIEW_MODEL_ID,
 };
 use crate::recognition::RunEngine;
+use crate::server_dictation::{why, Blocked, ServerCredential, ServerNeeded};
 use crate::server_protocol::OfferedModel;
 use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest};
 
@@ -78,6 +79,15 @@ pub trait ServerLink: Send + Sync {
     /// session opens).
     fn when_reached_again(&self, told: Arc<dyn Fn() + Send + Sync>) {
         let _ = told;
+    }
+
+    /// Calls `told` once an ask of the link that is under way, or that
+    /// somebody just wished for, has answered (a limit at most), at once
+    /// where none is: for what is said of a failure that made the link ask
+    /// ([`last_down`](Self::last_down) then names why). A link without asks
+    /// of its own, a DanyWhere server's, calls it at once.
+    fn once_settled(&self, told: Box<dyn FnOnce() + Send>) {
+        told();
     }
 
     /// Which of the server's models writes and shows which language, as
@@ -139,13 +149,41 @@ pub fn offers_whole(link: &dyn ServerLink, model: &str) -> bool {
 pub struct ServerRecognition {
     engine: Arc<dyn RunEngine>,
     link: Arc<dyn ServerLink>,
+    credential: Arc<dyn Fn() -> ServerCredential + Send + Sync>,
 }
 
 impl ServerRecognition {
     /// The recognition that runs its recordings in `engine`, on the server
-    /// behind `link`.
+    /// behind `link`, which it asks with an access key until
+    /// [`with_credential`](Self::with_credential) says otherwise.
     pub fn new(engine: Arc<dyn RunEngine>, link: Arc<dyn ServerLink>) -> Self {
-        Self { engine, link }
+        Self {
+            engine,
+            link,
+            credential: Arc::new(|| ServerCredential::AccessKey),
+        }
+    }
+
+    /// The same recognition, with what the app asks the server with now
+    /// told by `credential` (the app's sign-in): it says why the server
+    /// doesn't let the app in ([`reason`](Self::reason)).
+    pub fn with_credential(
+        mut self,
+        credential: Arc<dyn Fn() -> ServerCredential + Send + Sync>,
+    ) -> Self {
+        self.credential = credential;
+        self
+    }
+
+    /// Why the server didn't take a dictation just now, as the link knows
+    /// it and in the words a dictation without the model's files reads
+    /// (`server_dictation::why`): `Unknown` where the link knows it
+    /// answering (it failed a run, or doesn't offer the model).
+    pub fn reason(&self) -> ServerNeeded {
+        match self.link.last_down() {
+            Some(down) => why(Blocked::Down(down), (self.credential)()),
+            None => ServerNeeded::Unknown,
+        }
     }
 
     /// The engine itself, for the transcription to load and run with.

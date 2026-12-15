@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere nie mógł zapisać nagrania tego dyktowania, więc jego wpis w historii go nie ma i nie da się go odtworzyć ani ponownie transkrybować. Szczegóły: {{reason}}",
     "serverDidNotTranscribeTitle": "Serwer nie wykonał transkrypcji",
     "serverDidNotTranscribe": "Serwer nie odpowiedział albo nie dał rady, więc transkrypcję wykonał ten komputer.",
+    "serverDidNotTranscribeHere": "Zamiast niego dyktowanie przepisał ten komputer.",
     "serverDidNotTranscribeOpen": "Otwórz ustawienia serwera",
     "serverNeededForDictationTitle": "Do dyktowania potrzebny serwer",
     "serverNeededForDictation": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Nagranie zostaje w Historii: przetranskrybuj je tam ponownie, gdy serwer zacznie działać, albo pobierz model mowy w sekcji Modele.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "Serwer nie przyjmuje klucza dostępu: sprawdź go na stronie Serwer.",
       "unreachable": "Serwer jest nieosiągalny: sprawdź połączenie; w sieci hotelu lub firmy najpierw zaloguj się do sieci w przeglądarce.",
       "busy": "Serwer jest zajęty: spróbuj za chwilę.",
-      "notOffered": "Serwer nie oferuje tego modelu mowy.",
-      "noModelForLanguages": "Serwer nie ma jeszcze modelu mowy dla Twoich języków.",
+      "notOffered": "Serwer nie oferuje tego modelu mowy: wybierz inny w sekcji Modele.",
+      "noModelForLanguages": "Serwer nie ma jeszcze modelu mowy dla Twoich języków: wybierz model mowy w sekcji Modele.",
       "unknown": "Serwer nie może teraz przyjąć tego dyktowania."
     },
     "serverNeededTitles": {

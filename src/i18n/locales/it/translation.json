@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere non è riuscito a salvare la registrazione di questa dettatura, quindi la sua voce nella cronologia non ne ha una e non si può riprodurre né trascrivere di nuovo. Dettagli: {{reason}}",
     "serverDidNotTranscribeTitle": "Il server non ha trascritto",
     "serverDidNotTranscribe": "Il server non ha risposto o non ci è riuscito, quindi ha trascritto questo computer.",
+    "serverDidNotTranscribeHere": "Al suo posto, questo computer ha trascritto la dettatura.",
     "serverDidNotTranscribeOpen": "Apri le impostazioni del server",
     "serverNeededForDictationTitle": "Serve un server per dettare",
     "serverNeededForDictation": "Questo computer non ha un modello vocale proprio, quindi questa dettatura non può essere trascritta ora. La registrazione resta nella Cronologia: trascrivila di nuovo lì quando il server funziona, o scarica un modello vocale in Modelli.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "Il server non accetta la chiave di accesso: controllala nella pagina Server.",
       "unreachable": "Il server non è raggiungibile: controlla la connessione; nella rete di un hotel o di un'azienda, accedi prima alla rete dal browser.",
       "busy": "Il server è occupato: riprova tra un momento.",
-      "notOffered": "Il server non offre questo modello vocale.",
-      "noModelForLanguages": "Il server non ha ancora un modello vocale per le tue lingue.",
+      "notOffered": "Il server non offre questo modello vocale: scegline un altro in Modelli.",
+      "noModelForLanguages": "Il server non ha ancora un modello vocale per le tue lingue: scegli un modello vocale in Modelli.",
       "unknown": "Il server non può accettare questa dettatura in questo momento."
     },
     "serverNeededTitles": {

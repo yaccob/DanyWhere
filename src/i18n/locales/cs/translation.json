@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere nemohl uložit nahrávku tohoto diktátu, proto jeho záznam v historii žádnou nemá a nelze ho přehrát ani znovu přepsat. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Server nahrávku nepřepsal",
     "serverDidNotTranscribe": "Server neodpověděl nebo to nezvládl, proto nahrávku přepsal tento počítač.",
+    "serverDidNotTranscribeHere": "Diktát místo něj přepsal tento počítač.",
     "serverDidNotTranscribeOpen": "Otevřít nastavení serveru",
     "serverNeededForDictationTitle": "K diktování je potřeba server",
     "serverNeededForDictation": "Tento počítač nemá vlastní model řeči, a proto teď tento diktát nelze přepsat. Nahrávka zůstává v Historii: přepište ji tam znovu, až bude server fungovat, nebo si stáhněte model řeči v části Modely.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "Server nepřijímá přístupový klíč: zkontrolujte ho na stránce Server.",
       "unreachable": "Server není dostupný: zkontrolujte připojení; v hotelové nebo firemní síti se nejdřív v prohlížeči přihlaste k síti.",
       "busy": "Server je vytížený: zkuste to za chvíli znovu.",
-      "notOffered": "Server tento model řeči nenabízí.",
-      "noModelForLanguages": "Server zatím nemá model řeči pro vaše jazyky.",
+      "notOffered": "Server tento model řeči nenabízí: vyberte jiný v části Modely.",
+      "noModelForLanguages": "Server zatím nemá model řeči pro vaše jazyky: vyberte model řeči v části Modely.",
       "unknown": "Server teď tento diktát nemůže přijmout."
     },
     "serverNeededTitles": {

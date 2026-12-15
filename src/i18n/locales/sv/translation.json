@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere kunde inte spara inspelningen av den här dikteringen, så dess post i historiken saknar inspelning och kan inte spelas upp eller transkriberas igen. Detaljer: {{reason}}",
     "serverDidNotTranscribeTitle": "Servern transkriberade inte",
     "serverDidNotTranscribe": "Servern svarade inte eller kunde inte, så den här datorn transkriberade i stället.",
+    "serverDidNotTranscribeHere": "Den här datorn transkriberade dikteringen i stället.",
     "serverDidNotTranscribeOpen": "Öppna serverinställningar",
     "serverNeededForDictationTitle": "Server krävs för diktering",
     "serverNeededForDictation": "Den här datorn har ingen egen talmodell, så den här dikteringen kan inte transkriberas nu. Inspelningen sparas i Historik: transkribera den igen där när servern fungerar, eller ladda ned en talmodell under Modeller.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "Servern godtar inte åtkomstnyckeln: kontrollera den på sidan Server.",
       "unreachable": "Servern går inte att nå: kontrollera anslutningen; på ett hotells eller ett företags nätverk loggar du först in på nätverket i webbläsaren.",
       "busy": "Servern är upptagen: försök igen om en stund.",
-      "notOffered": "Servern erbjuder inte den här talmodellen.",
-      "noModelForLanguages": "Servern har ännu ingen talmodell för dina språk.",
+      "notOffered": "Servern erbjuder inte den här talmodellen: välj en annan under Modeller.",
+      "noModelForLanguages": "Servern har ännu ingen talmodell för dina språk: välj en talmodell under Modeller.",
       "unknown": "Servern kan inte ta emot den här dikteringen just nu."
     },
     "serverNeededTitles": {

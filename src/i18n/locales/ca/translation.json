@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere no ha pogut desar l'enregistrament d'aquest dictat, així que la seva entrada a l'historial no en té i no es pot reproduir ni tornar a transcriure. Detalls: {{reason}}",
     "serverDidNotTranscribeTitle": "El servidor no ha transcrit",
     "serverDidNotTranscribe": "El servidor no ha respost o no ha pogut fer-ho, així que ha transcrit aquest ordinador.",
+    "serverDidNotTranscribeHere": "En lloc seu, aquest ordinador ha transcrit el dictat.",
     "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
     "serverNeededForDictationTitle": "Cal un servidor per dictar",
     "serverNeededForDictation": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. L'enregistrament es conserva a l'Historial: torna'l a transcriure allà quan el servidor funcioni, o baixa un model de veu a Models.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "El servidor no accepta la clau d'accés: comprova-la a la pàgina Servidor.",
       "unreachable": "No es pot arribar al servidor: comprova la connexió; en una xarxa d'hotel o d'empresa, primer inicia la sessió a la xarxa des del navegador.",
       "busy": "El servidor està ocupat: torna-ho a provar d'aquí a un moment.",
-      "notOffered": "El servidor no ofereix aquest model de veu.",
-      "noModelForLanguages": "El servidor encara no té cap model de veu per a les teves llengües.",
+      "notOffered": "El servidor no ofereix aquest model de veu: tria'n un altre a Models.",
+      "noModelForLanguages": "El servidor encara no té cap model de veu per a les teves llengües: tria un model de veu a Models.",
       "unknown": "El servidor no pot acceptar aquest dictat ara mateix."
     },
     "serverNeededTitles": {

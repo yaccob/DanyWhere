@@ -107,6 +107,14 @@ impl ServerLink for ChosenServer {
             kind.link.when_reached_again(told.clone());
         }
     }
+
+    /// The chosen kind's link; at once without one.
+    fn once_settled(&self, told: Box<dyn FnOnce() + Send>) {
+        match self.chosen() {
+            Some(kind) => self.kinds[kind].link.once_settled(told),
+            None => told(),
+        }
+    }
 }
 
 impl RunEngine for ChosenServer {

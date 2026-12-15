@@ -1205,6 +1205,27 @@ impl ServerLink for SharplightClient {
         self.after_each_ask(told, |status| status.for_use && status.unreachable());
     }
 
+    /// Waits on the link's runtime for the ask under way or wished for (a
+    /// failed piece's, [`SharplightClient::piece_refused`]), the list's and
+    /// the map's limits at most; at once where none is.
+    fn once_settled(&self, told: Box<dyn FnOnce() + Send>) {
+        let mut status = self.0.status.subscribe();
+        let (asking, before) = {
+            let now = status.borrow_and_update();
+            (now.asking, now.asked_at)
+        };
+        if !asking && self.0.wish.borrow().is_none() {
+            told();
+            return;
+        }
+        let limit = self.0.rhythm.models_limit + MAP_LIMIT;
+        self.0.tasks.spawn(async move {
+            let answered = status.wait_for(|now| now.asked_at != before && !now.asking);
+            let _ = tokio::time::timeout(limit, answered).await;
+            told();
+        });
+    }
+
     /// Each ask that reaches the server where the link knew it down or knew
     /// nothing yet, and each ask a dictation waited for that finds it
     /// answering, tells once it is done: a piece that didn't reach the

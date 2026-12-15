@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere couldn't save this dictation's recording, so its History entry has none and can't be played or transcribed again. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server Didn't Transcribe",
     "serverDidNotTranscribe": "The server didn't answer or couldn't do it, so this computer transcribed instead.",
+    "serverDidNotTranscribeHere": "This computer transcribed the dictation instead.",
     "serverDidNotTranscribeOpen": "Open Server Settings",
     "serverNeededForDictationTitle": "Server Needed for Dictation",
     "serverNeededForDictation": "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "The server doesn't accept the access key: check it on the page Server.",
       "unreachable": "The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first.",
       "busy": "The server is busy: try again in a moment.",
-      "notOffered": "The server doesn't offer this speech model.",
-      "noModelForLanguages": "The server has no speech model for your languages yet.",
+      "notOffered": "The server doesn't offer this speech model: choose another one under Models.",
+      "noModelForLanguages": "The server has no speech model for your languages yet: choose a speech model under Models.",
       "unknown": "The server can't take this dictation right now."
     },
     "serverNeededTitles": {

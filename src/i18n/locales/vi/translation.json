@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere không lưu được bản ghi âm của lần đọc chính tả này, nên mục của nó trong lịch sử không có bản ghi âm và không thể phát hay phiên âm lại. Chi tiết: {{reason}}",
     "serverDidNotTranscribeTitle": "Máy chủ không phiên âm",
     "serverDidNotTranscribe": "Máy chủ không trả lời hoặc không làm được, nên máy tính này đã phiên âm thay.",
+    "serverDidNotTranscribeHere": "Thay vào đó, máy tính này đã phiên âm bản đọc chính tả.",
     "serverDidNotTranscribeOpen": "Mở cài đặt máy chủ",
     "serverNeededForDictationTitle": "Cần máy chủ để đọc chính tả",
     "serverNeededForDictation": "Máy tính này không có mô hình giọng nói riêng, nên lần đọc chính tả này hiện không thể phiên âm. Bản ghi âm được giữ trong Lịch sử: hãy phiên âm lại ở đó khi máy chủ hoạt động, hoặc tải xuống một mô hình giọng nói trong Mô hình.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "Máy chủ không chấp nhận khóa truy cập: hãy kiểm tra ở trang Máy chủ.",
       "unreachable": "Không thể kết nối tới máy chủ: hãy kiểm tra kết nối; trên mạng khách sạn hoặc công ty, hãy đăng nhập mạng trong trình duyệt trước.",
       "busy": "Máy chủ đang bận: hãy thử lại sau giây lát.",
-      "notOffered": "Máy chủ không cung cấp mô hình giọng nói này.",
-      "noModelForLanguages": "Máy chủ chưa có mô hình giọng nói cho các ngôn ngữ của bạn.",
+      "notOffered": "Máy chủ không cung cấp mô hình giọng nói này: hãy chọn mô hình khác trong Mô hình.",
+      "noModelForLanguages": "Máy chủ chưa có mô hình giọng nói cho các ngôn ngữ của bạn: hãy chọn một mô hình giọng nói trong Mô hình.",
       "unknown": "Máy chủ hiện không thể nhận lần đọc chính tả này."
     },
     "serverNeededTitles": {

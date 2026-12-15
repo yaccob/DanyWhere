@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "A DanyWhere nem tudta menteni ennek a diktálásnak a felvételét, ezért az előzményekben lévő bejegyzéséhez nem tartozik felvétel, és nem játszható le, sem nem írható át újra. Részletek: {{reason}}",
     "serverDidNotTranscribeTitle": "A szerver nem írt át",
     "serverDidNotTranscribe": "A szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette ez a számítógép írt át.",
+    "serverDidNotTranscribeHere": "Helyette ez a számítógép írta át a diktálást.",
     "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
     "serverNeededForDictationTitle": "A diktáláshoz szerver kell",
     "serverNeededForDictation": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik, vagy töltsön le egy beszédmodellt a Modellek oldalon.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "A szerver nem fogadja el a hozzáférési kulcsot: ellenőrizze a Szerver oldalon.",
       "unreachable": "A szerver nem érhető el: ellenőrizze a kapcsolatot; szállodai vagy céges hálózaton először jelentkezzen be a hálózatra a böngészőben.",
       "busy": "A szerver foglalt: próbálja újra egy pillanat múlva.",
-      "notOffered": "A szerver nem kínálja ezt a beszédmodellt.",
-      "noModelForLanguages": "A szervernek még nincs beszédmodellje az Ön nyelveihez.",
+      "notOffered": "A szerver nem kínálja ezt a beszédmodellt: válasszon másikat a Modellek alatt.",
+      "noModelForLanguages": "A szervernek még nincs beszédmodellje az Ön nyelveihez: válasszon beszédmodellt a Modellek alatt.",
       "unknown": "A szerver most nem tudja fogadni ezt a diktálást."
     },
     "serverNeededTitles": {

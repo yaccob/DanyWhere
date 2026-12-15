@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere tidak dapat menyimpan rekaman dikte ini, jadi entrinya di riwayat tidak punya rekaman dan tidak dapat diputar atau ditranskripsi ulang. Detail: {{reason}}",
     "serverDidNotTranscribeTitle": "Server Tidak Mentranskripsi",
     "serverDidNotTranscribe": "Server tidak menjawab atau tidak dapat melakukannya, jadi komputer ini yang mentranskripsi.",
+    "serverDidNotTranscribeHere": "Sebagai gantinya, komputer ini yang mentranskripsi dikte.",
     "serverDidNotTranscribeOpen": "Buka Pengaturan Server",
     "serverNeededForDictationTitle": "Perlu Server untuk Dikte",
     "serverNeededForDictation": "Komputer ini tidak punya model ucapan sendiri, jadi dikte ini tidak dapat ditranskripsi sekarang. Rekamannya disimpan di Riwayat: transkripsikan ulang di sana setelah server berfungsi, atau unduh model ucapan di Model.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "Server tidak menerima kunci akses: periksa di halaman Server.",
       "unreachable": "Server tidak dapat dijangkau: periksa koneksi; di jaringan hotel atau perusahaan, masuk dulu ke jaringan lewat browser.",
       "busy": "Server sedang sibuk: coba lagi sebentar lagi.",
-      "notOffered": "Server tidak menawarkan model ucapan ini.",
-      "noModelForLanguages": "Server belum memiliki model ucapan untuk bahasa Anda.",
+      "notOffered": "Server tidak menawarkan model ucapan ini: pilih model lain di Model.",
+      "noModelForLanguages": "Server belum memiliki model ucapan untuk bahasa Anda: pilih model ucapan di Model.",
       "unknown": "Server tidak dapat menerima dikte ini sekarang."
     },
     "serverNeededTitles": {

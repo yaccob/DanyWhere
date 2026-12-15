@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere ni mogel shraniti posnetka tega nareka, zato njegov vnos v zgodovini nima posnetka in ga ni mogoče predvajati ali znova prepisati. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Strežnik ni prepisal",
     "serverDidNotTranscribe": "Strežnik ni odgovoril ali tega ni zmogel, zato je prepisal ta računalnik.",
+    "serverDidNotTranscribeHere": "Namesto njega je narek prepisal ta računalnik.",
     "serverDidNotTranscribeOpen": "Odpri nastavitve strežnika",
     "serverNeededForDictationTitle": "Za narek je potreben strežnik",
     "serverNeededForDictation": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval, ali prenesite model za govor v razdelku Modeli.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "Strežnik ne sprejme dostopnega ključa: preverite ga na strani Strežnik.",
       "unreachable": "Strežnik ni dosegljiv: preverite povezavo; v hotelskem ali podjetniškem omrežju se najprej v brskalniku prijavite v omrežje.",
       "busy": "Strežnik je zaseden: poskusite znova čez trenutek.",
-      "notOffered": "Strežnik ne ponuja tega modela za govor.",
-      "noModelForLanguages": "Strežnik še nima modela za govor za vaše jezike.",
+      "notOffered": "Strežnik ne ponuja tega modela za govor: izberite drugega v razdelku Modeli.",
+      "noModelForLanguages": "Strežnik še nima modela za govor za vaše jezike: izberite model za govor v razdelku Modeli.",
       "unknown": "Strežnik tega nareka trenutno ne more sprejeti."
     },
     "serverNeededTitles": {

@@ -91,12 +91,15 @@ const REASONS: [string, string][] = [
     "The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first.",
   ],
   ["busy", "The server is busy: try again in a moment."],
-  ["not_offered", "The server doesn't offer this speech model."],
+  [
+    "not_offered",
+    "The server doesn't offer this speech model: choose another one under Models.",
+  ],
   // DanyWhere: no model chosen on the server's way, and none of the
   // server's writes the person's languages (`server_model_choice`).
   [
     "no_model_for_languages",
-    "The server has no speech model for your languages yet.",
+    "The server has no speech model for your languages yet: choose a speech model under Models.",
   ],
   ["unknown", "The server can't take this dictation right now."],
 ];

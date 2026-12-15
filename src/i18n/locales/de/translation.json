@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere konnte die Aufnahme dieses Diktats nicht speichern, darum hat sein Eintrag im Verlauf keine und lässt sich weder abspielen noch neu transkribieren. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server hat nicht transkribiert",
     "serverDidNotTranscribe": "Der Server hat nicht geantwortet oder konnte es nicht, darum hat dieser Computer transkribiert.",
+    "serverDidNotTranscribeHere": "Dieser Computer hat das Diktat stattdessen transkribiert.",
     "serverDidNotTranscribeOpen": "Server-Einstellungen öffnen",
     "serverNeededForDictationTitle": "Server zum Diktieren nötig",
     "serverNeededForDictation": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "Der Server nimmt den Zugangsschlüssel nicht an: Prüfe ihn auf der Seite Server.",
       "unreachable": "Der Server ist nicht erreichbar: Prüfe die Verbindung; melde dich in einem Hotel- oder Firmennetz zuerst im Browser im Netzwerk an.",
       "busy": "Der Server ist ausgelastet: Versuche es gleich noch einmal.",
-      "notOffered": "Der Server bietet dieses Sprachmodell nicht an.",
-      "noModelForLanguages": "Der Server hat noch kein Sprachmodell für deine Sprachen.",
+      "notOffered": "Der Server bietet dieses Sprachmodell nicht an: Wähle unter Modelle ein anderes.",
+      "noModelForLanguages": "Der Server hat noch kein Sprachmodell für deine Sprachen: Wähle unter Modelle ein Sprachmodell.",
       "unknown": "Der Server kann dieses Diktat gerade nicht annehmen."
     },
     "serverNeededTitles": {

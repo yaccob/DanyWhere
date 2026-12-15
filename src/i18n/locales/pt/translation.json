@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "O DanyWhere não conseguiu salvar a gravação deste ditado, então a entrada dele no histórico não tem gravação e não pode ser reproduzida nem transcrita de novo. Detalhes: {{reason}}",
     "serverDidNotTranscribeTitle": "O servidor não transcreveu",
     "serverDidNotTranscribe": "O servidor não respondeu ou não conseguiu, então este computador transcreveu.",
+    "serverDidNotTranscribeHere": "Em vez disso, este computador transcreveu o ditado.",
     "serverDidNotTranscribeOpen": "Abrir configurações do servidor",
     "serverNeededForDictationTitle": "Servidor necessário para ditar",
     "serverNeededForDictation": "Este computador não tem um modelo de fala próprio, então este ditado não pode ser transcrito agora. A gravação fica salva no Histórico: transcreva-a de novo lá quando o servidor funcionar, ou baixe um modelo de fala em Modelos.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "O servidor não aceita a chave de acesso: confira-a na página Servidor.",
       "unreachable": "Não foi possível alcançar o servidor: confira a conexão; na rede de um hotel ou de uma empresa, entre primeiro na rede pelo navegador.",
       "busy": "O servidor está ocupado: tente de novo daqui a pouco.",
-      "notOffered": "O servidor não oferece este modelo de fala.",
-      "noModelForLanguages": "O servidor ainda não tem um modelo de fala para os seus idiomas.",
+      "notOffered": "O servidor não oferece este modelo de fala: escolha outro em Modelos.",
+      "noModelForLanguages": "O servidor ainda não tem um modelo de fala para os seus idiomas: escolha um modelo de fala em Modelos.",
       "unknown": "O servidor não pode aceitar este ditado agora."
     },
     "serverNeededTitles": {

@@ -1748,7 +1748,7 @@ describe("an entry without text while the server can't take dictations", () => {
   );
   const BUSY = notTranscribed("The server is busy: try again in a moment.");
   const NO_MODEL = notTranscribed(
-    "The server has no speech model for your languages yet.",
+    "The server has no speech model for your languages yet: choose a speech model under Models.",
   );
   const FAILED_TEXT =
     "Transcription failed. You can re-transcribe using the retry icon.";

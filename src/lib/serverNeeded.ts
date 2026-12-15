@@ -72,16 +72,19 @@ const read = (detail?: string | null) => {
   return { id, serverOnly: where === "server_only" };
 };
 
+/** Two sentences one after the other: Japanese and Chinese put no space
+ * between them, and theirs end in "。". */
+const joined = (first: string, second: string): string =>
+  `${first}${first.endsWith("。") ? "" : " "}${second}`;
+
 /** The notice's explanation for the reason id in its `detail`: the
  * reason's sentence, then the general sentences, which for a sign-in that
- * is missing say to sign in. Japanese and Chinese put no space between
- * sentences, and theirs end in "。". */
+ * is missing say to sign in. */
 export const serverNeededExplanation = (
   t: Translate,
   detail?: string | null,
 ): string => {
   const { id, serverOnly } = read(detail);
-  const reason = reasonSentence(t, id);
   const general = t(
     SIGNED_OUT.has(id)
       ? "errors.serverNeededForDictationSignIn"
@@ -89,7 +92,21 @@ export const serverNeededExplanation = (
         ? "errors.serverNeededForDictationServerOnly"
         : "errors.serverNeededForDictation",
   );
-  return `${reason}${reason.endsWith("。") ? "" : " "}${general}`;
+  return joined(reasonSentence(t, id), general);
+};
+
+/** The explanation of the notice "Server Didn't Transcribe"
+ * (`NoticeCode::ServerDidNotTranscribe`), raised on a computer with the
+ * dictation's model, which wrote the text: the reason's sentence, the same
+ * as for a dictation without the model's files, then that this computer
+ * transcribed. Without a reason (an app from before it) its general text. */
+export const serverDidNotTranscribeExplanation = (
+  t: Translate,
+  detail?: string | null,
+): string => {
+  const { id } = read(detail);
+  if (!id) return t("errors.serverDidNotTranscribe");
+  return joined(reasonSentence(t, id), t("errors.serverDidNotTranscribeHere"));
 };
 
 /** The notice's own title for the reason id in its `detail`, as a text

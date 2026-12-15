@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere 无法保存这次听写的录音，因此它在历史记录中的条目没有录音，无法播放或重新转录。详情：{{reason}}",
     "serverDidNotTranscribeTitle": "服务器未转录",
     "serverDidNotTranscribe": "服务器没有响应或无法处理，因此改由此电脑转录。",
+    "serverDidNotTranscribeHere": "此电脑已代为转录这段听写。",
     "serverDidNotTranscribeOpen": "打开服务器设置",
     "serverNeededForDictationTitle": "听写需要服务器",
     "serverNeededForDictation": "此电脑没有自己的语音模型，因此这次听写现在无法转录。录音保存在 历史记录 中：服务器恢复工作后可在那里重新转录，或在 模型 中下载一个语音模型。",
@@ -2507,8 +2508,8 @@
       "keyRefused": "服务器不接受访问密钥：请在“服务器”页面检查。",
       "unreachable": "无法连接服务器：请检查网络连接；在酒店或公司网络中，请先在浏览器中登录该网络。",
       "busy": "服务器正忙：请稍后再试。",
-      "notOffered": "服务器不提供此语音模型。",
-      "noModelForLanguages": "服务器还没有适用于所选语言的语音模型。",
+      "notOffered": "服务器不提供此语音模型。请在“模型”中选择其他模型。",
+      "noModelForLanguages": "服务器还没有适用于所选语言的语音模型。请在“模型”中选择一个语音模型。",
       "unknown": "服务器目前无法接受这次听写。"
     },
     "serverNeededTitles": {

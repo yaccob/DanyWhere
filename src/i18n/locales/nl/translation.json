@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere kon de opname van dit dictaat niet bewaren, dus het item in de geschiedenis heeft er geen en kan niet worden afgespeeld of opnieuw getranscribeerd. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server transcribeerde niet",
     "serverDidNotTranscribe": "De server antwoordde niet of kon het niet, dus heeft deze computer getranscribeerd.",
+    "serverDidNotTranscribeHere": "Deze computer heeft het dictaat in plaats daarvan getranscribeerd.",
     "serverDidNotTranscribeOpen": "Serverinstellingen openen",
     "serverNeededForDictationTitle": "Server nodig om te dicteren",
     "serverNeededForDictation": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. De opname blijft bewaard in Geschiedenis: transcribeer hem daar opnieuw zodra de server werkt, of download een spraakmodel via Modellen.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "De server accepteert de toegangssleutel niet: controleer hem op de pagina Server.",
       "unreachable": "De server is niet bereikbaar: controleer de verbinding; meld je op het netwerk van een hotel of bedrijf eerst in de browser aan bij het netwerk.",
       "busy": "De server is bezet: probeer het zo meteen opnieuw.",
-      "notOffered": "De server biedt dit spraakmodel niet aan.",
-      "noModelForLanguages": "De server heeft nog geen spraakmodel voor jouw talen.",
+      "notOffered": "De server biedt dit spraakmodel niet aan: kies een ander onder Modellen.",
+      "noModelForLanguages": "De server heeft nog geen spraakmodel voor jouw talen: kies een spraakmodel onder Modellen.",
       "unknown": "De server kan dit dictaat nu niet aannemen."
     },
     "serverNeededTitles": {

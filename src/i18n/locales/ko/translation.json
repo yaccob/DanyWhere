@@ -2491,6 +2491,7 @@
     "recordingNotSaved": "DanyWhere가 이 받아쓰기의 녹음을 저장하지 못했습니다. 그래서 히스토리 항목에 녹음이 없으며 재생하거나 다시 받아쓸 수 없습니다. 자세한 내용: {{reason}}",
     "serverDidNotTranscribeTitle": "서버가 음성 인식하지 못함",
     "serverDidNotTranscribe": "서버가 응답하지 않았거나 처리하지 못해 이 컴퓨터가 대신 음성 인식을 수행했습니다.",
+    "serverDidNotTranscribeHere": "대신 이 컴퓨터가 받아쓰기를 음성 인식했습니다.",
     "serverDidNotTranscribeOpen": "서버 설정 열기",
     "serverNeededForDictationTitle": "받아쓰기에 서버 필요",
     "serverNeededForDictation": "이 컴퓨터에는 자체 음성 모델이 없어 지금은 이 받아쓰기를 음성 인식할 수 없습니다. 녹음은 히스토리에 보관됩니다. 서버가 작동하면 그곳에서 다시 전사하거나, 모델에서 음성 모델을 다운로드하세요.",
@@ -2507,8 +2508,8 @@
       "keyRefused": "서버가 액세스 키를 받아들이지 않습니다: 서버 페이지에서 확인하세요.",
       "unreachable": "서버에 연결할 수 없습니다: 연결을 확인하세요. 호텔이나 회사 네트워크에서는 먼저 브라우저에서 네트워크에 로그인하세요.",
       "busy": "서버가 혼잡합니다: 잠시 후 다시 시도하세요.",
-      "notOffered": "서버가 이 음성 모델을 제공하지 않습니다.",
-      "noModelForLanguages": "서버에 아직 선택한 언어용 음성 모델이 없습니다.",
+      "notOffered": "서버가 이 음성 모델을 제공하지 않습니다. 모델에서 다른 모델을 선택하세요.",
+      "noModelForLanguages": "서버에 아직 선택한 언어용 음성 모델이 없습니다. 모델에서 음성 모델을 선택하세요.",
       "unknown": "서버가 지금 이 받아쓰기를 받을 수 없습니다."
     },
     "serverNeededTitles": {
