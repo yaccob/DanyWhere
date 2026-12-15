@@ -522,6 +522,7 @@ mod tests {
             misheard: Vec::new(),
             selection: None,
             dictation_language: None,
+            pieces: Vec::new(),
         }
     }
 

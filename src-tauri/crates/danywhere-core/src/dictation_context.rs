@@ -344,6 +344,10 @@ pub struct ContextQuery {
     /// model may get the factory prompt in it
     /// (`local_models::prompt_choice`).
     pub dictation_language: Option<String>,
+    /// DanyWhere: the collected context's pieces that go along
+    /// (`collected_context`): a dictation's, taken when its recording ended,
+    /// or those its History entry keeps, for a redo; empty: none.
+    pub pieces: Vec<crate::collected_context::ContextPiece>,
 }
 
 /// Why a [`ContextQuery`] names no app.
@@ -409,6 +413,7 @@ impl ContextQuery {
             misheard: Vec::new(),
             selection: None,
             dictation_language: None,
+            pieces: Vec::new(),
         }
     }
 
@@ -430,6 +435,12 @@ impl ContextQuery {
             dictation_language: language,
             ..self
         }
+    }
+
+    /// DanyWhere: this query with the collected context's `pieces`, which
+    /// go along whether or not earlier dictations do.
+    pub fn with_pieces(self, pieces: Vec<crate::collected_context::ContextPiece>) -> Self {
+        Self { pieces, ..self }
     }
 
     /// This query with `misheard` as the dictation's possibly misheard
@@ -476,6 +487,7 @@ impl ContextQuery {
             misheard: Vec::new(),
             selection: None,
             dictation_language: entry.language.clone(),
+            pieces: Vec::new(),
         }
     }
 }
@@ -1488,6 +1500,7 @@ mod tests {
             misheard: Vec::new(),
             selection: None,
             dictation_language: None,
+            pieces: Vec::new(),
         }
     }
 

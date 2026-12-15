@@ -42,4 +42,8 @@ pub struct ProcessedTranscription {
     /// (`dictation_context::EntryContextOutcome`), for History's entry;
     /// `None` when no context was looked for.
     pub context_outcome: Option<crate::dictation_context::EntryContextOutcome>,
+    /// DanyWhere: the collected context's pieces the request carried
+    /// (`collected_context`), in their order; empty when none went along or
+    /// no request left the computer with them.
+    pub pieces_sent: Vec<crate::collected_context::ContextPiece>,
 }

@@ -10,6 +10,7 @@
 //! Nothing here knows Tauri, the operating system or the app.
 
 pub mod context_file;
+pub mod context_piece_history;
 pub mod dictation_history;
 pub mod dictation_record_history;
 pub mod history;

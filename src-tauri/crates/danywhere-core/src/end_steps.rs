@@ -178,6 +178,7 @@ mod tests {
             append_text: append_text.to_string(),
             post_processes,
             prompt_id: prompt_id.to_string(),
+            send_collected_context: true,
             ..EndKey::default()
         }
     }

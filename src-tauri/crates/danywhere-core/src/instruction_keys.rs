@@ -68,6 +68,7 @@ pub fn factory_instruction_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
                 send_context: false,
                 post_processes: false,
                 prompt_id: String::new(),
+                send_collected_context: true,
             }];
         }
         KeyPlatform::Macos => " ",
@@ -81,6 +82,7 @@ pub fn factory_instruction_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
         send_context: true,
         post_processes: false,
         prompt_id: String::new(),
+        send_collected_context: true,
     }]
 }
 
@@ -427,6 +429,7 @@ mod tests {
             send_context: ctx,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         }
     }
 
