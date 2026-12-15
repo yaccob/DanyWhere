@@ -110,6 +110,7 @@ fn send_auto_submit(shared: &WinTxShared) {
                     &mut enigo,
                     &shared.append_keys,
                     shared.host.own_keys().as_ref(),
+                    crate::own_keys_out::reach_for(&*shared.host),
                 );
             }
             Err(_) => warn!("[reliable-paste] skipping auto-submit: input state busy"),

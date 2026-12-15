@@ -3,8 +3,8 @@ use crate::input;
 use crate::platform_host::{ClipboardImage, Host, PlatformHost};
 #[cfg(target_os = "linux")]
 use danywhere_core::settings::TypingTool;
-use danywhere_core::settings::{AppSettings, AutoSubmitKey, PasteMethod};
-use enigo::{Direction, Enigo, Key, Keyboard};
+use danywhere_core::settings::{AppSettings, PasteMethod};
+use enigo::Enigo;
 use log::info;
 use std::process::Command;
 #[cfg(target_os = "linux")]
@@ -998,100 +998,18 @@ fn keys_after_paste_for(
     )
 }
 
-/// Pause between two key presses, so the app in front handles each one.
-const KEY_GAP: std::time::Duration = std::time::Duration::from_millis(30);
-
 /// Sends the "Append" field's `keys` in their order (DanyWhere,
-/// `append_text`). Each is written into `own` before it goes out
-/// (`own_keys`), so a shortcut with its combination doesn't take it for
-/// the person's press.
+/// `append_text`), each the way `reach` lets it reach the application in
+/// front past the shortcuts (`own_keys`): with handy-keys' mark, plainly,
+/// or written into `own` first, so a shortcut with its combination doesn't
+/// take it for the person's press (`own_keys_out`).
 pub fn send_keys(
     enigo: &mut Enigo,
     keys: &[danywhere_core::append_text::AppendKey],
     own: Option<&danywhere_core::own_keys::OwnKeys>,
+    reach: danywhere_core::own_keys::Reach,
 ) -> Result<(), String> {
-    for (index, key) in keys.iter().enumerate() {
-        if index > 0 {
-            std::thread::sleep(KEY_GAP);
-        }
-        // Went out when dropped, after the key's release, or on an error.
-        let _outgoing = own.map(|own| own.sending(*key));
-        match key {
-            danywhere_core::append_text::AppendKey::Enter => {
-                send_return_key(enigo, AutoSubmitKey::Enter)?
-            }
-            danywhere_core::append_text::AppendKey::CtrlEnter => {
-                send_return_key(enigo, AutoSubmitKey::CtrlEnter)?
-            }
-            danywhere_core::append_text::AppendKey::CmdEnter => {
-                send_return_key(enigo, AutoSubmitKey::CmdEnter)?
-            }
-            danywhere_core::append_text::AppendKey::Tab => tap(enigo, Key::Tab)?,
-            danywhere_core::append_text::AppendKey::ShiftEnter => {
-                enigo
-                    .key(Key::Shift, Direction::Press)
-                    .map_err(|e| format!("Failed to press Shift key: {e}"))?;
-                let tapped = tap(enigo, Key::Return);
-                enigo
-                    .key(Key::Shift, Direction::Release)
-                    .map_err(|e| format!("Failed to release Shift key: {e}"))?;
-                tapped?
-            }
-        }
-    }
-    Ok(())
-}
-
-fn tap(enigo: &mut Enigo, key: Key) -> Result<(), String> {
-    enigo
-        .key(key, Direction::Press)
-        .map_err(|e| format!("Failed to press {key:?}: {e}"))?;
-    enigo
-        .key(key, Direction::Release)
-        .map_err(|e| format!("Failed to release {key:?}: {e}"))
-}
-
-pub fn send_return_key(enigo: &mut Enigo, key_type: AutoSubmitKey) -> Result<(), String> {
-    match key_type {
-        AutoSubmitKey::Enter => {
-            enigo
-                .key(Key::Return, Direction::Press)
-                .map_err(|e| format!("Failed to press Return key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Release)
-                .map_err(|e| format!("Failed to release Return key: {}", e))?;
-        }
-        AutoSubmitKey::CtrlEnter => {
-            enigo
-                .key(Key::Control, Direction::Press)
-                .map_err(|e| format!("Failed to press Control key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Press)
-                .map_err(|e| format!("Failed to press Return key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Release)
-                .map_err(|e| format!("Failed to release Return key: {}", e))?;
-            enigo
-                .key(Key::Control, Direction::Release)
-                .map_err(|e| format!("Failed to release Control key: {}", e))?;
-        }
-        AutoSubmitKey::CmdEnter => {
-            enigo
-                .key(Key::Meta, Direction::Press)
-                .map_err(|e| format!("Failed to press Meta/Cmd key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Press)
-                .map_err(|e| format!("Failed to press Return key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Release)
-                .map_err(|e| format!("Failed to release Return key: {}", e))?;
-            enigo
-                .key(Key::Meta, Direction::Release)
-                .map_err(|e| format!("Failed to release Meta/Cmd key: {}", e))?;
-        }
-    }
-
-    Ok(())
+    crate::own_keys_out::send(enigo, keys, own, reach)
 }
 
 fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool {
@@ -1159,8 +1077,10 @@ pub fn paste_append_with_values(
     let keys = keys_after_paste_for(&append, &settings);
     if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        let own = host.own_keys();
-        with_enigo(&host, move |enigo| send_keys(enigo, &keys, own.as_ref()))?;
+        let (own, reach) = (host.own_keys(), crate::own_keys_out::reach_for(&*host));
+        with_enigo(&host, move |enigo| {
+            send_keys(enigo, &keys, own.as_ref(), reach)
+        })?;
     }
     Ok(PasteOutcome::Pasted)
 }
@@ -1187,8 +1107,10 @@ pub fn press_keys(
         return Ok(());
     }
     std::thread::sleep(Duration::from_millis(50));
-    let own = host.own_keys();
-    with_enigo(host, move |enigo| send_keys(enigo, &keys, own.as_ref()))
+    let (own, reach) = (host.own_keys(), crate::own_keys_out::reach_for(&**host));
+    with_enigo(host, move |enigo| {
+        send_keys(enigo, &keys, own.as_ref(), reach)
+    })
 }
 
 fn paste_as_configured(
@@ -1278,9 +1200,9 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        let own = host.own_keys();
+        let (own, reach) = (host.own_keys(), crate::own_keys_out::reach_for(&*host));
         if let Err(error) = with_enigo(&host, move |enigo| {
-            send_keys(enigo, &append_keys, own.as_ref())
+            send_keys(enigo, &append_keys, own.as_ref(), reach)
         }) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
