@@ -365,6 +365,12 @@ pub trait Microphone: Send + Sync {
     /// Whether a recording runs now (a cancel on another thread may have
     /// stopped the one this start began).
     fn is_recording(&self) -> bool;
+    /// DanyWhere: raises the input level of the microphone the recording
+    /// that got readiness `generation` records from, without delaying it;
+    /// its end puts the level back. Asked only when the dictation's
+    /// settings raise it (`raise_microphone_level`), once its recording
+    /// runs.
+    fn raise_input_level(&self, generation: u64);
 }
 
 /// What the user sees and hears of a dictation that starts: overlay,
@@ -560,6 +566,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                     "Recording request accepted in {:?}; waiting for first microphone samples",
                     recording_start_time.elapsed()
                 );
+                raise_input_level(settings, &readiness, &*ports.microphone);
                 // DanyWhere: an app that answers its first Apple event slowly is
                 // asked now, so the window title comes in time when the recording
                 // ends (`window_capture`, macOS without Accessibility).
@@ -738,6 +745,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     };
     match microphone {
         Ok(readiness) => {
+            raise_input_level(settings, &readiness, &*ports.microphone);
             ports.session.prime_title_query(settings);
             ports.session.warm_up(settings, plan.post_process);
             if let Some(hold) =
@@ -800,6 +808,22 @@ fn mute_before_the_microphone(settings: &AppSettings, report: &dyn StartReport) 
         report.mute();
     }
     settings.mute_while_recording
+}
+
+/// DanyWhere: raises the microphone's input level once the dictation's
+/// recording runs, when the dictation's `settings` say so
+/// (`raise_microphone_level`): after the microphone opened, so the raise,
+/// on a thread of the recorder's own, never delays it, and only for a
+/// dictation that shows itself: a hold shortcut's secret start raises at
+/// the reveal, a tapped key never.
+fn raise_input_level(
+    settings: &AppSettings,
+    readiness: &RecordingReadiness,
+    microphone: &dyn Microphone,
+) {
+    if settings.raise_microphone_level {
+        microphone.raise_input_level(readiness.generation());
+    }
 }
 
 /// Waits on its own thread for the microphone's first audio, then gives the
@@ -1409,6 +1433,7 @@ mod tests {
         fn is_recording(&self) -> bool {
             false
         }
+        fn raise_input_level(&self, _generation: u64) {}
     }
 
     impl StartReport for OldFailure {

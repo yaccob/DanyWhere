@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use handy_recorder::testing::{FakeError, FakeMic};
 
+use danywhere_audio::recorder::fake_microphone::FakeLevel;
 use danywhere_audio::recorder::{fake_microphone, AudioRecordingManager};
 use danywhere_core::app_profiles::OverlayProfile;
 use danywhere_core::app_profiles::StartChoice;
@@ -1190,4 +1191,141 @@ fn a_start_that_does_not_mute_lifts_nothing_for_its_sound() {
         &[Did::Ready, Did::StartSound],
         "{log:?}"
     );
+}
+
+// DanyWhere: the input level of the microphone a dictation records from
+// is raised while it records, when its settings say so
+// (`raise_microphone_level`), on a made-up device.
+
+/// The fake microphone's id, as its recorder reports it.
+const LEVEL_MIC: &str = "fake:mic";
+
+/// A bench whose microphone's level is `level`'s; the switch as `raises`
+/// says.
+fn leveled(level: &FakeLevel, raises: bool) -> Bench {
+    let mic = fake_microphone::mic();
+    let mut settings = bench_settings();
+    settings.raise_microphone_level = raises;
+    let rm = fake_microphone::manager_with_level(&mic, settings.clone(), level);
+    Bench::with(mic, rm, settings)
+}
+
+/// Lets the started dictation record, waits for its cues and the level's
+/// jobs: the level while it records.
+fn level_while_recording(bench: &Bench, outcome: StartOutcome, level: &FakeLevel) -> Vec<f32> {
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    bench.rm.settle_input_level();
+    level.levels(LEVEL_MIC).expect("the device has a level")
+}
+
+/// Stops `binding`'s recording and waits for the level's jobs.
+fn stop_leveled(bench: &Bench, binding: &str) {
+    fake_microphone::stop(&bench.rm, &bench.mic, binding);
+    bench.rm.settle_input_level();
+}
+
+#[test]
+fn a_dictation_with_the_level_switch_off_never_touches_the_level() {
+    let level = FakeLevel::with(LEVEL_MIC, &[0.27]);
+    let bench = leveled(&level, false);
+    let outcome = bench.start(START);
+    assert_eq!(level_while_recording(&bench, outcome, &level), vec![0.27]);
+    stop_leveled(&bench, START);
+    assert_eq!(level.calls(), vec![], "not a single call");
+}
+
+#[test]
+fn a_dictation_with_the_level_switch_on_raises_it_while_recording_and_puts_it_back() {
+    let level = FakeLevel::with(LEVEL_MIC, &[0.27]);
+    let bench = leveled(&level, true);
+    let outcome = bench.start(START);
+    assert_eq!(level_while_recording(&bench, outcome, &level), vec![0.75]);
+    stop_leveled(&bench, START);
+    assert_eq!(level.levels(LEVEL_MIC), Some(vec![0.27]));
+}
+
+#[test]
+fn a_dictation_raises_the_level_as_its_own_profile_says() {
+    let level = FakeLevel::with(LEVEL_MIC, &[0.27]);
+    let mut bench = leveled(&level, false);
+    let mut own = ProfileValues::from_settings(&bench.app.settings);
+    own.raise_microphone_level = true;
+    bench.app.own = Some(own);
+    let outcome = bench.start(START);
+    assert_eq!(level_while_recording(&bench, outcome, &level), vec![0.75]);
+    stop_leveled(&bench, START);
+    assert_eq!(level.levels(LEVEL_MIC), Some(vec![0.27]));
+}
+
+#[test]
+fn a_secret_start_raises_nothing_and_the_reveal_raises_the_level() {
+    let level = FakeLevel::with(LEVEL_MIC, &[0.27]);
+    let bench = leveled(&level, true);
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    bench.rm.settle_input_level();
+    assert_eq!(level.calls(), vec![], "a tap may follow");
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
+    assert_eq!(level_while_recording(&bench, outcome, &level), vec![0.75]);
+    stop_leveled(&bench, HOLD_NO_SPACE);
+    assert_eq!(level.levels(LEVEL_MIC), Some(vec![0.27]));
+}
+
+#[test]
+fn a_tapped_secret_start_never_touches_the_level() {
+    let level = FakeLevel::with(LEVEL_MIC, &[0.27]);
+    let bench = leveled(&level, true);
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    discard_secret_start(secret, &bench.ports());
+    // The caller drops the recording.
+    bench.rm.cancel_recording();
+    bench.rm.settle_input_level();
+    assert_eq!(level.calls(), vec![]);
+}
+
+#[test]
+fn a_dictation_whose_microphone_does_not_start_never_touches_the_level() {
+    let level = FakeLevel::with(LEVEL_MIC, &[0.27]);
+    let bench = leveled(&level, true);
+    bench.mic.fail_next_open(FakeError::PermissionDenied);
+    assert!(matches!(bench.start(START), StartOutcome::RecordingFailed));
+    bench.rm.settle_input_level();
+    assert_eq!(level.calls(), vec![]);
+}
+
+/// How long a dictation's start takes from the key to its cues (the first
+/// audio and the ready cue), with a level device that takes 300 ms for each
+/// read and set, the switch as `raises` says, and a model only the server
+/// holds, whose server answers `server`.
+fn start_time(raises: bool, server: Option<Result<(), ServerNeeded>>) -> std::time::Duration {
+    let level = FakeLevel::with(LEVEL_MIC, &[0.27]);
+    level.answer_after(std::time::Duration::from_millis(300));
+    let mut bench = leveled(&level, raises);
+    bench.app.loaded = None;
+    bench.app.files = Err("Model not downloaded".to_string());
+    bench.app.server = server;
+    let started = std::time::Instant::now();
+    let outcome = bench.start(START);
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    let took = started.elapsed();
+    stop_leveled(&bench, START);
+    assert_eq!(level.levels(LEVEL_MIC), Some(vec![0.27]));
+    took
+}
+
+#[test]
+fn a_slow_level_device_costs_the_dictations_start_nothing_whatever_the_server_does() {
+    for (name, server) in [
+        ("refused", Some(Err(ServerNeeded::Unreachable))),
+        ("answers", Some(Ok(()))),
+    ] {
+        let off = start_time(false, server);
+        let on = start_time(true, server);
+        eprintln!("start with the server {name}: switch off {off:?}, on {on:?}");
+        assert!(
+            on < std::time::Duration::from_millis(250),
+            "{name}: the start took {on:?} with the switch on, {off:?} without"
+        );
+    }
 }

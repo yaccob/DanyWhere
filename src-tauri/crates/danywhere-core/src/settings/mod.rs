@@ -205,6 +205,12 @@ pub struct AppSettings {
     pub model_list_timeout_secs: u64,
     #[serde(default)]
     pub mute_while_recording: bool,
+    /// DanyWhere: raise the input level of the microphone a dictation
+    /// records from to 75 % while it records, and put it back afterwards
+    /// (`danywhere_audio::recorder::input_level`); off out of the box, since
+    /// every program shares that level.
+    #[serde(default)]
+    pub raise_microphone_level: bool,
     #[serde(default)]
     pub append_trailing_space: bool,
     #[serde(default = "default_app_language")]

@@ -910,6 +910,10 @@
         "label": "Dźwięk po zakończeniu",
         "description": "Odtwarzaj dźwięk, gdy dyktowanie jest całkowicie gotowe, łącznie z postprocesem, niezależnie od tego, czy zostało wklejone, pozostawione w schowku, czy czeka na wstawienie"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Podnieś poziom mikrofonu",
+        "description": "Na początku dyktowania podnosi poziom wejściowy mikrofonu do 75 %, jeśli jest niższy i da się go ustawić, a potem go przywraca. Zmianę słyszą też inne programy, na przykład druga strona rozmowy."
+      },
       "outputDevice": {
         "title": "Urządzenie wyjściowe",
         "description": "Wybierz preferowane urządzenie audio do odtwarzania dźwięków",

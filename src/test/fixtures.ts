@@ -147,6 +147,7 @@ export const defaultValues = (): Values => ({
   sound_theme: "marimba",
   done_sound: true,
   mute_while_recording: false,
+  raise_microphone_level: false,
   always_on_microphone: false,
   selected_microphone: null,
   selected_channel: null,

@@ -910,6 +910,10 @@
         "label": "Sound When Done",
         "description": "Play a sound once a dictation is completely done, post-processing included, whether it was pasted, left on the clipboard or is ready to insert"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Raise Microphone Level",
+        "description": "When a dictation starts, raises the input level of its microphone to 75 % where it is lower and can be set, and puts it back afterwards. Other programs hear the change too, such as the other side of a call."
+      },
       "outputDevice": {
         "title": "Output Device",
         "description": "Select your preferred audio output device for feedback sounds",

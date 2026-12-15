@@ -951,6 +951,26 @@ pub fn microphone(app: &AppHandle) -> danywhere_audio::recorder::OpenRecorder {
     .unwrap_or_else(danywhere_audio::recorder::system_microphone)
 }
 
+/// The file in the app's data folder that notes a microphone level a
+/// recording raised, until it is back (`danywhere_audio::recorder::input_level`).
+pub const RAISED_LEVEL_FILE: &str = "raised_microphone_level.txt";
+
+/// The recorder's microphone levels: the system's, with the note of a
+/// raised one in the app's data folder ([`RAISED_LEVEL_FILE`]), or in the
+/// temporary folder where the data folder is unknown.
+pub fn input_level(app: &AppHandle) -> danywhere_audio::recorder::input_level::InputLevelHost {
+    let note = app
+        .state::<AppPaths>()
+        .data_file(RAISED_LEVEL_FILE)
+        .unwrap_or_else(|_| {
+            log::warn!(
+                "No data folder for the raised microphone level's note; using the temporary folder"
+            );
+            std::env::temp_dir().join(format!("danywhere-{RAISED_LEVEL_FILE}"))
+        });
+    danywhere_audio::recorder::input_level::InputLevelHost::system(note)
+}
+
 /// The recorder's microphone in a build with bundle `identifier` while the
 /// test switch has `value` (`danywhere_core::test_audio`): `None` for the
 /// system's, else the file's (or one that fails every recording).

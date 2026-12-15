@@ -910,6 +910,10 @@
         "label": "Son à la fin",
         "description": "Jouer un son lorsqu'une dictée est entièrement terminée, post-traitement compris, qu'elle ait été collée, laissée dans le presse-papiers ou soit prête à être insérée"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Augmenter le niveau du micro",
+        "description": "Au début d'une dictée, monte le niveau d'entrée de son micro à 75 % s'il est plus bas et réglable, puis le rétablit ensuite. Les autres programmes entendent aussi ce changement, par exemple votre interlocuteur lors d'un appel."
+      },
       "outputDevice": {
         "title": "Périphérique de sortie",
         "description": "Sélectionnez votre périphérique de sortie audio pour le signal sonore",

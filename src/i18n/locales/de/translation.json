@@ -910,6 +910,10 @@
         "label": "Ton, wenn alles fertig ist",
         "description": "Einen Ton abspielen, sobald ein Diktat ganz fertig ist, Nachbearbeitung eingeschlossen – egal ob es eingefügt wurde, in der Zwischenablage liegt oder zum Einfügen bereitsteht"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Mikrofonpegel anheben",
+        "description": "Hebt beim Start eines Diktats den Eingangspegel seines Mikrofons auf 75 % an, wo er niedriger ist und sich einstellen lässt, und stellt ihn danach zurück. Andere Programme hören die Änderung mit, etwa die Gegenseite eines Anrufs."
+      },
       "outputDevice": {
         "title": "Ausgabegerät",
         "description": "Bevorzugtes Audioausgabegerät für Feedback-Töne auswählen",

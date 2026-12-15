@@ -957,6 +957,18 @@ async changeMuteWhileRecordingSetting(enabled: boolean) : Promise<Result<null, s
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: switches raising the microphone's input level while
+ * recording on or off (`raise_microphone_level`).
+ */
+async changeRaiseMicrophoneLevelSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_raise_microphone_level_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeAppendTrailingSpaceSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_append_trailing_space_setting", { enabled }) };
@@ -2600,7 +2612,14 @@ post_process_timeout_secs?: number;
  * DanyWhere: time limit for a provider's model list, in seconds (Handy:
  * a fixed 15 s).
  */
-model_list_timeout_secs?: number; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+model_list_timeout_secs?: number; mute_while_recording?: boolean; 
+/**
+ * DanyWhere: raise the input level of the microphone a dictation
+ * records from to 75 % while it records, and put it back afterwards
+ * (`danywhere_audio::recorder::input_level`); off out of the box, since
+ * every program shares that level.
+ */
+raise_microphone_level?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -4669,6 +4688,10 @@ audio_feedback: boolean; audio_feedback_volume: number; sound_theme: SoundTheme;
  * Mute the computer's sound while recording.
  */
 mute_while_recording: boolean; 
+/**
+ * Raise the microphone's input level while recording.
+ */
+raise_microphone_level: boolean; 
 /**
  * The microphone stays open between dictations; follows the profile in
  * use (`profile_effects`).

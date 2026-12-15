@@ -910,6 +910,10 @@
         "label": "Bitince ses",
         "description": "Bir dikte son işlem dahil tamamen bittiğinde ses çalar; yapıştırılmış, panoya bırakılmış veya eklenmeye hazır olması fark etmez"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Mikrofon seviyesini yükselt",
+        "description": "Bir dikte başladığında mikrofonun giriş seviyesini, daha düşükse ve ayarlanabiliyorsa %75'e yükseltir, sonra eski haline getirir. Diğer programlar da bu değişikliği duyar, örneğin bir görüşmedeki karşı taraf."
+      },
       "outputDevice": {
         "title": "Çıkış Cihazı",
         "description": "Geri bildirim sesleri için ses çıkış cihazını seçin",

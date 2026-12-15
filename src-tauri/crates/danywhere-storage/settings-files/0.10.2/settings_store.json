@@ -357,6 +357,7 @@
         "Examplewort1",
         "Example Person"
       ],
+      "raise_microphone_level": true,
       "selected_channel": 1,
       "selected_language": "de",
       "selected_microphone": "Example Microphone 1",
@@ -718,6 +719,7 @@
           "post_process_mode",
           "post_process_provider_id",
           "post_process_timeout_secs",
+          "raise_microphone_level",
           "selected_channel",
           "selected_language",
           "selected_microphone",
@@ -1030,6 +1032,7 @@
             "Examplewort1",
             "Example Person"
           ],
+          "raise_microphone_level": true,
           "selected_channel": 2,
           "selected_language": "fr",
           "selected_microphone": "Example Microphone 2",
@@ -1077,25 +1080,24 @@
         "id": "profile_1795300000002",
         "name": "Example Mail",
         "own": [
-          "airpods_mode",
+          "always_on_microphone",
           "audio_feedback",
           "chinese_script",
-          "clamshell_microphone",
-          "clipboard_handling",
+          "clipboard_notice_ms",
           "context_max_entries",
-          "context_scope",
+          "external_script_path",
           "filler_word_removal_enabled",
           "language_detection_window_secs",
-          "long_form_chunking",
+          "live_preview_beside_model",
           "mute_while_recording",
-          "overlay_style",
+          "overlay_position",
+          "paste_method",
           "post_process_mode",
-          "post_process_timeout_secs",
-          "selected_microphone",
+          "selected_channel",
           "selected_model",
+          "selected_output_device",
           "sound_theme",
-          "typing_tool",
-          "word_list_llm_check"
+          "vad_enabled"
         ],
         "own_entries": {},
         "values": {
@@ -1142,9 +1144,9 @@
             }
           },
           "chinese_script": "traditional_hk",
-          "clamshell_microphone": "Example Microphone 3",
+          "clamshell_microphone": "Example Microphone 1",
           "clipboard_handling": "copy_to_clipboard",
-          "clipboard_notice_ms": 2510,
+          "clipboard_notice_ms": 2530,
           "context_age_limit_minutes": 8,
           "context_char_budget": 4010,
           "context_excluded_apps": [
@@ -1232,7 +1234,7 @@
           "mute_while_recording": true,
           "overlay_position": "top",
           "overlay_style": "minimal",
-          "paste_method": "ctrl_shift_v",
+          "paste_method": "ctrl_v",
           "post_process_api_keys": {
             "anthropic": "test-key-15",
             "bedrock_mantle": "test-key-16",
@@ -1386,16 +1388,17 @@
               "supports_structured_output": false
             }
           ],
-          "post_process_timeout_secs": 63,
+          "post_process_timeout_secs": 61,
           "profile_words": [
             "Examplewort1",
             "Example Person"
           ],
-          "selected_channel": 1,
+          "raise_microphone_level": true,
+          "selected_channel": 3,
           "selected_language": "de",
-          "selected_microphone": "Example Microphone 3",
+          "selected_microphone": "Example Microphone 1",
           "selected_model": "whisper-small",
-          "selected_output_device": "Example Speakers 1",
+          "selected_output_device": "Example Speakers 3",
           "sound_theme": "pop",
           "spoken_languages": [
             "de",
@@ -1408,7 +1411,7 @@
             }
           ],
           "translate_to_english": true,
-          "typing_tool": "dotool",
+          "typing_tool": "wtype",
           "vad_enabled": false,
           "word_list_llm_check": true,
           "word_lists": [
@@ -1424,6 +1427,7 @@
         }
       }
     ],
+    "raise_microphone_level": true,
     "recording_retention_period": "days3",
     "recording_storage_limit": "gb_1",
     "reliable_paste": true,

@@ -910,6 +910,10 @@
         "label": "Sonido al terminar",
         "description": "Reproducir un sonido cuando un dictado haya terminado por completo, post proceso incluido, ya sea que se haya pegado, dejado en el portapapeles o esté listo para insertar"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Subir el nivel del micrófono",
+        "description": "Al empezar un dictado, sube el nivel de entrada de su micrófono al 75 % si es menor y se puede ajustar, y luego lo restablece. Los demás programas también notan el cambio, por ejemplo la otra persona en una llamada."
+      },
       "outputDevice": {
         "title": "Dispositivo de salida",
         "description": "Selecciona tu dispositivo de salida de audio preferido para los sonidos de retroalimentación",

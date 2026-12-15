@@ -24,6 +24,9 @@ use std::time::{Duration, Instant};
 
 #[cfg(target_os = "macos")]
 mod core_audio_mute;
+pub mod input_level;
+
+use input_level::{InputLevelHost, LevelWorker};
 
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const EARSHOT_VAD_THRESHOLD: f32 = 0.5;
@@ -346,6 +349,10 @@ enum VadSlot {
 /// An open microphone: the stream is running whether or not it is recording.
 struct OpenMicrophone {
     recorder: Recorder<CaptureSink>,
+    /// DanyWhere: the device whose input level a recording raises
+    /// (`input_level`): the one opened by its id, or the system default's
+    /// id as the recorder found it.
+    level_device: String,
     /// Set when this recorder fails. Its own flag, so a failure handler that
     /// runs late can't mark a replacement recorder failed.
     failed: Arc<AtomicBool>,
@@ -445,13 +452,19 @@ fn open_microphone(
     config: RecorderConfig,
 ) -> Result<OpenMicrophone, handy_recorder::Error> {
     let failed = Arc::new(AtomicBool::new(false));
+    let device = config.device.clone();
     let recorder = open(config, {
         let failed = Arc::clone(&failed);
         // handy-recorder logs the failure. The stream is rebuilt on the next
         // start; a recording in progress keeps the audio captured before it.
         Box::new(move |_| failed.store(true, Ordering::Release))
     })?;
-    Ok(OpenMicrophone { recorder, failed })
+    let level_device = device.unwrap_or_else(|| recorder.info().device.id.clone());
+    Ok(OpenMicrophone {
+        recorder,
+        level_device,
+        failed,
+    })
 }
 
 /// Opens with the selected channel, or averages all channels if the device
@@ -525,6 +538,10 @@ pub struct AudioHost {
     /// test's fake, so no test touches the sound of the computer it runs
     /// on.
     pub output_mute: OutputMute,
+    /// DanyWhere: the microphone's input level and the note of a raised
+    /// one ([`InputLevelHost::system`]); a test's fakes, so no test touches
+    /// the level of the computer it runs on.
+    pub input_level: InputLevelHost,
 }
 
 /// DanyWhere: the system's output mute as the manager uses it while
@@ -661,6 +678,9 @@ pub struct AudioRecordingManager {
     /// its switch for muting apply until the recording ends. `None`: the
     /// stored settings apply.
     recording_values: Arc<Mutex<Option<ProfileValues>>>,
+    /// DanyWhere: raises the microphone's input level for a recording and
+    /// puts it back (`input_level`), on a thread of its own.
+    level: LevelWorker,
 }
 
 impl AudioRecordingManager {
@@ -678,6 +698,7 @@ impl AudioRecordingManager {
         events: Arc<dyn EventSink>,
         surface: Arc<dyn Surface>,
         microphone: OpenRecorder,
+        input_level: InputLevelHost,
     ) -> Result<Self, anyhow::Error> {
         let forget_settings = Arc::clone(&settings);
         let host = AudioHost {
@@ -691,6 +712,7 @@ impl AudioRecordingManager {
             is_clamshell: Arc::new(|| clamshell::is_clamshell().unwrap_or(false)),
             on_levels: Arc::new(move |levels| surface.show_levels(&levels)),
             output_mute: OutputMute::system(),
+            input_level,
         };
         Self::with_host(host, Arc::new(move |frame| live_frames.feed(frame)))
     }
@@ -705,6 +727,9 @@ impl AudioRecordingManager {
             MicrophoneMode::OnDemand
         };
 
+        // DanyWhere: its first job puts back a level that a run which
+        // ended without its put-back raised.
+        let level = LevelWorker::start(&host.input_level);
         let manager = Self {
             state: Arc::new(Mutex::new(RecordingState::Idle)),
             mode: Arc::new(Mutex::new(mode.clone())),
@@ -729,6 +754,7 @@ impl AudioRecordingManager {
             opened_for: Arc::new(Mutex::new(None)),
             sections: Arc::new(Mutex::new(None)),
             recording_values: Arc::new(Mutex::new(None)),
+            level,
         };
 
         // Always-on?  Open immediately. DanyWhere: a microphone that can't
@@ -1040,6 +1066,49 @@ impl AudioRecordingManager {
         }
     }
 
+    /// DanyWhere: raises the input level of the microphone the recording
+    /// that got readiness `generation` records from, as the dictation's
+    /// start decided from its settings (`dictation_start`,
+    /// `raise_microphone_level`). Called once its recorder runs, and done on
+    /// the level's own thread, so the start isn't delayed: the samples
+    /// before the new level takes effect are recorded at the old one, none
+    /// is lost or changed. Nothing once that recording ended or another
+    /// began; its end puts the level back ([`set_state`](Self::set_state)).
+    pub fn raise_input_level(&self, generation: u64) {
+        // Under the state lock, so the put-back of the recording's end
+        // can't be asked for before this raise.
+        let state = self.state.lock().unwrap();
+        if !matches!(*state, RecordingState::Recording { .. })
+            || !self.is_recording_readiness_current(generation)
+        {
+            debug!("No level to raise: the recording ended");
+            return;
+        }
+        if let Some(microphone) = self.recorder.lock().unwrap().as_ref() {
+            self.level.raise(&microphone.level_device);
+        }
+        drop(state);
+    }
+
+    /// DanyWhere: at the app's end: puts a raised input level back now,
+    /// waiting for it two seconds at most. A recording still running
+    /// keeps recording at the level as it was.
+    pub fn put_input_level_back_now(&self) {
+        self.level.put_back();
+        if !self.level.settle(Duration::from_secs(2)) {
+            warn!("The microphone's level wasn't put back in time; the next start puts it back");
+        }
+    }
+
+    /// DanyWhere: waits until the level's jobs asked for so far are done.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn settle_input_level(&self) {
+        assert!(
+            self.level.settle(Duration::from_secs(5)),
+            "the level's jobs are done"
+        );
+    }
+
     pub fn start_microphone_stream(&self) -> Result<(), anyhow::Error> {
         let mut open_flag = self.is_open.lock().unwrap();
         // DanyWhere: the microphone of the dictation's profile, if it has
@@ -1275,6 +1344,9 @@ impl AudioRecordingManager {
         // behind; the stored settings apply again.
         if matches!(new_state, RecordingState::Idle) {
             *self.recording_values.lock().unwrap() = None;
+            // DanyWhere: however the recording ended, its raised level
+            // goes back; nothing when none was raised.
+            self.level.put_back();
         }
         *guard = new_state;
         self.recording_active.store(
@@ -1679,6 +1751,10 @@ impl danywhere_core::dictation_start::Microphone for AudioRecordingManager {
 
     fn is_recording(&self) -> bool {
         AudioRecordingManager::is_recording(self)
+    }
+
+    fn raise_input_level(&self, generation: u64) {
+        AudioRecordingManager::raise_input_level(self, generation)
     }
 }
 

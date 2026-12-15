@@ -910,6 +910,10 @@
         "label": "Âm thanh khi hoàn tất",
         "description": "Phát âm thanh khi một lần đọc chính tả đã xong hoàn toàn, kể cả xử lý sau, dù đã được dán, để trong bộ nhớ tạm hay đang chờ chèn"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Tăng mức micrô",
+        "description": "Khi bắt đầu đọc chính tả, tăng mức đầu vào của micrô lên 75 % nếu thấp hơn và có thể chỉnh, rồi khôi phục lại sau đó. Các chương trình khác cũng nghe thấy thay đổi này, chẳng hạn người ở đầu bên kia cuộc gọi."
+      },
       "outputDevice": {
         "title": "Thiết bị đầu ra",
         "description": "Chọn thiết bị đầu ra âm thanh ưa thích của bạn cho âm thanh phản hồi",

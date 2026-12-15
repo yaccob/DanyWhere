@@ -910,6 +910,10 @@
         "label": "Hang, ha minden kész",
         "description": "Hang lejátszása, amikor egy diktálás az utófeldolgozással együtt teljesen elkészült, akár be lett illesztve, akár a vágólapon maradt, akár beszúrásra vár"
       },
+      "raiseMicrophoneLevel": {
+        "label": "Mikrofonszint emelése",
+        "description": "A diktálás kezdetén 75 %-ra emeli a mikrofon bemeneti szintjét, ha alacsonyabb és állítható, majd utána visszaállítja. A változást más programok is hallják, például a hívás másik fele."
+      },
       "outputDevice": {
         "title": "Kimeneti eszköz",
         "description": "Válassza ki a visszajelző hangokhoz használt hangkimeneti eszközt",
