@@ -930,9 +930,10 @@
         "inServer": "Serwer DanyWhere transkrybuje za pomocą modelu {{model}}. Ten komputer nie wczytał żadnego.",
         "preparing": "DanyWhere przygotowuje Sharplight dla modelu {{model}} na tym komputerze. Do tego czasu transkrybuje transcribe.cpp jak dotąd.",
         "otherModel": "Jeszcze nie dla modelu {{model}}: transcribe.cpp transkrybuje z nim jak dotąd.",
+        "fileRefused": "Sharplight nie może odczytać pliku modelu {{model}}. transcribe.cpp transkrybuje z nim jak dotąd.",
         "notThisComputer": "Niemożliwe na tym komputerze.",
         "noHelper": "Ta kompilacja DanyWhere nie zawiera programu pomocniczego Sharplight do transkrypcji.",
-        "failing": "Sharplight wciąż tu zawodzi. Do ponownego uruchomienia DanyWhere transkrybuje transcribe.cpp."
+        "failing": "Sharplight wciąż tu zawodzi. Na razie transkrybuje transcribe.cpp; DanyWhere później ponownie wypróbuje Sharplight."
       },
       "sharplightWhisper": {
         "title": "Whisper przez Sharplight",

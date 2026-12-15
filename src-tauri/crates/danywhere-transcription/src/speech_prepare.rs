@@ -20,14 +20,24 @@
 //! the model, warms both of its paths up and ends; its last line on stdout is
 //! `{"event":"prepared",…}` with exit code 0, or `{"event":"error",
 //! "message":…}` and another code ([`outcome`]).
+//!
+//! A model file the helper refuses (a damaged one, or one laid out for
+//! another program) is noted as refused and not asked for again
+//! ([`refusal`]). What a file that is none of the core's tables does to the
+//! helper is its own matter: after two failed runs that file alone is left
+//! ([`Kind::OwnFile`], [`own_files`]).
+
+pub mod own_files;
+pub mod refusal;
 
 use log::{info, warn};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
@@ -40,7 +50,8 @@ const POLL: Duration = Duration::from_millis(100);
 
 /// After this many failed runs the worker leaves the preparation alone
 /// until the app starts again: a helper that can't prepare on this computer
-/// should not try every time someone asks.
+/// should not try every time someone asks. The same for one file of the
+/// person's own, which is then left alone by itself.
 const FAILURES_BEFORE_GIVING_UP: u32 = 2;
 
 /// What tells one state of a file from another without reading it.
@@ -120,6 +131,12 @@ pub enum RunEnd {
     Prepared,
     /// Ended early because a recording began.
     Interrupted,
+    /// The helper ran and refused the model's file. [`Job::prepare`] answers
+    /// it once the file is noted: it isn't due any more.
+    Refused(String),
+    /// The run failed on a file of the person's own, which says nothing of
+    /// the helper: the job counts it for this file alone.
+    FileFailed(String),
     Failed(String),
 }
 
@@ -134,13 +151,18 @@ pub fn outcome(success: bool, stdout: &str) -> RunEnd {
     let name = event.as_ref().and_then(|event| event["event"].as_str());
     match (name, success) {
         (Some("prepared"), true) => RunEnd::Prepared,
-        (Some("error"), _) => RunEnd::Failed(
-            event
+        (Some("error"), _) => {
+            let message = event
                 .as_ref()
                 .and_then(|event| event["message"].as_str())
-                .unwrap_or("the helper reported an error without a message")
-                .to_string(),
-        ),
+                .unwrap_or("the helper reported an error without a message");
+            if refusal::is_refusal(message) {
+                // Without the stack trace that follows the first line.
+                RunEnd::Refused(message.lines().next().unwrap_or_default().to_string())
+            } else {
+                RunEnd::Failed(message.to_string())
+            }
+        }
         (_, true) => RunEnd::Failed("the helper ended without saying that it prepared".into()),
         (_, false) => RunEnd::Failed("the helper ended with an error".into()),
     }
@@ -246,19 +268,80 @@ pub struct Place {
     pub system: String,
 }
 
+/// How a model stands with the helper ([`Place::standing`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Standing {
+    /// Its preparation is due.
+    Due,
+    Prepared,
+    /// The helper refused its file, for this reason.
+    Refused(String),
+}
+
 impl Place {
+    /// How `model` stands under `key`; `None` when the helper's or the
+    /// model's file isn't there.
+    pub fn standing(&self, key: &str, model: &Path) -> Option<Standing> {
+        let current = Prepared::now(&self.helper, model, &self.system).ok()?;
+        let refused = refusal::refusal_path(&self.home, key);
+        if let Some(noted) = refusal::noted_refusal(&refused, &current) {
+            return Some(Standing::Refused(noted.reason));
+        }
+        Some(if is_due(&marker_path(&self.home, key), &current) {
+            Standing::Due
+        } else {
+            Standing::Prepared
+        })
+    }
+
     /// Whether the preparation of `model` under `key` is due; `None` when
     /// the helper's or the model's file isn't there.
     pub fn due(&self, key: &str, model: &Path) -> Option<bool> {
-        let current = Prepared::now(&self.helper, model, &self.system).ok()?;
-        Some(is_due(&marker_path(&self.home, key), &current))
+        Some(self.standing(key, model)? == Standing::Due)
     }
+
+    /// Notes that the helper refused `model`, known under `key`, for
+    /// `reason`, unless the reason is one that passes ([`refusal::lasts`]);
+    /// says whether it is noted.
+    pub fn refuse(&self, key: &str, model: &Path, reason: &str) -> bool {
+        if !refusal::lasts(reason) {
+            return false;
+        }
+        let noted = Prepared::now(&self.helper, model, &self.system).and_then(|of| {
+            refusal::write_refusal(
+                &refusal::refusal_path(&self.home, key),
+                &refusal::Refusal {
+                    of,
+                    reason: reason.to_string(),
+                },
+            )
+        });
+        if let Err(error) = &noted {
+            warn!("Speech helper: couldn't note that it refuses {key}: {error}");
+        }
+        noted.is_ok()
+    }
+}
+
+/// What a failed preparation of an [`Item`] says something of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// The live preview's model: every failure is the helper's, and after
+    /// two the preview goes without a preparation.
+    Preview,
+    /// A model of the core's tables, whose file is the catalog's: the helper
+    /// may refuse it (a damaged file), any other failure is the helper's.
+    CatalogFile,
+    /// A file of the person's own, or another quantization: whatever fails
+    /// is the file's, and no other model waits for it.
+    OwnFile,
 }
 
 /// One model a helper is prepared for.
 pub struct Item {
     /// Names its marker ([`marker_path`]).
     pub key: String,
+    pub kind: Kind,
     /// The model's file, looked up each time: `None` while it isn't there.
     pub model: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>,
     /// Whether any setting wants it now: nothing is prepared for a feature
@@ -283,24 +366,65 @@ pub struct HelperJob {
     /// Whether a recording runs.
     pub busy: Box<dyn Fn() -> bool + Send + Sync>,
     pub items: Vec<Item>,
+    /// The files nobody knows beforehand ([`own_files`]), looked up each
+    /// time and prepared after `items`.
+    pub own: Box<dyn Fn() -> Vec<Item> + Send + Sync>,
+    /// How often each item failed by itself since the app started
+    /// ([`FAILURES_BEFORE_GIVING_UP`]), by its key, with the state of the
+    /// file it failed with: another file in its place starts anew.
+    pub failed: Mutex<HashMap<String, (Option<FileStamp>, u32)>>,
 }
 
 impl HelperJob {
-    /// The first item to prepare, with its model's file.
-    fn next(&self) -> Option<(&Item, PathBuf)> {
-        self.items.iter().find_map(|item| {
-            if !(item.wanted)() {
-                return None;
-            }
-            let model = (item.model)()?;
-            self.place.due(&item.key, &model)?.then_some((item, model))
-        })
+    /// The first item to prepare, with its model's file, handed to `with`.
+    fn next<R>(&self, with: impl FnOnce(&Item, PathBuf) -> R) -> Option<R> {
+        let first = |items: &[Item]| {
+            items
+                .iter()
+                .enumerate()
+                .find_map(|(at, item)| Some((at, self.due_model(item)?)))
+        };
+        if let Some((at, model)) = first(&self.items) {
+            return Some(with(&self.items[at], model));
+        }
+        let own = (self.own)();
+        let (at, model) = first(&own)?;
+        Some(with(&own[at], model))
+    }
+
+    /// The model's file of `item` while its preparation is wanted and due.
+    fn due_model(&self, item: &Item) -> Option<PathBuf> {
+        if !(item.wanted)() {
+            return None;
+        }
+        let model = (item.model)()?;
+        if self.failures(&item.key, &model) >= FAILURES_BEFORE_GIVING_UP {
+            return None;
+        }
+        self.place.due(&item.key, &model)?.then_some(model)
+    }
+
+    /// How often the item `key` failed by itself with the file `model` as
+    /// it is now.
+    fn failures(&self, key: &str, model: &Path) -> u32 {
+        let failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
+        match failed.get(key) {
+            Some((of, times)) if *of == FileStamp::of(model).ok() => *times,
+            _ => 0,
+        }
+    }
+
+    /// Counts `times` failures of the item `key` by itself with `model`.
+    fn count(&self, key: &str, model: &Path, times: u32) {
+        let before = self.failures(key, model);
+        let mut failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
+        failed.insert(key.to_string(), (FileStamp::of(model).ok(), before + times));
     }
 }
 
 impl Job for HelperJob {
     fn due(&self) -> bool {
-        self.next().is_some()
+        self.next(|_, _| ()).is_some()
     }
 
     fn busy(&self) -> bool {
@@ -308,13 +432,19 @@ impl Job for HelperJob {
     }
 
     fn prepare(&self, interrupted: &dyn Fn() -> bool) -> RunEnd {
-        let Some((item, model)) = self.next() else {
-            return RunEnd::Prepared;
-        };
+        self.next(|item, model| self.prepare_item(item, &model, interrupted))
+            .unwrap_or(RunEnd::Prepared)
+    }
+}
+
+impl HelperJob {
+    /// One run for `item`, whose model's file is `model`, with what it
+    /// leaves: the marker, or what is remembered of a file that failed.
+    fn prepare_item(&self, item: &Item, model: &Path, interrupted: &dyn Fn() -> bool) -> RunEnd {
         let place = &self.place;
         // What it is prepared for is taken before the run: a file that
         // changes meanwhile is due again.
-        let current = match Prepared::now(&place.helper, &model, &place.system) {
+        let current = match Prepared::now(&place.helper, model, &place.system) {
             Ok(current) => current,
             Err(error) => return RunEnd::Failed(format!("a file is gone: {error}")),
         };
@@ -325,19 +455,34 @@ impl Job for HelperJob {
         );
         let end = run(
             &place.helper,
-            &model,
+            model,
             Some(&place.home),
             item.live,
             item.update_ms,
             interrupted,
         );
-        if end == RunEnd::Prepared {
-            if let Err(error) = write_marker(&marker_path(&place.home, &item.key), &current) {
-                return RunEnd::Failed(format!("couldn't note the preparation: {error}"));
+        match (end, item.kind) {
+            (RunEnd::Prepared, _) => {
+                if let Err(error) = write_marker(&marker_path(&place.home, &item.key), &current) {
+                    return RunEnd::Failed(format!("couldn't note the preparation: {error}"));
+                }
+                (item.on_prepared)();
+                RunEnd::Prepared
             }
-            (item.on_prepared)();
+            (RunEnd::Refused(reason), Kind::Preview) => RunEnd::Failed(reason),
+            (RunEnd::Refused(reason), _) => {
+                // Noted or not, it isn't asked for again before the app
+                // starts again.
+                place.refuse(&item.key, model, &reason);
+                self.count(&item.key, model, FAILURES_BEFORE_GIVING_UP);
+                RunEnd::Refused(reason)
+            }
+            (RunEnd::Failed(why), Kind::OwnFile) => {
+                self.count(&item.key, model, 1);
+                RunEnd::FileFailed(why)
+            }
+            (end, _) => end,
         }
-        end
     }
 }
 
@@ -423,6 +568,14 @@ fn work(job: &dyn Job, timing: Timing, inbox: &mpsc::Receiver<()>, gave_up: &Ato
                 ),
                 RunEnd::Interrupted => {
                     info!("Live preview: a recording began; the preparation runs again afterwards");
+                    thread::sleep(timing.busy_retry);
+                }
+                RunEnd::Refused(why) => warn!(
+                    "Speech helper: it refuses this model's file; the transcription worker \
+                     keeps it ({why})"
+                ),
+                RunEnd::FileFailed(why) => {
+                    warn!("Speech helper: the preparation of this model's file failed ({why})");
                     thread::sleep(timing.busy_retry);
                 }
                 RunEnd::Failed(why) => {
@@ -541,6 +694,14 @@ mod tests {
         // A helper that ends well without saying so did not prepare, and
         // neither did one that says so and fails.
         assert!(matches!(outcome(true, ""), RunEnd::Failed(_)));
+        // What the helper says of a file that ends in the middle (measured
+        // on macrental-m6), and what is kept of it.
+        let refused = "{\"event\":\"error\",\"message\":\"System.InvalidOperationException: no provider loads the model (metal: InvalidDataException: Tensor 'enc.blocks.13.ff2.linear1.weight' extends beyond the end of the file (offset 69147936, size 589824, file 69611920).; cpu: the same)\\n   at DanyWhere.LiveHost.Program.<LoadAsync>d__13.MoveNext()\"}\n";
+        let RunEnd::Refused(reason) = outcome(false, refused) else {
+            panic!("the helper refused the file");
+        };
+        assert!(reason.contains("extends beyond the end of the file"));
+        assert_eq!(reason.lines().count(), 1, "{reason}");
         assert!(matches!(outcome(true, "not json\n"), RunEnd::Failed(_)));
         assert!(matches!(outcome(false, fine), RunEnd::Failed(_)));
     }
@@ -786,6 +947,11 @@ mod tests {
                 let told = told.clone();
                 Item {
                     key: key.to_string(),
+                    kind: if key == "live-preview" {
+                        Kind::Preview
+                    } else {
+                        Kind::CatalogFile
+                    },
                     model: Box::new(move || model.is_file().then(|| model.clone())),
                     wanted: Box::new(move || {
                         wanted
@@ -811,6 +977,8 @@ mod tests {
                     item("recognition", &other, None, false, None),
                     item("recognition-unified", &unified, None, true, Some(1040)),
                 ],
+                own: Box::new(Vec::new),
+                failed: Mutex::default(),
             };
             Setup {
                 _folder: folder,
@@ -880,6 +1048,191 @@ mod tests {
             );
             assert!(setup.job.due(), "it stays due");
             assert_eq!(setup.told.load(Ordering::SeqCst), 0, "and nobody is told");
+        }
+
+        /// What the helper says of a file no device loads.
+        const REFUSES: &str = "echo '{\"event\":\"error\",\"message\":\"System.InvalidOperationException: no provider loads the model (metal: InvalidDataException: a; cpu: InvalidDataException: a)\"}'\nexit 1";
+
+        /// The helper refuses the file named `bad.gguf` and crashes on one
+        /// named `crash.gguf`; it prepares every other.
+        fn refuses_bad_and_crashes_on_crash() -> String {
+            format!(
+                "case \"$3\" in */bad.gguf) {} ;; */crash.gguf) exit 134 ;; esac\n{PREPARES}",
+                REFUSES.replace('\n', "; ")
+            )
+        }
+
+        /// `setup`'s job with the files `names` of the person's own, all
+        /// there, and nothing else.
+        fn with_own_files(setup: &mut Setup, names: &[&str]) -> Vec<PathBuf> {
+            let folder = setup.preview.parent().unwrap().to_path_buf();
+            let files: Vec<PathBuf> = names.iter().map(|name| folder.join(name)).collect();
+            for file in &files {
+                std::fs::write(file, b"a model of the person's own").unwrap();
+            }
+            let (own, told) = (files.clone(), setup.told.clone());
+            setup.job.items.clear();
+            setup.job.own = Box::new(move || {
+                own.iter()
+                    .map(|file| {
+                        let (model, told) = (file.clone(), told.clone());
+                        Item {
+                            key: own_files::file_key(file),
+                            kind: Kind::OwnFile,
+                            model: Box::new(move || model.is_file().then(|| model.clone())),
+                            wanted: Box::new(|| true),
+                            live: false,
+                            update_ms: None,
+                            on_prepared: Box::new(move || {
+                                told.fetch_add(1, Ordering::SeqCst);
+                            }),
+                        }
+                    })
+                    .collect()
+            });
+            files
+        }
+
+        #[test]
+        fn the_persons_own_files_are_prepared_after_the_items() {
+            let mut setup = setup(PREPARES);
+            let items = std::mem::take(&mut setup.job.items);
+            let files = with_own_files(&mut setup, &["mine.gguf"]);
+            setup.job.items = items;
+
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            assert_eq!(
+                calls(&setup),
+                [
+                    setup.preview.display().to_string(),
+                    files[0].display().to_string()
+                ]
+            );
+            assert!(!setup.job.due(), "everything is prepared");
+            assert_eq!(setup.told.load(Ordering::SeqCst), 2);
+        }
+
+        #[test]
+        fn a_file_the_helper_refuses_is_noted_and_not_asked_for_again() {
+            let mut setup = setup(&refuses_bad_and_crashes_on_crash());
+            let files = with_own_files(&mut setup, &["bad.gguf"]);
+            let key = own_files::file_key(&files[0]);
+
+            let end = setup.job.prepare(&|| false);
+            assert!(matches!(end, RunEnd::Refused(_)), "{end:?}");
+            assert!(!setup.job.due(), "it isn't asked for again");
+            assert!(matches!(
+                setup.job.place.standing(&key, &files[0]),
+                Some(Standing::Refused(reason)) if reason.contains("no provider loads")
+            ));
+            assert_eq!(setup.told.load(Ordering::SeqCst), 0);
+            // The note outlives the app.
+            setup.job.failed = Mutex::default();
+            assert!(!setup.job.due());
+
+            // A better file in its place is asked for.
+            std::fs::write(&files[0], b"the same model, whole this time").unwrap();
+            assert_eq!(
+                setup.job.place.standing(&key, &files[0]),
+                Some(Standing::Due)
+            );
+            assert!(setup.job.due());
+        }
+
+        #[test]
+        fn a_refusal_that_passes_is_not_noted_but_waits_for_the_next_start() {
+            let mut setup = setup(
+                "echo '{\"event\":\"error\",\"message\":\"no provider loads the model (metal: OutOfMemoryException: x; cpu: OutOfMemoryException: x)\"}'\nexit 1",
+            );
+            let files = with_own_files(&mut setup, &["large.gguf"]);
+            assert!(matches!(setup.job.prepare(&|| false), RunEnd::Refused(_)));
+            assert!(!setup.job.due(), "not again before the next start");
+            assert_eq!(
+                setup
+                    .job
+                    .place
+                    .standing(&own_files::file_key(&files[0]), &files[0]),
+                Some(Standing::Due),
+                "nothing is held against the file"
+            );
+            setup.job.failed = Mutex::default();
+            assert!(setup.job.due());
+        }
+
+        #[test]
+        fn a_catalogs_file_the_helper_refuses_is_noted_too_and_the_previews_is_a_failure() {
+            let mut setup = setup(REFUSES);
+            std::fs::write(&setup.other, b"other").unwrap();
+            // The preview's model first: as before, its failure is the
+            // helper's, and after two the preview goes without a
+            // preparation.
+            let end = setup.job.prepare(&|| false);
+            assert!(matches!(end, RunEnd::Failed(_)), "{end:?}");
+            assert!(setup.job.due());
+
+            setup.job.items.remove(0);
+            let end = setup.job.prepare(&|| false);
+            assert!(matches!(end, RunEnd::Refused(_)), "{end:?}");
+            assert!(matches!(
+                setup.job.place.standing("recognition", &setup.other),
+                Some(Standing::Refused(_))
+            ));
+            assert!(!setup.job.due());
+        }
+
+        #[test]
+        fn a_file_that_fails_holds_no_other_file_up() {
+            let mut setup = setup(&refuses_bad_and_crashes_on_crash());
+            let files = with_own_files(
+                &mut setup,
+                &["bad.gguf", "crash.gguf", "good.gguf", "fine.gguf"],
+            );
+            let place = setup.job.place.clone();
+            let seen = setup.calls.clone();
+            let background = Background::start(Arc::new(setup.job), QUICK);
+            background.nudge();
+
+            let standing = |file: &PathBuf| place.standing(&own_files::file_key(file), file);
+            assert!(
+                wait_until(|| standing(&files[2]) == Some(Standing::Prepared)
+                    && standing(&files[3]) == Some(Standing::Prepared)),
+                "the files that work are prepared"
+            );
+            assert!(matches!(standing(&files[0]), Some(Standing::Refused(_))));
+            assert_eq!(standing(&files[1]), Some(Standing::Due));
+            assert!(!background.gave_up(), "the helper itself is fine");
+            background.nudge();
+            settle();
+            let seen = std::fs::read_to_string(seen).unwrap();
+            let times = |file: &PathBuf| {
+                seen.lines()
+                    .filter(|line| Path::new(line) == file.as_path())
+                    .count()
+            };
+            assert_eq!(
+                files.iter().map(times).collect::<Vec<_>>(),
+                [1, 2, 1, 1],
+                "the one that crashes the helper is tried twice, the others once"
+            );
+        }
+
+        #[test]
+        fn a_preparation_that_works_ends_the_note_of_a_refusal() {
+            // A dictation's load was refused although the helper had been
+            // prepared for the file: the note wins over the marker.
+            let mut setup = setup(PREPARES);
+            let files = with_own_files(&mut setup, &["mine.gguf"]);
+            let (key, place) = (own_files::file_key(&files[0]), setup.job.place.clone());
+            assert_eq!(setup.job.prepare(&|| false), RunEnd::Prepared);
+            assert!(place.refuse(&key, &files[0], "the file changed its mind"));
+            assert!(matches!(
+                place.standing(&key, &files[0]),
+                Some(Standing::Refused(_))
+            ));
+            // Another helper starts anew.
+            std::fs::write(&place.helper, b"a newer helper").unwrap();
+            assert_eq!(place.standing(&key, &files[0]), Some(Standing::Due));
         }
 
         #[test]

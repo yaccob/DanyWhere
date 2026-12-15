@@ -930,9 +930,10 @@
         "inServer": "Bir DanyWhere sunucusu {{model}} modeliyle transkripsiyon yapıyor. Bu bilgisayar hiçbir model yüklemedi.",
         "preparing": "DanyWhere, Sharplight'ı bu bilgisayarda {{model}} modeli için hazırlıyor. O zamana kadar transkripsiyonu eskisi gibi transcribe.cpp yapar.",
         "otherModel": "{{model}} modeli için henüz yok: bu modelle transkripsiyonu eskisi gibi transcribe.cpp yapar.",
+        "fileRefused": "Sharplight, {{model}} modelinin dosyasını okuyamıyor. Bu modelle transkripsiyonu eskisi gibi transcribe.cpp yapar.",
         "notThisComputer": "Bu bilgisayarda mümkün değil.",
         "noHelper": "DanyWhere'in bu derlemesinde transkripsiyon için Sharplight yardımcı programı yok.",
-        "failing": "Sharplight burada tekrar tekrar başarısız oluyor. DanyWhere yeniden başlatılana kadar transkripsiyonu transcribe.cpp yapar."
+        "failing": "Sharplight burada tekrar tekrar başarısız oluyor. Şimdilik transkripsiyonu transcribe.cpp yapar; DanyWhere daha sonra Sharplight'ı yeniden dener."
       },
       "sharplightWhisper": {
         "title": "Sharplight ile Whisper",

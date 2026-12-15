@@ -8,8 +8,11 @@
 //! that a cancel never waits for them: until the answer is there, the engine
 //! ends the process (a cancel, the model let go), the process ends by itself
 //! or the limit passes. A process that failed, hung or ended by itself is
-//! ended and counts as one failure, whoever notices it first; a cancel is no
-//! failure, and the next run starts the process again.
+//! ended and counts as one failure on the device it ran on, whoever notices
+//! it first; a cancel is no failure, unless the run had gone so long without
+//! its text that it hung
+//! (`danywhere_core::helper_rescue::hung_when_cancelled_after`), and the next
+//! run starts the process again.
 //!
 //! A run that has to start the process again waits for the model as long as
 //! its load was given, and for its text as long as the run is given, one
@@ -24,13 +27,14 @@
 use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
-use danywhere_core::recognition::{LoadRequest, Loaded, RunError, RunRequest, RunText};
+use danywhere_core::helper_rescue::Failure;
+use danywhere_core::recognition::{LoadError, LoadRequest, Loaded, RunError, RunRequest, RunText};
 use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamSink};
 use log::{debug, info, warn};
 
 use super::{
     encode_frame, lock, run_payload, Answers, Heard, Host, HostEngine, Remembered, Running,
-    FAILURES_BEFORE_GIVING_UP, SAMPLE_RATE, TAG_RUN,
+    SAMPLE_RATE, TAG_RUN,
 };
 
 impl Heard {
@@ -64,6 +68,16 @@ pub(super) enum Stopped {
 }
 
 impl Stopped {
+    /// How it failed, for what is tried next: a helper that refused did so
+    /// on every device it was free to use.
+    fn how(&self) -> Failure {
+        match self {
+            Self::Cancelled | Self::LetGo | Self::Ended => Failure::Broke,
+            Self::TimedOut => Failure::TimedOut,
+            Self::Refused(_) => Failure::Refused,
+        }
+    }
+
     /// Why the helper didn't do `task` ("load the model"), as a sentence
     /// for the caller and the log.
     pub(super) fn reason(&self, task: &str) -> String {
@@ -141,7 +155,7 @@ impl HostEngine {
             match self.start(process, &request.model, Some(request)) {
                 Some(running) => host.running = Some(running),
                 None => {
-                    lock(&self.health).failures += 1;
+                    lock(&self.health).count_start();
                     return Err("the helper process couldn't be started".to_string());
                 }
             }
@@ -171,7 +185,17 @@ impl HostEngine {
             lock(&self.current).sink = None;
             host.running = None;
         }
-        lock(&self.health).count(&answers.counted);
+        lock(&self.health).count(answers);
+    }
+}
+
+impl HostEngine {
+    /// A load or a run that took all its time has kept a dictation waiting:
+    /// the helper rests where it ran, at once.
+    fn rest_after_a_hang(&self, answers: &Answers, stopped: &Stopped) {
+        if matches!(stopped, Stopped::TimedOut) {
+            lock(&self.health).on(answers.on_cpu).hung(Instant::now());
+        }
     }
 }
 
@@ -179,14 +203,16 @@ impl HostEngine {
 // `SpeechEngine`'s names, so this trait is named by its path and imported
 // nowhere in this module: with both in scope `engine.load(…)` is ambiguous.
 impl danywhere_core::recognition::RunEngine for HostEngine {
-    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String> {
+    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, LoadError> {
         let deadline = Instant::now() + limit;
         let (process, answers) = {
             let mut host = lock(&self.host);
             // Remembered for a run that finds its process gone, until the
             // model is let go; not when this load fails.
             host.remembered = None;
-            let (running, _) = self.hold(&mut host, request)?;
+            let (running, _) = self
+                .hold(&mut host, request)
+                .map_err(|reason| LoadError::new(Failure::Broke, reason))?;
             let held = (running.process, Arc::clone(&running.answers));
             host.remembered = Some(Remembered {
                 request: request.clone(),
@@ -200,8 +226,9 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
             .map_err(|stopped| {
                 let reason = stopped.reason(TO_LOAD);
                 self.settle(process, &answers, &stopped, &reason);
+                self.rest_after_a_hang(&answers, &stopped);
                 lock(&self.host).remembered = None;
-                reason
+                LoadError::new(stopped.how(), reason)
             })
     }
 
@@ -235,10 +262,14 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
         // its load was given and no more; the run's own time counts from
         // then. One that runs has loaded it: the wait ends at once.
         let loaded_by = began + reload.unwrap_or(limit);
+        // Whether the model is on a GPU and since when the run itself goes,
+        // once it does.
+        let mut runs = None;
         let outcome = answers
             .wait(loaded_by, |heard| heard.loaded.clone())
             .map_err(|stopped| (stopped, TO_LOAD))
-            .and_then(|_| {
+            .and_then(|loaded| {
+                runs = Some((loaded.provider != "cpu", Instant::now()));
                 let deadline = match reload {
                     Some(_) => Instant::now() + limit,
                     None => began + limit,
@@ -264,7 +295,7 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
         lock(&self.host).run_waits_for = None;
         match outcome {
             Ok(text) => {
-                lock(&self.health).failures = 0;
+                lock(&self.health).on(answers.on_cpu).worked();
                 debug!(
                     "speech host: run {run} of process {process}: {:.2} s of audio in {:.0} ms",
                     pcm.len() as f64 / SAMPLE_RATE,
@@ -273,12 +304,31 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
                 Ok(text)
             }
             // No failure: the process was ended on purpose, and the next
-            // run starts it again.
-            Err((Stopped::Cancelled, _)) => Err(RunError::Cancelled),
+            // run starts it again. Unless the person gave a hung run up.
+            Err((Stopped::Cancelled, _)) => {
+                if let Some((on_gpu, since)) = runs {
+                    let waited = since.elapsed();
+                    if waited >= (self.hung_when_cancelled_after)(on_gpu, pcm.len()) {
+                        warn!(
+                            "Speech host: {:.1} s of audio had no text after {:.1} s when a \
+                             cancel ended process {process}; it counts as hung",
+                            pcm.len() as f64 / SAMPLE_RATE,
+                            waited.as_secs_f64()
+                        );
+                        lock(&self.health).count(&answers);
+                        self.rest_after_a_hang(&answers, &Stopped::TimedOut);
+                    }
+                }
+                Err(RunError::Cancelled)
+            }
             Err((stopped, task)) => {
                 let reason = stopped.reason(task);
                 self.settle(process, &answers, &stopped, &reason);
-                Err(RunError::Failed(reason))
+                self.rest_after_a_hang(&answers, &stopped);
+                Err(match stopped {
+                    Stopped::TimedOut => RunError::TimedOut(reason),
+                    _ => RunError::Failed(reason),
+                })
             }
         }
     }
@@ -312,7 +362,18 @@ impl danywhere_core::recognition::RunEngine for HostEngine {
     }
 
     fn failing(&self) -> bool {
-        lock(&self.health).failures >= FAILURES_BEFORE_GIVING_UP
+        let health = lock(&self.health);
+        health.rests(false) && health.rests(true)
+    }
+
+    fn rests(&self, on_cpu: bool) -> bool {
+        lock(&self.health).rests(on_cpu)
+    }
+
+    fn forget_failures(&self) {
+        let mut health = lock(&self.health);
+        health.own_device.worked();
+        health.cpu.worked();
     }
 
     fn begin_stream(
@@ -365,7 +426,7 @@ mod tests {
         #[test]
         fn without_its_program_a_load_fails_and_the_engine_gives_up_after_two() {
             let (engine, request) = nothing_to_start();
-            let reason = engine.load(&request, LIMIT).expect_err("no program");
+            let reason = engine.load(&request, LIMIT).expect_err("no program").reason;
             assert!(reason.contains("couldn't be started"), "{reason}");
             assert!(!engine.failing(), "one failed start may be chance");
             assert!(engine.load(&request, LIMIT).is_err());
@@ -379,12 +440,20 @@ mod tests {
             let no_model = Err(RunError::Failed("no model is loaded".to_string()));
             assert_eq!(run(), no_model);
             assert_eq!(lock(&engine.host).started, 0);
-            assert_eq!(lock(&engine.health).failures, 0, "no helper failed");
+            assert_eq!(
+                lock(&engine.health).own_device.failures(),
+                0,
+                "no helper failed"
+            );
             // A load that failed leaves no model to run with either.
             assert!(engine.load(&request, LIMIT).is_err());
             assert_eq!(run(), no_model);
             assert_eq!(lock(&engine.host).started, 1);
-            assert_eq!(lock(&engine.health).failures, 1, "only the load counts");
+            assert_eq!(
+                lock(&engine.health).own_device.failures(),
+                1,
+                "only the load counts"
+            );
         }
 
         #[test]
@@ -408,6 +477,7 @@ mod tests {
         use crate::speech_host::{
             encode_frame, lock, run_load_payload, run_payload, HostEngine, TAG_LOAD, TAG_RUN,
         };
+        use danywhere_core::helper_rescue::{Failure, Rest};
         use danywhere_core::recognition::{
             LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText,
         };
@@ -565,13 +635,13 @@ mod tests {
         /// Why the run failed that ended as `outcome`.
         fn why_failed(outcome: Result<RunText, RunError>) -> String {
             match outcome {
-                Err(RunError::Failed(reason)) => reason,
+                Err(RunError::Failed(reason) | RunError::TimedOut(reason)) => reason,
                 other => panic!("the run should have failed, not {other:?}"),
             }
         }
 
         fn failures(engine: &HostEngine) -> u32 {
-            lock(&engine.health).failures
+            lock(&engine.health).own_device.failures()
         }
 
         fn started(engine: &HostEngine) -> u64 {
@@ -597,23 +667,23 @@ mod tests {
             // answers at once.
             assert_eq!(engine.load(&request(), LIMIT), Ok(on_what));
             assert_eq!(started(&engine), 1);
-            assert!(!engine.failing());
+            assert!(!engine.rests(false));
         }
 
         #[test]
         fn a_load_the_helper_refuses_fails_with_its_message_and_ends_the_process() {
             let refusal = load_error("no provider loads the model");
             let (_folder, engine) = engine_with(&format!("{HELLO}\n{refusal}\n{SWALLOW}"));
-            let reason = engine.load(&request(), LIMIT).expect_err("refused");
+            let reason = engine.load(&request(), LIMIT).expect_err("refused").reason;
             assert!(reason.contains("no provider loads the model"), "{reason}");
             assert!(!process_runs(&engine), "without a model it is ended");
             assert_eq!(failures(&engine), 1);
-            assert!(!engine.failing());
+            assert!(!engine.rests(false));
             // The next load starts it again; refused again, the engine
             // gives up.
             assert!(engine.load(&request(), LIMIT).is_err());
             assert_eq!(started(&engine), 2);
-            assert!(engine.failing());
+            assert!(engine.rests(false));
             // Each process counted once, wherever its failure was seen.
             thread::sleep(A_MOMENT);
             assert_eq!(failures(&engine), 2);
@@ -622,7 +692,7 @@ mod tests {
         #[test]
         fn a_helper_that_ends_before_it_loaded_fails_the_load() {
             let (_folder, engine) = engine_with(&format!("{HELLO}\nexit 1"));
-            let reason = engine.load(&request(), LIMIT).expect_err("ended");
+            let reason = engine.load(&request(), LIMIT).expect_err("ended").reason;
             assert!(reason.contains("ended"), "{reason}");
             assert!(!process_runs(&engine));
             assert_eq!(failures(&engine), 1);
@@ -635,7 +705,7 @@ mod tests {
         fn a_helper_that_never_answers_fails_the_load_at_its_limit_and_is_ended() {
             let (_folder, engine) = engine_with(&format!("{HELLO}\n{SWALLOW}"));
             let began = Instant::now();
-            let reason = engine.load(&request(), SHORT).expect_err("too late");
+            let reason = engine.load(&request(), SHORT).expect_err("too late").reason;
             assert!(reason.contains("too long"), "{reason}");
             assert!(began.elapsed() >= SHORT && began.elapsed() < LIMIT);
             assert!(!process_runs(&engine), "a helper that hangs is ended");
@@ -671,7 +741,7 @@ mod tests {
                 assert!(reason.contains("the decoder failed"), "{reason}");
                 assert!(!process_runs(&engine), "after a failed run it is ended");
                 assert_eq!(failures(&engine), 1);
-                assert!(!engine.failing(), "one failed run may be chance");
+                assert!(!engine.rests(false), "one failed run may be chance");
             }
         }
 
@@ -702,16 +772,93 @@ mod tests {
             assert_eq!(failures(&engine), 1);
         }
 
+        /// The person has waited the whole limit for it.
+        #[test]
+        fn a_run_that_takes_too_long_makes_the_helper_rest_on_its_device_at_once() {
+            let (_folder, engine) = loaded(&silent());
+            let run = engine.run(&PCM, &RunRequest::default(), SHORT);
+            assert!(matches!(run, Err(RunError::TimedOut(_))), "{run:?}");
+            assert!(engine.rests(false));
+            assert!(!engine.rests(true), "nothing was said of the CPU");
+            assert!(!engine.failing(), "it can still run on the CPU");
+        }
+
+        #[test]
+        fn a_rest_ends_by_itself_and_one_more_failure_begins_the_next() {
+            let failing = answering(&run_error(1, "the decoder failed"));
+            let (_folder, engine) = engine_with(&failing);
+            let rests = Duration::from_millis(400);
+            lock(&engine.health).own_device = Rest::of([rests; 3]);
+            engine.load(&request(), LIMIT).expect("the helper loads");
+            why_failed(a_run(&engine));
+            why_failed(a_run(&engine));
+            assert!(engine.rests(false));
+            assert!(wait_until(|| !engine.rests(false)), "the rest is over");
+            why_failed(a_run(&engine));
+            assert!(engine.rests(false), "it still fails");
+        }
+
+        #[test]
+        fn what_works_or_fails_on_the_cpu_says_nothing_of_the_gpu() {
+            let on_cpu = LoadRequest {
+                cpu_only: true,
+                ..request()
+            };
+            let load = encode_frame(TAG_LOAD, &run_load_payload(&on_cpu)).len();
+            // The first two helpers on the CPU fail their run, the third
+            // does it.
+            let script = format!(
+                "{COUNT_STARTS}\n{HELLO}\n{LOADED}\n{}\n\
+                 if [ \"$n\" -le 2 ]; then\n{}\nelse\n{}\nfi\n{SWALLOW}",
+                read(load + run_bytes(1)),
+                run_error(1, "the decoder failed"),
+                transcript(1, "Heute"),
+            );
+            let (_folder, engine) = engine_with(&script);
+            lock(&engine.health).own_device.hung(Instant::now());
+            assert!(engine.rests(false) && !engine.rests(true));
+
+            engine.load(&on_cpu, LIMIT).expect("it loads on the CPU");
+            why_failed(a_run(&engine));
+            assert!(!engine.failing(), "one failure there may be chance");
+            why_failed(a_run(&engine));
+            assert!(engine.failing(), "it rests on both");
+
+            assert_eq!(a_run(&engine), text("Heute"));
+            assert!(!engine.rests(true), "it works there");
+            assert!(engine.rests(false), "which says nothing of the GPU");
+            engine.forget_failures();
+            assert!(!engine.rests(false));
+        }
+
+        #[test]
+        fn a_load_says_how_it_failed() {
+            let how = |script: &str, limit| {
+                let (_folder, engine) = engine_with(script);
+                engine.load(&request(), limit).expect_err("it fails").how
+            };
+            let refused = load_error("no provider loads the model");
+            assert_eq!(
+                how(&format!("{HELLO}\n{refused}\n{SWALLOW}"), LIMIT),
+                Failure::Refused
+            );
+            assert_eq!(how(&format!("{HELLO}\nexit 1"), LIMIT), Failure::Broke);
+            assert_eq!(
+                how(&format!("{HELLO}\n{SWALLOW}"), SHORT),
+                Failure::TimedOut
+            );
+        }
+
         #[test]
         fn two_runs_that_fail_in_a_row_make_the_engine_give_up() {
             let (_folder, engine) = loaded(&answering(&run_error(1, "the decoder failed")));
             why_failed(a_run(&engine));
-            assert!(!engine.failing(), "one failed run may be chance");
+            assert!(!engine.rests(false), "one failed run may be chance");
             // The next run starts the helper again. That it loads its
             // model again clears nothing: only a run that succeeds does.
             why_failed(a_run(&engine));
             assert_eq!((started(&engine), failures(&engine)), (2, 2));
-            assert!(engine.failing());
+            assert!(engine.rests(false));
         }
 
         #[test]
@@ -736,7 +883,10 @@ mod tests {
             assert_eq!((started(&engine), failures(&engine)), (2, 0));
             why_failed(a_run(&engine));
             assert_eq!(failures(&engine), 1);
-            assert!(!engine.failing(), "the success cleared the first failure");
+            assert!(
+                !engine.rests(false),
+                "the success cleared the first failure"
+            );
         }
 
         #[test]
@@ -759,11 +909,65 @@ mod tests {
             assert!(!process_runs(&engine), "the cancel ended the process");
             thread::sleep(A_MOMENT);
             assert_eq!(failures(&engine), 0, "a cancel is no failure");
-            assert!(!engine.failing());
+            assert!(!engine.rests(false));
             // The model is still the engine's to hold: the next run
             // starts the helper again and gets its text.
             assert_eq!(a_run(&engine), text("nach dem Abbruch"));
             assert_eq!(started(&engine), 2);
+        }
+
+        /// Someone who waits for a hung helper cancels before the limit: the
+        /// next dictation must not wait for the same hang again.
+        #[test]
+        fn a_cancel_after_a_long_wait_makes_the_helper_rest_where_it_ran() {
+            let (_folder, mut engine) = loaded(&silent());
+            engine.hung_when_cancelled_after = |_, _| Duration::ZERO;
+            let engine = Arc::new(engine);
+            cancel_a_waiting_run(&engine);
+            assert!(engine.rests(false), "it hung, the person says");
+            assert!(!engine.rests(true), "nothing was said of the CPU");
+            thread::sleep(A_MOMENT);
+            assert_eq!(failures(&engine), 1, "counted once");
+        }
+
+        /// Without a GPU the helper takes the CPU by itself, where a run may
+        /// take longer.
+        #[test]
+        fn how_long_a_cancelled_run_may_have_taken_goes_by_the_device_the_model_is_on() {
+            for (provider, on_gpu) in [("cpu", false), ("metal", true)] {
+                let on_it = format!(r#""provider":"{provider}""#);
+                let script = silent().replace(r#""provider":"cpu""#, &on_it);
+                let (_folder, mut engine) = loaded(&script);
+                engine.hung_when_cancelled_after = |on_gpu, _| match on_gpu {
+                    true => Duration::ZERO,
+                    false => Duration::MAX,
+                };
+                let engine = Arc::new(engine);
+                cancel_a_waiting_run(&engine);
+                assert_eq!(engine.rests(false), on_gpu, "{provider}");
+            }
+        }
+
+        /// The wait for the model has a limit of its own, and a load may
+        /// well take long: its cancel says nothing of a hang.
+        #[test]
+        fn a_cancel_while_a_run_waits_for_the_model_is_no_hang() {
+            // The first helper loads, the second one never does.
+            let script = format!(
+                "{COUNT_STARTS}\n{HELLO}\n\
+                 if [ \"$n\" = 1 ]; then\n{LOADED}\nfi\n\
+                 {SWALLOW}"
+            );
+            let (_folder, engine) = loaded(&script);
+            let engine = Arc::new(engine);
+            cancel_a_waiting_run(&engine);
+            let mut engine = Arc::into_inner(engine).expect("no run holds it any more");
+            engine.hung_when_cancelled_after = |_, _| Duration::ZERO;
+            let engine = Arc::new(engine);
+            cancel_a_waiting_run(&engine);
+            assert_eq!(started(&engine), 2);
+            assert!(!engine.rests(false));
+            assert_eq!(failures(&engine), 0);
         }
 
         #[test]
@@ -854,7 +1058,7 @@ mod tests {
             assert!(reason.contains("let go"), "{reason}");
             thread::sleep(A_MOMENT);
             assert_eq!(failures(&engine), 0);
-            assert!(!engine.failing());
+            assert!(!engine.rests(false));
         }
 
         #[test]
@@ -868,7 +1072,10 @@ mod tests {
             engine.load(&another, LIMIT).expect("another model loads");
             assert_eq!(started(&engine), 3);
             thread::sleep(A_MOMENT);
-            assert!(!engine.failing(), "the ones before were ended on purpose");
+            assert!(
+                !engine.rests(false),
+                "the ones before were ended on purpose"
+            );
         }
     }
 }

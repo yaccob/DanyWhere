@@ -930,9 +930,10 @@
         "inServer": "يفرّغ خادم DanyWhere الصوت بالنموذج {{model}}. لم يحمّل هذا الحاسوب أي نموذج.",
         "preparing": "يجهّز DanyWhere المحرّك Sharplight للنموذج {{model}} على هذا الحاسوب. إلى أن ينتهي يتولى transcribe.cpp التفريغ الصوتي كما في السابق.",
         "otherModel": "ليس متاحًا بعد للنموذج {{model}}: يتولى transcribe.cpp التفريغ الصوتي به كما في السابق.",
+        "fileRefused": "لا يستطيع Sharplight قراءة ملف النموذج {{model}}. يتولى transcribe.cpp التفريغ الصوتي به كما في السابق.",
         "notThisComputer": "غير ممكنة على هذا الحاسوب.",
         "noHelper": "هذه النسخة من DanyWhere لا تتضمن البرنامج المساعد لـ Sharplight الخاص بالتفريغ الصوتي.",
-        "failing": "يفشل Sharplight هنا مرارًا. إلى أن يُعاد تشغيل DanyWhere يتولى transcribe.cpp التفريغ الصوتي."
+        "failing": "يفشل Sharplight هنا مرارًا. يتولى transcribe.cpp التفريغ الصوتي مؤقتًا، ويجرّب DanyWhere ‏Sharplight مجددًا لاحقًا."
       },
       "sharplightWhisper": {
         "title": "Whisper عبر Sharplight",

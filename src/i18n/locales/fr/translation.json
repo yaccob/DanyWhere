@@ -930,9 +930,10 @@
         "inServer": "Un serveur DanyWhere transcrit avec le modèle vocal {{model}}. Cet ordinateur n'en a chargé aucun.",
         "preparing": "DanyWhere prépare Sharplight pour le modèle vocal {{model}} sur cet ordinateur. D'ici là, transcribe.cpp transcrit comme avant.",
         "otherModel": "Pas encore pour le modèle vocal {{model}} : transcribe.cpp transcrit avec lui comme avant.",
+        "fileRefused": "Sharplight ne peut pas lire le fichier du modèle vocal {{model}}. transcribe.cpp transcrit avec lui comme avant.",
         "notThisComputer": "Impossible sur cet ordinateur.",
         "noHelper": "Cette version de DanyWhere ne contient pas le programme auxiliaire de Sharplight pour la transcription.",
-        "failing": "Sharplight échoue ici de façon répétée. Jusqu'au redémarrage de DanyWhere, c'est transcribe.cpp qui transcrit."
+        "failing": "Sharplight échoue ici de façon répétée. Pour l'instant, c'est transcribe.cpp qui transcrit ; DanyWhere réessaie Sharplight plus tard."
       },
       "sharplightWhisper": {
         "title": "Whisper avec Sharplight",

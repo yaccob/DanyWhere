@@ -3,9 +3,9 @@
     Tests of danywhere-live-host (../src-live-host) that need no model, no GPU and no Sharplight package: which of a provider's
     devices a load may try (DeviceChoice), how much of a card's memory it keeps free (CardReserve), how the info line lists the
     devices for the app (DeviceList), how a request with a recording is split into its object and its samples (FramePayload), what
-    a run of a whole recording asks for (RunHead) and how the word lists' terms become a prompt that fits (VocabularyPrompt). Run
-    from this folder with `dotnet test`, on the SDK
-    of global.json, the helper's.
+    a run of a whole recording asks for (RunHead), how the word lists' terms become a prompt that fits (VocabularyPrompt) and
+    which models are decoded with Whisper's settings (WhisperDecoding). Run from this folder with `dotnet test`, on the SDK of
+    global.json, the helper's.
     A folder of its own beside src-live-host/, not inside it: the helper's project compiles every .cs file below its folder.
   -->
   <PropertyGroup>
@@ -36,6 +36,7 @@
     <Compile Include="../src-live-host/FramePayload.cs" Link="Helper/FramePayload.cs" />
     <Compile Include="../src-live-host/RunHead.cs" Link="Helper/RunHead.cs" />
     <Compile Include="../src-live-host/VocabularyPrompt.cs" Link="Helper/VocabularyPrompt.cs" />
+    <Compile Include="../src-live-host/WhisperDecoding.cs" Link="Helper/WhisperDecoding.cs" />
     <!-- What a load asks for: its model, provider, live path and the update interval of its streams (LoadHead). -->
     <Compile Include="../src-live-host/LoadHead.cs" Link="Helper/LoadHead.cs" />
   </ItemGroup>

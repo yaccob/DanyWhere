@@ -165,6 +165,25 @@ fn a_stream_in_the_helper_without_a_text_leaves_the_recording_to_a_run_in_the_he
     }
 }
 
+/// The recording whose stream hung was cancelled before its run: the next
+/// one's isn't taken for hung.
+#[test]
+fn a_stream_that_hung_says_nothing_of_the_next_recording() {
+    let (test, _fakes) = held_by_the_helper(UNIFIED);
+    test.manager.stream_hung("the helper took too long");
+    test.runs.streams().answer_finish(None);
+    record(&test, 3);
+
+    let text = test
+        .manager
+        .transcribe_recording(vec![0.25; 3 * FRAME.len()], &test.settings)
+        .unwrap()
+        .text;
+
+    assert_eq!(text, RecordingRuns::TEXT);
+    assert_eq!(test.runs.loads().len(), 1, "{:?}", test.runs.loads());
+}
+
 #[test]
 fn a_cancelled_recording_drops_its_stream_in_the_helper() {
     let (test, _fakes) = held_by_the_helper(UNIFIED);

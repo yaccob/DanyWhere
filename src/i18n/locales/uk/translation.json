@@ -930,9 +930,10 @@
         "inServer": "Сервер DanyWhere виконує транскрипцію з моделлю {{model}}. Цей комп’ютер не завантажив жодної.",
         "preparing": "DanyWhere готує Sharplight для моделі {{model}} на цьому комп’ютері. До того часу транскрипцію, як і раніше, виконує transcribe.cpp.",
         "otherModel": "Для моделі {{model}} поки недоступно: транскрипцію з нею, як і раніше, виконує transcribe.cpp.",
+        "fileRefused": "Sharplight не може прочитати файл моделі {{model}}. Транскрипцію з нею, як і раніше, виконує transcribe.cpp.",
         "notThisComputer": "На цьому комп'ютері неможливо.",
         "noHelper": "У цій збірці DanyWhere немає допоміжної програми Sharplight для транскрипції.",
-        "failing": "Sharplight тут раз у раз дає збій. До перезапуску DanyWhere транскрипцію виконує transcribe.cpp."
+        "failing": "Sharplight тут раз у раз дає збій. Поки що транскрипцію виконує transcribe.cpp; пізніше DanyWhere знову спробує Sharplight."
       },
       "sharplightWhisper": {
         "title": "Whisper через Sharplight",

@@ -47,6 +47,7 @@ pub mod fake_app;
 pub mod dictation_record;
 pub mod field_dictation;
 // DanyWhere: the height of History's text boxes.
+pub mod helper_rescue;
 pub mod history_box;
 pub mod history_entry;
 // DanyWhere: searching History.

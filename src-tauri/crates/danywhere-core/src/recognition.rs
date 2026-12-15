@@ -11,7 +11,8 @@
 //! recording there. The first setting is on as DanyWhere comes where
 //! Sharplight's recognition has run, Whisper's is off everywhere
 //! ([`on_from_the_factory`]); both go when transcribe.cpp leaves the
-//! package.
+//! package. A model file no table names, such as one of the person's own,
+//! goes by its family with the same two settings ([`switch_of_file`]).
 //!
 //! This module decides ([`SharplightRecognition::engine_for`]), says why
 //! Sharplight can't take a model now ([`Unavailable`]) and holds the port
@@ -23,9 +24,10 @@
 //!
 //! Only one engine holds a model at a time, so the memory a dictation needs
 //! doesn't grow. The way back is silent: a model Sharplight can't take is
-//! loaded by the worker as it always was, and a run that fails there is run
-//! again by the worker with the same audio
-//! (`danywhere_transcription::transcription`). A cancel is no failure.
+//! loaded by the worker as it always was, and a load or a run that fails there
+//! is tried another way with the same audio, the worker last
+//! ([`crate::helper_rescue`]; `danywhere_transcription::transcription`). A
+//! cancel is no failure.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -34,7 +36,11 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::helper_rescue::Failure;
 use crate::speech_engine::{SpeechStream, StreamRequest, StreamSink};
+
+mod own_files;
+pub use own_files::{chosen_models, switch_of_file, FileFamily};
 
 /// The engine that holds a dictation's model and runs its recordings. The
 /// settings and a run without a window name it (`worker`, `sharplight`,
@@ -404,8 +410,9 @@ pub const WHISPER_ONLY_ON: Option<Computer> = None;
 
 /// The switch that hands the catalog's model `catalog_id` to Sharplight on
 /// `computer`: [`Switch::Measured`] for a row of [`SHARPLIGHT_RECOGNIZES`],
-/// [`Switch::Whisper`] for one of [`WHISPER_MODELS`]. `None`: no switch
-/// does, as for every file that isn't the catalog's.
+/// [`Switch::Whisper`] for one of [`WHISPER_MODELS`]. `None`: the tables
+/// hand it over on no switch; a file they don't name goes by its family
+/// ([`switch_of_file`]).
 pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch> {
     if has_row(catalog_id, computer) {
         return Some(Switch::Measured);
@@ -545,8 +552,15 @@ pub enum Unavailable {
     NotThisComputer,
     /// This build has no helper.
     NoHelper,
-    /// The model has no row for this computer ([`SHARPLIGHT_RECOGNIZES`]).
+    /// The model has no row for this computer ([`SHARPLIGHT_RECOGNIZES`]),
+    /// and no switch that is on hands its file over by its family
+    /// ([`switch_of_file`]).
     OtherModel,
+    /// DanyWhere: the helper refused the model's file, on the GPU and on the
+    /// CPU: one that is damaged, or laid out for another program. The worker
+    /// runs it, and the app remembers that instead of asking the helper
+    /// again, until the file, the helper or the system is another one.
+    FileRefused,
     /// The helper hasn't run with this model on this system yet: its first
     /// start compiles for a quarter of a minute, which no dictation should
     /// wait for. A preparation in the background does it.
@@ -567,6 +581,26 @@ pub trait RecognitionHost: Send + Sync {
     /// Whether the helper has run with `model` on this system before, so
     /// that loading it takes a second and not a quarter of a minute.
     fn prepared(&self, model: &Path) -> bool;
+    /// DanyWhere: what the header of the file `model` says of its family,
+    /// for a file no table names ([`switch_of_file`]); `None` where it can't
+    /// be read.
+    fn family(&self, model: &Path) -> Option<FileFamily> {
+        let _ = model;
+        None
+    }
+    /// DanyWhere: whether the helper refused the file `model` as it is now,
+    /// so that asking it again would give the same answer.
+    fn refuses(&self, model: &Path) -> bool {
+        let _ = model;
+        false
+    }
+    /// DanyWhere: the helper refused the file `model` for `reason`, on the
+    /// CPU too: to be remembered for this file ([`Self::refuses`]). Not for a
+    /// load that took too long or a process that ended, which say nothing of
+    /// the file.
+    fn refused(&self, model: &Path, reason: &str) {
+        let _ = (model, reason);
+    }
 }
 
 /// What a model is loaded with (the worker's `Load`).
@@ -635,14 +669,50 @@ pub struct RunText {
     pub language: Option<String>,
 }
 
+/// Why an engine didn't load a model.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadError {
+    /// How the load ended, which decides what is tried next
+    /// (`crate::helper_rescue::next`).
+    pub how: Failure,
+    /// Why, as a sentence for the log.
+    pub reason: String,
+}
+
+impl LoadError {
+    /// A load that ended as `how`, for `reason`.
+    pub fn new(how: Failure, reason: impl Into<String>) -> Self {
+        Self {
+            how,
+            reason: reason.into(),
+        }
+    }
+}
+
+/// The engine doesn't take this model, as it says itself.
+impl From<String> for LoadError {
+    fn from(reason: String) -> Self {
+        Self::new(Failure::Refused, reason)
+    }
+}
+
+impl std::fmt::Display for LoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.reason)
+    }
+}
+
 /// How a run ended without a text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RunError {
     /// [`RunEngine::cancel`] stopped it. No failure: nothing runs it again.
     Cancelled,
-    /// The engine failed, ended or took too long. The worker runs the same
-    /// audio.
+    /// The engine failed it or ended. The same audio is run another way
+    /// (`crate::helper_rescue`).
     Failed(String),
+    /// The engine didn't answer in time. The same audio is run another way,
+    /// not in this engine as it was.
+    TimedOut(String),
     /// The engine wasn't reached, or not any more: no session with it
     /// opened in time, or its connection went before it answered. `sent`:
     /// the audio had gone out to it by then. The worker runs the same
@@ -667,9 +737,9 @@ pub trait RunAhead: Send {
 pub trait RunEngine: Send + Sync {
     /// `Load`: starts the engine's process unless it runs, has it load the
     /// model unless it holds it, and waits until it is loaded, `limit` at
-    /// most. `Err` says why it isn't: the process didn't start, refused the
-    /// model or didn't answer in time.
-    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String>;
+    /// most. `Err` says why it isn't: the process didn't start or ended,
+    /// refused the model or didn't answer in time.
+    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, LoadError>;
 
     /// `Run`: transcribes `pcm` (16 kHz mono) with the loaded model and
     /// waits for its text, `limit` at most. A process that ended since the
@@ -684,9 +754,23 @@ pub trait RunEngine: Send + Sync {
     /// Lets the model go and ends the process.
     fn unload(&self);
 
-    /// Whether the engine keeps failing: asking it again would only make a
-    /// dictation wait for nothing. It says so until the app ends.
+    /// Whether the engine keeps failing wherever it runs and rests for a
+    /// while: asking it now would only make a dictation wait for nothing
+    /// (`crate::helper_rescue::Rest`).
     fn failing(&self) -> bool;
+
+    /// Whether the engine rests on one device: on the CPU (`on_cpu`), or on
+    /// the one it takes by itself, its system's GPU where there is one. As
+    /// [`Self::failing`] for an engine that tells no devices apart.
+    fn rests(&self, on_cpu: bool) -> bool {
+        let _ = on_cpu;
+        self.failing()
+    }
+
+    /// Forgets its failures, and a rest with them: the person changed what
+    /// the engine runs on, and the next load is to try that. Nothing to
+    /// forget, the default, for an engine that keeps no count.
+    fn forget_failures(&self) {}
 
     /// A run on the model the engine holds whose audio isn't all spoken yet,
     /// `longest` samples at most: for an engine behind a connection, which
@@ -743,6 +827,32 @@ impl SharplightRecognition {
         tried_on(self.host.computer())
     }
 
+    /// DanyWhere: the helper refused the model's file, on the CPU too: the
+    /// worker runs it from now on ([`Unavailable::FileRefused`]), until the
+    /// file, the helper or the system is another one
+    /// ([`RecognitionHost::refused`]).
+    pub fn file_refused(&self, model: &Path, reason: &str) {
+        self.host.refused(model, reason);
+    }
+
+    /// DanyWhere: whether the helper is prepared for the file `model`
+    /// ([`RecognitionHost::prepared`]), so that its load takes a second. One
+    /// only Sharplight reads is loaded before that too, and may compile
+    /// first.
+    pub fn prepared(&self, model: &Path) -> bool {
+        self.host.prepared(model)
+    }
+
+    /// Whether the transcription worker can hold the model at `model` until
+    /// the helper is prepared for it. Not a file of a family only Sharplight
+    /// reads ([`FileFamily::worker_runs`]); one whose header says nothing is
+    /// left to the worker.
+    pub fn worker_runs(&self, model: &Path) -> bool {
+        self.host
+            .family(model)
+            .is_none_or(|family| !family.stays() || family.worker_runs())
+    }
+
     /// Whether Sharplight takes the model at `model`, the catalog's
     /// `catalog_id`, now, were the setting `recognition_through_sharplight`
     /// on ([`Self::ready_on`] with [`Switch::Measured`]); else why not.
@@ -791,11 +901,14 @@ impl SharplightRecognition {
             return Err(Unavailable::NoHelper);
         }
         if let Some(switches) = switches {
-            let waits_for = switch_of(catalog_id, self.host.computer());
+            let waits_for = self.switch_for(catalog_id, model);
             if !waits_for.is_some_and(|switch| switches.has(switch)) {
                 return Err(Unavailable::OtherModel);
             }
-            if !self.host.prepared(model) {
+            if self.host.refuses(model) {
+                return Err(Unavailable::FileRefused);
+            }
+            if !self.host.prepared(model) && self.worker_runs(model) {
                 return Err(Unavailable::NotPrepared);
             }
         }
@@ -803,6 +916,34 @@ impl SharplightRecognition {
             return Err(Unavailable::Failing);
         }
         Ok(())
+    }
+
+    /// The switch that hands the model at `model` over: the tables' for a
+    /// model they name ([`switch_of`]), else by what its file's header says
+    /// of its family ([`switch_of_file`]).
+    fn switch_for(&self, catalog_id: Option<&str>, model: &Path) -> Option<Switch> {
+        let computer = self.host.computer();
+        switch_of(catalog_id, computer).or_else(|| {
+            let family = self.host.family(model)?;
+            switch_of_file(catalog_id, &family, computer)
+        })
+    }
+
+    /// Whether Sharplight would take the model now ([`Self::engine_for`])
+    /// were its engine not resting after failures.
+    pub fn only_rests(
+        &self,
+        wish: Wish,
+        catalog_id: Option<&str>,
+        model: &Path,
+        pinned_device: bool,
+    ) -> bool {
+        let switches = match wish {
+            Wish::Forced(Engine::Worker | Engine::Server) => return false,
+            Wish::Forced(Engine::Sharplight) => None,
+            Wish::Settings(switches) => Some(switches),
+        };
+        !pinned_device && self.ready_with(catalog_id, model, switches) == Err(Unavailable::Failing)
     }
 
     /// The engine that loads the model at `model`, the catalog's
@@ -839,13 +980,13 @@ impl SharplightRecognition {
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::{
-        Computer, LoadRequest, Loaded, RecognitionHost, RunAhead, RunEngine, RunError, RunRequest,
-        RunText,
+        Computer, FileFamily, LoadError, LoadRequest, Loaded, RecognitionHost, RunAhead, RunEngine,
+        RunError, RunRequest, RunText,
     };
     use crate::speech_engine::testing::RecordingEngine;
     use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest, StreamSink};
     use std::collections::VecDeque;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
     use std::time::Duration;
 
@@ -858,9 +999,13 @@ pub mod testing {
         unloads: usize,
         /// What the next loads and runs answer; without one a load
         /// succeeds and a run gives [`RecordingRuns::TEXT`].
-        load_answers: VecDeque<Result<Loaded, String>>,
+        load_answers: VecDeque<Result<Loaded, LoadError>>,
         run_answers: VecDeque<Result<RunText, RunError>>,
         failing: bool,
+        /// The devices it rests on, beside `failing`: the GPU's, the CPU's.
+        rests: [bool; 2],
+        /// How often its failures were to be forgotten.
+        forgotten: usize,
         /// Whether it takes a run's audio while it is spoken, what it was
         /// handed so, and what the next of them answer at their finish.
         takes_runs_ahead: bool,
@@ -933,7 +1078,7 @@ pub mod testing {
         }
 
         /// The next load not answered yet answers `answer`.
-        pub fn answer_load(&self, answer: Result<Loaded, String>) {
+        pub fn answer_load(&self, answer: Result<Loaded, LoadError>) {
             self.seen().load_answers.push_back(answer);
         }
 
@@ -945,6 +1090,17 @@ pub mod testing {
         /// From now on the engine says it keeps failing.
         pub fn fail(&self) {
             self.seen().failing = true;
+        }
+
+        /// From now on the engine says it rests on the CPU (`on_cpu`) or on
+        /// the GPU; or, with `rests` false, no longer.
+        pub fn rest(&self, on_cpu: bool, rests: bool) {
+            self.seen().rests[usize::from(on_cpu)] = rests;
+        }
+
+        /// How often the engine was told to forget its failures.
+        pub fn forgotten(&self) -> usize {
+            self.seen().forgotten
         }
 
         /// From now on the engine takes a run's audio while it is spoken.
@@ -998,7 +1154,7 @@ pub mod testing {
     }
 
     impl RunEngine for RecordingRuns {
-        fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, String> {
+        fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, LoadError> {
             let mut seen = self.seen();
             seen.loads.push(request.clone());
             seen.load_answers.pop_front().unwrap_or_else(|| {
@@ -1037,7 +1193,20 @@ pub mod testing {
         }
 
         fn failing(&self) -> bool {
-            self.seen().failing
+            let seen = self.seen();
+            seen.failing || seen.rests == [true, true]
+        }
+
+        fn rests(&self, on_cpu: bool) -> bool {
+            let seen = self.seen();
+            seen.failing || seen.rests[usize::from(on_cpu)]
+        }
+
+        fn forget_failures(&self) {
+            let mut seen = self.seen();
+            seen.forgotten += 1;
+            seen.failing = false;
+            seen.rests = [false, false];
         }
 
         fn begin_run(&self, longest: usize) -> Option<Box<dyn RunAhead>> {
@@ -1067,6 +1236,8 @@ pub mod testing {
         runs_here: bool,
         has_helper: bool,
         prepared: bool,
+        family: Option<FileFamily>,
+        refused: Vec<(PathBuf, String)>,
     }
 
     /// A computer and an app with everything Sharplight's recognition
@@ -1084,6 +1255,8 @@ pub mod testing {
                 runs_here: true,
                 has_helper: true,
                 prepared: true,
+                family: None,
+                refused: Vec::new(),
             })))
         }
     }
@@ -1117,6 +1290,16 @@ pub mod testing {
         pub fn prepared_now(&self) {
             self.facts().prepared = true;
         }
+
+        /// Every model file's header says this of its family.
+        pub fn of_family(&self, family: FileFamily) {
+            self.facts().family = Some(family);
+        }
+
+        /// The files the helper refused, each with the reason, in order.
+        pub fn refusals(&self) -> Vec<(PathBuf, String)> {
+            self.facts().refused.clone()
+        }
     }
 
     impl RecognitionHost for FakeHost {
@@ -1134,6 +1317,20 @@ pub mod testing {
 
         fn prepared(&self, _model: &Path) -> bool {
             self.facts().prepared
+        }
+
+        fn family(&self, _model: &Path) -> Option<FileFamily> {
+            self.facts().family.clone()
+        }
+
+        fn refuses(&self, model: &Path) -> bool {
+            self.facts().refused.iter().any(|(file, _)| file == model)
+        }
+
+        fn refused(&self, model: &Path, reason: &str) {
+            self.facts()
+                .refused
+                .push((model.to_path_buf(), reason.to_string()));
         }
     }
 }
@@ -1846,8 +2043,9 @@ mod tests {
             live: false,
         };
         let limit = Duration::from_secs(1);
-        engine.answer_load(Err("no device".to_string()));
-        assert_eq!(engine.load(&load, limit), Err("no device".to_string()));
+        let refused = LoadError::from("no device".to_string());
+        engine.answer_load(Err(refused.clone()));
+        assert_eq!(engine.load(&load, limit), Err(refused));
         assert!(engine.load(&load, limit).is_ok());
 
         let german = RunRequest {
@@ -1945,7 +2143,7 @@ mod tests {
         /// Runs whole recordings and says nothing of streams.
         struct WholeOnly;
         impl RunEngine for WholeOnly {
-            fn load(&self, _: &LoadRequest, _: Duration) -> Result<Loaded, String> {
+            fn load(&self, _: &LoadRequest, _: Duration) -> Result<Loaded, LoadError> {
                 Ok(Loaded::default())
             }
             fn run(&self, _: &[f32], _: &RunRequest, _: Duration) -> Result<RunText, RunError> {

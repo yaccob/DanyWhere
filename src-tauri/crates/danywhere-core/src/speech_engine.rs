@@ -80,9 +80,9 @@ pub trait SpeechEngine: Send + Sync {
     /// starts it again.
     fn unload(&self);
 
-    /// Whether the engine keeps failing to start or to load: asking it
-    /// again would only make a dictation wait for nothing. It says so until
-    /// the app ends.
+    /// Whether the engine keeps failing to start or to load and rests for a
+    /// while: asking it now would only make a dictation wait for nothing
+    /// (`crate::helper_rescue::Rest`).
     fn failing(&self) -> bool;
 }
 

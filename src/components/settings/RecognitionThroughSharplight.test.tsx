@@ -46,11 +46,12 @@ const IN_WORKER = `transcribe.cpp has loaded the speech model ${NAME}. Sharpligh
 const IN_SERVER = `A DanyWhere server transcribes with the speech model ${NAME}. This computer has loaded none.`;
 const PREPARING = `DanyWhere is preparing Sharplight for the speech model ${NAME} on this computer. Until it is done, transcribe.cpp transcribes as before.`;
 const OTHER_MODEL = `Not yet for the speech model ${NAME}: transcribe.cpp transcribes with it as before.`;
+const FILE_REFUSED = `Sharplight can't read the file of the speech model ${NAME}. transcribe.cpp transcribes with it as before.`;
 const NOT_HERE = "Not possible on this computer.";
 const NO_HELPER =
   "This build of DanyWhere has no Sharplight helper for transcription.";
 const FAILING =
-  "Sharplight keeps failing here. Until DanyWhere restarts, transcribe.cpp transcribes.";
+  "Sharplight keeps failing here. For now, transcribe.cpp transcribes; DanyWhere tries Sharplight again later.";
 
 /** Every line the row can say under its switch. */
 const LINES = [
@@ -60,6 +61,7 @@ const LINES = [
   IN_SERVER,
   PREPARING,
   OTHER_MODEL,
+  FILE_REFUSED,
   NOT_HERE,
   NO_HELPER,
   FAILING,
@@ -167,6 +169,9 @@ describe("Transcribe with Sharplight, on the Debug page", () => {
     const cases: [RecognitionState, string][] = [
       [state("not_prepared", "worker"), PREPARING],
       [state("other_model", "worker"), OTHER_MODEL],
+      // A file of the person's own that is damaged, or laid out for another
+      // program.
+      [state("file_refused", "worker"), FILE_REFUSED],
       [state("not_this_computer", "worker"), NOT_HERE],
       [state("no_helper", null), NO_HELPER],
       [state("failing", "worker"), FAILING],

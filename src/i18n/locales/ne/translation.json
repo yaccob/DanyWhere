@@ -930,9 +930,10 @@
         "inServer": "एउटा DanyWhere सर्भरले मोडेल {{model}} बाट ट्रान्सक्रिप्सन गर्छ। यो कम्प्युटरले कुनै मोडेल लोड गरेको छैन।",
         "preparing": "DanyWhere ले यो कम्प्युटरमा मोडेल {{model}} का लागि Sharplight तयार गर्दैछ। त्यतिन्जेल transcribe.cpp ले पहिले जस्तै ट्रान्सक्रिप्सन गर्छ।",
         "otherModel": "मोडेल {{model}} का लागि अझै छैन: यससँग transcribe.cpp ले पहिले जस्तै ट्रान्सक्रिप्सन गर्छ।",
+        "fileRefused": "Sharplight ले मोडेल {{model}} को फाइल पढ्न सक्दैन। यससँग transcribe.cpp ले पहिले जस्तै ट्रान्सक्रिप्सन गर्छ।",
         "notThisComputer": "यो कम्प्युटरमा सम्भव छैन।",
         "noHelper": "DanyWhere को यो बिल्डमा ट्रान्सक्रिप्सनका लागि Sharplight को सहायक प्रोग्राम छैन।",
-        "failing": "Sharplight यहाँ बारम्बार असफल भइरहेको छ। DanyWhere पुनः सुरु नभएसम्म transcribe.cpp ले ट्रान्सक्रिप्सन गर्छ।"
+        "failing": "Sharplight यहाँ बारम्बार असफल भइरहेको छ। अहिलेलाई transcribe.cpp ले ट्रान्सक्रिप्सन गर्छ; DanyWhere ले पछि Sharplight फेरि प्रयास गर्छ।"
       },
       "sharplightWhisper": {
         "title": "Sharplight बाट Whisper",

@@ -930,9 +930,10 @@
         "inServer": "Egy DanyWhere szerver ír át a(z) {{model}} modellel. Ez a számítógép egyet sem töltött be.",
         "preparing": "A DanyWhere előkészíti a Sharplight motort a(z) {{model}} modellhez ezen a számítógépen. Addig továbbra is a transcribe.cpp ír át.",
         "otherModel": "A(z) {{model}} modellhez még nem: azzal továbbra is a transcribe.cpp ír át.",
+        "fileRefused": "A Sharplight nem tudja beolvasni a(z) {{model}} modell fájlját. Azzal továbbra is a transcribe.cpp ír át.",
         "notThisComputer": "Ezen a számítógépen nem lehetséges.",
         "noHelper": "A DanyWhere ezen változata nem tartalmazza a Sharplight segédprogramját az átíráshoz.",
-        "failing": "A Sharplight itt ismételten hibázik. A DanyWhere újraindításáig a transcribe.cpp ír át."
+        "failing": "A Sharplight itt ismételten hibázik. Egyelőre a transcribe.cpp ír át; a DanyWhere később újra megpróbálja a Sharplightot."
       },
       "sharplightWhisper": {
         "title": "Whisper a Sharplight motorral",

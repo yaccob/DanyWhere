@@ -5,12 +5,14 @@ after the other, with transcribe.cpp and with Sharplight on this computer?
   app-models-check.py --app <program> --models-dir <dir> --models "<catalog id> …" --wav <16 kHz mono 16 bit>
                       --expect "<the words spoken>" --work <dir> --reports <dir>
                       [--long-copies 10] [--engines worker,sharplight] [--label <text>] [--summary <file>]
-                      [--catalog <catalog.json>] [--mirror <url>]
+                      [--catalog <catalog.json>] [--mirror <url>] [--hugging-face <url>] [--selection <model_selection.toml>]
 
 For each model, by its id in DanyWhere's catalog (src-tauri/crates/danywhere-core/src/catalog/catalog.json):
 
   1. the file the app downloads for it, from DanyWhere's mirror (model_selection.toml), checked against the catalog's
-     size and checksum; it is deleted once the model is through, so that a runner's disk holds one model at a time
+     size and checksum; it is deleted once the model is through, so that a runner's disk holds one model at a time.
+     "<catalog id>@<quantization>" takes another file of the model's (Q4_K_M, F16), and any model of the catalog's that
+     DanyWhere doesn't offer, as a person puts it into the models folder: from Hugging Face, which has them all
   2. scripts/ci/app-transcribe-check.py with the recording, each engine twice (the faster run counts), and, where the
      catalog says the model streams, each engine's own stream, which writes a dictation's text there
   3. the same check with a longer recording: --long-copies times the same one, a second of silence after each, which
@@ -49,6 +51,19 @@ def mirror_of(selection):
     return found.group(1)
 
 
+def offered_in(selection):
+    """The catalog ids of the models DanyWhere offers."""
+    return set(re.findall(r'^id = "([^"]+)"$', selection.read_text(encoding="utf-8"), re.MULTILINE))
+
+
+def parted(named, catalog):
+    """The model of `<catalog id>` or `<catalog id>@<quantization>` and its quantization; None when the catalog has neither."""
+    model_id, _, quant = named.partition("@")
+    model = catalog.get(model_id)
+    quant = quant or (model or {}).get("quant")
+    return (model, quant) if model and quant in model["files"] else None
+
+
 def sha256_of(path):
     digest = hashlib.sha256()
     with open(path, "rb") as file:
@@ -57,20 +72,24 @@ def sha256_of(path):
     return digest.hexdigest()
 
 
-def fetch(model, mirror, folder):
-    """Downloads the model's default file and returns it; raises when it is not the catalog's."""
-    default = model["files"][model["quant"]]
-    url = f"{mirror}/{model['id']}-{model['revision'][:12]}/{default['filename']}"
-    target = folder / default["filename"]
+def fetch(model, quant, args, offered, folder):
+    """Downloads the model's file of that quantization and returns it; raises when it is not the catalog's. The mirror holds
+    the default files of the offered models alone."""
+    wanted = model["files"][quant]
+    if model["id"] in offered and quant == model["quant"]:
+        url = f"{args.mirror}/{model['id']}-{model['revision'][:12]}/{wanted['filename']}"
+    else:
+        url = f"{args.hugging_face}/{model['repository']}/resolve/{model['revision']}/{wanted['filename']}"
+    target = folder / wanted["filename"]
     started = time.monotonic()
     request = urllib.request.Request(url, headers={"User-Agent": "ci-speech-check/1.0"})
     with urllib.request.urlopen(request, timeout=120) as answer, open(target, "wb") as file:
         for block in iter(lambda: answer.read(1 << 20), b""):
             file.write(block)
     size, checksum = target.stat().st_size, sha256_of(target)
-    if size != default["size"] or checksum != default["sha256"]:
+    if size != wanted["size"] or checksum != wanted["sha256"]:
         target.unlink()
-        raise ValueError(f"{url}: {size} bytes, checksum {checksum}; the catalog says {default['size']}, {default['sha256']}")
+        raise ValueError(f"{url}: {size} bytes, checksum {checksum}; the catalog says {wanted['size']}, {wanted['sha256']}")
     print(f"{target.name}: {size} bytes in {time.monotonic() - started:.0f} s, checksum as in the catalog", flush=True)
     return target
 
@@ -86,9 +105,9 @@ def longer(wav, copies, target):
     return target
 
 
-def check(args, model, model_file, wav, expect, name, extra):
-    """One call of app-transcribe-check.py: whether every run counted, and its report."""
-    report = Path(args.reports) / f"{model['id']}-{name}.json"
+def check(args, named, model_id, model_file, wav, expect, name, extra):
+    """One call of app-transcribe-check.py: whether every run counted, and its report. `model_id` is the app's."""
+    report = Path(args.reports) / f"{named.replace('@', '-')}-{name}.json"
     done = subprocess.run(
         [
             sys.executable,
@@ -97,10 +116,10 @@ def check(args, model, model_file, wav, expect, name, extra):
             "--wav", str(wav),
             "--model-file", str(model_file),
             "--models-dir", args.models_dir,
-            "--model-id", f"{model['repository']}/{model_file.name}",
+            "--model-id", model_id,
             "--engines", args.engines,
             "--expect", expect,
-            "--label", f"{args.label}, {model['id']}, {name}",
+            "--label", f"{args.label}, {named}, {name}",
             "--report", str(report),
             *extra,
         ]
@@ -161,19 +180,22 @@ def main():
     parser.add_argument("--summary")
     parser.add_argument("--catalog", default=str(CORE / "catalog" / "catalog.json"))
     parser.add_argument("--mirror")
+    parser.add_argument("--hugging-face", default="https://huggingface.co")
+    parser.add_argument("--selection", default=str(CORE / "model_selection.toml"))
     args = parser.parse_args()
 
-    for name, path in (("--app", args.app), ("--wav", args.wav), ("--catalog", args.catalog)):
+    for name, path in (("--app", args.app), ("--wav", args.wav), ("--catalog", args.catalog), ("--selection", args.selection)):
         if not os.path.isfile(path):
             return bad_input(f"{name}: no such file: {path}")
     catalog = {model["id"]: model for model in json.loads(Path(args.catalog).read_text(encoding="utf-8"))["models"]}
     ids = args.models.split()
-    unknown = [model_id for model_id in ids if model_id not in catalog]
+    unknown = [named for named in ids if parted(named, catalog) is None]
     if not ids or unknown:
         return bad_input(f"--models takes ids of the catalog, not {', '.join(unknown) or 'none at all'}")
     if args.long_copies < 0:
         return bad_input("--long-copies must be 0 or more")
-    mirror = args.mirror or mirror_of(CORE / "model_selection.toml")
+    args.mirror = args.mirror or mirror_of(Path(args.selection))
+    offered = offered_in(Path(args.selection))
     work = Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
     Path(args.reports).mkdir(parents=True, exist_ok=True)
@@ -186,19 +208,21 @@ def main():
     rows, failed = [], []
     for model_id in ids:
         print(f"\n== {model_id}", flush=True)
-        model = catalog[model_id]
+        model, quant = parted(model_id, catalog)
         try:
-            model_file = fetch(model, mirror, work)
+            model_file = fetch(model, quant, args, offered, work)
         except (OSError, ValueError) as error:
             print(f"FAILED: {error}", flush=True)
             rows.append((model_id, "", "", f"FAILED: not downloaded ({error})", "", "", "", "", ""))
             failed.append(model_id)
             continue
+        # The app knows every file of a model it offers by the repository and the file, and any other by the file's name.
+        app_id = f"{model['repository']}/{model_file.name}" if model["id"] in offered else model_file.stem
         for name, wav, expect in recordings:
             extra = ["--repeat", str(REPEAT)] if name == "short" else []
             if name == "short" and model["capabilities"]["streaming"]:
                 extra.append("--stream")
-            counted, report = check(args, model, model_file, wav, expect, name, extra)
+            counted, report = check(args, model_id, app_id, model_file, wav, expect, name, extra)
             rows += rows_of(model_id, name, report)
             if not counted and model_id not in failed:
                 failed.append(model_id)

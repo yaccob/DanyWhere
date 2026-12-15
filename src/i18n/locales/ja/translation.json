@@ -930,9 +930,10 @@
         "inServer": "DanyWhere サーバーがモデル {{model}} で文字起こしを行っています。このコンピューターはモデルを読み込んでいません。",
         "preparing": "DanyWhere がこのコンピューターでモデル {{model}} 用に Sharplight を準備しています。完了するまでは、これまでどおり transcribe.cpp が文字起こしを行います。",
         "otherModel": "モデル {{model}} にはまだ対応していません。これまでどおり transcribe.cpp が文字起こしを行います。",
+        "fileRefused": "Sharplight はモデル {{model}} のファイルを読み込めません。これまでどおり transcribe.cpp が文字起こしを行います。",
         "notThisComputer": "このコンピューターでは利用できません。",
         "noHelper": "この DanyWhere のビルドには、文字起こし用の Sharplight ヘルパーが含まれていません。",
-        "failing": "ここでは Sharplight の失敗が続いています。DanyWhere を再起動するまで、transcribe.cpp が文字起こしを行います。"
+        "failing": "ここでは Sharplight の失敗が続いています。当面は transcribe.cpp が文字起こしを行い、DanyWhere は後でもう一度 Sharplight を試します。"
       },
       "sharplightWhisper": {
         "title": "Sharplight で Whisper",
