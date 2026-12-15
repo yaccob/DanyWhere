@@ -235,6 +235,14 @@ pub trait History {
         entry_id: i64,
         selection: &EntrySelection,
     ) -> anyhow::Result<()>;
+    /// DanyWhere: stores the collected context's `pieces` that went along
+    /// with the entry's post-processing, in their order
+    /// (`HistoryManager::record_entry_pieces`).
+    fn record_entry_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &[crate::collected_context::ContextPiece],
+    ) -> anyhow::Result<()>;
     /// The entry `entry_id`; `None` when it is gone or can't be read.
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry>;
     /// Remembers what a saved dictation was made with, for redoing it for

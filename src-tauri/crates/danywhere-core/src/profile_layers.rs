@@ -2316,6 +2316,7 @@ mod tests {
             send_context: true,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         }];
         let mut on_tab = defaults(&s).bindings["copy_last_transcript"].clone();
         on_tab.current_binding = "tab".to_string();
@@ -2342,6 +2343,7 @@ mod tests {
             send_context: false,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         };
         set_entry(
             &mut s,

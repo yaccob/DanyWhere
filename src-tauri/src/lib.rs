@@ -265,6 +265,19 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(sharplight.clone());
     sharplight.set_target(sharplight_target);
     app_handle.manage(history_manager.clone());
+    // DanyWhere: the collected context, one collection per app, from its
+    // file beside the settings file (`danywhere_storage::context_file`);
+    // the dictation takes its pieces when a recording ends. Without the
+    // app's data folder there is none, and a dictation goes on without.
+    match paths.data_dir() {
+        Ok(folder) => {
+            let (collection, _opened) = danywhere_storage::context_file::open(&folder);
+            app_handle.manage(Arc::new(collection));
+        }
+        Err(error) => log::warn!(
+            "The collected context isn't opened, as the app's data folder is unknown: {error}"
+        ),
+    }
     app_handle.manage(tray::TrayState::new());
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).

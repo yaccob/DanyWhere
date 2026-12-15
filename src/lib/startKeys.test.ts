@@ -78,6 +78,7 @@ const hold = (
   send_context: false,
   post_processes: false,
   prompt_id: "",
+  send_collected_context: true,
   ...extra,
 });
 

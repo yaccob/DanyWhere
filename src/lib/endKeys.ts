@@ -40,7 +40,8 @@ export const nameToStore = (typed: string, followed: string): string => {
 };
 
 /** A new entry with combination `shortcut` for `existing`, with an id none
- * has and no own name: an end shortcut (`end_<now>`) or, with `prefix`
+ * has, no own name and the collected context on (as the backend's
+ * `EndKey::default`): an end shortcut (`end_<now>`) or, with `prefix`
  * "hold" or "instruction", a hold (`hold_<now>`) or instruction shortcut
  * (`instruction_<now>`). */
 export const newEndKey = (
@@ -60,6 +61,7 @@ export const newEndKey = (
     send_context: false,
     post_processes: false,
     prompt_id: "",
+    send_collected_context: true,
   };
 };
 

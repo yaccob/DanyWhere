@@ -1318,3 +1318,64 @@ fn a_redo_that_transcribes_again_takes_the_prompt_of_the_targets_end() {
         "{calls:?}"
     );
 }
+
+/// DanyWhere: what the entry of a dictation keeps of the collected context
+/// that went along with it.
+fn kept_pieces() -> Vec<crate::collected_context::ContextPiece> {
+    vec![
+        crate::collected_context::ContextPiece {
+            text: "Die Fähre nach Juist fährt um 9:40".to_string(),
+            app: Some("Fahrplan".to_string()),
+        },
+        crate::collected_context::ContextPiece {
+            text: "Zimmer 12, zweiter Stock".to_string(),
+            app: None,
+        },
+    ]
+}
+
+/// DanyWhere: the redo for another application's profile sends the
+/// collected context the entry keeps, as the target's end says, whether it
+/// post-processes again or transcribes again first; an entry without any
+/// sends none.
+#[test]
+fn the_redo_for_another_profile_sends_the_pieces_the_entry_keeps() {
+    use testing::FakeRedo;
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    // Post-processed again, then transcribed again first.
+    let again = choosing_mail(formal);
+    let anew = choosing_mail(|mail| {
+        formal(mail);
+        mail.selected_model = "whisper".to_string();
+    });
+    for (way, settings) in [("again", again), ("anew", anew)] {
+        for (target_sends, entry_keeps) in [(true, true), (true, false), (false, true)] {
+            let mut settings = settings.clone();
+            for profile in &mut settings.profiles {
+                for end in &mut profile.values.end_keys {
+                    end.send_collected_context = target_sends;
+                }
+            }
+            let made = made_in_defaults(&settings, e.id, end_with(false), true);
+            let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+            if entry_keeps {
+                ports.entry_pieces = kept_pieces();
+            }
+            let insert = for_insert(&ports, &e, &settings, &|_| {});
+            assert!(insert.is_some());
+            let expected = if target_sends && entry_keeps {
+                kept_pieces()
+            } else {
+                Vec::new()
+            };
+            assert_eq!(
+                ports.pieces_sent(),
+                [expected],
+                "{way}: target sends {target_sends}, entry keeps {entry_keeps}"
+            );
+        }
+    }
+}
