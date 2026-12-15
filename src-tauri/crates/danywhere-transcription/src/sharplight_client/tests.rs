@@ -1191,12 +1191,139 @@ fn a_chat_goes_to_the_servers_base_with_the_key_or_the_token_the_sign_in_gives_n
     );
 }
 
-/// DanyWhere (user, 2026-12-12, 284 a): the model list keeps the link's
-/// connection open between dictations, so a dictation's pieces and its
-/// post-processing find it open.
+/// DanyWhere (user, 2026-12-12, 284 a): a dictation's pieces and its
+/// post-processing find the link's connection open: a dictation that finds
+/// the last ask fresh ([`SharplightClient::before_use`]) finds the
+/// connection of that ask still open.
 #[test]
-fn the_link_keeps_a_connection_open_longer_than_it_polls() {
-    assert!(KEEP_OPEN > POLL_EVERY);
+fn the_link_keeps_a_connection_open_longer_than_a_dictation_counts_its_last_ask_fresh() {
+    assert!(KEEP_OPEN > Rhythm::APP.fresh_for_use);
+}
+
+/// How often the stub was asked for its model list.
+fn models_asked(stub: &Stub) -> usize {
+    stub.seen_at("/v1/models").len()
+}
+
+/// `client` set to `stub` with the test key.
+fn set_to(client: SharplightClient, stub: &Stub) -> SharplightClient {
+    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
+    client
+}
+
+/// DanyWhere (sidecar qa/2026-12-15_0118): an app left running asked the
+/// server's model list every 15 s, day and night, 240 times an hour for
+/// each installation. A link that reaches its server asks at once and then
+/// only every few minutes: in the app's rhythm, a thousand times faster,
+/// 20 minutes are 1.2 s.
+#[test]
+fn a_link_that_reaches_its_server_asks_it_only_every_few_minutes() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    let client = set_to(
+        SharplightClient::start_with(Rhythm::APP.faster(1000)),
+        &stub,
+    );
+    until("connected", || connected(&client));
+    std::thread::sleep(Duration::from_millis(1100));
+    let asked = models_asked(&stub);
+    assert!(
+        (3..=5).contains(&asked),
+        "asked {asked} times in about 19 minutes of the app's time; at once and every five minutes are 4"
+    );
+    assert!(connected(&client));
+}
+
+/// A server the link doesn't reach is asked again soon, and then less and
+/// less often: in the app's rhythm, a thousand times faster, 5 s are 5 ms
+/// and the longest wait is five minutes.
+#[test]
+fn a_link_that_reaches_no_server_asks_less_and_less_often() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    let client = set_to(
+        SharplightClient::start_with(Rhythm::APP.faster(1000)),
+        &stub,
+    );
+    until("down", || matches!(client.state(), LinkState::Down(_)));
+    std::thread::sleep(Duration::from_millis(500));
+    let first_half = models_asked(&stub);
+    std::thread::sleep(Duration::from_millis(500));
+    let second_half = models_asked(&stub) - first_half;
+    assert!(
+        (4..=9).contains(&first_half),
+        "asked {first_half} times in the first 8 minutes of the app's time; after 0, 5, 15, 35, 75, 155 and 315 s are 7"
+    );
+    assert!(
+        second_half <= 3,
+        "asked {second_half} times in the next 8 minutes; after 615 and 915 s are 2"
+    );
+}
+
+/// A dictation about to use the server has the link ask first when its
+/// last ask is old, so the dictation finds a connection open and what the
+/// server offers now; after a fresh one it asks nothing.
+#[test]
+fn a_dictation_about_to_use_the_server_has_the_link_ask_when_its_last_ask_is_old() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    let rhythm = Rhythm {
+        fresh_for_use: Duration::from_millis(300),
+        gap: Duration::from_millis(20),
+        ..Rhythm::every(Duration::from_secs(60))
+    };
+    let client = set_to(SharplightClient::start_with(rhythm), &stub);
+    until("connected", || connected(&client));
+    assert_eq!(models_asked(&stub), 1);
+
+    client.before_use();
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(
+        models_asked(&stub),
+        1,
+        "the last ask is fresh: nothing asked"
+    );
+
+    std::thread::sleep(Duration::from_millis(300));
+    client.before_use();
+    until("asked before the dictation", || models_asked(&stub) == 2);
+    client.before_use();
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(models_asked(&stub), 2, "asked a moment ago: nothing more");
+}
+
+/// Somebody who looks at what the server offers has the link ask at once,
+/// but not twice within the rhythm's gap; the same server set again counts
+/// as such a look.
+#[test]
+fn whoever_looks_has_the_link_ask_at_once_but_not_twice_within_the_gap() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    let rhythm = Rhythm {
+        gap: Duration::from_millis(300),
+        ..Rhythm::every(Duration::from_secs(60))
+    };
+    let client = set_to(SharplightClient::start_with(rhythm), &stub);
+    until("connected", || connected(&client));
+    assert_eq!(models_asked(&stub), 1);
+
+    client.ask_now();
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(models_asked(&stub), 1, "within the gap: nothing asked");
+
+    std::thread::sleep(Duration::from_millis(300));
+    client.ask_now();
+    until("asked at once", || models_asked(&stub) == 2);
+    client.ask_now();
+    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(models_asked(&stub), 2, "asked a moment ago: nothing more");
+
+    std::thread::sleep(Duration::from_millis(300));
+    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
+    until("the same server set again asks", || {
+        models_asked(&stub) == 3
+    });
 }
 
 /// A task on the link's runtime gives what it gives.
