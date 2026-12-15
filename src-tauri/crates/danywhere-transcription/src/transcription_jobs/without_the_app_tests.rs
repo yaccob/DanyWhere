@@ -38,6 +38,35 @@ impl FakePostProcessing {
     }
 }
 
+/// The word list check isn't asked of these fakes: their entries have no
+/// word list.
+impl danywhere_core::word_list_check::CheckNames for FakePostProcessing {
+    fn check_names<'a>(
+        &'a self,
+        _settings: &'a AppSettings,
+        _text: &'a str,
+        _candidates: &'a [danywhere_core::transcript_text::WordListMatch],
+    ) -> danywhere_core::word_list_check::CheckAnswer<'a> {
+        Box::pin(async { Err("no word list check in these tests".to_string()) })
+    }
+}
+
+impl danywhere_core::word_list_check::CheckNames for WaitingPostProcessing {
+    fn check_names<'a>(
+        &'a self,
+        settings: &'a AppSettings,
+        text: &'a str,
+        candidates: &'a [danywhere_core::transcript_text::WordListMatch],
+    ) -> danywhere_core::word_list_check::CheckAnswer<'a> {
+        danywhere_core::word_list_check::CheckNames::check_names(
+            &*self.answers,
+            settings,
+            text,
+            candidates,
+        )
+    }
+}
+
 impl JobPostProcessing for FakePostProcessing {
     fn post_process(
         &self,

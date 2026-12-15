@@ -3716,3 +3716,7 @@ mod server_needed_flow;
 // DanyWhere: a dictation between the end of its recording and its entry
 // (`flow/in_progress_flow.rs`).
 mod in_progress_flow;
+
+// DanyWhere: the word lists' names alike on every way to a transcript
+// (`word_list_check::Names`).
+mod names_flow;
