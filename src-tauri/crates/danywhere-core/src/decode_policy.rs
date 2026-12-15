@@ -99,20 +99,56 @@ impl PieceLimits {
         max_seconds: 30,
     };
 
+    /// Whisper's in Sharplight: as long as the speech helper takes in one
+    /// frame (nine minutes), so that a recording up to that length reaches
+    /// Sharplight whole and Sharplight lays Whisper's windows of 30 s itself.
+    /// In DanyWhere's pieces of 30 s at most Whisper left out a passage
+    /// before the start of a piece's text, 42 words of a piece of 21 s, with
+    /// every Sharplight state measured up to engine main of 2026-12-14
+    /// (`whisper-text-loss` in the sidecar's watchlist); the worker has
+    /// always given Whisper the whole recording. The target keeps its share
+    /// of the limit, three quarters.
+    pub const SHARPLIGHT_WHISPER: Self = Self {
+        target_seconds: 405.0,
+        max_seconds: 540,
+    };
+
     /// The longest piece, in samples of 16 kHz audio.
     pub fn max_samples(self) -> usize {
         self.max_seconds * 16_000
     }
 }
 
+/// The kind of model whose pieces are asked for: Whisper decodes a long
+/// recording in Sharplight in windows of its own, every other model in
+/// DanyWhere's pieces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PieceModel {
+    Whisper,
+    Other,
+}
+
+impl PieceModel {
+    /// By the architecture a loaded model reports (`whisper` for Whisper).
+    pub fn of_arch(arch: &str) -> Self {
+        if arch == "whisper" {
+            Self::Whisper
+        } else {
+            Self::Other
+        }
+    }
+}
+
 /// The pieces for the engine that holds the model
-/// ([`crate::recognition::Engine`]).
-pub fn piece_limits(engine: Engine) -> PieceLimits {
-    match engine {
-        Engine::Worker => PieceLimits::WORKER,
-        Engine::Sharplight => PieceLimits::SHARPLIGHT,
+/// ([`crate::recognition::Engine`]) and the kind of model it is.
+pub fn piece_limits(engine: Engine, model: PieceModel) -> PieceLimits {
+    match (engine, model) {
+        (Engine::Worker, _) => PieceLimits::WORKER,
         // A server runs its pieces with Sharplight.
-        Engine::Server => PieceLimits::SHARPLIGHT,
+        (Engine::Sharplight | Engine::Server, PieceModel::Whisper) => {
+            PieceLimits::SHARPLIGHT_WHISPER
+        }
+        (Engine::Sharplight | Engine::Server, PieceModel::Other) => PieceLimits::SHARPLIGHT,
     }
 }
 
@@ -122,25 +158,55 @@ mod tests {
 
     #[test]
     fn the_workers_pieces_are_what_they_always_were() {
-        assert_eq!(
-            piece_limits(Engine::Worker),
-            PieceLimits {
-                target_seconds: 30.0,
-                max_seconds: 40
-            }
-        );
+        for model in [PieceModel::Other, PieceModel::Whisper] {
+            assert_eq!(
+                piece_limits(Engine::Worker, model),
+                PieceLimits {
+                    target_seconds: 30.0,
+                    max_seconds: 40
+                }
+            );
+        }
     }
 
     #[test]
     fn sharplight_gets_no_piece_it_would_cut_itself() {
         // Sharplight takes 480 000 samples whole and cuts one more.
-        let limits = piece_limits(Engine::Sharplight);
+        let limits = piece_limits(Engine::Sharplight, PieceModel::Other);
         assert!(limits.max_samples() <= 480_000, "{limits:?}");
         assert!(limits.target_seconds < limits.max_seconds as f64);
     }
 
     #[test]
     fn a_servers_pieces_are_sharplights_which_runs_them_there() {
-        assert_eq!(piece_limits(Engine::Server), PieceLimits::SHARPLIGHT);
+        for model in [PieceModel::Other, PieceModel::Whisper] {
+            assert_eq!(
+                piece_limits(Engine::Server, model),
+                piece_limits(Engine::Sharplight, model)
+            );
+        }
+        assert_eq!(
+            piece_limits(Engine::Server, PieceModel::Other),
+            PieceLimits::SHARPLIGHT
+        );
+    }
+
+    #[test]
+    fn whisper_in_sharplight_gets_a_recording_of_up_to_nine_minutes_whole() {
+        // The helper ends its process on a frame of ten minutes or more.
+        for engine in [Engine::Sharplight, Engine::Server] {
+            let limits = piece_limits(engine, PieceModel::Whisper);
+            assert_eq!(limits, PieceLimits::SHARPLIGHT_WHISPER, "{engine:?}");
+            assert_eq!(limits.max_samples(), 16_000 * 60 * 9, "{engine:?}");
+            assert!(limits.target_seconds < limits.max_seconds as f64);
+        }
+    }
+
+    #[test]
+    fn only_whisper_reads_as_whisper() {
+        assert_eq!(PieceModel::of_arch("whisper"), PieceModel::Whisper);
+        for arch in ["parakeet", "canary", "nemotron", "", "Whisper"] {
+            assert_eq!(PieceModel::of_arch(arch), PieceModel::Other, "{arch}");
+        }
     }
 }
