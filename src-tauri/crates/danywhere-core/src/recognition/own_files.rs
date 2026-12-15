@@ -7,7 +7,8 @@
 //!
 //! A file of a family that stays ([`crate::model_families`]) goes to
 //! Sharplight wherever the table's models do: Whisper's behind Whisper's
-//! switch, every other behind the table's. What the helper says of such a
+//! switch, every other behind the table's, but for a family the worker runs
+//! better ([`WORKERS_FAMILIES`]). What the helper says of such a
 //! file when it is prepared for it decides the rest: a file it refuses
 //! stays with the transcription worker ([`super::Unavailable::FileRefused`]),
 //! and the app remembers that until the file, the helper or the system is
@@ -18,6 +19,20 @@ use crate::model_families;
 use crate::model_spec::KNOWN_ARCHES;
 use crate::profiles::{default_values, ProfileValues};
 use crate::settings::AppSettings;
+
+/// The families Sharplight runs worse than the transcription worker: their
+/// files stay there for as long as there is a worker, whatever else holds.
+///
+/// Qwen3-ASR (sidecar note
+/// `qa/2026-12-15_0438_auftrag-eigene-modelldateien-ueber-sharplight.md`,
+/// helper at Sharplight 0.6.0-alpha.1721): the same texts, but on the CPU of
+/// GitHub's Windows machine on x64 an English recording of 11 s took 7.8 s
+/// instead of 1.4 s, and two minutes 82 s instead of 14 s (0.6B, Q4_K_M);
+/// on Windows on ARM64 half as long again, on the GPU of an Apple M6 10 to
+/// 45 % longer for two minutes (0.6B and 1.7B, three quantizations).
+/// Measured there with the same recordings: Parakeet with both heads and
+/// Canary in other quantizations lose nothing against the worker.
+pub const WORKERS_FAMILIES: &[&str] = &["qwen3_asr"];
 
 /// What a model file's header says of its family.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -70,14 +85,19 @@ fn named(catalog_id: &str) -> bool {
 /// The switch that hands a model file to Sharplight on `computer` by its
 /// family, for a file no table names: `catalog_id` is the catalog's model
 /// whose default file it is, if it is one. `None`: no switch does, for a
-/// model a table names, a family DanyWhere doesn't run, and a computer
-/// Sharplight's recognition hasn't run on.
+/// model a table names, a family DanyWhere doesn't run or the worker runs
+/// better ([`WORKERS_FAMILIES`]), and a computer Sharplight's recognition
+/// hasn't run on.
 pub fn switch_of_file(
     catalog_id: Option<&str>,
     family: &FileFamily,
     computer: Computer,
 ) -> Option<Switch> {
     if catalog_id.is_some_and(named) || !family.stays() {
+        return None;
+    }
+    let better_there = |architecture: &str| WORKERS_FAMILIES.contains(&architecture);
+    if family.architecture.as_deref().is_some_and(better_there) {
         return None;
     }
     if family.is_whisper() {
@@ -126,12 +146,12 @@ mod tests {
     };
     const OWN: &str = "/models/my-own-file.gguf";
 
-    /// The families of the files DanyWhere runs that aren't Whisper's.
-    const KEPT: [(&str, Option<&str>); 5] = [
+    /// The families of the files that go to Sharplight with the tables'
+    /// setting.
+    const KEPT: [(&str, Option<&str>); 4] = [
         ("parakeet", Some("tdt")),
         ("parakeet", Some("rnnt")),
         ("canary", None),
-        ("qwen3_asr", None),
         ("asr", Some("rnnt")),
     ];
 
@@ -184,6 +204,28 @@ mod tests {
             }
             assert!(engine.loads().is_empty(), "asking starts nothing");
         }
+    }
+
+    #[test]
+    fn qwen3_asr_stays_with_the_worker_which_is_faster() {
+        // A measurement that says otherwise takes it off the list: this test
+        // is the place that asks for it.
+        assert_eq!(WORKERS_FAMILIES, ["qwen3_asr"]);
+        let (recognition, _engine, host) = recognition();
+        host.of_family(family("qwen3_asr", None));
+        for wish in [on(true, false), on(true, true)] {
+            assert_eq!(engine_for(&recognition, wish), Engine::Worker);
+        }
+        assert_eq!(
+            recognition.ready(None, Path::new(OWN), false),
+            Err(Unavailable::OtherModel)
+        );
+        // A run that names its engine measures it there all the same.
+        assert_eq!(
+            engine_for(&recognition, Wish::Forced(Engine::Sharplight)),
+            Engine::Sharplight
+        );
+        assert!(family("qwen3_asr", None).worker_runs());
     }
 
     #[test]
@@ -320,7 +362,8 @@ mod tests {
 
     #[test]
     fn the_worker_runs_every_family_that_stays_but_nvidias_own() {
-        for (architecture, head) in KEPT.into_iter().chain([("whisper", None)]) {
+        let workers = [("whisper", None), ("qwen3_asr", None)];
+        for (architecture, head) in KEPT.into_iter().chain(workers) {
             assert_eq!(
                 family(architecture, head).worker_runs(),
                 architecture != "asr",
