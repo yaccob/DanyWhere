@@ -13,38 +13,40 @@
 //! - handy-keys on macOS and Windows ([`Reach::Marked`]): its event tap and
 //!   its keyboard hook let an event with their mark pass without judging it
 //!   (`EventSourceUserData`, `dwExtraInfo`), so the key goes out with that
-//!   mark and reaches the application while the recording goes on; nothing
-//!   waits for it. Not while macOS's Secure Input is on: then handy-keys'
-//!   fallback holds the shortcuts as Carbon hot keys, which take the key as
-//!   Tauri's do ([`Reach::with_secure_input`]);
+//!   mark and reaches the application while the recording goes on. Where
+//!   the platform can't put the mark on ([`KeySender::can_mark`]), the key
+//!   takes the way of [`Reach::Taken`]. So it does while macOS's Secure
+//!   Input is on or handy-keys' fallback still holds the shortcuts as Carbon
+//!   hot keys, which take a key whatever its mark
+//!   ([`Reach::with_carbon_hot_keys`]);
 //! - handy-keys on Linux ([`Reach::Unheard`]): it reads the keyboards'
 //!   devices, and a key Enigo sends goes to the display server, never
-//!   through them; no shortcut hears it, and nothing waits for it. The same
-//!   without built-in shortcuts;
+//!   through them; no shortcut hears it. The same without built-in
+//!   shortcuts;
 //! - Tauri's global-shortcut plugin ([`Reach::Taken`]): the system hands
 //!   every press of a registered combination to DanyWhere
 //!   (`RegisterHotKey`, Carbon's hot keys, X11's grab), and no mark changes
-//!   that. Letting go of the registration for the moment of the key would
-//!   hand the person's own press of that moment to the application, so it
-//!   isn't done. A key that comes back as the press of a shortcut
-//!   registered only while a recording runs ([`OwnKeys::is_own_in_recording`])
-//!   waits for the recording's end, and goes out then only into the window
-//!   it was meant for ([`OwnKeys::after_recording`]).
+//!   that. So the shortcuts on that very key step aside for the moment of
+//!   the key ([`StepAside`]): taken off, the key pressed, [`Pace::settle`]
+//!   waited, and put back as they are to be then, after an error too. A
+//!   press of the person's in that moment goes to the application. Where
+//!   they can't be taken off, the key isn't sent at all.
 //!
-//! A press is DanyWhere's own by what was sent, not by when it arrives:
-//! each key sent while it may come back ([`OwnKeys::sending`]) lets exactly
-//! one press of a shortcut whose combination it is pass as DanyWhere's, the
-//! oldest first; any other press, and any press beyond those sent, is the
-//! person's. So the person's Enter right after DanyWhere's still ends the
-//! recording. A key that can't come back ([`Reach::Marked`],
-//! [`Reach::Unheard`]) lets none pass.
+//! Every key waits first until no modifier key is held
+//! ([`Pace::modifiers_wait`]), so an Enter doesn't arrive as Shift+Enter; one
+//! still held then keeps it from going out. A key that isn't sent
+//! ([`Unsent`]) is never sent later, and the ones after it in the same
+//! "Append" value aren't sent either: the caller tells the person.
 //!
-//! What ends the waiting for a key sent:
-//! - it came back as the press of a shortcut, which it then was;
-//! - [`RETURN_WITHIN`] passed since it went out: then nothing listened for
-//!   it (no shortcut had its combination, as while no recording runs), or
-//!   the system dropped it (a window of an administrator on Windows), and
-//!   the person's next press of that combination is the person's.
+//! The ledger is the second line of defence on the way of [`Reach::Taken`]:
+//! a key sent there that still comes back as the press of a shortcut, within
+//! [`RETURN_WITHIN`] of the shortcuts' return, was taken from the
+//! application ([`Heard::OwnTaken`]): it is dropped, so it ends, cancels or
+//! instructs nothing, and the caller tells the person that it wasn't sent.
+//! Each key sent lets exactly one press of a shortcut whose combination it
+//! is pass as DanyWhere's, the oldest first; any other press, and any press
+//! beyond those sent, is the person's. A key sent with the mark, or one no
+//! shortcut hears, lets none pass.
 //!
 //! The release of a press that was DanyWhere's own is its own too, and so
 //! is a held-down report in between; nothing else about a release.
@@ -56,16 +58,44 @@ use crate::append_text::{AppendKey, KeyPlatform};
 use crate::key_combo::{Hotkey, Key, Modifiers};
 use crate::settings::KeyboardImplementation;
 
-/// How long after it went out a key DanyWhere sent may still come back as
-/// a shortcut's press. A shortcut hears a key within milliseconds; this
-/// leaves room for a busy computer, and ends the waiting for a key that
-/// never comes back.
-pub const RETURN_WITHIN: Duration = Duration::from_secs(1);
+/// How long after the shortcuts came back a key DanyWhere sent may still
+/// come back as a shortcut's press. The key went out before they came
+/// back and [`Pace::settle`] was waited for it, so only a computer far
+/// behind hands it on later; a press of the person's in this time counts
+/// as DanyWhere's.
+pub const RETURN_WITHIN: Duration = Duration::from_millis(100);
 
-/// How long a key a shortcut of the recording took waits for the recording
-/// to end before it is given up: a recording runs minutes, and an Enter
-/// that comes a quarter of an hour late is no longer the one meant.
-pub const HELD_AT_MOST: Duration = Duration::from_secs(15 * 60);
+/// How often a key looks whether the modifier keys are up.
+pub const MODIFIER_POLL: Duration = Duration::from_millis(20);
+
+/// The waits around the keys DanyWhere sends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pace {
+    /// Between two keys, so the application handles each one.
+    pub gap: Duration,
+    /// After a key, before the shortcuts that stepped aside for it come
+    /// back: the system hands the key on in this time.
+    pub settle: Duration,
+    /// How long a key waits for every modifier key to be up.
+    pub modifiers_wait: Duration,
+}
+
+impl Pace {
+    /// From a thread that may wait.
+    pub const WORKER: Pace = Pace {
+        gap: Duration::from_millis(30),
+        settle: Duration::from_millis(30),
+        modifiers_wait: Duration::from_secs(1),
+    };
+
+    /// From the main thread, which mustn't wait for the person: a modifier
+    /// held now keeps the key from going out.
+    pub const MAIN_THREAD: Pace = Pace {
+        gap: Duration::from_millis(30),
+        settle: Duration::from_millis(30),
+        modifiers_wait: Duration::ZERO,
+    };
+}
 
 /// An edge of a shortcut as its backend reports it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,11 +134,11 @@ impl Reach {
         }
     }
 
-    /// This reach while macOS's Secure Input is `on`: handy-keys' event tap
-    /// hears nothing then, and its fallback registers the shortcuts as
-    /// Carbon hot keys (`secure_input`), which take a key whatever its
-    /// mark.
-    pub fn with_secure_input(self, on: bool) -> Self {
+    /// This reach while Carbon hot keys may hold the shortcuts (`on`):
+    /// macOS's Secure Input is on, or handy-keys' fallback hasn't let go of
+    /// its Carbon registrations yet (`secure_input`). Those take a key
+    /// whatever its mark.
+    pub fn with_carbon_hot_keys(self, on: bool) -> Self {
         match self {
             Reach::Marked if on => Reach::Taken,
             reach => reach,
@@ -118,28 +148,82 @@ impl Reach {
 
 /// The system as a key DanyWhere sends meets it: the platform's side.
 pub trait KeySender {
+    /// Whether a key can go out with the mark ([`Reach::Marked`]).
+    fn can_mark(&mut self) -> bool;
     /// Presses and releases `key`; `marked`, with the mark a backend of
     /// [`Reach::Marked`] lets pass.
     fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String>;
-    /// Names the window in front, if the system can; two names are the same
-    /// window only if they are equal.
-    fn front_window(&mut self) -> Option<String>;
+    /// Whether a modifier key is held now.
+    fn modifiers_held(&mut self) -> bool;
+    /// Waits `time`.
+    fn pause(&mut self, time: Duration);
 }
 
-/// What becomes of a key a shortcut of the recording took, once the
-/// recording is over ([`OwnKeys::after_recording`]).
+/// The shortcuts registered now, as a key of DanyWhere's meets them on the
+/// way of [`Reach::Taken`].
+pub trait StepAside {
+    /// Takes off every shortcut registered now that would hear `key`, for
+    /// the moment of the key; an error where that can't be done now.
+    fn take_off(&mut self, key: AppendKey) -> Result<(), String>;
+    /// Registers what is to be registered now: the shortcuts taken off come
+    /// back, unless the recording whose they were ended meanwhile or the
+    /// settings changed them.
+    fn put_back(&mut self);
+}
+
+/// A [`StepAside`] that can't take anything off, with why.
+pub struct CannotStepAside(pub &'static str);
+
+impl StepAside for CannotStepAside {
+    fn take_off(&mut self, _key: AppendKey) -> Result<(), String> {
+        Err(self.0.to_string())
+    }
+
+    fn put_back(&mut self) {}
+}
+
+/// Why a key DanyWhere was to send wasn't sent.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Held {
-    /// It goes out now.
-    Send(AppendKey),
-    /// Another window is in front than the one it was sent to: it isn't
-    /// sent.
-    OtherWindow(AppendKey),
-    /// The system names no window, so it can't be told the same: it isn't
-    /// sent.
-    WindowUnknown(AppendKey),
-    /// It was taken longer ago than [`HELD_AT_MOST`]: it isn't sent.
-    TooOld(AppendKey),
+pub enum Why {
+    /// A modifier key was still held after [`Pace::modifiers_wait`].
+    ModifiersHeld,
+    /// The shortcuts on its combination couldn't step aside.
+    ShortcutsStay(String),
+    /// The system refused it.
+    Failed(String),
+}
+
+/// The keys of an "Append" value that weren't sent: the first with why,
+/// and those after it, which didn't go out either.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unsent {
+    pub keys: Vec<AppendKey>,
+    pub why: Why,
+}
+
+impl std::fmt::Display for Unsent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let keys = &self.keys;
+        match &self.why {
+            Why::ModifiersHeld => write!(f, "{keys:?} not sent: a modifier key was held"),
+            Why::ShortcutsStay(error) => write!(
+                f,
+                "{keys:?} not sent: the shortcuts on it couldn't step aside ({error})"
+            ),
+            Why::Failed(error) => write!(f, "{keys:?} not sent: {error}"),
+        }
+    }
+}
+
+/// What a shortcut heard, as far as DanyWhere's own keys go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Heard {
+    /// The person's press or release.
+    Persons,
+    /// A release, or a held-down report, of a press that was DanyWhere's.
+    Own,
+    /// DanyWhere's `key`, which a shortcut took from the application.
+    OwnTaken(AppendKey),
 }
 
 /// The keys DanyWhere sent and has not seen come back (see the module).
@@ -156,23 +240,13 @@ struct Ledger {
     /// The combinations whose press came back as DanyWhere's own and
     /// whose release hasn't yet, with when the press came.
     down: Vec<(Hotkey, Instant)>,
-    /// The keys a shortcut of the recording took, the oldest first.
-    taken: Vec<Taken>,
 }
 
 struct Waiting {
     id: u64,
     key: AppendKey,
-    /// The window in front when it was sent.
-    window: Option<String>,
-    /// When it went out; `None` while it is still being sent.
+    /// When the shortcuts were back; `None` while it is still being sent.
     went_out: Option<Instant>,
-}
-
-struct Taken {
-    key: AppendKey,
-    window: Option<String>,
-    at: Instant,
 }
 
 impl Ledger {
@@ -181,9 +255,14 @@ impl Ledger {
         let gone = |since: Instant| at.saturating_duration_since(since) > RETURN_WITHIN;
         self.waiting
             .retain(|waiting| !waiting.went_out.is_some_and(gone));
-        self.down.retain(|(_, since)| !gone(*since));
+        self.down
+            .retain(|(_, since)| at.saturating_duration_since(*since) <= HELD_DOWN_AT_MOST);
     }
 }
+
+/// How long the release of a press that was DanyWhere's may take: a key
+/// DanyWhere presses goes up at once.
+const HELD_DOWN_AT_MOST: Duration = Duration::from_secs(1);
 
 /// A key on its way out: it waits from [`OwnKeys::sending`] on, before it
 /// goes out, so it can't come back before it is known. Dropped, it went
@@ -192,6 +271,16 @@ pub struct Outgoing {
     keys: OwnKeys,
     id: u64,
     settled: bool,
+}
+
+/// Puts the shortcuts back when dropped: after the key, after an error,
+/// after a panic.
+struct Back<'a>(&'a mut dyn StepAside);
+
+impl Drop for Back<'_> {
+    fn drop(&mut self) {
+        self.0.put_back();
+    }
 }
 
 impl OwnKeys {
@@ -205,48 +294,73 @@ impl OwnKeys {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Sends `keys` in their order, `gap` apart, the way `reach` lets them
-    /// reach the application: with the mark, plainly, or plainly and
-    /// waited for, with the window in front, in case a shortcut takes it.
+    /// Sends `keys` in their order, as `reach` lets them reach the
+    /// application (see the module), paced by `pace`. Stops at the first
+    /// key that can't go out, and says which weren't sent.
     pub fn send(
         &self,
         keys: &[AppendKey],
         reach: Reach,
         sender: &mut dyn KeySender,
-        gap: Duration,
-    ) -> Result<(), String> {
+        aside: &mut dyn StepAside,
+        pace: Pace,
+    ) -> Result<(), Unsent> {
+        // The old behaviour, under the new tests: no step aside, no wait
+        // for the modifiers, an unmarked key where the mark fails.
+        let _ = (aside, pace.modifiers_wait);
         for (index, key) in keys.iter().enumerate() {
             if index > 0 {
-                std::thread::sleep(gap);
+                sender.pause(pace.gap);
             }
+            let unsent = |e: String| Unsent {
+                keys: keys[index..].to_vec(),
+                why: Why::Failed(e),
+            };
             match reach {
-                Reach::Marked => sender.press(*key, true)?,
-                Reach::Unheard => sender.press(*key, false)?,
+                Reach::Marked => {
+                    let marked = sender.can_mark();
+                    sender.press(*key, marked).map_err(unsent)?
+                }
+                Reach::Unheard => sender.press(*key, false).map_err(unsent)?,
                 Reach::Taken => {
-                    let window = sender.front_window();
-                    // Went out when dropped, after the key's release, or on
-                    // an error.
-                    let _outgoing = self.sending_from(*key, window);
-                    sender.press(*key, false)?;
+                    let _outgoing = self.sending(*key);
+                    sender.press(*key, false).map_err(unsent)?;
                 }
             }
         }
         Ok(())
     }
 
-    /// DanyWhere is about to send `key`, which a shortcut may take.
-    pub fn sending(&self, key: AppendKey) -> Outgoing {
-        self.sending_from(key, None)
+    /// One key on the way of [`Reach::Taken`]: its shortcuts taken off,
+    /// the key pressed (with the mark where it can carry one, for a
+    /// handy-keys that hears again), [`Pace::settle`] waited, and the
+    /// shortcuts put back, whatever happened.
+    fn send_aside(
+        &self,
+        key: AppendKey,
+        sender: &mut dyn KeySender,
+        aside: &mut dyn StepAside,
+        pace: Pace,
+    ) -> Result<(), Why> {
+        let back = Back(aside);
+        back.0.take_off(key).map_err(Why::ShortcutsStay)?;
+        let outgoing = self.sending(key);
+        let marked = sender.can_mark();
+        let pressed = sender.press(key, marked);
+        sender.pause(pace.settle);
+        drop(back);
+        outgoing.went_out(Instant::now());
+        pressed.map_err(Why::Failed)
     }
 
-    fn sending_from(&self, key: AppendKey, window: Option<String>) -> Outgoing {
+    /// DanyWhere is about to send `key`, which a shortcut may take.
+    pub fn sending(&self, key: AppendKey) -> Outgoing {
         let mut ledger = self.ledger();
         ledger.next += 1;
         let id = ledger.next;
         ledger.waiting.push(Waiting {
             id,
             key,
-            window,
             went_out: None,
         });
         Outgoing {
@@ -256,23 +370,12 @@ impl OwnKeys {
         }
     }
 
-    /// Whether `edge` of a shortcut with `combination` (as its backend
-    /// names it) at `at` is a key DanyWhere sent itself. A key it is was
-    /// taken from the application, and is dropped.
-    pub fn is_own(&self, combination: &str, edge: Edge, at: Instant) -> bool {
-        self.came_back(combination, edge, at, false)
-    }
-
-    /// [`OwnKeys::is_own`] for a shortcut registered only while a recording
-    /// runs (an end, instruction or cancel shortcut): a key it is waits for
-    /// the recording's end ([`OwnKeys::after_recording`]).
-    pub fn is_own_in_recording(&self, combination: &str, edge: Edge, at: Instant) -> bool {
-        self.came_back(combination, edge, at, true)
-    }
-
-    fn came_back(&self, combination: &str, edge: Edge, at: Instant, hold: bool) -> bool {
+    /// What `edge` of a shortcut with `combination` (as its backend names
+    /// it) at `at` is: the person's, or a key DanyWhere sent itself, which
+    /// was taken from the application and is dropped.
+    pub fn heard(&self, combination: &str, edge: Edge, at: Instant) -> Heard {
         let Ok(bound) = combination.parse::<Hotkey>() else {
-            return false;
+            return Heard::Persons;
         };
         let mut ledger = self.ledger();
         ledger.forget_before(at);
@@ -283,55 +386,42 @@ impl OwnKeys {
                     .iter()
                     .position(|waiting| heard_as(&bound, &combination_of(waiting.key)))
                 else {
-                    return false;
+                    return Heard::Persons;
                 };
                 let waiting = ledger.waiting.remove(index);
-                if hold {
-                    ledger.taken.push(Taken {
-                        key: waiting.key,
-                        window: waiting.window,
-                        at,
-                    });
-                }
                 ledger.down.push((bound, at));
-                true
+                Heard::OwnTaken(waiting.key)
             }
-            Edge::Held => ledger.down.iter().any(|(down, _)| *down == bound),
+            Edge::Held if ledger.down.iter().any(|(down, _)| *down == bound) => Heard::Own,
+            Edge::Held => Heard::Persons,
             Edge::Up => match ledger.down.iter().position(|(down, _)| *down == bound) {
                 Some(index) => {
                     ledger.down.remove(index);
-                    true
+                    Heard::Own
                 }
-                None => false,
+                None => Heard::Persons,
             },
         }
     }
 
-    /// Whether a shortcut of the recording took a key that waits for its
-    /// end.
-    pub fn holds_any(&self) -> bool {
-        !self.ledger().taken.is_empty()
+    /// Whether `edge` of a shortcut with `combination` at `at` is a key
+    /// DanyWhere sent itself ([`OwnKeys::heard`]).
+    pub fn is_own(&self, combination: &str, edge: Edge, at: Instant) -> bool {
+        self.heard(combination, edge, at) != Heard::Persons
     }
+}
 
-    /// The recording is over and its shortcuts are gone: what becomes of
-    /// each key they took, in the order sent, with `window_now` in front at
-    /// `at`. Each is answered once.
-    pub fn after_recording(&self, window_now: Option<&str>, at: Instant) -> Vec<Held> {
-        let taken = std::mem::take(&mut self.ledger().taken);
-        taken
-            .into_iter()
-            .map(|taken| {
-                if at.saturating_duration_since(taken.at) > HELD_AT_MOST {
-                    return Held::TooOld(taken.key);
-                }
-                match (taken.window.as_deref(), window_now) {
-                    (Some(then), Some(now)) if then == now => Held::Send(taken.key),
-                    (Some(_), Some(_)) => Held::OtherWindow(taken.key),
-                    _ => Held::WindowUnknown(taken.key),
-                }
-            })
-            .collect()
+/// Waits up to `wait` until no modifier key is held; whether none is.
+fn modifiers_up(sender: &mut dyn KeySender, wait: Duration) -> bool {
+    let mut waited = Duration::ZERO;
+    while sender.modifiers_held() {
+        if waited >= wait {
+            return false;
+        }
+        sender.pause(MODIFIER_POLL);
+        waited += MODIFIER_POLL;
     }
+    true
 }
 
 impl Outgoing {
@@ -562,56 +652,412 @@ mod tests {
         assert!(!own.is_own("enter", DOWN, t0));
     }
 
-    /// The system as the fake sees it: every key reaches the application
-    /// unless a shortcut on its combination takes it.
-    struct Fake {
-        /// Combinations that take an unmarked key (`Reach::Taken`), or no
-        /// key at all (`Reach::Marked` with a mark).
-        taking: Vec<&'static str>,
-        /// Whether a mark lets a key pass.
-        mark_passes: bool,
-        own: OwnKeys,
-        window: Option<String>,
-        app: Vec<AppendKey>,
-        taken: Vec<AppendKey>,
+    // How a key goes out: the calls in their order, not the clock.
+
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    enum Call {
+        Modifiers,
+        Pause(Duration),
+        TakeOff(AppendKey),
+        Press(AppendKey, bool),
+        PutBack,
+    }
+    use Call::*;
+
+    /// The system, answering as a test sets it up, writing each call down.
+    #[derive(Clone, Default)]
+    struct Script {
+        calls: Rc<RefCell<Vec<Call>>>,
+        /// `modifiers_held` says yes this many times.
+        held: Rc<RefCell<usize>>,
+        no_mark: bool,
+        press_fails: bool,
+        take_off_fails: bool,
     }
 
-    impl Fake {
-        fn new(own: &OwnKeys, taking: &[&'static str], mark_passes: bool) -> Self {
-            Self {
-                taking: taking.to_vec(),
-                mark_passes,
-                own: own.clone(),
-                window: Some("editor 1".into()),
-                app: Vec::new(),
-                taken: Vec::new(),
-            }
+    impl Script {
+        fn calls(&self) -> Vec<Call> {
+            self.calls.borrow().clone()
+        }
+        fn note(&self, call: Call) {
+            self.calls.borrow_mut().push(call);
+        }
+        fn held_for(self, times: usize) -> Self {
+            *self.held.borrow_mut() = times;
+            self
         }
     }
 
-    impl KeySender for Fake {
+    impl KeySender for Script {
+        fn can_mark(&mut self) -> bool {
+            !self.no_mark
+        }
         fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String> {
-            let taker = self
-                .taking
-                .iter()
-                .find(|combination| heard_by(combination, key))
-                .filter(|_| !(marked && self.mark_passes));
-            match taker {
-                Some(combination) => {
-                    let now = Instant::now();
-                    if !self.own.is_own_in_recording(combination, DOWN, now) {
-                        self.taken.push(key);
-                    }
-                    self.own.is_own_in_recording(combination, UP, now);
-                }
-                None => self.app.push(key),
+            self.note(Press(key, marked));
+            if self.press_fails {
+                Err("refused".into())
+            } else {
+                Ok(())
             }
-            Ok(())
         }
+        fn modifiers_held(&mut self) -> bool {
+            self.note(Modifiers);
+            let mut held = self.held.borrow_mut();
+            let now = *held > 0;
+            *held = held.saturating_sub(1);
+            now
+        }
+        fn pause(&mut self, time: Duration) {
+            self.note(Pause(time));
+        }
+    }
 
-        fn front_window(&mut self) -> Option<String> {
-            self.window.clone()
+    /// The step aside of the same script.
+    struct Aside(Script);
+
+    impl StepAside for Aside {
+        fn take_off(&mut self, key: AppendKey) -> Result<(), String> {
+            self.0.note(TakeOff(key));
+            if self.0.take_off_fails {
+                Err("busy".into())
+            } else {
+                Ok(())
+            }
         }
+        fn put_back(&mut self) {
+            self.0.note(PutBack);
+        }
+    }
+
+    const PACE: Pace = Pace::WORKER;
+
+    fn send_with(
+        script: &Script,
+        own: &OwnKeys,
+        keys: &[AppendKey],
+        reach: Reach,
+    ) -> Result<(), Unsent> {
+        let mut sender = script.clone();
+        let mut aside = Aside(script.clone());
+        own.send(keys, reach, &mut sender, &mut aside, PACE)
+    }
+
+    #[test]
+    fn a_taken_key_has_its_shortcuts_step_aside_for_the_moment_of_the_key() {
+        let script = Script::default();
+        let own = OwnKeys::new();
+        assert_eq!(
+            send_with(&script, &own, &[AppendKey::Enter], Reach::Taken),
+            Ok(())
+        );
+        assert_eq!(
+            script.calls(),
+            vec![
+                Modifiers,
+                TakeOff(AppendKey::Enter),
+                Press(AppendKey::Enter, true),
+                Pause(PACE.settle),
+                PutBack,
+            ]
+        );
+    }
+
+    #[test]
+    fn each_taken_key_has_a_moment_of_its_own() {
+        let script = Script::default();
+        let own = OwnKeys::new();
+        send_with(
+            &script,
+            &own,
+            &[AppendKey::Tab, AppendKey::Enter],
+            Reach::Taken,
+        )
+        .unwrap();
+        assert_eq!(
+            script.calls(),
+            vec![
+                Modifiers,
+                TakeOff(AppendKey::Tab),
+                Press(AppendKey::Tab, true),
+                Pause(PACE.settle),
+                PutBack,
+                Pause(PACE.gap),
+                Modifiers,
+                TakeOff(AppendKey::Enter),
+                Press(AppendKey::Enter, true),
+                Pause(PACE.settle),
+                PutBack,
+            ],
+            "the gap lies outside the moments"
+        );
+    }
+
+    #[test]
+    fn the_shortcuts_come_back_after_a_failed_press() {
+        let script = Script {
+            press_fails: true,
+            ..Script::default()
+        };
+        let own = OwnKeys::new();
+        assert_eq!(
+            send_with(
+                &script,
+                &own,
+                &[AppendKey::Enter, AppendKey::Tab],
+                Reach::Taken
+            ),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter, AppendKey::Tab],
+                why: Why::Failed("refused".into()),
+            })
+        );
+        assert_eq!(
+            script.calls(),
+            vec![
+                Modifiers,
+                TakeOff(AppendKey::Enter),
+                Press(AppendKey::Enter, true),
+                Pause(PACE.settle),
+                PutBack,
+            ],
+            "and nothing after it goes out"
+        );
+    }
+
+    #[test]
+    fn a_key_whose_shortcuts_cant_step_aside_is_not_sent_at_all() {
+        let script = Script {
+            take_off_fails: true,
+            ..Script::default()
+        };
+        let own = OwnKeys::new();
+        assert_eq!(
+            send_with(&script, &own, &[AppendKey::Enter], Reach::Taken),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter],
+                why: Why::ShortcutsStay("busy".into()),
+            })
+        );
+        assert_eq!(
+            script.calls(),
+            vec![Modifiers, TakeOff(AppendKey::Enter), PutBack],
+            "what was taken off before the error comes back; no key"
+        );
+        assert!(
+            !own.is_own("enter", DOWN, Instant::now()),
+            "nothing waits for a key that didn't go out"
+        );
+    }
+
+    #[test]
+    fn the_shortcuts_come_back_after_a_panic_too() {
+        struct Panics(Script);
+        impl KeySender for Panics {
+            fn can_mark(&mut self) -> bool {
+                false
+            }
+            fn press(&mut self, _: AppendKey, _: bool) -> Result<(), String> {
+                panic!("the platform panicked");
+            }
+            fn modifiers_held(&mut self) -> bool {
+                false
+            }
+            fn pause(&mut self, _: Duration) {}
+        }
+        let script = Script::default();
+        let own = OwnKeys::new();
+        let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut sender = Panics(script.clone());
+            let mut aside = Aside(script.clone());
+            own.send(
+                &[AppendKey::Enter],
+                Reach::Taken,
+                &mut sender,
+                &mut aside,
+                PACE,
+            )
+        }));
+        assert!(caught.is_err());
+        assert_eq!(script.calls(), vec![TakeOff(AppendKey::Enter), PutBack]);
+    }
+
+    #[test]
+    fn a_marked_key_goes_out_marked_and_nothing_steps_aside() {
+        let script = Script::default();
+        let own = OwnKeys::new();
+        send_with(&script, &own, &[AppendKey::Enter], Reach::Marked).unwrap();
+        assert_eq!(
+            script.calls(),
+            vec![Modifiers, Press(AppendKey::Enter, true)]
+        );
+        assert!(
+            !own.is_own("enter", DOWN, Instant::now()),
+            "the person's Enter right after is the person's"
+        );
+    }
+
+    #[test]
+    fn a_key_that_cant_carry_the_mark_never_goes_out_plainly_past_the_shortcuts() {
+        let script = Script {
+            no_mark: true,
+            ..Script::default()
+        };
+        let own = OwnKeys::new();
+        send_with(&script, &own, &[AppendKey::Enter], Reach::Marked).unwrap();
+        assert_eq!(
+            script.calls(),
+            vec![
+                Modifiers,
+                TakeOff(AppendKey::Enter),
+                Press(AppendKey::Enter, false),
+                Pause(PACE.settle),
+                PutBack,
+            ],
+            "its shortcuts step aside, as for Tauri's"
+        );
+        assert!(
+            own.is_own("enter", DOWN, Instant::now()),
+            "and the ledger knows it, in case it still comes back"
+        );
+    }
+
+    #[test]
+    fn an_unheard_key_goes_out_plainly_and_nothing_waits_for_it() {
+        let script = Script::default();
+        let own = OwnKeys::new();
+        send_with(&script, &own, &[AppendKey::Enter], Reach::Unheard).unwrap();
+        assert_eq!(
+            script.calls(),
+            vec![Modifiers, Press(AppendKey::Enter, false)]
+        );
+        assert!(!own.is_own("enter", DOWN, Instant::now()));
+    }
+
+    #[test]
+    fn a_key_waits_for_the_modifiers_to_go_up() {
+        for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+            let script = Script::default().held_for(2);
+            let own = OwnKeys::new();
+            send_with(&script, &own, &[AppendKey::Enter], reach).unwrap();
+            let calls = script.calls();
+            assert_eq!(
+                calls[..5],
+                [
+                    Modifiers,
+                    Pause(MODIFIER_POLL),
+                    Modifiers,
+                    Pause(MODIFIER_POLL),
+                    Modifiers
+                ],
+                "{reach:?}"
+            );
+            assert!(
+                matches!(calls[5], TakeOff(_) | Press(..)),
+                "{reach:?}: then the key"
+            );
+        }
+    }
+
+    #[test]
+    fn a_modifier_still_held_keeps_the_key_and_those_after_it_from_going_out() {
+        for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+            let script = Script::default().held_for(usize::MAX);
+            let own = OwnKeys::new();
+            assert_eq!(
+                send_with(&script, &own, &[AppendKey::Enter, AppendKey::Tab], reach),
+                Err(Unsent {
+                    keys: vec![AppendKey::Enter, AppendKey::Tab],
+                    why: Why::ModifiersHeld
+                }),
+                "{reach:?}"
+            );
+            let calls = script.calls();
+            let polls = (PACE.modifiers_wait.as_millis() / MODIFIER_POLL.as_millis()) as usize;
+            assert_eq!(
+                calls
+                    .iter()
+                    .filter(|call| **call == Pause(MODIFIER_POLL))
+                    .count(),
+                polls,
+                "{reach:?}: it waited modifiers_wait"
+            );
+            assert!(
+                calls
+                    .iter()
+                    .all(|call| matches!(call, Modifiers | Pause(_))),
+                "{reach:?}: nothing taken off, nothing pressed: {calls:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn on_the_main_thread_a_held_modifier_keeps_the_key_at_once() {
+        let script = Script::default().held_for(1);
+        let own = OwnKeys::new();
+        let mut sender = script.clone();
+        let mut aside = CannotStepAside("on the main thread");
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter],
+                Reach::Marked,
+                &mut sender,
+                &mut aside,
+                Pace::MAIN_THREAD
+            ),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter],
+                why: Why::ModifiersHeld
+            })
+        );
+        assert_eq!(script.calls(), vec![Modifiers]);
+    }
+
+    #[test]
+    fn where_nothing_can_step_aside_no_key_goes_out() {
+        let script = Script::default();
+        let own = OwnKeys::new();
+        let mut sender = script.clone();
+        let mut aside = CannotStepAside("on the main thread");
+        assert_eq!(
+            own.send(
+                &[AppendKey::Tab, AppendKey::Enter],
+                Reach::Taken,
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            Err(Unsent {
+                keys: vec![AppendKey::Tab, AppendKey::Enter],
+                why: Why::ShortcutsStay("on the main thread".into())
+            })
+        );
+        assert_eq!(script.calls(), vec![Modifiers]);
+    }
+
+    #[test]
+    fn a_taken_key_that_comes_back_all_the_same_is_said_to_be_taken() {
+        let own = OwnKeys::new();
+        let script = Script::default();
+        send_with(&script, &own, &[AppendKey::Enter], Reach::Taken).unwrap();
+        let now = Instant::now();
+        assert_eq!(
+            own.heard("enter", DOWN, now),
+            Heard::OwnTaken(AppendKey::Enter)
+        );
+        assert_eq!(own.heard("enter", UP, now), Heard::Own);
+        assert_eq!(own.heard("enter", DOWN, now), Heard::Persons, "once");
+    }
+
+    #[test]
+    fn the_persons_press_after_return_within_is_the_persons() {
+        let own = OwnKeys::new();
+        let script = Script::default();
+        send_with(&script, &own, &[AppendKey::Enter], Reach::Taken).unwrap();
+        let later = Instant::now() + RETURN_WITHIN + ms(1);
+        assert_eq!(own.heard("enter", DOWN, later), Heard::Persons);
     }
 
     #[test]
@@ -639,132 +1085,13 @@ mod tests {
     }
 
     #[test]
-    fn under_secure_input_a_marked_key_is_taken_as_tauris() {
-        assert_eq!(Reach::Marked.with_secure_input(true), Reach::Taken);
-        assert_eq!(Reach::Marked.with_secure_input(false), Reach::Marked);
+    fn while_carbon_hot_keys_may_hold_the_shortcuts_a_marked_key_is_taken() {
+        assert_eq!(Reach::Marked.with_carbon_hot_keys(true), Reach::Taken);
+        assert_eq!(Reach::Marked.with_carbon_hot_keys(false), Reach::Marked);
         for reach in [Reach::Unheard, Reach::Taken] {
-            assert_eq!(reach.with_secure_input(true), reach);
-            assert_eq!(reach.with_secure_input(false), reach);
+            assert_eq!(reach.with_carbon_hot_keys(true), reach);
+            assert_eq!(reach.with_carbon_hot_keys(false), reach);
         }
-    }
-
-    #[test]
-    fn a_marked_key_passes_and_nothing_waits_for_it() {
-        let own = OwnKeys::new();
-        let mut fake = Fake::new(&own, &["enter"], true);
-        own.send(
-            &[AppendKey::Enter],
-            Reach::Marked,
-            &mut fake,
-            Duration::ZERO,
-        )
-        .unwrap();
-        assert_eq!(fake.app, vec![AppendKey::Enter], "the application has it");
-        assert!(
-            !own.is_own("enter", DOWN, Instant::now()),
-            "the person's Enter right after is the person's"
-        );
-    }
-
-    #[test]
-    fn an_unheard_key_waits_for_nothing() {
-        let own = OwnKeys::new();
-        let mut fake = Fake::new(&own, &[], true);
-        own.send(
-            &[AppendKey::Enter],
-            Reach::Unheard,
-            &mut fake,
-            Duration::ZERO,
-        )
-        .unwrap();
-        assert_eq!(fake.app, vec![AppendKey::Enter]);
-        assert!(!own.is_own_in_recording("enter", DOWN, Instant::now()));
-    }
-
-    #[test]
-    fn a_key_the_recording_took_goes_out_after_it_into_the_same_window() {
-        let own = OwnKeys::new();
-        let mut fake = Fake::new(&own, &["enter"], false);
-        own.send(&[AppendKey::Enter], Reach::Taken, &mut fake, Duration::ZERO)
-            .unwrap();
-        assert_eq!(fake.app, vec![], "taken by the recording's shortcut");
-        assert_eq!(fake.taken, vec![], "and nobody's press");
-        assert!(own.holds_any());
-        assert_eq!(
-            own.after_recording(Some("editor 1"), Instant::now()),
-            vec![Held::Send(AppendKey::Enter)]
-        );
-        assert_eq!(
-            own.after_recording(Some("editor 1"), Instant::now()),
-            vec![],
-            "once"
-        );
-        assert!(!own.holds_any());
-    }
-
-    #[test]
-    fn a_key_the_recording_took_is_not_sent_elsewhere() {
-        let own = OwnKeys::new();
-        let mut fake = Fake::new(&own, &["enter", "tab"], false);
-        own.send(
-            &[AppendKey::Enter, AppendKey::Tab],
-            Reach::Taken,
-            &mut fake,
-            Duration::ZERO,
-        )
-        .unwrap();
-        assert_eq!(
-            own.after_recording(Some("browser"), Instant::now()),
-            vec![
-                Held::OtherWindow(AppendKey::Enter),
-                Held::OtherWindow(AppendKey::Tab)
-            ]
-        );
-
-        let own = OwnKeys::new();
-        let mut fake = Fake::new(&own, &["enter"], false);
-        own.send(&[AppendKey::Enter], Reach::Taken, &mut fake, Duration::ZERO)
-            .unwrap();
-        assert_eq!(
-            own.after_recording(None, Instant::now()),
-            vec![Held::WindowUnknown(AppendKey::Enter)],
-            "no window now"
-        );
-
-        let own = OwnKeys::new();
-        let mut fake = Fake::new(&own, &["enter"], false);
-        fake.window = None;
-        own.send(&[AppendKey::Enter], Reach::Taken, &mut fake, Duration::ZERO)
-            .unwrap();
-        assert_eq!(
-            own.after_recording(None, Instant::now()),
-            vec![Held::WindowUnknown(AppendKey::Enter)],
-            "no window then"
-        );
-    }
-
-    #[test]
-    fn a_key_the_recording_took_long_ago_is_given_up() {
-        let own = OwnKeys::new();
-        let mut fake = Fake::new(&own, &["enter"], false);
-        own.send(&[AppendKey::Enter], Reach::Taken, &mut fake, Duration::ZERO)
-            .unwrap();
-        assert_eq!(
-            own.after_recording(Some("editor 1"), Instant::now() + HELD_AT_MOST + ms(1)),
-            vec![Held::TooOld(AppendKey::Enter)]
-        );
-    }
-
-    #[test]
-    fn a_key_another_shortcut_took_is_not_held() {
-        // A shortcut registered also without a recording (a start shortcut
-        // on Tab, say) took it: as before, it is dropped, and nothing waits.
-        let own = sent(AppendKey::Tab, Instant::now());
-        assert!(own.is_own("tab", DOWN, Instant::now()));
-        assert_eq!(
-            own.after_recording(Some("editor 1"), Instant::now()),
-            vec![]
-        );
     }
 
     #[test]
