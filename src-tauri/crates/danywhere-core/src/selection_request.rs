@@ -1,0 +1,104 @@
+//! DanyWhere: reading the selected text of the application in front on
+//! request, for the collected context ([`crate::context_collection`]), and
+//! the reasons there can be none.
+//!
+//! The answer ([`SelectionAnswer`]) holds either a [`NewPiece`], which is
+//! what `ContextCollection::add` takes, or the one reason ([`NoSelection`])
+//! why there is no text. The port [`SelectionOnRequest`] is what the
+//! platform does; it reads through Accessibility only, never with a key
+//! press or the clipboard, and gives the text whole and exactly as the
+//! application has it.
+//!
+//! **Which of "nothing is selected" and "doesn't give it away" is said:**
+//! [`NoSelection::NothingSelected`] when the application answered and the
+//! selection is empty or white space only; [`NoSelection::NotGivenAway`]
+//! whenever it didn't answer: no answer at all, no focused element after
+//! the time allowed, or elements that answer neither with their selected
+//! text nor with their text markers nor with a selected range. A guess
+//! between the two is never made on a silence.
+//!
+//! Neither the answer's `Debug` output nor a reason holds a text or a
+//! window's title; [`NewPiece`] prints their lengths only.
+
+use crate::context_collection::NewPiece;
+
+/// Why a request got no text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoSelection {
+    /// The application answered: nothing is selected.
+    NothingSelected,
+    /// The application doesn't give its selected text away, or didn't
+    /// answer in time.
+    NotGivenAway,
+    /// The application is excluded from context
+    /// (`dictation_context::is_excluded_app`).
+    ExcludedApp,
+    /// A password field has the focus, or Secure Input is on.
+    SecretField,
+    /// DanyWhere itself is in front.
+    OwnApp,
+    /// Accessibility isn't granted.
+    NoAccessibility,
+    /// This system doesn't read selections.
+    Unavailable,
+}
+
+/// What a request for the selection came to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SelectionAnswer {
+    /// The selected text, whole, with where it came from.
+    Text(NewPiece),
+    /// There is none, for this reason.
+    None(NoSelection),
+}
+
+/// Reads the selection of the application in front now. Blocks for up to
+/// [`ANSWER_LIMIT_MS`] milliseconds: call it from a thread that may wait,
+/// never from the main thread.
+pub trait SelectionOnRequest: Send + Sync {
+    /// `excluded`: the applications excluded from context;
+    /// `accessibility_granted`: DanyWhere may read other applications.
+    fn read_now(&self, excluded: &[String], accessibility_granted: bool) -> SelectionAnswer;
+}
+
+/// The longest a request takes before it says
+/// [`NoSelection::NotGivenAway`].
+pub const ANSWER_LIMIT_MS: u64 = 2500;
+
+/// A system that reads nothing: the answer is always
+/// [`NoSelection::Unavailable`].
+pub struct NoSelectionReading;
+
+impl SelectionOnRequest for NoSelectionReading {
+    fn read_now(&self, _: &[String], _: bool) -> SelectionAnswer {
+        SelectionAnswer::None(NoSelection::Unavailable)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_system_without_reading_says_so() {
+        assert_eq!(
+            NoSelectionReading.read_now(&[], true),
+            SelectionAnswer::None(NoSelection::Unavailable)
+        );
+    }
+
+    #[test]
+    fn the_debug_output_of_an_answer_holds_no_text() {
+        let answer = SelectionAnswer::Text(NewPiece {
+            text: "secret words".into(),
+            app_name: Some("Notes".into()),
+            app_id: Some("com.apple.Notes".into()),
+            window_title: Some("private title".into()),
+        });
+        let shown = format!("{answer:?}");
+        assert!(
+            !shown.contains("secret") && !shown.contains("private"),
+            "{shown}"
+        );
+    }
+}
