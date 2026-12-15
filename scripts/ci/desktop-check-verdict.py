@@ -52,7 +52,8 @@ DIFFERENT_PICTURES = 3
 # The share of the sentence's words History may have wrong.
 WORD_ERROR_LIMIT = 0.25
 
-LOG_LINE = re.compile(r"^\[(\d{4}-\d{2}-\d{2})\]\[(\d{2}:\d{2}:\d{2})\](.*)$")
+# The app names the milliseconds since 2026-12-12; a release from before names the second alone.
+LOG_LINE = re.compile(r"^\[(\d{4}-\d{2}-\d{2})\]\[(\d{2}:\d{2}:\d{2})(?:\.\d{1,6})?\](.*)$")
 EVENT_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))? (.+)$")
 SHOT_NAME = re.compile(r"^shot-(\d+)_(\d+)ms\.ppm$")
 
@@ -182,7 +183,7 @@ def check_live_preview(log, events):
     elif int(ended.group(1)) < 1 or ended.group(2) is None:
         problems.append(f"the stream ended with {ended.group(1)} updates, without a word")
     elif began is not None:
-        # The log's times have no fraction: the stream may have begun up to a second after its line's.
+        # The log's times are read to the second: the stream may have begun up to a second after its line's.
         first = began + datetime.timedelta(seconds=1 + float(ended.group(3)))
         if first > audio_end:
             problems.append(

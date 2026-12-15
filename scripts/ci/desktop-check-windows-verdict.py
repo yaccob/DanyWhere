@@ -63,7 +63,8 @@ SMALLEST_CHANGE = 0.2
 # The share of the window's inside another window may lie over: an edge under the taskbar is none.
 LARGEST_COVER = 0.1
 
-LOG_LINE = re.compile(r"^\[(\d{4}-\d{2}-\d{2})\]\[(\d{2}:\d{2}:\d{2})\](.*)$")
+# The app names the milliseconds since 2026-12-12; a release from before names the second alone.
+LOG_LINE = re.compile(r"^\[(\d{4}-\d{2}-\d{2})\]\[(\d{2}:\d{2}:\d{2})(?:\.\d{1,6})?\](.*)$")
 EVENT_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))? (.+)$")
 NAMED = re.compile(r"(\S+) \(commit ([0-9a-f]+)\)")
 

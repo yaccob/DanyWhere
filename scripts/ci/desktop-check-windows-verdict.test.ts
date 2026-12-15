@@ -12,6 +12,7 @@ import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -99,7 +100,8 @@ type Run = {
   keys?: "heard" | "unheard" | "refused" | "not pressed";
 };
 
-const AT = "[2026-12-09][04:01:00]";
+// The app's log names the milliseconds too, since 36e6ef900 (2026-12-12).
+const AT = "[2026-12-09][04:01:00.125]";
 const REGISTERING = `${AT}[danywhere_core::shortcut_startup][INFO] Registering the shortcuts at the start: the setup is complete and the permissions are there`;
 const REGISTERED = [
   `${AT}[danywhere_app_lib::shortcut::handy_keys][DEBUG] Registered handy-keys shortcut: paste_last -> Hotkey { modifiers: CTRL | SHIFT, key: Some(V) }`,
@@ -311,11 +313,11 @@ function folderOf(run: Run = {}): string {
   }
   if (run.without !== "log") {
     const lines = [
-      "[2026-12-09][04:00:41][danywhere_app_lib][INFO] Settings: no file yet, the factory settings apply",
+      "[2026-12-09][04:00:41.041][danywhere_app_lib][INFO] Settings: no file yet, the factory settings apply",
       logCommit === null
-        ? "[2026-12-09][04:00:41][danywhere_app_lib][INFO] DanyWhere started"
-        : `[2026-12-09][04:00:41][danywhere_app_lib][INFO] DanyWhere 0.9.5 (commit ${logCommit})`,
-      "[2026-12-09][04:00:42][danywhere_app_lib::shortcut][INFO] handy-keys shortcuts initialized",
+        ? "[2026-12-09][04:00:41.041][danywhere_app_lib][INFO] DanyWhere started"
+        : `[2026-12-09][04:00:41.041][danywhere_app_lib][INFO] DanyWhere 0.9.5 (commit ${logCommit})`,
+      "[2026-12-09][04:00:42.042][danywhere_app_lib::shortcut][INFO] handy-keys shortcuts initialized",
     ];
     writeFileSync(join(dir, "danywhere.log"), lines.join("\n") + "\n");
   }
@@ -792,6 +794,19 @@ test("windows.json that is no JSON fails window and screen, without a traceback"
   assert.doesNotMatch(verdict.out, /Traceback/);
   assert.match(verdict.lines.get("window") ?? "", /^FAILED: /);
   assert.match(verdict.lines.get("screen") ?? "", /^FAILED: /);
+});
+
+test("the log of a release from before the milliseconds is read too", () => {
+  const dir = folderOf();
+  for (const log of ["danywhere.log", "second-start/danywhere.log"]) {
+    const path = join(dir, log);
+    writeFileSync(
+      path,
+      readFileSync(path, "utf8").replace(/(:\d{2})\.\d{3}\]/g, "$1]"),
+    );
+  }
+  const verdict = verdictOf(dir);
+  assert.equal(verdict.code, 0, verdict.out);
 });
 
 test("wrong use", () => {

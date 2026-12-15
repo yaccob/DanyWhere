@@ -37,6 +37,8 @@ type Variant = "layer" | "window" | "x11";
 /** One dictation as the folder tells it. Every time is in seconds after the
  * app's start. */
 type Run = {
+  /** The app is from before its log named the milliseconds. */
+  logToTheSecond?: boolean;
   variant: Variant;
   /** Which way the log says the overlay took; default: the variant's own. */
   overlayLog?: Variant;
@@ -107,7 +109,8 @@ function stamp(run: Run, second: number, millis = false): string {
     : Date.UTC(2026, 11, 8, 20, 15, 30);
   const iso = new Date(base + second * 1000).toISOString();
   const day = iso.slice(0, 10);
-  const time = iso.slice(11, millis ? 23 : 19);
+  // The app's log names the milliseconds too, since 36e6ef900 (2026-12-12).
+  const time = iso.slice(11, millis || !run.logToTheSecond ? 23 : 19);
   return millis ? `${day} ${time}` : `[${day}][${time}]`;
 }
 
@@ -290,6 +293,11 @@ for (const variant of ["layer", "window", "x11"] as Variant[]) {
     assert.doesNotMatch(outcome.output, /FAILED/);
   });
 }
+
+test("the log of a release from before the milliseconds is read too", () => {
+  const outcome = verdict({ variant: "layer", logToTheSecond: true });
+  assert.equal(outcome.code, 0, outcome.output);
+});
 
 test("the lines say what was found, in numbers", () => {
   const outcome = verdict({ variant: "layer" });
