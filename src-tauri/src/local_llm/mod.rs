@@ -964,10 +964,7 @@ mod tests {
     /// `models` downloaded into `dir`, with the helper there.
     fn downloaded_models(dir: &Path, models: &[LocalModel]) -> Paths {
         for model in models {
-            let path = model_path(dir, model);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            let file = std::fs::File::create(&path).unwrap();
-            file.set_len(model.size_bytes).unwrap();
+            catalog::testing::file_of_its_size(&model_path(dir, model), model);
         }
         let host = dir.join("host").join(engine::SHARPLIGHT_HOST);
         std::fs::create_dir_all(host.parent().unwrap()).unwrap();
